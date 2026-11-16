@@ -1,0 +1,38 @@
+:host ::ng-deep .p-toast {
+  max-width: min(25rem, calc(100vw - 1.5rem));
+  transition: bottom 200ms ease;
+}
+
+@media (max-width: 639px) {
+  :host ::ng-deep .p-toast.ff-toast--above-offline {
+    bottom: 4.5rem !important;
+  }
+}
+
+:host ::ng-deep .p-toast .p-toast-message {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  margin-bottom: 0.625rem;
+}
+
+:host ::ng-deep .p-toast .p-toast-message-content {
+  padding: 0;
+}
+
+.ff-toast-card {
+  box-shadow:
+    0 8px 24px -4px color-mix(in srgb, var(--on-surface) 9%, transparent),
+    0 2px 6px -1px color-mix(in srgb, var(--on-surface) 5%, transparent);
+}
+
+::ng-deep .p-dialog.ff-confirm-dialog {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+::ng-deep .p-dialog-mask.ff-confirm-mask {
+  background-color: color-mix(in srgb, var(--on-surface) 30%, transparent);
+  backdrop-filter: blur(2px);
+}

@@ -1,0 +1,112 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { vi } from 'vitest';
+import { AlertBannerComponent } from './alert-banner.component';
+
+describe('AlertBannerComponent', () => {
+  let fixture: ComponentFixture<AlertBannerComponent>;
+  let component: AlertBannerComponent;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [AlertBannerComponent],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(AlertBannerComponent);
+    component = fixture.componentInstance;
+    fixture.componentRef.setInput('message', 'Hạn mức AI còn lại 2 lượt trong ngày.');
+    fixture.detectChanges();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it('should default to info severity with role="status" and render message', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    const banner = el.querySelector('[role="status"]');
+    expect(banner).toBeTruthy();
+    expect(component.iconName()).toBe('info');
+    expect(el.textContent).toContain('Hạn mức AI còn lại 2 lượt trong ngày.');
+  });
+
+  it('should map severity to role and Lucide icon correctly', () => {
+    const el = fixture.nativeElement as HTMLElement;
+
+    fixture.componentRef.setInput('severity', 'warn');
+    fixture.detectChanges();
+    expect(el.querySelector('[role="alert"]')).toBeTruthy();
+    expect(component.iconName()).toBe('alert-triangle');
+
+    fixture.componentRef.setInput('severity', 'error');
+    fixture.detectChanges();
+    expect(el.querySelector('[role="alert"]')).toBeTruthy();
+    expect(component.iconName()).toBe('circle-x');
+
+    fixture.componentRef.setInput('severity', 'success');
+    fixture.detectChanges();
+    expect(el.querySelector('[role="status"]')).toBeTruthy();
+    expect(component.iconName()).toBe('check-circle-2');
+  });
+
+  it('should render optional title, emit actionClick and dismiss', () => {
+    const actionSpy = vi.fn();
+    const dismissSpy = vi.fn();
+    component.actionClick.subscribe(actionSpy);
+    component.dismiss.subscribe(dismissSpy);
+
+    fixture.componentRef.setInput('title', 'Chế độ dùng thử');
+    fixture.componentRef.setInput('actionLabel', 'Xem gói Premium');
+    fixture.componentRef.setInput('dismissible', true);
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('Chế độ dùng thử');
+
+    const buttons = Array.from(el.querySelectorAll('button'));
+    const actionBtn = buttons.find((b) => b.textContent?.includes('Xem gói Premium'));
+    const dismissBtn = el.querySelector<HTMLButtonElement>('[data-testid="ff-alert-dismiss-btn"]');
+
+    expect(dismissBtn?.getAttribute('aria-label')).toBe('Đóng thông báo');
+    actionBtn?.click();
+    dismissBtn?.click();
+
+    expect(actionSpy).toHaveBeenCalledTimes(1);
+    expect(dismissSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('should copy correlationId with aria-live feedback and clean up timeout on destroy', () => {
+    vi.useFakeTimers();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
+
+    fixture.componentRef.setInput('correlationId', 'corr-banner-123');
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    const copyBtn = el.querySelector<HTMLButtonElement>(
+      '[data-testid="ff-alert-copy-correlation-btn"]',
+    );
+    expect(copyBtn).toBeTruthy();
+
+    copyBtn?.click();
+    fixture.detectChanges();
+
+    expect(writeText).toHaveBeenCalledWith('corr-banner-123');
+    expect(component.copied()).toBe(true);
+    expect(el.querySelector('[aria-live="polite"]')?.textContent).toContain('Đã sao chép');
+
+    vi.advanceTimersByTime(2000);
+    fixture.detectChanges();
+    expect(component.copied()).toBe(false);
+
+    // Trigger again and destroy before timeout finishes
+    copyBtn?.click();
+    expect(component.copied()).toBe(true);
+    fixture.destroy();
+    vi.advanceTimersByTime(2500);
+  });
+});
