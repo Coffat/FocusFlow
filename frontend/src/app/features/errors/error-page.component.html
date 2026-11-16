@@ -1,0 +1,232 @@
+<div
+  class="error-page-shell flex min-h-dvh flex-col text-[var(--on-surface)]"
+  [attr.data-error-code]="errorCode()"
+>
+  <header class="w-full">
+    <div class="mx-auto flex h-16 max-w-6xl items-center px-5 sm:px-8">
+      <a
+        [routerLink]="primaryCta().link"
+        aria-label="FocusFlow"
+        class="inline-flex items-center gap-2.5 text-[var(--on-surface)] no-underline focus-visible:rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
+      >
+        <img
+          src="assets/logo.svg"
+          alt="FocusFlow"
+          width="26"
+          height="26"
+          class="h-6.5 w-6.5 shrink-0"
+        />
+        <span class="font-[var(--font-serif)] text-lg font-medium tracking-tight text-[var(--on-surface)]">
+          FocusFlow
+        </span>
+      </a>
+    </div>
+  </header>
+
+  <main class="flex flex-1 items-center justify-center px-5 pb-16 pt-8 sm:px-6">
+    <section class="mx-auto w-full max-w-[460px] text-center">
+      <!-- Frosted circular visual anchor -->
+      <div
+        [attr.data-testid]="'error-svg-' + errorCode()"
+        aria-hidden="true"
+        class="error-visual-anchor mx-auto flex h-16 w-16 items-center justify-center rounded-full backdrop-blur-sm"
+      >
+        <lucide-icon [name]="meta().icon" [size]="26" [strokeWidth]="1.75" />
+      </div>
+
+      <!-- Subtle status pill -->
+      <div class="mt-5">
+        <span
+          class="inline-flex items-center rounded-full px-3 py-0.5 text-[11px] font-medium tracking-wide"
+          [class.error-status-pill--neutral]="meta().badgeVariant === 'neutral'"
+          [class.error-status-pill--warning]="meta().badgeVariant === 'warning'"
+          [class.error-status-pill--error]="meta().badgeVariant === 'error'"
+        >
+          {{ meta().badgeLabel }}
+        </span>
+      </div>
+
+      <h1
+        class="m-0 mt-3.5 font-[var(--font-serif)] text-[28px] font-medium leading-tight tracking-tight text-[var(--on-surface)] [text-wrap:balance] sm:text-[34px]"
+      >
+        {{ meta().title }}
+      </h1>
+
+      <p
+        class="m-0 mt-3.5 text-sm leading-relaxed text-[var(--on-surface-variant)] [text-wrap:pretty] sm:text-[15px]"
+      >
+        {{ meta().description }}
+        @if (meta().reassuringNote; as note) {
+          <span data-testid="error-reassuring-note"> {{ note }}</span>
+        }
+      </p>
+
+      @if ((errorCode() === 404 || errorCode() === 403) && requestedPath(); as path) {
+        <p class="m-0 mt-2.5 text-xs text-[var(--on-surface-variant)]">
+          <span>Đường dẫn: </span>
+          <code
+            data-testid="error-requested-path"
+            class="break-all font-[var(--font-mono)] text-[11px] text-[var(--on-surface-variant)]"
+          >
+            {{ path }}
+          </code>
+        </p>
+      }
+
+      @if (errorCode() === 503 && remainingSeconds() > 0) {
+        <div
+          role="status"
+          aria-live="polite"
+          data-testid="error-retry-countdown"
+          class="mt-5 inline-flex items-center gap-2 rounded-full border border-[var(--outline-variant)]/70 bg-[var(--surface-container-low)] px-3.5 py-1 text-xs font-medium text-[var(--on-surface-variant)]"
+        >
+          <span class="h-2 w-2 shrink-0 rounded-full bg-[var(--warning)]" aria-hidden="true"></span>
+          <span>
+            Tự động sẵn sàng sau
+            <strong class="font-semibold text-[var(--on-surface)] tabular-nums">
+              {{ remainingSeconds() }}
+            </strong>
+            giây
+          </span>
+        </div>
+      }
+
+      <!-- Soft rounded pill buttons -->
+      <div class="mt-7 flex flex-wrap items-center justify-center gap-3">
+        @if (errorCode() === 500) {
+          <button
+            type="button"
+            (click)="reloadPage()"
+            data-testid="error-reload-btn"
+            class="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full bg-[var(--primary)] px-6 py-2.5 text-sm font-medium text-[var(--on-primary)] transition-[opacity,background-color] duration-150 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
+          >
+            <lucide-icon name="refresh-cw" [size]="16" [strokeWidth]="1.75" aria-hidden="true" />
+            <span>Tải lại trang</span>
+          </button>
+
+          <a
+            [routerLink]="primaryCta().link"
+            data-testid="error-primary-cta"
+            class="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-6 py-2.5 text-sm font-medium text-[var(--on-surface)] no-underline transition-[border-color,color,background-color] duration-150 hover:border-[var(--primary)] hover:text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
+          >
+            <span>{{ primaryCta().label }}</span>
+          </a>
+        } @else if (errorCode() === 503) {
+          <button
+            type="button"
+            (click)="retryService()"
+            [disabled]="!canRetryNow()"
+            data-testid="error-retry-service-btn"
+            class="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full bg-[var(--primary)] px-6 py-2.5 text-sm font-medium text-[var(--on-primary)] transition-[opacity,background-color] duration-150 hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
+          >
+            <lucide-icon name="refresh-cw" [size]="16" [strokeWidth]="1.75" aria-hidden="true" />
+            <span>
+              @if (canRetryNow()) {
+                Thử lại ngay
+              } @else {
+                Thử lại sau {{ remainingSeconds() }}s
+              }
+            </span>
+          </button>
+
+          <a
+            [routerLink]="primaryCta().link"
+            data-testid="error-primary-cta"
+            class="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-6 py-2.5 text-sm font-medium text-[var(--on-surface)] no-underline transition-[border-color,color,background-color] duration-150 hover:border-[var(--primary)] hover:text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
+          >
+            <span>{{ primaryCta().label }}</span>
+          </a>
+        } @else {
+          <a
+            [routerLink]="primaryCta().link"
+            data-testid="error-primary-cta"
+            class="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[var(--primary)] px-6 py-2.5 text-sm font-medium text-[var(--on-primary)] no-underline transition-[opacity,background-color] duration-150 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
+          >
+            <span>{{ primaryCta().label }}</span>
+            <lucide-icon name="arrow-right" [size]="16" [strokeWidth]="1.75" aria-hidden="true" />
+          </a>
+
+          <button
+            type="button"
+            (click)="goBack()"
+            data-testid="error-back-btn"
+            class="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-6 py-2.5 text-sm font-medium text-[var(--on-surface)] transition-[border-color,color,background-color] duration-150 hover:border-[var(--primary)] hover:text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
+          >
+            <span>Quay lại</span>
+          </button>
+
+          @if (errorCode() === 403) {
+            <a
+              routerLink="/sign-in"
+              data-testid="error-switch-account-link"
+              class="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-[var(--outline-variant)]/80 bg-[var(--surface-container-low)] px-5 py-2.5 text-sm font-medium text-[var(--on-surface)] no-underline transition-[border-color,color,background-color] duration-150 hover:border-[var(--primary)] hover:text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
+            >
+              <lucide-icon name="log-in" [size]="15" [strokeWidth]="1.75" aria-hidden="true" />
+              <span>Đăng nhập tài khoản khác</span>
+            </a>
+          }
+        }
+      </div>
+
+      <!-- Quiet shortcut row on 404 -->
+      @if (errorCode() === 404) {
+        <nav
+          aria-label="Điều hướng nhanh"
+          data-testid="error-404-quick-links"
+          class="mt-9 flex flex-wrap items-center justify-center gap-x-2 gap-y-1.5 border-t border-[var(--outline-variant)]/50 pt-5 text-xs text-[var(--on-surface-variant)]"
+        >
+          <span>Lối đi nhanh:</span>
+          @for (item of quickLinks(); track item.path) {
+            <a
+              [routerLink]="item.path"
+              class="rounded px-1 py-0.5 text-[var(--on-surface-variant)] no-underline transition-colors duration-150 hover:text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
+            >
+              {{ item.label }}
+            </a>
+            @if (!$last) {
+              <span aria-hidden="true" class="text-[var(--outline)]/60">·</span>
+            }
+          }
+        </nav>
+      }
+
+      <!-- Whisper-quiet support footer -->
+      @if (correlationId(); as cid) {
+        <footer class="mt-9 border-t border-[var(--outline-variant)]/50 pt-5 text-xs text-[var(--on-surface-variant)]">
+          <div class="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
+            <span>Cần hỗ trợ?</span>
+            <span aria-hidden="true" class="text-[var(--outline)]/60">·</span>
+            <button
+              type="button"
+              (click)="copyCorrelationId(cid)"
+              [attr.aria-label]="'Sao chép mã tham chiếu ' + cid"
+              data-testid="error-copy-correlation-btn"
+              class="inline-flex min-h-7 max-w-full cursor-pointer items-center gap-1.5 rounded px-1 py-0.5 text-xs text-[var(--on-surface-variant)] transition-colors duration-150 hover:text-[var(--on-surface)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
+            >
+              <span>Mã tham chiếu:</span>
+              <code
+                class="max-w-[12rem] truncate rounded bg-[var(--surface-container-low)] px-1.5 py-0.5 font-[var(--font-mono)] text-[11px] text-[var(--on-surface)]"
+              >
+                {{ cid }}
+              </code>
+              <span aria-hidden="true" class="text-[var(--outline)]/60">·</span>
+              <span class="underline decoration-[var(--outline-variant)] underline-offset-2">
+                Sao chép
+              </span>
+            </button>
+
+            <span
+              aria-live="polite"
+              data-testid="error-copy-feedback"
+              class="text-xs font-medium text-[var(--primary)]"
+            >
+              @if (copied()) {
+                Đã sao chép
+              }
+            </span>
+          </div>
+        </footer>
+      }
+    </section>
+  </main>
+</div>

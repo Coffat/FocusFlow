@@ -1,0 +1,133 @@
+export const API_ENDPOINTS = {
+  AUTH: {
+    LOGIN: '/api/v1/auth/login',
+    REGISTER: '/api/v1/auth/register',
+    REFRESH: '/api/v1/auth/refresh',
+    LOGOUT: '/api/v1/auth/logout',
+    ME: '/api/v1/auth/me',
+  },
+  ROADMAPS: {
+    BASE: '/api/v1/roadmaps',
+    DETAIL: (id: string) => `/api/v1/roadmaps/${id}`,
+    ARCHIVE: (id: string) => `/api/v1/roadmaps/${id}/archive`,
+    MILESTONES: (id: string) => `/api/v1/roadmaps/${id}/milestones`,
+    MILESTONES_GENERATE_JOBS: (id: string) => `/api/v1/roadmaps/${id}/milestones/generate-jobs`,
+    MILESTONES_APPROVE: (id: string) => `/api/v1/roadmaps/${id}/milestones/approve`,
+    PROPOSALS_GENERATE_JOBS: (id: string) => `/api/v1/roadmaps/${id}/proposals/generate-jobs`,
+    PROPOSALS_CURRENT: (id: string) => `/api/v1/roadmaps/${id}/proposals/current`,
+    PROPOSAL_UPDATE: (roadmapId: string, proposalId: string) =>
+      `/api/v1/roadmaps/${roadmapId}/proposals/${proposalId}`,
+    PROPOSALS_MANUAL: (id: string) => `/api/v1/roadmaps/${id}/proposals/manual`,
+    PROPOSAL_APPLY: (roadmapId: string, proposalId: string) =>
+      `/api/v1/roadmaps/${roadmapId}/proposals/${proposalId}/apply`,
+    JOB_STREAM: (jobId: string) => `/api/v1/roadmaps/jobs/${jobId}/stream`,
+    PAUSE: (id: string) => `/api/v1/roadmaps/${id}/pause`,
+    RESUME: (id: string) => `/api/v1/roadmaps/${id}/resume`,
+    OVERDUE_REVISE: (id: string) => `/api/v1/roadmaps/${id}/overdue-revise-jobs`,
+    REOPTIMIZE_SCHEDULE: (id: string) => `/api/v1/roadmaps/${id}/reoptimize-schedule`,
+    REVISION_PROPOSALS: (id: string) => `/api/v1/roadmaps/${id}/revision-proposals`,
+    CLARIFY_QUESTIONS: (goalId: string) => `/api/v1/roadmaps/goals/${goalId}/clarify-questions`,
+    CLARIFY_ANSWERS: (goalId: string) => `/api/v1/roadmaps/goals/${goalId}/clarify-answers`,
+    CLARIFY_SKIP: (goalId: string) => `/api/v1/roadmaps/goals/${goalId}/clarify-skip`,
+    CLARIFICATION_STATE: (goalId: string) =>
+      `/api/v1/roadmaps/goals/${goalId}/clarification-state`,
+    KNOWLEDGE_FILES: (goalId: string) => `/api/v1/planning/goals/${goalId}/knowledge-sources/files`,
+    KNOWLEDGE_URLS: (goalId: string) => `/api/v1/planning/goals/${goalId}/knowledge-sources/urls`,
+    KNOWLEDGE_LIST: (goalId: string) => `/api/v1/planning/goals/${goalId}/knowledge-sources`,
+  },
+  TASKS: {
+    LIST: '/api/v1/tasks',
+    CREATE: '/api/v1/tasks',
+    BACKLOG: '/api/v1/tasks/backlog',
+    SCHEDULE_WEEK: '/api/v1/tasks/schedule/week',
+    UPDATE: (id: string) => `/api/v1/tasks/${id}`,
+    COMPLETE: (id: string) => `/api/v1/tasks/${id}/complete`,
+    REOPEN: (id: string) => `/api/v1/tasks/${id}/reopen`,
+    RESCHEDULE: (id: string) => `/api/v1/tasks/${id}/reschedule`,
+    DELETE: (id: string) => `/api/v1/tasks/${id}`,
+    ADD_DEPENDENCY: (id: string) => `/api/v1/tasks/${id}/dependencies`,
+    REMOVE_DEPENDENCY: (id: string, predecessorId: string) =>
+      `/api/v1/tasks/${id}/dependencies/${predecessorId}`,
+  },
+  SESSIONS: {
+    TODAY_FOCUS: '/api/v1/sessions/today-focus',
+    ACTIVE: '/api/v1/sessions/active',
+    START: '/api/v1/sessions/start',
+    HEARTBEAT: (id: string) => `/api/v1/sessions/${id}/heartbeat`,
+    FINALIZE: (id: string) => `/api/v1/sessions/${id}/finalize`,
+    RESOLVE_TAKEAWAY: (id: string) => `/api/v1/sessions/${id}/resolve-takeaway`,
+    NOTES: '/api/v1/sessions/notes',
+    NOTE_DETAIL: (id: string) => `/api/v1/sessions/notes/${id}`,
+    STUDIO_CONFIG: '/api/v1/sessions/studio-config',
+  },
+  CALENDAR: {
+    GOOGLE_AUTHORIZE: '/api/v1/account/calendar/google/authorize',
+    GOOGLE_CALLBACK: '/api/v1/account/calendar/google/callback',
+    STATUS: '/api/v1/account/calendar/status',
+    DISCONNECT: '/api/v1/account/calendar/disconnect',
+    WEBCAL_STATUS: '/api/v1/account/calendar/webcal',
+    WEBCAL_ROTATE: '/api/v1/account/calendar/webcal/rotate',
+    WEBCAL_REVOKE: '/api/v1/account/calendar/webcal',
+  },
+  ANALYTICS: {
+    SUMMARY: '/api/v1/analytics/summary',
+    WEEKLY: '/api/v1/analytics/weekly',
+  },
+  EVALUATION: {
+    DASHBOARD_SUMMARY: '/api/v1/evaluation/dashboard-summary',
+    WEEKLY_REVIEWS_LATEST: '/api/v1/evaluation/weekly-reviews/latest',
+    WEEKLY_REVIEWS_GENERATE: '/api/v1/evaluation/weekly-reviews/generate-jobs',
+    MILESTONE_PROOF_LATEST: (milestoneId: string) =>
+      `/api/v1/evaluation/milestones/${milestoneId}/proofs/latest`,
+    MILESTONE_PROOF_GENERATE: (milestoneId: string) =>
+      `/api/v1/evaluation/milestones/${milestoneId}/proofs/generate-jobs`,
+    MILESTONE_PROOF_SUBMIT: (milestoneId: string, proofId: string) =>
+      `/api/v1/evaluation/milestones/${milestoneId}/proofs/${proofId}/submit`,
+    DUE_CONCEPT_REVIEWS: '/api/v1/evaluation/concepts/due-reviews',
+  },
+  SETTINGS: {
+    PROFILE: '/api/v1/account/profile',
+    AVAILABILITY: '/api/v1/availabilities/me',
+    QUOTA: '/api/v1/account/quota',
+    ADMIN_STATUS: '/api/v1/account/admin/status',
+    EXPORT: '/api/v1/account/export',
+    CHANGE_PASSWORD: '/api/v1/account/change-password',
+    DELETE_ACCOUNT: '/api/v1/account/delete',
+    LEARNER_MEMORY: '/api/v1/account/learner-memory',
+    LEARNER_MEMORY_DETAIL: (id: string) => `/api/v1/account/learner-memory/${id}`,
+    LEARNER_MEMORY_RESET: '/api/v1/account/learner-memory/reset',
+  },
+  NOTIFICATIONS: {
+    LIST: '/api/v1/account/notifications',
+    MARK_READ: (id: string) => `/api/v1/account/notifications/${id}/read`,
+    READ_ALL: '/api/v1/account/notifications/read-all',
+  },
+  ACCOUNT_BILLING: {
+    CONFIG: '/api/v1/account/billing/config',
+    CHECKOUT: '/api/v1/account/billing/checkout',
+    TRANSACTIONS: '/api/v1/account/billing/transactions',
+    TRANSACTION_BY_ID: (id: string) => `/api/v1/account/billing/transactions/${id}`,
+    TRANSACTION_BY_REF: (ref: string) =>
+      `/api/v1/account/billing/transactions/by-ref/${encodeURIComponent(ref)}`,
+    CANCEL_TRANSACTION: (id: string) => `/api/v1/account/billing/transactions/${id}/cancel`,
+    MOCK_CONFIRM: (id: string) => `/api/v1/account/billing/mock-confirm/${id}`,
+  },
+  ADMIN_BILLING: {
+    TRANSACTIONS: '/api/v1/admin/billing/transactions',
+    RECONCILE: (id: string) => `/api/v1/admin/billing/transactions/${id}/reconcile`,
+    RECONCILE_GATEWAY: (id: string) =>
+      `/api/v1/admin/billing/transactions/${id}/reconcile-gateway`,
+  },
+  ADMIN_USERS: {
+    LIST: '/api/v1/admin/users',
+    LOCK: (id: string) => `/api/v1/admin/users/${id}/lock`,
+    TIER: (id: string) => `/api/v1/admin/users/${id}/tier`,
+    QUOTA: (id: string) => `/api/v1/admin/users/${id}/quota`,
+  },
+  ADMIN_DASHBOARD: {
+    OVERVIEW: '/api/v1/admin/dashboard',
+  },
+  ADMIN_TELEMETRY: {
+    AI_QUALITY: '/api/v1/admin/telemetry/ai-quality',
+  },
+} as const;
