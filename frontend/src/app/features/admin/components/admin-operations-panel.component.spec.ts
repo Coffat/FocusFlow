@@ -1,0 +1,96 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { of, throwError } from 'rxjs';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { AdminOperationsPanelComponent } from './admin-operations-panel.component';
+import {
+  AdminDashboardService,
+  AdminOperationsDashboardDTO,
+} from '../services/admin-dashboard.service';
+
+const overview: AdminOperationsDashboardDTO = {
+  generated_at: '2026-12-03T00:00:00Z',
+  users: { total_users: 10, free_users: 8, premium_users: 2, locked_users: 1, premium_ratio: 0.2 },
+  ai_usage: {
+    window_days: 30,
+    total_calls: 10,
+    success_calls: 8,
+    failed_calls: 1,
+    timeout_calls: 1,
+    rate_limited_calls: 3,
+    error_calls: 2,
+    success_rate: 0.8,
+    prompt_tokens: 1000,
+    completion_tokens: 500,
+    latency_p50_ms: 120,
+    latency_p95_ms: 900,
+    estimated_cost_usd: 1.5,
+  },
+  payments: {
+    pending: 1,
+    paid: 2,
+    failed: 3,
+    cancelled: 4,
+    expired: 5,
+    revenue_week_vnd: 100000,
+    revenue_month_vnd: 300000,
+  },
+  health: { process_uptime_seconds: 7300 },
+};
+
+describe('AdminOperationsPanelComponent', () => {
+  let fixture: ComponentFixture<AdminOperationsPanelComponent>;
+  let service: { getOverview: ReturnType<typeof vi.fn> };
+
+  async function create(): Promise<void> {
+    await TestBed.configureTestingModule({
+      imports: [AdminOperationsPanelComponent],
+      providers: [{ provide: AdminDashboardService, useValue: service }],
+    }).compileComponents();
+    fixture = TestBed.createComponent(AdminOperationsPanelComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+  }
+
+  beforeEach(() => {
+    service = { getOverview: vi.fn().mockReturnValue(of(overview)) };
+  });
+
+  it('loads the overview with the default 30-day window', async () => {
+    await create();
+    expect(service.getOverview).toHaveBeenCalledWith(30);
+  });
+
+  it('renders metric cards from the response', async () => {
+    await create();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-testid="admin-ops-users-premium"]')?.textContent).toContain(
+      '20.0%',
+    );
+    expect(el.querySelector('[data-testid="admin-ops-health-success"]')?.textContent).toContain(
+      '80.0%',
+    );
+    expect(el.querySelector('[data-testid="admin-ops-health-uptime"]')?.textContent).toContain(
+      '2h 1m',
+    );
+  });
+
+  it('shows dashes when there is no AI data', async () => {
+    service.getOverview.mockReturnValue(
+      of({
+        ...overview,
+        ai_usage: { ...overview.ai_usage, success_rate: null, latency_p50_ms: null, latency_p95_ms: null },
+      }),
+    );
+    await create();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-testid="admin-ops-health-success"]')?.textContent).toContain('—');
+  });
+
+  it('shows an error message when loading fails', async () => {
+    service.getOverview.mockReturnValue(throwError(() => new Error('boom')));
+    await create();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-testid="admin-ops-error"]')).toBeTruthy();
+  });
+});
