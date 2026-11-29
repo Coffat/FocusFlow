@@ -28,9 +28,9 @@ import {
   Layers,
   ArrowRight,
 } from 'lucide-angular';
-import { ConfirmationService, MessageService } from 'primeng/api';
-import { ConfirmDialogModule } from 'primeng/confirmdialog';
-import { ToastModule } from 'primeng/toast';
+import { ConfirmationService } from 'primeng/api';
+import { AppToastService } from '../../../core/services/app-toast.service';
+import { HasPendingChanges } from '../../../core/guards/pending-changes.guard';
 import { ProfileService } from '../services/profile.service';
 import type { LearnerMemoryResponseDTO } from '../models/profile.model';
 
@@ -50,8 +50,6 @@ interface TimezoneOption {
     DatePipe,
     DecimalPipe,
     LucideAngularModule,
-    ConfirmDialogModule,
-    ToastModule,
   ],
   providers: [
     {
@@ -588,10 +586,10 @@ interface TimezoneOption {
     </div>
   `,
 })
-export class ProfilePageComponent implements OnInit {
+export class ProfilePageComponent implements OnInit, HasPendingChanges {
   readonly profileService = inject(ProfileService);
   private readonly fb = inject(FormBuilder);
-  private readonly messageService = inject(MessageService, { optional: true });
+  private readonly appToast = inject(AppToastService);
   private readonly confirmationService = inject(ConfirmationService, { optional: true });
 
   readonly profile = this.profileService.profile;
@@ -680,6 +678,10 @@ export class ProfilePageComponent implements OnInit {
     }
   }
 
+  hasPendingChanges(): boolean {
+    return this.profileForm.dirty;
+  }
+
   async onSaveProfile(): Promise<void> {
     if (this.profileForm.invalid) return;
     const { full_name, timezone } = this.profileForm.value;
@@ -689,19 +691,17 @@ export class ProfilePageComponent implements OnInit {
         timezone,
       });
       this.profileForm.markAsPristine();
-      this.messageService?.add({
-        severity: 'success',
-        summary: 'Cập nhật thành công',
-        detail: 'Thông tin hồ sơ và múi giờ đã được lưu trữ an toàn.',
-        life: 4000,
-      });
+      this.appToast.success(
+        'Cập nhật thành công',
+        'Thông tin hồ sơ và múi giờ đã được lưu trữ an toàn.',
+        { life: 4000 },
+      );
     } catch {
-      this.messageService?.add({
-        severity: 'error',
-        summary: 'Lỗi cập nhật',
-        detail: 'Không thể lưu hồ sơ. Vui lòng kiểm tra lại thông tin và kết nối.',
-        life: 5000,
-      });
+      this.appToast.error(
+        'Lỗi cập nhật',
+        'Không thể lưu hồ sơ. Vui lòng kiểm tra lại thông tin và kết nối.',
+        { life: 5000 },
+      );
     }
   }
 
@@ -712,42 +712,34 @@ export class ProfilePageComponent implements OnInit {
   async onConfirmMemory(id: string): Promise<void> {
     try {
       await this.profileService.updateMemory(id, { action: 'confirm', value: null });
-      this.messageService?.add({
-        severity: 'success',
-        summary: 'Đã xác nhận',
-        detail: 'Nhận định học tập đã được đánh dấu tường minh (EXPLICIT).',
-        life: 3000,
-      });
+      this.appToast.success(
+        'Đã xác nhận',
+        'Nhận định học tập đã được đánh dấu tường minh (EXPLICIT).',
+        { life: 3000 },
+      );
     } catch {
-      this.messageService?.add({
-        severity: 'error',
-        summary: 'Lỗi',
-        detail: 'Không thể xác nhận memory item.',
-        life: 4000,
-      });
+      this.appToast.error('Lỗi', 'Không thể xác nhận memory item.', { life: 4000 });
     }
   }
 
   async onRejectMemory(id: string): Promise<void> {
     try {
       await this.profileService.updateMemory(id, { action: 'reject', value: null });
-      this.messageService?.add({
-        severity: 'info',
-        summary: 'Đã từ chối',
-        detail: 'Suy luận AI này sẽ không được đưa vào việc lập lịch học.',
-        life: 3000,
-      });
+      this.appToast.info(
+        'Đã từ chối',
+        'Suy luận AI này sẽ không được đưa vào việc lập lịch học.',
+        { life: 3000 },
+      );
     } catch {
-      this.messageService?.add({
-        severity: 'error',
-        summary: 'Lỗi',
-        detail: 'Không thể từ chối inference.',
-        life: 4000,
-      });
+      this.appToast.error('Lỗi', 'Không thể từ chối inference.', { life: 4000 });
     }
   }
 
   onRequestReset(): void {
+    const runReset = (): void => {
+      void this.executeReset();
+    };
+
     if (this.confirmationService) {
       this.confirmationService.confirm({
         message: 'Bạn có chắc chắn muốn đưa hồ sơ về Cold Start? Tất cả memory và mastery sẽ bị xóa bỏ.',
@@ -756,33 +748,24 @@ export class ProfilePageComponent implements OnInit {
         acceptLabel: 'Xác nhận xóa',
         rejectLabel: 'Hủy',
         acceptButtonStyleClass: 'p-button-danger',
-        accept: () => {
-          void this.executeReset();
-        },
+        accept: runReset,
       });
-    } else {
-      if (confirm('Bạn có chắc chắn muốn đưa hồ sơ về Cold Start?')) {
-        void this.executeReset();
-      }
+      return;
     }
+
+    runReset();
   }
 
   private async executeReset(): Promise<void> {
     try {
       await this.profileService.resetLearnerMemory();
-      this.messageService?.add({
-        severity: 'success',
-        summary: 'Đã hoàn tất',
-        detail: 'Hồ sơ nhận thức đã được đưa về trạng thái Cold Start.',
-        life: 4000,
-      });
+      this.appToast.success(
+        'Đã hoàn tất',
+        'Hồ sơ nhận thức đã được đưa về trạng thái Cold Start.',
+        { life: 4000 },
+      );
     } catch {
-      this.messageService?.add({
-        severity: 'error',
-        summary: 'Lỗi',
-        detail: 'Không thể đặt lại hồ sơ.',
-        life: 4000,
-      });
+      this.appToast.error('Lỗi', 'Không thể đặt lại hồ sơ.', { life: 4000 });
     }
   }
 

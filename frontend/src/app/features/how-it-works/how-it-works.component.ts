@@ -10,6 +10,7 @@ import {
 import { isPlatformBrowser } from '@angular/common';
 import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { ScrollRevealDirective } from '../../shared/directives/scroll-reveal.directive';
 import { AuthService } from '../../core/services/auth.service';
 import { AmbientAudioService } from '../workspace/data/ambient-audio.service';
 import {
@@ -49,6 +50,7 @@ export interface SceneOption {
     FormsModule,
     FloatingNavbarComponent,
     LandingFooterComponent,
+    ScrollRevealDirective,
   ],
   templateUrl: './how-it-works.component.html',
   styleUrl: './how-it-works.component.scss',

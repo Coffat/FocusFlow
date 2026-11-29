@@ -47,6 +47,7 @@ const DEFAULT_BILLING_CONFIG: BillingConfigResponseDTO = {
   mock_confirm_enabled: false,
   provider: 'none',
   status_message: 'FocusFlow đang trong giai đoạn Free Beta — gói Premium sẽ sớm mở bán.',
+  available_methods: [],
   plans: [
     {
       plan_code: 'PREMIUM_MONTHLY',
@@ -54,6 +55,7 @@ const DEFAULT_BILLING_CONFIG: BillingConfigResponseDTO = {
       amount_vnd: 99000,
       currency: 'VND',
       billing_cycle: 'MONTHLY',
+      duration_days: 30,
       ai_monthly_limit: 300,
       max_active_roadmaps: 15,
     },
@@ -63,6 +65,7 @@ const DEFAULT_BILLING_CONFIG: BillingConfigResponseDTO = {
       amount_vnd: 990000,
       currency: 'VND',
       billing_cycle: 'YEARLY',
+      duration_days: 365,
       ai_monthly_limit: 300,
       max_active_roadmaps: 15,
     },
@@ -301,10 +304,13 @@ export class PricingComponent {
       return;
     }
 
+    const planCode = this.billingCycle() === 'annual' ? 'PREMIUM_YEARLY' : 'PREMIUM_MONTHLY';
     if (isAuthed) {
-      this.openPremiumCheckout();
+      void this.router.navigate(['/checkout'], { queryParams: { plan: planCode } });
     } else {
-      void this.router.navigate(['/sign-up'], { queryParams: { plan: 'premium' } });
+      void this.router.navigate(['/login'], {
+        queryParams: { returnUrl: `/checkout?plan=${planCode}` },
+      });
     }
   }
 

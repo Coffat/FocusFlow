@@ -6,6 +6,7 @@ import {
   signal,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { ScrollRevealDirective } from '../../shared/directives/scroll-reveal.directive';
 import { AuthService } from '../../core/services/auth.service';
 import { FloatingNavbarComponent } from '../../shared/components/floating-navbar/floating-navbar.component';
 import { LandingFooterComponent } from '../../shared/components/landing-footer/landing-footer.component';
@@ -37,7 +38,7 @@ export interface WorkspaceTimerModeInfo {
 @Component({
   selector: 'app-features',
   standalone: true,
-  imports: [RouterLink, FloatingNavbarComponent, LandingFooterComponent],
+  imports: [RouterLink, FloatingNavbarComponent, LandingFooterComponent, ScrollRevealDirective],
   templateUrl: './features.component.html',
   styleUrl: './features.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
