@@ -1,9 +1,9 @@
-<header class="app-navbar sticky top-3 sm:top-4 z-40 max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 w-full select-none">
+<header class="app-navbar sticky top-3 sm:top-4 z-40 max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 w-full select-none">
   <!-- Floating Rounded Card Container -->
-  <div class="bg-white/95 backdrop-blur-md border border-neutral-200/80 rounded-2xl sm:rounded-3xl shadow-[0_4px_20px_-4px_rgba(0,0,0,0.06)] px-3 sm:px-6 py-2.5 sm:py-3 flex items-center justify-between gap-2">
+  <div class="bg-white/95 backdrop-blur-md border border-neutral-200/80 rounded-2xl sm:rounded-3xl shadow-[0_4px_20px_-4px_rgba(0,0,0,0.06)] px-3 sm:px-4 lg:px-6 py-2.5 sm:py-3 flex items-center justify-between gap-2">
     <!-- Left: Brand Logo & Title -->
-    <div class="flex items-center gap-2 sm:gap-3 min-w-0">
-      <a routerLink="/dashboard" class="flex items-center gap-2 sm:gap-2.5 no-underline group min-w-0" aria-label="FocusFlow Home">
+    <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
+      <a routerLink="/dashboard" class="flex items-center gap-2 sm:gap-2.5 no-underline group shrink-0" aria-label="FocusFlow Home">
         <div class="bg-neutral-50/80 border border-neutral-200/60 rounded-xl p-1.5 flex items-center justify-center shrink-0 shadow-2xs group-hover:border-neutral-300 transition-colors">
           <img
             src="assets/logo.svg"
@@ -13,23 +13,23 @@
             class="w-6 h-6 sm:w-7 sm:h-7 shrink-0 transition-transform group-hover:scale-105"
           />
         </div>
-        <div class="min-w-0">
-          <div class="flex items-center text-base sm:text-lg font-bold tracking-tight leading-none brand-title">
+        <div class="shrink-0">
+          <div class="flex items-center text-sm sm:text-base lg:text-lg font-bold tracking-tight leading-none brand-title whitespace-nowrap">
             <span class="text-neutral-900">Focus</span><span class="text-[#205C43]">Flow</span>
           </div>
-          <span class="hidden sm:block text-[9px] text-neutral-400 font-medium tracking-widest uppercase leading-tight mt-0.5 truncate">Plan Smarter • Do Better</span>
+          <span class="hidden sm:block md:hidden xl:block text-[9px] text-neutral-400 font-medium tracking-widest uppercase leading-tight mt-0.5 whitespace-nowrap">Plan Smarter • Do Better</span>
         </div>
       </a>
     </div>
 
     <!-- Center: Primary Navigation Links (Desktop) -->
-    <nav class="hidden md:flex items-center gap-1 lg:gap-1.5 text-xs font-medium" aria-label="Điều hướng chính">
+    <nav class="hidden md:flex items-center gap-0.5 lg:gap-1 xl:gap-1.5 text-xs font-medium shrink-0" aria-label="Điều hướng chính">
       @for (item of navItems; track item.path) {
         <a
           [routerLink]="item.path"
           routerLinkActive="text-[#246B4A] font-semibold bg-[#246B4A]/10 shadow-2xs"
           [routerLinkActiveOptions]="{ exact: item.path === '/dashboard' }"
-          class="text-neutral-600 hover:text-[#246B4A] hover:bg-neutral-100/70 px-3 py-1.5 rounded-full transition-colors no-underline text-center whitespace-nowrap"
+          class="text-neutral-600 hover:text-[#246B4A] hover:bg-neutral-100/70 px-2 lg:px-2.5 xl:px-3 py-1.5 rounded-full transition-colors no-underline text-center whitespace-nowrap"
         >
           {{ item.label }}
         </a>
@@ -37,28 +37,42 @@
     </nav>
 
     <!-- Right: Utility Cluster -->
-    <div class="flex items-center gap-1 sm:gap-2.5 shrink-0">
+    <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <!-- Compact Upgrade CTA (Free users) / Premium Status Pill (Premium users) -->
+      @if (!isPremium()) {
+        <a
+          routerLink="/checkout"
+          data-testid="navbar-upgrade-btn"
+          aria-label="Nâng cấp gói Premium"
+          title="Nâng cấp gói Premium"
+          class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-semibold bg-[var(--warning-soft)] text-[var(--warning)] border border-[var(--warning)]/35 hover:bg-[var(--warning)] hover:text-[var(--on-primary)] transition active:scale-95 no-underline whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+        >
+          <lucide-icon name="crown" [size]="13" class="shrink-0" aria-hidden="true"></lucide-icon>
+          <span>Pro</span>
+        </a>
+      } @else {
+        <a
+          routerLink="/settings"
+          [queryParams]="{ tab: 'billing' }"
+          data-testid="navbar-premium-badge"
+          aria-label="Xem gói Premium và lịch sử thanh toán"
+          title="Xem gói Premium và lịch sử thanh toán"
+          class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-semibold bg-[var(--primary-soft)] text-[var(--primary)] border border-[var(--primary)]/25 hover:border-[var(--primary)] transition active:scale-95 no-underline whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+        >
+          <lucide-icon name="crown" [size]="13" class="text-[var(--warning)] shrink-0" aria-hidden="true"></lucide-icon>
+          <span>Pro</span>
+        </a>
+      }
+
       <!-- Quick Action "Vào học" (Deep Moss Green Pill) -->
       <a
         routerLink="/workspace"
-        class="hidden sm:inline-flex items-center gap-1.5 bg-[#246B4A] hover:bg-[#1B5338] text-white px-4 py-2 rounded-full text-xs font-semibold shadow-xs transition active:scale-95 no-underline shrink-0"
+        class="hidden sm:inline-flex items-center gap-1.5 bg-[#246B4A] hover:bg-[#1B5338] text-white px-3 lg:px-3.5 py-1.5 lg:py-2 rounded-full text-xs font-semibold shadow-xs transition active:scale-95 no-underline whitespace-nowrap shrink-0"
         title="Bắt đầu phiên học với Pomodoro Timer"
       >
         <lucide-icon name="play" [size]="13" class="shrink-0 fill-current" aria-hidden="true"></lucide-icon>
         <span>Vào học</span>
       </a>
-
-      <!-- Quick Search Pill (⌘K) -->
-      <button
-        type="button"
-        (click)="onSearchTrigger()"
-        class="hidden lg:flex items-center gap-2 bg-neutral-100/80 hover:bg-neutral-200/70 text-neutral-500 px-3 py-1.5 rounded-full text-xs border border-neutral-200/60 transition cursor-pointer"
-        title="Tìm kiếm nhanh (⌘K)"
-      >
-        <lucide-icon name="search" [size]="14" class="shrink-0" aria-hidden="true"></lucide-icon>
-        <span>Tìm nhanh</span>
-        <kbd class="font-mono text-[10px] bg-white text-neutral-600 px-1.5 py-0.5 rounded border border-neutral-200/80 shadow-2xs">⌘K</kbd>
-      </button>
 
       <!-- Notification Bell & Popover -->
       <div class="relative notification-dropdown-container">
@@ -88,14 +102,17 @@
             data-testid="notification-popover"
             role="dialog"
             aria-label="Trung tâm thông báo"
-            class="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl bg-white border border-neutral-200/90 shadow-[0_12px_36px_-6px_rgba(0,0,0,0.12)] z-50 overflow-hidden"
+            class="absolute right-0 mt-2 w-80 sm:w-96 max-w-[calc(100vw-1.5rem)] rounded-2xl bg-[var(--surface-container-lowest)] border border-[var(--outline-variant)]/70 shadow-[0_12px_36px_-6px_rgba(0,0,0,0.12)] z-50 overflow-hidden"
           >
             <!-- Popover Header -->
-            <div class="px-4 py-3 border-b border-neutral-100 flex items-center justify-between gap-2 bg-neutral-50/70">
-              <div class="flex items-center gap-2">
-                <span class="text-xs font-bold text-neutral-900">Thông báo</span>
+            <div class="px-4 py-3.5 border-b border-[var(--surface-container)] flex items-center justify-between gap-2 bg-[var(--surface-container-lowest)]">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="font-serif text-base font-medium tracking-tight text-[var(--on-surface)]">Thông báo</span>
                 @if (unreadCount() > 0) {
-                  <span class="px-1.5 py-0.5 rounded-full bg-[#246B4A]/10 text-[#246B4A] text-[10px] font-mono font-bold">
+                  <span
+                    data-testid="notification-popover-unread-pill"
+                    class="rounded-full bg-[var(--primary-soft)] px-2 py-0.5 text-[11px] font-medium tabular-nums text-[var(--primary)] shrink-0"
+                  >
                     {{ unreadCount() }} chưa đọc
                   </span>
                 }
@@ -103,40 +120,43 @@
               <button
                 type="button"
                 data-testid="notification-mark-all-btn"
+                aria-label="Đánh dấu tất cả đã đọc"
                 (click)="onMarkAllRead()"
                 [disabled]="unreadCount() === 0 || markingAllRead()"
-                class="inline-flex items-center gap-1 text-[11px] font-semibold text-[#246B4A] hover:underline disabled:opacity-40 disabled:no-underline disabled:cursor-not-allowed cursor-pointer"
+                class="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--primary)] hover:underline disabled:opacity-40 disabled:no-underline disabled:cursor-not-allowed cursor-pointer shrink-0 rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
               >
                 <lucide-icon name="check-check" [size]="13" aria-hidden="true"></lucide-icon>
-                <span>Đánh dấu tất cả đã đọc</span>
+                <span>Đánh dấu tất cả</span>
               </button>
             </div>
 
             <!-- Popover Body -->
-            <div class="max-h-96 overflow-y-auto divide-y divide-neutral-100">
+            <div class="max-h-96 overflow-y-auto divide-y divide-[var(--surface-container)]">
               @if (notificationsLoading() && notifications().length === 0) {
                 <div
                   data-testid="notification-loading"
                   role="status"
                   aria-live="polite"
-                  class="px-4 py-8 flex items-center justify-center gap-2.5 text-xs text-neutral-500"
+                  class="px-4 py-8 flex items-center justify-center gap-2.5 text-xs text-[var(--on-surface-variant)]"
                 >
-                  <div class="w-4 h-4 border-2 border-[#246B4A]/30 border-t-[#246B4A] rounded-full animate-spin"></div>
+                  <div class="w-4 h-4 border-2 border-[var(--primary)]/30 border-t-[var(--primary)] rounded-full animate-spin"></div>
                   <span>Đang tải thông báo...</span>
                 </div>
               } @else if (notificationsError(); as errMsg) {
                 <div
                   data-testid="notification-error"
                   role="alert"
-                  class="p-4 flex flex-col items-center text-center gap-2.5"
+                  class="p-5 flex flex-col items-center text-center gap-2.5"
                 >
-                  <lucide-icon name="alert-triangle" [size]="20" class="text-rose-600" aria-hidden="true"></lucide-icon>
-                  <p class="text-xs text-neutral-700">{{ errMsg }}</p>
+                  <div class="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--error-soft)] text-[var(--error)]">
+                    <lucide-icon name="alert-triangle" [size]="18" aria-hidden="true"></lucide-icon>
+                  </div>
+                  <p class="m-0 text-xs text-[var(--on-surface)]">{{ errMsg }}</p>
                   <button
                     type="button"
                     data-testid="notification-retry-btn"
                     (click)="onRetryNotifications()"
-                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold text-white bg-[#246B4A] hover:bg-[#1B5338] transition cursor-pointer"
+                    class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium text-[var(--on-primary)] bg-[var(--primary)] hover:bg-[var(--primary-container)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
                   >
                     <lucide-icon name="refresh-cw" [size]="12" aria-hidden="true"></lucide-icon>
                     <span>Thử lại</span>
@@ -147,43 +167,85 @@
                   data-testid="notification-empty"
                   class="px-4 py-10 text-center space-y-1"
                 >
-                  <p class="text-xs font-semibold text-neutral-700">Chưa có thông báo nào</p>
-                  <p class="text-[11px] text-neutral-400">
+                  <p class="m-0 text-xs font-medium text-[var(--on-surface)]">Chưa có thông báo nào</p>
+                  <p class="m-0 text-[11px] text-[var(--on-surface-variant)]">
                     Các cập nhật về lịch học và lộ trình sẽ hiển thị tại đây.
                   </p>
                 </div>
               } @else {
                 @for (item of notifications(); track item.id) {
+                  @let meta = getNotificationMeta(item.notification_type);
                   <button
                     type="button"
                     data-testid="notification-item"
                     [attr.data-notification-id]="item.id"
                     [attr.data-unread]="!item.is_read"
                     (click)="onNotificationClick(item)"
-                    class="w-full px-4 py-3 text-left hover:bg-neutral-50 transition-colors cursor-pointer flex items-start gap-2.5"
-                    [ngClass]="{ 'bg-emerald-50/40': !item.is_read }"
+                    class="w-full px-4 py-3 text-left hover:bg-[var(--surface-container-low)]/70 transition-colors cursor-pointer flex items-start gap-3 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--ring)]"
                   >
                     <span
-                      class="w-2 h-2 rounded-full mt-1.5 shrink-0"
-                      [ngClass]="item.is_read ? 'bg-neutral-200' : 'bg-[#246B4A]'"
+                      class="mt-0.5 flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full"
+                      [ngClass]="{
+                        'bg-[var(--warning-soft)] text-[var(--warning)]': meta.tone === 'warning',
+                        'bg-[var(--primary-soft)] text-[var(--primary)]': meta.tone === 'primary',
+                        'bg-[var(--surface-container-low)] text-[var(--on-surface-variant)]': meta.tone === 'neutral'
+                      }"
                       aria-hidden="true"
-                    ></span>
+                    >
+                      <lucide-icon [name]="meta.icon" [size]="15"></lucide-icon>
+                    </span>
                     <div class="min-w-0 flex-1 space-y-0.5">
                       <div class="flex items-start justify-between gap-2">
-                        <span class="text-xs font-semibold text-neutral-900 leading-snug">
+                        <span
+                          class="block text-[13px] text-[var(--on-surface)] leading-snug truncate"
+                          [ngClass]="!item.is_read ? 'font-medium' : 'font-normal opacity-80'"
+                        >
                           {{ item.title }}
                         </span>
-                        <span class="text-[10px] font-mono text-neutral-400 shrink-0">
-                          {{ item.created_at | date: 'HH:mm dd/MM' }}
-                        </span>
+                        @if (!item.is_read) {
+                          <span
+                            data-testid="notification-item-unread-dot"
+                            class="mt-1.5 h-1.5 w-1.5 rounded-full bg-[var(--primary)] shrink-0"
+                            aria-hidden="true"
+                          ></span>
+                        }
                       </div>
-                      <p class="text-[11px] text-neutral-600 leading-relaxed line-clamp-2">
+                      <p class="m-0 text-xs text-[var(--on-surface-variant)] leading-snug line-clamp-1">
                         {{ item.content }}
                       </p>
+                      <div class="flex items-center gap-1.5 pt-0.5 text-[11px] text-[var(--on-surface-variant)]">
+                        <time
+                          [attr.datetime]="item.created_at"
+                          [title]="(item.created_at | date: 'HH:mm dd/MM/yyyy') ?? ''"
+                          class="tabular-nums"
+                        >
+                          {{ formatNotificationTime(item.created_at) }}
+                        </time>
+                        <span aria-hidden="true">·</span>
+                        <span
+                          data-testid="notification-type-badge"
+                          [ngClass]="meta.tone === 'warning' ? 'text-[var(--warning)] font-medium' : 'text-[var(--on-surface-variant)]'"
+                        >
+                          {{ meta.label }}
+                        </span>
+                      </div>
                     </div>
                   </button>
                 }
               }
+            </div>
+
+            <!-- Popover Footer -->
+            <div class="px-4 py-2.5 border-t border-[var(--surface-container)] bg-[var(--surface-container-lowest)]">
+              <a
+                routerLink="/notifications"
+                data-testid="notification-view-all-link"
+                (click)="closeNotifications()"
+                class="w-full inline-flex items-center justify-center gap-1.5 py-0.5 text-xs font-medium text-[var(--on-surface)] hover:text-[var(--primary)] no-underline transition-colors rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
+              >
+                <span>Xem tất cả thông báo</span>
+                <lucide-icon name="arrow-right" [size]="13" aria-hidden="true"></lucide-icon>
+              </a>
             </div>
           </div>
         }
@@ -195,14 +257,43 @@
           type="button"
           (click)="toggleUserMenu()"
           [attr.aria-expanded]="isUserMenuOpen()"
+          [attr.data-tier]="isPremium() ? 'premium' : 'free'"
           aria-haspopup="true"
           aria-label="Menu tài khoản người dùng"
-          class="user-profile-button flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-full border border-neutral-200/80 bg-neutral-50/70 hover:bg-white hover:border-neutral-300 transition cursor-pointer select-none"
-          title="Tài khoản & Cài đặt"
+          class="user-profile-button flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-full border transition cursor-pointer select-none"
+          [ngClass]="
+            isPremium()
+              ? 'user-profile-button--premium'
+              : 'border-neutral-200/80 bg-neutral-50/70 hover:bg-white hover:border-neutral-300'
+          "
+          [title]="isPremium() ? 'Tài khoản Premium & Cài đặt' : 'Tài khoản & Cài đặt'"
         >
-          <div class="w-7 h-7 rounded-full bg-[#246B4A]/10 text-[#246B4A] border border-[#246B4A]/20 flex items-center justify-center font-bold text-xs shrink-0">
-            {{ userInitials() }}
-          </div>
+          <span
+            data-testid="navbar-avatar-ring"
+            class="avatar-ring relative inline-flex items-center justify-center rounded-full shrink-0"
+            [class.avatar-ring--premium]="isPremium()"
+            [class.avatar-ring--free]="!isPremium()"
+          >
+            <span
+              class="avatar-circle w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs shrink-0"
+              [ngClass]="
+                isPremium()
+                  ? 'avatar-circle--premium'
+                  : 'bg-[#246B4A]/10 text-[#246B4A] border border-[#246B4A]/20'
+              "
+            >
+              {{ userInitials() }}
+            </span>
+            @if (isPremium()) {
+              <span
+                data-testid="navbar-avatar-crown"
+                class="avatar-crown-badge absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full flex items-center justify-center shadow-2xs"
+                aria-hidden="true"
+              >
+                <lucide-icon name="crown" [size]="8" class="shrink-0"></lucide-icon>
+              </span>
+            }
+          </span>
           <span class="hidden xl:inline-block text-xs font-semibold text-neutral-800 truncate max-w-[120px]">
             {{ userDisplayName() }}
           </span>
@@ -224,24 +315,50 @@
           >
             <!-- User Info Header -->
             <div class="px-3 py-2.5 bg-neutral-50/70 rounded-xl mb-1.5 border border-neutral-100 flex items-center gap-3">
-              <div class="w-10 h-10 rounded-full bg-[#246B4A]/10 text-[#246B4A] border border-[#246B4A]/25 flex items-center justify-center font-bold text-sm shrink-0">
-                {{ userInitials() }}
-              </div>
+              <span
+                class="avatar-ring relative inline-flex items-center justify-center rounded-full shrink-0"
+                [class.avatar-ring--premium]="isPremium()"
+                [class.avatar-ring--free]="!isPremium()"
+              >
+                <span
+                  class="w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm shrink-0"
+                  [ngClass]="
+                    isPremium()
+                      ? 'avatar-circle--premium'
+                      : 'bg-[#246B4A]/10 text-[#246B4A] border border-[#246B4A]/25'
+                  "
+                >
+                  {{ userInitials() }}
+                </span>
+                @if (isPremium()) {
+                  <span
+                    class="avatar-crown-badge absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full flex items-center justify-center shadow-2xs"
+                    aria-hidden="true"
+                  >
+                    <lucide-icon name="crown" [size]="9" class="shrink-0"></lucide-icon>
+                  </span>
+                }
+              </span>
               <div class="min-w-0 flex-1">
                 <div class="flex items-center justify-between gap-1">
                   <span class="text-xs font-semibold text-neutral-900 truncate">
                     {{ userDisplayName() }}
                   </span>
-                  <span
-                    class="px-1.5 py-0.5 rounded text-[10px] font-bold tracking-wide uppercase shrink-0"
+                  <a
+                    [routerLink]="isPremium() ? '/settings' : '/checkout'"
+                    [queryParams]="isPremium() ? { tab: 'billing' } : null"
+                    (click)="closeUserMenu()"
+                    data-testid="user-menu-tier-badge"
+                    [attr.aria-label]="isPremium() ? 'Xem gói Premium và lịch sử thanh toán' : 'Nâng cấp từ gói Free lên Premium'"
+                    class="px-1.5 py-0.5 rounded text-[10px] font-bold tracking-wide uppercase shrink-0 no-underline transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
                     [ngClass]="{
-                      'bg-purple-100 text-purple-700': userRole() === 'admin',
-                      'bg-amber-100 text-amber-800': userRole() !== 'admin' && (userTier() === 'PRO' || userTier() === 'PREMIUM'),
-                      'bg-neutral-200/80 text-neutral-700': userRole() !== 'admin' && userTier() !== 'PRO' && userTier() !== 'PREMIUM'
+                      'bg-[var(--intelligence-soft)] text-[var(--tertiary)]': userRole() === 'admin',
+                      'bg-[var(--warning-soft)] text-[var(--warning)]': userRole() !== 'admin' && isPremium(),
+                      'bg-[var(--surface-container-high)] text-[var(--on-surface-variant)]': userRole() !== 'admin' && !isPremium()
                     }"
                   >
-                    {{ userRole() === 'admin' ? 'Admin' : (userTier() === 'PRO' || userTier() === 'PREMIUM' ? 'Pro' : 'Free') }}
-                  </span>
+                    {{ userRole() === 'admin' ? 'Admin' : (isPremium() ? 'Pro' : 'Free') }}
+                  </a>
                 </div>
                 <div class="text-[11px] text-neutral-400 truncate mt-0.5">
                   {{ userEmail() || 'Chưa có email' }}
@@ -278,6 +395,24 @@
             >
               <lucide-icon name="clock" [size]="15" class="text-[#246B4A] shrink-0" aria-hidden="true"></lucide-icon>
               <span>Thời gian rảnh</span>
+            </a>
+
+            <a
+              routerLink="/checkout"
+              (click)="closeUserMenu()"
+              data-testid="user-menu-billing-link"
+              class="flex items-center justify-between gap-2.5 px-3 py-2 text-xs font-medium text-[var(--on-surface)] hover:bg-[var(--surface-container-low)] rounded-xl transition-colors no-underline cursor-pointer"
+              role="menuitem"
+            >
+              <span class="flex items-center gap-2.5 min-w-0">
+                <lucide-icon name="credit-card" [size]="15" class="text-[var(--warning)] shrink-0" aria-hidden="true"></lucide-icon>
+                <span class="truncate">Gói dịch vụ &amp; Thanh toán</span>
+              </span>
+              @if (!isPremium()) {
+                <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-[var(--warning-soft)] text-[var(--warning)] shrink-0">
+                  Nâng cấp
+                </span>
+              }
             </a>
 
             <div class="border-t border-neutral-100 my-1"></div>
@@ -327,11 +462,20 @@
           <span>{{ item.label }}</span>
         </a>
       }
-      <div class="pt-2 mt-1 border-t border-neutral-100 flex items-center">
+      <div class="pt-2 mt-1 border-t border-[var(--outline-variant)]/50 flex flex-col gap-2">
+        <a
+          routerLink="/checkout"
+          (click)="closeMobileMenu()"
+          data-testid="mobile-menu-billing-link"
+          class="w-full px-4 py-2.5 rounded-full text-xs font-semibold bg-[var(--warning-soft)] text-[var(--warning)] border border-[var(--warning)]/35 hover:bg-[var(--warning)] hover:text-[var(--on-primary)] transition active:scale-95 inline-flex items-center justify-center gap-2 no-underline"
+        >
+          <lucide-icon name="crown" [size]="14" class="shrink-0" aria-hidden="true"></lucide-icon>
+          <span>{{ isPremium() ? 'Gói dịch vụ & Thanh toán' : 'Nâng cấp Premium' }}</span>
+        </a>
         <a
           routerLink="/workspace"
           (click)="closeMobileMenu()"
-          class="w-full bg-[#246B4A] hover:bg-[#1B5338] text-white px-4 py-2.5 rounded-full text-xs font-semibold shadow-xs transition active:scale-95 inline-flex items-center justify-center gap-2 no-underline"
+          class="w-full bg-[var(--primary)] hover:bg-[var(--primary-container)] text-[var(--on-primary)] px-4 py-2.5 rounded-full text-xs font-semibold shadow-xs transition active:scale-95 inline-flex items-center justify-center gap-2 no-underline"
         >
           <lucide-icon name="play" [size]="14" class="shrink-0 fill-current" aria-hidden="true"></lucide-icon>
           <span>Vào học (Pomodoro Timer)</span>

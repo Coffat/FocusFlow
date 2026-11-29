@@ -3,9 +3,11 @@ import { provideRouter, Router } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
-import { of } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
+import { of, throwError } from 'rxjs';
 import { AppNavbarComponent } from './app-navbar.component';
 import { AuthService } from '../../../core/services/auth.service';
+import { AppToastService } from '../../../core/services/app-toast.service';
 import {
   NotificationService,
   type NotificationItemDTO,
@@ -139,9 +141,31 @@ describe('AppNavbarComponent', () => {
     expect(component.userRole()).toBe('user');
   });
 
-  it('điều hướng khi nhấn tìm kiếm nhanh ⌘K', () => {
-    component.onSearchTrigger();
-    expect(router.navigate).toHaveBeenCalledWith(['/roadmaps']);
+  it('không còn hiển thị nút Tìm nhanh trên Navbar', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).not.toContain('Tìm nhanh');
+  });
+
+  it('hiển thị vòng halo Premium và huy hiệu vương miện trên avatar khi là Premium, và khung thường khi là Free', () => {
+    const el = fixture.nativeElement as HTMLElement;
+
+    // Default mockUser has tier: PRO -> premium halo + crown
+    expect(el.querySelector('[data-testid="navbar-avatar-ring"]')?.classList.contains('avatar-ring--premium')).toBe(
+      true,
+    );
+    expect(el.querySelector('[data-testid="navbar-avatar-crown"]')).toBeTruthy();
+    expect(el.querySelector('.user-profile-button')?.getAttribute('data-tier')).toBe('premium');
+
+    // Switch to FREE -> standard avatar frame, no crown
+    mockAuthService.currentUser.set({
+      ...mockUser,
+      tier: 'FREE',
+    });
+    fixture.detectChanges();
+
+    expect(el.querySelector('[data-testid="navbar-avatar-ring"]')?.classList.contains('avatar-ring--free')).toBe(true);
+    expect(el.querySelector('[data-testid="navbar-avatar-crown"]')).toBeNull();
+    expect(el.querySelector('.user-profile-button')?.getAttribute('data-tier')).toBe('free');
   });
 
   it('toggle và đóng User Menu chuẩn xác', () => {
@@ -187,13 +211,19 @@ describe('AppNavbarComponent', () => {
     expect(component.isMobileMenuOpen()).toBe(false);
   });
 
-  it('thực hiện logout đầy đủ và điều hướng về trang sign-in', () => {
+  it('thực hiện logout đầy đủ, bắn toast info và điều hướng về trang sign-in', () => {
+    const appToast = TestBed.inject(AppToastService);
+    const infoSpy = vi.spyOn(appToast, 'info');
     component.toggleUserMenu();
     expect(component.isUserMenuOpen()).toBe(true);
 
     component.onLogout();
     expect(component.isUserMenuOpen()).toBe(false);
     expect(mockAuthService.logout).toHaveBeenCalled();
+    expect(infoSpy).toHaveBeenCalledWith(
+      'Đã đăng xuất',
+      'Phiên làm việc của bạn đã kết thúc an toàn.',
+    );
     expect(router.navigate).toHaveBeenCalledWith(['/sign-in']);
   });
 
@@ -240,7 +270,9 @@ describe('AppNavbarComponent', () => {
       expect(router.navigateByUrl).toHaveBeenCalledWith('/schedule');
     });
 
-    it('gọi markAllRead khi nhấn nút Đánh dấu tất cả đã đọc', () => {
+    it('gọi markAllRead và bắn toast success khi nhấn nút Đánh dấu tất cả đã đọc', () => {
+      const appToast = TestBed.inject(AppToastService);
+      const successSpy = vi.spyOn(appToast, 'success');
       mockNotificationService.unreadCount.set(2);
       component.toggleNotifications();
       fixture.detectChanges();
@@ -250,6 +282,40 @@ describe('AppNavbarComponent', () => {
       markAllBtn.click();
 
       expect(mockNotificationService.markAllRead).toHaveBeenCalledTimes(1);
+      expect(successSpy).toHaveBeenCalledWith(
+        'Đã đánh dấu tất cả đã đọc',
+        'Tất cả thông báo của bạn đã được cập nhật trạng thái.',
+      );
+    });
+
+    it('hiển thị toast lỗi qua AppToastService khi markAllRead hoặc markRead thất bại', () => {
+      const appToast = TestBed.inject(AppToastService);
+      const fromApiErrorSpy = vi.spyOn(appToast, 'fromApiError');
+
+      mockNotificationService.unreadCount.set(2);
+      mockNotificationService.markAllRead.mockReturnValueOnce(
+        throwError(() => new HttpErrorResponse({ status: 500, statusText: 'Server Error' })),
+      );
+
+      component.onMarkAllRead();
+      expect(component.markingAllRead()).toBe(false);
+      expect(fromApiErrorSpy).toHaveBeenCalled();
+
+      fromApiErrorSpy.mockClear();
+      mockNotificationService.markRead.mockReturnValueOnce(
+        throwError(() => new HttpErrorResponse({ status: 500, statusText: 'Server Error' })),
+      );
+      component.onNotificationClick({
+        id: 'notif-fail',
+        notification_type: 'SCHEDULE_APPLIED',
+        title: 'Test',
+        content: 'Test',
+        resource_url: null,
+        is_read: false,
+        read_at: null,
+        created_at: '2026-11-21T09:00:00Z',
+      });
+      expect(fromApiErrorSpy).toHaveBeenCalled();
     });
 
     it('hiển thị trạng thái lỗi và nút Thử lại khi tải thông báo thất bại', () => {
@@ -266,6 +332,136 @@ describe('AppNavbarComponent', () => {
       const retryBtn = el.querySelector('[data-testid="notification-retry-btn"]') as HTMLButtonElement;
       retryBtn.click();
       expect(mockNotificationService.loadNotifications).toHaveBeenCalledTimes(1);
+    });
+
+    it('hiển thị nhãn phân loại thông báo theo notification_type và liên kết Xem tất cả thông báo tới /notifications', () => {
+      const overdueItem: NotificationItemDTO = {
+        id: 'notif-overdue',
+        notification_type: 'OVERDUE_TASK',
+        title: 'Task sắp quá hạn',
+        content: 'Hãy hoàn thành bài tập Angular.',
+        resource_url: '/tasks',
+        is_read: false,
+        read_at: null,
+        created_at: new Date().toISOString(),
+      };
+      mockNotificationService.items.set([overdueItem]);
+      mockNotificationService.unreadCount.set(1);
+
+      component.toggleNotifications();
+      fixture.detectChanges();
+
+      const el = fixture.nativeElement as HTMLElement;
+      const typeBadge = el.querySelector('[data-testid="notification-type-badge"]');
+      expect(typeBadge?.textContent?.trim()).toBe('Quá hạn');
+
+      const unreadPill = el.querySelector('[data-testid="notification-popover-unread-pill"]');
+      expect(unreadPill?.textContent?.trim()).toBe('1 chưa đọc');
+      expect(el.querySelector('[data-testid="notification-item-unread-dot"]')).toBeTruthy();
+
+      const viewAllLink = el.querySelector<HTMLAnchorElement>(
+        '[data-testid="notification-view-all-link"]',
+      );
+      expect(viewAllLink).toBeTruthy();
+      expect(viewAllLink?.textContent).toContain('Xem tất cả thông báo');
+      expect(viewAllLink?.getAttribute('href')).toBe('/notifications');
+
+      viewAllLink?.click();
+      fixture.detectChanges();
+      expect(component.isNotificationsOpen()).toBe(false);
+    });
+  });
+
+  describe('Upgrade & Billing entry points trên Navbar, User Dropdown và Mobile Menu', () => {
+    it('hiển thị nút Nâng cấp (navbar-upgrade-btn) tới /checkout cho người dùng Free và ẩn Premium badge', () => {
+      mockAuthService.currentUser.set({
+        ...mockUser,
+        tier: 'FREE',
+      });
+      fixture.detectChanges();
+
+      const el = fixture.nativeElement as HTMLElement;
+      expect(component.isPremium()).toBe(false);
+      const upgradeLink = el.querySelector<HTMLAnchorElement>('[data-testid="navbar-upgrade-btn"]');
+      expect(upgradeLink).toBeTruthy();
+      expect(upgradeLink?.getAttribute('href')).toBe('/checkout');
+      expect(upgradeLink?.getAttribute('aria-label')).toBeTruthy();
+      expect(el.querySelector('[data-testid="navbar-premium-badge"]')).toBeNull();
+    });
+
+    it('hiển thị huy hiệu Premium (navbar-premium-badge) tới /settings?tab=billing cho người dùng Premium/Pro', () => {
+      mockAuthService.currentUser.set({
+        ...mockUser,
+        tier: 'PREMIUM',
+      });
+      fixture.detectChanges();
+
+      const el = fixture.nativeElement as HTMLElement;
+      expect(component.isPremium()).toBe(true);
+      const premiumBadge = el.querySelector<HTMLAnchorElement>('[data-testid="navbar-premium-badge"]');
+      expect(premiumBadge).toBeTruthy();
+      expect(premiumBadge?.getAttribute('href')).toBe('/settings?tab=billing');
+      expect(premiumBadge?.getAttribute('aria-label')).toBe(
+        'Xem gói Premium và lịch sử thanh toán',
+      );
+      expect(el.querySelector('[data-testid="navbar-upgrade-btn"]')).toBeNull();
+    });
+
+    it('hiển thị mục Gói dịch vụ & Thanh toán và huy hiệu hạng gói có thể nhấn trong User Dropdown', () => {
+      mockAuthService.currentUser.set({
+        ...mockUser,
+        tier: 'FREE',
+      });
+      component.toggleUserMenu();
+      fixture.detectChanges();
+
+      const el = fixture.nativeElement as HTMLElement;
+      const billingLink = el.querySelector<HTMLAnchorElement>('[data-testid="user-menu-billing-link"]');
+      expect(billingLink).toBeTruthy();
+      expect(billingLink?.textContent).toContain('Gói dịch vụ & Thanh toán');
+      expect(billingLink?.getAttribute('href')).toBe('/checkout');
+
+      const tierBadge = el.querySelector<HTMLAnchorElement>('[data-testid="user-menu-tier-badge"]');
+      expect(tierBadge).toBeTruthy();
+      expect(tierBadge?.textContent?.trim()).toBe('Free');
+      expect(tierBadge?.getAttribute('href')).toBe('/checkout');
+
+      billingLink?.click();
+      fixture.detectChanges();
+      expect(component.isUserMenuOpen()).toBe(false);
+
+      // Premium user tier badge points to /settings?tab=billing
+      mockAuthService.currentUser.set({
+        ...mockUser,
+        tier: 'PRO',
+      });
+      component.toggleUserMenu();
+      fixture.detectChanges();
+
+      const proTierBadge = el.querySelector<HTMLAnchorElement>('[data-testid="user-menu-tier-badge"]');
+      expect(proTierBadge?.textContent?.trim()).toBe('Pro');
+      expect(proTierBadge?.getAttribute('href')).toBe('/settings?tab=billing');
+    });
+
+    it('hiển thị liên kết nâng cấp/thanh toán trong Mobile Menu và đóng menu khi nhấn', () => {
+      mockAuthService.currentUser.set({
+        ...mockUser,
+        tier: 'FREE',
+      });
+      component.toggleMobileMenu();
+      fixture.detectChanges();
+
+      const el = fixture.nativeElement as HTMLElement;
+      const mobileBillingLink = el.querySelector<HTMLAnchorElement>(
+        '[data-testid="mobile-menu-billing-link"]',
+      );
+      expect(mobileBillingLink).toBeTruthy();
+      expect(mobileBillingLink?.textContent).toContain('Nâng cấp Premium');
+      expect(mobileBillingLink?.getAttribute('href')).toBe('/checkout');
+
+      mobileBillingLink?.click();
+      fixture.detectChanges();
+      expect(component.isMobileMenuOpen()).toBe(false);
     });
   });
 });

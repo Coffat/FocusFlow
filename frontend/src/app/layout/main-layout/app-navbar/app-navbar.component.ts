@@ -17,7 +17,6 @@ import {
   LUCIDE_ICONS,
   LucideIconProvider,
   Play,
-  Search,
   Bell,
   Settings,
   LogOut,
@@ -31,11 +30,22 @@ import {
   CheckCheck,
   AlertTriangle,
   RefreshCw,
+  Crown,
+  CreditCard,
+  CalendarCheck,
+  CheckCircle2,
+  Info,
+  ArrowRight,
 } from 'lucide-angular';
 import { AuthService } from '../../../core/services/auth.service';
+import { AppToastService } from '../../../core/services/app-toast.service';
+import { normalizeApiError } from '../../../core/api/error-messages';
 import {
   NotificationItemDTO,
   NotificationService,
+  NotificationTypeMeta,
+  formatRelativeNotificationTime,
+  getNotificationTypeMeta,
 } from '../../../core/services/notification.service';
 
 export interface NavItem {
@@ -53,7 +63,6 @@ export interface NavItem {
       multi: true,
       useValue: new LucideIconProvider({
         Play,
-        Search,
         Bell,
         Settings,
         LogOut,
@@ -67,6 +76,12 @@ export interface NavItem {
         CheckCheck,
         AlertTriangle,
         RefreshCw,
+        Crown,
+        CreditCard,
+        CalendarCheck,
+        CheckCircle2,
+        Info,
+        ArrowRight,
       }),
     },
   ],
@@ -76,6 +91,7 @@ export interface NavItem {
 })
 export class AppNavbarComponent {
   private readonly authService = inject(AuthService);
+  private readonly appToast = inject(AppToastService);
   private readonly notificationService = inject(NotificationService);
   private readonly router = inject(Router);
   private readonly elementRef = inject(ElementRef);
@@ -125,6 +141,11 @@ export class AppNavbarComponent {
   readonly userTier = computed<string>(() => {
     const tier = this.currentUser()?.tier;
     return (tier || 'FREE').toUpperCase();
+  });
+
+  readonly isPremium = computed<boolean>(() => {
+    const tier = this.userTier();
+    return tier === 'PRO' || tier === 'PREMIUM';
   });
 
   readonly userRole = computed<string>(() => {
@@ -193,12 +214,26 @@ export class AppNavbarComponent {
     this.notificationService.loadNotifications();
   }
 
+  getNotificationMeta(notificationType: string): NotificationTypeMeta {
+    return getNotificationTypeMeta(notificationType);
+  }
+
+  formatNotificationTime(isoDate: string): string {
+    return formatRelativeNotificationTime(isoDate);
+  }
+
   onNotificationClick(item: NotificationItemDTO): void {
     if (!item.is_read) {
       this.notificationService
         .markRead(item.id)
         .pipe(takeUntilDestroyed(this.destroyRef))
-        .subscribe({ error: () => undefined });
+        .subscribe({
+          error: (err: unknown) => {
+            this.appToast.fromApiError(
+              normalizeApiError(err, 'Không thể đánh dấu thông báo đã đọc.'),
+            );
+          },
+        });
     }
     this.closeNotifications();
     if (item.resource_url) {
@@ -215,13 +250,20 @@ export class AppNavbarComponent {
       .markAllRead()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: () => this.markingAllRead.set(false),
-        error: () => this.markingAllRead.set(false),
+        next: () => {
+          this.markingAllRead.set(false);
+          this.appToast.success(
+            'Đã đánh dấu tất cả đã đọc',
+            'Tất cả thông báo của bạn đã được cập nhật trạng thái.',
+          );
+        },
+        error: (err: unknown) => {
+          this.markingAllRead.set(false);
+          this.appToast.fromApiError(
+            normalizeApiError(err, 'Không thể đánh dấu tất cả thông báo đã đọc.'),
+          );
+        },
       });
-  }
-
-  onSearchTrigger(): void {
-    this.router.navigate(['/roadmaps']);
   }
 
   onLogout(): void {
@@ -229,6 +271,7 @@ export class AppNavbarComponent {
     this.closeMobileMenu();
     this.closeNotifications();
     this.authService.logout();
+    this.appToast.info('Đã đăng xuất', 'Phiên làm việc của bạn đã kết thúc an toàn.');
     this.router.navigate(['/sign-in']);
   }
 

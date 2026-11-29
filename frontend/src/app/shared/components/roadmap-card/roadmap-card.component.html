@@ -220,9 +220,9 @@
 
       <!-- Domino Shift Policy Alert Note (for Paused) -->
       @if (status() === 'PAUSED') {
-        <div class="mt-3 p-2.5 rounded-lg bg-amber-50/60 border border-amber-200/60 text-[11px] text-amber-900 leading-relaxed flex items-start gap-2">
-          <span class="material-symbols-outlined text-[15px] text-amber-700 shrink-0 mt-0.5" aria-hidden="true">info</span>
-          <span>Lịch học tạm đóng băng. Khi kích hoạt lại, hệ thống sẽ tính lại đề xuất tịnh tiến lịch (Domino Shift).</span>
+        <div class="mt-3 p-2.5 rounded-lg bg-[var(--warning-soft)] border border-[var(--warning)]/30 text-[11px] text-[var(--on-surface)] leading-relaxed flex items-start gap-2">
+          <span class="material-symbols-outlined text-[15px] text-[var(--warning)] shrink-0 mt-0.5" aria-hidden="true">info</span>
+          <span>Lịch học đã được tịnh tiến bảo vệ bằng Domino Shift (không tăng <code class="font-mono">reschedule_count</code>); khi kích hoạt lại, hệ thống sẽ tự động điều chỉnh lịch từ hôm nay.</span>
         </div>
       }
     </div>

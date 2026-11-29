@@ -12,7 +12,7 @@
   "inverse-surface": "var(--neutral-900)",
   "inverse-on-surface": "var(--neutral-150)",
   "outline": "var(--neutral-650)",
-  "outline-variant": "var(--neutral-600)",
+  "outline-variant": "#e7e5e2",
   "surface-tint": "var(--green-600)",
   "primary": "var(--green-800)",
   "on-primary": "var(--neutral-25)",

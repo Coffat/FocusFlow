@@ -5,3 +5,74 @@
 .app-navbar {
   /* Architectural floating card navbar */
 }
+
+/* Premium Avatar Halo & Frame Distinction */
+.user-profile-button--premium {
+  border-color: color-mix(in srgb, var(--warning) 48%, transparent);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--warning-soft) 75%, var(--surface-container-lowest)),
+    var(--surface-container-lowest)
+  );
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--warning) 18%, transparent),
+    0 3px 12px -3px color-mix(in srgb, var(--warning) 35%, transparent);
+}
+
+.user-profile-button--premium:hover {
+  border-color: color-mix(in srgb, var(--warning) 72%, transparent);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--warning) 28%, transparent),
+    0 4px 16px -2px color-mix(in srgb, var(--warning) 45%, transparent);
+}
+
+.avatar-ring--premium {
+  padding: 2px;
+  background: conic-gradient(
+    from 0deg,
+    var(--warning),
+    color-mix(in srgb, var(--warning) 78%, var(--on-primary)),
+    color-mix(in srgb, var(--warning) 45%, var(--on-primary)),
+    var(--primary-container),
+    color-mix(in srgb, var(--warning) 78%, var(--on-primary)),
+    var(--warning)
+  );
+  box-shadow: 0 0 10px -1px color-mix(in srgb, var(--warning) 55%, transparent);
+  animation: premium-avatar-pulse 3.6s ease-in-out infinite;
+}
+
+.avatar-circle--premium {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--warning-soft) 85%, var(--surface-container-lowest)),
+    var(--surface-container-lowest)
+  );
+  color: var(--warning);
+  box-shadow: inset 0 0 0 1px var(--surface-container-lowest);
+}
+
+.avatar-crown-badge {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--warning) 78%, var(--on-primary)),
+    var(--warning)
+  );
+  color: var(--on-primary);
+  box-shadow: 0 0 0 1.5px var(--surface-container-lowest);
+}
+
+@keyframes premium-avatar-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 8px -1px color-mix(in srgb, var(--warning) 45%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 14px 1px color-mix(in srgb, var(--warning) 70%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .avatar-ring--premium {
+    animation: none;
+  }
+}

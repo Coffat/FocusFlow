@@ -164,6 +164,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/account/concept-masteries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List learner concept masteries with calibration gap and illusion-of-competence flags */
+        get: operations["list_concept_masteries_api_v1_account_concept_masteries_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/account/notifications": {
         parameters: {
             query?: never;
@@ -499,7 +516,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Create or reuse a PENDING subscription checkout session */
+        /** Create or reuse a PENDING subscription checkout session across VietQR/MoMo/VNPay */
         post: operations["create_billing_checkout_api_v1_account_billing_checkout_post"];
         delete?: never;
         options?: never;
@@ -524,6 +541,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/account/billing/transactions/by-ref/{transaction_ref}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a billing transaction by reference with strict learner ownership verification */
+        get: operations["get_billing_transaction_by_ref_api_v1_account_billing_transactions_by_ref__transaction_ref__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/billing/transactions/{transaction_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a billing transaction by ID with strict learner ownership verification */
+        get: operations["get_billing_transaction_by_id_api_v1_account_billing_transactions__transaction_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/billing/transactions/{transaction_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel learner's own PENDING checkout transaction */
+        post: operations["cancel_billing_transaction_api_v1_account_billing_transactions__transaction_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/billing/webhooks/payos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Receive PayOS v2 HMAC-SHA256 verified webhook (VietQR) */
+        post: operations["receive_payos_webhook_api_v1_account_billing_webhooks_payos_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/billing/webhooks/momo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Receive MoMo API v2 HMAC-SHA256 verified IPN callback */
+        post: operations["receive_momo_ipn_api_v1_account_billing_webhooks_momo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/billing/webhooks/vnpay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Receive VNPay v2.1.0 HMAC-SHA512 verified IPN callback */
+        get: operations["receive_vnpay_ipn_api_v1_account_billing_webhooks_vnpay_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/account/billing/webhook": {
         parameters: {
             query?: never;
@@ -533,7 +652,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Receive HMAC-SHA256 verified payment gateway webhook */
+        /** Receive internal HMAC-SHA256 verified payment gateway webhook */
         post: operations["receive_billing_webhook_api_v1_account_billing_webhook_post"];
         delete?: never;
         options?: never;
@@ -552,6 +671,40 @@ export interface paths {
         put?: never;
         /** Confirm a local_mock payment transaction in dev/test environments only */
         post: operations["mock_confirm_billing_transaction_api_v1_account_billing_mock_confirm__transaction_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/billing/transactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List payment transactions and revenue KPIs for Admin Portal (UC-27) */
+        get: operations["list_admin_billing_transactions_api_v1_admin_billing_transactions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/billing/transactions/{transaction_id}/reconcile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Manually reconcile a PENDING or EXPIRED transaction to PAID (UC-27) */
+        post: operations["reconcile_admin_billing_transaction_api_v1_admin_billing_transactions__transaction_id__reconcile_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -662,6 +815,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/account/calendar/export.ics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download authenticated learner's official schedule as RFC 5545 ICS */
+        get: operations["export_calendar_ics_api_v1_account_calendar_export_ics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/feeds/{token}.ics": {
         parameters: {
             query?: never;
@@ -711,6 +881,23 @@ export interface paths {
          * @description Bounded Context 2 health/status endpoint (UC-07..UC-10, UC-12).
          */
         get: operations["get_planning_context_status_api_v1_planning_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/planning/schedule-changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List schedule change history and active pause records for the authenticated learner */
+        get: operations["list_schedule_changes_api_v1_planning_schedule_changes_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -934,7 +1121,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Pause an ACTIVE Roadmap (`ACTIVE -> PAUSED`, UC-22) */
+        /** Pause an ACTIVE Roadmap (`ACTIVE -> PAUSED`) with Domino Shift (UC-22) */
         post: operations["pause_roadmap_api_v1_roadmaps__roadmap_id__pause_post"];
         delete?: never;
         options?: never;
@@ -1178,6 +1365,23 @@ export interface paths {
         get: operations["list_backlog_tasks_api_v1_tasks_backlog_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tasks/batch-backlog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move a batch of tasks back to Backlog in a single unit of work */
+        post: operations["batch_move_tasks_to_backlog_api_v1_tasks_batch_backlog_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1500,6 +1704,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/evaluation/proofs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List learner Prove Mode history with calibration gap metrics (UC-20) */
+        get: operations["list_milestone_proofs_api_v1_evaluation_proofs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/evaluation/milestones/{milestone_id}/proofs/latest": {
         parameters: {
             query?: never;
@@ -1568,6 +1789,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/evaluation/weekly-reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List historical SRL Weekly Reviews optionally filtered by roadmap (UC-21) */
+        get: operations["list_weekly_reviews_api_v1_evaluation_weekly_reviews_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/evaluation/weekly-reviews/latest": {
         parameters: {
             query?: never;
@@ -1609,8 +1847,42 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get 7-day breakdown, WRLS, and adherence stats (UC-19) */
+        /** Get 7-day breakdown, WRLS, adherence, and check-in stats (UC-19) */
         get: operations["get_weekly_analytics_api_v1_analytics_weekly_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/evidence-timeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get paginated study session evidence timeline with takeaways and check-ins (UC-19) */
+        get: operations["get_evidence_timeline_api_v1_analytics_evidence_timeline_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/telemetry/ai-quality": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get system-wide or user-scoped AI quality telemetry signals (ADMIN role required, UC-28) */
+        get: operations["get_admin_ai_quality_telemetry_api_v1_admin_telemetry_ai_quality_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1689,6 +1961,47 @@ export interface components {
             /** Tasks */
             tasks?: components["schemas"]["ExportTaskItemDTO"][];
         };
+        /** ActivePauseItemResponse */
+        ActivePauseItemResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Roadmap Id
+             * Format: uuid
+             */
+            roadmap_id: string;
+            /**
+             * Roadmap Title
+             * @default
+             */
+            roadmap_title: string;
+            /**
+             * Pause Start Date
+             * Format: date
+             */
+            pause_start_date: string;
+            /**
+             * Pause End Date
+             * Format: date
+             */
+            pause_end_date: string;
+            /** Shifted Days */
+            shifted_days: number;
+            /** Reason */
+            reason?: string | null;
+            /**
+             * Status
+             * @default ACTIVE
+             */
+            status: string;
+            /** Created At */
+            created_at?: string | null;
+            /** Updated At */
+            updated_at?: string | null;
+        };
         /** AddTaskDependencyRequest */
         AddTaskDependencyRequest: {
             /**
@@ -1701,6 +2014,195 @@ export interface components {
              * @default true
              */
             is_mandatory: boolean;
+        };
+        /**
+         * AdminAIQualityTelemetryResponse
+         * @description Pydantic v2 response schema for Admin AI Quality Telemetry (UC-28).
+         */
+        AdminAIQualityTelemetryResponse: {
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "SYSTEM" | "USER";
+            /** User Id */
+            user_id?: string | null;
+            /** Roadmap Id */
+            roadmap_id?: string | null;
+            /** Window Days */
+            window_days?: number | null;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Active Users Count */
+            active_users_count: number;
+            /** Total Roadmaps Count */
+            total_roadmaps_count: number;
+            /** Apply Rate */
+            apply_rate?: number | null;
+            /** Total Proposals */
+            total_proposals: number;
+            /** Applied Proposals */
+            applied_proposals: number;
+            /** Discarded Proposals */
+            discarded_proposals: number;
+            /** Proposal Edit Rate */
+            proposal_edit_rate?: number | null;
+            /** Avg Proposal Edits */
+            avg_proposal_edits?: number | null;
+            /** Task Cancel Rate */
+            task_cancel_rate?: number | null;
+            /** Task Manual Edit Rate */
+            task_manual_edit_rate?: number | null;
+            /** Task Completion Rate */
+            task_completion_rate?: number | null;
+            /** Session Completion Rate */
+            session_completion_rate?: number | null;
+            /** Session Early Stop Rate */
+            session_early_stop_rate?: number | null;
+            /** Mean Actual To Planned Ratio */
+            mean_actual_to_planned_ratio?: number | null;
+            /** Mastery Delta */
+            mastery_delta?: number | null;
+            /** Milestones With Repeat Proofs */
+            milestones_with_repeat_proofs: number;
+            /** Mean Concept Mastery */
+            mean_concept_mastery?: number | null;
+            /** Mean Calibration Error */
+            mean_calibration_error?: number | null;
+            /** Illusion Of Competence Rate */
+            illusion_of_competence_rate?: number | null;
+            /** Proof Attempts Count */
+            proof_attempts_count: number;
+            /** Concept Masteries Count */
+            concept_masteries_count: number;
+            /** Insufficient Data Signals */
+            insufficient_data_signals?: string[];
+        };
+        /**
+         * AdminBillingSummaryDTO
+         * @description Aggregate billing & reconciliation KPIs for Admin Dashboard (UC-27).
+         */
+        AdminBillingSummaryDTO: {
+            /** Total Paid Vnd */
+            total_paid_vnd: number;
+            /** Paid Count */
+            paid_count: number;
+            /** Pending Count */
+            pending_count: number;
+            /** Expired Count */
+            expired_count: number;
+            /** Failed Count */
+            failed_count: number;
+            /** Cancelled Count */
+            cancelled_count: number;
+            /** Late Reconciled Count */
+            late_reconciled_count: number;
+            /** Manual Reconciled Count */
+            manual_reconciled_count: number;
+        };
+        /**
+         * AdminBillingTransactionDTO
+         * @description Admin view of a payment transaction including learner identity and reconciliation trail.
+         */
+        AdminBillingTransactionDTO: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Transaction Ref */
+            transaction_ref: string;
+            /** Plan Code */
+            plan_code: string;
+            /**
+             * Payment Method
+             * @default VIETQR
+             * @enum {string}
+             */
+            payment_method: "VIETQR" | "MOMO" | "VNPAY";
+            /** Amount Vnd */
+            amount_vnd: number;
+            /** Currency */
+            currency: string;
+            /** Status */
+            status: string;
+            /** Provider */
+            provider: string;
+            /** Checkout Url */
+            checkout_url?: string | null;
+            /** Qr Code Url */
+            qr_code_url?: string | null;
+            /** Qr Code Data */
+            qr_code_data?: string | null;
+            payment_instructions?: components["schemas"]["PaymentInstructionsDTO"] | null;
+            /** Expires At */
+            expires_at?: string | null;
+            /** Webhook Signature Verified */
+            webhook_signature_verified: boolean;
+            /**
+             * Late Payment Reconciled
+             * @default false
+             */
+            late_payment_reconciled: boolean;
+            /**
+             * Manual Reconciled
+             * @default false
+             */
+            manual_reconciled: boolean;
+            /** Failure Reason */
+            failure_reason?: string | null;
+            /** Provider Txn Id */
+            provider_txn_id?: string | null;
+            /** Paid At */
+            paid_at?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** User Email */
+            user_email?: string | null;
+            /** User Full Name */
+            user_full_name?: string | null;
+            /** Provider Order Id */
+            provider_order_id?: string | null;
+            /** Bank Ref Code */
+            bank_ref_code?: string | null;
+            /** Reconciliation Reason */
+            reconciliation_reason?: string | null;
+            /** Reconciled By Admin Id */
+            reconciled_by_admin_id?: string | null;
+            /** Reconciled At */
+            reconciled_at?: string | null;
+        };
+        /**
+         * AdminBillingTransactionListDTO
+         * @description Paginated list of billing transactions plus aggregate summary for Admin Portal.
+         */
+        AdminBillingTransactionListDTO: {
+            /** Items */
+            items: components["schemas"]["AdminBillingTransactionDTO"][];
+            /** Total */
+            total: number;
+            summary: components["schemas"]["AdminBillingSummaryDTO"];
+        };
+        /**
+         * AdminReconcileRequestDTO
+         * @description Request payload for manual admin reconciliation of PENDING/EXPIRED payments (UC-27).
+         */
+        AdminReconcileRequestDTO: {
+            /** Bank Ref Code */
+            bank_ref_code: string;
+            /** Reason */
+            reason: string;
         };
         /** AllowedWindowDTO */
         AllowedWindowDTO: {
@@ -1759,6 +2261,22 @@ export interface components {
             /** Daily Metrics */
             daily_metrics?: components["schemas"]["AnalyticsDailyMetricResponse"][];
         };
+        /** AnalyticsWeeklyCheckinSummaryResponse */
+        AnalyticsWeeklyCheckinSummaryResponse: {
+            /**
+             * Checkin Count
+             * @default 0
+             */
+            checkin_count: number;
+            /** Avg Focus Level */
+            avg_focus_level?: number | null;
+            /** Avg Perceived Difficulty */
+            avg_perceived_difficulty?: number | null;
+            /** Time Sufficiency Counts */
+            time_sufficiency_counts?: {
+                [key: string]: number;
+            };
+        };
         /** AnalyticsWeeklyResponse */
         AnalyticsWeeklyResponse: {
             /**
@@ -1787,6 +2305,7 @@ export interface components {
             weekly_recovered_learning_sessions: number;
             /** Daily Breakdown */
             daily_breakdown?: components["schemas"]["AnalyticsDailyMetricResponse"][];
+            checkin_summary?: components["schemas"]["AnalyticsWeeklyCheckinSummaryResponse"];
         };
         /** ApplyScheduleProposalRequest */
         ApplyScheduleProposalRequest: {
@@ -1883,6 +2402,59 @@ export interface components {
             /** Updated At */
             updated_at: string;
         };
+        /** AvailabilityWindowResponse */
+        AvailabilityWindowResponse: {
+            /** Day Of Week */
+            day_of_week: number;
+            /** Day Name */
+            day_name: string;
+            /**
+             * Start Time
+             * Format: time
+             */
+            start_time: string;
+            /**
+             * End Time
+             * Format: time
+             */
+            end_time: string;
+            /**
+             * Energy Level
+             * @default MEDIUM
+             */
+            energy_level: string;
+            /**
+             * End Day Offset
+             * @default 0
+             */
+            end_day_offset: number;
+            /**
+             * Slot Type
+             * @default ALLOWED
+             */
+            slot_type: string;
+        };
+        /** BatchBacklogRequest */
+        BatchBacklogRequest: {
+            /** Task Ids */
+            task_ids: string[];
+            /**
+             * Allow Stalled Commitment
+             * @default false
+             */
+            allow_stalled_commitment: boolean;
+        };
+        /** BatchBacklogResponse */
+        BatchBacklogResponse: {
+            /** Moved Tasks */
+            moved_tasks?: components["schemas"]["TaskResponse"][];
+            /** Skipped Task Ids */
+            skipped_task_ids?: string[];
+            /** Skipped Reasons */
+            skipped_reasons?: {
+                [key: string]: string;
+            };
+        };
         /**
          * BillingConfigResponseDTO
          * @description Public server-owned billing release mode and capability response.
@@ -1903,6 +2475,8 @@ export interface components {
             status_message: string;
             /** Plans */
             plans: components["schemas"]["BillingPlanDTO"][];
+            /** Available Methods */
+            available_methods?: components["schemas"]["PaymentMethodConfigDTO"][];
         };
         /**
          * BillingPlanDTO
@@ -1925,6 +2499,11 @@ export interface components {
              * @enum {string}
              */
             billing_cycle: "MONTHLY" | "YEARLY";
+            /**
+             * Duration Days
+             * @default 30
+             */
+            duration_days: number;
             /** Ai Monthly Limit */
             ai_monthly_limit: number;
             /** Max Active Roadmaps */
@@ -2012,16 +2591,32 @@ export interface components {
             transaction_ref: string;
             /** Plan Code */
             plan_code: string;
+            /**
+             * Payment Method
+             * @default VIETQR
+             * @enum {string}
+             */
+            payment_method: "VIETQR" | "MOMO" | "VNPAY";
             /** Amount Vnd */
             amount_vnd: number;
+            /**
+             * Currency
+             * @default VND
+             */
+            currency: string;
             /** Status */
             status: string;
             /** Provider */
             provider: string;
+            /** Gateway Provider */
+            gateway_provider?: string | null;
             /** Checkout Url */
             checkout_url: string;
             /** Qr Code Url */
-            qr_code_url: string;
+            qr_code_url?: string | null;
+            /** Qr Code Data */
+            qr_code_data?: string | null;
+            payment_instructions?: components["schemas"]["PaymentInstructionsDTO"] | null;
             /**
              * Expires At
              * Format: date-time
@@ -2029,6 +2624,11 @@ export interface components {
             expires_at: string;
             /** Is Mock Provider */
             is_mock_provider: boolean;
+            /**
+             * Reused Pending
+             * @default false
+             */
+            reused_pending: boolean;
         };
         /** ClarificationAnswerItem */
         ClarificationAnswerItem: {
@@ -2153,6 +2753,66 @@ export interface components {
             /** Self Confidence */
             self_confidence?: number | null;
         };
+        /** ConceptMasteryItemDTO */
+        ConceptMasteryItemDTO: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Concept Key */
+            concept_key: string;
+            /** Concept Name */
+            concept_name: string;
+            /**
+             * Mastery Score
+             * @description Mastery score on 0..1 scale
+             */
+            mastery_score: number;
+            /**
+             * Mastery Pct
+             * @description Mastery score scaled to 0..100
+             */
+            mastery_pct: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "MASTERED" | "DEVELOPING" | "NEEDS_REINFORCEMENT";
+            /** Evidence Count */
+            evidence_count: number;
+            /** Last Evidence Type */
+            last_evidence_type: string;
+            /**
+             * Confidence Score
+             * @description Self-reported confidence on 0..1 scale when available
+             */
+            confidence_score?: number | null;
+            /**
+             * Calibration Gap
+             * @description Self-confidence (0..100) minus mastery_pct (0..100); positive indicates overconfidence
+             */
+            calibration_gap?: number | null;
+            /**
+             * Is Illusion Of Competence
+             * @default false
+             */
+            is_illusion_of_competence: boolean;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** ConceptMasteryListResponseDTO */
+        ConceptMasteryListResponseDTO: {
+            /** Items */
+            items: components["schemas"]["ConceptMasteryItemDTO"][];
+            /** Total */
+            total: number;
+            /** Illusion Of Competence Count */
+            illusion_of_competence_count: number;
+        };
         /** ConfirmPasswordResetSchema */
         ConfirmPasswordResetSchema: {
             /**
@@ -2192,6 +2852,12 @@ export interface components {
              * @enum {string}
              */
             plan_code: "PREMIUM_MONTHLY" | "PREMIUM_YEARLY";
+            /**
+             * Payment Method
+             * @default VIETQR
+             * @enum {string}
+             */
+            payment_method: "VIETQR" | "MOMO" | "VNPAY";
         };
         /** CreateKnowledgeUrlRequest */
         CreateKnowledgeUrlRequest: {
@@ -2299,9 +2965,7 @@ export interface components {
             /** Concept Id */
             concept_id?: string | null;
             /** Learning Resources */
-            learning_resources?: {
-                [key: string]: unknown;
-            }[];
+            learning_resources?: components["schemas"]["TaskLearningResourceSchema"][];
             /**
              * Confirm Soft Overflow
              * @default false
@@ -2519,6 +3183,13 @@ export interface components {
              * @description Mô tả tóm tắt phiên học
              */
             description?: string | null;
+            /**
+             * Learning Resources
+             * @description Tài liệu học tập gắn với task của khối lịch
+             */
+            learning_resources?: {
+                [key: string]: unknown;
+            }[];
         };
         /** DashboardSummaryResponseDTO */
         DashboardSummaryResponseDTO: {
@@ -2630,6 +3301,167 @@ export interface components {
              * @description Đánh dấu ngày hôm nay
              */
             is_today: boolean;
+        };
+        /**
+         * DominoShiftRoadmapResponse
+         * @description Roadmap response enriched with deterministic Domino Shift summary for Pause/Resume.
+         */
+        DominoShiftRoadmapResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /**
+             * Goal Id
+             * Format: uuid
+             */
+            goal_id: string;
+            /** Title */
+            title: string;
+            /** Description */
+            description?: string | null;
+            /** Status */
+            status: string;
+            /** Start Date */
+            start_date?: string | null;
+            /** Target Date */
+            target_date?: string | null;
+            /**
+             * Weekly Reschedule Budget
+             * @default 3
+             */
+            weekly_reschedule_budget: number;
+            /**
+             * Weekly Reschedule Used
+             * @default 0
+             */
+            weekly_reschedule_used: number;
+            /**
+             * Weekly Reschedule Remaining
+             * @default 3
+             */
+            weekly_reschedule_remaining: number;
+            /** Budget Week Start */
+            budget_week_start?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            goal?: components["schemas"]["GoalResponse"] | null;
+            /** Preliminary Feasibility */
+            preliminary_feasibility?: {
+                [key: string]: unknown;
+            } | null;
+            domino_shift_summary?: components["schemas"]["DominoShiftSummarySchema"] | null;
+        };
+        /**
+         * DominoShiftSummarySchema
+         * @description Structured summary of the deterministic Domino Shift applied on Pause/Resume (UC-22).
+         */
+        DominoShiftSummarySchema: {
+            /** Mode */
+            mode: string;
+            /**
+             * Affected Tasks Count
+             * @default 0
+             */
+            affected_tasks_count: number;
+            /**
+             * Affected Blocks Count
+             * @default 0
+             */
+            affected_blocks_count: number;
+            /**
+             * Available Days Shifted
+             * @default 0
+             */
+            available_days_shifted: number;
+            /**
+             * Total Shifted Minutes
+             * @default 0
+             */
+            total_shifted_minutes: number;
+            /** Projected End Date */
+            projected_end_date?: string | null;
+            /**
+             * Deadline Exceeded
+             * @default false
+             */
+            deadline_exceeded: boolean;
+            /**
+             * Protected Blocks Shifted Count
+             * @default 0
+             */
+            protected_blocks_shifted_count: number;
+            /**
+             * Soft Overflow Applied
+             * @default false
+             */
+            soft_overflow_applied: boolean;
+        };
+        /** EvidenceSessionItemResponse */
+        EvidenceSessionItemResponse: {
+            /**
+             * Session Id
+             * Format: uuid
+             */
+            session_id: string;
+            /**
+             * Roadmap Id
+             * Format: uuid
+             */
+            roadmap_id: string;
+            /** Roadmap Title */
+            roadmap_title?: string | null;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Ended At */
+            ended_at?: string | null;
+            /** Planned Minutes */
+            planned_minutes: number;
+            /** Actual Minutes */
+            actual_minutes: number;
+            /** Status */
+            status: string;
+            /** Session Mode */
+            session_mode: string;
+            /** Takeaway Content */
+            takeaway_content?: string | null;
+            /** Takeaway Self Confidence */
+            takeaway_self_confidence?: number | null;
+            /** Checkin Time Sufficiency */
+            checkin_time_sufficiency?: string | null;
+            /** Checkin Perceived Difficulty */
+            checkin_perceived_difficulty?: number | null;
+            /** Checkin Focus Level */
+            checkin_focus_level?: number | null;
+            /** Task Titles */
+            task_titles?: string[];
+        };
+        /** EvidenceTimelineResponse */
+        EvidenceTimelineResponse: {
+            /** Items */
+            items?: components["schemas"]["EvidenceSessionItemResponse"][];
+            /**
+             * Total
+             * @default 0
+             */
+            total: number;
         };
         /**
          * ExportAnalyticsSummaryDTO
@@ -2861,6 +3693,29 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** ExternalBusyBlockResponse */
+        ExternalBusyBlockResponse: {
+            /**
+             * Start At
+             * Format: date-time
+             */
+            start_at: string;
+            /**
+             * End At
+             * Format: date-time
+             */
+            end_at: string;
+            /**
+             * Summary
+             * @default Busy
+             */
+            summary: string;
+            /**
+             * Source
+             * @default GOOGLE_CALENDAR
+             */
+            source: string;
         };
         /** FinalizeSessionRequest */
         FinalizeSessionRequest: {
@@ -3295,6 +4150,46 @@ export interface components {
                 [key: string]: unknown;
             }[];
         };
+        /**
+         * MilestoneProofSummaryDTO
+         * @description Summary row for Prove Mode history list (`GET /api/v1/evaluation/proofs`).
+         */
+        MilestoneProofSummaryDTO: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Roadmap Id */
+            roadmap_id?: string | null;
+            /**
+             * Milestone Id
+             * Format: uuid
+             */
+            milestone_id: string;
+            /** Milestone Title */
+            milestone_title?: string | null;
+            /** Status */
+            status: string;
+            /** Verified Score */
+            verified_score?: number | null;
+            /** Self Confidence Avg */
+            self_confidence_avg?: number | null;
+            /** Calibration Gap */
+            calibration_gap?: number | null;
+            /**
+             * Is Illusion Of Competence
+             * @default false
+             */
+            is_illusion_of_competence: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Graded At */
+            graded_at?: string | null;
+        };
         /** MilestoneResponse */
         MilestoneResponse: {
             /**
@@ -3309,6 +4204,10 @@ export interface components {
             roadmap_id: string;
             /** Sequence Order */
             sequence_order: number;
+            /** Phase Name */
+            phase_name?: string | null;
+            /** Phase Order */
+            phase_order?: number | null;
             /** Title */
             title: string;
             /** Description */
@@ -3352,6 +4251,10 @@ export interface components {
              * @default 1
              */
             sequence_order: number;
+            /** Phase Name */
+            phase_name?: string | null;
+            /** Phase Order */
+            phase_order?: number | null;
             /** Title */
             title: string;
             /** Description */
@@ -3473,6 +4376,64 @@ export interface components {
             [key: string]: unknown;
         };
         /**
+         * PauseRoadmapRequest
+         * @description Optional request payload for pausing an active roadmap (UC-22).
+         */
+        PauseRoadmapRequest: {
+            /** Pause Start Date */
+            pause_start_date?: string | null;
+            /** Pause End Date */
+            pause_end_date?: string | null;
+            /** Reason */
+            reason?: string | null;
+            /**
+             * Confirm Soft Overflow
+             * @default false
+             */
+            confirm_soft_overflow: boolean;
+        };
+        /**
+         * PaymentInstructionsDTO
+         * @description Non-sensitive learner-facing payment instructions (bank transfer / wallet deeplink).
+         */
+        PaymentInstructionsDTO: {
+            /** Bank Bin */
+            bank_bin?: string | null;
+            /** Bank Name */
+            bank_name?: string | null;
+            /** Bank Account Number */
+            bank_account_number?: string | null;
+            /** Bank Account Name */
+            bank_account_name?: string | null;
+            /** Transfer Content */
+            transfer_content?: string | null;
+            /** Deeplink */
+            deeplink?: string | null;
+        };
+        /**
+         * PaymentMethodConfigDTO
+         * @description Public capability metadata for a single payment method.
+         */
+        PaymentMethodConfigDTO: {
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "VIETQR" | "MOMO" | "VNPAY";
+            /** Provider */
+            provider: string;
+            /** Enabled */
+            enabled: boolean;
+            /** Display Name */
+            display_name: string;
+            /** Description */
+            description: string;
+            /** Is Mock */
+            is_mock: boolean;
+            /** Disabled Reason */
+            disabled_reason?: string | null;
+        };
+        /**
          * PaymentTransactionDTO
          * @description Historical or pending payment transaction item for the authenticated learner.
          */
@@ -3486,6 +4447,12 @@ export interface components {
             transaction_ref: string;
             /** Plan Code */
             plan_code: string;
+            /**
+             * Payment Method
+             * @default VIETQR
+             * @enum {string}
+             */
+            payment_method: "VIETQR" | "MOMO" | "VNPAY";
             /** Amount Vnd */
             amount_vnd: number;
             /** Currency */
@@ -3494,10 +4461,31 @@ export interface components {
             status: string;
             /** Provider */
             provider: string;
+            /** Checkout Url */
+            checkout_url?: string | null;
             /** Qr Code Url */
             qr_code_url?: string | null;
+            /** Qr Code Data */
+            qr_code_data?: string | null;
+            payment_instructions?: components["schemas"]["PaymentInstructionsDTO"] | null;
+            /** Expires At */
+            expires_at?: string | null;
             /** Webhook Signature Verified */
             webhook_signature_verified: boolean;
+            /**
+             * Late Payment Reconciled
+             * @default false
+             */
+            late_payment_reconciled: boolean;
+            /**
+             * Manual Reconciled
+             * @default false
+             */
+            manual_reconciled: boolean;
+            /** Failure Reason */
+            failure_reason?: string | null;
+            /** Provider Txn Id */
+            provider_txn_id?: string | null;
             /** Paid At */
             paid_at?: string | null;
             /**
@@ -3553,6 +4541,8 @@ export interface components {
             role: string;
             /** Tier */
             tier: string;
+            /** Premium Expires At */
+            premium_expires_at?: string | null;
             /** Created At */
             created_at: string;
             srl_profile?: components["schemas"]["LearnerSrlProfileDTO"] | null;
@@ -3707,6 +4697,17 @@ export interface components {
             /** Self Confidence */
             self_confidence?: number | null;
         };
+        /**
+         * ResumeRoadmapRequest
+         * @description Optional request payload for resuming a paused roadmap with Domino Shift (UC-22).
+         */
+        ResumeRoadmapRequest: {
+            /**
+             * Confirm Soft Overflow
+             * @default false
+             */
+            confirm_soft_overflow: boolean;
+        };
         /** RoadmapDetailResponse */
         RoadmapDetailResponse: {
             /**
@@ -3734,6 +4735,23 @@ export interface components {
             start_date?: string | null;
             /** Target Date */
             target_date?: string | null;
+            /**
+             * Weekly Reschedule Budget
+             * @default 3
+             */
+            weekly_reschedule_budget: number;
+            /**
+             * Weekly Reschedule Used
+             * @default 0
+             */
+            weekly_reschedule_used: number;
+            /**
+             * Weekly Reschedule Remaining
+             * @default 3
+             */
+            weekly_reschedule_remaining: number;
+            /** Budget Week Start */
+            budget_week_start?: string | null;
             /**
              * Created At
              * Format: date-time
@@ -3784,6 +4802,23 @@ export interface components {
             /** Target Date */
             target_date?: string | null;
             /**
+             * Weekly Reschedule Budget
+             * @default 3
+             */
+            weekly_reschedule_budget: number;
+            /**
+             * Weekly Reschedule Used
+             * @default 0
+             */
+            weekly_reschedule_used: number;
+            /**
+             * Weekly Reschedule Remaining
+             * @default 3
+             */
+            weekly_reschedule_remaining: number;
+            /** Budget Week Start */
+            budget_week_start?: string | null;
+            /**
              * Created At
              * Format: date-time
              */
@@ -3798,6 +4833,67 @@ export interface components {
             preliminary_feasibility?: {
                 [key: string]: unknown;
             } | null;
+        };
+        /** ScheduleChangeHistoryResponse */
+        ScheduleChangeHistoryResponse: {
+            /** Items */
+            items?: components["schemas"]["ScheduleChangeLogItemResponse"][];
+            /** Active Pauses */
+            active_pauses?: components["schemas"]["ActivePauseItemResponse"][];
+        };
+        /** ScheduleChangeLogItemResponse */
+        ScheduleChangeLogItemResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Roadmap Id
+             * Format: uuid
+             */
+            roadmap_id: string;
+            /**
+             * Roadmap Title
+             * @default
+             */
+            roadmap_title: string;
+            /** Schedule Id */
+            schedule_id?: string | null;
+            /** Task Id */
+            task_id?: string | null;
+            /** Trigger Type */
+            trigger_type: string;
+            /** Action Type */
+            action_type: string;
+            /** Reason */
+            reason?: string | null;
+            /**
+             * Affected Tasks Count
+             * @default 0
+             */
+            affected_tasks_count: number;
+            /**
+             * Total Shifted Minutes
+             * @default 0
+             */
+            total_shifted_minutes: number;
+            /** Diff Payload */
+            diff_payload?: {
+                [key: string]: unknown;
+            };
+            /** Disruption Category */
+            disruption_category?: string | null;
+            /**
+             * Counts Toward Budget
+             * @default true
+             */
+            counts_toward_budget: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** ScheduleFeasibilitySchema */
         ScheduleFeasibilitySchema: {
@@ -3962,8 +5058,14 @@ export interface components {
             milestone_id: string;
             /** Title */
             title: string;
+            /** Description */
+            description?: string | null;
+            /** Concept Id */
+            concept_id?: string | null;
             /** Estimated Minutes */
             estimated_minutes: number;
+            /** Learning Resources */
+            learning_resources?: components["schemas"]["LearningResourceSchema"][];
             /** Scheduled Date */
             scheduled_date?: string | null;
             /** Scheduled Start */
@@ -4309,6 +5411,22 @@ export interface components {
              */
             created_at: string;
         };
+        /** TaskLearningResourceSchema */
+        TaskLearningResourceSchema: {
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
+            /**
+             * Type
+             * @default DOCS
+             */
+            type: string;
+            /** Description */
+            description?: string | null;
+        } & {
+            [key: string]: unknown;
+        };
         /** TaskResponse */
         TaskResponse: {
             /**
@@ -4523,6 +5641,8 @@ export interface components {
             description?: string | null;
             /** Estimated Minutes */
             estimated_minutes?: number | null;
+            /** Learning Resources */
+            learning_resources?: components["schemas"]["TaskLearningResourceSchema"][] | null;
         };
         /** UpdateWorkspaceStudioConfigRequest */
         UpdateWorkspaceStudioConfigRequest: {
@@ -4581,6 +5701,8 @@ export interface components {
             role: string;
             /** Tier */
             tier: string;
+            /** Premium Expires At */
+            premium_expires_at?: string | null;
             /** Created At */
             created_at: string;
         };
@@ -4786,6 +5908,18 @@ export interface components {
             week_end: string;
             /** Items */
             items?: components["schemas"]["WeeklyScheduleItemResponse"][];
+            /** Availability Mode */
+            availability_mode?: string | null;
+            /** Daily Capacity Minutes */
+            daily_capacity_minutes?: number | null;
+            /** Daily Capacity By Day */
+            daily_capacity_by_day?: {
+                [key: string]: number;
+            };
+            /** Availability Windows */
+            availability_windows?: components["schemas"]["AvailabilityWindowResponse"][];
+            /** External Busy Blocks */
+            external_busy_blocks?: components["schemas"]["ExternalBusyBlockResponse"][];
         };
         /** WorkspaceStudioConfigResponse */
         WorkspaceStudioConfigResponse: {
@@ -5086,6 +6220,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_concept_masteries_api_v1_account_concept_masteries_get: {
+        parameters: {
+            query?: {
+                roadmap_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConceptMasteryListResponseDTO"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -5662,7 +6827,9 @@ export interface operations {
     };
     list_billing_transactions_api_v1_account_billing_transactions_get: {
         parameters: {
-            query?: never;
+            query?: {
+                limit?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -5676,6 +6843,168 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaymentTransactionDTO"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_billing_transaction_by_ref_api_v1_account_billing_transactions_by_ref__transaction_ref__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                transaction_ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentTransactionDTO"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_billing_transaction_by_id_api_v1_account_billing_transactions__transaction_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                transaction_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentTransactionDTO"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_billing_transaction_api_v1_account_billing_transactions__transaction_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                transaction_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentTransactionDTO"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    receive_payos_webhook_api_v1_account_billing_webhooks_payos_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    receive_momo_ipn_api_v1_account_billing_webhooks_momo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    receive_vnpay_ipn_api_v1_account_billing_webhooks_vnpay_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
         };
@@ -5718,6 +7047,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BillingWebhookResponseDTO"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_admin_billing_transactions_api_v1_admin_billing_transactions_get: {
+        parameters: {
+            query?: {
+                status?: string | null;
+                payment_method?: string | null;
+                search?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminBillingTransactionListDTO"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reconcile_admin_billing_transaction_api_v1_admin_billing_transactions__transaction_id__reconcile_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                transaction_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminReconcileRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentTransactionDTO"];
                 };
             };
             /** @description Validation Error */
@@ -5951,6 +7350,26 @@ export interface operations {
             };
         };
     };
+    export_calendar_ics_api_v1_account_calendar_export_ics_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
     get_webcal_ics_feed_api_v1_feeds__token__ics_get: {
         parameters: {
             query?: never;
@@ -6036,6 +7455,38 @@ export interface operations {
                     "application/json": {
                         [key: string]: string;
                     };
+                };
+            };
+        };
+    };
+    list_schedule_changes_api_v1_planning_schedule_changes_get: {
+        parameters: {
+            query?: {
+                roadmap_id?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduleChangeHistoryResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -6513,7 +7964,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PauseRoadmapRequest"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -6521,7 +7976,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RoadmapResponse"];
+                    "application/json": components["schemas"]["DominoShiftRoadmapResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanningConflictResponse"];
                 };
             };
             /** @description Validation Error */
@@ -6538,6 +8002,10 @@ export interface operations {
     resume_roadmap_api_v1_roadmaps__roadmap_id__resume_post: {
         parameters: {
             query?: {
+                /**
+                 * @deprecated
+                 * @description Deprecated; Domino Shift now computes shifts deterministically from availability and PauseRecord.
+                 */
                 shift_days?: number | null;
             };
             header?: never;
@@ -6546,7 +8014,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ResumeRoadmapRequest"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -6554,7 +8026,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RoadmapResponse"];
+                    "application/json": components["schemas"]["DominoShiftRoadmapResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanningConflictResponse"];
                 };
             };
             /** @description Validation Error */
@@ -6982,6 +8463,11 @@ export interface operations {
             query?: {
                 roadmap_id?: string | null;
                 status?: string | null;
+                milestone_id?: string | null;
+                overdue_only?: boolean;
+                stalled_only?: boolean;
+                blocked_only?: boolean;
+                search?: string | null;
                 limit?: number | null;
                 offset?: number;
             };
@@ -7077,10 +8563,44 @@ export interface operations {
             };
         };
     };
+    batch_move_tasks_to_backlog_api_v1_tasks_batch_backlog_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BatchBacklogRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchBacklogResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_weekly_schedule_api_v1_tasks_schedule_week_get: {
         parameters: {
             query?: {
                 week_start?: string | null;
+                roadmap_id?: string | null;
             };
             header?: never;
             path?: never;
@@ -7730,6 +9250,38 @@ export interface operations {
             };
         };
     };
+    list_milestone_proofs_api_v1_evaluation_proofs_get: {
+        parameters: {
+            query?: {
+                roadmap_id?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MilestoneProofSummaryDTO"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_latest_milestone_proof_api_v1_evaluation_milestones__milestone_id__proofs_latest_get: {
         parameters: {
             query?: never;
@@ -7861,9 +9413,43 @@ export interface operations {
             };
         };
     };
+    list_weekly_reviews_api_v1_evaluation_weekly_reviews_get: {
+        parameters: {
+            query?: {
+                roadmap_id?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeeklyReviewResponseDTO"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     latest_weekly_review_api_v1_evaluation_weekly_reviews_latest_get: {
         parameters: {
-            query?: never;
+            query?: {
+                roadmap_id?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -7879,11 +9465,22 @@ export interface operations {
                     "application/json": components["schemas"]["WeeklyReviewResponseDTO"];
                 };
             };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
     };
     get_analytics_summary_api_v1_analytics_summary_get: {
         parameters: {
-            query?: never;
+            query?: {
+                roadmap_id?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -7899,12 +9496,22 @@ export interface operations {
                     "application/json": components["schemas"]["AnalyticsSummaryResponse"];
                 };
             };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
     };
     get_weekly_analytics_api_v1_analytics_weekly_get: {
         parameters: {
             query?: {
                 week_start?: string | null;
+                roadmap_id?: string | null;
             };
             header?: never;
             path?: never;
@@ -7919,6 +9526,73 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AnalyticsWeeklyResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_evidence_timeline_api_v1_analytics_evidence_timeline_get: {
+        parameters: {
+            query?: {
+                roadmap_id?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvidenceTimelineResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_admin_ai_quality_telemetry_api_v1_admin_telemetry_ai_quality_get: {
+        parameters: {
+            query?: {
+                window_days?: number | null;
+                all_time?: boolean;
+                user_id?: string | null;
+                roadmap_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAIQualityTelemetryResponse"];
                 };
             };
             /** @description Validation Error */

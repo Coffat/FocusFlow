@@ -2,7 +2,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Observable, catchError, finalize, of, tap } from 'rxjs';
-import { MessageService } from 'primeng/api';
+import { AppToastService } from './app-toast.service';
 import { components } from '../api/schema';
 import { API_ENDPOINTS } from '../constants/api-endpoints';
 
@@ -14,7 +14,7 @@ export type InitiateCalendarAuthResponseDTO = components['schemas']['InitiateCal
 })
 export class CalendarIntegrationService {
   private readonly http = inject(HttpClient);
-  private readonly messageService = inject(MessageService, { optional: true });
+  private readonly appToast = inject(AppToastService);
 
   private readonly _connection = signal<CalendarConnectionResponseDTO | null>(null);
   readonly connection = this._connection.asReadonly();
@@ -167,13 +167,6 @@ export class CalendarIntegrationService {
     summary: string,
     detail: string
   ): void {
-    if (this.messageService) {
-      this.messageService.add({
-        severity,
-        summary,
-        detail,
-        life: 5000,
-      });
-    }
+    this.appToast[severity](summary, detail, { life: 5000 });
   }
 }

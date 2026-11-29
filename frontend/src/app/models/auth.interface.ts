@@ -4,6 +4,7 @@ export interface UserProfile {
   fullName: string;
   role: string;
   tier: string;
+  premiumExpiresAt?: string | null;
   createdAt: string;
 }
 
@@ -13,6 +14,7 @@ export interface BackendUserPayload {
   full_name: string;
   role: string;
   tier: string;
+  premium_expires_at?: string | null;
   created_at: string;
 }
 
