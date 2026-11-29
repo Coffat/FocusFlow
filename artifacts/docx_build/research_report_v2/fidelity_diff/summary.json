@@ -1,0 +1,15 @@
+{
+  "a_docx": "/Users/vuthang/Documents/FocusFlow/docs_ute/03_status_reports/PROJECT STATUS REPORT - Week 11.docx",
+  "b_docx": "/Users/vuthang/Documents/FocusFlow/artifacts/docx_output/bao_cao_muc_tieu_va_tinh_thuc_tien_focusflow.docx",
+  "pages_a": 6,
+  "pages_b": 3,
+  "changed_pages": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "num_changed_pages": 6
+}

@@ -1,0 +1,44 @@
+{
+  "pricing_usd_per_1m": {
+    "prompt": 0.3,
+    "output_plus_thinking": 2.5
+  },
+  "hard_ceiling_usd": 3.0,
+  "safe_stop_usd": 2.9,
+  "prompt_tokens": 440661,
+  "output_tokens": 184438,
+  "thinking_tokens": 0,
+  "output_plus_thinking_tokens": 184438,
+  "calls": 113,
+  "est_usd": 0.59329,
+  "buckets": {
+    "test1_exp17_retest": {
+      "prompt_tokens": 121926,
+      "output_tokens": 53642,
+      "thinking_tokens": 0,
+      "calls": 29,
+      "est_usd": 0.17068
+    },
+    "test2_super_long": {
+      "prompt_tokens": 117799,
+      "output_tokens": 46208,
+      "thinking_tokens": 0,
+      "calls": 30,
+      "est_usd": 0.15086
+    },
+    "test3_checkpoint_resume": {
+      "prompt_tokens": 41686,
+      "output_tokens": 18691,
+      "thinking_tokens": 0,
+      "calls": 12,
+      "est_usd": 0.05923
+    },
+    "prior_rerun_discarded": {
+      "prompt_tokens": 159250,
+      "output_tokens": 65897,
+      "thinking_tokens": 0,
+      "calls": 42,
+      "est_usd": 0.21252
+    }
+  }
+}

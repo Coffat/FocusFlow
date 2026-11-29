@@ -1,0 +1,45 @@
+BÁO CÁO NỘI DUNG NGHIÊN CỨU
+MỤC TIÊU TÍNH THỰC TIỄN VÀ VẤN ĐỀ NGHIÊN CỨU
+Đề tài: FocusFlow — Hệ thống hỗ trợ lập kế hoạch và thực thi lộ trình tự học thích ứng tích hợp AI
+Phạm vi báo cáo: Làm rõ mục tiêu, tính thực tiễn và sự hiểu biết về vấn đề nghiên cứu
+Người thực hiện: Vũ Toàn Thắng (23110329) và Phan Đình Duẩn (23110192)
+Giảng viên hướng dẫn: ThS. Vũ Đình Bảo — Khoa Công nghệ Thông tin, HCMUTE
+Ngày lập: 20/11/2026
+1. PHẠM VI VÀ ĐỊNH HƯỚNG NGHIÊN CỨU
+FocusFlow là hệ thống hỗ trợ người tự học chuyển mục tiêu học tập thành lộ trình, thời gian biểu và hoạt động thực thi có thể theo dõi. Đề tài tập trung vào người học cá nhân có quỹ thời gian biến động, cần một cách quản lý liên tục từ xác định mục tiêu, lập kế hoạch, sắp lịch, thực hiện phiên học đến phản tư và điều chỉnh. Đây không phải là một chatbot đơn lẻ, công cụ lịch tổng quát hay hệ thống chấm điểm kiến thức chuyên môn.
+Khung nghiên cứu thống nhất chu trình Understand → Plan → Schedule → Adapt → Learn → Improve với ba pha học tập tự điều chỉnh của Zimmerman: Forethought, Performance và Self-Reflection. Trong đó, Roadmap trả lời câu hỏi học gì và theo thứ tự nào; Schedule trả lời học khi nào; Learner Model lưu giữ đặc điểm, hành vi và phản hồi học tập để hỗ trợ cá nhân hóa xuyên suốt nhiều lộ trình.
+2. MỤC TIÊU CỦA ĐỀ TÀI
+2.1. Mục tiêu tổng quát
+Phân tích, thiết kế, phát triển và đánh giá một hệ thống web hỗ trợ lập kế hoạch và thực thi lộ trình tự học thích ứng tích hợp AI; hệ thống phải giúp người học duy trì một chu trình học tập có cấu trúc, khả thi về thời gian và có khả năng phục hồi khi kế hoạch bị gián đoạn, đồng thời bảo đảm người học luôn kiểm soát lịch học chính thức.
+2.2. Mục tiêu cụ thể
+1. Xác định các khó khăn thực tế của người tự học, đặc biệt là phân rã mục tiêu lớn, phân mảnh công cụ, xung đột thời gian và đứt gãy kế hoạch khi có biến cố.
+2. Thiết kế mô hình nghiệp vụ tách biệt Roadmap, Schedule và Learner Model để thay đổi quỹ thời gian hoặc lịch bận không làm mất cấu trúc lộ trình và dữ liệu học tập cá nhân.
+3. Xây dựng các chức năng cốt lõi gồm quản lý mục tiêu và lộ trình, cấu hình thời gian rảnh, tạo và xem xét đề xuất lịch học, không gian thực thi phiên học, quản lý task, theo dõi tiến độ và phân tích kết quả học tập.
+4. Tích hợp AI cho các tác vụ cần suy luận ngữ nghĩa như làm rõ mục tiêu, phân rã lộ trình và đề xuất phục hồi; dùng các quy tắc xác định để kiểm tra ràng buộc thời gian, chồng lấn lịch và quan hệ tiên quyết.
+5. Đánh giá hệ thống bằng kiểm thử chức năng, kiểm thử tự động, đánh giá khả dụng với người dùng thử nghiệm và các chỉ số về khả năng hoàn thành tác vụ, mức độ bám sát lịch, tiến độ và trải nghiệm sử dụng.
+3. TÍNH THỰC TIỄN CỦA ĐỀ TÀI
+Người tự học hiện thường phải kết hợp nhiều công cụ: chatbot để lấy gợi ý, lịch để giữ khung giờ, ứng dụng Pomodoro để tập trung, ghi chú để lưu kiến thức và bảng task để theo dõi tiến độ. Các công cụ này đáp ứng từng nhu cầu riêng lẻ nhưng không duy trì cùng một trạng thái học tập. Khi lỡ một phiên học, người học phải tự xác định phần việc bị ảnh hưởng, tự dời lịch và tự bảo toàn thứ tự kiến thức; việc này làm tăng tải nhận thức và giảm khả năng quay lại kế hoạch.
+FocusFlow giải quyết trực tiếp khoảng trống đó bằng cách liên kết lộ trình, task, lịch học, phiên học và phản hồi trong cùng một hệ thống. Tính thực tiễn không nằm ở việc tự động hóa mọi quyết định, mà ở việc giảm thao tác thủ công và cung cấp đề xuất có kiểm soát. Đề xuất do AI sinh ra chỉ ở trạng thái draft; lịch chỉ trở thành OfficialSchedule sau khi người học xem xét và thực hiện Apply. Vì vậy, hệ thống vẫn phù hợp với bối cảnh học tập cá nhân có thay đổi thường xuyên và yêu cầu quyền tự chủ cao.
+4. SỰ HIỂU BIẾT VỀ VẤN ĐỀ NGHIÊN CỨU
+Vấn đề nghiên cứu là sự đứt đoạn giữa ý định học tập dài hạn và hành động học tập hằng ngày, không đơn thuần là thiếu một ứng dụng tạo lịch. Một lộ trình chỉ có nội dung nhưng thiếu khả năng xếp vào thời gian rảnh sẽ không thể thực hiện; một lịch có nhiều khung giờ nhưng bỏ qua trình tự tiên quyết lại không bảo đảm hiệu quả học; và một đề xuất AI không có cơ chế kiểm định có thể làm người học mất niềm tin hoặc gây xáo trộn lịch đã cam kết.
+Do đó, thiết kế của đề tài phân tách rõ phần AI Reasoning và Deterministic Scheduling. AI được dùng cho các nhiệm vụ cần hiểu ngữ cảnh; các ràng buộc cứng như quỹ thời gian rảnh, chồng lấn lịch, đồ thị phụ thuộc và điều kiện áp dụng lịch được kiểm tra bằng mã nguồn xác định. Cách phân tách này vừa tận dụng khả năng hỗ trợ của AI, vừa bảo đảm tính giải thích được, tính kiểm soát và khả năng kiểm thử của hệ thống.
+Vấn đề nghiên cứu
+Nguyên tắc xử lý
+Cơ sở hiện thực
+Mục tiêu lớn khó chuyển thành hành động học cụ thể.
+Tách lộ trình thành Goal, Roadmap, Milestone, Task và quan hệ tiên quyết.
+Planning context; các route Roadmap và kiểm tra DAG ở backend.
+Kế hoạch dễ vỡ khi quỹ thời gian hoặc lịch bận thay đổi.
+Tách Roadmap khỏi Schedule; kiểm tra Availability và đề xuất tái lập lịch trước khi áp dụng.
+ScheduleProposal, OfficialSchedule và các route availability/schedule.
+Timer, ghi chú và tiến độ bị tách khỏi nhiệm vụ học.
+Gắn phiên học, checklist, ghi chú và heartbeat vào lifecycle của Task.
+Execution context; Study Workspace và route Study Session.
+AI có thể tạo đề xuất không phù hợp hoặc làm người học mất quyền kiểm soát.
+AI chỉ suy luận và sinh draft; ràng buộc cứng do thuật toán kiểm tra; người học Apply.
+LLMProviderPort, validation gate, ScheduleProposal DRAFT và Apply route.
+5. CƠ SỞ HIỆN THỰC VÀ HƯỚNG ĐÁNH GIÁ
+Mã nguồn hiện tại đã tổ chức backend theo bốn bounded context account, planning, execution và evaluation, cùng shared kernel; các router API bao phủ account, availability, planning/roadmaps, execution/tasks/sessions và evaluation/analytics. Ở giao diện, các feature đã được tách theo dashboard, roadmaps, workspace, schedule, tasks, analytics, profile, settings và admin. Đây là cơ sở để kiểm chứng chu trình nghiệp vụ từ lập kế hoạch đến thực thi và phản tư, thay vì chỉ trình diễn từng màn hình độc lập.
+Các điểm kỹ thuật cần được đánh giá gồm: tính đúng đắn của các ràng buộc lịch và quan hệ tiên quyết; việc AI chỉ tạo ScheduleProposal ở trạng thái DRAFT trước bước Apply; độ bền của phiên học thông qua heartbeat; tính nhất quán của dữ liệu tiến độ và phân tích; khả năng bảo vệ dữ liệu người dùng. Việc đánh giá UAT và các chỉ số định lượng chỉ được kết luận sau khi có dữ liệu thử nghiệm thực tế; báo cáo này không coi mục tiêu hoặc thiết kế là kết quả thực nghiệm đã đạt được.
+6. KẾT LUẬN
+Mục tiêu của FocusFlow là xây dựng một hệ thống tự học thích ứng có thể biến mục tiêu thành hành động học hằng ngày, hỗ trợ người học thực hiện và phục hồi kế hoạch khi có thay đổi. Đề tài có tính thực tiễn vì tập trung vào các điểm đứt gãy thường gặp của quá trình tự học và đề xuất một cơ chế tích hợp, có kiểm soát giữa AI, thuật toán lập lịch và quyết định của người học. Các mục tiêu được xác định theo hướng có thể thiết kế, hiện thực và đánh giá bằng các tiêu chí kỹ thuật và trải nghiệm người dùng cụ thể.

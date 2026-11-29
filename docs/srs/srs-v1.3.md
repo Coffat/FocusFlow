@@ -869,7 +869,7 @@ Mục này chuẩn hóa toàn bộ các máy trạng thái (State Machines) củ
 - **Dữ liệu đầu vào**: Thông tin Goal và ngữ cảnh làm rõ của người học.
 - **Luồng chính**:
   1. Planner lập **coverage blueprint** từ mục tiêu, prerequisite và learner context, sau đó sinh danh sách Milestones không rỗng có `sequence_order` liên tục; mỗi Milestone có `learning_outcomes`, `completion_criteria`, `estimated_effort_minutes`, `required_concepts`, `unverified_concepts` và quan hệ tiên quyết.
-  2. Hai AI Critic độc lập chạy song song: Critic A kiểm coverage/prerequisite/trùng lặp/khoảng trống; Critic B kiểm learner fit/deadline/cognitive load/tính đo lường. Deterministic coverage gate hợp nhất lỗi nghiêm trọng thành structured violations và cho Planner tối đa 2 vòng tự sửa trong cùng quota reservation.
+  2. Bộ kiểm định tất định (Deterministic Milestone & Prerequisite Gate) kiểm tra độ phủ các trường bắt buộc, tính liên tục của `sequence_order`, không trùng lặp `required_concepts` giữa các Milestone và không đảo ngược thứ tự đồ thị khái niệm tiên quyết (`REQUIRES`), đóng gói các vi phạm thành `ConstraintViolationDTO` có cấu trúc để Planner tự sửa tối đa 2 vòng trong cùng quota reservation.
   3. Giao diện hiển thị danh sách Milestones cho Learner.
   4. Learner có quyền: thêm mới, sửa đổi tên/mô tả/thứ tự, hoặc xóa bớt Milestone.
   5. Learner bấm "Duyệt Milestones (Approve Milestones)".
@@ -877,7 +877,7 @@ Mục này chuẩn hóa toàn bộ các máy trạng thái (State Machines) củ
 - **Luồng ngoại lệ**:
   - *AI trả về sai cấu trúc sau 2 lần tự động thử lại*: Hủy thao tác, hoàn trả giữ chỗ hạn ngạch AI (`RELEASED`) theo `FR-AI-001` và cho phép thử lại hoặc lập kế hoạch thủ công (`UC-09`).
 - **Hậu điều kiện**: Roadmap lưu danh sách Milestones ở trạng thái `APPROVED`.
-- **Tiêu chí chấp nhận**: Hệ thống không bao giờ tự động sinh task chi tiết nếu Learner chưa bấm duyệt Milestones; không lưu bản nháp nếu danh sách rỗng, thứ tự không liên tục, coverage gate thất bại hoặc còn lỗi Critic nghiêm trọng. Mục tiêu nhỏ được phép có ít Milestones; mục tiêu rộng phải tiếp tục phân rã đến khi bao phủ đủ phạm vi.
+- **Tiêu chí chấp nhận**: Hệ thống không bao giờ tự động sinh task chi tiết nếu Learner chưa bấm duyệt Milestones; không lưu bản nháp nếu danh sách rỗng, thứ tự không liên tục, coverage gate thất bại, trùng lặp khái niệm bắt buộc hoặc đảo ngược thứ tự khái niệm tiên quyết. Mục tiêu nhỏ được phép có ít Milestones; mục tiêu rộng phải tiếp tục phân rã đến khi bao phủ đủ phạm vi.
 - **Phương pháp kiểm chứng**: End-to-end Automated Test.
 - **Truy vết**: BR-001, BUSR-02, UC-07, NFR-AI-001.
 
@@ -970,8 +970,8 @@ Mục này chuẩn hóa toàn bộ các máy trạng thái (State Machines) củ
      - Kiểm tra đồ thị phụ thuộc tiên quyết không có chu trình (DAG acyclicity) và ngày học của task hậu kế không đứng trước task tiền đề (`FR-TASK-003`).
      - Kiểm tra giới hạn thời lượng task hợp lệ (`estimated_effort` / `estimated_minutes`): **$30\text{--}120$ phút** đối với task do AI sinh (`FR-PLAN-002`, `FR-ADAPT-002`, có thể tách thành các `schedule_blocks` $\ge 30$ phút) và **$15\text{--}240$ phút** đối với task do người học tạo hoặc chỉnh sửa thủ công (`FR-PLAN-004`, `FR-TASK-001`).
      - Kiểm tra 5 quy tắc **Schedule Resilience**: (1) `Buffer Time` ($\ge 10\text{--}15$ phút nghỉ giữa các `schedule_blocks`), (2) `Recovery Window` (giữ $\ge 15\%$ dung lượng dự phòng tuần), (3) `Daily Workload Cap` (trần nỗ lực nhận thức mỗi ngày), (4) `Protected Sessions` (không tự động dời các phiên đã ghim `is_protected = TRUE`), và (5) `Schedule Stability` (neo giữ lịch trong cửa sổ gần khi tái lập lịch).
-  3. *Tầng 3 — Cổng tham vấn mềm (Soft Advisory Gate — Lightweight LLM Pedagogical Judge)*: Đánh giá độ dốc nhận thức (kiến thức nền tảng xếp trước nâng cao) và tính hợp lý của khối lượng học, vận hành với giới hạn thời gian chờ độc lập **$\le 5\text{ giây}$** và cơ chế **Fail-Open**.
-- **Rà soát chất lượng trước Tầng 1–3**: Hai AI Critic độc lập cho từng giai đoạn Milestone và Task chạy song song qua Shared AI Harness Runtime. Lỗi nghiêm trọng của Critic là hard-block cho bản nháp sinh bởi AI; Planner được tối đa 2 vòng repair và mỗi repair phải được cả deterministic gate lẫn hai Critic rà lại. Planner, Critic và repair dùng chung một quota reservation; toàn pipeline chịu hard timeout tổng 55 giây.
+  3. *Tầng 3 — Cổng tham vấn mềm (Soft Advisory Gate — Lightweight LLM Pedagogical Judge)*: Đánh giá độ dốc nhận thức (kiến thức nền tảng xếp trước nâng cao) và tính hợp lý của khối lượng học, vận hành với giới hạn thời gian chờ độc lập **$\le 5\text{ giây}$** và cơ chế **Fail-Open** (mặc định tắt trên đường nóng production với `judge_status = 'SKIPPED'`, bật cho đánh giá chất lượng offline hoặc sampling tùy chọn; chỉ mang tính tham vấn, không kích hoạt retry sinh lại lịch và tuyệt đối không chặn thao tác `Apply`).
+- **Kiểm tra độ phủ & thứ tự tiên quyết tất định**: Ở cả hai giai đoạn Milestone và Task, hệ thống kiểm tra tất định độ phủ mục tiêu học tập (`covered_outcome_ids`), độ phủ khái niệm bắt buộc (`required_concepts`), tính duy nhất của khái niệm giữa các Milestone và thứ tự đồ thị tiên quyết (`REQUIRES`). Vi phạm ràng buộc tất định là hard-block cho bản nháp sinh bởi AI; Planner/Decomposer được tối đa 2 vòng tự sửa lỗi (self-correction retry) trong cùng một quota reservation và mỗi vòng sửa đều phải qua lại toàn bộ cổng kiểm định tất định; toàn pipeline chịu hard timeout tổng 55 giây.
 - **Tiền điều kiện**: Hệ thống nhận dữ liệu lịch dự thảo từ AI hoặc yêu cầu thay đổi lịch từ người học.
 - **Tác nhân kích hoạt**: Sự kiện sinh đề xuất từ AI (`UC-08`, `UC-23`, `UC-24`) hoặc thao tác áp dụng/chỉnh sửa lịch của người học (`UC-08`, `UC-09`, `UC-11`, `UC-13`, `UC-22`, `UC-23`, `UC-24`).
 - **Dữ liệu đầu vào**: Danh sách task dự thảo/thay đổi, Quan hệ tiên quyết, Cấu hình thời gian rảnh (Availability), Lịch chính thức hiện có và khoảng bận ngoại vi.
@@ -1784,11 +1784,12 @@ Mục này chuẩn hóa toàn bộ các máy trạng thái (State Machines) củ
 ## 8. Yêu cầu Phi Chức năng (Non-Functional Requirements - NFR)
 
 ### 8.1 Hiệu năng & Thời gian Phản hồi (NFR-PERF)
-- **NFR-PERF-001: Giới hạn Thời gian Tạo Lịch AI (AI Generation Latency & Hard Timeout)**
-  - Quá trình xử lý sinh lộ trình và đề xuất lịch từ External LLM phải hoàn tất hiển thị cho người dùng trong thời gian $\le \mathbf{60}$ giây.
-  - Backend phải áp dụng thời gian ngắt cứng (Hard Timeout) chính xác ở giây thứ **55**; nếu quá thời gian này, kết nối phải bị hủy và trả về mã lỗi cấu trúc kèm phương án dự phòng.
-  - *Phương pháp kiểm chứng*: Đo lường tự động bằng công cụ kiểm thử hiệu năng API (k6 / Postman) và đồng hồ mạng.
-  - *Truy vết*: BR-001, FR-AI-002, TC2.1.
+- **NFR-PERF-001: Giới hạn Thời gian Tạo Lịch AI (AI Generation Latency, Per-Call Hard Timeout & Adaptive Multi-Wave Budget)**
+  - **Per-LLM-Call Hard Timeout (`FR-AI-002`)**: Mỗi lệnh gọi External LLM độc lập phải áp dụng thời gian ngắt cứng (Hard Timeout) $\le \mathbf{55}$ giây (`ai_hard_timeout_seconds = 55s`, mỗi subjob phân rã cột mốc $\le 36\text{s}$); nếu quá thời gian này, kết nối phải bị hủy và trả về mã lỗi cấu trúc kèm phương án dự phòng/nối lại từ checkpoint.
+  - **Lộ trình tiêu chuẩn ($\le 6$ cột mốc — 1 wave song song với `concurrency = 6`)**: Toàn bộ quá trình sinh lộ trình và đề xuất lịch phải hoàn tất trong ngân sách pipeline $\le \mathbf{55}$ giây và hiển thị cho người dùng trong thời gian $\le \mathbf{60}$ giây.
+  - **Lộ trình dài ($7\text{..}30+$ cột mốc — Adaptive Multi-Wave)**: Ngân sách toàn tiến trình (pipeline timeout) được mở rộng tuyến tính theo số wave song song ($\min(300\text{s},\ 55\text{s} + 42\text{s} \times (\text{waves} - 1))$, trần cứng **300 giây**), liên tục phát sự kiện tiến trình SSE theo từng cột mốc kèm keepalive 10 giây (trần stream SSE `330` giây), lưu checkpoint bền vững theo từng cột mốc, và tự động gia hạn TTL giữ chỗ hạn ngạch AI (`120s..360s`).
+  - *Phương pháp kiểm chứng*: Đo lường tự động bằng công cụ kiểm thử hiệu năng API (k6 / Postman), bộ kiểm thử multi-wave/checkpoint resume và đồng hồ mạng.
+  - *Truy vết*: BR-001, FR-AI-002, ADR-005, TC2.1.
 
 - **NFR-PERF-002: Độ trễ Thao tác Giao diện & Phản hồi Backend (Interaction Latency)**
   - Các tương tác cơ bản của người dùng trên giao diện web (tick hoàn thành task, khởi động/dừng đồng hồ timer, chuyển tab không gian học tập) phải phản hồi thị giác trong vòng $\le \mathbf{500}$ ms.
