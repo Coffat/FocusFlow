@@ -2061,3 +2061,102 @@ async def test_litellm_adapter_records_retry_count_on_http500_recovery(
     telemetry_logs = [e for e in cap_logs if e.get("event") == "llm_latency_telemetry"]
     assert len(telemetry_logs) == 1
     assert telemetry_logs[0]["retries"] == 1
+
+
+@pytest.mark.asyncio
+async def test_google_genai_stream_structured_and_execution_manager_execute_stream(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Verify native Gemini generate_content_stream, CircuitBreaker forwarding, and AIExecutionManager.execute_stream."""
+    from google import genai
+
+    from src.shared_kernel.application.harness.execution_manager import AIExecutionManager
+    from src.shared_kernel.infrastructure.external_ai.circuit_breaker import (
+        CircuitBreakingLLMProvider,
+        InMemoryCircuitStateStore,
+    )
+
+    stream_calls: list[tuple[str, Any]] = []
+
+    class FakeStreamModels:
+        async def generate_content_stream(
+            self,
+            *,
+            model: str,
+            contents: Any,
+            config: Any,
+        ) -> Any:
+            del contents
+            stream_calls.append((model, config))
+            if model == "gemini-3.8-flash-medium-bad":
+                raise RuntimeError("503 SERVICE_UNAVAILABLE before first chunk")
+
+            async def _gen() -> Any:
+                parts = [
+                    '{"status": "ok", "summary": "streamed", ',
+                    '"milestones": [{"sequence_order": 1, "title": "M1", "description": "D1"}]}',
+                ]
+                for idx, part in enumerate(parts):
+                    usage = (
+                        SimpleNamespace(
+                            prompt_token_count=42,
+                            candidates_token_count=30,
+                            thoughts_token_count=8,
+                        )
+                        if idx == len(parts) - 1
+                        else None
+                    )
+                    yield SimpleNamespace(text=part, usage_metadata=usage)
+
+            return _gen()
+
+    monkeypatch.delenv("RUNNING_IN_DOCKER", raising=False)
+    monkeypatch.setattr(
+        genai,
+        "Client",
+        lambda **kwargs: SimpleNamespace(aio=SimpleNamespace(models=FakeStreamModels())),
+    )
+
+    adapter = LiteLLMAdapter()
+    adapter._settings = SimpleNamespace(  # type: ignore[assignment]
+        llm_provider="gemini",
+        llm_thinking_control="model_suffix",
+        llm_model="gemini-3.8-flash",
+        llm_model_low="gemini-3.8-flash-low",
+        llm_model_medium="gemini-3.8-flash-medium-bad",
+        llm_model_high="gemini-3.8-flash-high",
+        llm_fallback_models="gemini-3.8-flash",
+        llm_api_key="real-test-key",
+        llm_base_url="http://127.0.0.1:8045",
+        llm_thinking_level="MEDIUM",
+        llm_schema_enforced_by_gateway=False,
+        ai_hard_timeout_seconds=30.0,
+    )
+    cb_provider = CircuitBreakingLLMProvider(adapter, InMemoryCircuitStateStore())
+    assert cb_provider.supports_structured_streaming is True
+
+    received_deltas: list[str] = []
+
+    async def _on_chunk(delta: str) -> None:
+        received_deltas.append(delta)
+
+    exec_mgr = AIExecutionManager(provider=cb_provider, manage_quota=False, timeout_seconds=15.0)
+    exec_res = await exec_mgr.execute_stream(
+        user_id=uuid4(),
+        operation_type="MILESTONE_GEN",
+        system_prompt="Sys",
+        user_prompt="Plan streamed",
+        response_schema=SampleRoadmapOutput,
+        thinking_level="MEDIUM",
+        on_text_chunk=_on_chunk,
+    )
+
+    assert len(received_deltas) == 2
+    assert isinstance(exec_res.value, SampleRoadmapOutput)
+    assert exec_res.value.summary == "streamed"
+    assert exec_res.prompt_tokens == 42
+    assert exec_res.completion_tokens == 38  # 30 candidates + 8 thoughts
+    assert exec_res.thinking_tokens == 8
+    # Failed candidate fell back cleanly to fallback model before first chunk
+    assert [m for m, _ in stream_calls] == ["gemini-3.8-flash-medium-bad", "gemini-3.8-flash"]
+    assert stream_calls[1][1].response_json_schema is not None

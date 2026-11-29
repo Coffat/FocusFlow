@@ -854,14 +854,6 @@ async def test_task_decomposer_summary_step_records_thinking_tokens_and_commits_
                 timeout_seconds,
                 tool_call_timeout_seconds,
             )
-            if "[INDEPENDENT_CRITIC:" in user_prompt:
-                return LLMGenerationResult(
-                    payload={"status": "PASS", "score": 90, "issues": []},
-                    prompt_tokens=30,
-                    output_tokens=15,
-                    thinking_tokens=3,
-                    model_id="gemini-3.8-flash-low",
-                )
             if "[PROPOSAL_PAYLOAD]" in user_prompt or "pedagogical-quality-judge" in user_prompt:
                 return LLMGenerationResult(
                     payload={"score": 88, "issues": []},
@@ -998,11 +990,11 @@ async def test_task_decomposer_summary_step_records_thinking_tokens_and_commits_
         now=now,
     )
 
-    # Decomposer (100p, 80o, 20t) + 2 Critics (30p, 15o, 3t each) + Judge (25p, 12o, 2t)
-    # Total: prompt=185, completion=122 (includes 28 thinking_tokens), thinking=28
+    # Decomposer (100p, 80o, 20t) + Judge (25p, 12o, 2t)
+    # Total: prompt=125, completion=92, thinking=22
     assert len(quota.commits) == 1
-    assert quota.commits[0]["prompt_tokens"] == 185
-    assert quota.commits[0]["completion_tokens"] == 122
+    assert quota.commits[0]["prompt_tokens"] == 125
+    assert quota.commits[0]["completion_tokens"] == 92
 
     summary_steps = [
         s
@@ -1011,17 +1003,17 @@ async def test_task_decomposer_summary_step_records_thinking_tokens_and_commits_
     ]
     assert len(summary_steps) == 1
     out = summary_steps[0].output_payload
-    assert out["prompt_tokens"] == 185
-    assert out["output_tokens"] == 122
-    assert out["completion_tokens"] == 122
-    assert out["thinking_tokens"] == 28
+    assert out["prompt_tokens"] == 125
+    assert out["output_tokens"] == 92
+    assert out["completion_tokens"] == 92
+    assert out["thinking_tokens"] == 22
 
 
 @pytest.mark.asyncio
-async def test_milestone_generation_skips_critic_on_low_budget_without_crashing(
+async def test_milestone_generation_succeeds_in_single_planner_call_under_tight_budget(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """When remaining SSE pipeline budget < ai_min_critic_remaining_seconds, Milestone Gen skips Critic with warning."""
+    """Milestone Gen executes deterministic validation directly with zero LLM critic calls."""
     from types import SimpleNamespace
 
     import src.planning.application.use_cases.milestone_use_cases as ms_mod
@@ -1067,6 +1059,8 @@ async def test_milestone_generation_skips_critic_on_low_budget_without_crashing(
         )
     )
 
+    llm_calls = 0
+
     class _SlowPlannerLLM(StubLLMAdapter):
         async def generate_structured(
             self,
@@ -1081,11 +1075,11 @@ async def test_milestone_generation_skips_critic_on_low_budget_without_crashing(
             timeout_seconds: float | None = None,
             tool_call_timeout_seconds: float | None = None,
         ) -> LLMGenerationResult:
-            del system_prompt, response_schema, tools, tool_executor, max_tool_calls
+            nonlocal llm_calls
+            del system_prompt, user_prompt, response_schema, tools, tool_executor, max_tool_calls
             del thinking_level, timeout_seconds, tool_call_timeout_seconds
-            if "[INDEPENDENT_CRITIC:" in user_prompt:
-                raise AssertionError("Critic must be skipped when budget is below threshold!")
-            await asyncio.sleep(0.08)
+            llm_calls += 1
+            await asyncio.sleep(0.05)
             return LLMGenerationResult(
                 payload={
                     "milestones": [
@@ -1116,9 +1110,6 @@ async def test_milestone_generation_skips_critic_on_low_budget_without_crashing(
         ai_milestone_planner_timeout_seconds=1.0,
         ai_tool_call_timeout_seconds=1.0,
         llm_tool_timeout_seconds=1.0,
-        ai_quality_critic_timeout_seconds=1.0,
-        ai_quality_arbiter_timeout_seconds=1.0,
-        ai_min_critic_remaining_seconds=0.5,
         ai_min_retry_remaining_seconds=0.5,
     )
     monkeypatch.setattr(ms_mod, "get_settings", lambda: fake_settings)
@@ -1151,7 +1142,7 @@ async def test_milestone_generation_skips_critic_on_low_budget_without_crashing(
         now=now,
     )
     assert len(milestones) == 1
+    assert llm_calls == 1
     saved_roadmap = await roadmap_repo.get_by_id_for_user(roadmap_id, user_id)
     assert saved_roadmap is not None
-    assert saved_roadmap.planning_metadata["quality_reviews"][0]["status"] == "SKIPPED_LOW_BUDGET"
-    assert any("Critic" in w for w in saved_roadmap.planning_metadata["advisory_warnings"])
+    assert saved_roadmap.planning_metadata["scope_summary"] == "Bao phủ cốt lõi FastAPI."

@@ -532,9 +532,14 @@ class StubLLMAdapter(LLMProviderPort):
         self.last_model_used: str = "stub-deterministic"
         self.degraded_model_used: bool = False
         self.last_degraded_model_used: bool = False
+        self.last_stream_usage: dict[str, Any] = {}
 
     @property
     def supports_native_structured_output(self) -> bool:
+        return True
+
+    @property
+    def supports_structured_streaming(self) -> bool:
         return True
 
     async def generate_structured(
@@ -728,6 +733,8 @@ class StubLLMAdapter(LLMProviderPort):
         default_milestones = [
             {
                 "sequence_order": 1,
+                "phase_order": 1,
+                "phase_name": "Giai đoạn 1: Nền tảng & Thiết lập",
                 "title": "Nền tảng cốt lõi & Thiết lập môi trường",
                 "description": "Nắm vững kiến thức nền tảng và chuẩn bị công cụ thực hành.",
                 "learning_outcomes": [
@@ -744,6 +751,8 @@ class StubLLMAdapter(LLMProviderPort):
             },
             {
                 "sequence_order": 2,
+                "phase_order": 2,
+                "phase_name": "Giai đoạn 2: Thực hành & Kiến trúc",
                 "title": "Thực hành chuyên sâu & Xây dựng cấu trúc",
                 "description": "Áp dụng lý thuyết vào các bài tập thực tiễn có kiểm soát.",
                 "learning_outcomes": [
@@ -762,6 +771,8 @@ class StubLLMAdapter(LLMProviderPort):
             },
             {
                 "sequence_order": 3,
+                "phase_order": 3,
+                "phase_name": "Giai đoạn 3: Tổng hợp & Kiểm thử",
                 "title": "Tổng hợp, Kiểm thử & Đánh giá toàn diện",
                 "description": "Hoàn thiện dự án thực tế và tự đánh giá theo chuẩn SRL.",
                 "learning_outcomes": [
@@ -1112,8 +1123,30 @@ class StubLLMAdapter(LLMProviderPort):
         *,
         system_prompt: str,
         user_prompt: str,
+        response_schema: dict[str, Any] | type[Any] | None = None,
+        thinking_level: str | None = None,
+        timeout_seconds: float | None = None,
     ) -> AsyncIterator[str]:
-        _ = (system_prompt, user_prompt)
+        if response_schema is not None or self._canned_responses:
+            gen = await self.generate_structured(
+                system_prompt=system_prompt,
+                user_prompt=user_prompt,
+                response_schema=response_schema,
+                thinking_level=thinking_level,
+                timeout_seconds=timeout_seconds,
+            )
+            self.last_stream_usage = {
+                "prompt_tokens": gen.prompt_tokens,
+                "output_tokens": gen.output_tokens,
+                "thinking_tokens": gen.thinking_tokens,
+                "model_id": gen.model_id,
+            }
+            raw_json = json.dumps(gen.payload, ensure_ascii=False)
+            chunk_size = 64
+            for idx in range(0, len(raw_json), chunk_size):
+                yield raw_json[idx : idx + chunk_size]
+            return
+
         chunks = [
             '{"stage": "analyzing_goal", "progress": 25}',
             '{"stage": "validating_dag_and_availability", "progress": 75}',

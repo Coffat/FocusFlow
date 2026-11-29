@@ -592,8 +592,8 @@ async def test_live_mode_defaults_to_parallel_critics_and_judge() -> None:
     assert report["mode"] == "live"
     assert report["passed_runs"] == 18
     assert report["judge_passed_count"] == 18
-    # 18 * (1 decomposer + 2 parallel critics + 1 parallel judge) = 72 calls
-    assert report["schema_check_calls"] == 72
+    # 18 * (1 decomposer + 1 offline eval judge) = 36 calls (Dual Critics removed)
+    assert report["schema_check_calls"] == 36
     assert report["post_repair_schema_mismatch_count"] == 0
     assert report["post_repair_schema_mismatch_rate"] == 0.0
     assert set(report["stage_latency_stats"].keys()) == {

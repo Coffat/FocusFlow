@@ -16,12 +16,13 @@ from src.evaluation.application.prompts import (
 )
 from src.planning.application.dtos.planning_dtos import (
     ClarificationFollowupLLMOutput,
-    CriticQualityLLMOutput,
+    PedagogicalJudgeLLMOutput,
 )
 from src.planning.application.services.roadmap_skills import (
-    COVERAGE_PREREQUISITE_CRITIC_PROMPT,
     GOAL_CLARIFIER_FOLLOWUP_PROMPT,
+    PEDAGOGICAL_JUDGE_SKILL,
     build_goal_clarifier_followup_prompt,
+    build_pedagogical_judge_prompt,
 )
 from src.shared_kernel.application.harness.execution_manager import AIExecutionManager
 from src.shared_kernel.application.llm_port import LLMToolDeclarationDTO, classify_ai_error
@@ -72,13 +73,29 @@ async def test_live_cobhub_gateway_capabilities() -> None:
         },
     )
 
-    critic_user_prompt = (
-        "learner_level: BEGINNER\n"
-        "milestone_summary: M1 - Nền tảng Python & FastAPI\n"
-        '[PAYLOAD]\n{"tasks": ['
-        '{"task_id": "T1", "title": "Đọc tài liệu biến & hàm Python", "task_type": "THEORY", "estimated_minutes": 45, "covered_outcome_ids": ["M1-O1"]},'
-        '{"task_id": "T2", "title": "Thực hành viết 5 hàm xử lý danh sách", "task_type": "PRACTICE", "estimated_minutes": 60, "covered_outcome_ids": ["M1-O1"]}'
-        '], "dependencies": [{"predecessor_id": "T1", "successor_id": "T2", "is_mandatory": true}]}'
+    judge_user_prompt = build_pedagogical_judge_prompt(
+        {
+            "tasks": [
+                {
+                    "task_id": "T1",
+                    "title": "Đọc tài liệu biến & hàm Python",
+                    "task_type": "THEORY",
+                    "estimated_minutes": 45,
+                    "covered_outcome_ids": ["M1-O1"],
+                },
+                {
+                    "task_id": "T2",
+                    "title": "Thực hành viết 5 hàm xử lý danh sách",
+                    "task_type": "PRACTICE",
+                    "estimated_minutes": 60,
+                    "covered_outcome_ids": ["M1-O1"],
+                },
+            ],
+            "dependencies": [{"predecessor_id": "T1", "successor_id": "T2", "is_mandatory": True}],
+        },
+        context_block="Mục tiêu: Python & FastAPI",
+        milestones_summary="M1 - Nền tảng Python & FastAPI",
+        learner_level="BEGINNER",
     )
     prove_user_prompt = build_prove_question_prompt(
         milestone_title="Cột mốc 1: FastAPI & Pydantic Validation",
@@ -118,10 +135,10 @@ async def test_live_cobhub_gateway_capabilities() -> None:
             "thinking_level": "LOW",
         },
         {
-            "name": "critic(CriticQualityLLMOutput)",
-            "system_prompt": COVERAGE_PREREQUISITE_CRITIC_PROMPT.system_instruction,
-            "user_prompt": critic_user_prompt,
-            "response_schema": CriticQualityLLMOutput,
+            "name": "pedagogical-judge(PedagogicalJudgeLLMOutput)",
+            "system_prompt": PEDAGOGICAL_JUDGE_SKILL.system_instruction,
+            "user_prompt": judge_user_prompt,
+            "response_schema": PedagogicalJudgeLLMOutput,
             "tools": None,
             "tool_executor": None,
             "max_tool_calls": 0,

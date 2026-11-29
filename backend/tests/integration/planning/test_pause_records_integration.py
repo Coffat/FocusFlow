@@ -14,19 +14,42 @@ import src.execution.infrastructure.orm  # noqa: F401
 import src.planning.infrastructure.orm  # noqa: F401
 import src.shared_kernel.infrastructure.outbox.models  # noqa: F401
 import src.shared_kernel.infrastructure.workflow.models  # noqa: F401
+from src.account.infrastructure.orm.availability_orm import AvailabilityORM
 from src.account.infrastructure.orm.user_orm import UserORM
+from src.account.public_api import create_availability_query_port, create_user_query_port
 from src.evaluation.infrastructure.adapters.pause_record_adapter import PauseRecordAdapter
 from src.evaluation.infrastructure.orm.pause_record_orm import PauseRecordORM
-from src.evaluation.public_api import PauseRecordDTO, PauseRecordPort, create_pause_record_port
+from src.evaluation.infrastructure.orm.schedule_change_log_orm import ScheduleChangeLogORM
+from src.evaluation.public_api import (
+    PauseRecordDTO,
+    PauseRecordPort,
+    create_domino_shift_engine,
+    create_pause_record_port,
+    create_schedule_change_log_port,
+)
+from src.execution.infrastructure.orm.task_orm import TaskDependencyORM, TaskORM
+from src.execution.public_api import create_execution_schedule_sync_port
 from src.planning.application.use_cases.roadmap_management_use_cases import (
     PauseRoadmapUseCase,
     ResumeRoadmapUseCase,
 )
-from src.planning.infrastructure.orm.planning_orm import GoalORM, RoadmapORM
+from src.planning.domain.exceptions.planning_exceptions import (
+    InvalidRoadmapStateTransitionError,
+)
+from src.planning.infrastructure.orm.planning_orm import (
+    GoalORM,
+    MilestoneORM,
+    OfficialScheduleORM,
+    RoadmapORM,
+    ScheduleBlockORM,
+)
 from src.planning.infrastructure.repositories.planning_repositories import (
     SqlAlchemyGoalRepository,
     SqlAlchemyOfficialScheduleRepository,
     SqlAlchemyRoadmapRepository,
+)
+from src.planning.infrastructure.repositories.schedule_block_repository import (
+    SqlAlchemyScheduleBlockRepository,
 )
 from src.shared_kernel.infrastructure.database.session import Base, async_session_factory
 from src.shared_kernel.infrastructure.database.sqlalchemy_uow import SqlAlchemyUnitOfWork
@@ -261,5 +284,394 @@ async def test_pause_transaction_rollback_leaves_zero_orphan_pause_records() -> 
                 ),
                 PauseRecordDTO,
             )
+    finally:
+        await _cleanup_user(user_id)
+
+
+@pytest.mark.asyncio
+async def test_domino_shift_end_to_end_postgres_pause_early_resume_double_resume_and_late_resume() -> (
+    None
+):
+    """End-to-end PostgreSQL verification of UC-22 Domino Shift across tasks, blocks, pause_records, and change logs."""
+    user_id = uuid7()
+    goal_id = uuid7()
+    roadmap_id = uuid7()
+    milestone_id = uuid7()
+    schedule_id = uuid7()
+    t_overdue_id = uuid7()
+    t1_id = uuid7()
+    t2_id = uuid7()
+    b_overdue_id = uuid7()
+    b1_id = uuid7()
+    b2_id = uuid7()
+
+    # 2026-06-05 is Friday; 2026-06-06 Saturday; 2026-06-07 Sunday (DISABLED!); 2026-06-08 Monday
+    overdue_date = date(2026, 6, 3)  # Wed (< pause_start_date)
+    fri = date(2026, 6, 5)
+    sat = date(2026, 6, 6)
+    orig_target = date(2026, 6, 30)
+    pause_now = datetime(2026, 6, 5, 2, 0, tzinfo=UTC)  # 09:00 +07 Fri
+
+    async with async_session_factory() as session:
+        session.add(
+            UserORM(
+                id=user_id,
+                email=f"domino_e2e_{user_id.hex}@focusflow.vn",
+                password_hash="argon2id$mockhash",
+                full_name="Domino E2E Learner",
+                timezone="Asia/Ho_Chi_Minh",
+                role="LEARNER",
+                tier="FREE",
+                is_locked=False,
+            )
+        )
+        await session.flush()
+        session.add(
+            AvailabilityORM(
+                id=uuid7(),
+                user_id=user_id,
+                mode="MODE_A",
+                calendar_integration_mode="NONE",
+                min_session_minutes=30,
+                daily_quotas={
+                    "monday": {"enabled": True, "quota_hours": 1.0},
+                    "tuesday": {"enabled": True, "quota_hours": 1.0},
+                    "wednesday": {"enabled": True, "quota_hours": 1.0},
+                    "thursday": {"enabled": True, "quota_hours": 1.0},
+                    "friday": {"enabled": True, "quota_hours": 1.0},
+                    "saturday": {"enabled": True, "quota_hours": 1.0},
+                    "sunday": {"enabled": False, "quota_hours": 0.0},
+                },
+            )
+        )
+        session.add(
+            GoalORM(
+                id=goal_id,
+                user_id=user_id,
+                title="Domino E2E Goal",
+                target_date=orig_target,
+                status="ACTIVE",
+                created_at=pause_now,
+                updated_at=pause_now,
+            )
+        )
+        await session.flush()
+        session.add(
+            RoadmapORM(
+                id=roadmap_id,
+                user_id=user_id,
+                goal_id=goal_id,
+                title="Domino E2E Roadmap",
+                status="ACTIVE",
+                start_date=overdue_date,
+                target_date=orig_target,
+                created_at=pause_now,
+                updated_at=pause_now,
+            )
+        )
+        await session.flush()
+        session.add(
+            MilestoneORM(
+                id=milestone_id,
+                roadmap_id=roadmap_id,
+                sequence_order=1,
+                title="M1",
+                status="APPROVED",
+                created_at=pause_now,
+                updated_at=pause_now,
+            )
+        )
+        session.add(
+            OfficialScheduleORM(
+                id=schedule_id,
+                roadmap_id=roadmap_id,
+                total_sessions=3,
+                total_planned_minutes=180,
+                daily_workload_cap_minutes=60,
+                activated_at=pause_now,
+                created_at=pause_now,
+                updated_at=pause_now,
+            )
+        )
+        await session.flush()
+
+        ov_s = datetime(2026, 6, 3, 12, 0, tzinfo=UTC)
+        ov_e = datetime(2026, 6, 3, 13, 0, tzinfo=UTC)
+        t1_s = datetime(2026, 6, 5, 12, 0, tzinfo=UTC)
+        t1_e = datetime(2026, 6, 5, 13, 0, tzinfo=UTC)
+        t2_s = datetime(2026, 6, 6, 12, 0, tzinfo=UTC)
+        t2_e = datetime(2026, 6, 6, 13, 0, tzinfo=UTC)
+
+        session.add_all(
+            [
+                TaskORM(
+                    id=t_overdue_id,
+                    roadmap_id=roadmap_id,
+                    milestone_id=milestone_id,
+                    title="Pre-pause Overdue Task",
+                    estimated_minutes=60,
+                    scheduled_date=overdue_date,
+                    scheduled_start=ov_s,
+                    scheduled_end=ov_e,
+                    status="TODO",
+                    reschedule_count=0,
+                    created_at=pause_now,
+                    updated_at=pause_now,
+                ),
+                TaskORM(
+                    id=t1_id,
+                    roadmap_id=roadmap_id,
+                    milestone_id=milestone_id,
+                    title="Task 1 Friday",
+                    estimated_minutes=60,
+                    scheduled_date=fri,
+                    scheduled_start=t1_s,
+                    scheduled_end=t1_e,
+                    status="TODO",
+                    reschedule_count=0,
+                    created_at=pause_now,
+                    updated_at=pause_now,
+                ),
+                TaskORM(
+                    id=t2_id,
+                    roadmap_id=roadmap_id,
+                    milestone_id=milestone_id,
+                    title="Task 2 Saturday",
+                    estimated_minutes=60,
+                    scheduled_date=sat,
+                    scheduled_start=t2_s,
+                    scheduled_end=t2_e,
+                    status="TODO",
+                    reschedule_count=0,
+                    created_at=pause_now,
+                    updated_at=pause_now,
+                ),
+            ]
+        )
+        await session.flush()
+        session.add(
+            TaskDependencyORM(
+                id=uuid7(),
+                roadmap_id=roadmap_id,
+                predecessor_id=t1_id,
+                successor_id=t2_id,
+                is_mandatory=True,
+                created_at=pause_now,
+            )
+        )
+        session.add_all(
+            [
+                ScheduleBlockORM(
+                    id=b_overdue_id,
+                    roadmap_id=roadmap_id,
+                    official_schedule_id=schedule_id,
+                    task_id=t_overdue_id,
+                    sequence_in_task=1,
+                    block_date=overdue_date,
+                    start_time=ov_s,
+                    end_time=ov_e,
+                    scheduled_duration_minutes=60,
+                    status="PLANNED",
+                    sync_status="SYNCED",
+                    created_at=pause_now,
+                    updated_at=pause_now,
+                ),
+                ScheduleBlockORM(
+                    id=b1_id,
+                    roadmap_id=roadmap_id,
+                    official_schedule_id=schedule_id,
+                    task_id=t1_id,
+                    sequence_in_task=1,
+                    block_date=fri,
+                    start_time=t1_s,
+                    end_time=t1_e,
+                    scheduled_duration_minutes=60,
+                    status="PLANNED",
+                    sync_status="SYNCED",
+                    created_at=pause_now,
+                    updated_at=pause_now,
+                ),
+                ScheduleBlockORM(
+                    id=b2_id,
+                    roadmap_id=roadmap_id,
+                    official_schedule_id=schedule_id,
+                    task_id=t2_id,
+                    sequence_in_task=1,
+                    block_date=sat,
+                    start_time=t2_s,
+                    end_time=t2_e,
+                    scheduled_duration_minutes=60,
+                    status="PLANNED",
+                    sync_status="SYNCED",
+                    created_at=pause_now,
+                    updated_at=pause_now,
+                ),
+            ]
+        )
+        await session.commit()
+
+    def _build_pause_uc(session: object) -> PauseRoadmapUseCase:
+        return PauseRoadmapUseCase(
+            roadmap_repo=SqlAlchemyRoadmapRepository(session),  # type: ignore[arg-type]
+            schedule_repo=SqlAlchemyOfficialScheduleRepository(session),  # type: ignore[arg-type]
+            uow=SqlAlchemyUnitOfWork(session),  # type: ignore[arg-type]
+            schedule_change_log_port=create_schedule_change_log_port(session),
+            pause_record_port=create_pause_record_port(session),
+            user_query_port=create_user_query_port(session),
+            execution_sync_port=create_execution_schedule_sync_port(session),
+            block_repo=SqlAlchemyScheduleBlockRepository(session),  # type: ignore[arg-type]
+            availability_query_port=create_availability_query_port(session),
+            domino_shift_engine=create_domino_shift_engine(),
+        )
+
+    def _build_resume_uc(session: object) -> ResumeRoadmapUseCase:
+        return ResumeRoadmapUseCase(
+            goal_repo=SqlAlchemyGoalRepository(session),  # type: ignore[arg-type]
+            roadmap_repo=SqlAlchemyRoadmapRepository(session),  # type: ignore[arg-type]
+            schedule_repo=SqlAlchemyOfficialScheduleRepository(session),  # type: ignore[arg-type]
+            uow=SqlAlchemyUnitOfWork(session),  # type: ignore[arg-type]
+            execution_sync_port=create_execution_schedule_sync_port(session),
+            block_repo=SqlAlchemyScheduleBlockRepository(session),  # type: ignore[arg-type]
+            user_query_port=create_user_query_port(session),
+            schedule_change_log_port=create_schedule_change_log_port(session),
+            pause_record_port=create_pause_record_port(session),
+            availability_query_port=create_availability_query_port(session),
+            domino_shift_engine=create_domino_shift_engine(),
+        )
+
+    try:
+        # 1. Pause Fri Jun 5 .. Sat Jun 6 -> Sunday Jun 7 is disabled -> T1 moves to Mon Jun 8, T2 to Tue Jun 9
+        async with async_session_factory() as session:
+            pause_res = await _build_pause_uc(session).execute_with_summary(
+                user_id=user_id,
+                roadmap_id=roadmap_id,
+                pause_start_date=fri,
+                pause_end_date=sat,
+                reason="Nghỉ cuối tuần đi công tác",
+                now=pause_now,
+            )
+            assert pause_res.roadmap.status.value == "PAUSED"
+            assert pause_res.roadmap.target_date == orig_target
+            assert pause_res.summary.affected_tasks_count == 2
+            assert pause_res.summary.affected_blocks_count == 2
+            assert pause_res.summary.total_shifted_minutes == 120
+
+        async with async_session_factory() as session:
+            t_ov = await session.get(TaskORM, t_overdue_id)
+            t1 = await session.get(TaskORM, t1_id)
+            t2 = await session.get(TaskORM, t2_id)
+            b1 = await session.get(ScheduleBlockORM, b1_id)
+            b2 = await session.get(ScheduleBlockORM, b2_id)
+            rm_row = await session.get(RoadmapORM, roadmap_id)
+            goal_row = await session.get(GoalORM, goal_id)
+            logs = list(
+                (
+                    await session.execute(
+                        select(ScheduleChangeLogORM)
+                        .where(ScheduleChangeLogORM.roadmap_id == roadmap_id)
+                        .order_by(ScheduleChangeLogORM.created_at.asc())
+                    )
+                )
+                .scalars()
+                .all()
+            )
+            assert t_ov is not None and t_ov.scheduled_date == overdue_date
+            assert t_ov.reschedule_count == 0
+            assert t1 is not None and t1.scheduled_date == date(2026, 6, 8)
+            assert t1.reschedule_count == 0
+            assert t2 is not None and t2.scheduled_date == date(2026, 6, 9)
+            assert t2.reschedule_count == 0
+            assert b1 is not None and b1.block_date == date(2026, 6, 8)
+            assert b2 is not None and b2.block_date == date(2026, 6, 9)
+            assert rm_row is not None and rm_row.target_date == orig_target
+            assert goal_row is not None and goal_row.target_date == orig_target
+            assert len(logs) == 1
+            assert logs[0].trigger_type == "DOMINO_SHIFT"
+            assert logs[0].counts_toward_budget is False
+            assert logs[0].total_shifted_minutes == 120
+            assert logs[0].affected_tasks_count == 2
+
+        # 2. Same-day Early Resume on Fri Jun 5 -> pause_records.status == 'CANCELLED', pulls T1/T2 back to Fri/Sat
+        same_day_resume = datetime(2026, 6, 5, 5, 0, tzinfo=UTC)  # 12:00 +07 Fri
+        async with async_session_factory() as session:
+            early_res = await _build_resume_uc(session).execute_with_summary(
+                user_id=user_id,
+                roadmap_id=roadmap_id,
+                now=same_day_resume,
+            )
+            assert early_res.roadmap.status.value == "ACTIVE"
+            assert early_res.summary.mode == "EARLY_RESUME"
+
+        async with async_session_factory() as session:
+            pauses = list(
+                (
+                    await session.execute(
+                        select(PauseRecordORM).where(PauseRecordORM.roadmap_id == roadmap_id)
+                    )
+                )
+                .scalars()
+                .all()
+            )
+            assert len(pauses) == 1
+            assert pauses[0].status == "CANCELLED"
+            t1 = await session.get(TaskORM, t1_id)
+            t2 = await session.get(TaskORM, t2_id)
+            assert t1 is not None and t1.scheduled_date == fri and t1.reschedule_count == 0
+            assert t2 is not None and t2.scheduled_date == sat and t2.reschedule_count == 0
+
+        # 3. Double Resume on already-ACTIVE roadmap -> InvalidRoadmapStateTransitionError (422)
+        async with async_session_factory() as session:
+            with pytest.raises(InvalidRoadmapStateTransitionError):
+                await _build_resume_uc(session).execute(
+                    user_id=user_id,
+                    roadmap_id=roadmap_id,
+                    now=same_day_resume,
+                )
+
+        # 4. Pause Fri Jun 5 (1 day) then Late Resume on Wed Jun 10 -> COMPLETED, shifted_days=5, T1->Jun 10, T2->Jun 11
+        async with async_session_factory() as session:
+            await _build_pause_uc(session).execute_with_summary(
+                user_id=user_id,
+                roadmap_id=roadmap_id,
+                pause_start_date=fri,
+                pause_end_date=fri,
+                now=same_day_resume,
+            )
+
+        late_resume_now = datetime(2026, 6, 10, 3, 0, tzinfo=UTC)  # 10:00 +07 Wed Jun 10
+        async with async_session_factory() as session:
+            late_res = await _build_resume_uc(session).execute_with_summary(
+                user_id=user_id,
+                roadmap_id=roadmap_id,
+                now=late_resume_now,
+            )
+            assert late_res.roadmap.status.value == "ACTIVE"
+            assert late_res.summary.mode == "LATE_RESUME"
+
+        async with async_session_factory() as session:
+            pauses = list(
+                (
+                    await session.execute(
+                        select(PauseRecordORM)
+                        .where(PauseRecordORM.roadmap_id == roadmap_id)
+                        .order_by(PauseRecordORM.created_at.asc())
+                    )
+                )
+                .scalars()
+                .all()
+            )
+            assert len(pauses) == 2
+            assert pauses[1].status == "COMPLETED"
+            assert pauses[1].pause_start_date == fri
+            assert pauses[1].pause_end_date == date(2026, 6, 9)
+            assert pauses[1].shifted_days == 5
+
+            t_ov = await session.get(TaskORM, t_overdue_id)
+            t1 = await session.get(TaskORM, t1_id)
+            t2 = await session.get(TaskORM, t2_id)
+            assert t_ov is not None and t_ov.scheduled_date == overdue_date
+            assert t1 is not None and t1.scheduled_date == date(2026, 6, 10)
+            assert t2 is not None and t2.scheduled_date == date(2026, 6, 11)
+            assert t1.reschedule_count == 0 and t2.reschedule_count == 0
     finally:
         await _cleanup_user(user_id)

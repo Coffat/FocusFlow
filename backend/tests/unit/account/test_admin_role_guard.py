@@ -58,9 +58,17 @@ async def test_admin_status_admin_returns_200() -> None:
             resp = await client.get("/api/v1/account/admin/status")
             assert resp.status_code == 200
             assert resp.json() == {
-                "enabled": False,
+                "enabled": True,
                 "role": "ADMIN",
-                "message": "Cổng quản trị chưa được kích hoạt trong bản phát hành hiện tại.",
+                "features": {
+                    "billing_reconciliation": True,
+                    "ai_quality_telemetry": True,
+                    "user_quota_management": False,
+                },
+                "message": (
+                    "Cổng quản trị đã kích hoạt Đối soát thanh toán (UC-27) và Giám sát chất lượng AI "
+                    "(UC-28). Tính năng Quản lý tài khoản & hạn ngạch (UC-26) chưa được kích hoạt."
+                ),
             }
     finally:
         app.dependency_overrides.pop(get_current_user, None)

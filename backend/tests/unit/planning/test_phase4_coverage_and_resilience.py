@@ -814,6 +814,7 @@ class _FakeExecutionSyncPort:
     def __init__(self, overdue_tasks: list[ExistingScheduledTaskDTO]) -> None:
         self.overdue_tasks = overdue_tasks
         self.shifted_calls: list[int] = []
+        self.domino_updates: list[list[Any]] = []
 
     async def shift_incomplete_tasks_for_domino(
         self,
@@ -824,6 +825,30 @@ class _FakeExecutionSyncPort:
     ) -> int:
         self.shifted_calls.append(shift_days)
         return len(self.overdue_tasks)
+
+    async def apply_domino_task_schedule_updates(
+        self,
+        *,
+        roadmap_id: UUID,
+        updates: list[Any],
+        now: datetime,
+    ) -> int:
+        del roadmap_id, now
+        self.domino_updates.append(list(updates))
+        return len(updates)
+
+    async def has_active_study_session(
+        self,
+        *,
+        user_id: UUID,
+        roadmap_id: UUID | None = None,
+    ) -> bool:
+        del user_id, roadmap_id
+        return False
+
+    async def get_task_dependencies_for_roadmap(self, roadmap_id: UUID) -> list[Any]:
+        del roadmap_id
+        return []
 
     async def get_tasks_for_roadmaps(
         self,
@@ -840,6 +865,9 @@ class _FakeExecutionSyncPort:
 class _FakeChangeLogPort:
     def __init__(self) -> None:
         self.logs: list[dict[str, Any]] = []
+
+    async def log_schedule_change(self, **kwargs: Any) -> None:
+        self.logs.append(kwargs)
 
     async def record_change_log(self, **kwargs: Any) -> None:
         self.logs.append(kwargs)
@@ -917,7 +945,8 @@ async def test_resilience_use_cases_pause_resume_reoptimize_and_overdue() -> Non
         schedule_change_log_port=change_log,  # type: ignore[arg-type]
     ).execute(user_id=uid, roadmap_id=rid, now=now)
     assert paused.status == RoadmapStatus.PAUSED
-    assert change_log.logs[-1]["trigger_type"] == "ROADMAP_PAUSED"
+    assert change_log.logs[-1]["trigger_type"] == "DOMINO_SHIFT"
+    assert change_log.logs[-1]["counts_toward_budget"] is False
 
     ext_task = ExistingScheduledTaskDTO(
         task_id=uuid4(),
@@ -925,12 +954,23 @@ async def test_resilience_use_cases_pause_resume_reoptimize_and_overdue() -> Non
         milestone_id=mid,
         title="Overdue Drill",
         scheduled_date=date(2026, 11, 4),
-        scheduled_start=datetime(2026, 11, 4, 19, 0),
-        scheduled_end=datetime(2026, 11, 4, 19, 45),
+        scheduled_start=datetime(2026, 11, 4, 19, 0, tzinfo=UTC),
+        scheduled_end=datetime(2026, 11, 4, 19, 45, tzinfo=UTC),
         estimated_minutes=45,
         status="TODO",
     )
-    exec_port = _FakeExecutionSyncPort([ext_task])
+    upcoming_task = ExistingScheduledTaskDTO(
+        task_id=uuid4(),
+        roadmap_id=rid,
+        milestone_id=mid,
+        title="Upcoming Lesson",
+        scheduled_date=date(2026, 11, 10),
+        scheduled_start=datetime(2026, 11, 10, 12, 0, tzinfo=UTC),
+        scheduled_end=datetime(2026, 11, 10, 12, 45, tzinfo=UTC),
+        estimated_minutes=45,
+        status="TODO",
+    )
+    exec_port = _FakeExecutionSyncPort([ext_task, upcoming_task])
     resumed = await ResumeRoadmapUseCase(
         goal_repo=_FakeGoalRepo(goal),  # type: ignore[arg-type]
         roadmap_repo=_FakeRoadmapRepo(paused),
@@ -940,7 +980,11 @@ async def test_resilience_use_cases_pause_resume_reoptimize_and_overdue() -> Non
         schedule_change_log_port=change_log,  # type: ignore[arg-type]
     ).execute(user_id=uid, roadmap_id=rid, shift_days=3, now=now + timedelta(days=3))
     assert resumed.status == RoadmapStatus.ACTIVE
-    assert exec_port.shifted_calls == [3]
+    # Domino Shift shifts only the eligible task (>= pause_start_date), preserving pre-pause overdue task & target_date
+    assert len(exec_port.domino_updates) == 1
+    assert [u.task_id for u in exec_port.domino_updates[0]] == [upcoming_task.task_id]
+    assert exec_port.domino_updates[0][0].scheduled_date == date(2026, 11, 13)
+    assert resumed.target_date == date(2026, 12, 10)
 
     milestone = Milestone(
         id=mid,
