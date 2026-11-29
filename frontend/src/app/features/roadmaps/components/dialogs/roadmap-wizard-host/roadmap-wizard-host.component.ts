@@ -66,7 +66,7 @@ export class RoadmapWizardHostComponent {
   private readonly resumedClarificationGoalId = signal<string | null>(null);
   private lastSeenProposalCompletedCount = 0;
 
-  readonly shellMaxWidthClass = computed<string>(() => 'max-w-[1040px]');
+  readonly shellMaxWidthClass = computed<string>(() => 'w-[95vw] max-w-[1380px]');
 
   readonly step1TargetCapacityHours = computed<number>(() => {
     const weeklyHours = this.draftWeeklyHours();

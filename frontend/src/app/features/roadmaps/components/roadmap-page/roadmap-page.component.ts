@@ -32,6 +32,8 @@ import {
   formatEffortMinutes,
 } from '../../models/roadmap.model';
 import { FitCapacityScopePanelComponent } from '../shared/fit-capacity-scope-panel/fit-capacity-scope-panel.component';
+import { ProposalTaskTreeComponent } from '../shared/proposal-task-tree/proposal-task-tree.component';
+import { MilestoneLike } from '../../utils/task-tree-layout.util';
 import { ProveModeService } from '../../services/prove-mode.service';
 import { ProveModeDialogComponent } from '../dialogs/prove-mode-dialog/prove-mode-dialog.component';
 
@@ -59,6 +61,7 @@ interface OfficialDisplayPhaseGroup {
     RouterLink,
     BadgeDirective,
     FitCapacityScopePanelComponent,
+    ProposalTaskTreeComponent,
     ProveModeDialogComponent,
     TaskResourceListComponent,
   ],
@@ -107,6 +110,11 @@ export class RoadmapPageComponent implements OnInit, HasPendingChanges {
   ];
 
   readonly selectedDetail = computed(() => this.roadmapService.selectedRoadmapDetail());
+
+  readonly proposalDisplayMilestones = computed<readonly MilestoneLike[]>(() => {
+    const ms = this.roadmapService.milestones();
+    return ms.length > 0 ? ms : this.roadmapService.editableMilestones();
+  });
 
   readonly totalOfficialMinutes = computed<number>(() => {
     const tasks = this.selectedDetail()?.scheduled_tasks ?? [];
@@ -510,6 +518,33 @@ export class RoadmapPageComponent implements OnInit, HasPendingChanges {
       completion_criteria: 'Hoàn thành bài tập mẫu và giải thích được nguyên lý',
       learning_resources: [],
     });
+  }
+
+  onProposalTreeTaskChange(event: { index: number; patch: Partial<ProposedTaskItemSchema> }): void {
+    this.roadmapService.updateEditableTask(event.index, event.patch);
+  }
+
+  onProposalTreeMoveTask(event: { index: number; direction: 'UP' | 'DOWN' }): void {
+    this.roadmapService.proposalDirty.set(true);
+    this.roadmapService.editableTasks.update(list => {
+      const targetIndex = event.direction === 'UP' ? event.index - 1 : event.index + 1;
+      if (targetIndex < 0 || targetIndex >= list.length) {
+        return list;
+      }
+      const copy = [...list];
+      const temp = copy[event.index];
+      copy[event.index] = copy[targetIndex];
+      copy[targetIndex] = temp;
+      return copy;
+    });
+  }
+
+  onProposalTreeRemoveTask(index: number): void {
+    this.roadmapService.removeEditableTask(index);
+  }
+
+  onProposalTreeAddTask(event: { milestoneId?: string | null; sequenceOrder?: number }): void {
+    this.onAddTaskToMilestone(event.milestoneId, event.sequenceOrder);
   }
 
   onConfirmTasksToStep4(roadmapId: string): void {

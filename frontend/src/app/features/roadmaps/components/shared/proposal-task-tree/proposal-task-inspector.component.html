@@ -1,0 +1,494 @@
+@if (isOpen()) {
+  <div
+    class="inspector-backdrop fixed inset-0 top-0 bottom-0 z-[70] flex h-dvh w-screen items-center justify-center p-3 sm:p-6 backdrop-blur-[3px] transition-opacity"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-label]="selectedTask() ? 'Chi tiết nhiệm vụ học tập' : 'Chi tiết cột mốc'"
+    data-testid="task-inspector-backdrop"
+    (click)="onScrimClick($event)"
+  >
+    <div
+      data-testid="task-inspector-drawer"
+      class="inspector-dialog relative flex max-h-[min(88dvh,780px)] min-h-0 w-full max-w-[640px] flex-col overflow-hidden rounded-2xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] text-[var(--on-surface)] shadow-2xl"
+    >
+      @if (selectedTask(); as leaf) {
+        <!-- TASK INSPECTOR HEADER -->
+        <header class="flex items-start justify-between gap-3 border-b border-[var(--outline-variant)] bg-[var(--surface)] px-5 py-4 sm:px-6 shrink-0">
+          <div class="min-w-0 flex-1 space-y-1">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="inspector-index-badge inline-flex items-center rounded px-2 py-0.5 font-mono text-[11px] font-semibold">
+                #{{ leaf.taskIndex + 1 }}
+              </span>
+              <span class="inline-flex items-center rounded-full border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--on-surface-variant)]">
+                {{ getTaskTypeLabel(leaf.task.task_type) }}
+              </span>
+              <span class="inline-flex items-center gap-1 rounded-full bg-[var(--surface-container)] px-2 py-0.5 font-mono text-[11px] font-medium text-[var(--on-surface)] tabular-nums">
+                <lucide-icon name="clock" [size]="11" [strokeWidth]="1.75" aria-hidden="true" />
+                <span>{{ leaf.task.estimated_minutes }}p</span>
+              </span>
+            </div>
+            <p class="m-0 truncate text-xs text-[var(--on-surface-variant)]">
+              {{ leaf.milestoneTitle }}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            (click)="closeInspector.emit()"
+            data-testid="task-inspector-close-btn"
+            aria-label="Đóng bảng chi tiết nhiệm vụ"
+            class="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--on-surface-variant)] transition-colors hover:bg-[var(--surface-container-high)] hover:text-[var(--on-surface)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
+          >
+            <lucide-icon name="x" [size]="16" [strokeWidth]="2" aria-hidden="true" />
+          </button>
+        </header>
+
+        <!-- TASK INSPECTOR BODY -->
+        <div class="flex-1 min-h-0 overflow-y-auto px-5 py-4 sm:px-6 sm:py-5 space-y-5">
+          <!-- ALERTS -->
+          @if (leaf.hasSoftOverflow) {
+            <div
+              role="alert"
+              data-testid="inspector-soft-overflow-alert"
+              class="flex items-start gap-2.5 rounded-lg border border-[var(--warning)]/30 bg-[var(--warning-soft)] px-3.5 py-2.5 text-xs text-[var(--warning)]"
+            >
+              <lucide-icon name="alert-triangle" [size]="15" [strokeWidth]="2" class="mt-0.5 shrink-0" aria-hidden="true" />
+              <div class="space-y-0.5">
+                <div class="font-semibold">
+                  Cảnh báo tràn lịch nhẹ{{ leaf.overflowMinutes > 0 ? ' (+' + leaf.overflowMinutes + ' phút)' : '' }}
+                </div>
+                <p class="m-0 text-[11px] text-[var(--on-surface-variant)] leading-relaxed">
+                  Phiên học cuối ngày vượt nhẹ khung giờ rảnh (≤ 30 phút). Cần xác nhận trước khi áp dụng.
+                </p>
+              </div>
+            </div>
+          }
+
+          @if (leaf.isUnscheduled) {
+            <div
+              role="alert"
+              data-testid="inspector-unscheduled-alert"
+              class="flex items-start gap-2.5 rounded-lg border border-[var(--error)]/30 bg-[var(--error-soft)] px-3.5 py-2.5 text-xs text-[var(--error)]"
+            >
+              <lucide-icon name="alert-triangle" [size]="15" [strokeWidth]="2" class="mt-0.5 shrink-0" aria-hidden="true" />
+              <div class="space-y-0.5">
+                <div class="font-semibold">Chưa xếp lịch</div>
+                <p class="m-0 text-[11px] text-[var(--on-surface-variant)] leading-relaxed">
+                  {{ formatUnscheduledReason(leaf.task.unscheduled_reason) }}
+                </p>
+              </div>
+            </div>
+          }
+
+          <!-- EDIT FORM -->
+          <section class="space-y-3" aria-label="Chỉnh sửa nhiệm vụ">
+            <div class="space-y-1">
+              <label
+                for="inspector-task-title"
+                class="block font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--on-surface-variant)]"
+              >
+                Tiêu đề nhiệm vụ
+              </label>
+              <input
+                id="inspector-task-title"
+                type="text"
+                data-testid="inspector-task-title-input"
+                [disabled]="readonly()"
+                [ngModel]="leaf.task.title"
+                (ngModelChange)="onTitleChange($event)"
+                placeholder="Nhập tiêu đề nhiệm vụ..."
+                class="w-full rounded-lg border border-[var(--outline-variant)] bg-[var(--surface)] px-3 py-2 text-sm font-medium text-[var(--on-surface)] transition-colors focus:border-[var(--primary)] focus:bg-[var(--surface-container-lowest)] focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+              />
+            </div>
+
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div class="space-y-1">
+                <label
+                  for="inspector-task-type"
+                  class="block font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--on-surface-variant)]"
+                >
+                  Loại nhiệm vụ
+                </label>
+                <select
+                  id="inspector-task-type"
+                  data-testid="inspector-task-type-select"
+                  [disabled]="readonly()"
+                  [ngModel]="leaf.task.task_type || 'PRACTICE'"
+                  (ngModelChange)="onTaskTypeChange($event)"
+                  class="w-full rounded-lg border border-[var(--outline-variant)] bg-[var(--surface)] px-2.5 py-2 text-xs font-medium text-[var(--on-surface)] transition-colors focus:border-[var(--primary)] focus:bg-[var(--surface-container-lowest)] focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  @for (opt of taskTypeOptions; track opt.value) {
+                    <option [value]="opt.value">{{ opt.label }}</option>
+                  }
+                </select>
+              </div>
+
+              <div class="space-y-1">
+                <label
+                  for="inspector-task-minutes"
+                  class="block font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--on-surface-variant)]"
+                >
+                  Thời lượng (phút)
+                </label>
+                <input
+                  id="inspector-task-minutes"
+                  type="number"
+                  min="15"
+                  max="240"
+                  step="5"
+                  data-testid="inspector-task-minutes-input"
+                  [disabled]="readonly()"
+                  [ngModel]="leaf.task.estimated_minutes"
+                  (ngModelChange)="onMinutesChange($event)"
+                  class="w-full rounded-lg border border-[var(--outline-variant)] bg-[var(--surface)] px-2.5 py-2 font-mono text-xs text-[var(--on-surface)] tabular-nums transition-colors focus:border-[var(--primary)] focus:bg-[var(--surface-container-lowest)] focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+                />
+              </div>
+
+              <div class="space-y-1">
+                <label
+                  for="inspector-task-date"
+                  class="block font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--on-surface-variant)]"
+                >
+                  Ngày dự kiến
+                </label>
+                <input
+                  id="inspector-task-date"
+                  type="date"
+                  data-testid="inspector-task-date-input"
+                  [disabled]="readonly()"
+                  [ngModel]="leaf.task.scheduled_date ?? ''"
+                  (ngModelChange)="onDateChange($event)"
+                  class="w-full rounded-lg border border-[var(--outline-variant)] bg-[var(--surface)] px-2.5 py-2 font-mono text-xs text-[var(--on-surface)] transition-colors focus:border-[var(--primary)] focus:bg-[var(--surface-container-lowest)] focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+                />
+              </div>
+            </div>
+          </section>
+
+          <!-- ACTUAL ALLOCATED SCHEDULE BLOCKS -->
+          <section class="space-y-2 border-t border-[var(--outline-variant)] pt-4" aria-label="Lịch phân bổ thực tế">
+            <h3 class="m-0 flex items-center gap-1.5 font-sans text-xs font-semibold text-[var(--on-surface)]">
+              <lucide-icon name="calendar" [size]="14" [strokeWidth]="1.75" class="text-[var(--primary)]" aria-hidden="true" />
+              <span>Lịch phân bổ thực tế</span>
+            </h3>
+
+            @if (leaf.blocks.length > 0) {
+              <ul class="m-0 list-none space-y-1.5 p-0" data-testid="inspector-schedule-blocks">
+                @for (block of leaf.blocks; track block.sequenceInTask + '-' + block.blockDate) {
+                  <li class="flex items-center justify-between gap-2 rounded-lg border border-[var(--outline-variant)] bg-[var(--surface)] px-3 py-2 text-xs">
+                    <span class="font-medium text-[var(--on-surface)]">
+                      Phiên {{ block.sequenceInTask }}:
+                      <span class="font-mono text-[var(--on-surface-variant)]">
+                        {{ formatDate(block.blockDate) || block.blockDate }}
+                        @if (block.startTime && block.endTime) {
+                          · {{ block.startTime }} – {{ block.endTime }}
+                        }
+                      </span>
+                    </span>
+                    <span class="rounded bg-[var(--surface-container)] px-2 py-0.5 font-mono text-[11px] font-medium text-[var(--on-surface-variant)] tabular-nums shrink-0">
+                      {{ block.durationMinutes }}p
+                    </span>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <div
+                data-testid="inspector-schedule-summary"
+                class="rounded-lg border border-[var(--outline-variant)] bg-[var(--surface)] px-3 py-2 font-mono text-xs text-[var(--on-surface-variant)]"
+              >
+                {{ leaf.scheduleSummary }}
+              </div>
+            }
+          </section>
+
+          <!-- LEARNING CONTENT -->
+          @if (
+            leaf.task.description ||
+            leaf.task.learning_objective ||
+            leaf.task.completion_criteria ||
+            (leaf.task.covered_outcome_ids?.length ?? 0) > 0
+          ) {
+            <section class="space-y-3 border-t border-[var(--outline-variant)] pt-4" aria-label="Nội dung học tập">
+              <h3 class="m-0 flex items-center gap-1.5 font-sans text-xs font-semibold text-[var(--on-surface)]">
+                <lucide-icon name="target" [size]="14" [strokeWidth]="1.75" class="text-[var(--primary)]" aria-hidden="true" />
+                <span>Nội dung học tập</span>
+              </h3>
+
+              @if (leaf.task.description) {
+                <div class="space-y-1">
+                  <div class="font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--on-surface-variant)]">
+                    Mô tả
+                  </div>
+                  <p class="m-0 text-xs leading-relaxed text-[var(--on-surface)] break-words">
+                    {{ leaf.task.description }}
+                  </p>
+                </div>
+              }
+
+              @if (leaf.task.learning_objective) {
+                <div class="space-y-1">
+                  <div class="font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--on-surface-variant)]">
+                    Mục tiêu học tập
+                  </div>
+                  <p class="m-0 text-xs leading-relaxed text-[var(--on-surface)] break-words">
+                    {{ leaf.task.learning_objective }}
+                  </p>
+                </div>
+              }
+
+              @if (leaf.task.completion_criteria) {
+                <div class="space-y-1">
+                  <div class="font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--on-surface-variant)]">
+                    Tiêu chí hoàn thành
+                  </div>
+                  <p class="m-0 flex items-start gap-1.5 text-xs leading-relaxed text-[var(--on-surface)] break-words">
+                    <lucide-icon name="check-circle-2" [size]="13" [strokeWidth]="1.75" class="mt-0.5 shrink-0 text-[var(--primary)]" aria-hidden="true" />
+                    <span>{{ leaf.task.completion_criteria }}</span>
+                  </p>
+                </div>
+              }
+
+              @if ((leaf.task.covered_outcome_ids?.length ?? 0) > 0) {
+                <div class="space-y-1.5">
+                  <div class="font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--on-surface-variant)]">
+                    Chuẩn đầu ra bao phủ
+                  </div>
+                  <div class="flex flex-wrap gap-1.5" data-testid="inspector-covered-outcomes">
+                    @for (outcomeId of leaf.task.covered_outcome_ids ?? []; track outcomeId) {
+                      <span class="inline-flex items-center rounded-md border border-[var(--outline-variant)] bg-[var(--surface-container-low)] px-2 py-0.5 font-mono text-[11px] text-[var(--on-surface-variant)]">
+                        {{ outcomeId }}
+                      </span>
+                    }
+                  </div>
+                </div>
+              }
+            </section>
+          }
+
+          <!-- PREREQUISITE TASKS -->
+          @if (prerequisiteLinks().length > 0) {
+            <section class="space-y-2 border-t border-[var(--outline-variant)] pt-4" aria-label="Nhiệm vụ tiên quyết">
+              <h3 class="m-0 flex items-center gap-1.5 font-sans text-xs font-semibold text-[var(--on-surface)]">
+                <lucide-icon name="git-branch" [size]="14" [strokeWidth]="1.75" class="text-[var(--intelligence)]" aria-hidden="true" />
+                <span>Nhiệm vụ tiên quyết ({{ prerequisiteLinks().length }})</span>
+              </h3>
+              <div class="flex flex-wrap gap-1.5" data-testid="inspector-prereq-list">
+                @for (prereq of prerequisiteLinks(); track prereq.id) {
+                  <button
+                    type="button"
+                    [attr.data-testid]="'inspector-prereq-chip-' + prereq.id"
+                    (click)="onJump(prereq.targetId)"
+                    class="inline-flex max-w-full cursor-pointer items-center gap-1.5 rounded-full border border-[var(--intelligence)]/35 bg-[var(--intelligence-soft)] px-2.5 py-1 text-xs font-medium text-[var(--intelligence)] transition-colors hover:border-[var(--intelligence)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--ring)]"
+                  >
+                    <span class="truncate">{{ prereq.label }}</span>
+                  </button>
+                }
+              </div>
+            </section>
+          }
+
+          <!-- LEARNING RESOURCES -->
+          <section class="border-t border-[var(--outline-variant)] pt-4" aria-label="Tài liệu học tập">
+            <ff-task-resource-list
+              [resources]="selectedTaskRawResources()"
+              mode="list"
+              heading="Tài liệu học tập"
+              emptyText="Chưa có tài liệu học tập đính kèm."
+            />
+          </section>
+        </div>
+
+        <!-- TASK DIALOG FOOTER -->
+        <footer class="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--outline-variant)] bg-[var(--surface)] px-5 py-3 sm:px-6 shrink-0">
+          @if (!readonly()) {
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                data-testid="inspector-task-up-btn"
+                [disabled]="leaf.taskIndex === 0"
+                (click)="onMove('UP')"
+                aria-label="Di chuyển nhiệm vụ lên"
+                class="inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-md border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-2.5 py-1 text-xs font-medium text-[var(--on-surface)] transition-colors hover:bg-[var(--surface-container)] disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <lucide-icon name="arrow-up" [size]="13" [strokeWidth]="1.75" aria-hidden="true" />
+                <span>Lên</span>
+              </button>
+              <button
+                type="button"
+                data-testid="inspector-task-down-btn"
+                [disabled]="leaf.taskIndex >= totalTaskCount() - 1"
+                (click)="onMove('DOWN')"
+                aria-label="Di chuyển nhiệm vụ xuống"
+                class="inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-md border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-2.5 py-1 text-xs font-medium text-[var(--on-surface)] transition-colors hover:bg-[var(--surface-container)] disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <lucide-icon name="arrow-down" [size]="13" [strokeWidth]="1.75" aria-hidden="true" />
+                <span>Xuống</span>
+              </button>
+              <button
+                type="button"
+                data-testid="inspector-task-delete-btn"
+                (click)="onDelete()"
+                class="inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-md border border-[var(--error)]/30 bg-[var(--error-soft)] px-2.5 py-1 text-xs font-medium text-[var(--error)] transition-colors hover:bg-[var(--error)] hover:text-[var(--destructive-foreground)]"
+              >
+                <lucide-icon name="trash-2" [size]="13" [strokeWidth]="1.75" aria-hidden="true" />
+                <span>Xóa</span>
+              </button>
+            </div>
+          } @else {
+            <span></span>
+          }
+
+          <button
+            type="button"
+            (click)="closeInspector.emit()"
+            class="inline-flex min-h-8 cursor-pointer items-center justify-center rounded-lg border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-3.5 py-1.5 text-xs font-semibold text-[var(--on-surface)] transition-colors hover:bg-[var(--surface-container)]"
+          >
+            Đóng
+          </button>
+        </footer>
+      } @else if (selectedMilestone(); as ms) {
+        <!-- MILESTONE INSPECTOR HEADER -->
+        <header class="flex items-start justify-between gap-3 border-b border-[var(--outline-variant)] bg-[var(--surface)] px-5 py-4 sm:px-6 shrink-0">
+          <div class="min-w-0 flex-1 space-y-1">
+            <div class="flex items-center gap-2">
+              <span class="inspector-index-badge inline-flex items-center gap-1 rounded px-2 py-0.5 font-mono text-[11px] font-semibold">
+                <lucide-icon name="folder" [size]="11" [strokeWidth]="1.75" aria-hidden="true" />
+                <span>M{{ ms.sequenceOrder }}</span>
+              </span>
+              @if (ms.phaseName) {
+                <span class="truncate font-mono text-[11px] text-[var(--on-surface-variant)]">
+                  {{ ms.phaseName }}
+                </span>
+              }
+            </div>
+            <h2 class="m-0 font-serif text-base font-semibold leading-snug text-[var(--on-surface)]">
+              {{ ms.title }}
+            </h2>
+          </div>
+
+          <button
+            type="button"
+            (click)="closeInspector.emit()"
+            data-testid="task-inspector-close-btn"
+            aria-label="Đóng bảng chi tiết cột mốc"
+            class="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--on-surface-variant)] transition-colors hover:bg-[var(--surface-container-high)] hover:text-[var(--on-surface)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
+          >
+            <lucide-icon name="x" [size]="16" [strokeWidth]="2" aria-hidden="true" />
+          </button>
+        </header>
+
+        <!-- MILESTONE INSPECTOR BODY -->
+        <div class="flex-1 min-h-0 overflow-y-auto px-5 py-4 sm:px-6 sm:py-5 space-y-5">
+          <!-- METRICS GRID -->
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="rounded-lg border border-[var(--outline-variant)] bg-[var(--surface)] p-3">
+              <div class="font-mono text-[10px] uppercase tracking-wider text-[var(--on-surface-variant)]">
+                Tổng thời lượng
+              </div>
+              <div class="mt-1 font-mono text-base font-semibold text-[var(--on-surface)] tabular-nums">
+                {{ ms.totalHours }}h
+              </div>
+            </div>
+            <div class="rounded-lg border border-[var(--outline-variant)] bg-[var(--surface)] p-3">
+              <div class="font-mono text-[10px] uppercase tracking-wider text-[var(--on-surface-variant)]">
+                Số nhiệm vụ
+              </div>
+              <div class="mt-1 font-mono text-base font-semibold text-[var(--on-surface)] tabular-nums">
+                {{ ms.totalTaskCount }} nhiệm vụ
+              </div>
+            </div>
+          </div>
+
+          @if (ms.unscheduledCount > 0 || ms.softOverflowCount > 0) {
+            <div class="flex flex-wrap gap-2 text-xs">
+              @if (ms.softOverflowCount > 0) {
+                <span class="inline-flex items-center gap-1.5 rounded-full border border-[var(--warning)]/30 bg-[var(--warning-soft)] px-2.5 py-1 font-medium text-[var(--warning)]">
+                  <lucide-icon name="alert-triangle" [size]="12" [strokeWidth]="2" aria-hidden="true" />
+                  <span>{{ ms.softOverflowCount }} tràn giờ</span>
+                </span>
+              }
+              @if (ms.unscheduledCount > 0) {
+                <span class="inline-flex items-center gap-1.5 rounded-full border border-[var(--error)]/30 bg-[var(--error-soft)] px-2.5 py-1 font-medium text-[var(--error)]">
+                  <lucide-icon name="alert-triangle" [size]="12" [strokeWidth]="2" aria-hidden="true" />
+                  <span>{{ ms.unscheduledCount }} chưa xếp lịch</span>
+                </span>
+              }
+            </div>
+          }
+
+          @if (ms.description) {
+            <section class="space-y-1">
+              <div class="font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--on-surface-variant)]">
+                Mô tả cột mốc
+              </div>
+              <p class="m-0 text-xs leading-relaxed text-[var(--on-surface)] break-words">
+                {{ ms.description }}
+              </p>
+            </section>
+          }
+
+          @if (ms.learningOutcomes.length > 0) {
+            <section class="space-y-2 border-t border-[var(--outline-variant)] pt-4">
+              <div class="font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--on-surface-variant)]">
+                Chuẩn đầu ra ({{ ms.learningOutcomes.length }})
+              </div>
+              <ul class="m-0 list-none space-y-1.5 p-0">
+                @for (outcome of ms.learningOutcomes; track outcome) {
+                  <li class="flex items-start gap-2 rounded-lg border border-[var(--outline-variant)] bg-[var(--surface)] px-3 py-2 text-xs text-[var(--on-surface)]">
+                    <lucide-icon name="check-circle-2" [size]="13" [strokeWidth]="1.75" class="mt-0.5 shrink-0 text-[var(--primary)]" aria-hidden="true" />
+                    <span class="leading-relaxed">{{ outcome }}</span>
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+
+          @if (ms.completionCriteria) {
+            <section class="space-y-1 border-t border-[var(--outline-variant)] pt-4">
+              <div class="font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--on-surface-variant)]">
+                Tiêu chí hoàn thành cột mốc
+              </div>
+              <p class="m-0 text-xs leading-relaxed text-[var(--on-surface)]">
+                {{ ms.completionCriteria }}
+              </p>
+            </section>
+          }
+
+        </div>
+
+        <!-- MILESTONE DIALOG FOOTER -->
+        <footer class="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--outline-variant)] bg-[var(--surface)] px-5 py-3 sm:px-6 shrink-0">
+          <button
+            type="button"
+            data-testid="inspector-toggle-milestone-btn"
+            (click)="onToggleSelectedMilestone()"
+            class="inline-flex min-h-8 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-3 py-1.5 text-xs font-medium text-[var(--on-surface)] transition-colors hover:bg-[var(--surface-container)]"
+          >
+            <lucide-icon [name]="ms.isExpanded ? 'chevron-up' : 'chevron-down'" [size]="14" [strokeWidth]="1.75" aria-hidden="true" />
+            <span>{{ ms.isExpanded ? 'Thu gọn nhánh' : 'Mở nhánh' }}</span>
+          </button>
+
+          <div class="flex items-center gap-2">
+            @if (!readonly()) {
+              <button
+                type="button"
+                data-testid="inspector-add-milestone-task-btn"
+                (click)="onAddTaskInSelectedMilestone()"
+                class="inline-flex min-h-8 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[var(--primary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--on-primary)] transition-opacity hover:opacity-90"
+              >
+                <lucide-icon name="plus" [size]="14" [strokeWidth]="2" aria-hidden="true" />
+                <span>Thêm nhiệm vụ</span>
+              </button>
+            }
+            <button
+              type="button"
+              (click)="closeInspector.emit()"
+              class="inline-flex min-h-8 cursor-pointer items-center justify-center rounded-lg border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-3.5 py-1.5 text-xs font-semibold text-[var(--on-surface)] transition-colors hover:bg-[var(--surface-container)]"
+            >
+              Đóng
+            </button>
+          </div>
+        </footer>
+      }
+    </div>
+  </div>
+}

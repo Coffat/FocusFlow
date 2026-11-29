@@ -295,6 +295,8 @@ export function formatEffortMinutes(minutes: number | null | undefined): string 
 }
 export type SseJobTicketResponse = components['schemas']['SseJobTicketResponse'];
 export type ProposedTaskItemSchema = components['schemas']['ProposedTaskItemSchema'];
+export type EditableProposedTaskItem = ProposedTaskItemSchema;
+export type ProposedScheduleBlockSchema = components['schemas']['ProposedScheduleBlockSchema'];
 export type ProposedDependencyItemSchema = components['schemas']['ProposedDependencyItemSchema'];
 export type ConstraintViolationSchema = components['schemas']['ConstraintViolationSchema'];
 export type SoftOverflowWarningSchema = components['schemas']['SoftOverflowWarningSchema'];
@@ -310,6 +312,229 @@ export type ApplyScheduleProposalResponse = components['schemas']['ApplySchedule
 export type OfficialScheduleResponse = components['schemas']['OfficialScheduleResponse'];
 export type ScheduledTaskResponse = components['schemas']['ScheduledTaskResponse'];
 export type LearningResourceSchema = components['schemas']['LearningResourceSchema'];
+
+export interface ProposalTaskBlockView {
+  readonly sequenceInTask: number;
+  readonly blockDate: string;
+  readonly startTime: string;
+  readonly endTime: string;
+  readonly durationMinutes: number;
+}
+
+export interface TaskTreeFilterState {
+  readonly query: string;
+  readonly taskType: string | 'ALL';
+  readonly onlyUnscheduled: boolean;
+}
+
+export interface TaskTreeTaskLeaf {
+  readonly id: string;
+  readonly taskIndex: number;
+  readonly task: EditableProposedTaskItem;
+  readonly milestoneId: string;
+  readonly milestoneTitle: string;
+  readonly side: 'left' | 'right';
+  readonly blocks: readonly ProposalTaskBlockView[];
+  readonly scheduleSummary: string;
+  readonly hasSoftOverflow: boolean;
+  readonly overflowMinutes: number;
+  readonly isUnscheduled: boolean;
+  readonly isSelected: boolean;
+  readonly isPrerequisiteOfSelected: boolean;
+  readonly isDependentOfSelected: boolean;
+  readonly resourceCount: number;
+  readonly resourceTitles: readonly string[];
+}
+
+export interface TaskTreeCurve {
+  readonly id: string;
+  readonly side: 'left' | 'right';
+  readonly path: string;
+  readonly isHighlighted: boolean;
+  readonly isPrerequisite: boolean;
+  readonly hasWarning: boolean;
+  readonly isUnscheduled: boolean;
+}
+
+export interface TaskTreeMilestoneNode {
+  readonly id: string;
+  readonly milestoneId: string | null;
+  readonly sequenceOrder: number;
+  readonly title: string;
+  readonly description: string;
+  readonly learningOutcomes: readonly string[];
+  readonly completionCriteria: string | null;
+  readonly phaseOrder: number;
+  readonly phaseName: string | null;
+  readonly totalMinutes: number;
+  readonly totalHours: number;
+  readonly totalTaskCount: number;
+  readonly visibleTaskCount: number;
+  readonly unscheduledCount: number;
+  readonly softOverflowCount: number;
+  readonly isExpanded: boolean;
+  readonly leftTasks: readonly TaskTreeTaskLeaf[];
+  readonly rightTasks: readonly TaskTreeTaskLeaf[];
+  readonly allVisibleTasks: readonly TaskTreeTaskLeaf[];
+  readonly curves: readonly TaskTreeCurve[];
+  readonly svgHeight: number;
+}
+
+export interface TaskTreePhaseGroup {
+  readonly key: string;
+  readonly phaseOrder: number;
+  readonly phaseName: string;
+  readonly showPhaseHeader: boolean;
+  readonly totalMinutes: number;
+  readonly totalHours: number;
+  readonly totalTaskCount: number;
+  readonly milestones: readonly TaskTreeMilestoneNode[];
+}
+
+export function formatCompactDate(isoDate: string | null | undefined): string {
+  if (!isoDate || typeof isoDate !== 'string') {
+    return '';
+  }
+  const match = isoDate.trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!match) {
+    return isoDate.trim();
+  }
+  return `${match[3]}/${match[2]}`;
+}
+
+export function extractTimeHHmmSafe(raw: string | null | undefined): string | null {
+  if (!raw || typeof raw !== 'string') {
+    return null;
+  }
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return null;
+  }
+  const isoMatch = trimmed.match(/T(\d{2}:\d{2})/);
+  if (isoMatch) {
+    return isoMatch[1];
+  }
+  const hhmmMatch = trimmed.match(/^(\d{2}:\d{2})/);
+  if (hhmmMatch) {
+    return hhmmMatch[1];
+  }
+  return null;
+}
+
+function parseRawScheduleBlock(raw: unknown): { taskId: string; block: ProposalTaskBlockView } | null {
+  if (!isRecord(raw)) {
+    return null;
+  }
+  const taskId = typeof raw['task_id'] === 'string' ? raw['task_id'].trim() : '';
+  if (!taskId) {
+    return null;
+  }
+  const rawStart = typeof raw['scheduled_start'] === 'string' ? raw['scheduled_start'] : '';
+  const rawEnd = typeof raw['scheduled_end'] === 'string' ? raw['scheduled_end'] : '';
+  const rawDate =
+    typeof raw['block_date'] === 'string' && raw['block_date'].trim()
+      ? raw['block_date'].trim()
+      : rawStart.match(/^(\d{4}-\d{2}-\d{2})/)?.[1] ?? '';
+
+  return {
+    taskId,
+    block: {
+      sequenceInTask: toOptionalNumber(raw['sequence_in_task']) ?? 1,
+      blockDate: rawDate,
+      startTime: extractTimeHHmmSafe(rawStart) ?? '',
+      endTime: extractTimeHHmmSafe(rawEnd) ?? '',
+      durationMinutes: toOptionalNumber(raw['scheduled_duration_minutes']) ?? 0,
+    },
+  };
+}
+
+export function extractTaskBlocksMap(
+  proposal: ScheduleProposalResponse | null | undefined
+): Map<string, ProposalTaskBlockView[]> {
+  const result = new Map<string, ProposalTaskBlockView[]>();
+  if (!proposal) {
+    return result;
+  }
+
+  const rawBlocks: unknown[] =
+    Array.isArray(proposal.schedule_blocks) && proposal.schedule_blocks.length > 0
+      ? proposal.schedule_blocks
+      : Array.isArray(proposal.proposal_data?.['schedule_blocks'])
+        ? (proposal.proposal_data['schedule_blocks'] as unknown[])
+        : [];
+
+  for (const item of rawBlocks) {
+    const parsed = parseRawScheduleBlock(item);
+    if (!parsed) continue;
+    const list = result.get(parsed.taskId);
+    if (list) {
+      list.push(parsed.block);
+    } else {
+      result.set(parsed.taskId, [parsed.block]);
+    }
+  }
+
+  for (const list of result.values()) {
+    list.sort((a, b) => {
+      if (a.sequenceInTask !== b.sequenceInTask) {
+        return a.sequenceInTask - b.sequenceInTask;
+      }
+      if (a.blockDate !== b.blockDate) {
+        return a.blockDate.localeCompare(b.blockDate);
+      }
+      return a.startTime.localeCompare(b.startTime);
+    });
+  }
+
+  return result;
+}
+
+export function formatTaskScheduleSummary(
+  task: EditableProposedTaskItem,
+  blocks?: readonly ProposalTaskBlockView[]
+): string {
+  if (blocks && blocks.length > 1) {
+    const segments = blocks.map(b => {
+      const dateStr = formatCompactDate(b.blockDate);
+      const hasValidWindow = Boolean(b.startTime && b.endTime && b.startTime < b.endTime);
+      if (hasValidWindow) {
+        return dateStr ? `${dateStr} ${b.startTime}–${b.endTime}` : `${b.startTime}–${b.endTime}`;
+      }
+      const dur = b.durationMinutes > 0 ? `${b.durationMinutes}p` : '';
+      return [dateStr, dur].filter(Boolean).join(' ') || `Phiên ${b.sequenceInTask}`;
+    });
+    return `${blocks.length} phiên: ${segments.join(' · ')}`;
+  }
+
+  if (blocks && blocks.length === 1) {
+    const b = blocks[0];
+    const dateStr = formatCompactDate(b.blockDate);
+    if (b.startTime && b.endTime && b.startTime < b.endTime) {
+      return dateStr ? `${dateStr} · ${b.startTime}–${b.endTime}` : `${b.startTime}–${b.endTime}`;
+    }
+    const mins = b.durationMinutes > 0 ? b.durationMinutes : task.estimated_minutes;
+    return dateStr ? `${dateStr} · ${mins} phút` : `${mins} phút`;
+  }
+
+  if (task.unscheduled_reason || !task.scheduled_date?.trim()) {
+    return 'Chưa xếp lịch';
+  }
+
+  const dateStr = formatCompactDate(task.scheduled_date);
+  const start = extractTimeHHmmSafe(task.scheduled_start);
+  const end = extractTimeHHmmSafe(task.scheduled_end);
+
+  if (start && end) {
+    if (start < end) {
+      return dateStr ? `${dateStr} · ${start}–${end}` : `${start}–${end}`;
+    }
+    return dateStr
+      ? `${dateStr} · ${task.estimated_minutes} phút`
+      : `${task.estimated_minutes} phút`;
+  }
+
+  return dateStr ? `${dateStr} · Chưa có khung giờ` : 'Chưa xếp lịch';
+}
 
 export interface LearningResourceItem {
   title: string;

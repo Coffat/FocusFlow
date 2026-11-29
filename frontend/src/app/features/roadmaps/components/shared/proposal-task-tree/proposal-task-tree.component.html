@@ -1,0 +1,477 @@
+<div
+  class="flex flex-col rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] overflow-hidden"
+  data-testid="proposal-task-tree"
+>
+  <!-- COMPACT SINGLE-ROW UTILITY TOOLBAR -->
+  <div class="border-b border-[var(--outline-variant)] bg-[var(--surface-container-lowest)]/95 px-3 py-3 sm:px-4 space-y-2.5">
+    <div class="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+      <!-- Search input (flex wrapper prevents icon/placeholder overlap across themes & viewports) -->
+      <div
+        class="flex w-full min-w-0 items-center gap-2 rounded-lg border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-3 py-1.5 transition-colors focus-within:border-[var(--primary)] focus-within:ring-2 focus-within:ring-[var(--ring)]/25 sm:flex-1 sm:min-w-[200px] sm:max-w-sm"
+      >
+        <lucide-icon
+          name="search"
+          [size]="14"
+          [strokeWidth]="1.75"
+          class="inline-flex shrink-0 text-[var(--outline)]"
+          aria-hidden="true"
+        />
+        <input
+          type="text"
+          data-testid="task-tree-search-input"
+          [ngModel]="searchQuery()"
+          (ngModelChange)="onSearchInput($event)"
+          placeholder="Tìm nhiệm vụ, cột mốc..."
+          aria-label="Tìm nhiệm vụ hoặc cột mốc"
+          class="roadmap-search-input w-full min-w-0 flex-1 bg-transparent border-0 outline-none p-0 text-sm text-[var(--on-surface)] placeholder:text-[var(--outline)]"
+        />
+        @if (searchQuery().length > 0) {
+          <button
+            type="button"
+            (click)="clearSearch()"
+            aria-label="Xóa từ khóa tìm kiếm"
+            class="inline-flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--on-surface-variant)] hover:bg-[var(--surface-container-high)] hover:text-[var(--on-surface)]"
+          >
+            <lucide-icon name="x" [size]="12" [strokeWidth]="2" aria-hidden="true" />
+          </button>
+        }
+      </div>
+
+      <!-- Expand / Collapse + Add Task -->
+      <div class="flex flex-wrap items-center justify-between gap-2 w-full sm:w-auto sm:justify-end sm:shrink-0">
+        <div class="inline-flex items-center gap-1 rounded-lg border border-[var(--outline-variant)] bg-[var(--surface)] px-2 py-1 text-xs whitespace-nowrap text-[var(--on-surface-variant)] sm:px-2.5">
+          <button
+            type="button"
+            data-testid="task-tree-expand-all-btn"
+            (click)="expandAll()"
+            class="cursor-pointer font-medium transition-colors hover:text-[var(--on-surface)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
+          >
+            Mở tất cả
+          </button>
+          <span class="mx-1 text-[var(--outline-variant)]" aria-hidden="true">/</span>
+          <button
+            type="button"
+            data-testid="task-tree-collapse-all-btn"
+            (click)="collapseAll()"
+            class="cursor-pointer font-medium transition-colors hover:text-[var(--on-surface)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
+          >
+            Thu gọn
+          </button>
+        </div>
+
+        @if (!readonly() && showAddButton()) {
+          <button
+            type="button"
+            data-testid="add-task-btn"
+            (click)="onAddRootTask()"
+            class="inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-lg border border-[var(--outline-variant)] bg-[var(--surface-container-low)] px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap text-[var(--on-surface)] transition-colors hover:border-[var(--outline)] hover:bg-[var(--surface-container)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
+          >
+            <lucide-icon name="plus" [size]="14" [strokeWidth]="2" class="shrink-0" aria-hidden="true" />
+            <span>Thêm nhiệm vụ</span>
+          </button>
+        }
+      </div>
+    </div>
+
+    <!-- Minimal Filter Pills -->
+    <div
+      class="flex flex-wrap items-center gap-1.5"
+      role="group"
+      aria-label="Lọc nhiệm vụ theo loại"
+    >
+      @for (chip of filterChips; track chip.value) {
+        @let isActive = !onlyUnscheduled() && activeTaskType() === chip.value;
+        <button
+          type="button"
+          [attr.data-testid]="'task-tree-filter-' + chip.value.toLowerCase()"
+          [attr.aria-pressed]="isActive"
+          (click)="selectTaskTypeFilter(chip.value)"
+          class="cursor-pointer rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--ring)]"
+          [class.roadmap-filter-pill--active]="isActive"
+          [class.bg-[var(--surface)]]="!isActive"
+          [class.text-[var(--on-surface-variant)]]="!isActive"
+          [class.border-[var(--outline-variant)]]="!isActive"
+          [class.hover:text-[var(--on-surface)]]="!isActive"
+        >
+          {{ chip.label }}
+        </button>
+      }
+
+      <button
+        type="button"
+        data-testid="task-tree-filter-unscheduled"
+        [attr.aria-pressed]="onlyUnscheduled()"
+        (click)="toggleUnscheduledFilter()"
+        class="inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--ring)]"
+        [class.bg-[var(--error)]]="onlyUnscheduled()"
+        [class.text-[var(--destructive-foreground)]]="onlyUnscheduled()"
+        [class.border-[var(--error)]]="onlyUnscheduled()"
+        [class.bg-[var(--surface)]]="!onlyUnscheduled()"
+        [class.text-[var(--on-surface-variant)]]="!onlyUnscheduled()"
+        [class.border-[var(--outline-variant)]]="!onlyUnscheduled()"
+        [class.hover:text-[var(--on-surface)]]="!onlyUnscheduled()"
+      >
+        <span
+          class="h-1.5 w-1.5 rounded-full"
+          [class.bg-[var(--destructive-foreground)]]="onlyUnscheduled()"
+          [class.bg-[var(--error)]]="!onlyUnscheduled()"
+          aria-hidden="true"
+        ></span>
+        <span>Chưa xếp lịch</span>
+        @if (unscheduledTotalCount() > 0) {
+          <span class="font-mono text-[10px] tabular-nums opacity-85">
+            ({{ unscheduledTotalCount() }})
+          </span>
+        }
+      </button>
+
+      @if (isFiltering()) {
+        <button
+          type="button"
+          data-testid="task-tree-reset-filters-btn"
+          (click)="resetFilters()"
+          class="ml-auto cursor-pointer text-[11px] font-medium text-[var(--primary)] underline underline-offset-2 hover:opacity-80"
+        >
+          Xóa bộ lọc ({{ visibleTaskTotal() }}/{{ tasks().length }})
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- MAIN DOT-GRID BILATERAL ROADMAP CANVAS -->
+  <div
+    class="proposal-tree-canvas relative px-3 py-6 sm:px-6 sm:py-8"
+    role="tree"
+    aria-label="Sơ đồ cây lộ trình nhiệm vụ học tập"
+  >
+    @if (phases().length === 0) {
+      <div
+        data-testid="task-tree-empty-filter-state"
+        class="mx-auto flex max-w-md flex-col items-center justify-center rounded-xl border border-dashed border-[var(--outline-variant)] bg-[var(--surface-container-lowest)]/90 px-6 py-10 text-center space-y-2.5"
+      >
+        <p class="m-0 text-sm font-medium text-[var(--on-surface)]">
+          Không tìm thấy nhiệm vụ phù hợp
+        </p>
+        <p class="m-0 text-xs text-[var(--on-surface-variant)]">
+          Thử đổi từ khóa tìm kiếm hoặc xóa bộ lọc đang áp dụng.
+        </p>
+        @if (isFiltering()) {
+          <button
+            type="button"
+            (click)="resetFilters()"
+            class="mt-1 cursor-pointer rounded-full border border-[var(--outline-variant)] bg-[var(--surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--on-surface)] hover:bg-[var(--surface-container)]"
+          >
+            Hiển thị tất cả nhiệm vụ
+          </button>
+        }
+      </div>
+    } @else {
+      <div class="relative mx-auto flex w-full max-w-[1040px] flex-col items-center">
+        <!-- CONTINUOUS CENTRAL VERTICAL SPINE (Desktop >= 768px) -->
+        <div
+          class="pointer-events-none absolute top-2 bottom-2 left-1/2 hidden w-[1.5px] -translate-x-1/2 bg-[var(--outline-variant)] md:block"
+          aria-hidden="true"
+        ></div>
+
+        @for (phase of phases(); track phase.key; let phaseIdx = $index) {
+          <!-- PHASE HEADER PILL -->
+          @if (phase.showPhaseHeader) {
+            <div
+              [attr.data-testid]="'tree-phase-header-' + phase.phaseOrder"
+              class="relative z-20 mb-6 flex w-full items-center justify-center gap-3"
+              [class.mt-4]="phaseIdx > 0"
+            >
+              <div class="hidden h-px flex-1 max-w-[140px] bg-[var(--outline-variant)] sm:block" aria-hidden="true"></div>
+              <div class="inline-flex max-w-full items-center justify-center gap-2 rounded-2xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-3.5 py-1.5 font-mono text-[11px] font-medium tracking-wider text-[var(--on-surface-variant)] shadow-2xs sm:rounded-full sm:py-1">
+                <span
+                  class="h-1.5 w-1.5 shrink-0 rounded-full"
+                  [class.bg-[var(--primary)]]="phaseIdx % 2 === 0"
+                  [class.bg-[var(--intelligence)]]="phaseIdx % 2 === 1"
+                  aria-hidden="true"
+                ></span>
+                <span class="max-w-full whitespace-normal text-center leading-snug uppercase sm:whitespace-nowrap">
+                  {{ formatPhaseIndex(phase.phaseOrder) }} / {{ phase.phaseName }} ({{ phase.totalHours }}H)
+                </span>
+              </div>
+              <div class="hidden h-px flex-1 max-w-[140px] bg-[var(--outline-variant)] sm:block" aria-hidden="true"></div>
+            </div>
+          }
+
+          <!-- MILESTONE NODES ALONG CENTRAL SPINE -->
+          @for (ms of phase.milestones; track ms.id; let msIdx = $index) {
+            <section
+              role="treeitem"
+              [attr.aria-expanded]="ms.isExpanded"
+              [attr.aria-selected]="selectedMilestoneId() === ms.id"
+              [attr.data-testid]="'tree-milestone-node-' + ms.id"
+              class="relative z-10 flex w-full flex-col items-stretch md:items-center"
+              [class.mb-10]="ms.isExpanded"
+              [class.mb-5]="!ms.isExpanded"
+            >
+              <!-- MILESTONE SPINE CARD -->
+              <div
+                class="flex w-full items-start gap-1.5 rounded-lg border px-3.5 py-2.5 transition-all sm:items-center md:max-w-[480px]"
+                [class.roadmap-milestone-card--expanded]="ms.isExpanded"
+                [class.shadow-md]="ms.isExpanded"
+                [class.bg-[var(--surface-container-lowest)]]="!ms.isExpanded"
+                [class.text-[var(--on-surface)]]="!ms.isExpanded"
+                [class.border-[var(--outline-variant)]]="!ms.isExpanded"
+                [class.shadow-xs]="!ms.isExpanded"
+                [class.hover:border-[var(--outline)]]="!ms.isExpanded"
+              >
+                <button
+                  type="button"
+                  [attr.data-testid]="'tree-milestone-toggle-' + ms.id"
+                  [attr.aria-expanded]="ms.isExpanded"
+                  (click)="toggleMilestone(ms.id)"
+                  class="flex min-w-0 flex-1 cursor-pointer flex-col gap-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] sm:flex-row sm:items-center sm:justify-between sm:gap-3"
+                >
+                  <!-- Row 1 (mobile) / Left (desktop): Folder icon + Full-width Milestone Title + mobile chevron -->
+                  <div class="flex min-w-0 w-full items-start gap-2.5 sm:w-auto sm:flex-1">
+                    <lucide-icon
+                      [name]="ms.isExpanded ? 'folder-open' : 'folder'"
+                      [size]="16"
+                      [strokeWidth]="1.75"
+                      class="roadmap-milestone-folder-icon mt-0.5 inline-flex shrink-0 opacity-85"
+                      aria-hidden="true"
+                    />
+                    <span class="min-w-0 flex-1 text-left text-[13px] font-medium leading-snug break-words">
+                      M{{ ms.sequenceOrder }} · {{ ms.title }}
+                    </span>
+                    <lucide-icon
+                      [name]="ms.isExpanded ? 'chevron-up' : 'chevron-down'"
+                      [size]="15"
+                      [strokeWidth]="2"
+                      class="mt-0.5 inline-flex shrink-0 opacity-75 sm:hidden"
+                      aria-hidden="true"
+                    />
+                  </div>
+
+                  <!-- Row 2 (mobile) / Inline Right (desktop): Alert dots + Count/Hours badge + desktop chevron -->
+                  <div class="flex shrink-0 items-center gap-1.5 self-start pl-[26px] sm:self-center sm:pl-0">
+                    @if (!ms.isExpanded && ms.softOverflowCount > 0) {
+                      <span
+                        class="h-2 w-2 shrink-0 rounded-full bg-[var(--warning)]"
+                        title="Cột mốc có nhiệm vụ tràn giờ"
+                        aria-label="Có cảnh báo tràn giờ"
+                      ></span>
+                    }
+                    @if (!ms.isExpanded && ms.unscheduledCount > 0) {
+                      <span
+                        class="h-2 w-2 shrink-0 rounded-full bg-[var(--error)]"
+                        title="Cột mốc có nhiệm vụ chưa xếp lịch"
+                        aria-label="Có nhiệm vụ chưa xếp lịch"
+                      ></span>
+                    }
+
+                    @if (ms.isExpanded) {
+                      <span
+                        class="roadmap-milestone-hours-badge--expanded rounded px-2 py-0.5 font-mono text-[11px] font-medium whitespace-nowrap tabular-nums"
+                      >
+                        {{ ms.totalHours }}h
+                      </span>
+                    } @else {
+                      <span
+                        [attr.data-testid]="'tree-milestone-collapsed-count-' + ms.id"
+                        class="rounded bg-[var(--surface-container)] px-2 py-0.5 font-mono text-[11px] font-medium whitespace-nowrap text-[var(--on-surface-variant)] tabular-nums"
+                      >
+                        +{{ ms.visibleTaskCount }} nhiệm vụ · {{ ms.totalHours }}h
+                      </span>
+                    }
+
+                    <lucide-icon
+                      [name]="ms.isExpanded ? 'chevron-up' : 'chevron-down'"
+                      [size]="15"
+                      [strokeWidth]="2"
+                      class="hidden shrink-0 opacity-75 sm:inline-flex"
+                      aria-hidden="true"
+                    />
+                  </div>
+                </button>
+
+                <!-- Subtle Milestone Detail Inspector Trigger -->
+                <button
+                  type="button"
+                  [attr.data-testid]="'tree-milestone-inspect-' + ms.id"
+                  [attr.aria-label]="'Xem chi tiết cột mốc ' + ms.title"
+                  (click)="inspectMilestone(ms, $event)"
+                  class="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md opacity-75 transition-opacity hover:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--ring)]"
+                >
+                  <lucide-icon name="info" [size]="14" [strokeWidth]="1.75" aria-hidden="true" />
+                </button>
+              </div>
+
+              <!-- EXPANDED TASK BRANCHES (Single DOM: Left-Spine Stack on Mobile, Symmetric Bilateral + SVG Curves on Desktop) -->
+              @if (ms.isExpanded && ms.allVisibleTasks.length > 0) {
+                <div
+                  role="group"
+                  [attr.aria-label]="'Danh sách nhiệm vụ của ' + ms.title"
+                  class="bilateral-branch-grid relative mt-3.5 ml-3 w-[calc(100%-0.75rem)] border-l-[1.5px] border-[var(--outline-variant)] pl-4 md:ml-0 md:w-full md:border-l-0 md:pl-0"
+                  [style.--ff-tree-rows]="getDesktopRowCount(ms)"
+                >
+                  <!-- DESKTOP MIDDLE SVG BEZIER CURVE LAYER -->
+                  <div class="bilateral-svg-gutter" aria-hidden="true">
+                    <svg
+                      [attr.viewBox]="'0 0 120 ' + ms.svgHeight"
+                      [attr.height]="ms.svgHeight"
+                      width="120"
+                      fill="none"
+                      class="block overflow-visible"
+                      [attr.data-testid]="'tree-milestone-svg-' + ms.id"
+                    >
+                      @for (curve of ms.curves; track curve.id) {
+                        <path
+                          [attr.d]="curve.path"
+                          fill="none"
+                          stroke-dasharray="3 3"
+                          [attr.stroke-width]="curve.isHighlighted || curve.isPrerequisite ? 1.75 : 1.25"
+                          [class.tree-curve-selected]="curve.isHighlighted"
+                          [class.tree-curve-prereq]="!curve.isHighlighted && curve.isPrerequisite"
+                          [class.tree-curve-unscheduled]="!curve.isHighlighted && !curve.isPrerequisite && curve.isUnscheduled"
+                          [class.tree-curve-warning]="!curve.isHighlighted && !curve.isPrerequisite && !curve.isUnscheduled && curve.hasWarning"
+                          [class.tree-curve-default]="!curve.isHighlighted && !curve.isPrerequisite && !curve.isUnscheduled && !curve.hasWarning"
+                        ></path>
+                      }
+                    </svg>
+                  </div>
+
+                  <!-- TASK PILLS (Single DOM Element per Task, zero duplicate testids) -->
+                  @for (leaf of ms.allVisibleTasks; track leaf.id; let visIdx = $index) {
+                    <div
+                      class="bilateral-task-cell"
+                      [style.--ff-tree-col]="getTaskGridCol(leaf)"
+                      [style.--ff-tree-row]="getTaskGridRow(visIdx)"
+                    >
+                      <button
+                        type="button"
+                        role="treeitem"
+                        [attr.aria-selected]="leaf.isSelected"
+                        [attr.data-testid]="'proposed-task-card-' + leaf.taskIndex"
+                        [title]="leaf.task.title + ' — ' + leaf.scheduleSummary"
+                        (click)="selectTask(leaf)"
+                        class="group flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-lg border bg-[var(--surface-container-lowest)] px-3.5 py-2 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
+                        [class.roadmap-task-card--selected]="leaf.isSelected"
+                        [class.ring-1]="!leaf.isSelected && leaf.isPrerequisiteOfSelected"
+                        [class.border-[var(--intelligence)]]="!leaf.isSelected && leaf.isPrerequisiteOfSelected"
+                        [class.ring-[var(--intelligence)]]="!leaf.isSelected && leaf.isPrerequisiteOfSelected"
+                        [class.border-[var(--outline-variant)]]="!leaf.isSelected && !leaf.isPrerequisiteOfSelected"
+                        [class.shadow-2xs]="!leaf.isSelected"
+                        [class.hover:border-[var(--outline)]]="!leaf.isSelected && !leaf.isPrerequisiteOfSelected"
+                        [class.hover:bg-[var(--surface-bright)]]="!leaf.isSelected"
+                      >
+                        <!-- Left: Status dot + Title -->
+                        <div class="flex min-w-0 flex-1 items-center gap-2">
+                          <span
+                            class="h-1.5 w-1.5 shrink-0 rounded-full"
+                            [class.bg-[var(--error)]]="leaf.isUnscheduled"
+                            [class.bg-[var(--warning)]]="!leaf.isUnscheduled && leaf.hasSoftOverflow"
+                            [class.bg-[var(--primary)]]="!leaf.isUnscheduled && !leaf.hasSoftOverflow && leaf.isSelected"
+                            [class.bg-[var(--intelligence)]]="!leaf.isUnscheduled && !leaf.hasSoftOverflow && !leaf.isSelected && (leaf.isPrerequisiteOfSelected || leaf.isDependentOfSelected)"
+                            [class.bg-[var(--outline)]]="!leaf.isUnscheduled && !leaf.hasSoftOverflow && !leaf.isSelected && !leaf.isPrerequisiteOfSelected && !leaf.isDependentOfSelected"
+                            aria-hidden="true"
+                          ></span>
+                          <span
+                            class="truncate text-[13px] text-[var(--on-surface)] transition-colors group-hover:text-[var(--primary)]"
+                            [class.font-semibold]="leaf.isSelected"
+                            [class.font-normal]="!leaf.isSelected"
+                          >
+                            {{ leaf.task.title }}
+                          </span>
+                        </div>
+
+                        <!-- Right: Minimal badges + Duration -->
+                        <div class="flex shrink-0 items-center gap-1.5">
+                          @if (leaf.isSelected) {
+                            <span class="roadmap-selected-badge rounded px-1.5 py-0.5 font-mono text-[10px] font-medium">
+                              Đang chọn
+                            </span>
+                          } @else if (leaf.isPrerequisiteOfSelected) {
+                            <span class="rounded bg-[var(--intelligence-soft)] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[var(--intelligence)]">
+                              Tiên quyết
+                            </span>
+                          }
+
+                          @if (leaf.blocks.length > 1) {
+                            <span
+                              [attr.data-testid]="'task-multiblock-badge-' + leaf.taskIndex"
+                              class="rounded bg-[var(--primary-soft)] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[var(--primary)] tabular-nums"
+                            >
+                              {{ leaf.blocks.length }} phiên
+                            </span>
+                          }
+
+                          @if (leaf.resourceCount > 0) {
+                            <span
+                              [attr.data-testid]="'task-resources-list-' + leaf.taskIndex"
+                              class="inline-flex items-center gap-0.5 rounded bg-[var(--surface-container-low)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--on-surface-variant)]"
+                              [title]="'Tài liệu: ' + leaf.resourceTitles.join(', ')"
+                            >
+                              <lucide-icon name="book-open" [size]="10" [strokeWidth]="1.75" aria-hidden="true" />
+                              <span>{{ leaf.resourceCount }}</span>
+                              <span class="sr-only">{{ leaf.resourceTitles.join(', ') }}</span>
+                            </span>
+                          }
+
+                          <span class="rounded bg-[var(--surface-container)] px-2 py-0.5 font-mono text-[11px] font-medium text-[var(--on-surface-variant)] tabular-nums">
+                            {{ leaf.task.estimated_minutes }}p
+                          </span>
+                        </div>
+                      </button>
+                    </div>
+                  }
+                </div>
+              } @else if (ms.isExpanded && ms.allVisibleTasks.length === 0) {
+                <div class="mt-3 rounded-lg border border-dashed border-[var(--outline-variant)] bg-[var(--surface-container-lowest)]/90 px-4 py-2.5 text-xs text-[var(--on-surface-variant)]">
+                  Chưa có nhiệm vụ trong cột mốc này.
+                </div>
+              }
+            </section>
+          }
+        }
+      </div>
+    }
+  </div>
+
+  <!-- QUIET BOTTOM LEGEND STRIP -->
+  <div class="flex flex-wrap items-center justify-between gap-2.5 border-t border-[var(--outline-variant)] bg-[var(--surface)]/85 px-4 py-2.5 text-[11px] text-[var(--on-surface-variant)]">
+    <div class="flex items-center gap-1.5">
+      <lucide-icon name="info" [size]="14" [strokeWidth]="1.75" class="shrink-0 text-[var(--outline)]" aria-hidden="true" />
+      <span>Bấm nhiệm vụ bất kỳ để xem &amp; chỉnh sửa chi tiết</span>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-3.5 font-mono text-[11px]">
+      <span class="inline-flex items-center gap-1.5">
+        <span class="h-2 w-2 rounded-full bg-[var(--outline)]" aria-hidden="true"></span>
+        <span>Đã xếp lịch</span>
+      </span>
+      <span class="inline-flex items-center gap-1.5">
+        <span class="h-2 w-2 rounded-full bg-[var(--warning)]" aria-hidden="true"></span>
+        <span>Cảnh báo tràn giờ</span>
+      </span>
+      <span class="inline-flex items-center gap-1.5">
+        <span class="h-2 w-2 rounded-full bg-[var(--error)]" aria-hidden="true"></span>
+        <span>Chưa xếp lịch</span>
+      </span>
+      <span class="inline-flex items-center gap-1.5">
+        <span class="h-2 w-2 rounded-full bg-[var(--intelligence)]" aria-hidden="true"></span>
+        <span>Tiên quyết</span>
+      </span>
+    </div>
+  </div>
+</div>
+
+<!-- HIDDEN-BY-DEFAULT SLIDE-OVER INSPECTOR DRAWER -->
+<app-proposal-task-inspector
+  [selectedTask]="selectedTaskLeaf()"
+  [selectedMilestone]="selectedMilestoneNode()"
+  [allTasks]="tasks()"
+  [totalTaskCount]="tasks().length"
+  [readonly]="readonly()"
+  (closeInspector)="closeInspector()"
+  (taskChange)="onTaskChange($event)"
+  (moveTask)="onMoveTask($event)"
+  (removeTask)="onRemoveTask($event)"
+  (jumpToTask)="onJumpToTask($event)"
+  (toggleMilestone)="toggleMilestone($event)"
+  (addTaskToMilestone)="onAddTaskToMilestone($event)"
+/>

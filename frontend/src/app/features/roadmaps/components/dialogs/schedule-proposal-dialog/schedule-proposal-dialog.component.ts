@@ -9,12 +9,39 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import {
+  AlertCircle,
+  AlertTriangle,
+  ArrowLeft,
+  Brain,
+  CalendarDays,
+  CalendarOff,
+  Check,
+  Clock,
+  GitFork,
+  Hourglass,
+  Info,
+  LUCIDE_ICONS,
+  LucideAngularModule,
+  LucideIconProvider,
+  Package,
+  Plus,
+  RefreshCw,
+  ShieldAlert,
+  Sparkles,
+} from 'lucide-angular';
 import { RoadmapService } from '../../../services/roadmap.service';
-import { ProposedTaskItemSchema } from '../../../models/roadmap.model';
+import {
+  ProposalTaskBlockView,
+  ProposedTaskItemSchema,
+  formatTaskScheduleSummary,
+} from '../../../models/roadmap.model';
+import { MilestoneLike } from '../../../utils/task-tree-layout.util';
 import { CalendarIntegrationService } from '../../../../../core/services/calendar-integration.service';
 import { AvailabilityService } from '../../../../../core/services/availability.service';
 import { TaskResourceListComponent } from '../../../../../shared/components/task-resource-list/task-resource-list.component';
 import { normalizeTaskResources } from '../../../../../shared/components/task-resource-list/task-resource.utils';
+import { ProposalTaskTreeComponent } from '../../shared/proposal-task-tree/proposal-task-tree.component';
 
 export interface ScheduleViewResourceItem {
   title: string;
@@ -53,16 +80,6 @@ const VIETNAMESE_WEEKDAYS = [
   'Thứ Bảy',
 ] as const;
 
-function extractTimeHHmm(raw: string | null | undefined, fallback: string): string {
-  if (!raw || !raw.trim()) return fallback;
-  const trimmed = raw.trim();
-  const isoMatch = trimmed.match(/T(\d{2}:\d{2})/);
-  if (isoMatch) return isoMatch[1];
-  const hhmmMatch = trimmed.match(/^(\d{2}:\d{2})/);
-  if (hhmmMatch) return hhmmMatch[1];
-  return fallback;
-}
-
 function getMondayKey(dateStr: string): string {
   const parts = dateStr.split('-').map(Number);
   if (parts.length !== 3 || parts.some(Number.isNaN)) {
@@ -87,7 +104,37 @@ function getDayOfWeekLabel(dateStr: string): string {
 @Component({
   selector: 'app-schedule-proposal-dialog',
   standalone: true,
-  imports: [CommonModule, FormsModule, TaskResourceListComponent],
+  imports: [
+    CommonModule,
+    FormsModule,
+    LucideAngularModule,
+    TaskResourceListComponent,
+    ProposalTaskTreeComponent,
+  ],
+  providers: [
+    {
+      provide: LUCIDE_ICONS,
+      multi: true,
+      useValue: new LucideIconProvider({
+        AlertCircle,
+        AlertTriangle,
+        ArrowLeft,
+        Brain,
+        CalendarDays,
+        CalendarOff,
+        Check,
+        Clock,
+        GitFork,
+        Hourglass,
+        Info,
+        Package,
+        Plus,
+        RefreshCw,
+        ShieldAlert,
+        Sparkles,
+      }),
+    },
+  ],
   templateUrl: './schedule-proposal-dialog.component.html',
   styleUrl: './schedule-proposal-dialog.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -124,7 +171,10 @@ export class ScheduleProposalDialogComponent implements OnInit {
 
   readonly isProposalFailed = computed<boolean>(() => {
     if (this.roadmapService.isGeneratingStream()) return false;
-    if (typeof this.roadmapService.manualPlanningMode === 'function' && this.roadmapService.manualPlanningMode()) {
+    if (
+      typeof this.roadmapService.manualPlanningMode === 'function' &&
+      this.roadmapService.manualPlanningMode()
+    ) {
       return false;
     }
     const err =
@@ -140,8 +190,27 @@ export class ScheduleProposalDialogComponent implements OnInit {
     return (diff.preserved_completed_tasks_count ?? 0) > 0 || (diff.replaced_tasks_count ?? 0) > 0;
   });
 
+  readonly displayMilestones = computed<readonly MilestoneLike[]>(() => {
+    const milestones =
+      typeof this.roadmapService.milestones === 'function'
+        ? this.roadmapService.milestones()
+        : [];
+    if (milestones.length > 0) {
+      return milestones;
+    }
+    return typeof this.roadmapService.editableMilestones === 'function'
+      ? this.roadmapService.editableMilestones()
+      : [];
+  });
+
   readonly editableTasks = computed<ProposedTaskItemSchema[]>(() =>
     this.roadmapService.editableTasks()
+  );
+
+  readonly taskBlocksByTaskId = computed<Map<string, ProposalTaskBlockView[]>>(() =>
+    typeof this.roadmapService.taskBlocksByTaskId === 'function'
+      ? this.roadmapService.taskBlocksByTaskId()
+      : new Map()
   );
 
   readonly diffSummary = computed(() => this.roadmapService.diffSummary());
@@ -221,7 +290,9 @@ export class ScheduleProposalDialogComponent implements OnInit {
     const prop = this.roadmapService.currentProposal();
     return (
       prop?.availability_source_metadata ??
-      (prop?.proposal_data?.['availability_source_metadata'] as Record<string, unknown> | undefined) ??
+      (prop?.proposal_data?.['availability_source_metadata'] as
+        | Record<string, unknown>
+        | undefined) ??
       {}
     );
   });
@@ -272,12 +343,18 @@ export class ScheduleProposalDialogComponent implements OnInit {
     const tasks = this.editableTasks();
     if (tasks.length === 0) return [];
 
-    const byWeek = new Map<string, Map<string, Array<{
-      task: ProposedTaskItemSchema;
-      globalIndex: number;
-      milestoneTitle: string;
-      timeSlotLabel: string;
-    }>>>();
+    const byWeek = new Map<
+      string,
+      Map<
+        string,
+        Array<{
+          task: ProposedTaskItemSchema;
+          globalIndex: number;
+          milestoneTitle: string;
+          timeSlotLabel: string;
+        }>
+      >
+    >();
 
     tasks.forEach((task, idx) => {
       const dateKey = task.scheduled_date?.trim() || 'UNASSIGNED';
@@ -395,9 +472,8 @@ export class ScheduleProposalDialogComponent implements OnInit {
   }
 
   getTaskTimeSlotLabel(task: ProposedTaskItemSchema): string {
-    const start = extractTimeHHmm(task.scheduled_start, '19:00');
-    const end = extractTimeHHmm(task.scheduled_end, '20:00');
-    return `${start} – ${end}`;
+    const blocks = task.task_id ? this.taskBlocksByTaskId().get(task.task_id) : undefined;
+    return formatTaskScheduleSummary(task, blocks);
   }
 
   getTaskRawResources(task: ProposedTaskItemSchema): unknown[] {
@@ -409,7 +485,7 @@ export class ScheduleProposalDialogComponent implements OnInit {
   }
 
   getTaskResources(task: ProposedTaskItemSchema): ScheduleViewResourceItem[] {
-    return normalizeTaskResources(this.getTaskRawResources(task)).map((res) => ({
+    return normalizeTaskResources(this.getTaskRawResources(task)).map(res => ({
       title: res.title,
       url: res.url,
       resourceType: res.type,
@@ -449,6 +525,24 @@ export class ScheduleProposalDialogComponent implements OnInit {
 
   onTaskTypeChange(index: number, task_type: string): void {
     this.roadmapService.updateEditableTask(index, { task_type });
+  }
+
+  onTreeTaskChange(event: { index: number; patch: Partial<ProposedTaskItemSchema> }): void {
+    this.roadmapService.updateEditableTask(event.index, event.patch);
+  }
+
+  onTreeMoveTask(event: { index: number; direction: 'UP' | 'DOWN' }): void {
+    this.onMoveTask(event.index, event.direction);
+  }
+
+  onTreeAddTask(event: { milestoneId?: string | null; sequenceOrder?: number }): void {
+    this.roadmapService.addEditableTask({
+      milestone_id: event.milestoneId ?? undefined,
+      milestone_sequence_order: event.sequenceOrder ?? 1,
+      title: `Phiên học Pomodoro #${this.editableTasks().length + 1}`,
+      estimated_minutes: 50,
+      task_type: 'PRACTICE',
+    });
   }
 
   onMoveTask(index: number, direction: 'UP' | 'DOWN'): void {

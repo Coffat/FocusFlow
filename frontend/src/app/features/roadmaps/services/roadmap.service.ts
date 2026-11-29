@@ -38,6 +38,7 @@ import {
   PlanningStep,
   PreliminaryFeasibility,
   PriorKnowledgeLevel,
+  ProposalTaskBlockView,
   ProposedDependencyItemSchema,
   ProposedTaskItemSchema,
   ResumeRoadmapRequest,
@@ -53,6 +54,7 @@ import {
   SubmitClarificationAnswersResponse,
   UpdateMilestonesRequest,
   UpdateScheduleProposalRequest,
+  extractTaskBlocksMap,
   parsePreliminaryFeasibility,
 } from '../models/roadmap.model';
 
@@ -169,6 +171,9 @@ export function mapRawTasksToProposedItems(
       completion_criteria:
         typeof t['completion_criteria'] === 'string' ? t['completion_criteria'] : null,
       concept_ids: Array.isArray(t['concept_ids']) ? t['concept_ids'].map(String) : [],
+      covered_outcome_ids: Array.isArray(t['covered_outcome_ids'])
+        ? t['covered_outcome_ids'].map(String)
+        : [],
       learning_resources: learningResources,
       resources: learningResources.map(r => ({
         title: r.title,
@@ -407,6 +412,10 @@ export class RoadmapService {
   readonly proposalViolations = computed<ConstraintViolationSchema[]>(() => {
     return this.currentProposal()?.violations ?? [];
   });
+
+  readonly taskBlocksByTaskId = computed<Map<string, ProposalTaskBlockView[]>>(() =>
+    extractTaskBlocksMap(this.currentProposal())
+  );
 
   readonly softOverflowWarnings = computed<SoftOverflowWarningSchema[]>(() => {
     return this.currentProposal()?.soft_overflow_warnings ?? [];

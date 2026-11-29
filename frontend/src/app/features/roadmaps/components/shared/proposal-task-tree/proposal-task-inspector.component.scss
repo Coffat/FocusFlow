@@ -1,0 +1,54 @@
+:host {
+  display: contents;
+}
+
+.inspector-backdrop {
+  position: fixed;
+  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 100vh;
+  height: 100dvh;
+  background-color: rgba(15, 23, 42, 0.42);
+}
+
+.inspector-dialog {
+  animation: inspector-dialog-enter 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes inspector-dialog-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inspector-dialog {
+    animation: none;
+  }
+}
+
+.inspector-index-badge {
+  background-color: #18181b;
+  color: #fafafa;
+}
+
+:host-context(.dark-mode),
+:host-context(.dark),
+:host-context(html.dark) {
+  .inspector-backdrop {
+    background-color: rgba(0, 0, 0, 0.6);
+  }
+
+  .inspector-index-badge {
+    background-color: var(--primary-soft);
+    color: var(--primary);
+  }
+}

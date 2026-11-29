@@ -1475,78 +1475,20 @@
                 </button>
               </div>
             } @else {
-              <div class="overflow-x-auto" data-testid="spatiotemporal-timetable">
-                <table
-                  class="spatiotemporal-timetable"
-                  data-testid="spatiotemporal-table"
-                >
-                  <thead>
-                    <tr>
-                      <th>#</th>
-                      <th>Nhiệm vụ học tập</th>
-                      <th>Loại</th>
-                      <th>Ngày học (Date)</th>
-                      <th>Khung giờ (Slot)</th>
-                      <th>Thời lượng</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    @for (task of roadmapService.editableTasks(); track task.task_id || $index) {
-                      @let sIdx = $index;
-                      <tr [attr.data-testid]="'schedule-slot-row-' + sIdx">
-                        <td class="font-mono text-xs font-semibold">#{{ sIdx + 1 }}</td>
-                        <td>
-                          <div class="font-medium text-[var(--on-surface)]">{{ task.title }}</div>
-                          @if (task.learning_objective) {
-                            <div class="text-xs text-[var(--secondary)]">{{ task.learning_objective }}</div>
-                          }
-                        </td>
-                        <td>
-                          <span appBadge variant="outline" class="text-xs">
-                            {{ task.task_type || 'PRACTICE' }}
-                          </span>
-                        </td>
-                        <td>
-                          <input
-                            [id]="'sched-date-' + sIdx"
-                            [attr.data-testid]="'task-date-input-' + sIdx"
-                            type="date"
-                            [disabled]="roadmapService.isReadOnlyRoadmap()"
-                            [ngModel]="task.scheduled_date"
-                            (ngModelChange)="roadmapService.updateEditableTask(sIdx, { scheduled_date: $event })"
-                            class="form-input font-mono text-xs py-1"
-                          />
-                        </td>
-                        <td>
-                          <div class="flex items-center gap-1">
-                            <input
-                              [id]="'sched-start-' + sIdx"
-                              [attr.data-testid]="'task-start-input-' + sIdx"
-                              type="time"
-                              [disabled]="roadmapService.isReadOnlyRoadmap()"
-                              [ngModel]="task.scheduled_start"
-                              (ngModelChange)="roadmapService.updateEditableTask(sIdx, { scheduled_start: $event })"
-                              class="form-input font-mono text-xs py-1 w-24"
-                            />
-                            <span>–</span>
-                            <input
-                              [id]="'sched-end-' + sIdx"
-                              [attr.data-testid]="'task-end-input-' + sIdx"
-                              type="time"
-                              [disabled]="roadmapService.isReadOnlyRoadmap()"
-                              [ngModel]="task.scheduled_end"
-                              (ngModelChange)="roadmapService.updateEditableTask(sIdx, { scheduled_end: $event })"
-                              class="form-input font-mono text-xs py-1 w-24"
-                            />
-                          </div>
-                        </td>
-                        <td class="font-mono text-xs font-semibold">
-                          {{ task.estimated_minutes }} phút
-                        </td>
-                      </tr>
-                    }
-                  </tbody>
-                </table>
+              <div data-testid="spatiotemporal-timetable" class="mt-4">
+                <app-proposal-task-tree
+                  [milestones]="proposalDisplayMilestones()"
+                  [tasks]="roadmapService.editableTasks()"
+                  [taskBlocksByTaskId]="roadmapService.taskBlocksByTaskId()"
+                  [softOverflowWarnings]="roadmapService.softOverflowWarnings()"
+                  [unscheduledTasks]="roadmapService.unscheduledTasks()"
+                  [readonly]="roadmapService.isReadOnlyRoadmap()"
+                  [showAddButton]="!roadmapService.isReadOnlyRoadmap()"
+                  (taskChange)="onProposalTreeTaskChange($event)"
+                  (moveTask)="onProposalTreeMoveTask($event)"
+                  (removeTask)="onProposalTreeRemoveTask($event)"
+                  (addTask)="onProposalTreeAddTask($event)"
+                />
               </div>
             }
           </section>
@@ -1567,31 +1509,39 @@
               </div>
 
               @if ((proposal.schedule_blocks?.length ?? 0) > 0) {
-                <div class="mt-5 overflow-x-auto" data-testid="proposal-schedule-blocks">
-                  <h4 class="font-semibold mb-2">Các phiên học được xếp lịch</h4>
-                  <table class="w-full text-sm text-left">
-                    <thead>
-                      <tr>
-                        <th scope="col" class="p-2">Nhiệm vụ</th>
-                        <th scope="col" class="p-2">Ngày</th>
-                        <th scope="col" class="p-2">Bắt đầu</th>
-                        <th scope="col" class="p-2">Kết thúc</th>
-                        <th scope="col" class="p-2">Thời lượng</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      @for (block of proposal.schedule_blocks ?? []; track block.task_id + '-' + block.sequence_in_task) {
+                <details
+                  open
+                  class="mt-5 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface)] p-3.5"
+                  data-testid="proposal-schedule-blocks"
+                >
+                  <summary class="cursor-pointer font-semibold text-sm text-[var(--on-surface)] select-none">
+                    Các phiên học được xếp lịch ({{ proposal.schedule_blocks?.length ?? 0 }} khối)
+                  </summary>
+                  <div class="mt-3 overflow-x-auto">
+                    <table class="w-full text-sm text-left">
+                      <thead>
                         <tr>
-                          <td class="p-2">{{ getBlockTaskTitle(block.task_id) }} · Phiên {{ block.sequence_in_task }}</td>
-                          <td class="p-2">{{ block.block_date }}</td>
-                          <td class="p-2">{{ block.scheduled_start | date:'HH:mm' }}</td>
-                          <td class="p-2">{{ block.scheduled_end | date:'HH:mm' }}</td>
-                          <td class="p-2">{{ block.scheduled_duration_minutes }} phút</td>
+                          <th scope="col" class="p-2">Nhiệm vụ</th>
+                          <th scope="col" class="p-2">Ngày</th>
+                          <th scope="col" class="p-2">Bắt đầu</th>
+                          <th scope="col" class="p-2">Kết thúc</th>
+                          <th scope="col" class="p-2">Thời lượng</th>
                         </tr>
-                      }
-                    </tbody>
-                  </table>
-                </div>
+                      </thead>
+                      <tbody>
+                        @for (block of proposal.schedule_blocks ?? []; track block.task_id + '-' + block.sequence_in_task) {
+                          <tr>
+                            <td class="p-2">{{ getBlockTaskTitle(block.task_id) }} · Phiên {{ block.sequence_in_task }}</td>
+                            <td class="p-2">{{ block.block_date }}</td>
+                            <td class="p-2">{{ block.scheduled_start | date:'HH:mm' }}</td>
+                            <td class="p-2">{{ block.scheduled_end | date:'HH:mm' }}</td>
+                            <td class="p-2">{{ block.scheduled_duration_minutes }} phút</td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                </details>
               }
 
               <!-- OS-03 Diff Summary Metrics -->

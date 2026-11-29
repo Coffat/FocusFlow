@@ -135,11 +135,11 @@ describe('RoadmapWizardHostComponent', () => {
     expect(compiled.querySelector('[data-testid="wizard-step-btn-5"]')).toBeNull();
   });
 
-  it('giữ shellMaxWidthClass đồng nhất ở max-w-[1040px] trên cả 4 bước', () => {
+  it('giữ shellMaxWidthClass đồng nhất và rộng rãi trên cả 4 bước', () => {
     for (const step of [1, 2, 3, 4] as const) {
       component.onStepChange(step);
       fixture.detectChanges();
-      expect(component.shellMaxWidthClass()).toBe('max-w-[1040px]');
+      expect(component.shellMaxWidthClass()).toBe('w-[95vw] max-w-[1380px]');
     }
   });
 
@@ -320,7 +320,7 @@ describe('RoadmapWizardHostComponent', () => {
 
     const stage2 = compiled.querySelector('[data-testid="step4-inline-stage-2"]');
     expect(stage2).toBeTruthy();
-    expect(stage2?.className).toContain('text-[#246B4A]');
+    expect(stage2?.className).toContain('text-[var(--primary)]');
   });
 
   it('giữ nguyên Bước 3 khi 409 SCOPE_APPROVAL_REQUIRED và chuyển Bước 4 sau khi xác nhận FIT_CAPACITY', () => {
