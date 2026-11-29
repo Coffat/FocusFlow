@@ -2,9 +2,9 @@ import { Injectable, effect, inject, signal, untracked } from '@angular/core';
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { Observable, catchError, finalize, map, of, tap, throwError } from 'rxjs';
 import { API_ENDPOINTS } from '../../../core/constants/api-endpoints';
+import { normalizeApiError } from '../../../core/api/error-messages';
 import { EntityInvalidationService } from '../../../core/services/entity-invalidation.service';
 import { RoadmapStore } from '../../../core/stores/roadmap.store';
-import { parseHttpErrorMessage } from '../../../core/utils/error-parser.util';
 import {
   AddTaskDependencyRequest,
   CompleteTaskRequest,
@@ -13,38 +13,108 @@ import {
   RescheduleTaskRequest,
   RoadmapDetailResponse,
   RoadmapResponse,
+  SseJobTicketResponse,
+  StartSessionRequest,
+  StudySessionResponse,
+  TaskApiError,
   TaskDependencyResponse,
+  TaskListQuery,
+  TaskListResult,
   TaskResponse,
   UpdateTaskRequest,
 } from '../models/task.model';
 
-export interface TaskApiError {
-  code: string | null;
-  message: string;
-  details?: Record<string, unknown> | null;
-  isOffline: boolean;
-}
+export type { TaskApiError };
+
+const KNOWN_ERROR_MESSAGES: Record<string, string> = {
+  DEPENDENCY_CYCLE_DETECTED:
+    'Không thể thêm phụ thuộc vì sẽ tạo ra vòng lặp (cycle) trong đồ thị nhiệm vụ tiên quyết (DAG).',
+  SOFT_OVERFLOW_CONFIRMATION_REQUIRED:
+    'Khung giờ đã chọn vượt thời lượng rảnh trong ngày (Soft Overflow ≤ 30 phút). Hãy đánh dấu xác nhận để tiếp tục.',
+  STALLED_TASK_REQUIRES_INTERVENTION:
+    'Nhiệm vụ đã dời lịch từ 3 lần trở lên (Đình trệ). Hãy xác nhận cam kết học lại, đưa về Backlog hoặc hủy nhiệm vụ.',
+  TASK_BLOCKED_BY_PREDECESSOR:
+    'Cần hoàn thành toàn bộ nhiệm vụ tiền đề trước khi đánh dấu hoàn thành nhiệm vụ này.',
+  TASK_WEEKLY_RESCHEDULE_BUDGET_EXCEEDED:
+    'Bạn đã sử dụng hết ngân sách dời lịch trong tuần của lộ trình này. Hãy cân nhắc đưa về Backlog hoặc dùng AI dời lịch.',
+};
 
 export function parseTaskApiError(
   err: unknown,
   fallback = 'Không thể thực hiện thao tác trên nhiệm vụ.'
 ): TaskApiError {
-  if (err instanceof HttpErrorResponse) {
-    const body =
-      err.error && typeof err.error === 'object' ? (err.error as Record<string, unknown>) : null;
-    const code = body && typeof body['code'] === 'string' ? body['code'] : null;
-    const details =
-      body && body['details'] && typeof body['details'] === 'object'
-        ? (body['details'] as Record<string, unknown>)
+  const normalized = normalizeApiError(err, fallback);
+  const details =
+    normalized.details && typeof normalized.details === 'object' && !Array.isArray(normalized.details)
+      ? (normalized.details as Record<string, unknown>)
+      : null;
+
+  let hasExplicitBodyMessage = false;
+  if (err instanceof HttpErrorResponse && err.error && typeof err.error === 'object' && !Array.isArray(err.error)) {
+    const body = err.error as Record<string, unknown>;
+    const rawDetail = body['detail'];
+    const nestedDetail =
+      rawDetail && typeof rawDetail === 'object' && !Array.isArray(rawDetail)
+        ? (rawDetail as Record<string, unknown>)
         : null;
-    return {
-      code,
-      message: parseHttpErrorMessage(err, fallback),
-      details,
-      isOffline: err.status === 0,
-    };
+    hasExplicitBodyMessage = Boolean(
+      (typeof rawDetail === 'string' && rawDetail.trim().length > 0) ||
+        (Array.isArray(rawDetail) && rawDetail.length > 0) ||
+        (typeof body['message'] === 'string' && body['message'].trim().length > 0) ||
+        (typeof nestedDetail?.['message'] === 'string' && nestedDetail['message'].trim().length > 0) ||
+        (typeof nestedDetail?.['detail'] === 'string' && nestedDetail['detail'].trim().length > 0)
+    );
   }
-  return { code: null, message: fallback, isOffline: false };
+
+  const knownMessage = normalized.code ? KNOWN_ERROR_MESSAGES[normalized.code] : undefined;
+  const message = !hasExplicitBodyMessage && knownMessage ? knownMessage : normalized.message;
+
+  return {
+    code: normalized.code,
+    status: normalized.status,
+    message,
+    details,
+    correlationId: normalized.correlationId,
+    retryAfterSeconds: normalized.retryAfterSeconds,
+    isOffline: normalized.isOffline,
+    isTimeout: normalized.isTimeout,
+  };
+}
+
+function buildTaskListParams(query?: TaskListQuery | null): HttpParams {
+  let params = new HttpParams();
+  if (!query) {
+    return params;
+  }
+  if (query.roadmap_id) {
+    params = params.set('roadmap_id', query.roadmap_id);
+  }
+  if (query.milestone_id) {
+    params = params.set('milestone_id', query.milestone_id);
+  }
+  if (query.status) {
+    params = params.set('status', query.status);
+  }
+  if (query.overdue_only) {
+    params = params.set('overdue_only', 'true');
+  }
+  if (query.stalled_only) {
+    params = params.set('stalled_only', 'true');
+  }
+  if (query.blocked_only) {
+    params = params.set('blocked_only', 'true');
+  }
+  const trimmedSearch = query.search?.trim();
+  if (trimmedSearch) {
+    params = params.set('search', trimmedSearch);
+  }
+  if (query.limit !== null && query.limit !== undefined) {
+    params = params.set('limit', String(query.limit));
+  }
+  if (query.offset !== null && query.offset !== undefined && query.offset > 0) {
+    params = params.set('offset', String(query.offset));
+  }
+  return params;
 }
 
 @Injectable({
@@ -59,6 +129,7 @@ export class TaskService {
   private backlogRequestSeq = 0;
 
   readonly tasks = signal<TaskResponse[]>([]);
+  readonly totalCount = signal<number>(0);
   readonly backlogTasks = signal<TaskResponse[]>([]);
   readonly roadmaps = this.roadmapStore.roadmaps;
   readonly milestonesByRoadmap = signal<Record<string, MilestoneResponse[]>>({});
@@ -83,43 +154,62 @@ export class TaskService {
     this.errorState.set(null);
   }
 
-  loadTasks(roadmapId?: string | null, status?: string | null): Observable<TaskResponse[]> {
+  listTasks(query?: TaskListQuery | null): Observable<TaskListResult> {
+    const params = buildTaskListParams(query);
+    return this.http
+      .get<TaskResponse[]>(API_ENDPOINTS.TASKS.LIST, {
+        params,
+        observe: 'response',
+        withCredentials: true,
+      })
+      .pipe(
+        map((response) => {
+          const items = response.body ?? [];
+          const headerTotal = response.headers.get('X-Total-Count');
+          const parsedTotal = headerTotal !== null ? Number.parseInt(headerTotal, 10) : Number.NaN;
+          const totalCount = Number.isFinite(parsedTotal) ? parsedTotal : items.length;
+          return { items, totalCount };
+        })
+      );
+  }
+
+  loadTasks(
+    roadmapIdOrQuery?: string | TaskListQuery | null,
+    status?: string | null
+  ): Observable<TaskResponse[]> {
     const seq = ++this.tasksRequestSeq;
     this.isLoading.set(true);
     this.errorState.set(null);
 
-    let params = new HttpParams();
-    if (roadmapId) {
-      params = params.set('roadmap_id', roadmapId);
-    }
-    if (status) {
-      params = params.set('status', status);
-    }
+    const query: TaskListQuery =
+      typeof roadmapIdOrQuery === 'object' && roadmapIdOrQuery !== null
+        ? roadmapIdOrQuery
+        : {
+            roadmap_id: roadmapIdOrQuery ?? null,
+            status: status ?? null,
+          };
 
-    return this.http
-      .get<TaskResponse[]>(API_ENDPOINTS.TASKS.LIST, {
-        params,
-        withCredentials: true,
+    return this.listTasks(query).pipe(
+      tap(({ items, totalCount }) => {
+        if (seq !== this.tasksRequestSeq) {
+          return;
+        }
+        this.tasks.set(items);
+        this.totalCount.set(totalCount);
+      }),
+      map(({ items }) => items),
+      catchError((err: unknown) => {
+        if (seq === this.tasksRequestSeq) {
+          this.errorState.set(parseTaskApiError(err, 'Không thể tải danh sách nhiệm vụ.'));
+        }
+        return of([]);
+      }),
+      finalize(() => {
+        if (seq === this.tasksRequestSeq) {
+          this.isLoading.set(false);
+        }
       })
-      .pipe(
-        tap((list) => {
-          if (seq !== this.tasksRequestSeq) {
-            return;
-          }
-          this.tasks.set(list);
-        }),
-        catchError((err: unknown) => {
-          if (seq === this.tasksRequestSeq) {
-            this.errorState.set(parseTaskApiError(err, 'Không thể tải danh sách nhiệm vụ.'));
-          }
-          return of([]);
-        }),
-        finalize(() => {
-          if (seq === this.tasksRequestSeq) {
-            this.isLoading.set(false);
-          }
-        })
-      );
+    );
   }
 
   loadBacklogTasks(roadmapId?: string | null): Observable<TaskResponse[]> {
@@ -143,7 +233,9 @@ export class TaskService {
         }),
         catchError((err: unknown) => {
           if (seq === this.backlogRequestSeq) {
-            this.errorState.set(parseTaskApiError(err, 'Không thể tải hàng đợi phục hồi Backlog.'));
+            this.errorState.set(
+              parseTaskApiError(err, 'Không thể tải hàng đợi phục hồi Backlog.')
+            );
           }
           return of([]);
         })
@@ -185,6 +277,7 @@ export class TaskService {
       .pipe(
         tap((created) => {
           this.tasks.update((list) => [created, ...list]);
+          this.totalCount.update((n) => n + 1);
           if (!created.scheduled_date) {
             this.backlogTasks.update((list) => [created, ...list]);
           }
@@ -212,6 +305,9 @@ export class TaskService {
       .pipe(
         tap((updated) => {
           this.replaceTaskInSignals(updated);
+          this.backlogTasks.update((list) =>
+            list.map((t) => (t.id === updated.id ? { ...t, ...updated } : t))
+          );
           this.entityInvalidation.notifyTaskMutated(updated);
           this.entityInvalidation.invalidate('schedule', 'dashboard', 'workspace', 'analytics');
         }),
@@ -260,7 +356,10 @@ export class TaskService {
         tap((updated) => {
           this.replaceTaskInSignals(updated);
           if (!updated.scheduled_date) {
-            this.backlogTasks.update((list) => [updated, ...list.filter((t) => t.id !== updated.id)]);
+            this.backlogTasks.update((list) => [
+              updated,
+              ...list.filter((t) => t.id !== updated.id),
+            ]);
           }
           this.entityInvalidation.notifyTaskMutated(updated);
           this.entityInvalidation.invalidate('schedule', 'dashboard', 'workspace', 'analytics');
@@ -287,12 +386,21 @@ export class TaskService {
         tap((updated) => {
           this.replaceTaskInSignals(updated);
           if (!updated.scheduled_date) {
-            this.backlogTasks.update((list) => [updated, ...list.filter((t) => t.id !== updated.id)]);
+            this.backlogTasks.update((list) => [
+              updated,
+              ...list.filter((t) => t.id !== updated.id),
+            ]);
           } else {
             this.backlogTasks.update((list) => list.filter((t) => t.id !== updated.id));
           }
           this.entityInvalidation.notifyTaskMutated(updated);
-          this.entityInvalidation.invalidate('schedule', 'dashboard', 'workspace', 'analytics');
+          this.entityInvalidation.invalidate(
+            'schedule',
+            'dashboard',
+            'workspace',
+            'analytics',
+            'roadmaps'
+          );
         }),
         catchError((err: unknown) => {
           this.errorState.set(parseTaskApiError(err, 'Không thể dời lịch nhiệm vụ.'));
@@ -331,17 +439,58 @@ export class TaskService {
     taskId: string,
     payload: AddTaskDependencyRequest
   ): Observable<TaskDependencyResponse> {
-    return this.http.post<TaskDependencyResponse>(
-      API_ENDPOINTS.TASKS.ADD_DEPENDENCY(taskId),
-      payload,
-      { withCredentials: true }
-    );
+    return this.http
+      .post<TaskDependencyResponse>(API_ENDPOINTS.TASKS.ADD_DEPENDENCY(taskId), payload, {
+        withCredentials: true,
+      })
+      .pipe(
+        tap(() => {
+          this.entityInvalidation.invalidate('tasks', 'schedule', 'dashboard');
+        })
+      );
   }
 
   removeDependency(taskId: string, predecessorId: string): Observable<void> {
-    return this.http.delete<void>(API_ENDPOINTS.TASKS.REMOVE_DEPENDENCY(taskId, predecessorId), {
-      withCredentials: true,
-    });
+    return this.http
+      .delete<void>(API_ENDPOINTS.TASKS.REMOVE_DEPENDENCY(taskId, predecessorId), {
+        withCredentials: true,
+      })
+      .pipe(
+        tap(() => {
+          this.entityInvalidation.invalidate('tasks', 'schedule', 'dashboard');
+        })
+      );
+  }
+
+  triggerOverdueRecovery(roadmapId: string): Observable<SseJobTicketResponse> {
+    return this.http
+      .post<SseJobTicketResponse>(
+        API_ENDPOINTS.ROADMAPS.OVERDUE_REVISE(roadmapId),
+        {},
+        { withCredentials: true }
+      )
+      .pipe(
+        tap(() => {
+          this.entityInvalidation.invalidate('roadmaps', 'schedule', 'dashboard');
+        })
+      );
+  }
+
+  startMvsSession(taskId: string, plannedMinutes = 15): Observable<StudySessionResponse> {
+    const payload: StartSessionRequest = {
+      task_ids: [taskId],
+      session_mode: 'MVS',
+      planned_minutes: plannedMinutes,
+    };
+    return this.http
+      .post<StudySessionResponse>(API_ENDPOINTS.SESSIONS.START, payload, {
+        withCredentials: true,
+      })
+      .pipe(
+        tap(() => {
+          this.entityInvalidation.invalidate('workspace', 'dashboard', 'tasks');
+        })
+      );
   }
 
   private replaceTaskInSignals(updated: TaskResponse): void {

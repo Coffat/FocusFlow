@@ -1,23 +1,33 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
-import { Observable, catchError, finalize, of, tap, throwError } from 'rxjs';
+import { Observable, catchError, of, throwError } from 'rxjs';
 import { API_ENDPOINTS } from '../../../core/constants/api-endpoints';
 import { RoadmapStore } from '../../../core/stores/roadmap.store';
-import { parseHttpErrorMessage } from '../../../core/utils/error-parser.util';
+import { normalizeApiError } from '../../../core/api/error-messages';
 import {
+  AnalyticsApiError,
   AnalyticsSummaryResponse,
   AnalyticsWeeklyResponse,
+  ConceptMasteryListResponseDTO,
+  EvidenceTimelineResponse,
   GenerateWeeklyReviewRequestDTO,
+  MilestoneProofSummaryDTO,
   RoadmapResponse,
+  ScheduleChangeHistoryResponse,
   WeeklyReviewResponseDTO,
 } from '../models/analytics.model';
 
-export interface AnalyticsApiError {
-  code: string | null;
-  status: number;
-  message: string;
-  isOffline: boolean;
-}
+export const ANALYTICS_API_URLS = {
+  SUMMARY: API_ENDPOINTS.ANALYTICS.SUMMARY,
+  WEEKLY: API_ENDPOINTS.ANALYTICS.WEEKLY,
+  EVIDENCE_TIMELINE: '/api/v1/analytics/evidence-timeline',
+  CONCEPT_MASTERIES: '/api/v1/account/concept-masteries',
+  PROOFS: '/api/v1/evaluation/proofs',
+  WEEKLY_REVIEWS: '/api/v1/evaluation/weekly-reviews',
+  WEEKLY_REVIEWS_LATEST: API_ENDPOINTS.EVALUATION.WEEKLY_REVIEWS_LATEST,
+  WEEKLY_REVIEWS_GENERATE: API_ENDPOINTS.EVALUATION.WEEKLY_REVIEWS_GENERATE,
+  SCHEDULE_CHANGES: '/api/v1/planning/schedule-changes',
+} as const;
 
 export function getLocalMondayDate(offsetWeeks = 0): string {
   const now = new Date();
@@ -34,22 +44,29 @@ export function getLocalMondayDate(offsetWeeks = 0): string {
   return `${y}-${m}-${d}`;
 }
 
+export function addDaysIso(dateIso: string, days: number): string {
+  const [y, m, d] = dateIso.split('-').map(Number);
+  const dt = new Date(y, (m || 1) - 1, (d || 1) + days);
+  const ry = dt.getFullYear();
+  const rm = String(dt.getMonth() + 1).padStart(2, '0');
+  const rd = String(dt.getDate()).padStart(2, '0');
+  return `${ry}-${rm}-${rd}`;
+}
+
 export function parseAnalyticsApiError(
   err: unknown,
   fallback = 'Không thể tải dữ liệu phân tích.'
 ): AnalyticsApiError {
-  if (err instanceof HttpErrorResponse) {
-    const body =
-      err.error && typeof err.error === 'object' ? (err.error as Record<string, unknown>) : null;
-    const code = body && typeof body['code'] === 'string' ? body['code'] : null;
-    return {
-      code,
-      status: err.status,
-      message: parseHttpErrorMessage(err, fallback),
-      isOffline: err.status === 0,
-    };
-  }
-  return { code: null, status: 0, message: fallback, isOffline: false };
+  const normalized = normalizeApiError(err, fallback);
+  return {
+    code: normalized.code,
+    status: normalized.status,
+    message: normalized.message,
+    isOffline: normalized.isOffline,
+    correlationId: normalized.correlationId,
+    retryAfterSeconds: normalized.retryAfterSeconds,
+    isTimeout: normalized.isTimeout,
+  };
 }
 
 @Injectable({
@@ -59,137 +76,135 @@ export class AnalyticsService {
   private readonly http = inject(HttpClient);
   private readonly roadmapStore = inject(RoadmapStore);
 
-  readonly summary = signal<AnalyticsSummaryResponse | null>(null);
-  readonly weekly = signal<AnalyticsWeeklyResponse | null>(null);
-  readonly latestReview = signal<WeeklyReviewResponseDTO | null>(null);
-  readonly roadmaps = this.roadmapStore.roadmaps;
-  readonly weekOffset = signal<number>(0);
-
-  readonly isLoading = signal<boolean>(false);
-  readonly isWeeklyLoading = signal<boolean>(false);
-  readonly isGeneratingReview = signal<boolean>(false);
-  readonly errorState = signal<AnalyticsApiError | null>(null);
-  readonly reviewError = signal<AnalyticsApiError | null>(null);
-
-  clearError(): void {
-    this.errorState.set(null);
+  getSummary(roadmapId?: string | null): Observable<AnalyticsSummaryResponse> {
+    let params = new HttpParams();
+    if (roadmapId) {
+      params = params.set('roadmap_id', roadmapId);
+    }
+    return this.http.get<AnalyticsSummaryResponse>(ANALYTICS_API_URLS.SUMMARY, {
+      params,
+      withCredentials: true,
+    });
   }
 
-  clearReviewError(): void {
-    this.reviewError.set(null);
-  }
-
-  loadSummary(): Observable<AnalyticsSummaryResponse | null> {
-    this.isLoading.set(true);
-    this.errorState.set(null);
-
-    return this.http
-      .get<AnalyticsSummaryResponse>(API_ENDPOINTS.ANALYTICS.SUMMARY, {
-        withCredentials: true,
-      })
-      .pipe(
-        tap((res) => {
-          this.summary.set(res);
-        }),
-        catchError((err: unknown) => {
-          this.errorState.set(parseAnalyticsApiError(err, 'Không thể tải tổng quan phân tích.'));
-          return of(null);
-        }),
-        finalize(() => {
-          this.isLoading.set(false);
-        })
-      );
-  }
-
-  loadWeekly(weekStart?: string | null): Observable<AnalyticsWeeklyResponse | null> {
-    this.isWeeklyLoading.set(true);
+  getWeekly(
+    weekStart?: string | null,
+    roadmapId?: string | null
+  ): Observable<AnalyticsWeeklyResponse> {
     let params = new HttpParams();
     if (weekStart) {
       params = params.set('week_start', weekStart);
     }
+    if (roadmapId) {
+      params = params.set('roadmap_id', roadmapId);
+    }
+    return this.http.get<AnalyticsWeeklyResponse>(ANALYTICS_API_URLS.WEEKLY, {
+      params,
+      withCredentials: true,
+    });
+  }
 
+  getEvidenceTimeline(options?: {
+    roadmapId?: string | null;
+    limit?: number;
+    offset?: number;
+  }): Observable<EvidenceTimelineResponse> {
+    let params = new HttpParams()
+      .set('limit', String(options?.limit ?? 20))
+      .set('offset', String(options?.offset ?? 0));
+    if (options?.roadmapId) {
+      params = params.set('roadmap_id', options.roadmapId);
+    }
+    return this.http.get<EvidenceTimelineResponse>(ANALYTICS_API_URLS.EVIDENCE_TIMELINE, {
+      params,
+      withCredentials: true,
+    });
+  }
+
+  getConceptMasteries(roadmapId?: string | null): Observable<ConceptMasteryListResponseDTO> {
+    let params = new HttpParams();
+    if (roadmapId) {
+      params = params.set('roadmap_id', roadmapId);
+    }
+    return this.http.get<ConceptMasteryListResponseDTO>(ANALYTICS_API_URLS.CONCEPT_MASTERIES, {
+      params,
+      withCredentials: true,
+    });
+  }
+
+  getMilestoneProofs(options?: {
+    roadmapId?: string | null;
+    limit?: number;
+  }): Observable<MilestoneProofSummaryDTO[]> {
+    let params = new HttpParams().set('limit', String(options?.limit ?? 20));
+    if (options?.roadmapId) {
+      params = params.set('roadmap_id', options.roadmapId);
+    }
+    return this.http.get<MilestoneProofSummaryDTO[]>(ANALYTICS_API_URLS.PROOFS, {
+      params,
+      withCredentials: true,
+    });
+  }
+
+  getWeeklyReviews(options?: {
+    roadmapId?: string | null;
+    limit?: number;
+  }): Observable<WeeklyReviewResponseDTO[]> {
+    let params = new HttpParams().set('limit', String(options?.limit ?? 12));
+    if (options?.roadmapId) {
+      params = params.set('roadmap_id', options.roadmapId);
+    }
+    return this.http.get<WeeklyReviewResponseDTO[]>(ANALYTICS_API_URLS.WEEKLY_REVIEWS, {
+      params,
+      withCredentials: true,
+    });
+  }
+
+  getLatestWeeklyReview(roadmapId?: string | null): Observable<WeeklyReviewResponseDTO | null> {
+    let params = new HttpParams();
+    if (roadmapId) {
+      params = params.set('roadmap_id', roadmapId);
+    }
     return this.http
-      .get<AnalyticsWeeklyResponse>(API_ENDPOINTS.ANALYTICS.WEEKLY, {
+      .get<WeeklyReviewResponseDTO>(ANALYTICS_API_URLS.WEEKLY_REVIEWS_LATEST, {
         params,
         withCredentials: true,
       })
       .pipe(
-        tap((res) => {
-          this.weekly.set(res);
-        }),
-        catchError((err: unknown) => {
-          this.errorState.set(parseAnalyticsApiError(err, 'Không thể tải phân tích theo tuần.'));
-          return of(null);
-        }),
-        finalize(() => {
-          this.isWeeklyLoading.set(false);
-        })
-      );
-  }
-
-  loadLatestWeeklyReview(): Observable<WeeklyReviewResponseDTO | null> {
-    this.reviewError.set(null);
-
-    return this.http
-      .get<WeeklyReviewResponseDTO>(API_ENDPOINTS.EVALUATION.WEEKLY_REVIEWS_LATEST, {
-        withCredentials: true,
-      })
-      .pipe(
-        tap((res) => {
-          this.latestReview.set(res);
-        }),
         catchError((err: unknown) => {
           if (err instanceof HttpErrorResponse && err.status === 404) {
-            this.latestReview.set(null);
             return of(null);
           }
-          this.reviewError.set(
-            parseAnalyticsApiError(err, 'Không thể tải bản đánh giá tuần gần nhất.')
-          );
-          return of(null);
+          return throwError(() => err);
         })
       );
-  }
-
-  loadRoadmaps(force = false): Observable<RoadmapResponse[]> {
-    return this.roadmapStore.loadRoadmaps({ force });
   }
 
   generateWeeklyReview(
     payload: GenerateWeeklyReviewRequestDTO
   ): Observable<WeeklyReviewResponseDTO> {
-    this.isGeneratingReview.set(true);
-    this.reviewError.set(null);
+    return this.http.post<WeeklyReviewResponseDTO>(
+      ANALYTICS_API_URLS.WEEKLY_REVIEWS_GENERATE,
+      payload,
+      { withCredentials: true }
+    );
+  }
 
-    return this.http
-      .post<WeeklyReviewResponseDTO>(
-        API_ENDPOINTS.EVALUATION.WEEKLY_REVIEWS_GENERATE,
-        payload,
-        { withCredentials: true }
-      )
-      .pipe(
-        tap((review) => {
-          this.latestReview.set(review);
-        }),
-        catchError((err: unknown) => {
-          if (err instanceof HttpErrorResponse && err.status === 409) {
-            this.reviewError.set({
-              code: 'DUPLICATE_WEEKLY_REVIEW',
-              status: 409,
-              message:
-                'Đánh giá tuần cho lộ trình và khoảng thời gian này đã được tạo trước đó.',
-              isOffline: false,
-            });
-          } else {
-            this.reviewError.set(
-              parseAnalyticsApiError(err, 'Không thể tạo đánh giá tuần lúc này.')
-            );
-          }
-          return throwError(() => err);
-        }),
-        finalize(() => {
-          this.isGeneratingReview.set(false);
-        })
-      );
+  getScheduleChanges(options?: {
+    roadmapId?: string | null;
+    limit?: number;
+  }): Observable<ScheduleChangeHistoryResponse> {
+    let params = new HttpParams().set('limit', String(options?.limit ?? 15));
+    if (options?.roadmapId) {
+      params = params.set('roadmap_id', options.roadmapId);
+    }
+    return this.http.get<ScheduleChangeHistoryResponse>(ANALYTICS_API_URLS.SCHEDULE_CHANGES, {
+      params,
+      withCredentials: true,
+    });
+  }
+
+  loadRoadmaps(force = false): Observable<RoadmapResponse[]> {
+    return this.roadmapStore.loadRoadmaps({ force });
   }
 }

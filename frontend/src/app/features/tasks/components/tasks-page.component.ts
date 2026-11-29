@@ -7,40 +7,44 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { forkJoin } from 'rxjs';
+import { Subject, debounceTime, distinctUntilChanged, switchMap } from 'rxjs';
+import { ConfirmationService } from 'primeng/api';
+import { Drawer } from 'primeng/drawer';
 import {
-  AlertTriangle,
-  BookOpen,
-  Calendar,
-  Check,
-  Clock,
   LUCIDE_ICONS,
-  ListTodo,
-  Lock,
   LucideAngularModule,
   LucideIconProvider,
-  Play,
   Plus,
   RefreshCw,
-  RotateCcw,
-  Trash2,
-  X,
 } from 'lucide-angular';
-import { TaskService } from '../services/task.service';
-import { TaskFilterTab, TaskResponse } from '../models/task.model';
-import { evaluateTakeawayCheck } from '../../../core/services/workspace-session.service';
-import { ButtonDirective } from '../../../shared/ui/button/button.directive';
-import { BadgeDirective } from '../../../shared/ui/badge/badge.directive';
+import { AppToastService } from '../../../core/services/app-toast.service';
+import { EmptyStateComponent } from '../../../shared/ui/empty-state/empty-state.component';
+import { ErrorStateComponent } from '../../../shared/ui/error-state/error-state.component';
+import { TasksStore } from '../data/tasks.store';
+import { parseTaskApiError } from '../services/task.service';
+import {
+  CompleteTaskRequest,
+  CreateTaskRequest,
+  RescheduleTaskRequest,
+  TaskApiError,
+  TaskFilterTab,
+  TaskResponse,
+  UpdateTaskRequest,
+} from '../models/task.model';
+import { TaskFilterBarComponent } from '../ui/task-filter-bar.component';
+import { TaskQueueRowComponent } from '../ui/task-queue-row.component';
+import { TaskAttentionCardComponent } from '../ui/task-attention-card.component';
+import { TaskInspectorPanelComponent } from '../ui/task-inspector-panel.component';
+import { TaskFormDialogComponent } from '../ui/task-form-dialog.component';
+import { TaskCompleteDialogComponent } from '../ui/task-complete-dialog.component';
+import { TaskRescheduleDialogComponent } from '../ui/task-reschedule-dialog.component';
 
-function toLocalIsoDateTime(dateStr: string, timeStr: string): string | null {
-  if (!dateStr || !timeStr) return null;
-  const candidate = new Date(`${dateStr}T${timeStr}:00`);
-  if (Number.isNaN(candidate.getTime())) return null;
-  return candidate.toISOString();
+interface EmptyStateCopy {
+  title: string;
+  description: string;
+  showResetFilter: boolean;
 }
 
 @Component({
@@ -48,1123 +52,786 @@ function toLocalIsoDateTime(dateStr: string, timeStr: string): string | null {
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    CommonModule,
-    FormsModule,
     RouterLink,
+    Drawer,
     LucideAngularModule,
-    ButtonDirective,
-    BadgeDirective,
+    ErrorStateComponent,
+    EmptyStateComponent,
+    TaskFilterBarComponent,
+    TaskQueueRowComponent,
+    TaskAttentionCardComponent,
+    TaskInspectorPanelComponent,
+    TaskFormDialogComponent,
+    TaskCompleteDialogComponent,
+    TaskRescheduleDialogComponent,
   ],
   providers: [
     {
       provide: LUCIDE_ICONS,
       multi: true,
       useValue: new LucideIconProvider({
-        AlertTriangle,
-        BookOpen,
-        Calendar,
-        Check,
-        Clock,
-        ListTodo,
-        Lock,
-        Play,
         Plus,
         RefreshCw,
-        RotateCcw,
-        Trash2,
-        X,
       }),
     },
   ],
-  host: {
-    '(document:keydown.escape)': 'onEscape()',
-  },
   template: `
-    <div class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
-      <!-- Header -->
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 class="text-2xl font-bold tracking-tight text-[var(--foreground)]">
-            Hàng Đợi Công Việc (Task Queue)
+    <div class="mx-auto w-full max-w-7xl space-y-5 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+      <!-- Crisp Single-Row Header -->
+      <header class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div class="min-w-0 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <h1 class="font-serif text-[28px] font-normal tracking-tight leading-tight text-[var(--on-surface)]">
+            Hàng đợi học tập
           </h1>
-          <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-0.5">
-            Quản lý nhiệm vụ học tập, hàng đợi phục hồi Backlog và xử lý cảnh báo đình trệ
-          </p>
+          <span class="ff-tabular text-[13px] text-[var(--on-surface-variant)]">
+            {{ store.tabCounts().all }} nhiệm vụ &middot; {{ store.tabCounts().overdue }} quá hạn
+          </span>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2.5">
+        <div class="flex items-center gap-2 shrink-0">
           <button
             type="button"
-            appButton
-            variant="outline"
-            size="sm"
-            [disabled]="taskService.isLoading()"
+            data-testid="refresh-tasks-btn"
+            [disabled]="store.loading()"
             (click)="refreshAll()"
+            aria-label="Làm mới danh sách nhiệm vụ"
+            title="Làm mới danh sách"
+            class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] text-[var(--on-surface-variant)] hover:bg-[var(--surface-container-low)] hover:text-[var(--on-surface)] disabled:opacity-50 cursor-pointer transition-colors"
           >
-            <lucide-icon name="refresh-cw" [size]="14" aria-hidden="true"></lucide-icon>
-            <span>Làm mới</span>
+            <lucide-icon
+              name="refresh-cw"
+              [size]="14"
+              [class.animate-spin]="store.loading()"
+              aria-hidden="true"
+            ></lucide-icon>
           </button>
 
           <button
             type="button"
-            appButton
-            variant="default"
-            size="sm"
             data-testid="open-create-task-btn"
-            (click)="openCreateModal()"
+            (click)="openCreateDialog()"
+            class="btn-pill-action primary min-h-9 px-4"
           >
             <lucide-icon name="plus" [size]="14" aria-hidden="true"></lucide-icon>
-            <span>+ Thêm việc mới</span>
+            <span>Thêm nhiệm vụ</span>
           </button>
         </div>
-      </div>
+      </header>
 
-      <!-- Error Banner -->
+      <!-- Page-level Error Banner -->
       @if (pageError(); as err) {
-        <div
-          role="alert"
+        <ff-error-state
           data-testid="tasks-error-banner"
-          class="p-4 rounded-xl border border-red-500/40 bg-red-500/10 text-red-900 dark:text-red-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-        >
-          <div class="space-y-0.5 text-xs sm:text-sm">
-            <div class="font-bold flex items-center gap-1.5">
-              <lucide-icon name="alert-triangle" [size]="14" aria-hidden="true"></lucide-icon>
-              <span>{{ err.message }}</span>
-              @if (err.code) {
-                <span class="font-mono px-1.5 py-0.5 rounded bg-red-500/15 text-[11px]">{{ err.code }}</span>
-              }
-            </div>
-          </div>
-          <div class="flex items-center gap-2 shrink-0">
-            <button type="button" appButton variant="outline" size="sm" (click)="refreshAll()">Thử lại</button>
-            <button type="button" appButton variant="ghost" size="sm" (click)="taskService.clearError()">Đóng</button>
-          </div>
-        </div>
+          title="Không thể tải danh sách nhiệm vụ"
+          [message]="err.message"
+          [code]="err.code"
+          [correlationId]="err.correlationId ?? null"
+          [dismissible]="true"
+          [compact]="true"
+          (retry)="refreshAll()"
+          (dismiss)="store.clearError()"
+        />
       }
 
-      <!-- Filter Tabs & Roadmap Filter -->
-      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-[var(--border)] pb-3">
-        <div class="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Bộ lọc nhiệm vụ">
-          @for (tab of filterTabs; track tab.key) {
-            <button
-              type="button"
-              role="tab"
-              [attr.aria-selected]="activeTab() === tab.key"
-              [attr.data-testid]="'tab-' + tab.key.toLowerCase()"
-              (click)="selectTab(tab.key)"
-              class="px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer"
-              [class]="activeTab() === tab.key
-                ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]'
-                : 'bg-[var(--card)] text-[var(--foreground)] border-[var(--border)] hover:bg-[var(--muted)]'"
-            >
-              {{ tab.label }} ({{ tabCount(tab.key) }})
-            </button>
-          }
-        </div>
+      <!-- Single Unified Linear Split-Pane Workspace -->
+      <div
+        class="rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] overflow-hidden grid grid-cols-1 lg:grid-cols-12"
+      >
+        <!-- Left Pane (7/12): Integrated Filter Bar + Inline Attention Strip + Flat Linear Queue -->
+        <div class="lg:col-span-7 min-w-0 flex flex-col lg:border-r lg:border-[var(--outline-variant)]">
+          <ff-task-filter-bar
+            [activeTab]="store.activeTab()"
+            [tabCounts]="store.tabCounts()"
+            [roadmaps]="store.roadmaps()"
+            [milestones]="store.availableMilestones()"
+            [selectedRoadmapId]="store.selectedRoadmapId()"
+            [selectedMilestoneId]="store.selectedMilestoneId()"
+            [searchQuery]="searchInputValue()"
+            [totalCount]="store.totalCount()"
+            (tabChange)="onTabChange($event)"
+            (roadmapChange)="onRoadmapChange($event)"
+            (milestoneChange)="onMilestoneChange($event)"
+            (searchChange)="onSearchInput($event)"
+            (clearAll)="onClearFilters()"
+          />
 
-        @if (taskService.roadmaps().length > 0) {
-          <div class="flex items-center gap-2">
-            <label for="roadmap-filter-select" class="text-xs text-[var(--muted-foreground)] shrink-0">
-              Lộ trình:
-            </label>
-            <select
-              id="roadmap-filter-select"
-              [ngModel]="selectedRoadmapFilter()"
-              (ngModelChange)="onRoadmapFilterChange($event)"
-              class="h-8 rounded-lg border border-[var(--input)] bg-[var(--card)] px-2.5 text-xs text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
-            >
-              <option value="">Tất cả lộ trình</option>
-              @for (rm of taskService.roadmaps(); track rm.id) {
-                <option [value]="rm.id">{{ rm.title }}</option>
-              }
-            </select>
-          </div>
-        }
-      </div>
+          <ff-task-attention-card
+            [summary]="store.attentionSummary()"
+            [recoveringRoadmapId]="store.recoveringRoadmapId()"
+            (quickFilter)="onTabChange($event)"
+            (triggerRecovery)="onTriggerOverdueRecovery($event)"
+          />
 
-      <!-- Loading State -->
-      @if (taskService.isLoading() && taskService.tasks().length === 0) {
-        <div class="p-10 rounded-2xl border border-[var(--border)] bg-[var(--card)] flex flex-col items-center justify-center gap-3 text-center">
-          <lucide-icon name="refresh-cw" [size]="22" class="animate-spin text-[var(--primary)]" aria-hidden="true"></lucide-icon>
-          <p class="text-sm text-[var(--muted-foreground)]">Đang tải danh sách nhiệm vụ...</p>
-        </div>
-      } @else {
-        <!-- Task List -->
-        <div class="space-y-3">
-          @if (filteredTasks().length === 0) {
-            <div class="p-10 sm:p-12 text-center flex flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--border)] bg-[var(--card)]">
-              <div class="w-12 h-12 rounded-2xl bg-[var(--muted)] text-[var(--muted-foreground)] flex items-center justify-center mb-3">
-                <lucide-icon name="list-todo" [size]="24" aria-hidden="true"></lucide-icon>
-              </div>
-              <h2 class="text-base font-semibold text-[var(--foreground)] mb-1">
-                Hàng đợi nhiệm vụ đang trống
-              </h2>
-              <p class="text-xs sm:text-sm text-[var(--muted-foreground)] max-w-md mb-5 leading-relaxed">
-                @if (activeTab() === 'BACKLOG') {
-                  Không có nhiệm vụ nào đang chờ trong Hàng đợi Phục hồi (Backlog).
-                } @else {
-                  Bạn chưa có nhiệm vụ học tập nào trong mục này. Các nhiệm vụ sẽ tự động được tạo ra khi bạn kích hoạt hoặc tiếp tục Lộ trình học tập, hoặc bấm "+ Thêm việc mới".
+          <!-- Flat Linear Task Queue -->
+          <section
+            aria-label="Danh sách hàng đợi nhiệm vụ"
+            class="flex-1 min-w-0"
+          >
+            @if (store.loading() && store.displayedTasks().length === 0) {
+              <!-- Skeleton Loaders -->
+              <div
+                class="divide-y divide-[var(--hairline-subtle)]"
+                data-testid="tasks-skeleton"
+                aria-busy="true"
+                aria-label="Đang tải danh sách nhiệm vụ"
+              >
+                @for (item of skeletonRows; track item) {
+                  <div class="px-4 py-3.5 space-y-2 animate-pulse">
+                    <div class="h-4 w-3/4 rounded bg-[var(--surface-container-high)]"></div>
+                    <div class="h-3 w-1/2 rounded bg-[var(--surface-container-low)]"></div>
+                  </div>
                 }
-              </p>
-              <a
-                routerLink="/roadmaps"
-                appButton
-                variant="default"
-                size="sm"
+              </div>
+            } @else if (store.displayedTasks().length === 0) {
+              <!-- Tab-specific Empty State -->
+              <div class="p-6 sm:p-8">
+                <ff-empty-state
+                  data-testid="tasks-empty-state"
+                  icon="check-circle-2"
+                  [title]="emptyStateCopy().title"
+                  [description]="emptyStateCopy().description"
+                  actionLabel="Tạo task thủ công"
+                  (actionClick)="openCreateDialog()"
+                >
+                  @if (emptyStateCopy().showResetFilter) {
+                    <button
+                      type="button"
+                      (click)="onClearFilters()"
+                      class="btn-pill-action outline"
+                    >
+                      Xem tất cả nhiệm vụ
+                    </button>
+                  }
+                  <a routerLink="/roadmaps" class="btn-pill-action outline">
+                    Xem Lộ trình học tập
+                  </a>
+                </ff-empty-state>
+              </div>
+            } @else {
+              <div
+                class="divide-y divide-[var(--hairline-subtle)]"
+                role="list"
+                aria-label="Các nhiệm vụ trong hàng đợi"
               >
-                Xem Lộ trình học tập
-              </a>
-            </div>
-          } @else {
-            @for (task of filteredTasks(); track task.id) {
-              <article
-                data-testid="task-card"
-                class="p-4 sm:p-5 rounded-xl border border-[var(--border)] bg-[var(--card)] flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-xs"
-              >
-                <div class="space-y-2 min-w-0 flex-1">
-                  <!-- Title & Status Badges -->
-                  <div class="flex flex-wrap items-center gap-2">
-                    <h3 class="font-semibold text-sm sm:text-base text-[var(--foreground)]">
-                      {{ task.title }}
-                    </h3>
-
-                    @if (task.status === 'COMPLETED') {
-                      <span appBadge variant="success">Hoàn thành</span>
-                    } @else if (task.status === 'IN_PROGRESS') {
-                      <span appBadge variant="default">Đang học</span>
-                    } @else if (task.scheduled_date) {
-                      <span appBadge variant="outline">Đã lên lịch</span>
-                    } @else {
-                      <span appBadge variant="outline">Backlog</span>
-                    }
-
-                    @if (task.is_overdue) {
-                      <span
-                        appBadge
-                        variant="destructive"
-                        title="Nhiệm vụ đã quá hạn dự kiến và cần được hoàn thành hoặc dời lịch."
-                      >
-                        <lucide-icon name="alert-triangle" [size]="11" class="mr-1" aria-hidden="true"></lucide-icon>
-                        Quá hạn
-                      </span>
-                    }
-
-                    @if (task.is_blocked) {
-                      <span
-                        appBadge
-                        variant="outline"
-                        class="border-amber-500/60 text-amber-800 dark:text-amber-300"
-                        title="Cần hoàn thành các nhiệm vụ tiền đề trước khi hoàn tất nhiệm vụ này."
-                      >
-                        <lucide-icon name="lock" [size]="11" class="mr-1" aria-hidden="true"></lucide-icon>
-                        Bị chặn
-                      </span>
-                    }
-
-                    @if (task.is_stalled || task.reschedule_count >= 3) {
-                      <span
-                        appBadge
-                        variant="outline"
-                        class="border-purple-500/60 text-purple-800 dark:text-purple-300"
-                        [title]="'Nhiệm vụ đã bị dời lịch ' + task.reschedule_count + ' lần. Cần can thiệp cam kết lại hoặc đưa về Backlog.'"
-                      >
-                        Đình trệ ({{ task.reschedule_count }} lần)
-                      </span>
-                    }
+                @for (task of store.displayedTasks(); track task.id) {
+                  <div role="listitem">
+                    <ff-task-queue-row
+                      [task]="task"
+                      [selected]="store.selectedTaskId() === task.id"
+                      [showPriorityRank]="store.activeTab() === 'backlog'"
+                      [submitting]="store.submitting()"
+                      [launchingMvs]="store.launchingMvsTaskId() === task.id"
+                      (selectTask)="onSelectTask($event)"
+                      (startMvs)="onStartMvs($event)"
+                      (complete)="openCompleteDialog($event)"
+                      (reopen)="onReopenTask($event)"
+                      (edit)="openEditDialog($event)"
+                      (reschedule)="openRescheduleDialog($event)"
+                      (cancelTask)="confirmCancelTask($event)"
+                    />
                   </div>
-
-                  @if (task.description) {
-                    <p class="text-xs sm:text-sm text-[var(--muted-foreground)] leading-relaxed">
-                      {{ task.description }}
-                    </p>
-                  }
-
-                  <!-- Meta row -->
-                  <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--muted-foreground)]">
-                    @if (task.roadmap_title) {
-                      <span class="font-medium text-[var(--foreground)]">{{ task.roadmap_title }}</span>
-                      <span>&bull;</span>
-                    }
-                    <span class="inline-flex items-center gap-1 font-mono">
-                      <lucide-icon name="clock" [size]="12" aria-hidden="true"></lucide-icon>
-                      {{ task.estimated_minutes }} phút
-                    </span>
-                    @if (task.scheduled_date) {
-                      <span>&bull;</span>
-                      <span class="inline-flex items-center gap-1">
-                        <lucide-icon name="calendar" [size]="12" aria-hidden="true"></lucide-icon>
-                        {{ formatScheduledInfo(task) }}
-                      </span>
-                    }
-                    @if (activeTab() === 'BACKLOG' && task.priority_rank !== null && task.priority_rank !== undefined) {
-                      <span>&bull;</span>
-                      <span class="font-mono text-[var(--primary)] font-semibold">
-                        Ưu tiên #{{ task.priority_rank }}
-                      </span>
-                    }
-                  </div>
-
-                  <!-- Learning Resources Chips -->
-                  @if (getTaskResources(task).length > 0) {
-                    <div class="flex flex-wrap gap-1.5 pt-1">
-                      @for (res of getTaskResources(task); track $index) {
-                        @if (res.url) {
-                          <a
-                            [href]="res.url"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] bg-[var(--muted)] text-[var(--primary)] border border-[var(--border)] hover:underline"
-                          >
-                            <lucide-icon name="book-open" [size]="11" aria-hidden="true"></lucide-icon>
-                            <span>{{ res.label }}</span>
-                          </a>
-                        } @else {
-                          <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] bg-[var(--muted)] text-[var(--foreground)] border border-[var(--border)]">
-                            <lucide-icon name="book-open" [size]="11" aria-hidden="true"></lucide-icon>
-                            <span>{{ res.label }}</span>
-                          </span>
-                        }
-                      }
-                    </div>
-                  }
-                </div>
-
-                <!-- Actions -->
-                <div class="flex flex-wrap items-center gap-2 shrink-0">
-                  @if (task.status !== 'COMPLETED' && task.status !== 'CANCELLED') {
-                    <a
-                      [routerLink]="['/workspace']"
-                      [queryParams]="{ taskId: task.id }"
-                      appButton
-                      variant="default"
-                      size="sm"
-                      class="no-underline"
-                    >
-                      <lucide-icon name="play" [size]="13" aria-hidden="true"></lucide-icon>
-                      <span>Vào học</span>
-                    </a>
-
-                    <button
-                      type="button"
-                      appButton
-                      variant="outline"
-                      size="sm"
-                      [disabled]="task.is_blocked"
-                      [title]="task.is_blocked ? 'Cần hoàn thành nhiệm vụ tiền đề trước' : 'Đánh dấu hoàn thành'"
-                      (click)="openCompleteModal(task)"
-                    >
-                      <lucide-icon name="check" [size]="13" aria-hidden="true"></lucide-icon>
-                      <span>Hoàn thành</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      appButton
-                      variant="outline"
-                      size="sm"
-                      (click)="openRescheduleModal(task)"
-                    >
-                      <lucide-icon name="calendar" [size]="13" aria-hidden="true"></lucide-icon>
-                      <span>{{ task.is_stalled || task.reschedule_count >= 3 ? 'Can thiệp / Dời lịch' : 'Dời lịch' }}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      appButton
-                      variant="ghost"
-                      size="sm"
-                      class="text-red-700 dark:text-red-400"
-                      (click)="confirmDeleteTask(task)"
-                      aria-label="Hủy nhiệm vụ"
-                    >
-                      <lucide-icon name="trash-2" [size]="13" aria-hidden="true"></lucide-icon>
-                      <span>Hủy</span>
-                    </button>
-                  } @else if (task.status === 'COMPLETED') {
-                    <button
-                      type="button"
-                      appButton
-                      variant="outline"
-                      size="sm"
-                      [disabled]="taskService.isSubmitting()"
-                      (click)="reopenTask(task)"
-                    >
-                      <lucide-icon name="rotate-ccw" [size]="13" aria-hidden="true"></lucide-icon>
-                      <span>Mở lại</span>
-                    </button>
-                  }
-                </div>
-              </article>
+                }
+              </div>
             }
-          }
+          </section>
         </div>
-      }
+
+        <!-- Right Pane (5/12): Sticky Desktop Inspector -->
+        <aside class="hidden lg:block lg:col-span-5 min-w-0 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7.5rem)] overflow-y-auto">
+          <ff-task-inspector-panel
+            [task]="store.selectedTask()"
+            [resolvedPredecessors]="store.resolvedPredecessorsForSelected()"
+            [predecessorCandidates]="store.predecessorCandidatesForSelected()"
+            [dependencyMutating]="store.dependencyMutating()"
+            [dependencyError]="store.dependencyError()"
+            [launchingMvs]="store.launchingMvsTaskId() === store.selectedTask()?.id"
+            (editTask)="openEditDialog($event)"
+            (rescheduleTask)="openRescheduleDialog($event)"
+            (startMvs)="onStartMvs($event)"
+            (selectPredecessor)="onJumpToPredecessor($event)"
+            (addDependency)="onAddDependency($event)"
+            (removeDependency)="onRemoveDependency($event)"
+            (dismissDependencyError)="store.clearDependencyError()"
+          />
+        </aside>
+      </div>
     </div>
 
-    <!-- Create Task Modal -->
-    @if (createModalOpen()) {
-      <div
-        class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs"
-        (click)="closeCreateModal()"
-        aria-hidden="true"
-      ></div>
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="create-task-title"
-        data-testid="create-task-dialog"
-        class="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none"
-      >
-        <div
-          class="pointer-events-auto w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] shadow-2xl p-5 sm:p-6 space-y-4"
-          (click)="$event.stopPropagation()"
-        >
-          <div class="flex items-center justify-between border-b border-[var(--border)] pb-3">
-            <h2 id="create-task-title" class="text-lg font-bold">Thêm nhiệm vụ học tập mới</h2>
-            <button
-              type="button"
-              appButton
-              variant="ghost"
-              size="icon"
-              (click)="closeCreateModal()"
-              aria-label="Đóng"
-            >
-              <lucide-icon name="x" [size]="18" aria-hidden="true"></lucide-icon>
-            </button>
-          </div>
+    <!-- Mobile / Tablet Inspector Drawer (< 1024px) -->
+    <p-drawer
+      [visible]="mobileInspectorOpen()"
+      (visibleChange)="onMobileDrawerVisibleChange($event)"
+      position="right"
+      [modal]="true"
+      [style]="{ width: 'min(94vw, 26rem)' }"
+      header="Chi tiết nhiệm vụ"
+      data-testid="mobile-inspector-drawer"
+    >
+      <ff-task-inspector-panel
+        [task]="store.selectedTask()"
+        [resolvedPredecessors]="store.resolvedPredecessorsForSelected()"
+        [predecessorCandidates]="store.predecessorCandidatesForSelected()"
+        [dependencyMutating]="store.dependencyMutating()"
+        [dependencyError]="store.dependencyError()"
+        [launchingMvs]="store.launchingMvsTaskId() === store.selectedTask()?.id"
+        (editTask)="openEditDialog($event)"
+        (rescheduleTask)="openRescheduleDialog($event)"
+        (startMvs)="onStartMvs($event)"
+        (selectPredecessor)="onJumpToPredecessor($event)"
+        (addDependency)="onAddDependency($event)"
+        (removeDependency)="onRemoveDependency($event)"
+        (dismissDependencyError)="store.clearDependencyError()"
+      />
+    </p-drawer>
 
-          @if (modalError(); as mErr) {
-            <div role="alert" class="p-3 rounded-xl border border-red-500/40 bg-red-500/10 text-xs text-red-900 dark:text-red-200 space-y-0.5">
-              @if (mErr.code) {
-                <div class="font-mono font-bold">{{ mErr.code }}</div>
-              }
-              <div>{{ mErr.message }}</div>
-            </div>
-          }
+    <!-- Create / Edit Task Dialog -->
+    <ff-task-form-dialog
+      [visible]="formDialogOpen()"
+      [editingTask]="editingTask()"
+      [roadmaps]="store.roadmaps()"
+      [milestonesByRoadmap]="store.milestonesByRoadmap()"
+      [defaultRoadmapId]="store.selectedRoadmapId()"
+      [submitting]="store.submitting()"
+      [apiError]="dialogError()"
+      (visibleChange)="onFormDialogVisibleChange($event)"
+      (roadmapChanged)="onFormRoadmapChanged($event)"
+      (submitCreate)="onSubmitCreateTask($event)"
+      (submitUpdate)="onSubmitUpdateTask($event)"
+    />
 
-          @if (taskService.roadmaps().length === 0) {
-            <div class="p-4 rounded-xl border border-amber-500/40 bg-amber-500/10 text-xs space-y-2">
-              <p>Bạn cần có ít nhất một Lộ trình học tập trước khi tạo nhiệm vụ thủ công.</p>
-              <a routerLink="/roadmaps" appButton variant="default" size="sm">Đi tới Lộ trình học tập</a>
-            </div>
-          } @else {
-            <div class="space-y-3">
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div class="space-y-1">
-                  <label for="new-task-roadmap" class="block text-xs font-semibold">Lộ trình *</label>
-                  <select
-                    id="new-task-roadmap"
-                    [ngModel]="newTaskRoadmapId()"
-                    (ngModelChange)="onNewTaskRoadmapChange($event)"
-                    class="w-full h-9 rounded-lg border border-[var(--input)] bg-[var(--background)] px-2.5 text-sm"
-                  >
-                    @for (rm of taskService.roadmaps(); track rm.id) {
-                      <option [value]="rm.id">{{ rm.title }}</option>
-                    }
-                  </select>
-                </div>
+    <!-- Complete Task Dialog -->
+    <ff-task-complete-dialog
+      [visible]="completeDialogOpen()"
+      [task]="completingTask()"
+      [submitting]="store.submitting()"
+      [apiError]="dialogError()"
+      (visibleChange)="onCompleteDialogVisibleChange($event)"
+      (submitComplete)="onSubmitCompleteTask($event)"
+    />
 
-                <div class="space-y-1">
-                  <label for="new-task-milestone" class="block text-xs font-semibold">Cột mốc (Milestone) *</label>
-                  <select
-                    id="new-task-milestone"
-                    [ngModel]="newTaskMilestoneId()"
-                    (ngModelChange)="newTaskMilestoneId.set($event)"
-                    class="w-full h-9 rounded-lg border border-[var(--input)] bg-[var(--background)] px-2.5 text-sm"
-                  >
-                    @for (ms of currentRoadmapMilestones(); track ms.id) {
-                      <option [value]="ms.id">{{ ms.sequence_order }}. {{ ms.title }}</option>
-                    }
-                  </select>
-                </div>
-              </div>
-
-              <div class="space-y-1">
-                <label for="new-task-title-input" class="block text-xs font-semibold">Tiêu đề nhiệm vụ *</label>
-                <input
-                  id="new-task-title-input"
-                  type="text"
-                  [ngModel]="newTaskTitle()"
-                  (ngModelChange)="newTaskTitle.set($event)"
-                  placeholder="Ví dụ: Ôn tập SQL Indexing và B-Tree"
-                  class="w-full h-9 rounded-lg border border-[var(--input)] bg-[var(--background)] px-3 text-sm"
-                />
-              </div>
-
-              <div class="space-y-1">
-                <label for="new-task-desc-input" class="block text-xs font-semibold">Mô tả (tùy chọn)</label>
-                <textarea
-                  id="new-task-desc-input"
-                  rows="2"
-                  [ngModel]="newTaskDescription()"
-                  (ngModelChange)="newTaskDescription.set($event)"
-                  placeholder="Ghi chú nội dung hoặc mục tiêu cần đạt..."
-                  class="w-full rounded-lg border border-[var(--input)] bg-[var(--background)] p-2.5 text-sm"
-                ></textarea>
-              </div>
-
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div class="space-y-1">
-                  <label for="new-task-minutes" class="block text-xs font-semibold">Thời lượng (15–240 phút) *</label>
-                  <input
-                    id="new-task-minutes"
-                    type="number"
-                    min="15"
-                    max="240"
-                    [ngModel]="newTaskMinutes()"
-                    (ngModelChange)="newTaskMinutes.set(+$event)"
-                    class="w-full h-9 rounded-lg border border-[var(--input)] bg-[var(--background)] px-3 text-sm"
-                  />
-                </div>
-
-                <div class="space-y-1">
-                  <label for="new-task-date" class="block text-xs font-semibold">Ngày học (để trống = Backlog)</label>
-                  <input
-                    id="new-task-date"
-                    type="date"
-                    [ngModel]="newTaskDate()"
-                    (ngModelChange)="newTaskDate.set($event)"
-                    class="w-full h-9 rounded-lg border border-[var(--input)] bg-[var(--background)] px-3 text-sm"
-                  />
-                </div>
-              </div>
-
-              @if (newTaskDate()) {
-                <div class="grid grid-cols-2 gap-3">
-                  <div class="space-y-1">
-                    <label for="new-task-start" class="block text-xs font-semibold">Giờ bắt đầu</label>
-                    <input
-                      id="new-task-start"
-                      type="time"
-                      [ngModel]="newTaskStartTime()"
-                      (ngModelChange)="newTaskStartTime.set($event)"
-                      class="w-full h-9 rounded-lg border border-[var(--input)] bg-[var(--background)] px-3 text-sm"
-                    />
-                  </div>
-                  <div class="space-y-1">
-                    <label for="new-task-end" class="block text-xs font-semibold">Giờ kết thúc</label>
-                    <input
-                      id="new-task-end"
-                      type="time"
-                      [ngModel]="newTaskEndTime()"
-                      (ngModelChange)="newTaskEndTime.set($event)"
-                      class="w-full h-9 rounded-lg border border-[var(--input)] bg-[var(--background)] px-3 text-sm"
-                    />
-                  </div>
-                </div>
-              }
-
-              <label class="flex items-center gap-2 text-xs cursor-pointer pt-1">
-                <input
-                  type="checkbox"
-                  [checked]="newTaskConfirmSoftOverflow()"
-                  (change)="newTaskConfirmSoftOverflow.set($any($event.target).checked)"
-                  class="h-4 w-4 accent-[var(--primary)]"
-                />
-                <span>Cho phép Soft Overflow (&le; 30 phút vượt khung giờ ngày) nếu cần</span>
-              </label>
-            </div>
-          }
-
-          <div class="flex items-center justify-end gap-2 pt-2 border-t border-[var(--border)]">
-            <button type="button" appButton variant="outline" (click)="closeCreateModal()">Hủy</button>
-            <button
-              type="button"
-              appButton
-              variant="default"
-              data-testid="submit-create-task-btn"
-              [disabled]="
-                taskService.isSubmitting() ||
-                !newTaskRoadmapId() ||
-                !newTaskMilestoneId() ||
-                !newTaskTitle().trim() ||
-                newTaskMinutes() < 15 ||
-                newTaskMinutes() > 240
-              "
-              (click)="submitCreateTask()"
-            >
-              {{ taskService.isSubmitting() ? 'Đang tạo...' : 'Tạo nhiệm vụ' }}
-            </button>
-          </div>
-        </div>
-      </div>
-    }
-
-    <!-- Complete Task Modal -->
-    @if (completingTask(); as taskToComplete) {
-      <div
-        class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs"
-        (click)="closeCompleteModal()"
-        aria-hidden="true"
-      ></div>
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="complete-task-title"
-        data-testid="complete-task-dialog"
-        class="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none"
-      >
-        <div
-          class="pointer-events-auto w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] shadow-2xl p-5 sm:p-6 space-y-4"
-          (click)="$event.stopPropagation()"
-        >
-          <div class="flex items-start justify-between gap-2 border-b border-[var(--border)] pb-3">
-            <div>
-              <h2 id="complete-task-title" class="text-base font-bold">Hoàn thành nhiệm vụ</h2>
-              <p class="text-xs text-[var(--muted-foreground)] mt-0.5">{{ taskToComplete.title }}</p>
-            </div>
-            <button type="button" appButton variant="ghost" size="icon" (click)="closeCompleteModal()" aria-label="Đóng">
-              <lucide-icon name="x" [size]="18" aria-hidden="true"></lucide-icon>
-            </button>
-          </div>
-
-          @if (modalError(); as mErr) {
-            <div role="alert" class="p-3 rounded-xl border border-red-500/40 bg-red-500/10 text-xs text-red-900 dark:text-red-200">
-              @if (mErr.code) {
-                <div class="font-mono font-bold">{{ mErr.code }}</div>
-              }
-              <div>{{ mErr.message }}</div>
-            </div>
-          }
-
-          <div class="space-y-1.5">
-            <label for="complete-takeaway-input" class="block text-xs font-semibold">
-              Key Takeaway (tùy chọn — nếu nhập phải &ge; 30 ký tự &amp; 6 từ)
-            </label>
-            <textarea
-              id="complete-takeaway-input"
-              rows="3"
-              [ngModel]="completeTakeaway()"
-              (ngModelChange)="completeTakeaway.set($event)"
-              placeholder="Để trống để hoàn thành nhanh, hoặc ghi tóm tắt kiến thức bạn đã nắm vững..."
-              class="w-full rounded-xl border border-[var(--input)] bg-[var(--background)] p-3 text-sm"
-            ></textarea>
-            @if (completeTakeaway().trim().length > 0) {
-              <div class="text-[11px] text-[var(--muted-foreground)]">
-                {{ completeTakeawayCheck().charCount }}/30 ký tự &bull; {{ completeTakeawayCheck().distinctWordCount }}/6 từ
-              </div>
-            }
-          </div>
-
-          <div class="space-y-1.5">
-            <span class="block text-xs font-semibold">Mức độ tự tin (1–5)</span>
-            <div class="flex items-center gap-2">
-              @for (score of [1, 2, 3, 4, 5]; track score) {
-                <button
-                  type="button"
-                  (click)="completeConfidence.set(score)"
-                  class="flex-1 h-8 rounded-lg text-xs font-bold border cursor-pointer"
-                  [class]="completeConfidence() === score
-                    ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]'
-                    : 'bg-[var(--background)] border-[var(--border)]'"
-                >
-                  {{ score }}
-                </button>
-              }
-            </div>
-          </div>
-
-          <div class="flex items-center justify-end gap-2 pt-2 border-t border-[var(--border)]">
-            <button type="button" appButton variant="outline" (click)="closeCompleteModal()">Hủy</button>
-            <button
-              type="button"
-              appButton
-              variant="default"
-              data-testid="submit-complete-task-btn"
-              [disabled]="
-                taskService.isSubmitting() ||
-                (completeTakeaway().trim().length > 0 && !completeTakeawayCheck().isValid)
-              "
-              (click)="submitCompleteTask()"
-            >
-              {{ taskService.isSubmitting() ? 'Đang lưu...' : 'Xác nhận hoàn thành' }}
-            </button>
-          </div>
-        </div>
-      </div>
-    }
-
-    <!-- Reschedule / Backlog Modal -->
-    @if (reschedulingTask(); as taskToMove) {
-      <div
-        class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs"
-        (click)="closeRescheduleModal()"
-        aria-hidden="true"
-      ></div>
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="reschedule-task-title"
-        data-testid="reschedule-task-dialog"
-        class="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none"
-      >
-        <div
-          class="pointer-events-auto w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] shadow-2xl p-5 sm:p-6 space-y-4"
-          (click)="$event.stopPropagation()"
-        >
-          <div class="flex items-start justify-between gap-2 border-b border-[var(--border)] pb-3">
-            <div>
-              <h2 id="reschedule-task-title" class="text-base font-bold">Dời lịch hoặc đưa về Backlog</h2>
-              <p class="text-xs text-[var(--muted-foreground)] mt-0.5">{{ taskToMove.title }}</p>
-            </div>
-            <button type="button" appButton variant="ghost" size="icon" (click)="closeRescheduleModal()" aria-label="Đóng">
-              <lucide-icon name="x" [size]="18" aria-hidden="true"></lucide-icon>
-            </button>
-          </div>
-
-          @if (taskToMove.is_stalled || taskToMove.reschedule_count >= 3) {
-            <div class="p-3 rounded-xl border border-purple-500/40 bg-purple-500/10 text-xs text-purple-900 dark:text-purple-200 space-y-2">
-              <div class="font-bold">Can thiệp STALLED (đã dời {{ taskToMove.reschedule_count }} lần)</div>
-              <p>Để tiếp tục xếp lịch mới, bạn cần xác nhận cam kết thực hiện (Re-commit) hoặc chuyển về Backlog.</p>
-              <label class="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  [checked]="allowStalledCommitment()"
-                  (change)="allowStalledCommitment.set($any($event.target).checked)"
-                  class="h-4 w-4 accent-[var(--primary)]"
-                />
-                <span>Tôi cam kết hoàn thành nhiệm vụ trong khung giờ mới</span>
-              </label>
-            </div>
-          }
-
-          @if (modalError(); as mErr) {
-            <div role="alert" class="p-3 rounded-xl border border-red-500/40 bg-red-500/10 text-xs text-red-900 dark:text-red-200 space-y-1">
-              @if (mErr.code) {
-                <div class="font-mono font-bold">{{ mErr.code }}</div>
-              }
-              <div>{{ mErr.message }}</div>
-            </div>
-          }
-
-          <div class="space-y-3">
-            <div class="space-y-1">
-              <label for="reschedule-date-input" class="block text-xs font-semibold">Ngày mới</label>
-              <input
-                id="reschedule-date-input"
-                type="date"
-                [ngModel]="rescheduleDate()"
-                (ngModelChange)="rescheduleDate.set($event)"
-                class="w-full h-9 rounded-lg border border-[var(--input)] bg-[var(--background)] px-3 text-sm"
-              />
-            </div>
-
-            <div class="grid grid-cols-2 gap-3">
-              <div class="space-y-1">
-                <label for="reschedule-start-input" class="block text-xs font-semibold">Giờ bắt đầu</label>
-                <input
-                  id="reschedule-start-input"
-                  type="time"
-                  [ngModel]="rescheduleStartTime()"
-                  (ngModelChange)="rescheduleStartTime.set($event)"
-                  class="w-full h-9 rounded-lg border border-[var(--input)] bg-[var(--background)] px-3 text-sm"
-                />
-              </div>
-              <div class="space-y-1">
-                <label for="reschedule-end-input" class="block text-xs font-semibold">Giờ kết thúc</label>
-                <input
-                  id="reschedule-end-input"
-                  type="time"
-                  [ngModel]="rescheduleEndTime()"
-                  (ngModelChange)="rescheduleEndTime.set($event)"
-                  class="w-full h-9 rounded-lg border border-[var(--input)] bg-[var(--background)] px-3 text-sm"
-                />
-              </div>
-            </div>
-
-            <div class="space-y-1">
-              <label for="reschedule-reason-input" class="block text-xs font-semibold">Lý do (tùy chọn)</label>
-              <input
-                id="reschedule-reason-input"
-                type="text"
-                [ngModel]="rescheduleReason()"
-                (ngModelChange)="rescheduleReason.set($event)"
-                placeholder="Ví dụ: Đổi sang tối mai để tập trung hơn"
-                class="w-full h-9 rounded-lg border border-[var(--input)] bg-[var(--background)] px-3 text-sm"
-              />
-            </div>
-
-            <label class="flex items-center gap-2 text-xs cursor-pointer">
-              <input
-                type="checkbox"
-                [checked]="rescheduleConfirmSoftOverflow()"
-                (change)="rescheduleConfirmSoftOverflow.set($any($event.target).checked)"
-                class="h-4 w-4 accent-[var(--primary)]"
-              />
-              <span>Xác nhận Soft Overflow (&le; 30 phút) nếu vượt khung giờ rảnh</span>
-            </label>
-          </div>
-
-          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
-            <button
-              type="button"
-              appButton
-              variant="outline"
-              size="sm"
-              data-testid="move-to-backlog-btn"
-              [disabled]="taskService.isSubmitting()"
-              (click)="submitMoveToBacklog()"
-            >
-              Đưa về Backlog
-            </button>
-
-            <div class="flex items-center gap-2">
-              <button type="button" appButton variant="ghost" size="sm" (click)="closeRescheduleModal()">Hủy</button>
-              <button
-                type="button"
-                appButton
-                variant="default"
-                size="sm"
-                data-testid="submit-reschedule-btn"
-                [disabled]="taskService.isSubmitting() || !rescheduleDate()"
-                (click)="submitRescheduleDate()"
-              >
-                {{ taskService.isSubmitting() ? 'Đang lưu...' : 'Lưu lịch mới' }}
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    }
+    <!-- Reschedule / STALLED Intervention Dialog -->
+    <ff-task-reschedule-dialog
+      [visible]="rescheduleDialogOpen()"
+      [task]="reschedulingTask()"
+      [submitting]="store.submitting()"
+      [apiError]="dialogError()"
+      (visibleChange)="onRescheduleDialogVisibleChange($event)"
+      (submitReschedule)="onSubmitRescheduleTask($event)"
+      (requestCancelTask)="confirmCancelTask($event)"
+    />
   `,
 })
 export class TasksPageComponent implements OnInit {
-  readonly taskService = inject(TaskService);
+  readonly store = inject(TasksStore);
+  private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly confirmationService = inject(ConfirmationService, { optional: true });
+  private readonly toast = inject(AppToastService);
 
-  readonly filterTabs: ReadonlyArray<{ key: TaskFilterTab; label: string }> = [
-    { key: 'ALL', label: 'Tất cả' },
-    { key: 'SCHEDULED', label: 'Đã lên lịch' },
-    { key: 'BACKLOG', label: 'Hàng đợi Phục hồi (Backlog)' },
-    { key: 'COMPLETED', label: 'Đã hoàn thành' },
-  ];
+  private readonly searchInput$ = new Subject<string>();
 
-  readonly activeTab = signal<TaskFilterTab>('ALL');
-  readonly selectedRoadmapFilter = signal<string>('');
+  protected readonly skeletonRows = [1, 2, 3, 4, 5] as const;
 
-  // Create modal state
-  readonly createModalOpen = signal<boolean>(false);
-  readonly newTaskRoadmapId = signal<string>('');
-  readonly newTaskMilestoneId = signal<string>('');
-  readonly newTaskTitle = signal<string>('');
-  readonly newTaskDescription = signal<string>('');
-  readonly newTaskMinutes = signal<number>(30);
-  readonly newTaskDate = signal<string>('');
-  readonly newTaskStartTime = signal<string>('19:00');
-  readonly newTaskEndTime = signal<string>('19:30');
-  readonly newTaskConfirmSoftOverflow = signal<boolean>(false);
+  // Local UI state for dialogs, drawer, and debounced search
+  readonly searchInputValue = signal<string>('');
+  readonly mobileInspectorOpen = signal<boolean>(false);
 
-  // Complete modal state
+  readonly formDialogOpen = signal<boolean>(false);
+  readonly editingTask = signal<TaskResponse | null>(null);
+
+  readonly completeDialogOpen = signal<boolean>(false);
   readonly completingTask = signal<TaskResponse | null>(null);
-  readonly completeTakeaway = signal<string>('');
-  readonly completeConfidence = signal<number>(4);
-  readonly completeTakeawayCheck = computed(() => evaluateTakeawayCheck(this.completeTakeaway()));
 
-  // Reschedule modal state
+  readonly rescheduleDialogOpen = signal<boolean>(false);
   readonly reschedulingTask = signal<TaskResponse | null>(null);
-  readonly rescheduleDate = signal<string>('');
-  readonly rescheduleStartTime = signal<string>('19:00');
-  readonly rescheduleEndTime = signal<string>('19:30');
-  readonly rescheduleReason = signal<string>('');
-  readonly allowStalledCommitment = signal<boolean>(false);
-  readonly rescheduleConfirmSoftOverflow = signal<boolean>(false);
 
-  readonly anyModalOpen = computed(
-    () =>
-      this.createModalOpen() ||
-      this.completingTask() !== null ||
-      this.reschedulingTask() !== null
+  readonly dialogError = signal<TaskApiError | null>(null);
+
+  readonly anyDialogOpen = computed(
+    () => this.formDialogOpen() || this.completeDialogOpen() || this.rescheduleDialogOpen()
   );
-  readonly pageError = computed(() => (this.anyModalOpen() ? null : this.taskService.errorState()));
-  readonly modalError = computed(() => (this.anyModalOpen() ? this.taskService.errorState() : null));
 
-  readonly currentRoadmapMilestones = computed(() => {
-    const rid = this.newTaskRoadmapId();
-    return rid ? (this.taskService.milestonesByRoadmap()[rid] ?? []) : [];
-  });
+  readonly pageError = computed(() => (this.anyDialogOpen() ? null : this.store.error()));
 
-  readonly filteredTasks = computed<TaskResponse[]>(() => {
-    const tab = this.activeTab();
-    const rmFilter = this.selectedRoadmapFilter();
-    const matchRoadmap = (t: TaskResponse) => !rmFilter || t.roadmap_id === rmFilter;
+  readonly emptyStateCopy = computed<EmptyStateCopy>(() => {
+    const hasCustomFilter =
+      Boolean(this.store.selectedRoadmapId()) ||
+      Boolean(this.store.selectedMilestoneId()) ||
+      this.store.searchQuery().trim().length > 0;
 
-    if (tab === 'BACKLOG') {
-      return this.taskService.backlogTasks().filter(matchRoadmap);
+    switch (this.store.activeTab()) {
+      case 'overdue':
+        return {
+          title: 'Không có nhiệm vụ quá hạn',
+          description:
+            'Tuyệt vời! Hiện tại bạn không có nhiệm vụ nào bị trễ so với lịch dự kiến.',
+          showResetFilter: true,
+        };
+      case 'stalled':
+        return {
+          title: 'Không có nhiệm vụ đình trệ',
+          description:
+            'Không có nhiệm vụ nào bị dời lịch từ 3 lần trở lên cần can thiệp.',
+          showResetFilter: true,
+        };
+      case 'blocked':
+        return {
+          title: 'Không có nhiệm vụ bị chặn',
+          description:
+            'Tất cả nhiệm vụ đang sẵn sàng thực hiện hoặc chưa có điều kiện tiên quyết chưa xong.',
+          showResetFilter: true,
+        };
+      case 'backlog':
+        return {
+          title: 'Backlog ưu tiên đang trống',
+          description:
+            'Không có nhiệm vụ nào đang chờ xếp lịch trong Hàng đợi Phục hồi (Backlog).',
+          showResetFilter: true,
+        };
+      case 'scheduled':
+        return {
+          title: 'Chưa có nhiệm vụ đã lên lịch',
+          description:
+            'Hãy áp dụng đề xuất lịch học từ Lộ trình hoặc tự chọn ngày học cho nhiệm vụ trong Backlog.',
+          showResetFilter: hasCustomFilter,
+        };
+      case 'completed':
+        return {
+          title: 'Chưa có nhiệm vụ hoàn thành',
+          description:
+            'Hoàn thành phiên học kèm Key Takeaway để tích lũy tiến độ và cập nhật hồ sơ năng lực.',
+          showResetFilter: hasCustomFilter,
+        };
+      case 'all':
+      default:
+        return {
+          title: hasCustomFilter
+            ? 'Không tìm thấy nhiệm vụ phù hợp'
+            : 'Hàng đợi nhiệm vụ đang trống',
+          description: hasCustomFilter
+            ? 'Thử thay đổi từ khóa tìm kiếm hoặc đặt lại bộ lọc lộ trình / cột mốc.'
+            : 'Các nhiệm vụ sẽ tự động xuất hiện khi bạn kích hoạt Lộ trình học tập, hoặc bấm "Tạo task thủ công".',
+          showResetFilter: hasCustomFilter,
+        };
     }
-
-    const all = this.taskService.tasks().filter((t) => t.status !== 'CANCELLED' && matchRoadmap(t));
-    if (tab === 'SCHEDULED') {
-      return all.filter((t) => !!t.scheduled_date && t.status !== 'COMPLETED');
-    }
-    if (tab === 'COMPLETED') {
-      return all.filter((t) => t.status === 'COMPLETED');
-    }
-    return all;
   });
 
   ngOnInit(): void {
-    this.refreshAll();
+    this.searchInput$
+      .pipe(
+        debounceTime(250),
+        distinctUntilChanged(),
+        switchMap((query) => this.store.setSearchQuery(query)),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe();
+
+    this.store
+      .initialize()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe();
   }
 
   refreshAll(): void {
-    const rmId = this.selectedRoadmapFilter() || null;
-    forkJoin([
-      this.taskService.loadTasks(rmId),
-      this.taskService.loadBacklogTasks(rmId),
-      this.taskService.loadRoadmaps(),
-    ])
+    const hadItems = this.store.tasks().length > 0 || this.store.backlogTasks().length > 0;
+    this.store
+      .refreshAll(true)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          const err = this.store.error();
+          if (err && hadItems) {
+            this.toast.error('Không thể làm mới danh sách', err.message, {
+              correlationId: err.correlationId,
+              retryAfterSeconds: err.retryAfterSeconds,
+            });
+          }
+        },
+        error: (err: unknown) => {
+          if (hadItems) {
+            const parsed = parseTaskApiError(err, 'Không thể làm mới danh sách nhiệm vụ.');
+            this.toast.error('Không thể làm mới danh sách', parsed.message, {
+              correlationId: parsed.correlationId,
+              retryAfterSeconds: parsed.retryAfterSeconds,
+            });
+          }
+        },
+      });
+  }
+
+  onTabChange(tab: TaskFilterTab): void {
+    this.store
+      .setActiveTab(tab)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe();
   }
 
-  selectTab(tab: TaskFilterTab): void {
-    this.activeTab.set(tab);
-  }
-
-  onRoadmapFilterChange(roadmapId: string): void {
-    this.selectedRoadmapFilter.set(roadmapId);
-    this.refreshAll();
-  }
-
-  tabCount(tab: TaskFilterTab): number {
-    const rmFilter = this.selectedRoadmapFilter();
-    const matchRoadmap = (t: TaskResponse) => !rmFilter || t.roadmap_id === rmFilter;
-
-    if (tab === 'BACKLOG') {
-      return this.taskService.backlogTasks().filter(matchRoadmap).length;
-    }
-    const nonCancelled = this.taskService
-      .tasks()
-      .filter((t) => t.status !== 'CANCELLED' && matchRoadmap(t));
-    if (tab === 'SCHEDULED') {
-      return nonCancelled.filter((t) => !!t.scheduled_date && t.status !== 'COMPLETED').length;
-    }
-    if (tab === 'COMPLETED') {
-      return nonCancelled.filter((t) => t.status === 'COMPLETED').length;
-    }
-    return nonCancelled.length;
-  }
-
-  openCreateModal(): void {
-    this.taskService.clearError();
-    this.newTaskTitle.set('');
-    this.newTaskDescription.set('');
-    this.newTaskMinutes.set(30);
-    this.newTaskDate.set('');
-    this.newTaskStartTime.set('19:00');
-    this.newTaskEndTime.set('19:30');
-    this.newTaskConfirmSoftOverflow.set(false);
-
-    const roadmaps = this.taskService.roadmaps();
-    const defaultRmId = this.selectedRoadmapFilter() || roadmaps[0]?.id || '';
-    if (defaultRmId) {
-      this.onNewTaskRoadmapChange(defaultRmId);
-    }
-    this.createModalOpen.set(true);
-  }
-
-  closeCreateModal(): void {
-    this.createModalOpen.set(false);
-    this.taskService.clearError();
-  }
-
-  onNewTaskRoadmapChange(roadmapId: string): void {
-    this.newTaskRoadmapId.set(roadmapId);
-    this.newTaskMilestoneId.set('');
-    if (!roadmapId) return;
-
-    this.taskService
-      .loadRoadmapMilestones(roadmapId)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((milestones) => {
-        if (milestones.length > 0 && !this.newTaskMilestoneId()) {
-          this.newTaskMilestoneId.set(milestones[0].id);
-        }
-      });
-  }
-
-  submitCreateTask(): void {
-    const roadmapId = this.newTaskRoadmapId();
-    const milestoneId = this.newTaskMilestoneId();
-    const title = this.newTaskTitle().trim();
-    if (!roadmapId || !milestoneId || !title) return;
-
-    const scheduledDate = this.newTaskDate().trim() || null;
-    const scheduledStart = scheduledDate
-      ? toLocalIsoDateTime(scheduledDate, this.newTaskStartTime())
-      : null;
-    const scheduledEnd = scheduledDate
-      ? toLocalIsoDateTime(scheduledDate, this.newTaskEndTime())
-      : null;
-
-    this.taskService
-      .createTask({
-        roadmap_id: roadmapId,
-        milestone_id: milestoneId,
-        title,
-        description: this.newTaskDescription().trim() || null,
-        estimated_minutes: this.newTaskMinutes(),
-        scheduled_date: scheduledDate,
-        scheduled_start: scheduledStart,
-        scheduled_end: scheduledEnd,
-        confirm_soft_overflow: this.newTaskConfirmSoftOverflow(),
-      })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: () => {
-          this.closeCreateModal();
-        },
-      });
-  }
-
-  openCompleteModal(task: TaskResponse): void {
-    this.taskService.clearError();
-    this.completeTakeaway.set('');
-    this.completeConfidence.set(4);
-    this.completingTask.set(task);
-  }
-
-  closeCompleteModal(): void {
-    this.completingTask.set(null);
-    this.taskService.clearError();
-  }
-
-  submitCompleteTask(): void {
-    const task = this.completingTask();
-    if (!task) return;
-
-    const trimmed = this.completeTakeaway().trim();
-    this.taskService
-      .completeTask(
-        task.id,
-        trimmed.length > 0
-          ? { takeaway: trimmed, self_confidence: this.completeConfidence() }
-          : null
-      )
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: () => {
-          this.closeCompleteModal();
-        },
-      });
-  }
-
-  reopenTask(task: TaskResponse): void {
-    this.taskService
-      .reopenTask(task.id)
+  onRoadmapChange(roadmapId: string): void {
+    this.store
+      .setRoadmapFilter(roadmapId)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe();
   }
 
-  openRescheduleModal(task: TaskResponse): void {
-    this.taskService.clearError();
-    this.rescheduleDate.set(task.scheduled_date ?? '');
-    this.rescheduleStartTime.set(this.extractLocalHHmm(task.scheduled_start) || '19:00');
-    this.rescheduleEndTime.set(this.extractLocalHHmm(task.scheduled_end) || '19:30');
-    this.rescheduleReason.set('');
-    this.allowStalledCommitment.set(false);
-    this.rescheduleConfirmSoftOverflow.set(false);
-    this.reschedulingTask.set(task);
-  }
-
-  closeRescheduleModal(): void {
-    this.reschedulingTask.set(null);
-    this.taskService.clearError();
-  }
-
-  submitRescheduleDate(): void {
-    const task = this.reschedulingTask();
-    const dateStr = this.rescheduleDate().trim();
-    if (!task || !dateStr) return;
-
-    this.taskService
-      .rescheduleTask(task.id, {
-        scheduled_date: dateStr,
-        scheduled_start: toLocalIsoDateTime(dateStr, this.rescheduleStartTime()),
-        scheduled_end: toLocalIsoDateTime(dateStr, this.rescheduleEndTime()),
-        reason: this.rescheduleReason().trim() || null,
-        allow_stalled_commitment: this.allowStalledCommitment(),
-        confirm_soft_overflow: this.rescheduleConfirmSoftOverflow(),
-      })
+  onMilestoneChange(milestoneId: string): void {
+    this.store
+      .setMilestoneFilter(milestoneId)
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: () => {
-          this.closeRescheduleModal();
-        },
-      });
+      .subscribe();
   }
 
-  submitMoveToBacklog(): void {
-    const task = this.reschedulingTask();
-    if (!task) return;
-
-    this.taskService
-      .rescheduleTask(task.id, {
-        scheduled_date: null,
-        scheduled_start: null,
-        scheduled_end: null,
-        reason: this.rescheduleReason().trim() || 'Chuyển về Hàng đợi Phục hồi Backlog',
-        allow_stalled_commitment: this.allowStalledCommitment(),
-        confirm_soft_overflow: false,
-      })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: () => {
-          this.closeRescheduleModal();
-        },
-      });
-  }
-
-  confirmDeleteTask(task: TaskResponse): void {
-    if (confirm(`Bạn có chắc muốn hủy nhiệm vụ "${task.title}"?`)) {
-      this.taskService
-        .deleteTask(task.id)
+  onSearchInput(query: string): void {
+    this.searchInputValue.set(query);
+    if (query === '') {
+      this.store
+        .setSearchQuery('')
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe();
+      return;
+    }
+    this.searchInput$.next(query);
+  }
+
+  onClearFilters(): void {
+    this.searchInputValue.set('');
+    this.store
+      .clearFilters()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe();
+  }
+
+  onSelectTask(task: TaskResponse): void {
+    this.store.selectTask(task.id);
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+      this.mobileInspectorOpen.set(true);
     }
   }
 
-  onEscape(): void {
-    if (this.createModalOpen()) {
-      this.closeCreateModal();
-    } else if (this.completingTask()) {
-      this.closeCompleteModal();
-    } else if (this.reschedulingTask()) {
-      this.closeRescheduleModal();
+  onMobileDrawerVisibleChange(visible: boolean): void {
+    this.mobileInspectorOpen.set(visible);
+  }
+
+  onJumpToPredecessor(predecessorId: string): void {
+    this.store.selectTask(predecessorId);
+  }
+
+  // Create & Edit Task
+  openCreateDialog(): void {
+    this.dialogError.set(null);
+    this.editingTask.set(null);
+    this.formDialogOpen.set(true);
+  }
+
+  openEditDialog(task: TaskResponse): void {
+    this.dialogError.set(null);
+    this.editingTask.set(task);
+    this.formDialogOpen.set(true);
+  }
+
+  onFormDialogVisibleChange(visible: boolean): void {
+    this.formDialogOpen.set(visible);
+    if (!visible) {
+      this.dialogError.set(null);
+      this.editingTask.set(null);
     }
   }
 
-  getTaskResources(task: TaskResponse): Array<{ label: string; url: string | null }> {
-    return (task.learning_resources ?? []).map((raw, idx) => {
-      const labelCandidate = raw['title'] ?? raw['name'] ?? raw['label'] ?? raw['url'];
-      const label =
-        typeof labelCandidate === 'string' && labelCandidate.trim().length > 0
-          ? labelCandidate.trim()
-          : `Học liệu #${idx + 1}`;
-      const urlCandidate = raw['url'] ?? raw['href'];
-      const url =
-        typeof urlCandidate === 'string' && /^https?:\/\//i.test(urlCandidate.trim())
-          ? urlCandidate.trim()
-          : null;
-      return { label, url };
-    });
+  onFormRoadmapChanged(roadmapId: string): void {
+    this.store
+      .loadMilestonesForRoadmap(roadmapId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe();
   }
 
-  formatScheduledInfo(task: TaskResponse): string {
-    if (!task.scheduled_date) return 'Chưa lên lịch';
-    const start = this.extractLocalHHmm(task.scheduled_start);
-    const end = this.extractLocalHHmm(task.scheduled_end);
-    return start && end ? `${task.scheduled_date} (${start}–${end})` : task.scheduled_date;
+  onSubmitCreateTask(payload: CreateTaskRequest): void {
+    this.dialogError.set(null);
+    this.store
+      .createTask(payload)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (created) => {
+          this.formDialogOpen.set(false);
+          this.toast.success(
+            'Đã tạo nhiệm vụ',
+            `Đã thêm "${created.title}" vào hàng đợi học tập.`
+          );
+        },
+        error: (err: unknown) => {
+          this.dialogError.set(parseTaskApiError(err, 'Không thể tạo nhiệm vụ mới.'));
+        },
+      });
   }
 
-  private extractLocalHHmm(iso: string | null | undefined): string {
-    if (!iso) return '';
-    const dt = new Date(iso);
-    if (Number.isNaN(dt.getTime())) return '';
-    return dt.toLocaleTimeString('vi-VN', {
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-    });
+  onSubmitUpdateTask(event: { taskId: string; payload: UpdateTaskRequest }): void {
+    this.dialogError.set(null);
+    this.store
+      .updateTask(event.taskId, event.payload)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (updated) => {
+          this.formDialogOpen.set(false);
+          this.editingTask.set(null);
+          this.toast.success('Đã cập nhật nhiệm vụ', `Đã lưu thay đổi cho "${updated.title}".`);
+        },
+        error: (err: unknown) => {
+          this.dialogError.set(parseTaskApiError(err, 'Không thể cập nhật nhiệm vụ.'));
+        },
+      });
+  }
+
+  // Complete & Reopen
+  openCompleteDialog(task: TaskResponse): void {
+    this.dialogError.set(null);
+    this.completingTask.set(task);
+    this.completeDialogOpen.set(true);
+  }
+
+  onCompleteDialogVisibleChange(visible: boolean): void {
+    this.completeDialogOpen.set(visible);
+    if (!visible) {
+      this.completingTask.set(null);
+      this.dialogError.set(null);
+    }
+  }
+
+  onSubmitCompleteTask(event: { taskId: string; payload: CompleteTaskRequest }): void {
+    this.dialogError.set(null);
+    this.store
+      .completeTask(event.taskId, event.payload)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (completed) => {
+          this.completeDialogOpen.set(false);
+          this.completingTask.set(null);
+          this.toast.success(
+            'Hoàn thành nhiệm vụ',
+            `Đã ghi nhận Key Takeaway cho "${completed.title}".`
+          );
+        },
+        error: (err: unknown) => {
+          this.dialogError.set(parseTaskApiError(err, 'Không thể đánh dấu hoàn thành nhiệm vụ.'));
+        },
+      });
+  }
+
+  onReopenTask(task: TaskResponse): void {
+    this.store
+      .reopenTask(task.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (reopened) => {
+          this.toast.info(
+            'Đã mở lại nhiệm vụ',
+            `"${reopened.title}" đã quay lại trạng thái cần học.`
+          );
+        },
+        error: (err: unknown) => {
+          const parsed = parseTaskApiError(err, 'Không thể mở lại nhiệm vụ.');
+          this.toast.error('Lỗi thao tác', parsed.message, {
+            correlationId: parsed.correlationId,
+            retryAfterSeconds: parsed.retryAfterSeconds,
+          });
+        },
+      });
+  }
+
+  // Reschedule & STALLED Intervention
+  openRescheduleDialog(task: TaskResponse): void {
+    this.dialogError.set(null);
+    this.reschedulingTask.set(task);
+    this.rescheduleDialogOpen.set(true);
+  }
+
+  onRescheduleDialogVisibleChange(visible: boolean): void {
+    this.rescheduleDialogOpen.set(visible);
+    if (!visible) {
+      this.reschedulingTask.set(null);
+      this.dialogError.set(null);
+    }
+  }
+
+  onSubmitRescheduleTask(event: { taskId: string; payload: RescheduleTaskRequest }): void {
+    this.dialogError.set(null);
+    this.store
+      .rescheduleTask(event.taskId, event.payload)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (updated) => {
+          this.rescheduleDialogOpen.set(false);
+          this.reschedulingTask.set(null);
+          const movedToBacklog = !updated.scheduled_date;
+          this.toast.success(
+            movedToBacklog ? 'Đã chuyển về Backlog' : 'Đã cập nhật lịch học',
+            movedToBacklog
+              ? `"${updated.title}" đã được đưa về Hàng đợi Phục hồi (Backlog).`
+              : `Đã dời "${updated.title}" sang ngày ${updated.scheduled_date}.`
+          );
+        },
+        error: (err: unknown) => {
+          this.dialogError.set(parseTaskApiError(err, 'Không thể dời lịch nhiệm vụ.'));
+        },
+      });
+  }
+
+  // Cancel Task via PrimeNG ConfirmDialog (NO window.confirm)
+  confirmCancelTask(task: TaskResponse): void {
+    const executeCancel = () => {
+      this.store
+        .deleteTask(task.id)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (result) => {
+            const isSoftCancelled = result.status === 'CANCELLED';
+            this.toast.info(
+              'Đã hủy nhiệm vụ',
+              isSoftCancelled
+                ? `"${task.title}" đã chuyển trạng thái Đã hủy (CANCELLED) để bảo toàn lịch sử học tập.`
+                : `Đã hủy nhiệm vụ "${task.title}".`
+            );
+          },
+          error: (err: unknown) => {
+            const parsed = parseTaskApiError(err, 'Không thể hủy nhiệm vụ.');
+            this.toast.error('Không thể hủy nhiệm vụ', parsed.message, {
+              correlationId: parsed.correlationId,
+              retryAfterSeconds: parsed.retryAfterSeconds,
+            });
+          },
+        });
+    };
+
+    if (this.confirmationService) {
+      this.confirmationService.confirm({
+        header: 'Xác nhận hủy nhiệm vụ',
+        message: `Bạn có chắc chắn muốn hủy nhiệm vụ "${task.title}"? Nhiệm vụ đã có phiên học sẽ được chuyển sang trạng thái Đã hủy (CANCELLED) để bảo toàn lịch sử.`,
+        acceptLabel: 'Xác nhận hủy',
+        rejectLabel: 'Giữ lại',
+        acceptButtonStyleClass: 'p-button-danger p-button-sm',
+        rejectButtonStyleClass: 'p-button-text p-button-sm',
+        accept: executeCancel,
+      });
+    } else {
+      executeCancel();
+    }
+  }
+
+  // DAG Dependency Manager (UC-11)
+  onAddDependency(event: { taskId: string; predecessorId: string }): void {
+    this.store
+      .addDependency(event.taskId, {
+        predecessor_id: event.predecessorId,
+        is_mandatory: true,
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.toast.success(
+            'Đã thêm phụ thuộc tiên quyết',
+            'Đồ thị phụ thuộc (DAG) đã được cập nhật.'
+          );
+        },
+        error: (err: unknown) => {
+          const parsed = parseTaskApiError(err, 'Không thể thêm phụ thuộc tiền đề.');
+          this.toast.error(
+            parsed.code === 'DEPENDENCY_CYCLE_DETECTED'
+              ? 'Vi phạm vòng lặp DAG'
+              : 'Lỗi thêm phụ thuộc',
+            parsed.message,
+            {
+              correlationId: parsed.correlationId,
+              retryAfterSeconds: parsed.retryAfterSeconds,
+            }
+          );
+        },
+      });
+  }
+
+  onRemoveDependency(event: { taskId: string; predecessorId: string }): void {
+    const executeRemove = () => {
+      this.store
+        .removeDependency(event.taskId, event.predecessorId)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: () => {
+            this.toast.info(
+              'Đã gỡ phụ thuộc',
+              'Đã xóa liên kết nhiệm vụ tiền đề khỏi đồ thị DAG.'
+            );
+          },
+          error: (err: unknown) => {
+            const parsed = parseTaskApiError(err, 'Không thể gỡ phụ thuộc tiền đề.');
+            this.toast.error('Lỗi gỡ phụ thuộc', parsed.message, {
+              correlationId: parsed.correlationId,
+              retryAfterSeconds: parsed.retryAfterSeconds,
+            });
+          },
+        });
+    };
+
+    if (this.confirmationService) {
+      this.confirmationService.confirm({
+        header: 'Gỡ phụ thuộc tiên quyết?',
+        message:
+          'Bạn có chắc chắn muốn gỡ liên kết nhiệm vụ tiên quyết này khỏi đồ thị phụ thuộc (DAG)?',
+        acceptLabel: 'Gỡ phụ thuộc',
+        rejectLabel: 'Giữ lại',
+        acceptButtonStyleClass: 'p-button-danger',
+        rejectButtonStyleClass: 'p-button-text',
+        dismissableMask: true,
+        closeOnEscape: true,
+        accept: executeRemove,
+      });
+    } else {
+      executeRemove();
+    }
+  }
+
+  // Overdue AI Recovery (UC-23 — creates DRAFT proposal, navigates to Roadmap Diff/Apply, NEVER auto-applies)
+  onTriggerOverdueRecovery(roadmapId: string): void {
+    this.store
+      .triggerOverdueRecovery(roadmapId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (ticket) => {
+          this.toast.info(
+            'Đã tạo bản nháp dời lịch AI',
+            'Đang chuyển sang màn xem khác biệt (Diff) để bạn kiểm tra và bấm Áp dụng.'
+          );
+          void this.router.navigate(['/roadmaps', roadmapId], {
+            queryParams: { recoveryJobId: ticket.job_id },
+          });
+        },
+        error: (err: unknown) => {
+          const parsed = parseTaskApiError(err, 'Không thể khởi tạo bản nháp dời lịch AI.');
+          this.toast.error('Không thể tạo bản nháp AI', parsed.message, {
+            correlationId: parsed.correlationId,
+            retryAfterSeconds: parsed.retryAfterSeconds,
+          });
+        },
+      });
+  }
+
+  // Quick Launch MVS 10-15p session -> /workspace
+  onStartMvs(task: TaskResponse): void {
+    this.store
+      .launchMvsSession(task.id, 15)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.toast.success(
+            'Đã khởi động phiên MVS 15 phút',
+            `Đang chuyển vào không gian học tập cho "${task.title}".`
+          );
+          void this.router.navigate(['/workspace'], {
+            queryParams: { taskId: task.id, mode: 'MVS' },
+          });
+        },
+        error: (err: unknown) => {
+          const parsed = parseTaskApiError(err, 'Không thể khởi động phiên học MVS.');
+          this.toast.error('Không thể mở phiên MVS', parsed.message, {
+            correlationId: parsed.correlationId,
+            retryAfterSeconds: parsed.retryAfterSeconds,
+          });
+        },
+      });
   }
 }

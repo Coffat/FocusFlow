@@ -7,978 +7,946 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ConfirmationService } from 'primeng/api';
 import {
-  AlertTriangle,
   Calendar,
-  Check,
+  CalendarDays,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  Clock,
+  Columns3,
+  List,
   LUCIDE_ICONS,
   LucideAngularModule,
   LucideIconProvider,
-  Play,
   RefreshCw,
-  X,
+  SlidersHorizontal,
   Zap,
 } from 'lucide-angular';
-import {
-  ScheduleService,
-  formatLocalDateKey,
-  formatLocalTimeRange,
-  getLocalMondayIso,
-} from '../services/schedule.service';
-import { RoadmapResponse, WeeklyScheduleItemResponse } from '../models/schedule.model';
+import { AppToastService } from '../../../core/services/app-toast.service';
 import { CalendarIntegrationService } from '../../../core/services/calendar-integration.service';
-import { ButtonDirective } from '../../../shared/ui/button/button.directive';
-import { BadgeDirective } from '../../../shared/ui/badge/badge.directive';
-
-export type QuickActionType = 'MOVE_TODAY_TO_BACKLOG' | 'REOPTIMIZE_SCHEDULE' | 'PAUSE_ROADMAP';
-
-function toLocalIsoDateTime(dateStr: string, timeStr: string): string | null {
-  if (!dateStr || !timeStr) return null;
-  const dt = new Date(`${dateStr}T${timeStr}:00`);
-  if (Number.isNaN(dt.getTime())) return null;
-  return dt.toISOString();
-}
+import { EmptyStateComponent } from '../../../shared/ui/empty-state/empty-state.component';
+import { ErrorStateComponent } from '../../../shared/ui/error-state/error-state.component';
+import { ScheduleStore } from '../data/schedule.store';
+import {
+  DominoShiftRoadmapResponse,
+  PauseRoadmapSubmitPayload,
+  RescheduleSubmitPayload,
+  ResumeRoadmapSubmitPayload,
+  ScheduleViewMode,
+  WeeklyScheduleItemResponse,
+  formatFullDateVi,
+  getRoadmapAccent,
+} from '../models/schedule.model';
+import { ScheduleWeekGridComponent } from '../ui/schedule-week-grid.component';
+import { ScheduleListViewComponent } from '../ui/schedule-list-view.component';
+import { ScheduleBlockDrawerComponent } from '../ui/schedule-block-drawer.component';
+import { ScheduleAdaptationDrawerComponent } from '../ui/schedule-adaptation-drawer.component';
+import { ScheduleSyncDialogComponent } from '../ui/schedule-sync-dialog.component';
 
 @Component({
   selector: 'app-schedule-page',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    CommonModule,
     RouterLink,
-    FormsModule,
     LucideAngularModule,
-    ButtonDirective,
-    BadgeDirective,
+    ErrorStateComponent,
+    EmptyStateComponent,
+    ScheduleWeekGridComponent,
+    ScheduleListViewComponent,
+    ScheduleBlockDrawerComponent,
+    ScheduleAdaptationDrawerComponent,
+    ScheduleSyncDialogComponent,
   ],
   providers: [
     {
       provide: LUCIDE_ICONS,
       multi: true,
       useValue: new LucideIconProvider({
-        AlertTriangle,
         Calendar,
-        Check,
+        CalendarDays,
+        CheckCircle2,
         ChevronLeft,
         ChevronRight,
-        Clock,
-        Play,
+        Columns3,
+        List,
         RefreshCw,
-        X,
+        SlidersHorizontal,
         Zap,
       }),
     },
   ],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  host: {
-    '(document:keydown.escape)': 'onEscapeKey()',
-  },
   template: `
-    <div class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
-      <!-- Top Bar -->
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 class="text-2xl font-bold tracking-tight text-[var(--foreground)]">
-            Thời Khóa Biểu Học Tập
+    <div class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-5">
+      <!-- Single Crisp Swiss Editorial Header Row -->
+      <header class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div class="min-w-0 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <h1 class="text-[28px] leading-[1.2] font-serif font-normal tracking-[-0.02em] text-[var(--on-surface)]">
+            Thời khóa biểu
           </h1>
-          <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-0.5">
-            Lịch học chính thức hiển thị theo múi giờ địa phương của bạn
-          </p>
+
+          <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px] text-[var(--on-surface-variant)] ff-tabular">
+            <span>{{ store.completedBlocksCount() }}/{{ totalWeekBlocksCount() }} buổi</span>
+            @if (totalOverdueCount() > 0) {
+              <span aria-hidden="true">&middot;</span>
+              <span class="text-[var(--error)] font-medium">{{ totalOverdueCount() }} quá hạn</span>
+            }
+            @if (rescheduleBudgetLabel(); as budgetLabel) {
+              <span aria-hidden="true">&middot;</span>
+              <span>{{ budgetLabel }}</span>
+            }
+            @if (store.pausedRoadmaps().length > 0) {
+              <span aria-hidden="true">&middot;</span>
+              <span class="text-[var(--warning)] font-medium">{{ store.pausedRoadmaps().length }} tạm dừng</span>
+            }
+            <span aria-hidden="true">&middot;</span>
+            <a
+              routerLink="/availability"
+              class="text-[var(--on-surface-variant)] hover:text-[var(--primary)] transition-colors no-underline hover:underline underline-offset-2 font-sans"
+              title="Cấu hình khung giờ rảnh và chế độ lập lịch"
+            >
+              {{ availabilityLinkLabel() }}
+            </a>
+          </div>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2.5">
-          @if (!calendarService.isConnected()) {
-            <button
-              type="button"
-              appButton
-              variant="outline"
-              size="sm"
-              [disabled]="calendarService.isLoading()"
-              (click)="connectGoogleCalendar()"
-              class="inline-flex items-center gap-1.5"
-            >
-              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-                <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-                <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-                <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
-                <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
-              </svg>
-              <span>{{ calendarService.isLoading() ? 'Đang kết nối...' : 'Đồng bộ Google Calendar' }}</span>
-            </button>
-          } @else {
-            <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-xs font-medium text-emerald-700 dark:text-emerald-400">
-              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-              <span>Google Calendar: Đã liên kết</span>
-              <button
-                type="button"
-                (click)="disconnectGoogleCalendar()"
-                [disabled]="calendarService.isLoading()"
-                class="ml-1 text-[11px] hover:text-red-600 underline cursor-pointer"
-                title="Ngắt kết nối Google Calendar"
-              >
-                Ngắt
-              </button>
-            </div>
-          }
+        <div class="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            class="btn-pill-action outline h-9 px-3.5 text-[13px]"
+            (click)="openSyncDialog()"
+            data-testid="open-sync-dialog-btn"
+            [attr.aria-label]="calendarService.isConnected() ? 'Đồng bộ (Google Calendar đã kết nối)' : 'Đồng bộ lịch'"
+          >
+            @if (calendarService.isConnected()) {
+              <span class="h-1.5 w-1.5 rounded-full bg-[var(--primary)] shrink-0" aria-hidden="true"></span>
+            } @else {
+              <lucide-icon name="refresh-cw" [size]="14" aria-hidden="true"></lucide-icon>
+            }
+            <span>Đồng bộ</span>
+          </button>
 
           <button
             type="button"
-            appButton
-            variant="default"
-            size="sm"
-            data-testid="open-quick-drawer-btn"
-            (click)="openQuickDrawer()"
+            class="btn-pill-action primary h-9 px-4 text-[13px]"
+            (click)="openAdaptationDrawer()"
+            data-testid="open-adaptation-drawer-btn"
           >
             <lucide-icon name="zap" [size]="14" aria-hidden="true"></lucide-icon>
-            <span>Điều chỉnh lịch hôm nay</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Drawer / Action Success Notice -->
-      @if (drawerSuccess(); as notice) {
-        <div
-          role="status"
-          data-testid="quick-drawer-notification"
-          class="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs sm:text-sm text-emerald-900 dark:text-emerald-200 font-medium flex flex-col sm:flex-row sm:items-center justify-between gap-2"
-        >
-          <div class="flex items-center gap-2">
-            <lucide-icon name="check" [size]="15" class="shrink-0 text-emerald-600" aria-hidden="true"></lucide-icon>
-            <span>{{ notice.message }}</span>
-            @if (notice.roadmapId) {
-              <a
-                [routerLink]="['/roadmaps', notice.roadmapId]"
-                class="underline font-semibold text-[var(--primary)] ml-1"
-              >
-                Xem &amp; Áp dụng đề xuất &rarr;
-              </a>
+            <span>Thích ứng</span>
+            @if (store.pausedRoadmaps().length > 0) {
+              <span class="ff-tabular text-[11px] opacity-85">({{ store.pausedRoadmaps().length }})</span>
             }
-          </div>
-          <button type="button" (click)="drawerSuccess.set(null)" class="text-xs hover:underline self-end sm:self-auto cursor-pointer">
-            Đóng
           </button>
         </div>
-      }
+      </header>
 
-      <!-- Page Error Banner -->
+      <!-- Page-level Error Banner -->
       @if (pageError(); as err) {
-        <div
-          role="alert"
+        <ff-error-state
           data-testid="schedule-error-banner"
-          class="p-4 rounded-xl border border-red-500/40 bg-red-500/10 text-red-900 dark:text-red-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-        >
-          <div class="text-xs sm:text-sm space-y-0.5">
-            <div class="font-bold flex items-center gap-1.5">
-              <lucide-icon name="alert-triangle" [size]="14" aria-hidden="true"></lucide-icon>
-              <span>{{ err.message }}</span>
-              @if (err.code) {
-                <span class="font-mono px-1.5 py-0.5 rounded bg-red-500/15 text-[11px]">{{ err.code }}</span>
-              }
-            </div>
-          </div>
-          <div class="flex items-center gap-2 shrink-0">
-            <button type="button" appButton variant="outline" size="sm" (click)="reloadCurrentWeek()">Thử lại</button>
-            <button type="button" appButton variant="ghost" size="sm" (click)="scheduleService.clearError()">Đóng</button>
-          </div>
-        </div>
+          title="Không thể tải thời khóa biểu"
+          [message]="err.message"
+          [code]="err.code"
+          [correlationId]="err.correlationId ?? null"
+          [dismissible]="true"
+          [compact]="true"
+          (retry)="reloadCurrentWeek()"
+          (dismiss)="store.clearError()"
+        />
       }
 
-      <!-- Week Navigation Toolbar -->
-      <div class="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl border border-[var(--border)] bg-[var(--card)]">
-        <div class="flex items-center gap-2">
-          <button
-            type="button"
-            appButton
-            variant="outline"
-            size="sm"
-            data-testid="prev-week-btn"
-            (click)="navigateWeek(-1)"
-            aria-label="Tuần trước"
-          >
-            <lucide-icon name="chevron-left" [size]="15" aria-hidden="true"></lucide-icon>
-            <span>Tuần trước</span>
-          </button>
-
-          <span class="px-3 py-1 text-xs sm:text-sm font-semibold text-[var(--foreground)]" data-testid="week-range-label">
-            {{ weekRangeLabel() }}
-          </span>
-
-          <button
-            type="button"
-            appButton
-            variant="outline"
-            size="sm"
-            data-testid="next-week-btn"
-            (click)="navigateWeek(1)"
-            aria-label="Tuần sau"
-          >
-            <span>Tuần sau</span>
-            <lucide-icon name="chevron-right" [size]="15" aria-hidden="true"></lucide-icon>
-          </button>
-        </div>
-
-        <div class="flex items-center gap-2">
-          @if (scheduleService.weekOffset() !== 0) {
-            <button type="button" appButton variant="ghost" size="sm" (click)="resetToCurrentWeek()">
-              Về tuần hiện tại
-            </button>
-          }
-          <button
-            type="button"
-            appButton
-            variant="ghost"
-            size="sm"
-            [disabled]="scheduleService.isLoading()"
-            (click)="reloadCurrentWeek()"
-            aria-label="Làm mới lịch tuần"
-          >
-            <lucide-icon name="refresh-cw" [size]="14" aria-hidden="true"></lucide-icon>
-          </button>
-        </div>
-      </div>
-
-      <!-- Loading State -->
-      @if (scheduleService.isLoading() && scheduleService.items().length === 0) {
-        <div class="p-10 rounded-2xl border border-[var(--border)] bg-[var(--card)] flex flex-col items-center justify-center gap-3">
-          <lucide-icon name="refresh-cw" [size]="22" class="animate-spin text-[var(--primary)]" aria-hidden="true"></lucide-icon>
-          <p class="text-sm text-[var(--muted-foreground)]">Đang tải lịch học tuần...</p>
-        </div>
-      } @else {
-        <!-- Weekly Schedule Grouped by Local Day -->
-        @if (scheduleService.dayGroups().length === 0) {
-          <div class="p-10 sm:p-12 text-center flex flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--border)] bg-[var(--card)]">
-            <div class="w-12 h-12 rounded-2xl bg-[var(--muted)] text-[var(--muted-foreground)] flex items-center justify-center mb-3">
-              <lucide-icon name="calendar" [size]="24" aria-hidden="true"></lucide-icon>
-            </div>
-            <h2 class="text-base font-semibold text-[var(--foreground)] mb-1">
-              Chưa có buổi học nào trong tuần
-            </h2>
-            <p class="text-xs sm:text-sm text-[var(--muted-foreground)] max-w-md mb-5 leading-relaxed">
-              Bạn chưa có lịch học nào được xếp trong tuần này. Hãy tạo một Lộ trình học tập mới với AI hoặc cấu hình khung giờ rảnh để hệ thống tự động điều phối.
-            </p>
-            <div class="flex flex-wrap items-center justify-center gap-3">
-              <a routerLink="/roadmaps" appButton variant="default" size="sm" class="no-underline">
-                Tạo Lộ trình mới với AI
-              </a>
-              <a routerLink="/availability" appButton variant="outline" size="sm" class="no-underline">
-                Cấu hình Giờ rảnh
-              </a>
-            </div>
-          </div>
-        } @else {
-          <div class="space-y-5">
-            @for (group of scheduleService.dayGroups(); track group.localDate) {
-              <section class="rounded-2xl border border-[var(--border)] bg-[var(--card)] overflow-hidden shadow-xs">
-                <header
-                  class="px-4 sm:px-5 py-3 border-b border-[var(--border)] flex items-center justify-between gap-2"
-                  [class]="group.isToday ? 'bg-[var(--primary)]/10' : 'bg-[var(--muted)]/50'"
-                >
-                  <div class="flex items-center gap-2">
-                    <h2 class="text-sm sm:text-base font-bold text-[var(--foreground)]">
-                      {{ group.dayLabel }}
-                    </h2>
-                    @if (group.isToday) {
-                      <span appBadge variant="default" class="text-[10px]">Hôm nay</span>
-                    }
-                  </div>
-                  <span class="text-xs text-[var(--muted-foreground)] font-mono">
-                    {{ group.items.length }} khung giờ
-                  </span>
-                </header>
-
-                <div class="divide-y divide-[var(--border)]">
-                  @for (item of group.items; track item.block_id) {
-                    <div
-                      data-testid="schedule-block-item"
-                      class="p-4 sm:px-5 flex flex-col md:flex-row md:items-center justify-between gap-3"
-                    >
-                      <div class="flex items-start sm:items-center gap-3.5 min-w-0">
-                        <div class="px-2.5 py-1.5 rounded-lg bg-[var(--muted)] font-mono text-xs font-bold text-[var(--foreground)] shrink-0">
-                          {{ formatTimeRange(item.start_time, item.end_time) }}
-                        </div>
-
-                        <div class="min-w-0 space-y-1">
-                          <div class="flex flex-wrap items-center gap-2">
-                            <span class="font-semibold text-sm text-[var(--foreground)]">
-                              {{ item.task?.title ?? item.roadmap_title }}
-                            </span>
-
-                            @if (item.block_status === 'COMPLETED' || item.task?.status === 'COMPLETED') {
-                              <span appBadge variant="success">Đã hoàn thành</span>
-                            } @else if (item.block_status === 'CANCELLED') {
-                              <span appBadge variant="outline">Đã hủy</span>
-                            } @else {
-                              <span appBadge variant="outline">{{ item.block_status }}</span>
-                            }
-
-                            @if (item.task?.is_overdue) {
-                              <span appBadge variant="destructive">Quá hạn</span>
-                            }
-                            @if (item.task?.is_blocked) {
-                              <span appBadge variant="outline" class="border-amber-500 text-amber-700 dark:text-amber-300">
-                                Bị chặn
-                              </span>
-                            }
-                            @if (item.task?.is_stalled || (item.task?.reschedule_count ?? 0) >= 3) {
-                              <span appBadge variant="outline" class="border-purple-500 text-purple-700 dark:text-purple-300">
-                                Đình trệ ({{ item.task?.reschedule_count ?? 3 }} lần)
-                              </span>
-                            }
-                          </div>
-
-                          <div class="text-xs text-[var(--muted-foreground)] flex flex-wrap items-center gap-2">
-                            <span>{{ item.roadmap_title }}</span>
-                            <span>&bull;</span>
-                            <span class="inline-flex items-center gap-1 font-mono">
-                              <lucide-icon name="clock" [size]="11" aria-hidden="true"></lucide-icon>
-                              {{ item.scheduled_duration_minutes }} phút
-                            </span>
-                            @if (item.placement_rationale) {
-                              <span>&bull;</span>
-                              <span class="truncate max-w-md">{{ item.placement_rationale }}</span>
-                            }
-                          </div>
-                        </div>
-                      </div>
-
-                      <div class="flex flex-wrap items-center gap-2 shrink-0">
-                        @if (
-                          item.task_id &&
-                          item.block_status !== 'COMPLETED' &&
-                          item.block_status !== 'CANCELLED' &&
-                          item.task?.status !== 'COMPLETED'
-                        ) {
-                          <a
-                            [routerLink]="['/workspace']"
-                            [queryParams]="{ taskId: item.task_id }"
-                            appButton
-                            variant="default"
-                            size="sm"
-                            class="no-underline"
-                          >
-                            <lucide-icon name="play" [size]="13" aria-hidden="true"></lucide-icon>
-                            <span>Vào học</span>
-                          </a>
-
-                          <button
-                            type="button"
-                            appButton
-                            variant="outline"
-                            size="sm"
-                            (click)="openRescheduleModal(item)"
-                          >
-                            Dời lịch
-                          </button>
-                        }
-                      </div>
-                    </div>
-                  }
-                </div>
-              </section>
-            }
-          </div>
-        }
-      }
-    </div>
-
-    <!-- Quick Reschedule / Move to Backlog Modal -->
-    @if (reschedulingItem(); as blockItem) {
-      <div
-        class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs"
-        (click)="closeRescheduleModal()"
-        aria-hidden="true"
-      ></div>
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="schedule-reschedule-title"
-        data-testid="schedule-reschedule-dialog"
-        class="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none"
+      <!-- Integrated Cron-Style Calendar Frame -->
+      <section
+        class="rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] overflow-hidden"
+        aria-label="Khung thời khóa biểu và bộ điều khiển"
       >
-        <div
-          class="pointer-events-auto w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] shadow-2xl p-5 sm:p-6 space-y-4"
-          (click)="$event.stopPropagation()"
-        >
-          <div class="flex items-start justify-between gap-2 border-b border-[var(--border)] pb-3">
-            <div>
-              <h2 id="schedule-reschedule-title" class="text-base font-bold">
-                Dời lịch nhiệm vụ
-              </h2>
-              <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
-                {{ blockItem.task?.title ?? blockItem.roadmap_title }}
-              </p>
-            </div>
-            <button type="button" appButton variant="ghost" size="icon" (click)="closeRescheduleModal()" aria-label="Đóng">
-              <lucide-icon name="x" [size]="18" aria-hidden="true"></lucide-icon>
-            </button>
-          </div>
+        <!-- Unified Top Toolbar -->
+        <div class="px-3.5 sm:px-4 py-2.5 border-b border-[var(--hairline)] bg-[var(--surface-container-lowest)] space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2.5">
+            <!-- Week Navigation + Date Range -->
+            <div class="flex flex-wrap items-center gap-2">
+              <div
+                class="inline-flex items-center rounded-lg border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] overflow-hidden divide-x divide-[var(--hairline)]"
+              >
+                <button
+                  type="button"
+                  (click)="navigateWeek(-1)"
+                  data-testid="prev-week-btn"
+                  aria-label="Tuần trước"
+                  class="w-8 h-8 flex items-center justify-center text-[var(--on-surface)] hover:bg-[var(--surface-container-low)] transition-colors cursor-pointer bg-transparent border-0"
+                >
+                  <lucide-icon name="chevron-left" [size]="15" aria-hidden="true"></lucide-icon>
+                </button>
 
-          @if (modalError(); as mErr) {
-            <div
-              role="alert"
-              data-testid="schedule-reschedule-error"
-              class="p-3 rounded-xl border border-red-500/40 bg-red-500/10 text-xs text-red-900 dark:text-red-200 space-y-1"
-            >
-              @if (mErr.code) {
-                <div class="font-mono font-bold">{{ mErr.code }}</div>
-              }
-              <div>{{ mErr.message }}</div>
-              @if (mErr.violations.length > 0) {
-                <ul class="list-disc list-inside space-y-0.5 pt-1">
-                  @for (v of mErr.violations; track $index) {
-                    <li>{{ v }}</li>
-                  }
-                </ul>
-              }
-            </div>
-          }
+                <button
+                  type="button"
+                  (click)="resetToCurrentWeek()"
+                  data-testid="today-week-btn"
+                  class="px-3 h-8 text-xs font-medium text-[var(--on-surface)] hover:bg-[var(--surface-container-low)] transition-colors cursor-pointer bg-transparent border-0"
+                >
+                  Tuần này
+                </button>
 
-          @if (blockItem.task?.is_stalled || (blockItem.task?.reschedule_count ?? 0) >= 3) {
-            <div class="p-3 rounded-xl border border-purple-500/40 bg-purple-500/10 text-xs space-y-2">
-              <div class="font-bold">Nhiệm vụ đang đình trệ (STALLED)</div>
-              <label class="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  [checked]="allowStalledCommitment()"
-                  (change)="allowStalledCommitment.set($any($event.target).checked)"
-                  class="h-4 w-4 accent-[var(--primary)]"
-                />
-                <span>Tôi cam kết hoàn thành nhiệm vụ ở khung giờ mới</span>
-              </label>
-            </div>
-          }
-
-          <div class="space-y-3">
-            <div class="space-y-1">
-              <label for="sched-reschedule-date" class="block text-xs font-semibold">Ngày mới</label>
-              <input
-                id="sched-reschedule-date"
-                type="date"
-                [ngModel]="rescheduleDate()"
-                (ngModelChange)="rescheduleDate.set($event)"
-                class="w-full h-9 rounded-lg border border-[var(--input)] bg-[var(--background)] px-3 text-sm"
-              />
-            </div>
-            <div class="grid grid-cols-2 gap-3">
-              <div class="space-y-1">
-                <label for="sched-reschedule-start" class="block text-xs font-semibold">Giờ bắt đầu</label>
-                <input
-                  id="sched-reschedule-start"
-                  type="time"
-                  [ngModel]="rescheduleStart()"
-                  (ngModelChange)="rescheduleStart.set($event)"
-                  class="w-full h-9 rounded-lg border border-[var(--input)] bg-[var(--background)] px-3 text-sm"
-                />
+                <button
+                  type="button"
+                  (click)="navigateWeek(1)"
+                  data-testid="next-week-btn"
+                  aria-label="Tuần sau"
+                  class="w-8 h-8 flex items-center justify-center text-[var(--on-surface)] hover:bg-[var(--surface-container-low)] transition-colors cursor-pointer bg-transparent border-0"
+                >
+                  <lucide-icon name="chevron-right" [size]="15" aria-hidden="true"></lucide-icon>
+                </button>
               </div>
-              <div class="space-y-1">
-                <label for="sched-reschedule-end" class="block text-xs font-semibold">Giờ kết thúc</label>
-                <input
-                  id="sched-reschedule-end"
-                  type="time"
-                  [ngModel]="rescheduleEnd()"
-                  (ngModelChange)="rescheduleEnd.set($event)"
-                  class="w-full h-9 rounded-lg border border-[var(--input)] bg-[var(--background)] px-3 text-sm"
-                />
-              </div>
-            </div>
-            <div class="space-y-1">
-              <label for="sched-reschedule-reason" class="block text-xs font-semibold">Lý do (tùy chọn)</label>
-              <input
-                id="sched-reschedule-reason"
-                type="text"
-                [ngModel]="rescheduleReason()"
-                (ngModelChange)="rescheduleReason.set($event)"
-                placeholder="Ví dụ: Bận họp đột xuất"
-                class="w-full h-9 rounded-lg border border-[var(--input)] bg-[var(--background)] px-3 text-sm"
-              />
-            </div>
 
-            <label class="flex items-center gap-2 text-xs cursor-pointer">
-              <input
-                type="checkbox"
-                [checked]="confirmSoftOverflow()"
-                (change)="confirmSoftOverflow.set($any($event.target).checked)"
-                class="h-4 w-4 accent-[var(--primary)]"
-              />
-              <span>Xác nhận Soft Overflow (&le; 30 phút) nếu cần</span>
-            </label>
-          </div>
+              <span
+                class="text-[13px] font-medium text-[var(--on-surface)] ff-tabular px-1"
+                data-testid="week-range-label"
+              >
+                {{ store.weekRangeLabel() }}
+              </span>
 
-          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
-            <button
-              type="button"
-              appButton
-              variant="outline"
-              size="sm"
-              [disabled]="scheduleService.isSubmitting()"
-              (click)="submitMoveItemToBacklog()"
-            >
-              Đưa về Backlog
-            </button>
-            <div class="flex items-center gap-2">
-              <button type="button" appButton variant="ghost" size="sm" (click)="closeRescheduleModal()">Hủy</button>
               <button
                 type="button"
-                appButton
-                variant="default"
-                size="sm"
-                [disabled]="scheduleService.isSubmitting() || !rescheduleDate()"
-                (click)="submitRescheduleItem()"
+                (click)="reloadCurrentWeek()"
+                [disabled]="store.loading()"
+                aria-label="Làm mới thời khóa biểu"
+                class="w-7 h-7 rounded-md flex items-center justify-center text-[var(--on-surface-variant)] hover:text-[var(--on-surface)] hover:bg-[var(--surface-container-low)] transition-colors cursor-pointer bg-transparent border-0 disabled:opacity-50"
               >
-                {{ scheduleService.isSubmitting() ? 'Đang lưu...' : 'Xác nhận dời' }}
+                <lucide-icon
+                  name="refresh-cw"
+                  [size]="13"
+                  [class.animate-spin]="store.loading()"
+                  aria-hidden="true"
+                ></lucide-icon>
               </button>
             </div>
-          </div>
-        </div>
-      </div>
-    }
 
-    <!-- Quick Drawer (Điều chỉnh lịch hôm nay) -->
-    @if (isDrawerOpen()) {
-      <div
-        class="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 transition-opacity"
-        (click)="closeQuickDrawer()"
-        aria-hidden="true"
-      ></div>
-
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="quick-drawer-title"
-        data-testid="quick-drawer-dialog"
-        class="fixed inset-y-0 right-0 z-50 w-full max-w-md bg-[var(--card)] border-l border-[var(--border)] shadow-2xl p-6 flex flex-col justify-between overflow-y-auto"
-      >
-        <div class="space-y-5">
-          <div class="flex items-center justify-between border-b border-[var(--border)] pb-4">
-            <div>
-              <h2 id="quick-drawer-title" class="text-lg font-bold text-[var(--foreground)]">
-                Điều Chỉnh Lịch Hôm Nay
-              </h2>
-              <p class="text-xs text-[var(--muted-foreground)]">
-                Thao tác trực tiếp với lịch trình hôm nay qua API hệ thống
-              </p>
-            </div>
-            <button
-              type="button"
-              appButton
-              variant="ghost"
-              size="icon"
-              (click)="closeQuickDrawer()"
-              aria-label="Đóng bảng điều khiển"
-            >
-              <lucide-icon name="x" [size]="18" aria-hidden="true"></lucide-icon>
-            </button>
-          </div>
-
-          @if (drawerError(); as dErr) {
+            <!-- View Mode Segmented Control (Tuần / Ngày / Danh sách) -->
             <div
-              role="alert"
-              data-testid="quick-drawer-error"
-              class="p-3 rounded-xl border border-red-500/40 bg-red-500/10 text-xs text-red-900 dark:text-red-200 space-y-0.5"
+              class="inline-flex items-center rounded-lg bg-[var(--surface-container-low)] p-0.5 border border-[var(--hairline)]"
+              role="tablist"
+              aria-label="Chế độ hiển thị thời khóa biểu"
             >
-              @if (dErr.code) {
-                <div class="font-mono font-bold">{{ dErr.code }}</div>
+              @for (tab of viewModeTabs; track tab.mode) {
+                <button
+                  type="button"
+                  role="tab"
+                  [attr.aria-selected]="store.viewMode() === tab.mode"
+                  [attr.data-testid]="'view-mode-' + tab.mode"
+                  (click)="setViewMode(tab.mode)"
+                  class="inline-flex items-center gap-1.5 px-3 py-1 rounded-[6px] text-xs font-medium transition-colors cursor-pointer border-0"
+                  [class]="
+                    store.viewMode() === tab.mode
+                      ? 'bg-[var(--surface-container-lowest)] text-[var(--on-surface)] shadow-2xs'
+                      : 'bg-transparent text-[var(--on-surface-variant)] hover:text-[var(--on-surface)]'
+                  "
+                >
+                  <span>{{ tab.label }}</span>
+                </button>
               }
-              <div>{{ dErr.message }}</div>
             </div>
-          }
-
-          <div class="space-y-3" role="radiogroup" aria-label="Hình thức điều chỉnh">
-            <span class="block text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
-              Hình thức điều chỉnh
-            </span>
-
-            <label class="flex items-start gap-3 p-3 rounded-xl border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--muted)]/50 cursor-pointer transition-colors">
-              <input
-                type="radio"
-                name="quickActionType"
-                value="MOVE_TODAY_TO_BACKLOG"
-                data-testid="action-move-backlog"
-                [ngModel]="selectedActionType()"
-                (ngModelChange)="selectedActionType.set($event)"
-                class="mt-1 accent-[var(--primary)]"
-              />
-              <div class="space-y-0.5">
-                <div class="text-sm font-semibold">Chuyển việc chưa xong hôm nay về Backlog</div>
-                <div class="text-xs text-[var(--muted-foreground)]">
-                  Đưa {{ todayIncompleteTaskIds().length }} nhiệm vụ chưa hoàn thành hôm nay về Hàng đợi Phục hồi để sắp xếp lại sau.
-                </div>
-              </div>
-            </label>
-
-            <label class="flex items-start gap-3 p-3 rounded-xl border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--muted)]/50 cursor-pointer transition-colors">
-              <input
-                type="radio"
-                name="quickActionType"
-                value="REOPTIMIZE_SCHEDULE"
-                data-testid="action-reoptimize"
-                [ngModel]="selectedActionType()"
-                (ngModelChange)="selectedActionType.set($event)"
-                class="mt-1 accent-[var(--primary)]"
-              />
-              <div class="space-y-0.5">
-                <div class="text-sm font-semibold">Tạo đề xuất tái tối ưu lịch trình (0 AI credit)</div>
-                <div class="text-xs text-[var(--muted-foreground)]">
-                  Sinh bản nháp đề xuất lịch mới (DRAFT) cho lộ trình để bạn kiểm tra và bấm Áp dụng (BUSR-02).
-                </div>
-              </div>
-            </label>
-
-            <label class="flex items-start gap-3 p-3 rounded-xl border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--muted)]/50 cursor-pointer transition-colors">
-              <input
-                type="radio"
-                name="quickActionType"
-                value="PAUSE_ROADMAP"
-                data-testid="action-pause-roadmap"
-                [ngModel]="selectedActionType()"
-                (ngModelChange)="selectedActionType.set($event)"
-                class="mt-1 accent-[var(--primary)]"
-              />
-              <div class="space-y-0.5">
-                <div class="text-sm font-semibold">Tạm dừng lộ trình học (Pause)</div>
-                <div class="text-xs text-[var(--muted-foreground)]">
-                  Tạm dừng lộ trình đang học khi bạn bận việc đột xuất nhiều ngày.
-                </div>
-              </div>
-            </label>
           </div>
 
-          @if (selectedActionType() !== 'MOVE_TODAY_TO_BACKLOG') {
-            <div class="space-y-1.5">
-              <label for="drawer-roadmap-select" class="block text-xs font-semibold">
-                Chọn lộ trình áp dụng
-              </label>
-              <select
-                id="drawer-roadmap-select"
-                [ngModel]="selectedDrawerRoadmapId()"
-                (ngModelChange)="selectedDrawerRoadmapId.set($event)"
-                class="w-full h-9 rounded-lg border border-[var(--input)] bg-[var(--background)] px-2.5 text-sm"
+          <!-- Clean Roadmap Filter Strip -->
+          @if (store.filterableRoadmaps().length > 0) {
+            <div
+              class="pt-2 border-t border-[var(--hairline-subtle)] flex items-center gap-1.5 overflow-x-auto no-scrollbar"
+              role="group"
+              aria-label="Lọc theo lộ trình học tập"
+            >
+              <button
+                type="button"
+                (click)="selectRoadmapFilter(null)"
+                data-testid="roadmap-filter-all"
+                [attr.aria-pressed]="store.selectedRoadmapId() === null"
+                class="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium border transition-colors cursor-pointer"
+                [class]="
+                  store.selectedRoadmapId() === null
+                    ? 'bg-[var(--surface-container-low)] text-[var(--on-surface)] border-[var(--outline-variant)]'
+                    : 'bg-transparent text-[var(--on-surface-variant)] border-transparent hover:bg-[var(--surface-container-low)]/60 hover:text-[var(--on-surface)]'
+                "
               >
-                @for (rm of activeRoadmaps(); track rm.id) {
-                  <option [value]="rm.id">{{ rm.title }} ({{ rm.status }})</option>
-                }
-              </select>
-            </div>
-          }
+                <span>Tất cả lộ trình</span>
+              </button>
 
-          @if (selectedActionType() === 'MOVE_TODAY_TO_BACKLOG') {
-            <div class="space-y-1.5">
-              <label for="adjustment-reason" class="block text-xs font-medium text-[var(--muted-foreground)]">
-                Lý do điều chỉnh (Tùy chọn):
-              </label>
-              <input
-                id="adjustment-reason"
-                data-testid="adjustment-reason-input"
-                type="text"
-                [ngModel]="actionReason()"
-                (ngModelChange)="actionReason.set($event)"
-                placeholder="Ví dụ: Tăng ca đột xuất..."
-                class="flex h-9 w-full rounded-md border border-[var(--input)] bg-[var(--background)] px-3 py-1 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--ring)]"
-              />
+              @for (rm of store.filterableRoadmaps(); track rm.id) {
+                <button
+                  type="button"
+                  (click)="selectRoadmapFilter(rm.id)"
+                  [attr.data-testid]="'roadmap-filter-' + rm.id"
+                  [attr.aria-pressed]="store.selectedRoadmapId() === rm.id"
+                  class="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium border transition-colors cursor-pointer max-w-[240px]"
+                  [class]="
+                    store.selectedRoadmapId() === rm.id
+                      ? 'bg-[var(--surface-container-low)] text-[var(--on-surface)] border-[var(--outline-variant)]'
+                      : 'bg-transparent text-[var(--on-surface-variant)] border-transparent hover:bg-[var(--surface-container-low)]/60 hover:text-[var(--on-surface)]'
+                  "
+                >
+                  <span
+                    class="w-1.5 h-1.5 rounded-full shrink-0"
+                    [style.background-color]="getRoadmapDotColor(rm.id)"
+                    aria-hidden="true"
+                  ></span>
+                  <span class="truncate">{{ rm.title }}</span>
+                  @if (rm.status === 'PAUSED') {
+                    <span class="text-[11px] text-[var(--warning)] shrink-0">
+                      &middot; Tạm dừng
+                    </span>
+                  }
+                </button>
+              }
             </div>
           }
         </div>
 
-        <div class="pt-6 border-t border-[var(--border)] flex items-center justify-end gap-3">
-          <button type="button" appButton variant="outline" (click)="closeQuickDrawer()">
-            Hủy bỏ
-          </button>
-          <button
-            type="button"
-            appButton
-            variant="default"
-            data-testid="confirm-today-adjustment-btn"
-            [disabled]="scheduleService.isSubmitting()"
-            (click)="applyTodayAdjustment()"
+        <!-- Frame Body: Skeleton Loading / Empty State / Time Grid / List View -->
+        @if (store.loading() && !store.weeklyData()) {
+          <div
+            class="p-5 space-y-4"
+            aria-busy="true"
+            aria-label="Đang tải thời khóa biểu"
+            data-testid="schedule-skeleton-loader"
           >
-            {{ scheduleService.isSubmitting() ? 'Đang xử lý...' : 'Xác nhận điều chỉnh hôm nay' }}
-          </button>
-        </div>
-      </div>
-    }
+            <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
+              @for (col of skeletonCols; track col) {
+                <div class="space-y-2.5">
+                  <div class="h-8 rounded-md bg-[var(--surface-container-low)] animate-pulse"></div>
+                  <div class="h-24 rounded-md bg-[var(--surface-container-low)] animate-pulse"></div>
+                  <div class="h-16 rounded-md bg-[var(--surface-container-low)] animate-pulse"></div>
+                </div>
+              }
+            </div>
+          </div>
+        } @else if (!store.loading() && store.items().length === 0 && !pageError()) {
+          <div class="p-6 sm:p-10">
+            <ff-empty-state
+              data-testid="schedule-empty-state"
+              icon="calendar"
+              [title]="
+                store.selectedRoadmapId()
+                  ? 'Lộ trình này chưa có buổi học nào trong tuần'
+                  : 'Tuần này chưa có buổi học nào được xếp lịch'
+              "
+              [description]="
+                store.selectedRoadmapId()
+                  ? 'Hãy chuyển sang tuần khác, bỏ bộ lọc lộ trình, hoặc tối ưu lại lịch để phân bổ các nhiệm vụ vào khung giờ rảnh.'
+                  : 'Khởi tạo một lộ trình học tập mới với AI, hoặc kiểm tra danh sách nhiệm vụ Backlog để xếp lịch vào tuần này.'
+              "
+              actionLabel="Quản lý Lộ trình học"
+              actionRouterLink="/roadmaps"
+            >
+              <a routerLink="/tasks" class="btn-pill-action outline no-underline">
+                <lucide-icon name="check-circle-2" [size]="14" aria-hidden="true"></lucide-icon>
+                <span>Mở danh sách Nhiệm vụ</span>
+              </a>
+              @if (store.selectedRoadmapId()) {
+                <button
+                  type="button"
+                  class="btn-pill-action outline"
+                  (click)="selectRoadmapFilter(null)"
+                >
+                  Xem tất cả lộ trình
+                </button>
+              }
+              @if (store.weekOffset() !== 0) {
+                <button
+                  type="button"
+                  class="btn-pill-action ghost"
+                  (click)="resetToCurrentWeek()"
+                >
+                  Về tuần hiện tại
+                </button>
+              }
+            </ff-empty-state>
+          </div>
+        } @else if (store.weeklyData()) {
+          @if (store.viewMode() === 'list') {
+            <ff-schedule-list-view
+              [embedded]="true"
+              [dayGroups]="store.dayGroups()"
+              [selectedBlockId]="store.selectedBlockId()"
+              [submitting]="store.submitting()"
+              (selectBlock)="onSelectBlock($event)"
+              (startMvs)="onStartMvs($event)"
+            />
+          } @else {
+            <ff-schedule-week-grid
+              [embedded]="true"
+              [mode]="store.viewMode() === 'day' ? 'day' : 'week'"
+              [dayColumns]="store.dayColumns()"
+              [selectedDay]="store.selectedDay()"
+              [items]="store.items()"
+              [availabilityMode]="store.availabilityMode()"
+              [availabilityWindows]="store.availabilityWindows()"
+              [externalBusyBlocks]="store.externalBusyBlocks()"
+              [selectedBlockId]="store.selectedBlockId()"
+              (selectBlock)="onSelectBlock($event)"
+              (selectDay)="store.setSelectedDay($event)"
+            />
+          }
+        }
+      </section>
+    </div>
+
+    <!-- Block Inspector & Manual Reschedule Drawer -->
+    <ff-schedule-block-drawer
+      [visible]="store.selectedBlock() !== null"
+      [block]="store.selectedBlock()"
+      [submitting]="store.submitting()"
+      [error]="blockDrawerError()"
+      (visibleChange)="onBlockDrawerVisibleChange($event)"
+      (reschedule)="onRescheduleBlock($event)"
+      (moveToBacklog)="onMoveBlockToBacklog($event)"
+      (startMvs)="onStartMvs($event)"
+    />
+
+    <!-- Schedule Adaptation, Budget, Pause/Resume & History Drawer -->
+    <ff-schedule-adaptation-drawer
+      [visible]="isAdaptationDrawerOpen()"
+      [activeRoadmaps]="store.activeRoadmaps()"
+      [pausedRoadmaps]="store.pausedRoadmaps()"
+      [todayIncompleteCount]="store.todayIncompleteTaskIds().length"
+      [hasStalledTodayTasks]="store.hasStalledTodayTasks()"
+      [overdueRoadmapCounts]="store.overdueRoadmapCounts()"
+      [changeLogs]="store.changeLogItems()"
+      [activePauses]="store.activePauses()"
+      [changesLoading]="store.changesLoading()"
+      [submitting]="store.submitting()"
+      [error]="adaptationDrawerError()"
+      (visibleChange)="onAdaptationDrawerVisibleChange($event)"
+      (batchBacklog)="onBatchMoveTodayToBacklog($event)"
+      (reoptimize)="onReoptimizeRoadmap($event)"
+      (overdueRevise)="onTriggerOverdueRevise($event)"
+      (pauseRoadmap)="onPauseRoadmap($event)"
+      (resumeRoadmap)="onResumeRoadmap($event)"
+      (refreshChanges)="loadChanges()"
+      (clearError)="store.clearError()"
+    />
+
+    <!-- Calendar Sync, WebCal One-Time Reveal & ICS Export Dialog -->
+    <ff-schedule-sync-dialog
+      [visible]="isSyncDialogOpen()"
+      [googleConnected]="calendarService.isConnected()"
+      [googleLoading]="calendarService.isLoading()"
+      [webcalStatus]="store.webcalStatus()"
+      [revealedWebcalUrl]="store.revealedWebcalUrl()"
+      [webcalLoading]="store.webcalLoading()"
+      [exportingIcs]="store.exportingIcs()"
+      (visibleChange)="onSyncDialogVisibleChange($event)"
+      (connectGoogle)="connectGoogleCalendar()"
+      (disconnectGoogle)="confirmDisconnectGoogleCalendar()"
+      (rotateWebcal)="confirmRotateWebcal()"
+      (revokeWebcal)="confirmRevokeWebcal()"
+      (exportIcs)="onExportIcs()"
+      (copySuccess)="onWebcalCopied()"
+    />
   `,
 })
 export class SchedulePageComponent implements OnInit {
-  readonly scheduleService = inject(ScheduleService);
+  readonly store = inject(ScheduleStore);
   readonly calendarService = inject(CalendarIntegrationService);
+  private readonly confirmationService = inject(ConfirmationService, { optional: true });
+  private readonly toast = inject(AppToastService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
-  readonly isDrawerOpen = signal<boolean>(false);
-  readonly drawerSuccess = signal<{ message: string; roadmapId?: string } | null>(null);
-  readonly localDrawerNotice = signal<string | null>(null);
+  readonly isAdaptationDrawerOpen = signal<boolean>(false);
+  readonly isSyncDialogOpen = signal<boolean>(false);
 
-  readonly selectedActionType = signal<QuickActionType>('MOVE_TODAY_TO_BACKLOG');
-  readonly actionReason = signal<string>('');
-  readonly selectedDrawerRoadmapId = signal<string>('');
+  readonly skeletonCols: readonly number[] = [1, 2, 3, 4, 5, 6, 7];
+  readonly viewModeTabs: readonly { mode: ScheduleViewMode; label: string; icon: string }[] = [
+    { mode: 'week', label: 'Tuần', icon: 'columns-3' },
+    { mode: 'day', label: 'Ngày', icon: 'calendar-days' },
+    { mode: 'list', label: 'Danh sách', icon: 'list' },
+  ];
 
-  // Reschedule modal state
-  readonly reschedulingItem = signal<WeeklyScheduleItemResponse | null>(null);
-  readonly rescheduleDate = signal<string>('');
-  readonly rescheduleStart = signal<string>('19:00');
-  readonly rescheduleEnd = signal<string>('19:30');
-  readonly rescheduleReason = signal<string>('');
-  readonly allowStalledCommitment = signal<boolean>(false);
-  readonly confirmSoftOverflow = signal<boolean>(false);
+  readonly totalWeekBlocksCount = computed(() =>
+    this.store.items().filter((item) => item.block_status !== 'CANCELLED').length
+  );
+
+  readonly totalOverdueCount = computed(() =>
+    Object.values(this.store.overdueRoadmapCounts()).reduce((sum, count) => sum + count, 0)
+  );
+
+  readonly rescheduleBudgetLabel = computed<string | null>(() => {
+    const selectedId = this.store.selectedRoadmapId();
+    const roadmaps = selectedId
+      ? this.store.filterableRoadmaps().filter((rm) => rm.id === selectedId)
+      : this.store.activeRoadmaps();
+    if (roadmaps.length === 0) return null;
+    const remaining = roadmaps.reduce(
+      (sum, rm) => sum + Math.max(0, rm.weekly_reschedule_remaining ?? 0),
+      0
+    );
+    const budget = roadmaps.reduce(
+      (sum, rm) => sum + Math.max(0, rm.weekly_reschedule_budget ?? 0),
+      0
+    );
+    return `Còn ${remaining}/${budget} lượt dời`;
+  });
+
+  readonly availabilityLinkLabel = computed<string>(() => {
+    const mode = this.store.availabilityMode();
+    const modeText =
+      mode === 'MODE_B'
+        ? 'Chế độ B'
+        : mode === 'MODE_A'
+          ? 'Chế độ A'
+          : 'Khung giờ rảnh';
+    let tz = 'Giờ địa phương';
+    try {
+      const resolved = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      if (resolved) tz = resolved;
+    } catch {
+      tz = 'Giờ địa phương';
+    }
+    return `${modeText} · ${tz}`;
+  });
 
   readonly pageError = computed(() =>
-    !this.isDrawerOpen() && !this.reschedulingItem() ? this.scheduleService.errorState() : null
+    !this.isAdaptationDrawerOpen() && this.store.selectedBlock() === null
+      ? this.store.error()
+      : null
   );
-  readonly modalError = computed(() =>
-    this.reschedulingItem() ? this.scheduleService.errorState() : null
+
+  readonly blockDrawerError = computed(() =>
+    this.store.selectedBlock() !== null ? this.store.error() : null
   );
-  readonly drawerError = computed(() => {
-    if (!this.isDrawerOpen()) return null;
-    const svcErr = this.scheduleService.errorState();
-    if (svcErr) return svcErr;
-    const localMsg = this.localDrawerNotice();
-    return localMsg ? { code: null, message: localMsg, violations: [], isOffline: false } : null;
-  });
 
-  readonly activeRoadmaps = computed<RoadmapResponse[]>(() => {
-    const all = this.scheduleService.roadmaps();
-    const active = all.filter((r) => r.status === 'ACTIVE');
-    return active.length > 0 ? active : all;
-  });
-
-  readonly todayIncompleteTaskIds = computed<string[]>(() => {
-    const todayKey = formatLocalDateKey(new Date());
-    const todayGroup = this.scheduleService.dayGroups().find((g) => g.localDate === todayKey);
-    if (!todayGroup) return [];
-    const ids = todayGroup.items
-      .filter(
-        (item) =>
-          item.task_id &&
-          item.block_status !== 'COMPLETED' &&
-          item.block_status !== 'CANCELLED' &&
-          item.task?.status !== 'COMPLETED'
-      )
-      .map((item) => item.task_id as string);
-    return Array.from(new Set(ids));
-  });
-
-  readonly weekRangeLabel = computed(() => {
-    const ws = this.scheduleService.weeklySchedule();
-    if (ws) {
-      return `Tuần ${ws.week_start} – ${ws.week_end}`;
-    }
-    return `Tuần bắt đầu ${getLocalMondayIso(this.scheduleService.weekOffset())}`;
-  });
+  readonly adaptationDrawerError = computed(() =>
+    this.isAdaptationDrawerOpen() ? this.store.error() : null
+  );
 
   ngOnInit(): void {
+    // Mobile-first friendly default: list view on <768px, week grid on larger viewports
+    if (typeof window !== 'undefined' && window.innerWidth < 768) {
+      this.store.setViewMode('list');
+    }
+
     this.calendarService.checkUrlCallback(this.route, this.router);
     this.calendarService.loadStatus().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
+    this.store.loadRoadmaps().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
     this.reloadCurrentWeek();
-    this.scheduleService.loadRoadmaps().pipe(takeUntilDestroyed(this.destroyRef)).subscribe((list) => {
-      const firstActive = list.find((r) => r.status === 'ACTIVE') ?? list[0];
-      if (firstActive && !this.selectedDrawerRoadmapId()) {
-        this.selectedDrawerRoadmapId.set(firstActive.id);
-      }
-    });
   }
 
   reloadCurrentWeek(): void {
-    const weekStart = getLocalMondayIso(this.scheduleService.weekOffset());
-    this.scheduleService
-      .loadWeeklySchedule(weekStart)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe();
+    this.store.loadWeeklySchedule().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
   }
 
   navigateWeek(delta: number): void {
-    this.scheduleService.weekOffset.update((v) => v + delta);
-    this.reloadCurrentWeek();
+    this.store.navigateWeek(delta).pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
   }
 
   resetToCurrentWeek(): void {
-    this.scheduleService.weekOffset.set(0);
-    this.reloadCurrentWeek();
+    this.store.resetToCurrentWeek().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
   }
 
-  formatTimeRange(startIso: string, endIso: string): string {
-    return formatLocalTimeRange(startIso, endIso);
+  setViewMode(mode: ScheduleViewMode): void {
+    this.store.setViewMode(mode);
+  }
+
+  selectRoadmapFilter(roadmapId: string | null): void {
+    this.store.setSelectedRoadmap(roadmapId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
+  }
+
+  getRoadmapDotColor(roadmapId: string): string {
+    return getRoadmapAccent(roadmapId).dotColor;
+  }
+
+  // Block Inspector Drawer
+  onSelectBlock(item: WeeklyScheduleItemResponse): void {
+    this.store.clearError();
+    this.store.selectBlock(item.block_id);
+  }
+
+  onBlockDrawerVisibleChange(visible: boolean): void {
+    if (!visible) {
+      this.store.selectBlock(null);
+      this.store.clearError();
+    }
+  }
+
+  onRescheduleBlock(payload: RescheduleSubmitPayload): void {
+    this.store
+      .rescheduleTask(payload.taskId, payload.request)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.store.selectBlock(null);
+          this.toast.success('Đã dời lịch', 'Khung giờ học đã được cập nhật.', { life: 4500 });
+          this.reloadCurrentWeek();
+        },
+        error: () => {
+          // Error is displayed inside the block drawer via blockDrawerError()
+        },
+      });
+  }
+
+  onMoveBlockToBacklog(payload: RescheduleSubmitPayload): void {
+    this.store
+      .rescheduleTask(payload.taskId, payload.request)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.store.selectBlock(null);
+          this.toast.info(
+            'Đã đưa về Backlog',
+            'Nhiệm vụ đã được chuyển sang Hàng đợi Backlog.',
+            { life: 4500 }
+          );
+          this.reloadCurrentWeek();
+        },
+        error: () => {
+          // Error is displayed inside the block drawer
+        },
+      });
+  }
+
+  onStartMvs(item: WeeklyScheduleItemResponse): void {
+    if (!item.task_id) return;
+    const taskId = item.task_id;
+    this.store
+      .startMvsSession(taskId, 15)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.store.selectBlock(null);
+          this.toast.success('Bắt đầu phiên MVS', 'Đã mở phiên học tối thiểu 15 phút.', {
+            life: 4500,
+          });
+          this.router.navigate(['/workspace'], { queryParams: { taskId } });
+        },
+        error: (err) => {
+          const storeErr = this.store.error();
+          const msg = storeErr?.message ?? 'Không thể khởi động phiên MVS.';
+          this.toast.error('Không thể bắt đầu MVS', msg, {
+            life: 4500,
+            correlationId: storeErr?.correlationId,
+            retryAfterSeconds: storeErr?.retryAfterSeconds,
+          });
+          void err;
+        },
+      });
+  }
+
+  // Adaptation Drawer
+  openAdaptationDrawer(): void {
+    this.store.clearError();
+    this.isAdaptationDrawerOpen.set(true);
+    this.loadChanges();
+  }
+
+  onAdaptationDrawerVisibleChange(visible: boolean): void {
+    this.isAdaptationDrawerOpen.set(visible);
+    if (!visible) {
+      this.store.clearError();
+    }
+  }
+
+  loadChanges(): void {
+    this.store.loadScheduleChanges().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
+  }
+
+  onBatchMoveTodayToBacklog(allowStalledCommitment: boolean): void {
+    const taskIds = this.store.todayIncompleteTaskIds();
+    if (taskIds.length === 0) return;
+
+    this.store
+      .batchMoveTodayToBacklog(taskIds, allowStalledCommitment)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => {
+          const movedCount = res.moved_tasks?.length ?? 0;
+          const skippedCount = res.skipped_task_ids?.length ?? 0;
+          const detail =
+            skippedCount > 0
+              ? `Đã chuyển ${movedCount} nhiệm vụ về Backlog (${skippedCount} nhiệm vụ bị bỏ qua do ràng buộc).`
+              : `Đã chuyển ${movedCount} nhiệm vụ chưa hoàn thành hôm nay về Backlog.`;
+          this.toast.success('Đã cập nhật lịch hôm nay', detail, { life: 4500 });
+          this.reloadCurrentWeek();
+          this.loadChanges();
+        },
+        error: () => {
+          // Shown in drawer error banner
+        },
+      });
+  }
+
+  onReoptimizeRoadmap(roadmapId: string): void {
+    this.store
+      .reoptimizeRoadmap(roadmapId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.isAdaptationDrawerOpen.set(false);
+          this.toast.success(
+            'Đã tạo bản nháp tối ưu lịch (DRAFT)',
+            'Chuyển sang trang Lộ trình để xem Diff và bấm Áp dụng (0 AI credit).',
+            { life: 4500 }
+          );
+          this.router.navigate(['/roadmaps', roadmapId]);
+        },
+        error: () => {
+          // Shown in drawer error banner
+        },
+      });
+  }
+
+  onTriggerOverdueRevise(roadmapId: string): void {
+    this.store
+      .triggerOverdueRevise(roadmapId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.isAdaptationDrawerOpen.set(false);
+          this.toast.info(
+            'Đã khởi tạo Phục hồi quá hạn AI (UC-23)',
+            'AI đang tạo bản nháp (DRAFT) để bạn kiểm duyệt trước khi áp dụng.',
+            { life: 4500 }
+          );
+          this.router.navigate(['/roadmaps', roadmapId]);
+        },
+        error: () => {
+          // Shown in drawer error banner
+        },
+      });
+  }
+
+  onPauseRoadmap(payload: PauseRoadmapSubmitPayload): void {
+    this.store
+      .pauseRoadmap(payload.roadmapId, payload.request)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => {
+          const shiftedCount = res.domino_shift_summary?.affected_tasks_count ?? 0;
+          this.toast.info(
+            'Đã tạm dừng lộ trình (Domino Shift)',
+            `Lộ trình "${res.title}" đã tạm dừng và tịnh tiến ${shiftedCount} nhiệm vụ (không tăng reschedule_count).`,
+            { life: 4500 }
+          );
+          this.showDominoShiftWarningsToast(res);
+          this.reloadCurrentWeek();
+          this.loadChanges();
+        },
+        error: () => {
+          // Shown in drawer error banner or Soft Overflow confirmation panel
+        },
+      });
+  }
+
+  onResumeRoadmap(payload: ResumeRoadmapSubmitPayload): void {
+    this.store
+      .resumeRoadmap(payload.roadmapId, payload.request)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => {
+          const shiftedCount = res.domino_shift_summary?.affected_tasks_count ?? 0;
+          this.toast.success(
+            'Đã tiếp tục lộ trình (Domino Shift)',
+            `Lịch học của "${res.title}" đã được điều chỉnh (${shiftedCount} nhiệm vụ, không tăng reschedule_count).`,
+            { life: 4500 }
+          );
+          this.showDominoShiftWarningsToast(res);
+          this.reloadCurrentWeek();
+          this.loadChanges();
+        },
+        error: () => {
+          // Shown in drawer error banner or Soft Overflow confirmation panel
+        },
+      });
+  }
+
+  private showDominoShiftWarningsToast(res: DominoShiftRoadmapResponse): void {
+    const summary = res.domino_shift_summary;
+    if (!summary) return;
+    const warningParts: string[] = [];
+    if (summary.deadline_exceeded) {
+      const projected = summary.projected_end_date
+        ? formatFullDateVi(summary.projected_end_date)
+        : 'sau hạn chót';
+      const target = res.target_date ? formatFullDateVi(res.target_date) : 'mục tiêu ban đầu';
+      warningParts.push(
+        `Ngày học dự kiến kết thúc (${projected}) vượt quá hạn chót mục tiêu (${target}); target_date vẫn được giữ nguyên.`
+      );
+    }
+    if ((summary.protected_blocks_shifted_count ?? 0) > 0) {
+      warningParts.push(
+        `Có ${summary.protected_blocks_shifted_count} buổi học bảo vệ (protected) đã phải tịnh tiến do vùng tạm dừng hoặc ràng buộc tiên quyết.`
+      );
+    }
+    if (warningParts.length > 0) {
+      this.toast.warn('Lưu ý sau Domino Shift', warningParts.join(' '), { life: 4500 });
+    }
+  }
+
+  // Sync & WebCal Dialog
+  openSyncDialog(): void {
+    this.isSyncDialogOpen.set(true);
+    this.store.loadWebcalStatus().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
+  }
+
+  onSyncDialogVisibleChange(visible: boolean): void {
+    this.isSyncDialogOpen.set(visible);
+    if (!visible) {
+      // NFR-SEC-004: Immediately wipe one-time revealed WebCal URL from memory on close
+      this.store.clearRevealedWebcalUrl();
+    }
   }
 
   connectGoogleCalendar(): void {
     this.calendarService.connectGoogleCalendar('/schedule');
   }
 
-  disconnectGoogleCalendar(): void {
-    if (confirm('Bạn có chắc chắn muốn ngắt kết nối Google Calendar?')) {
-      this.calendarService.disconnectGoogleCalendar().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
+  confirmDisconnectGoogleCalendar(): void {
+    this.runWithConfirm(
+      'Ngắt kết nối Google Calendar?',
+      'Lịch học FocusFlow sẽ ngừng đồng bộ 2 chiều và ẩn các khoảng bận từ Google Calendar.',
+      'Ngắt kết nối',
+      () => {
+        this.calendarService
+          .disconnectGoogleCalendar()
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe({
+            next: () => this.reloadCurrentWeek(),
+            error: () => {},
+          });
+      }
+    );
+  }
+
+  confirmRotateWebcal(): void {
+    const hasExisting = this.store.webcalStatus()?.has_active_token ?? false;
+    if (!hasExisting) {
+      this.executeRotateWebcal();
+      return;
     }
+
+    this.runWithConfirm(
+      'Xoay vòng liên kết WebCal?',
+      'Liên kết WebCal cũ sẽ lập tức hết hiệu lực. Liên kết mới chỉ hiển thị một lần duy nhất.',
+      'Xoay vòng liên kết',
+      () => this.executeRotateWebcal()
+    );
   }
 
-  openRescheduleModal(item: WeeklyScheduleItemResponse): void {
-    this.scheduleService.clearError();
-    const localDate = item.task?.scheduled_date ?? item.block_date;
-    this.rescheduleDate.set(localDate);
-    this.rescheduleStart.set(this.extractLocalHHmm(item.start_time) || '19:00');
-    this.rescheduleEnd.set(this.extractLocalHHmm(item.end_time) || '19:30');
-    this.rescheduleReason.set('');
-    this.allowStalledCommitment.set(false);
-    this.confirmSoftOverflow.set(false);
-    this.reschedulingItem.set(item);
-  }
-
-  closeRescheduleModal(): void {
-    this.reschedulingItem.set(null);
-    this.scheduleService.clearError();
-  }
-
-  submitRescheduleItem(): void {
-    const item = this.reschedulingItem();
-    const dateStr = this.rescheduleDate().trim();
-    if (!item?.task_id || !dateStr) return;
-
-    this.scheduleService
-      .rescheduleTask(item.task_id, {
-        scheduled_date: dateStr,
-        scheduled_start: toLocalIsoDateTime(dateStr, this.rescheduleStart()),
-        scheduled_end: toLocalIsoDateTime(dateStr, this.rescheduleEnd()),
-        reason: this.rescheduleReason().trim() || null,
-        allow_stalled_commitment: this.allowStalledCommitment(),
-        confirm_soft_overflow: this.confirmSoftOverflow(),
-      })
+  private executeRotateWebcal(): void {
+    this.store
+      .rotateWebcalToken()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
-          this.closeRescheduleModal();
-          this.drawerSuccess.set({ message: 'Đã cập nhật lịch học cho nhiệm vụ.' });
-          this.reloadCurrentWeek();
+          this.toast.success(
+            'Đã cấp liên kết WebCal mới',
+            'Hãy sao chép liên kết ngay vì nó chỉ hiển thị một lần duy nhất.',
+            { life: 4500 }
+          );
+        },
+        error: () => {
+          const storeErr = this.store.error();
+          this.toast.error('Lỗi WebCal', storeErr?.message ?? 'Không thể tạo liên kết WebCal mới.', {
+            life: 4500,
+            correlationId: storeErr?.correlationId,
+          });
         },
       });
   }
 
-  submitMoveItemToBacklog(): void {
-    const item = this.reschedulingItem();
-    if (!item?.task_id) return;
+  confirmRevokeWebcal(): void {
+    this.runWithConfirm(
+      'Thu hồi liên kết WebCal?',
+      'Mọi ứng dụng lịch đang đăng ký nguồn WebCal này sẽ không thể cập nhật lịch học nữa.',
+      'Thu hồi',
+      () => {
+        this.store
+          .revokeWebcalToken()
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe({
+            next: () => {
+              this.toast.info(
+                'Đã thu hồi WebCal',
+                'Liên kết đăng ký lịch đã bị vô hiệu hóa.',
+                { life: 4500 }
+              );
+            },
+            error: () => {
+              const storeErr = this.store.error();
+              this.toast.error(
+                'Lỗi thu hồi WebCal',
+                storeErr?.message ?? 'Không thể thu hồi liên kết WebCal.',
+                {
+                  life: 4500,
+                  correlationId: storeErr?.correlationId,
+                }
+              );
+            },
+          });
+      }
+    );
+  }
 
-    this.scheduleService
-      .rescheduleTask(item.task_id, {
-        scheduled_date: null,
-        scheduled_start: null,
-        scheduled_end: null,
-        reason: this.rescheduleReason().trim() || 'Chuyển về Backlog',
-        allow_stalled_commitment: this.allowStalledCommitment(),
-        confirm_soft_overflow: false,
-      })
+  onExportIcs(): void {
+    this.store
+      .exportCalendarIcs()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: () => {
-          this.closeRescheduleModal();
-          this.drawerSuccess.set({ message: 'Đã chuyển nhiệm vụ về Hàng đợi Phục hồi (Backlog).' });
-          this.reloadCurrentWeek();
+        next: (blob) => {
+          if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+            const url = URL.createObjectURL(blob);
+            const anchor = document.createElement('a');
+            anchor.href = url;
+            anchor.download = 'focusflow-schedule.ics';
+            anchor.click();
+            URL.revokeObjectURL(url);
+          }
+          this.toast.success(
+            'Đã tải file lịch .ics',
+            'Tệp focusflow-schedule.ics đã sẵn sàng để nhập vào ứng dụng lịch.',
+            { life: 4500 }
+          );
+        },
+        error: () => {
+          const storeErr = this.store.error();
+          this.toast.error(
+            'Lỗi xuất lịch .ics',
+            storeErr?.message ?? 'Không thể tải tệp lịch .ics lúc này.',
+            {
+              life: 4500,
+              correlationId: storeErr?.correlationId,
+            }
+          );
         },
       });
   }
 
-  openQuickDrawer(): void {
-    this.scheduleService.clearError();
-    this.localDrawerNotice.set(null);
-    if (!this.selectedDrawerRoadmapId()) {
-      const firstActive = this.activeRoadmaps()[0];
-      if (firstActive) {
-        this.selectedDrawerRoadmapId.set(firstActive.id);
-      }
-    }
-    this.isDrawerOpen.set(true);
+  onWebcalCopied(): void {
+    this.toast.success(
+      'Đã sao chép liên kết WebCal',
+      'Dán vào ứng dụng lịch của bạn để theo dõi.',
+      { life: 4500 }
+    );
   }
 
-  closeQuickDrawer(): void {
-    this.isDrawerOpen.set(false);
-    this.localDrawerNotice.set(null);
-    this.scheduleService.clearError();
-  }
-
-  onEscapeKey(): void {
-    if (this.reschedulingItem()) {
-      this.closeRescheduleModal();
-    } else if (this.isDrawerOpen()) {
-      this.closeQuickDrawer();
+  private runWithConfirm(
+    header: string,
+    message: string,
+    acceptLabel: string,
+    onAccept: () => void
+  ): void {
+    if (this.confirmationService) {
+      this.confirmationService.confirm({
+        header,
+        message,
+        acceptLabel,
+        rejectLabel: 'Hủy',
+        accept: onAccept,
+      });
+    } else {
+      onAccept();
     }
-  }
-
-  applyTodayAdjustment(): void {
-    this.scheduleService.clearError();
-    this.localDrawerNotice.set(null);
-
-    const action = this.selectedActionType();
-    if (action === 'MOVE_TODAY_TO_BACKLOG') {
-      const taskIds = this.todayIncompleteTaskIds();
-      if (taskIds.length === 0) {
-        this.localDrawerNotice.set('Không có nhiệm vụ chưa hoàn thành nào trong hôm nay để chuyển về Backlog.');
-        return;
-      }
-      this.scheduleService
-        .moveTasksToBacklog(taskIds, this.actionReason().trim() || null)
-        .pipe(takeUntilDestroyed(this.destroyRef))
-        .subscribe({
-          next: () => {
-            this.closeQuickDrawer();
-            this.drawerSuccess.set({
-              message: `Đã chuyển ${taskIds.length} nhiệm vụ chưa xong hôm nay về Hàng đợi Phục hồi (Backlog).`,
-            });
-            this.reloadCurrentWeek();
-          },
-        });
-      return;
-    }
-
-    const roadmapId = this.selectedDrawerRoadmapId();
-    if (!roadmapId) {
-      this.localDrawerNotice.set('Vui lòng chọn một lộ trình học tập.');
-      return;
-    }
-
-    if (action === 'REOPTIMIZE_SCHEDULE') {
-      this.scheduleService
-        .reoptimizeRoadmapSchedule(roadmapId)
-        .pipe(takeUntilDestroyed(this.destroyRef))
-        .subscribe({
-          next: () => {
-            this.closeQuickDrawer();
-            this.drawerSuccess.set({
-              message: 'Đã tạo bản nháp tái tối ưu lịch trình (DRAFT).',
-              roadmapId,
-            });
-          },
-        });
-      return;
-    }
-
-    if (action === 'PAUSE_ROADMAP') {
-      this.scheduleService
-        .pauseRoadmap(roadmapId)
-        .pipe(takeUntilDestroyed(this.destroyRef))
-        .subscribe({
-          next: (rm) => {
-            this.closeQuickDrawer();
-            this.drawerSuccess.set({
-              message: `Đã tạm dừng lộ trình "${rm.title}".`,
-            });
-            this.reloadCurrentWeek();
-            this.scheduleService.loadRoadmaps().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
-          },
-        });
-    }
-  }
-
-  private extractLocalHHmm(iso: string | null | undefined): string {
-    if (!iso) return '';
-    const dt = new Date(iso);
-    if (Number.isNaN(dt.getTime())) return '';
-    return dt.toLocaleTimeString('vi-VN', {
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-    });
   }
 }
