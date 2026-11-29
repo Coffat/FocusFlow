@@ -6,12 +6,18 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.account.public_api import create_user_query_port
-from src.execution.infrastructure.orm.session_orm import SessionTaskORM, StudySessionORM
+from src.execution.infrastructure.orm.session_orm import (
+    SessionTaskORM,
+    StudyNoteORM,
+    StudySessionORM,
+)
 from src.execution.infrastructure.orm.task_orm import TaskORM
 from src.execution.public_api import (
     AnalyticsDailyMetricDTO,
     AnalyticsSummaryQueryDTO,
     AnalyticsWeeklyQueryDTO,
+    EvidenceSessionItemDTO,
+    EvidenceTimelineDTO,
     ExecutionDashboardQueryPort,
     ExecutionDayStudyDTO,
     ExecutionKpiStatsDTO,
@@ -19,6 +25,7 @@ from src.execution.public_api import (
     ExportStudySessionDTO,
     ExportTaskDTO,
     SrlSessionFactsDTO,
+    WeeklyCheckinSummaryDTO,
     register_execution_dashboard_factory,
 )
 from src.planning.public_api import create_planning_execution_bridge
@@ -39,6 +46,34 @@ def _resolve_zoneinfo(user_timezone: str | None) -> ZoneInfo:
 def _to_user_date(dt: datetime, user_tz: ZoneInfo) -> date:
     aware = dt if dt.tzinfo is not None else dt.replace(tzinfo=UTC)
     return aware.astimezone(user_tz).date()
+
+
+def _compute_streak(study_dates: set[date], effective_today: date) -> tuple[int, int]:
+    """Compute (current_streak_days, personal_best_streak) from distinct local study dates."""
+    streak_days = 0
+    check_date = effective_today
+    if check_date not in study_dates:
+        check_date = effective_today - timedelta(days=1)
+
+    while check_date in study_dates:
+        streak_days += 1
+        check_date -= timedelta(days=1)
+
+    personal_best = streak_days
+    if study_dates:
+        sorted_dates = sorted(study_dates)
+        curr = 0
+        prev_d: date | None = None
+        for d in sorted_dates:
+            if prev_d is None or d == prev_d + timedelta(days=1):
+                curr += 1
+            else:
+                curr = 1
+            prev_d = d
+            if curr > personal_best:
+                personal_best = curr
+
+    return streak_days, personal_best
 
 
 class ExecutionDashboardAdapter(ExecutionDashboardQueryPort):
@@ -72,9 +107,14 @@ class ExecutionDashboardAdapter(ExecutionDashboardQueryPort):
         )
         return {r.roadmap_id: r.title for r in roadmaps if r.status == "ACTIVE"}
 
-    async def _get_all_user_roadmap_ids(self, user_id: UUID) -> list[UUID]:
+    async def _get_all_user_roadmap_ids(
+        self,
+        user_id: UUID,
+        roadmap_id: UUID | None = None,
+    ) -> list[UUID]:
         roadmaps = await create_planning_execution_bridge(self._session).get_user_roadmaps_context(
-            user_id
+            user_id,
+            roadmap_id=roadmap_id,
         )
         return [r.roadmap_id for r in roadmaps]
 
@@ -255,11 +295,12 @@ class ExecutionDashboardAdapter(ExecutionDashboardQueryPort):
             StudySessionORM.status.in_(("COMPLETED", "PARTIAL_COMPLETED")),
         )
         sess_dates_res = await self._session.execute(sess_dates_stmt)
-        study_dates: set[date] = {
+        session_attended_dates: set[date] = {
             _to_user_date(row[0], user_tz)
             for row in sess_dates_res.fetchall()
             if row[0] is not None
         }
+        study_dates: set[date] = set(session_attended_dates)
 
         # Distinct dates from completed tasks in user timezone
         if all_roadmap_ids:
@@ -273,29 +314,7 @@ class ExecutionDashboardAdapter(ExecutionDashboardQueryPort):
                 if row[0] is not None:
                     study_dates.add(_to_user_date(row[0], user_tz))
 
-        streak_days = 0
-        check_date = effective_today
-        if check_date not in study_dates:
-            check_date = effective_today - timedelta(days=1)
-
-        while check_date in study_dates:
-            streak_days += 1
-            check_date -= timedelta(days=1)
-
-        # Personal best streak
-        personal_best = streak_days
-        if study_dates:
-            sorted_dates = sorted(study_dates)
-            curr = 0
-            prev_d: date | None = None
-            for d in sorted_dates:
-                if prev_d is None or d == prev_d + timedelta(days=1):
-                    curr += 1
-                else:
-                    curr = 1
-                prev_d = d
-                if curr > personal_best:
-                    personal_best = curr
+        streak_days, personal_best = _compute_streak(study_dates, effective_today)
 
         # Streak history last 7 days (ending effective_today)
         streak_history_last_7_days = [
@@ -307,7 +326,6 @@ class ExecutionDashboardAdapter(ExecutionDashboardQueryPort):
         active_ids = list(active_roadmaps.keys())
 
         overdue_tasks_count = 0
-        adherence_rate_pct = 0.0
         if active_ids:
             overdue_stmt = select(func.count(TaskORM.id)).where(
                 TaskORM.roadmap_id.in_(active_ids),
@@ -317,26 +335,15 @@ class ExecutionDashboardAdapter(ExecutionDashboardQueryPort):
             overdue_res = await self._session.execute(overdue_stmt)
             overdue_tasks_count = overdue_res.scalar() or 0
 
-            # Adherence calculation
-            tot_stmt = select(func.count(TaskORM.id)).where(
-                TaskORM.roadmap_id.in_(active_ids),
-                TaskORM.scheduled_date <= effective_today,
-            )
-            tot_res = await self._session.execute(tot_stmt)
-            total_scheduled = tot_res.scalar() or 0
-
-            comp_stmt = select(func.count(TaskORM.id)).where(
-                TaskORM.roadmap_id.in_(active_ids),
-                TaskORM.scheduled_date <= effective_today,
-                TaskORM.status == "COMPLETED",
-            )
-            comp_res = await self._session.execute(comp_stmt)
-            completed_scheduled = comp_res.scalar() or 0
-
-            if total_scheduled > 0:
-                adherence_rate_pct = round((completed_scheduled / total_scheduled) * 100.0, 1)
-            elif monthly_study_seconds > 0:
-                adherence_rate_pct = 100.0
+        # Unified Plan Adherence Rate (FR-REPORT-001): valid study session days / official
+        # scheduled days (excluding PAUSED/ARCHIVED roadmaps), identical to Analytics summary.
+        non_paused_ids = await self._get_non_paused_user_roadmap_ids(user_id)
+        adherence_rate_pct = await self._compute_plan_adherence_rate(
+            non_paused_ids,
+            session_attended_dates,
+            effective_today,
+            has_valid_sessions=bool(session_attended_dates),
+        )
 
         return ExecutionKpiStatsDTO(
             monthly_study_seconds=monthly_study_seconds,
@@ -350,11 +357,47 @@ class ExecutionDashboardAdapter(ExecutionDashboardQueryPort):
             overdue_tasks_count=overdue_tasks_count,
         )
 
-    async def _get_non_paused_user_roadmap_ids(self, user_id: UUID) -> list[UUID]:
+    async def _get_non_paused_user_roadmap_ids(
+        self,
+        user_id: UUID,
+        roadmap_id: UUID | None = None,
+    ) -> list[UUID]:
         roadmaps = await create_planning_execution_bridge(self._session).get_user_roadmaps_context(
-            user_id
+            user_id,
+            roadmap_id=roadmap_id,
         )
         return [r.roadmap_id for r in roadmaps if r.status not in ("PAUSED", "ARCHIVED")]
+
+    async def _compute_plan_adherence_rate(
+        self,
+        non_paused_roadmap_ids: list[UUID],
+        attended_dates: set[date],
+        effective_today: date,
+        *,
+        has_valid_sessions: bool,
+    ) -> float:
+        """FR-REPORT-001: days with valid study session / days with official scheduled tasks."""
+        scheduled_dates_to_date: set[date] = set()
+        if non_paused_roadmap_ids:
+            sched_d_stmt = select(TaskORM.scheduled_date).where(
+                TaskORM.roadmap_id.in_(non_paused_roadmap_ids),
+                TaskORM.status != "CANCELLED",
+                TaskORM.scheduled_date.is_not(None),
+                TaskORM.scheduled_date <= effective_today,
+            )
+            for row_d in (await self._session.execute(sched_d_stmt)).scalars().all():
+                if row_d is not None:
+                    scheduled_dates_to_date.add(row_d)
+
+        if scheduled_dates_to_date:
+            return round(
+                (len(scheduled_dates_to_date & attended_dates) / len(scheduled_dates_to_date))
+                * 100.0,
+                1,
+            )
+        if has_valid_sessions:
+            return 100.0
+        return 0.0
 
     async def _compute_wrls_for_sessions(
         self,
@@ -395,8 +438,9 @@ class ExecutionDashboardAdapter(ExecutionDashboardQueryPort):
     async def get_weekly_analytics(
         self,
         user_id: UUID,
-        *,
         week_start: date | None = None,
+        roadmap_id: UUID | None = None,
+        *,
         user_timezone: str | None = None,
         now: datetime | None = None,
     ) -> AnalyticsWeeklyQueryDTO:
@@ -417,14 +461,18 @@ class ExecutionDashboardAdapter(ExecutionDashboardQueryPort):
             datetime.combine(monday, time.min, tzinfo=user_tz) + timedelta(days=7)
         ).astimezone(UTC)
 
+        sess_conditions = [
+            StudySessionORM.user_id == user_id,
+            StudySessionORM.started_at >= week_start_utc,
+            StudySessionORM.started_at < week_end_utc,
+            StudySessionORM.status.in_(("COMPLETED", "PARTIAL_COMPLETED")),
+        ]
+        if roadmap_id is not None:
+            sess_conditions.append(StudySessionORM.roadmap_id == roadmap_id)
+
         sess_stmt = (
             select(StudySessionORM)
-            .where(
-                StudySessionORM.user_id == user_id,
-                StudySessionORM.started_at >= week_start_utc,
-                StudySessionORM.started_at < week_end_utc,
-                StudySessionORM.status.in_(("COMPLETED", "PARTIAL_COMPLETED")),
-            )
+            .where(*sess_conditions)
             .order_by(StudySessionORM.started_at.asc())
         )
         sessions = list((await self._session.execute(sess_stmt)).scalars().all())
@@ -433,12 +481,45 @@ class ExecutionDashboardAdapter(ExecutionDashboardQueryPort):
         daily_sessions: dict[date, int] = {monday + timedelta(days=i): 0 for i in range(7)}
         attended_dates: set[date] = set()
 
+        checkin_count = 0
+        focus_levels: list[int] = []
+        perceived_difficulties: list[int] = []
+        time_sufficiency_counts: dict[str, int] = {}
+
         for s in sessions:
             s_date = _to_user_date(s.started_at, user_tz)
             attended_dates.add(s_date)
             if s_date in daily_minutes:
                 daily_minutes[s_date] += int(s.actual_minutes)
                 daily_sessions[s_date] += 1
+
+            has_checkin = (
+                s.checkin_time_sufficiency is not None
+                or s.checkin_perceived_difficulty is not None
+                or s.checkin_focus_level is not None
+            )
+            if has_checkin:
+                checkin_count += 1
+            if s.checkin_focus_level is not None:
+                focus_levels.append(int(s.checkin_focus_level))
+            if s.checkin_perceived_difficulty is not None:
+                perceived_difficulties.append(int(s.checkin_perceived_difficulty))
+            if s.checkin_time_sufficiency is not None:
+                ts_val = str(s.checkin_time_sufficiency)
+                time_sufficiency_counts[ts_val] = time_sufficiency_counts.get(ts_val, 0) + 1
+
+        checkin_summary = WeeklyCheckinSummaryDTO(
+            checkin_count=checkin_count,
+            avg_focus_level=(
+                round(sum(focus_levels) / len(focus_levels), 2) if focus_levels else None
+            ),
+            avg_perceived_difficulty=(
+                round(sum(perceived_difficulties) / len(perceived_difficulties), 2)
+                if perceived_difficulties
+                else None
+            ),
+            time_sufficiency_counts=time_sufficiency_counts,
+        )
 
         daily_breakdown: list[AnalyticsDailyMetricDTO] = []
         for i in range(7):
@@ -462,7 +543,7 @@ class ExecutionDashboardAdapter(ExecutionDashboardQueryPort):
         total_focused_hours = round(total_week_minutes / 60.0, 2)
         wrls = await self._compute_wrls_for_sessions(sessions, user_tz)
 
-        roadmap_ids = await self._get_non_paused_user_roadmap_ids(user_id)
+        roadmap_ids = await self._get_non_paused_user_roadmap_ids(user_id, roadmap_id=roadmap_id)
         completed_tasks_count = 0
         total_scheduled_tasks_count = 0
         scheduled_dates_in_week: set[date] = set()
@@ -511,11 +592,13 @@ class ExecutionDashboardAdapter(ExecutionDashboardQueryPort):
             plan_adherence_rate=adherence,
             weekly_recovered_learning_sessions=wrls,
             daily_breakdown=tuple(daily_breakdown),
+            checkin_summary=checkin_summary,
         )
 
     async def get_analytics_summary(
         self,
         user_id: UUID,
+        roadmap_id: UUID | None = None,
         *,
         user_timezone: str | None = None,
         now: datetime | None = None,
@@ -526,27 +609,26 @@ class ExecutionDashboardAdapter(ExecutionDashboardQueryPort):
             user_timezone=user_timezone,
             now=now,
         )
-        kpis = await self.get_execution_kpis(
-            user_id,
-            effective_today,
-            user_timezone=user_tz.key,
-            now=now,
-        )
         weekly = await self.get_weekly_analytics(
             user_id,
+            roadmap_id=roadmap_id,
             user_timezone=user_tz.key,
             now=now,
         )
 
         # Total focused hours across all completed / partial_completed sessions
+        all_sess_conditions = [
+            StudySessionORM.user_id == user_id,
+            StudySessionORM.status.in_(("COMPLETED", "PARTIAL_COMPLETED")),
+        ]
+        if roadmap_id is not None:
+            all_sess_conditions.append(StudySessionORM.roadmap_id == roadmap_id)
+
         all_sess_stmt = select(
             StudySessionORM.actual_minutes,
             StudySessionORM.checkin_focus_level,
             StudySessionORM.started_at,
-        ).where(
-            StudySessionORM.user_id == user_id,
-            StudySessionORM.status.in_(("COMPLETED", "PARTIAL_COMPLETED")),
-        )
+        ).where(*all_sess_conditions)
         all_sess_rows = (await self._session.execute(all_sess_stmt)).all()
         total_focused_minutes = sum(int(row[0] or 0) for row in all_sess_rows)
         total_focused_hours = round(total_focused_minutes / 60.0, 2)
@@ -558,17 +640,22 @@ class ExecutionDashboardAdapter(ExecutionDashboardQueryPort):
             _to_user_date(row[2], user_tz) for row in all_sess_rows if row[2] is not None
         }
 
-        all_roadmap_ids = await self._get_all_user_roadmap_ids(user_id)
+        all_roadmap_ids = await self._get_all_user_roadmap_ids(user_id, roadmap_id=roadmap_id)
         completed_tasks_count = 0
         total_tasks_count = 0
+        streak_study_dates: set[date] = set(attended_dates)
         if all_roadmap_ids:
-            all_t_stmt = select(TaskORM.status).where(
+            all_t_stmt = select(TaskORM.status, TaskORM.completed_at).where(
                 TaskORM.roadmap_id.in_(all_roadmap_ids),
                 TaskORM.status != "CANCELLED",
             )
-            all_t_rows = (await self._session.execute(all_t_stmt)).scalars().all()
+            all_t_rows = (await self._session.execute(all_t_stmt)).all()
             total_tasks_count = len(all_t_rows)
-            completed_tasks_count = sum(1 for st in all_t_rows if st == "COMPLETED")
+            for st_val, comp_at in all_t_rows:
+                if st_val == "COMPLETED":
+                    completed_tasks_count += 1
+                    if comp_at is not None:
+                        streak_study_dates.add(_to_user_date(comp_at, user_tz))
 
         task_completion_rate = (
             round((completed_tasks_count / total_tasks_count) * 100.0, 1)
@@ -577,29 +664,14 @@ class ExecutionDashboardAdapter(ExecutionDashboardQueryPort):
         )
 
         # Overall Plan Adherence Rate across non-paused roadmaps (FR-REPORT-001)
-        non_paused_ids = await self._get_non_paused_user_roadmap_ids(user_id)
-        scheduled_dates_to_date: set[date] = set()
-        if non_paused_ids:
-            sched_d_stmt = select(TaskORM.scheduled_date).where(
-                TaskORM.roadmap_id.in_(non_paused_ids),
-                TaskORM.status != "CANCELLED",
-                TaskORM.scheduled_date.is_not(None),
-                TaskORM.scheduled_date <= effective_today,
-            )
-            for row_d in (await self._session.execute(sched_d_stmt)).scalars().all():
-                if row_d is not None:
-                    scheduled_dates_to_date.add(row_d)
-
-        if scheduled_dates_to_date:
-            plan_adherence_rate = round(
-                (len(scheduled_dates_to_date & attended_dates) / len(scheduled_dates_to_date))
-                * 100.0,
-                1,
-            )
-        elif all_sess_rows:
-            plan_adherence_rate = 100.0
-        else:
-            plan_adherence_rate = 0.0
+        non_paused_ids = await self._get_non_paused_user_roadmap_ids(user_id, roadmap_id=roadmap_id)
+        plan_adherence_rate = await self._compute_plan_adherence_rate(
+            non_paused_ids,
+            attended_dates,
+            effective_today,
+            has_valid_sessions=bool(all_sess_rows),
+        )
+        active_streak_days, _ = _compute_streak(streak_study_dates, effective_today)
 
         return AnalyticsSummaryQueryDTO(
             total_focused_hours=total_focused_hours,
@@ -609,9 +681,116 @@ class ExecutionDashboardAdapter(ExecutionDashboardQueryPort):
             weekly_recovered_learning_sessions=weekly.weekly_recovered_learning_sessions,
             completed_tasks_count=completed_tasks_count,
             total_tasks_count=total_tasks_count,
-            active_streak_days=kpis.streak_days,
+            active_streak_days=active_streak_days,
             average_focus_score=average_focus_score,
             daily_metrics=weekly.daily_breakdown,
+        )
+
+    async def get_evidence_timeline(
+        self,
+        user_id: UUID,
+        roadmap_id: UUID | None = None,
+        limit: int = 20,
+        offset: int = 0,
+    ) -> EvidenceTimelineDTO:
+        safe_limit = max(1, min(int(limit), 100))
+        safe_offset = max(0, int(offset))
+
+        roadmaps = await create_planning_execution_bridge(self._session).get_user_roadmaps_context(
+            user_id,
+            roadmap_id=roadmap_id,
+        )
+        roadmap_title_map: dict[UUID, str] = {r.roadmap_id: r.title for r in roadmaps}
+        if roadmap_id is not None and roadmap_id not in roadmap_title_map:
+            return EvidenceTimelineDTO(items=(), total=0)
+
+        sess_conditions = [
+            StudySessionORM.user_id == user_id,
+            StudySessionORM.status.in_(("COMPLETED", "PARTIAL_COMPLETED")),
+        ]
+        if roadmap_id is not None:
+            sess_conditions.append(StudySessionORM.roadmap_id == roadmap_id)
+
+        count_stmt = select(func.count(StudySessionORM.id)).where(*sess_conditions)
+        total = int((await self._session.execute(count_stmt)).scalar() or 0)
+        if total == 0:
+            return EvidenceTimelineDTO(items=(), total=0)
+
+        sess_stmt = (
+            select(StudySessionORM)
+            .where(*sess_conditions)
+            .order_by(StudySessionORM.started_at.desc())
+            .offset(safe_offset)
+            .limit(safe_limit)
+        )
+        sessions = list((await self._session.execute(sess_stmt)).scalars().all())
+        if not sessions:
+            return EvidenceTimelineDTO(items=(), total=total)
+
+        session_ids = [s.id for s in sessions]
+
+        notes_stmt = select(StudyNoteORM).where(
+            StudyNoteORM.session_id.in_(session_ids),
+            StudyNoteORM.note_type == "TAKEAWAY",
+        )
+        notes = list((await self._session.execute(notes_stmt)).scalars().all())
+        takeaway_by_session: dict[UUID, StudyNoteORM] = {
+            n.session_id: n for n in notes if n.session_id is not None
+        }
+
+        tasks_stmt = (
+            select(SessionTaskORM.session_id, TaskORM.title)
+            .join(TaskORM, TaskORM.id == SessionTaskORM.task_id)
+            .where(SessionTaskORM.session_id.in_(session_ids))
+            .order_by(SessionTaskORM.created_at.asc())
+        )
+        task_rows = (await self._session.execute(tasks_stmt)).all()
+        task_titles_by_session: dict[UUID, list[str]] = {}
+        for sid, title in task_rows:
+            titles = task_titles_by_session.setdefault(sid, [])
+            if title and title not in titles:
+                titles.append(str(title))
+
+        items = [
+            EvidenceSessionItemDTO(
+                session_id=s.id,
+                roadmap_id=s.roadmap_id,
+                roadmap_title=roadmap_title_map.get(s.roadmap_id),
+                started_at=s.started_at,
+                ended_at=s.ended_at,
+                planned_minutes=int(s.planned_minutes),
+                actual_minutes=int(s.actual_minutes),
+                status=str(s.status),
+                session_mode=str(s.session_mode),
+                takeaway_content=(
+                    takeaway_by_session[s.id].content if s.id in takeaway_by_session else None
+                ),
+                takeaway_self_confidence=(
+                    takeaway_by_session[s.id].self_confidence
+                    if s.id in takeaway_by_session
+                    else None
+                ),
+                checkin_time_sufficiency=s.checkin_time_sufficiency,
+                checkin_perceived_difficulty=s.checkin_perceived_difficulty,
+                checkin_focus_level=s.checkin_focus_level,
+                task_titles=tuple(task_titles_by_session.get(s.id, ())),
+            )
+            for s in sessions
+        ]
+        return EvidenceTimelineDTO(items=tuple(items), total=total)
+
+    async def list_evidence_sessions(
+        self,
+        user_id: UUID,
+        roadmap_id: UUID | None = None,
+        limit: int = 20,
+        offset: int = 0,
+    ) -> EvidenceTimelineDTO:
+        return await self.get_evidence_timeline(
+            user_id=user_id,
+            roadmap_id=roadmap_id,
+            limit=limit,
+            offset=offset,
         )
 
     async def get_srl_session_facts(self, user_id: UUID) -> SrlSessionFactsDTO:

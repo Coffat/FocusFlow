@@ -28,6 +28,7 @@ class MilestoneDecompositionOutcome:
     attempts_used: int
     retry_history: tuple[dict[str, Any], ...] = ()
     from_checkpoint: bool = False
+    advisory_warnings: tuple[str, ...] = ()
 
     @property
     def output_tokens(self) -> int:
@@ -52,6 +53,7 @@ def serialize_outcome(outcome: MilestoneDecompositionOutcome) -> dict[str, Any]:
         "attempts_used": outcome.attempts_used,
         "retry_history": list(outcome.retry_history),
         "from_checkpoint": True,
+        "advisory_warnings": list(outcome.advisory_warnings),
     }
 
 
@@ -71,6 +73,12 @@ def deserialize_outcome(
             sequence_order=int(data.get("sequence_order", 1)),
             title=str(data.get("milestone_title") or f"Milestone #{data.get('sequence_order', 1)}"),
         )
+    raw_advisories = data.get("advisory_warnings", ())
+    advisory_warnings = (
+        tuple(str(w) for w in raw_advisories if str(w).strip())
+        if isinstance(raw_advisories, (list, tuple))
+        else ()
+    )
     return MilestoneDecompositionOutcome(
         milestone=effective_m,
         tasks=tuple(data.get("tasks", ())),
@@ -81,6 +89,7 @@ def deserialize_outcome(
         attempts_used=0,
         retry_history=(),
         from_checkpoint=True,
+        advisory_warnings=advisory_warnings,
     )
 
 

@@ -205,52 +205,69 @@ async def sweep_overdue_tasks_and_anti_loop(
             planning_bridge = create_planning_execution_bridge(session)
             roadmaps_by_id = await planning_bridge.get_roadmaps_context_by_ids(roadmap_ids)
 
+            # INVARIANT (BUSR-07, FR-PAUSE-001): Skip tasks belonging to PAUSED, ARCHIVED,
+            # or otherwise non-ACTIVE roadmaps — emit neither stalled events nor overdue alerts.
+            active_overdue_tasks: list[TaskORM] = []
+            for t in overdue_tasks:
+                rm = roadmaps_by_id.get(t.roadmap_id)
+                if rm is None or rm.status != "ACTIVE":
+                    continue
+                active_overdue_tasks.append(t)
+
+            if not active_overdue_tasks:
+                return 0
+
             # 1. Anti-loop circuit-breaker:
             # When reschedule_count >= 3, derive or mark /isStalled = true
             corr_id = correlation_id_ctx.get()
-            for t in overdue_tasks:
+            for t in active_overdue_tasks:
+                rm = roadmaps_by_id.get(t.roadmap_id)
+                if rm is None or rm.status != "ACTIVE":
+                    continue
                 if t.reschedule_count >= 3:
-                    rm = roadmaps_by_id.get(t.roadmap_id)
-                    user_id = rm.user_id if rm else None
-                    if user_id:
-                        stalled_event = TaskStalledThresholdReachedEvent(
-                            aggregate_id=t.id,
-                            aggregate_type="Task",
-                            user_id=user_id,
-                            task_id=t.id,
-                        )
-                        outbox_entry = OutboxEventORM(
-                            id=stalled_event.event_id,
-                            aggregate_type=stalled_event.aggregate_type,
-                            aggregate_id=stalled_event.aggregate_id,
-                            event_type=stalled_event.event_type,
-                            payload=stalled_event.to_payload(),
-                            correlation_id=corr_id,
-                        )
-                        session.add(outbox_entry)
-                        logger.warning(
-                            "Anti-loop circuit breaker: task %s has reached STALLED threshold (reschedule_count=%d)",
-                            t.id,
-                            t.reschedule_count,
-                        )
+                    user_id = rm.user_id
+                    stalled_event = TaskStalledThresholdReachedEvent(
+                        aggregate_id=t.id,
+                        aggregate_type="Task",
+                        user_id=user_id,
+                        task_id=t.id,
+                    )
+                    outbox_entry = OutboxEventORM(
+                        id=stalled_event.event_id,
+                        aggregate_type=stalled_event.aggregate_type,
+                        aggregate_id=stalled_event.aggregate_id,
+                        event_type=stalled_event.event_type,
+                        payload=stalled_event.to_payload(),
+                        correlation_id=corr_id,
+                    )
+                    session.add(outbox_entry)
+                    logger.warning(
+                        "Anti-loop circuit breaker: task %s has reached STALLED threshold (reschedule_count=%d)",
+                        t.id,
+                        t.reschedule_count,
+                    )
 
             # 2. Reset weekly reschedule budget if new week (SRS v1.3 UC-25 Reset Budget)
+            active_roadmap_ids = list({t.roadmap_id for t in active_overdue_tasks})
             current_monday = effective_today - timedelta(days=effective_today.weekday())
             reset_count = await planning_bridge.reset_weekly_reschedule_budgets(
-                roadmap_ids=roadmap_ids,
+                roadmap_ids=active_roadmap_ids,
                 current_monday=current_monday,
                 now=current_time,
             )
             if reset_count > 0:
-                roadmaps_by_id = await planning_bridge.get_roadmaps_context_by_ids(roadmap_ids)
+                roadmaps_by_id = await planning_bridge.get_roadmaps_context_by_ids(
+                    active_roadmap_ids
+                )
 
             # 3. Dispatch overdue alert notification via Transactional Outbox (UC-25, BUSR-23)
             # Notification deduplication: check if an overdue alert for this user and date has already been emitted today
             user_tasks: dict[UUID, list[TaskORM]] = defaultdict(list)
-            for t in overdue_tasks:
+            for t in active_overdue_tasks:
                 rm = roadmaps_by_id.get(t.roadmap_id)
-                if rm:
-                    user_tasks[rm.user_id].append(t)
+                if rm is None or rm.status != "ACTIVE":
+                    continue
+                user_tasks[rm.user_id].append(t)
 
             user_ids = list(user_tasks.keys())
             users_by_id: dict[UUID, str] = {}
@@ -335,7 +352,7 @@ async def sweep_overdue_tasks_and_anti_loop(
                     len(titles),
                 )
 
-            return len(overdue_tasks)
+            return len(active_overdue_tasks)
 
 
 async def deduct_overdue_reschedule_budget(

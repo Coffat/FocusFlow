@@ -30,9 +30,14 @@ def _safe_minutes(value: object) -> int:
 
 def validate_ai_milestones_tier1(
     milestones_data: Sequence[dict[str, Any]],
+    *,
+    prerequisite_graphs: Sequence[Any] = (),
 ) -> list[ConstraintViolationDTO]:
     """Validate adaptive Milestone structure and pedagogical minimum fields."""
-    return validate_adaptive_milestones(milestones_data)
+    return validate_adaptive_milestones(
+        milestones_data,
+        prerequisite_graphs=prerequisite_graphs,
+    )
 
 
 def run_tier1_gate(

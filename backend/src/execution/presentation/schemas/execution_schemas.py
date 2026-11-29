@@ -1,8 +1,46 @@
-from datetime import date, datetime
+from datetime import date, datetime, time
 from typing import Literal
+from urllib.parse import urlsplit
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+_KNOWLEDGE_SOURCE_REF_PREFIX = "#knowledge-source-"
+
+
+def _is_valid_knowledge_source_ref(cleaned: str) -> bool:
+    if not cleaned.startswith(_KNOWLEDGE_SOURCE_REF_PREFIX):
+        return False
+    raw_id = cleaned[len(_KNOWLEDGE_SOURCE_REF_PREFIX) :]
+    if not raw_id or raw_id != raw_id.strip():
+        return False
+    try:
+        return str(UUID(raw_id)) == raw_id.lower()
+    except ValueError:
+        return False
+
+
+class TaskLearningResourceSchema(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    title: str = Field(..., min_length=1, max_length=255)
+    url: str = Field(..., min_length=1, max_length=2048)
+    type: str = Field(default="DOCS", max_length=40)
+    description: str | None = Field(default=None, max_length=1000)
+
+    @field_validator("url")
+    @classmethod
+    def _validate_safe_http_url(cls, value: str) -> str:
+        cleaned = value.strip()
+        if _is_valid_knowledge_source_ref(cleaned):
+            return cleaned
+        parsed = urlsplit(cleaned)
+        scheme = (parsed.scheme or "").lower()
+        if scheme not in ("http", "https") or not parsed.netloc:
+            raise ValueError(
+                "URL tài liệu học tập phải bắt đầu bằng http://, https:// hoặc #knowledge-source-<uuid>."
+            )
+        return cleaned
 
 
 class TaskResponse(BaseModel):
@@ -47,7 +85,7 @@ class CreateTaskRequest(BaseModel):
     scheduled_start: datetime | None = None
     scheduled_end: datetime | None = None
     concept_id: str | None = None
-    learning_resources: list[dict[str, object]] = Field(default_factory=list)
+    learning_resources: list[TaskLearningResourceSchema] = Field(default_factory=list)
     confirm_soft_overflow: bool = False
 
 
@@ -55,6 +93,7 @@ class UpdateTaskRequest(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=255)
     description: str | None = None
     estimated_minutes: int | None = None
+    learning_resources: list[TaskLearningResourceSchema] | None = None
 
 
 class CompleteTaskRequest(BaseModel):
@@ -69,6 +108,17 @@ class RescheduleTaskRequest(BaseModel):
     reason: str | None = None
     allow_stalled_commitment: bool = False
     confirm_soft_overflow: bool = False
+
+
+class BatchBacklogRequest(BaseModel):
+    task_ids: list[UUID] = Field(..., min_length=1, max_length=100)
+    allow_stalled_commitment: bool = False
+
+
+class BatchBacklogResponse(BaseModel):
+    moved_tasks: list[TaskResponse] = Field(default_factory=list)
+    skipped_task_ids: list[UUID] = Field(default_factory=list)
+    skipped_reasons: dict[str, str] = Field(default_factory=dict)
 
 
 class AddTaskDependencyRequest(BaseModel):
@@ -105,10 +155,32 @@ class WeeklyScheduleItemResponse(BaseModel):
     task: TaskResponse | None = None
 
 
+class AvailabilityWindowResponse(BaseModel):
+    day_of_week: int
+    day_name: str
+    start_time: time
+    end_time: time
+    energy_level: str = "MEDIUM"
+    end_day_offset: int = 0
+    slot_type: str = "ALLOWED"
+
+
+class ExternalBusyBlockResponse(BaseModel):
+    start_at: datetime
+    end_at: datetime
+    summary: str = "Busy"
+    source: str = "GOOGLE_CALENDAR"
+
+
 class WeeklyScheduleResponse(BaseModel):
     week_start: date
     week_end: date
     items: list[WeeklyScheduleItemResponse] = Field(default_factory=list)
+    availability_mode: str | None = None
+    daily_capacity_minutes: int | None = None
+    daily_capacity_by_day: dict[str, int] = Field(default_factory=dict)
+    availability_windows: list[AvailabilityWindowResponse] = Field(default_factory=list)
+    external_busy_blocks: list[ExternalBusyBlockResponse] = Field(default_factory=list)
 
 
 class SessionTaskResponse(BaseModel):

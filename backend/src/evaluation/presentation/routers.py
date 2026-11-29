@@ -14,6 +14,7 @@ from src.evaluation.application.dtos.intelligence import (
     GenerateWeeklyReviewRequestDTO,
     LatestMilestoneProofResponseDTO,
     MilestoneProofResponseDTO,
+    MilestoneProofSummaryDTO,
     SubmitProofRequestDTO,
     WeeklyReviewResponseDTO,
 )
@@ -22,6 +23,7 @@ from src.evaluation.application.ports.intelligence_repository_port import (
 )
 from src.evaluation.application.use_cases.analytics import (
     GetAnalyticsSummaryUseCase,
+    GetEvidenceTimelineUseCase,
     GetWeeklyAnalyticsUseCase,
 )
 from src.evaluation.application.use_cases.dashboard_summary import (
@@ -33,6 +35,8 @@ from src.evaluation.application.use_cases.intelligence import (
     GenerateWeeklyReviewUseCase,
     GetLatestMilestoneProofUseCase,
     GetLatestWeeklyReviewUseCase,
+    ListMilestoneProofsUseCase,
+    ListWeeklyReviewsUseCase,
     SubmitMilestoneProofUseCase,
 )
 from src.evaluation.domain.exceptions import (
@@ -43,17 +47,23 @@ from src.evaluation.presentation.deps import (
     get_analytics_summary_use_case,
     get_current_evaluation_learner_id,
     get_dashboard_summary_use_case,
+    get_evidence_timeline_use_case,
     get_generate_proof_use_case,
     get_generate_weekly_review_use_case,
     get_latest_milestone_proof_use_case,
     get_latest_weekly_review_use_case,
+    get_list_milestone_proofs_use_case,
+    get_list_weekly_reviews_use_case,
     get_submit_proof_use_case,
     get_weekly_analytics_use_case,
 )
 from src.evaluation.presentation.schemas.analytics_schemas import (
     AnalyticsDailyMetricResponse,
     AnalyticsSummaryResponse,
+    AnalyticsWeeklyCheckinSummaryResponse,
     AnalyticsWeeklyResponse,
+    EvidenceSessionItemResponse,
+    EvidenceTimelineResponse,
 )
 
 router = APIRouter(prefix="/api/v1/evaluation", tags=["Evaluation & Analytics"])
@@ -73,6 +83,24 @@ async def get_dashboard_summary(
 ) -> DashboardSummaryResponseDTO:
     """Trả về tổng quan bảng điều khiển Dashboard cá nhân hóa của người học."""
     return await use_case.execute(user_id)
+
+
+@router.get(
+    "/proofs",
+    response_model=list[MilestoneProofSummaryDTO],
+    status_code=status.HTTP_200_OK,
+    summary="List learner Prove Mode history with calibration gap metrics (UC-20)",
+)
+async def list_milestone_proofs(
+    roadmap_id: Annotated[UUID | None, Query()] = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+    user_id: UUID = Depends(get_current_evaluation_learner_id),
+    use_case: ListMilestoneProofsUseCase = Depends(get_list_milestone_proofs_use_case),
+) -> list[MilestoneProofSummaryDTO]:
+    try:
+        return await use_case.execute(user_id, roadmap_id=roadmap_id, limit=limit)
+    except EvaluationResourceNotFoundError as exc:
+        raise HTTPException(status_code=404, detail="Roadmap not found") from exc
 
 
 @router.get(
@@ -177,13 +205,32 @@ async def generate_weekly_review(
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
+@router.get(
+    "/weekly-reviews",
+    response_model=list[WeeklyReviewResponseDTO],
+    status_code=status.HTTP_200_OK,
+    summary="List historical SRL Weekly Reviews optionally filtered by roadmap (UC-21)",
+)
+async def list_weekly_reviews(
+    roadmap_id: Annotated[UUID | None, Query()] = None,
+    limit: Annotated[int, Query(ge=1, le=50)] = 12,
+    user_id: UUID = Depends(get_current_evaluation_learner_id),
+    use_case: ListWeeklyReviewsUseCase = Depends(get_list_weekly_reviews_use_case),
+) -> list[WeeklyReviewResponseDTO]:
+    try:
+        return await use_case.execute(user_id, roadmap_id=roadmap_id, limit=limit)
+    except EvaluationResourceNotFoundError as exc:
+        raise HTTPException(status_code=404, detail="Roadmap not found") from exc
+
+
 @router.get("/weekly-reviews/latest", response_model=WeeklyReviewResponseDTO)
 async def latest_weekly_review(
+    roadmap_id: Annotated[UUID | None, Query()] = None,
     user_id: UUID = Depends(get_current_evaluation_learner_id),
     use_case: GetLatestWeeklyReviewUseCase = Depends(get_latest_weekly_review_use_case),
 ) -> WeeklyReviewResponseDTO:
     try:
-        return await use_case.execute(user_id)
+        return await use_case.execute(user_id, roadmap_id=roadmap_id)
     except EvaluationResourceNotFoundError as exc:
         raise HTTPException(status_code=404, detail="Weekly review not found") from exc
 
@@ -195,10 +242,14 @@ async def latest_weekly_review(
     summary="Get quantitative analytics summary including WRLS, Adherence & Completion Rate (UC-19)",
 )
 async def get_analytics_summary(
+    roadmap_id: Annotated[UUID | None, Query()] = None,
     user_id: UUID = Depends(get_current_evaluation_learner_id),
     use_case: GetAnalyticsSummaryUseCase = Depends(get_analytics_summary_use_case),
 ) -> AnalyticsSummaryResponse:
-    dto = await use_case.execute(user_id)
+    try:
+        dto = await use_case.execute(user_id, roadmap_id=roadmap_id)
+    except EvaluationResourceNotFoundError as exc:
+        raise HTTPException(status_code=404, detail="Roadmap not found") from exc
     return AnalyticsSummaryResponse(
         total_focused_hours=dto.total_focused_hours,
         weekly_study_hours=dto.weekly_study_hours,
@@ -227,14 +278,18 @@ async def get_analytics_summary(
     "/weekly",
     response_model=AnalyticsWeeklyResponse,
     status_code=status.HTTP_200_OK,
-    summary="Get 7-day breakdown, WRLS, and adherence stats (UC-19)",
+    summary="Get 7-day breakdown, WRLS, adherence, and check-in stats (UC-19)",
 )
 async def get_weekly_analytics(
     user_id: UUID = Depends(get_current_evaluation_learner_id),
     use_case: GetWeeklyAnalyticsUseCase = Depends(get_weekly_analytics_use_case),
     week_start: Annotated[date | None, Query()] = None,
+    roadmap_id: Annotated[UUID | None, Query()] = None,
 ) -> AnalyticsWeeklyResponse:
-    dto = await use_case.execute(user_id, week_start=week_start)
+    try:
+        dto = await use_case.execute(user_id, week_start=week_start, roadmap_id=roadmap_id)
+    except EvaluationResourceNotFoundError as exc:
+        raise HTTPException(status_code=404, detail="Roadmap not found") from exc
     return AnalyticsWeeklyResponse(
         week_start=dto.week_start,
         week_end=dto.week_end,
@@ -256,4 +311,57 @@ async def get_weekly_analytics(
             )
             for m in dto.daily_breakdown
         ],
+        checkin_summary=AnalyticsWeeklyCheckinSummaryResponse(
+            checkin_count=dto.checkin_summary.checkin_count,
+            avg_focus_level=dto.checkin_summary.avg_focus_level,
+            avg_perceived_difficulty=dto.checkin_summary.avg_perceived_difficulty,
+            time_sufficiency_counts=dict(dto.checkin_summary.time_sufficiency_counts),
+        ),
+    )
+
+
+@analytics_router.get(
+    "/evidence-timeline",
+    response_model=EvidenceTimelineResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Get paginated study session evidence timeline with takeaways and check-ins (UC-19)",
+)
+async def get_evidence_timeline(
+    roadmap_id: Annotated[UUID | None, Query()] = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+    offset: Annotated[int, Query(ge=0)] = 0,
+    user_id: UUID = Depends(get_current_evaluation_learner_id),
+    use_case: GetEvidenceTimelineUseCase = Depends(get_evidence_timeline_use_case),
+) -> EvidenceTimelineResponse:
+    try:
+        dto = await use_case.execute(
+            user_id,
+            roadmap_id=roadmap_id,
+            limit=limit,
+            offset=offset,
+        )
+    except EvaluationResourceNotFoundError as exc:
+        raise HTTPException(status_code=404, detail="Roadmap not found") from exc
+    return EvidenceTimelineResponse(
+        items=[
+            EvidenceSessionItemResponse(
+                session_id=item.session_id,
+                roadmap_id=item.roadmap_id,
+                roadmap_title=item.roadmap_title,
+                started_at=item.started_at,
+                ended_at=item.ended_at,
+                planned_minutes=item.planned_minutes,
+                actual_minutes=item.actual_minutes,
+                status=item.status,
+                session_mode=item.session_mode,
+                takeaway_content=item.takeaway_content,
+                takeaway_self_confidence=item.takeaway_self_confidence,
+                checkin_time_sufficiency=item.checkin_time_sufficiency,
+                checkin_perceived_difficulty=item.checkin_perceived_difficulty,
+                checkin_focus_level=item.checkin_focus_level,
+                task_titles=list(item.task_titles),
+            )
+            for item in dto.items
+        ],
+        total=dto.total,
     )

@@ -1,7 +1,7 @@
 import asyncio
 import logging
 from collections.abc import Sequence
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
@@ -18,6 +18,7 @@ from src.planning.application.dtos.planning_dtos import (
     MilestoneGenerationLLMOutput,
     MilestoneInputItemDTO,
     SseJobTicketDTO,
+    parse_clarification_context,
 )
 from src.planning.application.ports.knowledge_base_port import KnowledgeBasePort
 from src.planning.application.ports.knowledge_source_repository_port import (
@@ -48,11 +49,14 @@ from src.planning.application.services.harness_support import (
     compact_context_snapshot,
     load_planning_harness_context_inputs,
 )
+from src.planning.application.services.incremental_milestone_parser import (
+    IncrementalMilestoneStreamParser,
+)
 from src.planning.application.services.learning_quality import (
     GenerationStrategy,
-    has_operational_quality_review_failure,
-    run_dual_quality_critics,
+    validate_adaptive_milestones,
 )
+from src.planning.application.services.pedagogy_linter import lint_milestone_pedagogy
 from src.planning.application.services.preliminary_feasibility_service import (
     _verify_preliminary_hash_matches,
     refresh_roadmap_preliminary_feasibility,
@@ -60,6 +64,7 @@ from src.planning.application.services.preliminary_feasibility_service import (
 )
 from src.planning.application.services.repo_lock import call_for_update
 from src.planning.application.services.roadmap_context_builder import (
+    MilestonePlanningBudgetContext,
     RoadmapContextBuilder,
 )
 from src.planning.application.services.roadmap_skills import (
@@ -116,6 +121,35 @@ def _milestone_generation_error_details(exc: Exception) -> tuple[str, str]:
 
 
 MILESTONE_RESPONSE_SCHEMA: dict[str, Any] = MilestoneGenerationLLMOutput.model_json_schema()
+
+
+def _safe_positive_int(raw: Any, default: int) -> int:
+    """Parse a positive integer (>= 1) safely, rejecting booleans and malformed values."""
+    if isinstance(raw, bool) or raw is None:
+        return default
+    if isinstance(raw, int):
+        return raw if raw >= 1 else default
+    if isinstance(raw, str):
+        cleaned = raw.strip()
+        if not cleaned:
+            return default
+        try:
+            parsed = int(cleaned)
+        except ValueError:
+            return default
+        return parsed if parsed >= 1 else default
+    try:
+        parsed = int(raw)
+    except (TypeError, ValueError):
+        return default
+    return parsed if parsed >= 1 else default
+
+
+def _parse_optional_positive_int(raw: Any) -> int | None:
+    if raw is None:
+        return None
+    parsed = _safe_positive_int(raw, 0)
+    return parsed if parsed >= 1 else None
 
 
 class ExecuteMilestoneGenerationUseCase:
@@ -232,6 +266,118 @@ class ExecuteMilestoneGenerationUseCase:
 
             planner_tpl = build_planning_prompt_registry().latest(MILESTONE_PLANNER_SKILL.skill_id)
             system_prompt = planner_tpl.system_template
+            settings = get_settings()
+
+            # Pre-LLM availability & Step 1 commitment budget resolution
+            effective_start = roadmap.start_date or effective_now.date()
+            effective_target = (
+                roadmap.target_date
+                if roadmap.target_date is not None
+                else (goal.target_date if goal is not None else None)
+            )
+            parsed_clar = (
+                parse_clarification_context(
+                    goal.clarification_context,
+                    prior_knowledge_level=prior_knowledge,
+                )
+                if goal is not None
+                else None
+            )
+            weekly_commitment_hours: float | None = (
+                parsed_clar.weekly_commitment_hours if parsed_clar is not None else None
+            )
+            target_weeks: float | None = None
+            total_target_hours: float | None = None
+            user_target_commitment_minutes: int | None = None
+            if effective_target is not None and effective_target >= effective_start:
+                span_days = max(1, (effective_target - effective_start).days + 1)
+                target_weeks = round(max(1.0, span_days / 7.0), 1)
+                if weekly_commitment_hours is not None:
+                    total_target_hours = round(float(weekly_commitment_hours) * target_weeks, 1)
+                    user_target_commitment_minutes = int(round(total_target_hours * 60))
+
+            p_hard: int | None = None
+            avail_cfg: AvailabilityConfigurationDTO | None = None
+            effective_existing: Sequence[Any] = ()
+            effective_avail_weekly_hours: float | None = None
+            availability_source: str | None = None
+            if self._availability_port is not None:
+                user_tz = "Asia/Ho_Chi_Minh"
+                if self._user_query_port is not None:
+                    user_snap = await self._user_query_port.get_user_by_id(user_id)
+                    if user_snap is not None and user_snap.timezone:
+                        user_tz = user_snap.timezone
+                existing_tasks: list[Any] = []
+                if self._execution_sync_port is not None:
+                    active_roadmaps = await self._roadmap_repo.list_by_user_id(
+                        user_id, status="ACTIVE"
+                    )
+                    other_roadmaps = [r for r in active_roadmaps if r.id != roadmap_id]
+                    other_ids = [r.id for r in other_roadmaps]
+                    target_dates_map = {r.id: r.target_date for r in other_roadmaps}
+                    existing_tasks = list(
+                        await self._execution_sync_port.get_tasks_for_roadmaps(
+                            other_ids,
+                            roadmap_target_dates=target_dates_map,
+                        )
+                    )
+                    if self._block_repo is not None:
+                        existing_tasks = expand_existing_schedule_occupancy(
+                            existing_tasks,
+                            await self._block_repo.list_by_roadmap_ids(other_ids),
+                        )
+                effective_avail = await GetEffectiveAvailabilityUseCase(
+                    availability_query_port=self._availability_port,
+                    calendar_connection_query_port=self._calendar_connection_port,
+                    execution_sync_port=self._execution_sync_port,
+                ).execute(
+                    user_id=user_id,
+                    start_date=effective_start,
+                    target_date=effective_target,
+                    timezone=user_tz,
+                    existing_tasks=existing_tasks,
+                    exclude_roadmap_id=roadmap_id,
+                )
+                avail_cfg = effective_avail.availability_config
+                effective_existing = effective_avail.effective_existing_tasks
+                availability_source = (
+                    str(effective_avail.source_metadata.get("source_type") or "").strip() or None
+                )
+                if effective_target is not None:
+                    p_hard, _ = SpatioTemporalRuleEngine.calculate_hard_packable_capacity(
+                        avail_cfg,
+                        start_date=effective_start,
+                        target_date=effective_target,
+                        existing_tasks=effective_existing,
+                    )
+                weekly_cap_min = SpatioTemporalRuleEngine.calculate_available_capacity_minutes(
+                    avail_cfg,
+                    start_date=effective_start,
+                    target_date=effective_start + timedelta(days=6),
+                    existing_tasks=effective_existing,
+                )
+                effective_avail_weekly_hours = round(max(0.0, weekly_cap_min / 60.0), 1)
+
+            capacity_context = (
+                MilestonePlanningBudgetContext(
+                    weekly_commitment_hours=weekly_commitment_hours,
+                    target_weeks=target_weeks,
+                    total_target_hours=total_target_hours,
+                    effective_availability_weekly_hours=effective_avail_weekly_hours,
+                    hard_packable_capacity_hours=(
+                        round(p_hard / 60.0, 1) if p_hard is not None else None
+                    ),
+                    availability_source=availability_source,
+                )
+                if (
+                    weekly_commitment_hours is not None
+                    or p_hard is not None
+                    or effective_avail_weekly_hours is not None
+                )
+                else None
+            )
+
+            prefetched_graphs: Sequence[Any] = ()
             if goal is not None:
                 (
                     prefetched_concepts,
@@ -246,6 +392,7 @@ class ExecuteMilestoneGenerationUseCase:
                     roadmap=roadmap,
                     kb_concepts=prefetched_concepts,
                     kb_graphs=prefetched_graphs,
+                    capacity_context=capacity_context,
                 )
             else:
                 prompt_lines = [
@@ -303,7 +450,16 @@ class ExecuteMilestoneGenerationUseCase:
                 generation_strategy=strategy.value,
             )
 
-            settings = get_settings()
+            milestone_thinking_level = (
+                str(
+                    getattr(settings, "ai_milestone_thinking_level", "")
+                    or MILESTONE_PLANNER_SKILL.thinking_level
+                )
+                .strip()
+                .upper()
+                or "MEDIUM"
+            )
+            use_streaming = bool(getattr(self._llm, "supports_structured_streaming", False))
 
             current_prompt = base_user_prompt
             total_prompt_tokens = 0
@@ -338,35 +494,156 @@ class ExecuteMilestoneGenerationUseCase:
                     ),
                     tool_call_timeout_seconds=float(settings.ai_tool_call_timeout_seconds),
                 )
-                exec_res = await exec_mgr.execute(
-                    user_id=user_id,
-                    operation_type="MILESTONE_GEN",
-                    system_prompt=system_prompt,
-                    user_prompt=current_prompt,
-                    response_schema=MILESTONE_RESPONSE_SCHEMA,
-                    model_name=getattr(self._llm, "model_identifier", "gemini-3.8-flash"),
-                    tools=None,
-                    tool_executor=None,
-                    max_tool_calls=0,
-                    thinking_level=MILESTONE_PLANNER_SKILL.thinking_level,
-                    existing_reservation_id=reservation_id,
-                    commit_on_success=False,
-                    release_on_failure=False,
-                    workflow_type=WorkflowType.PLAN_CREATION,
-                    step_name="CURRICULUM_ARCHITECT",
-                    step_order=attempt,
+                ctx_snapshot = compact_context_snapshot(
                     goal_id=roadmap.goal_id,
                     roadmap_id=roadmap_id,
-                    context_snapshot=compact_context_snapshot(
-                        goal_id=roadmap.goal_id,
-                        roadmap_id=roadmap_id,
-                        stage="MILESTONE_PLANNING",
-                        inputs=harness_inputs,
-                        layer_tokens=assembled.layer_tokens,
-                        prompt_template=planner_tpl,
-                    ),
+                    stage="MILESTONE_PLANNING",
+                    inputs=harness_inputs,
+                    layer_tokens=assembled.layer_tokens,
                     prompt_template=planner_tpl,
                 )
+                if use_streaming:
+                    stream_parser = IncrementalMilestoneStreamParser()
+                    streamed_count = 0
+
+                    async def _on_stream_chunk(delta: str) -> None:
+                        nonlocal streamed_count
+                        for raw_ms in stream_parser.feed(delta):
+                            streamed_count += 1
+                            parsed_po = _parse_optional_positive_int(raw_ms.get("phase_order"))
+                            raw_pn = raw_ms.get("phase_name")
+                            parsed_pn = (
+                                str(raw_pn).strip()
+                                if raw_pn is not None and str(raw_pn).strip()
+                                else None
+                            )
+                            seq_val = _safe_positive_int(
+                                raw_ms.get("sequence_order"), streamed_count
+                            )
+                            title_val = str(raw_ms.get("title") or "").strip()
+                            preview_dict: dict[str, Any] = {
+                                "sequence_order": seq_val,
+                                "phase_order": parsed_po,
+                                "phase_name": parsed_pn,
+                                "title": title_val,
+                                "description": (
+                                    str(raw_ms.get("description")).strip()
+                                    if raw_ms.get("description") is not None
+                                    else None
+                                ),
+                                "learning_outcomes": [
+                                    str(o).strip()
+                                    for o in (raw_ms.get("learning_outcomes") or [])
+                                    if str(o).strip()
+                                ],
+                                "completion_criteria": (
+                                    str(raw_ms.get("completion_criteria")).strip()
+                                    if raw_ms.get("completion_criteria") is not None
+                                    else None
+                                ),
+                                "estimated_effort_minutes": _safe_positive_int(
+                                    raw_ms.get("estimated_effort_minutes"), 60
+                                ),
+                                "required_concepts": [
+                                    str(c).strip()
+                                    for c in (raw_ms.get("required_concepts") or [])
+                                    if str(c).strip()
+                                ],
+                                "unverified_concepts": [
+                                    str(c).strip()
+                                    for c in (raw_ms.get("unverified_concepts") or [])
+                                    if str(c).strip()
+                                ],
+                                "dependencies": [
+                                    _safe_positive_int(d, 0)
+                                    for d in (raw_ms.get("dependencies") or [])
+                                    if _safe_positive_int(d, 0) >= 1
+                                ],
+                            }
+                            delta_msg = (
+                                f"Đang dựng cột mốc #{seq_val}: {title_val}"
+                                if title_val
+                                else f"Đang dựng cột mốc #{seq_val}..."
+                            )
+                            await self._sse.append_event(
+                                job_id=job_id,
+                                event="chunk",
+                                status="STREAMING",
+                                data={
+                                    "stage": "STREAMING",
+                                    "progress": min(78, 35 + streamed_count * 3),
+                                    "delta_text": delta_msg,
+                                    "deltaText": delta_msg,
+                                    "payload": {
+                                        "kind": "milestone_preview",
+                                        "milestone": preview_dict,
+                                        "streamed_count": streamed_count,
+                                    },
+                                },
+                            )
+
+                    async def _on_stream_reset() -> None:
+                        nonlocal streamed_count
+                        stream_parser.reset()
+                        streamed_count = 0
+                        await self._sse.append_event(
+                            job_id=job_id,
+                            event="validation_retry",
+                            status="STREAMING",
+                            data={
+                                "stage": "VALIDATING_TIER_1_2_3",
+                                "progress": min(85, 50 + attempt * 15),
+                                "retry_attempt": attempt,
+                                "violations": [],
+                                "delta_text": "Đang chuẩn hóa lại định dạng dữ liệu cột mốc...",
+                                "deltaText": "Đang chuẩn hóa lại định dạng dữ liệu cột mốc...",
+                            },
+                        )
+
+                    exec_res = await exec_mgr.execute_stream(
+                        user_id=user_id,
+                        operation_type="MILESTONE_GEN",
+                        system_prompt=system_prompt,
+                        user_prompt=current_prompt,
+                        response_schema=MILESTONE_RESPONSE_SCHEMA,
+                        model_name=getattr(self._llm, "model_identifier", "gemini-3.8-flash"),
+                        thinking_level=milestone_thinking_level,
+                        on_text_chunk=_on_stream_chunk,
+                        on_stream_reset=_on_stream_reset,
+                        existing_reservation_id=reservation_id,
+                        commit_on_success=False,
+                        release_on_failure=False,
+                        workflow_type=WorkflowType.PLAN_CREATION,
+                        step_name="CURRICULUM_ARCHITECT",
+                        step_order=attempt,
+                        goal_id=roadmap.goal_id,
+                        roadmap_id=roadmap_id,
+                        context_snapshot=ctx_snapshot,
+                        prompt_template=planner_tpl,
+                    )
+                else:
+                    exec_res = await exec_mgr.execute(
+                        user_id=user_id,
+                        operation_type="MILESTONE_GEN",
+                        system_prompt=system_prompt,
+                        user_prompt=current_prompt,
+                        response_schema=MILESTONE_RESPONSE_SCHEMA,
+                        model_name=getattr(self._llm, "model_identifier", "gemini-3.8-flash"),
+                        tools=None,
+                        tool_executor=None,
+                        max_tool_calls=0,
+                        thinking_level=milestone_thinking_level,
+                        existing_reservation_id=reservation_id,
+                        commit_on_success=False,
+                        release_on_failure=False,
+                        workflow_type=WorkflowType.PLAN_CREATION,
+                        step_name="CURRICULUM_ARCHITECT",
+                        step_order=attempt,
+                        goal_id=roadmap.goal_id,
+                        roadmap_id=roadmap_id,
+                        context_snapshot=ctx_snapshot,
+                        prompt_template=planner_tpl,
+                    )
                 raw_result = exec_res.value
                 p_tok = exec_res.prompt_tokens
                 c_tok = exec_res.completion_tokens
@@ -386,110 +663,18 @@ class ExecuteMilestoneGenerationUseCase:
                 if not isinstance(raw_milestones, list):
                     raw_milestones = []
 
-                violations = ProposalValidationGateOrchestrator.validate_ai_milestones_tier1(
-                    raw_milestones
+                violations = validate_adaptive_milestones(
+                    raw_milestones,
+                    prerequisite_graphs=prefetched_graphs,
                 )
-                critic_reports: list[dict[str, Any]] = []
-                critic_warnings: list[str] = []
-                if not violations:
-                    remaining_seconds = pipeline_deadline - asyncio.get_running_loop().time()
-                    if remaining_seconds < float(settings.ai_min_critic_remaining_seconds):
-                        logger.warning(
-                            "milestone_quality_critic_skipped_low_budget",
-                            extra={
-                                "roadmap_id": str(roadmap_id),
-                                "remaining_seconds": round(remaining_seconds, 2),
-                                "min_required_seconds": float(
-                                    settings.ai_min_critic_remaining_seconds
-                                ),
-                            },
-                        )
-                        critic_warnings.append(
-                            "Ngân sách thời gian còn lại không đủ cho AI Critic — đã bỏ qua bước Critic và giữ kết quả hợp lệ Tier 1."
-                        )
-                        critic_reports = [
-                            {
-                                "critic": "QUALITY_CRITIC",
-                                "status": "SKIPPED_LOW_BUDGET",
-                                "issues": [],
-                            }
-                        ]
-                    else:
-                        critic_timeout = min(
-                            float(settings.ai_quality_critic_timeout_seconds), remaining_seconds
-                        )
-                        arbiter_timeout = min(
-                            float(settings.ai_quality_arbiter_timeout_seconds), remaining_seconds
-                        )
-                        critic_tokens: dict[str, int] = {}
-                        try:
-                            (
-                                critic_violations,
-                                critic_reports,
-                                critic_p,
-                                critic_c,
-                            ) = await asyncio.wait_for(
-                                run_dual_quality_critics(
-                                    self._llm,
-                                    stage="MILESTONE_PLANNING",
-                                    payload={"milestones": raw_milestones},
-                                    context=context_block,
-                                    learner_level=prior_knowledge,
-                                    timeout_seconds=critic_timeout,
-                                    arbiter_timeout_seconds=arbiter_timeout,
-                                    workflow_repo=self._workflow_repo,
-                                    user_id=user_id,
-                                    goal_id=roadmap.goal_id,
-                                    roadmap_id=roadmap_id,
-                                    workflow_type=WorkflowType.PLAN_CREATION,
-                                    token_accumulator=critic_tokens,
-                                    quota=self._quota_facade,
-                                ),
-                                timeout=remaining_seconds,
-                            )
-                            total_prompt_tokens += critic_p
-                            total_completion_tokens += critic_c
-                            total_thinking_tokens += int(critic_tokens.get("thinking_tokens", 0))
-                            if has_operational_quality_review_failure(critic_violations):
-                                logger.warning(
-                                    "milestone_quality_critic_degraded",
-                                    extra={"roadmap_id": str(roadmap_id)},
-                                )
-                                critic_warnings.append(
-                                    "AI Critic tạm thời quá thời gian chờ — đã tiếp tục với kết quả hợp lệ Tier 1."
-                                )
-                                critic_violations = [
-                                    v
-                                    for v in critic_violations
-                                    if v.rule_code
-                                    not in {
-                                        "QUALITY_CRITIC_UNAVAILABLE",
-                                        "QUALITY_ARBITER_UNAVAILABLE",
-                                    }
-                                ]
-                            violations.extend(critic_violations)
-                        except TimeoutError:
-                            logger.warning(
-                                "milestone_quality_critic_timeout_skipped",
-                                extra={"roadmap_id": str(roadmap_id)},
-                            )
-                            critic_warnings.append(
-                                "AI Critic hết ngân sách thời gian — đã bỏ qua bước Critic và giữ kết quả hợp lệ Tier 1."
-                            )
-                            critic_reports = [
-                                {
-                                    "critic": "QUALITY_CRITIC",
-                                    "status": "SKIPPED_LOW_BUDGET",
-                                    "issues": [],
-                                }
-                            ]
+                ms_lint = lint_milestone_pedagogy(raw_milestones)
+                if ms_lint.hard_violations:
+                    violations = [*violations, *ms_lint.hard_violations]
                 if not violations:
                     validated_items = list(raw_milestones)
-                    roadmap.planning_metadata = {
+                    updated_meta: dict[str, Any] = {
                         **roadmap.planning_metadata,
                         "generation_strategy": strategy.value,
-                        "quality_reviews": critic_reports,
-                        **({"advisory_warnings": critic_warnings} if critic_warnings else {}),
                         "scope_summary": raw_result.get("scope_summary", "")
                         if isinstance(raw_result, dict)
                         else "",
@@ -497,6 +682,11 @@ class ExecuteMilestoneGenerationUseCase:
                         if isinstance(raw_result, dict)
                         else [],
                     }
+                    if ms_lint.advisory_warnings:
+                        updated_meta["advisory_warnings"] = list(ms_lint.advisory_warnings)
+                    else:
+                        updated_meta.pop("advisory_warnings", None)
+                    roadmap.planning_metadata = updated_meta
                     break
 
                 last_violations = violations
@@ -560,56 +750,6 @@ class ExecuteMilestoneGenerationUseCase:
             prelim_dict: dict[str, Any] | None = None
             efforts_by_seq: dict[int, int] = {}
             if getattr(settings, "milestone_effort_allocator_enabled", True):
-                p_hard: int | None = None
-                avail_cfg: AvailabilityConfigurationDTO | None = None
-                effective_existing: Sequence[Any] = ()
-                effective_start = roadmap.start_date or effective_now.date()
-                if roadmap.target_date is not None and self._availability_port is not None:
-                    user_tz = "Asia/Ho_Chi_Minh"
-                    if self._user_query_port is not None:
-                        user_snap = await self._user_query_port.get_user_by_id(user_id)
-                        if user_snap is not None and user_snap.timezone:
-                            user_tz = user_snap.timezone
-                    existing_tasks: list[Any] = []
-                    if self._execution_sync_port is not None:
-                        active_roadmaps = await self._roadmap_repo.list_by_user_id(
-                            user_id, status="ACTIVE"
-                        )
-                        other_roadmaps = [r for r in active_roadmaps if r.id != roadmap_id]
-                        other_ids = [r.id for r in other_roadmaps]
-                        target_dates_map = {r.id: r.target_date for r in other_roadmaps}
-                        existing_tasks = list(
-                            await self._execution_sync_port.get_tasks_for_roadmaps(
-                                other_ids,
-                                roadmap_target_dates=target_dates_map,
-                            )
-                        )
-                        if self._block_repo is not None:
-                            existing_tasks = expand_existing_schedule_occupancy(
-                                existing_tasks,
-                                await self._block_repo.list_by_roadmap_ids(other_ids),
-                            )
-                    effective_avail = await GetEffectiveAvailabilityUseCase(
-                        availability_query_port=self._availability_port,
-                        calendar_connection_query_port=self._calendar_connection_port,
-                        execution_sync_port=self._execution_sync_port,
-                    ).execute(
-                        user_id=user_id,
-                        start_date=effective_start,
-                        target_date=roadmap.target_date,
-                        timezone=user_tz,
-                        existing_tasks=existing_tasks,
-                        exclude_roadmap_id=roadmap_id,
-                    )
-                    avail_cfg = effective_avail.availability_config
-                    effective_existing = effective_avail.effective_existing_tasks
-                    p_hard, _ = SpatioTemporalRuleEngine.calculate_hard_packable_capacity(
-                        avail_cfg,
-                        start_date=effective_start,
-                        target_date=roadmap.target_date,
-                        existing_tasks=effective_existing,
-                    )
-
                 prev_prelim = (
                     roadmap.planning_metadata.get("preliminary_feasibility")
                     if isinstance(roadmap.planning_metadata, dict)
@@ -663,6 +803,7 @@ class ExecuteMilestoneGenerationUseCase:
                     target_date=roadmap.target_date,
                     availability=avail_cfg,
                     existing_tasks=effective_existing,
+                    user_target_commitment_minutes=user_target_commitment_minutes,
                 )
                 prelim_dict = prelim_res.to_metadata_dict()
                 for bd in prelim_res.breakdowns:
@@ -694,6 +835,14 @@ class ExecuteMilestoneGenerationUseCase:
                     cleaned_meta.pop("preliminary_feasibility", None)
                     roadmap.planning_metadata = cleaned_meta
 
+            def _parse_phase_order(raw_val: Any) -> int | None:
+                if isinstance(raw_val, int) and not isinstance(raw_val, bool) and raw_val >= 1:
+                    return raw_val
+                if isinstance(raw_val, str) and raw_val.strip().isdigit():
+                    parsed_int = int(raw_val.strip())
+                    return parsed_int if parsed_int >= 1 else None
+                return None
+
             new_milestones = [
                 Milestone(
                     id=generated_ids[idx - 1],
@@ -705,6 +854,13 @@ class ExecuteMilestoneGenerationUseCase:
                         if item.get("description") is not None
                         else None
                     ),
+                    phase_name=(
+                        str(item.get("phase_name")).strip()
+                        if item.get("phase_name") is not None
+                        and str(item.get("phase_name")).strip()
+                        else None
+                    ),
+                    phase_order=_parse_phase_order(item.get("phase_order")),
                     learning_outcomes=tuple(
                         str(value).strip()
                         for value in item.get("learning_outcomes", [])
@@ -773,6 +929,8 @@ class ExecuteMilestoneGenerationUseCase:
                     "id": str(m.id),
                     "roadmap_id": str(m.roadmap_id),
                     "sequence_order": m.sequence_order,
+                    "phase_name": m.phase_name,
+                    "phase_order": m.phase_order,
                     "title": m.title,
                     "description": m.description,
                     "learning_outcomes": list(m.learning_outcomes),
@@ -780,6 +938,9 @@ class ExecuteMilestoneGenerationUseCase:
                     "estimated_effort_minutes": m.estimated_effort_minutes,
                     "required_concepts": list(m.required_concepts),
                     "unverified_concepts": list(m.unverified_concepts),
+                    "prerequisite_milestone_ids": [
+                        str(pid) for pid in m.prerequisite_milestone_ids
+                    ],
                     "status": m.status.value,
                 }
                 for m in saved_milestones
@@ -1064,6 +1225,16 @@ class UpdateMilestonesUseCase:
                     sequence_order=seq,
                     title=item.title,
                     description=item.description,
+                    phase_name=(
+                        item.phase_name
+                        if item.phase_name is not None
+                        else (prev.phase_name if prev is not None else None)
+                    ),
+                    phase_order=(
+                        item.phase_order
+                        if item.phase_order is not None
+                        else (prev.phase_order if prev is not None else None)
+                    ),
                     learning_outcomes=(
                         item.learning_outcomes
                         if item.learning_outcomes
@@ -1103,6 +1274,8 @@ class UpdateMilestonesUseCase:
                 m.id != e.id
                 or m.sequence_order != e.sequence_order
                 or m.title != e.title
+                or m.phase_name != e.phase_name
+                or m.phase_order != e.phase_order
                 or m.learning_outcomes != e.learning_outcomes
                 or m.completion_criteria != e.completion_criteria
                 or m.estimated_effort_minutes != e.estimated_effort_minutes

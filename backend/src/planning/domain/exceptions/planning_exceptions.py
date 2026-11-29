@@ -1,3 +1,4 @@
+from typing import Any
 from uuid import UUID
 
 from src.shared_kernel.domain.exceptions import DomainError
@@ -81,11 +82,12 @@ class ProposalValidationGateError(PlanningDomainError):
 
 
 class SoftOverflowConfirmationRequiredError(PlanningDomainError):
-    """Raised on Apply when Mode B has a <= 30m soft overflow on the last task of day without confirmation (BUSR-04)."""
+    """Raised on Apply or Domino Shift when Mode B has a <= 30m soft overflow on the last task of day without confirmation (BUSR-04)."""
 
     def __init__(
         self,
         overflow_minutes: int = 0,
+        warnings: list[dict[str, Any]] | None = None,
         message: str | None = None,
     ) -> None:
         msg = message or (
@@ -94,6 +96,20 @@ class SoftOverflowConfirmationRequiredError(PlanningDomainError):
         )
         super().__init__(message=msg, code="SOFT_OVERFLOW_CONFIRMATION_REQUIRED")
         self.overflow_minutes = overflow_minutes
+        self.warnings: list[dict[str, Any]] = list(warnings or [])
+
+
+class ActiveStudySessionBlocksPauseError(PlanningDomainError):
+    """Raised when attempting to pause a roadmap while an IN_PROGRESS study session is active (UC-22)."""
+
+    def __init__(
+        self,
+        message: str = (
+            "Không thể tạm dừng lộ trình khi đang có phiên học (StudySession) diễn ra. "
+            "Vui lòng hoàn thành hoặc kết thúc phiên học hiện tại trước khi tạm dừng."
+        ),
+    ) -> None:
+        super().__init__(message=message, code="ACTIVE_STUDY_SESSION_BLOCKS_PAUSE")
 
 
 class FreshCalendarConflictDetectedError(PlanningDomainError):

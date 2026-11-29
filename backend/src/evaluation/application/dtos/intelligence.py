@@ -137,6 +137,22 @@ class LatestMilestoneProofResponseDTO(BaseModel):
     updated_at: datetime
 
 
+class MilestoneProofSummaryDTO(BaseModel):
+    """Summary row for Prove Mode history list (`GET /api/v1/evaluation/proofs`)."""
+
+    id: UUID
+    roadmap_id: UUID | None = None
+    milestone_id: UUID
+    milestone_title: str | None = None
+    status: str
+    verified_score: int | None = None
+    self_confidence_avg: float | None = None
+    calibration_gap: float | None = None
+    is_illusion_of_competence: bool = False
+    created_at: datetime
+    graded_at: datetime | None = None
+
+
 class GenerateWeeklyReviewRequestDTO(BaseModel):
     roadmap_id: UUID
     period_start: date

@@ -1,5 +1,6 @@
+from collections.abc import Sequence
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from enum import StrEnum
 from uuid import UUID
 
@@ -12,6 +13,7 @@ from src.shared_kernel.domain.base import AggregateRoot, generate_uuid7
 
 FREE_MAX_ACTIVE_ROADMAPS: int = 3
 PREMIUM_MAX_ACTIVE_ROADMAPS: int = 15
+_UTC_EPOCH: datetime = datetime(1970, 1, 1, tzinfo=UTC)
 
 
 class RoadmapStatus(StrEnum):
@@ -40,6 +42,10 @@ class Roadmap(AggregateRoot):
     status: RoadmapStatus = RoadmapStatus.INITIALIZED
     start_date: date | None = None
     target_date: date | None = None
+    weekly_reschedule_budget: int = 3
+    weekly_reschedule_used: int = 0
+    budget_week_start: date | None = None
+    last_study_activity_at: datetime | None = None
     planning_metadata: dict[str, object] = field(default_factory=dict)
     created_at: datetime = field(default_factory=lambda: datetime.min)
     updated_at: datetime = field(default_factory=lambda: datetime.min)
@@ -53,6 +59,8 @@ class Roadmap(AggregateRoot):
                 code="INVALID_ROADMAP_TITLE",
             )
         self.title = self.title.strip()
+        self.weekly_reschedule_budget = max(0, int(self.weekly_reschedule_budget))
+        self.weekly_reschedule_used = max(0, int(self.weekly_reschedule_used))
         if (
             self.start_date is not None
             and self.target_date is not None
@@ -62,6 +70,22 @@ class Roadmap(AggregateRoot):
                 message="Ngày đích (target_date) phải lớn hơn hoặc bằng ngày bắt đầu (start_date).",
                 code="INVALID_ROADMAP_DATE_RANGE",
             )
+
+    @property
+    def weekly_reschedule_remaining(self) -> int:
+        return max(0, self.weekly_reschedule_budget - self.weekly_reschedule_used)
+
+    def reset_weekly_reschedule_budget(
+        self,
+        now: datetime,
+        *,
+        budget_week_start: date | None = None,
+    ) -> None:
+        """Reset weekly reschedule counter to 0 (e.g. after Weekly Review completion, FR-REPORT-002)."""
+        self.weekly_reschedule_used = 0
+        if budget_week_start is not None:
+            self.budget_week_start = budget_week_start
+        self.updated_at = now
 
     @staticmethod
     def validate_active_limit(
@@ -128,3 +152,43 @@ class Roadmap(AggregateRoot):
             )
         self.status = RoadmapStatus.ARCHIVED
         self.updated_at = now
+
+
+def _utc_microseconds(dt: datetime) -> int:
+    aware = dt.replace(tzinfo=UTC) if dt.tzinfo is None else dt.astimezone(UTC)
+    delta = aware - _UTC_EPOCH
+    return (delta.days * 86_400 + delta.seconds) * 1_000_000 + delta.microseconds
+
+
+def _edf_keep_priority_key(roadmap: Roadmap) -> tuple[bool, date, bool, int, int, str]:
+    return (
+        roadmap.target_date is None,
+        roadmap.target_date if roadmap.target_date is not None else date.max,
+        roadmap.last_study_activity_at is None,
+        (
+            -_utc_microseconds(roadmap.last_study_activity_at)
+            if roadmap.last_study_activity_at is not None
+            else 0
+        ),
+        -_utc_microseconds(roadmap.created_at),
+        str(roadmap.id),
+    )
+
+
+def select_roadmaps_to_pause_for_edf(
+    active_roadmaps: Sequence[Roadmap],
+    *,
+    max_active: int = FREE_MAX_ACTIVE_ROADMAPS,
+) -> list[Roadmap]:
+    """Select excess active roadmaps to pause under Earliest Deadline First (UC-ACC-10, BR-DOWN-01/02).
+
+    Roadmaps kept ACTIVE are prioritized by:
+    1. ``target_date`` ascending (explicit deadlines before deadline-less roadmaps),
+    2. ``last_study_activity_at`` descending (most recently active kept; ``None`` sorts last),
+    3. ``created_at`` descending, then ``str(id)`` ascending for deterministic tie-breaking.
+    """
+    keep_limit = max(0, int(max_active))
+    if len(active_roadmaps) <= keep_limit:
+        return []
+    ranked = sorted(active_roadmaps, key=_edf_keep_priority_key)
+    return ranked[keep_limit:]

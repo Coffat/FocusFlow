@@ -31,7 +31,7 @@ from src.account.application.ports.oauth_state_store_port import (
     OAuthStateStorePort,
 )
 from src.account.application.ports.payment_ports import (
-    PaymentProviderPort,
+    PaymentGatewayRegistryPort,
     PaymentTransactionRepositoryPort,
 )
 from src.account.application.ports.user_repository_port import (
@@ -69,12 +69,22 @@ from src.account.application.use_cases.availability.update_availability_use_case
     UpdateAvailabilityUseCase,
 )
 from src.account.application.use_cases.billing import (
+    CancelBillingTransactionUseCase,
     CreateBillingCheckoutUseCase,
+    GetBillingTransactionUseCase,
     ListBillingTransactionsUseCase,
     SettlePaymentTransactionUseCase,
 )
+from src.account.application.use_cases.billing_lifecycle import (
+    AdminListBillingTransactionsUseCase,
+    AdminReconcilePaymentUseCase,
+    DowngradeExpiredPremiumUsersUseCase,
+    ExpirePendingPaymentsUseCase,
+    ResetMonthlyAIQuotaUseCase,
+)
 from src.account.application.use_cases.calendar import (
     DisconnectGoogleCalendarUseCase,
+    ExportUserCalendarIcsUseCase,
     GetCalendarConnectionStatusUseCase,
     GetWebcalIcsFeedUseCase,
     GetWebcalStatusUseCase,
@@ -88,6 +98,7 @@ from src.account.application.use_cases.calendar import (
     SyncScheduleBlocksToGoogleUseCase,
 )
 from src.account.application.use_cases.learner_memory import (
+    ListConceptMasteriesUseCase,
     ListLearnerMemoryUseCase,
     ResetLearnerMemoryUseCase,
     UpdateLearnerMemoryUseCase,
@@ -118,8 +129,8 @@ from src.account.infrastructure.adapters.google_calendar_adapter import (
 from src.account.infrastructure.adapters.learner_profile_query_adapter import (
     LearnerProfileQueryAdapter,
 )
-from src.account.infrastructure.adapters.payment_provider_adapter import (
-    LocalMockPaymentAdapter,
+from src.account.infrastructure.adapters.payment_gateway_registry import (
+    ConfiguredPaymentGatewayRegistry,
 )
 from src.account.infrastructure.adapters.quota_facade_adapter import (
     QuotaFacadeAdapter,
@@ -170,12 +181,14 @@ from src.planning.public_api import (
     create_planning_execution_bridge,
     create_schedule_block_sync_port,
 )
+from src.shared_kernel.application.event_bus import OutboxRepositoryPort
 from src.shared_kernel.application.uow import AsyncUnitOfWork
 from src.shared_kernel.config import get_settings
 from src.shared_kernel.infrastructure.database.session import get_async_session
 from src.shared_kernel.infrastructure.database.sqlalchemy_uow import (
     SqlAlchemyUnitOfWork,
 )
+from src.shared_kernel.infrastructure.outbox.repository import SqlAlchemyOutboxRepository
 
 security_bearer = HTTPBearer(auto_error=False)
 
@@ -747,6 +760,26 @@ def get_webcal_ics_feed_use_case(
     )
 
 
+def get_export_user_calendar_ics_use_case(
+    user_repo: UserRepositoryPort = Depends(get_user_repository),
+    planning_bridge: PlanningExecutionBridgePort = Depends(get_account_planning_execution_bridge),
+) -> ExportUserCalendarIcsUseCase:
+    return ExportUserCalendarIcsUseCase(
+        user_repo=user_repo,
+        planning_bridge=planning_bridge,
+    )
+
+
+def get_list_concept_masteries_use_case(
+    repository: LearnerMemoryRepositoryPort = Depends(get_learner_memory_repository),
+    planning_bridge: PlanningExecutionBridgePort = Depends(get_account_planning_execution_bridge),
+) -> ListConceptMasteriesUseCase:
+    return ListConceptMasteriesUseCase(
+        repository=repository,
+        planning_bridge=planning_bridge,
+    )
+
+
 def get_account_execution_dashboard_port(
     session: AsyncSession = Depends(get_account_db_session),
 ) -> ExecutionDashboardQueryPort:
@@ -801,25 +834,32 @@ def get_mark_all_notifications_read_use_case(
 
 
 # --- Billing & Subscription Dependencies ---
+def get_account_outbox_repository(
+    session: AsyncSession = Depends(get_account_db_session),
+) -> OutboxRepositoryPort:
+    return SqlAlchemyOutboxRepository(session)
+
+
 def get_payment_transaction_repository(
     session: AsyncSession = Depends(get_account_db_session),
 ) -> PaymentTransactionRepositoryPort:
     return SqlAlchemyPaymentTransactionRepository(session)
 
 
-def get_payment_provider() -> PaymentProviderPort:
-    return LocalMockPaymentAdapter(settings=get_settings())
+def get_payment_gateway_registry() -> PaymentGatewayRegistryPort:
+    return ConfiguredPaymentGatewayRegistry(settings=get_settings())
 
 
 def get_create_billing_checkout_use_case(
     payment_repo: PaymentTransactionRepositoryPort = Depends(get_payment_transaction_repository),
-    payment_provider: PaymentProviderPort = Depends(get_payment_provider),
+    gateway_registry: PaymentGatewayRegistryPort = Depends(get_payment_gateway_registry),
     uow: AsyncUnitOfWork = Depends(get_account_uow),
 ) -> CreateBillingCheckoutUseCase:
     return CreateBillingCheckoutUseCase(
         payment_repo=payment_repo,
-        payment_provider=payment_provider,
+        gateway_registry=gateway_registry,
         uow=uow,
+        settings=get_settings(),
     )
 
 
@@ -829,13 +869,79 @@ def get_list_billing_transactions_use_case(
     return ListBillingTransactionsUseCase(payment_repo=payment_repo)
 
 
+def get_get_billing_transaction_use_case(
+    payment_repo: PaymentTransactionRepositoryPort = Depends(get_payment_transaction_repository),
+) -> GetBillingTransactionUseCase:
+    return GetBillingTransactionUseCase(payment_repo=payment_repo)
+
+
+def get_cancel_billing_transaction_use_case(
+    payment_repo: PaymentTransactionRepositoryPort = Depends(get_payment_transaction_repository),
+    gateway_registry: PaymentGatewayRegistryPort = Depends(get_payment_gateway_registry),
+    uow: AsyncUnitOfWork = Depends(get_account_uow),
+) -> CancelBillingTransactionUseCase:
+    return CancelBillingTransactionUseCase(
+        payment_repo=payment_repo,
+        gateway_registry=gateway_registry,
+        uow=uow,
+    )
+
+
 def get_settle_payment_transaction_use_case(
     payment_repo: PaymentTransactionRepositoryPort = Depends(get_payment_transaction_repository),
     user_repo: UserRepositoryPort = Depends(get_user_repository),
+    outbox_repo: OutboxRepositoryPort = Depends(get_account_outbox_repository),
     uow: AsyncUnitOfWork = Depends(get_account_uow),
 ) -> SettlePaymentTransactionUseCase:
     return SettlePaymentTransactionUseCase(
         payment_repo=payment_repo,
         user_repo=user_repo,
+        uow=uow,
+        outbox_repo=outbox_repo,
+    )
+
+
+def get_expire_pending_payments_use_case(
+    payment_repo: PaymentTransactionRepositoryPort = Depends(get_payment_transaction_repository),
+    uow: AsyncUnitOfWork = Depends(get_account_uow),
+) -> ExpirePendingPaymentsUseCase:
+    return ExpirePendingPaymentsUseCase(payment_repo=payment_repo, uow=uow)
+
+
+def get_reset_monthly_ai_quota_use_case(
+    user_repo: UserRepositoryPort = Depends(get_user_repository),
+    uow: AsyncUnitOfWork = Depends(get_account_uow),
+) -> ResetMonthlyAIQuotaUseCase:
+    return ResetMonthlyAIQuotaUseCase(user_repo=user_repo, uow=uow)
+
+
+def get_downgrade_expired_premium_users_use_case(
+    user_repo: UserRepositoryPort = Depends(get_user_repository),
+    outbox_repo: OutboxRepositoryPort = Depends(get_account_outbox_repository),
+    uow: AsyncUnitOfWork = Depends(get_account_uow),
+) -> DowngradeExpiredPremiumUsersUseCase:
+    return DowngradeExpiredPremiumUsersUseCase(
+        user_repo=user_repo,
+        outbox_repo=outbox_repo,
+        uow=uow,
+    )
+
+
+def get_admin_list_billing_transactions_use_case(
+    payment_repo: PaymentTransactionRepositoryPort = Depends(get_payment_transaction_repository),
+) -> AdminListBillingTransactionsUseCase:
+    return AdminListBillingTransactionsUseCase(payment_repo=payment_repo)
+
+
+def get_admin_reconcile_payment_use_case(
+    payment_repo: PaymentTransactionRepositoryPort = Depends(get_payment_transaction_repository),
+    user_repo: UserRepositoryPort = Depends(get_user_repository),
+    outbox_repo: OutboxRepositoryPort = Depends(get_account_outbox_repository),
+    uow: AsyncUnitOfWork = Depends(get_account_uow),
+) -> AdminReconcilePaymentUseCase:
+    return AdminReconcilePaymentUseCase(
+        payment_repo=payment_repo,
+        user_repo=user_repo,
+        outbox_repo=outbox_repo,
         uow=uow,
     )

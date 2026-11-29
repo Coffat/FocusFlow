@@ -2,6 +2,10 @@ from dataclasses import dataclass, field
 from datetime import date, datetime
 from uuid import UUID
 
+from src.account.public_api import (
+    ExternalCalendarBusyBlockDTO,
+    WeeklyAvailabilityWindowDTO,
+)
 from src.execution.domain.models.study_session import (
     SessionTask,
     StudyNote,
@@ -56,6 +60,21 @@ class WeeklyScheduleViewDTO:
     week_start: date
     week_end: date
     items: tuple[WeeklyScheduleItemDTO, ...] = ()
+    availability_mode: str | None = None
+    daily_capacity_minutes: int | None = None
+    daily_capacity_by_day: dict[str, int] = field(default_factory=dict)
+    availability_windows: tuple[WeeklyAvailabilityWindowDTO, ...] = ()
+    external_busy_blocks: tuple[ExternalCalendarBusyBlockDTO, ...] = ()
+
+
+WeeklyScheduleDTO = WeeklyScheduleViewDTO
+
+
+@dataclass(frozen=True, slots=True)
+class BatchBacklogResultDTO:
+    moved_tasks: tuple[TaskViewDTO, ...] = ()
+    skipped_task_ids: tuple[UUID, ...] = ()
+    skipped_reasons: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True, slots=True)

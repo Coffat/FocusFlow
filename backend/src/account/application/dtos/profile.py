@@ -35,6 +35,7 @@ class ProfileResponseDTO(BaseModel):
     timezone: str
     role: str
     tier: str
+    premium_expires_at: datetime | None = None
     created_at: str
     srl_profile: LearnerSrlProfileDTO | None = None
 

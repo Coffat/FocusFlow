@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from decimal import Decimal
 from uuid import UUID
 
@@ -8,6 +9,7 @@ from src.account.application.ports.learner_memory_repository_port import (
     LearnerMemoryRepositoryPort,
 )
 from src.account.domain.models.learner_memory import (
+    LearnerConceptMastery,
     LearnerMemoryItem,
     MemoryCategory,
     MemoryEpistemicLevel,
@@ -113,3 +115,26 @@ class SqlAlchemyLearnerMemoryRepository(LearnerMemoryRepositoryPort):
             profile.is_cold_start = True
             profile.last_aggregated_at = None
         await self._session.flush()
+
+    async def list_concept_masteries(
+        self,
+        user_id: UUID,
+        concept_keys: Sequence[str] | None = None,
+    ) -> list[LearnerConceptMastery]:
+        stmt = select(LearnerConceptMasteryORM).where(LearnerConceptMasteryORM.user_id == user_id)
+        if concept_keys:
+            stmt = stmt.where(LearnerConceptMasteryORM.concept_key.in_(concept_keys))
+        stmt = stmt.order_by(LearnerConceptMasteryORM.updated_at.desc())
+        result = await self._session.execute(stmt)
+        return [
+            LearnerConceptMastery(
+                id=row.id,
+                user_id=row.user_id,
+                concept_key=row.concept_key,
+                mastery_score=float(row.mastery_score),
+                evidence_count=int(row.evidence_count),
+                last_evidence_type=row.last_evidence_type,
+                updated_at=row.updated_at,
+            )
+            for row in result.scalars().all()
+        ]

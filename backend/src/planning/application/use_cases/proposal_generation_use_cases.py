@@ -1,7 +1,8 @@
 import asyncio
+import copy
 import json
 import logging
-from collections.abc import Sequence
+from collections.abc import Awaitable, Callable, Sequence
 from datetime import UTC, datetime
 from typing import Any, Literal
 from uuid import UUID
@@ -61,9 +62,13 @@ from src.planning.application.services.learning_quality import (
     assess_schedule_feasibility,
     resolve_task_resources_from_tool_results,
 )
+from src.planning.application.services.learning_resource_discovery import (
+    GroundedResourceDiscoveryPort,
+)
 from src.planning.application.services.milestone_scoped_decomposer import (
     MilestoneScopedTaskDecomposer,
     MilestoneSubjobProgress,
+    calculate_multi_wave_pipeline_budget,
 )
 from src.planning.application.services.preliminary_feasibility_service import (
     resolve_effective_milestones_for_proposal,
@@ -307,7 +312,7 @@ class ExecuteScheduleProposalGenerationUseCase:
         llm_provider: LLMProviderPort,
         sse_job_store: SseJobPort,
         uow: AsyncUnitOfWork,
-        enable_tier3_judge: bool = True,
+        enable_tier3_judge: bool = False,
         knowledge_base: KnowledgeBasePort | None = None,
         user_query_port: UserQueryPort | None = None,
         block_repo: ScheduleBlockRepositoryPort | None = None,
@@ -317,6 +322,9 @@ class ExecuteScheduleProposalGenerationUseCase:
         workflow_repo: WorkflowRepositoryPort | None = None,
         calendar_connection_query_port: CalendarConnectionQueryPort | None = None,
         checkpoint_store: MilestoneCheckpointStorePort | None = None,
+        quota_heartbeat_fn: Callable[[UUID, int], Awaitable[bool]] | None = None,
+        heartbeat_min_interval_seconds: float = 20.0,
+        grounded_resource_discovery: GroundedResourceDiscoveryPort | None = None,
     ) -> None:
         self._goal_repo = goal_repo
         self._roadmap_repo = roadmap_repo
@@ -338,6 +346,9 @@ class ExecuteScheduleProposalGenerationUseCase:
         self._embedding_provider = embedding_provider
         self._workflow_repo = workflow_repo
         self._calendar_connection_port = calendar_connection_query_port
+        self._quota_heartbeat_fn = quota_heartbeat_fn
+        self._heartbeat_min_interval_seconds = max(0.0, float(heartbeat_min_interval_seconds))
+        self._grounded_resource_discovery = grounded_resource_discovery
         self._owns_checkpoint_store = checkpoint_store is None
         self._checkpoint_store = (
             checkpoint_store
@@ -614,6 +625,48 @@ class ExecuteScheduleProposalGenerationUseCase:
                     },
                 )
 
+            runtime_settings = get_settings()
+            effective_max_concurrency = min(
+                int(getattr(runtime_settings, "ai_decomposer_max_concurrency", 6)),
+                int(getattr(runtime_settings, "ai_max_concurrent_llm_requests", 6)),
+            )
+            heartbeat_lock = asyncio.Lock()
+            last_heartbeat_at: float | None = None
+
+            async def _extend_quota_heartbeat(target_reservation_id: UUID) -> None:
+                nonlocal last_heartbeat_at
+                if reservation_finalized:
+                    return
+                async with heartbeat_lock:
+                    if reservation_finalized:
+                        return
+                    now_mono = asyncio.get_running_loop().time()
+                    if (
+                        last_heartbeat_at is not None
+                        and (now_mono - last_heartbeat_at) < self._heartbeat_min_interval_seconds
+                    ):
+                        return
+                    try:
+                        if self._quota_heartbeat_fn is not None:
+                            await self._quota_heartbeat_fn(target_reservation_id, 120)
+                        else:
+                            extend_fn = getattr(self._quota_facade, "extend_reservation_ttl", None)
+                            if not callable(extend_fn):
+                                return
+                            maybe_coro = extend_fn(target_reservation_id, ttl_seconds=120)
+                            if asyncio.iscoroutine(maybe_coro):
+                                await maybe_coro
+                        last_heartbeat_at = now_mono
+                    except Exception as hb_exc:
+                        logger.warning(
+                            "proposal_generation_quota_heartbeat_failed",
+                            extra={
+                                "job_id": str(job_id),
+                                "reservation_id": str(target_reservation_id),
+                                "error_type": type(hb_exc).__name__,
+                            },
+                        )
+
             async def _on_milestone_progress(progress: MilestoneSubjobProgress) -> None:
                 nonlocal last_completed_milestones
                 last_completed_milestones = max(
@@ -643,6 +696,12 @@ class ExecuteScheduleProposalGenerationUseCase:
                         "deltaText": message,
                     },
                 )
+                if (
+                    not reservation_finalized
+                    and not progress.from_checkpoint
+                    and progress.total_count > effective_max_concurrency
+                ):
+                    await _extend_quota_heartbeat(reservation_id)
 
             has_scripted_monolithic_queue = bool(
                 getattr(self._llm, "_canned_responses", None)
@@ -651,7 +710,7 @@ class ExecuteScheduleProposalGenerationUseCase:
             effective_arch_mode = decomposer_architecture_mode or (
                 "monolithic"
                 if has_scripted_monolithic_queue
-                else get_settings().decomposer_architecture_mode
+                else runtime_settings.decomposer_architecture_mode
             )
             # Release any implicit read-only DB transaction opened during context loading
             # before entering the long-running LLM decomposition pipeline so no DB connection
@@ -662,10 +721,22 @@ class ExecuteScheduleProposalGenerationUseCase:
                 await self._uow.rollback()
 
             if effective_arch_mode == "milestone_scoped":
-                runtime_settings = get_settings()
-                max_concurrency = min(
-                    int(getattr(runtime_settings, "ai_decomposer_max_concurrency", 4)),
-                    int(getattr(runtime_settings, "ai_max_concurrent_llm_requests", 4)),
+                effective_pipeline_budget = calculate_multi_wave_pipeline_budget(
+                    len(milestones),
+                    concurrency=effective_max_concurrency,
+                    base_budget_seconds=float(
+                        getattr(runtime_settings, "ai_sse_pipeline_timeout_seconds", 55.0)
+                    ),
+                    extra_seconds_per_wave=float(
+                        getattr(runtime_settings, "ai_multi_wave_extra_seconds_per_wave", 42.0)
+                    ),
+                    max_budget_seconds=float(
+                        getattr(
+                            runtime_settings,
+                            "ai_multi_wave_max_pipeline_timeout_seconds",
+                            300.0,
+                        )
+                    ),
                 )
                 scoped_decomposer = MilestoneScopedTaskDecomposer(
                     llm_provider=self._llm,
@@ -676,10 +747,11 @@ class ExecuteScheduleProposalGenerationUseCase:
                     user_id=user_id,
                     goal_id=roadmap.goal_id,
                     roadmap_id=roadmap_id,
-                    max_concurrency=max_concurrency,
+                    max_concurrency=effective_max_concurrency,
                     checkpoint_store=self._checkpoint_store,
                     quota=self._quota_facade,
                     reservation_id=reservation_id,
+                    grounded_resource_discovery=self._grounded_resource_discovery,
                 )
                 gate_result = await scoped_decomposer.decompose_and_validate(
                     goal=goal,
@@ -694,6 +766,7 @@ class ExecuteScheduleProposalGenerationUseCase:
                     on_retry_callback=_on_retry,
                     on_progress_callback=_on_milestone_progress,
                     reference_date=effective_now.date(),
+                    pipeline_timeout_seconds=effective_pipeline_budget,
                 )
             else:
                 dispatcher: KnowledgeToolDispatcher | None = None
@@ -766,6 +839,8 @@ class ExecuteScheduleProposalGenerationUseCase:
                         strict=dispatcher is not None,
                     ),
                     prompt_template=decomposer_tpl,
+                    memory_items=harness_inputs.memory_items,
+                    concept_masteries=harness_inputs.concept_masteries,
                 )
 
             await self._sse.append_event(
@@ -865,6 +940,7 @@ class ExecuteScheduleProposalGenerationUseCase:
                 roadmap_id=roadmap_id,
                 user_id=user_id,
                 proposal_data=normalized_data,
+                original_proposal_data=copy.deepcopy(normalized_data),
                 status=ScheduleProposalStatus.DRAFT,
                 applied_at=None,
                 created_at=effective_now,
@@ -1072,6 +1148,7 @@ class ExecuteScheduleProposalGenerationUseCase:
                 failed_seq_attr = getattr(exc, "failed_milestone_sequence", None)
                 if failed_seq_attr is not None:
                     failed_data["failed_milestone_sequence"] = int(failed_seq_attr)
+                failed_data["recommended_action"] = "RETRY_WITH_NEW_IDEMPOTENCY_KEY"
 
             await self._sse.append_event(
                 job_id=job_id,
@@ -1181,18 +1258,50 @@ class InitiateScheduleProposalGenerationUseCase:
                 uow=self._uow,
                 raise_on_stale_fit_capacity=True,
             )
-            resolve_effective_milestones_for_proposal(
+            approved_milestones = resolve_effective_milestones_for_proposal(
                 roadmap,
                 milestones,
                 require_all_approved_without_prelim=True,
             )
 
+            runtime_settings = get_settings()
+            max_concurrency = min(
+                int(getattr(runtime_settings, "ai_decomposer_max_concurrency", 6)),
+                int(getattr(runtime_settings, "ai_max_concurrent_llm_requests", 6)),
+            )
+            wave_budget = calculate_multi_wave_pipeline_budget(
+                len(approved_milestones),
+                concurrency=max_concurrency,
+                base_budget_seconds=float(
+                    getattr(runtime_settings, "ai_sse_pipeline_timeout_seconds", 55.0)
+                ),
+                extra_seconds_per_wave=float(
+                    getattr(runtime_settings, "ai_multi_wave_extra_seconds_per_wave", 42.0)
+                ),
+                max_budget_seconds=float(
+                    getattr(
+                        runtime_settings,
+                        "ai_multi_wave_max_pipeline_timeout_seconds",
+                        300.0,
+                    )
+                ),
+            )
+            initial_ttl = min(360, max(120, int(wave_budget) + 60))
+
             async with self._uow:
-                reservation_id = await self._quota_facade.reserve_quota(
-                    user_id=user_id,
-                    operation_type="SCHEDULE_PROPOSAL_GEN",
-                    cost=1,
-                )
+                try:
+                    reservation_id = await self._quota_facade.reserve_quota(
+                        user_id=user_id,
+                        operation_type="SCHEDULE_PROPOSAL_GEN",
+                        cost=1,
+                        ttl_seconds=initial_ttl,
+                    )
+                except TypeError:
+                    reservation_id = await self._quota_facade.reserve_quota(
+                        user_id=user_id,
+                        operation_type="SCHEDULE_PROPOSAL_GEN",
+                        cost=1,
+                    )
                 job_id = generate_uuid7()
                 job_record = await self._sse.create_job(
                     job_id=job_id,

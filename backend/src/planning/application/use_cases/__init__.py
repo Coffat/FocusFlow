@@ -32,9 +32,17 @@ from src.planning.application.use_cases.roadmap_management_use_cases import (
     ArchiveRoadmapUseCase,
     GetRoadmapDetailUseCase,
     ListRoadmapsUseCase,
+    ListScheduleChangesUseCase,
+    PauseResumeRoadmapResult,
     PauseRoadmapUseCase,
     ResumeRoadmapUseCase,
     UpdateRoadmapUseCase,
+)
+from src.planning.application.use_cases.tier_downgrade_outbox_consumer import (
+    HandleUserDowngradedToFreeEventUseCase,
+)
+from src.planning.application.use_cases.weekly_review_outbox_consumer import (
+    HandleWeeklyReviewCompletedEventUseCase,
 )
 
 __all__ = [
@@ -48,10 +56,14 @@ __all__ = [
     "GetCurrentScheduleProposalUseCase",
     "GetRoadmapDetailUseCase",
     "HandleAvailabilityUpdatedEventUseCase",
+    "HandleUserDowngradedToFreeEventUseCase",
+    "HandleWeeklyReviewCompletedEventUseCase",
     "InitiateMilestoneGenerationUseCase",
     "InitiateOverdueRecoveryUseCase",
     "InitiateScheduleProposalGenerationUseCase",
     "ListRoadmapsUseCase",
+    "ListScheduleChangesUseCase",
+    "PauseResumeRoadmapResult",
     "PauseRoadmapUseCase",
     "ReoptimizeScheduleProposalUseCase",
     "ResumeRoadmapUseCase",

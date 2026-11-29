@@ -22,6 +22,9 @@ from src.account.infrastructure.adapters.user_query_adapter import (
     SqlAlchemyUserQueryAdapter,
     UserQueryAdapter,
 )
+from src.account.infrastructure.adapters.weekly_availability_query_adapter import (
+    SqlAlchemyWeeklyAvailabilityQueryAdapter,
+)
 from src.account.infrastructure.repositories.availability_repository import (
     SqlAlchemyAvailabilityRepository,
 )
@@ -33,6 +36,17 @@ from src.account.public_api import register_account_port_factories
 
 def _create_availability_query(session: Any) -> SqlAlchemyAvailabilityQueryAdapter:
     return SqlAlchemyAvailabilityQueryAdapter(repository=SqlAlchemyAvailabilityRepository(session))
+
+
+def _create_weekly_availability_query(
+    session: Any,
+    calendar_provider: Any = None,
+) -> SqlAlchemyWeeklyAvailabilityQueryAdapter:
+    return SqlAlchemyWeeklyAvailabilityQueryAdapter(
+        session=session,
+        calendar_repo=SqlAlchemyCalendarConnectionRepository(session),
+        calendar_provider=calendar_provider,
+    )
 
 
 def _create_calendar_connection_query(
@@ -63,6 +77,7 @@ register_account_port_factories(
     learner_profile_factory=LearnerProfileQueryAdapter,
     user_query_factory=SqlAlchemyUserQueryAdapter,
     calendar_connection_query_factory=_create_calendar_connection_query,
+    weekly_availability_factory=_create_weekly_availability_query,
 )
 
 __all__ = [
@@ -74,5 +89,6 @@ __all__ = [
     "SqlAlchemyLearnerProfileQueryAdapter",
     "SqlAlchemyQuotaFacadeAdapter",
     "SqlAlchemyUserQueryAdapter",
+    "SqlAlchemyWeeklyAvailabilityQueryAdapter",
     "UserQueryAdapter",
 ]

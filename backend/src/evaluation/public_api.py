@@ -1,24 +1,250 @@
 from dataclasses import dataclass, field
 from datetime import date, datetime
-from typing import Any, Protocol
+from typing import Any, Literal, Protocol
 from uuid import UUID
 
 from src.shared_kernel.domain.events import DomainEvent
 
 __all__ = [
     "AIReviewGeneratedEvent",
+    "DominoAvailabilityInputDTO",
+    "DominoBlockInputDTO",
+    "DominoDependencyInputDTO",
+    "DominoOccupiedIntervalDTO",
+    "DominoShiftEnginePort",
+    "DominoShiftMode",
+    "DominoShiftRequestDTO",
     "DominoShiftRequestedEvent",
+    "DominoShiftResultDTO",
+    "DominoSlotWindowDTO",
+    "DominoSoftOverflowWarningDTO",
+    "DominoTaskInputDTO",
+    "DominoViolationDTO",
     "EvaluationMetricsDTO",
     "EvaluationMetricsQueryPort",
     "PauseRecordDTO",
     "PauseRecordPort",
     "ScheduleChangeLogEntryDTO",
     "ScheduleChangeLogPort",
+    "ShiftedBlockPlanDTO",
+    "ShiftedTaskPlanDTO",
+    "create_domino_shift_engine",
     "create_pause_record_port",
     "create_schedule_change_log_port",
+    "register_domino_shift_engine_factory",
     "register_pause_record_factory",
     "register_schedule_change_log_factory",
 ]
+
+DominoShiftMode = Literal["PAUSE", "EARLY_RESUME", "ON_TIME_RESUME", "LATE_RESUME"]
+
+
+@dataclass(frozen=True, slots=True)
+class DominoSlotWindowDTO:
+    """Single Mode B availability slot window in learner local minutes from midnight."""
+
+    start_minute: int
+    end_minute: int
+    end_day_offset: int = 0
+
+
+@dataclass(frozen=True, slots=True)
+class DominoAvailabilityInputDTO:
+    """Learner availability constraints supplied to DominoShiftEngine."""
+
+    mode: Literal["MODE_A", "MODE_B"] = "MODE_A"
+    timezone: str = "Asia/Ho_Chi_Minh"
+    default_daily_quota_minutes: int = 120
+    daily_quota_minutes: dict[int, int] = field(default_factory=dict)
+    daily_workload_cap_minutes: int | None = None
+    disabled_weekdays: frozenset[int] = frozenset()
+    slots_by_weekday: dict[int, tuple[DominoSlotWindowDTO, ...]] = field(default_factory=dict)
+    allowed_window_start_minute: int | None = None
+    allowed_window_end_minute: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class DominoOccupiedIntervalDTO:
+    """Occupied time or daily capacity from other active roadmaps or external calendars."""
+
+    block_date: date
+    start_minute: int | None
+    end_minute: int | None
+    duration_minutes: int
+    source: str = "OTHER_ROADMAP"
+
+
+@dataclass(frozen=True, slots=True)
+class DominoTaskInputDTO:
+    """Immutable task snapshot for DominoShiftEngine."""
+
+    task_id: UUID
+    title: str
+    status: str
+    scheduled_date: date | None
+    scheduled_start: datetime | None
+    scheduled_end: datetime | None
+    estimated_minutes: int
+
+
+@dataclass(frozen=True, slots=True)
+class DominoBlockInputDTO:
+    """Immutable schedule block snapshot for DominoShiftEngine."""
+
+    block_id: UUID
+    task_id: UUID
+    sequence_in_task: int
+    block_date: date
+    start_time: datetime | None
+    end_time: datetime | None
+    scheduled_duration_minutes: int
+    is_protected: bool
+    status: str
+    block_type: str = "STUDY"
+
+
+@dataclass(frozen=True, slots=True)
+class DominoDependencyInputDTO:
+    """Directed prerequisite edge between two tasks (predecessor -> successor)."""
+
+    predecessor_id: UUID
+    successor_id: UUID
+    is_mandatory: bool = True
+
+
+@dataclass(frozen=True, slots=True)
+class DominoShiftRequestDTO:
+    """Complete deterministic input contract for DominoShiftEngine.compute_shift."""
+
+    mode: DominoShiftMode
+    pause_start_date: date
+    pause_end_date: date
+    current_local_date: date
+    target_date: date | None
+    tasks: tuple[DominoTaskInputDTO, ...]
+    blocks: tuple[DominoBlockInputDTO, ...]
+    dependencies: tuple[DominoDependencyInputDTO, ...]
+    availability: DominoAvailabilityInputDTO
+    occupied_intervals: tuple[DominoOccupiedIntervalDTO, ...] = ()
+    horizon_days: int = 365
+
+
+@dataclass(frozen=True, slots=True)
+class ShiftedBlockPlanDTO:
+    """Computed schedule placement for an eligible schedule block."""
+
+    block_id: UUID
+    task_id: UUID
+    old_date: date
+    new_date: date
+    old_start: datetime | None
+    new_start: datetime | None
+    old_end: datetime | None
+    new_end: datetime | None
+    duration_minutes: int
+    was_protected: bool
+    changed: bool
+
+
+@dataclass(frozen=True, slots=True)
+class ShiftedTaskPlanDTO:
+    """Computed schedule placement for an eligible task (blockless or block-aggregated)."""
+
+    task_id: UUID
+    old_date: date | None
+    new_date: date
+    old_start: datetime | None
+    new_start: datetime | None
+    old_end: datetime | None
+    new_end: datetime | None
+    duration_minutes: int
+    changed: bool
+
+
+@dataclass(frozen=True, slots=True)
+class DominoSoftOverflowWarningDTO:
+    """Soft Overflow warning (<= 30m on last slot of day in Mode B, BUSR-04)."""
+
+    task_index: int
+    task_id: UUID
+    task_title: str
+    scheduled_date: date
+    overflow_minutes: int
+    message: str
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "task_index": self.task_index,
+            "task_id": str(self.task_id),
+            "task_title": self.task_title,
+            "scheduled_date": self.scheduled_date.isoformat(),
+            "overflow_minutes": self.overflow_minutes,
+            "message": self.message,
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class DominoViolationDTO:
+    """Hard constraint violation preventing a valid Domino Shift schedule."""
+
+    rule_code: str
+    field: str
+    expected_bound: str
+    actual_value: str
+    suggested_fix: str
+    task_index: int | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "task_index": self.task_index,
+            "field": self.field,
+            "rule_code": self.rule_code,
+            "expected_bound": self.expected_bound,
+            "actual_value": self.actual_value,
+            "suggested_fix": self.suggested_fix,
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class DominoShiftResultDTO:
+    """Deterministic output of DominoShiftEngine.compute_shift."""
+
+    status: Literal["VALID", "SOFT_OVERFLOW", "INVALID"]
+    shifted_blocks: tuple[ShiftedBlockPlanDTO, ...]
+    shifted_tasks: tuple[ShiftedTaskPlanDTO, ...]
+    soft_overflow_warnings: tuple[DominoSoftOverflowWarningDTO, ...]
+    violations: tuple[DominoViolationDTO, ...]
+    available_days_shifted: int
+    total_shifted_minutes: int
+    projected_end_date: date | None
+    deadline_exceeded: bool
+    protected_blocks_shifted: tuple[UUID, ...]
+
+
+class DominoShiftEnginePort(Protocol):
+    """Cross-context port exposing the pure deterministic DominoShiftEngine."""
+
+    def compute_shift(self, request: DominoShiftRequestDTO) -> DominoShiftResultDTO: ...
+
+
+_domino_shift_engine_factory: Any = None
+
+
+def register_domino_shift_engine_factory(factory: Any) -> None:
+    global _domino_shift_engine_factory
+    _domino_shift_engine_factory = factory
+
+
+def create_domino_shift_engine() -> DominoShiftEnginePort:
+    if _domino_shift_engine_factory is None:
+        import importlib
+
+        module = importlib.import_module("src.evaluation.domain.services.domino_shift_engine")
+        engine_cls: Any = module.DominoShiftEngine
+        engine: DominoShiftEnginePort = engine_cls()
+        return engine
+    res: DominoShiftEnginePort = _domino_shift_engine_factory()
+    return res
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -67,6 +293,8 @@ class ScheduleChangeLogEntryDTO:
     total_shifted_minutes: int
     diff_payload: dict[str, Any] = field(default_factory=dict)
     created_at: datetime | None = None
+    counts_toward_budget: bool = True
+    disruption_category: str | None = None
 
 
 class ScheduleChangeLogPort(Protocol):
@@ -84,6 +312,8 @@ class ScheduleChangeLogPort(Protocol):
         total_shifted_minutes: int = 0,
         diff_payload: dict[str, Any] | None = None,
         now: datetime | None = None,
+        counts_toward_budget: bool = True,
+        disruption_category: str | None = None,
     ) -> ScheduleChangeLogEntryDTO: ...
 
     async def record_change_log(
@@ -98,6 +328,8 @@ class ScheduleChangeLogPort(Protocol):
         total_shifted_minutes: int = 0,
         diff_payload: dict[str, Any] | None = None,
         now: datetime | None = None,
+        counts_toward_budget: bool = True,
+        disruption_category: str | None = None,
     ) -> ScheduleChangeLogEntryDTO: ...
 
 
@@ -137,6 +369,8 @@ class PauseRecordPort(Protocol):
     """Cross-context port exposed by Evaluation to Planning for atomic pause_records lifecycle."""
 
     async def get_active_pause(self, roadmap_id: UUID) -> PauseRecordDTO | None: ...
+
+    async def list_active_pauses(self) -> list[PauseRecordDTO]: ...
 
     async def create_active_pause(
         self,

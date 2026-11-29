@@ -45,6 +45,15 @@ class PauseRecordAdapter(PauseRecordPort):
         row = (await self._session.execute(stmt)).scalar_one_or_none()
         return _to_dto(row) if row is not None else None
 
+    async def list_active_pauses(self) -> list[PauseRecordDTO]:
+        stmt = (
+            select(PauseRecordORM)
+            .where(PauseRecordORM.status == "ACTIVE")
+            .order_by(PauseRecordORM.pause_end_date.asc(), PauseRecordORM.created_at.asc())
+        )
+        rows = list((await self._session.execute(stmt)).scalars().all())
+        return [_to_dto(row) for row in rows]
+
     async def create_active_pause(
         self,
         *,
@@ -120,8 +129,10 @@ class PauseRecordAdapter(PauseRecordPort):
             extra.status = "CANCELLED"
             extra.updated_at = effective_now
 
-        if shifted_days == 0:
-            # Preserve chk_pause_records_shifted (shifted_days > 0) by cancelling
+        if (shifted_days is not None and shifted_days <= 0) or (
+            actual_end_date < row.pause_start_date
+        ):
+            # Preserve chk_pause_records_dates, chk_pause_records_duration, and chk_pause_records_shifted
             row.status = "CANCELLED"
             row.updated_at = effective_now
         elif shifted_days is not None and shifted_days >= 1:
@@ -130,9 +141,8 @@ class PauseRecordAdapter(PauseRecordPort):
             row.status = "COMPLETED"
             row.updated_at = effective_now
         else:
-            eff_end = max(row.pause_start_date, actual_end_date)
-            row.pause_end_date = eff_end
-            row.shifted_days = (eff_end - row.pause_start_date).days + 1
+            row.pause_end_date = actual_end_date
+            row.shifted_days = (actual_end_date - row.pause_start_date).days + 1
             row.status = "COMPLETED"
             row.updated_at = effective_now
 

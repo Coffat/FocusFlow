@@ -1,6 +1,8 @@
 import json
 import math
+import re
 from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import UTC, date, datetime, time
 from typing import Any
 
@@ -130,6 +132,18 @@ def _serialize_availability_slot(slot: Any) -> dict[str, Any]:
         "end_day_offset": int(getattr(slot, "end_day_offset", 0) or 0),
         "is_active": bool(getattr(slot, "is_active", True)),
     }
+
+
+@dataclass(frozen=True, slots=True)
+class MilestonePlanningBudgetContext:
+    """Step 1 commitment & authoritative availability capacity context for Step 3 Milestone Planning."""
+
+    weekly_commitment_hours: float | None = None
+    target_weeks: float | None = None
+    total_target_hours: float | None = None
+    effective_availability_weekly_hours: float | None = None
+    hard_packable_capacity_hours: float | None = None
+    availability_source: str | None = None
 
 
 class RoadmapContextBuilder:
@@ -333,14 +347,56 @@ class RoadmapContextBuilder:
         learner_profile: Any | None = None,
         kb_concepts: Sequence[LearningConcept] = (),
         kb_graphs: Sequence[ConceptPrerequisiteGraph] = (),
+        capacity_context: MilestonePlanningBudgetContext | None = None,
     ) -> str:
         safe_title = format_untrusted_block(UntrustedBlockKind.GOAL_TITLE, goal.title)
         safe_desc = format_untrusted_block(
             UntrustedBlockKind.GOAL_RAW_DESCRIPTION,
             goal.raw_description or "Chưa có mô tả chi tiết.",
         )
+        parsed_clarification = parse_clarification_context(
+            goal.clarification_context,
+            prior_knowledge_level=goal.prior_knowledge_level,
+        )
         user_clar_lines, assumption_lines = cls._format_clarification_payload(
             goal.clarification_context, goal.prior_knowledge_level
+        )
+
+        weekly_commitment = (
+            capacity_context.weekly_commitment_hours
+            if capacity_context is not None and capacity_context.weekly_commitment_hours is not None
+            else parsed_clarification.weekly_commitment_hours
+        )
+        effective_start = roadmap.start_date if roadmap is not None else None
+        effective_target = (
+            roadmap.target_date
+            if roadmap is not None and roadmap.target_date is not None
+            else goal.target_date
+        )
+        target_weeks: float | None = (
+            capacity_context.target_weeks if capacity_context is not None else None
+        )
+        if (
+            target_weeks is None
+            and effective_start is not None
+            and effective_target is not None
+            and effective_target >= effective_start
+        ):
+            target_weeks = round(max(1.0, ((effective_target - effective_start).days + 1) / 7.0), 1)
+        total_target_hours: float | None = (
+            capacity_context.total_target_hours if capacity_context is not None else None
+        )
+        if (
+            total_target_hours is None
+            and weekly_commitment is not None
+            and target_weeks is not None
+        ):
+            total_target_hours = round(float(weekly_commitment) * float(target_weeks), 1)
+
+        commitment_user_line = (
+            f"weekly_commitment_hours: {float(weekly_commitment):.1f} h/tuần (từ Bước 1)"
+            if weekly_commitment is not None
+            else "weekly_commitment_hours: UNSPECIFIED"
         )
 
         sys_lines: list[str] = [f"goal_id: {goal.id}"]
@@ -357,6 +413,46 @@ class RoadmapContextBuilder:
             if opt_min is not None:
                 sys_lines.append(f"opt_session_minutes: {opt_min}")
 
+        budget_lines: list[str] = []
+        if weekly_commitment is not None:
+            budget_lines.append(
+                f"- weekly_commitment_hours: {float(weekly_commitment):.1f} h/tuần (từ Bước 1)"
+            )
+        if target_weeks is not None:
+            if total_target_hours is not None:
+                budget_lines.append(
+                    f"- target_horizon_weeks: {float(target_weeks):.1f} tuần (~{float(total_target_hours):.1f} giờ cam kết theo Bước 1)"
+                )
+            else:
+                budget_lines.append(f"- target_horizon_weeks: {float(target_weeks):.1f} tuần")
+        elif total_target_hours is not None:
+            budget_lines.append(
+                f"- total_target_hours: {float(total_target_hours):.1f} giờ (theo Bước 1)"
+            )
+        if capacity_context is not None:
+            if capacity_context.effective_availability_weekly_hours is not None:
+                hard_part = (
+                    f" (hard_packable_capacity: {float(capacity_context.hard_packable_capacity_hours):.1f} giờ)"
+                    if capacity_context.hard_packable_capacity_hours is not None
+                    else ""
+                )
+                budget_lines.append(
+                    f"- effective_availability_weekly_hours: "
+                    f"{float(capacity_context.effective_availability_weekly_hours):.1f} h/tuần{hard_part}"
+                )
+            elif capacity_context.hard_packable_capacity_hours is not None:
+                budget_lines.append(
+                    f"- hard_packable_capacity_hours: "
+                    f"{float(capacity_context.hard_packable_capacity_hours):.1f} giờ"
+                )
+            if capacity_context.availability_source:
+                budget_lines.append(
+                    f"- availability_source: {sanitize_untrusted_text(capacity_context.availability_source)}"
+                )
+        if budget_lines:
+            sys_lines.append("[USER_COMMITMENT_BUDGET]")
+            sys_lines.extend(budget_lines)
+
         kb_lines = cls._format_kb_evidence(kb_concepts=kb_concepts, kb_graphs=kb_graphs)
 
         sections = [
@@ -365,6 +461,7 @@ class RoadmapContextBuilder:
             safe_desc,
             f"prior_knowledge_level: {goal.prior_knowledge_level}",
             f"target_date: {goal.target_date.isoformat() if goal.target_date else 'UNSPECIFIED'}",
+            commitment_user_line,
             *user_clar_lines,
             "",
             "[SYSTEM_DERIVED_FACTS]",
@@ -700,31 +797,62 @@ class RoadmapContextBuilder:
             if key:
                 serialized_memories.append(
                     {
-                        "category": cat,
+                        "category": sanitize_untrusted_text(cat)[:40],
                         "key": sanitize_untrusted_text(key)[:120],
                         "value": sanitize_untrusted_value(val),
                         "confidence": round(conf, 3),
                     }
                 )
 
-        serialized_masteries: list[dict[str, Any]] = []
+        parsed_masteries: list[tuple[str, str, float, str, str, bool]] = []
+        raw_milestone_re = re.compile(r"^milestone:[0-9a-fA-F-]{8,}$")
         for mastery in concept_masteries:
             if isinstance(mastery, dict):
-                ckey = str(mastery.get("concept_key", "")).strip()
+                raw_id = str(mastery.get("concept_id") or mastery.get("concept_key") or "").strip()
+                cname = str(mastery.get("concept_name") or "").strip()
                 score = float(mastery.get("mastery_score", 0.0))
-                ev = str(mastery.get("last_evidence_type", ""))
+                raw_status = str(mastery.get("status") or "").strip()
+                ev = str(mastery.get("last_evidence_type") or mastery.get("evidence") or "").strip()
             else:
-                ckey = str(getattr(mastery, "concept_key", "")).strip()
+                raw_id = str(
+                    getattr(mastery, "concept_id", "") or getattr(mastery, "concept_key", "") or ""
+                ).strip()
+                cname = str(getattr(mastery, "concept_name", "") or "").strip()
                 score = float(getattr(mastery, "mastery_score", 0.0))
-                ev = str(getattr(mastery, "last_evidence_type", ""))
-            if ckey:
-                serialized_masteries.append(
-                    {
-                        "concept_key": sanitize_untrusted_text(ckey)[:120],
-                        "mastery_score": round(score, 3),
-                        "evidence": sanitize_untrusted_text(ev),
-                    }
-                )
+                raw_status = str(getattr(mastery, "status", "") or "").strip()
+                ev = str(getattr(mastery, "last_evidence_type", "") or "").strip()
+
+            label = cname or raw_id
+            if not label:
+                continue
+            status_str = raw_status or (
+                "MASTERED"
+                if score >= 0.8
+                else ("DEVELOPING" if score >= 0.5 else "NEEDS_REINFORCEMENT")
+            )
+            is_blind_milestone = (not cname) and bool(raw_milestone_re.match(raw_id))
+            parsed_masteries.append((raw_id, cname, score, status_str, ev, is_blind_milestone))
+
+        has_readable_concept = any(not is_blind for *_, is_blind in parsed_masteries)
+        serialized_masteries: list[dict[str, Any]] = []
+        seen_labels: set[str] = set()
+        for raw_id, cname, score, status_str, ev, is_blind_milestone in parsed_masteries:
+            if is_blind_milestone and has_readable_concept:
+                continue
+            label = cname or raw_id
+            norm_label = label.lower()
+            if norm_label in seen_labels:
+                continue
+            seen_labels.add(norm_label)
+            entry: dict[str, Any] = {
+                "concept_key": sanitize_untrusted_text(label)[:120],
+                "mastery_score": round(score, 3),
+                "status": sanitize_untrusted_text(status_str)[:40],
+                "evidence": sanitize_untrusted_text(ev)[:40],
+            }
+            if raw_id and cname and raw_id != cname and not raw_milestone_re.match(raw_id):
+                entry["concept_id"] = sanitize_untrusted_text(raw_id)[:120]
+            serialized_masteries.append(entry)
         return {
             "active_memories": serialized_memories,
             "concept_masteries": serialized_masteries,

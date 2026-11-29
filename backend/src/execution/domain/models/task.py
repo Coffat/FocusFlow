@@ -120,6 +120,7 @@ class Task(AggregateRoot):
         title: str | None = None,
         description: str | None = None,
         estimated_minutes: int | None = None,
+        learning_resources: list[dict[str, object]] | None = None,
         now: datetime,
     ) -> None:
         if self.status == TaskStatus.CANCELLED:
@@ -137,6 +138,8 @@ class Task(AggregateRoot):
         if estimated_minutes is not None:
             self._validate_duration(estimated_minutes)
             self.estimated_minutes = int(estimated_minutes)
+        if learning_resources is not None:
+            self.learning_resources = [dict(r) for r in learning_resources]
         self.updated_at = now
 
     def mark_in_progress(self, now: datetime) -> None:

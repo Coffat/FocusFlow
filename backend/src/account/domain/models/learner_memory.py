@@ -103,5 +103,5 @@ class LearnerConceptMastery:
             raise ValueError("mastery_score must be between 0 and 1")
         if self.evidence_count < 1:
             raise ValueError("mastery requires evidence")
-        if self.last_evidence_type not in {"PROVE_MODE", "EVIDENCED_TAKEAWAY"}:
+        if self.last_evidence_type not in {"PROVE_MODE"}:
             raise ValueError("task completion is not mastery evidence")

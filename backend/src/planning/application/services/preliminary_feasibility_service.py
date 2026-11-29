@@ -532,6 +532,13 @@ async def refresh_roadmap_preliminary_feasibility(
                     drafts_discarded=0,
                 )
 
+    prev_user_commitment_min: int | None = None
+    if (
+        isinstance(prev_prelim, dict)
+        and prev_prelim.get("user_target_commitment_minutes") is not None
+    ):
+        prev_user_commitment_min = int(prev_prelim["user_target_commitment_minutes"])
+
     probe_prev_version = (
         max(0, prev_version - 1)
         if (prev_status == "FIT_CAPACITY_REQUIRES_APPROVAL" and prev_version >= 1)
@@ -553,6 +560,7 @@ async def refresh_roadmap_preliminary_feasibility(
         target_date=roadmap.target_date,
         availability=avail_cfg,
         existing_tasks=effective_existing,
+        user_target_commitment_minutes=prev_user_commitment_min,
     )
 
     if not force_recompute and isinstance(prev_prelim, dict):
@@ -587,6 +595,7 @@ async def refresh_roadmap_preliminary_feasibility(
             target_date=roadmap.target_date,
             availability=avail_cfg,
             existing_tasks=effective_existing,
+            user_target_commitment_minutes=prev_user_commitment_min,
         )
 
     prelim_dict = final_res.to_metadata_dict()

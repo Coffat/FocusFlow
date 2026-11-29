@@ -1,10 +1,16 @@
 from datetime import UTC, date
+from typing import Any
 from uuid import UUID
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.execution.public_api import (
+    ExecutionScheduleSyncPort,
+    ExistingScheduledTaskDTO,
+    create_execution_schedule_sync_port,
+)
 from src.planning.infrastructure.orm.planning_orm import (
     OfficialScheduleORM,
     RoadmapORM,
@@ -30,8 +36,13 @@ _DAY_LABELS: dict[int, str] = {
 
 
 class PlanningDashboardAdapter(PlanningDashboardQueryPort):
-    def __init__(self, session: AsyncSession) -> None:
+    def __init__(
+        self,
+        session: AsyncSession,
+        execution_sync_port: ExecutionScheduleSyncPort | None = None,
+    ) -> None:
         self._session = session
+        self._execution_sync_port = execution_sync_port
 
     async def get_active_roadmaps_for_user(self, user_id: UUID) -> list[PlanningActiveRoadmapDTO]:
         stmt = (
@@ -77,6 +88,12 @@ class PlanningDashboardAdapter(PlanningDashboardQueryPort):
                     break
 
             deadline_str = r.target_date.isoformat() if r.target_date else None
+            budget = int(
+                getattr(r, "weekly_reschedule_budget", 3)
+                if getattr(r, "weekly_reschedule_budget", None) is not None
+                else 3
+            )
+            used = int(getattr(r, "weekly_reschedule_used", 0) or 0)
 
             dtos.append(
                 PlanningActiveRoadmapDTO(
@@ -90,6 +107,9 @@ class PlanningDashboardAdapter(PlanningDashboardQueryPort):
                     progress_pct=progress_pct,
                     next_task_code=next_task_code,
                     next_task_title=next_task_title,
+                    weekly_reschedule_budget=budget,
+                    weekly_reschedule_used=used,
+                    weekly_reschedule_remaining=max(0, budget - used),
                 )
             )
 
@@ -162,6 +182,17 @@ class PlanningDashboardAdapter(PlanningDashboardQueryPort):
         res = await self._session.execute(stmt)
         blocks = res.all()
 
+        task_roadmap_ids = list(
+            dict.fromkeys(block.roadmap_id for block, _ in blocks if block.task_id is not None)
+        )
+        task_map: dict[tuple[UUID, UUID], ExistingScheduledTaskDTO] = {}
+        if task_roadmap_ids:
+            sync_port = self._execution_sync_port or create_execution_schedule_sync_port(
+                self._session
+            )
+            existing_tasks = await sync_port.get_tasks_for_roadmaps(task_roadmap_ids)
+            task_map = {(t.roadmap_id, t.task_id): t for t in existing_tasks}
+
         dtos: list[PlanningDashboardScheduleBlockDTO] = []
         for block, roadmap_title in blocks:
             dow = block.block_date.isoweekday()
@@ -195,12 +226,18 @@ class PlanningDashboardAdapter(PlanningDashboardQueryPort):
                 category = "Assessment"
 
             title = block.block_type.capitalize()
+            learning_resources: tuple[dict[str, Any], ...] = ()
             if block.task_id is not None:
-                task_title_stmt = text("SELECT title FROM tasks WHERE id = :t_id")
-                t_res = await self._session.execute(task_title_stmt, {"t_id": block.task_id})
-                t_title = t_res.scalar_one_or_none()
-                if t_title:
-                    title = t_title
+                task_dto = task_map.get((block.roadmap_id, block.task_id))
+                if task_dto is not None:
+                    if task_dto.title:
+                        title = task_dto.title
+                    if task_dto.learning_resources:
+                        learning_resources = tuple(
+                            dict(item)
+                            for item in task_dto.learning_resources
+                            if isinstance(item, dict)
+                        )
 
             pomodoro_count = max(1, block.scheduled_duration_minutes // 25)
 
@@ -218,6 +255,7 @@ class PlanningDashboardAdapter(PlanningDashboardQueryPort):
                     duration_minutes=block.scheduled_duration_minutes,
                     roadmap_code=roadmap_code,
                     description=block.placement_rationale,
+                    learning_resources=learning_resources,
                 )
             )
 

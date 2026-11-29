@@ -118,6 +118,8 @@ class SqlAlchemyRoadmapRepository(RoadmapRepositoryPort):
 
     @staticmethod
     def _to_domain(row: RoadmapORM) -> Roadmap:
+        raw_budget = getattr(row, "weekly_reschedule_budget", None)
+        raw_used = getattr(row, "weekly_reschedule_used", None)
         return Roadmap(
             id=row.id,
             user_id=row.user_id,
@@ -127,6 +129,10 @@ class SqlAlchemyRoadmapRepository(RoadmapRepositoryPort):
             status=RoadmapStatus(row.status),
             start_date=row.start_date,
             target_date=row.target_date,
+            weekly_reschedule_budget=int(raw_budget) if raw_budget is not None else 3,
+            weekly_reschedule_used=int(raw_used) if raw_used is not None else 0,
+            budget_week_start=getattr(row, "budget_week_start", None),
+            last_study_activity_at=getattr(row, "last_study_activity_at", None),
             planning_metadata=dict(getattr(row, "planning_metadata", {}) or {}),
             created_at=row.created_at,
             updated_at=row.updated_at,
@@ -147,6 +153,10 @@ class SqlAlchemyRoadmapRepository(RoadmapRepositoryPort):
                 status=roadmap.status.value,
                 start_date=roadmap.start_date,
                 target_date=roadmap.target_date,
+                weekly_reschedule_budget=roadmap.weekly_reschedule_budget,
+                weekly_reschedule_used=roadmap.weekly_reschedule_used,
+                budget_week_start=roadmap.budget_week_start,
+                last_study_activity_at=roadmap.last_study_activity_at,
                 planning_metadata=dict(roadmap.planning_metadata),
                 created_at=created,
                 updated_at=now,
@@ -158,6 +168,10 @@ class SqlAlchemyRoadmapRepository(RoadmapRepositoryPort):
             row.status = roadmap.status.value
             row.start_date = roadmap.start_date
             row.target_date = roadmap.target_date
+            row.weekly_reschedule_budget = roadmap.weekly_reschedule_budget
+            row.weekly_reschedule_used = roadmap.weekly_reschedule_used
+            row.budget_week_start = roadmap.budget_week_start
+            row.last_study_activity_at = roadmap.last_study_activity_at
             row.planning_metadata = dict(roadmap.planning_metadata)
             row.updated_at = now
 
@@ -237,12 +251,15 @@ class SqlAlchemyMilestoneRepository(MilestoneRepositoryPort):
 
     @staticmethod
     def _to_domain(row: MilestoneORM) -> Milestone:
+        raw_phase_order = getattr(row, "phase_order", None)
         return Milestone(
             id=row.id,
             roadmap_id=row.roadmap_id,
             sequence_order=row.sequence_order,
             title=row.title,
             description=row.description,
+            phase_name=getattr(row, "phase_name", None),
+            phase_order=int(raw_phase_order) if raw_phase_order is not None else None,
             learning_outcomes=tuple(getattr(row, "learning_outcomes", []) or []),
             completion_criteria=getattr(row, "completion_criteria", None),
             estimated_effort_minutes=int(getattr(row, "estimated_effort_minutes", 60) or 60),
@@ -281,6 +298,8 @@ class SqlAlchemyMilestoneRepository(MilestoneRepositoryPort):
                 row.sequence_order = seq
                 row.title = m.title
                 row.description = m.description
+                row.phase_name = m.phase_name
+                row.phase_order = m.phase_order
                 row.learning_outcomes = list(m.learning_outcomes)
                 row.completion_criteria = m.completion_criteria
                 row.estimated_effort_minutes = m.estimated_effort_minutes
@@ -298,6 +317,8 @@ class SqlAlchemyMilestoneRepository(MilestoneRepositoryPort):
                     sequence_order=seq,
                     title=m.title,
                     description=m.description,
+                    phase_name=m.phase_name,
+                    phase_order=m.phase_order,
                     learning_outcomes=list(m.learning_outcomes),
                     completion_criteria=m.completion_criteria,
                     estimated_effort_minutes=m.estimated_effort_minutes,

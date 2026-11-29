@@ -61,6 +61,8 @@ class ScheduleChangeLogAdapter(ScheduleChangeLogPort):
         total_shifted_minutes: int = 0,
         diff_payload: dict[str, Any] | None = None,
         now: datetime | None = None,
+        counts_toward_budget: bool = True,
+        disruption_category: str | None = None,
     ) -> ScheduleChangeLogEntryDTO:
         normalized_trigger = normalize_trigger_type(trigger_type)
         effective_now = now or datetime.now(UTC)
@@ -78,6 +80,8 @@ class ScheduleChangeLogAdapter(ScheduleChangeLogPort):
             affected_tasks_count=max(0, int(affected_tasks_count)),
             total_shifted_minutes=max(0, int(total_shifted_minutes)),
             diff_payload=payload,
+            disruption_category=disruption_category,
+            counts_toward_budget=bool(counts_toward_budget),
             created_at=effective_now,
         )
         self._session.add(row)
@@ -94,6 +98,8 @@ class ScheduleChangeLogAdapter(ScheduleChangeLogPort):
             total_shifted_minutes=row.total_shifted_minutes,
             diff_payload=row.diff_payload,
             created_at=row.created_at,
+            counts_toward_budget=bool(row.counts_toward_budget),
+            disruption_category=row.disruption_category,
         )
 
     async def record_change_log(
@@ -108,6 +114,8 @@ class ScheduleChangeLogAdapter(ScheduleChangeLogPort):
         total_shifted_minutes: int = 0,
         diff_payload: dict[str, Any] | None = None,
         now: datetime | None = None,
+        counts_toward_budget: bool = True,
+        disruption_category: str | None = None,
     ) -> ScheduleChangeLogEntryDTO:
         return await self.log_schedule_change(
             roadmap_id=roadmap_id,
@@ -119,6 +127,8 @@ class ScheduleChangeLogAdapter(ScheduleChangeLogPort):
             total_shifted_minutes=total_shifted_minutes,
             diff_payload=diff_payload,
             now=now,
+            counts_toward_budget=counts_toward_budget,
+            disruption_category=disruption_category,
         )
 
 

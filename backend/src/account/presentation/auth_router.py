@@ -571,6 +571,7 @@ async def get_current_user_profile(
         full_name=current_user.full_name,
         role=current_user.role,
         tier=current_user.tier,
+        premium_expires_at=getattr(current_user, "premium_expires_at", None),
         created_at=current_user.created_at.isoformat(),
     )
 

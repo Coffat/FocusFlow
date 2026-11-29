@@ -375,6 +375,129 @@ async def _handle_persist_session_completed_notification(
     )
 
 
+@broker.task(schedule=[{"cron": "*/5 * * * *"}])
+async def sweep_expired_pending_payments(
+    session_factory: Any = None,
+    now: datetime | None = None,
+    limit: int = 200,
+) -> int:
+    """Cron sweeper: transition overdue PENDING payment transactions to EXPIRED (UC-ACC-08)."""
+    from src.account.application.use_cases.billing_lifecycle import ExpirePendingPaymentsUseCase
+    from src.account.infrastructure.repositories.payment_transaction_repository import (
+        SqlAlchemyPaymentTransactionRepository,
+    )
+    from src.shared_kernel.infrastructure.database.sqlalchemy_uow import SqlAlchemyUnitOfWork
+
+    session_maker = session_factory or async_session_factory
+    async with session_maker() as session:
+        use_case = ExpirePendingPaymentsUseCase(
+            payment_repo=SqlAlchemyPaymentTransactionRepository(session),
+            uow=SqlAlchemyUnitOfWork(session),
+        )
+        expired_count = await use_case.execute(now=now, limit=limit)
+    if expired_count > 0:
+        logger.info("Expired %d overdue PENDING payment transaction(s)", expired_count)
+    return expired_count
+
+
+@broker.task(schedule=[{"cron": "0 0 1 * *"}])
+async def reset_monthly_ai_quotas(
+    session_factory: Any = None,
+    now: datetime | None = None,
+    limit: int = 500,
+) -> int:
+    """Monthly cron: reset AI quota used_calls=0 on the 1st of each month (UC-ACC-09)."""
+    from src.account.application.use_cases.billing_lifecycle import ResetMonthlyAIQuotaUseCase
+    from src.account.infrastructure.repositories.user_repository import (
+        SqlAlchemyUserRepository,
+    )
+    from src.shared_kernel.infrastructure.database.sqlalchemy_uow import SqlAlchemyUnitOfWork
+
+    session_maker = session_factory or async_session_factory
+    async with session_maker() as session:
+        use_case = ResetMonthlyAIQuotaUseCase(
+            user_repo=SqlAlchemyUserRepository(session),
+            uow=SqlAlchemyUnitOfWork(session),
+        )
+        reset_count = await use_case.execute(now=now, limit=limit)
+    if reset_count > 0:
+        logger.info("Reset monthly AI quota for %d user(s)", reset_count)
+    return reset_count
+
+
+@broker.task(schedule=[{"cron": "10 0 * * *"}])
+async def downgrade_expired_premium_users(
+    session_factory: Any = None,
+    now: datetime | None = None,
+    limit: int = 100,
+) -> int:
+    """Daily cron: downgrade expired PREMIUM users -> FREE and emit outbox event (UC-ACC-10)."""
+    from src.account.application.use_cases.billing_lifecycle import (
+        DowngradeExpiredPremiumUsersUseCase,
+    )
+    from src.account.infrastructure.repositories.user_repository import (
+        SqlAlchemyUserRepository,
+    )
+    from src.shared_kernel.infrastructure.database.sqlalchemy_uow import SqlAlchemyUnitOfWork
+    from src.shared_kernel.infrastructure.outbox.repository import SqlAlchemyOutboxRepository
+
+    session_maker = session_factory or async_session_factory
+    async with session_maker() as session:
+        use_case = DowngradeExpiredPremiumUsersUseCase(
+            user_repo=SqlAlchemyUserRepository(session),
+            outbox_repo=SqlAlchemyOutboxRepository(session),
+            uow=SqlAlchemyUnitOfWork(session),
+        )
+        downgraded_count = await use_case.execute(now=now, limit=limit)
+    if downgraded_count > 0:
+        logger.info("Downgraded %d expired PREMIUM user(s) to FREE", downgraded_count)
+    return downgraded_count
+
+
+async def _handle_user_upgraded_to_premium_notification(
+    event_id: UUID, payload: dict[str, Any]
+) -> None:
+    raw_user_id = payload.get("user_id")
+    if not raw_user_id:
+        return
+    plan_code = str(payload.get("plan_code") or "PREMIUM_MONTHLY")
+    plan_label = "Premium Hàng Năm" if plan_code == "PREMIUM_YEARLY" else "Premium Hàng Tháng"
+    raw_expires = payload.get("premium_expires_at")
+    expiry_suffix = f" (hiệu lực đến {str(raw_expires)[:10]})" if raw_expires else ""
+    await _persist_notification_from_outbox(
+        user_id=UUID(str(raw_user_id)),
+        event_id=event_id,
+        notification_type="BILLING_UPGRADED",
+        title="Nâng cấp gói Premium thành công",
+        content=(
+            f"Gói {plan_label} của bạn đã được kích hoạt{expiry_suffix}. "
+            "Hạn mức AI hàng tháng đã tăng lên 300 lượt và hỗ trợ tối đa 15 lộ trình hoạt động."
+        ),
+        resource_url="/settings",
+    )
+
+
+async def _handle_user_downgraded_to_free_notification(
+    event_id: UUID, payload: dict[str, Any]
+) -> None:
+    raw_user_id = payload.get("user_id")
+    if not raw_user_id:
+        return
+    max_active = int(payload.get("max_active_roadmaps") or 3)
+    await _persist_notification_from_outbox(
+        user_id=UUID(str(raw_user_id)),
+        event_id=event_id,
+        notification_type="BILLING_DOWNGRADED",
+        title="Gói Premium đã hết hạn",
+        content=(
+            f"Gói Premium của bạn đã hết hạn và tài khoản đã chuyển về gói Miễn phí "
+            f"(30 lượt AI/tháng, giữ tối đa {max_active} lộ trình hoạt động theo quy tắc EDF). "
+            "Bạn có thể gia hạn bất cứ lúc nào để mở khóa lại toàn bộ lộ trình."
+        ),
+        resource_url="/settings",
+    )
+
+
 register_outbox_handler(
     "OverdueTaskAlertEvent",
     "account.overdue_task_alert_email",
@@ -404,4 +527,14 @@ register_outbox_handler(
     "StudySessionCompletedEvent",
     "account.persist_session_completed_notification",
     _handle_persist_session_completed_notification,
+)
+register_outbox_handler(
+    "UserUpgradedToPremiumEvent",
+    "account.user_upgraded_notification",
+    _handle_user_upgraded_to_premium_notification,
+)
+register_outbox_handler(
+    "UserDowngradedToFreeEvent",
+    "account.user_downgraded_notification",
+    _handle_user_downgraded_to_free_notification,
 )

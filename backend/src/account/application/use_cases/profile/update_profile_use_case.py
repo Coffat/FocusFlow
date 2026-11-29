@@ -84,6 +84,7 @@ class UpdateProfileUseCase:
             timezone=dto.timezone,
             role=target_user.role,
             tier=target_user.tier,
+            premium_expires_at=getattr(target_user, "premium_expires_at", None),
             created_at=(
                 target_user.created_at.isoformat()
                 if hasattr(target_user.created_at, "isoformat")
@@ -104,6 +105,7 @@ class UpdateProfileUseCase:
             timezone=user.timezone,
             role=user.role,
             tier=user.tier,
+            premium_expires_at=getattr(user, "premium_expires_at", None),
             created_at=(
                 user.created_at.isoformat()
                 if hasattr(user.created_at, "isoformat")
@@ -139,6 +141,7 @@ class GetProfileUseCase:
             timezone=user.timezone,
             role=user.role,
             tier=user.tier,
+            premium_expires_at=getattr(user, "premium_expires_at", None),
             created_at=(
                 user.created_at.isoformat()
                 if hasattr(user.created_at, "isoformat")

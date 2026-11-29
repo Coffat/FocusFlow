@@ -1,7 +1,11 @@
+from collections.abc import Sequence
 from typing import Protocol
 from uuid import UUID
 
-from src.account.domain.models.learner_memory import LearnerMemoryItem
+from src.account.domain.models.learner_memory import (
+    LearnerConceptMastery,
+    LearnerMemoryItem,
+)
 
 
 class LearnerMemoryRepositoryPort(Protocol):
@@ -14,3 +18,9 @@ class LearnerMemoryRepositoryPort(Protocol):
     async def has_rejected_key(self, user_id: UUID, memory_key: str) -> bool: ...
 
     async def reset_profile(self, user_id: UUID) -> None: ...
+
+    async def list_concept_masteries(
+        self,
+        user_id: UUID,
+        concept_keys: Sequence[str] | None = None,
+    ) -> list[LearnerConceptMastery]: ...

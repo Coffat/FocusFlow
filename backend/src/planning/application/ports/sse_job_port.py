@@ -11,9 +11,9 @@ from src.planning.domain.exceptions.planning_exceptions import (
 )
 from src.shared_kernel.domain.exceptions import DomainError
 
-# Keep the transport alive beyond the Shared AI Harness hard timeout (110s),
-# leaving enough time to persist and deliver the terminal failure event.
-DEFAULT_SSE_STREAM_TIMEOUT_SECONDS = 210.0
+# Keep the transport alive beyond the multi-wave pipeline ceiling (300s),
+# leaving enough buffer to persist and deliver the terminal completed/failed event.
+DEFAULT_SSE_STREAM_TIMEOUT_SECONDS = 330.0
 
 DEFAULT_SSE_TIMEOUT_MESSAGE = (
     "Quá thời gian xử lý AI. Vui lòng thử lại hoặc tiếp tục từ checkpoint."

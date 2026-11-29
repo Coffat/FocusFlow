@@ -270,16 +270,28 @@ class MilestoneItemLLMOutput(BaseModel):
     sequence_order: int = Field(
         ..., ge=1, description="Thứ tự liên tục của cột mốc bắt đầu từ 1 (1, 2, ...)."
     )
+    phase_order: int | None = Field(
+        default=None,
+        ge=1,
+        description="Thứ tự giai đoạn/nhánh kiến thức (Phase) bắt đầu từ 1 (luôn điền cho mọi cột mốc).",
+    )
+    phase_name: str | None = Field(
+        default=None,
+        min_length=2,
+        max_length=120,
+        description="Tên giai đoạn/nhánh kiến thức (Phase/Track) súc tích bằng tiếng Việt (luôn điền cho mọi cột mốc).",
+    )
     title: str = Field(
         ..., min_length=1, description="Tên cột mốc ngắn gọn, rõ ràng bằng tiếng Việt."
     )
     description: str = Field(
-        default="", description="Mô tả trọng tâm kiến thức và phạm vi của cột mốc."
+        default="",
+        description="Mô tả súc tích (1-2 câu) trọng tâm kiến thức và phạm vi của cột mốc.",
     )
     learning_outcomes: list[str] = Field(
         ...,
         min_length=1,
-        description="Danh sách kết quả học tập đo lường được (gắn với mã M{sequence_order}-O{index} ở bước sau).",
+        description="Danh sách 2-4 kết quả học tập đo lường được (gắn với mã M{sequence_order}-O{index} ở bước sau).",
     )
     completion_criteria: str = Field(
         ...,
@@ -289,7 +301,7 @@ class MilestoneItemLLMOutput(BaseModel):
     estimated_effort_minutes: int = Field(
         ...,
         ge=15,
-        description="Tổng thời lượng ước tính thực tế cho cột mốc (phút, >= 15; thường 60..600 phút).",
+        description="Tổng thời lượng ước tính thực tế để làm chủ cột mốc (phút, >= 15), phản ánh đúng độ sâu kiến thức và trình độ người học.",
     )
     required_concepts: list[str] = Field(
         default_factory=list,
@@ -444,39 +456,6 @@ class PedagogicalJudgeLLMOutput(BaseModel):
         if self.score >= 60 and not has_blocking_issue:
             return "PASS"
         return "FAIL"
-
-
-class CriticIssueLLMOutput(BaseModel):
-    """Single quality issue emitted by an independent critic or arbiter (T2.1)."""
-
-    code: str = Field(..., min_length=1, description="Mã lỗi chuẩn hóa (vd: PREREQUISITE_ORDER).")
-    severity: Literal["WARNING", "ERROR"] = Field(
-        default="WARNING", description="Mức độ: WARNING (cảnh báo) hoặc ERROR (lỗi nặng cần sửa)."
-    )
-    message: str = Field(..., min_length=1, description="Mô tả ngắn gọn vấn đề kèm dẫn chứng.")
-    evidence: str | None = Field(
-        default=None, description="Bằng chứng cụ thể trích từ payload (tên/ID mục bị lỗi)."
-    )
-    task_ref: str | None = Field(
-        default=None, description="Mã task_id/UUID hoặc mã cột mốc liên quan nếu có."
-    )
-    suggested_fix: str | None = Field(
-        default=None, description="Đề xuất khắc phục cụ thể để vòng tự sửa lỗi áp dụng."
-    )
-
-
-class CriticQualityLLMOutput(BaseModel):
-    """Pydantic schema for dual quality critics and arbiter outputs (T2.1)."""
-
-    status: Literal["PASS", "WARN", "FAIL"] = Field(
-        ..., description="Kết luận thẩm định: PASS | WARN | FAIL."
-    )
-    score: int | float | None = Field(
-        default=None, ge=0, le=100, description="Điểm chất lượng 0..100 theo rubric."
-    )
-    issues: list[CriticIssueLLMOutput] = Field(
-        default_factory=list, description="Danh sách lỗi/cảnh báo có bằng chứng cụ thể."
-    )
 
 
 class ClarificationOption(BaseModel):
@@ -702,6 +681,8 @@ class SseJobTicketDTO:
 class MilestoneInputItemDTO:
     title: str
     description: str | None = None
+    phase_name: str | None = None
+    phase_order: int | None = None
     sequence_order: int = 1
     milestone_id: UUID | None = None
     learning_outcomes: tuple[str, ...] = ()

@@ -1,3 +1,4 @@
+import copy
 from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -61,7 +62,6 @@ from src.planning.application.use_cases.proposal_generation_use_cases import (
 )
 from src.planning.domain.exceptions.planning_exceptions import (
     FreshCalendarConflictDetectedError,
-    JudgeReviewConfirmationRequiredError,
     PartialScheduleConfirmationRequiredError,
     PlanInfeasibleError,
     PlanningDomainError,
@@ -713,7 +713,12 @@ class UpdateScheduleProposalUseCase:
                     ),
                     code="INVALID_PROPOSAL_STATE_TRANSITION",
                 )
+            if not locked_proposal.original_proposal_data:
+                locked_proposal.original_proposal_data = copy.deepcopy(
+                    locked_proposal.proposal_data
+                )
             locked_proposal.proposal_data = updated_data
+            locked_proposal.user_edit_count = int(locked_proposal.user_edit_count or 0) + 1
             locked_proposal.updated_at = effective_now
             saved_proposal = await self._proposal_repo.save(locked_proposal)
             await self._uow.commit()
@@ -1227,18 +1232,9 @@ class ApplyScheduleProposalUseCase:
         user_confirmed = bool(confirm_soft_overflow or confirm_warnings)
         if gate_result.soft_overflow_warnings and not user_confirmed:
             total_overflow = sum(w.overflow_minutes for w in gate_result.soft_overflow_warnings)
-            err = SoftOverflowConfirmationRequiredError(overflow_minutes=total_overflow)
-            err.warnings = [w.to_dict() for w in gate_result.soft_overflow_warnings]  # type: ignore[attr-defined]
-            raise err
-
-        proposal_judge_status = str(normalized_data.get("judge_status", "PASSED")).upper()
-        if (
-            proposal_judge_status in ("NEEDS_REVIEW", "REVIEW_PENDING", "FAILED", "ERROR")
-            and not user_confirmed
-        ):
-            raise JudgeReviewConfirmationRequiredError(
-                judge_status=proposal_judge_status,
-                advisory_warnings=[str(w) for w in normalized_data.get("advisory_warnings", [])],
+            raise SoftOverflowConfirmationRequiredError(
+                overflow_minutes=total_overflow,
+                warnings=[w.to_dict() for w in gate_result.soft_overflow_warnings],
             )
 
         effective_tier = tier or "FREE"
@@ -1985,6 +1981,7 @@ class SaveManualRoadmapPlanUseCase:
             roadmap_id=roadmap_id,
             user_id=user_id,
             proposal_data=proposal_data,
+            original_proposal_data=copy.deepcopy(proposal_data),
             status=ScheduleProposalStatus.DRAFT,
             applied_at=None,
             created_at=effective_now,
@@ -2523,6 +2520,7 @@ async def _build_reoptimized_draft_proposal(
         roadmap_id=roadmap_id,
         user_id=user_id,
         proposal_data=proposal_data,
+        original_proposal_data=copy.deepcopy(proposal_data),
         proposal_type=proposal_type,
         status=ScheduleProposalStatus.DRAFT,
         applied_at=None,

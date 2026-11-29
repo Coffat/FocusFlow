@@ -1,5 +1,6 @@
 import re
 from dataclasses import dataclass
+from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
@@ -100,6 +101,7 @@ class UserProfileSchema(BaseModel):
     full_name: str
     role: str
     tier: str
+    premium_expires_at: datetime | None = None
     created_at: str
 
     model_config = ConfigDict(from_attributes=True)

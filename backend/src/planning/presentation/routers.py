@@ -2,7 +2,18 @@ from collections.abc import AsyncGenerator
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, File, Form, Header, HTTPException, Query, Request, UploadFile, status
+from fastapi import (
+    APIRouter,
+    Body,
+    File,
+    Form,
+    Header,
+    HTTPException,
+    Query,
+    Request,
+    UploadFile,
+    status,
+)
 from fastapi.responses import JSONResponse, StreamingResponse
 
 from src.account.public_api import QuotaExceededError
@@ -14,10 +25,14 @@ from src.planning.application.dtos.planning_dtos import (
 )
 from src.planning.application.knowledge.safe_url_fetcher import UnsafeUrlError
 from src.planning.application.ports.sse_job_port import SseJobNotFoundError, SseJobPort
+from src.planning.application.services.domino_shift_orchestrator import (
+    DominoShiftExecutionSummary,
+)
 from src.planning.application.use_cases.knowledge_source_use_cases import (
     InvalidKnowledgeSourceError,
 )
 from src.planning.domain.exceptions.planning_exceptions import (
+    ActiveStudySessionBlocksPauseError,
     AIExecutionError,
     FreshCalendarConflictDetectedError,
     GoalNotFoundError,
@@ -63,6 +78,7 @@ from src.planning.presentation.deps import (
     InitiateProposalGenUseCaseDep,
     KnowledgeSourceRepositoryDep,
     ListRoadmapsUseCaseDep,
+    ListScheduleChangesUseCaseDep,
     PauseRoadmapUseCaseDep,
     ReoptimizeScheduleProposalUseCaseDep,
     ResumeRoadmapUseCaseDep,
@@ -75,6 +91,7 @@ from src.planning.presentation.deps import (
     UpdateRoadmapUseCaseDep,
 )
 from src.planning.presentation.schemas.planning_schemas import (
+    ActivePauseItemResponse,
     ApplyScheduleProposalRequest,
     ApplyScheduleProposalResponse,
     ApproveMilestonesRequest,
@@ -83,15 +100,22 @@ from src.planning.presentation.schemas.planning_schemas import (
     CreateKnowledgeUrlRequest,
     CreateManualRoadmapPlanRequest,
     CreateRoadmapRequest,
+    DominoShiftRoadmapResponse,
+    DominoShiftSummarySchema,
     GoalResponse,
     KnowledgeSourceResponse,
+    LearningResourceSchema,
     MilestoneGenerationRequest,
     MilestoneListResponse,
     MilestoneResponse,
     OfficialScheduleResponse,
+    PauseRoadmapRequest,
     PlanningConflictResponse,
+    ResumeRoadmapRequest,
     RoadmapDetailResponse,
     RoadmapResponse,
+    ScheduleChangeHistoryResponse,
+    ScheduleChangeLogItemResponse,
     ScheduledTaskResponse,
     ScheduleFeasibilitySchema,
     ScheduleProposalResponse,
@@ -168,6 +192,11 @@ def _handle_planning_error(exc: DomainError) -> JSONResponse:
             content={"code": exc.code, "message": exc.message, "detail": exc.message},
         )
     if isinstance(exc, (IdempotencyInProgressError, ProposalSupersededError)):
+        return JSONResponse(
+            status_code=status.HTTP_409_CONFLICT,
+            content={"code": exc.code, "message": exc.message, "detail": exc.message},
+        )
+    if isinstance(exc, ActiveStudySessionBlocksPauseError):
         return JSONResponse(
             status_code=status.HTTP_409_CONFLICT,
             content={"code": exc.code, "message": exc.message, "detail": exc.message},
@@ -293,10 +322,40 @@ def _to_roadmap_response(roadmap: Roadmap, goal: Goal | None = None) -> RoadmapR
         status=roadmap.status.value,
         start_date=roadmap.start_date,
         target_date=roadmap.target_date,
+        weekly_reschedule_budget=roadmap.weekly_reschedule_budget,
+        weekly_reschedule_used=roadmap.weekly_reschedule_used,
+        weekly_reschedule_remaining=roadmap.weekly_reschedule_remaining,
+        budget_week_start=roadmap.budget_week_start,
         created_at=roadmap.created_at,
         updated_at=roadmap.updated_at,
         goal=_to_goal_response(goal) if goal is not None else None,
         preliminary_feasibility=_extract_preliminary_feasibility(roadmap),
+    )
+
+
+def _to_domino_shift_roadmap_response(
+    roadmap: Roadmap,
+    summary: DominoShiftExecutionSummary | None = None,
+) -> DominoShiftRoadmapResponse:
+    base = _to_roadmap_response(roadmap)
+    summary_schema = (
+        DominoShiftSummarySchema(
+            mode=summary.mode,
+            affected_tasks_count=summary.affected_tasks_count,
+            affected_blocks_count=summary.affected_blocks_count,
+            available_days_shifted=summary.available_days_shifted,
+            total_shifted_minutes=summary.total_shifted_minutes,
+            projected_end_date=summary.projected_end_date,
+            deadline_exceeded=summary.deadline_exceeded,
+            protected_blocks_shifted_count=len(summary.protected_blocks_shifted),
+            soft_overflow_applied=summary.soft_overflow_applied,
+        )
+        if summary is not None
+        else None
+    )
+    return DominoShiftRoadmapResponse(
+        **base.model_dump(),
+        domino_shift_summary=summary_schema,
     )
 
 
@@ -305,6 +364,8 @@ def _to_milestone_response(m: Milestone) -> MilestoneResponse:
         id=m.id,
         roadmap_id=m.roadmap_id,
         sequence_order=m.sequence_order,
+        phase_name=m.phase_name,
+        phase_order=m.phase_order,
         title=m.title,
         description=m.description,
         learning_outcomes=list(m.learning_outcomes),
@@ -317,6 +378,34 @@ def _to_milestone_response(m: Milestone) -> MilestoneResponse:
         created_at=m.created_at,
         updated_at=m.updated_at,
     )
+
+
+def _to_learning_resource_schemas(
+    raw_resources: tuple[dict[str, object], ...] | list[dict[str, object]],
+) -> list[LearningResourceSchema]:
+    items: list[LearningResourceSchema] = []
+    for raw in raw_resources:
+        if not isinstance(raw, dict):
+            continue
+        title = str(raw.get("title") or "").strip()
+        url = str(raw.get("url") or "").strip()
+        if not title or not url:
+            continue
+        res_type = str(raw.get("type") or raw.get("resource_type") or "DOCS").strip() or "DOCS"
+        raw_desc = raw.get("description")
+        desc = str(raw_desc).strip() if raw_desc is not None and str(raw_desc).strip() else None
+        try:
+            items.append(
+                LearningResourceSchema(
+                    title=title[:255],
+                    url=url,
+                    type=res_type,
+                    description=desc,
+                )
+            )
+        except ValueError:
+            continue
+    return items
 
 
 def _to_ticket_response(ticket: SseJobTicketDTO) -> SseJobTicketResponse:
@@ -465,6 +554,64 @@ def _to_proposal_response(view: ScheduleProposalViewDTO) -> ScheduleProposalResp
 async def get_planning_context_status() -> dict[str, str]:
     """Bounded Context 2 health/status endpoint (UC-07..UC-10, UC-12)."""
     return {"context": "planning", "status": "ready"}
+
+
+@router.get(
+    "/schedule-changes",
+    response_model=ScheduleChangeHistoryResponse,
+    status_code=status.HTTP_200_OK,
+    summary="List schedule change history and active pause records for the authenticated learner",
+)
+async def list_schedule_changes(
+    user_id: CurrentLearnerIdDep,
+    use_case: ListScheduleChangesUseCaseDep,
+    roadmap_id: UUID | None = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 30,
+) -> ScheduleChangeHistoryResponse | JSONResponse:
+    try:
+        history = await use_case.execute(
+            user_id=user_id,
+            roadmap_id=roadmap_id,
+            limit=limit,
+        )
+        return ScheduleChangeHistoryResponse(
+            items=[
+                ScheduleChangeLogItemResponse(
+                    id=item.id,
+                    roadmap_id=item.roadmap_id,
+                    roadmap_title=item.roadmap_title,
+                    schedule_id=item.schedule_id,
+                    task_id=item.task_id,
+                    trigger_type=item.trigger_type,
+                    action_type=item.action_type,
+                    reason=item.reason,
+                    affected_tasks_count=item.affected_tasks_count,
+                    total_shifted_minutes=item.total_shifted_minutes,
+                    diff_payload=dict(item.diff_payload),
+                    disruption_category=item.disruption_category,
+                    counts_toward_budget=item.counts_toward_budget,
+                    created_at=item.created_at,
+                )
+                for item in history.items
+            ],
+            active_pauses=[
+                ActivePauseItemResponse(
+                    id=pause.id,
+                    roadmap_id=pause.roadmap_id,
+                    roadmap_title=pause.roadmap_title,
+                    pause_start_date=pause.pause_start_date,
+                    pause_end_date=pause.pause_end_date,
+                    shifted_days=pause.shifted_days,
+                    reason=pause.reason,
+                    status=pause.status,
+                    created_at=pause.created_at,
+                    updated_at=pause.updated_at,
+                )
+                for pause in history.active_pauses
+            ],
+        )
+    except DomainError as exc:
+        return _handle_planning_error(exc)
 
 
 @router.post(
@@ -845,6 +992,10 @@ async def get_roadmap_detail(
             status=detail.roadmap.status.value,
             start_date=detail.roadmap.start_date,
             target_date=detail.roadmap.target_date,
+            weekly_reschedule_budget=detail.roadmap.weekly_reschedule_budget,
+            weekly_reschedule_used=detail.roadmap.weekly_reschedule_used,
+            weekly_reschedule_remaining=detail.roadmap.weekly_reschedule_remaining,
+            budget_week_start=detail.roadmap.budget_week_start,
             created_at=detail.roadmap.created_at,
             updated_at=detail.roadmap.updated_at,
             goal=_to_goal_response(detail.goal) if detail.goal is not None else None,
@@ -860,7 +1011,10 @@ async def get_roadmap_detail(
                     roadmap_id=t.roadmap_id,
                     milestone_id=t.milestone_id,
                     title=t.title,
+                    description=t.description,
+                    concept_id=t.concept_id,
                     estimated_minutes=t.estimated_minutes,
+                    learning_resources=_to_learning_resource_schemas(t.learning_resources),
                     scheduled_date=t.scheduled_date,
                     scheduled_start=t.scheduled_start,
                     scheduled_end=t.scheduled_end,
@@ -927,25 +1081,35 @@ async def archive_roadmap(
 
 @roadmaps_router.post(
     "/{roadmap_id}/pause",
-    response_model=RoadmapResponse,
+    response_model=DominoShiftRoadmapResponse,
+    responses={409: {"model": PlanningConflictResponse}},
     status_code=status.HTTP_200_OK,
-    summary="Pause an ACTIVE Roadmap (`ACTIVE -> PAUSED`, UC-22)",
+    summary="Pause an ACTIVE Roadmap (`ACTIVE -> PAUSED`) with Domino Shift (UC-22)",
 )
 async def pause_roadmap(
     roadmap_id: UUID,
     user_id: CurrentLearnerIdDep,
     use_case: PauseRoadmapUseCaseDep,
-) -> RoadmapResponse | JSONResponse:
+    request: PauseRoadmapRequest | None = Body(default=None),
+) -> DominoShiftRoadmapResponse | JSONResponse:
     try:
-        paused = await use_case.execute(user_id=user_id, roadmap_id=roadmap_id)
-        return _to_roadmap_response(paused)
+        result = await use_case.execute_with_summary(
+            user_id=user_id,
+            roadmap_id=roadmap_id,
+            pause_start_date=request.pause_start_date if request is not None else None,
+            pause_end_date=request.pause_end_date if request is not None else None,
+            reason=request.reason if request is not None else None,
+            confirm_soft_overflow=(request.confirm_soft_overflow if request is not None else False),
+        )
+        return _to_domino_shift_roadmap_response(result.roadmap, result.summary)
     except DomainError as exc:
         return _handle_planning_error(exc)
 
 
 @roadmaps_router.post(
     "/{roadmap_id}/resume",
-    response_model=RoadmapResponse,
+    response_model=DominoShiftRoadmapResponse,
+    responses={409: {"model": PlanningConflictResponse}},
     status_code=status.HTTP_200_OK,
     summary="Resume a PAUSED Roadmap (`PAUSED -> ACTIVE`) applying Domino Shift (UC-22)",
 )
@@ -953,15 +1117,23 @@ async def resume_roadmap(
     roadmap_id: UUID,
     user_id: CurrentLearnerIdDep,
     use_case: ResumeRoadmapUseCaseDep,
-    shift_days: int | None = Query(default=None, ge=0, le=365),
-) -> RoadmapResponse | JSONResponse:
+    payload: ResumeRoadmapRequest | None = Body(default=None),
+    shift_days: int | None = Query(
+        default=None,
+        ge=0,
+        le=365,
+        deprecated=True,
+        description="Deprecated; Domino Shift now computes shifts deterministically from availability and PauseRecord.",
+    ),
+) -> DominoShiftRoadmapResponse | JSONResponse:
     try:
-        resumed = await use_case.execute(
+        result = await use_case.execute_with_summary(
             user_id=user_id,
             roadmap_id=roadmap_id,
             shift_days=shift_days,
+            confirm_soft_overflow=(payload.confirm_soft_overflow if payload is not None else False),
         )
-        return _to_roadmap_response(resumed)
+        return _to_domino_shift_roadmap_response(result.roadmap, result.summary)
     except DomainError as exc:
         return _handle_planning_error(exc)
 
@@ -1070,6 +1242,8 @@ async def update_milestones(
             MilestoneInputItemDTO(
                 milestone_id=m.milestone_id or m.id,
                 sequence_order=m.sequence_order,
+                phase_name=m.phase_name,
+                phase_order=m.phase_order,
                 title=m.title,
                 description=m.description,
                 learning_outcomes=tuple(m.learning_outcomes),

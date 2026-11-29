@@ -1,5 +1,6 @@
 from src.planning.domain.exceptions.planning_exceptions import (
     ActiveRoadmapLimitExceededError,
+    ActiveStudySessionBlocksPauseError,
     GoalNotFoundError,
     InsufficientCapacityError,
     InvalidMilestoneSequenceError,
@@ -18,6 +19,7 @@ from src.planning.domain.exceptions.planning_exceptions import (
 
 __all__ = [
     "ActiveRoadmapLimitExceededError",
+    "ActiveStudySessionBlocksPauseError",
     "GoalNotFoundError",
     "InsufficientCapacityError",
     "InvalidMilestoneSequenceError",
