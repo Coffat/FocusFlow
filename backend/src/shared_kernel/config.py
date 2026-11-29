@@ -208,6 +208,18 @@ class Settings(BaseSettings):
     ai_proposal_finalize_reserve_seconds: float = 6.0
     ai_multi_wave_extra_seconds_per_wave: float = Field(default=42.0, ge=10.0, le=120.0)
     ai_multi_wave_max_pipeline_timeout_seconds: float = Field(default=300.0, ge=55.0, le=600.0)
+    ai_prefetch_budget_seconds: float = 5.0
+    ai_grounded_min_remaining_to_dispatch_seconds: float = 2.0
+    ai_grounded_resource_per_query_timeout_seconds: float = 3.5
+    ai_grounded_resource_max_calls_per_job: int = 3
+    ai_grounded_resource_max_concurrency: int = 2
+    ai_grounded_circuit_failure_threshold: int = 3
+    ai_grounded_circuit_open_seconds: int = 60
+    ai_min_wave_llm_budget_seconds: float = 20.0
+    ai_max_tasks_per_subjob: int = 10
+    ai_max_milestone_minutes_per_subjob: int = 900
+    ai_decomposer_prompt_resource_cap: int = 3
+    ai_grounded_cache_ttl_seconds: int = 86_400
 
     enable_tier3_judge: bool = False
     decomposer_architecture_mode: Literal["monolithic", "milestone_scoped"] = "milestone_scoped"
@@ -309,6 +321,30 @@ class Settings(BaseSettings):
             raise ValueError("ai_max_concurrent_llm_requests must be >= 1")
         if int(self.ai_decomposer_max_concurrency) < 1:
             raise ValueError("ai_decomposer_max_concurrency must be >= 1")
+        positive_float_fields = (
+            "ai_prefetch_budget_seconds",
+            "ai_grounded_min_remaining_to_dispatch_seconds",
+            "ai_grounded_resource_per_query_timeout_seconds",
+            "ai_min_wave_llm_budget_seconds",
+        )
+        for field_name in positive_float_fields:
+            val = float(getattr(self, field_name))
+            if val <= 0:
+                raise ValueError(f"{field_name} must be > 0 (got {val})")
+        positive_int_fields = (
+            "ai_grounded_resource_max_calls_per_job",
+            "ai_grounded_resource_max_concurrency",
+            "ai_grounded_circuit_failure_threshold",
+            "ai_grounded_circuit_open_seconds",
+            "ai_max_tasks_per_subjob",
+            "ai_max_milestone_minutes_per_subjob",
+            "ai_decomposer_prompt_resource_cap",
+            "ai_grounded_cache_ttl_seconds",
+        )
+        for field_name in positive_int_fields:
+            int_val = int(getattr(self, field_name))
+            if int_val < 1:
+                raise ValueError(f"{field_name} must be >= 1 (got {int_val})")
         hard_cap = float(self.ai_hard_timeout_seconds)
         if hard_cap <= 0:
             raise ValueError("ai_hard_timeout_seconds must be > 0")

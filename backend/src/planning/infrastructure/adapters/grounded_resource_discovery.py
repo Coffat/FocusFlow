@@ -10,9 +10,11 @@ import re
 import threading
 import time
 from collections import OrderedDict
-from collections.abc import Sequence
-from typing import Any
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from typing import Any, Literal
 from urllib.parse import urljoin, urlsplit
+from weakref import WeakKeyDictionary
 
 import httpx
 import structlog
@@ -23,7 +25,12 @@ from src.planning.application.services.learning_resource_discovery import (
     canonicalize_resource_url,
 )
 from src.planning.domain.models.knowledge_concept import LearningResource
+from src.shared_kernel.application.llm_port import LocalQueueTimeoutError
 from src.shared_kernel.config import get_settings
+from src.shared_kernel.infrastructure.external_ai.litellm_adapter import (
+    acquire_gateway_slot,
+    normalize_gateway_endpoint_key,
+)
 
 logger = structlog.get_logger(__name__)
 
@@ -200,6 +207,155 @@ class _BoundedTTLCache:
             self._entries.clear()
 
 
+_SHARED_MEMORY_CACHE = _BoundedTTLCache(max_entries=DEFAULT_MAX_MEMORY_CACHE_ENTRIES)
+_SHARED_REDIS_LOCK = threading.Lock()
+_SHARED_REDIS_CLIENTS: WeakKeyDictionary[asyncio.AbstractEventLoop, dict[str, Any]] = (
+    WeakKeyDictionary()
+)
+
+
+def clear_shared_grounded_memory_cache() -> None:
+    """Clear the process-wide in-memory grounded resource cache (primarily for unit tests)."""
+    _SHARED_MEMORY_CACHE.clear()
+
+
+def clear_shared_grounded_redis_clients() -> None:
+    """Clear cached per-loop lazy Redis clients (primarily for unit tests)."""
+    with _SHARED_REDIS_LOCK:
+        _SHARED_REDIS_CLIENTS.clear()
+
+
+@dataclass
+class _GroundedCircuitBreakerState:
+    state: Literal["CLOSED", "OPEN", "HALF_OPEN"] = "CLOSED"
+    consecutive_failures: int = 0
+    opened_at: float | None = None
+    half_open_probe_in_flight: bool = False
+
+
+_GROUNDED_CIRCUIT_BREAKERS_LOCK = threading.Lock()
+_GROUNDED_CIRCUIT_BREAKERS: dict[str, _GroundedCircuitBreakerState] = {}
+
+
+def reset_grounded_circuit_breakers() -> None:
+    """Reset process-persistent Tier 2 endpoint circuit breakers (for deterministic tests)."""
+    with _GROUNDED_CIRCUIT_BREAKERS_LOCK:
+        _GROUNDED_CIRCUIT_BREAKERS.clear()
+
+
+def get_grounded_circuit_breaker_state(endpoint_key: str) -> dict[str, Any]:
+    """Return a snapshot of the process-persistent circuit breaker state for an endpoint."""
+    key = (endpoint_key or "").strip() or "google_direct"
+    with _GROUNDED_CIRCUIT_BREAKERS_LOCK:
+        cb = _GROUNDED_CIRCUIT_BREAKERS.get(key)
+        if cb is None:
+            return {
+                "endpoint_key": key,
+                "state": "CLOSED",
+                "consecutive_failures": 0,
+                "opened_at": None,
+                "half_open_probe_in_flight": False,
+            }
+        return {
+            "endpoint_key": key,
+            "state": cb.state,
+            "consecutive_failures": cb.consecutive_failures,
+            "opened_at": cb.opened_at,
+            "half_open_probe_in_flight": cb.half_open_probe_in_flight,
+        }
+
+
+def _try_acquire_circuit_slot(
+    endpoint_key: str,
+    *,
+    open_seconds: float,
+    now: float,
+) -> tuple[bool, bool, Literal["CLOSED", "OPEN", "HALF_OPEN"]]:
+    """Atomically check circuit state and claim the single HALF_OPEN probe slot if cooldown elapsed.
+
+    Returns ``(allowed, is_half_open_probe, current_state)``.
+    """
+    with _GROUNDED_CIRCUIT_BREAKERS_LOCK:
+        cb = _GROUNDED_CIRCUIT_BREAKERS.setdefault(endpoint_key, _GroundedCircuitBreakerState())
+        if cb.state == "CLOSED":
+            return True, False, "CLOSED"
+        if cb.state == "OPEN":
+            if cb.opened_at is not None and (now - cb.opened_at) >= open_seconds:
+                cb.state = "HALF_OPEN"
+                cb.half_open_probe_in_flight = True
+                return True, True, "HALF_OPEN"
+            return False, False, "OPEN"
+        # HALF_OPEN: allow strictly 1 probe in flight
+        if cb.half_open_probe_in_flight:
+            return False, False, "HALF_OPEN"
+        cb.half_open_probe_in_flight = True
+        return True, True, "HALF_OPEN"
+
+
+def _record_circuit_success(endpoint_key: str) -> None:
+    with _GROUNDED_CIRCUIT_BREAKERS_LOCK:
+        cb = _GROUNDED_CIRCUIT_BREAKERS.setdefault(endpoint_key, _GroundedCircuitBreakerState())
+        cb.state = "CLOSED"
+        cb.consecutive_failures = 0
+        cb.opened_at = None
+        cb.half_open_probe_in_flight = False
+
+
+def _record_circuit_provider_failure(
+    endpoint_key: str,
+    *,
+    failure_threshold: int,
+    now: float,
+) -> Literal["CLOSED", "OPEN", "HALF_OPEN"]:
+    threshold = max(1, int(failure_threshold))
+    with _GROUNDED_CIRCUIT_BREAKERS_LOCK:
+        cb = _GROUNDED_CIRCUIT_BREAKERS.setdefault(endpoint_key, _GroundedCircuitBreakerState())
+        cb.half_open_probe_in_flight = False
+        if cb.state == "HALF_OPEN":
+            cb.state = "OPEN"
+            cb.opened_at = now
+            cb.consecutive_failures = max(threshold, cb.consecutive_failures + 1)
+            return cb.state
+        cb.consecutive_failures += 1
+        if cb.consecutive_failures >= threshold:
+            cb.state = "OPEN"
+            cb.opened_at = now
+        return cb.state
+
+
+def _release_circuit_probe_without_failure(
+    endpoint_key: str,
+    *,
+    is_half_open_probe: bool,
+) -> None:
+    """Release HALF_OPEN probe lock on CancelledError or local queue timeout without counting a failure."""
+    if not is_half_open_probe:
+        return
+    with _GROUNDED_CIRCUIT_BREAKERS_LOCK:
+        cb = _GROUNDED_CIRCUIT_BREAKERS.get(endpoint_key)
+        if cb is not None and cb.state == "HALF_OPEN":
+            cb.half_open_probe_in_flight = False
+
+
+def _classify_provider_failure(exc: Exception) -> str:
+    if isinstance(exc, TimeoutError):
+        return "UPSTREAM_REQUEST_TIMEOUT"
+    err_str = str(exc)
+    err_lower = err_str.lower()
+    status_code = getattr(exc, "status_code", None)
+    if status_code is None and isinstance(getattr(exc, "code", None), int):
+        status_code = getattr(exc, "code", None)
+    if status_code == 429 or "429" in err_str or "resource_exhausted" in err_lower:
+        return "UPSTREAM_RATE_LIMITED"
+    if status_code == 503 or "503" in err_str or "unavailable" in err_lower:
+        return "UPSTREAM_UNAVAILABLE"
+    if (isinstance(status_code, int) and status_code >= 500) or "500" in err_str:
+        return "UPSTREAM_HTTP_5XX"
+    if "googlesearch" in err_lower or "google_search" in err_lower or "not supported" in err_lower:
+        return "UNSUPPORTED_GROUNDING_TOOL"
+    return "UPSTREAM_PROVIDER_ERROR"
+
+
 class NoOpGroundedResourceDiscoveryAdapter(GroundedResourceDiscoveryPort):
     """Offline/test/disabled adapter that never performs outbound search calls."""
 
@@ -232,43 +388,121 @@ class GeminiGroundedResourceDiscoveryAdapter(GroundedResourceDiscoveryPort):
         redis_url: str | None = None,
         genai_client: Any | None = None,
         url_fetcher: SafeUrlFetcher | None = None,
+        memory_cache: _BoundedTTLCache | None = None,
+        bulkhead_max_concurrency: int | None = None,
+        circuit_failure_threshold: int | None = None,
+        circuit_open_seconds: float | None = None,
+        clock_fn: Callable[[], float] | None = None,
+        telemetry_callback: Callable[[dict[str, Any]], None] | None = None,
     ) -> None:
+        settings = get_settings()
         self._api_key = (api_key or "").strip()
         self._base_url = (base_url or "").strip()
+        self._endpoint_key = normalize_gateway_endpoint_key(self._base_url, "gemini")
         self._model_name = (model_name or DEFAULT_GROUNDED_MODEL).strip()
-        self._timeout_seconds = max(0.5, float(timeout_seconds))
-        self._url_probe_timeout_seconds = max(0.5, float(url_probe_timeout_seconds))
+        self._timeout_seconds = max(0.05, float(timeout_seconds))
+        self._url_probe_timeout_seconds = max(0.1, float(url_probe_timeout_seconds))
         self._cache_ttl_seconds = max(60, int(cache_ttl_seconds))
         self._redis_client = redis_client
         self._redis_url = (redis_url or "").strip() or None
         self._redis_failed = False
         self._redis_lock = asyncio.Lock()
-        self._memory_cache = _BoundedTTLCache(max_entries=max_memory_cache_entries)
+        if memory_cache is not None:
+            self._memory_cache = memory_cache
+        elif max_memory_cache_entries != DEFAULT_MAX_MEMORY_CACHE_ENTRIES:
+            self._memory_cache = _BoundedTTLCache(max_entries=max_memory_cache_entries)
+        else:
+            self._memory_cache = _SHARED_MEMORY_CACHE
         self._genai_client = genai_client
         self._url_fetcher = url_fetcher or SafeUrlFetcher(
             timeout_seconds=self._url_probe_timeout_seconds,
             max_redirects=3,
         )
+        self._bulkhead_max_concurrency = (
+            max(1, int(bulkhead_max_concurrency)) if bulkhead_max_concurrency is not None else None
+        )
+        self._circuit_failure_threshold = max(
+            1,
+            int(
+                circuit_failure_threshold
+                if circuit_failure_threshold is not None
+                else getattr(settings, "ai_grounded_circuit_failure_threshold", 3)
+            ),
+        )
+        self._circuit_open_seconds = max(
+            0.05,
+            float(
+                circuit_open_seconds
+                if circuit_open_seconds is not None
+                else getattr(settings, "ai_grounded_circuit_open_seconds", 60)
+            ),
+        )
+        self._clock_fn: Callable[[], float] = clock_fn or time.monotonic
+        self._telemetry_callback = telemetry_callback
+        self.last_telemetry: dict[str, Any] = {}
+
+    @property
+    def endpoint_key(self) -> str:
+        """Normalized upstream endpoint key used for bulkhead and circuit breaker registries."""
+        return self._endpoint_key
 
     def clear_memory_cache(self) -> None:
         """Clear in-memory fallback cache (primarily for unit tests)."""
         self._memory_cache.clear()
+
+    def _emit_telemetry(
+        self,
+        payload: dict[str, Any],
+        *,
+        callback: Callable[[dict[str, Any]], None] | None = None,
+    ) -> None:
+        self.last_telemetry = dict(payload)
+        for cb in (self._telemetry_callback, callback):
+            if cb is not None:
+                try:
+                    cb(dict(payload))
+                except Exception:
+                    pass
 
     async def _get_redis_client(self) -> Any | None:
         if self._redis_client is not None:
             return self._redis_client
         if self._redis_failed or not self._redis_url:
             return None
+
+        loop = asyncio.get_running_loop()
+        with _SHARED_REDIS_LOCK:
+            loop_clients = _SHARED_REDIS_CLIENTS.get(loop)
+            if loop_clients is not None and self._redis_url in loop_clients:
+                self._redis_client = loop_clients[self._redis_url]
+                return self._redis_client
+
         async with self._redis_lock:
             if self._redis_client is not None:
                 return self._redis_client
             if self._redis_failed:
                 return None
+            with _SHARED_REDIS_LOCK:
+                loop_clients = _SHARED_REDIS_CLIENTS.get(loop)
+                if loop_clients is not None and self._redis_url in loop_clients:
+                    self._redis_client = loop_clients[self._redis_url]
+                    return self._redis_client
             try:
                 import redis.asyncio as aioredis
 
-                client = aioredis.from_url(self._redis_url, decode_responses=True)
+                client = aioredis.from_url(
+                    self._redis_url,
+                    decode_responses=True,
+                    socket_connect_timeout=1.5,
+                    socket_timeout=2.0,
+                )
                 await client.ping()
+                with _SHARED_REDIS_LOCK:
+                    loop_clients = _SHARED_REDIS_CLIENTS.get(loop)
+                    if loop_clients is None:
+                        loop_clients = {}
+                        _SHARED_REDIS_CLIENTS[loop] = loop_clients
+                    loop_clients[self._redis_url] = client
                 self._redis_client = client
                 return self._redis_client
             except Exception as exc:
@@ -479,6 +713,8 @@ class GeminiGroundedResourceDiscoveryAdapter(GroundedResourceDiscoveryPort):
         milestone_title: str,
         concepts: Sequence[str],
         limit: int = 6,
+        timeout_seconds: float | None = None,
+        telemetry_callback: Callable[[dict[str, Any]], None] | None = None,
     ) -> list[LearningResource]:
         clamped_limit = max(1, min(12, int(limit)))
         clean_milestone = (milestone_title or "").strip()
@@ -486,11 +722,59 @@ class GeminiGroundedResourceDiscoveryAdapter(GroundedResourceDiscoveryPort):
         if not clean_milestone and not clean_concepts:
             return []
 
+        t_start = time.perf_counter()
         cache_key = _compute_grounded_cache_key(clean_milestone, clean_concepts)
         cached = await self._get_cached(cache_key)
         if cached is not None:
+            cb_snap = get_grounded_circuit_breaker_state(self._endpoint_key)
+            self._emit_telemetry(
+                {
+                    "endpoint_key": self._endpoint_key,
+                    "cache_hit": True,
+                    "circuit_state": cb_snap["state"],
+                    "tier2_latency_ms": round((time.perf_counter() - t_start) * 1000.0, 2),
+                    "queue_wait_ms": 0.0,
+                    "url_probe_count": 0,
+                    "verified_count": min(len(cached), clamped_limit),
+                    "failure_category": None,
+                },
+                callback=telemetry_callback,
+            )
             return cached[:clamped_limit]
 
+        allowed, is_half_open_probe, cb_state = _try_acquire_circuit_slot(
+            self._endpoint_key,
+            open_seconds=self._circuit_open_seconds,
+            now=self._clock_fn(),
+        )
+        if not allowed:
+            self._emit_telemetry(
+                {
+                    "endpoint_key": self._endpoint_key,
+                    "cache_hit": False,
+                    "circuit_state": cb_state,
+                    "tier2_latency_ms": 0.0,
+                    "queue_wait_ms": 0.0,
+                    "url_probe_count": 0,
+                    "verified_count": 0,
+                    "failure_category": "GROUNDED_CIRCUIT_OPEN",
+                },
+                callback=telemetry_callback,
+            )
+            logger.warning(
+                "grounded_resource_discovery_circuit_open",
+                endpoint_key=self._endpoint_key,
+                circuit_state=cb_state,
+                failure_category="GROUNDED_CIRCUIT_OPEN",
+            )
+            return []
+
+        effective_timeout = (
+            max(0.05, min(self._timeout_seconds, float(timeout_seconds)))
+            if timeout_seconds is not None
+            else self._timeout_seconds
+        )
+        queue_wait_ms = 0.0
         try:
             from google.genai import types
 
@@ -510,31 +794,145 @@ class GeminiGroundedResourceDiscoveryAdapter(GroundedResourceDiscoveryPort):
                 temperature=0.1,
                 max_output_tokens=512,
             )
-            response = await asyncio.wait_for(
-                client.aio.models.generate_content(
-                    model=self._model_name,
-                    contents=prompt,
-                    config=config,
-                ),
-                timeout=self._timeout_seconds,
-            )
+            async with acquire_gateway_slot(
+                self._endpoint_key,
+                max_concurrency=self._bulkhead_max_concurrency,
+                timeout_seconds=effective_timeout,
+            ) as sem_wait_ms:
+                queue_wait_ms = sem_wait_ms
+                remaining_after_queue = effective_timeout - (queue_wait_ms / 1000.0)
+                if remaining_after_queue <= 0:
+                    raise LocalQueueTimeoutError(
+                        f"Grounded discovery exhausted timeout waiting in local queue "
+                        f"({effective_timeout:.2f}s, endpoint={self._endpoint_key})"
+                    )
+                response = await asyncio.wait_for(
+                    client.aio.models.generate_content(
+                        model=self._model_name,
+                        contents=prompt,
+                        config=config,
+                    ),
+                    timeout=remaining_after_queue,
+                )
         except asyncio.CancelledError:
+            _release_circuit_probe_without_failure(
+                self._endpoint_key,
+                is_half_open_probe=is_half_open_probe,
+            )
+            cb_snap = get_grounded_circuit_breaker_state(self._endpoint_key)
+            self._emit_telemetry(
+                {
+                    "endpoint_key": self._endpoint_key,
+                    "cache_hit": False,
+                    "circuit_state": cb_snap["state"],
+                    "tier2_latency_ms": round((time.perf_counter() - t_start) * 1000.0, 2),
+                    "queue_wait_ms": round(queue_wait_ms, 2),
+                    "url_probe_count": 0,
+                    "verified_count": 0,
+                    "failure_category": "CANCELLED",
+                },
+                callback=telemetry_callback,
+            )
             raise
+        except LocalQueueTimeoutError:
+            _release_circuit_probe_without_failure(
+                self._endpoint_key,
+                is_half_open_probe=is_half_open_probe,
+            )
+            cb_snap = get_grounded_circuit_breaker_state(self._endpoint_key)
+            self._emit_telemetry(
+                {
+                    "endpoint_key": self._endpoint_key,
+                    "cache_hit": False,
+                    "circuit_state": cb_snap["state"],
+                    "tier2_latency_ms": round((time.perf_counter() - t_start) * 1000.0, 2),
+                    "queue_wait_ms": round(queue_wait_ms, 2),
+                    "url_probe_count": 0,
+                    "verified_count": 0,
+                    "failure_category": "LOCAL_QUEUE_TIMEOUT",
+                },
+                callback=telemetry_callback,
+            )
+            logger.warning(
+                "grounded_resource_discovery_queue_timeout",
+                endpoint_key=self._endpoint_key,
+                timeout_seconds=effective_timeout,
+                failure_category="LOCAL_QUEUE_TIMEOUT",
+            )
+            return []
         except TimeoutError:
+            next_state = _record_circuit_provider_failure(
+                self._endpoint_key,
+                failure_threshold=self._circuit_failure_threshold,
+                now=self._clock_fn(),
+            )
+            self._emit_telemetry(
+                {
+                    "endpoint_key": self._endpoint_key,
+                    "cache_hit": False,
+                    "circuit_state": next_state,
+                    "tier2_latency_ms": round((time.perf_counter() - t_start) * 1000.0, 2),
+                    "queue_wait_ms": round(queue_wait_ms, 2),
+                    "url_probe_count": 0,
+                    "verified_count": 0,
+                    "failure_category": "UPSTREAM_REQUEST_TIMEOUT",
+                },
+                callback=telemetry_callback,
+            )
             logger.warning(
                 "grounded_resource_discovery_timeout",
-                timeout_seconds=self._timeout_seconds,
+                endpoint_key=self._endpoint_key,
+                timeout_seconds=effective_timeout,
+                circuit_state=next_state,
+                failure_category="UPSTREAM_REQUEST_TIMEOUT",
             )
             return []
         except Exception as exc:
+            next_state = _record_circuit_provider_failure(
+                self._endpoint_key,
+                failure_threshold=self._circuit_failure_threshold,
+                now=self._clock_fn(),
+            )
+            failure_category = _classify_provider_failure(exc)
+            self._emit_telemetry(
+                {
+                    "endpoint_key": self._endpoint_key,
+                    "cache_hit": False,
+                    "circuit_state": next_state,
+                    "tier2_latency_ms": round((time.perf_counter() - t_start) * 1000.0, 2),
+                    "queue_wait_ms": round(queue_wait_ms, 2),
+                    "url_probe_count": 0,
+                    "verified_count": 0,
+                    "failure_category": failure_category,
+                },
+                callback=telemetry_callback,
+            )
             logger.warning(
                 "grounded_resource_discovery_failed",
+                endpoint_key=self._endpoint_key,
                 error_type=type(exc).__name__,
+                circuit_state=next_state,
+                failure_category=failure_category,
             )
             return []
 
+        _record_circuit_success(self._endpoint_key)
+
         raw_candidates = self._extract_grounding_chunk_candidates(response)
         if not raw_candidates:
+            self._emit_telemetry(
+                {
+                    "endpoint_key": self._endpoint_key,
+                    "cache_hit": False,
+                    "circuit_state": "CLOSED",
+                    "tier2_latency_ms": round((time.perf_counter() - t_start) * 1000.0, 2),
+                    "queue_wait_ms": round(queue_wait_ms, 2),
+                    "url_probe_count": 0,
+                    "verified_count": 0,
+                    "failure_category": None,
+                },
+                callback=telemetry_callback,
+            )
             return []
 
         # Bound outbound verification probes to avoid excessive fan-out
@@ -563,9 +961,23 @@ class GeminiGroundedResourceDiscoveryAdapter(GroundedResourceDiscoveryPort):
             seen_urls.add(canon)
             deduped.append(item)
 
+        # No negative caching: only persist non-empty verified resources
         if deduped:
             await self._set_cached(cache_key, deduped)
 
+        self._emit_telemetry(
+            {
+                "endpoint_key": self._endpoint_key,
+                "cache_hit": False,
+                "circuit_state": "CLOSED",
+                "tier2_latency_ms": round((time.perf_counter() - t_start) * 1000.0, 2),
+                "queue_wait_ms": round(queue_wait_ms, 2),
+                "url_probe_count": len(probe_candidates),
+                "verified_count": len(deduped),
+                "failure_category": None,
+            },
+            callback=telemetry_callback,
+        )
         return deduped[:clamped_limit]
 
 
@@ -604,11 +1016,21 @@ def build_grounded_resource_discovery_from_settings(
     if not api_key:
         return NoOpGroundedResourceDiscoveryAdapter()
 
-    timeout_seconds = float(getattr(settings, "ai_grounded_resource_timeout_seconds", 10.0))
+    per_query_timeout = getattr(settings, "ai_grounded_resource_per_query_timeout_seconds", None)
+    timeout_seconds = float(
+        per_query_timeout
+        if per_query_timeout is not None
+        else getattr(settings, "ai_grounded_resource_timeout_seconds", 3.5)
+    )
     model_name = (
         str(getattr(settings, "ai_grounded_resource_model", "") or "").strip()
         or DEFAULT_GROUNDED_MODEL
     )
+    cache_ttl_seconds = int(
+        getattr(settings, "ai_grounded_cache_ttl_seconds", DEFAULT_CACHE_TTL_SECONDS)
+    )
+    circuit_failure_threshold = int(getattr(settings, "ai_grounded_circuit_failure_threshold", 3))
+    circuit_open_seconds = float(getattr(settings, "ai_grounded_circuit_open_seconds", 60))
     redis_url = str(getattr(settings, "redis_url", "") or "").strip() or None
 
     return GeminiGroundedResourceDiscoveryAdapter(
@@ -616,6 +1038,9 @@ def build_grounded_resource_discovery_from_settings(
         base_url=base_url,
         model_name=model_name,
         timeout_seconds=timeout_seconds,
+        cache_ttl_seconds=cache_ttl_seconds,
         redis_client=redis_client,
         redis_url=redis_url,
+        circuit_failure_threshold=circuit_failure_threshold,
+        circuit_open_seconds=circuit_open_seconds,
     )

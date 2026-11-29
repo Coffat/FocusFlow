@@ -1427,3 +1427,59 @@ def test_theory_first_phrase_with_sample_exercises_does_not_trigger_preference_m
     result = lint_task_pedagogy(tasks, [ms], memory_items=memories)
     assert [v.rule_code for v in result.hard_violations] == []
     assert any("THEORY_HEAVY_BALANCE" in w for w in result.advisory_warnings)
+
+
+def test_milestone_commitment_under_utilized_is_soft_advisory_only_never_hard_retry() -> None:
+    """Stage 5A: Narrow 2h / 3-milestone goal with 120h (12w) commitment MUST have 0 hard violations."""
+    narrow_milestones = [
+        {"sequence_order": 1, "title": "Tổng quan Git Rebase", "estimated_effort_minutes": 40},
+        {
+            "sequence_order": 2,
+            "title": "Thực hành Interactive Rebase",
+            "estimated_effort_minutes": 40,
+        },
+        {
+            "sequence_order": 3,
+            "title": "Xử lý xung đột và kiểm chứng",
+            "estimated_effort_minutes": 40,
+        },
+    ]
+    res = lint_milestone_pedagogy(
+        narrow_milestones,
+        user_target_commitment_minutes=7200,  # 120h / 12w
+        generation_strategy="FULL_SCOPE",
+    )
+    assert res.hard_violations == ()
+    assert len(res.advisory_warnings) == 1
+    assert "PEDAGOGY_ADVISORY[MILESTONE_COMMITMENT_UNDER_UTILIZED]" in res.advisory_warnings[0]
+
+    # FIT_CAPACITY must NOT emit commitment under-utilization advisory
+    fit_res = lint_milestone_pedagogy(
+        narrow_milestones,
+        user_target_commitment_minutes=7200,
+        generation_strategy="FIT_CAPACITY",
+    )
+    assert fit_res.hard_violations == ()
+    assert fit_res.advisory_warnings == ()
+
+    # Commitment below 60h (3600m) must NOT emit advisory
+    small_budget_res = lint_milestone_pedagogy(
+        narrow_milestones,
+        user_target_commitment_minutes=3000,
+        generation_strategy="FULL_SCOPE",
+    )
+    assert small_budget_res.hard_violations == ()
+    assert small_budget_res.advisory_warnings == ()
+
+    # Aligned broad goal (>= 50% of commitment) must NOT emit advisory
+    aligned_milestones = [
+        {"sequence_order": i, "title": f"Cột mốc {i}", "estimated_effort_minutes": 900}
+        for i in range(1, 5)
+    ]
+    aligned_res = lint_milestone_pedagogy(
+        aligned_milestones,
+        user_target_commitment_minutes=7200,
+        generation_strategy="FULL_SCOPE",
+    )
+    assert aligned_res.hard_violations == ()
+    assert aligned_res.advisory_warnings == ()

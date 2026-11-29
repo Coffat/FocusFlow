@@ -673,3 +673,84 @@ async def test_pr1_timeout_sse_emission_in_redis_store(
     assert len(failed_events) == 1
     assert failed_events[0].data["error_code"] == "AI_GATEWAY_TIMEOUT"
     assert failed_events[0].data["error"] == DEFAULT_SSE_TIMEOUT_MESSAGE
+
+
+@pytest.mark.asyncio
+async def test_stage3_redis_lua_atomic_terminal_state_and_empty_array_preservation(
+    pr1_pg_redis_user: tuple[UUID, RedisSseJobStore],
+) -> None:
+    """Real Redis Lua atomic terminal state rejects concurrent terminal/late events and preserves `[]`."""
+    user_id, sse_store = pr1_pg_redis_user
+    roadmap_id = uuid7()
+    job_id = uuid7()
+
+    await sse_store.create_job(
+        job_id=job_id,
+        user_id=user_id,
+        roadmap_id=roadmap_id,
+        reservation_id=uuid7(),
+        job_type="SCHEDULE_PROPOSAL_GEN",
+        operation=f"SCHEDULE_PROPOSAL_GEN:{roadmap_id}",
+    )
+
+    store_a = RedisSseJobStore(redis_url=_REDIS_URL, fallback_store=InMemorySseJobStore())
+    store_b = RedisSseJobStore(redis_url=_REDIS_URL, fallback_store=InMemorySseJobStore())
+    store_c = RedisSseJobStore(redis_url=_REDIS_URL, fallback_store=InMemorySseJobStore())
+
+    await asyncio.gather(
+        store_a.append_event(
+            job_id=job_id,
+            event="completed",
+            status="COMPLETED",
+            data={
+                "stage": "COMPLETED",
+                "progress": 100,
+                "payload": {"soft_overflow_warnings": [], "unscheduled_tasks": []},
+            },
+        ),
+        store_b.append_event(
+            job_id=job_id,
+            event="failed",
+            status="FAILED",
+            data={"stage": "FAILED", "error_code": "AI_GATEWAY_TIMEOUT", "violations": []},
+        ),
+        store_c.append_event(
+            job_id=job_id,
+            event="chunk",
+            status="STREAMING",
+            data={"stage": "STREAMING", "progress": 85},
+        ),
+    )
+
+    # Late progress and duplicate opposite terminal event after terminal must be rejected atomically
+    await store_a.append_event(
+        job_id=job_id,
+        event="progress",
+        status="STREAMING",
+        data={"stage": "STREAMING", "progress": 99},
+    )
+    await store_b.append_event(
+        job_id=job_id,
+        event="failed",
+        status="FAILED",
+        data={"stage": "FAILED", "error_code": "LATE_FAIL"},
+    )
+    await store_c.append_event(
+        job_id=job_id,
+        event="completed",
+        status="COMPLETED",
+        data={"stage": "COMPLETED", "progress": 100},
+    )
+
+    reader = RedisSseJobStore(redis_url=_REDIS_URL, fallback_store=InMemorySseJobStore())
+    job = await reader.get_job_for_user(job_id=job_id, user_id=user_id)
+    assert job.status in ("COMPLETED", "FAILED")
+    terminals = [ev for ev in job.events if ev.event in ("completed", "failed")]
+    assert len(terminals) == 1
+    assert job.events[-1].event == terminals[0].event
+    assert job.status == terminals[0].event.upper()
+    if terminals[0].event == "completed":
+        assert terminals[0].data["payload"]["soft_overflow_warnings"] == []
+        assert terminals[0].data["payload"]["unscheduled_tasks"] == []
+    else:
+        assert terminals[0].data["violations"] == []

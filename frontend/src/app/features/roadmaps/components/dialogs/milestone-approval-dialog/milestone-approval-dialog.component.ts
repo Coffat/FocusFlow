@@ -10,18 +10,21 @@ import {
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
+  AlertTriangle,
   ArrowDown,
   ArrowUp,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
   Clock,
+  Info,
   LUCIDE_ICONS,
   Layers,
   LucideAngularModule,
   LucideIconProvider,
   Plus,
   SlidersHorizontal,
+  Sparkles,
   Trash2,
   Zap,
 } from 'lucide-angular';
@@ -65,15 +68,18 @@ const UNASSIGNED_PHASE_NAME = 'Giai đoạn khác';
       provide: LUCIDE_ICONS,
       multi: true,
       useValue: new LucideIconProvider({
+        AlertTriangle,
         ArrowDown,
         ArrowUp,
         CheckCircle2,
         ChevronDown,
         ChevronRight,
         Clock,
+        Info,
         Layers,
         Plus,
         SlidersHorizontal,
+        Sparkles,
         Trash2,
         Zap,
       }),
@@ -253,6 +259,40 @@ export class MilestoneApprovalDialogComponent {
     return hard !== null && Math.abs(hard - this.targetCapacityHours()) >= 0.5;
   });
 
+  readonly isHardCapacityTighter = computed<boolean>(() => {
+    const hard = this.backendHardCapacityHours();
+    return hard !== null && hard < this.targetCapacityHours() - 0.5;
+  });
+
+  readonly commitmentUtilizationPercent = computed<number | null>(() => {
+    const target = this.targetCapacityHours();
+    if (target <= 0) {
+      return null;
+    }
+    return Math.round((this.totalEstimatedHours() / target) * 100);
+  });
+
+  readonly showUnderCommitmentAdvisory = computed<boolean>(() => {
+    if (
+      this.roadmapService.isGeneratingStream() ||
+      this.editableMilestones().length === 0 ||
+      this.roadmapService.isPreliminaryUnschedulable() ||
+      this.roadmapService.requiresScopeApproval() ||
+      this.roadmapService.preliminaryFeasibility()?.status === 'FIT_CAPACITY_REQUIRES_APPROVAL'
+    ) {
+      return false;
+    }
+    const target = this.targetCapacityHours();
+    if (target < 40) {
+      return false;
+    }
+    return this.totalEstimatedHours() < target * 0.5;
+  });
+
+  readonly isContextHighlighted = computed<boolean>(
+    () => this.isContextExpanded() || this.additionalContext().trim().length > 0
+  );
+
   effortMinutesToHours(minutes: number | null | undefined): number {
     if (typeof minutes === 'number' && !Number.isNaN(minutes) && minutes > 0) {
       return Math.max(0.5, Math.round((minutes / 60) * 10) / 10);
@@ -326,6 +366,13 @@ export class MilestoneApprovalDialogComponent {
   onGenerateMilestones(): void {
     const ctx = this.additionalContext().trim();
     this.generateMilestones.emit(ctx || undefined);
+  }
+
+  onExpandDepthToCommitment(): void {
+    const targetHours = this.targetCapacityHours();
+    this.generateMilestones.emit(
+      `Mở rộng chiều sâu lộ trình theo cam kết Bước 1 (~${targetHours}h): bổ sung thêm cột mốc thực hành, bài tập áp dụng và dự án thực tế tương xứng mục tiêu (chỉ mở rộng nội dung có giá trị học thuật, không thêm nội dung thừa).`
+    );
   }
 
   onSaveMilestones(): void {

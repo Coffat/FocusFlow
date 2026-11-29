@@ -20,21 +20,89 @@ DEFAULT_SSE_TIMEOUT_MESSAGE = (
 )
 DEFAULT_SSE_FALLBACK_MESSAGE = "Đã xảy ra lỗi trong quá trình xử lý AI. Vui lòng thử lại."
 
+ALLOWED_SSE_ERROR_CATEGORIES: frozenset[str] = frozenset(
+    {
+        "LOCAL_QUEUE_TIMEOUT",
+        "PREFETCH_BUDGET_EXHAUSTED",
+        "UPSTREAM_REQUEST_TIMEOUT",
+        "PIPELINE_BUDGET_EXHAUSTED",
+        "SCHEMA_ERROR",
+        "SCHEMA_MISMATCH",
+        "VALIDATION_ERROR",
+        "VALIDATION_GATE",
+        "GATEWAY_TIMEOUT",
+        "GATEWAY_ERROR",
+        "MODEL_TIMEOUT",
+        "TIMEOUT",
+        "QUOTA",
+    }
+)
+
+ALLOWED_SSE_RECOMMENDED_ACTIONS: frozenset[str] = frozenset(
+    {
+        "RETRY_WITH_NEW_IDEMPOTENCY_KEY",
+        "RETRY",
+        "REDUCE_SCOPE",
+    }
+)
+
+
+def _extract_sanitized_error_details(exc: BaseException) -> dict[str, Any]:
+    """Extract allowlisted, sanitized diagnostic metadata from an exception for SSE `failed` payloads."""
+    details: dict[str, Any] = {}
+
+    raw_category = getattr(exc, "error_category", None)
+    if isinstance(raw_category, str):
+        token = raw_category.strip().upper()
+        if token in ALLOWED_SSE_ERROR_CATEGORIES:
+            details["error_category"] = token
+
+    for int_field in (
+        "completed_milestones",
+        "total_milestones",
+        "failed_milestone_sequence",
+        "prefetch_elapsed_ms",
+    ):
+        val = getattr(exc, int_field, None)
+        if isinstance(val, int) and not isinstance(val, bool) and val >= 0:
+            details[int_field] = val
+
+    resumable_val = getattr(exc, "resumable", None)
+    if isinstance(resumable_val, bool):
+        details["resumable"] = resumable_val
+
+    raw_action = getattr(exc, "recommended_action", None)
+    if isinstance(raw_action, str):
+        action_token = raw_action.strip().upper()
+        if action_token in ALLOWED_SSE_RECOMMENDED_ACTIONS:
+            details["recommended_action"] = action_token
+
+    timeout_granted = getattr(exc, "llm_timeout_granted_s", None)
+    if (
+        isinstance(timeout_granted, (int, float))
+        and not isinstance(timeout_granted, bool)
+        and timeout_granted >= 0
+    ):
+        details["llm_timeout_granted_s"] = round(float(timeout_granted), 3)
+
+    return details
+
 
 def sanitize_sse_error_details(
     exc: BaseException,
     *,
     default_code: str = "AI_GENERATION_FAILED",
     default_message: str = DEFAULT_SSE_FALLBACK_MESSAGE,
-) -> tuple[str, str]:
-    """Return stable, sanitized `(error_code, error_message)` for SSE `failed` payloads."""
+) -> tuple[str, str, dict[str, Any]]:
+    """Return stable, sanitized `(error_code, error_message, details)` for SSE `failed` payloads."""
+    details = _extract_sanitized_error_details(exc)
     if isinstance(exc, (TimeoutError, asyncio.TimeoutError)):
-        return ("AI_GATEWAY_TIMEOUT", DEFAULT_SSE_TIMEOUT_MESSAGE)
+        return ("AI_GATEWAY_TIMEOUT", DEFAULT_SSE_TIMEOUT_MESSAGE, details)
     if isinstance(exc, DomainError):
         code = str(getattr(exc, "code", "") or default_code).strip() or default_code
         message = str(getattr(exc, "message", "") or "").strip() or default_message
-        return (code, message)
-    return (default_code, default_message)
+        return (code, message, details)
+    return (default_code, default_message, details)
 
 
 class SseJobNotFoundError(PlanningDomainError):

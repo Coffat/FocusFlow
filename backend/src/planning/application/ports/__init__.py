@@ -1,6 +1,8 @@
 from src.planning.application.ports.knowledge_base_port import KnowledgeBasePort
 from src.planning.application.ports.milestone_checkpoint_port import (
+    CHECKPOINT_NAMESPACE_VERSION,
     InMemoryMilestoneCheckpointStore,
+    MilestoneCheckpointRecord,
     MilestoneCheckpointStorePort,
     MilestoneDecompositionOutcome,
     RedisMilestoneCheckpointStore,
@@ -24,9 +26,11 @@ from src.planning.application.ports.sse_job_port import (
 )
 
 __all__ = [
+    "CHECKPOINT_NAMESPACE_VERSION",
     "GoalRepositoryPort",
     "InMemoryMilestoneCheckpointStore",
     "KnowledgeBasePort",
+    "MilestoneCheckpointRecord",
     "MilestoneCheckpointStorePort",
     "MilestoneDecompositionOutcome",
     "MilestoneRepositoryPort",

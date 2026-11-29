@@ -879,3 +879,109 @@ async def test_preliminary_unschedulable_blocks_approval_and_decomposer() -> Non
     )
     with pytest.raises(InsufficientCapacityError):
         await init_prop_uc.execute(user_id=user_id, roadmap_id=roadmap.id, run_inline=False)
+
+
+def test_commitment_alignment_bands_and_case1a_no_inflation_invariant() -> None:
+    """Stage 5A: verify all 4 alignment bands + Case 1A NEVER inflates or changes hash/reasons."""
+    base_milestones = [
+        {
+            "sequence_order": 1,
+            "title": "Nền tảng thiết kế API",
+            "learning_outcomes": ["Thiết kế schema chuẩn"],
+            "completion_criteria": "Pass 5 unit test",
+            "estimated_effort_minutes": 600,
+            "required_concepts": ["api-design"],
+        },
+        {
+            "sequence_order": 2,
+            "title": "Xây dựng dịch vụ thực tế",
+            "learning_outcomes": ["Triển khai endpoint CRUD"],
+            "completion_criteria": "Pass 10 integration test",
+            "estimated_effort_minutes": 600,
+            "required_concepts": ["crud-service"],
+            "dependencies": [1],
+        },
+    ]
+
+    # Case 1A baseline with NO commitment budget
+    res_no_budget = MilestoneEffortAllocator.allocate(
+        base_milestones,
+        hard_packable_capacity_minutes=20000,
+        prior_knowledge_level="BEGINNER",
+        user_target_commitment_minutes=None,
+    )
+    assert res_no_budget.status == "FULL_SCOPE_FEASIBLE"
+    assert res_no_budget.normalized_planned_total_minutes == 1200
+    assert res_no_budget.feasibility_reasons == ()
+    assert res_no_budget.commitment_utilization_ratio is None
+    assert res_no_budget.commitment_alignment_status is None
+
+    # Band 1: SIGNIFICANTLY_UNDER_COMMITMENT (< 0.50) — Case 1A MUST NOT inflate or alter hash/reasons
+    res_sig_under = MilestoneEffortAllocator.allocate(
+        base_milestones,
+        hard_packable_capacity_minutes=20000,
+        prior_knowledge_level="BEGINNER",
+        user_target_commitment_minutes=7200,
+    )
+    assert res_sig_under.status == "FULL_SCOPE_FEASIBLE"
+    assert res_sig_under.normalized_planned_total_minutes == 1200
+    assert [b.normalized_planned_effort_minutes for b in res_sig_under.breakdowns] == [
+        b.normalized_planned_effort_minutes for b in res_no_budget.breakdowns
+    ]
+    assert res_sig_under.feasibility_reasons == ()
+    assert res_sig_under.scope_proposal_hash == res_no_budget.scope_proposal_hash
+    assert res_sig_under.commitment_utilization_ratio == 0.167
+    assert res_sig_under.commitment_alignment_status == "SIGNIFICANTLY_UNDER_COMMITMENT"
+    assert res_sig_under.to_metadata_dict()["commitment_utilization_ratio"] == 0.167
+    assert (
+        res_sig_under.to_metadata_dict()["commitment_alignment_status"]
+        == "SIGNIFICANTLY_UNDER_COMMITMENT"
+    )
+    assert res_sig_under.to_summary_dict()["commitment_utilization_ratio"] == 0.167
+    assert (
+        res_sig_under.to_summary_dict()["commitment_alignment_status"]
+        == "SIGNIFICANTLY_UNDER_COMMITMENT"
+    )
+
+    # Band 2: MODERATELY_UNDER_COMMITMENT (0.50 <= ratio < 0.75) -> 1200 / 2000 = 0.60
+    res_mod_under = MilestoneEffortAllocator.allocate(
+        base_milestones,
+        hard_packable_capacity_minutes=20000,
+        prior_knowledge_level="BEGINNER",
+        user_target_commitment_minutes=2000,
+    )
+    assert res_mod_under.commitment_utilization_ratio == 0.6
+    assert res_mod_under.commitment_alignment_status == "MODERATELY_UNDER_COMMITMENT"
+    assert res_mod_under.feasibility_reasons == ()
+
+    # Band 3: ALIGNED (0.75 <= ratio <= 1.15) -> 1200 / 1200 = 1.0
+    res_aligned = MilestoneEffortAllocator.allocate(
+        base_milestones,
+        hard_packable_capacity_minutes=20000,
+        prior_knowledge_level="BEGINNER",
+        user_target_commitment_minutes=1200,
+    )
+    assert res_aligned.commitment_utilization_ratio == 1.0
+    assert res_aligned.commitment_alignment_status == "ALIGNED"
+    assert res_aligned.feasibility_reasons == ()
+
+    # Band 4: OVER_COMMITMENT (ratio > 1.15) -> 1200 / 900 = 1.333
+    res_over = MilestoneEffortAllocator.allocate(
+        base_milestones,
+        hard_packable_capacity_minutes=20000,
+        prior_knowledge_level="BEGINNER",
+        user_target_commitment_minutes=900,
+    )
+    assert res_over.commitment_utilization_ratio == 1.333
+    assert res_over.commitment_alignment_status == "OVER_COMMITMENT"
+    assert res_over.feasibility_reasons == ()
+
+    # Non-positive commitment budget returns (None, None)
+    res_zero = MilestoneEffortAllocator.allocate(
+        base_milestones,
+        hard_packable_capacity_minutes=20000,
+        prior_knowledge_level="BEGINNER",
+        user_target_commitment_minutes=0,
+    )
+    assert res_zero.commitment_utilization_ratio is None
+    assert res_zero.commitment_alignment_status is None

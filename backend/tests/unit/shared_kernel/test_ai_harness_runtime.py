@@ -1022,3 +1022,347 @@ async def test_execution_manager_requires_explicit_thinking_level_or_prompt_temp
     assert provider.seen_levels == ["HIGH"]
     assert quota.reserved == 1
     assert quota.committed == 1
+
+
+@pytest.mark.asyncio
+async def test_execution_manager_records_positive_latency_ms_on_success_and_failure(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Stage 1: AIExecutionManager records latency_ms > 0 on both success and failure/timeout (execute & execute_stream)."""
+    import logging
+
+    from src.shared_kernel.application.llm_port import (
+        LocalQueueTimeoutError,
+        UpstreamRequestTimeoutError,
+    )
+
+    class _UsageRecordingQuota(_Quota):
+        def __init__(self) -> None:
+            super().__init__()
+            self.usage_records: list[dict[str, Any]] = []
+
+        async def record_attempt_usage(self, **kwargs: Any) -> None:
+            self.usage_records.append(dict(kwargs))
+
+    class _DelayedProvider:
+        def __init__(self, outcome: Exception | dict[str, Any]) -> None:
+            self._outcome = outcome
+
+        async def generate_structured(self, **kwargs: Any) -> LLMGenerationResult:
+            del kwargs
+            await asyncio.sleep(0.01)
+            if isinstance(self._outcome, Exception):
+                raise self._outcome
+            return LLMGenerationResult(
+                payload=self._outcome,
+                prompt_tokens=12,
+                output_tokens=8,
+                model_id="gemini-3.8-flash-low",
+            )
+
+        async def stream_structured(self, **kwargs: Any) -> AsyncIterator[str]:
+            del kwargs
+            await asyncio.sleep(0.01)
+            if isinstance(self._outcome, Exception):
+                raise self._outcome
+            yield '{"answer": "streamed"}'
+
+    # 1. Success path (execute)
+    quota_ok = _UsageRecordingQuota()
+    mgr_ok = AIExecutionManager(
+        provider=_DelayedProvider({"answer": "ok"}),  # type: ignore[arg-type]
+        quota=quota_ok,
+        max_retries=0,
+        timeout_seconds=10.0,
+    )
+    with caplog.at_level(
+        logging.INFO, logger="src.shared_kernel.application.harness.execution_manager"
+    ):
+        await mgr_ok.execute(
+            user_id=uuid4(),
+            operation_type="TASK_DECOMPOSITION",
+            system_prompt="sys",
+            user_prompt="usr",
+            response_schema=_Output,
+            model_name="gemini-3.8-flash-low",
+            thinking_level="LOW",
+        )
+    assert len(quota_ok.usage_records) == 1
+    assert quota_ok.usage_records[0]["status"] == "SUCCESS"
+    assert quota_ok.usage_records[0]["latency_ms"] >= 1
+    completed_logs = [r for r in caplog.records if r.msg == "ai_execution_completed"]
+    assert completed_logs
+    assert getattr(completed_logs[-1], "latency_ms", 0) >= 1
+    assert getattr(completed_logs[-1], "prompt_bytes", 0) == len(b"sys") + len(b"usr")
+    assert getattr(completed_logs[-1], "timeout_granted_s", 0.0) > 0.0
+
+    # 2. Failure/timeout path (execute) preserves LocalQueueTimeoutError category
+    quota_fail = _UsageRecordingQuota()
+    mgr_fail = AIExecutionManager(
+        provider=_DelayedProvider(LocalQueueTimeoutError("queue full")),  # type: ignore[arg-type]
+        quota=quota_fail,
+        max_retries=0,
+        timeout_seconds=10.0,
+    )
+    caplog.clear()
+    with caplog.at_level(
+        logging.WARNING, logger="src.shared_kernel.application.harness.execution_manager"
+    ):
+        with pytest.raises(LocalQueueTimeoutError):
+            await mgr_fail.execute(
+                user_id=uuid4(),
+                operation_type="TASK_DECOMPOSITION",
+                system_prompt="sys",
+                user_prompt="usr",
+                response_schema=_Output,
+                model_name="gemini-3.8-flash-low",
+                thinking_level="LOW",
+            )
+    assert len(quota_fail.usage_records) >= 1
+    assert all(rec["latency_ms"] >= 1 for rec in quota_fail.usage_records)
+    assert all(rec["status"] == "TIMEOUT" for rec in quota_fail.usage_records)
+    failed_logs = [r for r in caplog.records if r.msg == "ai_execution_failed"]
+    assert len(failed_logs) == 1
+    assert getattr(failed_logs[0], "error_category", None) == "LOCAL_QUEUE_TIMEOUT"
+    assert getattr(failed_logs[0], "latency_ms", 0) >= 1
+
+    # 3. Streaming success + failure/timeout paths
+    quota_stream_ok = _UsageRecordingQuota()
+    mgr_stream_ok = AIExecutionManager(
+        provider=_DelayedProvider({"answer": "streamed"}),  # type: ignore[arg-type]
+        quota=quota_stream_ok,
+        max_retries=0,
+        timeout_seconds=10.0,
+    )
+    await mgr_stream_ok.execute_stream(
+        user_id=uuid4(),
+        operation_type="MILESTONE_GENERATION",
+        system_prompt="sys",
+        user_prompt="usr",
+        response_schema=_Output,
+        model_name="gemini-3.8-flash-low",
+        thinking_level="LOW",
+    )
+    assert len(quota_stream_ok.usage_records) == 1
+    assert quota_stream_ok.usage_records[0]["latency_ms"] >= 1
+
+    quota_stream_fail = _UsageRecordingQuota()
+    mgr_stream_fail = AIExecutionManager(
+        provider=_DelayedProvider(UpstreamRequestTimeoutError("upstream hung")),  # type: ignore[arg-type]
+        quota=quota_stream_fail,
+        max_retries=0,
+        timeout_seconds=10.0,
+    )
+    caplog.clear()
+    with caplog.at_level(
+        logging.WARNING, logger="src.shared_kernel.application.harness.execution_manager"
+    ):
+        with pytest.raises(UpstreamRequestTimeoutError):
+            await mgr_stream_fail.execute_stream(
+                user_id=uuid4(),
+                operation_type="MILESTONE_GENERATION",
+                system_prompt="sys",
+                user_prompt="usr",
+                response_schema=_Output,
+                model_name="gemini-3.8-flash-low",
+                thinking_level="LOW",
+            )
+    assert len(quota_stream_fail.usage_records) == 1
+    assert quota_stream_fail.usage_records[0]["latency_ms"] >= 1
+    assert quota_stream_fail.usage_records[0]["status"] == "TIMEOUT"
+    stream_failed_logs = [r for r in caplog.records if r.msg == "ai_stream_execution_failed"]
+    assert len(stream_failed_logs) == 1
+    assert getattr(stream_failed_logs[0], "error_category", None) == "UPSTREAM_REQUEST_TIMEOUT"
+    assert getattr(stream_failed_logs[0], "latency_ms", 0) >= 1
+
+
+@pytest.mark.asyncio
+async def test_execution_manager_skips_timeout_retry_when_remaining_below_floor() -> None:
+    """Stage 1: TIMEOUT is not retried when remaining budget falls below min_retry_remaining_seconds."""
+    quota = _Quota()
+    provider = _Provider([TimeoutError("slow upstream"), {"answer": "should_not_run"}])
+    manager = AIExecutionManager(
+        provider=provider,
+        quota=quota,
+        timeout_seconds=2.0,
+        max_retries=2,
+        min_retry_remaining_seconds=5.0,
+        sleep=lambda _delay: asyncio.sleep(0),
+    )
+
+    with pytest.raises(TimeoutError):
+        await manager.execute(
+            user_id=uuid4(),
+            operation_type="TASK_DECOMPOSITION",
+            system_prompt="sys",
+            user_prompt="usr",
+            response_schema=_Output,
+            model_name="mock",
+            thinking_level="LOW",
+        )
+
+    assert provider.calls == 1
+    assert quota.committed == 0
+    assert len(quota.released) == 1
+
+
+@pytest.mark.asyncio
+async def test_litellm_adapter_non_streaming_ttft_unavailable_and_timeout_category_distinction(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Stage 1: Non-streaming reports ttft_ms=None/unavailable_non_streaming; queue vs upstream timeout categories are distinct."""
+    from types import SimpleNamespace
+
+    import structlog.testing
+    from google import genai
+
+    from src.shared_kernel.application.llm_port import (
+        LocalQueueTimeoutError,
+        UpstreamRequestTimeoutError,
+    )
+    from src.shared_kernel.infrastructure.external_ai.litellm_adapter import (
+        LiteLLMAdapter,
+        clear_google_genai_client_cache,
+    )
+
+    clear_google_genai_client_cache()
+
+    class _FakeUpstreamHeaderModels:
+        async def generate_content(self, *, model: str, contents: Any, config: Any) -> Any:
+            del model, contents, config
+            await asyncio.sleep(0.01)
+            return SimpleNamespace(
+                model_version="gemini-3.8-flash-low-001",
+                provider_ttft_ms=12.5,
+                connect_ms=3.2,
+                usage_metadata=SimpleNamespace(
+                    prompt_token_count=10,
+                    candidates_token_count=10,
+                    thoughts_token_count=0,
+                ),
+                text='{"answer": "ok"}',
+            )
+
+    monkeypatch.delenv("RUNNING_IN_DOCKER", raising=False)
+    monkeypatch.setattr(
+        genai,
+        "Client",
+        lambda **kwargs: SimpleNamespace(aio=SimpleNamespace(models=_FakeUpstreamHeaderModels())),
+    )
+
+    adapter = LiteLLMAdapter()
+    adapter._settings = SimpleNamespace(  # type: ignore[assignment]
+        llm_provider="gemini",
+        llm_thinking_control="model_suffix",
+        llm_model="gemini-3.8-flash-medium",
+        llm_model_low="gemini-3.8-flash-low",
+        llm_model_medium="gemini-3.8-flash-medium",
+        llm_model_high="gemini-3.8-flash-high",
+        llm_api_key="real-test-key",
+        llm_base_url="http://127.0.0.1:8045",
+        llm_thinking_level="LOW",
+        llm_schema_enforced_by_gateway=False,
+        ai_hard_timeout_seconds=55.0,
+        ai_max_concurrent_llm_requests=1,
+    )
+
+    # A. Upstream exposes provider_ttft_ms + connect_ms -> upstream_header
+    with structlog.testing.capture_logs() as cap_logs:
+        res = await adapter.generate_structured(
+            system_prompt="sys",
+            user_prompt="usr",
+            response_schema=_Output,
+            thinking_level="LOW",
+        )
+    assert res.ttft_ms == 12.5
+    assert res.ttft_source == "upstream_header"
+    assert res.connect_ms == 3.2
+    assert res.connect_source == "upstream_header"
+    telemetry = [e for e in cap_logs if e.get("event") == "llm_latency_telemetry"]
+    assert len(telemetry) == 1
+    assert telemetry[0]["ttft_source"] == "upstream_header"
+    assert telemetry[0]["connect_source"] == "upstream_header"
+
+    # B. Upstream hangs -> UpstreamRequestTimeoutError + telemetry log with outcome=timeout
+    clear_google_genai_client_cache()
+
+    class _SlowUpstreamModels:
+        async def generate_content(self, *, model: str, contents: Any, config: Any) -> Any:
+            del model, contents, config
+            await asyncio.sleep(0.2)
+            return SimpleNamespace(text='{"answer": "late"}')
+
+    monkeypatch.setattr(
+        genai,
+        "Client",
+        lambda **kwargs: SimpleNamespace(aio=SimpleNamespace(models=_SlowUpstreamModels())),
+    )
+
+    with structlog.testing.capture_logs() as cap_logs_up:
+        with pytest.raises(UpstreamRequestTimeoutError) as up_exc:
+            await adapter.generate_structured(
+                system_prompt="sys",
+                user_prompt="usr",
+                response_schema=_Output,
+                thinking_level="LOW",
+                timeout_seconds=0.03,
+            )
+    assert isinstance(up_exc.value, TimeoutError)
+    assert up_exc.value.error_category == "UPSTREAM_REQUEST_TIMEOUT"
+    up_telemetry = [e for e in cap_logs_up if e.get("event") == "llm_latency_telemetry"]
+    assert len(up_telemetry) == 1
+    assert up_telemetry[0]["outcome"] == "timeout"
+    assert up_telemetry[0]["error_category"] == "UPSTREAM_REQUEST_TIMEOUT"
+    assert up_telemetry[0]["request_elapsed_ms"] > 0.0
+
+    # C. Semaphore saturated -> LocalQueueTimeoutError + telemetry log with LOCAL_QUEUE_TIMEOUT
+    loop = asyncio.get_running_loop()
+    sem = adapter._get_outbound_semaphore(loop)
+    await sem.acquire()
+    try:
+        with structlog.testing.capture_logs() as cap_logs_q:
+            with pytest.raises(LocalQueueTimeoutError) as q_exc:
+                await adapter.generate_structured(
+                    system_prompt="sys",
+                    user_prompt="usr",
+                    response_schema=_Output,
+                    thinking_level="LOW",
+                    timeout_seconds=0.03,
+                )
+    finally:
+        sem.release()
+
+    assert isinstance(q_exc.value, TimeoutError)
+    assert q_exc.value.error_category == "LOCAL_QUEUE_TIMEOUT"
+    q_telemetry = [e for e in cap_logs_q if e.get("event") == "llm_latency_telemetry"]
+    assert len(q_telemetry) == 1
+    assert q_telemetry[0]["outcome"] == "timeout"
+    assert q_telemetry[0]["error_category"] == "LOCAL_QUEUE_TIMEOUT"
+    assert q_telemetry[0]["queue_wait_ms"] > 0.0
+
+
+def test_stage1_config_defaults_and_validators() -> None:
+    from src.shared_kernel.config import Settings
+
+    cfg = Settings(_env_file=None)  # type: ignore[call-arg]
+    assert cfg.ai_sse_pipeline_timeout_seconds == 55.0
+    assert cfg.ai_task_decomposer_timeout_seconds == 36.0
+    assert cfg.ai_prefetch_budget_seconds == 5.0
+    assert cfg.ai_grounded_min_remaining_to_dispatch_seconds == 2.0
+    assert cfg.ai_grounded_resource_per_query_timeout_seconds == 3.5
+    assert cfg.ai_grounded_resource_max_calls_per_job == 3
+    assert cfg.ai_grounded_resource_max_concurrency == 2
+    assert cfg.ai_grounded_circuit_failure_threshold == 3
+    assert cfg.ai_grounded_circuit_open_seconds == 60
+    assert cfg.ai_min_wave_llm_budget_seconds == 20.0
+    assert cfg.ai_max_tasks_per_subjob == 10
+    assert cfg.ai_max_milestone_minutes_per_subjob == 900
+    assert cfg.ai_decomposer_prompt_resource_cap == 3
+    assert cfg.ai_grounded_cache_ttl_seconds == 86_400
+
+    with pytest.raises(ValueError, match="ai_prefetch_budget_seconds"):
+        Settings(_env_file=None, ai_prefetch_budget_seconds=0.0)  # type: ignore[call-arg]
+    with pytest.raises(ValueError, match="ai_grounded_resource_max_calls_per_job"):
+        Settings(_env_file=None, ai_grounded_resource_max_calls_per_job=0)  # type: ignore[call-arg]
+    with pytest.raises(ValueError, match="ai_max_tasks_per_subjob"):
+        Settings(_env_file=None, ai_max_tasks_per_subjob=0)  # type: ignore[call-arg]

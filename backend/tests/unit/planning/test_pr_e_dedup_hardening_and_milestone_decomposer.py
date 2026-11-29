@@ -1214,3 +1214,195 @@ def test_reconcile_milestone_proposals_prioritizes_project_review_sinks_and_theo
     assert reconciled.dependencies == [
         {"predecessor_id": "T2", "successor_id": "T4", "is_mandatory": True}
     ]
+
+
+@pytest.mark.asyncio
+async def test_prompt_resource_compaction_preserves_full_hydration_and_logs_telemetry(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    import logging
+
+    from src.planning.application.services.milestone_scoped_decomposer import (
+        MilestoneScopedTaskDecomposer,
+    )
+    from src.planning.domain.models.knowledge_source import (
+        KnowledgeIngestionStatus,
+        KnowledgeSource,
+        KnowledgeSourceType,
+    )
+    from src.planning.domain.services.validation_types import AvailabilityConfigurationDTO
+
+    user_id, goal, roadmap, milestones, _ = _make_planning_fixture(with_prerequisites=False)
+    target_milestone = milestones[0]
+    now = datetime(2026, 11, 1, 9, 0, tzinfo=UTC)
+
+    # 4 learner KnowledgeSources (priority 1) + 8 KB LearningResources (priority 2) = 12 prefetched total
+    learner_sources = [
+        KnowledgeSource(
+            id=uuid7(),
+            user_id=user_id,
+            goal_id=goal.id,
+            source_type=KnowledgeSourceType.URL,
+            title=f"Python Typing Guide #{i}",
+            source_uri=f"https://docs.python.org/3/typing-guide-{i}.html",
+            content_hash=f"hash-learner-{i}",
+            ingestion_status=KnowledgeIngestionStatus.INDEXED,
+            chunk_count=3,
+            provenance_metadata={},
+            error_detail=None,
+            created_at=now,
+            updated_at=now,
+        )
+        for i in range(1, 5)
+    ]
+    long_description = (
+        "Comprehensive official guide covering static typing, generics, protocols, "
+        "runtime validation, and production architecture patterns " * 4
+    ).strip()
+    kb_resources = [
+        LearningResource(
+            resource_id=compute_deterministic_resource_id(
+                url=f"https://fastapi.tiangolo.com/tutorial/guide-{i}/",
+                title=f"FastAPI Production Reference #{i}",
+            ),
+            title=f"FastAPI Production Reference #{i}",
+            url=f"https://fastapi.tiangolo.com/tutorial/guide-{i}/",
+            type="DOCS",
+            description=f"[KB-{i}] {long_description}",
+        )
+        for i in range(1, 9)
+    ]
+
+    kb = _FakeKnowledgeBasePort(kb_resources)
+    captured_prompts: list[str] = []
+
+    class _ResourceInspectingLLM:
+        model_identifier = "gemini-3.8-flash-medium"
+        last_model_used = "gemini-3.8-flash-medium"
+        last_degraded_model_used = False
+
+        def resolve_model_for_thinking_level(self, thinking_level: str) -> str:
+            return f"gemini-3.8-flash-{thinking_level.lower()}"
+
+        async def generate_structured(
+            self,
+            *,
+            system_prompt: str,
+            user_prompt: str,
+            response_schema: dict[str, Any],
+            model_name: str | None = None,
+            timeout_seconds: float | None = None,
+            tools: Sequence[LLMToolDeclarationDTO] | None = None,
+            tool_executor: LLMToolExecutor | None = None,
+            max_tool_calls: int = 0,
+            thinking_level: str | None = None,
+        ) -> LLMGenerationResult:
+            del system_prompt, response_schema, model_name, timeout_seconds, tools, tool_executor
+            del max_tool_calls, thinking_level
+            captured_prompts.append(user_prompt)
+
+            assert "[PREFETCHED_LEARNING_RESOURCES]" in user_prompt
+            after = user_prompt.split("[PREFETCHED_LEARNING_RESOURCES]", 1)[1].strip()
+            prompt_resources = json.loads(after.splitlines()[0].strip())
+            assert isinstance(prompt_resources, list)
+            assert len(prompt_resources) == 3
+            for item in prompt_resources:
+                assert set(item.keys()) == {"resource_id", "title", "type"}
+                assert "url" not in item
+                assert "description" not in item
+
+            chosen_top_rid = str(prompt_resources[0]["resource_id"])
+            # Also reference a KB resource from full resource_lookup to prove hydration works
+            # against the full uncompacted prefetched pool.
+            chosen_kb_rid = kb_resources[0].resource_id
+            return LLMGenerationResult(
+                payload={
+                    "tasks": [
+                        {
+                            "task_id": "T1",
+                            "milestone_id": str(target_milestone.id),
+                            "title": "Nghiên cứu Python Typing & Generics cơ bản",
+                            "description": "Đọc tài liệu typing và viết ví dụ kiểm tra bằng mypy.",
+                            "learning_objective": "Viết được hàm Python có chú thích kiểu đầy đủ.",
+                            "completion_criteria": "Viết hoàn chỉnh 5 hàm Python có type hint và chạy mypy pass 100%.",
+                            "task_type": "THEORY",
+                            "estimated_minutes": 60,
+                            "covered_outcome_ids": ["M1-O1"],
+                            "concept_ids": ["py-syntax-variables"],
+                            "resource_ids": [chosen_top_rid, chosen_kb_rid],
+                        }
+                    ],
+                    "dependencies": [],
+                },
+                prompt_tokens=110,
+                output_tokens=120,
+                thinking_tokens=15,
+                model_id="gemini-3.8-flash-medium",
+            )
+
+    avail_cfg = AvailabilityConfigurationDTO(
+        mode="MODE_A",
+        default_daily_quota_minutes=120,
+        daily_quota_minutes={},
+        disabled_weekdays=frozenset(),
+        availability_slots=(),
+        timezone="UTC",
+    )
+    decomposer = MilestoneScopedTaskDecomposer(
+        llm_provider=_ResourceInspectingLLM(),  # type: ignore[arg-type]
+        knowledge_base=kb,  # type: ignore[arg-type]
+        enable_tier3_judge=False,
+        user_id=user_id,
+        goal_id=goal.id,
+        roadmap_id=roadmap.id,
+        max_concurrency=2,
+    )
+    harness_inputs = SimpleNamespace(
+        memory_items=(),
+        concept_masteries=(),
+        knowledge_chunks=(),
+        knowledge_sources=tuple(learner_sources),
+    )
+
+    with caplog.at_level(
+        logging.INFO,
+        logger="src.planning.application.services.milestone_scoped_decomposer",
+    ):
+        gate_result = await decomposer.decompose_and_validate(
+            goal=goal,
+            roadmap=roadmap,
+            milestones=[target_milestone],
+            availability=avail_cfg,
+            learner_profile=_FakeLearnerProfilePort(user_id).profile,
+            harness_inputs=harness_inputs,
+            reference_date=roadmap.start_date,
+        )
+
+    assert len(captured_prompts) == 1
+    assert long_description not in captured_prompts[0]
+    assert "https://fastapi.tiangolo.com/tutorial/guide-1/" not in captured_prompts[0]
+
+    # Final resolved tasks STILL have full hydrated url and description from resource_lookup
+    tasks = gate_result.validated_proposal_data["tasks"]
+    assert len(tasks) == 1
+    hydrated_resources = tasks[0]["learning_resources"]
+    assert len(hydrated_resources) == 2
+    assert hydrated_resources[0]["url"].startswith("https://docs.python.org/3/typing-guide-")
+    assert hydrated_resources[1]["url"] == kb_resources[0].url
+    assert hydrated_resources[1]["description"] == kb_resources[0].description
+
+    # Verify structured dispatch telemetry logs prompt_bytes, estimated_prompt_tokens, resource counts, batch metadata
+    dispatch_records = [
+        rec for rec in caplog.records if rec.getMessage() == "milestone_subjob_llm_dispatch"
+    ]
+    assert len(dispatch_records) == 1
+    rec = dispatch_records[0]
+    logged_prompt_bytes = int(getattr(rec, "prompt_bytes"))
+    logged_est_tokens = int(getattr(rec, "estimated_prompt_tokens"))
+    assert logged_prompt_bytes > 0
+    assert logged_est_tokens == max(1, logged_prompt_bytes // 4)
+    assert getattr(rec, "prompt_resources_injected") == 3
+    assert getattr(rec, "prefetched_resources_total") == 12
+    assert getattr(rec, "batch_index") == 1
+    assert getattr(rec, "batch_total") == 1
+    assert "GENERATE_PROPOSAL_TASKS" not in str(rec.__dict__)

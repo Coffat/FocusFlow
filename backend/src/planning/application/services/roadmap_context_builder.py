@@ -256,12 +256,16 @@ class RoadmapContextBuilder:
             return lines
 
         lines.append(f"verified_concepts_count: {len(seen_concepts)}")
+        lines.append(
+            "note: ref_concept_min chỉ là mốc tham chiếu cho một khái niệm đơn lẻ, "
+            "KHÔNG phải trần tổng thời lượng luyện tập/thực hành/dự án của cả cột mốc."
+        )
         for c in seen_concepts.values():
             outcomes_str = "; ".join(sanitize_untrusted_text(o) for o in c.learning_outcomes[:2])
             lines.append(
                 f"- concept_id={sanitize_untrusted_text(c.concept_id)} | "
                 f"title={sanitize_untrusted_text(c.title)} | domain={sanitize_untrusted_text(c.domain)} | "
-                f"level={sanitize_untrusted_text(c.difficulty_level)} | effort_min={c.estimated_effort_minutes} | "
+                f"level={sanitize_untrusted_text(c.difficulty_level)} | ref_concept_min={c.estimated_effort_minutes} | "
                 f"status={c.verification_status.value} | outcomes={outcomes_str}"
             )
 
@@ -348,6 +352,7 @@ class RoadmapContextBuilder:
         kb_concepts: Sequence[LearningConcept] = (),
         kb_graphs: Sequence[ConceptPrerequisiteGraph] = (),
         capacity_context: MilestonePlanningBudgetContext | None = None,
+        additional_context: str | None = None,
     ) -> str:
         safe_title = format_untrusted_block(UntrustedBlockKind.GOAL_TITLE, goal.title)
         safe_desc = format_untrusted_block(
@@ -360,6 +365,19 @@ class RoadmapContextBuilder:
         )
         user_clar_lines, assumption_lines = cls._format_clarification_payload(
             goal.clarification_context, goal.prior_knowledge_level
+        )
+        cleaned_additional = additional_context.strip() if additional_context else ""
+        additional_context_lines: list[str] = (
+            [
+                "additional_context: "
+                + format_untrusted_block(
+                    UntrustedBlockKind.USER_INPUT,
+                    cleaned_additional,
+                    attributes={"field": "additional_context"},
+                )
+            ]
+            if cleaned_additional
+            else []
         )
 
         weekly_commitment = (
@@ -419,31 +437,35 @@ class RoadmapContextBuilder:
                 f"- weekly_commitment_hours: {float(weekly_commitment):.1f} h/tuần (từ Bước 1)"
             )
         if target_weeks is not None:
-            if total_target_hours is not None:
-                budget_lines.append(
-                    f"- target_horizon_weeks: {float(target_weeks):.1f} tuần (~{float(total_target_hours):.1f} giờ cam kết theo Bước 1)"
-                )
-            else:
-                budget_lines.append(f"- target_horizon_weeks: {float(target_weeks):.1f} tuần")
-        elif total_target_hours is not None:
+            budget_lines.append(f"- target_horizon_weeks: {float(target_weeks):.1f} tuần")
+        if total_target_hours is not None:
+            target_mins = int(round(float(total_target_hours) * 60))
             budget_lines.append(
-                f"- total_target_hours: {float(total_target_hours):.1f} giờ (theo Bước 1)"
+                f"- user_target_commitment: {float(total_target_hours):.1f} giờ (= {target_mins} phút) — "
+                "ngân sách thời gian khả dụng người học cam kết ở Bước 1 "
+                "(KHÔNG phải hạn mức bắt buộc lấp đầy với mục tiêu hẹp)"
             )
         if capacity_context is not None:
-            if capacity_context.effective_availability_weekly_hours is not None:
-                hard_part = (
-                    f" (hard_packable_capacity: {float(capacity_context.hard_packable_capacity_hours):.1f} giờ)"
-                    if capacity_context.hard_packable_capacity_hours is not None
-                    else ""
-                )
+            if capacity_context.hard_packable_capacity_hours is not None:
+                hard_h = float(capacity_context.hard_packable_capacity_hours)
+                hard_mins = int(round(hard_h * 60))
+                if capacity_context.effective_availability_weekly_hours is not None:
+                    avail_w = float(capacity_context.effective_availability_weekly_hours)
+                    budget_lines.append(
+                        f"- hard_packable_capacity: {hard_h:.1f} giờ "
+                        f"(= {hard_mins} phút, ~{avail_w:.1f} h/tuần) — "
+                        "tổng trần quỹ giờ rảnh trên lịch (KHÔNG dùng để ép phồng lộ trình)"
+                    )
+                else:
+                    budget_lines.append(
+                        f"- hard_packable_capacity: {hard_h:.1f} giờ (= {hard_mins} phút) — "
+                        "tổng trần quỹ giờ rảnh trên lịch (KHÔNG dùng để ép phồng lộ trình)"
+                    )
+            elif capacity_context.effective_availability_weekly_hours is not None:
+                avail_w = float(capacity_context.effective_availability_weekly_hours)
                 budget_lines.append(
-                    f"- effective_availability_weekly_hours: "
-                    f"{float(capacity_context.effective_availability_weekly_hours):.1f} h/tuần{hard_part}"
-                )
-            elif capacity_context.hard_packable_capacity_hours is not None:
-                budget_lines.append(
-                    f"- hard_packable_capacity_hours: "
-                    f"{float(capacity_context.hard_packable_capacity_hours):.1f} giờ"
+                    f"- effective_availability_weekly_hours: {avail_w:.1f} h/tuần — "
+                    "quỹ giờ rảnh trung bình trên lịch (KHÔNG dùng để ép phồng lộ trình)"
                 )
             if capacity_context.availability_source:
                 budget_lines.append(
@@ -463,6 +485,7 @@ class RoadmapContextBuilder:
             f"target_date: {goal.target_date.isoformat() if goal.target_date else 'UNSPECIFIED'}",
             commitment_user_line,
             *user_clar_lines,
+            *additional_context_lines,
             "",
             "[SYSTEM_DERIVED_FACTS]",
             *sys_lines,
@@ -472,7 +495,16 @@ class RoadmapContextBuilder:
             "",
             "[AI_ASSUMPTIONS_AND_UNKNOWNS]",
             *assumption_lines,
-            "instruction: Mọi khái niệm lấy từ [KNOWLEDGE_BASE_EVIDENCE] đặt vào required_concepts; các khái niệm ngoài KB bắt buộc đặt vào unverified_concepts, tuyệt đối không bịa mã khái niệm VERIFIED.",
+            (
+                "instruction: Mọi khái niệm lấy từ [KNOWLEDGE_BASE_EVIDENCE] chỉ đặt vào required_concepts "
+                "của DUY NHẤT 1 cột mốc chính (không lặp cùng concept_id ở nhiều cột mốc); "
+                "các khái niệm ngoài KB hoặc phần thực hành/mở rộng sau đặt vào unverified_concepts, "
+                "tuyệt đối không bịa mã khái niệm VERIFIED. "
+                "Đồng thời hiệu chuẩn độ sâu và thời lượng thực tế (`estimated_effort_minutes`): "
+                "với mục tiêu rộng dài hạn, phân bổ đầy đủ thời gian thực hành, bài lab và dự án trong phạm vi "
+                "`user_target_commitment`; với mục tiêu hẹp/ngắn hạn, giữ đúng thời lượng sư phạm thực tế và "
+                "tuyệt đối không đệm thêm nội dung chỉ để lấp đầy `user_target_commitment` hay `hard_packable_capacity`."
+            ),
         ]
         return "\n".join(sections)
 

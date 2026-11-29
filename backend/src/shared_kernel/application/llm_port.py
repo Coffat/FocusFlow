@@ -3,9 +3,58 @@ import json
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterator, Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
-from typing import Any, Protocol
+from typing import Any, Literal, Protocol
 
 from pydantic import ValidationError
+
+ObservableTimeoutCategory = Literal[
+    "LOCAL_QUEUE_TIMEOUT",
+    "PREFETCH_BUDGET_EXHAUSTED",
+    "UPSTREAM_REQUEST_TIMEOUT",
+    "PIPELINE_BUDGET_EXHAUSTED",
+    "SCHEMA_ERROR",
+    "VALIDATION_ERROR",
+    "GATEWAY_TIMEOUT",
+    "MODEL_TIMEOUT",
+]
+
+
+class LocalQueueTimeoutError(TimeoutError):
+    """Timeout waiting on local outbound concurrency semaphore before upstream dispatch."""
+
+    error_category: ObservableTimeoutCategory = "LOCAL_QUEUE_TIMEOUT"
+
+    def __init__(
+        self, message: str = "Timed out waiting for local outbound LLM queue slot"
+    ) -> None:
+        super().__init__(message)
+        self.error_category = "LOCAL_QUEUE_TIMEOUT"
+
+
+class UpstreamRequestTimeoutError(TimeoutError):
+    """Timeout while awaiting an upstream LLM gateway or provider response."""
+
+    error_category: ObservableTimeoutCategory = "UPSTREAM_REQUEST_TIMEOUT"
+
+    def __init__(
+        self,
+        message: str = "Timed out awaiting upstream LLM response",
+        *,
+        upstream_origin: str | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.error_category = "UPSTREAM_REQUEST_TIMEOUT"
+        self.upstream_origin = upstream_origin
+
+
+class PipelineBudgetExhaustedError(TimeoutError):
+    """Timeout raised when the end-to-end pipeline budget or finalization reserve is exhausted."""
+
+    error_category: ObservableTimeoutCategory = "PIPELINE_BUDGET_EXHAUSTED"
+
+    def __init__(self, message: str = "Pipeline timeout budget exhausted") -> None:
+        super().__init__(message)
+        self.error_category = "PIPELINE_BUDGET_EXHAUSTED"
 
 
 class AIErrorCategory(StrEnum):
@@ -158,6 +207,9 @@ def classify_ai_error(exc: BaseException) -> AIErrorCategory:
     if isinstance(status_code, int) and status_code in _GATEWAY_HTTP_STATUS_CODES:
         return AIErrorCategory.GATEWAY_ERROR
 
+    if "UNKNOWNAPIRESPONSEERROR" in exc_type_upper:
+        return AIErrorCategory.GATEWAY_ERROR
+
     if any(marker in msg_lower for marker in _SCHEMA_MESSAGE_MARKERS):
         return AIErrorCategory.SCHEMA_MISMATCH
 
@@ -194,6 +246,29 @@ def classify_ai_error(exc: BaseException) -> AIErrorCategory:
         return AIErrorCategory.GATEWAY_ERROR
 
     return AIErrorCategory.OTHER
+
+
+def resolve_observable_error_category(
+    exc: BaseException | None,
+    category: AIErrorCategory | None = None,
+) -> str:
+    """Resolve granular observable timeout/error category for telemetry logs."""
+    if exc is not None:
+        explicit = getattr(exc, "error_category", None)
+        if isinstance(explicit, str) and not isinstance(explicit, AIErrorCategory):
+            cleaned = explicit.strip()
+            if cleaned:
+                return cleaned
+    resolved_cat = (
+        category
+        if category is not None
+        else (classify_ai_error(exc) if exc is not None else AIErrorCategory.OTHER)
+    )
+    if resolved_cat is AIErrorCategory.TIMEOUT or isinstance(
+        exc, (TimeoutError, asyncio.TimeoutError)
+    ):
+        return "UPSTREAM_REQUEST_TIMEOUT"
+    return resolved_cat.value
 
 
 @dataclass(frozen=True, slots=True)
@@ -247,7 +322,7 @@ class LLMGenerationResult:
     raw_tool_results: tuple[LLMToolCallResultDTO, ...] = ()
     repair_attempts: int = 0
     error_category: AIErrorCategory | None = None
-    latency_metrics: dict[str, float] = field(default_factory=dict)
+    latency_metrics: dict[str, Any] = field(default_factory=dict)
     retries: int = 0
     resolved_model: str | None = None
 
@@ -265,29 +340,52 @@ class LLMGenerationResult:
 
     @property
     def queue_wait_ms(self) -> float:
-        return float(self.latency_metrics.get("queue_wait_ms", 0.0))
+        val = self.latency_metrics.get("queue_wait_ms", 0.0)
+        return float(val) if isinstance(val, (int, float)) else 0.0
 
     @property
-    def connect_ms(self) -> float:
-        return float(self.latency_metrics.get("connect_ms", 0.0))
+    def connect_ms(self) -> float | None:
+        val = self.latency_metrics.get("connect_ms")
+        return float(val) if isinstance(val, (int, float)) else None
 
     @property
-    def provider_ttft_ms(self) -> float:
-        return float(
-            self.latency_metrics.get("provider_ttft_ms", self.latency_metrics.get("ttft_ms", 0.0))
-        )
+    def connect_source(self) -> str:
+        return str(self.latency_metrics.get("connect_source") or "unavailable")
 
     @property
-    def ttft_ms(self) -> float:
+    def provider_ttft_ms(self) -> float | None:
+        val = self.latency_metrics.get("provider_ttft_ms")
+        if val is None:
+            val = self.latency_metrics.get("ttft_ms")
+        return float(val) if isinstance(val, (int, float)) else None
+
+    @property
+    def ttft_ms(self) -> float | None:
         return self.provider_ttft_ms
 
     @property
+    def ttft_source(self) -> str:
+        return str(self.latency_metrics.get("ttft_source") or "unavailable_non_streaming")
+
+    @property
+    def request_elapsed_ms(self) -> float:
+        val = self.latency_metrics.get("request_elapsed_ms", 0.0)
+        return float(val) if isinstance(val, (int, float)) else 0.0
+
+    @property
+    def parse_ms(self) -> float:
+        val = self.latency_metrics.get("parse_ms", 0.0)
+        return float(val) if isinstance(val, (int, float)) else 0.0
+
+    @property
     def generation_ms(self) -> float:
-        return float(self.latency_metrics.get("generation_ms", 0.0))
+        val = self.latency_metrics.get("generation_ms", 0.0)
+        return float(val) if isinstance(val, (int, float)) else 0.0
 
     @property
     def total_elapsed_ms(self) -> float:
-        return float(self.latency_metrics.get("total_elapsed_ms", 0.0))
+        val = self.latency_metrics.get("total_elapsed_ms", 0.0)
+        return float(val) if isinstance(val, (int, float)) else 0.0
 
     def __iter__(self) -> Iterator[Any]:
         yield self.payload

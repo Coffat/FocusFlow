@@ -21,7 +21,9 @@ from src.shared_kernel.application.llm_port import (
     SchemaMismatchError,
     classify_ai_error,
     format_concise_schema_errors,
+    resolve_observable_error_category,
 )
+from src.shared_kernel.config import get_settings
 from src.shared_kernel.domain.base import generate_uuid7
 
 from .models import (
@@ -373,6 +375,7 @@ class AIExecutionManager:
         retry_predicate: RetryPredicate | None = None,
         workflow_repo: WorkflowRepositoryPort | None = None,
         manage_quota: bool = True,
+        min_retry_remaining_seconds: float | None = None,
     ) -> None:
         self._provider = provider
         self._quota: AIQuotaPort = quota if quota is not None else _NoOpQuotaAdapter()
@@ -383,6 +386,13 @@ class AIExecutionManager:
         self._retry_predicate = retry_predicate or default_ai_retry_predicate
         self._workflow_repo = workflow_repo
         self._manage_quota = manage_quota and (quota is not None)
+        self._min_retry_remaining_seconds = min_retry_remaining_seconds
+
+    def _resolve_timeout_retry_floor(self) -> float:
+        if self._min_retry_remaining_seconds is not None:
+            return max(0.0, float(self._min_retry_remaining_seconds))
+        configured = float(getattr(get_settings(), "ai_min_retry_remaining_seconds", 12.0))
+        return min(max(0.0, configured), max(0.0, float(self._timeout_seconds)) * 0.25)
 
     async def _safe_record_usage(
         self,
@@ -561,8 +571,10 @@ class AIExecutionManager:
             p_tokens: int,
             c_tokens: int,
             t_tokens: int,
+            total_latency_ms: int,
         ) -> None:
             err_name = type(err).__name__ if err else "AI_EXECUTION_FAILED"
+            observable_category = resolve_observable_error_category(err, category)
             key_prefix = idempotency_key or f"{reservation_id}:{step_name or operation_type}"
             fail_attempt = max(step_order, attempts_made)
             fail_key = f"{key_prefix}:{fail_attempt}"
@@ -591,6 +603,7 @@ class AIExecutionManager:
                 prompt_tokens=p_tokens,
                 completion_tokens=c_tokens,
                 thinking_tokens=t_tokens,
+                latency_ms=total_latency_ms,
                 status=status_val,
                 usage_completeness=comp_val,
                 usage_source="GATEWAY_TELEMETRY" if comp_val == "PARTIAL" else "UNKNOWN",
@@ -604,8 +617,10 @@ class AIExecutionManager:
                 "ai_execution_failed",
                 extra={
                     "operation_type": operation_type,
+                    "step_name": step_name or operation_type,
                     "reservation_id": str(reservation_id),
-                    "error_category": category.value,
+                    "error_category": observable_category,
+                    "taxonomy_category": category.value,
                     "repair_attempts": repairs_made,
                     "attempts": attempts_made,
                     "error_type": err_name,
@@ -613,6 +628,9 @@ class AIExecutionManager:
                     "output_tokens": c_tokens,
                     "completion_tokens": c_tokens,
                     "thinking_tokens": t_tokens,
+                    "latency_ms": total_latency_ms,
+                    "timeout_granted_s": round(last_timeout_granted_s, 3),
+                    "prompt_bytes": prompt_bytes,
                 },
             )
             await _release_once(err_name)
@@ -635,11 +653,13 @@ class AIExecutionManager:
                         output_payload={
                             "error": str(err) if err else err_name,
                             "error_category": category.value,
+                            "observable_error_category": observable_category,
                             "repair_attempts": repairs_made,
                             "prompt_tokens": p_tokens,
                             "output_tokens": c_tokens,
                             "completion_tokens": c_tokens,
                             "thinking_tokens": t_tokens,
+                            "latency_ms": total_latency_ms,
                         },
                         retry_count=max(0, attempts_made - 1),
                         started_at=started_at,
@@ -659,6 +679,8 @@ class AIExecutionManager:
         resolved_model_id = model_name
         succeeded = False
         is_tool_stage = bool(tools and tool_executor is not None and max_tool_calls > 0)
+        prompt_bytes = len(system_prompt.encode("utf-8")) + len(user_prompt.encode("utf-8"))
+        timeout_retry_floor = self._resolve_timeout_retry_floor()
 
         effective_tool_call_timeout = (
             tool_call_timeout_seconds
@@ -666,14 +688,18 @@ class AIExecutionManager:
             else self._tool_call_timeout_seconds
         )
         loop = asyncio.get_running_loop()
-        deadline = loop.time() + self._timeout_seconds
+        exec_start = loop.time()
+        last_timeout_granted_s = float(self._timeout_seconds)
+        deadline = exec_start + self._timeout_seconds
         try:
             for attempt in range(1, self._max_retries + 2):
                 attempts_done = attempt
+                attempt_start = loop.time()
                 try:
                     remaining_seconds = deadline - loop.time()
                     if remaining_seconds <= 0:
                         raise TimeoutError("AI execution exceeded the total timeout budget")
+                    last_timeout_granted_s = remaining_seconds
 
                     call_kwargs: dict[str, Any] = {
                         "system_prompt": system_prompt,
@@ -708,6 +734,7 @@ class AIExecutionManager:
                     succeeded = True
                     last_error = None
                     last_error_category = None
+                    attempt_latency_ms = max(1, int(round((loop.time() - attempt_start) * 1000)))
                     effective_attempt = max(step_order, attempt)
                     key_base = idempotency_key or f"{reservation_id}:{step_name or operation_type}"
                     attempt_key = f"{key_base}:{effective_attempt}"
@@ -719,6 +746,7 @@ class AIExecutionManager:
                         prompt_tokens=p_tok,
                         completion_tokens=c_tok,
                         thinking_tokens=t_tok,
+                        latency_ms=attempt_latency_ms,
                         status="SUCCESS",
                         usage_completeness="COMPLETE",
                         usage_source="GATEWAY_TELEMETRY",
@@ -728,6 +756,7 @@ class AIExecutionManager:
                     )
                     break
                 except Exception as exc:
+                    attempt_latency_ms = max(1, int(round((loop.time() - attempt_start) * 1000)))
                     exc_category = classify_ai_error(exc)
                     att_p_tok = 0
                     att_c_tok = 0
@@ -765,6 +794,7 @@ class AIExecutionManager:
                             prompt_tokens=att_p_tok,
                             completion_tokens=att_c_tok,
                             thinking_tokens=att_t_tok,
+                            latency_ms=attempt_latency_ms,
                             status="FAILED",
                             usage_completeness="PARTIAL"
                             if (att_p_tok > 0 or att_c_tok > 0)
@@ -790,10 +820,12 @@ class AIExecutionManager:
                             "thinking_level": resolved_thinking_level,
                             "timeout_seconds": remaining_seconds,
                         }
+                        last_timeout_granted_s = remaining_seconds
                         repair_attempts_done = 1
                         r_p_tok = 0
                         r_c_tok = 0
                         r_t_tok = 0
+                        repair_start = loop.time()
                         try:
                             repair_raw = await asyncio.wait_for(
                                 self._provider.generate_structured(**repair_kwargs),
@@ -810,6 +842,9 @@ class AIExecutionManager:
                             succeeded = True
                             last_error = None
                             last_error_category = None
+                            repair_latency_ms = max(
+                                1, int(round((loop.time() - repair_start) * 1000))
+                            )
                             repair_key = f"{key_base}:{effective_attempt}:repair"
                             await self._safe_record_usage(
                                 user_id=user_id,
@@ -819,6 +854,7 @@ class AIExecutionManager:
                                 prompt_tokens=r_p_tok,
                                 completion_tokens=r_c_tok,
                                 thinking_tokens=r_t_tok,
+                                latency_ms=repair_latency_ms,
                                 status="SUCCESS",
                                 usage_completeness="COMPLETE",
                                 usage_source="GATEWAY_TELEMETRY",
@@ -828,6 +864,9 @@ class AIExecutionManager:
                             )
                             break
                         except Exception as repair_exc:
+                            repair_latency_ms = max(
+                                1, int(round((loop.time() - repair_start) * 1000))
+                            )
                             if isinstance(repair_exc, SchemaMismatchError):
                                 r_p_tok = int(repair_exc.prompt_tokens or 0)
                                 r_t_tok = int(repair_exc.thinking_tokens or 0)
@@ -857,6 +896,7 @@ class AIExecutionManager:
                                 prompt_tokens=r_p_tok,
                                 completion_tokens=r_c_tok,
                                 thinking_tokens=r_t_tok,
+                                latency_ms=repair_latency_ms,
                                 status=r_status,
                                 usage_completeness=r_comp,
                                 usage_source="GATEWAY_TELEMETRY"
@@ -900,6 +940,7 @@ class AIExecutionManager:
                         prompt_tokens=att_p_tok,
                         completion_tokens=att_c_tok,
                         thinking_tokens=att_t_tok,
+                        latency_ms=attempt_latency_ms,
                         status=status_att,
                         usage_completeness=comp_att,
                         usage_source="GATEWAY_TELEMETRY" if comp_att == "PARTIAL" else "UNKNOWN",
@@ -918,11 +959,20 @@ class AIExecutionManager:
                     backoff_cap = min(10.0, float(2**attempt))
                     remaining_seconds = deadline - loop.time()
                     if remaining_seconds <= 0:
-                        last_error = TimeoutError("AI execution exceeded the total timeout budget")
+                        if not isinstance(last_error, TimeoutError):
+                            last_error = TimeoutError(
+                                "AI execution exceeded the total timeout budget"
+                            )
                         last_error_category = AIErrorCategory.TIMEOUT
+                        break
+                    if (
+                        exc_category is AIErrorCategory.TIMEOUT
+                        and remaining_seconds < timeout_retry_floor
+                    ):
                         break
                     await self._sleep(min(random.uniform(0.0, backoff_cap), remaining_seconds))
         except asyncio.CancelledError:
+            cancel_latency_ms = max(1, int(round((loop.time() - exec_start) * 1000)))
             key_prefix = idempotency_key or f"{reservation_id}:{step_name or operation_type}"
             cancel_key = f"{key_prefix}:cancelled"
             await self._safe_record_usage(
@@ -933,6 +983,7 @@ class AIExecutionManager:
                 prompt_tokens=prompt_tokens,
                 completion_tokens=completion_tokens,
                 thinking_tokens=thinking_tokens,
+                latency_ms=cancel_latency_ms,
                 status="FAILED",
                 usage_completeness="PARTIAL"
                 if (prompt_tokens > 0 or completion_tokens > 0)
@@ -956,6 +1007,7 @@ class AIExecutionManager:
                 )
             raise
 
+        total_latency_ms = max(1, int(round((loop.time() - exec_start) * 1000)))
         if not succeeded:
             failure_category = last_error_category or (
                 classify_ai_error(last_error) if last_error is not None else AIErrorCategory.OTHER
@@ -970,6 +1022,7 @@ class AIExecutionManager:
                         prompt_tokens,
                         max(completion_tokens, thinking_tokens),
                         thinking_tokens,
+                        total_latency_ms,
                     )
                 )
             except Exception as cleanup_exc:
@@ -1004,6 +1057,9 @@ class AIExecutionManager:
                 "attempts": attempts_done,
                 "repair_attempts": repair_attempts_done,
                 "reservation_id": str(reservation_id),
+                "latency_ms": total_latency_ms,
+                "timeout_granted_s": round(last_timeout_granted_s, 3),
+                "prompt_bytes": prompt_bytes,
             },
         )
         if run is not None and self._workflow_repo is not None:
@@ -1171,8 +1227,10 @@ class AIExecutionManager:
             p_tokens: int,
             c_tokens: int,
             t_tokens: int,
+            total_latency_ms: int,
         ) -> None:
             err_name = type(err).__name__ if err else "AI_EXECUTION_FAILED"
+            observable_category = resolve_observable_error_category(err, category)
             key_prefix = idempotency_key or f"{reservation_id}:{step_name or operation_type}"
             fail_attempt = max(step_order, attempts_made)
             fail_key = f"{key_prefix}:{fail_attempt}"
@@ -1201,6 +1259,7 @@ class AIExecutionManager:
                 prompt_tokens=p_tokens,
                 completion_tokens=c_tokens,
                 thinking_tokens=t_tokens,
+                latency_ms=total_latency_ms,
                 status=status_val,
                 usage_completeness=comp_val,
                 usage_source="GATEWAY_TELEMETRY" if comp_val == "PARTIAL" else "UNKNOWN",
@@ -1209,6 +1268,26 @@ class AIExecutionManager:
                 attempt_no=attempts_made,
                 idempotency_key=fail_key,
                 reservation_id=reservation_id,
+            )
+            logger.warning(
+                "ai_stream_execution_failed",
+                extra={
+                    "operation_type": operation_type,
+                    "step_name": step_name or operation_type,
+                    "reservation_id": str(reservation_id),
+                    "error_category": observable_category,
+                    "taxonomy_category": category.value,
+                    "repair_attempts": repairs_made,
+                    "attempts": attempts_made,
+                    "error_type": err_name,
+                    "prompt_tokens": p_tokens,
+                    "output_tokens": c_tokens,
+                    "completion_tokens": c_tokens,
+                    "thinking_tokens": t_tokens,
+                    "latency_ms": total_latency_ms,
+                    "timeout_granted_s": round(last_timeout_granted_s, 3),
+                    "prompt_bytes": prompt_bytes,
+                },
             )
             await _release_once(err_name)
             if run is not None and self._workflow_repo is not None:
@@ -1231,11 +1310,13 @@ class AIExecutionManager:
                         output_payload={
                             "error": str(err) if err else err_name,
                             "error_category": category.value,
+                            "observable_error_category": observable_category,
                             "repair_attempts": repairs_made,
                             "prompt_tokens": p_tokens,
                             "output_tokens": c_tokens,
                             "completion_tokens": c_tokens,
                             "thinking_tokens": t_tokens,
+                            "latency_ms": total_latency_ms,
                         },
                         retry_count=max(0, attempts_made - 1),
                         started_at=started_at,
@@ -1254,12 +1335,17 @@ class AIExecutionManager:
         thinking_tokens = 0
         resolved_model_id = model_name
         succeeded = False
+        prompt_bytes = len(system_prompt.encode("utf-8")) + len(user_prompt.encode("utf-8"))
+        timeout_retry_floor = self._resolve_timeout_retry_floor()
 
         loop = asyncio.get_running_loop()
-        deadline = loop.time() + self._timeout_seconds
+        exec_start = loop.time()
+        last_timeout_granted_s = float(self._timeout_seconds)
+        deadline = exec_start + self._timeout_seconds
         try:
             for attempt in range(1, self._max_retries + 2):
                 attempts_done = attempt
+                attempt_start = loop.time()
                 if attempt > 1 and on_stream_reset is not None:
                     maybe_reset = on_stream_reset()
                     if inspect.isawaitable(maybe_reset):
@@ -1268,6 +1354,7 @@ class AIExecutionManager:
                     remaining_seconds = deadline - loop.time()
                     if remaining_seconds <= 0:
                         raise TimeoutError("AI stream execution exceeded the total timeout budget")
+                    last_timeout_granted_s = remaining_seconds
 
                     chunks: list[str] = []
                     async with asyncio.timeout(remaining_seconds):
@@ -1325,6 +1412,7 @@ class AIExecutionManager:
                     succeeded = True
                     last_error = None
                     last_error_category = None
+                    attempt_latency_ms = max(1, int(round((loop.time() - attempt_start) * 1000)))
                     effective_attempt = max(step_order, attempt)
                     key_base = idempotency_key or f"{reservation_id}:{step_name or operation_type}"
                     attempt_key = f"{key_base}:{effective_attempt}"
@@ -1336,6 +1424,7 @@ class AIExecutionManager:
                         prompt_tokens=p_tok,
                         completion_tokens=c_tok,
                         thinking_tokens=t_tok,
+                        latency_ms=attempt_latency_ms,
                         status="SUCCESS",
                         usage_completeness="COMPLETE" if (p_tok > 0 or c_tok > 0) else "UNKNOWN",
                         usage_source="GATEWAY_TELEMETRY" if (p_tok > 0 or c_tok > 0) else "UNKNOWN",
@@ -1362,6 +1451,8 @@ class AIExecutionManager:
                             f"{user_prompt}\n\n[SCHEMA_REPAIR_ERRORS]\n{concise_errors}\n"
                             "Hãy sửa lại JSON cho đúng hoàn toàn schema yêu cầu."
                         )
+                        last_timeout_granted_s = remaining_seconds
+                        repair_start = loop.time()
                         try:
                             repair_raw = await asyncio.wait_for(
                                 self._provider.generate_structured(
@@ -1384,6 +1475,29 @@ class AIExecutionManager:
                             succeeded = True
                             last_error = None
                             last_error_category = None
+                            repair_latency_ms = max(
+                                1, int(round((loop.time() - repair_start) * 1000))
+                            )
+                            effective_attempt = max(step_order, attempt)
+                            key_base = (
+                                idempotency_key or f"{reservation_id}:{step_name or operation_type}"
+                            )
+                            await self._safe_record_usage(
+                                user_id=user_id,
+                                action_type=operation_type,
+                                requested_model=model_name,
+                                resolved_model=resolved_model_id,
+                                prompt_tokens=r_p_tok,
+                                completion_tokens=r_c_tok,
+                                thinking_tokens=r_t_tok,
+                                latency_ms=repair_latency_ms,
+                                status="SUCCESS",
+                                usage_completeness="COMPLETE",
+                                usage_source="GATEWAY_TELEMETRY",
+                                attempt_no=effective_attempt,
+                                idempotency_key=f"{key_base}:{effective_attempt}:repair",
+                                reservation_id=reservation_id,
+                            )
                             break
                         except Exception as repair_exc:
                             last_error = repair_exc
@@ -1401,10 +1515,16 @@ class AIExecutionManager:
                     backoff_cap = min(10.0, float(2**attempt))
                     remaining_seconds = deadline - loop.time()
                     if remaining_seconds <= 0:
-                        last_error = TimeoutError(
-                            "AI stream execution exceeded the total timeout budget"
-                        )
+                        if not isinstance(last_error, TimeoutError):
+                            last_error = TimeoutError(
+                                "AI stream execution exceeded the total timeout budget"
+                            )
                         last_error_category = AIErrorCategory.TIMEOUT
+                        break
+                    if (
+                        exc_category is AIErrorCategory.TIMEOUT
+                        and remaining_seconds < timeout_retry_floor
+                    ):
                         break
                     await self._sleep(min(random.uniform(0.0, backoff_cap), remaining_seconds))
         except asyncio.CancelledError:
@@ -1418,6 +1538,7 @@ class AIExecutionManager:
                 )
             raise
 
+        total_latency_ms = max(1, int(round((loop.time() - exec_start) * 1000)))
         if not succeeded:
             failure_category = last_error_category or (
                 classify_ai_error(last_error) if last_error is not None else AIErrorCategory.OTHER
@@ -1432,6 +1553,7 @@ class AIExecutionManager:
                         prompt_tokens,
                         max(completion_tokens, thinking_tokens),
                         thinking_tokens,
+                        total_latency_ms,
                     )
                 )
             except Exception as cleanup_exc:
@@ -1463,6 +1585,9 @@ class AIExecutionManager:
                 "attempts": attempts_done,
                 "repair_attempts": repair_attempts_done,
                 "reservation_id": str(reservation_id),
+                "latency_ms": total_latency_ms,
+                "timeout_granted_s": round(last_timeout_granted_s, 3),
+                "prompt_bytes": prompt_bytes,
             },
         )
         if run is not None and self._workflow_repo is not None:

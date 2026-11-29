@@ -1957,38 +1957,56 @@ async def test_litellm_adapter_measures_and_logs_latency_breakdown(
             thinking_level="LOW",
         )
 
-    # 1. Assert metrics in LLMGenerationResult
+    # 1. Assert metrics in LLMGenerationResult (truthful non-streaming telemetry)
     assert isinstance(res, LLMGenerationResult)
     assert res.latency_metrics is not None
     metrics = res.latency_metrics
     assert "queue_wait_ms" in metrics
     assert "connect_ms" in metrics
+    assert metrics["connect_source"] == "unavailable"
     assert "provider_ttft_ms" in metrics
     assert "ttft_ms" in metrics
+    assert metrics["ttft_source"] == "unavailable_non_streaming"
+    assert "request_elapsed_ms" in metrics
+    assert "parse_ms" in metrics
     assert "generation_ms" in metrics
     assert "total_elapsed_ms" in metrics
     assert "retries" in metrics
 
-    # Properties match
+    # Properties match truthful non-streaming semantics (no synthetic TTFT / connect_ms)
     assert res.queue_wait_ms >= 0.0
-    assert res.connect_ms >= 0.0
-    assert res.provider_ttft_ms > 0.0
-    assert res.ttft_ms == res.provider_ttft_ms
+    assert res.connect_ms is None
+    assert res.connect_source == "unavailable"
+    assert res.provider_ttft_ms is None
+    assert res.ttft_ms is None
+    assert res.ttft_source == "unavailable_non_streaming"
+    assert res.request_elapsed_ms > 0.0
+    assert res.parse_ms >= 0.0
     assert res.generation_ms >= 0.0
-    assert res.total_elapsed_ms >= res.provider_ttft_ms
+    assert res.total_elapsed_ms >= res.request_elapsed_ms
     assert res.retries == 0
 
-    # 2. Assert structured debug telemetry log
+    # 2. Assert structured info telemetry log
     telemetry_logs = [e for e in cap_logs if e.get("event") == "llm_latency_telemetry"]
     assert len(telemetry_logs) == 1
     t_log = telemetry_logs[0]
+    assert t_log["log_level"] == "info"
+    assert t_log["requested_model"] == "gemini-3.8-flash-low"
+    assert t_log["actual_model"] == "gemini-3.8-flash-low-001"
+    assert t_log["model_id"] == "gemini-3.8-flash-low-001"
+    assert t_log["prompt_bytes"] == len(b"Sys") + len(b"Plan")
+    assert t_log["timeout_granted_s"] == 55.0
     assert "queue_wait_ms" in t_log
-    assert "connect_ms" in t_log
-    assert "ttft_ms" in t_log
+    assert t_log["connect_ms"] is None
+    assert t_log["connect_source"] == "unavailable"
+    assert t_log["ttft_ms"] is None
+    assert t_log["ttft_source"] == "unavailable_non_streaming"
+    assert t_log["request_elapsed_ms"] > 0.0
     assert "generation_ms" in t_log
     assert "total_elapsed_ms" in t_log
-    assert t_log["model_id"] == "gemini-3.8-flash-low-001"
     assert t_log["retries"] == 0
+    assert t_log["outcome"] == "success"
+    assert t_log["error_category"] is None
 
 
 @pytest.mark.asyncio
@@ -2160,3 +2178,48 @@ async def test_google_genai_stream_structured_and_execution_manager_execute_stre
     # Failed candidate fell back cleanly to fallback model before first chunk
     assert [m for m, _ in stream_calls] == ["gemini-3.8-flash-medium-bad", "gemini-3.8-flash"]
     assert stream_calls[1][1].response_json_schema is not None
+
+
+@pytest.mark.asyncio
+async def test_sse_comment_stripping_transport_and_unknown_api_response_classification() -> None:
+    """SSE ': ping' comment heartbeats are stripped cleanly and UnknownApiResponseError maps to GATEWAY_ERROR."""
+    import httpx
+    from google.genai.errors import UnknownApiResponseError
+
+    from src.shared_kernel.application.llm_port import AIErrorCategory, classify_ai_error
+    from src.shared_kernel.infrastructure.external_ai.litellm_adapter import (
+        _SseCommentStrippingTransport,
+    )
+
+    err = UnknownApiResponseError("Failed to parse response as JSON. Raw response: : ping")
+    assert classify_ai_error(err) is AIErrorCategory.GATEWAY_ERROR
+
+    class _FakeSseStream(httpx.AsyncByteStream):
+        async def __aiter__(self):  # type: ignore[override]
+            yield b": pi"
+            yield b'ng\n\ndata: {"ok": true}\n\n: keepalive\r\n\r\n'
+
+    class _ChunkedMockTransport(httpx.AsyncBaseTransport):
+        async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
+            if request.url.path == "/sse":
+                return httpx.Response(
+                    200,
+                    headers={"content-type": "text/event-stream; charset=utf-8"},
+                    stream=_FakeSseStream(),
+                )
+
+            return httpx.Response(
+                200,
+                headers={"content-type": "application/json"},
+                content=b'{"note": ": keep literal colon in JSON"}',
+            )
+
+    wrapped = _SseCommentStrippingTransport(_ChunkedMockTransport())
+    async with httpx.AsyncClient(transport=wrapped) as client:
+        sse_resp = await client.get("http://test.local/sse")
+        assert b": ping" not in sse_resp.content
+        assert b": keepalive" not in sse_resp.content
+        assert b'data: {"ok": true}\n' in sse_resp.content
+
+        json_resp = await client.get("http://test.local/json")
+        assert json_resp.content == b'{"note": ": keep literal colon in JSON"}'

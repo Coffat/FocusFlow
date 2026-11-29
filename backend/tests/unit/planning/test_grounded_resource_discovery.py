@@ -30,13 +30,37 @@ from src.planning.infrastructure.adapters.grounded_resource_discovery import (
     GeminiGroundedResourceDiscoveryAdapter,
     NoOpGroundedResourceDiscoveryAdapter,
     build_grounded_resource_discovery_from_settings,
+    clear_shared_grounded_memory_cache,
+    clear_shared_grounded_redis_clients,
+    get_grounded_circuit_breaker_state,
     is_safe_grounded_url,
+    reset_grounded_circuit_breakers,
 )
 from src.planning.infrastructure.repositories.sqlalchemy_knowledge_base_repository import (
     InMemoryKnowledgeBaseRepository,
 )
 from src.planning.presentation.deps import get_grounded_resource_discovery
+from src.shared_kernel.application.llm_port import LocalQueueTimeoutError
+from src.shared_kernel.infrastructure.external_ai.litellm_adapter import (
+    acquire_gateway_slot,
+    normalize_gateway_endpoint_key,
+    reset_gateway_bulkheads,
+)
+from src.shared_kernel.infrastructure.sse.job_store import RedisSseJobStore
 from tests.helpers.llm_stubs import StubLLMAdapter
+
+
+@pytest.fixture(autouse=True)
+def _reset_grounded_process_state() -> Any:
+    reset_grounded_circuit_breakers()
+    clear_shared_grounded_memory_cache()
+    clear_shared_grounded_redis_clients()
+    reset_gateway_bulkheads()
+    yield
+    reset_grounded_circuit_breakers()
+    clear_shared_grounded_memory_cache()
+    clear_shared_grounded_redis_clients()
+    reset_gateway_bulkheads()
 
 
 def _make_milestone(
@@ -349,9 +373,9 @@ async def test_hybrid_orchestration_bounds_tier2_concurrency_and_fails_open() ->
         milestones,
         goal_title="Làm gốm thủ công",
     )
-    assert len(spy_tier2.calls) == 6
-    assert spy_tier2.peak_concurrent_calls <= 3
-    assert all(len(prefetched[m.id]) == 1 for m in milestones)
+    assert len(spy_tier2.calls) == 3
+    assert spy_tier2.peak_concurrent_calls <= 2
+    assert sum(1 for m in milestones if len(prefetched[m.id]) == 1) == 3
 
     # Fail-open when Tier 2 raises an unexpected exception
     failing_tier2 = _SpyGroundedPort(raise_exc=RuntimeError("Gemini 503"))
@@ -887,3 +911,473 @@ def test_l3_genai_client_rewrites_docker_localhost_base_url(
     # Outside Docker, localhost stays untouched
     monkeypatch.setattr("os.path.exists", lambda _p: False)
     assert _rewrite_docker_localhost("http://127.0.0.1:8045") == "http://127.0.0.1:8045"
+
+
+# ---------------------------------------------------------------------------
+# 5. Stage 2: Endpoint-Keyed Bulkhead, Process-Persistent Circuit Breaker,
+#    CancelledError Isolation, Redis Lazy-Init & Shared Cache
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_endpoint_keyed_bulkhead_shares_same_gateway_and_isolates_google_direct() -> None:
+    gateway_url_a = "https://cobhub.example.com:443/v1beta"
+    gateway_url_b = "https://COBHUB.EXAMPLE.COM/v1"
+    key_a = normalize_gateway_endpoint_key(gateway_url_a, "gemini")
+    key_b = normalize_gateway_endpoint_key(gateway_url_b, "gemini")
+    assert key_a == "https://cobhub.example.com"
+    assert key_b == key_a
+    assert normalize_gateway_endpoint_key("", "gemini") == "google_direct"
+    assert normalize_gateway_endpoint_key("", "openai") == "provider:openai"
+
+    # Hold the single slot on the shared cobhub gateway via acquire_gateway_slot
+    slot_acquired = asyncio.Event()
+    release_slot = asyncio.Event()
+
+    async def _hold_gateway_slot() -> None:
+        async with acquire_gateway_slot(key_a, max_concurrency=1, timeout_seconds=5.0):
+            slot_acquired.set()
+            await release_slot.wait()
+
+    holder_task = asyncio.create_task(_hold_gateway_slot())
+    await slot_acquired.wait()
+
+    # 1. Grounded adapter targeting the SAME cobhub gateway must wait behind the shared slot
+    shared_gateway_started = asyncio.Event()
+
+    async def _shared_generate(**kwargs: Any) -> Any:
+        del kwargs
+        shared_gateway_started.set()
+        return _make_fake_genai_response(
+            chunks=[("https://docs.python.org/3/library/asyncio.html", "Asyncio Docs")]
+        )
+
+    shared_client, _ = _make_fake_genai_client(side_effect=_shared_generate)
+    shared_fetcher = SafeUrlFetcher(timeout_seconds=1.0)
+    shared_fetcher.probe_reachable = AsyncMock(return_value=True)  # type: ignore[method-assign]
+    shared_adapter = GeminiGroundedResourceDiscoveryAdapter(
+        api_key="proxy-key",
+        base_url=gateway_url_b,
+        genai_client=shared_client,
+        url_fetcher=shared_fetcher,
+        bulkhead_max_concurrency=1,
+    )
+    assert shared_adapter.endpoint_key == key_a
+
+    shared_task = asyncio.create_task(
+        shared_adapter.discover_for_milestone(
+            goal_title="Python",
+            milestone_title="Shared Gateway Test",
+            concepts=["asyncio"],
+        )
+    )
+    await asyncio.sleep(0)
+    await asyncio.sleep(0)
+    assert not shared_gateway_started.is_set(), (
+        "Grounded adapter hitting same gateway URL must share bulkhead semaphore"
+    )
+
+    # 2. Grounded adapter hitting google_direct (empty base_url) is ISOLATED and runs immediately!
+    direct_client, direct_mock = _make_fake_genai_client(
+        response=_make_fake_genai_response(
+            chunks=[("https://docs.python.org/3/tutorial/", "Python Direct Docs")]
+        )
+    )
+    direct_fetcher = SafeUrlFetcher(timeout_seconds=1.0)
+    direct_fetcher.probe_reachable = AsyncMock(return_value=True)  # type: ignore[method-assign]
+    direct_adapter = GeminiGroundedResourceDiscoveryAdapter(
+        api_key="direct-key",
+        base_url="",
+        genai_client=direct_client,
+        url_fetcher=direct_fetcher,
+    )
+    assert direct_adapter.endpoint_key == "google_direct"
+
+    direct_results = await direct_adapter.discover_for_milestone(
+        goal_title="Python",
+        milestone_title="Direct Google Endpoint Test",
+        concepts=["python"],
+    )
+    assert len(direct_results) == 1
+    assert direct_mock.await_count == 1
+    assert not shared_gateway_started.is_set()
+
+    # Release gateway holder -> shared_task now acquires slot and completes
+    release_slot.set()
+    await holder_task
+    shared_results = await shared_task
+    assert shared_gateway_started.is_set()
+    assert len(shared_results) == 1
+
+    # 3. Exhausted timeout budget raises LocalQueueTimeoutError cleanly
+    with pytest.raises(LocalQueueTimeoutError):
+        async with acquire_gateway_slot(key_a, max_concurrency=1, timeout_seconds=0.0):
+            pass
+
+
+@pytest.mark.asyncio
+async def test_process_persistent_circuit_breaker_transitions_across_fresh_adapters() -> None:
+    fake_clock = [100.0]
+    endpoint_url = "https://cobhub-cb.example.com"
+    endpoint_key = normalize_gateway_endpoint_key(endpoint_url, "gemini")
+    telemetry_events: list[dict[str, Any]] = []
+
+    def _new_adapter(
+        *,
+        client: Any,
+        fetcher: SafeUrlFetcher | None = None,
+    ) -> GeminiGroundedResourceDiscoveryAdapter:
+        return GeminiGroundedResourceDiscoveryAdapter(
+            api_key="key",
+            base_url=endpoint_url,
+            genai_client=client,
+            url_fetcher=fetcher,
+            circuit_failure_threshold=3,
+            circuit_open_seconds=60.0,
+            clock_fn=lambda: fake_clock[0],
+            telemetry_callback=telemetry_events.append,
+        )
+
+    # 3 consecutive provider failures across 3 FRESH adapter instances -> CLOSED -> OPEN
+    for i in range(3):
+        fail_client, fail_mock = _make_fake_genai_client(
+            side_effect=RuntimeError("503 UNAVAILABLE")
+        )
+        adapter = _new_adapter(client=fail_client)
+        res = await adapter.discover_for_milestone(
+            goal_title="Goal",
+            milestone_title=f"CB Fail Topic {i}",
+            concepts=[f"topic-{i}"],
+        )
+        assert res == []
+        assert fail_mock.await_count == 1
+
+    cb_open = get_grounded_circuit_breaker_state(endpoint_key)
+    assert cb_open["state"] == "OPEN"
+    assert cb_open["consecutive_failures"] == 3
+
+    # 4th call on a FRESH adapter while OPEN -> fails open in 0ms without calling upstream
+    blocked_client, blocked_mock = _make_fake_genai_client(
+        response=_make_fake_genai_response(chunks=[("https://example.org/doc", "Doc")])
+    )
+    adapter_blocked = _new_adapter(client=blocked_client)
+    res_blocked = await adapter_blocked.discover_for_milestone(
+        goal_title="Goal",
+        milestone_title="Blocked Topic",
+        concepts=["blocked"],
+    )
+    assert res_blocked == []
+    assert blocked_mock.await_count == 0
+    assert adapter_blocked.last_telemetry["circuit_state"] == "OPEN"
+    assert adapter_blocked.last_telemetry["failure_category"] == "GROUNDED_CIRCUIT_OPEN"
+
+    # Advance fake clock past cooldown (60s) -> OPEN -> HALF_OPEN allows strictly 1 probe
+    fake_clock[0] += 60.0
+    probe_entered = asyncio.Event()
+    probe_release = asyncio.Event()
+
+    async def _slow_half_open_probe(**kwargs: Any) -> Any:
+        del kwargs
+        probe_entered.set()
+        await probe_release.wait()
+        return _make_fake_genai_response(
+            chunks=[("https://docs.python.org/3/library/typing.html", "Typing Docs")]
+        )
+
+    probe_client, probe_mock = _make_fake_genai_client(side_effect=_slow_half_open_probe)
+    probe_fetcher = SafeUrlFetcher(timeout_seconds=1.0)
+    probe_fetcher.probe_reachable = AsyncMock(return_value=True)  # type: ignore[method-assign]
+    probe_adapter = _new_adapter(client=probe_client, fetcher=probe_fetcher)
+
+    probe_task = asyncio.create_task(
+        probe_adapter.discover_for_milestone(
+            goal_title="Goal",
+            milestone_title="Half Open Probe Success",
+            concepts=["typing"],
+        )
+    )
+    await probe_entered.wait()
+    assert get_grounded_circuit_breaker_state(endpoint_key)["state"] == "HALF_OPEN"
+
+    # Concurrent 2nd request while HALF_OPEN probe is in flight MUST fail open immediately!
+    second_client, second_mock = _make_fake_genai_client(
+        response=_make_fake_genai_response(chunks=[("https://example.org/second", "Second")])
+    )
+    second_adapter = _new_adapter(client=second_client)
+    res_second = await second_adapter.discover_for_milestone(
+        goal_title="Goal",
+        milestone_title="Half Open Second Caller",
+        concepts=["second"],
+    )
+    assert res_second == []
+    assert second_mock.await_count == 0
+    assert second_adapter.last_telemetry["failure_category"] == "GROUNDED_CIRCUIT_OPEN"
+
+    # Let probe succeed -> HALF_OPEN -> CLOSED
+    probe_release.set()
+    probe_results = await probe_task
+    assert len(probe_results) == 1
+    assert probe_mock.await_count == 1
+    cb_closed = get_grounded_circuit_breaker_state(endpoint_key)
+    assert cb_closed["state"] == "CLOSED"
+    assert cb_closed["consecutive_failures"] == 0
+
+    # Now trip to OPEN again, advance cooldown, and fail HALF_OPEN probe -> HALF_OPEN -> OPEN
+    for i in range(3):
+        c, _ = _make_fake_genai_client(side_effect=TimeoutError("upstream timed out"))
+        await _new_adapter(client=c).discover_for_milestone(
+            goal_title="Goal",
+            milestone_title=f"Re-open Topic {i}",
+            concepts=[f"reopen-{i}"],
+        )
+    assert get_grounded_circuit_breaker_state(endpoint_key)["state"] == "OPEN"
+
+    fake_clock[0] += 61.0
+    fail_probe_client, fail_probe_mock = _make_fake_genai_client(
+        side_effect=RuntimeError("429 RESOURCE_EXHAUSTED")
+    )
+    res_fail_probe = await _new_adapter(client=fail_probe_client).discover_for_milestone(
+        goal_title="Goal",
+        milestone_title="Half Open Probe Failure",
+        concepts=["fail-probe"],
+    )
+    assert res_fail_probe == []
+    assert fail_probe_mock.await_count == 1
+    assert get_grounded_circuit_breaker_state(endpoint_key)["state"] == "OPEN"
+
+    # Immediate call after failed HALF_OPEN probe is blocked again
+    after_reopen_client, after_reopen_mock = _make_fake_genai_client(
+        response=_make_fake_genai_response(chunks=[("https://example.org/after", "After")])
+    )
+    assert (
+        await _new_adapter(client=after_reopen_client).discover_for_milestone(
+            goal_title="Goal",
+            milestone_title="After Reopen",
+            concepts=["after"],
+        )
+        == []
+    )
+    assert after_reopen_mock.await_count == 0
+
+
+@pytest.mark.asyncio
+async def test_cancelled_error_never_increments_or_trips_grounded_circuit_breaker() -> None:
+    fake_clock = [200.0]
+    endpoint_url = "https://cobhub-cancel.example.com"
+    endpoint_key = normalize_gateway_endpoint_key(endpoint_url, "gemini")
+
+    # Cancel 5 times (> threshold 3): must NEVER increment consecutive_failures or open breaker!
+    for i in range(5):
+        entered = asyncio.Event()
+        never_set = asyncio.Event()
+
+        async def _blocking_generate(**kwargs: Any) -> Any:
+            del kwargs
+            entered.set()
+            await never_set.wait()
+            return _make_fake_genai_response()
+
+        client, _ = _make_fake_genai_client(side_effect=_blocking_generate)
+        adapter = GeminiGroundedResourceDiscoveryAdapter(
+            api_key="key",
+            base_url=endpoint_url,
+            genai_client=client,
+            circuit_failure_threshold=3,
+            circuit_open_seconds=60.0,
+            clock_fn=lambda: fake_clock[0],
+        )
+        task = asyncio.create_task(
+            adapter.discover_for_milestone(
+                goal_title="Goal",
+                milestone_title=f"Cancelled Topic {i}",
+                concepts=[f"cancel-{i}"],
+            )
+        )
+        await entered.wait()
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+
+    cb_state = get_grounded_circuit_breaker_state(endpoint_key)
+    assert cb_state["state"] == "CLOSED"
+    assert cb_state["consecutive_failures"] == 0
+
+    # Also verify cancelling a HALF_OPEN probe releases probe lock without re-opening!
+    for i in range(3):
+        c, _ = _make_fake_genai_client(side_effect=RuntimeError("500 INTERNAL"))
+        await GeminiGroundedResourceDiscoveryAdapter(
+            api_key="key",
+            base_url=endpoint_url,
+            genai_client=c,
+            circuit_failure_threshold=3,
+            circuit_open_seconds=60.0,
+            clock_fn=lambda: fake_clock[0],
+        ).discover_for_milestone(
+            goal_title="Goal", milestone_title=f"Trip {i}", concepts=[f"trip-{i}"]
+        )
+    assert get_grounded_circuit_breaker_state(endpoint_key)["state"] == "OPEN"
+
+    fake_clock[0] += 60.0
+    entered_ho = asyncio.Event()
+    never_ho = asyncio.Event()
+
+    async def _blocking_ho(**kwargs: Any) -> Any:
+        del kwargs
+        entered_ho.set()
+        await never_ho.wait()
+        return _make_fake_genai_response()
+
+    c_ho, _ = _make_fake_genai_client(side_effect=_blocking_ho)
+    task_ho = asyncio.create_task(
+        GeminiGroundedResourceDiscoveryAdapter(
+            api_key="key",
+            base_url=endpoint_url,
+            genai_client=c_ho,
+            circuit_failure_threshold=3,
+            circuit_open_seconds=60.0,
+            clock_fn=lambda: fake_clock[0],
+        ).discover_for_milestone(
+            goal_title="Goal", milestone_title="HalfOpen Cancel", concepts=["ho"]
+        )
+    )
+    await entered_ho.wait()
+    task_ho.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task_ho
+
+    ho_state = get_grounded_circuit_breaker_state(endpoint_key)
+    assert ho_state["state"] == "HALF_OPEN"
+    assert ho_state["half_open_probe_in_flight"] is False
+
+
+@pytest.mark.asyncio
+async def test_deps_get_grounded_resource_discovery_uses_lazy_initialized_redis_client(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    fake_redis_clients: list[Any] = []
+    from_url_calls: list[dict[str, Any]] = []
+
+    def _fake_from_url(url: str, **kwargs: Any) -> Any:
+        from_url_calls.append({"url": url, **kwargs})
+        client = SimpleNamespace(
+            url=url,
+            kwargs=kwargs,
+            ping=AsyncMock(return_value=True),
+            get=AsyncMock(return_value=None),
+            set=AsyncMock(return_value=True),
+        )
+        fake_redis_clients.append(client)
+        return client
+
+    monkeypatch.setattr("redis.asyncio.from_url", _fake_from_url)
+    store = RedisSseJobStore(redis_url="redis://unit-test:6379/2")
+    assert store._client is None
+
+    monkeypatch.setattr("src.planning.presentation.deps.default_redis_sse_job_store", store)
+    monkeypatch.setattr(
+        "src.planning.infrastructure.adapters.grounded_resource_discovery.get_settings",
+        lambda: SimpleNamespace(
+            environment="development",
+            llm_provider="gemini",
+            llm_api_key="live-key",
+            llm_base_url="",
+            embedding_api_key="",
+            redis_url="redis://unit-test:6379/2",
+            ai_enable_grounded_resource_search=True,
+            ai_grounded_resource_per_query_timeout_seconds=3.5,
+            ai_grounded_cache_ttl_seconds=86400,
+            ai_grounded_circuit_failure_threshold=3,
+            ai_grounded_circuit_open_seconds=60,
+        ),
+    )
+
+    adapter = get_grounded_resource_discovery()
+    assert isinstance(adapter, GeminiGroundedResourceDiscoveryAdapter)
+    assert store._client is not None
+    assert adapter._redis_client is store._client
+    assert from_url_calls[0]["socket_connect_timeout"] == 0.3
+    assert from_url_calls[0]["socket_timeout"] == 1.5
+
+    # Also verify lazy-init inside adapter reuses process/loop-level Redis client with timeouts
+    from_url_calls.clear()
+    adapter_a = GeminiGroundedResourceDiscoveryAdapter(
+        api_key="live-key",
+        redis_url="redis://shared-pool:6379/1",
+    )
+    adapter_b = GeminiGroundedResourceDiscoveryAdapter(
+        api_key="live-key",
+        redis_url="redis://shared-pool:6379/1",
+    )
+    client_a = await adapter_a._get_redis_client()
+    client_b = await adapter_b._get_redis_client()
+    assert client_a is not None
+    assert client_b is client_a
+    assert len(from_url_calls) == 1
+    assert from_url_calls[0]["socket_connect_timeout"] == 1.5
+    assert from_url_calls[0]["socket_timeout"] == 2.0
+
+
+@pytest.mark.asyncio
+async def test_no_negative_caching_on_error_timeout_or_empty_results() -> None:
+    fake_redis = _FakeRedisCache()
+    fail_client, fail_mock = _make_fake_genai_client(side_effect=TimeoutError("upstream timeout"))
+    adapter_fail = GeminiGroundedResourceDiscoveryAdapter(
+        api_key="key",
+        base_url="https://cobhub-negcache.example.com",
+        genai_client=fail_client,
+        redis_client=fake_redis,
+        circuit_failure_threshold=5,
+    )
+    assert (
+        await adapter_fail.discover_for_milestone(
+            goal_title="Goal",
+            milestone_title="Transient Failure Topic",
+            concepts=["resilience"],
+        )
+        == []
+    )
+    assert fail_mock.await_count == 1
+    assert fake_redis.store == {}
+
+    # Subsequent call on a fresh adapter sharing _SHARED_MEMORY_CACHE and fake_redis hits upstream
+    ok_client, ok_mock = _make_fake_genai_client(
+        response=_make_fake_genai_response(
+            chunks=[("https://docs.python.org/3/library/asyncio.html", "Asyncio Guide")]
+        )
+    )
+    ok_fetcher = SafeUrlFetcher(timeout_seconds=1.0)
+    ok_fetcher.probe_reachable = AsyncMock(return_value=True)  # type: ignore[method-assign]
+    adapter_ok = GeminiGroundedResourceDiscoveryAdapter(
+        api_key="key",
+        base_url="https://cobhub-negcache.example.com",
+        genai_client=ok_client,
+        url_fetcher=ok_fetcher,
+        redis_client=fake_redis,
+        circuit_failure_threshold=5,
+    )
+    recovered = await adapter_ok.discover_for_milestone(
+        goal_title="Goal",
+        milestone_title="Transient Failure Topic",
+        concepts=["resilience"],
+    )
+    assert len(recovered) == 1
+    assert ok_mock.await_count == 1
+    assert len(fake_redis.store) == 1
+
+    # Fresh adapter WITHOUT redis hits process-shared memory cache (0 upstream calls)
+    mem_only_client, mem_only_mock = _make_fake_genai_client(
+        response=_make_fake_genai_response(chunks=[])
+    )
+    adapter_mem = GeminiGroundedResourceDiscoveryAdapter(
+        api_key="key",
+        base_url="https://cobhub-negcache.example.com",
+        genai_client=mem_only_client,
+    )
+    from_shared_mem = await adapter_mem.discover_for_milestone(
+        goal_title="Goal",
+        milestone_title="Transient Failure Topic",
+        concepts=["resilience"],
+    )
+    assert len(from_shared_mem) == 1
+    assert mem_only_mock.await_count == 0
+    assert adapter_mem.last_telemetry["cache_hit"] is True

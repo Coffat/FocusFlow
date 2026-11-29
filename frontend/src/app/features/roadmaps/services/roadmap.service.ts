@@ -1503,7 +1503,7 @@ export class RoadmapService {
       isStreaming: true,
     });
 
-    const body: MilestoneGenerationRequest & { additional_context?: string } = {
+    const body: MilestoneGenerationRequest = {
       generation_strategy: generationStrategy,
       ...(additionalContext ? { additional_context: additionalContext } : {}),
     };

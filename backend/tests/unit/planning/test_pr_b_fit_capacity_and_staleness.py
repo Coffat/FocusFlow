@@ -1228,3 +1228,112 @@ async def test_def06_outbox_availability_consumer_is_idempotent_and_skips_comple
     # Re-delivering the exact same event_id MUST be idempotent (0 refreshed)
     refreshed_2 = await consumer.execute(event_id=event_id, user_id=user_id, now=now)
     assert refreshed_2 == 0
+
+
+@pytest.mark.asyncio
+async def test_refresh_preliminary_feasibility_recomputes_commitment_when_target_date_changes() -> (
+    None
+):
+    """Stage 5A: changing roadmap.target_date MUST recompute user_target_commitment_minutes from Step 1 weekly_commitment_hours."""
+    from src.planning.application.services.preliminary_feasibility_service import (
+        refresh_roadmap_preliminary_feasibility,
+    )
+
+    now = datetime(2026, 11, 2, 10, 0, tzinfo=UTC)
+    user_id = uuid7()
+    goal = Goal(
+        id=uuid7(),
+        user_id=user_id,
+        title="Học Rust Systems Programming",
+        raw_description="Dành 10 giờ mỗi tuần học chuyên sâu Rust.",
+        target_date=date(2026, 11, 29),
+        prior_knowledge_level="BEGINNER",
+        clarification_context='{"status": "ANSWERED", "weekly_commitment_hours": 10}',
+        status=GoalStatus.ACTIVE,
+        created_at=now,
+        updated_at=now,
+    )
+    roadmap = Roadmap(
+        id=uuid7(),
+        user_id=user_id,
+        goal_id=goal.id,
+        title="Rust Systems",
+        start_date=date(2026, 11, 2),
+        target_date=date(2026, 11, 29),  # 28 days = 4.0 weeks -> 40h = 2400m
+        status=RoadmapStatus.INITIALIZED,
+        created_at=now,
+        updated_at=now,
+    )
+    milestones = [
+        Milestone(
+            id=uuid7(),
+            roadmap_id=roadmap.id,
+            sequence_order=1,
+            title="Ownership & Borrowing",
+            learning_outcomes=("Viết code an toàn bộ nhớ",),
+            completion_criteria="Pass 10 unit test",
+            estimated_effort_minutes=900,
+            status=MilestoneStatus.PENDING,
+            created_at=now,
+            updated_at=now,
+        ),
+        Milestone(
+            id=uuid7(),
+            roadmap_id=roadmap.id,
+            sequence_order=2,
+            title="Async & Networking",
+            learning_outcomes=("Xây dựng TCP server",),
+            completion_criteria="Pass integration test",
+            estimated_effort_minutes=900,
+            status=MilestoneStatus.PENDING,
+            created_at=now,
+            updated_at=now,
+        ),
+    ]
+    avail_snap = AvailabilitySnapshotDTO(
+        user_id=user_id,
+        mode="MODE_A",
+        daily_cap_minutes=180,
+        weekly_capacity_minutes=1260,
+        daily_quota_minutes={},
+        availability_slots=(),
+        disabled_weekdays=(),
+    )
+    avail_port = _MutableAvailabilityPort(avail_snap)
+    goal_repo = _FakeGoalRepo()
+    await goal_repo.save(goal)
+
+    initial_refresh = await refresh_roadmap_preliminary_feasibility(
+        user_id=user_id,
+        roadmap=roadmap,
+        milestones=milestones,
+        goal_repo=goal_repo,
+        availability_query_port=avail_port,
+        user_query_port=_FakeUserQueryPort(),
+        force_recompute=True,
+        now=now,
+    )
+    assert initial_refresh.preliminary_feasibility is not None
+    assert initial_refresh.preliminary_feasibility["user_target_commitment_minutes"] == 2400
+    assert initial_refresh.preliminary_feasibility["commitment_utilization_ratio"] == 0.75
+    assert initial_refresh.preliminary_feasibility["commitment_alignment_status"] == "ALIGNED"
+
+    # Extend roadmap.target_date from 4 weeks to 12 weeks (84 days = 12.0 weeks -> 120h = 7200m)
+    roadmap.target_date = date(2027, 1, 24)
+    updated_refresh = await refresh_roadmap_preliminary_feasibility(
+        user_id=user_id,
+        roadmap=roadmap,
+        milestones=milestones,
+        goal_repo=goal_repo,
+        availability_query_port=avail_port,
+        user_query_port=_FakeUserQueryPort(),
+        now=now,
+    )
+    assert updated_refresh.drifted is True
+    assert updated_refresh.preliminary_feasibility is not None
+    assert updated_refresh.preliminary_feasibility["user_target_commitment_minutes"] == 7200
+    assert updated_refresh.preliminary_feasibility["commitment_utilization_ratio"] == 0.25
+    assert (
+        updated_refresh.preliminary_feasibility["commitment_alignment_status"]
+        == "SIGNIFICANTLY_UNDER_COMMITMENT"
+    )

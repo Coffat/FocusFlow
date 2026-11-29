@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import heapq
+import inspect
 import json
 import logging
 import math
@@ -20,9 +21,11 @@ from src.planning.application.ports.knowledge_source_repository_port import (
     KnowledgeSourceRepositoryPort,
 )
 from src.planning.application.ports.milestone_checkpoint_port import (
+    CHECKPOINT_NAMESPACE_VERSION,
     InMemoryMilestoneCheckpointStore,
     MilestoneCheckpointStorePort,
     MilestoneDecompositionOutcome,
+    deserialize_outcome,
 )
 from src.planning.application.services.learning_quality import (
     assess_schedule_feasibility,
@@ -94,7 +97,11 @@ from src.shared_kernel.application.harness.workflow_port import (
     BufferedWorkflowRepo,
     WorkflowRepositoryPort,
 )
-from src.shared_kernel.application.llm_port import LLMProviderPort
+from src.shared_kernel.application.llm_port import (
+    LLMProviderPort,
+    PipelineBudgetExhaustedError,
+    resolve_observable_error_category,
+)
 from src.shared_kernel.config import get_settings
 
 logger = logging.getLogger(__name__)
@@ -105,6 +112,79 @@ _SCHEDULE_FIELDS = frozenset(
 _DEFAULT_PREFETCH_URL_VERIFY_TIMEOUT_SECONDS = 3.0
 _PREFETCH_MILESTONE_RESOURCE_CAP = 12
 _GROUNDED_DISCOVERY_MAX_CONCURRENCY = 3
+
+
+def _default_monotonic_now() -> float:
+    return asyncio.get_running_loop().time()
+
+
+@dataclass
+class JobBudgetClock:
+    """3-tier monotonic deadline clock tracking setup, prefetch, LLM, and merge/validate phases."""
+
+    job_started_at: float
+    total_budget_seconds: float
+    finalize_reserve_seconds: float = 6.0
+    now_fn: Callable[[], float] = field(default=_default_monotonic_now)
+    job_deadline: float = field(init=False)
+    setup_elapsed_seconds: float = 0.0
+    prefetch_elapsed_seconds: float = 0.0
+    llm_elapsed_seconds: float = 0.0
+    merge_validate_elapsed_seconds: float = 0.0
+
+    def __post_init__(self) -> None:
+        self.total_budget_seconds = max(0.05, float(self.total_budget_seconds))
+        self.finalize_reserve_seconds = max(0.0, float(self.finalize_reserve_seconds))
+        self.job_deadline = self.job_started_at + self.total_budget_seconds
+
+    def elapsed_seconds(self) -> float:
+        return max(0.0, self.now_fn() - self.job_started_at)
+
+    def remaining_seconds(self) -> float:
+        return self.job_deadline - self.now_fn()
+
+    def remaining_for_ai_seconds(self) -> float:
+        return self.remaining_seconds() - self.finalize_reserve_seconds
+
+    def compute_prefetch_budget(
+        self,
+        cap_seconds: float,
+        min_wave_llm_seconds: float,
+    ) -> float:
+        available = (
+            self.remaining_seconds()
+            - max(0.0, float(min_wave_llm_seconds))
+            - self.finalize_reserve_seconds
+        )
+        return min(max(0.0, float(cap_seconds)), max(0.0, available))
+
+    def compute_attempt_timeout(self, attempt_cap_seconds: float) -> float:
+        avail = self.remaining_for_ai_seconds()
+        if avail <= 0:
+            raise PipelineBudgetExhaustedError(
+                "Milestone subjob cannot start without consuming the proposal finalization budget"
+            )
+        return min(float(attempt_cap_seconds), avail)
+
+    def assert_can_persist(self) -> None:
+        if self.remaining_seconds() <= 0:
+            raise PipelineBudgetExhaustedError(
+                "Proposal generation exceeded end-to-end job budget before persistence"
+            )
+
+    def extend_budget(self, new_total_budget_seconds: float) -> None:
+        self.total_budget_seconds = max(0.05, float(new_total_budget_seconds))
+        self.job_deadline = self.job_started_at + self.total_budget_seconds
+
+    def to_telemetry_dict(self) -> dict[str, Any]:
+        return {
+            "setup_ms": int(round(self.setup_elapsed_seconds * 1000)),
+            "prefetch_ms": int(round(self.prefetch_elapsed_seconds * 1000)),
+            "llm_ms": int(round(self.llm_elapsed_seconds * 1000)),
+            "merge_validate_ms": int(round(self.merge_validate_elapsed_seconds * 1000)),
+            "total_budget_s": round(self.total_budget_seconds, 3),
+            "remaining_s": round(self.remaining_seconds(), 3),
+        }
 
 
 class MilestoneDecompositionTimeoutError(TimeoutError):
@@ -118,12 +198,18 @@ class MilestoneDecompositionTimeoutError(TimeoutError):
         total_milestones: int,
         failed_milestone_sequence: int | None = None,
         resumable: bool | None = None,
+        error_category: str = "UPSTREAM_REQUEST_TIMEOUT",
+        prefetch_elapsed_ms: int | None = None,
+        llm_timeout_granted_s: float | None = None,
     ) -> None:
         super().__init__(message)
         self.completed_milestones = max(0, int(completed_milestones))
         self.total_milestones = max(0, int(total_milestones))
         self.failed_milestone_sequence = failed_milestone_sequence
         self.resumable = bool(resumable) if resumable is not None else self.completed_milestones > 0
+        self.error_category = error_category
+        self.prefetch_elapsed_ms = prefetch_elapsed_ms
+        self.llm_timeout_granted_s = llm_timeout_granted_s
 
 
 @dataclass(frozen=True, slots=True)
@@ -145,11 +231,194 @@ class MilestoneSubjobProgress:
     from_checkpoint: bool
 
 
+@dataclass(frozen=True, slots=True)
+class MilestoneOutcomeBatch:
+    """Deterministic outcome/effort partition for a milestone decomposition subjob."""
+
+    batch_index: int
+    batch_total: int
+    outcome_indices: tuple[int, ...]
+    outcomes: tuple[str, ...]
+    outcome_ids: tuple[str, ...]
+    effort_minutes: int
+    min_tasks: int
+    max_tasks: int
+    phase_label: str = ""
+
+
+def _pick_subphase_label(sub_index: int, sub_total: int) -> str:
+    """Return a Vietnamese pedagogical progression label for multi-batch outcome splits."""
+    if sub_total <= 1:
+        return "Trọng tâm & Thực hành"
+    if sub_index <= 0:
+        return "Nền tảng & Lý thuyết cốt lõi"
+    if sub_index >= sub_total - 1:
+        return "Tổng hợp, Ôn tập & Đồ án thực chiến"
+    middle_labels = (
+        "Thực hành có hướng dẫn & Ví dụ",
+        "Ứng dụng chuyên sâu & Mở rộng",
+    )
+    return middle_labels[(sub_index - 1) % len(middle_labels)]
+
+
+def plan_milestone_outcome_batches(
+    milestone: Milestone,
+    *,
+    opt_session_minutes: int = 60,
+    max_tasks_per_subjob: int = 10,
+    max_minutes_per_subjob: int = 900,
+) -> list[MilestoneOutcomeBatch]:
+    """Partition a large milestone into deterministic bounded outcome/effort batches.
+
+    Normal-sized milestones (``max_m_tasks <= max_tasks_per_subjob`` AND
+    ``milestone_effort <= max_minutes_per_subjob``) return a single batch
+    (``batch_index=1, batch_total=1``) preserving 100% identical behavior.
+    """
+    milestone_effort = max(30, int(getattr(milestone, "estimated_effort_minutes", 60) or 60))
+    effective_opt = min(
+        120,
+        max(30, int(opt_session_minutes if opt_session_minutes is not None else 60)),
+    )
+    effective_max_tasks = max(2, int(max_tasks_per_subjob))
+    effective_max_minutes = max(30, int(max_minutes_per_subjob))
+    seq = int(getattr(milestone, "sequence_order", 1) or 1)
+    raw_outcomes = tuple(str(out) for out in (getattr(milestone, "learning_outcomes", ()) or ()))
+    all_outcome_ids = tuple(f"M{seq}-O{i + 1}" for i in range(len(raw_outcomes)))
+
+    min_m_tasks = max(2, math.ceil(milestone_effort / 120))
+    max_m_tasks = max(min_m_tasks, math.ceil(milestone_effort / max(90, effective_opt)))
+
+    if max_m_tasks <= effective_max_tasks and milestone_effort <= effective_max_minutes:
+        return [
+            MilestoneOutcomeBatch(
+                batch_index=1,
+                batch_total=1,
+                outcome_indices=tuple(range(len(raw_outcomes))),
+                outcomes=raw_outcomes,
+                outcome_ids=all_outcome_ids,
+                effort_minutes=milestone_effort,
+                min_tasks=min_m_tasks,
+                max_tasks=max_m_tasks,
+            )
+        ]
+
+    raw_batch_count = max(
+        math.ceil(max_m_tasks / effective_max_tasks),
+        math.ceil(milestone_effort / effective_max_minutes),
+    )
+    max_feasible_batches = max(1, milestone_effort // 30)
+    batch_count = (
+        max(2, min(raw_batch_count, max_feasible_batches)) if max_feasible_batches >= 2 else 1
+    )
+    if batch_count <= 1:
+        return [
+            MilestoneOutcomeBatch(
+                batch_index=1,
+                batch_total=1,
+                outcome_indices=tuple(range(len(raw_outcomes))),
+                outcomes=raw_outcomes,
+                outcome_ids=all_outcome_ids,
+                effort_minutes=milestone_effort,
+                min_tasks=min(effective_max_tasks, min_m_tasks),
+                max_tasks=min(effective_max_tasks, max_m_tasks),
+            )
+        ]
+
+    base_effort, extra_effort = divmod(milestone_effort, batch_count)
+    batch_efforts = [base_effort + (1 if idx < extra_effort else 0) for idx in range(batch_count)]
+
+    n_outcomes = len(raw_outcomes)
+    batch_outcome_slices: list[tuple[int, ...]] = []
+    batch_phase_labels: list[str] = []
+
+    if n_outcomes == 0:
+        for b_idx in range(batch_count):
+            batch_outcome_slices.append(())
+            batch_phase_labels.append(
+                f"Phần {b_idx + 1}/{batch_count}: {_pick_subphase_label(b_idx, batch_count)}"
+            )
+    elif n_outcomes >= batch_count:
+        base_o, rem_o = divmod(n_outcomes, batch_count)
+        cursor = 0
+        for b_idx in range(batch_count):
+            size = base_o + (1 if b_idx < rem_o else 0)
+            batch_outcome_slices.append(tuple(range(cursor, cursor + size)))
+            batch_phase_labels.append(f"Phần {b_idx + 1}/{batch_count}")
+            cursor += size
+    else:
+        assigned_out_indices = [(b_idx * n_outcomes) // batch_count for b_idx in range(batch_count)]
+        counts_per_outcome: dict[int, int] = {}
+        for out_idx in assigned_out_indices:
+            counts_per_outcome[out_idx] = counts_per_outcome.get(out_idx, 0) + 1
+        seen_per_outcome: dict[int, int] = {}
+        for b_idx, out_idx in enumerate(assigned_out_indices):
+            sub_idx = seen_per_outcome.get(out_idx, 0)
+            seen_per_outcome[out_idx] = sub_idx + 1
+            sub_total = counts_per_outcome[out_idx]
+            batch_outcome_slices.append((out_idx,))
+            if sub_total > 1:
+                sub_label = _pick_subphase_label(sub_idx, sub_total)
+                batch_phase_labels.append(
+                    f"Phần {b_idx + 1}/{batch_count} "
+                    f"({all_outcome_ids[out_idx]} — Bước {sub_idx + 1}/{sub_total}: {sub_label})"
+                )
+            else:
+                batch_phase_labels.append(
+                    f"Phần {b_idx + 1}/{batch_count} ({all_outcome_ids[out_idx]})"
+                )
+
+    batches: list[MilestoneOutcomeBatch] = []
+    for b_idx in range(batch_count):
+        b_effort = batch_efforts[b_idx]
+        b_min_tasks = min(
+            effective_max_tasks,
+            max(2 if b_effort >= 60 else 1, math.ceil(b_effort / 120)),
+        )
+        b_max_tasks = min(
+            effective_max_tasks,
+            max(b_min_tasks, math.ceil(b_effort / max(90, effective_opt))),
+        )
+        indices = batch_outcome_slices[b_idx]
+        batches.append(
+            MilestoneOutcomeBatch(
+                batch_index=b_idx + 1,
+                batch_total=batch_count,
+                outcome_indices=indices,
+                outcomes=tuple(raw_outcomes[i] for i in indices),
+                outcome_ids=tuple(all_outcome_ids[i] for i in indices),
+                effort_minutes=b_effort,
+                min_tasks=b_min_tasks,
+                max_tasks=b_max_tasks,
+                phase_label=batch_phase_labels[b_idx],
+            )
+        )
+    return batches
+
+
 def calculate_dynamic_subjob_concurrency(milestone_count: int, *, ceiling: int) -> int:
     """Return a bounded worker count that runs up to `ceiling` milestones in 1 parallel wave."""
     if milestone_count <= 0:
         return 0
     return min(max(1, milestone_count), max(1, int(ceiling)))
+
+
+def calculate_effective_subjob_waves(
+    batches_by_milestone: Sequence[Sequence[MilestoneOutcomeBatch]],
+    *,
+    concurrency: int,
+) -> tuple[int, int, int]:
+    """Return ``(total_batches, max_batches_in_milestone, effective_waves)`` for pending milestones."""
+    if not batches_by_milestone:
+        return 0, 0, 1
+    batch_counts = [max(1, len(batches)) for batches in batches_by_milestone]
+    total_batches = sum(batch_counts)
+    max_batches = max(batch_counts)
+    effective_waves = max(
+        1,
+        math.ceil(total_batches / max(1, int(concurrency))),
+        max_batches,
+    )
+    return total_batches, max_batches, effective_waves
 
 
 def calculate_multi_wave_pipeline_budget(
@@ -159,15 +428,57 @@ def calculate_multi_wave_pipeline_budget(
     base_budget_seconds: float = 55.0,
     extra_seconds_per_wave: float = 42.0,
     max_budget_seconds: float = 300.0,
+    min_critical_path_waves: int = 1,
 ) -> float:
     """Scale total job timeout linearly by parallel waves while keeping 1 wave at base_budget_seconds."""
     base = max(0.05, float(base_budget_seconds))
     if milestone_count <= 0:
         return base
-    waves = max(1, math.ceil(milestone_count / max(1, int(concurrency))))
+    waves = max(
+        1,
+        math.ceil(milestone_count / max(1, int(concurrency))),
+        max(1, int(min_critical_path_waves)),
+    )
     computed = base + (waves - 1) * max(0.0, float(extra_seconds_per_wave))
     ceiling = max(base, float(max_budget_seconds))
     return min(ceiling, computed)
+
+
+def calculate_batched_multi_wave_pipeline_budget(
+    milestones: Sequence[Milestone],
+    *,
+    concurrency: int,
+    opt_session_minutes: int = 60,
+    max_tasks_per_subjob: int = 10,
+    max_minutes_per_subjob: int = 900,
+    base_budget_seconds: float = 55.0,
+    extra_seconds_per_wave: float = 42.0,
+    max_budget_seconds: float = 300.0,
+) -> float:
+    """Scale total pipeline timeout accounting for sequential batches of large milestones."""
+    if not milestones:
+        return max(0.05, float(base_budget_seconds))
+    batches_list = [
+        plan_milestone_outcome_batches(
+            m,
+            opt_session_minutes=opt_session_minutes,
+            max_tasks_per_subjob=max_tasks_per_subjob,
+            max_minutes_per_subjob=max_minutes_per_subjob,
+        )
+        for m in milestones
+    ]
+    total_batches, max_batches, _ = calculate_effective_subjob_waves(
+        batches_list,
+        concurrency=concurrency,
+    )
+    return calculate_multi_wave_pipeline_budget(
+        total_batches,
+        concurrency=concurrency,
+        base_budget_seconds=base_budget_seconds,
+        extra_seconds_per_wave=extra_seconds_per_wave,
+        max_budget_seconds=max_budget_seconds,
+        min_critical_path_waves=max_batches,
+    )
 
 
 def calculate_milestone_subjob_timeout(
@@ -179,7 +490,7 @@ def calculate_milestone_subjob_timeout(
     """Protect merge and global validation time from milestone LLM calls."""
     available = pipeline_remaining_seconds - finalization_reserve_seconds
     if available <= 0:
-        raise TimeoutError(
+        raise PipelineBudgetExhaustedError(
             "Milestone subjob cannot start without consuming the proposal finalization budget"
         )
     return min(attempt_cap_seconds, available)
@@ -190,8 +501,15 @@ async def run_dynamic_subjob_pool[T, R](
     items: Sequence[T],
     worker_count: int,
     run_one: Callable[[T], Awaitable[R]],
+    budget_clock: JobBudgetClock | None = None,
 ) -> list[R | BaseException]:
-    """Run every item once with work-stealing semantics and ordered results."""
+    """Run every item once with work-stealing semantics and ordered results.
+
+    When ``budget_clock`` is provided, stops dispatching new subjobs once
+    ``budget_clock.remaining_for_ai_seconds() <= 0``, recording
+    ``PipelineBudgetExhaustedError`` for remaining queued items while allowing
+    already-running subjobs to finish and preserve their checkpoints.
+    """
     if not items:
         return []
 
@@ -208,6 +526,11 @@ async def run_dynamic_subjob_pool[T, R](
             except asyncio.QueueEmpty:
                 return
             try:
+                if budget_clock is not None and budget_clock.remaining_for_ai_seconds() <= 0:
+                    results[index] = PipelineBudgetExhaustedError(
+                        "Milestone subjob cannot start without consuming the proposal finalization budget"
+                    )
+                    continue
                 results[index] = await run_one(item)
             except asyncio.CancelledError:
                 raise
@@ -316,6 +639,7 @@ def compute_decomposition_context_fingerprint(
     clarification_context: str | None = None,
     availability: AvailabilityConfigurationDTO | Any = None,
     prefetched_resources: Sequence[LearningResource | Any] = (),
+    knowledge_sources: Sequence[KnowledgeSource | Any] = (),
     knowledge_chunks: Sequence[Any] = (),
     memory_items: Sequence[Any] = (),
     concept_masteries: Sequence[Any] = (),
@@ -323,20 +647,26 @@ def compute_decomposition_context_fingerprint(
     schema_checksum: str = "",
     model_name: str = "",
 ) -> str:
-    """Compute canonical 7-dimensional SHA-256 fingerprint for milestone task decomposition.
+    """Compute canonical 7-dimensional SHA-256 fingerprint (Checkpoint v2) for milestone decomposition.
 
     Dimensions captured:
     1. Milestone Core: milestone.id, title, description, estimated_effort_minutes, target_date,
-       outcomes (id, description, criteria), concepts (required/unverified), prerequisite_milestone_ids.
+       outcomes (id, description, criteria), KB concepts (required/unverified), prerequisite_milestone_ids.
     2. Learner Profile & Goal Clarification: prior_knowledge_level, opt_session_minutes,
        estimation_bias_beta, clarification_context.
     3. Availability & Capacity & Timeline: mode, default_daily_quota_minutes, disabled weekdays, start_date.
-    4. RAG / Knowledge Evidence: hash of chunk IDs, text, and prefetched resources.
-    5. Learner Memory Items & Concept Masteries: hash of memory IDs & mastery IDs.
-    6. Sibling Milestones Outline: hash of all sibling milestones (sequence_order, title, outcomes)
-       to capture the [SIBLING_MILESTONES_OUTLINE] block.
+    4. RAG / Knowledge Evidence (v2): stable chunk IDs/text AND stable learner ``KnowledgeSource``
+       document identifiers/versions (``id``, ``content_hash``, ``updated_at``, ``title``, ``source_uri``,
+       ``ingestion_status``, ``chunk_count``). Volatile Tier 2 grounded search results
+       (``prefetched_resources``) are intentionally excluded so checkpoint lookup runs BEFORE prefetch
+       and search timeout->success transitions never invalidate completed milestones.
+    5. Learner Memory Items & Concept Masteries: hash of memory IDs/values & mastery scores/statuses.
+    6. Sibling Milestones Outline: hash of all sibling milestones (sequence_order, title, outcomes).
     7. Prompt Schema & Model: prompt_checksum, schema_checksum, and stage-resolved model_name.
     """
+    del (
+        prefetched_resources
+    )  # Intentionally excluded in Checkpoint v2 (volatile Tier 2 search results)
     target_date_str = ""
     if isinstance(target_date, (date, datetime)):
         target_date_str = target_date.isoformat()
@@ -455,36 +785,76 @@ def compute_decomposition_context_fingerprint(
         chunks_data.append({"id": c_id, "text": c_text})
     chunks_data.sort(key=lambda x: (x["id"], x["text"]))
 
-    resources_data: list[dict[str, str]] = []
-    for r in prefetched_resources or ():
-        r_id = str(
-            getattr(r, "resource_id", None)
-            or getattr(r, "id", None)
-            or (r.get("resource_id") if isinstance(r, dict) else "")
-            or (r.get("id") if isinstance(r, dict) else "")
+    sources_data: list[dict[str, Any]] = []
+    for src in knowledge_sources or ():
+        s_id = str(
+            getattr(src, "id", None)
+            or getattr(src, "source_id", None)
+            or (src.get("id") if isinstance(src, dict) else "")
+            or (src.get("source_id") if isinstance(src, dict) else "")
             or ""
         ).strip()
-        r_title = str(
-            getattr(r, "title", None) or (r.get("title") if isinstance(r, dict) else "") or ""
-        ).strip()
-        r_url = str(
-            getattr(r, "url", None) or (r.get("url") if isinstance(r, dict) else "") or ""
-        ).strip()
-        r_type = str(
-            getattr(r, "resource_type", None)
-            or getattr(r, "type", None)
-            or (r.get("resource_type") if isinstance(r, dict) else "")
-            or (r.get("type") if isinstance(r, dict) else "")
+        s_hash = str(
+            getattr(src, "content_hash", None)
+            or (src.get("content_hash") if isinstance(src, dict) else "")
             or ""
         ).strip()
-        # Exclude volatile live-URL probe fields (is_reachable, verified_live, http_status,
-        # checked_at) so checkpoint resumes achieve 100% cache hit across transient network jitter.
-        resources_data.append({"id": r_id, "url": r_url, "title": r_title, "resource_type": r_type})
-    resources_data.sort(key=lambda x: (x["id"], x["url"], x["title"], x["resource_type"]))
+        raw_updated = (
+            getattr(src, "updated_at", None) if not isinstance(src, dict) else src.get("updated_at")
+        )
+        s_updated = (
+            raw_updated.isoformat()
+            if isinstance(raw_updated, (date, datetime))
+            else str(raw_updated or "").strip()
+        )
+        s_title = str(
+            getattr(src, "title", None) or (src.get("title") if isinstance(src, dict) else "") or ""
+        ).strip()
+        s_uri = str(
+            getattr(src, "source_uri", None)
+            or getattr(src, "url", None)
+            or (src.get("source_uri") if isinstance(src, dict) else "")
+            or (src.get("url") if isinstance(src, dict) else "")
+            or ""
+        ).strip()
+        s_status = str(
+            getattr(src, "ingestion_status", None)
+            or (src.get("ingestion_status") if isinstance(src, dict) else "")
+            or ""
+        ).strip()
+        raw_chunks_cnt = (
+            getattr(src, "chunk_count", 0)
+            if not isinstance(src, dict)
+            else src.get("chunk_count", 0)
+        )
+        s_chunks_cnt = int(raw_chunks_cnt or 0)
+        if s_id or s_hash or s_title or s_uri:
+            sources_data.append(
+                {
+                    "id": s_id,
+                    "content_hash": s_hash,
+                    "updated_at": s_updated,
+                    "title": s_title,
+                    "source_uri": s_uri,
+                    "ingestion_status": s_status,
+                    "chunk_count": s_chunks_cnt,
+                }
+            )
+    sources_data.sort(
+        key=lambda x: (
+            str(x["id"]),
+            str(x["content_hash"]),
+            str(x["updated_at"]),
+            str(x["title"]),
+            str(x["source_uri"]),
+            str(x["ingestion_status"]),
+            int(x["chunk_count"]),
+        )
+    )
 
     rag_evidence = {
         "chunks": chunks_data,
-        "resources": resources_data,
+        "knowledge_sources": sources_data,
     }
 
     memories_data: list[dict[str, str]] = []
@@ -638,15 +1008,20 @@ def compute_milestone_checkpoint_key(
     clarification_context: str | None = None,
     availability: AvailabilityConfigurationDTO | Any = None,
     prefetched_resources: Sequence[LearningResource | Any] = (),
+    knowledge_sources: Sequence[KnowledgeSource | Any] = (),
     knowledge_chunks: Sequence[Any] = (),
     memory_items: Sequence[Any] = (),
     concept_masteries: Sequence[Any] = (),
     schema_checksum: str = "",
     context_fingerprint: str | None = None,
+    batch_spec: dict[str, Any] | None = None,
 ) -> str:
-    """Construct deterministic SHA-256 checkpoint key for a milestone decomposition.
+    """Construct deterministic v2 namespaced SHA-256 checkpoint key for milestone decomposition.
 
-    Incorporates the roadmap ID, milestone ID, and the 7-dimensional decomposition context fingerprint.
+    Returns ``v2:<sha256>`` so legacy v1 keys never collide with v2 keys.
+    When ``batch_spec`` is provided with ``batch_total > 1``, incorporates the canonical
+    batch partition so each batch of a large milestone checkpoints independently while
+    single-batch milestones keep 100% identical v2 keys.
     """
     r_id_str = str(roadmap_id or getattr(milestone, "roadmap_id", "") or "").strip()
     m_id_str = str(milestone.id).strip()
@@ -663,6 +1038,7 @@ def compute_milestone_checkpoint_key(
             clarification_context=clarification_context,
             availability=availability,
             prefetched_resources=prefetched_resources,
+            knowledge_sources=knowledge_sources,
             knowledge_chunks=knowledge_chunks,
             memory_items=memory_items,
             concept_masteries=concept_masteries,
@@ -671,8 +1047,22 @@ def compute_milestone_checkpoint_key(
             model_name=model_name,
         )
     )
-    raw_key = f"{r_id_str}:{m_id_str}:{effective_fingerprint}"
-    return hashlib.sha256(raw_key.encode("utf-8")).hexdigest()
+    raw_key = f"{CHECKPOINT_NAMESPACE_VERSION}:{r_id_str}:{m_id_str}:{effective_fingerprint}"
+    if batch_spec is not None and int(batch_spec.get("batch_total", 1) or 1) > 1:
+        canonical_batch = json.dumps(
+            {
+                "batch_index": int(batch_spec.get("batch_index", 1) or 1),
+                "batch_total": int(batch_spec.get("batch_total", 1) or 1),
+                "outcome_ids": [str(oid).strip() for oid in (batch_spec.get("outcome_ids") or ())],
+                "effort_minutes": int(batch_spec.get("effort_minutes", 0) or 0),
+            },
+            sort_keys=True,
+            ensure_ascii=False,
+            separators=(",", ":"),
+        )
+        raw_key = f"{raw_key}:batch:{canonical_batch}"
+    digest = hashlib.sha256(raw_key.encode("utf-8")).hexdigest()
+    return f"{CHECKPOINT_NAMESPACE_VERSION}:{digest}"
 
 
 def topological_sort_milestones(milestones: Sequence[Milestone]) -> list[Milestone]:
@@ -886,6 +1276,316 @@ def reconcile_milestone_proposals(
     )
 
 
+def _normalize_task_title_key(title: str) -> str:
+    return " ".join(str(title or "").lower().split())
+
+
+def _deduplicate_violations(
+    violations: Sequence[ConstraintViolationDTO],
+) -> list[ConstraintViolationDTO]:
+    seen: set[tuple[int | None, str, str, str]] = set()
+    unique: list[ConstraintViolationDTO] = []
+    for v in violations:
+        sig = (v.task_index, v.field, v.rule_code, v.expected_bound)
+        if sig in seen:
+            continue
+        seen.add(sig)
+        unique.append(v)
+    return unique
+
+
+def _validate_batch_coverage(
+    batch_tasks: Sequence[dict[str, Any]],
+    *,
+    milestone: Milestone,
+    batch: MilestoneOutcomeBatch,
+) -> list[ConstraintViolationDTO]:
+    """Validate batch-scoped outcome coverage, effort bounds, and intra-batch uniqueness."""
+    violations: list[ConstraintViolationDTO] = []
+    target_mid_str = str(milestone.id)
+    matching_tasks: list[tuple[int, dict[str, Any]]] = []
+    normalized_titles: dict[str, int] = {}
+
+    for idx, task in enumerate(batch_tasks):
+        if str(task.get("milestone_id")) == target_mid_str:
+            matching_tasks.append((idx, task))
+        norm_title = _normalize_task_title_key(str(task.get("title", "")))
+        if norm_title:
+            normalized_titles[norm_title] = normalized_titles.get(norm_title, 0) + 1
+        for field_name in ("learning_objective", "completion_criteria"):
+            if not str(task.get(field_name, "")).strip():
+                violations.append(
+                    ConstraintViolationDTO(
+                        task_index=idx,
+                        field=field_name,
+                        rule_code=f"MISSING_TASK_{field_name.upper()}",
+                        expected_bound="Non-empty measurable text",
+                        actual_value="Invalid or missing",
+                        suggested_fix=(
+                            f"Khắc phục MISSING_TASK_{field_name.upper()}: Non-empty measurable text."
+                        ),
+                    )
+                )
+
+    if not matching_tasks:
+        violations.append(
+            ConstraintViolationDTO(
+                task_index=None,
+                field="milestone_id",
+                rule_code="MILESTONE_WITHOUT_TASKS",
+                expected_bound=target_mid_str,
+                actual_value="0 tasks",
+                suggested_fix=f"Khắc phục MILESTONE_WITHOUT_TASKS: {target_mid_str}.",
+            )
+        )
+        return violations
+
+    if batch.outcome_ids:
+        covered_outcomes = {
+            str(oid).strip()
+            for _, task in matching_tasks
+            for oid in (task.get("covered_outcome_ids") or ())
+            if str(oid).strip()
+        }
+        missing_outcomes = sorted(set(batch.outcome_ids) - covered_outcomes)
+        if missing_outcomes:
+            expected_str = ",".join(missing_outcomes)
+            violations.append(
+                ConstraintViolationDTO(
+                    task_index=None,
+                    field="covered_outcome_ids",
+                    rule_code="MILESTONE_OUTCOMES_NOT_COVERED",
+                    expected_bound=expected_str,
+                    actual_value="Invalid or missing",
+                    suggested_fix=f"Khắc phục MILESTONE_OUTCOMES_NOT_COVERED: {expected_str}.",
+                )
+            )
+
+    batch_task_effort = sum(
+        max(0, int(task.get("estimated_minutes", 0) or 0)) for _, task in matching_tasks
+    )
+    if batch.effort_minutes > 0 and (
+        batch_task_effort < batch.effort_minutes * 0.25
+        or batch_task_effort > batch.effort_minutes * 2.0
+    ):
+        expected_effort = f"25%..200% of batch effort ({batch.effort_minutes} minutes)"
+        violations.append(
+            ConstraintViolationDTO(
+                task_index=None,
+                field="estimated_minutes",
+                rule_code="MILESTONE_TASK_EFFORT_MISMATCH",
+                expected_bound=expected_effort,
+                actual_value=f"{batch_task_effort} minutes",
+                suggested_fix=f"Khắc phục MILESTONE_TASK_EFFORT_MISMATCH: {expected_effort}.",
+            )
+        )
+
+    for norm_title, count in normalized_titles.items():
+        if count > 1:
+            violations.append(
+                ConstraintViolationDTO(
+                    task_index=None,
+                    field="title",
+                    rule_code="DUPLICATE_TASK",
+                    expected_bound=norm_title,
+                    actual_value=f"Duplicated {count} times in batch #{batch.batch_index}",
+                    suggested_fix=f"Khắc phục DUPLICATE_TASK: {norm_title}.",
+                )
+            )
+
+    return violations
+
+
+@dataclass(frozen=True, slots=True)
+class _MergedBatchState:
+    merged_tasks: list[dict[str, Any]]
+    merged_deps: list[dict[str, Any]]
+    canonical_batch_tasks: list[dict[str, Any]]
+    canonical_batch_deps: list[dict[str, Any]]
+
+
+def _merge_batch_into_milestone(
+    *,
+    prior_tasks: Sequence[dict[str, Any]],
+    prior_deps: Sequence[dict[str, Any]],
+    batch_tasks: Sequence[dict[str, Any]],
+    batch_deps: Sequence[dict[str, Any]],
+    batch_index: int,
+) -> _MergedBatchState:
+    """Merge one batch's tasks and dependencies onto prior batches of the same milestone.
+
+    Preserves sequential task order, guarantees unique ``task_id`` and ``title`` across
+    batches, and resolves both intra-batch and cross-batch prerequisites cleanly.
+    """
+    merged_tasks: list[dict[str, Any]] = [dict(t) for t in prior_tasks]
+    merged_deps: list[dict[str, Any]] = [dict(d) for d in prior_deps]
+    seen_dep_edges: set[tuple[str, str]] = {
+        (str(d.get("predecessor_id", "")).strip(), str(d.get("successor_id", "")).strip())
+        for d in merged_deps
+        if str(d.get("predecessor_id", "")).strip() and str(d.get("successor_id", "")).strip()
+    }
+
+    prior_ids: set[str] = set()
+    used_ids: set[str] = set()
+    seen_title_to_idx: dict[str, int] = {}
+    prior_title_to_tid: dict[str, str] = {}
+
+    for idx, t in enumerate(merged_tasks):
+        tid = str(t.get("task_id") or t.get("id") or f"T{idx + 1}").strip()
+        t["task_id"] = tid
+        prior_ids.add(tid)
+        used_ids.add(tid)
+        norm_title = _normalize_task_title_key(str(t.get("title", "")))
+        if norm_title and norm_title not in seen_title_to_idx:
+            seen_title_to_idx[norm_title] = idx
+            prior_title_to_tid[norm_title] = tid
+
+    next_tid_num = len(merged_tasks) + 1
+
+    def _allocate_task_id(raw_tid: str) -> str:
+        nonlocal next_tid_num
+        if raw_tid and raw_tid not in used_ids:
+            used_ids.add(raw_tid)
+            return raw_tid
+        while f"T{next_tid_num}" in used_ids:
+            next_tid_num += 1
+        allocated = f"T{next_tid_num}"
+        next_tid_num += 1
+        used_ids.add(allocated)
+        return allocated
+
+    batch_local_to_merged: dict[str, str] = {}
+    canonical_batch_tasks: list[dict[str, Any]] = []
+    canonical_batch_deps: list[dict[str, Any]] = []
+
+    for local_idx, raw_task in enumerate(batch_tasks):
+        t_copy = dict(raw_task)
+        raw_tid = str(
+            t_copy.get("task_id") or t_copy.get("id") or f"b{batch_index}_t{local_idx + 1}"
+        ).strip()
+        raw_title = str(t_copy.get("title") or "").strip()
+        norm_title = _normalize_task_title_key(raw_title)
+
+        if norm_title and norm_title in seen_title_to_idx:
+            existing_idx = seen_title_to_idx[norm_title]
+            existing_task = merged_tasks[existing_idx]
+            existing_outcomes = {
+                str(o).strip()
+                for o in (existing_task.get("covered_outcome_ids") or ())
+                if str(o).strip()
+            }
+            new_outcomes = {
+                str(o).strip() for o in (t_copy.get("covered_outcome_ids") or ()) if str(o).strip()
+            }
+            if not new_outcomes or new_outcomes.issubset(existing_outcomes):
+                existing_concepts = list(existing_task.get("concept_ids") or ())
+                existing_concepts_lc = {str(c).strip().lower() for c in existing_concepts}
+                for concept in t_copy.get("concept_ids") or ():
+                    c_str = str(concept).strip()
+                    if c_str and c_str.lower() not in existing_concepts_lc:
+                        existing_concepts.append(c_str)
+                        existing_concepts_lc.add(c_str.lower())
+                if existing_concepts:
+                    existing_task["concept_ids"] = existing_concepts
+                batch_local_to_merged[raw_tid] = str(existing_task["task_id"])
+                continue
+
+            disambiguated_title = f"{raw_title} (Phần {batch_index})"
+            disambiguated_norm = _normalize_task_title_key(disambiguated_title)
+            suffix_counter = 2
+            while disambiguated_norm in seen_title_to_idx:
+                disambiguated_title = f"{raw_title} (Phần {batch_index}.{suffix_counter})"
+                disambiguated_norm = _normalize_task_title_key(disambiguated_title)
+                suffix_counter += 1
+            t_copy["title"] = disambiguated_title
+            norm_title = disambiguated_norm
+
+        assigned_tid = _allocate_task_id(raw_tid)
+        t_copy["task_id"] = assigned_tid
+        batch_local_to_merged[raw_tid] = assigned_tid
+        batch_local_to_merged.setdefault(f"task_{local_idx}", assigned_tid)
+        if norm_title:
+            seen_title_to_idx[norm_title] = len(merged_tasks)
+        merged_tasks.append(t_copy)
+        canonical_batch_tasks.append(t_copy)
+
+    def _resolve_pred_ref(raw_ref: str) -> str | None:
+        clean = str(raw_ref or "").strip()
+        if not clean:
+            return None
+        if clean in batch_local_to_merged:
+            return batch_local_to_merged[clean]
+        if clean in prior_ids:
+            return clean
+        norm_ref = _normalize_task_title_key(clean)
+        if norm_ref and norm_ref in prior_title_to_tid:
+            return prior_title_to_tid[norm_ref]
+        return None
+
+    def _resolve_succ_ref(raw_ref: str) -> str | None:
+        clean = str(raw_ref or "").strip()
+        if not clean:
+            return None
+        if clean in batch_local_to_merged:
+            return batch_local_to_merged[clean]
+        if clean in prior_ids:
+            return clean
+        return None
+
+    def _record_edge(pred_id: str | None, succ_id: str | None, *, is_mandatory: bool) -> None:
+        if not pred_id or not succ_id or pred_id == succ_id:
+            return
+        if pred_id not in used_ids or succ_id not in used_ids:
+            return
+        edge = (pred_id, succ_id)
+        if edge in seen_dep_edges:
+            return
+        seen_dep_edges.add(edge)
+        dep_obj = {
+            "predecessor_id": pred_id,
+            "successor_id": succ_id,
+            "is_mandatory": bool(is_mandatory),
+        }
+        merged_deps.append(dep_obj)
+        canonical_batch_deps.append(dep_obj)
+
+    for dep in batch_deps:
+        if not isinstance(dep, dict):
+            continue
+        pred_id = _resolve_pred_ref(str(dep.get("predecessor_id", "")))
+        succ_id = _resolve_succ_ref(str(dep.get("successor_id", "")))
+        _record_edge(pred_id, succ_id, is_mandatory=bool(dep.get("is_mandatory", True)))
+
+    for t_copy in canonical_batch_tasks:
+        succ_id = str(t_copy["task_id"])
+        raw_prereq_sources: list[Any] = []
+        has_prereq_field = False
+        for key in ("prerequisite_ids", "prerequisite_task_ids", "depends_on"):
+            raw_val = t_copy.get(key)
+            if isinstance(raw_val, list):
+                has_prereq_field = True
+                raw_prereq_sources.extend(raw_val)
+        if has_prereq_field:
+            resolved_prereqs: list[str] = []
+            for p_ref in raw_prereq_sources:
+                pred_id = _resolve_pred_ref(str(p_ref))
+                if pred_id is None or pred_id == succ_id:
+                    continue
+                if pred_id not in resolved_prereqs:
+                    resolved_prereqs.append(pred_id)
+                _record_edge(pred_id, succ_id, is_mandatory=True)
+            t_copy["prerequisite_ids"] = resolved_prereqs
+            if "prerequisite_task_ids" in t_copy:
+                t_copy["prerequisite_task_ids"] = list(resolved_prereqs)
+
+    return _MergedBatchState(
+        merged_tasks=merged_tasks,
+        merged_deps=merged_deps,
+        canonical_batch_tasks=canonical_batch_tasks,
+        canonical_batch_deps=canonical_batch_deps,
+    )
+
+
 class MilestoneScopedTaskDecomposer:
     """Milestone-scoped parallel Task Decomposer with server prefetch & global DAG reconciliation."""
 
@@ -937,7 +1637,46 @@ class MilestoneScopedTaskDecomposer:
         *,
         indexed_sources: Sequence[KnowledgeSource] = (),
         goal_title: str = "",
+        budget_seconds: float | None = None,
+        skipped_checkpoint_hits: int = 0,
+        clock_now_fn: Callable[[], float] | None = None,
     ) -> dict[UUID, list[LearningResource]]:
+        settings = get_settings()
+        now_fn = clock_now_fn or _default_monotonic_now
+        t_prefetch_start = now_fn()
+        effective_budget_s = (
+            max(0.0, float(budget_seconds))
+            if budget_seconds is not None
+            else max(0.0, float(getattr(settings, "ai_prefetch_budget_seconds", 5.0)))
+        )
+        prefetch_deadline = t_prefetch_start + effective_budget_s
+
+        def _remaining_prefetch() -> float:
+            return max(0.0, prefetch_deadline - now_fn())
+
+        results_by_mid: dict[UUID, list[LearningResource]] = {m.id: [] for m in milestones}
+        results_by_seq: dict[int, list[dict[str, Any]]] = {m.sequence_order: [] for m in milestones}
+
+        if not milestones:
+            logger.info(
+                "milestone_prefetch_completed",
+                extra={
+                    "prefetch_budget_s": round(effective_budget_s, 3),
+                    "prefetch_elapsed_ms": 0,
+                    "pending_milestones": 0,
+                    "skipped_checkpoint_hits": skipped_checkpoint_hits,
+                    "cache_hits": 0,
+                    "cache_misses": 0,
+                    "tier1_ms": 0,
+                    "tier2_dispatched": 0,
+                    "tier2_skipped_budget": 0,
+                    "tier2_ms": 0,
+                    "url_probes": 0,
+                    "budget_exhausted": False,
+                },
+            )
+            return {}
+
         learner_resources: list[LearningResource] = []
         for src in indexed_sources:
             lr = knowledge_source_to_learning_resource(src)
@@ -945,23 +1684,63 @@ class MilestoneScopedTaskDecomposer:
                 learner_resources.append(lr)
 
         if self._kb is None and not learner_resources and self._grounded_resource_discovery is None:
-            return {m.id: [] for m in milestones}
+            elapsed_ms = int(round(max(0.0, now_fn() - t_prefetch_start) * 1000.0))
+            logger.info(
+                "milestone_prefetch_completed",
+                extra={
+                    "prefetch_budget_s": round(effective_budget_s, 3),
+                    "prefetch_elapsed_ms": elapsed_ms,
+                    "pending_milestones": len(milestones),
+                    "skipped_checkpoint_hits": skipped_checkpoint_hits,
+                    "cache_hits": 0,
+                    "cache_misses": 0,
+                    "tier1_ms": elapsed_ms,
+                    "tier2_dispatched": 0,
+                    "tier2_skipped_budget": 0,
+                    "tier2_ms": 0,
+                    "url_probes": 0,
+                    "budget_exhausted": False,
+                },
+            )
+            return results_by_mid
 
-        settings = get_settings()
         min_tier1_count = (
             self._grounded_min_tier1_count
             if self._grounded_min_tier1_count is not None
             else max(1, int(getattr(settings, "ai_grounded_resource_min_tier1_count", 3)))
         )
-        grounded_timeout = max(
-            0.5,
-            float(getattr(settings, "ai_grounded_resource_timeout_seconds", 10.0)),
+        max_calls_per_job = max(
+            1,
+            int(getattr(settings, "ai_grounded_resource_max_calls_per_job", 3)),
+        )
+        tier2_max_concurrency = max(
+            1,
+            int(
+                getattr(
+                    settings,
+                    "ai_grounded_resource_max_concurrency",
+                    _GROUNDED_DISCOVERY_MAX_CONCURRENCY,
+                )
+            ),
+        )
+        per_query_timeout_cap = max(
+            0.05,
+            float(
+                getattr(
+                    settings,
+                    "ai_grounded_resource_per_query_timeout_seconds",
+                    getattr(settings, "ai_grounded_resource_timeout_seconds", 3.5),
+                )
+            ),
+        )
+        min_remaining_to_dispatch = max(
+            0.0,
+            float(getattr(settings, "ai_grounded_min_remaining_to_dispatch_seconds", 2.0)),
         )
 
         kb = self._kb
         grounded_port = self._grounded_resource_discovery
         sem = asyncio.Semaphore(self._max_concurrency)
-        grounded_sem = asyncio.Semaphore(_GROUNDED_DISCOVERY_MAX_CONCURRENCY)
 
         def _merge_unique(
             *groups: Sequence[LearningResource],
@@ -985,88 +1764,32 @@ class MilestoneScopedTaskDecomposer:
                         return deduped
             return deduped
 
-        async def _fetch_one(milestone: Milestone) -> tuple[UUID, list[LearningResource]]:
-            query = " ".join(
+        def _record_milestone_resources(
+            milestone: Milestone,
+            merged: list[LearningResource],
+        ) -> None:
+            results_by_mid[milestone.id] = merged
+            results_by_seq[milestone.sequence_order] = [item.to_dict() for item in merged]
+
+        # ------------------------------------------------------------------
+        # Phase 2A: Fast Local / Tier 1 (Learner KnowledgeSources + KB + Curated Catalog)
+        # ------------------------------------------------------------------
+        t_tier1_start = now_fn()
+        url_probes = 0
+        budget_exhausted = False
+
+        ranked_learner_by_mid: dict[UUID, list[LearningResource]] = {}
+        query_by_mid: dict[UUID, str] = {}
+        unverified_by_mid: dict[UUID, tuple[str, ...]] = {}
+        for milestone in milestones:
+            unverified = tuple(getattr(milestone, "unverified_concepts", ()) or ())
+            unverified_by_mid[milestone.id] = unverified
+            query_by_mid[milestone.id] = " ".join(
                 part
                 for part in (milestone.title, *milestone.learning_outcomes)
                 if isinstance(part, str) and part.strip()
             ).strip()[:200]
 
-            # Priority 2A: Internal Knowledge Base
-            raw: list[LearningResource] = []
-            if kb is not None:
-                async with sem:
-                    try:
-                        raw = await kb.get_learning_resources_and_guidance(
-                            query=query or None,
-                            concept_ids=list(milestone.required_concepts),
-                            limit=8,
-                        )
-                    except asyncio.CancelledError:
-                        raise
-                    except Exception as exc:
-                        logger.warning(
-                            "milestone_resource_prefetch_failed",
-                            extra={
-                                "milestone_id": str(milestone.id),
-                                "error_type": type(exc).__name__,
-                            },
-                        )
-                        raw = []
-
-            # Priority 2B: Expanded Tier 1 Curated Official Catalog
-            unverified = tuple(getattr(milestone, "unverified_concepts", ()) or ())
-            discovered: list[LearningResource] = []
-            should_query_curated = (kb is not None and (not raw or bool(unverified))) or (
-                grounded_port is not None and (len(raw) < min_tier1_count or bool(unverified))
-            )
-            if should_query_curated:
-                candidates = discover_curated_official_resources(
-                    query=query,
-                    concept_ids=list(milestone.required_concepts),
-                    unverified_concepts=unverified,
-                    limit=8,
-                )
-                if candidates:
-
-                    async def _verify_candidate(
-                        cand: LearningResource,
-                    ) -> LearningResource | None:
-                        try:
-                            is_live = await asyncio.wait_for(
-                                verify_official_url_live(cand.url),
-                                timeout=self._url_verify_timeout_seconds,
-                            )
-                            return cand if is_live else None
-                        except asyncio.CancelledError:
-                            raise
-                        except TimeoutError:
-                            logger.warning(
-                                "milestone_resource_url_verify_timeout",
-                                extra={
-                                    "milestone_id": str(milestone.id),
-                                    "url": cand.url,
-                                    "timeout_seconds": self._url_verify_timeout_seconds,
-                                },
-                            )
-                            return None
-                        except Exception as exc:
-                            logger.warning(
-                                "milestone_resource_url_verify_failed",
-                                extra={
-                                    "milestone_id": str(milestone.id),
-                                    "url": cand.url,
-                                    "error_type": type(exc).__name__,
-                                },
-                            )
-                            return None
-
-                    verified_results = await asyncio.gather(
-                        *(_verify_candidate(cand) for cand in candidates)
-                    )
-                    discovered.extend(item for item in verified_results if item is not None)
-
-            # Priority 1: Rank learner INDEXED KnowledgeSource materials for this milestone
             m_terms = set(
                 tokenize_meaningful_terms(
                     " ".join(
@@ -1086,62 +1809,350 @@ class MilestoneScopedTaskDecomposer:
                     lr.title,
                 ),
             )
+            ranked_learner_by_mid[milestone.id] = ranked_learner
+            if ranked_learner:
+                _record_milestone_resources(
+                    milestone,
+                    _merge_unique(ranked_learner, cap=_PREFETCH_MILESTONE_RESOURCE_CAP),
+                )
 
-            tier1_merged = _merge_unique(
-                ranked_learner,
-                raw,
-                discovered,
-                cap=_PREFETCH_MILESTONE_RESOURCE_CAP,
+        # Priority 2A: Internal Knowledge Base
+        kb_by_mid: dict[UUID, list[LearningResource]] = {m.id: [] for m in milestones}
+
+        async def _fetch_kb_for_milestone(milestone: Milestone) -> None:
+            if kb is None:
+                return
+            query = query_by_mid[milestone.id]
+            async with sem:
+                try:
+                    raw = await kb.get_learning_resources_and_guidance(
+                        query=query or None,
+                        concept_ids=list(milestone.required_concepts),
+                        limit=8,
+                    )
+                except asyncio.CancelledError:
+                    raise
+                except Exception as exc:
+                    logger.warning(
+                        "milestone_resource_prefetch_failed",
+                        extra={
+                            "milestone_id": str(milestone.id),
+                            "error_type": type(exc).__name__,
+                        },
+                    )
+                    raw = []
+            kb_by_mid[milestone.id] = raw
+            _record_milestone_resources(
+                milestone,
+                _merge_unique(
+                    ranked_learner_by_mid[milestone.id],
+                    raw,
+                    cap=_PREFETCH_MILESTONE_RESOURCE_CAP,
+                ),
             )
 
-            # Priority 3: Hybrid Tier 2 Grounded Search fallback ONLY when Tier 1 < min_tier1_count
-            grounded: list[LearningResource] = []
-            if len(tier1_merged) < min_tier1_count and grounded_port is not None:
-                concepts = [
-                    *(str(c).strip() for c in milestone.required_concepts if str(c).strip()),
-                    *(str(u).strip() for u in unverified if str(u).strip()),
-                ]
-                async with grounded_sem:
+        if kb is not None:
+            await asyncio.gather(*(_fetch_kb_for_milestone(m) for m in milestones))
+
+        # Priority 2B: Expanded Tier 1 Curated Official Catalog (bounded by remaining prefetch budget)
+        curated_candidates_by_mid: dict[UUID, list[LearningResource]] = {}
+        unique_probe_urls: dict[str, list[tuple[Milestone, LearningResource]]] = {}
+        for milestone in milestones:
+            raw_kb = kb_by_mid[milestone.id]
+            unverified = unverified_by_mid[milestone.id]
+            should_query_curated = (kb is not None and (not raw_kb or bool(unverified))) or (
+                grounded_port is not None and (len(raw_kb) < min_tier1_count or bool(unverified))
+            )
+            if not should_query_curated:
+                continue
+            candidates = discover_curated_official_resources(
+                query=query_by_mid[milestone.id],
+                concept_ids=list(milestone.required_concepts),
+                unverified_concepts=unverified,
+                limit=8,
+            )
+            if candidates:
+                curated_candidates_by_mid[milestone.id] = candidates
+                for cand in candidates:
+                    unique_probe_urls.setdefault(cand.url, []).append((milestone, cand))
+
+        if unique_probe_urls:
+            rem_for_probes = _remaining_prefetch()
+            if rem_for_probes <= 0.0:
+                budget_exhausted = True
+            else:
+                probe_timeout_each = min(self._url_verify_timeout_seconds, rem_for_probes)
+
+                async def _probe_url(url: str) -> tuple[str, bool]:
                     try:
-                        grounded = await asyncio.wait_for(
-                            grounded_port.discover_for_milestone(
-                                goal_title=goal_title,
-                                milestone_title=milestone.title or "",
-                                concepts=concepts,
-                                limit=_PREFETCH_MILESTONE_RESOURCE_CAP,
-                            ),
-                            timeout=grounded_timeout,
+                        is_live = await asyncio.wait_for(
+                            verify_official_url_live(url),
+                            timeout=probe_timeout_each,
                         )
+                        return url, bool(is_live)
                     except asyncio.CancelledError:
                         raise
                     except TimeoutError:
                         logger.warning(
-                            "milestone_grounded_resource_timeout",
+                            "milestone_resource_url_verify_timeout",
                             extra={
-                                "milestone_id": str(milestone.id),
-                                "timeout_seconds": grounded_timeout,
+                                "url": url,
+                                "timeout_seconds": probe_timeout_each,
                             },
                         )
-                        grounded = []
+                        return url, False
                     except Exception as exc:
                         logger.warning(
-                            "milestone_grounded_resource_failed",
+                            "milestone_resource_url_verify_failed",
                             extra={
-                                "milestone_id": str(milestone.id),
+                                "url": url,
                                 "error_type": type(exc).__name__,
                             },
                         )
-                        grounded = []
+                        return url, False
 
-            deduped = _merge_unique(
-                tier1_merged,
-                grounded,
-                cap=_PREFETCH_MILESTONE_RESOURCE_CAP,
+                probe_tasks: set[asyncio.Task[tuple[str, bool]]] = {
+                    asyncio.create_task(_probe_url(url)) for url in unique_probe_urls
+                }
+                url_probes += len(probe_tasks)
+                verified_urls: set[str] = set()
+                try:
+                    pending_probes = set(probe_tasks)
+                    while pending_probes:
+                        rem_wait = _remaining_prefetch()
+                        if rem_wait <= 0.0:
+                            budget_exhausted = True
+                            break
+                        done_probes, pending_probes = await asyncio.wait(
+                            pending_probes,
+                            timeout=rem_wait,
+                            return_when=asyncio.FIRST_COMPLETED,
+                        )
+                        if not done_probes:
+                            budget_exhausted = True
+                            break
+                        for task in done_probes:
+                            try:
+                                probed_url, is_live = task.result()
+                            except asyncio.CancelledError:
+                                continue
+                            except Exception:
+                                continue
+                            if is_live:
+                                verified_urls.add(probed_url)
+                                for m_owner, cand_item in unique_probe_urls.get(probed_url, ()):
+                                    _record_milestone_resources(
+                                        m_owner,
+                                        _merge_unique(
+                                            results_by_mid[m_owner.id],
+                                            [cand_item],
+                                            cap=_PREFETCH_MILESTONE_RESOURCE_CAP,
+                                        ),
+                                    )
+                    if pending_probes:
+                        for task in pending_probes:
+                            task.cancel()
+                        await asyncio.gather(*pending_probes, return_exceptions=True)
+                except asyncio.CancelledError:
+                    for task in probe_tasks:
+                        if not task.done():
+                            task.cancel()
+                    await asyncio.gather(*probe_tasks, return_exceptions=True)
+                    raise
+
+                # Preserve deterministic curated candidate ordering for each milestone
+                milestone_by_id = {m.id: m for m in milestones}
+                for milestone_id, candidates in curated_candidates_by_mid.items():
+                    ordered_verified = [c for c in candidates if c.url in verified_urls]
+                    milestone_obj = milestone_by_id.get(milestone_id)
+                    if ordered_verified and milestone_obj is not None:
+                        _record_milestone_resources(
+                            milestone_obj,
+                            _merge_unique(
+                                ranked_learner_by_mid[milestone_id],
+                                kb_by_mid[milestone_id],
+                                ordered_verified,
+                                cap=_PREFETCH_MILESTONE_RESOURCE_CAP,
+                            ),
+                        )
+
+        tier1_ms = int(round(max(0.0, now_fn() - t_tier1_start) * 1000.0))
+
+        # ------------------------------------------------------------------
+        # Phase 2B: Tier 2 Grounded Search (Deficit-Priority, Capped, Budgeted, Incremental)
+        # ------------------------------------------------------------------
+        t_tier2_start = now_fn()
+        tier2_dispatched = 0
+        tier2_skipped_budget = 0
+        cache_hits = 0
+        cache_misses = 0
+
+        deficit_milestones = [m for m in milestones if len(results_by_mid[m.id]) < min_tier1_count]
+
+        if deficit_milestones and grounded_port is not None:
+            deficit_milestones.sort(
+                key=lambda m: (
+                    len(results_by_mid[m.id]),
+                    -int(getattr(m, "estimated_effort_minutes", 0) or 0),
+                    int(getattr(m, "sequence_order", 0) or 0),
+                )
             )
-            return milestone.id, deduped
+            selected_candidates = deficit_milestones[:max_calls_per_job]
 
-        pairs = await asyncio.gather(*(_fetch_one(m) for m in milestones))
-        return dict(pairs)
+            discover_params: dict[str, inspect.Parameter]
+            try:
+                discover_params = dict(
+                    inspect.signature(grounded_port.discover_for_milestone).parameters
+                )
+            except (TypeError, ValueError):
+                discover_params = {}
+            supports_timeout_kw = "timeout_seconds" in discover_params
+            supports_telemetry_kw = "telemetry_callback" in discover_params
+
+            def _on_tier2_telemetry(meta: dict[str, Any]) -> None:
+                nonlocal cache_hits, cache_misses, url_probes
+                if meta.get("cache_hit"):
+                    cache_hits += 1
+                else:
+                    cache_misses += 1
+                url_probes += int(meta.get("url_probe_count") or 0)
+
+            async def _run_tier2_for_milestone(
+                milestone: Milestone,
+                query_timeout: float,
+            ) -> tuple[Milestone, list[LearningResource]]:
+                unverified = unverified_by_mid[milestone.id]
+                concepts = [
+                    *(str(c).strip() for c in milestone.required_concepts if str(c).strip()),
+                    *(str(u).strip() for u in unverified if str(u).strip()),
+                ]
+                call_kwargs: dict[str, Any] = {
+                    "goal_title": goal_title,
+                    "milestone_title": milestone.title or "",
+                    "concepts": concepts,
+                    "limit": _PREFETCH_MILESTONE_RESOURCE_CAP,
+                }
+                if supports_timeout_kw:
+                    call_kwargs["timeout_seconds"] = query_timeout
+                if supports_telemetry_kw:
+                    call_kwargs["telemetry_callback"] = _on_tier2_telemetry
+
+                try:
+                    if supports_timeout_kw:
+                        grounded = await grounded_port.discover_for_milestone(**call_kwargs)
+                    else:
+                        grounded = await asyncio.wait_for(
+                            grounded_port.discover_for_milestone(**call_kwargs),
+                            timeout=query_timeout,
+                        )
+                    return milestone, list(grounded)
+                except asyncio.CancelledError:
+                    raise
+                except TimeoutError:
+                    logger.warning(
+                        "milestone_grounded_resource_timeout",
+                        extra={
+                            "milestone_id": str(milestone.id),
+                            "timeout_seconds": round(query_timeout, 3),
+                        },
+                    )
+                    return milestone, []
+                except Exception as exc:
+                    logger.warning(
+                        "milestone_grounded_resource_failed",
+                        extra={
+                            "milestone_id": str(milestone.id),
+                            "error_type": type(exc).__name__,
+                        },
+                    )
+                    return milestone, []
+
+            pending_queue: list[Milestone] = list(selected_candidates)
+            in_flight: dict[asyncio.Task[tuple[Milestone, list[LearningResource]]], Milestone] = {}
+            try:
+                while pending_queue or in_flight:
+                    while pending_queue and len(in_flight) < tier2_max_concurrency:
+                        rem_before_dispatch = _remaining_prefetch()
+                        if rem_before_dispatch < min_remaining_to_dispatch:
+                            budget_exhausted = True
+                            tier2_skipped_budget += len(pending_queue)
+                            pending_queue.clear()
+                            break
+                        next_milestone = pending_queue.pop(0)
+                        query_timeout = min(per_query_timeout_cap, rem_before_dispatch)
+                        tier2_task = asyncio.create_task(
+                            _run_tier2_for_milestone(next_milestone, query_timeout)
+                        )
+                        in_flight[tier2_task] = next_milestone
+                        tier2_dispatched += 1
+
+                    if not in_flight:
+                        break
+
+                    rem_wait = _remaining_prefetch()
+                    if rem_wait <= 0.0:
+                        budget_exhausted = True
+                        tier2_skipped_budget += len(pending_queue)
+                        pending_queue.clear()
+                        break
+
+                    done_tasks, _ = await asyncio.wait(
+                        in_flight.keys(),
+                        timeout=rem_wait,
+                        return_when=asyncio.FIRST_COMPLETED,
+                    )
+                    if not done_tasks:
+                        budget_exhausted = True
+                        tier2_skipped_budget += len(pending_queue)
+                        pending_queue.clear()
+                        break
+
+                    for done_task in done_tasks:
+                        owner_m = in_flight.pop(done_task)
+                        try:
+                            _, grounded_items = done_task.result()
+                        except asyncio.CancelledError:
+                            continue
+                        except Exception:
+                            grounded_items = []
+                        if grounded_items:
+                            _record_milestone_resources(
+                                owner_m,
+                                _merge_unique(
+                                    results_by_mid[owner_m.id],
+                                    grounded_items,
+                                    cap=_PREFETCH_MILESTONE_RESOURCE_CAP,
+                                ),
+                            )
+            finally:
+                if in_flight:
+                    remaining_tasks = list(in_flight.keys())
+                    for pending_t in remaining_tasks:
+                        if not pending_t.done():
+                            pending_t.cancel()
+                    await asyncio.gather(*remaining_tasks, return_exceptions=True)
+                    in_flight.clear()
+
+        tier2_ms = int(round(max(0.0, now_fn() - t_tier2_start) * 1000.0))
+        prefetch_elapsed_ms = int(round(max(0.0, now_fn() - t_prefetch_start) * 1000.0))
+        logger.info(
+            "milestone_prefetch_completed",
+            extra={
+                "prefetch_budget_s": round(effective_budget_s, 3),
+                "prefetch_elapsed_ms": prefetch_elapsed_ms,
+                "pending_milestones": len(milestones),
+                "skipped_checkpoint_hits": skipped_checkpoint_hits,
+                "cache_hits": cache_hits,
+                "cache_misses": cache_misses,
+                "tier1_ms": tier1_ms,
+                "tier2_dispatched": tier2_dispatched,
+                "tier2_skipped_budget": tier2_skipped_budget,
+                "tier2_ms": tier2_ms,
+                "url_probes": url_probes,
+                "budget_exhausted": budget_exhausted,
+            },
+        )
+        return results_by_mid
 
     @staticmethod
     def _build_milestone_prompt(
@@ -1157,6 +2168,9 @@ class MilestoneScopedTaskDecomposer:
         harness_suffix: str,
         start_date: date,
         reference_date: date,
+        batch: MilestoneOutcomeBatch | None = None,
+        previous_batch_tasks: Sequence[dict[str, Any]] = (),
+        prompt_resource_cap: int | None = None,
     ) -> str:
         target_date_str = roadmap.target_date.isoformat() if roadmap.target_date else "N/A"
         header_markers = (
@@ -1187,23 +2201,47 @@ class MilestoneScopedTaskDecomposer:
         milestone_effort = max(30, int(getattr(milestone, "estimated_effort_minutes", 60) or 60))
         raw_opt = getattr(learner_profile, "opt_session_minutes", 60)
         opt_session_minutes = min(120, max(30, int(raw_opt if raw_opt is not None else 60)))
-        min_m_tasks = max(2, math.ceil(milestone_effort / 120))
-        max_m_tasks = max(min_m_tasks, math.ceil(milestone_effort / max(90, opt_session_minutes)))
-        rec_per_task = min(
-            120,
-            max(30, int(round(milestone_effort / max(1, max_m_tasks) / 15.0)) * 15),
-        )
-        scoped_budget = {
-            "milestone_sequence_order": milestone.sequence_order,
-            "total_milestone_effort_minutes": milestone_effort,
-            "recommended_minutes_per_task": rec_per_task,
-            "hard_task_duration_bounds_minutes": {"min": 30, "max": 120},
-            "recommended_task_count_range": {
-                "min_tasks": min_m_tasks,
-                "max_tasks": max_m_tasks,
-            },
-            "fits_milestone_effort": True,
-        }
+        is_multi_batch = batch is not None and batch.batch_total > 1
+        if is_multi_batch and batch is not None:
+            rec_per_task = min(
+                120,
+                max(30, int(round(batch.effort_minutes / max(1, batch.max_tasks) / 15.0)) * 15),
+            )
+            scoped_budget: dict[str, Any] = {
+                "milestone_sequence_order": milestone.sequence_order,
+                "batch_index": batch.batch_index,
+                "batch_total": batch.batch_total,
+                "batch_effort_minutes": batch.effort_minutes,
+                "total_milestone_effort_minutes": milestone_effort,
+                "target_outcome_ids": list(batch.outcome_ids),
+                "recommended_minutes_per_task": rec_per_task,
+                "hard_task_duration_bounds_minutes": {"min": 30, "max": 120},
+                "recommended_task_count_range": {
+                    "min_tasks": batch.min_tasks,
+                    "max_tasks": batch.max_tasks,
+                },
+                "fits_milestone_effort": True,
+            }
+        else:
+            min_m_tasks = max(2, math.ceil(milestone_effort / 120))
+            max_m_tasks = max(
+                min_m_tasks, math.ceil(milestone_effort / max(90, opt_session_minutes))
+            )
+            rec_per_task = min(
+                120,
+                max(30, int(round(milestone_effort / max(1, max_m_tasks) / 15.0)) * 15),
+            )
+            scoped_budget = {
+                "milestone_sequence_order": milestone.sequence_order,
+                "total_milestone_effort_minutes": milestone_effort,
+                "recommended_minutes_per_task": rec_per_task,
+                "hard_task_duration_bounds_minutes": {"min": 30, "max": 120},
+                "recommended_task_count_range": {
+                    "min_tasks": min_m_tasks,
+                    "max_tasks": max_m_tasks,
+                },
+                "fits_milestone_effort": True,
+            }
 
         if goal is not None:
             base_ctx = RoadmapContextBuilder.build_task_decomposition_context(
@@ -1258,22 +2296,84 @@ class MilestoneScopedTaskDecomposer:
                 f"Learner Optimal Session Minutes: {getattr(learner_profile, 'opt_session_minutes', 45)}\n"
                 f"approved_milestones: {json.dumps(milestone_json, ensure_ascii=False)}"
             )
+            if is_multi_batch:
+                structured_ctx = (
+                    f"{structured_ctx}\n"
+                    f"precomputed_schedule_budget: {json.dumps(scoped_budget, ensure_ascii=False)}"
+                )
 
+        batch_blocks: list[str] = []
+        if is_multi_batch and batch is not None:
+            batch_scope_payload: dict[str, Any] = {
+                "milestone_sequence_order": milestone.sequence_order,
+                "batch_index": batch.batch_index,
+                "batch_total": batch.batch_total,
+                "batch_effort_minutes": batch.effort_minutes,
+                "min_tasks": batch.min_tasks,
+                "max_tasks": batch.max_tasks,
+                "target_outcomes": [
+                    {
+                        "outcome_id": oid,
+                        "outcome": sanitize_untrusted_text(out),
+                    }
+                    for oid, out in zip(batch.outcome_ids, batch.outcomes, strict=True)
+                ],
+            }
+            if batch.phase_label:
+                batch_scope_payload["phase_focus"] = batch.phase_label
+            batch_blocks.append(
+                "[MILESTONE_OUTCOME_BATCH_SCOPE]\n"
+                f"Đây là đợt phân rã {batch.batch_index}/{batch.batch_total} của cột mốc "
+                f"#{milestone.sequence_order}. Chỉ sinh các nhiệm vụ bao phủ target_outcomes "
+                "dưới đây trong đúng phạm vi batch_effort_minutes:\n"
+                + json.dumps(batch_scope_payload, ensure_ascii=False)
+            )
+            if batch.batch_index > 1 and previous_batch_tasks:
+                prev_tasks_payload = [
+                    {
+                        "task_id": str(t.get("task_id") or "").strip(),
+                        "title": sanitize_untrusted_text(str(t.get("title") or "").strip()),
+                        "covered_outcome_ids": [
+                            str(oid).strip()
+                            for oid in (t.get("covered_outcome_ids") or ())
+                            if str(oid).strip()
+                        ],
+                    }
+                    for t in previous_batch_tasks
+                    if isinstance(t, dict)
+                ]
+                next_task_idx = len(prev_tasks_payload) + 1
+                batch_blocks.append(
+                    "[PREVIOUS_BATCH_TASKS]\n"
+                    "Các nhiệm vụ đã hoàn tất ở các đợt trước của cùng cột mốc này "
+                    f"(KHÔNG trùng lặp chủ đề; đánh mã task_id mới từ T{next_task_idx} "
+                    "và có thể tham chiếu task_id bên dưới làm predecessor_id hợp lệ trong dependencies):\n"
+                    + json.dumps(prev_tasks_payload, ensure_ascii=False)
+                )
+
+        effective_resource_cap = max(
+            1,
+            int(
+                prompt_resource_cap
+                if prompt_resource_cap is not None
+                else getattr(get_settings(), "ai_decomposer_prompt_resource_cap", 3)
+            ),
+        )
+        compacted_resources = list(prefetched_resources[:effective_resource_cap])
         prefetched_payload = [
             {
                 "resource_id": res.resource_id,
                 "title": sanitize_untrusted_text(res.title),
                 "type": res.type,
-                "url": res.url,
-                "description": sanitize_untrusted_text(res.description),
             }
-            for res in prefetched_resources
+            for res in compacted_resources
         ]
         resources_block = "[PREFETCHED_LEARNING_RESOURCES]\n" + json.dumps(
             prefetched_payload, ensure_ascii=False
         )
 
-        body = f"{header_markers}\n\n{sibling_block}\n\n{structured_ctx}\n\n{resources_block}{harness_suffix}"
+        sections = [header_markers, sibling_block, structured_ctx, *batch_blocks, resources_block]
+        body = "\n\n".join(sections) + harness_suffix
         return build_task_decomposer_prompt(body)
 
     async def decompose_and_validate(
@@ -1296,6 +2396,8 @@ class MilestoneScopedTaskDecomposer:
         reference_date: date | None = None,
         checkpoint_store: MilestoneCheckpointStorePort | None = None,
         pipeline_timeout_seconds: float | None = None,
+        job_started_at: float | None = None,
+        budget_clock: JobBudgetClock | None = None,
     ) -> ValidationGateResultDTO:
         if not milestones:
             raise ProposalValidationGateError(
@@ -1312,23 +2414,61 @@ class MilestoneScopedTaskDecomposer:
             len(sorted_milestones),
             ceiling=self._max_concurrency,
         )
+        min_retry_remaining = float(settings.ai_min_retry_remaining_seconds)
+        finalization_reserve = float(settings.ai_proposal_finalize_reserve_seconds)
+        max_tasks_per_subjob = max(2, int(getattr(settings, "ai_max_tasks_per_subjob", 10)))
+        max_minutes_per_subjob = max(
+            30, int(getattr(settings, "ai_max_milestone_minutes_per_subjob", 900))
+        )
+        prompt_resource_cap = max(1, int(getattr(settings, "ai_decomposer_prompt_resource_cap", 3)))
+        raw_opt_for_batch = getattr(learner_profile, "opt_session_minutes", 60)
+        batch_opt_session_minutes = min(
+            120, max(30, int(raw_opt_for_batch if raw_opt_for_batch is not None else 60))
+        )
+        batches_by_mid: dict[UUID, list[MilestoneOutcomeBatch]] = {
+            m.id: plan_milestone_outcome_batches(
+                m,
+                opt_session_minutes=batch_opt_session_minutes,
+                max_tasks_per_subjob=max_tasks_per_subjob,
+                max_minutes_per_subjob=max_minutes_per_subjob,
+            )
+            for m in sorted_milestones
+        }
+        base_budget_seconds = float(settings.ai_sse_pipeline_timeout_seconds)
+        extra_seconds_per_wave = float(
+            getattr(settings, "ai_multi_wave_extra_seconds_per_wave", 42.0)
+        )
+        max_multi_wave_budget_seconds = float(
+            getattr(settings, "ai_multi_wave_max_pipeline_timeout_seconds", 300.0)
+        )
         if pipeline_timeout_seconds is not None:
             effective_pipeline_timeout = max(0.05, float(pipeline_timeout_seconds))
         else:
-            effective_pipeline_timeout = calculate_multi_wave_pipeline_budget(
-                len(sorted_milestones),
+            total_all_batches, max_all_batches, _ = calculate_effective_subjob_waves(
+                [batches_by_mid[m.id] for m in sorted_milestones],
                 concurrency=subjob_concurrency,
-                base_budget_seconds=float(settings.ai_sse_pipeline_timeout_seconds),
-                extra_seconds_per_wave=float(
-                    getattr(settings, "ai_multi_wave_extra_seconds_per_wave", 42.0)
-                ),
-                max_budget_seconds=float(
-                    getattr(settings, "ai_multi_wave_max_pipeline_timeout_seconds", 300.0)
-                ),
             )
-        pipeline_deadline = asyncio.get_running_loop().time() + effective_pipeline_timeout
-        min_retry_remaining = float(settings.ai_min_retry_remaining_seconds)
-        finalization_reserve = float(settings.ai_proposal_finalize_reserve_seconds)
+            effective_pipeline_timeout = calculate_multi_wave_pipeline_budget(
+                total_all_batches,
+                concurrency=subjob_concurrency,
+                base_budget_seconds=base_budget_seconds,
+                extra_seconds_per_wave=extra_seconds_per_wave,
+                max_budget_seconds=max_multi_wave_budget_seconds,
+                min_critical_path_waves=max_all_batches,
+            )
+        if budget_clock is not None:
+            active_clock = budget_clock
+            if pipeline_timeout_seconds is not None:
+                active_clock.extend_budget(effective_pipeline_timeout)
+        else:
+            now_mono = asyncio.get_running_loop().time()
+            started = job_started_at if job_started_at is not None else now_mono
+            active_clock = JobBudgetClock(
+                job_started_at=started,
+                total_budget_seconds=effective_pipeline_timeout,
+                finalize_reserve_seconds=finalization_reserve,
+            )
+            active_clock.setup_elapsed_seconds = max(0.0, now_mono - started)
 
         registry = build_planning_prompt_registry()
         decomposer_tpl = registry.latest(TASK_DECOMPOSER_SKILL.skill_id)
@@ -1397,16 +2537,12 @@ class MilestoneScopedTaskDecomposer:
                 )
 
         goal_title_for_prefetch = (goal.title if goal is not None else roadmap.title) or ""
-        prefetched_map = await self._prefetch_resources_for_milestones(
-            sorted_milestones,
-            indexed_sources=indexed_sources,
-            goal_title=goal_title_for_prefetch,
-        )
         llm_semaphore = asyncio.Semaphore(subjob_concurrency)
         max_attempts_per_milestone = 1 + max(0, min(1, int(max_milestone_retries)))
         effective_cp_store = (
             checkpoint_store if checkpoint_store is not None else self._checkpoint_store
         )
+        granted_timeout_by_milestone_id: dict[UUID, float] = {}
 
         resolve_stage_model_fn = getattr(self._llm, "resolve_model_for_thinking_level", None)
         if callable(resolve_stage_model_fn):
@@ -1422,35 +2558,41 @@ class MilestoneScopedTaskDecomposer:
             resolved_stage_model = str(getattr(self._llm, "model_identifier", "gemini-3.8-flash"))
 
         clarification_ctx = (goal.clarification_context or None) if goal is not None else None
+        prompt_checksum = decomposer_tpl.checksum if decomposer_tpl is not None else ""
+        schema_checksum = hashlib.sha256(
+            json.dumps(response_schema, sort_keys=True).encode("utf-8")
+        ).hexdigest()
 
-        async def _run_single_milestone(
-            milestone: Milestone,
-        ) -> tuple[MilestoneDecompositionOutcome, BufferedWorkflowRepo]:
-            prompt_checksum = decomposer_tpl.checksum if decomposer_tpl is not None else ""
-            model_name = resolved_stage_model
-            schema_checksum = hashlib.sha256(
-                json.dumps(response_schema, sort_keys=True).encode("utf-8")
-            ).hexdigest()
-            prefetched_resources = prefetched_map.get(milestone.id, [])
-            cp_key = compute_milestone_checkpoint_key(
-                roadmap_id=self._roadmap_id or roadmap.id,
+        # Checkpoint v2 lookup runs BEFORE prefetch so already-completed milestones skip
+        # both prefetch and LLM execution completely.
+        fingerprints_by_mid: dict[UUID, str] = {}
+        cp_keys_by_mid: dict[UUID, str] = {}
+        checkpoint_hits_by_mid: dict[UUID, MilestoneDecompositionOutcome] = {}
+        for milestone in sorted_milestones:
+            m_fingerprint = compute_decomposition_context_fingerprint(
                 milestone=milestone,
-                prompt_checksum=prompt_checksum,
-                model_name=model_name,
+                all_milestones=sorted_milestones,
                 target_date=roadmap.target_date,
                 start_date=effective_start_date,
-                all_milestones=sorted_milestones,
                 learner_profile=learner_profile,
                 prior_knowledge_level=prior_knowledge,
                 clarification_context=clarification_ctx,
                 availability=availability,
-                prefetched_resources=prefetched_resources,
+                knowledge_sources=indexed_sources,
                 knowledge_chunks=knowledge_chunks,
                 memory_items=mem_items,
                 concept_masteries=concept_masteries,
+                prompt_checksum=prompt_checksum,
                 schema_checksum=schema_checksum,
+                model_name=resolved_stage_model,
             )
-
+            fingerprints_by_mid[milestone.id] = m_fingerprint
+            cp_key = compute_milestone_checkpoint_key(
+                roadmap_id=self._roadmap_id or roadmap.id,
+                milestone=milestone,
+                context_fingerprint=m_fingerprint,
+            )
+            cp_keys_by_mid[milestone.id] = cp_key
             if effective_cp_store is not None:
                 cached_payload = await effective_cp_store.get_checkpoint(cp_key)
                 if cached_payload is not None:
@@ -1462,26 +2604,8 @@ class MilestoneScopedTaskDecomposer:
                             "checkpoint_key": cp_key,
                         },
                     )
-                    cached_tasks = tuple(cached_payload.get("tasks", ()))
-                    cached_deps = tuple(cached_payload.get("dependencies", ()))
-                    raw_cached_adv = cached_payload.get("advisory_warnings", ())
-                    cached_advisories = (
-                        tuple(str(w) for w in raw_cached_adv if str(w).strip())
-                        if isinstance(raw_cached_adv, (list, tuple))
-                        else ()
-                    )
-                    outcome = MilestoneDecompositionOutcome(
-                        milestone=milestone,
-                        tasks=cached_tasks,
-                        dependencies=cached_deps,
-                        prompt_tokens=0,
-                        completion_tokens=0,
-                        thinking_tokens=0,
-                        attempts_used=0,
-                        retry_history=(),
-                        from_checkpoint=True,
-                        advisory_warnings=cached_advisories,
-                    )
+                    outcome = deserialize_outcome(cached_payload, milestone=milestone)
+                    checkpoint_hits_by_mid[milestone.id] = outcome
                     if (
                         self._quota is not None
                         and getattr(self._quota, "record_attempt_usage", None) is not None
@@ -1492,7 +2616,7 @@ class MilestoneScopedTaskDecomposer:
                                 or getattr(milestone, "roadmap_id", None)
                                 or uuid4(),
                                 action_type="MILESTONE_BREAKDOWN",
-                                requested_model=model_name,
+                                requested_model=resolved_stage_model,
                                 prompt_tokens=0,
                                 completion_tokens=0,
                                 thinking_tokens=0,
@@ -1505,74 +2629,521 @@ class MilestoneScopedTaskDecomposer:
                             )
                         except Exception:
                             pass
-                    return outcome, BufferedWorkflowRepo()
-            base_prompt = self._build_milestone_prompt(
-                milestone=milestone,
-                all_milestones=sorted_milestones,
-                goal=goal,
-                roadmap=roadmap,
-                availability=availability,
-                learner_profile=learner_profile,
-                existing_tasks=existing_tasks,
-                prefetched_resources=prefetched_resources,
-                harness_suffix=harness_suffix,
-                start_date=effective_start_date,
-                reference_date=effective_ref_date,
+
+        pending_milestones = [m for m in sorted_milestones if m.id not in checkpoint_hits_by_mid]
+        if budget_clock is None and pipeline_timeout_seconds is None and pending_milestones:
+            total_pending_batches, max_pending_batches, _ = calculate_effective_subjob_waves(
+                [batches_by_mid[m.id] for m in pending_milestones],
+                concurrency=subjob_concurrency,
             )
-            current_prompt = base_prompt
+            pending_budget = calculate_multi_wave_pipeline_budget(
+                total_pending_batches,
+                concurrency=subjob_concurrency,
+                base_budget_seconds=base_budget_seconds,
+                extra_seconds_per_wave=extra_seconds_per_wave,
+                max_budget_seconds=max_multi_wave_budget_seconds,
+                min_critical_path_waves=max_pending_batches,
+            )
+            active_clock.extend_budget(pending_budget)
+
+        if pending_milestones:
+            prefetch_budget_s = active_clock.compute_prefetch_budget(
+                float(getattr(settings, "ai_prefetch_budget_seconds", 5.0)),
+                float(getattr(settings, "ai_min_wave_llm_budget_seconds", 20.0)),
+            )
+            t_prefetch_start = active_clock.now_fn()
+            prefetched_map = await self._prefetch_resources_for_milestones(
+                pending_milestones,
+                indexed_sources=indexed_sources,
+                goal_title=goal_title_for_prefetch,
+                budget_seconds=prefetch_budget_s,
+                skipped_checkpoint_hits=len(checkpoint_hits_by_mid),
+                clock_now_fn=active_clock.now_fn,
+            )
+            active_clock.prefetch_elapsed_seconds = max(
+                0.0, active_clock.now_fn() - t_prefetch_start
+            )
+        else:
+            prefetched_map = {}
+            active_clock.prefetch_elapsed_seconds = 0.0
+            logger.info(
+                "milestone_prefetch_completed",
+                extra={
+                    "prefetch_budget_s": 0.0,
+                    "prefetch_elapsed_ms": 0,
+                    "pending_milestones": 0,
+                    "skipped_checkpoint_hits": len(checkpoint_hits_by_mid),
+                    "cache_hits": 0,
+                    "cache_misses": 0,
+                    "tier1_ms": 0,
+                    "tier2_dispatched": 0,
+                    "tier2_skipped_budget": 0,
+                    "tier2_ms": 0,
+                    "url_probes": 0,
+                    "budget_exhausted": False,
+                },
+            )
+
+        any_batch_checkpoint_saved = False
+
+        async def _flush_buffered_workflow(buffered_wf: BufferedWorkflowRepo) -> None:
+            if self._workflow_repo is None:
+                return
+            if not buffered_wf.runs and not buffered_wf.steps:
+                return
+            async with self._wf_lock:
+                for r in buffered_wf.runs:
+                    await self._workflow_repo.add_run(r)
+                for s in buffered_wf.steps:
+                    await self._workflow_repo.add_step(s)
+                buffered_wf.runs.clear()
+                buffered_wf.steps.clear()
+
+        async def _run_single_milestone(
+            milestone: Milestone,
+        ) -> tuple[MilestoneDecompositionOutcome, BufferedWorkflowRepo]:
+            nonlocal any_batch_checkpoint_saved
+            model_name = resolved_stage_model
+            cp_key = cp_keys_by_mid[milestone.id]
+            prefetched_resources = prefetched_map.get(milestone.id, [])
+            prompt_resources_injected = min(len(prefetched_resources), prompt_resource_cap)
+            milestone_batches = batches_by_mid[milestone.id]
+            buffered_wf = BufferedWorkflowRepo()
+
+            if len(milestone_batches) == 1:
+                single_batch = milestone_batches[0]
+                base_prompt = self._build_milestone_prompt(
+                    milestone=milestone,
+                    all_milestones=sorted_milestones,
+                    goal=goal,
+                    roadmap=roadmap,
+                    availability=availability,
+                    learner_profile=learner_profile,
+                    existing_tasks=existing_tasks,
+                    prefetched_resources=prefetched_resources,
+                    harness_suffix=harness_suffix,
+                    start_date=effective_start_date,
+                    reference_date=effective_ref_date,
+                    batch=single_batch,
+                    prompt_resource_cap=prompt_resource_cap,
+                )
+                current_prompt = base_prompt
+                m_prompt_tokens = 0
+                m_completion_tokens = 0
+                m_thinking_tokens = 0
+                m_retry_history: list[dict[str, Any]] = []
+                last_local_violations: list[ConstraintViolationDTO] = []
+
+                async with llm_semaphore:
+                    for attempt in range(1, max_attempts_per_milestone + 1):
+                        attempt_cap = float(settings.ai_task_decomposer_timeout_seconds)
+                        decomposer_timeout = active_clock.compute_attempt_timeout(attempt_cap)
+                        granted_timeout_by_milestone_id[milestone.id] = decomposer_timeout
+                        prompt_bytes = len(system_prompt.encode("utf-8")) + len(
+                            current_prompt.encode("utf-8")
+                        )
+                        logger.info(
+                            "milestone_subjob_llm_dispatch",
+                            extra={
+                                "milestone_id": str(milestone.id),
+                                "sequence_order": milestone.sequence_order,
+                                "attempt": attempt,
+                                "timeout_granted_s": round(decomposer_timeout, 3),
+                                "prompt_bytes": prompt_bytes,
+                                "estimated_prompt_tokens": max(1, prompt_bytes // 4),
+                                "prompt_resources_injected": prompt_resources_injected,
+                                "prefetched_resources_total": len(prefetched_resources),
+                                "batch_index": single_batch.batch_index,
+                                "batch_total": single_batch.batch_total,
+                                **active_clock.to_telemetry_dict(),
+                            },
+                        )
+                        exec_mgr = AIExecutionManager(
+                            provider=self._llm,
+                            quota=self._quota,
+                            manage_quota=False,
+                            max_retries=0,
+                            timeout_seconds=decomposer_timeout,
+                            tool_call_timeout_seconds=float(settings.ai_tool_call_timeout_seconds),
+                            workflow_repo=buffered_wf if self._workflow_repo is not None else None,
+                        )
+                        t_subjob_start = active_clock.now_fn()
+                        try:
+                            exec_res = await exec_mgr.execute(
+                                user_id=self._user_id or uuid4(),
+                                operation_type="TASK_DECOMPOSITION",
+                                system_prompt=system_prompt,
+                                user_prompt=current_prompt,
+                                response_schema=response_schema,
+                                model_name=model_name,
+                                tools=None,
+                                tool_executor=None,
+                                max_tool_calls=0,
+                                thinking_level=TASK_DECOMPOSER_SKILL.thinking_level,
+                                workflow_type=WorkflowType.SCHEDULE_GENERATION,
+                                step_name=f"TASK_DECOMPOSER_M{milestone.sequence_order}",
+                                step_order=attempt,
+                                goal_id=self._goal_id,
+                                roadmap_id=self._roadmap_id,
+                                context_snapshot={"checkpoint_key": cp_key},
+                                prompt_template=decomposer_tpl,
+                                existing_reservation_id=self._reservation_id,
+                                commit_on_success=False,
+                                release_on_failure=False,
+                            )
+                        except Exception as subjob_exc:
+                            subjob_elapsed_ms = int(
+                                round(max(0.0, active_clock.now_fn() - t_subjob_start) * 1000)
+                            )
+                            logger.warning(
+                                "milestone_subjob_llm_finished",
+                                extra={
+                                    "milestone_id": str(milestone.id),
+                                    "sequence_order": milestone.sequence_order,
+                                    "attempt": attempt,
+                                    "batch_index": single_batch.batch_index,
+                                    "batch_total": single_batch.batch_total,
+                                    "timeout_granted_s": round(decomposer_timeout, 3),
+                                    "attempt_elapsed_ms": subjob_elapsed_ms,
+                                    "error_category": resolve_observable_error_category(subjob_exc),
+                                    **active_clock.to_telemetry_dict(),
+                                },
+                            )
+                            raise
+                        subjob_elapsed_ms = int(
+                            round(max(0.0, active_clock.now_fn() - t_subjob_start) * 1000)
+                        )
+                        logger.info(
+                            "milestone_subjob_llm_finished",
+                            extra={
+                                "milestone_id": str(milestone.id),
+                                "sequence_order": milestone.sequence_order,
+                                "attempt": attempt,
+                                "batch_index": single_batch.batch_index,
+                                "batch_total": single_batch.batch_total,
+                                "timeout_granted_s": round(decomposer_timeout, 3),
+                                "attempt_elapsed_ms": subjob_elapsed_ms,
+                                "error_category": None,
+                                **active_clock.to_telemetry_dict(),
+                            },
+                        )
+                        m_prompt_tokens += int(exec_res.prompt_tokens or 0)
+                        m_completion_tokens += int(exec_res.completion_tokens or 0)
+                        m_thinking_tokens += int(exec_res.thinking_tokens or 0)
+
+                        raw_proposal = exec_res.value if isinstance(exec_res.value, dict) else {}
+                        resolved_proposal = resolve_task_resources_from_tool_results(
+                            raw_proposal,
+                            prefetched_resources,
+                            strict=True,
+                            fallback_on_empty=bool(prefetched_resources),
+                        )
+                        raw_tasks = resolved_proposal.get("tasks")
+                        m_tasks = (
+                            [t for t in raw_tasks if isinstance(t, dict)]
+                            if isinstance(raw_tasks, list)
+                            else []
+                        )
+                        raw_deps = resolved_proposal.get("dependencies")
+                        m_deps = (
+                            [d for d in raw_deps if isinstance(d, dict)]
+                            if isinstance(raw_deps, list)
+                            else []
+                        )
+
+                        stripped_tasks = [
+                            {k: v for k, v in t.items() if k not in _SCHEDULE_FIELDS}
+                            for t in m_tasks
+                        ]
+                        stripped_proposal = {"tasks": stripped_tasks, "dependencies": m_deps}
+
+                        local_coverage = validate_task_coverage(stripped_tasks, [milestone])
+                        local_tier1 = run_tier1_gate(
+                            stripped_proposal,
+                            valid_milestone_ids={milestone.id},
+                            is_ai_generated=True,
+                            allow_unscheduled_tasks=True,
+                        )
+                        local_pedagogy = lint_task_pedagogy(
+                            stripped_tasks,
+                            [milestone],
+                            memory_items=mem_items,
+                            concept_masteries=concept_masteries,
+                        )
+                        local_violations = [
+                            *local_coverage,
+                            *local_tier1,
+                            *local_pedagogy.hard_violations,
+                        ]
+                        if not local_violations:
+                            outcome = MilestoneDecompositionOutcome(
+                                milestone=milestone,
+                                tasks=tuple(stripped_tasks),
+                                dependencies=tuple(m_deps),
+                                prompt_tokens=m_prompt_tokens,
+                                completion_tokens=m_completion_tokens,
+                                thinking_tokens=m_thinking_tokens,
+                                attempts_used=attempt,
+                                retry_history=tuple(m_retry_history),
+                                from_checkpoint=False,
+                                advisory_warnings=local_pedagogy.advisory_warnings,
+                                resource_snapshot=tuple(
+                                    item.to_dict() for item in prefetched_resources
+                                ),
+                            )
+                            if effective_cp_store is not None:
+                                await effective_cp_store.set_checkpoint(cp_key, outcome)
+
+                            await _flush_buffered_workflow(buffered_wf)
+                            return (outcome, buffered_wf)
+
+                        last_local_violations = local_violations
+                        m_retry_history.append(
+                            {
+                                "milestone_id": str(milestone.id),
+                                "sequence_order": milestone.sequence_order,
+                                "attempt": attempt,
+                                "violations": [v.to_dict() for v in local_violations],
+                            }
+                        )
+                        remaining_for_retry = active_clock.remaining_for_ai_seconds()
+                        if (
+                            attempt < max_attempts_per_milestone
+                            and remaining_for_retry >= min_retry_remaining
+                        ):
+                            if on_retry_callback is not None:
+                                maybe_coro = on_retry_callback(attempt, local_violations)
+                                if asyncio.iscoroutine(maybe_coro):
+                                    await maybe_coro
+                            current_prompt = (
+                                ProposalValidationGateOrchestrator.build_self_correction_prompt(
+                                    base_prompt,
+                                    local_violations,
+                                    attempt_number=attempt,
+                                )
+                            )
+                            continue
+                        break
+
+                raise ProposalValidationGateError(
+                    message=(
+                        f"Phân rã nhiệm vụ cho cột mốc #{milestone.sequence_order} "
+                        f"('{milestone.title}') vi phạm ràng buộc cục bộ: "
+                        + ", ".join(v.rule_code for v in last_local_violations)
+                    ),
+                    code="AI_SCHEMA_VALIDATION_ERROR",
+                    violations=[v.to_dict() for v in last_local_violations],
+                )
+
+            # ------------------------------------------------------------------
+            # Multi-batch sequential execution for large milestones (>10 tasks or >900m)
+            # ------------------------------------------------------------------
+            accumulated_tasks: list[dict[str, Any]] = []
+            accumulated_deps: list[dict[str, Any]] = []
             m_prompt_tokens = 0
             m_completion_tokens = 0
             m_thinking_tokens = 0
-            m_retry_history: list[dict[str, Any]] = []
-            last_local_violations: list[ConstraintViolationDTO] = []
-            buffered_wf = BufferedWorkflowRepo()
+            m_attempts_used = 0
+            m_retry_history = []
+            m_advisories: list[str] = []
+            any_batch_from_llm = False
+            m_fingerprint = fingerprints_by_mid[milestone.id]
 
-            async with llm_semaphore:
-                for attempt in range(1, max_attempts_per_milestone + 1):
-                    remaining_seconds = pipeline_deadline - asyncio.get_running_loop().time()
-                    attempt_cap = float(settings.ai_task_decomposer_timeout_seconds)
-                    decomposer_timeout = calculate_milestone_subjob_timeout(
-                        pipeline_remaining_seconds=remaining_seconds,
-                        attempt_cap_seconds=attempt_cap,
-                        finalization_reserve_seconds=finalization_reserve,
-                    )
-                    exec_mgr = AIExecutionManager(
-                        provider=self._llm,
-                        quota=self._quota,
-                        manage_quota=False,
-                        max_retries=0,
-                        timeout_seconds=decomposer_timeout,
-                        tool_call_timeout_seconds=float(settings.ai_tool_call_timeout_seconds),
-                        workflow_repo=buffered_wf if self._workflow_repo is not None else None,
-                    )
-                    try:
-                        exec_res = await exec_mgr.execute(
-                            user_id=self._user_id or uuid4(),
-                            operation_type="TASK_DECOMPOSITION",
-                            system_prompt=system_prompt,
-                            user_prompt=current_prompt,
-                            response_schema=response_schema,
-                            model_name=model_name,
-                            tools=None,
-                            tool_executor=None,
-                            max_tool_calls=0,
-                            thinking_level=TASK_DECOMPOSER_SKILL.thinking_level,
-                            workflow_type=WorkflowType.SCHEDULE_GENERATION,
-                            step_name=f"TASK_DECOMPOSER_M{milestone.sequence_order}",
-                            step_order=attempt,
-                            goal_id=self._goal_id,
-                            roadmap_id=self._roadmap_id,
-                            context_snapshot={"checkpoint_key": cp_key},
-                            prompt_template=decomposer_tpl,
-                            existing_reservation_id=self._reservation_id,
-                            commit_on_success=False,
-                            release_on_failure=False,
+            for batch in milestone_batches:
+                batch_spec = {
+                    "batch_index": batch.batch_index,
+                    "batch_total": batch.batch_total,
+                    "outcome_ids": list(batch.outcome_ids),
+                    "effort_minutes": batch.effort_minutes,
+                }
+                batch_cp_key = compute_milestone_checkpoint_key(
+                    roadmap_id=self._roadmap_id or roadmap.id,
+                    milestone=milestone,
+                    context_fingerprint=m_fingerprint,
+                    batch_spec=batch_spec,
+                )
+
+                if effective_cp_store is not None:
+                    cached_batch_payload = await effective_cp_store.get_checkpoint(batch_cp_key)
+                    if cached_batch_payload is not None:
+                        logger.info(
+                            "milestone_batch_checkpoint_hit",
+                            extra={
+                                "milestone_id": str(milestone.id),
+                                "sequence_order": milestone.sequence_order,
+                                "batch_index": batch.batch_index,
+                                "batch_total": batch.batch_total,
+                                "checkpoint_key": batch_cp_key,
+                            },
                         )
-                    except TimeoutError:
-                        raise
-                    m_prompt_tokens += int(exec_res.prompt_tokens or 0)
-                    m_completion_tokens += int(exec_res.completion_tokens or 0)
-                    m_thinking_tokens += int(exec_res.thinking_tokens or 0)
+                        cached_batch = deserialize_outcome(
+                            cached_batch_payload, milestone=milestone
+                        )
+                        merged_state = _merge_batch_into_milestone(
+                            prior_tasks=accumulated_tasks,
+                            prior_deps=accumulated_deps,
+                            batch_tasks=cached_batch.tasks,
+                            batch_deps=cached_batch.dependencies,
+                            batch_index=batch.batch_index,
+                        )
+                        accumulated_tasks = merged_state.merged_tasks
+                        accumulated_deps = merged_state.merged_deps
+                        m_advisories.extend(cached_batch.advisory_warnings)
+                        any_batch_checkpoint_saved = True
+                        if (
+                            self._quota is not None
+                            and getattr(self._quota, "record_attempt_usage", None) is not None
+                        ):
+                            try:
+                                await self._quota.record_attempt_usage(
+                                    user_id=self._user_id
+                                    or getattr(milestone, "roadmap_id", None)
+                                    or uuid4(),
+                                    action_type="MILESTONE_BREAKDOWN",
+                                    requested_model=resolved_stage_model,
+                                    prompt_tokens=0,
+                                    completion_tokens=0,
+                                    thinking_tokens=0,
+                                    status="SUCCESS",
+                                    usage_completeness="COMPLETE",
+                                    usage_source="CACHE",
+                                    attempt_no=1,
+                                    idempotency_key=f"checkpoint:{batch_cp_key}",
+                                    reservation_id=self._reservation_id,
+                                )
+                            except Exception:
+                                pass
+                        continue
+
+                any_batch_from_llm = True
+                base_batch_prompt = self._build_milestone_prompt(
+                    milestone=milestone,
+                    all_milestones=sorted_milestones,
+                    goal=goal,
+                    roadmap=roadmap,
+                    availability=availability,
+                    learner_profile=learner_profile,
+                    existing_tasks=existing_tasks,
+                    prefetched_resources=prefetched_resources,
+                    harness_suffix=harness_suffix,
+                    start_date=effective_start_date,
+                    reference_date=effective_ref_date,
+                    batch=batch,
+                    previous_batch_tasks=accumulated_tasks,
+                    prompt_resource_cap=prompt_resource_cap,
+                )
+                current_batch_prompt = base_batch_prompt
+                batch_prompt_tokens = 0
+                batch_completion_tokens = 0
+                batch_thinking_tokens = 0
+                batch_retry_history: list[dict[str, Any]] = []
+                last_batch_violations: list[ConstraintViolationDTO] = []
+                batch_succeeded = False
+
+                for attempt in range(1, max_attempts_per_milestone + 1):
+                    async with llm_semaphore:
+                        attempt_cap = float(settings.ai_task_decomposer_timeout_seconds)
+                        decomposer_timeout = active_clock.compute_attempt_timeout(attempt_cap)
+                        granted_timeout_by_milestone_id[milestone.id] = decomposer_timeout
+                        prompt_bytes = len(system_prompt.encode("utf-8")) + len(
+                            current_batch_prompt.encode("utf-8")
+                        )
+                        logger.info(
+                            "milestone_subjob_llm_dispatch",
+                            extra={
+                                "milestone_id": str(milestone.id),
+                                "sequence_order": milestone.sequence_order,
+                                "attempt": attempt,
+                                "timeout_granted_s": round(decomposer_timeout, 3),
+                                "prompt_bytes": prompt_bytes,
+                                "estimated_prompt_tokens": max(1, prompt_bytes // 4),
+                                "prompt_resources_injected": prompt_resources_injected,
+                                "prefetched_resources_total": len(prefetched_resources),
+                                "batch_index": batch.batch_index,
+                                "batch_total": batch.batch_total,
+                                **active_clock.to_telemetry_dict(),
+                            },
+                        )
+                        exec_mgr = AIExecutionManager(
+                            provider=self._llm,
+                            quota=self._quota,
+                            manage_quota=False,
+                            max_retries=0,
+                            timeout_seconds=decomposer_timeout,
+                            tool_call_timeout_seconds=float(settings.ai_tool_call_timeout_seconds),
+                            workflow_repo=buffered_wf if self._workflow_repo is not None else None,
+                        )
+                        t_subjob_start = active_clock.now_fn()
+                        try:
+                            exec_res = await exec_mgr.execute(
+                                user_id=self._user_id or uuid4(),
+                                operation_type="TASK_DECOMPOSITION",
+                                system_prompt=system_prompt,
+                                user_prompt=current_batch_prompt,
+                                response_schema=response_schema,
+                                model_name=model_name,
+                                tools=None,
+                                tool_executor=None,
+                                max_tool_calls=0,
+                                thinking_level=TASK_DECOMPOSER_SKILL.thinking_level,
+                                workflow_type=WorkflowType.SCHEDULE_GENERATION,
+                                step_name=(
+                                    f"TASK_DECOMPOSER_M{milestone.sequence_order}"
+                                    f"_B{batch.batch_index}of{batch.batch_total}"
+                                ),
+                                step_order=attempt,
+                                goal_id=self._goal_id,
+                                roadmap_id=self._roadmap_id,
+                                context_snapshot={
+                                    "checkpoint_key": batch_cp_key,
+                                    "batch_index": batch.batch_index,
+                                    "batch_total": batch.batch_total,
+                                },
+                                prompt_template=decomposer_tpl,
+                                existing_reservation_id=self._reservation_id,
+                                commit_on_success=False,
+                                release_on_failure=False,
+                            )
+                        except Exception as subjob_exc:
+                            subjob_elapsed_ms = int(
+                                round(max(0.0, active_clock.now_fn() - t_subjob_start) * 1000)
+                            )
+                            logger.warning(
+                                "milestone_subjob_llm_finished",
+                                extra={
+                                    "milestone_id": str(milestone.id),
+                                    "sequence_order": milestone.sequence_order,
+                                    "attempt": attempt,
+                                    "batch_index": batch.batch_index,
+                                    "batch_total": batch.batch_total,
+                                    "timeout_granted_s": round(decomposer_timeout, 3),
+                                    "attempt_elapsed_ms": subjob_elapsed_ms,
+                                    "error_category": resolve_observable_error_category(subjob_exc),
+                                    **active_clock.to_telemetry_dict(),
+                                },
+                            )
+                            raise
+                        subjob_elapsed_ms = int(
+                            round(max(0.0, active_clock.now_fn() - t_subjob_start) * 1000)
+                        )
+                        logger.info(
+                            "milestone_subjob_llm_finished",
+                            extra={
+                                "milestone_id": str(milestone.id),
+                                "sequence_order": milestone.sequence_order,
+                                "attempt": attempt,
+                                "batch_index": batch.batch_index,
+                                "batch_total": batch.batch_total,
+                                "timeout_granted_s": round(decomposer_timeout, 3),
+                                "attempt_elapsed_ms": subjob_elapsed_ms,
+                                "error_category": None,
+                                **active_clock.to_telemetry_dict(),
+                            },
+                        )
+
+                    batch_prompt_tokens += int(exec_res.prompt_tokens or 0)
+                    batch_completion_tokens += int(exec_res.completion_tokens or 0)
+                    batch_thinking_tokens += int(exec_res.thinking_tokens or 0)
 
                     raw_proposal = exec_res.value if isinstance(exec_res.value, dict) else {}
                     resolved_proposal = resolve_task_resources_from_tool_results(
@@ -1582,113 +3153,205 @@ class MilestoneScopedTaskDecomposer:
                         fallback_on_empty=bool(prefetched_resources),
                     )
                     raw_tasks = resolved_proposal.get("tasks")
-                    m_tasks = (
+                    b_tasks = (
                         [t for t in raw_tasks if isinstance(t, dict)]
                         if isinstance(raw_tasks, list)
                         else []
                     )
                     raw_deps = resolved_proposal.get("dependencies")
-                    m_deps = (
+                    b_deps = (
                         [d for d in raw_deps if isinstance(d, dict)]
                         if isinstance(raw_deps, list)
                         else []
                     )
-
                     stripped_tasks = [
-                        {k: v for k, v in t.items() if k not in _SCHEDULE_FIELDS} for t in m_tasks
+                        {k: v for k, v in t.items() if k not in _SCHEDULE_FIELDS} for t in b_tasks
                     ]
-                    stripped_proposal = {"tasks": stripped_tasks, "dependencies": m_deps}
+                    stripped_proposal = {"tasks": stripped_tasks, "dependencies": b_deps}
 
-                    local_coverage = validate_task_coverage(stripped_tasks, [milestone])
-                    local_tier1 = run_tier1_gate(
+                    batch_tier1 = run_tier1_gate(
                         stripped_proposal,
                         valid_milestone_ids={milestone.id},
                         is_ai_generated=True,
                         allow_unscheduled_tasks=True,
                     )
-                    local_pedagogy = lint_task_pedagogy(
+                    batch_coverage = _validate_batch_coverage(
                         stripped_tasks,
-                        [milestone],
-                        memory_items=mem_items,
-                        concept_masteries=concept_masteries,
+                        milestone=milestone,
+                        batch=batch,
                     )
-                    local_violations = [
-                        *local_coverage,
-                        *local_tier1,
-                        *local_pedagogy.hard_violations,
+                    batch_pedagogy = lint_task_pedagogy(
+                        stripped_tasks,
+                        [],
+                        memory_items=(),
+                        concept_masteries=(),
+                    )
+                    preview_state = _merge_batch_into_milestone(
+                        prior_tasks=accumulated_tasks,
+                        prior_deps=accumulated_deps,
+                        batch_tasks=stripped_tasks,
+                        batch_deps=b_deps,
+                        batch_index=batch.batch_index,
+                    )
+                    batch_violations: list[ConstraintViolationDTO] = [
+                        *batch_coverage,
+                        *batch_tier1,
+                        *batch_pedagogy.hard_violations,
                     ]
-                    if not local_violations:
-                        outcome = MilestoneDecompositionOutcome(
+                    if batch.batch_index == batch.batch_total:
+                        final_cov = validate_task_coverage(preview_state.merged_tasks, [milestone])
+                        final_ped = lint_task_pedagogy(
+                            preview_state.merged_tasks,
+                            [milestone],
+                            memory_items=mem_items,
+                            concept_masteries=concept_masteries,
+                        )
+                        batch_violations.extend(final_cov)
+                        batch_violations.extend(final_ped.hard_violations)
+                    batch_violations = _deduplicate_violations(batch_violations)
+
+                    if not batch_violations:
+                        accumulated_tasks = preview_state.merged_tasks
+                        accumulated_deps = preview_state.merged_deps
+                        m_prompt_tokens += batch_prompt_tokens
+                        m_completion_tokens += batch_completion_tokens
+                        m_thinking_tokens += batch_thinking_tokens
+                        m_attempts_used = max(m_attempts_used, attempt)
+                        m_retry_history.extend(batch_retry_history)
+                        m_advisories.extend(batch_pedagogy.advisory_warnings)
+
+                        batch_outcome = MilestoneDecompositionOutcome(
                             milestone=milestone,
-                            tasks=tuple(stripped_tasks),
-                            dependencies=tuple(m_deps),
-                            prompt_tokens=m_prompt_tokens,
-                            completion_tokens=m_completion_tokens,
-                            thinking_tokens=m_thinking_tokens,
+                            tasks=tuple(preview_state.canonical_batch_tasks),
+                            dependencies=tuple(preview_state.canonical_batch_deps),
+                            prompt_tokens=batch_prompt_tokens,
+                            completion_tokens=batch_completion_tokens,
+                            thinking_tokens=batch_thinking_tokens,
                             attempts_used=attempt,
-                            retry_history=tuple(m_retry_history),
+                            retry_history=tuple(batch_retry_history),
                             from_checkpoint=False,
-                            advisory_warnings=local_pedagogy.advisory_warnings,
+                            advisory_warnings=batch_pedagogy.advisory_warnings,
+                            resource_snapshot=tuple(
+                                item.to_dict() for item in prefetched_resources
+                            ),
                         )
                         if effective_cp_store is not None:
-                            await effective_cp_store.set_checkpoint(cp_key, outcome)
+                            await effective_cp_store.set_checkpoint(batch_cp_key, batch_outcome)
+                            any_batch_checkpoint_saved = True
+                        await _flush_buffered_workflow(buffered_wf)
+                        batch_succeeded = True
+                        break
 
-                        if self._workflow_repo is not None:
-                            async with self._wf_lock:
-                                for r in buffered_wf.runs:
-                                    await self._workflow_repo.add_run(r)
-                                for s in buffered_wf.steps:
-                                    await self._workflow_repo.add_step(s)
-                                buffered_wf.runs.clear()
-                                buffered_wf.steps.clear()
-
-                        return (
-                            outcome,
-                            buffered_wf,
-                        )
-
-                    last_local_violations = local_violations
-                    m_retry_history.append(
+                    last_batch_violations = batch_violations
+                    batch_retry_history.append(
                         {
                             "milestone_id": str(milestone.id),
                             "sequence_order": milestone.sequence_order,
+                            "batch_index": batch.batch_index,
+                            "batch_total": batch.batch_total,
                             "attempt": attempt,
-                            "violations": [v.to_dict() for v in local_violations],
+                            "violations": [v.to_dict() for v in batch_violations],
                         }
                     )
-                    remaining_for_retry = (
-                        pipeline_deadline - asyncio.get_running_loop().time() - finalization_reserve
-                    )
+                    remaining_for_retry = active_clock.remaining_for_ai_seconds()
                     if (
                         attempt < max_attempts_per_milestone
                         and remaining_for_retry >= min_retry_remaining
                     ):
                         if on_retry_callback is not None:
-                            maybe_coro = on_retry_callback(attempt, local_violations)
+                            maybe_coro = on_retry_callback(attempt, batch_violations)
                             if asyncio.iscoroutine(maybe_coro):
                                 await maybe_coro
-                        current_prompt = (
+                        current_batch_prompt = (
                             ProposalValidationGateOrchestrator.build_self_correction_prompt(
-                                base_prompt,
-                                local_violations,
+                                base_batch_prompt,
+                                batch_violations,
                                 attempt_number=attempt,
                             )
                         )
                         continue
                     break
 
-            raise ProposalValidationGateError(
-                message=(
-                    f"Phân rã nhiệm vụ cho cột mốc #{milestone.sequence_order} "
-                    f"('{milestone.title}') vi phạm ràng buộc cục bộ: "
-                    + ", ".join(v.rule_code for v in last_local_violations)
-                ),
-                code="AI_SCHEMA_VALIDATION_ERROR",
-                violations=[v.to_dict() for v in last_local_violations],
+                if not batch_succeeded:
+                    raise ProposalValidationGateError(
+                        message=(
+                            f"Phân rã nhiệm vụ cho cột mốc #{milestone.sequence_order} "
+                            f"('{milestone.title}', đợt {batch.batch_index}/{batch.batch_total}) "
+                            "vi phạm ràng buộc cục bộ: "
+                            + ", ".join(v.rule_code for v in last_batch_violations)
+                        ),
+                        code="AI_SCHEMA_VALIDATION_ERROR",
+                        violations=[v.to_dict() for v in last_batch_violations],
+                    )
+
+            merged_coverage = validate_task_coverage(accumulated_tasks, [milestone])
+            merged_tier1 = run_tier1_gate(
+                {"tasks": accumulated_tasks, "dependencies": accumulated_deps},
+                valid_milestone_ids={milestone.id},
+                is_ai_generated=True,
+                allow_unscheduled_tasks=True,
             )
+            merged_pedagogy = lint_task_pedagogy(
+                accumulated_tasks,
+                [milestone],
+                memory_items=mem_items,
+                concept_masteries=concept_masteries,
+            )
+            merged_violations = _deduplicate_violations(
+                [*merged_coverage, *merged_tier1, *merged_pedagogy.hard_violations]
+            )
+            if merged_violations:
+                raise ProposalValidationGateError(
+                    message=(
+                        f"Phân rã nhiệm vụ hợp nhất cho cột mốc #{milestone.sequence_order} "
+                        f"('{milestone.title}') vi phạm ràng buộc cục bộ: "
+                        + ", ".join(v.rule_code for v in merged_violations)
+                    ),
+                    code="AI_SCHEMA_VALIDATION_ERROR",
+                    violations=[v.to_dict() for v in merged_violations],
+                )
+
+            merged_advisories = tuple(
+                dict.fromkeys([*m_advisories, *merged_pedagogy.advisory_warnings])
+            )
+            merged_outcome = MilestoneDecompositionOutcome(
+                milestone=milestone,
+                tasks=tuple(accumulated_tasks),
+                dependencies=tuple(accumulated_deps),
+                prompt_tokens=m_prompt_tokens,
+                completion_tokens=m_completion_tokens,
+                thinking_tokens=m_thinking_tokens,
+                attempts_used=max(1, m_attempts_used) if any_batch_from_llm else 0,
+                retry_history=tuple(m_retry_history),
+                from_checkpoint=not any_batch_from_llm,
+                advisory_warnings=merged_advisories,
+                resource_snapshot=tuple(item.to_dict() for item in prefetched_resources),
+            )
+            if effective_cp_store is not None:
+                await effective_cp_store.set_checkpoint(cp_key, merged_outcome)
+            await _flush_buffered_workflow(buffered_wf)
+            return (merged_outcome, buffered_wf)
 
         completed_count = 0
         progress_lock = asyncio.Lock()
+        milestone_results: list[tuple[MilestoneDecompositionOutcome, BufferedWorkflowRepo]] = []
+
+        for milestone in sorted_milestones:
+            cached_outcome = checkpoint_hits_by_mid.get(milestone.id)
+            if cached_outcome is None:
+                continue
+            milestone_results.append((cached_outcome, BufferedWorkflowRepo()))
+            completed_count += 1
+            if on_progress_callback is not None:
+                progress = MilestoneSubjobProgress(
+                    milestone_sequence=milestone.sequence_order,
+                    completed_count=completed_count,
+                    total_count=len(sorted_milestones),
+                    from_checkpoint=True,
+                )
+                maybe_coro = on_progress_callback(progress)
+                if asyncio.iscoroutine(maybe_coro):
+                    await maybe_coro
 
         async def _run_and_report(
             milestone: Milestone,
@@ -1709,27 +3372,26 @@ class MilestoneScopedTaskDecomposer:
                         await maybe_coro
             return result
 
+        t_llm_start = active_clock.now_fn()
         raw_milestone_results = await run_dynamic_subjob_pool(
-            items=sorted_milestones,
-            worker_count=subjob_concurrency,
+            items=pending_milestones,
+            worker_count=min(len(pending_milestones), subjob_concurrency)
+            if pending_milestones
+            else 0,
             run_one=_run_and_report,
+            budget_clock=active_clock,
         )
+        active_clock.llm_elapsed_seconds = max(0.0, active_clock.now_fn() - t_llm_start)
 
-        milestone_results: list[tuple[MilestoneDecompositionOutcome, BufferedWorkflowRepo]] = []
         first_failure: BaseException | None = None
         first_failed_milestone: Milestone | None = None
-        for milestone, res in zip(sorted_milestones, raw_milestone_results, strict=True):
+        for milestone, res in zip(pending_milestones, raw_milestone_results, strict=True):
             if isinstance(res, asyncio.CancelledError):
                 raise res
             if isinstance(res, BaseException):
                 if first_failure is None:
                     first_failed_milestone = milestone
-                    if isinstance(res, TimeoutError) and not str(res).strip():
-                        first_failure = TimeoutError(
-                            f"Milestone-scoped decomposition timed out for milestone #{milestone.sequence_order} ({milestone.id})"
-                        )
-                    else:
-                        first_failure = res
+                    first_failure = res
             else:
                 milestone_results.append(res)
 
@@ -1738,7 +3400,7 @@ class MilestoneScopedTaskDecomposer:
                 completed_milestones = len(milestone_results)
                 total_milestones = len(sorted_milestones)
                 resumable = (
-                    completed_milestones > 0
+                    (completed_milestones > 0 or any_batch_checkpoint_saved)
                     and effective_cp_store is not None
                     and bool(getattr(effective_cp_store, "is_durable", False))
                 )
@@ -1747,16 +3409,60 @@ class MilestoneScopedTaskDecomposer:
                     if first_failed_milestone is not None
                     else None
                 )
+                resolved_err_cat = resolve_observable_error_category(first_failure)
+                prefetch_ms = int(round(active_clock.prefetch_elapsed_seconds * 1000))
+                granted_s = (
+                    granted_timeout_by_milestone_id.get(first_failed_milestone.id)
+                    if first_failed_milestone is not None
+                    else None
+                )
+                msg = str(first_failure).strip() or (
+                    f"Milestone-scoped decomposition timed out for milestone #{failed_seq}"
+                )
+                logger.warning(
+                    "milestone_decomposition_budget_summary",
+                    extra={
+                        **active_clock.to_telemetry_dict(),
+                        "timeout_granted_s": round(granted_s, 3) if granted_s is not None else None,
+                        "error_category": resolved_err_cat,
+                        "completed_milestones": completed_milestones,
+                        "total_milestones": total_milestones,
+                        "failed_milestone_sequence": failed_seq,
+                    },
+                )
                 raise MilestoneDecompositionTimeoutError(
-                    str(first_failure)
-                    or (f"Milestone-scoped decomposition timed out for milestone #{failed_seq}"),
+                    msg,
                     completed_milestones=completed_milestones,
                     total_milestones=total_milestones,
                     failed_milestone_sequence=failed_seq,
                     resumable=resumable,
+                    error_category=resolved_err_cat,
+                    prefetch_elapsed_ms=prefetch_ms,
+                    llm_timeout_granted_s=granted_s,
                 ) from first_failure
+            logger.warning(
+                "milestone_decomposition_budget_summary",
+                extra={
+                    **active_clock.to_telemetry_dict(),
+                    "timeout_granted_s": (
+                        round(granted_timeout_by_milestone_id[first_failed_milestone.id], 3)
+                        if first_failed_milestone is not None
+                        and first_failed_milestone.id in granted_timeout_by_milestone_id
+                        else None
+                    ),
+                    "error_category": resolve_observable_error_category(first_failure),
+                    "completed_milestones": len(milestone_results),
+                    "total_milestones": len(sorted_milestones),
+                    "failed_milestone_sequence": (
+                        first_failed_milestone.sequence_order
+                        if first_failed_milestone is not None
+                        else None
+                    ),
+                },
+            )
             raise first_failure
 
+        t_merge_start = active_clock.now_fn()
         if self._workflow_repo is not None:
             persisted_m_runs: set[UUID] = set()
             for _, buffered_wf in milestone_results:
@@ -1962,7 +3668,60 @@ class MilestoneScopedTaskDecomposer:
                 violations=[v.to_dict() for v in deterministic_violations],
             )
 
+        def _guard_before_return() -> None:
+            active_clock.merge_validate_elapsed_seconds = max(
+                0.0, active_clock.now_fn() - t_merge_start
+            )
+            try:
+                active_clock.assert_can_persist()
+            except TimeoutError as budget_exc:
+                completed_milestones = len(milestone_results)
+                total_milestones = len(sorted_milestones)
+                resumable = (
+                    completed_milestones > 0
+                    and effective_cp_store is not None
+                    and bool(getattr(effective_cp_store, "is_durable", False))
+                )
+                err_cat = resolve_observable_error_category(budget_exc)
+                prefetch_ms = int(round(active_clock.prefetch_elapsed_seconds * 1000))
+                logger.warning(
+                    "milestone_decomposition_budget_summary",
+                    extra={
+                        **active_clock.to_telemetry_dict(),
+                        "timeout_granted_s": None,
+                        "error_category": err_cat,
+                        "completed_milestones": completed_milestones,
+                        "total_milestones": total_milestones,
+                        "failed_milestone_sequence": None,
+                    },
+                )
+                raise MilestoneDecompositionTimeoutError(
+                    str(budget_exc),
+                    completed_milestones=completed_milestones,
+                    total_milestones=total_milestones,
+                    failed_milestone_sequence=None,
+                    resumable=resumable,
+                    error_category=err_cat,
+                    prefetch_elapsed_ms=prefetch_ms,
+                    llm_timeout_granted_s=None,
+                ) from budget_exc
+            logger.info(
+                "milestone_decomposition_budget_summary",
+                extra={
+                    **active_clock.to_telemetry_dict(),
+                    "timeout_granted_s": (
+                        round(max(granted_timeout_by_milestone_id.values()), 3)
+                        if granted_timeout_by_milestone_id
+                        else None
+                    ),
+                    "error_category": None,
+                    "completed_milestones": len(milestone_results),
+                    "total_milestones": len(sorted_milestones),
+                },
+            )
+
         if not self._enable_tier3_judge:
+            _guard_before_return()
             return orchestrator._build_valid_gate_result(
                 merged_proposal,
                 soft_warnings=soft_warnings,
@@ -1980,7 +3739,7 @@ class MilestoneScopedTaskDecomposer:
                 allow_partial_schedule=allow_partial_schedule,
             )
 
-        remaining_budget = max(0.0, pipeline_deadline - asyncio.get_running_loop().time())
+        remaining_budget = max(0.0, active_clock.remaining_seconds())
         min_judge_remaining = float(getattr(settings, "ai_min_judge_remaining_seconds", 3.0))
         goal_title = goal.title if goal is not None else roadmap.title
         milestone_summary = json.dumps(
@@ -2042,6 +3801,7 @@ class MilestoneScopedTaskDecomposer:
         total_completion_tokens += judge_outcome.completion_tokens
         total_thinking_tokens += judge_outcome.thinking_tokens
 
+        _guard_before_return()
         return orchestrator._build_valid_gate_result(
             merged_proposal,
             soft_warnings=soft_warnings,

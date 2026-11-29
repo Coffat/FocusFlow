@@ -1,6 +1,7 @@
 import asyncio
 import contextlib
 import json
+import logging
 import time
 from collections.abc import AsyncGenerator, AsyncIterator
 from datetime import UTC, datetime, timedelta
@@ -20,6 +21,9 @@ from src.planning.application.ports.sse_job_port import (
 )
 from src.shared_kernel.config import get_settings
 
+logger = logging.getLogger(__name__)
+
+TERMINAL_JOB_STATUSES: frozenset[str] = frozenset({"COMPLETED", "FAILED"})
 DEFAULT_SSE_KEEPALIVE_INTERVAL_SECONDS: float = 10.0
 SSE_KEEPALIVE_COMMENT: str = ": keepalive\n\n"
 _PENDING_PREFIX: str = "PENDING:"
@@ -45,6 +49,49 @@ if redis.call("GET", KEYS[1]) == ARGV[1] then
     return redis.call("DEL", KEYS[1])
 end
 return 0
+"""
+
+_ATOMIC_APPEND_EVENT_LUA = """
+local raw_meta = redis.call("GET", KEYS[1])
+if not raw_meta then
+    return {"NOT_FOUND"}
+end
+local meta = cjson.decode(raw_meta)
+local current_status = meta["status"]
+if current_status == "COMPLETED" or current_status == "FAILED" then
+    return {"REJECTED_TERMINAL", tostring(current_status), tostring(redis.call("LLEN", KEYS[2]))}
+end
+local next_id = tonumber(redis.call("LLEN", KEYS[2])) + 1
+if ARGV[2] ~= "" then
+    meta["status"] = ARGV[2]
+elseif current_status == "RESERVED" then
+    meta["status"] = "STREAMING"
+end
+meta["updated_at"] = ARGV[4]
+local data_decoded = cjson.decode(ARGV[3])
+local data_json = ARGV[3]
+local injected = {}
+if data_decoded["id"] == nil then
+    table.insert(injected, '"id":' .. tostring(next_id))
+end
+if data_decoded["event"] == nil then
+    table.insert(injected, '"event":' .. cjson.encode(ARGV[1]))
+end
+if #injected > 0 then
+    local prefix = table.concat(injected, ",")
+    local trimmed = string.match(data_json, "^%s*(.-)%s*$")
+    if trimmed == "{}" then
+        data_json = "{" .. prefix .. "}"
+    else
+        data_json = "{" .. prefix .. "," .. string.sub(trimmed, 2)
+    end
+end
+local serialized = '{"id":' .. tostring(next_id) .. ',"event":' .. cjson.encode(ARGV[1]) .. ',"data":' .. data_json .. '}'
+local ttl = tonumber(ARGV[5])
+redis.call("RPUSH", KEYS[2], serialized)
+redis.call("EXPIRE", KEYS[2], ttl)
+redis.call("SET", KEYS[1], cjson.encode(meta), "EX", ttl)
+return {"ACCEPTED", tostring(next_id), tostring(meta["status"])}
 """
 
 
@@ -338,36 +385,64 @@ class InMemorySseJobStore(SseJobPort):
         data: dict[str, Any],
         status: str | None = None,
     ) -> SseEventRecord:
-        job = self._jobs.get(job_id)
-        if job is None:
+        if job_id not in self._jobs:
             raise SseJobNotFoundError()
-
-        next_id = len(job.events) + 1
-        enriched_data = dict(data)
-        enriched_data.setdefault("id", next_id)
-        enriched_data.setdefault("event", event)
-
-        event_record = SseEventRecord(
-            id=next_id,
-            event=event,
-            data=enriched_data,
-        )
-        job.events.append(event_record)
-        if status is not None:
-            job.status = status
-        elif event == "completed":
-            job.status = "COMPLETED"
-        elif event == "failed":
-            job.status = "FAILED"
-        elif job.status == "RESERVED":
-            job.status = "STREAMING"
-        job.updated_at = datetime.now(UTC)
 
         cond = self._get_condition(job_id)
         async with cond:
-            cond.notify_all()
+            job = self._jobs.get(job_id)
+            if job is None:
+                raise SseJobNotFoundError()
 
-        return event_record
+            next_status = status
+            if next_status is None:
+                if event == "completed":
+                    next_status = "COMPLETED"
+                elif event == "failed":
+                    next_status = "FAILED"
+
+            if job.status in TERMINAL_JOB_STATUSES:
+                logger.warning(
+                    "sse_event_rejected_after_terminal",
+                    extra={
+                        "job_id": str(job_id),
+                        "current_status": job.status,
+                        "attempted_event": event,
+                        "attempted_status": next_status or job.status,
+                    },
+                )
+                if job.events:
+                    return job.events[-1]
+                return SseEventRecord(
+                    id=0,
+                    event=job.status.lower(),
+                    data={
+                        "id": 0,
+                        "event": job.status.lower(),
+                        "stage": job.status,
+                        "accepted": False,
+                    },
+                )
+
+            next_id = len(job.events) + 1
+            enriched_data = dict(data)
+            enriched_data.setdefault("id", next_id)
+            enriched_data.setdefault("event", event)
+
+            event_record = SseEventRecord(
+                id=next_id,
+                event=event,
+                data=enriched_data,
+            )
+            job.events.append(event_record)
+            if next_status is not None:
+                job.status = next_status
+            elif job.status == "RESERVED":
+                job.status = "STREAMING"
+            job.updated_at = datetime.now(UTC)
+
+            cond.notify_all()
+            return event_record
 
     async def stream_events(
         self,
@@ -393,7 +468,7 @@ class InMemorySseJobStore(SseJobPort):
                 ):
                     return
 
-            if job.status in ("COMPLETED", "FAILED") and all(ev.id <= cursor for ev in job.events):
+            if job.status in TERMINAL_JOB_STATUSES and all(ev.id <= cursor for ev in job.events):
                 return
 
             remaining = deadline - asyncio.get_running_loop().time()
@@ -404,7 +479,7 @@ class InMemorySseJobStore(SseJobPort):
                 async with cond:
                     await asyncio.wait_for(cond.wait(), timeout=min(remaining, 1.0))
             except TimeoutError:
-                if job.status in ("COMPLETED", "FAILED"):
+                if job.status in TERMINAL_JOB_STATUSES:
                     continue
 
     def stream_sse_wire(
@@ -441,6 +516,7 @@ class RedisSseJobStore(SseJobPort):
         self._fallback = fallback_store or default_in_memory_sse_job_store
         self._client: aioredis.Redis | None = None
         self._redis_retry_after: float = 0.0
+        self._stub_append_lock = asyncio.Lock()
 
     def _redis_temporarily_disabled(self) -> bool:
         return time.monotonic() < self._redis_retry_after
@@ -459,6 +535,10 @@ class RedisSseJobStore(SseJobPort):
                 socket_timeout=1.5,
             )
         return self._client
+
+    def get_redis_client(self) -> aioredis.Redis | None:
+        """Return the lazily initialized Redis client, or None if temporarily unavailable."""
+        return self._get_client()
 
     @staticmethod
     def _job_meta_key(job_id: UUID) -> str:
@@ -746,6 +826,44 @@ class RedisSseJobStore(SseJobPort):
             self._mark_redis_unavailable()
             raise SseJobNotFoundError() from exc
 
+    async def _read_last_terminal_event(
+        self,
+        *,
+        client: aioredis.Redis,
+        events_key: str,
+        current_status: str,
+        last_len: int,
+    ) -> SseEventRecord:
+        lindex_fn = getattr(client, "lindex", None)
+        if callable(lindex_fn):
+            raw_last = await lindex_fn(events_key, -1)
+            if raw_last:
+                ev_dict = json.loads(raw_last)
+                return SseEventRecord(
+                    id=int(ev_dict["id"]),
+                    event=str(ev_dict["event"]),
+                    data=dict(ev_dict["data"]),
+                )
+        elif callable(getattr(client, "lrange", None)):
+            raw_items = await client.lrange(events_key, -1, -1)
+            if raw_items:
+                ev_dict = json.loads(raw_items[-1])
+                return SseEventRecord(
+                    id=int(ev_dict["id"]),
+                    event=str(ev_dict["event"]),
+                    data=dict(ev_dict["data"]),
+                )
+        return SseEventRecord(
+            id=last_len,
+            event=current_status.lower(),
+            data={
+                "id": last_len,
+                "event": current_status.lower(),
+                "stage": current_status,
+                "accepted": False,
+            },
+        )
+
     async def append_event(
         self,
         *,
@@ -754,7 +872,6 @@ class RedisSseJobStore(SseJobPort):
         data: dict[str, Any],
         status: str | None = None,
     ) -> SseEventRecord:
-        ev: SseEventRecord | None = None
         next_status = status
         if next_status is None:
             if event == "completed":
@@ -762,52 +879,139 @@ class RedisSseJobStore(SseJobPort):
             elif event == "failed":
                 next_status = "FAILED"
 
-        try:
-            ev = await self._fallback.append_event(
-                job_id=job_id,
-                event=event,
-                data=data,
-                status=status,
-            )
-        except SseJobNotFoundError:
-            ev = None
+        now_iso = datetime.now(UTC).isoformat()
+        data_json = json.dumps(data, ensure_ascii=False)
+        ttl_seconds = 86400
 
         try:
             client = self._get_client()
             if client is not None:
                 meta_key = self._job_meta_key(job_id)
                 events_key = self._job_events_key(job_id)
-                raw_meta = await client.get(meta_key)
-                if raw_meta:
-                    meta = json.loads(raw_meta)
-                    if ev is None:
+                eval_fn = getattr(client, "eval", None)
+                if callable(eval_fn):
+                    raw_res = await eval_fn(
+                        _ATOMIC_APPEND_EVENT_LUA,
+                        2,
+                        meta_key,
+                        events_key,
+                        event,
+                        next_status or "",
+                        data_json,
+                        now_iso,
+                        ttl_seconds,
+                    )
+                    res_list = list(raw_res) if isinstance(raw_res, (list, tuple)) else []
+                    outcome = str(res_list[0]) if res_list else "NOT_FOUND"
+                    if outcome == "ACCEPTED":
+                        accepted_id = int(res_list[1])
+                        enriched_data = dict(data)
+                        enriched_data.setdefault("id", accepted_id)
+                        enriched_data.setdefault("event", event)
+                        ev = SseEventRecord(id=accepted_id, event=event, data=enriched_data)
+                        with contextlib.suppress(SseJobNotFoundError):
+                            await self._fallback.append_event(
+                                job_id=job_id,
+                                event=event,
+                                data=data,
+                                status=status,
+                            )
+                        return ev
+                    if outcome == "REJECTED_TERMINAL":
+                        current_status = str(res_list[1]) if len(res_list) > 1 else "COMPLETED"
+                        last_len = int(res_list[2]) if len(res_list) > 2 else 0
+                        logger.warning(
+                            "sse_event_rejected_after_terminal",
+                            extra={
+                                "job_id": str(job_id),
+                                "current_status": current_status,
+                                "attempted_event": event,
+                                "attempted_status": next_status or current_status,
+                            },
+                        )
+                        return await self._read_last_terminal_event(
+                            client=client,
+                            events_key=events_key,
+                            current_status=current_status,
+                            last_len=last_len,
+                        )
+                    return await self._fallback.append_event(
+                        job_id=job_id,
+                        event=event,
+                        data=data,
+                        status=status,
+                    )
+
+                async with self._stub_append_lock:
+                    raw_meta = await client.get(meta_key)
+                    if raw_meta:
+                        meta = json.loads(raw_meta)
+                        current_status = str(meta.get("status") or "")
+                        if current_status in TERMINAL_JOB_STATUSES:
+                            last_len = int(await client.llen(events_key))
+                            logger.warning(
+                                "sse_event_rejected_after_terminal",
+                                extra={
+                                    "job_id": str(job_id),
+                                    "current_status": current_status,
+                                    "attempted_event": event,
+                                    "attempted_status": next_status or current_status,
+                                },
+                            )
+                            return await self._read_last_terminal_event(
+                                client=client,
+                                events_key=events_key,
+                                current_status=current_status,
+                                last_len=last_len,
+                            )
                         next_id = int(await client.llen(events_key)) + 1
                         enriched_data = dict(data)
                         enriched_data.setdefault("id", next_id)
                         enriched_data.setdefault("event", event)
                         ev = SseEventRecord(id=next_id, event=event, data=enriched_data)
-                    if next_status is not None:
-                        meta["status"] = next_status
-                    elif meta.get("status") == "RESERVED":
-                        meta["status"] = "STREAMING"
-                    meta["updated_at"] = datetime.now(UTC).isoformat()
-                    serialized = json.dumps({"id": ev.id, "event": ev.event, "data": ev.data})
-                    await client.rpush(events_key, serialized)
-                    await client.expire(events_key, 86400)
-                    await client.set(meta_key, json.dumps(meta), ex=86400)
-                elif ev is None:
-                    raise SseJobNotFoundError()
-            elif ev is None:
-                raise SseJobNotFoundError()
+                        if next_status is not None:
+                            meta["status"] = next_status
+                        elif current_status == "RESERVED":
+                            meta["status"] = "STREAMING"
+                        meta["updated_at"] = now_iso
+                        serialized = json.dumps(
+                            {"id": ev.id, "event": ev.event, "data": ev.data},
+                            ensure_ascii=False,
+                        )
+                        await client.rpush(events_key, serialized)
+                        await client.expire(events_key, ttl_seconds)
+                        await client.set(meta_key, json.dumps(meta), ex=ttl_seconds)
+                        with contextlib.suppress(SseJobNotFoundError):
+                            await self._fallback.append_event(
+                                job_id=job_id,
+                                event=event,
+                                data=data,
+                                status=status,
+                            )
+                        return ev
+                    return await self._fallback.append_event(
+                        job_id=job_id,
+                        event=event,
+                        data=data,
+                        status=status,
+                    )
         except SseJobNotFoundError:
             raise
         except Exception:
             self._mark_redis_unavailable()
-            if ev is None:
-                raise SseJobNotFoundError()
+            return await self._fallback.append_event(
+                job_id=job_id,
+                event=event,
+                data=data,
+                status=status,
+            )
 
-        assert ev is not None
-        return ev
+        return await self._fallback.append_event(
+            job_id=job_id,
+            event=event,
+            data=data,
+            status=status,
+        )
 
     async def stream_events(
         self,
@@ -883,7 +1087,7 @@ class RedisSseJobStore(SseJobPort):
                 ):
                     return
 
-            if meta.get("status") in ("COMPLETED", "FAILED") and all(
+            if meta.get("status") in TERMINAL_JOB_STATUSES and all(
                 ev.id <= cursor for ev in parsed
             ):
                 return

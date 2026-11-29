@@ -12,6 +12,7 @@ from src.account.public_api import (
     UserQueryPort,
 )
 from src.execution.public_api import ExecutionScheduleSyncPort
+from src.planning.application.dtos.planning_dtos import parse_clarification_context
 from src.planning.application.ports.planning_repository_ports import (
     GoalRepositoryPort,
     MilestoneRepositoryPort,
@@ -427,15 +428,21 @@ async def refresh_roadmap_preliminary_feasibility(
     if effective_start is None:
         effective_start = effective_now.date()
 
+    resolved_goal: Goal | None = goal
+    if resolved_goal is None and goal_repo is not None:
+        resolved_goal = await goal_repo.get_by_id(roadmap.goal_id)
+
     prior_knowledge = "BEGINNER"
-    if goal is not None:
-        prior_knowledge = goal.prior_knowledge_level
-    elif goal_repo is not None:
-        loaded_goal = await goal_repo.get_by_id(roadmap.goal_id)
-        if loaded_goal is not None:
-            prior_knowledge = loaded_goal.prior_knowledge_level
+    if resolved_goal is not None:
+        prior_knowledge = resolved_goal.prior_knowledge_level
     elif isinstance(prev_prelim, dict) and prev_prelim.get("prior_knowledge_level"):
         prior_knowledge = str(prev_prelim["prior_knowledge_level"])
+
+    effective_target = (
+        roadmap.target_date
+        if roadmap.target_date is not None
+        else (resolved_goal.target_date if resolved_goal is not None else None)
+    )
 
     settings = get_settings()
     target_util = float(getattr(settings, "ai_milestone_target_utilization", 0.85))
@@ -539,6 +546,22 @@ async def refresh_roadmap_preliminary_feasibility(
     ):
         prev_user_commitment_min = int(prev_prelim["user_target_commitment_minutes"])
 
+    resolved_user_commitment_min: int | None = prev_user_commitment_min
+    if (
+        resolved_goal is not None
+        and effective_target is not None
+        and effective_target >= effective_start
+    ):
+        parsed_clar = parse_clarification_context(
+            resolved_goal.clarification_context,
+            prior_knowledge_level=prior_knowledge,
+        )
+        if parsed_clar.weekly_commitment_hours is not None:
+            span_days = max(1, (effective_target - effective_start).days + 1)
+            target_weeks = round(max(1.0, span_days / 7.0), 1)
+            total_target_hours = round(float(parsed_clar.weekly_commitment_hours) * target_weeks, 1)
+            resolved_user_commitment_min = int(round(total_target_hours * 60))
+
     probe_prev_version = (
         max(0, prev_version - 1)
         if (prev_status == "FIT_CAPACITY_REQUIRES_APPROVAL" and prev_version >= 1)
@@ -560,7 +583,7 @@ async def refresh_roadmap_preliminary_feasibility(
         target_date=roadmap.target_date,
         availability=avail_cfg,
         existing_tasks=effective_existing,
-        user_target_commitment_minutes=prev_user_commitment_min,
+        user_target_commitment_minutes=resolved_user_commitment_min,
     )
 
     if not force_recompute and isinstance(prev_prelim, dict):
@@ -595,7 +618,7 @@ async def refresh_roadmap_preliminary_feasibility(
             target_date=roadmap.target_date,
             availability=avail_cfg,
             existing_tasks=effective_existing,
-            user_target_commitment_minutes=prev_user_commitment_min,
+            user_target_commitment_minutes=resolved_user_commitment_min,
         )
 
     prelim_dict = final_res.to_metadata_dict()

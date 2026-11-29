@@ -19,6 +19,8 @@ from src.planning.domain.services.validation_types import ConstraintViolationDTO
 MILESTONE_PACING_SKEW_HARD_THRESHOLD: float = 0.65
 MILESTONE_PACING_SKEW_SOFT_THRESHOLD: float = 0.50
 MILESTONE_PACING_SKEW_MIN_MILESTONES: int = 4
+MILESTONE_COMMITMENT_MIN_BUDGET_MINUTES: int = 3600
+MILESTONE_COMMITMENT_UNDER_UTILIZED_RATIO: float = 0.50
 
 NEAR_DUPLICATE_JACCARD_THRESHOLD: float = 0.75
 NEAR_DUPLICATE_MIN_SHARED_TOKENS: int = 2
@@ -222,14 +224,24 @@ def _has_explicit_hands_on_preference(memory_items: Sequence[Any]) -> bool:
     return found_hands_on
 
 
-def lint_milestone_pedagogy(milestones: Sequence[dict[str, Any]]) -> PedagogyLintResult:
+def lint_milestone_pedagogy(
+    milestones: Sequence[dict[str, Any]],
+    *,
+    user_target_commitment_minutes: int | None = None,
+    generation_strategy: str = "FULL_SCOPE",
+) -> PedagogyLintResult:
     """Run deterministic pedagogy checks on AI-generated milestones before persistence.
 
-    Rule `MILESTONE_PACING_SKEW` (only when `len(milestones) >= 4` and `total_effort > 0`):
-      - Single milestone effort > 65% of total -> hard violation (triggers self-correction retry).
-      - Single milestone effort > 50% and <= 65% of total -> soft advisory only (no retry).
+    Rules:
+      1. `MILESTONE_PACING_SKEW` (only when `len(milestones) >= 4` and `total_effort > 0`):
+         - Single milestone effort > 65% of total -> hard violation (triggers self-correction retry).
+         - Single milestone effort > 50% and <= 65% of total -> soft advisory only (no retry).
+      2. `MILESTONE_COMMITMENT_UNDER_UTILIZED` (SOFT ADVISORY ONLY, NEVER hard violation):
+         - In `FULL_SCOPE` with `user_target_commitment_minutes >= 3600` (60h) and
+           `total_effort / user_target_commitment_minutes < 0.50`, emit a non-blocking soft advisory
+           (narrow goals MUST pass with 0 hard violations and 0 retries).
     """
-    if len(milestones) < MILESTONE_PACING_SKEW_MIN_MILESTONES:
+    if not milestones:
         return PedagogyLintResult()
 
     efforts = [_safe_non_negative_int(m.get("estimated_effort_minutes")) for m in milestones]
@@ -240,30 +252,49 @@ def lint_milestone_pedagogy(milestones: Sequence[dict[str, Any]]) -> PedagogyLin
     hard_violations: list[ConstraintViolationDTO] = []
     advisories: list[str] = []
 
-    for idx, (item, effort) in enumerate(zip(milestones, efforts, strict=True)):
-        share = effort / total_effort
-        seq = item.get("sequence_order") or (idx + 1)
-        title = str(item.get("title", "") or f"Milestone #{seq}").strip()
-        if share > MILESTONE_PACING_SKEW_HARD_THRESHOLD:
-            hard_violations.append(
-                ConstraintViolationDTO(
-                    task_index=idx,
-                    field="estimated_effort_minutes",
-                    rule_code="MILESTONE_PACING_SKEW",
-                    expected_bound="Mỗi cột mốc chiếm <= 65% tổng nỗ lực lộ trình",
-                    actual_value=f"{share:.0%} ({effort}/{total_effort} phút)",
-                    suggested_fix=(
-                        f"Cột mốc #{seq} ('{title}') đang chiếm {share:.0%} tổng thời lượng. "
-                        "Hãy tách bớt nội dung hoặc phân bổ lại nỗ lực sang các cột mốc khác để cân bằng nhịp độ học."
-                    ),
+    if len(milestones) >= MILESTONE_PACING_SKEW_MIN_MILESTONES:
+        for idx, (item, effort) in enumerate(zip(milestones, efforts, strict=True)):
+            share = effort / total_effort
+            seq = item.get("sequence_order") or (idx + 1)
+            title = str(item.get("title", "") or f"Milestone #{seq}").strip()
+            if share > MILESTONE_PACING_SKEW_HARD_THRESHOLD:
+                hard_violations.append(
+                    ConstraintViolationDTO(
+                        task_index=idx,
+                        field="estimated_effort_minutes",
+                        rule_code="MILESTONE_PACING_SKEW",
+                        expected_bound="Mỗi cột mốc chiếm <= 65% tổng nỗ lực lộ trình",
+                        actual_value=f"{share:.0%} ({effort}/{total_effort} phút)",
+                        suggested_fix=(
+                            f"Cột mốc #{seq} ('{title}') đang chiếm {share:.0%} tổng thời lượng. "
+                            "Hãy tách bớt nội dung hoặc phân bổ lại nỗ lực sang các cột mốc khác để cân bằng nhịp độ học."
+                        ),
+                    )
                 )
-            )
-        elif share > MILESTONE_PACING_SKEW_SOFT_THRESHOLD:
-            advisories.append(
-                f"PEDAGOGY_ADVISORY[MILESTONE_PACING_SKEW]: Cột mốc #{seq} ('{title}') chiếm "
-                f"{share:.0%} tổng nỗ lực ({effort}/{total_effort} phút). "
-                "Cân nhắc tách bớt nội dung sang cột mốc khác để nhịp độ học đồng đều hơn."
-            )
+            elif share > MILESTONE_PACING_SKEW_SOFT_THRESHOLD:
+                advisories.append(
+                    f"PEDAGOGY_ADVISORY[MILESTONE_PACING_SKEW]: Cột mốc #{seq} ('{title}') chiếm "
+                    f"{share:.0%} tổng nỗ lực ({effort}/{total_effort} phút). "
+                    "Cân nhắc tách bớt nội dung sang cột mốc khác để nhịp độ học đồng đều hơn."
+                )
+
+    normalized_strategy = str(generation_strategy or "FULL_SCOPE").strip().upper()
+    if (
+        normalized_strategy == "FULL_SCOPE"
+        and user_target_commitment_minutes is not None
+        and user_target_commitment_minutes >= MILESTONE_COMMITMENT_MIN_BUDGET_MINUTES
+        and (total_effort / user_target_commitment_minutes)
+        < MILESTONE_COMMITMENT_UNDER_UTILIZED_RATIO
+    ):
+        ratio = total_effort / user_target_commitment_minutes
+        advisories.append(
+            f"PEDAGOGY_ADVISORY[MILESTONE_COMMITMENT_UNDER_UTILIZED]: Tổng thời lượng ước tính "
+            f"({total_effort / 60:.1f} giờ = {total_effort} phút) chỉ sử dụng {ratio:.0%} "
+            f"ngân sách cam kết Bước 1 ({user_target_commitment_minutes / 60:.1f} giờ = "
+            f"{user_target_commitment_minutes} phút). "
+            "Nếu mục tiêu hẹp/ngắn hạn thì đây là kết quả bình thường; nếu muốn học chuyên sâu hơn, "
+            "người học có thể bổ sung ngữ cảnh hoặc tạo lại lộ trình."
+        )
 
     return PedagogyLintResult(
         hard_violations=tuple(hard_violations),

@@ -14,6 +14,97 @@ from src.shared_kernel.domain.base import generate_uuid7
 
 logger = logging.getLogger(__name__)
 
+CHECKPOINT_NAMESPACE_VERSION: str = "v2"
+
+
+@dataclass(frozen=True, slots=True)
+class MilestoneCheckpointRecord:
+    """Serialized v2 checkpoint payload including verified resource provenance snapshot."""
+
+    milestone_id: str | None
+    sequence_order: int
+    milestone_title: str
+    tasks: tuple[dict[str, Any], ...]
+    dependencies: tuple[dict[str, Any], ...]
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
+    thinking_tokens: int = 0
+    attempts_used: int = 0
+    retry_history: tuple[dict[str, Any], ...] = ()
+    from_checkpoint: bool = True
+    advisory_warnings: tuple[str, ...] = ()
+    resource_snapshot: tuple[dict[str, Any], ...] = ()
+    checkpoint_version: str = CHECKPOINT_NAMESPACE_VERSION
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "checkpoint_version": self.checkpoint_version,
+            "milestone_id": self.milestone_id,
+            "sequence_order": self.sequence_order,
+            "milestone_title": self.milestone_title,
+            "tasks": list(self.tasks),
+            "dependencies": list(self.dependencies),
+            "resource_snapshot": list(self.resource_snapshot),
+            "prompt_tokens": self.prompt_tokens,
+            "completion_tokens": self.completion_tokens,
+            "thinking_tokens": self.thinking_tokens,
+            "attempts_used": self.attempts_used,
+            "retry_history": list(self.retry_history),
+            "from_checkpoint": self.from_checkpoint,
+            "advisory_warnings": list(self.advisory_warnings),
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> MilestoneCheckpointRecord:
+        raw_advisories = data.get("advisory_warnings", ())
+        advisory_warnings = (
+            tuple(str(w) for w in raw_advisories if str(w).strip())
+            if isinstance(raw_advisories, (list, tuple))
+            else ()
+        )
+        raw_snapshot = data.get("resource_snapshot", ())
+        resource_snapshot = (
+            tuple(dict(item) for item in raw_snapshot if isinstance(item, dict))
+            if isinstance(raw_snapshot, (list, tuple))
+            else ()
+        )
+        raw_tasks = data.get("tasks", ())
+        tasks = (
+            tuple(dict(t) for t in raw_tasks if isinstance(t, dict))
+            if isinstance(raw_tasks, (list, tuple))
+            else ()
+        )
+        raw_deps = data.get("dependencies", ())
+        dependencies = (
+            tuple(dict(d) for d in raw_deps if isinstance(d, dict))
+            if isinstance(raw_deps, (list, tuple))
+            else ()
+        )
+        raw_retries = data.get("retry_history", ())
+        retry_history = (
+            tuple(dict(r) for r in raw_retries if isinstance(r, dict))
+            if isinstance(raw_retries, (list, tuple))
+            else ()
+        )
+        return cls(
+            checkpoint_version=str(data.get("checkpoint_version") or CHECKPOINT_NAMESPACE_VERSION),
+            milestone_id=str(data["milestone_id"]) if data.get("milestone_id") else None,
+            sequence_order=int(data.get("sequence_order", 1)),
+            milestone_title=str(
+                data.get("milestone_title") or f"Milestone #{data.get('sequence_order', 1)}"
+            ),
+            tasks=tasks,
+            dependencies=dependencies,
+            resource_snapshot=resource_snapshot,
+            prompt_tokens=int(data.get("prompt_tokens", 0) or 0),
+            completion_tokens=int(data.get("completion_tokens", 0) or 0),
+            thinking_tokens=int(data.get("thinking_tokens", 0) or 0),
+            attempts_used=int(data.get("attempts_used", 0) or 0),
+            retry_history=retry_history,
+            from_checkpoint=bool(data.get("from_checkpoint", True)),
+            advisory_warnings=advisory_warnings,
+        )
+
 
 @dataclass(frozen=True, slots=True)
 class MilestoneDecompositionOutcome:
@@ -29,6 +120,7 @@ class MilestoneDecompositionOutcome:
     retry_history: tuple[dict[str, Any], ...] = ()
     from_checkpoint: bool = False
     advisory_warnings: tuple[str, ...] = ()
+    resource_snapshot: tuple[dict[str, Any], ...] = ()
 
     @property
     def output_tokens(self) -> int:
@@ -36,25 +128,27 @@ class MilestoneDecompositionOutcome:
 
 
 def serialize_outcome(outcome: MilestoneDecompositionOutcome) -> dict[str, Any]:
-    """Serialize a MilestoneDecompositionOutcome into a JSON-compatible dictionary."""
-    return {
-        "milestone_id": str(outcome.milestone.id) if outcome.milestone is not None else None,
-        "sequence_order": getattr(outcome.milestone, "sequence_order", 1)
+    """Serialize a MilestoneDecompositionOutcome into a v2 MilestoneCheckpointRecord dict."""
+    record = MilestoneCheckpointRecord(
+        milestone_id=str(outcome.milestone.id) if outcome.milestone is not None else None,
+        sequence_order=getattr(outcome.milestone, "sequence_order", 1)
         if outcome.milestone is not None
         else 1,
-        "milestone_title": getattr(outcome.milestone, "title", "")
+        milestone_title=getattr(outcome.milestone, "title", "")
         if outcome.milestone is not None
         else "",
-        "tasks": list(outcome.tasks),
-        "dependencies": list(outcome.dependencies),
-        "prompt_tokens": outcome.prompt_tokens,
-        "completion_tokens": outcome.completion_tokens,
-        "thinking_tokens": outcome.thinking_tokens,
-        "attempts_used": outcome.attempts_used,
-        "retry_history": list(outcome.retry_history),
-        "from_checkpoint": True,
-        "advisory_warnings": list(outcome.advisory_warnings),
-    }
+        tasks=tuple(outcome.tasks),
+        dependencies=tuple(outcome.dependencies),
+        resource_snapshot=tuple(outcome.resource_snapshot),
+        prompt_tokens=outcome.prompt_tokens,
+        completion_tokens=outcome.completion_tokens,
+        thinking_tokens=outcome.thinking_tokens,
+        attempts_used=outcome.attempts_used,
+        retry_history=tuple(outcome.retry_history),
+        from_checkpoint=True,
+        advisory_warnings=tuple(outcome.advisory_warnings),
+    )
+    return record.to_dict()
 
 
 def deserialize_outcome(
@@ -63,33 +157,30 @@ def deserialize_outcome(
 ) -> MilestoneDecompositionOutcome:
     """Deserialize a dictionary into a MilestoneDecompositionOutcome.
 
-    When loaded from checkpoint, token usage fields are zeroed out for token accounting.
+    When loaded from checkpoint, token usage fields are zeroed out for token accounting,
+    while verified ``resource_snapshot`` provenance is preserved.
     """
+    record = MilestoneCheckpointRecord.from_dict(data)
     effective_m = milestone
     if effective_m is None:
-        m_id = UUID(str(data["milestone_id"])) if data.get("milestone_id") else generate_uuid7()
+        m_id = UUID(record.milestone_id) if record.milestone_id else generate_uuid7()
         effective_m = Milestone(
             id=m_id,
-            sequence_order=int(data.get("sequence_order", 1)),
-            title=str(data.get("milestone_title") or f"Milestone #{data.get('sequence_order', 1)}"),
+            sequence_order=record.sequence_order,
+            title=record.milestone_title,
         )
-    raw_advisories = data.get("advisory_warnings", ())
-    advisory_warnings = (
-        tuple(str(w) for w in raw_advisories if str(w).strip())
-        if isinstance(raw_advisories, (list, tuple))
-        else ()
-    )
     return MilestoneDecompositionOutcome(
         milestone=effective_m,
-        tasks=tuple(data.get("tasks", ())),
-        dependencies=tuple(data.get("dependencies", ())),
+        tasks=record.tasks,
+        dependencies=record.dependencies,
         prompt_tokens=0,
         completion_tokens=0,
         thinking_tokens=0,
         attempts_used=0,
         retry_history=(),
         from_checkpoint=True,
-        advisory_warnings=advisory_warnings,
+        advisory_warnings=record.advisory_warnings,
+        resource_snapshot=record.resource_snapshot,
     )
 
 

@@ -4103,6 +4103,8 @@ export interface components {
              * @enum {string}
              */
             generation_strategy: "FULL_SCOPE" | "FIT_CAPACITY";
+            /** Additional Context */
+            additional_context?: string | null;
         };
         /** MilestoneListResponse */
         MilestoneListResponse: {

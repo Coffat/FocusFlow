@@ -101,19 +101,29 @@ MILESTONE_PLANNER_SKILL = SkillDefinition(
         "Quy tắc bắt buộc:\n"
         "1. Phân tầng & Độ chi tiết chuẩn chuyên sâu (như roadmap.sh): "
         "Tổ chức các cột mốc thành các giai đoạn logic (`phase_order`, `phase_name`). "
-        "Với mục tiêu rộng/từ số 0 đến thành thạo (vd: làm chủ một ngôn ngữ lập trình, framework hoặc chuyên ngành), "
-        "hãy phân rã chi tiết thành 4-6 giai đoạn × 2-4 cột mốc cụ thể (khoảng 12-20+ cột mốc rõ trọng tâm thay vì gộp chung thành vài chương mờ nhạt). "
+        "Với mục tiêu rộng/từ số 0 đến thành thạo dài hạn (`target_horizon_weeks >= 12` hoặc "
+        "`user_target_commitment >= 120 giờ`, vd: làm chủ một ngôn ngữ lập trình, framework hoặc chuyên ngành), "
+        "hãy phân rã thành 4-6 giai đoạn × 2-3 cột mốc cụ thể (khoảng 12-16 cột mốc rõ trọng tâm — gồm nền tảng, "
+        "thực hành, lab/mini-project và dự án tổng hợp — thay vì gộp sơ sài thành 5-7 chương mờ nhạt). "
         "Chỉ dùng ít cột mốc hơn (3-6 cột mốc) cho các mục tiêu hẹp/chuyên đề ngắn hạn.\n"
-        "2. Chống bịa mã khái niệm: `required_concepts` CHỈ được chứa `concept_id` tồn tại trong `[KNOWLEDGE_BASE_EVIDENCE]` "
-        "hoặc kết quả tool `search_learning_concepts` / `get_concept_prerequisite_graph`. Mọi khái niệm cần học ngoài catalog "
+        "2. Chống bịa & chống trùng mã khái niệm: `required_concepts` CHỈ được chứa `concept_id` tồn tại trong `[KNOWLEDGE_BASE_EVIDENCE]` "
+        "hoặc kết quả tool `search_learning_concepts` / `get_concept_prerequisite_graph`, và mỗi `concept_id` CHỈ gán cho DUY NHẤT "
+        "1 cột mốc chính (không lặp lại cùng `concept_id` qua nhiều cột mốc). Mọi khái niệm ngoài catalog hoặc khía cạnh mở rộng/thực hành sau "
         "BẮT BUỘC đặt vào `unverified_concepts`, tuyệt đối không tự bịa mã khái niệm.\n"
-        "3. Tiêu chí bao phủ & Súc tích cho streaming: Lập coverage blueprint nội bộ từ mục tiêu đầu ra về kiến thức nền; "
-        "không trùng lặp giữa các cột mốc, không bỏ sót kỹ năng cốt lõi. Giữ `description` ngắn gọn (1-2 câu), "
-        "`learning_outcomes` súc tích (2-4 mục đo lường được, sẽ gán mã `M{sequence_order}-O{index}`) và `completion_criteria` kiểm chứng được.\n"
+        "3. Tiêu chí bao phủ & Súc tích cho streaming (QUAN TRỌNG ĐỂ KHÔNG QUÁ THỜI GIAN): Lập coverage blueprint nội bộ "
+        "từ mục tiêu đầu ra về kiến thức nền; không trùng lặp, không bỏ sót kỹ năng cốt lõi. BẮT BUỘC viết thật ngắn gọn "
+        "nhưng đủ ý: `description` đúng 1 câu ngắn (<= 16 từ), `learning_outcomes` đúng 2-3 mục súc tích (<= 10 từ/mục, "
+        "sẽ gán mã `M{sequence_order}-O{index}`), `completion_criteria` đúng 1 câu kiểm chứng (<= 14 từ), và "
+        "`unverified_concepts` tối đa 3 từ khóa ngắn gọn (<= 4 từ/từ khóa).\n"
         "4. Ước lượng thời lượng thực tế (`estimated_effort_minutes`, >= 15 phút): "
         "Trong chế độ `FULL_SCOPE`, ước lượng đúng tổng thời gian sư phạm thực tế để làm chủ cột mốc theo "
         "`prior_knowledge_level`, độ sâu chủ đề và `[USER_COMMITMENT_BUDGET]` — không tự ý nén giả tạo vào một khung hẹp. "
-        "Giữ kích thước mỗi cột mốc mạch lạc để Bước 4 phân rã thành các task 30..120 phút.\n"
+        "Bước 4 sẽ tự động phân rã MỖI cột mốc thành NHIỀU task 30..120 phút (và tự chia batch với cột mốc lớn); "
+        "vì vậy một cột mốc chuyên sâu hoặc dự án thực hành có thể dài 600–1800+ phút (10–30+ giờ). "
+        "Đối chiếu tổng `sum(estimated_effort_minutes)` với `user_target_commitment` (tính bằng phút) như một ngân sách khả dụng: "
+        "với mục tiêu rộng, ước lượng đầy đủ thời gian thực hành, bài tập và dự án; "
+        "với mục tiêu hẹp/ngắn hạn, giữ đúng thời lượng thực tế và TUYỆT ĐỐI không thêm nội dung thừa chỉ để lấp đầy "
+        "`user_target_commitment` hay `hard_packable_capacity`.\n"
         "5. Ranh giới tài nguyên (TUYỆT ĐỐI KHÔNG gắn link/tài liệu ở Milestone): "
         "Không chèn URL, đường dẫn hay danh sách tài liệu học tập vào bất kỳ trường nào của Milestone; "
         "tài liệu học tập sẽ được gắn riêng cho từng Task ở Bước 4.\n"
@@ -371,6 +381,8 @@ def build_milestone_planner_prompt(
     prior_knowledge_level: str = "BEGINNER",
     clarification_summary: str = "",
     generation_strategy: str = "FULL_SCOPE",
+    target_commitment_minutes: int | None = None,
+    additional_context: str | None = None,
 ) -> str:
     """Build user prompt for `learning-milestone-planner` with action instructions last (T6.5)."""
     extra_lines: list[str] = []
@@ -390,6 +402,19 @@ def build_milestone_planner_prompt(
                 format_untrusted_block(UntrustedBlockKind.CLARIFICATION_DATA, clarification_summary)
             )
 
+    cleaned_additional = additional_context.strip() if additional_context else ""
+    if cleaned_additional:
+        additional_block = format_untrusted_block(
+            UntrustedBlockKind.USER_INPUT,
+            cleaned_additional,
+            attributes={"field": "additional_context"},
+        )
+        if (
+            additional_block not in context_block
+            and 'field="additional_context"' not in context_block
+        ):
+            extra_lines.append(f"additional_context: {additional_block}")
+
     strategy_clean = sanitize_untrusted_text(generation_strategy).upper() or "FULL_SCOPE"
     parts: list[str] = [
         f"[SKILL: {MILESTONE_PLANNER_SKILL.skill_id}@v{MILESTONE_PLANNER_SKILL.version}]"
@@ -399,13 +424,25 @@ def build_milestone_planner_prompt(
     if extra_lines:
         parts.append("\n".join(extra_lines))
 
+    commitment_tail = ""
+    if target_commitment_minutes is not None and target_commitment_minutes > 0:
+        target_hours = target_commitment_minutes / 60.0
+        commitment_tail = (
+            f" Đối chiếu tổng `sum(estimated_effort_minutes)` với ngân sách khả dụng "
+            f"`user_target_commitment`: {target_hours:.1f} giờ (= {target_commitment_minutes} phút) — "
+            "với mục tiêu rộng hãy ước lượng đầy đủ thời gian thực hành, bài lab và dự án; "
+            "tuyệt đối không đệm nội dung thừa cho mục tiêu hẹp."
+        )
+
     parts.append(
         f"Generation strategy: {strategy_clean}.\n"
         "Yêu cầu hành động: Thiết kế lộ trình 2 tầng theo các giai đoạn (`phase_order` >= 1, `phase_name`) "
-        "và chuỗi cột mốc cụ thể (`sequence_order` liên tục từ 1..N; 12-20+ cột mốc cho mục tiêu rộng từ 0 đến thành thạo, "
-        "3-6 cột mốc cho chuyên đề hẹp). Mỗi cột mốc có `description` súc tích (1-2 câu), 2-4 `learning_outcomes` đo lường được, "
-        "`completion_criteria`, `estimated_effort_minutes` (>= 15, ước lượng thực tế theo độ sâu và cam kết người học), "
-        "`required_concepts` (chỉ ID từ Knowledge Base / tool) và `unverified_concepts` (ngoài KB); KHÔNG chèn URL/tài liệu vào cột mốc. "
+        "và chuỗi cột mốc cụ thể (`sequence_order` liên tục từ 1..N; 12-16 cột mốc cho mục tiêu rộng từ 0 đến thành thạo, "
+        "3-6 cột mốc cho chuyên đề hẹp). Mỗi cột mốc viết thật súc tích để stream nhanh: `description` 1 câu ngắn (<= 16 từ), "
+        "2-3 `learning_outcomes` gọn (<= 10 từ/mục), `completion_criteria` 1 câu ngắn (<= 14 từ), `estimated_effort_minutes` "
+        "(>= 15, ước lượng thực tế theo độ sâu và cam kết người học), `required_concepts` (chỉ ID từ Knowledge Base / tool) "
+        "và tối đa 3 `unverified_concepts` ngắn gọn; KHÔNG chèn URL/tài liệu vào cột mốc."
+        f"{commitment_tail} "
         "Điền đầy đủ `scope_summary` và `deferred_scope` đúng theo chiến lược "
         f"({strategy_clean})."
     )

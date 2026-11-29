@@ -133,6 +133,7 @@ class UpdateMilestonesRequest(BaseModel):
 
 class MilestoneGenerationRequest(BaseModel):
     generation_strategy: Literal["FULL_SCOPE", "FIT_CAPACITY"] = "FULL_SCOPE"
+    additional_context: str | None = Field(default=None, max_length=1000)
 
 
 FactProvenanceValue = Literal[

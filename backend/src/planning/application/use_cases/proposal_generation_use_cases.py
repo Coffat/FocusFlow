@@ -66,9 +66,10 @@ from src.planning.application.services.learning_resource_discovery import (
     GroundedResourceDiscoveryPort,
 )
 from src.planning.application.services.milestone_scoped_decomposer import (
+    JobBudgetClock,
     MilestoneScopedTaskDecomposer,
     MilestoneSubjobProgress,
-    calculate_multi_wave_pipeline_budget,
+    calculate_batched_multi_wave_pipeline_budget,
 )
 from src.planning.application.services.preliminary_feasibility_service import (
     resolve_effective_milestones_for_proposal,
@@ -120,7 +121,10 @@ from src.shared_kernel.application.harness.untrusted_context import (
     sanitize_untrusted_text,
 )
 from src.shared_kernel.application.harness.workflow_port import WorkflowRepositoryPort
-from src.shared_kernel.application.llm_port import LLMProviderPort
+from src.shared_kernel.application.llm_port import (
+    LLMProviderPort,
+    resolve_observable_error_category,
+)
 from src.shared_kernel.application.uow import AsyncUnitOfWork
 from src.shared_kernel.config import get_settings
 from src.shared_kernel.domain.base import generate_uuid7
@@ -295,6 +299,95 @@ def normalize_proposal_task_ids_and_dependencies(
     return normalized
 
 
+def build_proposal_completed_sse_data(
+    saved_proposal: ScheduleProposal,
+    *,
+    has_soft_overflow: bool | None = None,
+    soft_overflow_warnings: list[dict[str, Any]] | None = None,
+    judge_status: str | None = None,
+    is_partial_schedule: bool | None = None,
+    scheduled_tasks_count: int | None = None,
+    unscheduled_tasks_count: int | None = None,
+    attempts_used: int | None = None,
+) -> dict[str, Any]:
+    """Build canonical SSE `completed` event payload for live emission and post-commit recovery."""
+    proposal_data = (
+        saved_proposal.proposal_data if isinstance(saved_proposal.proposal_data, dict) else {}
+    )
+    raw_tasks = proposal_data.get("tasks", [])
+    tasks_list = raw_tasks if isinstance(raw_tasks, list) else []
+    total_minutes = sum(
+        int(t.get("estimated_minutes", 0) or 0) for t in tasks_list if isinstance(t, dict)
+    )
+    resolved_warnings = (
+        list(soft_overflow_warnings)
+        if soft_overflow_warnings is not None
+        else list(proposal_data.get("soft_overflow_warnings", []) or [])
+    )
+    resolved_has_overflow = (
+        has_soft_overflow
+        if has_soft_overflow is not None
+        else bool(proposal_data.get("has_soft_overflow", len(resolved_warnings) > 0))
+    )
+    default_scheduled = sum(
+        1
+        for t in tasks_list
+        if isinstance(t, dict) and safe_parse_iso_date(t.get("scheduled_date")) is not None
+    )
+    default_unscheduled = max(0, len(tasks_list) - default_scheduled)
+    resolved_scheduled = (
+        scheduled_tasks_count
+        if scheduled_tasks_count is not None
+        else int(proposal_data.get("scheduled_tasks_count", default_scheduled) or 0)
+    )
+    resolved_unscheduled = (
+        unscheduled_tasks_count
+        if unscheduled_tasks_count is not None
+        else int(proposal_data.get("unscheduled_tasks_count", default_unscheduled) or 0)
+    )
+    resolved_is_partial = (
+        is_partial_schedule
+        if is_partial_schedule is not None
+        else bool(proposal_data.get("is_partial_schedule", resolved_unscheduled > 0))
+    )
+    resolved_completeness = str(
+        proposal_data.get("schedule_completeness_status")
+        or ("PARTIAL" if resolved_is_partial else "FULL")
+    )
+    return {
+        "stage": "COMPLETED",
+        "progress": 100,
+        "delta_text": "Hoàn tất sinh đề xuất lịch học chi tiết (DRAFT)!",
+        "deltaText": "Hoàn tất sinh đề xuất lịch học chi tiết (DRAFT)!",
+        "payload": {
+            "proposal_id": str(saved_proposal.id),
+            "roadmap_id": str(saved_proposal.roadmap_id),
+            "status": saved_proposal.status.value,
+            "total_tasks": len(tasks_list),
+            "total_planned_minutes": total_minutes,
+            "has_soft_overflow": resolved_has_overflow,
+            "soft_overflow_warnings": resolved_warnings,
+            "judge_status": (
+                judge_status
+                if judge_status is not None
+                else str(proposal_data.get("judge_status") or "PASSED")
+            ),
+            "is_partial_schedule": resolved_is_partial,
+            "scheduled_tasks_count": resolved_scheduled,
+            "unscheduled_tasks_count": resolved_unscheduled,
+            "unscheduled_tasks": list(proposal_data.get("unscheduled_tasks", []) or []),
+            "feasibility": proposal_data.get("feasibility", {}),
+            "feasibility_verdict": proposal_data.get("feasibility_verdict", "VERIFIED_FEASIBLE"),
+            "schedule_completeness_status": resolved_completeness,
+            "attempts_used": (
+                attempts_used
+                if attempts_used is not None
+                else int(proposal_data.get("attempts_used", 1) or 1)
+            ),
+        },
+    }
+
+
 class ExecuteScheduleProposalGenerationUseCase:
     """Stage 2 Worker / Inline executor for Level-2 AI ScheduleProposal Generation (UC-08 / ADR-009)."""
 
@@ -325,6 +418,7 @@ class ExecuteScheduleProposalGenerationUseCase:
         quota_heartbeat_fn: Callable[[UUID, int], Awaitable[bool]] | None = None,
         heartbeat_min_interval_seconds: float = 20.0,
         grounded_resource_discovery: GroundedResourceDiscoveryPort | None = None,
+        post_commit_sse_retry_delays: tuple[float, ...] = (0.05, 0.1),
     ) -> None:
         self._goal_repo = goal_repo
         self._roadmap_repo = roadmap_repo
@@ -349,6 +443,9 @@ class ExecuteScheduleProposalGenerationUseCase:
         self._quota_heartbeat_fn = quota_heartbeat_fn
         self._heartbeat_min_interval_seconds = max(0.0, float(heartbeat_min_interval_seconds))
         self._grounded_resource_discovery = grounded_resource_discovery
+        self._post_commit_sse_retry_delays = tuple(
+            max(0.0, float(delay)) for delay in post_commit_sse_retry_delays
+        )
         self._owns_checkpoint_store = checkpoint_store is None
         self._checkpoint_store = (
             checkpoint_store
@@ -366,7 +463,23 @@ class ExecuteScheduleProposalGenerationUseCase:
         max_retries: int = DEFAULT_MAX_RETRIES,
         now: datetime | None = None,
         decomposer_architecture_mode: Literal["monolithic", "milestone_scoped"] | None = None,
+        budget_clock: JobBudgetClock | None = None,
     ) -> ScheduleProposal:
+        initial_settings = get_settings()
+        job_started_at = asyncio.get_running_loop().time()
+        active_clock = (
+            budget_clock
+            if budget_clock is not None
+            else JobBudgetClock(
+                job_started_at=job_started_at,
+                total_budget_seconds=float(
+                    getattr(initial_settings, "ai_sse_pipeline_timeout_seconds", 55.0)
+                ),
+                finalize_reserve_seconds=float(
+                    getattr(initial_settings, "ai_proposal_finalize_reserve_seconds", 6.0)
+                ),
+            )
+        )
         effective_now = now or datetime.now(UTC)
         reservation_finalized = False
         last_completed_milestones = 0
@@ -721,9 +834,17 @@ class ExecuteScheduleProposalGenerationUseCase:
                 await self._uow.rollback()
 
             if effective_arch_mode == "milestone_scoped":
-                effective_pipeline_budget = calculate_multi_wave_pipeline_budget(
-                    len(milestones),
+                raw_opt_session = getattr(learner_profile, "opt_session_minutes", 60)
+                effective_pipeline_budget = calculate_batched_multi_wave_pipeline_budget(
+                    milestones,
                     concurrency=effective_max_concurrency,
+                    opt_session_minutes=int(raw_opt_session if raw_opt_session is not None else 60),
+                    max_tasks_per_subjob=int(
+                        getattr(runtime_settings, "ai_max_tasks_per_subjob", 10)
+                    ),
+                    max_minutes_per_subjob=int(
+                        getattr(runtime_settings, "ai_max_milestone_minutes_per_subjob", 900)
+                    ),
                     base_budget_seconds=float(
                         getattr(runtime_settings, "ai_sse_pipeline_timeout_seconds", 55.0)
                     ),
@@ -738,6 +859,9 @@ class ExecuteScheduleProposalGenerationUseCase:
                         )
                     ),
                 )
+                if budget_clock is None:
+                    active_clock.extend_budget(effective_pipeline_budget)
+                active_clock.setup_elapsed_seconds = active_clock.elapsed_seconds()
                 scoped_decomposer = MilestoneScopedTaskDecomposer(
                     llm_provider=self._llm,
                     knowledge_base=self._kb,
@@ -766,7 +890,11 @@ class ExecuteScheduleProposalGenerationUseCase:
                     on_retry_callback=_on_retry,
                     on_progress_callback=_on_milestone_progress,
                     reference_date=effective_now.date(),
-                    pipeline_timeout_seconds=effective_pipeline_budget,
+                    pipeline_timeout_seconds=(
+                        effective_pipeline_budget if budget_clock is None else None
+                    ),
+                    job_started_at=active_clock.job_started_at,
+                    budget_clock=active_clock,
                 )
             else:
                 dispatcher: KnowledgeToolDispatcher | None = None
@@ -934,6 +1062,11 @@ class ExecuteScheduleProposalGenerationUseCase:
             normalized_data["degraded_model_used"] = bool(
                 getattr(self._llm, "last_degraded_model_used", False)
             )
+            normalized_data["has_soft_overflow"] = gate_result.has_soft_overflow
+            normalized_data["soft_overflow_warnings"] = [
+                w.to_dict() for w in gate_result.soft_overflow_warnings
+            ]
+            normalized_data["source_job_id"] = str(job_id)
 
             proposal = ScheduleProposal(
                 id=generate_uuid7(),
@@ -947,6 +1080,7 @@ class ExecuteScheduleProposalGenerationUseCase:
                 updated_at=effective_now,
             )
 
+            active_clock.assert_can_persist()
             async with self._uow:
                 await self._proposal_repo.discard_existing_drafts(roadmap_id, effective_now)
                 saved_proposal = await self._proposal_repo.save(proposal)
@@ -974,6 +1108,7 @@ class ExecuteScheduleProposalGenerationUseCase:
                         "completion_tokens": billable_completion_tokens,
                         "thinking_tokens": gate_result.total_thinking_tokens,
                         "attempts_used": gate_result.attempts_used,
+                        **active_clock.to_telemetry_dict(),
                     },
                 )
                 if self._workflow_repo is not None:
@@ -1028,134 +1163,162 @@ class ExecuteScheduleProposalGenerationUseCase:
                 await self._uow.commit()
             reservation_finalized = True
 
-            tasks_list = saved_proposal.proposal_data.get("tasks", [])
-            total_minutes = sum(
-                int(t.get("estimated_minutes", 0) or 0) for t in tasks_list if isinstance(t, dict)
+            completed_sse_data = build_proposal_completed_sse_data(
+                saved_proposal,
+                has_soft_overflow=gate_result.has_soft_overflow,
+                soft_overflow_warnings=[w.to_dict() for w in gate_result.soft_overflow_warnings],
+                judge_status=gate_result.judge_status,
+                is_partial_schedule=gate_result.is_partial_schedule,
+                scheduled_tasks_count=gate_result.scheduled_tasks_count,
+                unscheduled_tasks_count=gate_result.unscheduled_tasks_count,
+                attempts_used=gate_result.attempts_used,
             )
-            await self._sse.append_event(
-                job_id=job_id,
-                event="completed",
-                status="COMPLETED",
-                data={
-                    "stage": "COMPLETED",
-                    "progress": 100,
-                    "delta_text": "Hoàn tất sinh đề xuất lịch học chi tiết (DRAFT)!",
-                    "deltaText": "Hoàn tất sinh đề xuất lịch học chi tiết (DRAFT)!",
-                    "payload": {
-                        "proposal_id": str(saved_proposal.id),
-                        "roadmap_id": str(roadmap_id),
-                        "status": saved_proposal.status.value,
-                        "total_tasks": len(tasks_list),
-                        "total_planned_minutes": total_minutes,
-                        "has_soft_overflow": gate_result.has_soft_overflow,
-                        "soft_overflow_warnings": [
-                            w.to_dict() for w in gate_result.soft_overflow_warnings
-                        ],
-                        "judge_status": gate_result.judge_status,
-                        "is_partial_schedule": gate_result.is_partial_schedule,
-                        "scheduled_tasks_count": gate_result.scheduled_tasks_count,
-                        "unscheduled_tasks_count": gate_result.unscheduled_tasks_count,
-                        "unscheduled_tasks": normalized_data.get("unscheduled_tasks", []),
-                        "feasibility": normalized_data["feasibility"],
-                        "feasibility_verdict": normalized_data["feasibility_verdict"],
-                        "schedule_completeness_status": normalized_data[
-                            "schedule_completeness_status"
-                        ],
-                        "attempts_used": gate_result.attempts_used,
-                    },
-                },
-            )
-            return saved_proposal
-
-        except asyncio.CancelledError:
-
-            async def _cancel_cleanup() -> None:
-                await _release_once("CANCELLED")
-                await self._sse.append_event(
-                    job_id=job_id,
-                    event="failed",
-                    status="FAILED",
-                    data={
-                        "stage": "FAILED",
-                        "progress": 100,
-                        "error": "Yêu cầu tạo đề xuất lịch học đã bị hủy.",
-                        "error_code": "CANCELLED",
-                    },
-                )
-
-            try:
-                await asyncio.shield(_cancel_cleanup())
-            except Exception as release_exc:
-                logging.getLogger(__name__).warning(
-                    "proposal_generation_cancel_release_failed",
+            last_sse_exc: Exception | None = None
+            retry_delays = self._post_commit_sse_retry_delays
+            for attempt_idx in range(len(retry_delays) + 1):
+                try:
+                    await self._sse.append_event(
+                        job_id=job_id,
+                        event="completed",
+                        status="COMPLETED",
+                        data=completed_sse_data,
+                    )
+                    last_sse_exc = None
+                    break
+                except Exception as sse_exc:
+                    last_sse_exc = sse_exc
+                    if attempt_idx < len(retry_delays) and retry_delays[attempt_idx] > 0:
+                        await asyncio.sleep(retry_delays[attempt_idx])
+            if last_sse_exc is not None:
+                logger.error(
+                    "sse_completed_emit_failed_after_commit",
                     extra={
                         "job_id": str(job_id),
                         "roadmap_id": str(roadmap_id),
-                        "error_type": type(release_exc).__name__,
+                        "proposal_id": str(saved_proposal.id),
+                        "attempts": len(retry_delays) + 1,
+                        "error_type": type(last_sse_exc).__name__,
                     },
                 )
+            return saved_proposal
+
+        except asyncio.CancelledError:
+            if not reservation_finalized:
+
+                async def _cancel_cleanup() -> None:
+                    await _release_once("CANCELLED")
+                    await self._sse.append_event(
+                        job_id=job_id,
+                        event="failed",
+                        status="FAILED",
+                        data={
+                            "stage": "FAILED",
+                            "progress": 100,
+                            "error": "Yêu cầu tạo đề xuất lịch học đã bị hủy.",
+                            "error_code": "CANCELLED",
+                        },
+                    )
+
+                try:
+                    await asyncio.shield(_cancel_cleanup())
+                except Exception as release_exc:
+                    logging.getLogger(__name__).warning(
+                        "proposal_generation_cancel_release_failed",
+                        extra={
+                            "job_id": str(job_id),
+                            "roadmap_id": str(roadmap_id),
+                            "error_type": type(release_exc).__name__,
+                        },
+                    )
             raise
 
         except Exception as exc:
-            error_code, error_message = sanitize_sse_error_details(
+            error_code, error_message, error_details = sanitize_sse_error_details(
                 exc,
                 default_code="SCHEDULE_PROPOSAL_GEN_FAILED",
                 default_message="Không thể sinh đề xuất lịch học bằng AI. Vui lòng thử lại.",
             )
-            try:
-                await _release_once(error_code)
-            except Exception as release_exc:
-                logging.getLogger(__name__).warning(
-                    "proposal_generation_quota_release_failed",
-                    extra={
-                        "job_id": str(job_id),
-                        "roadmap_id": str(roadmap_id),
-                        "error_type": type(release_exc).__name__,
-                    },
-                )
-
-            violations = (
-                getattr(exc, "violations", [])
-                if isinstance(exc, ProposalValidationGateError)
-                else []
+            logger.warning(
+                "proposal_generation_failed",
+                extra={
+                    "job_id": str(job_id),
+                    "roadmap_id": str(roadmap_id),
+                    "error_code": error_code,
+                    "error_category": resolve_observable_error_category(exc),
+                    "error_type": type(exc).__name__,
+                    **active_clock.to_telemetry_dict(),
+                },
             )
-            failed_data: dict[str, Any] = {
-                "stage": "FAILED",
-                "progress": 100,
-                "error": error_message,
-                "error_code": error_code,
-                "violations": violations,
-            }
-            if isinstance(exc, (TimeoutError, asyncio.TimeoutError)):
-                completed_attr = getattr(exc, "completed_milestones", None)
-                total_attr = getattr(exc, "total_milestones", None)
-                resumable_attr = getattr(exc, "resumable", None)
-                completed_count = (
-                    int(completed_attr) if completed_attr is not None else last_completed_milestones
-                )
-                total_count = int(total_attr) if total_attr is not None else total_milestones_count
-                store_is_durable = self._checkpoint_store is not None and bool(
-                    getattr(self._checkpoint_store, "is_durable", False)
-                )
-                is_resumable = (
-                    (bool(resumable_attr) and store_is_durable)
-                    if resumable_attr is not None
-                    else (completed_count > 0 and store_is_durable)
-                )
-                failed_data["completed_milestones"] = completed_count
-                failed_data["total_milestones"] = total_count
-                failed_data["resumable"] = is_resumable
-                failed_seq_attr = getattr(exc, "failed_milestone_sequence", None)
-                if failed_seq_attr is not None:
-                    failed_data["failed_milestone_sequence"] = int(failed_seq_attr)
-                failed_data["recommended_action"] = "RETRY_WITH_NEW_IDEMPOTENCY_KEY"
+            if not reservation_finalized:
+                try:
+                    await _release_once(error_code)
+                except Exception as release_exc:
+                    logging.getLogger(__name__).warning(
+                        "proposal_generation_quota_release_failed",
+                        extra={
+                            "job_id": str(job_id),
+                            "roadmap_id": str(roadmap_id),
+                            "error_type": type(release_exc).__name__,
+                        },
+                    )
 
-            await self._sse.append_event(
-                job_id=job_id,
-                event="failed",
-                status="FAILED",
-                data=failed_data,
-            )
+                violations = (
+                    getattr(exc, "violations", [])
+                    if isinstance(exc, ProposalValidationGateError)
+                    else []
+                )
+                failed_data: dict[str, Any] = {
+                    "stage": "FAILED",
+                    "progress": 100,
+                    "error": error_message,
+                    "error_code": error_code,
+                    "violations": violations,
+                }
+                merged_details = dict(error_details)
+                if isinstance(exc, (TimeoutError, asyncio.TimeoutError)):
+                    completed_attr = getattr(exc, "completed_milestones", None)
+                    total_attr = getattr(exc, "total_milestones", None)
+                    resumable_attr = getattr(exc, "resumable", None)
+                    completed_count = (
+                        int(completed_attr)
+                        if completed_attr is not None
+                        else last_completed_milestones
+                    )
+                    total_count = (
+                        int(total_attr) if total_attr is not None else total_milestones_count
+                    )
+                    store_is_durable = self._checkpoint_store is not None and bool(
+                        getattr(self._checkpoint_store, "is_durable", False)
+                    )
+                    is_resumable = (
+                        (bool(resumable_attr) and store_is_durable)
+                        if resumable_attr is not None
+                        else (completed_count > 0 and store_is_durable)
+                    )
+                    failed_data["completed_milestones"] = completed_count
+                    failed_data["total_milestones"] = total_count
+                    failed_data["resumable"] = is_resumable
+                    merged_details["completed_milestones"] = completed_count
+                    merged_details["total_milestones"] = total_count
+                    merged_details["resumable"] = is_resumable
+                    failed_seq_attr = getattr(exc, "failed_milestone_sequence", None)
+                    if failed_seq_attr is not None:
+                        failed_data["failed_milestone_sequence"] = int(failed_seq_attr)
+                        merged_details["failed_milestone_sequence"] = int(failed_seq_attr)
+                    failed_data["recommended_action"] = "RETRY_WITH_NEW_IDEMPOTENCY_KEY"
+                    merged_details["recommended_action"] = "RETRY_WITH_NEW_IDEMPOTENCY_KEY"
+
+                for detail_key, detail_val in error_details.items():
+                    failed_data.setdefault(detail_key, detail_val)
+                if merged_details:
+                    failed_data["details"] = merged_details
+
+                await self._sse.append_event(
+                    job_id=job_id,
+                    event="failed",
+                    status="FAILED",
+                    data=failed_data,
+                )
             raise
         finally:
             if self._owns_checkpoint_store:
@@ -1269,9 +1432,13 @@ class InitiateScheduleProposalGenerationUseCase:
                 int(getattr(runtime_settings, "ai_decomposer_max_concurrency", 6)),
                 int(getattr(runtime_settings, "ai_max_concurrent_llm_requests", 6)),
             )
-            wave_budget = calculate_multi_wave_pipeline_budget(
-                len(approved_milestones),
+            wave_budget = calculate_batched_multi_wave_pipeline_budget(
+                approved_milestones,
                 concurrency=max_concurrency,
+                max_tasks_per_subjob=int(getattr(runtime_settings, "ai_max_tasks_per_subjob", 10)),
+                max_minutes_per_subjob=int(
+                    getattr(runtime_settings, "ai_max_milestone_minutes_per_subjob", 900)
+                ),
                 base_budget_seconds=float(
                     getattr(runtime_settings, "ai_sse_pipeline_timeout_seconds", 55.0)
                 ),

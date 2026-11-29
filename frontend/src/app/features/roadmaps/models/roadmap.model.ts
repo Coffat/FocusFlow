@@ -24,6 +24,12 @@ export type ScopeApprovalStatus =
   | 'PENDING_LEARNER_APPROVAL'
   | 'APPROVED_BY_LEARNER';
 
+export type CommitmentAlignmentStatus =
+  | 'ALIGNED'
+  | 'MODERATELY_UNDER_COMMITMENT'
+  | 'SIGNIFICANTLY_UNDER_COMMITMENT'
+  | 'OVER_COMMITMENT';
+
 export type StreamingMilestonePreview = Pick<
   MilestoneUpsertItemSchema,
   | 'sequence_order'
@@ -101,6 +107,8 @@ export interface PreliminaryFeasibility {
   target_date?: string | null;
   effective_start_date?: string | null;
   prior_knowledge_level?: string | null;
+  commitment_utilization_ratio?: number | null;
+  commitment_alignment_status?: CommitmentAlignmentStatus | null;
 }
 
 export interface ScopeApprovalConflict {
@@ -232,6 +240,15 @@ export function parsePreliminaryFeasibility(raw: unknown): PreliminaryFeasibilit
         .filter((r): r is PreliminaryFeasibilityReason => r !== null)
     : [];
 
+  const rawAlignment = raw['commitment_alignment_status'];
+  const commitmentAlignmentStatus: CommitmentAlignmentStatus | null =
+    rawAlignment === 'ALIGNED' ||
+    rawAlignment === 'MODERATELY_UNDER_COMMITMENT' ||
+    rawAlignment === 'SIGNIFICANTLY_UNDER_COMMITMENT' ||
+    rawAlignment === 'OVER_COMMITMENT'
+      ? rawAlignment
+      : null;
+
   return {
     status,
     scope_proposal_version: toOptionalNumber(raw['scope_proposal_version']) ?? 0,
@@ -261,6 +278,8 @@ export function parsePreliminaryFeasibility(raw: unknown): PreliminaryFeasibilit
       typeof raw['effective_start_date'] === 'string' ? raw['effective_start_date'] : null,
     prior_knowledge_level:
       typeof raw['prior_knowledge_level'] === 'string' ? raw['prior_knowledge_level'] : null,
+    commitment_utilization_ratio: toOptionalNumber(raw['commitment_utilization_ratio']),
+    commitment_alignment_status: commitmentAlignmentStatus,
   };
 }
 

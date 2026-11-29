@@ -1156,3 +1156,651 @@ async def test_execute_proposal_generation_releases_read_tx_before_llm_decomposi
     assert "llm_call" in events_log
     assert events_log.index("uow_rollback") < events_log.index("llm_call")
     assert events_log[-1] == "uow_commit"
+
+
+# ---------------------------------------------------------------------------
+# 7. Stage 1 (P0): JobBudgetClock, Pre-Persistence Guard, and Timeout Taxonomy
+# ---------------------------------------------------------------------------
+
+
+def test_job_budget_clock_dynamic_prefetch_shrinkage_and_budget_extension() -> None:
+    from src.planning.application.services.milestone_scoped_decomposer import JobBudgetClock
+    from src.shared_kernel.application.llm_port import PipelineBudgetExhaustedError
+
+    fake_now = [100.0]
+    clock = JobBudgetClock(
+        job_started_at=100.0,
+        total_budget_seconds=55.0,
+        finalize_reserve_seconds=6.0,
+        now_fn=lambda: fake_now[0],
+    )
+
+    # Fresh job: full prefetch cap (5.0s) available
+    assert clock.compute_prefetch_budget(cap_seconds=5.0, min_wave_llm_seconds=20.0) == 5.0
+    assert clock.compute_attempt_timeout(attempt_cap_seconds=36.0) == 36.0
+
+    # Setup consumes 26s -> remaining = 29s -> available after 20s wave + 6s finalize = 3.0s
+    fake_now[0] = 126.0
+    assert clock.compute_prefetch_budget(cap_seconds=5.0, min_wave_llm_seconds=20.0) == 3.0
+    assert clock.compute_attempt_timeout(attempt_cap_seconds=36.0) == 23.0
+
+    # Setup consumes 30s -> remaining = 25s -> available for prefetch <= 0 -> 0.0s
+    fake_now[0] = 130.0
+    assert clock.compute_prefetch_budget(cap_seconds=5.0, min_wave_llm_seconds=20.0) == 0.0
+
+    # Multi-wave extension scales from original job_started_at (includes setup time!)
+    clock.extend_budget(97.0)
+    assert clock.job_deadline == 197.0
+    assert clock.remaining_seconds() == 67.0
+
+    # Reaching finalize reserve blocks new AI attempts with PIPELINE_BUDGET_EXHAUSTED
+    fake_now[0] = 191.5
+    with pytest.raises(PipelineBudgetExhaustedError) as attempt_exc:
+        clock.compute_attempt_timeout(attempt_cap_seconds=36.0)
+    assert isinstance(attempt_exc.value, TimeoutError)
+    assert attempt_exc.value.error_category == "PIPELINE_BUDGET_EXHAUSTED"
+
+    # Past job_deadline triggers assert_can_persist()
+    fake_now[0] = 197.0
+    with pytest.raises(PipelineBudgetExhaustedError) as persist_exc:
+        clock.assert_can_persist()
+    assert persist_exc.value.error_category == "PIPELINE_BUDGET_EXHAUSTED"
+
+
+@pytest.mark.asyncio
+async def test_pre_persistence_deadline_guard_fires_when_enable_tier3_judge_is_false() -> None:
+    from src.planning.application.services.milestone_scoped_decomposer import JobBudgetClock
+
+    user_id, goal, roadmap, milestones, avail = _make_four_milestone_fixture()
+    res = LearningResource(
+        resource_id=compute_deterministic_resource_id(
+            url="https://docs.python.org/3/", title="Python Docs"
+        ),
+        title="Python Docs",
+        url="https://docs.python.org/3/",
+        type="DOCS",
+        description="Official docs",
+    )
+
+    fake_now = [1000.0]
+
+    class _ClockAdvancingLLM(_DeterministicMilestoneLLM):
+        async def generate_structured(
+            self,
+            *,
+            system_prompt: str = "",
+            user_prompt: str = "",
+            response_schema: dict[str, Any] | type[Any] | None = None,
+            tools: Sequence[LLMToolDeclarationDTO | dict[str, Any]] | None = None,
+            tool_executor: LLMToolExecutor | None = None,
+            max_tool_calls: int = 2,
+            thinking_level: str | None = None,
+            timeout_seconds: float | None = None,
+            tool_call_timeout_seconds: float | None = None,
+        ) -> LLMGenerationResult:
+            out = await super().generate_structured(
+                system_prompt=system_prompt,
+                user_prompt=user_prompt,
+                response_schema=response_schema,
+                tools=tools,
+                tool_executor=tool_executor,
+                max_tool_calls=max_tool_calls,
+                thinking_level=thinking_level,
+                timeout_seconds=timeout_seconds,
+                tool_call_timeout_seconds=tool_call_timeout_seconds,
+            )
+            # Advance fake clock past deadline once the final milestone finishes
+            if len(self.called_sequences) >= len(milestones):
+                fake_now[0] = 1060.0
+            return out
+
+    clock = JobBudgetClock(
+        job_started_at=1000.0,
+        total_budget_seconds=55.0,
+        finalize_reserve_seconds=6.0,
+        now_fn=lambda: fake_now[0],
+    )
+    checkpoint_store = InMemoryMilestoneCheckpointStore(durable=True)
+    decomposer = MilestoneScopedTaskDecomposer(
+        llm_provider=_ClockAdvancingLLM(milestones=milestones, resource_id=res.resource_id),
+        knowledge_base=_FakeKnowledgeBasePort([res]),
+        enable_tier3_judge=False,
+        user_id=user_id,
+        goal_id=goal.id,
+        roadmap_id=roadmap.id,
+        max_concurrency=4,
+        checkpoint_store=checkpoint_store,
+    )
+
+    with pytest.raises(MilestoneDecompositionTimeoutError) as exc_info:
+        await decomposer.decompose_and_validate(
+            goal=goal,
+            roadmap=roadmap,
+            milestones=milestones,
+            availability=avail,
+            learner_profile=LearnerProfileDTO(
+                user_id=user_id,
+                opt_session_minutes=60,
+                estimation_bias_beta=1.0,
+                peak_productivity_slots={},
+            ),
+            reference_date=date(2026, 6, 1),
+            budget_clock=clock,
+        )
+
+    assert exc_info.value.error_category == "PIPELINE_BUDGET_EXHAUSTED"
+    assert exc_info.value.completed_milestones == 4
+    assert exc_info.value.total_milestones == 4
+    assert exc_info.value.resumable is True
+
+    # Also verify ExecuteScheduleProposalGenerationUseCase aborts before DB commit on expired clock
+    fake_now_uc = [2000.0]
+
+    class _PostDecomposeExpiringProposalRepo(_FakeProposalRepo):
+        async def save(self, proposal: ScheduleProposal) -> ScheduleProposal:
+            return await super().save(proposal)
+
+    class _ExpiringOnLastMilestoneLLM(_DeterministicMilestoneLLM):
+        async def generate_structured(
+            self,
+            *,
+            system_prompt: str = "",
+            user_prompt: str = "",
+            response_schema: dict[str, Any] | type[Any] | None = None,
+            tools: Sequence[LLMToolDeclarationDTO | dict[str, Any]] | None = None,
+            tool_executor: LLMToolExecutor | None = None,
+            max_tool_calls: int = 2,
+            thinking_level: str | None = None,
+            timeout_seconds: float | None = None,
+            tool_call_timeout_seconds: float | None = None,
+        ) -> LLMGenerationResult:
+            out = await super().generate_structured(
+                system_prompt=system_prompt,
+                user_prompt=user_prompt,
+                response_schema=response_schema,
+                tools=tools,
+                tool_executor=tool_executor,
+                max_tool_calls=max_tool_calls,
+                thinking_level=thinking_level,
+                timeout_seconds=timeout_seconds,
+                tool_call_timeout_seconds=tool_call_timeout_seconds,
+            )
+            if len(self.called_sequences) >= len(milestones):
+                fake_now_uc[0] = 2060.0
+            return out
+
+    uow = _FakeUoW()
+    proposal_repo = _PostDecomposeExpiringProposalRepo()
+    quota_facade = _RecordingQuotaFacade()
+    sse_store = InMemorySseJobStore()
+    job_id = generate_uuid7()
+    reservation_id = generate_uuid7()
+    await sse_store.create_job(
+        job_id=job_id,
+        user_id=user_id,
+        roadmap_id=roadmap.id,
+        reservation_id=reservation_id,
+        job_type="SCHEDULE_PROPOSAL_GEN",
+        operation=f"SCHEDULE_PROPOSAL_GEN:{roadmap.id}",
+    )
+    uc_clock = JobBudgetClock(
+        job_started_at=2000.0,
+        total_budget_seconds=55.0,
+        finalize_reserve_seconds=6.0,
+        now_fn=lambda: fake_now_uc[0],
+    )
+    uc = ExecuteScheduleProposalGenerationUseCase(
+        goal_repo=_FakeGoalRepo(goal),
+        roadmap_repo=_FakeRoadmapRepo(roadmap),
+        milestone_repo=_FakeMilestoneRepo(milestones),
+        proposal_repo=proposal_repo,
+        availability_query_port=_FakeAvailabilityPort(avail),
+        learner_profile_port=_FakeLearnerProfilePort(user_id),
+        execution_sync_port=_FakeExecSyncPort(),
+        quota_facade=quota_facade,
+        llm_provider=_ExpiringOnLastMilestoneLLM(
+            milestones=milestones, resource_id=res.resource_id
+        ),
+        sse_job_store=sse_store,
+        uow=uow,
+        enable_tier3_judge=False,
+        knowledge_base=_FakeKnowledgeBasePort([res]),
+        user_query_port=_FakeUserQueryPort(user_id),
+        checkpoint_store=InMemoryMilestoneCheckpointStore(durable=True),
+    )
+
+    with pytest.raises(MilestoneDecompositionTimeoutError) as uc_exc:
+        await uc.execute(
+            job_id=job_id,
+            user_id=user_id,
+            roadmap_id=roadmap.id,
+            reservation_id=reservation_id,
+            decomposer_architecture_mode="milestone_scoped",
+            budget_clock=uc_clock,
+        )
+    assert uc_exc.value.error_category == "PIPELINE_BUDGET_EXHAUSTED"
+    assert proposal_repo.saved == []
+    assert quota_facade.committed == []
+    assert quota_facade.released == [(reservation_id, "AI_GATEWAY_TIMEOUT")]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("exc_factory", "expected_category"),
+    [
+        ("local_queue", "LOCAL_QUEUE_TIMEOUT"),
+        ("upstream", "UPSTREAM_REQUEST_TIMEOUT"),
+        ("pipeline_budget", "PIPELINE_BUDGET_EXHAUSTED"),
+    ],
+)
+async def test_milestone_decomposition_timeout_preserves_error_categories(
+    exc_factory: str,
+    expected_category: str,
+) -> None:
+    from src.shared_kernel.application.llm_port import (
+        LocalQueueTimeoutError,
+        UpstreamRequestTimeoutError,
+    )
+
+    user_id, goal, roadmap, milestones, avail = _make_four_milestone_fixture()
+    res = LearningResource(
+        resource_id=compute_deterministic_resource_id(
+            url="https://docs.python.org/3/", title="Python Docs"
+        ),
+        title="Python Docs",
+        url="https://docs.python.org/3/",
+        type="DOCS",
+        description="Official docs",
+    )
+
+    class _TypedTimeoutLLM(_DeterministicMilestoneLLM):
+        async def generate_structured(
+            self,
+            *,
+            system_prompt: str = "",
+            user_prompt: str = "",
+            response_schema: dict[str, Any] | type[Any] | None = None,
+            tools: Sequence[LLMToolDeclarationDTO | dict[str, Any]] | None = None,
+            tool_executor: LLMToolExecutor | None = None,
+            max_tool_calls: int = 2,
+            thinking_level: str | None = None,
+            timeout_seconds: float | None = None,
+            tool_call_timeout_seconds: float | None = None,
+        ) -> LLMGenerationResult:
+            milestone = _extract_target_milestone(user_prompt, self._milestones)
+            if milestone is not None and milestone.sequence_order == 2:
+                if exc_factory == "local_queue":
+                    raise LocalQueueTimeoutError("local semaphore wait exceeded")
+                if exc_factory == "upstream":
+                    raise UpstreamRequestTimeoutError("gateway stalled")
+            return await super().generate_structured(
+                system_prompt=system_prompt,
+                user_prompt=user_prompt,
+                response_schema=response_schema,
+                tools=tools,
+                tool_executor=tool_executor,
+                max_tool_calls=max_tool_calls,
+                thinking_level=thinking_level,
+                timeout_seconds=timeout_seconds,
+                tool_call_timeout_seconds=tool_call_timeout_seconds,
+            )
+
+    decomposer = MilestoneScopedTaskDecomposer(
+        llm_provider=_TypedTimeoutLLM(milestones=milestones, resource_id=res.resource_id),
+        knowledge_base=_FakeKnowledgeBasePort([res]),
+        enable_tier3_judge=False,
+        user_id=user_id,
+        goal_id=goal.id,
+        roadmap_id=roadmap.id,
+        max_concurrency=4,
+    )
+
+    with pytest.raises(MilestoneDecompositionTimeoutError) as exc_info:
+        await decomposer.decompose_and_validate(
+            goal=goal,
+            roadmap=roadmap,
+            milestones=milestones,
+            availability=avail,
+            learner_profile=LearnerProfileDTO(
+                user_id=user_id,
+                opt_session_minutes=60,
+                estimation_bias_beta=1.0,
+                peak_productivity_slots={},
+            ),
+            reference_date=date(2026, 6, 1),
+            pipeline_timeout_seconds=0.1 if exc_factory == "pipeline_budget" else 55.0,
+        )
+
+    assert exc_info.value.error_category == expected_category
+    assert exc_info.value.prefetch_elapsed_ms is not None
+    assert exc_info.value.prefetch_elapsed_ms >= 0
+    if exc_factory == "pipeline_budget":
+        assert exc_info.value.llm_timeout_granted_s is None
+    else:
+        assert exc_info.value.llm_timeout_granted_s is not None
+        assert exc_info.value.llm_timeout_granted_s > 0.0
+
+
+# ---------------------------------------------------------------------------
+# Stage 2: Prefetch Aggregate Budget Fail-Open, Pre-Dispatch Check,
+#          Deficit-Priority Ordering & Subjob Pool Budget Gate
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_prefetch_aggregate_budget_fail_open_preserves_partial_results_and_llm_budget() -> (
+    None
+):
+    from src.planning.application.services.milestone_scoped_decomposer import JobBudgetClock
+
+    user_id, goal, roadmap, milestones, avail = _make_four_milestone_fixture()
+    m1, m2 = milestones[0], milestones[1]
+    tier1_res = LearningResource(
+        resource_id="res-tier1-shared",
+        title="Tier 1 Existing Docs",
+        url="https://docs.python.org/3/",
+        type="DOCS",
+        description="Tier 1 baseline",
+    )
+    tier2_m1_res = LearningResource(
+        resource_id="grounded_m1_fast",
+        title="M1 Fast Grounded Resource",
+        url="https://fastapi.tiangolo.com/tutorial/",
+        type="TUTORIAL",
+        description="Fast Tier 2 hit",
+    )
+
+    fake_now = [1000.0]
+    m2_cancelled = False
+    m2_started = asyncio.Event()
+    never_set = asyncio.Event()
+
+    class _PartialSlowGroundedPort:
+        def __init__(self) -> None:
+            self.dispatched: list[str] = []
+
+        async def discover_for_milestone(
+            self,
+            *,
+            goal_title: str,
+            milestone_title: str,
+            concepts: Sequence[str],
+            limit: int = 6,
+            timeout_seconds: float | None = None,
+            telemetry_callback: Any = None,
+        ) -> list[LearningResource]:
+            nonlocal m2_cancelled
+            del goal_title, concepts, limit, timeout_seconds
+            self.dispatched.append(milestone_title)
+            if "Milestone 1" in milestone_title:
+                # Wait until M2 is also running concurrently, then finish and expire prefetch budget
+                await m2_started.wait()
+                fake_now[0] += 5.5
+                if telemetry_callback is not None:
+                    telemetry_callback({"cache_hit": False, "url_probe_count": 1})
+                return [tier2_m1_res]
+            m2_started.set()
+            try:
+                await never_set.wait()
+            except asyncio.CancelledError:
+                m2_cancelled = True
+                raise
+            return []
+
+    grounded_spy = _PartialSlowGroundedPort()
+    llm = _DeterministicMilestoneLLM(
+        milestones=[m1, m2],
+        resource_id=tier1_res.resource_id,
+        delay_seconds=0.0,
+    )
+    budget_clock = JobBudgetClock(
+        job_started_at=fake_now[0],
+        total_budget_seconds=55.0,
+        finalize_reserve_seconds=6.0,
+        now_fn=lambda: fake_now[0],
+    )
+    decomposer = MilestoneScopedTaskDecomposer(
+        llm_provider=llm,
+        knowledge_base=_FakeKnowledgeBasePort([tier1_res]),
+        grounded_resource_discovery=grounded_spy,  # type: ignore[arg-type]
+        enable_tier3_judge=False,
+        user_id=user_id,
+        goal_id=goal.id,
+        roadmap_id=roadmap.id,
+        max_concurrency=4,
+    )
+
+    # Direct prefetch check: M1 Tier 2 result preserved, M2 Tier 1 preserved, M2 slow Tier 2 cancelled
+    prefetched = await decomposer._prefetch_resources_for_milestones(
+        [m1, m2],
+        goal_title=goal.title,
+        budget_seconds=5.0,
+        clock_now_fn=lambda: fake_now[0],
+    )
+    assert m2_cancelled is True
+    assert {r.resource_id for r in prefetched[m1.id]} == {
+        tier1_res.resource_id,
+        tier2_m1_res.resource_id,
+    }
+    assert {r.resource_id for r in prefetched[m2.id]} == {tier1_res.resource_id}
+
+    # End-to-end decompose_and_validate: even after prefetch hits its 5s cap, LLM still has > 40s left!
+    fake_now[0] = 2000.0
+    m2_cancelled = False
+    m2_started.clear()
+    budget_clock = JobBudgetClock(
+        job_started_at=fake_now[0],
+        total_budget_seconds=55.0,
+        finalize_reserve_seconds=6.0,
+        now_fn=lambda: fake_now[0],
+    )
+    result = await decomposer.decompose_and_validate(
+        goal=goal,
+        roadmap=roadmap,
+        milestones=[m1, m2],
+        availability=avail,
+        learner_profile=LearnerProfileDTO(
+            user_id=user_id,
+            opt_session_minutes=60,
+            estimation_bias_beta=1.0,
+            peak_productivity_slots={},
+        ),
+        reference_date=date(2026, 6, 1),
+        budget_clock=budget_clock,
+    )
+    assert m2_cancelled is True
+    assert budget_clock.prefetch_elapsed_seconds == pytest.approx(5.5)
+    assert budget_clock.remaining_for_ai_seconds() > 40.0
+    assert len(result.validated_proposal_data["tasks"]) == 4
+
+
+@pytest.mark.asyncio
+async def test_prefetch_pre_dispatch_budget_check_skips_tier2_when_below_minimum(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    user_id, goal, roadmap, milestones, _ = _make_four_milestone_fixture()
+    m1, m2 = milestones[0], milestones[1]
+    dispatched: list[str] = []
+
+    class _CountingGroundedPort:
+        async def discover_for_milestone(
+            self,
+            *,
+            goal_title: str,
+            milestone_title: str,
+            concepts: Sequence[str],
+            limit: int = 6,
+        ) -> list[LearningResource]:
+            del goal_title, concepts, limit
+            dispatched.append(milestone_title)
+            return []
+
+    decomposer = MilestoneScopedTaskDecomposer(
+        llm_provider=_DeterministicMilestoneLLM(milestones=[m1, m2], resource_id="r1"),
+        knowledge_base=_FakeKnowledgeBasePort([]),
+        grounded_resource_discovery=_CountingGroundedPort(),  # type: ignore[arg-type]
+        user_id=user_id,
+        goal_id=goal.id,
+        roadmap_id=roadmap.id,
+    )
+
+    fake_now = [500.0]
+    with caplog.at_level("INFO"):
+        prefetched = await decomposer._prefetch_resources_for_milestones(
+            [m1, m2],
+            goal_title=goal.title,
+            budget_seconds=1.5,  # Below default ai_grounded_min_remaining_to_dispatch_seconds (2.0s)
+            clock_now_fn=lambda: fake_now[0],
+        )
+
+    assert dispatched == [], "Must NOT dispatch upstream grounded query when remaining < 2.0s"
+    assert prefetched[m1.id] == []
+    assert prefetched[m2.id] == []
+    prefetch_logs = [rec for rec in caplog.records if rec.msg == "milestone_prefetch_completed"]
+    assert len(prefetch_logs) == 1
+    assert getattr(prefetch_logs[0], "budget_exhausted", False) is True
+    assert getattr(prefetch_logs[0], "tier2_dispatched", -1) == 0
+    assert getattr(prefetch_logs[0], "tier2_skipped_budget", 0) == 2
+
+
+@pytest.mark.asyncio
+async def test_prefetch_deficit_priority_ordering_on_20_milestones_selects_most_starved() -> None:
+    now = datetime(2026, 6, 1, 8, 0, tzinfo=UTC)
+    roadmap_id = uuid4()
+    milestones: list[Milestone] = []
+    kb_count_by_concept: dict[str, int] = {}
+
+    # 20 milestones:
+    # M1..M15: 2 Tier 1 resources, 120m effort
+    # M16: 1 Tier 1 resource, 180m effort
+    # M17: 0 Tier 1 resources, 90m effort
+    # M18: 0 Tier 1 resources, 240m effort  -> #1 priority (0 Tier 1, largest effort 240m)
+    # M19: 0 Tier 1 resources, 180m effort  -> #2 priority (0 Tier 1, 180m)
+    # M20: 1 Tier 1 resource, 300m effort
+    effort_overrides = {16: 180, 17: 90, 18: 240, 19: 180, 20: 300}
+    tier1_counts = {16: 1, 17: 0, 18: 0, 19: 0, 20: 1}
+    for seq in range(1, 21):
+        concept = f"niche-topic-{seq:02d}"
+        kb_count_by_concept[concept] = tier1_counts.get(seq, 2)
+        milestones.append(
+            Milestone(
+                id=uuid4(),
+                roadmap_id=roadmap_id,
+                title=f"Chuyên đề đặc thù #{seq:02d}",
+                description=f"Mô tả chuyên đề {seq}",
+                sequence_order=seq,
+                learning_outcomes=(f"M{seq}-O1: Hoàn thành chuyên đề {seq}",),
+                completion_criteria="Đạt chuẩn",
+                estimated_effort_minutes=effort_overrides.get(seq, 120),
+                required_concepts=(concept,),
+                unverified_concepts=(),
+                status=MilestoneStatus.APPROVED,
+                created_at=now,
+                updated_at=now,
+            )
+        )
+
+    class _PerConceptKB:
+        async def get_learning_resources_and_guidance(
+            self,
+            *,
+            query: str | None = None,
+            concept_ids: list[str] | None = None,
+            limit: int = 8,
+        ) -> list[LearningResource]:
+            del query, limit
+            cid = (concept_ids or [""])[0]
+            cnt = kb_count_by_concept.get(cid, 0)
+            return [
+                LearningResource(
+                    resource_id=f"kb_{cid}_{i}",
+                    title=f"KB {cid} #{i}",
+                    url=f"https://docs.example.org/{cid}/{i}",
+                    type="DOCS",
+                )
+                for i in range(cnt)
+            ]
+
+    dispatched_titles: list[str] = []
+
+    class _RecordingGroundedPort:
+        async def discover_for_milestone(
+            self,
+            *,
+            goal_title: str,
+            milestone_title: str,
+            concepts: Sequence[str],
+            limit: int = 6,
+        ) -> list[LearningResource]:
+            del goal_title, concepts, limit
+            dispatched_titles.append(milestone_title)
+            return [
+                LearningResource(
+                    resource_id=f"grounded_{milestone_title[-2:]}",
+                    title=f"Grounded for {milestone_title}",
+                    url=f"https://verified.example.org/{milestone_title[-2:]}",
+                    type="TUTORIAL",
+                )
+            ]
+
+    decomposer = MilestoneScopedTaskDecomposer(
+        llm_provider=_DeterministicMilestoneLLM(milestones=milestones, resource_id="kb"),
+        knowledge_base=_PerConceptKB(),  # type: ignore[arg-type]
+        grounded_resource_discovery=_RecordingGroundedPort(),  # type: ignore[arg-type]
+        max_concurrency=6,
+    )
+
+    with patch(
+        "src.planning.application.services.milestone_scoped_decomposer.discover_curated_official_resources",
+        return_value=[],
+    ):
+        prefetched = await decomposer._prefetch_resources_for_milestones(
+            milestones,
+            goal_title="20-milestone niche curriculum",
+            budget_seconds=5.0,
+        )
+
+    # Default max_calls_per_job = 3 -> MUST pick M18 (0, 240m), M19 (0, 180m), M17 (0, 90m) — NOT M1..M3!
+    assert dispatched_titles == [
+        "Chuyên đề đặc thù #18",
+        "Chuyên đề đặc thù #19",
+        "Chuyên đề đặc thù #17",
+    ]
+    assert len(prefetched[milestones[17].id]) == 1
+    assert len(prefetched[milestones[18].id]) == 1
+    assert len(prefetched[milestones[16].id]) == 1
+    assert len(prefetched[milestones[0].id]) == 2  # M1 kept its 2 Tier 1 resources without Tier 2
+
+
+@pytest.mark.asyncio
+async def test_run_dynamic_subjob_pool_stops_dispatching_on_exhausted_budget_clock() -> None:
+    from src.planning.application.services.milestone_scoped_decomposer import (
+        JobBudgetClock,
+        run_dynamic_subjob_pool,
+    )
+    from src.shared_kernel.application.llm_port import PipelineBudgetExhaustedError
+
+    fake_now = [100.0]
+    clock = JobBudgetClock(
+        job_started_at=100.0,
+        total_budget_seconds=20.0,
+        finalize_reserve_seconds=6.0,
+        now_fn=lambda: fake_now[0],
+    )
+    executed: list[int] = []
+
+    async def _run_one(item: int) -> int:
+        executed.append(item)
+        # First item consumes remaining AI budget (20 - 6 = 14s)
+        fake_now[0] += 15.0
+        return item * 10
+
+    results = await run_dynamic_subjob_pool(
+        items=[1, 2, 3, 4],
+        worker_count=1,
+        run_one=_run_one,
+        budget_clock=clock,
+    )
+    assert executed == [1]
+    assert results[0] == 10
+    assert all(isinstance(r, PipelineBudgetExhaustedError) for r in results[1:])

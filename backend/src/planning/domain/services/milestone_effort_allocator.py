@@ -26,6 +26,30 @@ ScopeApprovalStatus = Literal[
     "PENDING_LEARNER_APPROVAL",
     "APPROVED_BY_LEARNER",
 ]
+CommitmentAlignmentStatus = Literal[
+    "ALIGNED",
+    "MODERATELY_UNDER_COMMITMENT",
+    "SIGNIFICANTLY_UNDER_COMMITMENT",
+    "OVER_COMMITMENT",
+]
+
+
+def _compute_commitment_alignment(
+    planned_total_minutes: int,
+    user_target_commitment_minutes: int | None,
+) -> tuple[float | None, CommitmentAlignmentStatus | None]:
+    """Compute read-only alignment diagnostic between planned total and Step 1 commitment budget."""
+    if user_target_commitment_minutes is None or user_target_commitment_minutes <= 0:
+        return None, None
+    ratio = round(planned_total_minutes / user_target_commitment_minutes, 3)
+    if ratio < 0.50:
+        return ratio, "SIGNIFICANTLY_UNDER_COMMITMENT"
+    if ratio < 0.75:
+        return ratio, "MODERATELY_UNDER_COMMITMENT"
+    if ratio <= 1.15:
+        return ratio, "ALIGNED"
+    return ratio, "OVER_COMMITMENT"
+
 
 DEFAULT_ALPHA_BY_LEVEL: dict[str, float] = {
     "BEGINNER": 1.15,
@@ -261,6 +285,8 @@ class PreliminaryFeasibilityResult:
     effective_start_date: str | None = None
     prior_knowledge_level: str = "BEGINNER"
     user_target_commitment_minutes: int | None = None
+    commitment_utilization_ratio: float | None = None
+    commitment_alignment_status: CommitmentAlignmentStatus | None = None
 
     def to_metadata_dict(self) -> dict[str, Any]:
         return {
@@ -273,6 +299,8 @@ class PreliminaryFeasibilityResult:
             "hard_packable_capacity_minutes": self.hard_packable_capacity_minutes,
             "soft_target_capacity_minutes": self.soft_target_capacity_minutes,
             "user_target_commitment_minutes": self.user_target_commitment_minutes,
+            "commitment_utilization_ratio": self.commitment_utilization_ratio,
+            "commitment_alignment_status": self.commitment_alignment_status,
             "llm_estimated_total_minutes": self.llm_estimated_total_minutes,
             "estimated_total_minutes": self.estimated_total_minutes,
             "minimum_defensible_total_minutes": self.minimum_defensible_total_minutes,
@@ -299,6 +327,8 @@ class PreliminaryFeasibilityResult:
             "hard_packable_capacity_minutes": self.hard_packable_capacity_minutes,
             "soft_target_capacity_minutes": self.soft_target_capacity_minutes,
             "user_target_commitment_minutes": self.user_target_commitment_minutes,
+            "commitment_utilization_ratio": self.commitment_utilization_ratio,
+            "commitment_alignment_status": self.commitment_alignment_status,
             "normalized_planned_total_minutes": self.normalized_planned_total_minutes,
             "kept_sequence_orders": [int(item["sequence_order"]) for item in self.kept_scope],
             "deferred_sequence_orders": [
@@ -929,6 +959,16 @@ class MilestoneEffortAllocator:
             assert planned_kept_total <= p_hard
             assert all(e_plans[i] >= m_floors[i] for i in range(n))
 
+        normalized_commitment = (
+            int(user_target_commitment_minutes)
+            if user_target_commitment_minutes is not None
+            else None
+        )
+        commitment_ratio, commitment_status = _compute_commitment_alignment(
+            planned_kept_total,
+            normalized_commitment,
+        )
+
         return PreliminaryFeasibilityResult(
             status=status,
             scope_proposal_version=proposal_version,
@@ -953,9 +993,7 @@ class MilestoneEffortAllocator:
             existing_tasks_fingerprint=existing_fp,
             effective_start_date=effective_start_iso,
             prior_knowledge_level=str(prior_knowledge_level or "BEGINNER").upper(),
-            user_target_commitment_minutes=(
-                int(user_target_commitment_minutes)
-                if user_target_commitment_minutes is not None
-                else None
-            ),
+            user_target_commitment_minutes=normalized_commitment,
+            commitment_utilization_ratio=commitment_ratio,
+            commitment_alignment_status=commitment_status,
         )

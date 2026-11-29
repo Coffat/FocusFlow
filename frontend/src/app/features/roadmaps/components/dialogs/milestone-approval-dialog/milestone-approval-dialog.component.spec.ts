@@ -517,4 +517,131 @@ describe('MilestoneApprovalDialogComponent', () => {
     expect(roadmapService.editableMilestones()[2].title).toBe(insertedTitle);
     expect(roadmapService.editableMilestones().map(m => m.sequence_order)).toEqual([1, 2, 3, 4, 5]);
   });
+
+  it('hiển thị gợi ý căn chỉnh cam kết (không chặn phê duyệt) khi tổng giờ < 50% cam kết Bước 1, tự ẩn khi chỉnh tăng giờ hoặc ở trạng thái FIT_CAPACITY/UNSCHEDULABLE, và phát prompt mở rộng chiều sâu khi bấm nút', () => {
+    fixture.componentRef.setInput('targetCapacityHours', 288);
+    roadmapService.preliminaryFeasibility.set({
+      status: 'FULL_SCOPE_FEASIBLE',
+      scope_proposal_version: 1,
+      requires_learner_approval: false,
+      scope_approval_status: 'NOT_REQUIRED',
+      hard_packable_capacity_minutes: 61200,
+      kept_scope: [],
+      deferred_scope: [],
+      feasibility_reasons: [],
+      commitment_utilization_ratio: 0.27,
+      commitment_alignment_status: 'SIGNIFICANTLY_UNDER_COMMITMENT',
+    });
+    roadmapService.editableMilestones.set([
+      {
+        id: 'ms-1',
+        milestone_id: 'ms-1',
+        sequence_order: 1,
+        title: 'Chặng 1: Nền tảng',
+        description: 'Kiến thức cốt lõi',
+        estimated_effort_minutes: 2400, // 40h
+      },
+      {
+        id: 'ms-2',
+        milestone_id: 'ms-2',
+        sequence_order: 2,
+        title: 'Chặng 2: Thực hành',
+        description: 'Dự án nhỏ',
+        estimated_effort_minutes: 2250, // 37.5h -> total 77.5h (< 50% of 288h)
+      },
+    ]);
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const advisory = compiled.querySelector('[data-testid="commitment-under-allocation-advisory"]');
+    expect(advisory).toBeTruthy();
+    expect(advisory?.getAttribute('role')).toBe('status');
+    expect(advisory?.getAttribute('aria-live')).toBe('polite');
+    expect(advisory?.textContent).toContain('77.5h');
+    expect(advisory?.textContent).toContain('288h');
+    expect(advisory?.textContent).toContain('~27%');
+
+    // Non-blocking: nút Phê duyệt vẫn hoạt động bình thường
+    const approveBtn = compiled.querySelector('[data-testid="approve-milestones-btn"]') as HTMLButtonElement;
+    expect(approveBtn.disabled).toBe(false);
+
+    // Clicking CTA emits Vietnamese expansion instruction referencing 288h
+    const genSpy = vi.fn();
+    component.generateMilestones.subscribe(genSpy);
+    const expandBtn = compiled.querySelector(
+      '[data-testid="expand-depth-to-commitment-btn"]'
+    ) as HTMLButtonElement;
+    expect(expandBtn).toBeTruthy();
+    expandBtn.click();
+    expect(genSpy).toHaveBeenCalledOnce();
+    const emittedPrompt = genSpy.mock.calls[0][0] as string;
+    expect(emittedPrompt).toContain('288h');
+    expect(emittedPrompt).toContain('Mở rộng chiều sâu');
+
+    // Reactively hides when user edits milestone hours up to >= 50% of 288h (144h)
+    component.onMilestoneHoursChange(1, 120); // 40h + 120h = 160h >= 144h
+    fixture.detectChanges();
+    expect(compiled.querySelector('[data-testid="commitment-under-allocation-advisory"]')).toBeNull();
+
+    // Lower hours back below 50% -> reappears
+    component.onMilestoneHoursChange(1, 37.5);
+    fixture.detectChanges();
+    expect(compiled.querySelector('[data-testid="commitment-under-allocation-advisory"]')).toBeTruthy();
+
+    // Hidden when status is FIT_CAPACITY_REQUIRES_APPROVAL
+    roadmapService.preliminaryFeasibility.set({
+      status: 'FIT_CAPACITY_REQUIRES_APPROVAL',
+      scope_proposal_version: 2,
+      requires_learner_approval: true,
+      scope_approval_status: 'PENDING_LEARNER_APPROVAL',
+      hard_packable_capacity_minutes: 6000,
+      kept_scope: [],
+      deferred_scope: [],
+      feasibility_reasons: [],
+    });
+    fixture.detectChanges();
+    expect(compiled.querySelector('[data-testid="commitment-under-allocation-advisory"]')).toBeNull();
+
+    // Hidden when status is PRELIMINARY_UNSCHEDULABLE
+    roadmapService.preliminaryFeasibility.set({
+      status: 'PRELIMINARY_UNSCHEDULABLE',
+      scope_proposal_version: 0,
+      requires_learner_approval: false,
+      scope_approval_status: 'NOT_REQUIRED',
+      hard_packable_capacity_minutes: 30,
+      kept_scope: [],
+      deferred_scope: [],
+      feasibility_reasons: [],
+    });
+    fixture.detectChanges();
+    expect(compiled.querySelector('[data-testid="commitment-under-allocation-advisory"]')).toBeNull();
+  });
+
+  it('phân biệt màu sắc badge Quỹ giờ rảnh: trung tính khi dư dả (>= cam kết) và cảnh báo khi chặt hơn cam kết', () => {
+    fixture.componentRef.setInput('targetCapacityHours', 288);
+    fixture.componentRef.setInput('backendHardCapacityHours', 1020);
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const comfortableBadge = compiled.querySelector(
+      '[data-testid="backend-hard-capacity-badge"]'
+    ) as HTMLElement;
+    expect(comfortableBadge).toBeTruthy();
+    expect(comfortableBadge.getAttribute('data-capacity-tone')).toBe('comfortable');
+    expect(comfortableBadge.className).not.toContain('--warning');
+    expect(comfortableBadge.className).not.toContain('amber');
+    expect(comfortableBadge.textContent).toContain('1020h');
+
+    // When hard capacity is tighter than target commitment
+    fixture.componentRef.setInput('backendHardCapacityHours', 180);
+    fixture.detectChanges();
+
+    const tighterBadge = compiled.querySelector(
+      '[data-testid="backend-hard-capacity-badge"]'
+    ) as HTMLElement;
+    expect(tighterBadge).toBeTruthy();
+    expect(tighterBadge.getAttribute('data-capacity-tone')).toBe('tighter');
+    expect(tighterBadge.className).toContain('--warning');
+    expect(tighterBadge.textContent).toContain('180h');
+  });
 });

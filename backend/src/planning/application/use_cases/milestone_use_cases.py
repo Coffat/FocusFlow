@@ -145,6 +145,37 @@ def _safe_positive_int(raw: Any, default: int) -> int:
     return parsed if parsed >= 1 else default
 
 
+def _deduplicate_milestone_required_concepts(
+    raw_milestones: list[dict[str, Any]],
+) -> None:
+    """Keep each verified required_concept on its first primary milestone by sequence_order."""
+    seen_concepts: set[str] = set()
+    ordered = sorted(
+        enumerate(raw_milestones),
+        key=lambda pair: (
+            _safe_positive_int(pair[1].get("sequence_order"), pair[0] + 1)
+            if isinstance(pair[1], dict)
+            else pair[0] + 1,
+            pair[0],
+        ),
+    )
+    for _, item in ordered:
+        if not isinstance(item, dict):
+            continue
+        raw_concepts = item.get("required_concepts")
+        if not isinstance(raw_concepts, list):
+            continue
+        deduped: list[str] = []
+        for raw_c in raw_concepts:
+            c_str = str(raw_c).strip()
+            c_key = c_str.lower()
+            if not c_key or c_key in seen_concepts:
+                continue
+            seen_concepts.add(c_key)
+            deduped.append(c_str)
+        item["required_concepts"] = deduped
+
+
 def _parse_optional_positive_int(raw: Any) -> int | None:
     if raw is None:
         return None
@@ -176,6 +207,7 @@ class ExecuteMilestoneGenerationUseCase:
         user_query_port: UserQueryPort | None = None,
         calendar_connection_query_port: CalendarConnectionQueryPort | None = None,
         proposal_repo: ScheduleProposalRepositoryPort | None = None,
+        post_commit_sse_retry_delays: tuple[float, ...] = (0.05, 0.1),
     ) -> None:
         self._goal_repo = goal_repo
         self._roadmap_repo = roadmap_repo
@@ -195,6 +227,9 @@ class ExecuteMilestoneGenerationUseCase:
         self._user_query_port = user_query_port
         self._calendar_connection_port = calendar_connection_query_port
         self._proposal_repo = proposal_repo
+        self._post_commit_sse_retry_delays = tuple(
+            max(0.0, float(delay)) for delay in post_commit_sse_retry_delays
+        )
 
     async def execute(
         self,
@@ -206,8 +241,12 @@ class ExecuteMilestoneGenerationUseCase:
         max_retries: int = DEFAULT_MAX_RETRIES,
         now: datetime | None = None,
         generation_strategy: str = "FULL_SCOPE",
+        additional_context: str | None = None,
     ) -> list[Milestone]:
         effective_now = now or datetime.now(UTC)
+        cleaned_additional_context = (
+            additional_context.strip() or None if additional_context else None
+        )
         reservation_finalized = False
 
         async def _release_once(reason: str) -> None:
@@ -393,6 +432,7 @@ class ExecuteMilestoneGenerationUseCase:
                     kb_concepts=prefetched_concepts,
                     kb_graphs=prefetched_graphs,
                     capacity_context=capacity_context,
+                    additional_context=cleaned_additional_context,
                 )
             else:
                 prompt_lines = [
@@ -448,6 +488,8 @@ class ExecuteMilestoneGenerationUseCase:
             base_user_prompt = build_milestone_planner_prompt(
                 effective_context,
                 generation_strategy=strategy.value,
+                target_commitment_minutes=user_target_commitment_minutes,
+                additional_context=cleaned_additional_context,
             )
 
             milestone_thinking_level = (
@@ -663,11 +705,16 @@ class ExecuteMilestoneGenerationUseCase:
                 if not isinstance(raw_milestones, list):
                     raw_milestones = []
 
+                _deduplicate_milestone_required_concepts(raw_milestones)
                 violations = validate_adaptive_milestones(
                     raw_milestones,
                     prerequisite_graphs=prefetched_graphs,
                 )
-                ms_lint = lint_milestone_pedagogy(raw_milestones)
+                ms_lint = lint_milestone_pedagogy(
+                    raw_milestones,
+                    user_target_commitment_minutes=user_target_commitment_minutes,
+                    generation_strategy=strategy.value,
+                )
                 if ms_lint.hard_violations:
                     violations = [*violations, *ms_lint.hard_violations]
                 if not violations:
@@ -800,7 +847,7 @@ class ExecuteMilestoneGenerationUseCase:
                     },
                     previous_scope_proposal_version=prev_version,
                     start_date=effective_start,
-                    target_date=roadmap.target_date,
+                    target_date=effective_target,
                     availability=avail_cfg,
                     existing_tasks=effective_existing,
                     user_target_commitment_minutes=user_target_commitment_minutes,
@@ -951,78 +998,107 @@ class ExecuteMilestoneGenerationUseCase:
             }
             if prelim_dict is not None:
                 completed_payload["preliminary_feasibility"] = prelim_dict
-            await self._sse.append_event(
-                job_id=job_id,
-                event="completed",
-                status="COMPLETED",
-                data={
-                    "stage": "COMPLETED",
-                    "progress": 100,
-                    "delta_text": "Hoàn tất phân rã cột mốc học tập!",
-                    "deltaText": "Hoàn tất phân rã cột mốc học tập!",
-                    "payload": completed_payload,
-                },
-            )
-            return saved_milestones
-
-        except asyncio.CancelledError:
-
-            async def _cancel_cleanup() -> None:
-                await _release_once("CANCELLED")
-                await self._sse.append_event(
-                    job_id=job_id,
-                    event="failed",
-                    status="FAILED",
-                    data={
-                        "stage": "FAILED",
-                        "progress": 100,
-                        "error": "Yêu cầu tạo cột mốc học tập đã bị hủy.",
-                        "error_code": "CANCELLED",
-                    },
-                )
-
-            try:
-                await asyncio.shield(_cancel_cleanup())
-            except Exception as release_exc:
-                logging.getLogger(__name__).warning(
-                    "milestone_generation_cancel_release_failed",
+            completed_sse_data: dict[str, Any] = {
+                "stage": "COMPLETED",
+                "progress": 100,
+                "delta_text": "Hoàn tất phân rã cột mốc học tập!",
+                "deltaText": "Hoàn tất phân rã cột mốc học tập!",
+                "payload": completed_payload,
+            }
+            last_sse_exc: Exception | None = None
+            retry_delays = self._post_commit_sse_retry_delays
+            for attempt_idx in range(len(retry_delays) + 1):
+                try:
+                    await self._sse.append_event(
+                        job_id=job_id,
+                        event="completed",
+                        status="COMPLETED",
+                        data=completed_sse_data,
+                    )
+                    last_sse_exc = None
+                    break
+                except Exception as sse_exc:
+                    last_sse_exc = sse_exc
+                    if attempt_idx < len(retry_delays) and retry_delays[attempt_idx] > 0:
+                        await asyncio.sleep(retry_delays[attempt_idx])
+            if last_sse_exc is not None:
+                logger.error(
+                    "sse_completed_emit_failed_after_commit",
                     extra={
                         "job_id": str(job_id),
                         "roadmap_id": str(roadmap_id),
-                        "error_type": type(release_exc).__name__,
+                        "attempts": len(retry_delays) + 1,
+                        "error_type": type(last_sse_exc).__name__,
                     },
                 )
+            return saved_milestones
+
+        except asyncio.CancelledError:
+            if not reservation_finalized:
+
+                async def _cancel_cleanup() -> None:
+                    await _release_once("CANCELLED")
+                    await self._sse.append_event(
+                        job_id=job_id,
+                        event="failed",
+                        status="FAILED",
+                        data={
+                            "stage": "FAILED",
+                            "progress": 100,
+                            "error": "Yêu cầu tạo cột mốc học tập đã bị hủy.",
+                            "error_code": "CANCELLED",
+                        },
+                    )
+
+                try:
+                    await asyncio.shield(_cancel_cleanup())
+                except Exception as release_exc:
+                    logging.getLogger(__name__).warning(
+                        "milestone_generation_cancel_release_failed",
+                        extra={
+                            "job_id": str(job_id),
+                            "roadmap_id": str(roadmap_id),
+                            "error_type": type(release_exc).__name__,
+                        },
+                    )
             raise
 
         except Exception as exc:
-            error_code, error_message = sanitize_sse_error_details(
+            error_code, error_message, error_details = sanitize_sse_error_details(
                 exc,
                 default_code="MILESTONE_GEN_FAILED",
                 default_message="Không thể sinh cột mốc học tập bằng AI. Vui lòng thử lại.",
             )
-            try:
-                await _release_once(error_code)
-            except Exception as release_exc:
-                logging.getLogger(__name__).warning(
-                    "milestone_generation_quota_release_failed",
-                    extra={
-                        "job_id": str(job_id),
-                        "roadmap_id": str(roadmap_id),
-                        "error_type": type(release_exc).__name__,
-                    },
-                )
+            if not reservation_finalized:
+                try:
+                    await _release_once(error_code)
+                except Exception as release_exc:
+                    logging.getLogger(__name__).warning(
+                        "milestone_generation_quota_release_failed",
+                        extra={
+                            "job_id": str(job_id),
+                            "roadmap_id": str(roadmap_id),
+                            "error_type": type(release_exc).__name__,
+                        },
+                    )
 
-            await self._sse.append_event(
-                job_id=job_id,
-                event="failed",
-                status="FAILED",
-                data={
+                failed_data: dict[str, Any] = {
                     "stage": "FAILED",
                     "progress": 100,
                     "error": error_message,
                     "error_code": error_code,
-                },
-            )
+                }
+                for detail_key, detail_val in error_details.items():
+                    failed_data.setdefault(detail_key, detail_val)
+                if error_details:
+                    failed_data["details"] = dict(error_details)
+
+                await self._sse.append_event(
+                    job_id=job_id,
+                    event="failed",
+                    status="FAILED",
+                    data=failed_data,
+                )
             raise
 
 
@@ -1052,6 +1128,7 @@ class InitiateMilestoneGenerationUseCase:
         idempotency_key: str | None = None,
         run_inline: bool = True,
         generation_strategy: str = "FULL_SCOPE",
+        additional_context: str | None = None,
     ) -> SseJobTicketDTO:
         roadmap = await self._roadmap_repo.get_by_id_for_user(roadmap_id, user_id)
         if roadmap is None:
@@ -1147,6 +1224,7 @@ class InitiateMilestoneGenerationUseCase:
                     roadmap_id=roadmap_id,
                     reservation_id=reservation_id,
                     generation_strategy=strategy.value,
+                    additional_context=additional_context,
                 )
             except Exception as exec_exc:
                 # Error is already recorded in the SSE job stream and quota is released

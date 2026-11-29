@@ -191,21 +191,21 @@
 
               <span
                 data-testid="milestones-count-badge"
-                class="font-mono text-xs font-medium text-[var(--p-text-muted-color,#555555)] bg-[var(--p-surface-100,#F3F3F1)] px-2.5 py-0.5 rounded-full border border-[var(--p-content-border-color,#DCDCDC)] shrink-0"
+                class="font-mono tabular-nums text-xs font-medium text-[var(--p-text-muted-color)] bg-[var(--p-surface-100)] px-2.5 py-0.5 rounded-full border border-[var(--p-content-border-color)] shrink-0"
               >
                 {{ editableMilestones().length }} cột mốc
               </span>
 
               <span
                 data-testid="total-estimated-hours-badge"
-                class="font-mono text-xs font-semibold text-[var(--p-primary-color,#246B4A)] bg-[var(--p-primary-50,#EBF3EE)] px-2.5 py-0.5 rounded-full border border-[var(--p-primary-color,#246B4A)]/20 shrink-0"
+                class="font-mono tabular-nums text-xs font-semibold text-[var(--p-primary-color)] bg-[var(--p-primary-50)] px-2.5 py-0.5 rounded-full border border-[var(--p-primary-color)]/20 shrink-0"
               >
                 Tổng ước tính: {{ totalEstimatedHours() }}h
               </span>
 
               <span
                 data-testid="step1-commitment-hours-badge"
-                class="font-mono text-xs font-medium text-[var(--p-text-muted-color,#555555)] bg-[var(--p-surface-50,#FAFAFA)] px-2.5 py-0.5 rounded-full border border-[var(--p-content-border-color,#DCDCDC)] shrink-0"
+                class="font-mono tabular-nums text-xs font-medium text-[var(--p-text-muted-color)] bg-[var(--p-surface-50)] px-2.5 py-0.5 rounded-full border border-[var(--p-content-border-color)] shrink-0"
               >
                 Cam kết Bước 1: {{ targetCapacityHours() }}h
               </span>
@@ -213,9 +213,20 @@
               @if (showSeparateHardCapacity()) {
                 <span
                   data-testid="backend-hard-capacity-badge"
-                  class="font-mono text-xs font-medium text-amber-800 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/40 px-2.5 py-0.5 rounded-full border border-amber-600/30 shrink-0"
+                  [attr.data-capacity-tone]="isHardCapacityTighter() ? 'tighter' : 'comfortable'"
+                  class="inline-flex items-center gap-1 font-mono tabular-nums text-xs font-medium px-2.5 py-0.5 rounded-full border shrink-0"
+                  [ngClass]="
+                    isHardCapacityTighter()
+                      ? 'text-[var(--warning)] bg-[var(--warning-soft)] border-[var(--warning)]/35'
+                      : 'text-[var(--p-text-muted-color)] bg-[var(--p-surface-100)] border-[var(--p-content-border-color)]'
+                  "
                 >
-                  Quỹ giờ rảnh: {{ backendHardCapacityHours() }}h
+                  <lucide-icon
+                    [name]="isHardCapacityTighter() ? 'alert-triangle' : 'clock'"
+                    [size]="12"
+                    aria-hidden="true"
+                  />
+                  <span>Quỹ giờ rảnh: {{ backendHardCapacityHours() }}h</span>
                 </span>
               }
             </div>
@@ -225,29 +236,28 @@
                 type="button"
                 (click)="onAddMilestone()"
                 data-testid="add-milestone-btn"
-                class="px-3 py-1.5 rounded-full bg-[var(--p-surface-0,#FFFFFF)] hover:bg-[var(--p-surface-100,#F5F5F3)] text-[var(--p-text-color,#111111)] border border-[var(--p-content-border-color,#DCDCDC)] text-xs font-medium transition-colors cursor-pointer inline-flex items-center gap-1 whitespace-nowrap"
+                class="px-3 py-1.5 rounded-full bg-[var(--p-surface-0)] hover:bg-[var(--p-surface-100)] text-[var(--p-text-color)] border border-[var(--p-content-border-color)] text-xs font-medium transition-colors cursor-pointer inline-flex items-center gap-1 whitespace-nowrap"
               >
-                <lucide-icon name="plus" [size]="14" class="text-[var(--p-primary-color,#246B4A)]" aria-hidden="true" />
+                <lucide-icon name="plus" [size]="14" class="text-[var(--p-primary-color)]" aria-hidden="true" />
                 <span>+ Thêm cột mốc</span>
               </button>
 
               <button
                 type="button"
                 (click)="toggleAdditionalContext()"
+                [attr.aria-expanded]="isContextExpanded()"
                 data-testid="toggle-context-btn"
                 class="px-3 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer inline-flex items-center gap-1 border whitespace-nowrap"
-                [class.bg-[#EBF3EE]]="isContextExpanded() || additionalContext().trim()"
-                [class.border-[#246B4A]]="isContextExpanded() || additionalContext().trim()"
-                [class.text-[#246B4A]]="isContextExpanded() || additionalContext().trim()"
-                [class.bg-[#FFFFFF]]="!isContextExpanded() && !additionalContext().trim()"
-                [class.border-[#DCDCDC]]="!isContextExpanded() && !additionalContext().trim()"
-                [class.text-[#777773]]="!isContextExpanded() && !additionalContext().trim()"
-                [class.hover:bg-[#F5F5F3]]="!isContextExpanded() && !additionalContext().trim()"
+                [ngClass]="
+                  isContextHighlighted()
+                    ? 'bg-[var(--p-primary-50)] border-[var(--p-primary-color)] text-[var(--p-primary-color)]'
+                    : 'bg-[var(--p-surface-0)] border-[var(--p-content-border-color)] text-[var(--p-text-muted-color)] hover:bg-[var(--p-surface-100)]'
+                "
               >
                 <lucide-icon name="sliders-horizontal" [size]="14" aria-hidden="true" />
                 <span>Ngữ cảnh</span>
                 @if (additionalContext().trim()) {
-                  <span class="w-1.5 h-1.5 rounded-full bg-[var(--p-primary-color,#246B4A)]"></span>
+                  <span class="w-1.5 h-1.5 rounded-full bg-[var(--p-primary-color)]"></span>
                 }
               </button>
 
@@ -308,6 +318,56 @@
           (approveFitCapacity)="onApproveFitCapacity($event)"
           (regenerateFitCapacity)="onRegenerateFitCapacity()"
         />
+
+        <!-- Non-Blocking Commitment Alignment Advisory -->
+        @if (showUnderCommitmentAdvisory()) {
+          <section
+            data-testid="commitment-under-allocation-advisory"
+            role="status"
+            aria-live="polite"
+            class="rounded-xl border border-[var(--p-content-border-color)] bg-[var(--p-surface-50)] text-[var(--p-text-color)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 shadow-2xs"
+          >
+            <div class="flex items-start gap-2.5 min-w-0 flex-1">
+              <div
+                class="w-7 h-7 rounded-lg bg-[var(--p-primary-50)] text-[var(--p-primary-color)] border border-[var(--p-primary-color)]/20 flex items-center justify-center shrink-0 mt-0.5"
+                aria-hidden="true"
+              >
+                <lucide-icon name="info" [size]="15" />
+              </div>
+              <div class="space-y-1 min-w-0">
+                <p class="text-xs sm:text-sm font-semibold text-[var(--p-text-color)]">
+                  Tổng thời lượng ước tính đang thấp hơn đáng kể so với cam kết Bước 1
+                </p>
+                <p class="text-xs text-[var(--p-text-muted-color)] leading-relaxed">
+                  Các cột mốc hiện tại ước tính
+                  <strong class="font-mono tabular-nums text-[var(--p-text-color)]">{{ totalEstimatedHours() }}h</strong>
+                  @if (commitmentUtilizationPercent() !== null) {
+                    (<span class="font-mono tabular-nums">~{{ commitmentUtilizationPercent() }}%</span>
+                    so với cam kết
+                    <strong class="font-mono tabular-nums text-[var(--p-text-color)]">{{ targetCapacityHours() }}h</strong>).
+                  }
+                  Nếu đây là mục tiêu rộng hoặc dài hạn, bạn có thể nhờ AI mở rộng thêm chiều sâu thực hành và dự án thực tế; nếu mục tiêu vốn ngắn gọn, bạn hoàn toàn có thể giữ nguyên hoặc rút ngắn ngày đích ở Bước 1.
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              data-testid="expand-depth-to-commitment-btn"
+              (click)="onExpandDepthToCommitment()"
+              [disabled]="
+                roadmapService.saving() ||
+                roadmapService.isApprovingMilestones() ||
+                roadmapService.isGeneratingStream() ||
+                roadmapService.isReadOnlyRoadmap()
+              "
+              class="w-full sm:w-auto px-3.5 py-2 rounded-full bg-[var(--p-surface-0)] hover:bg-[var(--p-primary-50)] text-[var(--p-primary-color)] border border-[var(--p-primary-color)]/35 disabled:opacity-50 disabled:cursor-not-allowed text-xs font-semibold transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5 shrink-0 whitespace-nowrap"
+            >
+              <lucide-icon name="sparkles" [size]="14" aria-hidden="true" />
+              <span>Mở rộng chiều sâu theo cam kết Bước 1</span>
+            </button>
+          </section>
+        }
 
         @if (editableMilestones().length === 0) {
           <!-- EMPTY MILESTONES STATE -->

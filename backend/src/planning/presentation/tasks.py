@@ -22,6 +22,7 @@ from src.planning.domain.exceptions.planning_exceptions import (
     SoftOverflowConfirmationRequiredError,
 )
 from src.planning.domain.models.roadmap import RoadmapStatus
+from src.planning.domain.models.schedule import ScheduleProposalStatus
 from src.planning.presentation.deps import (
     get_execute_milestone_generation_use_case,
     get_execute_schedule_proposal_generation_use_case,
@@ -60,6 +61,7 @@ from src.planning.presentation.deps import (
 from src.shared_kernel.infrastructure.database.session import async_session_factory
 from src.shared_kernel.infrastructure.outbox.relay import register_outbox_handler
 from src.shared_kernel.infrastructure.outbox.repository import SqlAlchemyOutboxRepository
+from src.shared_kernel.infrastructure.sse.job_store import TERMINAL_JOB_STATUSES
 from src.shared_kernel.infrastructure.worker.broker import (
     broker,
     get_registered_dependency_overrides,
@@ -86,6 +88,7 @@ async def execute_ai_roadmap_generation(
     user_id: str | None = None,
     roadmap_id: str | None = None,
     job_type: str = "SCHEDULE_PROPOSAL_GEN",
+    additional_context: str | None = None,
 ) -> None:
     """Taskiq background task calling the same Planning Use Case as inline execution (ADR-004/005)."""
     if not user_id or not roadmap_id:
@@ -148,6 +151,7 @@ async def execute_ai_roadmap_generation(
                     generation_strategy=(
                         job_type.split(":", 1)[1] if ":" in job_type else "FULL_SCOPE"
                     ),
+                    additional_context=additional_context,
                 )
             else:
                 proposal_repo = get_schedule_proposal_repository(session)
@@ -212,7 +216,7 @@ async def execute_ai_roadmap_generation(
             raise
         except Exception as exc:
             logger.exception("Background AI roadmap generation failed for job %s", job_id)
-            error_code, error_message = sanitize_sse_error_details(exc)
+            error_code, error_message, error_details = sanitize_sse_error_details(exc)
             if not execute_started:
                 try:
                     await session.rollback()
@@ -238,23 +242,44 @@ async def execute_ai_roadmap_generation(
                         job_id=UUID(job_id),
                         user_id=UUID(user_id),
                     )
-                    already_terminal = existing_job.status in ("COMPLETED", "FAILED") or any(
+                    already_terminal = existing_job.status in TERMINAL_JOB_STATUSES or any(
                         ev.event in ("completed", "failed") for ev in existing_job.events
                     )
                 except Exception:
                     already_terminal = False
 
+                if not already_terminal and execute_started and job_type != "MILESTONE_GEN":
+                    try:
+                        check_repo = get_schedule_proposal_repository(session)
+                        if check_repo is not None:
+                            draft = await check_repo.get_current_draft(UUID(roadmap_id))
+                            if (
+                                draft is not None
+                                and draft.status == ScheduleProposalStatus.DRAFT
+                                and draft.user_id == UUID(user_id)
+                                and str(draft.proposal_data.get("source_job_id") or "")
+                                == str(job_id)
+                            ):
+                                already_terminal = True
+                    except Exception:
+                        pass
+
                 if not already_terminal:
+                    failed_data: dict[str, Any] = {
+                        "stage": "FAILED",
+                        "progress": 100,
+                        "error": error_message,
+                        "error_code": error_code,
+                    }
+                    for detail_key, detail_val in error_details.items():
+                        failed_data.setdefault(detail_key, detail_val)
+                    if error_details:
+                        failed_data["details"] = dict(error_details)
                     await sse_store.append_event(
                         job_id=UUID(job_id),
                         event="failed",
                         status="FAILED",
-                        data={
-                            "stage": "FAILED",
-                            "progress": 100,
-                            "error": error_message,
-                            "error_code": error_code,
-                        },
+                        data=failed_data,
                     )
             except Exception:
                 pass
@@ -284,6 +309,7 @@ async def dispatch_ai_roadmap_generation(
     user_id: str,
     roadmap_id: str,
     job_type: str,
+    additional_context: str | None = None,
 ) -> None:
     """Enqueue Taskiq job with bounded broker probe and direct fallback when broker unreachable."""
     global _broker_retry_after
@@ -296,6 +322,7 @@ async def dispatch_ai_roadmap_generation(
                     user_id=user_id,
                     roadmap_id=roadmap_id,
                     job_type=job_type,
+                    additional_context=additional_context,
                 ),
                 timeout=0.5,
             )
@@ -313,6 +340,7 @@ async def dispatch_ai_roadmap_generation(
         user_id=user_id,
         roadmap_id=roadmap_id,
         job_type=job_type,
+        additional_context=additional_context,
     )
 
 

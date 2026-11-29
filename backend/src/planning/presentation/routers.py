@@ -1,4 +1,5 @@
-from collections.abc import AsyncGenerator
+import logging
+from collections.abc import AsyncGenerator, AsyncIterator
 from typing import Annotated
 from uuid import UUID
 
@@ -24,12 +25,19 @@ from src.planning.application.dtos.planning_dtos import (
     parse_clarification_context,
 )
 from src.planning.application.knowledge.safe_url_fetcher import UnsafeUrlError
-from src.planning.application.ports.sse_job_port import SseJobNotFoundError, SseJobPort
+from src.planning.application.ports.sse_job_port import (
+    SseEventRecord,
+    SseJobNotFoundError,
+    SseJobPort,
+)
 from src.planning.application.services.domino_shift_orchestrator import (
     DominoShiftExecutionSummary,
 )
 from src.planning.application.use_cases.knowledge_source_use_cases import (
     InvalidKnowledgeSourceError,
+)
+from src.planning.application.use_cases.proposal_generation_use_cases import (
+    build_proposal_completed_sse_data,
 )
 from src.planning.domain.exceptions.planning_exceptions import (
     ActiveStudySessionBlocksPauseError,
@@ -55,7 +63,11 @@ from src.planning.domain.models.goal import Goal
 from src.planning.domain.models.knowledge_source import KnowledgeSource
 from src.planning.domain.models.milestone import Milestone
 from src.planning.domain.models.roadmap import Roadmap
-from src.planning.domain.models.schedule import OfficialSchedule, ScheduleProposal
+from src.planning.domain.models.schedule import (
+    OfficialSchedule,
+    ScheduleProposal,
+    ScheduleProposalStatus,
+)
 from src.planning.domain.services.validation_types import (
     ScheduleCompletenessStatus,
     classify_schedule_completeness,
@@ -84,6 +96,7 @@ from src.planning.presentation.deps import (
     ResumeRoadmapUseCaseDep,
     RoadmapRepositoryDep,
     SaveManualPlanUseCaseDep,
+    ScheduleProposalRepositoryDep,
     SseJobStoreDep,
     SubmitClarificationAnswersUseCaseDep,
     UpdateMilestonesUseCaseDep,
@@ -137,8 +150,11 @@ from src.shared_kernel.domain.exceptions import DomainError
 from src.shared_kernel.infrastructure.security.rate_limiter import enforce_rate_limit
 from src.shared_kernel.infrastructure.sse.job_store import (
     DEFAULT_SSE_KEEPALIVE_INTERVAL_SECONDS,
+    TERMINAL_JOB_STATUSES,
     stream_sse_wire_with_keepalive,
 )
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/v1/planning", tags=["Planning & Roadmaps"])
 roadmaps_router = APIRouter(prefix="/api/v1/roadmaps", tags=["Roadmaps & AI Planning"])
@@ -744,6 +760,21 @@ def build_sse_event_generator(
     )
 
 
+async def _stream_recovered_sse_events(
+    prior_events: list[SseEventRecord],
+    completed_event: SseEventRecord,
+    *,
+    last_event_id: int | None = None,
+) -> AsyncIterator[SseEventRecord]:
+    cursor = int(last_event_id) if last_event_id is not None else 0
+    for ev in prior_events:
+        if ev.id > cursor:
+            cursor = ev.id
+            yield ev
+    if completed_event.id > cursor:
+        yield completed_event
+
+
 @roadmaps_router.get(
     "/jobs/{job_id}/stream",
     response_model=None,
@@ -753,11 +784,12 @@ async def stream_ai_generation_job(
     job_id: UUID,
     user_id: CurrentLearnerIdDep,
     sse_store: SseJobStoreDep,
+    proposal_repo: ScheduleProposalRepositoryDep,
     last_event_id_header: Annotated[str | None, Header(alias="Last-Event-ID")] = None,
     last_event_id_query: Annotated[int | None, Query(alias="last_event_id")] = None,
 ) -> StreamingResponse | JSONResponse:
     try:
-        await sse_store.get_job_for_user(job_id=job_id, user_id=user_id)
+        job = await sse_store.get_job_for_user(job_id=job_id, user_id=user_id)
     except DomainError as exc:
         return _handle_planning_error(exc)
 
@@ -768,13 +800,72 @@ async def stream_ai_generation_job(
         except ValueError:
             effective_last_id = None
 
-    return StreamingResponse(
-        build_sse_event_generator(
+    synthetic_completed_event: SseEventRecord | None = None
+    if job.job_type == "SCHEDULE_PROPOSAL_GEN" and job.status not in TERMINAL_JOB_STATUSES:
+        try:
+            draft_proposal = await proposal_repo.get_current_draft(job.roadmap_id)
+            if (
+                draft_proposal is not None
+                and draft_proposal.status == ScheduleProposalStatus.DRAFT
+                and draft_proposal.user_id == user_id
+                and str(draft_proposal.proposal_data.get("source_job_id") or "") == str(job_id)
+            ):
+                completed_data = build_proposal_completed_sse_data(draft_proposal)
+                try:
+                    await sse_store.append_event(
+                        job_id=job_id,
+                        event="completed",
+                        status="COMPLETED",
+                        data=completed_data,
+                    )
+                except Exception as backfill_exc:
+                    logger.warning(
+                        "sse_post_commit_recovery_backfill_failed",
+                        extra={
+                            "job_id": str(job_id),
+                            "roadmap_id": str(job.roadmap_id),
+                            "proposal_id": str(draft_proposal.id),
+                            "error_type": type(backfill_exc).__name__,
+                        },
+                    )
+                    next_id = max((ev.id for ev in job.events), default=0) + 1
+                    fallback_data = dict(completed_data)
+                    fallback_data.setdefault("id", next_id)
+                    fallback_data.setdefault("event", "completed")
+                    synthetic_completed_event = SseEventRecord(
+                        id=next_id,
+                        event="completed",
+                        data=fallback_data,
+                    )
+        except Exception as recovery_exc:
+            logger.warning(
+                "sse_post_commit_recovery_lookup_failed",
+                extra={
+                    "job_id": str(job_id),
+                    "roadmap_id": str(job.roadmap_id),
+                    "error_type": type(recovery_exc).__name__,
+                },
+            )
+
+    if synthetic_completed_event is not None:
+        wire_generator = stream_sse_wire_with_keepalive(
+            _stream_recovered_sse_events(
+                list(job.events),
+                synthetic_completed_event,
+                last_event_id=effective_last_id,
+            ),
+            keepalive_interval_seconds=DEFAULT_SSE_KEEPALIVE_INTERVAL_SECONDS,
+        )
+    else:
+        wire_generator = build_sse_event_generator(
             sse_store,
             job_id=job_id,
             user_id=user_id,
             last_event_id=effective_last_id,
-        ),
+        )
+
+    return StreamingResponse(
+        wire_generator,
         media_type="text/event-stream",
         headers={
             "Cache-Control": "no-cache",
@@ -1201,6 +1292,11 @@ async def initiate_milestone_generation_job(
     idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
 ) -> SseJobTicketResponse | JSONResponse:
     try:
+        additional_context = (
+            (request.additional_context.strip() or None)
+            if (request is not None and request.additional_context)
+            else None
+        )
         ticket = await use_case.execute(
             user_id=user_id,
             roadmap_id=roadmap_id,
@@ -1209,6 +1305,7 @@ async def initiate_milestone_generation_job(
             generation_strategy=(
                 request.generation_strategy if request is not None else "FULL_SCOPE"
             ),
+            additional_context=additional_context,
         )
         if not ticket.is_existing:
             await dispatch_ai_roadmap_generation(
@@ -1217,6 +1314,7 @@ async def initiate_milestone_generation_job(
                 user_id=str(user_id),
                 roadmap_id=str(roadmap_id),
                 job_type=ticket.job_type,
+                additional_context=additional_context,
             )
         return _to_ticket_response(ticket)
     except DomainError as exc:

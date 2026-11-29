@@ -354,7 +354,8 @@ def get_sse_job_store() -> SseJobPort:
 
 def get_grounded_resource_discovery() -> GroundedResourceDiscoveryPort:
     """Build Tier 2 grounded resource discovery adapter (NoOp in test/mock/disabled mode)."""
-    redis_client = getattr(default_redis_sse_job_store, "_redis", None)
+    getter = getattr(default_redis_sse_job_store, "get_redis_client", None)
+    redis_client = getter() if callable(getter) else None
     return build_grounded_resource_discovery_from_settings(redis_client=redis_client)
 
 
@@ -1262,3 +1263,6 @@ KnowledgeSourceRepositoryDep = Annotated[
 ]
 GoalRepositoryDep = Annotated[GoalRepositoryPort, Depends(get_goal_repository)]
 RoadmapRepositoryDep = Annotated[RoadmapRepositoryPort, Depends(get_roadmap_repository)]
+ScheduleProposalRepositoryDep = Annotated[
+    ScheduleProposalRepositoryPort, Depends(get_schedule_proposal_repository)
+]
