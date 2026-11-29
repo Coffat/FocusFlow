@@ -112,7 +112,7 @@ Chạy toàn hệ thống: `docker compose up --build`. Chế độ offline/demo
 - Thêm bảng mới hoặc đổi số lượng 35 bảng (12 `account`, 10 `planning`, 5 `execution`, 4 `evaluation`, 4 `shared_kernel`).
 - Sửa nội dung ADR/SRS (chỉ đề xuất thay đổi).
 - Xóa dữ liệu, `git push --force`, đổi cấu hình CI/CD, hoặc chạm vào file `.env` thật.
-- Gọi LLM thật hoặc cổng thanh toán thật trong test/CI.
+- Gọi cổng thanh toán thật trong test/CI. (Gọi LLM thật được phép khi chạy thí nghiệm/eval thủ công có chủ đích; CI vẫn dùng mock provider.)
 - Bỏ qua hoặc "tắt" lint/import-linter/mypy để cho qua; hãy sửa thiết kế.
 
 ## 9. Cách giao tiếp
@@ -121,3 +121,7 @@ Chạy toàn hệ thống: `docker compose up --build`. Chế độ offline/demo
 - Nói rõ cái gì đã làm, cái gì chưa chắc, cái gì cần xác nhận. Không nói quá về mức độ kiểm chứng.
 - Khi phát hiện mâu thuẫn tài liệu hoặc rủi ro nghiệp vụ, báo ngay thay vì tự xử lý âm thầm.
 - Văn bản giao diện người dùng viết bằng tiếng Việt, dùng đúng thuật ngữ trong SRS.
+
+## 10. Spec Kit
+
+Repo dùng GitHub Spec Kit; constitution tại `.specify/memory/constitution.md` bổ sung các nguyên tắc cho tài liệu `specs/<feature>/`. Luồng chuẩn: Specify → Clarify (khi có điểm mơ hồ đáng kể) → Plan → Tasks → Analyze → Implement. Với mỗi bước, dùng skill theo phạm vi: `usecase-analyst`/`srs-trace` cho yêu cầu và truy vết; `software-architect` cùng skill UML/database/API phù hợp cho thiết kế; `focusflow-backend` và/hoặc `focusflow-frontend` trước khi lập kế hoạch chi tiết hoặc sửa code. Không để Spec Kit artifacts ghi đè SRS, ADR, hay các feature spec hiện có; phát hiện mâu thuẫn thì theo mục 3 và báo rõ.
