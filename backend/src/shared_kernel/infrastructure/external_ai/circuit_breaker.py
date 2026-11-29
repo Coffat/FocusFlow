@@ -443,6 +443,15 @@ class CircuitBreakingLLMProvider(LLMProviderPort):
         return bool(getattr(self._provider, "supports_native_structured_output", True))
 
     @property
+    def supports_structured_streaming(self) -> bool:
+        return bool(getattr(self._provider, "supports_structured_streaming", False))
+
+    @property
+    def last_stream_usage(self) -> dict[str, Any]:
+        raw = getattr(self._provider, "last_stream_usage", None)
+        return dict(raw) if isinstance(raw, dict) else {}
+
+    @property
     def model_identifier(self) -> str:
         return str(getattr(self._provider, "model_identifier", "gemini-3.8-flash"))
 
@@ -508,12 +517,18 @@ class CircuitBreakingLLMProvider(LLMProviderPort):
         *,
         system_prompt: str,
         user_prompt: str,
+        response_schema: dict[str, Any] | type[Any] | None = None,
+        thinking_level: str | None = None,
+        timeout_seconds: float | None = None,
     ) -> AsyncIterator[str]:
         is_half_open_probe = await self._before_call()
         try:
             async for chunk in self._provider.stream_structured(
                 system_prompt=system_prompt,
                 user_prompt=user_prompt,
+                response_schema=response_schema,
+                thinking_level=thinking_level,
+                timeout_seconds=timeout_seconds,
             ):
                 yield chunk
         except asyncio.CancelledError:

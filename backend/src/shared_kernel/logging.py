@@ -28,6 +28,16 @@ SENSITIVE_KEYS = frozenset(
         "calendar_encryption_key",
         "google_client_secret",
         "payment_webhook_secret",
+        "payos_api_key",
+        "payos_checksum_key",
+        "momo_access_key",
+        "momo_secret_key",
+        "vnpay_hash_secret",
+        "vnp_securehash",
+        "signature",
+        "x-api-key",
+        "x-client-id",
+        "x-webhook-signature",
     }
 )
 

@@ -40,6 +40,9 @@ AUTH_COOKIE_NAMES: frozenset[str] = frozenset({"access_token", "refresh_token"})
 EXEMPT_WEBHOOK_PATHS: frozenset[str] = frozenset(
     {
         "/api/v1/account/billing/webhook",
+        "/api/v1/account/billing/webhooks/payos",
+        "/api/v1/account/billing/webhooks/momo",
+        "/api/v1/account/billing/webhooks/vnpay",
         "/api/v1/calendar/webhooks/google",
     }
 )

@@ -8,7 +8,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict FA8IxWuGbWEWhcFlpg0blspYwckeVrF3PZcZzgbzq1vBCWQ3pmiegpxtB8p1fNh
+\restrict yFMrZFaeYlLidfzEj0ZyeqcO9V7Sx78W64udd3TdWFe8qn5J4FXMTtg2AUhgkXW
 
 -- Dumped from database version 16.15 (Debian 16.15-1.pgdg12+2)
 -- Dumped by pg_dump version 16.15 (Debian 16.15-1.pgdg12+2)
@@ -447,9 +447,12 @@ CREATE TABLE public.milestones (
     required_concepts jsonb DEFAULT '[]'::jsonb NOT NULL,
     unverified_concepts jsonb DEFAULT '[]'::jsonb NOT NULL,
     prerequisite_milestone_ids jsonb DEFAULT '[]'::jsonb NOT NULL,
+    phase_name character varying(120),
+    phase_order integer,
     CONSTRAINT chk_milestones_proof_status CHECK (((proof_status)::text = ANY ((ARRAY['UNVERIFIED'::character varying, 'PENDING_REVIEW'::character varying, 'PROVEN'::character varying, 'NEEDS_REVIEW'::character varying])::text[]))),
     CONSTRAINT chk_milestones_seq CHECK ((sequence_order >= 1)),
-    CONSTRAINT chk_milestones_status CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'APPROVED'::character varying, 'IN_PROGRESS'::character varying, 'COMPLETED'::character varying])::text[])))
+    CONSTRAINT chk_milestones_status CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'APPROVED'::character varying, 'IN_PROGRESS'::character varying, 'COMPLETED'::character varying])::text[]))),
+    CONSTRAINT ck_milestones_phase_order_positive CHECK (((phase_order IS NULL) OR (phase_order >= 1)))
 );
 
 
@@ -554,10 +557,27 @@ CREATE TABLE public.payment_transactions (
     paid_at timestamp with time zone,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    payment_method character varying(20) DEFAULT 'VIETQR'::character varying NOT NULL,
+    plan_code character varying(32) DEFAULT 'PREMIUM_MONTHLY'::character varying NOT NULL,
+    expires_at timestamp with time zone NOT NULL,
+    checkout_url text,
+    qr_code_data text,
+    provider_order_id character varying(100),
+    provider_txn_id character varying(100),
+    payment_instructions jsonb,
+    failure_reason character varying(255),
+    late_payment_reconciled boolean DEFAULT false NOT NULL,
+    manual_reconciled boolean DEFAULT false NOT NULL,
+    bank_ref_code character varying(100),
+    reconciliation_reason text,
+    reconciled_by_admin_id uuid,
+    reconciled_at timestamp with time zone,
     CONSTRAINT chk_payment_transactions_amount CHECK ((amount_vnd > 0)),
+    CONSTRAINT chk_payment_transactions_method CHECK (((payment_method)::text = ANY ((ARRAY['VIETQR'::character varying, 'MOMO'::character varying, 'VNPAY'::character varying])::text[]))),
     CONSTRAINT chk_payment_transactions_paid_at CHECK (((((status)::text = ANY ((ARRAY['PAID'::character varying, 'REFUNDED'::character varying])::text[])) AND (paid_at IS NOT NULL)) OR (((status)::text <> ALL ((ARRAY['PAID'::character varying, 'REFUNDED'::character varying])::text[])) AND (paid_at IS NULL)))),
-    CONSTRAINT chk_payment_transactions_provider CHECK (((gateway_provider)::text = ANY ((ARRAY['PAYOS'::character varying, 'VNPAY'::character varying, 'MOCK'::character varying])::text[]))),
-    CONSTRAINT chk_payment_transactions_status CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'PAID'::character varying, 'FAILED'::character varying, 'CANCELLED'::character varying, 'REFUNDED'::character varying])::text[])))
+    CONSTRAINT chk_payment_transactions_plan_code CHECK (((plan_code)::text = ANY ((ARRAY['PREMIUM_MONTHLY'::character varying, 'PREMIUM_YEARLY'::character varying])::text[]))),
+    CONSTRAINT chk_payment_transactions_provider CHECK (((gateway_provider)::text = ANY ((ARRAY['PAYOS'::character varying, 'MOMO'::character varying, 'VNPAY'::character varying, 'MOCK'::character varying])::text[]))),
+    CONSTRAINT chk_payment_transactions_status CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'PAID'::character varying, 'FAILED'::character varying, 'CANCELLED'::character varying, 'EXPIRED'::character varying, 'REFUNDED'::character varying])::text[])))
 );
 
 
@@ -821,6 +841,7 @@ CREATE TABLE public.users (
     is_locked boolean DEFAULT false NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    premium_expires_at timestamp with time zone,
     CONSTRAINT chk_users_role CHECK (((role)::text = ANY ((ARRAY['LEARNER'::character varying, 'ADMIN'::character varying])::text[]))),
     CONSTRAINT chk_users_tier CHECK (((tier)::text = ANY ((ARRAY['FREE'::character varying, 'PREMIUM'::character varying])::text[])))
 );
@@ -1474,6 +1495,13 @@ CREATE INDEX idx_pause_records_roadmap_id ON public.pause_records USING btree (r
 
 
 --
+-- Name: idx_payment_transactions_pending_expires; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_payment_transactions_pending_expires ON public.payment_transactions USING btree (expires_at) WHERE ((status)::text = 'PENDING'::text);
+
+
+--
 -- Name: idx_payment_transactions_status; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1705,6 +1733,13 @@ CREATE INDEX idx_tasks_scheduled_start ON public.tasks USING btree (scheduled_st
 
 
 --
+-- Name: idx_users_premium_expires; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_users_premium_expires ON public.users USING btree (tier, premium_expires_at) WHERE (((tier)::text = 'PREMIUM'::text) AND (premium_expires_at IS NOT NULL));
+
+
+--
 -- Name: idx_workflow_runs_goal_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1765,6 +1800,13 @@ CREATE UNIQUE INDEX uq_ai_usage_logs_idempotency_key ON public.ai_usage_logs USI
 --
 
 CREATE UNIQUE INDEX uq_notifications_user_event_type ON public.notifications USING btree (user_id, event_id, notification_type) WHERE (event_id IS NOT NULL);
+
+
+--
+-- Name: uq_payment_transactions_provider_order; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX uq_payment_transactions_provider_order ON public.payment_transactions USING btree (gateway_provider, provider_order_id) WHERE (provider_order_id IS NOT NULL);
 
 
 --
@@ -2115,6 +2157,14 @@ ALTER TABLE ONLY public.pause_records
 
 
 --
+-- Name: payment_transactions fk_payment_transactions_reconciled_by; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.payment_transactions
+    ADD CONSTRAINT fk_payment_transactions_reconciled_by FOREIGN KEY (reconciled_by_admin_id) REFERENCES public.users(id) ON DELETE SET NULL;
+
+
+--
 -- Name: payment_transactions fk_payment_transactions_user; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2446,5 +2496,5 @@ ALTER TABLE ONLY public.workflow_step_executions
 -- PostgreSQL database dump complete
 --
 
-\unrestrict FA8IxWuGbWEWhcFlpg0blspYwckeVrF3PZcZzgbzq1vBCWQ3pmiegpxtB8p1fNh
+\unrestrict yFMrZFaeYlLidfzEj0ZyeqcO9V7Sx78W64udd3TdWFe8qn5J4FXMTtg2AUhgkXW
 
