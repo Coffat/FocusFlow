@@ -1,96 +1,113 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
-import { Observable, catchError, finalize, forkJoin, of, tap, throwError } from 'rxjs';
+import { Observable } from 'rxjs';
 import { API_ENDPOINTS } from '../../../core/constants/api-endpoints';
-import { EntityInvalidationService } from '../../../core/services/entity-invalidation.service';
-import { RoadmapStore } from '../../../core/stores/roadmap.store';
-import { parseHttpErrorMessage } from '../../../core/utils/error-parser.util';
+import { normalizeApiError } from '../../../core/api/error-messages';
 import {
+  BatchBacklogRequest,
+  BatchBacklogResponse,
+  DominoShiftRoadmapResponse,
+  PauseRoadmapRequest,
   RescheduleTaskRequest,
-  RoadmapResponse,
-  ScheduleDayGroup,
+  ResumeRoadmapRequest,
+  ScheduleApiError,
+  ScheduleChangeHistoryResponse,
   ScheduleProposalResponse,
+  SoftOverflowWarningSchema,
+  SseJobTicketResponse,
+  StartSessionRequest,
+  StudySessionResponse,
   TaskResponse,
-  WeeklyScheduleItemResponse,
+  WebcalRevokeResponseDTO,
+  WebcalRotateResponseDTO,
+  WebcalStatusResponseDTO,
   WeeklyScheduleResponse,
 } from '../models/schedule.model';
 
-export interface ScheduleApiError {
-  code: string | null;
-  message: string;
-  violations: string[];
-  isOffline: boolean;
+const SCHEDULE_EXTRA_ENDPOINTS = {
+  BATCH_BACKLOG: '/api/v1/tasks/batch-backlog',
+  SCHEDULE_CHANGES: '/api/v1/planning/schedule-changes',
+  EXPORT_ICS: '/api/v1/account/calendar/export.ics',
+} as const;
+
+const DOMAIN_ERROR_MESSAGES_VI: Readonly<Record<string, string>> = {
+  SOFT_OVERFLOW_CONFIRMATION_REQUIRED:
+    'Phát sinh cảnh báo Soft Overflow (≤ 30 phút ở phiên cuối ngày). Vui lòng xem chi tiết và tích xác nhận để hoàn tất Domino Shift.',
+  ACTIVE_STUDY_SESSION_BLOCKS_PAUSE:
+    'Không thể tạm dừng vì lộ trình đang có phiên học diễn ra (IN_PROGRESS). Hãy kết thúc phiên học hiện tại trước.',
+  ACTIVE_ROADMAP_LIMIT_EXCEEDED:
+    'Bạn đã đạt giới hạn số lộ trình đang hoạt động cùng lúc theo gói tài khoản hiện tại.',
+  INVALID_ROADMAP_STATE_TRANSITION:
+    'Trạng thái hiện tại của lộ trình không hợp lệ để thực hiện thao tác này.',
+  INVALID_PAUSE_DATE_RANGE:
+    'Khoảng ngày tạm dừng không hợp lệ. Ngày bắt đầu phải từ hôm nay trở đi và ngày kết thúc không được trước ngày bắt đầu.',
+};
+
+function parseSoftOverflowWarnings(raw: unknown): SoftOverflowWarningSchema[] {
+  if (!Array.isArray(raw)) return [];
+  const result: SoftOverflowWarningSchema[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const rec = item as Record<string, unknown>;
+    const taskIndex = typeof rec['task_index'] === 'number' ? rec['task_index'] : result.length;
+    const taskTitle =
+      typeof rec['task_title'] === 'string' && rec['task_title'].trim()
+        ? rec['task_title'].trim()
+        : `Nhiệm vụ #${taskIndex + 1}`;
+    const scheduledDate =
+      typeof rec['scheduled_date'] === 'string' ? rec['scheduled_date'] : '';
+    const overflowMinutes =
+      typeof rec['overflow_minutes'] === 'number' ? rec['overflow_minutes'] : 0;
+    const message =
+      typeof rec['message'] === 'string' && rec['message'].trim()
+        ? rec['message'].trim()
+        : `Tràn khung giờ +${overflowMinutes} phút (Soft Overflow ≤ 30 phút).`;
+    result.push({
+      task_index: taskIndex,
+      task_title: taskTitle,
+      scheduled_date: scheduledDate,
+      overflow_minutes: overflowMinutes,
+      message,
+    });
+  }
+  return result;
 }
 
-export function formatLocalDateKey(d: Date): string {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
-}
-
-export function getLocalMondayIso(offsetWeeks = 0): string {
-  const now = new Date();
-  const day = now.getDay();
-  const diffToMonday = day === 0 ? -6 : 1 - day;
-  const monday = new Date(
-    now.getFullYear(),
-    now.getMonth(),
-    now.getDate() + diffToMonday + offsetWeeks * 7
-  );
-  return formatLocalDateKey(monday);
-}
-
-export function extractLocalDateFromItem(item: WeeklyScheduleItemResponse): string {
-  if (item.start_time) {
-    const dt = new Date(item.start_time);
-    if (!Number.isNaN(dt.getTime())) {
-      return formatLocalDateKey(dt);
+function appendViolations(target: string[], raw: unknown): void {
+  if (!Array.isArray(raw)) return;
+  for (const v of raw) {
+    if (typeof v === 'string' && v.trim()) {
+      target.push(v.trim());
+    } else if (v && typeof v === 'object') {
+      const rec = v as Record<string, unknown>;
+      const msg = rec['message'] ?? rec['suggested_fix'] ?? rec['rule_code'];
+      if (typeof msg === 'string' && msg.trim()) {
+        target.push(msg.trim());
+      }
     }
   }
-  return item.block_date;
-}
-
-export function formatLocalTimeRange(startIso: string, endIso: string): string {
-  const fmt = (iso: string): string => {
-    const dt = new Date(iso);
-    if (Number.isNaN(dt.getTime())) return iso;
-    return dt.toLocaleTimeString('vi-VN', {
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-    });
-  };
-  return `${fmt(startIso)} – ${fmt(endIso)}`;
 }
 
 export function parseScheduleApiError(
   err: unknown,
   fallback = 'Không thể thực hiện thao tác lịch học.'
 ): ScheduleApiError {
+  const normalized = normalizeApiError(err, fallback);
+  const violations: string[] = [];
+  let softOverflowWarnings: SoftOverflowWarningSchema[] = [];
+  let overflowMinutes: number | undefined;
+
   if (err instanceof HttpErrorResponse) {
     const body =
       err.error && typeof err.error === 'object' ? (err.error as Record<string, unknown>) : null;
-    const code = body && typeof body['code'] === 'string' ? body['code'] : null;
     const details =
       body && body['details'] && typeof body['details'] === 'object'
         ? (body['details'] as Record<string, unknown>)
         : null;
 
-    const violations: string[] = [];
-    if (details && Array.isArray(details['violations'])) {
-      for (const v of details['violations']) {
-        if (typeof v === 'string') {
-          violations.push(v);
-        } else if (v && typeof v === 'object') {
-          const rec = v as Record<string, unknown>;
-          const msg = rec['message'] ?? rec['suggested_fix'] ?? rec['rule_code'];
-          if (typeof msg === 'string' && msg.trim()) {
-            violations.push(msg.trim());
-          }
-        }
-      }
-    }
+    appendViolations(violations, details?.['violations']);
+    appendViolations(violations, body?.['violations']);
+
     if (details && Array.isArray(details['calendar_conflicts'])) {
       for (const c of details['calendar_conflicts']) {
         if (typeof c === 'string') {
@@ -104,231 +121,155 @@ export function parseScheduleApiError(
       }
     }
 
-    return {
-      code,
-      message: parseHttpErrorMessage(err, fallback),
-      violations,
-      isOffline: err.status === 0,
-    };
-  }
-  return { code: null, message: fallback, violations: [], isOffline: false };
-}
+    const rawWarnings = body?.['soft_overflow_warnings'] ?? details?.['soft_overflow_warnings'];
+    softOverflowWarnings = parseSoftOverflowWarnings(rawWarnings);
 
-const WEEKDAY_NAMES_VI = [
-  'Chủ Nhật',
-  'Thứ Hai',
-  'Thứ Ba',
-  'Thứ Tư',
-  'Thứ Năm',
-  'Thứ Sáu',
-  'Thứ Bảy',
-];
+    const rawOverflow = body?.['overflow_minutes'] ?? details?.['overflow_minutes'];
+    overflowMinutes = typeof rawOverflow === 'number' ? rawOverflow : undefined;
+  }
+
+  const mappedMessage = normalized.code ? DOMAIN_ERROR_MESSAGES_VI[normalized.code] : undefined;
+
+  return {
+    code: normalized.code,
+    status: normalized.status,
+    message: mappedMessage ?? normalized.message,
+    violations,
+    isOffline: normalized.isOffline,
+    isTimeout: normalized.isTimeout,
+    correlationId: normalized.correlationId,
+    retryAfterSeconds: normalized.retryAfterSeconds,
+    ...(softOverflowWarnings.length > 0 ? { softOverflowWarnings } : {}),
+    ...(overflowMinutes !== undefined ? { overflowMinutes } : {}),
+  };
+}
 
 @Injectable({
   providedIn: 'root',
 })
 export class ScheduleService {
   private readonly http = inject(HttpClient);
-  private readonly roadmapStore = inject(RoadmapStore);
-  private readonly entityInvalidation = inject(EntityInvalidationService);
 
-  private weeklyRequestSeq = 0;
-
-  readonly weeklySchedule = signal<WeeklyScheduleResponse | null>(null);
-  readonly roadmaps = this.roadmapStore.roadmaps;
-  readonly weekOffset = signal<number>(0);
-
-  readonly isLoading = signal<boolean>(false);
-  readonly isSubmitting = signal<boolean>(false);
-  readonly errorState = signal<ScheduleApiError | null>(null);
-
-  readonly items = computed<WeeklyScheduleItemResponse[]>(
-    () => this.weeklySchedule()?.items ?? []
-  );
-
-  readonly dayGroups = computed<ScheduleDayGroup[]>(() => {
-    const items = this.items();
-    if (items.length === 0) return [];
-
-    const todayKey = formatLocalDateKey(new Date());
-    const grouped = new Map<string, WeeklyScheduleItemResponse[]>();
-
-    for (const item of items) {
-      const dateKey = extractLocalDateFromItem(item);
-      const list = grouped.get(dateKey) ?? [];
-      list.push(item);
-      grouped.set(dateKey, list);
-    }
-
-    const sortedKeys = Array.from(grouped.keys()).sort();
-    return sortedKeys.map((dateKey) => {
-      const dayItems = (grouped.get(dateKey) ?? []).slice().sort((a, b) =>
-        a.start_time.localeCompare(b.start_time)
-      );
-      const [y, m, d] = dateKey.split('-').map(Number);
-      const dt = new Date(y, (m || 1) - 1, d || 1);
-      const weekday = WEEKDAY_NAMES_VI[dt.getDay()] ?? '';
-      const formattedDate = `${String(d || 1).padStart(2, '0')}/${String(m || 1).padStart(2, '0')}/${y}`;
-      return {
-        localDate: dateKey,
-        dayLabel: `${weekday}, ${formattedDate}`,
-        isToday: dateKey === todayKey,
-        items: dayItems,
-      };
-    });
-  });
-
-  clearError(): void {
-    this.errorState.set(null);
-  }
-
-  loadWeeklySchedule(weekStart?: string | null): Observable<WeeklyScheduleResponse | null> {
-    const seq = ++this.weeklyRequestSeq;
-    this.isLoading.set(true);
-    this.errorState.set(null);
-
+  getWeeklySchedule(
+    weekStart?: string | null,
+    roadmapId?: string | null
+  ): Observable<WeeklyScheduleResponse> {
     let params = new HttpParams();
     if (weekStart) {
       params = params.set('week_start', weekStart);
     }
+    if (roadmapId) {
+      params = params.set('roadmap_id', roadmapId);
+    }
 
-    return this.http
-      .get<WeeklyScheduleResponse>(API_ENDPOINTS.TASKS.SCHEDULE_WEEK, {
-        params,
-        withCredentials: true,
-      })
-      .pipe(
-        tap((res) => {
-          if (seq !== this.weeklyRequestSeq) {
-            return;
-          }
-          this.weeklySchedule.set(res);
-        }),
-        catchError((err: unknown) => {
-          if (seq === this.weeklyRequestSeq) {
-            this.errorState.set(parseScheduleApiError(err, 'Không thể tải thời khóa biểu tuần.'));
-          }
-          return of(null);
-        }),
-        finalize(() => {
-          if (seq === this.weeklyRequestSeq) {
-            this.isLoading.set(false);
-          }
-        })
-      );
-  }
-
-  loadRoadmaps(force = false): Observable<RoadmapResponse[]> {
-    return this.roadmapStore.loadRoadmaps({ force });
+    return this.http.get<WeeklyScheduleResponse>(API_ENDPOINTS.TASKS.SCHEDULE_WEEK, {
+      params,
+      withCredentials: true,
+    });
   }
 
   rescheduleTask(taskId: string, payload: RescheduleTaskRequest): Observable<TaskResponse> {
-    this.isSubmitting.set(true);
-    this.errorState.set(null);
-
-    return this.http
-      .post<TaskResponse>(API_ENDPOINTS.TASKS.RESCHEDULE(taskId), payload, {
-        withCredentials: true,
-      })
-      .pipe(
-        tap((updated) => {
-          this.entityInvalidation.notifyTaskMutated(updated);
-          this.entityInvalidation.invalidate('tasks', 'dashboard', 'workspace', 'analytics');
-        }),
-        catchError((err: unknown) => {
-          this.errorState.set(parseScheduleApiError(err, 'Không thể dời lịch nhiệm vụ.'));
-          return throwError(() => err);
-        }),
-        finalize(() => {
-          this.isSubmitting.set(false);
-        })
-      );
+    return this.http.post<TaskResponse>(API_ENDPOINTS.TASKS.RESCHEDULE(taskId), payload, {
+      withCredentials: true,
+    });
   }
 
-  moveTasksToBacklog(taskIds: string[], reason?: string | null): Observable<TaskResponse[]> {
-    const uniqueIds = Array.from(new Set(taskIds.filter((id) => !!id)));
-    if (uniqueIds.length === 0) {
-      return of([]);
-    }
+  batchMoveToBacklog(payload: BatchBacklogRequest): Observable<BatchBacklogResponse> {
+    return this.http.post<BatchBacklogResponse>(SCHEDULE_EXTRA_ENDPOINTS.BATCH_BACKLOG, payload, {
+      withCredentials: true,
+    });
+  }
 
-    this.isSubmitting.set(true);
-    this.errorState.set(null);
-
-    const requests = uniqueIds.map((id) =>
-      this.http.post<TaskResponse>(
-        API_ENDPOINTS.TASKS.RESCHEDULE(id),
-        {
-          scheduled_date: null,
-          scheduled_start: null,
-          scheduled_end: null,
-          reason: reason || 'Chuyển nhiệm vụ chưa xong hôm nay về Backlog',
-          allow_stalled_commitment: false,
-          confirm_soft_overflow: false,
-        } satisfies RescheduleTaskRequest,
-        { withCredentials: true }
-      )
+  pauseRoadmap(
+    roadmapId: string,
+    payload: PauseRoadmapRequest
+  ): Observable<DominoShiftRoadmapResponse> {
+    return this.http.post<DominoShiftRoadmapResponse>(
+      API_ENDPOINTS.ROADMAPS.PAUSE(roadmapId),
+      payload,
+      { withCredentials: true }
     );
+  }
 
-    return forkJoin(requests).pipe(
-      tap((updatedList) => {
-        for (const updated of updatedList) {
-          this.entityInvalidation.notifyTaskMutated(updated);
-        }
-        this.entityInvalidation.invalidate('tasks', 'dashboard', 'workspace', 'analytics');
-      }),
-      catchError((err: unknown) => {
-        this.errorState.set(
-          parseScheduleApiError(err, 'Không thể chuyển một số nhiệm vụ về Backlog.')
-        );
-        return throwError(() => err);
-      }),
-      finalize(() => {
-        this.isSubmitting.set(false);
-      })
+  resumeRoadmap(
+    roadmapId: string,
+    payload: ResumeRoadmapRequest = { confirm_soft_overflow: false }
+  ): Observable<DominoShiftRoadmapResponse> {
+    return this.http.post<DominoShiftRoadmapResponse>(
+      API_ENDPOINTS.ROADMAPS.RESUME(roadmapId),
+      payload,
+      { withCredentials: true }
     );
   }
 
   reoptimizeRoadmapSchedule(roadmapId: string): Observable<ScheduleProposalResponse> {
-    this.isSubmitting.set(true);
-    this.errorState.set(null);
-
-    return this.http
-      .post<ScheduleProposalResponse>(
-        API_ENDPOINTS.ROADMAPS.REOPTIMIZE_SCHEDULE(roadmapId),
-        {},
-        { withCredentials: true }
-      )
-      .pipe(
-        catchError((err: unknown) => {
-          this.errorState.set(
-            parseScheduleApiError(err, 'Không thể tạo đề xuất tái tối ưu lịch trình.')
-          );
-          return throwError(() => err);
-        }),
-        finalize(() => {
-          this.isSubmitting.set(false);
-        })
-      );
+    return this.http.post<ScheduleProposalResponse>(
+      API_ENDPOINTS.ROADMAPS.REOPTIMIZE_SCHEDULE(roadmapId),
+      {},
+      { withCredentials: true }
+    );
   }
 
-  pauseRoadmap(roadmapId: string): Observable<RoadmapResponse> {
-    this.isSubmitting.set(true);
-    this.errorState.set(null);
+  triggerOverdueReviseJob(roadmapId: string): Observable<SseJobTicketResponse> {
+    return this.http.post<SseJobTicketResponse>(
+      API_ENDPOINTS.ROADMAPS.OVERDUE_REVISE(roadmapId),
+      {},
+      { withCredentials: true }
+    );
+  }
 
-    return this.http
-      .post<RoadmapResponse>(API_ENDPOINTS.ROADMAPS.PAUSE(roadmapId), {}, { withCredentials: true })
-      .pipe(
-        tap((updated) => {
-          this.roadmapStore.upsertRoadmap(updated);
-          this.entityInvalidation.invalidate('dashboard', 'tasks', 'workspace', 'analytics');
-        }),
-        catchError((err: unknown) => {
-          this.errorState.set(parseScheduleApiError(err, 'Không thể tạm dừng lộ trình.'));
-          return throwError(() => err);
-        }),
-        finalize(() => {
-          this.isSubmitting.set(false);
-        })
-      );
+  getScheduleChanges(
+    roadmapId?: string | null,
+    limit = 30
+  ): Observable<ScheduleChangeHistoryResponse> {
+    let params = new HttpParams().set('limit', String(limit));
+    if (roadmapId) {
+      params = params.set('roadmap_id', roadmapId);
+    }
+    return this.http.get<ScheduleChangeHistoryResponse>(
+      SCHEDULE_EXTRA_ENDPOINTS.SCHEDULE_CHANGES,
+      {
+        params,
+        withCredentials: true,
+      }
+    );
+  }
+
+  exportCalendarIcs(): Observable<Blob> {
+    return this.http.get(SCHEDULE_EXTRA_ENDPOINTS.EXPORT_ICS, {
+      responseType: 'blob',
+      withCredentials: true,
+    });
+  }
+
+  getWebcalStatus(): Observable<WebcalStatusResponseDTO> {
+    return this.http.get<WebcalStatusResponseDTO>(API_ENDPOINTS.CALENDAR.WEBCAL_STATUS, {
+      withCredentials: true,
+    });
+  }
+
+  rotateWebcalToken(): Observable<WebcalRotateResponseDTO> {
+    return this.http.post<WebcalRotateResponseDTO>(
+      API_ENDPOINTS.CALENDAR.WEBCAL_ROTATE,
+      {},
+      { withCredentials: true }
+    );
+  }
+
+  revokeWebcalToken(): Observable<WebcalRevokeResponseDTO> {
+    return this.http.delete<WebcalRevokeResponseDTO>(API_ENDPOINTS.CALENDAR.WEBCAL_REVOKE, {
+      withCredentials: true,
+    });
+  }
+
+  startMvsSession(taskId: string, plannedMinutes = 15): Observable<StudySessionResponse> {
+    const payload: StartSessionRequest = {
+      task_ids: [taskId],
+      session_mode: 'MVS',
+      planned_minutes: plannedMinutes,
+    };
+    return this.http.post<StudySessionResponse>(API_ENDPOINTS.SESSIONS.START, payload, {
+      withCredentials: true,
+    });
   }
 }

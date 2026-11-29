@@ -10,6 +10,7 @@ import type {
   WebcalRotateResponseDTO,
   WebcalRevokeResponseDTO,
   AccountDataExportDTO,
+  ProfileResponseDTO,
 } from '../models/settings.model';
 
 const PREFERENCES_STORAGE_KEY = 'focusflow_user_preferences';
@@ -41,6 +42,7 @@ export class SettingsService {
   readonly webcalError = signal<string | null>(null);
   readonly exportLoading = signal<boolean>(false);
   readonly exportError = signal<string | null>(null);
+  readonly profile = signal<ProfileResponseDTO | null>(null);
 
   private getInitialPreferences(): UserPreferences {
     try {
@@ -162,6 +164,19 @@ export class SettingsService {
       return false;
     } finally {
       this.webcalLoading.set(false);
+    }
+  }
+
+  async loadProfile(): Promise<void> {
+    try {
+      const data = await firstValueFrom(
+        this.http.get<ProfileResponseDTO>(API_ENDPOINTS.SETTINGS.PROFILE, {
+          withCredentials: true,
+        }),
+      );
+      this.profile.set(data);
+    } catch {
+      // Non-blocking profile fetch for timezone & premium_expires_at metadata
     }
   }
 

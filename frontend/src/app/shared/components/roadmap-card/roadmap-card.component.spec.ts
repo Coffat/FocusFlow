@@ -93,7 +93,8 @@ describe('RoadmapCardComponent', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.textContent).toContain('TẠM DỪNG (DOMINO SHIFT)');
     expect(el.textContent).toContain('Kích hoạt lại lộ trình');
-    expect(el.textContent).toContain('Lịch học tạm đóng băng');
+    expect(el.textContent).toContain('Lịch học đã được tịnh tiến bảo vệ bằng Domino Shift');
+    expect(el.textContent).toContain('reschedule_count');
   });
 
   it('mở menu 3 chấm và phát sự kiện pause khi chọn Tạm dừng', () => {

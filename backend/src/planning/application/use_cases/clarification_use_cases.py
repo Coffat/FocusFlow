@@ -275,6 +275,170 @@ def _is_retryable_clarification_error(exc: Exception) -> bool:
     return default_ai_retry_predicate(exc)
 
 
+def _infer_dimension_from_question_metadata(
+    question_id: str,
+    question_text: str,
+) -> str | None:
+    """Deterministically infer canonical/raw dimension from fallback bank or question text."""
+    qid_clean = question_id.strip().lower()
+    qtext_clean = question_text.strip().lower()
+    for fb in _FALLBACK_DIAGNOSTIC_QUESTIONS:
+        if qid_clean == str(fb.get("question_id", "")).lower() or (
+            qtext_clean and qtext_clean == str(fb.get("question", "")).strip().lower()
+        ):
+            return str(fb["diagnostic_dimension"])
+
+    if not qtext_clean:
+        return None
+    if any(
+        kw in qtext_clean
+        for kw in (
+            "phong cách",
+            "learning style",
+            "preference",
+            "thực hành ngay hay",
+            "tỷ lệ lý thuyết",
+        )
+    ):
+        return "LEARNING_PREFERENCE"
+    if any(
+        kw in qtext_clean
+        for kw in ("độ sâu", "chuyên sâu", "mức độ nào", "desired depth", "kiến trúc, kiểm thử")
+    ):
+        return "DESIRED_DEPTH"
+    if any(
+        kw in qtext_clean
+        for kw in (
+            "nhịp học",
+            "ràng buộc",
+            "thời gian học",
+            "giờ mỗi",
+            "giờ/tuần",
+            "learning constraint",
+            "pace",
+        )
+    ):
+        return "LEARNING_CONSTRAINTS"
+    if any(
+        kw in qtext_clean
+        for kw in (
+            "kỹ năng cụ thể",
+            "rèn luyện nhiều nhất",
+            "kinh nghiệm thực tế",
+            "practical experience",
+            "dự án thực tế",
+        )
+    ):
+        return "PRACTICAL_EXPERIENCE"
+    if any(
+        kw in qtext_clean
+        for kw in (
+            "tiếp xúc",
+            "kinh nghiệm",
+            "ngôn ngữ",
+            "công cụ",
+            "nền tảng",
+            "prior knowledge",
+            "biết gì",
+        )
+    ):
+        return "PRIOR_KNOWLEDGE"
+    return None
+
+
+def extract_explicit_memories_from_clarification(
+    *,
+    goal_id: UUID,
+    answers: list[ClarificationAnswerItem],
+    question_dimensions: dict[str, str] | None = None,
+) -> list[dict[str, Any]]:
+    """Deterministically extract EXPLICIT CONFIRMED learner memories from clarification answers (0 LLM calls)."""
+    dim_map = question_dimensions or {}
+    grouped_by_key: dict[str, dict[str, Any]] = {}
+
+    for item in answers:
+        ans_text = str(item.answer or "").strip()
+        if not ans_text:
+            continue
+        if ans_text in {_OTHER_OPTION_LABEL, "Khác / Tùy chỉnh theo tuần"}:
+            continue
+
+        raw_dim = (
+            (
+                dim_map.get(item.question_id)
+                or _infer_dimension_from_question_metadata(
+                    item.question_id, item.question_text or ""
+                )
+                or ""
+            )
+            .strip()
+            .upper()
+        )
+        if not raw_dim:
+            continue
+
+        category: str | None = None
+        memory_key: str | None = None
+        canonical_dim = raw_dim
+
+        if raw_dim in {"LEARNING_PREFERENCE", "LEARNING_STYLE"}:
+            category = "PREFERENCE"
+            memory_key = "preference:learning_style"
+            canonical_dim = "LEARNING_PREFERENCE"
+        elif raw_dim in {"DESIRED_DEPTH", "TECH_STACK_DEPTH", "TARGET_DEPTH"}:
+            category = "PREFERENCE"
+            memory_key = "preference:desired_depth"
+            canonical_dim = "DESIRED_DEPTH"
+        elif raw_dim in {"LEARNING_CONSTRAINTS", "TIME_COMMITMENT", "TIME_BUDGET"}:
+            category = "BEHAVIOR"
+            memory_key = "constraint:learning_pace"
+            canonical_dim = "LEARNING_CONSTRAINTS"
+        elif raw_dim in {"PRIOR_KNOWLEDGE", "KNOWLEDGE_BASELINE", "PRIOR_EXPOSURE"}:
+            category = "KNOWLEDGE"
+            memory_key = "background:prior_knowledge"
+            canonical_dim = "PRIOR_KNOWLEDGE"
+        elif raw_dim in {"PRACTICAL_EXPERIENCE", "ASSESSMENT_PREFERENCE"}:
+            category = "KNOWLEDGE"
+            memory_key = "background:practical_experience"
+            canonical_dim = "PRACTICAL_EXPERIENCE"
+
+        if category is None or memory_key is None:
+            continue
+
+        evidence_entry = {
+            "goal_id": str(goal_id),
+            "question_id": item.question_id,
+            "dimension": canonical_dim,
+        }
+        existing_entry = grouped_by_key.get(memory_key)
+        if existing_entry is None:
+            grouped_by_key[memory_key] = {
+                "memory_key": memory_key,
+                "category": category,
+                "epistemic_level": "EXPLICIT",
+                "status": "CONFIRMED",
+                "confidence": 1.0,
+                "sample_size": 1,
+                "value": {
+                    "summary": ans_text,
+                    "question_text": (item.question_text or "").strip(),
+                    "dimension": canonical_dim,
+                    "goal_id": str(goal_id),
+                    "source_workflow": "GOAL_CLARIFICATION",
+                },
+                "evidence": [evidence_entry],
+            }
+        else:
+            prev_summary = str(existing_entry["value"].get("summary", "")).strip()
+            if ans_text not in prev_summary:
+                existing_entry["value"]["summary"] = (
+                    f"{prev_summary}; {ans_text}" if prev_summary else ans_text
+                )
+            existing_entry["evidence"].append(evidence_entry)
+
+    return list(grouped_by_key.values())
+
+
 class _ClarificationSessionMixin:
     """Shared v2 session transitions used by the generate and submit use cases."""
 
@@ -283,6 +447,7 @@ class _ClarificationSessionMixin:
     _workflow_repo: WorkflowRepositoryPort | None
     _quota: QuotaFacadePort | None
     _llm: LLMProviderPort | None
+    _learner_memory_port: LearnerMemoryQueryPort | None
 
     async def _persist_answers(
         self,
@@ -293,6 +458,7 @@ class _ClarificationSessionMixin:
         skipped: bool,
         skipped_question_ids: list[str],
         total_questions_count: int | None = None,
+        question_dimensions: dict[str, str] | None = None,
         now: datetime | None = None,
         commit: bool = True,
     ) -> Goal:
@@ -383,6 +549,7 @@ class _ClarificationSessionMixin:
             skipped=False,
             skipped_question_ids=all_skipped,
             total_questions_count=len(questions),
+            question_dimensions={q_id: q_obj.diagnostic_dimension for q_id, q_obj in by_id.items()},
             now=effective_now,
             commit=False,
         )
@@ -922,18 +1089,39 @@ class GenerateClarificationQuestionsUseCase:
         provenance = GoalFactProvenance.from_mapping(parsed_context.input_provenance)
         observed_dimensions: set[str] = set()
         if self._learner_memory_port is not None:
-            memories = await self._learner_memory_port.list_active_memory_items(user_id, limit=8)
+            memories = await self._learner_memory_port.list_active_memory_items(user_id, limit=20)
             masteries = await self._learner_memory_port.list_concept_masteries(user_id)
             for memory in memories:
-                if memory.status != "CONFIRMED" or memory.confidence < 0.7:
+                is_confirmed = memory.status == "CONFIRMED" and memory.confidence >= 0.70
+                is_high_conf_observed = memory.status != "REJECTED" and memory.confidence >= 0.80
+                if not (is_confirmed or is_high_conf_observed):
                     continue
                 memory_key = f"{memory.category}:{memory.memory_key}".lower()
-                if "preference" in memory_key or "learning_style" in memory_key:
+                if (
+                    "preference:learning_style" in memory_key
+                    or ("preference" in memory_key and "depth" not in memory_key)
+                    or "learning_style" in memory_key
+                ):
                     observed_dimensions.add("LEARNING_PREFERENCE")
-                if "experience" in memory_key or "project" in memory_key:
-                    observed_dimensions.add("PRACTICAL_EXPERIENCE")
-                if "depth" in memory_key:
+                if "preference:desired_depth" in memory_key or "depth" in memory_key:
                     observed_dimensions.add("DESIRED_DEPTH")
+                if "constraint:learning_pace" in memory_key or "learning_pace" in memory_key:
+                    observed_dimensions.add("LEARNING_CONSTRAINTS")
+                if (
+                    "background:prior_knowledge" in memory_key
+                    or "prior_knowledge" in memory_key
+                    or "prove_mode:" in memory_key
+                ):
+                    observed_dimensions.add("PRIOR_KNOWLEDGE")
+                if (
+                    "background:practical_experience" in memory_key
+                    or "practical_experience" in memory_key
+                    or "experience" in memory_key
+                    or "project" in memory_key
+                    or "prove_mode:" in memory_key
+                    or "weekly_review:" in memory_key
+                ):
+                    observed_dimensions.add("PRACTICAL_EXPERIENCE")
             if any(item.evidence_count > 0 for item in masteries):
                 observed_dimensions.update({"PRIOR_KNOWLEDGE", "PRACTICAL_EXPERIENCE"})
         availability_minutes: int | None = None
@@ -948,6 +1136,22 @@ class GenerateClarificationQuestionsUseCase:
             availability_weekly_minutes=availability_minutes,
             observed_dimensions=observed_dimensions,
         )
+        if "LEARNING_CONSTRAINTS" in observed_dimensions:
+            information_gaps = [
+                InformationGap(
+                    dimension=gap.dimension,
+                    status=GapStatus.KNOWN,
+                    provenance=FactProvenance.SYSTEM_OBSERVED,
+                    value=gap.value,
+                    priority=gap.priority,
+                    roadmap_decision=gap.roadmap_decision,
+                    evidence=gap.evidence,
+                    warning_code=gap.warning_code,
+                )
+                if gap.dimension == "TIME_COMMITMENT" and gap.status is not GapStatus.CONTRADICTORY
+                else gap
+                for gap in information_gaps
+            ]
         question_gaps = self._gap_analyzer.select_question_gaps(information_gaps, limit=3)
         session_id = generate_uuid7()
 
@@ -1516,12 +1720,14 @@ class SubmitClarificationAnswersUseCase(_ClarificationSessionMixin):
         workflow_repo: WorkflowRepositoryPort | None = None,
         quota_facade: QuotaFacadePort | None = None,
         llm_provider: LLMProviderPort | None = None,
+        learner_memory_port: LearnerMemoryQueryPort | None = None,
     ) -> None:
         self._goal_repo = goal_repo
         self._uow = uow
         self._workflow_repo = workflow_repo
         self._quota = quota_facade
         self._llm = llm_provider
+        self._learner_memory_port = learner_memory_port
 
     async def _persist_answers(
         self,
@@ -1532,6 +1738,7 @@ class SubmitClarificationAnswersUseCase(_ClarificationSessionMixin):
         skipped: bool,
         skipped_question_ids: list[str],
         total_questions_count: int | None = None,
+        question_dimensions: dict[str, str] | None = None,
         now: datetime | None = None,
         commit: bool = True,
     ) -> Goal:
@@ -1542,6 +1749,7 @@ class SubmitClarificationAnswersUseCase(_ClarificationSessionMixin):
             skipped=skipped,
             skipped_question_ids=skipped_question_ids,
             total_questions_count=total_questions_count,
+            question_dimensions=question_dimensions,
             now=now,
             commit=commit,
         )
@@ -1555,6 +1763,7 @@ class SubmitClarificationAnswersUseCase(_ClarificationSessionMixin):
         skipped: bool = False,
         skipped_question_ids: list[str] | None = None,
         total_questions_count: int | None = None,
+        question_dimensions: dict[str, str] | None = None,
         now: datetime | None = None,
         commit: bool = True,
     ) -> Goal:
@@ -1572,6 +1781,30 @@ class SubmitClarificationAnswersUseCase(_ClarificationSessionMixin):
                     valid_answers.append(item)
                 elif item.question_id and item.question_id not in inferred_skipped_ids:
                     inferred_skipped_ids.append(item.question_id)
+
+            if not skipped and valid_answers and self._learner_memory_port is not None:
+                effective_dims: dict[str, str] = dict(question_dimensions or {})
+                if not effective_dims and self._workflow_repo is not None:
+                    getter = getattr(self._workflow_repo, "get_active_run_for_goal", None)
+                    if callable(getter):
+                        active_run = await getter(goal_id, user_id, WorkflowType.PLAN_CREATION)
+                        if isinstance(active_run, WorkflowRun):
+                            for q_raw in active_run.context_snapshot.get("questions", []) or []:
+                                if isinstance(q_raw, dict):
+                                    qid = str(q_raw.get("question_id") or q_raw.get("id") or "")
+                                    qdim = str(q_raw.get("diagnostic_dimension") or "")
+                                    if qid and qdim:
+                                        effective_dims[qid] = qdim
+                extracted_memories = extract_explicit_memories_from_clarification(
+                    goal_id=goal_id,
+                    answers=valid_answers,
+                    question_dimensions=effective_dims,
+                )
+                if extracted_memories:
+                    await self._learner_memory_port.upsert_memory_and_mastery_feedback(
+                        user_id,
+                        memories=extracted_memories,
+                    )
 
             unresolved_assumptions: list[str] = []
 

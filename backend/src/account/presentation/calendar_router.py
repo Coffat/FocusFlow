@@ -15,6 +15,7 @@ from src.account.application.dtos.calendar import (
 )
 from src.account.application.use_cases.calendar import (
     DisconnectGoogleCalendarUseCase,
+    ExportUserCalendarIcsUseCase,
     GetCalendarConnectionStatusUseCase,
     GetWebcalIcsFeedUseCase,
     GetWebcalStatusUseCase,
@@ -36,6 +37,7 @@ from src.account.domain.services.oauth_state import (
 from src.account.presentation.deps import (
     get_current_learner_id,
     get_disconnect_google_calendar_use_case,
+    get_export_user_calendar_ics_use_case,
     get_get_calendar_connection_status_use_case,
     get_handle_google_calendar_oauth_callback_use_case,
     get_initiate_google_calendar_auth_use_case,
@@ -223,6 +225,27 @@ async def revoke_webcal_token(
     use_case: RevokeWebcalTokenUseCase = Depends(get_revoke_webcal_token_use_case),
 ) -> WebcalRevokeResponseDTO:
     return await use_case.execute(user_id=user_id)
+
+
+@router.get(
+    "/export.ics",
+    status_code=status.HTTP_200_OK,
+    summary="Download authenticated learner's official schedule as RFC 5545 ICS",
+)
+async def export_calendar_ics(
+    user_id: UUID = Depends(get_current_learner_id),
+    use_case: ExportUserCalendarIcsUseCase = Depends(get_export_user_calendar_ics_use_case),
+) -> Response:
+    ics_text = await use_case.execute(user_id=user_id)
+    return Response(
+        content=ics_text,
+        media_type="text/calendar; charset=utf-8",
+        headers={
+            "Content-Disposition": 'attachment; filename="focusflow-schedule.ics"',
+            "Cache-Control": "no-store, private",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
 
 
 @feeds_router.get(

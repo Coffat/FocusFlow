@@ -39,3 +39,12 @@
     transition: none;
   }
 }
+
+
+.defer-placeholder { display: grid; gap: 1rem; width: min(100%, 72rem); min-height: 15rem; margin-inline: auto; padding: 1.5rem; border: 1px solid var(--p-surface-200, #e7e5e4); border-radius: 1rem; background: var(--p-surface-0, #fff); }
+.defer-placeholder__line, .defer-placeholder__block { display: block; border-radius: .75rem; background: linear-gradient(90deg, var(--p-surface-100, #f5f5f4) 25%, var(--p-surface-200, #e7e5e4) 50%, var(--p-surface-100, #f5f5f4) 75%); background-size: 200% 100%; animation: placeholder-shimmer 1.6s ease-in-out infinite; }
+.defer-placeholder__line { height: .8rem; width: 70%; }
+.defer-placeholder__line--short { width: 42%; }
+.defer-placeholder__block { min-height: 6rem; }
+@keyframes placeholder-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) { .defer-placeholder__line, .defer-placeholder__block { animation: none; } }

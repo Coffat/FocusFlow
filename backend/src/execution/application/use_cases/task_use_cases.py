@@ -6,9 +6,15 @@ from typing import Any
 from uuid import UUID
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from src.account.public_api import UserQueryPort
+from src.account.public_api import (
+    ExternalCalendarBusyBlockDTO,
+    UserQueryPort,
+    WeeklyAvailabilityQueryPort,
+    WeeklyAvailabilityWindowDTO,
+)
 from src.evaluation.public_api import ScheduleChangeLogPort
 from src.execution.application.dtos.execution_dtos import (
+    BatchBacklogResultDTO,
     TaskViewDTO,
     WeeklyScheduleItemDTO,
     WeeklyScheduleViewDTO,
@@ -74,6 +80,7 @@ def _build_task_views(
     *,
     today: date,
     roadmap_titles: dict[UUID, str] | None = None,
+    roadmap_statuses: Mapping[UUID, str] | None = None,
     all_roadmap_tasks: Sequence[Task] | None = None,
     milestones_context: Mapping[UUID, MilestoneExecutionContextDTO] | None = None,
 ) -> list[TaskViewDTO]:
@@ -93,10 +100,14 @@ def _build_task_views(
             if d.is_mandatory and d.predecessor_id in status_by_id
         )
         ms_ctx = milestones_context.get(task.milestone_id) if milestones_context else None
+        rm_status = roadmap_statuses.get(task.roadmap_id) if roadmap_statuses is not None else None
+        is_overdue = (
+            False if (rm_status is not None and rm_status != "ACTIVE") else task.is_overdue(today)
+        )
         views.append(
             TaskViewDTO(
                 task=task,
-                is_overdue=task.is_overdue(today),
+                is_overdue=is_overdue,
                 is_blocked=is_blocked,
                 is_stalled=task.is_stalled(),
                 predecessor_ids=pred_ids,
@@ -145,6 +156,11 @@ class ListTasksUseCase:
         user_id: UUID,
         roadmap_id: UUID | None = None,
         status: str | None = None,
+        milestone_id: UUID | None = None,
+        overdue_only: bool = False,
+        stalled_only: bool = False,
+        blocked_only: bool = False,
+        search: str | None = None,
         now: datetime | None = None,
     ) -> list[TaskViewDTO]:
         effective_now = now or datetime.now(UTC)
@@ -156,6 +172,7 @@ class ListTasksUseCase:
 
         rids = [r.roadmap_id for r in roadmaps]
         title_map = {r.roadmap_id: r.title for r in roadmaps}
+        status_map = {r.roadmap_id: r.status for r in roadmaps}
         all_tasks = await self._task_repo.list_by_roadmap_ids(rids)
         deps = await self._task_repo.list_dependencies_by_roadmap_ids(rids)
         milestones_context = await self._bridge.get_milestones_context(rids)
@@ -164,16 +181,34 @@ class ListTasksUseCase:
         filtered = all_tasks
         if status is not None and status.strip():
             norm_status = status.strip().upper()
-            filtered = [t for t in all_tasks if t.status.value == norm_status]
+            filtered = [t for t in filtered if t.status.value == norm_status]
+        if milestone_id is not None:
+            filtered = [t for t in filtered if t.milestone_id == milestone_id]
+        if search is not None and search.strip():
+            query_lower = search.strip().lower()
+            filtered = [
+                t
+                for t in filtered
+                if query_lower in t.title.lower()
+                or (t.description is not None and query_lower in t.description.lower())
+            ]
 
-        return _build_task_views(
+        views = _build_task_views(
             filtered,
             deps,
             today=today,
             roadmap_titles=title_map,
+            roadmap_statuses=status_map,
             all_roadmap_tasks=all_tasks,
             milestones_context=milestones_context,
         )
+        if overdue_only:
+            views = [v for v in views if v.is_overdue]
+        if stalled_only:
+            views = [v for v in views if v.is_stalled]
+        if blocked_only:
+            views = [v for v in views if v.is_blocked]
+        return views
 
 
 class CreateManualTaskUseCase:
@@ -379,37 +414,71 @@ class GetWeeklyScheduleUseCase:
         task_repo: TaskRepositoryPort,
         planning_bridge: PlanningExecutionBridgePort,
         user_query_port: UserQueryPort | None = None,
+        weekly_availability_port: WeeklyAvailabilityQueryPort | None = None,
     ) -> None:
         self._task_repo = task_repo
         self._bridge = planning_bridge
         self._user_query_port = user_query_port
+        self._weekly_availability_port = weekly_availability_port
 
     async def execute(
         self,
         *,
         user_id: UUID,
         week_start: date | None = None,
+        roadmap_id: UUID | None = None,
         now: datetime | None = None,
     ) -> WeeklyScheduleViewDTO:
         effective_now = now or datetime.now(UTC)
+        if roadmap_id is not None:
+            owned = await self._bridge.get_user_roadmaps_context(user_id, roadmap_id=roadmap_id)
+            if not owned:
+                raise TaskNotFoundError("Không tìm thấy lộ trình học tập.")
+
         today = await _resolve_user_today(self._user_query_port, user_id, effective_now)
         effective_start = (
             week_start if week_start is not None else (today - timedelta(days=today.weekday()))
         )
         effective_end = effective_start + timedelta(days=6)
 
+        availability_mode: str | None = None
+        daily_capacity_minutes: int | None = None
+        daily_capacity_by_day: dict[str, int] = {}
+        availability_windows: tuple[WeeklyAvailabilityWindowDTO, ...] = ()
+        external_busy_blocks: tuple[ExternalCalendarBusyBlockDTO, ...] = ()
+        if self._weekly_availability_port is not None:
+            avail = await self._weekly_availability_port.get_weekly_availability_snapshot(
+                user_id=user_id,
+                week_start=effective_start,
+                week_end=effective_end,
+            )
+            availability_mode = avail.availability_mode
+            daily_capacity_minutes = avail.daily_capacity_minutes
+            daily_capacity_by_day = dict(avail.daily_capacity_by_day)
+            availability_windows = avail.windows
+            external_busy_blocks = avail.external_busy_blocks
+
         blocks = await self._bridge.get_week_schedule_blocks(
             user_id, effective_start, effective_end
         )
+        if roadmap_id is not None:
+            blocks = [b for b in blocks if b.roadmap_id == roadmap_id]
+
         if not blocks:
             return WeeklyScheduleViewDTO(
                 week_start=effective_start,
                 week_end=effective_end,
                 items=(),
+                availability_mode=availability_mode,
+                daily_capacity_minutes=daily_capacity_minutes,
+                daily_capacity_by_day=daily_capacity_by_day,
+                availability_windows=availability_windows,
+                external_busy_blocks=external_busy_blocks,
             )
 
         roadmap_ids = list({b.roadmap_id for b in blocks})
         title_map = {b.roadmap_id: b.roadmap_title for b in blocks}
+        status_map = {b.roadmap_id: b.roadmap_status for b in blocks}
         all_tasks = await self._task_repo.list_by_roadmap_ids(roadmap_ids)
         deps = await self._task_repo.list_dependencies_by_roadmap_ids(roadmap_ids)
         milestones_context = await self._bridge.get_milestones_context(roadmap_ids)
@@ -418,6 +487,7 @@ class GetWeeklyScheduleUseCase:
             deps,
             today=today,
             roadmap_titles=title_map,
+            roadmap_statuses=status_map,
             all_roadmap_tasks=all_tasks,
             milestones_context=milestones_context,
         )
@@ -449,6 +519,11 @@ class GetWeeklyScheduleUseCase:
             week_start=effective_start,
             week_end=effective_end,
             items=tuple(items),
+            availability_mode=availability_mode,
+            daily_capacity_minutes=daily_capacity_minutes,
+            daily_capacity_by_day=daily_capacity_by_day,
+            availability_windows=availability_windows,
+            external_busy_blocks=external_busy_blocks,
         )
 
 
@@ -476,6 +551,7 @@ class UpdateTaskUseCase:
         title: str | None = None,
         description: str | None = None,
         estimated_minutes: int | None = None,
+        learning_resources: list[dict[str, object]] | None = None,
         now: datetime | None = None,
     ) -> TaskViewDTO:
         effective_now = now or datetime.now(UTC)
@@ -491,6 +567,7 @@ class UpdateTaskUseCase:
                 title=title,
                 description=description,
                 estimated_minutes=estimated_minutes,
+                learning_resources=learning_resources,
                 now=effective_now,
             )
 
@@ -853,6 +930,147 @@ class RescheduleTaskUseCase:
 
         refreshed = [saved if t.id == saved.id else t for t in all_tasks]
         return _build_task_views([saved], deps, today=today, all_roadmap_tasks=refreshed)[0]
+
+
+class BatchMoveToBacklogUseCase:
+    """Move a batch of tasks back to Backlog within a single AsyncUnitOfWork."""
+
+    def __init__(
+        self,
+        *,
+        task_repo: TaskRepositoryPort,
+        planning_bridge: PlanningExecutionBridgePort,
+        uow: AsyncUnitOfWork,
+        schedule_change_log_port: ScheduleChangeLogPort | None = None,
+        user_query_port: UserQueryPort | None = None,
+    ) -> None:
+        self._task_repo = task_repo
+        self._bridge = planning_bridge
+        self._uow = uow
+        self._change_log_port = schedule_change_log_port
+        self._user_query_port = user_query_port
+
+    async def execute(
+        self,
+        *,
+        user_id: UUID,
+        task_ids: Sequence[UUID],
+        allow_stalled_commitment: bool = False,
+        now: datetime | None = None,
+    ) -> BatchBacklogResultDTO:
+        effective_now = now or datetime.now(UTC)
+        unique_task_ids = list(dict.fromkeys(task_ids))
+        if not unique_task_ids:
+            return BatchBacklogResultDTO()
+
+        moved_tasks: list[Task] = []
+        skipped_task_ids: list[UUID] = []
+        skipped_reasons: dict[str, str] = {}
+
+        async with self._uow:
+            # Pass 1: validate existence, ownership (IDOR -> 404), and writability for all tasks
+            loaded_tasks: list[Task] = []
+            verified_roadmaps: set[UUID] = set()
+            for tid in unique_task_ids:
+                task = await self._task_repo.get_by_id_for_update(tid)
+                if task is None:
+                    raise TaskNotFoundError()
+                if task.roadmap_id not in verified_roadmaps:
+                    await _verify_writable_for_task(self._bridge, user_id, task.roadmap_id)
+                    verified_roadmaps.add(task.roadmap_id)
+                loaded_tasks.append(task)
+
+            today = await _resolve_user_today(self._user_query_port, user_id, effective_now)
+
+            # Pass 2: move eligible tasks to backlog and skip COMPLETED/CANCELLED/STALLED
+            for task in loaded_tasks:
+                if task.status in (TaskStatus.COMPLETED, TaskStatus.CANCELLED):
+                    skipped_task_ids.append(task.id)
+                    skipped_reasons[str(task.id)] = (
+                        f"INVALID_TASK_STATE: Không thể đưa nhiệm vụ trạng thái '{task.status.value}' về Backlog."
+                    )
+                    continue
+                if task.is_stalled() and not allow_stalled_commitment:
+                    skipped_task_ids.append(task.id)
+                    skipped_reasons[str(task.id)] = (
+                        "TASK_STALLED_INTERVENTION_REQUIRED: Nhiệm vụ đã dời lịch quá hạn từ 3 lần trở lên (STALLED)."
+                    )
+                    continue
+
+                old_date = task.scheduled_date
+                old_start = task.scheduled_start
+                old_end = task.scheduled_end
+
+                task.reschedule(
+                    scheduled_date=None,
+                    scheduled_start=None,
+                    scheduled_end=None,
+                    today=today,
+                    now=effective_now,
+                    allow_stalled_commitment=allow_stalled_commitment,
+                )
+                saved = await self._task_repo.save(task)
+
+                await self._bridge.sync_task_lifecycle_to_blocks(
+                    task_id=saved.id,
+                    roadmap_id=saved.roadmap_id,
+                    new_status=saved.status.value,
+                    scheduled_date=None,
+                    scheduled_start=None,
+                    scheduled_end=None,
+                    estimated_minutes=saved.estimated_minutes,
+                    now=effective_now,
+                )
+
+                if self._change_log_port is not None:
+                    await self._change_log_port.log_schedule_change(
+                        roadmap_id=saved.roadmap_id,
+                        schedule_id=saved.official_schedule_id,
+                        task_id=saved.id,
+                        trigger_type="MANUAL_EDIT",
+                        reason="Chuyển hàng loạt nhiệm vụ về Backlog",
+                        affected_tasks_count=1,
+                        total_shifted_minutes=saved.estimated_minutes,
+                        diff_payload={
+                            "old_scheduled_date": old_date.isoformat() if old_date else None,
+                            "new_scheduled_date": None,
+                            "old_scheduled_start": old_start.isoformat() if old_start else None,
+                            "new_scheduled_start": None,
+                            "old_scheduled_end": old_end.isoformat() if old_end else None,
+                            "new_scheduled_end": None,
+                            "counted_overdue_budget": False,
+                            "batch_backlog": True,
+                        },
+                        now=effective_now,
+                    )
+                moved_tasks.append(saved)
+
+            moved_views: list[TaskViewDTO] = []
+            if moved_tasks:
+                moved_rids = list({t.roadmap_id for t in moved_tasks})
+                roadmaps = await self._bridge.get_user_roadmaps_context(user_id)
+                title_map = {r.roadmap_id: r.title for r in roadmaps}
+                all_tasks = await self._task_repo.list_by_roadmap_ids(moved_rids)
+                deps = await self._task_repo.list_dependencies_by_roadmap_ids(moved_rids)
+                milestones_context = await self._bridge.get_milestones_context(moved_rids)
+                moved_by_id = {t.id: t for t in moved_tasks}
+                refreshed = [moved_by_id.get(t.id, t) for t in all_tasks]
+                moved_views = _build_task_views(
+                    moved_tasks,
+                    deps,
+                    today=today,
+                    roadmap_titles=title_map,
+                    all_roadmap_tasks=refreshed,
+                    milestones_context=milestones_context,
+                )
+
+            await self._uow.commit()
+
+        return BatchBacklogResultDTO(
+            moved_tasks=tuple(moved_views),
+            skipped_task_ids=tuple(skipped_task_ids),
+            skipped_reasons=skipped_reasons,
+        )
 
 
 class DeleteTaskUseCase:

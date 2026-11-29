@@ -17,9 +17,15 @@ __all__ = [
     "DagTemporalViolation",
     "DagValidationError",
     "DagValidationResult",
+    "DominoTaskScheduleUpdateDTO",
+    "EvidenceSessionItemDTO",
+    "EvidenceTimelineDTO",
+    "ExecutionDashboardPort",
     "ExecutionDashboardQueryPort",
     "ExecutionDayStudyDTO",
     "ExecutionKpiStatsDTO",
+    "ExecutionQualitySignalsDTO",
+    "ExecutionQualityTelemetryPort",
     "ExecutionScheduleSyncPort",
     "ExecutionTodayTaskDTO",
     "ExistingScheduledTaskDTO",
@@ -37,12 +43,15 @@ __all__ = [
     "StudyExecutionStatsDTO",
     "StudySessionAbandonedEvent",
     "StudySessionCompletedEvent",
+    "WeeklyCheckinSummaryDTO",
     "WeeklyExecutionMetricsDTO",
     "WeeklyExecutionMetricsQueryPort",
     "create_execution_dashboard_query_port",
+    "create_execution_quality_telemetry_port",
     "create_execution_schedule_sync_port",
     "create_weekly_execution_metrics_port",
     "register_execution_dashboard_factory",
+    "register_execution_quality_telemetry_factory",
     "register_execution_sync_factory",
     "register_weekly_execution_metrics_factory",
 ]
@@ -378,6 +387,16 @@ class ProposedDependencySyncItemDTO:
 
 
 @dataclass(frozen=True, slots=True)
+class DominoTaskScheduleUpdateDTO:
+    """Per-task schedule update computed by Domino Shift without mutating `reschedule_count` (UC-22)."""
+
+    task_id: UUID
+    scheduled_date: date
+    scheduled_start: datetime | None = None
+    scheduled_end: datetime | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class ScheduleSyncResultDTO:
     """Summary returned after applying OS-03 Merge / Future Shift on `tasks` and `task_dependencies`."""
 
@@ -435,6 +454,21 @@ class ExecutionScheduleSyncPort(Protocol):
         shift_days: int,
         now: datetime,
     ) -> int: ...
+
+    async def apply_domino_task_schedule_updates(
+        self,
+        *,
+        roadmap_id: UUID,
+        updates: Sequence[DominoTaskScheduleUpdateDTO],
+        now: datetime,
+    ) -> int: ...
+
+    async def has_active_study_session(
+        self,
+        *,
+        user_id: UUID,
+        roadmap_id: UUID | None = None,
+    ) -> bool: ...
 
 
 _execution_sync_factory: object = None
@@ -513,6 +547,16 @@ class AnalyticsSummaryQueryDTO:
 
 
 @dataclass(frozen=True, slots=True)
+class WeeklyCheckinSummaryDTO:
+    """Aggregated learner check-in feedback across valid study sessions in a week."""
+
+    checkin_count: int = 0
+    avg_focus_level: float | None = None
+    avg_perceived_difficulty: float | None = None
+    time_sufficiency_counts: dict[str, int] = field(default_factory=dict)
+
+
+@dataclass(frozen=True, slots=True)
 class AnalyticsWeeklyQueryDTO:
     week_start: date
     week_end: date
@@ -524,6 +568,36 @@ class AnalyticsWeeklyQueryDTO:
     plan_adherence_rate: float
     weekly_recovered_learning_sessions: int
     daily_breakdown: tuple[AnalyticsDailyMetricDTO, ...] = ()
+    checkin_summary: WeeklyCheckinSummaryDTO = field(default_factory=WeeklyCheckinSummaryDTO)
+
+
+@dataclass(frozen=True, slots=True)
+class EvidenceSessionItemDTO:
+    """Read-only study session evidence item with takeaway, check-in, and task titles."""
+
+    session_id: UUID
+    roadmap_id: UUID
+    roadmap_title: str | None
+    started_at: datetime
+    ended_at: datetime | None
+    planned_minutes: int
+    actual_minutes: int
+    status: str
+    session_mode: str
+    takeaway_content: str | None = None
+    takeaway_self_confidence: int | None = None
+    checkin_time_sufficiency: str | None = None
+    checkin_perceived_difficulty: int | None = None
+    checkin_focus_level: int | None = None
+    task_titles: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class EvidenceTimelineDTO:
+    """Paginated evidence timeline of study sessions for Evaluation analytics."""
+
+    items: tuple[EvidenceSessionItemDTO, ...] = ()
+    total: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -599,6 +673,7 @@ class ExecutionDashboardQueryPort(Protocol):
     async def get_analytics_summary(
         self,
         user_id: UUID,
+        roadmap_id: UUID | None = None,
         *,
         user_timezone: str | None = None,
         now: datetime | None = None,
@@ -607,11 +682,20 @@ class ExecutionDashboardQueryPort(Protocol):
     async def get_weekly_analytics(
         self,
         user_id: UUID,
-        *,
         week_start: date | None = None,
+        roadmap_id: UUID | None = None,
+        *,
         user_timezone: str | None = None,
         now: datetime | None = None,
     ) -> AnalyticsWeeklyQueryDTO: ...
+
+    async def get_evidence_timeline(
+        self,
+        user_id: UUID,
+        roadmap_id: UUID | None = None,
+        limit: int = 20,
+        offset: int = 0,
+    ) -> EvidenceTimelineDTO: ...
 
     async def get_srl_session_facts(self, user_id: UUID) -> SrlSessionFactsDTO: ...
 
@@ -628,6 +712,9 @@ class ExecutionDashboardQueryPort(Protocol):
         *,
         limit: int = 1000,
     ) -> tuple[int, list[ExportTaskDTO]]: ...
+
+
+ExecutionDashboardPort = ExecutionDashboardQueryPort
 
 
 _execution_dashboard_factory: object = None
@@ -710,3 +797,59 @@ class NotificationServicePort(Protocol):
         overdue_task_titles: list[str],
         remaining_reschedule_budget: int,
     ) -> None: ...
+
+
+@dataclass(frozen=True, slots=True)
+class ExecutionQualitySignalsDTO:
+    """Read-only Task & StudySession telemetry counts exposed by Execution for Evaluation."""
+
+    total_tasks: int = 0
+    completed_tasks: int = 0
+    cancelled_tasks: int = 0
+    rescheduled_tasks: int = 0
+    total_sessions: int = 0
+    completed_sessions: int = 0
+    partial_sessions: int = 0
+    cancelled_sessions: int = 0
+    mean_actual_to_planned_ratio: float | None = None
+
+
+class ExecutionQualityTelemetryPort(Protocol):
+    """Cross-context read-only query port for Task & StudySession quality telemetry."""
+
+    async def get_execution_quality_signals(
+        self,
+        user_id: UUID,
+        *,
+        roadmap_id: UUID | None = None,
+        since: datetime | None = None,
+    ) -> ExecutionQualitySignalsDTO: ...
+
+    async def get_system_execution_quality_signals(
+        self,
+        *,
+        user_id: UUID | None = None,
+        roadmap_id: UUID | None = None,
+        since: datetime | None = None,
+    ) -> ExecutionQualitySignalsDTO: ...
+
+
+_execution_quality_telemetry_factory: object = None
+
+
+def register_execution_quality_telemetry_factory(factory: object) -> None:
+    global _execution_quality_telemetry_factory
+    _execution_quality_telemetry_factory = factory
+
+
+def create_execution_quality_telemetry_port(session: object) -> ExecutionQualityTelemetryPort:
+    global _execution_quality_telemetry_factory
+    if _execution_quality_telemetry_factory is None:
+        import importlib
+
+        importlib.import_module(
+            "src.execution.infrastructure.adapters.execution_quality_telemetry_adapter"
+        )
+    assert callable(_execution_quality_telemetry_factory)
+    res: ExecutionQualityTelemetryPort = _execution_quality_telemetry_factory(session)
+    return res

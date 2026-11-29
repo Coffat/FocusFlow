@@ -54,3 +54,20 @@ def test_mastery_rejects_plain_task_completion() -> None:
             evidence_count=1,
             last_evidence_type="TASK_COMPLETED",
         )
+    with pytest.raises(ValueError, match="not mastery evidence"):
+        LearnerConceptMastery(
+            user_id=uuid4(),
+            concept_key="dag",
+            mastery_score=0.5,
+            evidence_count=1,
+            last_evidence_type="EVIDENCED_TAKEAWAY",
+        )
+
+    valid = LearnerConceptMastery(
+        user_id=uuid4(),
+        concept_key="dag",
+        mastery_score=0.85,
+        evidence_count=2,
+        last_evidence_type="PROVE_MODE",
+    )
+    assert valid.last_evidence_type == "PROVE_MODE"

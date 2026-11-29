@@ -108,6 +108,122 @@ def _record_occupied_interval(
         cur_s = (day_offset + 1) * 1440
 
 
+_PEAK_PERIOD_MINUTE_RANGES: dict[str, tuple[tuple[int, int], ...]] = {
+    "MORNING": ((5 * 60, 12 * 60),),
+    "AFTERNOON": ((12 * 60, 18 * 60),),
+    "EVENING": ((18 * 60, 23 * 60),),
+    "NIGHT": ((23 * 60, 29 * 60), (0, 5 * 60)),
+}
+
+
+def _minute_to_peak_period(minute_of_day: int) -> str:
+    m = minute_of_day % 1440
+    if 5 * 60 <= m < 12 * 60:
+        return "MORNING"
+    if 12 * 60 <= m < 18 * 60:
+        return "AFTERNOON"
+    if 18 * 60 <= m < 23 * 60:
+        return "EVENING"
+    return "NIGHT"
+
+
+def _normalize_peak_periods(
+    peak_productivity_slots: Sequence[str] | Mapping[str, Any] | None,
+) -> tuple[str, ...]:
+    """Normalize dict/list/tuple peak productivity preferences into canonical period tokens."""
+    if not peak_productivity_slots:
+        return ()
+
+    raw_tokens: list[Any] = []
+    if isinstance(peak_productivity_slots, Mapping):
+        for k in ("preferred_periods", "slots", "preferred", "periods"):
+            val = peak_productivity_slots.get(k)
+            if isinstance(val, str):
+                raw_tokens.append(val)
+            elif isinstance(val, Sequence) and not isinstance(val, (bytes, bytearray)):
+                raw_tokens.extend(val)
+        for k, val in peak_productivity_slots.items():
+            k_up = str(k).strip().upper()
+            if k_up in _PEAK_PERIOD_MINUTE_RANGES:
+                if isinstance(val, bool):
+                    if val:
+                        raw_tokens.append(k_up)
+                elif isinstance(val, (int, float)):
+                    if val > 0:
+                        raw_tokens.append(k_up)
+                elif val:
+                    raw_tokens.append(k_up)
+            elif k not in {"preferred_periods", "slots", "preferred", "periods"}:
+                if isinstance(val, str):
+                    raw_tokens.append(val)
+                elif isinstance(val, Sequence) and not isinstance(val, (bytes, bytearray)):
+                    raw_tokens.extend(val)
+    elif isinstance(peak_productivity_slots, str):
+        raw_tokens.append(peak_productivity_slots)
+    elif isinstance(peak_productivity_slots, Sequence) and not isinstance(
+        peak_productivity_slots, (bytes, bytearray)
+    ):
+        raw_tokens.extend(peak_productivity_slots)
+
+    normalized: list[str] = []
+    for item in raw_tokens:
+        token = str(item or "").strip().upper()
+        if not token:
+            continue
+        period: str | None = None
+        if token in _PEAK_PERIOD_MINUTE_RANGES:
+            period = token
+        elif ":" in token:
+            start_part = token.split("-", 1)[0].strip()
+            parsed_t = parse_hhmm_or_time(start_part)
+            if parsed_t is not None:
+                period = _minute_to_peak_period(parsed_t.hour * 60 + parsed_t.minute)
+        if period is not None and period not in normalized:
+            normalized.append(period)
+    return tuple(normalized)
+
+
+def _rank_intervals_by_peak_overlap(
+    free_ivs: Sequence[tuple[int, int]],
+    peak_periods: tuple[str, ...],
+    *,
+    min_start: int = 0,
+) -> list[tuple[int, int]]:
+    """Order candidate free windows by highest overlap with preferred peak periods (soft tie-breaker)."""
+    if not peak_periods or len(free_ivs) <= 1:
+        return list(free_ivs)
+
+    def _sort_key(indexed_iv: tuple[int, tuple[int, int]]) -> tuple[int, int, int, int]:
+        orig_idx, (iv_s, iv_e) = indexed_iv
+        eff_s = max(iv_s, min_start)
+        if iv_e <= eff_s:
+            return (1, len(peak_periods), 0, orig_idx)
+        for rank, period in enumerate(peak_periods):
+            ov = sum(
+                max(0, min(iv_e, pe) - max(eff_s, ps))
+                for ps, pe in _PEAK_PERIOD_MINUTE_RANGES.get(period, ())
+            )
+            if ov > 0:
+                return (0, rank, -ov, orig_idx)
+        return (1, len(peak_periods), 0, orig_idx)
+
+    return [iv for _, iv in sorted(enumerate(free_ivs), key=_sort_key)]
+
+
+def _task_prefers_peak_period(
+    task: Mapping[str, Any],
+    *,
+    batch_has_high_load_tasks: bool,
+) -> bool:
+    """Prefer peak slots for PRACTICE/PROJECT tasks (or all tasks when batch has no explicit type split)."""
+    ttype = str(task.get("task_type") or "").strip().upper()
+    if ttype in {"PRACTICE", "PROJECT"}:
+        return True
+    if not batch_has_high_load_tasks:
+        return True
+    return ttype == ""
+
+
 class NonSplittableTaskClassifier:
     """Deterministic classifier for tasks requiring a single contiguous study block."""
 
@@ -1213,23 +1329,48 @@ class SpatioTemporalRuleEngine:
         if rem_day_cap <= 0:
             return [], 0, day_quota
 
-        # Mode A prefers evening study (19:00-24:00) and falls back to daytime (09:00-19:00).
-        evening_free = _subtract_intervals(
-            [(19 * 60, 24 * 60)],
-            occupied,
-            earliest_min=earliest_min,
-        )
-        daytime_free = _subtract_intervals(
-            [(9 * 60, 19 * 60)],
-            occupied,
-            earliest_min=earliest_min,
-        )
-        late_free = _subtract_intervals(
-            [(0, 9 * 60)],
-            occupied,
-            earliest_min=earliest_min,
-        )
-        combined = [*evening_free, *daytime_free, *late_free]
+        # Mode A prefers learner's first peak period if configured, otherwise evening (19:00-24:00).
+        peak_periods: tuple[str, ...] = tuple(ctx.get("peak_periods", ()))
+        primary_peak = peak_periods[0] if peak_periods else "EVENING"
+        if primary_peak == "MORNING":
+            mode_a_bands: tuple[tuple[int, int], ...] = (
+                (8 * 60, 12 * 60),
+                (5 * 60, 8 * 60),
+                (12 * 60, 19 * 60),
+                (19 * 60, 24 * 60),
+                (0, 5 * 60),
+            )
+        elif primary_peak == "AFTERNOON":
+            mode_a_bands = (
+                (13 * 60, 18 * 60),
+                (12 * 60, 13 * 60),
+                (18 * 60, 24 * 60),
+                (8 * 60, 12 * 60),
+                (0, 8 * 60),
+            )
+        elif primary_peak == "NIGHT":
+            mode_a_bands = (
+                (23 * 60, 24 * 60),
+                (0, 5 * 60),
+                (19 * 60, 23 * 60),
+                (9 * 60, 19 * 60),
+                (5 * 60, 9 * 60),
+            )
+        else:
+            mode_a_bands = (
+                (19 * 60, 24 * 60),
+                (9 * 60, 19 * 60),
+                (0, 9 * 60),
+            )
+        combined: list[tuple[int, int]] = []
+        for band_s, band_e in mode_a_bands:
+            combined.extend(
+                _subtract_intervals(
+                    [(band_s, band_e)],
+                    occupied,
+                    earliest_min=earliest_min,
+                )
+            )
         return combined, rem_day_cap, day_quota
 
     @staticmethod
@@ -1784,6 +1925,7 @@ class SpatioTemporalRuleEngine:
         classifications: Sequence[tuple[bool, NonSplittableSource]],
         priority_mode: str = "TOPOLOGICAL_DEFAULT",
         allow_slot_sliver: bool = False,
+        peak_periods: tuple[str, ...] = (),
     ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[int]]:
         """Execute a single deterministic Phase 1 pass placing whole/slot-aligned blocks."""
         cloned_tasks = [dict(t) for t in tasks]
@@ -1882,6 +2024,10 @@ class SpatioTemporalRuleEngine:
         end_date = target_date if target_date is not None else (start_date + timedelta(days=365))
         max_days = max(0, (end_date - start_date).days + 1)
         unplaced_indices: list[int] = []
+        batch_has_high_load = any(
+            str(t.get("task_type") or "").strip().upper() in {"PRACTICE", "PROJECT"}
+            for t in cloned_tasks
+        )
 
         for idx in ordered_unscheduled:
             t_item = cloned_tasks[idx]
@@ -1959,8 +2105,24 @@ class SpatioTemporalRuleEngine:
                     if not free_ivs or rem_day_cap <= 0:
                         break
 
+                    candidate_ivs = (
+                        _rank_intervals_by_peak_overlap(
+                            free_ivs,
+                            peak_periods,
+                            min_start=earliest_min,
+                        )
+                        if (
+                            ctx["mode_b"]
+                            and peak_periods
+                            and _task_prefers_peak_period(
+                                t_item,
+                                batch_has_high_load_tasks=batch_has_high_load,
+                            )
+                        )
+                        else free_ivs
+                    )
                     placed_in_day = False
-                    for iv_s, iv_e in free_ivs:
+                    for iv_s, iv_e in candidate_ivs:
                         w = min(iv_e - iv_s, rem_day_cap)
                         if w <= 0:
                             continue
@@ -2184,6 +2346,7 @@ class SpatioTemporalRuleEngine:
         avoid_partial_day_split: bool = False,
         priority_mode: str = "TOPOLOGICAL_DEFAULT",
         allow_slot_sliver: bool = False,
+        peak_periods: tuple[str, ...] = (),
     ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[int]]:
         """Execute a day-by-day topological Phase 2 soft pacing pass over `study_days`."""
         cloned_tasks = [dict(t) for t in tasks]
@@ -2284,6 +2447,10 @@ class SpatioTemporalRuleEngine:
         placed_movable = 0
         completed_count = 0
         active_partial_idx: int | None = None
+        batch_has_high_load = any(
+            str(cloned_tasks[i].get("task_type") or "").strip().upper() in {"PRACTICE", "PROJECT"}
+            for i in unscheduled_indices
+        )
 
         # Precompute hard capacity and max window per study day for safe pace gating
         positive_effs = [effective_efforts[i] for i in unscheduled_indices]
@@ -2423,7 +2590,23 @@ class SpatioTemporalRuleEngine:
                     if pred_not_ready:
                         continue
 
-                    for iv_s, iv_e in free_ivs:
+                    candidate_ivs = (
+                        _rank_intervals_by_peak_overlap(
+                            free_ivs,
+                            peak_periods,
+                            min_start=min_minute_on_min_date,
+                        )
+                        if (
+                            ctx["mode_b"]
+                            and peak_periods
+                            and _task_prefers_peak_period(
+                                cloned_tasks[cand_idx],
+                                batch_has_high_load_tasks=batch_has_high_load,
+                            )
+                        )
+                        else free_ivs
+                    )
+                    for iv_s, iv_e in candidate_ivs:
                         eff_s = max(iv_s, min_minute_on_min_date)
                         w = min(iv_e - eff_s, rem_day_hard_cap)
                         if w <= 0:
@@ -2878,6 +3061,7 @@ class SpatioTemporalRuleEngine:
         end_buffer_ratio: float,
         max_consecutive_study_days: int,
         daily_workload_cap_minutes: int | None = None,
+        peak_periods: tuple[str, ...] = (),
     ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
         """Phase 2 Soft Optimization with progressive relaxation and atomic fallback to S_hard."""
         if not soft_pacing_v2_enabled or not hard_blocks:
@@ -3025,49 +3209,59 @@ class SpatioTemporalRuleEngine:
             if sum(day_packable_cap.get(d, 0) for d in study_days) < total_movable_effort:
                 continue
 
-            for prio_mode, allow_sliver in (
-                ("TOPOLOGICAL_DEFAULT", False),
-                ("CRITICAL_PATH_FIRST", False),
-                ("LARGEST_NON_SPLITTABLE_FIRST", False),
-                ("CRITICAL_PATH_FIRST", True),
-            ):
-                cand_tasks, cand_blocks, cand_unplaced = cls._run_phase2_soft_pass(
-                    tasks,
-                    ctx,
-                    study_days=study_days,
-                    dependencies=dependencies,
-                    milestone_order_map=milestone_order_map,
-                    preferred_session_minutes=preferred_session_minutes,
-                    effective_efforts=effective_efforts,
-                    classifications=classifications,
-                    use_daily_soft_cap=use_soft_cap,
-                    use_even_spread=use_spread,
-                    avoid_partial_day_split=avoid_partial,
-                    priority_mode=prio_mode,
-                    allow_slot_sliver=allow_sliver,
+            peak_options: tuple[tuple[str, ...], ...] = (
+                (peak_periods, ()) if peak_periods else ((),)
+            )
+            for eff_peaks in peak_options:
+                eff_ctx = (
+                    {**ctx, "peak_periods": eff_peaks}
+                    if ctx.get("peak_periods", ()) != eff_peaks
+                    else ctx
                 )
-                if cand_unplaced:
-                    continue
+                for prio_mode, allow_sliver in (
+                    ("TOPOLOGICAL_DEFAULT", False),
+                    ("CRITICAL_PATH_FIRST", False),
+                    ("LARGEST_NON_SPLITTABLE_FIRST", False),
+                    ("CRITICAL_PATH_FIRST", True),
+                ):
+                    cand_tasks, cand_blocks, cand_unplaced = cls._run_phase2_soft_pass(
+                        tasks,
+                        eff_ctx,
+                        study_days=study_days,
+                        dependencies=dependencies,
+                        milestone_order_map=milestone_order_map,
+                        preferred_session_minutes=preferred_session_minutes,
+                        effective_efforts=effective_efforts,
+                        classifications=classifications,
+                        use_daily_soft_cap=use_soft_cap,
+                        use_even_spread=use_spread,
+                        avoid_partial_day_split=avoid_partial,
+                        priority_mode=prio_mode,
+                        allow_slot_sliver=allow_sliver,
+                        peak_periods=eff_peaks,
+                    )
+                    if cand_unplaced:
+                        continue
 
-                validation_errors = cls._validate_phase2_candidate(
-                    cand_tasks=cand_tasks,
-                    cand_blocks=cand_blocks,
-                    availability=availability,
-                    start_date=start_date,
-                    target_date=target_date,
-                    dependencies=dependencies,
-                    existing_tasks=existing_tasks,
-                    effective_efforts=effective_efforts,
-                    classifications=classifications,
-                    hard_split_tasks=hard_split_tasks,
-                    hard_extra_spans=hard_extra_spans,
-                    max_allowed_streak=streak_cap if use_rec else None,
-                    buffer_days=buffer_days if use_buf else None,
-                    movable_task_ids=movable_task_ids,
-                    daily_workload_cap_minutes=daily_workload_cap_minutes,
-                )
-                if not validation_errors:
-                    return cand_tasks, cand_blocks
+                    validation_errors = cls._validate_phase2_candidate(
+                        cand_tasks=cand_tasks,
+                        cand_blocks=cand_blocks,
+                        availability=availability,
+                        start_date=start_date,
+                        target_date=target_date,
+                        dependencies=dependencies,
+                        existing_tasks=existing_tasks,
+                        effective_efforts=effective_efforts,
+                        classifications=classifications,
+                        hard_split_tasks=hard_split_tasks,
+                        hard_extra_spans=hard_extra_spans,
+                        max_allowed_streak=streak_cap if use_rec else None,
+                        buffer_days=buffer_days if use_buf else None,
+                        movable_task_ids=movable_task_ids,
+                        daily_workload_cap_minutes=daily_workload_cap_minutes,
+                    )
+                    if not validation_errors:
+                        return cand_tasks, cand_blocks
 
         # Tier 4: Atomic fallback to verified Phase 1 schedule S_hard
         return hard_tasks, hard_blocks
@@ -3085,7 +3279,7 @@ class SpatioTemporalRuleEngine:
         milestone_order_map: dict[str, int] | None = None,
         preferred_session_minutes: int = 60,
         estimation_bias_beta: float = 1.0,
-        peak_productivity_slots: Sequence[str] = (),
+        peak_productivity_slots: Sequence[str] | Mapping[str, Any] | None = (),
         daily_workload_cap_minutes: int | None = None,
         buffer_minutes_per_week: int = 0,
         include_weekly_buffers: bool = False,
@@ -3094,7 +3288,8 @@ class SpatioTemporalRuleEngine:
         max_consecutive_study_days: int = 5,
     ) -> ScheduleAllocationResult:
         """Phase 1 Hard-Constraint Slot-Aware Solver + Phase 2 Soft Pacing with atomic fallback."""
-        _ = (peak_productivity_slots, buffer_minutes_per_week, include_weekly_buffers)
+        _ = (buffer_minutes_per_week, include_weekly_buffers)
+        norm_peaks = _normalize_peak_periods(peak_productivity_slots)
         classifications = [NonSplittableTaskClassifier.classify(t) for t in tasks]
         clamped_beta = max(0.7, min(1.8, float(estimation_bias_beta)))
         effective_efforts: list[int] = []
@@ -3117,6 +3312,8 @@ class SpatioTemporalRuleEngine:
             existing_tasks=existing_tasks,
             daily_workload_cap_minutes=daily_workload_cap_minutes,
         )
+        if norm_peaks:
+            ctx["peak_periods"] = norm_peaks
 
         best_tasks, best_blocks, best_unplaced = cls._run_phase1_session_pass(
             tasks,
@@ -3130,7 +3327,26 @@ class SpatioTemporalRuleEngine:
             classifications=classifications,
             priority_mode="TOPOLOGICAL_DEFAULT",
             allow_slot_sliver=False,
+            peak_periods=norm_peaks,
         )
+        if best_unplaced and norm_peaks:
+            base_ctx = {**ctx, "peak_periods": ()}
+            fb_tasks, fb_blocks, fb_unplaced = cls._run_phase1_session_pass(
+                tasks,
+                base_ctx,
+                start_date=start_date,
+                target_date=target_date,
+                dependencies=dependencies,
+                milestone_order_map=milestone_order_map,
+                preferred_session_minutes=preferred_session_minutes,
+                effective_efforts=effective_efforts,
+                classifications=classifications,
+                priority_mode="TOPOLOGICAL_DEFAULT",
+                allow_slot_sliver=False,
+                peak_periods=(),
+            )
+            if len(fb_unplaced) < len(best_unplaced):
+                best_tasks, best_blocks, best_unplaced = fb_tasks, fb_blocks, fb_unplaced
         repairs_attempted = 0
 
         if not best_unplaced:
@@ -3164,6 +3380,7 @@ class SpatioTemporalRuleEngine:
                 end_buffer_ratio=end_buffer_ratio,
                 max_consecutive_study_days=max_consecutive_study_days,
                 daily_workload_cap_minutes=daily_workload_cap_minutes,
+                peak_periods=norm_peaks,
             )
             clean_tasks, clean_blocks = cls._finalize_allocation_output(final_tasks, final_blocks)
             return ScheduleAllocationResult(
@@ -3208,7 +3425,25 @@ class SpatioTemporalRuleEngine:
                     classifications=classifications,
                     priority_mode=strat_name,
                     allow_slot_sliver=allow_sliver,
+                    peak_periods=norm_peaks,
                 )
+                if cand_unplaced and norm_peaks:
+                    fb_t, fb_b, fb_u = cls._run_phase1_session_pass(
+                        tasks,
+                        {**ctx, "peak_periods": ()},
+                        start_date=start_date,
+                        target_date=target_date,
+                        dependencies=dependencies,
+                        milestone_order_map=milestone_order_map,
+                        preferred_session_minutes=preferred_session_minutes,
+                        effective_efforts=effective_efforts,
+                        classifications=classifications,
+                        priority_mode=strat_name,
+                        allow_slot_sliver=allow_sliver,
+                        peak_periods=(),
+                    )
+                    if len(fb_u) < len(cand_unplaced):
+                        cand_tasks, cand_blocks, cand_unplaced = fb_t, fb_b, fb_u
                 if len(cand_unplaced) < len(best_unplaced):
                     best_tasks, best_blocks, best_unplaced = cand_tasks, cand_blocks, cand_unplaced
                 if not best_unplaced:
@@ -3231,6 +3466,7 @@ class SpatioTemporalRuleEngine:
                         end_buffer_ratio=end_buffer_ratio,
                         max_consecutive_study_days=max_consecutive_study_days,
                         daily_workload_cap_minutes=daily_workload_cap_minutes,
+                        peak_periods=norm_peaks,
                     )
                     clean_tasks, clean_blocks = cls._finalize_allocation_output(
                         final_tasks, final_blocks
@@ -3938,7 +4174,7 @@ class SpatioTemporalRuleEngine:
         milestone_order_map: dict[str, int] | None = None,
         preferred_session_minutes: int = 60,
         estimation_bias_beta: float = 1.0,
-        peak_productivity_slots: Sequence[str] = (),
+        peak_productivity_slots: Sequence[str] | Mapping[str, Any] | None = (),
         daily_workload_cap_minutes: int | None = None,
         buffer_minutes_per_week: int = 0,
         include_weekly_buffers: bool = False,
@@ -3969,8 +4205,9 @@ class SpatioTemporalRuleEngine:
             )
             return res.tasks, res.schedule_blocks
 
+        norm_peaks = _normalize_peak_periods(peak_productivity_slots)
         _ = (
-            peak_productivity_slots,
+            norm_peaks,
             daily_workload_cap_minutes,
             buffer_minutes_per_week,
             include_weekly_buffers,

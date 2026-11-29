@@ -526,18 +526,6 @@ async def test_generate_milestones_releases_read_tx_before_llm_call(
         "deferred_scope": [],
     }
 
-    # Skip dual quality critic LLM calls so only the primary planner call is asserted.
-    async def _fake_critics(
-        *args: Any, **kwargs: Any
-    ) -> tuple[list[Any], list[dict[str, Any]], int, int]:
-        del args, kwargs
-        return [], [], 0, 0
-
-    monkeypatch.setattr(
-        "src.planning.application.use_cases.milestone_use_cases.run_dual_quality_critics",
-        _fake_critics,
-    )
-
     call_log: list[str] = []
     uow = _SpyUnitOfWork(call_log=call_log)
     sse_store = _FakeSseJobStore()

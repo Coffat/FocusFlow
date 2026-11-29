@@ -14,6 +14,10 @@ import {
   DashboardAdaptationStatus,
   DashboardScheduleBlock,
 } from '../models/dashboard.model';
+import {
+  normalizeTaskResources,
+  toLearningResourcePayload,
+} from '../../../shared/components/task-resource-list/task-resource.utils';
 
 export const EMPTY_DASHBOARD_SUMMARY: DashboardSummary = {
   kpi: {
@@ -212,6 +216,11 @@ export function mapDashboardSummary(data: unknown): DashboardSummary {
         const type: DashboardScheduleBlock['type'] =
           rawType ?? (status === 'COMPLETED' ? 'completed' : status === 'IN_PROGRESS' ? 'live' : 'upcoming');
 
+        const rawResources = b?.['learning_resources'] ?? b?.['learningResources'];
+        const learningResources = normalizeTaskResources(rawResources).map(
+          toLearningResourcePayload
+        );
+
         return {
           id: String(b?.['id'] ?? ''),
           title: String(b?.['title'] ?? 'Khung giờ học'),
@@ -226,6 +235,7 @@ export function mapDashboardSummary(data: unknown): DashboardSummary {
           description: String(b?.['description'] ?? ''),
           pomodoroCount: Number(b?.['pomodoro_count'] ?? b?.['pomodoroCount'] ?? 0),
           durationMinutes: Number(b?.['duration_minutes'] ?? b?.['durationMinutes'] ?? 0),
+          ...(learningResources.length > 0 ? { learningResources } : {}),
         };
       })
     : [];

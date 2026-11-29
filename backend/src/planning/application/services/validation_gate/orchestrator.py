@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date
 from typing import Any
@@ -13,10 +13,9 @@ from uuid import UUID, uuid4
 
 from src.planning.application.services.learning_quality import (
     assess_schedule_feasibility,
-    has_operational_quality_review_failure,
-    run_dual_quality_critics,
     validate_task_coverage,
 )
+from src.planning.application.services.pedagogy_linter import lint_task_pedagogy
 from src.planning.application.services.roadmap_skills import (
     PROPOSAL_SELF_CORRECTION_PROMPT,
     TASK_DECOMPOSER_SKILL,
@@ -61,7 +60,6 @@ from src.shared_kernel.application.harness.models import (
     WorkflowType,
 )
 from src.shared_kernel.application.harness.prompt_registry import build_prompt_audit_metadata
-from src.shared_kernel.application.harness.untrusted_context import sanitize_untrusted_text
 from src.shared_kernel.application.harness.workflow_port import WorkflowRepositoryPort
 from src.shared_kernel.application.llm_port import LLMProviderPort
 from src.shared_kernel.config import get_settings
@@ -129,7 +127,7 @@ class ProposalValidationGateOrchestrator:
         self,
         llm_provider: LLMProviderPort | None = None,
         *,
-        enable_tier3_judge: bool = True,
+        enable_tier3_judge: bool = False,
         tier3_timeout_seconds: float | None = None,
         workflow_repo: WorkflowRepositoryPort | None = None,
         user_id: UUID | None = None,
@@ -154,9 +152,14 @@ class ProposalValidationGateOrchestrator:
     @staticmethod
     def validate_ai_milestones_tier1(
         milestones_data: Sequence[dict[str, Any]],
+        *,
+        prerequisite_graphs: Sequence[Any] = (),
     ) -> list[ConstraintViolationDTO]:
         """Validate adaptive Milestone structure and pedagogical minimum fields."""
-        return validate_ai_milestones_tier1(milestones_data)
+        return validate_ai_milestones_tier1(
+            milestones_data,
+            prerequisite_graphs=prerequisite_graphs,
+        )
 
     @classmethod
     def run_tier1_gate(
@@ -587,20 +590,21 @@ class ProposalValidationGateOrchestrator:
         deterministic_allocation: bool = False,
         preferred_session_minutes: int = 60,
         estimation_bias_beta: float = 1.0,
-        peak_productivity_slots: Sequence[str] = (),
+        peak_productivity_slots: Sequence[str] | Mapping[str, Any] | None = (),
         daily_workload_cap_minutes: int | None = None,
         buffer_minutes_per_week: int = 0,
         allow_partial_schedule: bool = True,
         milestones: Sequence[Milestone] = (),
         resource_resolver: Callable[[dict[str, Any]], dict[str, Any]] | None = None,
         prompt_template: PromptTemplate | None = None,
+        memory_items: Sequence[Any] = (),
+        concept_masteries: Sequence[Any] = (),
     ) -> ValidationGateResultDTO:
         """Invoke LLMProviderPort via AIExecutionManager and run the 3-Tier Validation Gate with up to `max_retries` (2) self-correction loops."""
         if self._llm is None:
             raise ValueError(
                 "LLMProviderPort is required for generate_and_validate_proposal_with_retry."
             )
-        llm_provider: LLMProviderPort = self._llm
 
         registry = build_planning_prompt_registry()
         effective_tpl = prompt_template or registry.latest(TASK_DECOMPOSER_SKILL.skill_id)
@@ -614,7 +618,6 @@ class ProposalValidationGateOrchestrator:
         retry_history: list[dict[str, Any]] = []
         last_violations: list[ConstraintViolationDTO] = []
         last_infeasible_ratio: float | None = None
-        pedagogical_retry_used = False
 
         settings = get_settings()
         min_retry_remaining = float(settings.ai_min_retry_remaining_seconds)
@@ -682,14 +685,23 @@ class ProposalValidationGateOrchestrator:
                 raw_proposal = resource_resolver(raw_proposal)
 
             raw_tasks = raw_proposal.get("tasks") if isinstance(raw_proposal, dict) else None
+            attempt_pedagogy_advisories: list[str] = []
             if isinstance(raw_proposal, dict) and isinstance(raw_tasks, list) and milestones:
                 coverage_violations = validate_task_coverage(raw_tasks, milestones)
-                if coverage_violations:
-                    last_violations = coverage_violations
+                pedagogy_lint = lint_task_pedagogy(
+                    raw_tasks,
+                    milestones,
+                    memory_items=memory_items,
+                    concept_masteries=concept_masteries,
+                )
+                attempt_pedagogy_advisories = list(pedagogy_lint.advisory_warnings)
+                pre_gate_violations = [*coverage_violations, *pedagogy_lint.hard_violations]
+                if pre_gate_violations:
+                    last_violations = pre_gate_violations
                     retry_history.append(
                         {
                             "attempt": attempt,
-                            "violations": [v.to_dict() for v in coverage_violations],
+                            "violations": [v.to_dict() for v in pre_gate_violations],
                         }
                     )
                     remaining_for_retry = pipeline_deadline - asyncio.get_running_loop().time()
@@ -984,104 +996,38 @@ class ProposalValidationGateOrchestrator:
                     continue
                 break
 
-            # Proposal passed Tier 1 & Tier 2: run Dual Critics + Tier 3 Judge in parallel with remaining budget.
+            # Proposal passed Tier 1 & Tier 2: run optional advisory Tier 3 Judge when enabled.
+            if not self._enable_tier3_judge:
+                self._last_judge_prompt_tokens = 0
+                self._last_judge_completion_tokens = 0
+                self._last_judge_thinking_tokens = 0
+                return self._build_valid_gate_result(
+                    raw_proposal,
+                    soft_warnings=soft_warnings,
+                    judge_skipped=True,
+                    score=None,
+                    advisories=list(attempt_pedagogy_advisories),
+                    judge_status="SKIPPED",
+                    prompt_tokens=total_prompt_tokens,
+                    completion_tokens=total_completion_tokens,
+                    thinking_tokens=total_thinking_tokens,
+                    attempts_used=attempt,
+                    retry_history=tuple(retry_history),
+                    available_minutes=attempt_avail_mins,
+                    schedule_completeness_status=attempt_completeness,
+                    allow_partial_schedule=allow_partial_schedule,
+                )
+
             remaining_budget = max(0.0, pipeline_deadline - asyncio.get_running_loop().time())
-            should_run_critics = bool(
-                isinstance(raw_proposal, dict) and isinstance(raw_tasks, list) and milestones
-            )
-            min_critic_remaining = float(getattr(settings, "ai_min_critic_remaining_seconds", 6.0))
             min_judge_remaining = float(getattr(settings, "ai_min_judge_remaining_seconds", 3.0))
-            critics_budget_ok = should_run_critics and remaining_budget >= min_critic_remaining
-
-            critic_advisory_warnings: list[str] = []
-            quality_violations: list[ConstraintViolationDTO] = []
-            quality_reports: list[dict[str, Any]] = []
-            critic_step_records: list[tuple[WorkflowRun, WorkflowStepExecution]] = []
             judge_step_records: list[tuple[WorkflowRun, WorkflowStepExecution]] = []
-
-            if should_run_critics and not critics_budget_ok:
-                logger.warning(
-                    "proposal_quality_critic_skipped_low_budget",
-                    extra={
-                        "roadmap_id": str(self._roadmap_id) if self._roadmap_id else None,
-                        "remaining_seconds": round(remaining_budget, 2),
-                        "min_required_seconds": min_critic_remaining,
-                    },
-                )
-                critic_advisory_warnings.append(
-                    "Ngân sách thời gian còn lại không đủ cho AI Critic — đã bỏ qua bước Critic và giữ kiểm định Tier 1/2."
-                )
-                quality_reports = [
-                    {
-                        "critic": "QUALITY_CRITIC",
-                        "status": "SKIPPED_LOW_BUDGET",
-                        "issues": [],
-                    }
-                ]
-
-            async def _run_critics_coro() -> tuple[
-                list[ConstraintViolationDTO], list[dict[str, Any]], int, int, int, bool
-            ]:
-                critic_timeout = min(
-                    float(settings.ai_quality_critic_timeout_seconds), remaining_budget
-                )
-                arbiter_timeout = min(
-                    float(settings.ai_quality_arbiter_timeout_seconds), remaining_budget
-                )
-                critic_tokens: dict[str, int] = {}
-                try:
-                    c_violations, c_reports, c_p, c_c = await asyncio.wait_for(
-                        run_dual_quality_critics(
-                            llm_provider,
-                            stage="TASK_DECOMPOSITION",
-                            payload=raw_proposal,
-                            context=f"Goal: {sanitize_untrusted_text(goal_title)}",
-                            learner_level=learner_level,
-                            milestone_summary=effective_milestone_summary,
-                            timeout_seconds=critic_timeout,
-                            arbiter_timeout_seconds=arbiter_timeout,
-                            remaining_budget_seconds=remaining_budget,
-                            workflow_repo=None,
-                            step_records_out=critic_step_records,
-                            user_id=self._user_id,
-                            goal_id=self._goal_id,
-                            roadmap_id=self._roadmap_id,
-                            workflow_type=WorkflowType.SCHEDULE_GENERATION,
-                            token_accumulator=critic_tokens,
-                            quota=self._quota,
-                        ),
-                        timeout=remaining_budget,
-                    )
-                    return (
-                        c_violations,
-                        c_reports,
-                        c_p,
-                        c_c,
-                        int(critic_tokens.get("thinking_tokens", 0)),
-                        False,
-                    )
-                except TimeoutError:
-                    return (
-                        [],
-                        [
-                            {
-                                "critic": "QUALITY_CRITIC",
-                                "status": "SKIPPED_LOW_BUDGET",
-                                "issues": [],
-                            }
-                        ],
-                        0,
-                        0,
-                        0,
-                        True,
-                    )
 
             async def _run_judge_coro() -> Tier3JudgeOutcome:
                 dynamic_judge_cap = min(
                     float(
                         self._tier3_timeout_seconds
                         if self._tier3_timeout_seconds is not None
-                        else getattr(settings, "tier3_judge_timeout_seconds", 12.0)
+                        else getattr(settings, "tier3_judge_timeout_seconds", 5.0)
                     ),
                     remaining_budget,
                 )
@@ -1104,75 +1050,15 @@ class ProposalValidationGateOrchestrator:
                     quota=self._quota,
                 )
 
-            critic_result: (
-                tuple[list[ConstraintViolationDTO], list[dict[str, Any]], int, int, int, bool]
-                | None
-            ) = None
-            if critics_budget_ok and self._enable_tier3_judge:
-                # Run Dual Critics + Tier 3 Judge concurrently with workflow_repo=None to prevent
-                # concurrent AsyncSession flushes; records are persisted sequentially below.
-                critic_result, judge_outcome = await asyncio.gather(
-                    _run_critics_coro(),
-                    _run_judge_coro(),
-                )
-            elif critics_budget_ok:
-                critic_result = await _run_critics_coro()
-                judge_outcome = await _run_judge_coro()
-            else:
-                judge_outcome = await _run_judge_coro()
+            judge_outcome = await _run_judge_coro()
 
             if self._workflow_repo is not None:
                 persisted_runs: set[UUID] = set()
-                for run, step in [*critic_step_records, *judge_step_records]:
+                for run, step in judge_step_records:
                     if run.id not in persisted_runs:
                         await self._workflow_repo.add_run(run)
                         persisted_runs.add(run.id)
                     await self._workflow_repo.add_step(step)
-
-            if critic_result is not None:
-                (
-                    critic_violations,
-                    quality_reports,
-                    critic_p,
-                    critic_c,
-                    critic_t,
-                    critic_timed_out,
-                ) = critic_result
-                total_prompt_tokens += critic_p
-                total_completion_tokens += critic_c
-                total_thinking_tokens += critic_t
-                if critic_timed_out:
-                    logger.warning(
-                        "proposal_quality_critic_timeout_skipped",
-                        extra={"roadmap_id": str(self._roadmap_id) if self._roadmap_id else None},
-                    )
-                    critic_advisory_warnings.append(
-                        "AI Critic hết ngân sách thời gian — đã bỏ qua bước Critic và giữ kiểm định Tier 1/2."
-                    )
-                else:
-                    if has_operational_quality_review_failure(critic_violations):
-                        logger.warning(
-                            "proposal_quality_critic_degraded",
-                            extra={
-                                "roadmap_id": str(self._roadmap_id) if self._roadmap_id else None
-                            },
-                        )
-                        critic_advisory_warnings.append(
-                            "AI Critic tạm thời quá thời gian chờ — đã tiếp tục kiểm định Tier 1/2."
-                        )
-                        critic_violations = [
-                            v
-                            for v in critic_violations
-                            if v.rule_code
-                            not in {
-                                "QUALITY_CRITIC_UNAVAILABLE",
-                                "QUALITY_ARBITER_UNAVAILABLE",
-                            }
-                        ]
-                    quality_violations.extend(critic_violations)
-
-            if should_run_critics and isinstance(raw_proposal, dict):
-                raw_proposal = {**raw_proposal, "quality_reviews": quality_reports}
 
             self._last_judge_prompt_tokens = judge_outcome.prompt_tokens
             self._last_judge_completion_tokens = judge_outcome.completion_tokens
@@ -1181,72 +1067,12 @@ class ProposalValidationGateOrchestrator:
             total_completion_tokens += judge_outcome.completion_tokens
             total_thinking_tokens += judge_outcome.thinking_tokens
 
-            if quality_violations:
-                last_violations = quality_violations
-                retry_history.append(
-                    {
-                        "attempt": attempt,
-                        "violations": [v.to_dict() for v in quality_violations],
-                    }
-                )
-                remaining_for_retry = pipeline_deadline - asyncio.get_running_loop().time()
-                if attempt < max_attempts and remaining_for_retry >= min_retry_remaining:
-                    if on_retry_callback is not None:
-                        maybe_coro = on_retry_callback(attempt, last_violations)
-                        if asyncio.iscoroutine(maybe_coro):
-                            await maybe_coro
-                    current_prompt = self.build_self_correction_prompt(
-                        user_prompt,
-                        last_violations,
-                        attempt_number=attempt,
-                    )
-                    continue
-                break
-
-            remaining_for_retry = pipeline_deadline - asyncio.get_running_loop().time()
-            if (
-                judge_outcome.judge_status == "NEEDS_REVIEW"
-                and attempt < max_attempts
-                and not pedagogical_retry_used
-                and remaining_for_retry >= min_retry_remaining
-            ):
-                pedagogical_retry_used = True
-                judge_violation = ConstraintViolationDTO(
-                    task_index=None,
-                    field="tasks",
-                    rule_code="PEDAGOGICAL_QUALITY_ISSUE",
-                    expected_bound="Pedagogical score >= 60% & overall_status != FAIL",
-                    actual_value=f"score={judge_outcome.pedagogical_score}",
-                    suggested_fix=(
-                        "; ".join(judge_outcome.advisory_warnings)
-                        if judge_outcome.advisory_warnings
-                        else "Cải thiện trình tự sư phạm, độ rõ ràng và tính thực hành của các nhiệm vụ học tập."
-                    ),
-                )
-                last_violations = [judge_violation]
-                retry_history.append(
-                    {
-                        "attempt": attempt,
-                        "violations": [judge_violation.to_dict()],
-                    }
-                )
-                if on_retry_callback is not None:
-                    maybe_coro = on_retry_callback(attempt, last_violations)
-                    if asyncio.iscoroutine(maybe_coro):
-                        await maybe_coro
-                current_prompt = self.build_self_correction_prompt(
-                    user_prompt,
-                    last_violations,
-                    attempt_number=attempt,
-                )
-                continue
-
             return self._build_valid_gate_result(
                 raw_proposal,
                 soft_warnings=soft_warnings,
                 judge_skipped=judge_outcome.judge_skipped,
                 score=judge_outcome.pedagogical_score,
-                advisories=[*critic_advisory_warnings, *judge_outcome.advisory_warnings],
+                advisories=[*attempt_pedagogy_advisories, *judge_outcome.advisory_warnings],
                 judge_status=judge_outcome.judge_status,
                 prompt_tokens=total_prompt_tokens,
                 completion_tokens=total_completion_tokens,

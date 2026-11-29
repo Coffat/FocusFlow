@@ -15,6 +15,7 @@ from src.account.public_api import (
     LearnerMemoryQueryPort,
     QuotaFacadePort,
     UserQueryPort,
+    UserSnapshotDTO,
     create_learner_memory_query_port,
     create_quota_facade,
     create_user_query_port,
@@ -22,8 +23,12 @@ from src.account.public_api import (
 from src.evaluation.application.ports.intelligence_repository_port import (
     EvaluationIntelligenceRepositoryPort,
 )
+from src.evaluation.application.ports.quality_telemetry_repository_port import (
+    EvaluationQualityTelemetryRepositoryPort,
+)
 from src.evaluation.application.use_cases.analytics import (
     GetAnalyticsSummaryUseCase,
+    GetEvidenceTimelineUseCase,
     GetWeeklyAnalyticsUseCase,
 )
 from src.evaluation.application.use_cases.dashboard_summary import (
@@ -34,24 +39,40 @@ from src.evaluation.application.use_cases.intelligence import (
     GenerateWeeklyReviewUseCase,
     GetLatestMilestoneProofUseCase,
     GetLatestWeeklyReviewUseCase,
+    ListMilestoneProofsUseCase,
+    ListWeeklyReviewsUseCase,
     SubmitMilestoneProofUseCase,
     WeeklyReviewWriteScope,
+)
+from src.evaluation.application.use_cases.quality_telemetry import (
+    ComputeAdminAIQualityTelemetryUseCase,
+    ComputeUserSignalQualityTelemetryUseCase,
 )
 from src.evaluation.infrastructure.repositories.intelligence_repository import (
     SqlAlchemyEvaluationIntelligenceRepository,
 )
+from src.evaluation.infrastructure.repositories.quality_telemetry_repository import (
+    SqlAlchemyEvaluationQualityTelemetryRepository,
+)
 from src.execution.public_api import (
     ExecutionDashboardQueryPort,
+    ExecutionQualityTelemetryPort,
     WeeklyExecutionMetricsQueryPort,
     create_execution_dashboard_query_port,
+    create_execution_quality_telemetry_port,
     create_weekly_execution_metrics_port,
 )
 from src.planning.public_api import (
     MilestoneOwnershipQueryPort,
     PlanningDashboardQueryPort,
+    PlanningExecutionBridgePort,
+    PlanningQualityTelemetryPort,
     create_milestone_ownership_port,
     create_planning_dashboard_query_port,
+    create_planning_execution_bridge,
+    create_planning_quality_telemetry_port,
 )
+from src.shared_kernel.application.event_bus import OutboxRepositoryPort
 from src.shared_kernel.application.harness.workflow_port import WorkflowRepositoryPort
 from src.shared_kernel.application.llm_port import LLMProviderPort
 from src.shared_kernel.application.uow import AsyncUnitOfWork
@@ -65,6 +86,7 @@ from src.shared_kernel.infrastructure.external_ai.circuit_breaker import (
     wrap_with_circuit_breaker,
 )
 from src.shared_kernel.infrastructure.external_ai.litellm_adapter import LiteLLMAdapter
+from src.shared_kernel.infrastructure.outbox.repository import SqlAlchemyOutboxRepository
 from src.shared_kernel.infrastructure.workflow.repository import SqlAlchemyWorkflowRepository
 
 security_bearer = HTTPBearer(auto_error=False)
@@ -116,6 +138,18 @@ def get_evaluation_workflow_repository(
     session: AsyncSession = Depends(get_evaluation_db_session),
 ) -> WorkflowRepositoryPort:
     return SqlAlchemyWorkflowRepository(session)
+
+
+def get_evaluation_outbox_repository(
+    session: AsyncSession = Depends(get_evaluation_db_session),
+) -> OutboxRepositoryPort:
+    return SqlAlchemyOutboxRepository(session)
+
+
+def get_evaluation_planning_bridge(
+    session: AsyncSession = Depends(get_evaluation_db_session),
+) -> PlanningExecutionBridgePort:
+    return create_planning_execution_bridge(session)
 
 
 def get_evaluation_llm_provider() -> LLMProviderPort:
@@ -190,6 +224,21 @@ class _AutonomousEvaluationQuotaFacade(QuotaFacadePort):
             await facade.release_reservation(reservation_id, reason=reason)
             await session.commit()
 
+    async def extend_reservation_ttl(
+        self,
+        reservation_id: UUID,
+        *,
+        ttl_seconds: int = 120,
+    ) -> bool:
+        async with async_session_factory() as session:
+            facade = create_quota_facade(session)
+            extended = await facade.extend_reservation_ttl(
+                reservation_id,
+                ttl_seconds=ttl_seconds,
+            )
+            await session.commit()
+            return extended
+
     async def expire_stale_reservations(self, now: datetime | None = None) -> int:
         async with async_session_factory() as session:
             facade = create_quota_facade(session)
@@ -255,6 +304,7 @@ async def _open_weekly_review_write_scope() -> AsyncGenerator[WeeklyReviewWriteS
             repository=SqlAlchemyEvaluationIntelligenceRepository(write_session),
             learner_memory_port=create_learner_memory_query_port(write_session),
             workflow_repo=SqlAlchemyWorkflowRepository(write_session),
+            outbox_repo=SqlAlchemyOutboxRepository(write_session),
         )
 
 
@@ -297,6 +347,57 @@ async def get_current_evaluation_learner_id(
     return user_id
 
 
+async def get_current_evaluation_admin_user(
+    request: Request,
+    bearer: HTTPAuthorizationCredentials | None = Depends(security_bearer),
+    users: UserQueryPort = Depends(get_evaluation_user_query_port),
+) -> UserSnapshotDTO:
+    """Authenticate JWT cookie/bearer and enforce ADMIN role via Account public_api (ADR-008)."""
+    token = bearer.credentials if bearer else request.cookies.get("access_token")
+    if not token:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication required",
+        )
+    try:
+        settings = get_settings()
+        payload = jwt.decode(token, settings.secret_key, algorithms=[settings.jwt_algorithm])
+        if payload.get("type") != "access":
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid token",
+            )
+        user_id = UUID(str(payload["sub"]))
+    except ExpiredSignatureError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Token expired",
+        ) from exc
+    except (PyJWTError, KeyError, ValueError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid token",
+        ) from exc
+
+    user = await users.get_user_by_id(user_id)
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="User not found",
+        )
+    if user.is_locked:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Account is locked",
+        )
+    if user.role.upper() != "ADMIN":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Admin privileges required",
+        )
+    return user
+
+
 def get_generate_proof_use_case(
     repository: EvaluationIntelligenceRepositoryPort = Depends(get_intelligence_repository),
     ownership: MilestoneOwnershipQueryPort = Depends(get_milestone_ownership_port),
@@ -331,10 +432,17 @@ def get_submit_proof_use_case(
     workflow_repo: WorkflowRepositoryPort = Depends(get_evaluation_workflow_repository),
     llm_provider: LLMProviderPort = Depends(get_evaluation_llm_provider),
     quota_port: QuotaFacadePort = Depends(get_evaluation_quota_port),
+    ownership: MilestoneOwnershipQueryPort | None = Depends(get_milestone_ownership_port),
 ) -> SubmitMilestoneProofUseCase:
+    effective_ownership = (
+        ownership
+        if hasattr(ownership, "get_milestone") or hasattr(ownership, "get_milestone_for_user")
+        else None
+    )
     return SubmitMilestoneProofUseCase(
         repository,
         uow,
+        ownership=effective_ownership,
         learner_memory_port=learner_memory_port,
         workflow_repo=workflow_repo,
         llm_provider=llm_provider,
@@ -353,6 +461,7 @@ def get_generate_weekly_review_use_case(
     workflow_repo: WorkflowRepositoryPort = Depends(get_evaluation_workflow_repository),
     llm_provider: LLMProviderPort = Depends(get_evaluation_llm_provider),
     quota_port: QuotaFacadePort = Depends(get_evaluation_quota_port),
+    outbox_repo: OutboxRepositoryPort = Depends(get_evaluation_outbox_repository),
 ) -> GenerateWeeklyReviewUseCase:
     return GenerateWeeklyReviewUseCase(
         repository,
@@ -364,13 +473,34 @@ def get_generate_weekly_review_use_case(
         llm_provider=llm_provider,
         quota_port=quota_port,
         write_scope_factory=_open_weekly_review_write_scope,
+        outbox_repo=outbox_repo,
     )
 
 
 def get_latest_weekly_review_use_case(
     repository: EvaluationIntelligenceRepositoryPort = Depends(get_intelligence_repository),
+    ownership: MilestoneOwnershipQueryPort = Depends(get_milestone_ownership_port),
 ) -> GetLatestWeeklyReviewUseCase:
-    return GetLatestWeeklyReviewUseCase(repository)
+    return GetLatestWeeklyReviewUseCase(repository, ownership=ownership)
+
+
+def get_list_weekly_reviews_use_case(
+    repository: EvaluationIntelligenceRepositoryPort = Depends(get_intelligence_repository),
+    ownership: MilestoneOwnershipQueryPort = Depends(get_milestone_ownership_port),
+) -> ListWeeklyReviewsUseCase:
+    return ListWeeklyReviewsUseCase(repository, ownership=ownership)
+
+
+def get_list_milestone_proofs_use_case(
+    repository: EvaluationIntelligenceRepositoryPort = Depends(get_intelligence_repository),
+    planning_bridge: PlanningExecutionBridgePort = Depends(get_evaluation_planning_bridge),
+    ownership: MilestoneOwnershipQueryPort = Depends(get_milestone_ownership_port),
+) -> ListMilestoneProofsUseCase:
+    return ListMilestoneProofsUseCase(
+        repository,
+        planning_bridge=planning_bridge,
+        ownership=ownership,
+    )
 
 
 def get_planning_dashboard_port(
@@ -405,11 +535,13 @@ def get_analytics_summary_use_case(
     weekly_metrics_port: WeeklyExecutionMetricsQueryPort = Depends(
         get_weekly_execution_metrics_port
     ),
+    ownership: MilestoneOwnershipQueryPort = Depends(get_milestone_ownership_port),
 ) -> GetAnalyticsSummaryUseCase:
     return GetAnalyticsSummaryUseCase(
         execution_dashboard_port=execution_port,
         user_query_port=user_query_port,
         weekly_metrics_port=weekly_metrics_port,
+        ownership_port=ownership,
     )
 
 
@@ -419,9 +551,79 @@ def get_weekly_analytics_use_case(
     weekly_metrics_port: WeeklyExecutionMetricsQueryPort = Depends(
         get_weekly_execution_metrics_port
     ),
+    ownership: MilestoneOwnershipQueryPort = Depends(get_milestone_ownership_port),
 ) -> GetWeeklyAnalyticsUseCase:
     return GetWeeklyAnalyticsUseCase(
         execution_dashboard_port=execution_port,
         user_query_port=user_query_port,
         weekly_metrics_port=weekly_metrics_port,
+        ownership_port=ownership,
+    )
+
+
+def get_evidence_timeline_use_case(
+    execution_port: ExecutionDashboardQueryPort = Depends(get_execution_dashboard_port),
+    ownership: MilestoneOwnershipQueryPort = Depends(get_milestone_ownership_port),
+) -> GetEvidenceTimelineUseCase:
+    return GetEvidenceTimelineUseCase(
+        execution_dashboard_port=execution_port,
+        ownership_port=ownership,
+    )
+
+
+def get_planning_quality_telemetry_port(
+    session: AsyncSession = Depends(get_evaluation_db_session),
+) -> PlanningQualityTelemetryPort:
+    return create_planning_quality_telemetry_port(session)
+
+
+def get_execution_quality_telemetry_port(
+    session: AsyncSession = Depends(get_evaluation_db_session),
+) -> ExecutionQualityTelemetryPort:
+    return create_execution_quality_telemetry_port(session)
+
+
+def get_evaluation_quality_telemetry_repository(
+    session: AsyncSession = Depends(get_evaluation_db_session),
+) -> EvaluationQualityTelemetryRepositoryPort:
+    return SqlAlchemyEvaluationQualityTelemetryRepository(session)
+
+
+def get_user_signal_quality_telemetry_use_case(
+    planning_telemetry_port: PlanningQualityTelemetryPort = Depends(
+        get_planning_quality_telemetry_port
+    ),
+    execution_telemetry_port: ExecutionQualityTelemetryPort = Depends(
+        get_execution_quality_telemetry_port
+    ),
+    evaluation_telemetry_repo: EvaluationQualityTelemetryRepositoryPort = Depends(
+        get_evaluation_quality_telemetry_repository
+    ),
+    learner_memory_port: LearnerMemoryQueryPort = Depends(get_evaluation_learner_memory_port),
+) -> ComputeUserSignalQualityTelemetryUseCase:
+    return ComputeUserSignalQualityTelemetryUseCase(
+        planning_telemetry_port=planning_telemetry_port,
+        execution_telemetry_port=execution_telemetry_port,
+        evaluation_telemetry_repo=evaluation_telemetry_repo,
+        learner_memory_port=learner_memory_port,
+    )
+
+
+def get_admin_ai_quality_telemetry_use_case(
+    planning_telemetry_port: PlanningQualityTelemetryPort = Depends(
+        get_planning_quality_telemetry_port
+    ),
+    execution_telemetry_port: ExecutionQualityTelemetryPort = Depends(
+        get_execution_quality_telemetry_port
+    ),
+    evaluation_telemetry_repo: EvaluationQualityTelemetryRepositoryPort = Depends(
+        get_evaluation_quality_telemetry_repository
+    ),
+    learner_memory_port: LearnerMemoryQueryPort = Depends(get_evaluation_learner_memory_port),
+) -> ComputeAdminAIQualityTelemetryUseCase:
+    return ComputeAdminAIQualityTelemetryUseCase(
+        planning_telemetry_port=planning_telemetry_port,
+        execution_telemetry_port=execution_telemetry_port,
+        evaluation_telemetry_repo=evaluation_telemetry_repo,
+        learner_memory_port=learner_memory_port,
     )

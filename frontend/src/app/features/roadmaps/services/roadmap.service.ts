@@ -10,6 +10,11 @@ import {
 import { EntityInvalidationService } from '../../../core/services/entity-invalidation.service';
 import { RoadmapStore } from '../../../core/stores/roadmap.store';
 import {
+  canonicalizeResourceUrl,
+  normalizeTaskResources,
+  toLearningResourcePayload,
+} from '../../../shared/components/task-resource-list/task-resource.utils';
+import {
   ApplyScheduleProposalRequest,
   ApplyScheduleProposalResponse,
   ApproveMilestonesRequest,
@@ -20,6 +25,7 @@ import {
   CreateKnowledgeUrlRequest,
   CreateManualRoadmapPlanRequest,
   CreateRoadmapRequest,
+  DominoShiftRoadmapResponse,
   DraftKnowledgeAttachment,
   FeasibilityScopeItem,
   KnowledgeSourceResponse,
@@ -27,12 +33,14 @@ import {
   MilestoneListResponse,
   MilestoneResponse,
   MilestoneUpsertItemSchema,
+  PauseRoadmapRequest,
   PlanningConflictResponse,
   PlanningStep,
   PreliminaryFeasibility,
   PriorKnowledgeLevel,
   ProposedDependencyItemSchema,
   ProposedTaskItemSchema,
+  ResumeRoadmapRequest,
   Roadmap,
   RoadmapDetailResponse,
   RoadmapResponse,
@@ -40,6 +48,7 @@ import {
   ScopeApprovalConflict,
   SoftOverflowWarningSchema,
   SseProgressState,
+  StreamingMilestonePreview,
   SubmitClarificationAnswersRequest,
   SubmitClarificationAnswersResponse,
   UpdateMilestonesRequest,
@@ -213,6 +222,8 @@ export class RoadmapService {
   readonly selectedRoadmapDetail = signal<RoadmapDetailResponse | null>(null);
   readonly milestones = signal<MilestoneResponse[]>([]);
   readonly editableMilestones = signal<MilestoneUpsertItemSchema[]>([]);
+  private readonly _streamingMilestones = signal<StreamingMilestonePreview[]>([]);
+  readonly streamingMilestones = this._streamingMilestones.asReadonly();
   readonly currentProposal = signal<ScheduleProposalResponse | null>(null);
   readonly proposalDirty = signal(false);
   readonly editableTasks = signal<ProposedTaskItemSchema[]>([]);
@@ -695,25 +706,97 @@ export class RoadmapService {
       this.activeSseSubscription.unsubscribe();
       this.activeSseSubscription = null;
     }
+    this._streamingMilestones.set([]);
     if (this.sseProgress().isStreaming) {
       this.sseProgress.update(prev => ({ ...prev, isStreaming: false }));
     }
   }
 
   // Interactive Milestone Edits (Step 1)
-  addEditableMilestone(title = 'Chặng kiến thức mới', description = ''): void {
+  addEditableMilestone(
+    title = 'Chặng kiến thức mới',
+    description = '',
+    options?: {
+      estimated_effort_minutes?: number;
+      phase_name?: string | null;
+      phase_order?: number | null;
+    }
+  ): void {
     this.editableMilestones.update(list => {
-      const nextSeq = list.length + 1;
-      return [
-        ...list,
-        {
-          id: null,
-          milestone_id: null,
-          sequence_order: nextSeq,
-          title,
-          description,
-        },
+      const last = list.length > 0 ? list[list.length - 1] : null;
+      const hasPhaseOrderOption = Boolean(options && 'phase_order' in options);
+      const hasPhaseNameOption = Boolean(options && 'phase_name' in options);
+      const hasExplicitPhase = hasPhaseOrderOption || hasPhaseNameOption;
+
+      const requestedPhaseOrder = hasPhaseOrderOption ? (options?.phase_order ?? null) : null;
+      const requestedPhaseName = hasPhaseNameOption ? (options?.phase_name?.trim() || null) : null;
+
+      let insertIndex = list.length;
+      let matchedPhaseItem: MilestoneUpsertItemSchema | null = null;
+
+      if (hasExplicitPhase && (requestedPhaseOrder !== null || requestedPhaseName !== null)) {
+        let lastMatchingIndex = -1;
+        for (let idx = 0; idx < list.length; idx += 1) {
+          const item = list[idx];
+          const itemOrder = item.phase_order ?? null;
+          const itemName = item.phase_name?.trim() || null;
+          const matches =
+            hasPhaseOrderOption && hasPhaseNameOption
+              ? itemOrder === requestedPhaseOrder && itemName === requestedPhaseName
+              : hasPhaseOrderOption
+                ? itemOrder === requestedPhaseOrder
+                : itemName === requestedPhaseName;
+          if (matches) {
+            lastMatchingIndex = idx;
+          }
+        }
+        if (lastMatchingIndex !== -1) {
+          insertIndex = lastMatchingIndex + 1;
+          matchedPhaseItem = list[lastMatchingIndex];
+        }
+      }
+
+      const resolvedPhaseName = hasPhaseNameOption
+        ? requestedPhaseName
+        : matchedPhaseItem
+          ? (matchedPhaseItem.phase_name ?? null)
+          : hasExplicitPhase
+            ? null
+            : (last?.phase_name ?? null);
+      const resolvedPhaseOrder = hasPhaseOrderOption
+        ? requestedPhaseOrder
+        : matchedPhaseItem
+          ? (matchedPhaseItem.phase_order ?? null)
+          : hasExplicitPhase
+            ? null
+            : (last?.phase_order ?? null);
+
+      const newMilestone: MilestoneUpsertItemSchema = {
+        id: null,
+        milestone_id: null,
+        sequence_order: insertIndex + 1,
+        phase_name: resolvedPhaseName,
+        phase_order: resolvedPhaseOrder,
+        title,
+        description,
+        estimated_effort_minutes: options?.estimated_effort_minutes ?? 120,
+        learning_outcomes: [],
+        completion_criteria: null,
+        required_concepts: [],
+        unverified_concepts: [],
+        prerequisite_milestone_ids: [],
+      };
+
+      const nextList = [
+        ...list.slice(0, insertIndex),
+        newMilestone,
+        ...list.slice(insertIndex),
       ];
+
+      return nextList.map((item, idx) => ({
+        ...item,
+        sequence_order: idx + 1,
+      }));
     });
   }
 
@@ -741,9 +824,22 @@ export class RoadmapService {
         return list;
       }
       const copy = [...list];
-      const temp = copy[index];
-      copy[index] = copy[targetIndex];
-      copy[targetIndex] = temp;
+      const current = copy[index];
+      const neighbor = copy[targetIndex];
+      const samePhase =
+        (current.phase_order ?? null) === (neighbor.phase_order ?? null) &&
+        (current.phase_name?.trim() || null) === (neighbor.phase_name?.trim() || null);
+      if (samePhase) {
+        copy[index] = neighbor;
+        copy[targetIndex] = current;
+      } else {
+        // Crossing a phase boundary moves the milestone into the neighboring phase
+        copy[index] = {
+          ...current,
+          phase_name: neighbor.phase_name ?? null,
+          phase_order: neighbor.phase_order ?? null,
+        };
+      }
       return copy.map((item, idx) => ({
         ...item,
         sequence_order: idx + 1,
@@ -812,15 +908,53 @@ export class RoadmapService {
     );
   }
 
-  removeResourceFromTask(taskIndex: number, resourceIndex: number): void {
+  setTaskResources(
+    taskIndex: number,
+    resources: ReadonlyArray<{ title: string; url: string; type: string; description?: string | null }>
+  ): void {
     this.proposalDirty.set(true);
     this.editableTasks.update(list =>
       list.map((task, idx) => {
         if (idx !== taskIndex) return task;
-        const currentResources = task.learning_resources ?? [];
         return {
           ...task,
-          learning_resources: currentResources.filter((_, rIdx) => rIdx !== resourceIndex),
+          learning_resources: resources.map(resource => ({
+            title: resource.title.trim(),
+            url: resource.url.trim(),
+            type: resource.type || 'DOCS',
+            description: resource.description ?? null,
+          })),
+        };
+      })
+    );
+  }
+
+  removeResourceFromTask(taskIndex: number, resourceIndexOrUrl: number | string): void {
+    this.proposalDirty.set(true);
+    this.editableTasks.update(list =>
+      list.map((task, idx) => {
+        if (idx !== taskIndex) return task;
+        const normalized = normalizeTaskResources(task.learning_resources ?? []);
+        if (typeof resourceIndexOrUrl === 'string') {
+          const targetCanonical = canonicalizeResourceUrl(resourceIndexOrUrl);
+          if (!targetCanonical) {
+            return task;
+          }
+          return {
+            ...task,
+            learning_resources: normalized
+              .filter(res => canonicalizeResourceUrl(res.url) !== targetCanonical)
+              .map(toLearningResourcePayload),
+          };
+        }
+        if (resourceIndexOrUrl < 0 || resourceIndexOrUrl >= normalized.length) {
+          return task;
+        }
+        return {
+          ...task,
+          learning_resources: normalized
+            .filter((_, rIdx) => rIdx !== resourceIndexOrUrl)
+            .map(toLearningResourcePayload),
         };
       })
     );
@@ -834,6 +968,8 @@ export class RoadmapService {
         id: m.id,
         milestone_id: m.id,
         sequence_order: m.sequence_order || idx + 1,
+        phase_name: m.phase_name ?? null,
+        phase_order: m.phase_order ?? null,
         title: m.title,
         description: m.description ?? '',
         learning_outcomes: m.learning_outcomes ?? [],
@@ -1345,6 +1481,7 @@ export class RoadmapService {
     generationStrategy: 'FULL_SCOPE' | 'FIT_CAPACITY' = 'FULL_SCOPE'
   ): void {
     this.closeActiveStream();
+    this._streamingMilestones.set([]);
     this.errorMessage.set(null);
     this.successMessage.set(null);
     this._lastErrorCode.set(null);
@@ -1378,6 +1515,7 @@ export class RoadmapService {
             err,
             'Không thể khởi tạo tiến trình sinh cột mốc bằng AI.'
           );
+          this._streamingMilestones.set([]);
           this._lastErrorCode.set(this.extractErrorCode(err) ?? 'AI_STREAM_INIT_FAILED');
           this._lastFailedStage.set('MILESTONES');
           this.errorMessage.set(msg);
@@ -1421,8 +1559,24 @@ export class RoadmapService {
         id: m.id ?? null,
         milestone_id: m.milestone_id ?? m.id ?? null,
         sequence_order: idx + 1,
+        phase_name: m.phase_name?.trim() || null,
+        phase_order:
+          typeof m.phase_order === 'number' && !Number.isNaN(m.phase_order) && m.phase_order >= 1
+            ? Math.round(m.phase_order)
+            : null,
         title: m.title.trim(),
         description: m.description ?? null,
+        estimated_effort_minutes:
+          typeof m.estimated_effort_minutes === 'number' &&
+          !Number.isNaN(m.estimated_effort_minutes) &&
+          m.estimated_effort_minutes > 0
+            ? Math.round(m.estimated_effort_minutes)
+            : null,
+        learning_outcomes: m.learning_outcomes ?? [],
+        completion_criteria: m.completion_criteria ?? null,
+        required_concepts: m.required_concepts ?? [],
+        unverified_concepts: m.unverified_concepts ?? [],
+        prerequisite_milestone_ids: m.prerequisite_milestone_ids ?? [],
       })),
     };
 
@@ -1675,6 +1829,9 @@ export class RoadmapService {
         },
         error: (err: unknown) => {
           this.aiSseService.clearActiveJob(roadmapId, mode);
+          if (mode === 'MILESTONES') {
+            this._streamingMilestones.set([]);
+          }
           const failMsg = pickNonEmpty(
             err instanceof Error ? err.message : null,
             mode === 'MILESTONES'
@@ -1836,6 +1993,11 @@ export class RoadmapService {
               id: m.id ?? null,
               milestone_id: m.milestone_id ?? m.id ?? null,
               sequence_order: idx + 1,
+              phase_name: m.phase_name?.trim() || null,
+              phase_order:
+                typeof m.phase_order === 'number' && !Number.isNaN(m.phase_order) && m.phase_order >= 1
+                  ? Math.round(m.phase_order)
+                  : null,
               title: m.title.trim(),
               description: m.description ?? null,
               estimated_effort_minutes: m.estimated_effort_minutes ?? null,
@@ -2122,6 +2284,67 @@ export class RoadmapService {
       .subscribe();
   }
 
+  private parseStreamingMilestonePreview(raw: unknown): StreamingMilestonePreview | null {
+    if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+      return null;
+    }
+    const obj = raw as Record<string, unknown>;
+    const rawSeq = obj['sequence_order'];
+    const seq = typeof rawSeq === 'number' && !Number.isNaN(rawSeq) ? Math.round(rawSeq) : 0;
+    const title = typeof obj['title'] === 'string' ? obj['title'].trim() : '';
+    if (seq <= 0 && !title) {
+      return null;
+    }
+    const rawPhaseOrder = obj['phase_order'];
+    const phaseOrder =
+      typeof rawPhaseOrder === 'number' && !Number.isNaN(rawPhaseOrder) && rawPhaseOrder >= 1
+        ? Math.round(rawPhaseOrder)
+        : null;
+    const rawPhaseName = typeof obj['phase_name'] === 'string' ? obj['phase_name'].trim() : '';
+    const rawEffort = obj['estimated_effort_minutes'];
+    const estimatedEffort =
+      typeof rawEffort === 'number' && !Number.isNaN(rawEffort) && rawEffort > 0
+        ? Math.round(rawEffort)
+        : 60;
+
+    return {
+      sequence_order: seq > 0 ? seq : this._streamingMilestones().length + 1,
+      phase_order: phaseOrder,
+      phase_name: rawPhaseName || null,
+      title: title || `Cột mốc #${seq > 0 ? seq : this._streamingMilestones().length + 1}`,
+      description: typeof obj['description'] === 'string' ? obj['description'].trim() : null,
+      learning_outcomes: Array.isArray(obj['learning_outcomes'])
+        ? obj['learning_outcomes'].map(String).filter(s => s.trim().length > 0)
+        : [],
+      completion_criteria:
+        typeof obj['completion_criteria'] === 'string' ? obj['completion_criteria'].trim() : null,
+      estimated_effort_minutes: estimatedEffort,
+      required_concepts: Array.isArray(obj['required_concepts'])
+        ? obj['required_concepts'].map(String).filter(s => s.trim().length > 0)
+        : [],
+      unverified_concepts: Array.isArray(obj['unverified_concepts'])
+        ? obj['unverified_concepts'].map(String).filter(s => s.trim().length > 0)
+        : [],
+      dependencies: Array.isArray(obj['dependencies'])
+        ? obj['dependencies'].filter(
+            (d): d is number => typeof d === 'number' && !Number.isNaN(d)
+          )
+        : [],
+    };
+  }
+
+  private upsertStreamingMilestonePreview(preview: StreamingMilestonePreview): void {
+    this._streamingMilestones.update(list => {
+      const idx = list.findIndex(item => item.sequence_order === preview.sequence_order);
+      if (idx >= 0) {
+        const updated = [...list];
+        updated[idx] = preview;
+        return updated;
+      }
+      return [...list, preview].sort((a, b) => a.sequence_order - b.sequence_order);
+    });
+  }
+
   private handleSseChunk(
     evt: AiStreamChunkEvent<unknown>,
     roadmapId: string,
@@ -2135,6 +2358,30 @@ export class RoadmapService {
       ? pickNonEmpty(evt.error, evt.message, 'Tiến trình AI gặp lỗi.')
       : '';
 
+    if (mode === 'MILESTONES' && !isCompleted && !isFailed) {
+      if (isRetry) {
+        this._streamingMilestones.set([]);
+      } else if (evt.eventType === 'chunk') {
+        const payload = evt.payload as Record<string, unknown> | undefined;
+        if (
+          payload &&
+          typeof payload === 'object' &&
+          payload['kind'] === 'milestone_preview' &&
+          payload['milestone']
+        ) {
+          const preview = this.parseStreamingMilestonePreview(payload['milestone']);
+          if (preview) {
+            this.upsertStreamingMilestonePreview(preview);
+          }
+        }
+      }
+    }
+
+    const retryFallbackMsg =
+      mode === 'MILESTONES' && isRetry
+        ? 'Đang kiểm định lại và tối ưu cấu trúc cột mốc theo phạm vi học tập...'
+        : '';
+
     this.sseProgress.update(prev => ({
       stage: isCompleted
         ? 'COMPLETED'
@@ -2142,7 +2389,9 @@ export class RoadmapService {
           ? 'FAILED'
           : (evt.stage ?? prev.stage),
       progress: typeof evt.progress === 'number' ? evt.progress : prev.progress,
-      message: isFailed ? sseStepFailMsg : (pickNonEmpty(text) || prev.message),
+      message: isFailed
+        ? sseStepFailMsg
+        : pickNonEmpty(text, retryFallbackMsg) || prev.message,
       retryCount: isRetry
         ? (evt.retry_attempt ?? prev.retryCount + 1)
         : prev.retryCount,
@@ -2154,6 +2403,7 @@ export class RoadmapService {
       this._lastErrorCode.set(null);
       this._lastFailedStage.set(null);
       if (mode === 'MILESTONES') {
+        this._streamingMilestones.set([]);
         const payload = evt.payload as
           | {
               milestones?: MilestoneResponse[];
@@ -2185,6 +2435,9 @@ export class RoadmapService {
       }
     } else if (isFailed) {
       this.aiSseService.clearActiveJob(roadmapId, mode);
+      if (mode === 'MILESTONES') {
+        this._streamingMilestones.set([]);
+      }
       this._lastErrorCode.set(pickNonEmpty(evt.error_code, evt.code, 'AI_EXECUTION_ERROR'));
       this._lastFailedStage.set(mode);
       this.errorMessage.set(
@@ -2197,9 +2450,14 @@ export class RoadmapService {
     }
   }
 
-  pauseRoadmap(id: string): Observable<RoadmapResponse> {
+  pauseRoadmap(
+    id: string,
+    payload: PauseRoadmapRequest = { confirm_soft_overflow: false }
+  ): Observable<DominoShiftRoadmapResponse> {
     return this.http
-      .post<RoadmapResponse>(API_ENDPOINTS.ROADMAPS.PAUSE(id), {}, { withCredentials: true })
+      .post<DominoShiftRoadmapResponse>(API_ENDPOINTS.ROADMAPS.PAUSE(id), payload, {
+        withCredentials: true,
+      })
       .pipe(
         tap(updated => {
           this.roadmapStore.upsertRoadmap(updated);
@@ -2217,9 +2475,14 @@ export class RoadmapService {
       );
   }
 
-  resumeRoadmap(id: string): Observable<RoadmapResponse> {
+  resumeRoadmap(
+    id: string,
+    payload: ResumeRoadmapRequest = { confirm_soft_overflow: false }
+  ): Observable<DominoShiftRoadmapResponse> {
     return this.http
-      .post<RoadmapResponse>(API_ENDPOINTS.ROADMAPS.RESUME(id), {}, { withCredentials: true })
+      .post<DominoShiftRoadmapResponse>(API_ENDPOINTS.ROADMAPS.RESUME(id), payload, {
+        withCredentials: true,
+      })
       .pipe(
         tap(updated => {
           this.roadmapStore.upsertRoadmap(updated);

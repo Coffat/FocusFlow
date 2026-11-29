@@ -333,6 +333,43 @@ describe('WorkspaceClockComponent', () => {
         '[data-testid="active-task-resource-link"]'
       )
     ).toBeNull();
+    expect(
+      fixture.nativeElement.querySelector(
+        '[data-testid="active-task-resources-popover-btn"]'
+      )
+    ).toBeNull();
+  });
+
+  it('hiển thị nút Tài liệu (N) mở Popover chứa đầy đủ danh sách khi task có từ 2 tài liệu trở lên', () => {
+    setRequiredInputs({
+      activeTask: createTask({
+        learning_resources: [
+          { title: 'PostgreSQL Docs', url: 'https://www.postgresql.org/docs/', type: 'DOCS' },
+          { title: 'Use The Index Luke', url: 'https://use-the-index-luke.com/', type: 'ARTICLE' },
+          { title: 'CMU DB Lecture', url: 'https://www.youtube.com/watch?v=12345', type: 'VIDEO' },
+        ],
+      }),
+    });
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('[data-testid="active-task-resource-link"]')).toBeNull();
+
+    const popoverBtn = compiled.querySelector(
+      '[data-testid="active-task-resources-popover-btn"]'
+    ) as HTMLButtonElement;
+    expect(popoverBtn).toBeTruthy();
+    expect(popoverBtn.textContent).toContain('Tài liệu (3)');
+
+    popoverBtn.click();
+    fixture.detectChanges();
+
+    const popoverContent = document.querySelector(
+      '[data-testid="active-task-resources-popover-content"]'
+    );
+    expect(popoverContent).toBeTruthy();
+    expect(popoverContent?.textContent).toContain('PostgreSQL Docs');
+    expect(popoverContent?.textContent).toContain('Use The Index Luke');
+    expect(popoverContent?.textContent).toContain('CMU DB Lecture');
   });
 
   it('ẩn câu động viên và hiển thị nút thoát chế độ tập trung khi focusMode = true', () => {

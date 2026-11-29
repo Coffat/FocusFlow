@@ -409,11 +409,13 @@ async def test_pr_d_two_roadmaps_concurrent_apply_overlapping_slots_zero_double_
 async def test_pr_d_resume_roadmap_rejects_cross_roadmap_slot_conflict(
     pr_d_user: UUID,
 ) -> None:
-    """DEF-11: Resuming PAUSED R2 with Domino shift landing onto ACTIVE R1's occupied slot must be rejected."""
+    """DEF-11 / UC-22: Resuming PAUSED R2 routes around ACTIVE R1's occupied slot with zero double-booking, and double Resume returns 422."""
     del pr_d_user
     transport = ASGITransport(app=app)
-    mon = date(2026, 11, 16)
-    tue = date(2026, 11, 17)
+    today = date.today()
+    days_until_mon = (7 - today.weekday()) % 7 or 7
+    mon = today + timedelta(days=days_until_mon)
+    tue = mon + timedelta(days=1)
 
     async with AsyncClient(transport=transport, base_url="http://test") as client:
         # R1 occupies Tuesday 19:00-20:00
@@ -430,7 +432,7 @@ async def test_pr_d_resume_roadmap_rejects_cross_roadmap_slot_conflict(
         )
         assert app1.status_code == 200, app1.text
 
-        # R2 occupies Monday 19:00-20:00, then gets PAUSED
+        # R2 occupies Monday 19:00-20:00, then gets PAUSED over Monday so Domino Shift avoids R1
         r2_id, p2_id, _ = await _create_roadmap_with_manual_proposal(
             client,
             title="Paused R2 on Mon",
@@ -444,11 +446,55 @@ async def test_pr_d_resume_roadmap_rejects_cross_roadmap_slot_conflict(
         )
         assert app2.status_code == 200, app2.text
 
-        pause_res = await client.post(f"/api/v1/roadmaps/{r2_id}/pause")
+        pause_res = await client.post(
+            f"/api/v1/roadmaps/{r2_id}/pause",
+            json={
+                "pause_start_date": mon.isoformat(),
+                "pause_end_date": mon.isoformat(),
+            },
+        )
         assert pause_res.status_code == 200, pause_res.text
 
-        # Resume R2 with shift_days=1 -> Monday 19:00-20:00 shifts onto Tuesday 19:00-20:00 (collides with R1!)
-        resume_res = await client.post(f"/api/v1/roadmaps/{r2_id}/resume?shift_days=1")
-        assert resume_res.status_code in (409, 422), (
-            f"Expected resume conflict 409/422, got {resume_res.status_code}: {resume_res.text}"
+        # Resume R2: Domino Shift places R2 cleanly without colliding with R1's Tuesday 19:00-20:00 slot
+        resume_res = await client.post(f"/api/v1/roadmaps/{r2_id}/resume", json={})
+        assert resume_res.status_code == 200, resume_res.text
+        assert resume_res.json()["status"] == "ACTIVE"
+
+        # Double Resume on already-ACTIVE R2 must be rejected with 422 (H1 idempotency guard)
+        second_resume = await client.post(f"/api/v1/roadmaps/{r2_id}/resume", json={})
+        assert second_resume.status_code == 422, second_resume.text
+        assert second_resume.json()["code"] == "INVALID_ROADMAP_STATE_TRANSITION"
+
+    # Verify zero overlapping blocks between R1 and R2 in real PostgreSQL
+    async with async_session_factory() as session:
+        r1_blocks = list(
+            (
+                await session.execute(
+                    select(ScheduleBlockORM).where(
+                        ScheduleBlockORM.roadmap_id == r1_id,
+                        ScheduleBlockORM.status == "PLANNED",
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        r2_blocks = list(
+            (
+                await session.execute(
+                    select(ScheduleBlockORM).where(
+                        ScheduleBlockORM.roadmap_id == r2_id,
+                        ScheduleBlockORM.status == "PLANNED",
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        assert len(r1_blocks) == 1
+        assert len(r2_blocks) == 1
+        b1, b2 = r1_blocks[0], r2_blocks[0]
+        assert not (b1.start_time < b2.end_time and b2.start_time < b1.end_time), (
+            f"Double-booked blocks detected: R1={b1.start_time}..{b1.end_time}, "
+            f"R2={b2.start_time}..{b2.end_time}"
         )

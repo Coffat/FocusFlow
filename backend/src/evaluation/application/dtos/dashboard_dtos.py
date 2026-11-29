@@ -1,3 +1,4 @@
+from typing import Any
 from uuid import UUID
 
 from pydantic import BaseModel, Field
@@ -82,6 +83,10 @@ class DashboardScheduleBlockDTO(BaseModel):
     duration_minutes: int = Field(..., description="Thời lượng khối học theo phút")
     roadmap_code: str = Field(..., description="Mã lộ trình tương ứng")
     description: str | None = Field(default=None, description="Mô tả tóm tắt phiên học")
+    learning_resources: list[dict[str, Any]] = Field(
+        default_factory=list,
+        description="Tài liệu học tập gắn với task của khối lịch",
+    )
 
 
 class DashboardSummaryResponseDTO(BaseModel):

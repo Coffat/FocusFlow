@@ -537,8 +537,8 @@ def _make_planning_fixture(
 def test_production_default_decomposer_architecture_mode_is_milestone_scoped() -> None:
     cfg = Settings(_env_file=None)
     assert cfg.decomposer_architecture_mode == "milestone_scoped"
-    assert cfg.ai_max_concurrent_llm_requests == 4
-    assert cfg.ai_decomposer_max_concurrency == 4
+    assert cfg.ai_max_concurrent_llm_requests == 6
+    assert cfg.ai_decomposer_max_concurrency == 6
 
 
 @pytest.mark.asyncio

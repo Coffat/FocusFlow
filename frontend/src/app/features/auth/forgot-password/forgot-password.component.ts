@@ -5,6 +5,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { parseHttpErrorMessage } from '../../../core/utils/error-parser.util';
 import { AuthService } from '../../../core/services/auth.service';
+import { AppToastService } from '../../../core/services/app-toast.service';
 import { TranslationService, LanguageCode } from '../../../core/services/translation.service';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import {
@@ -50,6 +51,7 @@ import {
 })
 export class ForgotPasswordComponent implements OnInit {
   readonly authService = inject(AuthService);
+  private readonly appToast = inject(AppToastService);
   readonly translationService = inject(TranslationService);
   readonly formBuilder = inject(FormBuilder);
   readonly router = inject(Router);
@@ -152,6 +154,10 @@ export class ForgotPasswordComponent implements OnInit {
           this.successMessage.set(
             response.message || this.translationService.get('auth.forgotPassword.codeSentSuccess')
           );
+          this.appToast.info(
+            'Đã gửi mã khôi phục',
+            'Kiểm tra email để lấy mã xác nhận đặt lại mật khẩu.'
+          );
         },
         error: (err: HttpErrorResponse) => {
           this.isLoading.set(false);
@@ -205,6 +211,7 @@ export class ForgotPasswordComponent implements OnInit {
           this.successMessage.set(
             response.message || this.translationService.get('auth.forgotPassword.otpVerifiedSuccess')
           );
+          this.appToast.success('Mã xác thực hợp lệ', 'Hãy thiết lập mật khẩu mới.');
         },
         error: (err: HttpErrorResponse) => {
           this.isLoading.set(false);
@@ -253,6 +260,10 @@ export class ForgotPasswordComponent implements OnInit {
           this.isSuccess.set(true);
           this.successMessage.set(
             response.message || this.translationService.get('auth.forgotPassword.resetSuccess')
+          );
+          this.appToast.success(
+            'Đặt lại mật khẩu thành công',
+            'Bạn có thể đăng nhập bằng mật khẩu mới.'
           );
         },
         error: (err: HttpErrorResponse) => {

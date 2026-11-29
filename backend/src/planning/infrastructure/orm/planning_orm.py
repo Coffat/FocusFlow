@@ -130,6 +130,10 @@ class MilestoneORM(Base):
         ),
         CheckConstraint("sequence_order >= 1", name="chk_milestones_seq"),
         CheckConstraint(
+            "phase_order IS NULL OR phase_order >= 1",
+            name="ck_milestones_phase_order_positive",
+        ),
+        CheckConstraint(
             "status IN ('PENDING', 'APPROVED', 'IN_PROGRESS', 'COMPLETED')",
             name="chk_milestones_status",
         ),
@@ -144,6 +148,8 @@ class MilestoneORM(Base):
     sequence_order: Mapped[int] = mapped_column(Integer, nullable=False)
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    phase_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    phase_order: Mapped[int | None] = mapped_column(Integer, nullable=True)
     learning_outcomes: Mapped[list[str]] = mapped_column(JSONB, nullable=False, default=list)
     completion_criteria: Mapped[str | None] = mapped_column(Text, nullable=True)
     estimated_effort_minutes: Mapped[int] = mapped_column(Integer, nullable=False, default=60)

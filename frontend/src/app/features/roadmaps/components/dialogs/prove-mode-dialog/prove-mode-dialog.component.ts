@@ -24,6 +24,8 @@ import {
   BookOpen,
   ShieldCheck,
 } from 'lucide-angular';
+import { AppConfirmService } from '../../../../../core/services/app-confirm.service';
+import { AppToastService } from '../../../../../core/services/app-toast.service';
 import {
   ProveModeService,
   LatestMilestoneProofResponseDTO,
@@ -451,6 +453,8 @@ type RetryAction = 'loadLatest' | 'generate' | 'submit' | null;
 export class ProveModeDialogComponent {
   private readonly proveModeService = inject(ProveModeService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly appConfirm = inject(AppConfirmService);
+  private readonly appToast = inject(AppToastService);
 
   readonly open = input<boolean>(false);
   readonly milestoneId = input<string | null>(null);
@@ -491,7 +495,15 @@ export class ProveModeDialogComponent {
     });
   }
 
-  onClose(): void {
+  async onClose(): Promise<void> {
+    if (this.phase() === 'answering' && this.hasAnyAnswer()) {
+      const confirmed = await this.appConfirm.confirmDiscardUnsaved(
+        'Bài kiểm tra đang làm dở sẽ không được lưu nếu bạn đóng ngay bây giờ.'
+      );
+      if (!confirmed) {
+        return;
+      }
+    }
     this.cancelActiveRequest();
     this.closeModal.emit();
   }
@@ -597,6 +609,17 @@ export class ProveModeDialogComponent {
             answer_evidence: this.parseAnswerEvidence(res.answer_evidence),
           });
           this.phase.set('result');
+          if (res.status === 'PASSED') {
+            this.appToast.success(
+              'Chứng minh kiến thức đạt chuẩn',
+              `Bạn đạt ${res.score}/100 điểm và đã mở khóa xác thực cho chặng này.`
+            );
+          } else {
+            this.appToast.info(
+              'Đã hoàn thành chấm điểm Prove Mode',
+              `Điểm của bạn là ${res.score}/100. Hãy xem gợi ý ôn tập chi tiết bên dưới.`
+            );
+          }
           this.proofSubmitted.emit(res);
         },
         error: (err: unknown) => {

@@ -1,17 +1,18 @@
-import asyncio
 from datetime import UTC, datetime
-from typing import Any
+from types import SimpleNamespace
 
-import pytest
 from uuid6 import uuid7
 
 from src.planning.application.services.learning_quality import (
     FeasibilityStatus,
     assess_schedule_feasibility,
-    has_operational_quality_review_failure,
-    run_dual_quality_critics,
     validate_adaptive_milestones,
     validate_task_coverage,
+)
+from src.planning.domain.models.knowledge_concept import (
+    ConceptPrerequisiteEdge,
+    ConceptPrerequisiteGraph,
+    PrerequisiteRelationType,
 )
 from src.planning.domain.models.milestone import Milestone, validate_milestone_sequence
 
@@ -128,92 +129,111 @@ def test_master_python_beginner_blueprint_covers_full_scope_without_count_cap() 
     assert {item["required_concepts"][0] for item in blueprint} == set(concepts)
 
 
-@pytest.mark.asyncio
-async def test_dual_critics_run_in_parallel_at_medium_without_unneeded_arbiter() -> None:
-    class AgreeingCriticProvider:
-        active_calls = 0
-        max_active_calls = 0
-        thinking_levels: list[str | None] = []
-
-        async def generate_structured(self, **kwargs: Any) -> tuple[dict[str, Any], int, int]:
-            self.thinking_levels.append(kwargs.get("thinking_level"))
-            self.active_calls += 1
-            self.max_active_calls = max(self.max_active_calls, self.active_calls)
-            await asyncio.sleep(0)
-            self.active_calls -= 1
-            return {"status": "PASS", "issues": []}, 10, 5
-
-    provider = AgreeingCriticProvider()
-    violations, reports, prompt_tokens, completion_tokens = await run_dual_quality_critics(  # type: ignore[arg-type]
-        provider,
-        stage="MILESTONE_PLANNING",
-        payload={"milestones": []},
-        context="test",
-    )
-
-    assert violations == []
-    assert provider.max_active_calls == 2
-    assert provider.thinking_levels == ["LOW", "LOW"]
-    assert len(reports) == 2
-    assert (prompt_tokens, completion_tokens) == (20, 10)
-
-
-@pytest.mark.asyncio
-async def test_dual_critics_escalate_to_high_arbiter_only_on_disagreement() -> None:
-    class FakeCriticProvider:
-        active_calls = 0
-        max_active_calls = 0
-        thinking_levels: list[str | None] = []
-
-        async def generate_structured(self, **kwargs: Any) -> tuple[dict[str, Any], int, int]:
-            self.thinking_levels.append(kwargs.get("thinking_level"))
-            self.active_calls += 1
-            self.max_active_calls = max(self.max_active_calls, self.active_calls)
-            await asyncio.sleep(0)
-            self.active_calls -= 1
-            prompt = str(kwargs.get("user_prompt") or kwargs.get("prompt") or "")
-            if "[QUALITY_ARBITER]" in prompt:
-                return {"status": "PASS", "issues": []}, 10, 5
-            if "COVERAGE_PREREQUISITE_CRITIC" in prompt:
-                return {"status": "FAIL", "issues": []}, 10, 5
-            return {"status": "PASS", "issues": []}, 10, 5
-
-    provider = FakeCriticProvider()
-    violations, reports, prompt_tokens, completion_tokens = await run_dual_quality_critics(  # type: ignore[arg-type]
-        provider,
-        stage="TASK_DECOMPOSITION",
-        payload={"tasks": []},
-        context="test",
-    )
-    assert provider.max_active_calls == 2
-    assert provider.thinking_levels[:2] == ["LOW", "LOW"]
-    assert provider.thinking_levels[2:] == ["LOW"]
-    assert [report["critic"] for report in reports] == [
-        "COVERAGE_PREREQUISITE_CRITIC",
-        "LEARNER_FIT_ACTIONABILITY_CRITIC",
-        "QUALITY_ARBITER",
+def test_validate_adaptive_milestones_detects_duplicate_required_concept_across_milestones() -> (
+    None
+):
+    milestones = [
+        {
+            "sequence_order": 1,
+            "title": "Chặng 1: Cú pháp Python",
+            "learning_outcomes": ["M1-O1"],
+            "completion_criteria": "Viết 3 script CLI chạy đúng.",
+            "estimated_effort_minutes": 120,
+            "required_concepts": ["py-syntax-variables", "py-control-flow-functions"],
+        },
+        {
+            "sequence_order": 2,
+            "title": "Chặng 2: Lập trình Hướng đối tượng",
+            "learning_outcomes": ["M2-O1"],
+            "completion_criteria": "Xây dựng class có dataclass & pytest.",
+            "estimated_effort_minutes": 150,
+            "required_concepts": ["  PY-CONTROL-FLOW-FUNCTIONS  ", "py-oop-dataclasses"],
+        },
     ]
-    assert violations == []
-    assert (prompt_tokens, completion_tokens) == (30, 15)
+    violations = validate_adaptive_milestones(milestones)
+    dup_violations = [v for v in violations if v.rule_code == "DUPLICATE_REQUIRED_CONCEPT"]
+    assert len(dup_violations) == 1
+    assert "py-control-flow-functions" in dup_violations[0].expected_bound
 
 
-@pytest.mark.asyncio
-async def test_operational_critic_timeout_is_not_a_content_repair_violation() -> None:
-    class SlowCriticProvider:
-        async def generate_structured(self, **kwargs: Any) -> tuple[dict[str, Any], int, int]:
-            prompt = str(kwargs.get("user_prompt") or kwargs.get("prompt") or "")
-            if "COVERAGE_PREREQUISITE_CRITIC" in prompt:
-                await asyncio.sleep(0.05)
-            return {"status": "PASS", "issues": []}, 10, 5
-
-    violations, reports, _, _ = await run_dual_quality_critics(  # type: ignore[arg-type]
-        SlowCriticProvider(),
-        stage="MILESTONE_PLANNING",
-        payload={"milestones": []},
-        context="test",
-        timeout_seconds=0.01,
+def test_validate_adaptive_milestones_detects_prerequisite_order_inversion() -> None:
+    graph_domain = ConceptPrerequisiteGraph(
+        requested_concept_ids=("fastapi-routing-pydantic",),
+        nodes=(),
+        edges=(
+            ConceptPrerequisiteEdge(
+                source_concept_id="fastapi-routing-pydantic",
+                prerequisite_concept_id="py-oop-dataclasses",
+                relation_type=PrerequisiteRelationType.REQUIRES,
+            ),
+            ConceptPrerequisiteEdge(
+                source_concept_id="py-oop-dataclasses",
+                prerequisite_concept_id="optional-style-guide",
+                relation_type=PrerequisiteRelationType.RECOMMENDED_BEFORE,
+            ),
+        ),
+        unresolved_ids=(),
     )
+    inverted = [
+        {
+            "sequence_order": 1,
+            "title": "Chặng 1: FastAPI Routing",
+            "learning_outcomes": ["M1-O1"],
+            "completion_criteria": "Tạo CRUD endpoint.",
+            "estimated_effort_minutes": 120,
+            "required_concepts": ["fastapi-routing-pydantic"],
+        },
+        {
+            "sequence_order": 2,
+            "title": "Chặng 2: OOP & Dataclasses",
+            "learning_outcomes": ["M2-O1"],
+            "completion_criteria": "Viết model domain.",
+            "estimated_effort_minutes": 120,
+            "required_concepts": ["py-oop-dataclasses", "optional-style-guide"],
+        },
+    ]
+    violations = validate_adaptive_milestones(inverted, prerequisite_graphs=[graph_domain])
+    inv_violations = [v for v in violations if v.rule_code == "PREREQUISITE_ORDER_INVERSION"]
+    assert len(inv_violations) == 1
+    assert "py-oop-dataclasses" in inv_violations[0].expected_bound
+    assert "fastapi-routing-pydantic" in inv_violations[0].expected_bound
 
-    assert [violation.rule_code for violation in violations] == ["QUALITY_CRITIC_UNAVAILABLE"]
-    assert has_operational_quality_review_failure(violations)
-    assert {report["status"] for report in reports} == {"PASS", "ERROR"}
+    # Valid order (prerequisite in M1, target in M2) passes cleanly
+    valid_order = [
+        {**inverted[1], "sequence_order": 1, "required_concepts": ["py-oop-dataclasses"]},
+        {**inverted[0], "sequence_order": 2, "required_concepts": ["fastapi-routing-pydantic"]},
+    ]
+    assert validate_adaptive_milestones(valid_order, prerequisite_graphs=[graph_domain]) == []
+
+    # Also supports edge objects with `prerequisite_concept_key` / `concept_key`
+    graph_key_style = SimpleNamespace(
+        edges=[
+            SimpleNamespace(
+                relation_type="REQUIRES",
+                prerequisite_concept_key="sql-basics",
+                concept_key="sqlalchemy-async",
+            )
+        ]
+    )
+    inverted_key_style = [
+        {
+            "sequence_order": 1,
+            "title": "Chặng 1: SQLAlchemy Async",
+            "learning_outcomes": ["M1-O1"],
+            "completion_criteria": "Viết async repository.",
+            "estimated_effort_minutes": 120,
+            "required_concepts": ["sqlalchemy-async"],
+        },
+        {
+            "sequence_order": 2,
+            "title": "Chặng 2: SQL Cơ bản",
+            "learning_outcomes": ["M2-O1"],
+            "completion_criteria": "Viết SELECT/JOIN.",
+            "estimated_effort_minutes": 90,
+            "required_concepts": ["sql-basics"],
+        },
+    ]
+    key_violations = validate_adaptive_milestones(
+        inverted_key_style, prerequisite_graphs=[graph_key_style]
+    )
+    assert [v.rule_code for v in key_violations] == ["PREREQUISITE_ORDER_INVERSION"]

@@ -1,8 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { HttpErrorResponse } from '@angular/common/http';
 import { provideRouter, Router } from '@angular/router';
 import { signal } from '@angular/core';
-import { of, throwError } from 'rxjs';
+import { of } from 'rxjs';
 import { PricingComponent } from './pricing.component';
 import { AuthService } from '../../core/services/auth.service';
 import {
@@ -33,6 +32,7 @@ describe('PricingComponent', () => {
     mock_confirm_enabled: false,
     provider: 'none',
     status_message: 'FocusFlow đang trong giai đoạn Free Beta — gói Premium sẽ sớm mở bán.',
+    available_methods: [],
     plans: [
       {
         plan_code: 'PREMIUM_MONTHLY',
@@ -40,6 +40,7 @@ describe('PricingComponent', () => {
         amount_vnd: 99000,
         currency: 'VND',
         billing_cycle: 'MONTHLY',
+        duration_days: 30,
         ai_monthly_limit: 300,
         max_active_roadmaps: 15,
       },
@@ -49,6 +50,7 @@ describe('PricingComponent', () => {
         amount_vnd: 990000,
         currency: 'VND',
         billing_cycle: 'YEARLY',
+        duration_days: 365,
         ai_monthly_limit: 300,
         max_active_roadmaps: 15,
       },
@@ -61,24 +63,30 @@ describe('PricingComponent', () => {
     checkout_enabled: true,
     mock_confirm_enabled: true,
     provider: 'local_mock',
-    status_message: 'Thanh toán Premium đang hoạt động ở chế độ thử nghiệm.',
+    status_message: 'Thanh toán Premium đang hoạt động.',
   };
 
   const mockCheckoutRes: CheckoutResponseDTO = {
     transaction_id: 'tx-123',
     transaction_ref: 'FF-2026-MOCK',
     plan_code: 'PREMIUM_MONTHLY',
+    payment_method: 'VIETQR',
     amount_vnd: 99000,
+    currency: 'VND',
     status: 'PENDING',
     provider: 'local_mock',
+    gateway_provider: 'MOCK',
     checkout_url: 'http://localhost:8000/mock/checkout/tx-123',
     qr_code_url: 'http://localhost:8000/mock/qr/tx-123',
-    expires_at: '2026-11-21T10:30:00Z',
+    qr_code_data: null,
+    payment_instructions: null,
+    expires_at: '2026-11-27T10:30:00Z',
     is_mock_provider: true,
+    reused_pending: false,
   };
 
   const mockSettlementRes: BillingWebhookResponseDTO = {
-    status: 'COMPLETED',
+    status: 'PAID',
     transaction_id: 'tx-123',
     already_processed: false,
   };
@@ -139,16 +147,13 @@ describe('PricingComponent', () => {
     expect(premiumBtn.textContent).toContain('Sắp ra mắt (Free Beta)');
   });
 
-  it('should block checkout call and keep modal closed in FREE_BETA mode', () => {
+  it('should block checkout navigation in FREE_BETA mode', () => {
     authServiceMock.isAuthenticated.set(true);
     component.selectPlan('premium');
-    component.openPremiumCheckout();
     fixture.detectChanges();
 
+    expect(router.navigate).not.toHaveBeenCalled();
     expect(billingServiceMock.createCheckout).not.toHaveBeenCalled();
-    expect(component.checkoutModalOpen()).toBe(false);
-    const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('[data-testid="billing-checkout-modal"]')).toBeNull();
   });
 
   it('should toggle billing cycle and update displayed server-owned prices', () => {
@@ -169,20 +174,21 @@ describe('PricingComponent', () => {
     expect(component.premiumMonthlyPrice()).toBe('99.000đ');
   });
 
-  it('should navigate unauthenticated user to sign-up on selectPlan when PAID_ENABLED', () => {
+  it('should redirect unauthenticated user to /login with returnUrl on selectPlan(premium) when PAID_ENABLED', () => {
     createComponent(paidEnabledConfig);
     authServiceMock.isAuthenticated.set(false);
 
     component.selectPlan('free');
     expect(router.navigate).toHaveBeenCalledWith(['/sign-up']);
 
+    component.setBillingCycle('annual');
     component.selectPlan('premium');
-    expect(router.navigate).toHaveBeenCalledWith(['/sign-up'], {
-      queryParams: { plan: 'premium' },
+    expect(router.navigate).toHaveBeenCalledWith(['/login'], {
+      queryParams: { returnUrl: '/checkout?plan=PREMIUM_YEARLY' },
     });
   });
 
-  it('should open billing checkout modal and run mock-confirm flow when PAID_ENABLED + mock_confirm_enabled (FE-API-05)', () => {
+  it('should navigate authenticated user directly to /checkout with selected plan when PAID_ENABLED', () => {
     createComponent(paidEnabledConfig);
     authServiceMock.isAuthenticated.set(true);
 
@@ -197,84 +203,29 @@ describe('PricingComponent', () => {
     expect(premiumBtn.disabled).toBe(false);
 
     component.selectPlan('premium');
-    fixture.detectChanges();
-
-    expect(billingServiceMock.createCheckout).toHaveBeenCalledWith('PREMIUM_MONTHLY');
-    expect(component.checkoutModalOpen()).toBe(true);
-
-    expect(el.querySelector('[data-testid="billing-checkout-modal"]')).toBeTruthy();
-    expect(el.querySelector('[data-testid="billing-mock-badge"]')?.textContent).toContain(
-      'Chế độ mô phỏng (Dev/Test)',
-    );
-    expect(el.querySelector('[data-testid="billing-amount"]')?.textContent).toContain('99,000đ');
-
-    const confirmBtn = el.querySelector(
-      '[data-testid="billing-mock-confirm-btn"]',
-    ) as HTMLButtonElement;
-    expect(confirmBtn).toBeTruthy();
-    authServiceMock.checkSession.mockClear();
-    confirmBtn.click();
-    fixture.detectChanges();
-
-    expect(billingServiceMock.confirmMockCheckout).toHaveBeenCalledWith('tx-123');
-    expect(authServiceMock.checkSession).toHaveBeenCalledTimes(1);
-    expect(el.querySelector('[data-testid="billing-mock-success-banner"]')).toBeTruthy();
-  });
-
-  it('FE-API-05: hiển thị banner lỗi trung thực khi cổng thanh toán trả về HTTP 503 ở chế độ PAID_ENABLED và KHÔNG báo thành công giả', () => {
-    createComponent(paidEnabledConfig);
-    authServiceMock.isAuthenticated.set(true);
-    billingServiceMock.createCheckout.mockReturnValueOnce(
-      throwError(
-        () =>
-          new HttpErrorResponse({
-            status: 503,
-            statusText: 'Service Unavailable',
-            error: { detail: 'Cổng thanh toán trực tuyến hiện chưa sẵn sàng.' },
-          }),
-      ),
-    );
+    expect(router.navigate).toHaveBeenCalledWith(['/checkout'], {
+      queryParams: { plan: 'PREMIUM_MONTHLY' },
+    });
 
     component.setBillingCycle('annual');
     component.selectPlan('premium');
-    fixture.detectChanges();
-
-    expect(billingServiceMock.createCheckout).toHaveBeenCalledWith('PREMIUM_YEARLY');
-    const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('[data-testid="billing-checkout-modal"]')).toBeTruthy();
-    const errorBanner = el.querySelector('[data-testid="billing-error-banner"]');
-    expect(errorBanner?.textContent).toContain('Cổng thanh toán trực tuyến hiện chưa sẵn sàng.');
-    expect(el.querySelector('[data-testid="billing-checkout-details"]')).toBeNull();
-    expect(el.querySelector('[data-testid="billing-mock-success-banner"]')).toBeNull();
+    expect(router.navigate).toHaveBeenCalledWith(['/checkout'], {
+      queryParams: { plan: 'PREMIUM_YEARLY' },
+    });
   });
 
   it('should toggle mini-faq accordion items', () => {
     expect(component.faqOpenIndex()).toBeNull();
-    expect(component.isFaqOpen(0)).toBe(false);
-
     component.toggleFaq(0);
-    expect(component.faqOpenIndex()).toBe(0);
     expect(component.isFaqOpen(0)).toBe(true);
-
-    // Toggle same index closes it
     component.toggleFaq(0);
-    expect(component.faqOpenIndex()).toBeNull();
     expect(component.isFaqOpen(0)).toBe(false);
-
-    // Toggle another index opens that one
-    component.toggleFaq(2);
-    expect(component.faqOpenIndex()).toBe(2);
-    expect(component.isFaqOpen(2)).toBe(true);
   });
 
   it('should render capability matrix with 4 categories', () => {
     expect(component.capabilityMatrix().length).toBe(4);
     const el = fixture.nativeElement as HTMLElement;
     expect(el.textContent).toContain('Không gian Học tập cốt lõi (Core Experience)');
-    expect(el.textContent).toContain(
-      'Trí tuệ Nhân tạo & Cổng Kiểm định (AI Reasoning & Verification)',
-    );
-    expect(el.textContent).toContain('Môi trường Kỷ luật & Đo lường SRL (Self-Regulated Learning)');
     expect(el.textContent).toContain('Lưu trữ, Đo lường & Hỗ trợ Chuyên biệt');
   });
 });

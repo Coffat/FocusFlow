@@ -2367,28 +2367,8 @@ async def _evaluate_scenario(
 
         if effective_parallel:
             decomposer_steps = [s for s in trial_steps if s.step_name == "TASK_DECOMPOSER"]
-            critic_steps = [
-                s
-                for s in trial_steps
-                if s.step_name
-                in {
-                    "COVERAGE_PREREQUISITE_CRITIC",
-                    "LEARNER_FIT_ACTIONABILITY_CRITIC",
-                    "QUALITY_ARBITER",
-                }
-            ]
             judge_steps = [s for s in trial_steps if s.step_name == "PEDAGOGICAL_JUDGE"]
-            result.schema_check_calls += (
-                max(1, len(decomposer_steps)) + len(critic_steps) + len(judge_steps)
-            )
-            for c_step in critic_steps:
-                if c_step.status == WorkflowStepStatus.FAILED:
-                    c_cat = classify_eval_error(
-                        error_code=str(c_step.output_payload.get("error_category") or "") or None,
-                        error_message=str(c_step.output_payload.get("error", "")),
-                    )
-                    if c_cat == "SCHEMA_MISMATCH":
-                        result.critic_schema_mismatch_count += 1
+            result.schema_check_calls += max(1, len(decomposer_steps)) + len(judge_steps)
             result.schema_repair_attempts += sum(
                 int(s.output_payload.get("repair_attempts", 0) or 0) for s in trial_steps
             )
@@ -2409,9 +2389,8 @@ async def _evaluate_scenario(
             result.decomposer_latencies_ms.append(
                 round(sum(decomposer_step_ms), 3) if decomposer_step_ms else elapsed_ms
             )
-            cj_steps = [*critic_steps, *judge_steps]
-            cj_starts = [s.started_at for s in cj_steps if s.started_at is not None]
-            cj_ends = [s.completed_at for s in cj_steps if s.completed_at is not None]
+            cj_starts = [s.started_at for s in judge_steps if s.started_at is not None]
+            cj_ends = [s.completed_at for s in judge_steps if s.completed_at is not None]
             if cj_starts and cj_ends:
                 cj_wall_ms = max(0.0, (max(cj_ends) - min(cj_starts)).total_seconds() * 1000.0)
                 result.critics_judge_latencies_ms.append(round(cj_wall_ms, 3))

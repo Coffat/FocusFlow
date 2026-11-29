@@ -31,7 +31,6 @@ from src.evaluation.application.use_cases.intelligence import (
 from src.evaluation.domain.models.intelligence import MilestoneProof, WeeklyReview
 from src.execution.public_api import WeeklyExecutionMetricsDTO
 from src.planning.application.services import roadmap_skills
-from src.planning.application.services.learning_quality import run_dual_quality_critics
 from src.planning.application.services.roadmap_skills import (
     GOAL_CLARIFIER_FOLLOWUP_PROMPT,
     GOAL_CLARIFIER_SKILL,
@@ -180,49 +179,18 @@ async def test_t6_2_judge_rubric_inputs_and_unsupported_issue_filtering() -> Non
     )
 
 
-@pytest.mark.asyncio
-async def test_t6_2_critics_filter_unsupported_issues_and_record_registry_metadata() -> None:
-    """T6.2 & T7.1: Dual critics filter hallucinated task_ref ERRORs and record prompt metadata."""
-
-    class _CriticLLM:
-        async def generate_structured(self, **kwargs: Any) -> LLMGenerationResult:
-            del kwargs
-            return LLMGenerationResult(
-                payload={
-                    "status": "PASS",
-                    "score": 88,
-                    "issues": [
-                        {
-                            "code": "HALLUCINATED_ERR",
-                            "severity": "ERROR",
-                            "message": "Task ảo không tồn tại",
-                            "evidence": "N/A",
-                            "task_ref": "T999",
-                        }
-                    ],
-                },
-                prompt_tokens=10,
-                output_tokens=10,
-                model_id="gemini-3.8-flash",
-            )
-
-        async def stream_structured(self, **kwargs: Any) -> AsyncIterator[str]:
-            del kwargs
-            yield "{}"
-
-    wf_repo = _RecordingWorkflowRepo()
-    violations, reports, _, _ = await run_dual_quality_critics(
-        _CriticLLM(),  # type: ignore[arg-type]
-        stage="TASK_DECOMPOSITION",
-        payload={"tasks": [{"task_id": "T1", "title": "Task 1"}]},
-        context="Goal: Python",
-        learner_level="BEGINNER",
-        milestone_summary="M1",
-        workflow_repo=wf_repo,
-        workflow_type=None,
-    )
-    assert violations == []
-    assert all(r["issues"] == [] for r in reports)
+def test_planner_and_decomposer_prompts_include_user_context_personalization_guidance() -> None:
+    """Planner and Decomposer system prompts explicitly guide `[USER_CONTEXT]` personalization."""
+    for sys_txt in (
+        MILESTONE_PLANNER_SKILL.system_instruction,
+        TASK_DECOMPOSER_SKILL.system_instruction,
+    ):
+        assert "[USER_CONTEXT]" in sys_txt
+        assert "active_memories" in sys_txt
+        assert "concept_masteries" in sys_txt
+        assert "PREFERENCE" in sys_txt and "BEHAVIOR" in sys_txt
+        assert "0.60" in sys_txt and "NEEDS_REINFORCEMENT" in sys_txt
+        assert "0.85" in sys_txt and "MASTERED" in sys_txt
 
 
 def test_t6_3_t6_6_t6_7_evaluation_prompts_hardening() -> None:
@@ -487,10 +455,10 @@ def test_t7_3_validation_gate_package_has_no_production_asserts() -> None:
 
 
 @pytest.mark.asyncio
-async def test_budget_exhaustion_skips_critic_and_judge_returning_review_pending(
+async def test_budget_exhaustion_skips_judge_returning_review_pending(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """When remaining budget is below minimum thresholds, skip Critic/Judge without crashing Tier 1/2 valid proposal."""
+    """When remaining budget is below minimum thresholds, skip Tier 3 Judge without crashing Tier 1/2 valid proposal."""
     import asyncio
 
     import src.planning.application.services.validation_gate.orchestrator as orch_mod
@@ -521,8 +489,6 @@ async def test_budget_exhaustion_skips_critic_and_judge_returning_review_pending
         async def generate_structured(self, **kwargs: Any) -> LLMGenerationResult:
             sys_prompt = str(kwargs.get("system_prompt") or "")
             llm_calls.append(sys_prompt[:40])
-            if "INDEPENDENT_CRITIC" in sys_prompt:
-                raise AssertionError("Critic should be skipped when budget is exhausted!")
             if "pedagogical" in sys_prompt.lower():
                 await asyncio.sleep(0.5)
                 raise TimeoutError("Judge timed out")
@@ -574,10 +540,8 @@ async def test_budget_exhaustion_skips_critic_and_judge_returning_review_pending
         ai_sse_pipeline_timeout_seconds=0.15,
         ai_task_decomposer_timeout_seconds=1.0,
         ai_tool_call_timeout_seconds=1.0,
-        ai_quality_critic_timeout_seconds=1.0,
-        ai_quality_arbiter_timeout_seconds=1.0,
         tier3_judge_timeout_seconds=1.0,
-        ai_min_critic_remaining_seconds=0.5,
+        ai_min_judge_remaining_seconds=0.5,
         ai_min_retry_remaining_seconds=0.5,
     )
     monkeypatch.setattr(orch_mod, "get_settings", lambda: fake_settings)
@@ -608,12 +572,10 @@ async def test_budget_exhaustion_skips_critic_and_judge_returning_review_pending
     )
 
     assert result.is_valid is True
-    assert not any("INDEPENDENT_CRITIC" in c for c in llm_calls)
+    assert len(llm_calls) == 1
     assert result.judge_status == "REVIEW_PENDING"
     assert result.judge_skipped is True
-    assert any("Critic" in w for w in result.advisory_warnings)
     assert result.validated_proposal_data is not None
-    assert result.validated_proposal_data["quality_reviews"][0]["status"] == "SKIPPED_LOW_BUDGET"
 
     # Judge with 0 remaining budget skips cleanly without calling LLM and returns REVIEW_PENDING
     calls_before = len(llm_calls)

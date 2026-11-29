@@ -119,6 +119,75 @@ class RevokeWebcalTokenUseCase:
         return WebcalRevokeResponseDTO(revoked=revoked, is_active=False)
 
 
+async def _render_user_schedule_ics(
+    *,
+    user_id: UUID,
+    user_repo: UserRepositoryPort,
+    planning_bridge: PlanningExecutionBridgePort,
+    now: datetime,
+) -> str:
+    """Render a learner's active official schedule blocks as RFC 5545 ICS text."""
+    user = await user_repo.find_by_id(user_id)
+    timezone = (getattr(user, "timezone", None) or "Asia/Ho_Chi_Minh").strip()
+
+    today = now.date()
+    start_date = today - timedelta(days=30)
+    end_date = today + timedelta(days=180)
+    blocks = await planning_bridge.get_week_schedule_blocks(
+        user_id=user_id,
+        start_date=start_date,
+        end_date=end_date,
+    )
+
+    active_blocks = [
+        block
+        for block in blocks
+        if block.roadmap_status == "ACTIVE" and block.official_schedule_id is not None
+    ]
+
+    events = [
+        IcsEventItem(
+            uid=f"{block.id}@focusflow.app",
+            summary=f"[FocusFlow] {block.roadmap_title} - {block.block_type}",
+            description=(
+                block.placement_rationale
+                or f"FocusFlow study block ({block.scheduled_duration_minutes} mins)"
+            ),
+            start_time=block.start_time,
+            end_time=block.end_time,
+            status="CONFIRMED",
+        )
+        for block in active_blocks
+    ]
+
+    return build_ics_calendar(
+        events,
+        timezone=timezone,
+        generated_at=now,
+    )
+
+
+class ExportUserCalendarIcsUseCase:
+    """Render the authenticated learner's active official schedule as a downloadable ICS file."""
+
+    def __init__(
+        self,
+        user_repo: UserRepositoryPort,
+        planning_bridge: PlanningExecutionBridgePort,
+    ) -> None:
+        self._user_repo = user_repo
+        self._planning_bridge = planning_bridge
+
+    async def execute(self, user_id: UUID, *, now: datetime | None = None) -> str:
+        generated_at = now or datetime.now(UTC)
+        return await _render_user_schedule_ics(
+            user_id=user_id,
+            user_repo=self._user_repo,
+            planning_bridge=self._planning_bridge,
+            now=generated_at,
+        )
+
+
 class GetWebcalIcsFeedUseCase:
     """Authenticate a WebCal feed token via SHA-256 hash and render owner's active schedule as ICS."""
 
@@ -148,41 +217,9 @@ class GetWebcalIcsFeedUseCase:
             await self._repository.touch_last_used(record.id, now)
             await self._uow.commit()
 
-        user = await self._user_repo.find_by_id(record.user_id)
-        timezone = (getattr(user, "timezone", None) or "Asia/Ho_Chi_Minh").strip()
-
-        today = now.date()
-        start_date = today - timedelta(days=30)
-        end_date = today + timedelta(days=180)
-        blocks = await self._planning_bridge.get_week_schedule_blocks(
+        return await _render_user_schedule_ics(
             user_id=record.user_id,
-            start_date=start_date,
-            end_date=end_date,
-        )
-
-        active_blocks = [
-            block
-            for block in blocks
-            if block.roadmap_status == "ACTIVE" and block.official_schedule_id is not None
-        ]
-
-        events = [
-            IcsEventItem(
-                uid=f"{block.id}@focusflow.app",
-                summary=f"[FocusFlow] {block.roadmap_title} - {block.block_type}",
-                description=(
-                    block.placement_rationale
-                    or f"FocusFlow study block ({block.scheduled_duration_minutes} mins)"
-                ),
-                start_time=block.start_time,
-                end_time=block.end_time,
-                status="CONFIRMED",
-            )
-            for block in active_blocks
-        ]
-
-        return build_ics_calendar(
-            events,
-            timezone=timezone,
-            generated_at=now,
+            user_repo=self._user_repo,
+            planning_bridge=self._planning_bridge,
+            now=now,
         )

@@ -150,7 +150,9 @@ async def test_billing_checkout_reuse_hmac_webhook_idempotency_and_prod_guard() 
                 assert c1_data["provider"] == "MOCK"
                 assert c1_data["is_mock_provider"] is True
                 txn_id = c1_data["transaction_id"]
-                assert c1_data["checkout_url"] == f"http://localhost:3000/pricing?mock_tx={txn_id}"
+                assert c1_data["checkout_url"] == f"http://localhost:3000/checkout?mock_tx={txn_id}"
+                assert c1_data["payment_method"] == "VIETQR"
+                assert c1_data["reused_pending"] is False
 
                 # Second checkout for same plan within 15m TTL reuses the same PENDING txn
                 c2 = await client.post(
@@ -160,6 +162,7 @@ async def test_billing_checkout_reuse_hmac_webhook_idempotency_and_prod_guard() 
                 )
                 assert c2.status_code == 200
                 assert c2.json()["transaction_id"] == txn_id
+                assert c2.json()["reused_pending"] is True
 
                 # Transactions list shows 1 PENDING transaction
                 txns_resp = await client.get(

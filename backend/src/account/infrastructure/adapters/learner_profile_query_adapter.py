@@ -22,10 +22,21 @@ from src.account.public_api import (
 )
 
 
+def _format_readable_concept_name(concept_key: str) -> str:
+    """Format non-milestone concept keys into human-readable labels."""
+    cleaned = concept_key.strip()
+    if cleaned.lower().startswith("concept:"):
+        cleaned = cleaned[len("concept:") :].strip()
+    if not cleaned:
+        return ""
+    words = cleaned.replace("_", " ").replace("-", " ").split()
+    return " ".join(words) if words else cleaned
+
+
 class LearnerProfileQueryAdapter(LearnerProfileQueryPort, LearnerMemoryQueryPort):
     """Cross-context adapter for Zimmerman SRL Learner Profile, Memory & Mastery (ADR-010).
 
-    Returns persisted profile or cold-start defaults (opt_session_minutes=45,
+    Returns persisted profile or cold-start defaults (opt_session_minutes=25,
     estimation_bias_beta=1.0, peak_productivity_slots={}) when no record exists.
     """
 
@@ -38,7 +49,7 @@ class LearnerProfileQueryAdapter(LearnerProfileQueryPort, LearnerMemoryQueryPort
         if row is None:
             return LearnerProfileDTO(
                 user_id=user_id,
-                opt_session_minutes=45,
+                opt_session_minutes=25,
                 estimation_bias_beta=1.0,
                 peak_productivity_slots={},
                 is_cold_start=True,
@@ -82,9 +93,29 @@ class LearnerProfileQueryAdapter(LearnerProfileQueryPort, LearnerMemoryQueryPort
         for row in rows:
             val = row.value
             if isinstance(val, dict):
-                val_str = str(
-                    val.get("summary") or val.get("value") or json.dumps(val, ensure_ascii=False)
-                )
+                parts: list[str] = []
+                base_summary = str(val.get("summary") or val.get("value") or "").strip()
+                if base_summary:
+                    parts.append(base_summary)
+                bottleneck_raw = val.get("bottleneck")
+                if bottleneck_raw:
+                    bottleneck_str = str(bottleneck_raw).strip()
+                    if bottleneck_str:
+                        parts.append(f"Điểm nghẽn: {bottleneck_str}")
+                corrective_raw = val.get("corrective_action")
+                if corrective_raw:
+                    corrective_str = str(corrective_raw).strip()
+                    if corrective_str:
+                        parts.append(f"Cần củng cố: {corrective_str}")
+                recs_raw = val.get("action_recommendations")
+                if recs_raw:
+                    if isinstance(recs_raw, (list, tuple)):
+                        rec_text = "; ".join(str(r).strip() for r in recs_raw[:3] if str(r).strip())
+                    else:
+                        rec_text = str(recs_raw).strip()
+                    if rec_text:
+                        parts.append(f"Khuyến nghị: {rec_text}")
+                val_str = " | ".join(parts) if parts else json.dumps(val, ensure_ascii=False)
                 source_wf = str(val.get("source_workflow") or row.epistemic_level)
             else:
                 val_str = str(val)
@@ -113,6 +144,28 @@ class LearnerProfileQueryAdapter(LearnerProfileQueryPort, LearnerMemoryQueryPort
             stmt = stmt.where(LearnerConceptMasteryORM.concept_key.in_(concept_ids))
         stmt = stmt.order_by(LearnerConceptMasteryORM.updated_at.desc())
         rows = list((await self._session.execute(stmt)).scalars().all())
+        if not rows:
+            return []
+
+        milestone_mem_keys = [
+            f"prove_mode:{row.concept_key}"
+            for row in rows
+            if row.concept_key.startswith("milestone:")
+        ]
+        milestone_titles_by_ckey: dict[str, str] = {}
+        if milestone_mem_keys:
+            mem_stmt = select(LearnerMemoryItemORM).where(
+                LearnerMemoryItemORM.user_id == user_id,
+                LearnerMemoryItemORM.memory_key.in_(milestone_mem_keys),
+            )
+            mem_rows = list((await self._session.execute(mem_stmt)).scalars().all())
+            for mem_row in mem_rows:
+                if isinstance(mem_row.value, dict):
+                    ms_title = str(mem_row.value.get("milestone_title") or "").strip()
+                    if ms_title:
+                        target_ckey = mem_row.memory_key.removeprefix("prove_mode:")
+                        milestone_titles_by_ckey[target_ckey] = ms_title
+
         results: list[ConceptMasterySnapshotDTO] = []
         for row in rows:
             score = float(row.mastery_score)
@@ -121,6 +174,10 @@ class LearnerProfileQueryAdapter(LearnerProfileQueryPort, LearnerMemoryQueryPort
                 if score >= 0.8
                 else ("DEVELOPING" if score >= 0.5 else "NEEDS_REINFORCEMENT")
             )
+            if row.concept_key.startswith("milestone:"):
+                concept_name = milestone_titles_by_ckey.get(row.concept_key, "")
+            else:
+                concept_name = _format_readable_concept_name(row.concept_key)
             results.append(
                 ConceptMasterySnapshotDTO(
                     user_id=row.user_id,
@@ -128,6 +185,51 @@ class LearnerProfileQueryAdapter(LearnerProfileQueryPort, LearnerMemoryQueryPort
                     mastery_score=score,
                     status=status_str,
                     evidence_count=int(row.evidence_count),
+                    concept_name=concept_name,
+                    last_evidence_type=str(row.last_evidence_type or ""),
+                )
+            )
+        return results
+
+    async def list_system_concept_masteries(
+        self,
+        *,
+        user_id: UUID | None = None,
+        since: datetime | None = None,
+    ) -> list[ConceptMasterySnapshotDTO]:
+        """Read-only system-wide (or user-scoped) concept mastery snapshots for Admin Telemetry (UC-28)."""
+        stmt = select(LearnerConceptMasteryORM)
+        if user_id is not None:
+            stmt = stmt.where(LearnerConceptMasteryORM.user_id == user_id)
+        if since is not None:
+            stmt = stmt.where(LearnerConceptMasteryORM.updated_at >= since)
+        stmt = stmt.order_by(LearnerConceptMasteryORM.updated_at.desc())
+        rows = list((await self._session.execute(stmt)).scalars().all())
+        if not rows:
+            return []
+
+        results: list[ConceptMasterySnapshotDTO] = []
+        for row in rows:
+            score = float(row.mastery_score)
+            status_str = (
+                "MASTERED"
+                if score >= 0.8
+                else ("DEVELOPING" if score >= 0.5 else "NEEDS_REINFORCEMENT")
+            )
+            concept_name = (
+                ""
+                if row.concept_key.startswith("milestone:")
+                else _format_readable_concept_name(row.concept_key)
+            )
+            results.append(
+                ConceptMasterySnapshotDTO(
+                    user_id=row.user_id,
+                    concept_id=row.concept_key,
+                    mastery_score=score,
+                    status=status_str,
+                    evidence_count=int(row.evidence_count),
+                    concept_name=concept_name,
+                    last_evidence_type=str(row.last_evidence_type or ""),
                 )
             )
         return results
@@ -165,7 +267,13 @@ class LearnerProfileQueryAdapter(LearnerProfileQueryPort, LearnerMemoryQueryPort
             epistemic_level = (
                 raw_ep if raw_ep in {"EXPLICIT", "OBSERVED", "INFERRED"} else "OBSERVED"
             )
-            conf = max(0.0, min(1.0, float(mem.get("confidence", 0.75))))
+            default_conf = 1.0 if epistemic_level == "EXPLICIT" else 0.75
+            conf = max(0.0, min(1.0, float(mem.get("confidence", default_conf))))
+            default_status = "CONFIRMED" if epistemic_level == "EXPLICIT" else "PENDING"
+            status = str(mem.get("status") or default_status).upper()
+            if epistemic_level == "EXPLICIT":
+                conf = 1.0
+                status = "CONFIRMED"
             val_payload = mem.get("value")
             if not isinstance(val_payload, dict):
                 val_payload = {
@@ -186,15 +294,22 @@ class LearnerProfileQueryAdapter(LearnerProfileQueryPort, LearnerMemoryQueryPort
                     evidence=ev_list,
                     observation_started_at=now,
                     observation_ended_at=now,
-                    status=str(mem.get("status") or "PENDING").upper(),
+                    status=status,
                     created_at=now,
                     updated_at=now,
                 )
                 self._session.add(row)
             else:
-                existing.value = val_payload
+                if existing.epistemic_level == "EXPLICIT" and epistemic_level in {
+                    "OBSERVED",
+                    "INFERRED",
+                }:
+                    continue
                 existing.category = category
+                existing.epistemic_level = epistemic_level
+                existing.status = status
                 existing.confidence = conf
+                existing.value = val_payload
                 existing.sample_size = int(existing.sample_size) + 1
                 existing.evidence = [*list(existing.evidence or []), *ev_list][-20:]
                 existing.observation_ended_at = now
@@ -206,9 +321,7 @@ class LearnerProfileQueryAdapter(LearnerProfileQueryPort, LearnerMemoryQueryPort
                 continue
             score = max(0.0, min(1.0, float(mast.get("mastery_score", 0.5))))
             raw_ev_type = str(mast.get("last_evidence_type") or "PROVE_MODE").upper()
-            ev_type = (
-                raw_ev_type if raw_ev_type in {"PROVE_MODE", "EVIDENCED_TAKEAWAY"} else "PROVE_MODE"
-            )
+            ev_type = raw_ev_type if raw_ev_type in {"PROVE_MODE"} else "PROVE_MODE"
             existing_m = (
                 await self._session.execute(
                     select(LearnerConceptMasteryORM).where(

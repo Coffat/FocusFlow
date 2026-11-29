@@ -239,4 +239,15 @@ describe('ProfilePageComponent', () => {
     expect(estimationBias?.textContent?.trim()).toBe('1.18x');
     expect(peakSlots?.textContent?.trim()).toBe('Buổi sáng, Buổi tối');
   });
+
+  it('triển khai HasPendingChanges dựa trên profileForm.dirty và reset về clean sau khi lưu', async () => {
+    expect(component.hasPendingChanges()).toBe(false);
+
+    component.profileForm.patchValue({ full_name: 'Tên Mới' });
+    component.profileForm.markAsDirty();
+    expect(component.hasPendingChanges()).toBe(true);
+
+    await component.onSaveProfile();
+    expect(component.hasPendingChanges()).toBe(false);
+  });
 });

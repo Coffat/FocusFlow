@@ -1,6 +1,6 @@
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import date, datetime, time
 from typing import Any, Literal, Protocol, runtime_checkable
 from uuid import UUID
 
@@ -17,6 +17,7 @@ __all__ = [
     "CalendarConnectionSnapshotDTO",
     "CalendarSyncFacadePort",
     "ConceptMasterySnapshotDTO",
+    "ExternalCalendarBusyBlockDTO",
     "InsufficientQuotaError",
     "LearnerMemoryItemSnapshotDTO",
     "LearnerMemoryQueryPort",
@@ -28,9 +29,13 @@ __all__ = [
     "QuotaExhaustedError",
     "QuotaFacadePort",
     "QuotaReservationNotFoundError",
+    "UserDowngradedToFreeEvent",
     "UserQueryPort",
     "UserSnapshotDTO",
     "UserUpgradedToPremiumEvent",
+    "WeeklyAvailabilityQueryPort",
+    "WeeklyAvailabilitySnapshotDTO",
+    "WeeklyAvailabilityWindowDTO",
     "create_availability_query_port",
     "create_calendar_connection_query_port",
     "create_calendar_sync_facade",
@@ -38,6 +43,8 @@ __all__ = [
     "create_learner_profile_query_port",
     "create_quota_facade",
     "create_user_query_port",
+    "create_weekly_availability_query_port",
+    "get_weekly_availability_snapshot",
     "register_account_port_factories",
 ]
 
@@ -53,10 +60,24 @@ class AvailabilityUpdatedEvent(DomainEvent):
 
 @dataclass(frozen=True, kw_only=True)
 class UserUpgradedToPremiumEvent(DomainEvent):
-    """Published when a learner completes a Pro subscription payment (UC-05)."""
+    """Published when a learner completes a Premium subscription payment (UC-05)."""
 
     user_id: UUID
     plan_tier: str = "PRO"
+    plan_code: str = "PREMIUM_MONTHLY"
+    premium_expires_at: datetime | None = None
+    transaction_id: UUID | None = None
+    aggregate_type: str = "User"
+
+
+@dataclass(frozen=True, kw_only=True)
+class UserDowngradedToFreeEvent(DomainEvent):
+    """Published when an expired Premium subscription is downgraded to FREE (UC-ACC-10)."""
+
+    user_id: UUID
+    expired_at: datetime
+    max_active_roadmaps: int = 3
+    aggregate_type: str = "User"
 
 
 class QuotaExceededError(DomainError):
@@ -174,6 +195,13 @@ class QuotaFacadePort(Protocol):
         reason: str = "RELEASED",
     ) -> None: ...
 
+    async def extend_reservation_ttl(
+        self,
+        reservation_id: UUID,
+        *,
+        ttl_seconds: int = 120,
+    ) -> bool: ...
+
     async def expire_stale_reservations(self, now: datetime | None = None) -> int: ...
 
     async def record_attempt_usage(
@@ -205,7 +233,7 @@ class LearnerProfileDTO:
     """Read-only Learner Profile DTO exposed to Planning & Evaluation contexts (ADR-010)."""
 
     user_id: UUID
-    opt_session_minutes: int = 45
+    opt_session_minutes: int = 25
     estimation_bias_beta: float = 1.0
     peak_productivity_slots: dict[str, Any] = field(default_factory=dict)
     is_cold_start: bool = True
@@ -248,6 +276,8 @@ class ConceptMasterySnapshotDTO:
     mastery_score: float
     status: str
     evidence_count: int
+    concept_name: str = ""
+    last_evidence_type: str = ""
 
 
 class LearnerMemoryQueryPort(Protocol):
@@ -263,6 +293,13 @@ class LearnerMemoryQueryPort(Protocol):
         self,
         user_id: UUID,
         concept_ids: list[str] | None = None,
+    ) -> list[ConceptMasterySnapshotDTO]: ...
+
+    async def list_system_concept_masteries(
+        self,
+        *,
+        user_id: UUID | None = None,
+        since: datetime | None = None,
     ) -> list[ConceptMasterySnapshotDTO]: ...
 
     async def upsert_memory_and_mastery_feedback(
@@ -348,12 +385,63 @@ class CalendarSyncFacadePort(Protocol):
     ) -> str: ...
 
 
+@dataclass(frozen=True, slots=True)
+class WeeklyAvailabilityWindowDTO:
+    """Single weekly availability window (Mode A allowed window or Mode B fixed slot)."""
+
+    day_of_week: int  # 0=Monday .. 6=Sunday
+    day_name: str  # "monday" .. "sunday"
+    start_time: time
+    end_time: time
+    energy_level: str = "MEDIUM"  # "HIGH" | "MEDIUM" | "LOW"
+    end_day_offset: int = 0
+    slot_type: str = "ALLOWED"  # "ALLOWED" | "FIXED"
+
+
+@dataclass(frozen=True, slots=True)
+class ExternalCalendarBusyBlockDTO:
+    """External calendar busy block within the requested week."""
+
+    start_at: datetime
+    end_at: datetime
+    summary: str = "Busy"
+    source: str = "GOOGLE_CALENDAR"
+
+
+@dataclass(frozen=True, slots=True)
+class WeeklyAvailabilitySnapshotDTO:
+    """Read-only weekly availability windows & external busy blocks snapshot for Execution."""
+
+    user_id: UUID
+    week_start: date
+    week_end: date
+    availability_mode: Literal["MODE_A", "MODE_B"] | None
+    daily_capacity_minutes: int | None
+    daily_capacity_by_day: dict[str, int] = field(default_factory=dict)
+    windows: tuple[WeeklyAvailabilityWindowDTO, ...] = ()
+    external_busy_blocks: tuple[ExternalCalendarBusyBlockDTO, ...] = ()
+    timezone: str = "Asia/Ho_Chi_Minh"
+
+
+@runtime_checkable
+class WeeklyAvailabilityQueryPort(Protocol):
+    """Cross-context read-only query port for weekly availability windows & external busy blocks."""
+
+    async def get_weekly_availability_snapshot(
+        self,
+        user_id: UUID,
+        week_start: date,
+        week_end: date,
+    ) -> WeeklyAvailabilitySnapshotDTO: ...
+
+
 _quota_factory: Any = None
 _availability_factory: Any = None
 _learner_profile_factory: Any = None
 _user_query_factory: Any = None
 _calendar_connection_query_factory: Any = None
 _calendar_sync_facade_factory: Any = None
+_weekly_availability_factory: Any = None
 
 
 def register_account_port_factories(
@@ -364,6 +452,7 @@ def register_account_port_factories(
     user_query_factory: Any = None,
     calendar_connection_query_factory: Any = None,
     calendar_sync_facade_factory: Any = None,
+    weekly_availability_factory: Any = None,
 ) -> None:
     global \
         _quota_factory, \
@@ -371,7 +460,8 @@ def register_account_port_factories(
         _learner_profile_factory, \
         _user_query_factory, \
         _calendar_connection_query_factory, \
-        _calendar_sync_facade_factory
+        _calendar_sync_facade_factory, \
+        _weekly_availability_factory
     if quota_factory is not None:
         _quota_factory = quota_factory
     if availability_factory is not None:
@@ -384,6 +474,8 @@ def register_account_port_factories(
         _calendar_connection_query_factory = calendar_connection_query_factory
     if calendar_sync_facade_factory is not None:
         _calendar_sync_facade_factory = calendar_sync_facade_factory
+    if weekly_availability_factory is not None:
+        _weekly_availability_factory = weekly_availability_factory
 
 
 def _ensure_account_factories_loaded() -> None:
@@ -443,3 +535,32 @@ def create_calendar_sync_facade(session: Any) -> CalendarSyncFacadePort:
     assert callable(_calendar_sync_facade_factory)
     res: CalendarSyncFacadePort = _calendar_sync_facade_factory(session)
     return res
+
+
+def create_weekly_availability_query_port(
+    session: Any,
+    calendar_provider: Any = None,
+) -> WeeklyAvailabilityQueryPort:
+    _ensure_account_factories_loaded()
+    assert callable(_weekly_availability_factory)
+    res: WeeklyAvailabilityQueryPort = _weekly_availability_factory(
+        session, calendar_provider=calendar_provider
+    )
+    return res
+
+
+async def get_weekly_availability_snapshot(
+    session: Any,
+    user_id: UUID,
+    week_start: date,
+    week_end: date,
+    *,
+    calendar_provider: Any = None,
+) -> WeeklyAvailabilitySnapshotDTO:
+    """Return weekly availability windows and external calendar busy blocks for Execution."""
+    port = create_weekly_availability_query_port(session, calendar_provider=calendar_provider)
+    return await port.get_weekly_availability_snapshot(
+        user_id=user_id,
+        week_start=week_start,
+        week_end=week_end,
+    )

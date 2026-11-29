@@ -1,6 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { GoalSetupDialogComponent } from './goal-setup-dialog.component';
+import { AppConfirmService } from '../../../../../core/services/app-confirm.service';
+import {
+  GoalSetupDialogComponent,
+  getDefaultDeadlineIso,
+  getTodayIso,
+} from './goal-setup-dialog.component';
 
 describe('GoalSetupDialogComponent', () => {
   let component: GoalSetupDialogComponent;
@@ -145,5 +150,58 @@ describe('GoalSetupDialogComponent', () => {
     const errEl = compiled.querySelector('[data-testid="goal-attachment-error"]');
     expect(errEl).toBeTruthy();
     expect(errEl?.textContent).toContain('5 MB');
+  });
+
+  it('đóng thẳng khi chưa chỉnh sửa và hỏi xác nhận qua AppConfirmService khi form dirty', async () => {
+    const appConfirm = TestBed.inject(AppConfirmService);
+    const confirmSpy = vi.spyOn(appConfirm, 'confirmDiscardUnsaved');
+    const cancelSpy = vi.fn();
+    component.canceled.subscribe(cancelSpy);
+
+    await component.onCancel();
+    expect(confirmSpy).not.toHaveBeenCalled();
+    expect(cancelSpy).toHaveBeenCalledTimes(1);
+
+    component.onTitleInput('Mục tiêu mới');
+    expect(component.isDirty()).toBe(true);
+
+    confirmSpy.mockResolvedValueOnce(false);
+    await component.onCancel();
+    expect(confirmSpy).toHaveBeenCalledTimes(1);
+    expect(cancelSpy).toHaveBeenCalledTimes(1);
+
+    confirmSpy.mockResolvedValueOnce(true);
+    await component.onCancel();
+    expect(cancelSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it('khôi phục initialDeadline và initialWeeklyHours khi quay lại Bước 1 và không đánh dấu dirty sai', () => {
+    fixture.componentRef.setInput('initialTitle', 'Master Python từ con số 0');
+    fixture.componentRef.setInput('initialWeeklyHours', 18);
+    fixture.componentRef.setInput('initialDeadline', '2027-05-20');
+    fixture.detectChanges();
+
+    expect(component.goalTitle()).toBe('Master Python từ con số 0');
+    expect(component.weeklyHours()).toBe(18);
+    expect(component.targetDeadline()).toBe('2027-05-20');
+    expect(component.isDirty()).toBe(false);
+  });
+
+  it('định dạng getTodayIso và getDefaultDeadlineIso theo lịch địa phương (tránh lệch 1 ngày theo UTC)', () => {
+    const localEarlyMorning = new Date(2026, 4, 15, 0, 15, 0); // 00:15 local time
+    expect(getTodayIso(localEarlyMorning)).toBe('2026-05-15');
+    expect(getDefaultDeadlineIso(1, localEarlyMorning)).toBe('2026-05-22');
+  });
+
+  it('hiển thị tóm tắt cam kết không còn con số 3..8 cột mốc cố định và có ghi chú AI tự phân rã theo độ sâu', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const estimateBox = compiled.querySelector('[data-testid="ai-cognitive-estimate-box"]');
+    const depthNote = compiled.querySelector('[data-testid="ai-milestone-depth-note"]');
+
+    expect(estimateBox?.textContent).toContain('tuần');
+    expect(estimateBox?.textContent).toContain('giờ học cam kết');
+    expect(estimateBox?.textContent).toContain('phiên Pomodoro');
+    expect(estimateBox?.textContent).not.toContain('Chia thành');
+    expect(depthNote?.textContent).toContain('độ sâu thực tế');
   });
 });

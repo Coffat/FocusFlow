@@ -7,8 +7,10 @@ import {
   input,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { AppConfirmService } from '../../../../../core/services/app-confirm.service';
 import { RoadmapService } from '../../../services/roadmap.service';
 import {
   ClarificationAnswerItem,
@@ -43,12 +45,15 @@ import { ScheduleProposalDialogComponent } from '../schedule-proposal-dialog/sch
 })
 export class RoadmapWizardHostComponent {
   readonly roadmapService = inject(RoadmapService);
+  private readonly appConfirm = inject(AppConfirmService);
+  private readonly goalSetupDialog = viewChild(GoalSetupDialogComponent);
 
   readonly open = input<boolean>(false);
   readonly initialStep = input<PlanningStep>(1);
   readonly initialTitle = input<string>('');
   readonly initialLevel = input<PriorKnowledgeLevel>('BEGINNER');
   readonly initialWeeklyHours = input<number>(12);
+  readonly initialDeadline = input<string | null>(null);
 
   readonly closeWizard = output<void>();
   readonly roadmapApplied = output<string>();
@@ -63,6 +68,62 @@ export class RoadmapWizardHostComponent {
 
   readonly shellMaxWidthClass = computed<string>(() => 'max-w-[1040px]');
 
+  readonly step1TargetCapacityHours = computed<number>(() => {
+    const weeklyHours = this.draftWeeklyHours();
+    const deadlineFromDraft = this.draftDeadline().trim();
+    const pfUserCommitmentMinutes =
+      typeof this.roadmapService.preliminaryFeasibility === 'function'
+        ? this.roadmapService.preliminaryFeasibility()?.user_target_commitment_minutes
+        : null;
+
+    if (
+      !deadlineFromDraft &&
+      typeof pfUserCommitmentMinutes === 'number' &&
+      !Number.isNaN(pfUserCommitmentMinutes) &&
+      pfUserCommitmentMinutes > 0
+    ) {
+      return Math.round((pfUserCommitmentMinutes / 60) * 10) / 10;
+    }
+
+    const deadlineStr =
+      deadlineFromDraft ||
+      (typeof this.roadmapService.selectedRoadmapDetail === 'function'
+        ? (this.roadmapService.selectedRoadmapDetail()?.target_date ?? '')
+        : '');
+
+    if (!deadlineStr) {
+      return Math.round(weeklyHours * 12 * 10) / 10;
+    }
+
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(deadlineStr.trim());
+    const target = match
+      ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+      : new Date(deadlineStr);
+    if (Number.isNaN(target.getTime())) {
+      return Math.round(weeklyHours * 12 * 10) / 10;
+    }
+
+    const now = new Date();
+    const todayLocal = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const diffDays = Math.max(
+      7,
+      Math.round((target.getTime() - todayLocal.getTime()) / (1000 * 60 * 60 * 24))
+    );
+    const remainingWeeks = Math.max(1, Math.round(diffDays / 7));
+    return Math.round(remainingWeeks * weeklyHours * 10) / 10;
+  });
+
+  readonly backendHardCapacityHours = computed<number | null>(() => {
+    const mins =
+      typeof this.roadmapService.preliminaryFeasibility === 'function'
+        ? this.roadmapService.preliminaryFeasibility()?.hard_packable_capacity_minutes
+        : null;
+    if (typeof mins !== 'number' || Number.isNaN(mins) || mins <= 0) {
+      return null;
+    }
+    return Math.round((mins / 60) * 10) / 10;
+  });
+
   readonly shellErrorMessage = computed<string | null>(() => {
     return typeof this.roadmapService.errorMessage === 'function'
       ? this.roadmapService.errorMessage()
@@ -75,6 +136,12 @@ export class RoadmapWizardHostComponent {
       : false;
   });
 
+  readonly isGeneratingStream = computed<boolean>(() => {
+    return typeof this.roadmapService.isGeneratingStream === 'function'
+      ? this.roadmapService.isGeneratingStream()
+      : false;
+  });
+
   constructor() {
     effect(() => {
       const isOpen = this.open();
@@ -82,11 +149,13 @@ export class RoadmapWizardHostComponent {
       const title = this.initialTitle();
       const level = this.initialLevel();
       const hours = this.initialWeeklyHours();
+      const deadline = this.initialDeadline();
       if (isOpen) {
         this.currentStep.set(step);
         this.draftTitle.set(title);
         this.draftLevel.set(level);
         this.draftWeeklyHours.set(hours);
+        this.draftDeadline.set(deadline ?? '');
         this.roadmapService.clearMessages?.();
       }
     });
@@ -118,7 +187,24 @@ export class RoadmapWizardHostComponent {
     this.currentStep.set(step);
   }
 
-  onClose(): void {
+  async onClose(skipConfirm = false): Promise<void> {
+    if (!skipConfirm) {
+      const isStreaming = this.isGeneratingStream();
+      const isStepDirty = this.currentStep() > 1;
+      const isGoalDirty =
+        this.currentStep() === 1 && Boolean(this.goalSetupDialog()?.isDirty());
+
+      if (isStreaming || isStepDirty || isGoalDirty) {
+        const message = isStreaming
+          ? 'AI đang trong quá trình tạo lộ trình. Nếu đóng ngay bây giờ, tiến trình hiển thị sẽ bị dừng lại.'
+          : 'Tiến trình thiết lập lộ trình chưa hoàn tất. Bạn có chắc muốn đóng mà không áp dụng lịch học không?';
+        const confirmed = await this.appConfirm.confirmDiscardUnsaved(message);
+        if (!confirmed) {
+          return;
+        }
+      }
+    }
+
     this.roadmapService.closeActiveStream?.();
     this.roadmapService.clearMessages?.();
     this.closeWizard.emit();
@@ -134,6 +220,7 @@ export class RoadmapWizardHostComponent {
   onGoalSubmit(payload: CreateRoadmapRequest): void {
     this.draftTitle.set(payload.title);
     this.draftLevel.set((payload.prior_knowledge_level as PriorKnowledgeLevel) || 'BEGINNER');
+    this.draftWeeklyHours.set(payload.weekly_commitment_hours ?? this.draftWeeklyHours());
     this.draftDeadline.set(payload.target_date ?? '');
 
     const pendingAttachments =

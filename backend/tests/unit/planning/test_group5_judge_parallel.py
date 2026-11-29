@@ -90,16 +90,17 @@ class _ConcurrencySafeWorkflowRepo:
 
 
 def test_group5_default_judge_timeout_and_min_remaining_settings() -> None:
-    """Requirement #3: tier3_judge_timeout_seconds must default to 12.0 and min remaining to 3.0."""
-    settings = Settings()
-    assert settings.tier3_judge_timeout_seconds == 12.0
+    """Tier 3 Judge defaults to disabled on hot path with <= 5.0s timeout ceiling and 3.0s min remaining."""
+    settings = Settings(_env_file=None)
+    assert settings.enable_tier3_judge is False
+    assert settings.tier3_judge_timeout_seconds == 5.0
     assert settings.ai_min_judge_remaining_seconds == 3.0
-    assert TIER3_JUDGE_TIMEOUT_SECONDS == 12.0
+    assert TIER3_JUDGE_TIMEOUT_SECONDS == 5.0
 
 
 @pytest.mark.asyncio
-async def test_judge_and_dual_critics_run_in_parallel_via_gather_and_persist_sequentially() -> None:
-    """Critics (0.25s) + Judge (0.25s) must finish in < 0.45s total and never flush repo concurrently."""
+async def test_judge_opt_in_runs_without_critics_and_persists_sequentially() -> None:
+    """Opt-in Tier 3 Judge runs cleanly without Critics and persists workflow steps sequentially."""
     m_id = uuid4()
     roadmap_id = uuid4()
     milestone = Milestone(
@@ -116,7 +117,7 @@ async def test_judge_and_dual_critics_run_in_parallel_via_gather_and_persist_seq
 
     recorded_judge_prompts: list[str] = []
 
-    class _ParallelTimingLLM:
+    class _TimingLLM:
         model_identifier = "gemini-3.8-flash-low"
 
         async def generate_structured(
@@ -127,21 +128,12 @@ async def test_judge_and_dual_critics_run_in_parallel_via_gather_and_persist_seq
             **kwargs: Any,
         ) -> LLMGenerationResult:
             del kwargs
-            if "[INDEPENDENT_CRITIC:" in user_prompt:
-                await asyncio.sleep(0.25)
-                return LLMGenerationResult(
-                    payload={"status": "PASS", "score": 92, "issues": []},
-                    prompt_tokens=40,
-                    output_tokens=20,
-                    thinking_tokens=0,
-                    model_id="gemini-3.8-flash-low",
-                )
             if (
                 "pedagogical-quality-judge" in system_prompt
                 or "pedagogical-quality-judge" in user_prompt
             ):
                 recorded_judge_prompts.append(user_prompt)
-                await asyncio.sleep(0.25)
+                await asyncio.sleep(0.05)
                 return LLMGenerationResult(
                     payload={"score": 90, "overall_status": "PASS", "issues": []},
                     prompt_tokens=50,
@@ -193,7 +185,7 @@ async def test_judge_and_dual_critics_run_in_parallel_via_gather_and_persist_seq
 
     wf_repo = _ConcurrencySafeWorkflowRepo()
     orch = ProposalValidationGateOrchestrator(
-        llm_provider=_ParallelTimingLLM(),  # type: ignore[arg-type]
+        llm_provider=_TimingLLM(),  # type: ignore[arg-type]
         enable_tier3_judge=True,
         workflow_repo=wf_repo,
         user_id=uuid4(),
@@ -221,18 +213,12 @@ async def test_judge_and_dual_critics_run_in_parallel_via_gather_and_persist_seq
     assert res.judge_status == "PASSED"
     assert res.judge_skipped is False
     assert res.pedagogical_score == 90.0
-    assert res.total_prompt_tokens == 210
-    assert res.total_completion_tokens == 125
-    # 0.25s critics + 0.25s judge run concurrently -> total must be well below 0.45s (sequential would be >= 0.50s)
-    assert elapsed < 0.45, f"Expected parallel Critic+Judge < 0.45s, got {elapsed:.3f}s"
+    assert res.total_prompt_tokens == 130
+    assert res.total_completion_tokens == 85
+    assert elapsed < 0.45
     assert wf_repo.max_concurrent_writes == 1
     recorded_steps = {s.step_name for s in wf_repo.steps}
-    assert {
-        "TASK_DECOMPOSER",
-        "COVERAGE_PREREQUISITE_CRITIC",
-        "LEARNER_FIT_ACTIONABILITY_CRITIC",
-        "PEDAGOGICAL_JUDGE",
-    }.issubset(recorded_steps)
+    assert recorded_steps == {"TASK_DECOMPOSER", "PEDAGOGICAL_JUDGE"}
     assert len(recorded_judge_prompts) == 1
     assert "Pass 100% unit test API" in recorded_judge_prompts[0]
     assert "depends_on_task_ids" in recorded_judge_prompts[0]
@@ -318,10 +304,10 @@ async def test_judge_skips_cleanly_on_exhausted_or_low_remaining_budget() -> Non
 
 
 @pytest.mark.asyncio
-async def test_judge_method_a_dynamic_timeout_in_gather(
+async def test_judge_dynamic_timeout_capped_by_remaining_budget(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Method A: inside asyncio.gather with Dual Critics, Judge timeout = min(tier3_judge_timeout_seconds, remaining_budget)."""
+    """Judge timeout = min(tier3_judge_timeout_seconds, remaining_budget)."""
     import src.planning.application.services.validation_gate.orchestrator as orch_mod
 
     m_id = uuid4()
@@ -340,7 +326,6 @@ async def test_judge_method_a_dynamic_timeout_in_gather(
 
     recorded_judge_timeouts: list[float | None] = []
     recorded_judge_call_args: list[tuple[float | None, float | None]] = []
-    critic_calls = 0
 
     real_execute_judge = orch_mod.execute_tier3_pedagogical_judge
 
@@ -363,17 +348,7 @@ async def test_judge_method_a_dynamic_timeout_in_gather(
             timeout_seconds: float | None = None,
             **kwargs: Any,
         ) -> LLMGenerationResult:
-            nonlocal critic_calls
             del kwargs
-            if "[INDEPENDENT_CRITIC:" in user_prompt:
-                critic_calls += 1
-                return LLMGenerationResult(
-                    payload={"status": "PASS", "score": 92, "issues": []},
-                    prompt_tokens=20,
-                    output_tokens=10,
-                    thinking_tokens=0,
-                    model_id="gemini-3.8-flash-low",
-                )
             if (
                 "pedagogical-quality-judge" in system_prompt
                 or "pedagogical-quality-judge" in user_prompt
@@ -430,12 +405,12 @@ async def test_judge_method_a_dynamic_timeout_in_gather(
 
     avail = AvailabilityConfigurationDTO(mode="MODE_A", default_daily_quota_minutes=120)
 
-    # Case 1: remaining_budget ~ 9.0s (< 12.0s default cap) -> Judge receives <= 9.0s
-    base_settings = Settings()
+    # Case 1: remaining_budget ~ 4.0s (< 5.0s default cap) -> Judge receives <= 4.0s
+    base_settings = Settings(_env_file=None)
     monkeypatch.setattr(
         orch_mod,
         "get_settings",
-        lambda: base_settings.model_copy(update={"ai_sse_pipeline_timeout_seconds": 9.0}),
+        lambda: base_settings.model_copy(update={"ai_sse_pipeline_timeout_seconds": 4.0}),
     )
     orch = ProposalValidationGateOrchestrator(
         llm_provider=_DynamicTimeoutLLM(),  # type: ignore[arg-type]
@@ -444,7 +419,7 @@ async def test_judge_method_a_dynamic_timeout_in_gather(
         goal_id=uuid4(),
         roadmap_id=roadmap_id,
     )
-    res_9s = await orch.generate_and_validate_proposal_with_retry(
+    res_4s = await orch.generate_and_validate_proposal_with_retry(
         system_prompt="Task Decomposer",
         user_prompt="Sinh tasks",
         response_schema={"type": "object"},
@@ -455,17 +430,16 @@ async def test_judge_method_a_dynamic_timeout_in_gather(
         milestones=[milestone],
         deterministic_allocation=True,
     )
-    assert res_9s.judge_status == "PASSED"
-    assert critic_calls == 2
+    assert res_4s.judge_status == "PASSED"
     assert len(recorded_judge_call_args) == 1
-    cap_9s, rem_9s = recorded_judge_call_args[0]
-    assert cap_9s is not None and rem_9s is not None
-    assert 8.0 < cap_9s <= 9.0
-    assert cap_9s == pytest.approx(rem_9s, abs=1e-6)
+    cap_4s, rem_4s = recorded_judge_call_args[0]
+    assert cap_4s is not None and rem_4s is not None
+    assert 3.0 < cap_4s <= 4.0
+    assert cap_4s == pytest.approx(rem_4s, abs=1e-6)
     assert recorded_judge_timeouts[0] is not None
-    assert 8.0 < recorded_judge_timeouts[0] <= 9.0
+    assert 3.0 < recorded_judge_timeouts[0] <= 4.0
 
-    # Case 2: remaining_budget ~ 40.0s (> 12.0s default cap) -> Judge receives 12.0s
+    # Case 2: remaining_budget ~ 40.0s (> 5.0s default cap) -> Judge receives 5.0s
     monkeypatch.setattr(
         orch_mod,
         "get_settings",
@@ -483,12 +457,11 @@ async def test_judge_method_a_dynamic_timeout_in_gather(
         deterministic_allocation=True,
     )
     assert res_40s.judge_status == "PASSED"
-    assert critic_calls == 4
     assert len(recorded_judge_call_args) == 2
     cap_40s, rem_40s = recorded_judge_call_args[1]
-    assert cap_40s == pytest.approx(12.0, abs=0.01)
+    assert cap_40s == pytest.approx(5.0, abs=0.01)
     assert rem_40s is not None and rem_40s > 35.0
-    assert recorded_judge_timeouts[1] == pytest.approx(12.0, abs=0.01)
+    assert recorded_judge_timeouts[1] == pytest.approx(5.0, abs=0.01)
 
 
 def test_build_compact_judge_payload_strips_noise_but_preserves_deps_objectives_criteria() -> None:

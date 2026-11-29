@@ -1,29 +1,12 @@
-<footer class="app-footer w-full min-h-8 py-1.5 bg-white/95 backdrop-blur-xs border-t border-neutral-200/60 px-4 sm:px-6 lg:px-8 text-[11px] text-neutral-500 flex items-center justify-between select-none">
-  <!-- Left: AI Engine Status -->
-  <div class="flex items-center gap-2.5 sm:gap-3 truncate">
-    <span class="flex items-center gap-1.5 font-medium text-neutral-700">
-      <span class="w-1.5 h-1.5 rounded-full bg-emerald-600" aria-hidden="true"></span>
-      <span class="truncate">FocusFlow AI Harness • 2-Stage SSE</span>
-    </span>
-  </div>
-
-  <!-- Right: Keyboard Shortcuts & Compliance -->
-  <div class="hidden md:flex items-center gap-3 font-mono text-[10px] text-neutral-400 shrink-0">
-    <div class="flex items-center gap-2 text-neutral-500">
-      <span class="flex items-center gap-1">
-        <kbd class="px-1 py-0.2 bg-neutral-100 rounded border border-neutral-200 font-bold text-neutral-700">⌘K</kbd>
-        <span>Tìm kiếm</span>
-      </span>
-      <span class="flex items-center gap-1">
-        <kbd class="px-1 py-0.2 bg-neutral-100 rounded border border-neutral-200 font-bold text-neutral-700">C</kbd>
-        <span>Tạo lộ trình</span>
-      </span>
-      <span class="flex items-center gap-1">
-        <kbd class="px-1.5 py-0.2 bg-neutral-100 rounded border border-neutral-200 font-bold text-neutral-700">Space</kbd>
-        <span>Vào học</span>
-      </span>
-    </div>
-    <span class="text-neutral-300">•</span>
-    <span class="text-neutral-500 font-sans font-medium">WCAG 2.2 AA</span>
+<footer class="app-footer w-full border-t border-[var(--outline-variant)] bg-[var(--surface)] text-xs text-[var(--on-surface-variant)] select-none">
+  <div class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2">
+    <span class="text-[var(--on-surface-variant)]">FocusFlow © 2026</span>
+    <nav aria-label="Liên kết hỗ trợ" class="flex items-center gap-3 text-[var(--on-surface-variant)]">
+      <a routerLink="/dashboard" class="hover:text-[var(--on-surface)] transition-colors no-underline text-inherit">Hướng dẫn</a>
+      <span aria-hidden="true">·</span>
+      <a routerLink="/settings" class="hover:text-[var(--on-surface)] transition-colors no-underline text-inherit">Quyền riêng tư</a>
+      <span aria-hidden="true">·</span>
+      <a routerLink="/analytics" class="hover:text-[var(--on-surface)] transition-colors no-underline text-inherit">Hỗ trợ</a>
+    </nav>
   </div>
 </footer>

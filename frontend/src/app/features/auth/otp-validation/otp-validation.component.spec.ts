@@ -4,6 +4,7 @@ import { of, throwError, BehaviorSubject } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
 import { OtpValidationComponent } from './otp-validation.component';
 import { AuthService } from '../../../core/services/auth.service';
+import { AppToastService } from '../../../core/services/app-toast.service';
 import { TranslationService } from '../../../core/services/translation.service';
 import { LoginResponse, MessageResponse } from '../../../models/auth.interface';
 
@@ -131,6 +132,8 @@ describe('OtpValidationComponent', () => {
 
     it('should call verifyRegisterOtp and navigate to dashboard on success', () => {
       vi.useFakeTimers();
+      const appToast = TestBed.inject(AppToastService);
+      const successSpy = vi.spyOn(appToast, 'success');
       mockAuthService.verifyRegisterOtp.mockReturnValue(of(mockLoginResponse));
       component.currentOtp.set('123456');
 
@@ -141,6 +144,10 @@ describe('OtpValidationComponent', () => {
         otpCode: '123456'
       });
       expect(component.successMessage()).toBe('auth.otp.verifySuccessRedirect');
+      expect(successSpy).toHaveBeenCalledWith(
+        'Xác thực thành công',
+        'Tài khoản của bạn đã sẵn sàng.',
+      );
       expect(sessionStorage.getItem('pending_register_email')).toBeNull();
 
       vi.advanceTimersByTime(400);
@@ -175,6 +182,8 @@ describe('OtpValidationComponent', () => {
     });
 
     it('should call resendRegisterOtp when flow is register', () => {
+      const appToast = TestBed.inject(AppToastService);
+      const infoSpy = vi.spyOn(appToast, 'info');
       mockAuthService.resendRegisterOtp.mockReturnValue(of(mockMessageResponse));
       component.flow.set('register');
 
@@ -183,6 +192,10 @@ describe('OtpValidationComponent', () => {
       expect(mockAuthService.resendRegisterOtp).toHaveBeenCalledWith({ email: 'student@mit.edu' });
       expect(component.isLoading()).toBe(false);
       expect(component.successMessage()).toBe('New OTP dispatched');
+      expect(infoSpy).toHaveBeenCalledWith(
+        'Đã gửi lại mã OTP',
+        'Vui lòng kiểm tra email để lấy mã mới.',
+      );
     });
 
     it('should call requestPasswordResetOtp when flow is not register', () => {

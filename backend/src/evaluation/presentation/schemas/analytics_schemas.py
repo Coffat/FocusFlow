@@ -1,4 +1,5 @@
-from datetime import date
+from datetime import date, datetime
+from uuid import UUID
 
 from pydantic import BaseModel, Field
 
@@ -25,6 +26,13 @@ class AnalyticsSummaryResponse(BaseModel):
     daily_metrics: list[AnalyticsDailyMetricResponse] = Field(default_factory=list)
 
 
+class AnalyticsWeeklyCheckinSummaryResponse(BaseModel):
+    checkin_count: int = 0
+    avg_focus_level: float | None = None
+    avg_perceived_difficulty: float | None = None
+    time_sufficiency_counts: dict[str, int] = Field(default_factory=dict)
+
+
 class AnalyticsWeeklyResponse(BaseModel):
     week_start: date
     week_end: date
@@ -36,3 +44,29 @@ class AnalyticsWeeklyResponse(BaseModel):
     plan_adherence_rate: float
     weekly_recovered_learning_sessions: int
     daily_breakdown: list[AnalyticsDailyMetricResponse] = Field(default_factory=list)
+    checkin_summary: AnalyticsWeeklyCheckinSummaryResponse = Field(
+        default_factory=AnalyticsWeeklyCheckinSummaryResponse
+    )
+
+
+class EvidenceSessionItemResponse(BaseModel):
+    session_id: UUID
+    roadmap_id: UUID
+    roadmap_title: str | None = None
+    started_at: datetime
+    ended_at: datetime | None = None
+    planned_minutes: int
+    actual_minutes: int
+    status: str
+    session_mode: str
+    takeaway_content: str | None = None
+    takeaway_self_confidence: int | None = None
+    checkin_time_sufficiency: str | None = None
+    checkin_perceived_difficulty: int | None = None
+    checkin_focus_level: int | None = None
+    task_titles: list[str] = Field(default_factory=list)
+
+
+class EvidenceTimelineResponse(BaseModel):
+    items: list[EvidenceSessionItemResponse] = Field(default_factory=list)
+    total: int = 0

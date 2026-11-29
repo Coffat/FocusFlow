@@ -23,7 +23,6 @@ from src.evaluation.domain.exceptions.prove_exceptions import ProveGradingUnavai
 from src.evaluation.domain.models.intelligence import MilestoneProof, WeeklyReview
 from src.planning.application.dtos.planning_dtos import (
     ClarificationQuestionsLLMOutput,
-    CriticQualityLLMOutput,
     DiagnosticDimension,
     PedagogicalJudgeLLMOutput,
 )
@@ -309,7 +308,6 @@ def test_llm_output_schemas_resource_grounding_clarification_choice_and_audit() 
         }
     )
     assert j_fail.derive_status() == "FAIL"
-    CriticQualityLLMOutput.model_validate({"status": "PASS", "score": 95, "issues": []})
     with pytest.raises(ValidationError):
         PedagogicalJudgeLLMOutput.model_validate({"issues": []})
 

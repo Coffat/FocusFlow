@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { pendingChangesGuard } from '../../core/guards/pending-changes.guard';
 
 export const ROADMAPS_ROUTES: Routes = [
   {
@@ -13,6 +14,7 @@ export const ROADMAPS_ROUTES: Routes = [
   },
   {
     path: ':id',
+    canDeactivate: [pendingChangesGuard],
     loadComponent: () =>
       import('./components/roadmap-page/roadmap-page.component').then(m => m.RoadmapPageComponent),
   },

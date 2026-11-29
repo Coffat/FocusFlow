@@ -9,7 +9,9 @@ import {
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { MessageService } from 'primeng/api';
+import { ConfirmationService } from 'primeng/api';
+import { AppToastService } from '../../../../core/services/app-toast.service';
+import { HasPendingChanges } from '../../../../core/guards/pending-changes.guard';
 import {
   LucideAngularModule,
   LUCIDE_ICONS,
@@ -100,11 +102,13 @@ export interface CommonShift {
   styleUrl: './availability-config.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class AvailabilityConfigComponent implements OnInit {
+export class AvailabilityConfigComponent implements OnInit, HasPendingChanges {
   readonly service = inject(AvailabilityService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
-  private readonly messageService = inject(MessageService, { optional: true });
+  private readonly appToast = inject(AppToastService);
+  private readonly confirmationService = inject(ConfirmationService, { optional: true });
+  private readonly dirty = signal<boolean>(false);
 
   readonly daysOfWeek = DAYS_OF_WEEK;
   readonly dayLabels = DAY_LABELS;
@@ -129,6 +133,10 @@ export class AvailabilityConfigComponent implements OnInit {
       !this.modeConflictPending()
   );
 
+  hasPendingChanges(): boolean {
+    return this.dirty();
+  }
+
   private triggerConflictIfConnected(): void {
     if (this.service.calendarIntegrationMode() === 'CONNECTED') {
       this.modeConflictPending.set(true);
@@ -139,16 +147,18 @@ export class AvailabilityConfigComponent implements OnInit {
     this.service.setCalendarIntegrationMode('NONE');
     this.confirmedPrimaryMode.set('MANUAL_HYBRID');
     this.modeConflictPending.set(false);
+    this.dirty.set(true);
   }
 
   chooseGoogleCalendarPrimaryMode(): void {
     this.service.setCalendarIntegrationMode('CONNECTED');
     this.confirmedPrimaryMode.set('GOOGLE_CALENDAR');
     this.modeConflictPending.set(false);
+    this.dirty.set(true);
   }
 
   ngOnInit(): void {
-    this.service.loadMyAvailability();
+    this.loadMyAvailability();
 
     const focus = this.route.snapshot.queryParamMap.get('focus');
     if (focus === 'calendar') {
@@ -161,22 +171,26 @@ export class AvailabilityConfigComponent implements OnInit {
   }
 
   loadMyAvailability(): void {
+    this.dirty.set(false);
     this.service.loadMyAvailability();
   }
 
   setMode(mode: AvailabilityMode): void {
     this.service.setMode(mode);
+    this.dirty.set(true);
     this.triggerConflictIfConnected();
   }
 
   onMinSessionChange(event: Event): void {
     const val = Number((event.target as HTMLSelectElement).value);
     this.service.setMinSessionMinutes(val);
+    this.dirty.set(true);
   }
 
   onCalendarModeChange(event: Event): void {
     const val = (event.target as HTMLSelectElement).value as CalendarIntegrationMode;
     this.service.setCalendarIntegrationMode(val);
+    this.dirty.set(true);
     if (val === 'CONNECTED') {
       this.modeConflictPending.set(true);
     } else {
@@ -193,16 +207,19 @@ export class AvailabilityConfigComponent implements OnInit {
     } else {
       this.service.setAllowedWindow(current.start, val);
     }
+    this.dirty.set(true);
   }
 
   onQuotaRangeInput(day: DayOfWeek, event: Event): void {
     const val = Number((event.target as HTMLInputElement).value);
     this.service.updateDayQuota(day, val);
+    this.dirty.set(true);
     this.triggerConflictIfConnected();
   }
 
   updateDayQuota(day: DayOfWeek, quota: number): void {
     this.service.updateDayQuota(day, quota);
+    this.dirty.set(true);
     this.triggerConflictIfConnected();
   }
 
@@ -210,33 +227,39 @@ export class AvailabilityConfigComponent implements OnInit {
     const current = this.service.weeklySchedule()[day].quota_hours || 0;
     const nextVal = Math.max(0.5, Math.min(14.0, Math.round((current + delta) * 10) / 10));
     this.service.updateDayQuota(day, nextVal);
+    this.dirty.set(true);
     this.triggerConflictIfConnected();
   }
 
   onSlotFieldChange(day: DayOfWeek, index: number, field: keyof TimeSlotDTO, event: Event): void {
     const val = (event.target as HTMLInputElement).value;
     this.service.updateTimeSlot(day, index, field, val);
+    this.dirty.set(true);
     this.triggerConflictIfConnected();
   }
 
   updateTimeSlot(day: DayOfWeek, index: number, field: keyof TimeSlotDTO, value: string | number | undefined): void {
     this.service.updateTimeSlot(day, index, field, value);
+    this.dirty.set(true);
     this.triggerConflictIfConnected();
   }
 
   onSlotOffsetChange(day: DayOfWeek, index: number, event: Event): void {
     const checked = (event.target as HTMLInputElement).checked;
     this.service.updateTimeSlot(day, index, 'end_day_offset', checked ? 1 : 0);
+    this.dirty.set(true);
     this.triggerConflictIfConnected();
   }
 
   addTimeSlot(day: DayOfWeek): void {
     this.service.addTimeSlot(day);
+    this.dirty.set(true);
     this.triggerConflictIfConnected();
   }
 
   removeTimeSlot(day: DayOfWeek, index: number): void {
     this.service.removeTimeSlot(day, index);
+    this.dirty.set(true);
     this.triggerConflictIfConnected();
   }
 
@@ -245,34 +268,59 @@ export class AvailabilityConfigComponent implements OnInit {
   }
 
   resetToDefault(): void {
-    this.service.weeklySchedule.set(createDefaultSchedule());
-    this.service.activeMode.set('MODE_A');
-    this.service.allowedWindow.set({ start: '07:00', end: '23:00' });
-    this.service.minSessionMinutes.set(30);
-    this.service.calendarIntegrationMode.set('NONE');
-    this.modeConflictPending.set(false);
-    this.confirmedPrimaryMode.set(null);
-    this.service.errorMessage.set(null);
-    this.service.saveSuccessMessage.set(null);
+    const executeReset = (): void => {
+      this.service.weeklySchedule.set(createDefaultSchedule());
+      this.service.activeMode.set('MODE_A');
+      this.service.allowedWindow.set({ start: '07:00', end: '23:00' });
+      this.service.minSessionMinutes.set(30);
+      this.service.calendarIntegrationMode.set('NONE');
+      this.modeConflictPending.set(false);
+      this.confirmedPrimaryMode.set(null);
+      this.service.errorMessage.set(null);
+      this.service.saveSuccessMessage.set(null);
+      this.dirty.set(false);
+      this.appToast.info(
+        'Đã khôi phục mặc định',
+        'Lịch rảnh hàng tuần đã được đưa về cấu hình mặc định.',
+      );
+    };
+
+    if (this.confirmationService) {
+      this.confirmationService.confirm({
+        header: 'Khôi phục lịch mặc định?',
+        message: 'Mọi khung giờ và quỹ giờ học bạn đang chỉnh sửa sẽ bị ghi đè về cấu hình mặc định.',
+        acceptLabel: 'Khôi phục mặc định',
+        rejectLabel: 'Hủy',
+        acceptButtonStyleClass: 'p-button-warning',
+        accept: executeReset,
+      });
+      return;
+    }
+
+    executeReset();
   }
 
   copyMondayToWeekdays(): void {
     this.service.copyMondayToWeekdays();
+    this.dirty.set(true);
     this.triggerConflictIfConnected();
   }
 
   toggleDayEnabled(day: DayOfWeek): void {
     this.service.toggleDayEnabled(day);
+    this.dirty.set(true);
     this.triggerConflictIfConnected();
   }
 
   updateDayPeriod(day: DayOfWeek, period: import('../../../../core/models/availability.model').PreferredPeriod | string): void {
     this.service.updateDayPeriod(day, period);
+    this.dirty.set(true);
     this.triggerConflictIfConnected();
   }
 
   applyPreset(presetId: 'BUSY_PRO' | 'UNI_STUDENT' | 'BOOTCAMPER'): void {
     this.service.applyPreset(presetId);
+    this.dirty.set(true);
     this.triggerConflictIfConnected();
   }
 
@@ -301,6 +349,7 @@ export class AvailabilityConfigComponent implements OnInit {
     const dayData = this.service.weeklySchedule()[day];
     if (!dayData) return;
 
+    this.dirty.set(true);
     this.triggerConflictIfConnected();
 
     if (!dayData.enabled) {
@@ -357,13 +406,13 @@ export class AvailabilityConfigComponent implements OnInit {
   onSaveAvailability(): void {
     this.service.saveMyAvailability((res) => {
       if (res) {
+        this.dirty.set(false);
+        this.appToast.success(
+          'Đã lưu khung giờ rảnh',
+          'Lịch rảnh hàng tuần đã được cập nhật.',
+        );
         const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
         if (returnUrl) {
-          this.messageService?.add({
-            severity: 'success',
-            summary: 'Thành công',
-            detail: 'Đã lưu cấu hình thời gian rảnh thành công!',
-          });
           const autoOpen = this.route.snapshot.queryParamMap.get('autoOpen');
           let targetUrl = returnUrl;
           if (autoOpen === 'true' && !targetUrl.includes('autoOpen=')) {

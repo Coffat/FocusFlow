@@ -199,21 +199,20 @@ class Settings(BaseSettings):
     ai_milestone_planner_timeout_seconds: float = 50.0
     ai_task_decomposer_timeout_seconds: float = 36.0
     ai_tool_call_timeout_seconds: float = 40.0
-    ai_quality_critic_timeout_seconds: float = 15.0
-    ai_quality_arbiter_timeout_seconds: float = 14.5
-    tier3_judge_timeout_seconds: float = 12.0
+    tier3_judge_timeout_seconds: float = 5.0
     ai_weekly_review_timeout_seconds: float = 10.5
     ai_prove_question_timeout_seconds: float = 20.0
     ai_prove_grader_timeout_seconds: float = 25.0
-    ai_min_critic_remaining_seconds: float = 6.0
     ai_min_judge_remaining_seconds: float = 3.0
     ai_min_retry_remaining_seconds: float = 12.0
     ai_proposal_finalize_reserve_seconds: float = 6.0
+    ai_multi_wave_extra_seconds_per_wave: float = Field(default=42.0, ge=10.0, le=120.0)
+    ai_multi_wave_max_pipeline_timeout_seconds: float = Field(default=300.0, ge=55.0, le=600.0)
 
-    enable_tier3_judge: bool = True
+    enable_tier3_judge: bool = False
     decomposer_architecture_mode: Literal["monolithic", "milestone_scoped"] = "milestone_scoped"
-    ai_max_concurrent_llm_requests: int = 4
-    ai_decomposer_max_concurrency: int = 4
+    ai_max_concurrent_llm_requests: int = 6
+    ai_decomposer_max_concurrency: int = 6
     ai_harness_v2_enabled: bool = True
     ai_circuit_breaker_enabled: bool = True
     clarification_engine_v2_enabled: bool = True
@@ -224,6 +223,10 @@ class Settings(BaseSettings):
     spatio_temporal_soft_end_buffer_ratio: float = 0.12
     spatio_temporal_soft_max_consecutive_days: int = 5
     milestone_effort_allocator_enabled: bool = True
+    ai_milestone_thinking_level: str = "MEDIUM"
+    ai_enable_grounded_resource_search: bool = True
+    ai_grounded_resource_timeout_seconds: float = 10.0
+    ai_grounded_resource_min_tier1_count: int = 3
     ai_milestone_target_utilization: float = 0.85
     ai_milestone_min_effort_ratio: float = 0.65
     ai_milestone_alpha_beginner: float = 1.15
@@ -251,6 +254,19 @@ class Settings(BaseSettings):
     billing_release_mode: Literal["FREE_BETA", "PAID_ENABLED"] = "FREE_BETA"
     payment_provider: str = "sepay"
     payment_webhook_secret: str = ""
+    app_public_api_url: str = ""
+    payos_base_url: str = "https://api-merchant.payos.vn"
+    payos_client_id: str = ""
+    payos_api_key: str = ""
+    payos_checksum_key: str = ""
+    momo_base_url: str = "https://payment.momo.vn"
+    momo_partner_code: str = ""
+    momo_access_key: str = ""
+    momo_secret_key: str = ""
+    vnpay_payment_url: str = "https://pay.vnpay.vn/vpcpay.html"
+    vnpay_tmn_code: str = ""
+    vnpay_hash_secret: str = ""
+    billing_enabled_methods: str = "vietqr,momo,vnpay"
     calendar_provider: str = "google"
     calendar_encryption_key: str = ""
     google_client_secret: str = ""
@@ -304,13 +320,10 @@ class Settings(BaseSettings):
             "ai_milestone_planner_timeout_seconds",
             "ai_task_decomposer_timeout_seconds",
             "ai_tool_call_timeout_seconds",
-            "ai_quality_critic_timeout_seconds",
-            "ai_quality_arbiter_timeout_seconds",
             "tier3_judge_timeout_seconds",
             "ai_weekly_review_timeout_seconds",
             "ai_prove_question_timeout_seconds",
             "ai_prove_grader_timeout_seconds",
-            "ai_min_critic_remaining_seconds",
             "ai_min_judge_remaining_seconds",
             "ai_min_retry_remaining_seconds",
             "ai_proposal_finalize_reserve_seconds",
@@ -343,6 +356,13 @@ class Settings(BaseSettings):
         if self.ai_proposal_finalize_reserve_seconds >= self.ai_sse_pipeline_timeout_seconds:
             raise ValueError(
                 "ai_proposal_finalize_reserve_seconds must be smaller than "
+                "ai_sse_pipeline_timeout_seconds"
+            )
+        if float(self.ai_multi_wave_max_pipeline_timeout_seconds) < float(
+            self.ai_sse_pipeline_timeout_seconds
+        ):
+            raise ValueError(
+                "ai_multi_wave_max_pipeline_timeout_seconds cannot be smaller than "
                 "ai_sse_pipeline_timeout_seconds"
             )
         return self
@@ -429,7 +449,34 @@ class Settings(BaseSettings):
 
 
 DEV_TEST_ENVIRONMENTS: frozenset[str] = frozenset({"development", "dev", "test", "local"})
-IMPLEMENTED_LIVE_PAYMENT_PROVIDERS: frozenset[str] = frozenset()
+IMPLEMENTED_LIVE_PAYMENT_PROVIDERS: frozenset[str] = frozenset({"payos", "momo", "vnpay", "multi"})
+
+PaymentMethodKey = Literal["VIETQR", "MOMO", "VNPAY"]
+
+_PAYMENT_METHOD_METADATA: dict[PaymentMethodKey, tuple[str, str, str]] = {
+    "VIETQR": (
+        "PAYOS",
+        "VietQR (Chuyển khoản ngân hàng 24/7)",
+        "Quét mã QR bằng ứng dụng ngân hàng hoặc sao chép thông tin chuyển khoản. Tự động xác nhận qua PayOS.",
+    ),
+    "MOMO": (
+        "MOMO",
+        "Ví MoMo",
+        "Thanh toán nhanh qua ứng dụng ví điện tử MoMo hoặc quét mã QR MoMo.",
+    ),
+    "VNPAY": (
+        "VNPAY",
+        "VNPay (ATM / VNPAY-QR / Thẻ quốc tế)",
+        "Chuyển hướng an toàn đến cổng VNPay hỗ trợ thẻ nội địa, VNPAY-QR và Visa/Mastercard.",
+    ),
+}
+
+_PROVIDER_ALLOWED_METHODS: dict[str, frozenset[PaymentMethodKey]] = {
+    "multi": frozenset({"VIETQR", "MOMO", "VNPAY"}),
+    "payos": frozenset({"VIETQR"}),
+    "momo": frozenset({"MOMO"}),
+    "vnpay": frozenset({"VNPAY"}),
+}
 
 FREE_BETA_STATUS_MESSAGE = "FocusFlow đang trong giai đoạn Free Beta — gói Premium sẽ sớm mở bán."
 PAID_UNAVAILABLE_STATUS_MESSAGE = (
@@ -438,6 +485,19 @@ PAID_UNAVAILABLE_STATUS_MESSAGE = (
 LOCAL_MOCK_STATUS_MESSAGE = (
     "Chế độ thanh toán giả lập (local_mock) đang bật cho môi trường thử nghiệm cô lập."
 )
+
+
+@dataclass(frozen=True, slots=True)
+class PaymentMethodCapability:
+    """Server-owned availability status for a single payment method."""
+
+    method: PaymentMethodKey
+    provider: str
+    enabled: bool
+    display_name: str
+    description: str
+    is_mock: bool
+    disabled_reason: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -451,20 +511,84 @@ class BillingCapabilities:
     status_message: str
     unavailable_code: str | None = None
     unavailable_reason: str | None = None
+    methods: tuple[PaymentMethodCapability, ...] = ()
+
+    @property
+    def disabled_code(self) -> str | None:
+        return self.unavailable_code
+
+    @property
+    def disabled_message(self) -> str | None:
+        return self.unavailable_reason
+
+
+def _parse_enabled_billing_methods(raw: str) -> frozenset[PaymentMethodKey]:
+    parsed: set[PaymentMethodKey] = set()
+    for token in (raw or "").split(","):
+        normalized = token.strip().upper()
+        if normalized == "VIETQR":
+            parsed.add("VIETQR")
+        elif normalized == "MOMO":
+            parsed.add("MOMO")
+        elif normalized == "VNPAY":
+            parsed.add("VNPAY")
+    return frozenset(parsed)
+
+
+def _disabled_methods(reason: str) -> tuple[PaymentMethodCapability, ...]:
+    ordered: tuple[PaymentMethodKey, ...] = ("VIETQR", "MOMO", "VNPAY")
+    return tuple(
+        PaymentMethodCapability(
+            method=method,
+            provider=_PAYMENT_METHOD_METADATA[method][0],
+            enabled=False,
+            display_name=_PAYMENT_METHOD_METADATA[method][1],
+            description=_PAYMENT_METHOD_METADATA[method][2],
+            is_mock=False,
+            disabled_reason=reason,
+        )
+        for method in ordered
+    )
+
+
+def _has_live_method_credentials(settings: Settings, method: PaymentMethodKey) -> bool:
+    if method == "VIETQR":
+        return bool(
+            (settings.payos_client_id or "").strip()
+            and (settings.payos_api_key or "").strip()
+            and (settings.payos_checksum_key or "").strip()
+        )
+    if method == "MOMO":
+        return bool(
+            (settings.momo_partner_code or "").strip()
+            and (settings.momo_access_key or "").strip()
+            and (settings.momo_secret_key or "").strip()
+            and (settings.app_public_api_url or "").strip()
+        )
+    if method == "VNPAY":
+        return bool(
+            (settings.vnpay_tmn_code or "").strip() and (settings.vnpay_hash_secret or "").strip()
+        )
+    return False
 
 
 def resolve_billing_capabilities(settings: Settings) -> BillingCapabilities:
-    """Resolve billing release mode and payment capabilities fail-closed.
+    """Resolve billing release mode and per-gateway payment capabilities fail-closed.
 
-    - FREE_BETA: Disables checkout and mock-confirm across all environments.
-    - PAID_ENABLED:
-      * In dev/test/local with PAYMENT_PROVIDER=local_mock: enables isolated mock checkout/confirm.
-      * In staging/production: NEVER allows local_mock; requires an implemented live provider
-        AND a non-empty PAYMENT_WEBHOOK_SECRET, otherwise fails closed.
+    - FREE_BETA: Disables all payment methods, checkout, and mock-confirm across all environments.
+    - PAID_ENABLED + local_mock:
+      * In dev/test/local: enables configured methods in mock mode (`provider="MOCK"`).
+      * Outside dev/test/local: fails closed (`BILLING_MOCK_FORBIDDEN`).
+    - PAID_ENABLED + live provider (`multi`, `payos`, `momo`, `vnpay`):
+      * Evaluates each payment method's production credentials independently.
+      * If zero methods are enabled (or provider is unimplemented like `sepay`), fails closed
+        with `BILLING_PROVIDER_UNCONFIGURED`.
     """
     release_mode = settings.billing_release_mode
     env = (settings.environment or "").strip().lower()
     provider = (settings.payment_provider or "").strip().lower()
+    configured_methods = _parse_enabled_billing_methods(settings.billing_enabled_methods)
+    ordered_methods: tuple[PaymentMethodKey, ...] = ("VIETQR", "MOMO", "VNPAY")
 
     if release_mode == "FREE_BETA":
         return BillingCapabilities(
@@ -475,17 +599,48 @@ def resolve_billing_capabilities(settings: Settings) -> BillingCapabilities:
             status_message=FREE_BETA_STATUS_MESSAGE,
             unavailable_code="BILLING_FREE_BETA_DISABLED",
             unavailable_reason=f"BILLING_FREE_BETA_DISABLED: {FREE_BETA_STATUS_MESSAGE}",
+            methods=_disabled_methods(FREE_BETA_STATUS_MESSAGE),
         )
 
     # MODE B: PAID_ENABLED
     if provider == "local_mock":
         if env in DEV_TEST_ENVIRONMENTS:
+            mock_methods = tuple(
+                PaymentMethodCapability(
+                    method=method,
+                    provider="MOCK",
+                    enabled=method in configured_methods,
+                    display_name=_PAYMENT_METHOD_METADATA[method][1],
+                    description=_PAYMENT_METHOD_METADATA[method][2],
+                    is_mock=True,
+                    disabled_reason=(
+                        None
+                        if method in configured_methods
+                        else "Phương thức thanh toán này đang tạm tắt trong cấu hình hệ thống."
+                    ),
+                )
+                for method in ordered_methods
+            )
+            if not any(m.enabled for m in mock_methods):
+                return BillingCapabilities(
+                    release_mode="PAID_ENABLED",
+                    checkout_enabled=False,
+                    mock_confirm_enabled=False,
+                    provider="none",
+                    status_message=PAID_UNAVAILABLE_STATUS_MESSAGE,
+                    unavailable_code="BILLING_PROVIDER_UNCONFIGURED",
+                    unavailable_reason=(
+                        "No billing payment methods are enabled in BILLING_ENABLED_METHODS."
+                    ),
+                    methods=mock_methods,
+                )
             return BillingCapabilities(
                 release_mode="PAID_ENABLED",
                 checkout_enabled=True,
                 mock_confirm_enabled=True,
                 provider="local_mock",
                 status_message=LOCAL_MOCK_STATUS_MESSAGE,
+                methods=mock_methods,
             )
         return BillingCapabilities(
             release_mode="PAID_ENABLED",
@@ -498,27 +653,76 @@ def resolve_billing_capabilities(settings: Settings) -> BillingCapabilities:
                 f"Mock payment provider (local_mock) is disabled in '{env}' environment; "
                 f"a live payment gateway adapter is not configured."
             ),
+            methods=_disabled_methods(
+                "Chế độ thanh toán giả lập (local_mock) bị vô hiệu hóa ngoài môi trường phát triển."
+            ),
         )
 
     if provider in IMPLEMENTED_LIVE_PAYMENT_PROVIDERS:
-        if not (settings.payment_webhook_secret or "").strip():
+        allowed_for_provider = _PROVIDER_ALLOWED_METHODS[provider]
+        live_methods: list[PaymentMethodCapability] = []
+        for method in ordered_methods:
+            gateway_name, display_name, description = _PAYMENT_METHOD_METADATA[method]
+            if method not in configured_methods or method not in allowed_for_provider:
+                live_methods.append(
+                    PaymentMethodCapability(
+                        method=method,
+                        provider=gateway_name,
+                        enabled=False,
+                        display_name=display_name,
+                        description=description,
+                        is_mock=False,
+                        disabled_reason="Phương thức thanh toán này đang tắt trong cấu hình hệ thống.",
+                    )
+                )
+            elif not _has_live_method_credentials(settings, method):
+                live_methods.append(
+                    PaymentMethodCapability(
+                        method=method,
+                        provider=gateway_name,
+                        enabled=False,
+                        display_name=display_name,
+                        description=description,
+                        is_mock=False,
+                        disabled_reason="Cổng thanh toán chưa được cấu hình đầy đủ thông tin kết nối.",
+                    )
+                )
+            else:
+                live_methods.append(
+                    PaymentMethodCapability(
+                        method=method,
+                        provider=gateway_name,
+                        enabled=True,
+                        display_name=display_name,
+                        description=description,
+                        is_mock=False,
+                        disabled_reason=None,
+                    )
+                )
+
+        methods_tuple = tuple(live_methods)
+        if any(m.enabled for m in methods_tuple):
             return BillingCapabilities(
                 release_mode="PAID_ENABLED",
-                checkout_enabled=False,
+                checkout_enabled=True,
                 mock_confirm_enabled=False,
-                provider="none",
-                status_message="Cổng thanh toán trực tuyến chưa hoàn tất cấu hình bảo mật.",
-                unavailable_code="BILLING_WEBHOOK_SECRET_MISSING",
-                unavailable_reason=(
-                    f"Live payment provider '{provider}' requires PAYMENT_WEBHOOK_SECRET."
-                ),
+                provider=provider,
+                status_message="Thanh toán Premium trực tuyến đã sẵn sàng.",
+                methods=methods_tuple,
             )
+
         return BillingCapabilities(
             release_mode="PAID_ENABLED",
-            checkout_enabled=True,
+            checkout_enabled=False,
             mock_confirm_enabled=False,
-            provider=provider,
-            status_message="Thanh toán Premium trực tuyến đã sẵn sàng.",
+            provider="none",
+            status_message=PAID_UNAVAILABLE_STATUS_MESSAGE,
+            unavailable_code="BILLING_PROVIDER_UNCONFIGURED",
+            unavailable_reason=(
+                f"Live payment provider '{provider}' has no configured gateway credentials; "
+                f"checkout is disabled (fail-closed)."
+            ),
+            methods=methods_tuple,
         )
 
     return BillingCapabilities(
@@ -532,6 +736,7 @@ def resolve_billing_capabilities(settings: Settings) -> BillingCapabilities:
             f"Live payment provider '{provider or 'none'}' is not configured; "
             f"checkout is disabled (fail-closed)."
         ),
+        methods=_disabled_methods(PAID_UNAVAILABLE_STATUS_MESSAGE),
     )
 
 

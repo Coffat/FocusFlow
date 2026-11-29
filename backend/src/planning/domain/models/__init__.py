@@ -17,6 +17,7 @@ from src.planning.domain.models.roadmap import (
     Roadmap,
     RoadmapStatus,
     get_max_active_roadmaps_for_tier,
+    select_roadmaps_to_pause_for_edf,
 )
 from src.planning.domain.models.schedule import (
     OfficialSchedule,
@@ -44,5 +45,6 @@ __all__ = [
     "ScheduleProposal",
     "ScheduleProposalStatus",
     "get_max_active_roadmaps_for_tier",
+    "select_roadmaps_to_pause_for_edf",
     "validate_milestone_sequence",
 ]

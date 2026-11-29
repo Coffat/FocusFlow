@@ -58,7 +58,7 @@ describe('adminGuard (FE-MOCK-06 RBAC Route Gate)', () => {
     expect(result).toBe(true);
   });
 
-  it('chuyển hướng người học (LEARNER) về /dashboard khi truy cập /admin', () => {
+  it('chuyển hướng người học (LEARNER) về /403 kèm query param from khi truy cập /admin', () => {
     isAuthenticatedSignal.set(true);
     currentUserSignal.set({
       id: 'learner-1',
@@ -71,10 +71,10 @@ describe('adminGuard (FE-MOCK-06 RBAC Route Gate)', () => {
 
     const result = TestBed.runInInjectionContext(() => adminGuard(dummyRoute, dummyState));
     expect(result).toBeInstanceOf(UrlTree);
-    expect(router.serializeUrl(result as UrlTree)).toBe('/dashboard');
+    expect(router.serializeUrl(result as UrlTree)).toBe('/403?from=%2Fadmin');
   });
 
-  it('gọi checkSession khi chưa xác thực và chuyển hướng về /dashboard nếu là learner', async () => {
+  it('gọi checkSession khi chưa xác thực và chuyển hướng về /403 nếu là learner', async () => {
     isAuthenticatedSignal.set(false);
     mockAuthService.checkSession.mockImplementation(() => {
       currentUserSignal.set({
@@ -89,24 +89,24 @@ describe('adminGuard (FE-MOCK-06 RBAC Route Gate)', () => {
     });
 
     const result$ = TestBed.runInInjectionContext(() =>
-      adminGuard(dummyRoute, dummyState)
+      adminGuard(dummyRoute, dummyState),
     ) as Observable<boolean | UrlTree>;
 
     const decision = await firstValueFrom(result$);
     expect(decision).toBeInstanceOf(UrlTree);
-    expect(router.serializeUrl(decision as UrlTree)).toBe('/dashboard');
+    expect(router.serializeUrl(decision as UrlTree)).toBe('/403?from=%2Fadmin');
   });
 
-  it('chuyển hướng về /sign-in nếu chưa đăng nhập và checkSession trả về false', async () => {
+  it('chuyển hướng về /sign-in kèm returnUrl nếu chưa đăng nhập và checkSession trả về false', async () => {
     isAuthenticatedSignal.set(false);
     mockAuthService.checkSession.mockReturnValue(of(false));
 
     const result$ = TestBed.runInInjectionContext(() =>
-      adminGuard(dummyRoute, dummyState)
+      adminGuard(dummyRoute, dummyState),
     ) as Observable<boolean | UrlTree>;
 
     const decision = await firstValueFrom(result$);
     expect(decision).toBeInstanceOf(UrlTree);
-    expect(router.serializeUrl(decision as UrlTree)).toBe('/sign-in');
+    expect(router.serializeUrl(decision as UrlTree)).toBe('/sign-in?returnUrl=%2Fadmin');
   });
 });

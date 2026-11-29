@@ -6,8 +6,8 @@ import ipaddress
 import re
 import time
 from collections.abc import Sequence
-from typing import Any
-from urllib.parse import urlsplit
+from typing import Any, Protocol, runtime_checkable
+from urllib.parse import urlsplit, urlunsplit
 
 from src.planning.application.knowledge.safe_url_fetcher import SafeUrlFetcher, UnsafeUrlError
 from src.planning.domain.models.knowledge_concept import LearningResource
@@ -18,24 +18,51 @@ from src.planning.domain.models.knowledge_source import (
 )
 from src.shared_kernel.config import get_settings
 
+
+@runtime_checkable
+class GroundedResourceDiscoveryPort(Protocol):
+    """Hexagonal port for Tier 2 grounded web-search learning resource discovery."""
+
+    async def discover_for_milestone(
+        self,
+        *,
+        goal_title: str,
+        milestone_title: str,
+        concepts: Sequence[str],
+        limit: int = 6,
+    ) -> list[LearningResource]: ...
+
+
 OFFICIAL_DOC_ALLOWLIST_DOMAINS: frozenset[str] = frozenset(
     {
+        # Python ecosystem
         "docs.python.org",
         "peps.python.org",
+        "packaging.python.org",
+        "docs.pytest.org",
+        "mypy.readthedocs.io",
+        "docs.astral.sh",
+        "pip.pypa.io",
         "realpython.com",
         "fastapi.tiangolo.com",
         "docs.pydantic.dev",
+        "docs.djangoproject.com",
+        "django-rest-framework.org",
+        "www.django-rest-framework.org",
+        "python-httpx.org",
+        "www.python-httpx.org",
+        "requests.readthedocs.io",
+        "beautiful-soup-4.readthedocs.io",
+        # Databases & ORM
         "docs.sqlalchemy.org",
         "alembic.sqlalchemy.org",
         "postgresql.org",
         "www.postgresql.org",
         "postgresqltutorial.com",
         "www.postgresqltutorial.com",
+        "redis.io",
+        # Web / Frontend / Backend
         "developer.mozilla.org",
-        "owasp.org",
-        "leetcode.com",
-        "neetcode.io",
-        "cp-algorithms.com",
         "angular.dev",
         "primeng.org",
         "tailwindcss.com",
@@ -45,46 +72,68 @@ OFFICIAL_DOC_ALLOWLIST_DOMAINS: frozenset[str] = frozenset(
         "nextjs.org",
         "vuejs.org",
         "nodejs.org",
+        "expressjs.com",
+        "docs.nestjs.com",
+        "swagger.io",
+        "graphql.org",
+        "grpc.io",
+        # Go / Rust / Java / C++ / Mobile
         "go.dev",
         "pkg.go.dev",
-        "kubernetes.io",
-        "ebpf.io",
-        "docs.kernel.org",
         "doc.rust-lang.org",
         "rust-lang.org",
         "www.rust-lang.org",
+        "tokio.rs",
+        "docs.oracle.com",
+        "docs.spring.io",
+        "spring.io",
+        "docs.flutter.dev",
+        "en.cppreference.com",
+        # Infra / DevOps / Cloud / Linux
+        "kubernetes.io",
+        "ebpf.io",
+        "docs.kernel.org",
+        "www.gnu.org",
+        "gnu.org",
         "kafka.apache.org",
         "docs.docker.com",
         "docs.aws.amazon.com",
         "aws.amazon.com",
         "learn.microsoft.com",
-        "redis.io",
+        "developer.hashicorp.com",
+        "prometheus.io",
+        "grafana.com",
+        "git-scm.com",
+        "docs.github.com",
+        "docs.gitlab.com",
+        # CS / System Design / Security
+        "owasp.org",
+        "cheatsheetseries.owasp.org",
+        "leetcode.com",
+        "neetcode.io",
+        "cp-algorithms.com",
         "microservices.io",
         "martinfowler.com",
+        # Data Science / AI / ML / LLM
         "numpy.org",
         "pandas.pydata.org",
         "scikit-learn.org",
         "pytorch.org",
         "ai.google.dev",
+        "developers.google.com",
         "huggingface.co",
-        "docs.oracle.com",
-        "docs.spring.io",
-        "spring.io",
+        "platform.openai.com",
+        # English / IELTS / Academic Writing
         "ielts.org",
         "learnenglish.britishcouncil.org",
+        "www.cambridgeenglish.org",
+        "cambridgeenglish.org",
+        "owl.purdue.edu",
+        # General reputable reference
         "youtube.com",
         "www.youtube.com",
         "oreilly.com",
         "www.oreilly.com",
-        "developer.hashicorp.com",
-        "graphql.org",
-        "grpc.io",
-        "prometheus.io",
-        "grafana.com",
-        "docs.djangoproject.com",
-        "docs.flutter.dev",
-        "en.cppreference.com",
-        "git-scm.com",
     }
 )
 
@@ -156,6 +205,29 @@ _URL_HEALTH_CACHE: dict[str, tuple[float, bool]] = {}
 def clear_url_health_cache() -> None:
     """Clear cached live HTTP HEAD verification results (for tests)."""
     _URL_HEALTH_CACHE.clear()
+
+
+def canonicalize_resource_url(url: str) -> str:
+    """Normalize a resource URL for deterministic deduplication across Tier 1 & Tier 2."""
+    cleaned = (url or "").strip()
+    if not cleaned:
+        return ""
+    if cleaned.startswith("#"):
+        return cleaned
+    parsed = urlsplit(cleaned)
+    scheme = parsed.scheme.lower()
+    host = (parsed.hostname or "").strip().lower().rstrip(".")
+    if not scheme or not host:
+        return cleaned.rstrip("/")
+    try:
+        port = parsed.port
+    except ValueError:
+        port = None
+    default_port = 443 if scheme == "https" else (80 if scheme == "http" else None)
+    host_part = f"[{host}]" if ":" in host else host
+    netloc = host_part if (port is None or port == default_port) else f"{host_part}:{port}"
+    path = parsed.path.rstrip("/")
+    return urlunsplit((scheme, netloc, path, parsed.query, ""))
 
 
 def _is_official_allowlisted_host(hostname: str) -> bool:
@@ -256,6 +328,837 @@ def _matches_phrase_boundary(corpus: str, phrase: str) -> bool:
 
 
 _CURATED_TOPIC_ENTRIES: tuple[tuple[tuple[str, ...], LearningResource], ...] = (
+    # --- Python (Granular) ---
+    (
+        (
+            "python basics",
+            "python tutorial",
+            "control flow",
+            "if else",
+            "for loop",
+            "while loop",
+            "python syntax",
+            "python cơ bản",
+            "python",
+        ),
+        LearningResource(
+            title="Python Official Tutorial: Control Flow & Functions",
+            url="https://docs.python.org/3/tutorial/controlflow.html",
+            type="DOCS",
+            description="Tài liệu chính thức Python về câu lệnh điều kiện, vòng lặp, định nghĩa hàm và tham số.",
+            domain="python",
+            concept_id="py-basics-control-flow",
+        ),
+    ),
+    (
+        (
+            "python introduction",
+            "python basics",
+            "variables",
+            "strings",
+            "numbers",
+            "python cơ bản",
+            "python",
+        ),
+        LearningResource(
+            title="Python Official Tutorial: Informal Introduction to Python",
+            url="https://docs.python.org/3/tutorial/introduction.html",
+            type="TUTORIAL",
+            description="Hướng dẫn nhập môn chính thức Python về kiểu dữ liệu cơ bản, chuỗi, danh sách và REPL.",
+            domain="python",
+            concept_id="py-basics-control-flow",
+        ),
+    ),
+    (
+        (
+            "python data structures",
+            "list comprehension",
+            "dict",
+            "dictionary",
+            "tuple",
+            "set",
+            "collections",
+            "cấu trúc dữ liệu python",
+            "python",
+        ),
+        LearningResource(
+            title="Python Official Documentation: Data Structures",
+            url="https://docs.python.org/3/tutorial/datastructures.html",
+            type="DOCS",
+            description="Tài liệu chính thức về list, tuple, set, dictionary và list comprehension trong Python.",
+            domain="python",
+            concept_id="py-data-structures",
+        ),
+    ),
+    (
+        (
+            "collections",
+            "defaultdict",
+            "counter",
+            "deque",
+            "namedtuple",
+            "python data structures",
+        ),
+        LearningResource(
+            title="Python Standard Library: collections — Container Datatypes",
+            url="https://docs.python.org/3/library/collections.html",
+            type="DOCS",
+            description="Tài liệu chuẩn về deque, Counter, defaultdict, OrderedDict và namedtuple trong Python.",
+            domain="python",
+            concept_id="py-data-structures",
+        ),
+    ),
+    (
+        (
+            "python oop",
+            "oop",
+            "classes",
+            "inheritance",
+            "polymorphism",
+            "dunder",
+            "magic methods",
+            "lập trình hướng đối tượng",
+        ),
+        LearningResource(
+            title="Python Official Tutorial: Classes & Object-Oriented Programming",
+            url="https://docs.python.org/3/tutorial/classes.html",
+            type="DOCS",
+            description="Hướng dẫn chính thức về class, instance, kế thừa, scope và thuộc tính trong Python.",
+            domain="python",
+            concept_id="py-oop-classes",
+        ),
+    ),
+    (
+        (
+            "dataclass",
+            "dataclasses",
+            "python oop",
+            "classes",
+            "slots",
+            "frozen",
+        ),
+        LearningResource(
+            title="Python Standard Library: dataclasses",
+            url="https://docs.python.org/3/library/dataclasses.html",
+            type="DOCS",
+            description="Tài liệu chính thức sử dụng @dataclass, frozen, slots và field để mô hình hóa dữ liệu sạch.",
+            domain="python",
+            concept_id="py-oop-classes",
+        ),
+    ),
+    (
+        (
+            "python oop",
+            "object-oriented programming",
+            "inheritance",
+            "composition",
+            "classes",
+        ),
+        LearningResource(
+            title="Real Python: Object-Oriented Programming (OOP) in Python 3",
+            url="https://realpython.com/python3-object-oriented-programming/",
+            type="TUTORIAL",
+            description="Bài hướng dẫn thực hành sâu về OOP, kế thừa, đóng gói và thiết kế class trong Python.",
+            domain="python",
+            concept_id="py-oop-classes",
+        ),
+    ),
+    (
+        (
+            "typing",
+            "type hints",
+            "type annotations",
+            "protocol",
+            "generics",
+            "mypy",
+            "static typing",
+        ),
+        LearningResource(
+            title="Python Standard Library: typing — Support for Type Hints",
+            url="https://docs.python.org/3/library/typing.html",
+            type="DOCS",
+            description="Tài liệu chính thức về type hints, Protocol, TypeVar, Generic và Callable trong Python.",
+            domain="python",
+            concept_id="py-typing-mypy",
+        ),
+    ),
+    (
+        (
+            "mypy",
+            "type checking",
+            "typing",
+            "type hints",
+            "static typing",
+            "strict mode",
+        ),
+        LearningResource(
+            title="mypy Official Documentation: Static Type Checker for Python",
+            url="https://mypy.readthedocs.io/en/stable/",
+            type="DOCS",
+            description="Hướng dẫn kiểm tra kiểu tĩnh với mypy, strict mode, stub files và generic types.",
+            domain="python",
+            concept_id="py-typing-mypy",
+        ),
+    ),
+    (
+        (
+            "pep 484",
+            "typing",
+            "type hints",
+            "mypy",
+            "type annotations",
+        ),
+        LearningResource(
+            title="PEP 484 — Type Hints Specification",
+            url="https://peps.python.org/pep-0484/",
+            type="DOCS",
+            description="Đặc tả chuẩn nền tảng về hệ thống Type Hints trong ngôn ngữ Python.",
+            domain="python",
+            concept_id="py-typing-mypy",
+        ),
+    ),
+    (
+        (
+            "asyncio",
+            "python asyncio",
+            "async/await",
+            "coroutine",
+            "coroutines",
+            "event loop",
+            "taskgroup",
+        ),
+        LearningResource(
+            title="Python Official Documentation: asyncio — Asynchronous I/O",
+            url="https://docs.python.org/3/library/asyncio.html",
+            type="DOCS",
+            description="Tài liệu chính thức về coroutines, Tasks, TaskGroup, Event Loop và đồng bộ hóa asyncio.",
+            domain="python",
+            concept_id="py-asyncio-concurrency",
+        ),
+    ),
+    (
+        (
+            "asyncio",
+            "concurrency",
+            "threading",
+            "multiprocessing",
+            "concurrent.futures",
+            "gil",
+        ),
+        LearningResource(
+            title="Python Standard Library: Concurrent Execution",
+            url="https://docs.python.org/3/library/concurrency.html",
+            type="DOCS",
+            description="Tổng quan chính thức về threading, multiprocessing, concurrent.futures và mô hình đồng thời Python.",
+            domain="python",
+            concept_id="py-asyncio-concurrency",
+        ),
+    ),
+    (
+        (
+            "asyncio",
+            "async io",
+            "python async",
+            "coroutine",
+            "concurrency",
+        ),
+        LearningResource(
+            title="Real Python: Async IO in Python — A Complete Walkthrough",
+            url="https://realpython.com/async-io-python/",
+            type="TUTORIAL",
+            description="Hướng dẫn chi tiết thực hành async/await, asyncio.gather, queue và kiểm soát đồng thời.",
+            domain="python",
+            concept_id="py-asyncio-concurrency",
+        ),
+    ),
+    (
+        (
+            "pytest",
+            "unit testing",
+            "python testing",
+            "fixtures",
+            "parametrize",
+            "monkeypatch",
+            "tdd",
+        ),
+        LearningResource(
+            title="pytest Official Documentation",
+            url="https://docs.pytest.org/en/stable/",
+            type="DOCS",
+            description="Tài liệu chính thức pytest về fixtures, parametrize, markers, mocking và cấu trúc test suite.",
+            domain="python",
+            concept_id="py-testing-pytest",
+        ),
+    ),
+    (
+        (
+            "unittest",
+            "pytest",
+            "python testing",
+            "mock",
+            "unittest.mock",
+            "test coverage",
+        ),
+        LearningResource(
+            title="Python Standard Library: unittest & unittest.mock",
+            url="https://docs.python.org/3/library/unittest.html",
+            type="DOCS",
+            description="Tài liệu chuẩn thư viện kiểm thử đơn vị và kỹ thuật giả lập phụ thuộc trong Python.",
+            domain="python",
+            concept_id="py-testing-pytest",
+        ),
+    ),
+    (
+        (
+            "pytest",
+            "python testing",
+            "fixtures",
+            "tdd",
+            "effective testing",
+        ),
+        LearningResource(
+            title="Real Python: Effective Python Testing With pytest",
+            url="https://realpython.com/pytest-python-testing/",
+            type="TUTORIAL",
+            description="Bài hướng dẫn thực chiến về fixtures, parametrized tests và tổ chức test tự động với pytest.",
+            domain="python",
+            concept_id="py-testing-pytest",
+        ),
+    ),
+    (
+        (
+            "packaging",
+            "pyproject.toml",
+            "python packaging",
+            "wheel",
+            "sdist",
+            "pypi",
+            "virtualenv",
+            "venv",
+        ),
+        LearningResource(
+            title="Python Packaging User Guide (PyPA Official)",
+            url="https://packaging.python.org/en/latest/",
+            type="DOCS",
+            description="Cẩm nang chính thức của PyPA về pyproject.toml, virtual environments, build wheel và phân phối gói.",
+            domain="python",
+            concept_id="py-packaging-uv-pip",
+        ),
+    ),
+    (
+        (
+            "uv",
+            "astral uv",
+            "pyproject.toml",
+            "python packaging",
+            "lockfile",
+            "dependency management",
+        ),
+        LearningResource(
+            title="uv Official Documentation (Astral)",
+            url="https://docs.astral.sh/uv/",
+            type="DOCS",
+            description="Tài liệu chính thức công cụ quản lý gói, môi trường ảo và dự án Python siêu nhanh uv.",
+            domain="python",
+            concept_id="py-packaging-uv-pip",
+        ),
+    ),
+    (
+        (
+            "pip",
+            "requirements.txt",
+            "python packaging",
+            "pyproject.toml",
+            "packaging",
+        ),
+        LearningResource(
+            title="pip Official Documentation",
+            url="https://pip.pypa.io/en/stable/",
+            type="DOCS",
+            description="Tài liệu chính thức cài đặt, khóa phiên bản và quản lý thư viện Python bằng pip.",
+            domain="python",
+            concept_id="py-packaging-uv-pip",
+        ),
+    ),
+    (
+        (
+            "fastapi",
+            "starlette",
+            "uvicorn",
+            "dependency injection",
+            "openapi python",
+            "rest api python",
+        ),
+        LearningResource(
+            title="FastAPI Official Tutorial & User Guide",
+            url="https://fastapi.tiangolo.com/tutorial/",
+            type="DOCS",
+            description="Hướng dẫn chính thức FastAPI về routing, Depends, bảo mật OAuth2/JWT và tài liệu OpenAPI.",
+            domain="python",
+            concept_id="fastapi-routing-pydantic",
+        ),
+    ),
+    (
+        (
+            "pydantic",
+            "pydantic v2",
+            "fastapi",
+            "validation",
+            "basemodel",
+            "json schema",
+        ),
+        LearningResource(
+            title="Pydantic v2 Official Documentation",
+            url="https://docs.pydantic.dev/latest/",
+            type="DOCS",
+            description="Tài liệu chính thức Pydantic v2 về BaseModel, validators, serialization và settings.",
+            domain="python",
+            concept_id="fastapi-routing-pydantic",
+        ),
+    ),
+    (
+        (
+            "fastapi",
+            "fastapi async",
+            "background tasks",
+            "websockets fastapi",
+            "sse fastapi",
+        ),
+        LearningResource(
+            title="FastAPI Official Guide: Concurrency and async / await",
+            url="https://fastapi.tiangolo.com/async/",
+            type="DOCS",
+            description="Giải thích chuẩn về cơ chế async/await, threadpool và hiệu năng I/O trong FastAPI.",
+            domain="python",
+            concept_id="fastapi-routing-pydantic",
+        ),
+    ),
+    (
+        (
+            "httpx",
+            "http client python",
+            "async http",
+            "scraping",
+            "web scraping",
+        ),
+        LearningResource(
+            title="HTTPX Official Documentation",
+            url="https://www.python-httpx.org/",
+            type="DOCS",
+            description="Tài liệu chính thức HTTPX cho HTTP client đồng bộ/bất đồng bộ, timeout và HTTP/2 trong Python.",
+            domain="python",
+            concept_id="py-http-scraping",
+        ),
+    ),
+    (
+        (
+            "requests",
+            "python requests",
+            "http client python",
+            "scraping",
+            "web scraping",
+        ),
+        LearningResource(
+            title="Requests Official Documentation",
+            url="https://requests.readthedocs.io/en/latest/",
+            type="DOCS",
+            description="Tài liệu chính thức thư viện Requests về gọi HTTP API, sessions, headers và xử lý lỗi.",
+            domain="python",
+            concept_id="py-http-scraping",
+        ),
+    ),
+    (
+        (
+            "beautifulsoup",
+            "bs4",
+            "scraping",
+            "web scraping",
+            "html parser",
+        ),
+        LearningResource(
+            title="Beautiful Soup 4 Official Documentation",
+            url="https://beautiful-soup-4.readthedocs.io/en/latest/",
+            type="DOCS",
+            description="Tài liệu chính thức phân tích cú pháp HTML/XML và trích xuất dữ liệu web với Beautiful Soup.",
+            domain="python",
+            concept_id="py-http-scraping",
+        ),
+    ),
+    (
+        ("django", "drf", "django rest", "django orm"),
+        LearningResource(
+            title="Django Official Documentation",
+            url="https://docs.djangoproject.com/en/stable/",
+            type="DOCS",
+            description="Tài liệu chính thức Django ORM, Views, Authentication và Security.",
+            domain="backend",
+            concept_id="fastapi-routing-pydantic",
+        ),
+    ),
+    (
+        ("drf", "django rest", "django rest framework", "serializer", "viewset"),
+        LearningResource(
+            title="Django REST Framework Official Documentation",
+            url="https://www.django-rest-framework.org/",
+            type="DOCS",
+            description="Tài liệu chính thức xây dựng Web API với Serializers, ViewSets, Permissions và Authentication.",
+            domain="backend",
+            concept_id="fastapi-routing-pydantic",
+        ),
+    ),
+    # --- Web / Frontend / Backend ---
+    (
+        (
+            "typescript",
+            "ts",
+            "type system",
+            "generics typescript",
+            "utility types",
+            "tsconfig",
+        ),
+        LearningResource(
+            title="TypeScript Official Handbook",
+            url="https://www.typescriptlang.org/docs/handbook/intro.html",
+            type="DOCS",
+            description="Cẩm nang chính thức TypeScript về Narrowing, Generics, Interfaces và kiểm tra kiểu tĩnh.",
+            domain="frontend",
+            concept_id="ts-type-system",
+        ),
+    ),
+    (
+        (
+            "typescript",
+            "mapped types",
+            "conditional types",
+            "utility types",
+            "type inference",
+        ),
+        LearningResource(
+            title="TypeScript Handbook: Creating Types from Types",
+            url="https://www.typescriptlang.org/docs/handbook/2/types-from-types.html",
+            type="DOCS",
+            description="Tài liệu chuyên sâu về Generics, Keyof, Indexed Access, Conditional và Mapped Types.",
+            domain="frontend",
+            concept_id="ts-type-system",
+        ),
+    ),
+    (
+        (
+            "angular",
+            "angular signals",
+            "standalone components",
+            "rxjs",
+            "zoneless",
+            "primeng",
+        ),
+        LearningResource(
+            title="Angular Official Documentation: Overview & Architecture",
+            url="https://angular.dev/overview",
+            type="DOCS",
+            description="Tài liệu chính thức Angular hiện đại về Standalone Components, Control Flow, DI và Routing.",
+            domain="frontend",
+            concept_id="fe-angular-signals",
+        ),
+    ),
+    (
+        (
+            "angular",
+            "angular signals",
+            "computed",
+            "effect",
+            "zoneless",
+            "onpush",
+        ),
+        LearningResource(
+            title="Angular Official Guide: Reactivity with Signals",
+            url="https://angular.dev/guide/signals",
+            type="DOCS",
+            description="Hướng dẫn chính thức quản lý trạng thái reactive bằng signal(), computed(), effect() và linkedSignal().",
+            domain="frontend",
+            concept_id="fe-angular-signals",
+        ),
+    ),
+    (
+        ("primeng", "angular ui", "angular components"),
+        LearningResource(
+            title="PrimeNG Official Documentation",
+            url="https://primeng.org/installation",
+            type="DOCS",
+            description="Tài liệu chính thức tích hợp, theming và sử dụng thư viện UI component PrimeNG cho Angular.",
+            domain="frontend",
+            concept_id="fe-angular-signals",
+        ),
+    ),
+    (
+        ("tailwind", "tailwindcss", "tailwind css", "responsive css", "css utility"),
+        LearningResource(
+            title="Tailwind CSS Official Documentation",
+            url="https://tailwindcss.com/docs/styling-with-utility-classes",
+            type="DOCS",
+            description="Tài liệu chính thức Tailwind CSS về utility-first styling, responsive design, dark mode và tokens.",
+            domain="frontend",
+            concept_id="fe-css-tailwind",
+        ),
+    ),
+    (
+        (
+            "javascript",
+            "es6",
+            "dom",
+            "fetch api",
+            "promise",
+            "closures",
+            "html",
+            "css",
+            "web api",
+        ),
+        LearningResource(
+            title="MDN Web Docs: JavaScript Guide",
+            url="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide",
+            type="DOCS",
+            description="Tài liệu tham chiếu chuẩn ngành về JavaScript, Closures, Promises, Async/Await và DOM API.",
+            domain="frontend",
+            concept_id="js-es6-async-dom",
+        ),
+    ),
+    (
+        (
+            "http",
+            "rest",
+            "rest api",
+            "status codes",
+            "cors",
+            "cookies",
+            "headers",
+            "web security",
+        ),
+        LearningResource(
+            title="MDN Web Docs: HTTP Overview & Reference",
+            url="https://developer.mozilla.org/en-US/docs/Web/HTTP",
+            type="DOCS",
+            description="Tài liệu chuẩn về giao thức HTTP, phương thức REST, mã trạng thái, CORS, Caching và Cookies.",
+            domain="backend",
+            concept_id="http-rest-fundamentals",
+        ),
+    ),
+    (
+        ("openapi", "swagger", "api contract", "rest api", "api specification"),
+        LearningResource(
+            title="OpenAPI Specification Official Reference",
+            url="https://swagger.io/specification/",
+            type="DOCS",
+            description="Đặc tả chuẩn OpenAPI cho thiết kế, mô tả hợp đồng REST API và sinh kiểu tự động.",
+            domain="backend",
+            concept_id="http-rest-fundamentals",
+        ),
+    ),
+    # React & Next.js
+    (
+        ("react", "reactjs", "jsx", "react hooks", "useeffect", "usestate", "server components"),
+        LearningResource(
+            title="React Official Learn Documentation",
+            url="https://react.dev/learn",
+            type="DOCS",
+            description="Tài liệu React hiện đại chính thức về Components, Hooks, State và Rendering.",
+            domain="frontend",
+            concept_id="fe-react-nextjs-app-router",
+        ),
+    ),
+    (
+        ("react", "react hooks", "useeffect", "usememo", "usecallback", "useref"),
+        LearningResource(
+            title="React Official Reference: Built-in Hooks",
+            url="https://react.dev/reference/react/hooks",
+            type="DOCS",
+            description="Tài liệu tra cứu chuẩn toàn bộ Hooks của React và quy tắc sử dụng an toàn.",
+            domain="frontend",
+            concept_id="fe-react-nextjs-app-router",
+        ),
+    ),
+    (
+        ("nextjs", "next.js", "app router", "rsc", "ssr", "react"),
+        LearningResource(
+            title="Next.js Official App Router Documentation",
+            url="https://nextjs.org/docs",
+            type="DOCS",
+            description="Tài liệu chính thức Next.js về App Router, Server Actions, Routing và Caching.",
+            domain="frontend",
+            concept_id="fe-react-nextjs-app-router",
+        ),
+    ),
+    (
+        ("nodejs", "node.js", "event loop", "npm", "backend javascript"),
+        LearningResource(
+            title="Node.js Official Learn Guide",
+            url="https://nodejs.org/en/learn/getting-started/introduction-to-nodejs",
+            type="DOCS",
+            description="Tài liệu chính thức Node.js runtime, event loop và xử lý I/O bất đồng bộ.",
+            domain="backend",
+            concept_id="js-es6-async-dom",
+        ),
+    ),
+    (
+        ("express", "expressjs", "express.js", "nodejs", "middleware"),
+        LearningResource(
+            title="Express.js Official Routing & Middleware Guide",
+            url="https://expressjs.com/en/guide/routing.html",
+            type="DOCS",
+            description="Tài liệu chính thức xây dựng REST API, routing và middleware với Express.js.",
+            domain="backend",
+            concept_id="http-rest-fundamentals",
+        ),
+    ),
+    (
+        ("nestjs", "nest.js", "dependency injection typescript", "nodejs"),
+        LearningResource(
+            title="NestJS Official Documentation",
+            url="https://docs.nestjs.com/",
+            type="DOCS",
+            description="Tài liệu chính thức NestJS về Modules, Controllers, Providers, Guards và Interceptors.",
+            domain="backend",
+            concept_id="http-rest-fundamentals",
+        ),
+    ),
+    (
+        ("graphql", "apollo", "graphql schema", "mutation"),
+        LearningResource(
+            title="GraphQL Official Learn Guide",
+            url="https://graphql.org/learn/",
+            type="DOCS",
+            description="Tài liệu chính thức về Query, Mutation, Schema và Type System trong GraphQL.",
+            domain="backend",
+            concept_id="http-rest-fundamentals",
+        ),
+    ),
+    (
+        ("grpc", "protobuf", "protocol buffers"),
+        LearningResource(
+            title="gRPC Official Documentation",
+            url="https://grpc.io/docs/",
+            type="DOCS",
+            description="Tài liệu chính thức thiết kế dịch vụ RPC hiệu năng cao với Protocol Buffers và HTTP/2.",
+            domain="backend",
+            concept_id="http-rest-fundamentals",
+        ),
+    ),
+    (
+        ("vue", "vuejs", "vue.js", "nuxt"),
+        LearningResource(
+            title="Vue.js Official Guide",
+            url="https://vuejs.org/guide/introduction.html",
+            type="DOCS",
+            description="Tài liệu chính thức Vue 3 Composition API, Reactivity và Components.",
+            domain="frontend",
+            concept_id="js-es6-async-dom",
+        ),
+    ),
+    # --- Databases & Infra ---
+    (
+        (
+            "postgresql",
+            "postgres",
+            "sql",
+            "acid",
+            "transaction",
+            "mvcc",
+            "relational database",
+            "pgvector",
+        ),
+        LearningResource(
+            title="PostgreSQL Official Documentation",
+            url="https://www.postgresql.org/docs/current/",
+            type="DOCS",
+            description="Tài liệu chính thức PostgreSQL về truy vấn SQL, Transactions, MVCC, JSONB và tối ưu hiệu năng.",
+            domain="databases",
+            concept_id="db-postgresql-indexing",
+        ),
+    ),
+    (
+        (
+            "postgresql",
+            "postgres",
+            "sql index",
+            "indexing",
+            "btree",
+            "explain analyze",
+            "query optimization",
+        ),
+        LearningResource(
+            title="PostgreSQL Documentation: Indexes & Query Planning",
+            url="https://www.postgresql.org/docs/current/indexes.html",
+            type="DOCS",
+            description="Tài liệu chính thức về B-Tree, GIN, GiST, Partial Index và tối ưu hóa câu lệnh SQL.",
+            domain="databases",
+            concept_id="db-postgresql-indexing",
+        ),
+    ),
+    (
+        ("postgresql", "sql", "joins", "cte", "window functions", "postgresqltutorial"),
+        LearningResource(
+            title="PostgreSQL Tutorial: Practical SQL & Querying",
+            url="https://www.postgresqltutorial.com/",
+            type="TUTORIAL",
+            description="Hướng dẫn thực hành SQL từ cơ bản đến nâng cao: JOIN, CTE, Window Functions và Indexing.",
+            domain="databases",
+            concept_id="db-postgresql-indexing",
+        ),
+    ),
+    (
+        ("sqlalchemy", "orm", "asyncpg", "unit of work", "database python"),
+        LearningResource(
+            title="SQLAlchemy 2.0 Official Documentation",
+            url="https://docs.sqlalchemy.org/en/20/",
+            type="DOCS",
+            description="Tài liệu chính thức SQLAlchemy 2.0 về ORM Mapped, AsyncSession, Core queries và Transactions.",
+            domain="databases",
+            concept_id="db-sqlalchemy-alembic",
+        ),
+    ),
+    (
+        ("alembic", "database migration", "schema migration", "sqlalchemy"),
+        LearningResource(
+            title="Alembic Official Documentation",
+            url="https://alembic.sqlalchemy.org/en/latest/",
+            type="DOCS",
+            description="Tài liệu chính thức quản lý phiên bản schema và viết migration upgrade/downgrade với Alembic.",
+            domain="databases",
+            concept_id="db-sqlalchemy-alembic",
+        ),
+    ),
+    (
+        ("redis", "caching", "cache", "redis streams", "pub/sub"),
+        LearningResource(
+            title="Redis Official Documentation",
+            url="https://redis.io/docs/latest/",
+            type="DOCS",
+            description="Tài liệu chính thức Redis về cấu trúc dữ liệu, Caching, Streams và Persistence.",
+            domain="system-design",
+            concept_id="sys-caching-redis-queues",
+        ),
+    ),
+    # Docker & Containers
+    (
+        ("docker", "dockerfile", "docker compose", "container", "containers", "oci"),
+        LearningResource(
+            title="Docker Official Get Started Guide",
+            url="https://docs.docker.com/get-started/",
+            type="DOCS",
+            description="Hướng dẫn chính thức về containerization, Dockerfile multi-stage build, networking và volumes.",
+            domain="devops",
+            concept_id="docker-containers-compose",
+        ),
+    ),
+    (
+        ("docker compose", "docker", "multi-container"),
+        LearningResource(
+            title="Docker Compose Official Documentation",
+            url="https://docs.docker.com/compose/",
+            type="DOCS",
+            description="Tài liệu chính thức điều phối nhiều container bằng compose.yaml.",
+            domain="devops",
+            concept_id="docker-containers-compose",
+        ),
+    ),
     # Kubernetes & Cloud Native
     (
         ("kubernetes", "k8s", "kubectl", "pod", "deployment", "helm", "ingress", "cni", "kube"),
@@ -277,6 +1180,62 @@ _CURATED_TOPIC_ENTRIES: tuple[tuple[tuple[str, ...], LearningResource], ...] = (
             description="Hướng dẫn thực hành triển khai, scale và cập nhật ứng dụng trên Kubernetes.",
             domain="kubernetes",
             concept_id="k8s-architecture-workloads",
+        ),
+    ),
+    # Git / GitHub / CI-CD / Linux / Shell
+    (
+        ("git", "version control", "branching", "rebase", "merge", "git workflow"),
+        LearningResource(
+            title="Git Official Reference Manual",
+            url="https://git-scm.com/doc",
+            type="DOCS",
+            description="Tài liệu chính thức Git branching, rebasing, merging và quy trình làm việc.",
+            domain="devops",
+            concept_id="devops-git-cicd",
+        ),
+    ),
+    (
+        ("github", "pull request", "git", "code review", "git workflow"),
+        LearningResource(
+            title="GitHub Official Get Started Documentation",
+            url="https://docs.github.com/en/get-started",
+            type="DOCS",
+            description="Hướng dẫn chính thức quản lý repository, Pull Requests, branch protection và cộng tác trên GitHub.",
+            domain="devops",
+            concept_id="devops-git-cicd",
+        ),
+    ),
+    (
+        ("ci/cd", "cicd", "github actions", "pipeline", "continuous integration", "devops"),
+        LearningResource(
+            title="GitHub Actions Official Documentation",
+            url="https://docs.github.com/en/actions",
+            type="DOCS",
+            description="Tài liệu chính thức xây dựng pipeline CI/CD tự động hóa test, lint, build và deploy.",
+            domain="devops",
+            concept_id="devops-git-cicd",
+        ),
+    ),
+    (
+        ("ci/cd", "gitlab ci", "pipeline", "continuous delivery"),
+        LearningResource(
+            title="GitLab CI/CD Official Documentation",
+            url="https://docs.gitlab.com/ee/ci/",
+            type="DOCS",
+            description="Tài liệu chính thức thiết kế pipeline kiểm thử và triển khai liên tục với GitLab CI/CD.",
+            domain="devops",
+            concept_id="devops-git-cicd",
+        ),
+    ),
+    (
+        ("linux", "bash", "shell", "shell scripting", "cli", "terminal", "posix"),
+        LearningResource(
+            title="GNU Bash Reference Manual",
+            url="https://www.gnu.org/software/bash/manual/bash.html",
+            type="DOCS",
+            description="Tài liệu chuẩn về Bash shell, pipes, redirection, scripting và quản trị tiến trình Linux.",
+            domain="devops",
+            concept_id="linux-shell-fundamentals",
         ),
     ),
     # eBPF & Linux Kernel Observability
@@ -304,7 +1263,7 @@ _CURATED_TOPIC_ENTRIES: tuple[tuple[tuple[str, ...], LearningResource], ...] = (
     ),
     # Go (Golang)
     (
-        ("golang", "go", "goroutine", "goroutines", "channels", "go modules", "gin", "gRPC go"),
+        ("golang", "go", "goroutine", "goroutines", "channels", "go modules", "gin", "grpc go"),
         LearningResource(
             title="Effective Go — Official Go Documentation",
             url="https://go.dev/doc/effective_go",
@@ -321,6 +1280,17 @@ _CURATED_TOPIC_ENTRIES: tuple[tuple[tuple[str, ...], LearningResource], ...] = (
             url="https://go.dev/tour/welcome/1",
             type="TUTORIAL",
             description="Bài học tương tác chính thức từ go.dev về cú pháp, concurrency và generics trong Go.",
+            domain="go",
+            concept_id="go-fundamentals-concurrency",
+        ),
+    ),
+    (
+        ("golang", "go web", "gin", "go rest api"),
+        LearningResource(
+            title="Go Official Tutorial: Developing a RESTful API with Go and Gin",
+            url="https://go.dev/doc/tutorial/web-service-gin",
+            type="TUTORIAL",
+            description="Hướng dẫn chính thức xây dựng dịch vụ REST API với Go và framework Gin.",
             domain="go",
             concept_id="go-fundamentals-concurrency",
         ),
@@ -348,7 +1318,103 @@ _CURATED_TOPIC_ENTRIES: tuple[tuple[tuple[str, ...], LearningResource], ...] = (
             concept_id="rust-ownership-async",
         ),
     ),
-    # Apache Kafka & Distributed Systems
+    (
+        ("tokio", "async rust", "rust concurrency", "futures rust"),
+        LearningResource(
+            title="Tokio Official Tutorial: Asynchronous Rust Runtime",
+            url="https://tokio.rs/tokio/tutorial",
+            type="TUTORIAL",
+            description="Hướng dẫn chính thức viết ứng dụng mạng và bất đồng bộ hiệu năng cao với Tokio trong Rust.",
+            domain="rust",
+            concept_id="rust-ownership-async",
+        ),
+    ),
+    # Java & Spring Boot
+    (
+        ("java", "jvm", "jdk", "maven", "gradle", "spring", "spring boot"),
+        LearningResource(
+            title="Oracle Official Java Documentation",
+            url="https://docs.oracle.com/en/java/",
+            type="DOCS",
+            description="Tài liệu ngôn ngữ Java, JVM, Collections, Concurrency và chuẩn Java SE.",
+            domain="java",
+            concept_id="java-spring-boot-apis",
+        ),
+    ),
+    (
+        ("spring", "spring boot", "spring security", "jpa", "hibernate", "java"),
+        LearningResource(
+            title="Spring Boot Official Reference Documentation",
+            url="https://docs.spring.io/spring-boot/index.html",
+            type="DOCS",
+            description="Hướng dẫn chính thức xây dựng REST API, JPA/Hibernate và Spring Security với Spring Boot.",
+            domain="java",
+            concept_id="java-spring-boot-apis",
+        ),
+    ),
+    (
+        ("spring", "spring boot", "spring guides", "spring data"),
+        LearningResource(
+            title="Spring Official Hands-On Guides",
+            url="https://spring.io/guides",
+            type="TUTORIAL",
+            description="Bộ bài thực hành chính thức từ Spring về REST, JPA, Security và Messaging.",
+            domain="java",
+            concept_id="java-spring-boot-apis",
+        ),
+    ),
+    # --- CS / Algorithms / System Design / Security ---
+    (
+        (
+            "algorithms",
+            "data structures",
+            "dsa",
+            "dynamic programming",
+            "graph",
+            "trees",
+            "binary search",
+            "thuật toán",
+            "cấu trúc dữ liệu",
+        ),
+        LearningResource(
+            title="CP-Algorithms: Data Structures & Algorithms Reference",
+            url="https://cp-algorithms.com/",
+            type="DOCS",
+            description="Tài liệu thuật toán và cấu trúc dữ liệu chuyên sâu: đồ thị, quy hoạch động, cây và độ phức tạp.",
+            domain="computer-science",
+            concept_id="dsa-complexity-arrays-hashing",
+        ),
+    ),
+    (
+        (
+            "dsa",
+            "leetcode",
+            "neetcode",
+            "coding interview",
+            "two pointers",
+            "sliding window",
+            "algorithms",
+        ),
+        LearningResource(
+            title="NeetCode Practice Roadmap",
+            url="https://neetcode.io/practice",
+            type="PRACTICE",
+            description="Lộ trình bài tập cấu trúc dữ liệu và thuật toán phân nhóm theo mẫu tư duy chuẩn phỏng vấn.",
+            domain="computer-science",
+            concept_id="dsa-complexity-arrays-hashing",
+        ),
+    ),
+    (
+        ("leetcode", "coding interview", "dsa", "algorithms", "data structures"),
+        LearningResource(
+            title="LeetCode Explore Cards: Data Structures & Algorithms",
+            url="https://leetcode.com/explore/",
+            type="PRACTICE",
+            description="Chuỗi bài học lý thuyết kết hợp thực hành lập trình thuật toán theo chủ đề trên LeetCode.",
+            domain="computer-science",
+            concept_id="dsa-complexity-arrays-hashing",
+        ),
+    ),
     (
         (
             "kafka",
@@ -390,27 +1456,76 @@ _CURATED_TOPIC_ENTRIES: tuple[tuple[tuple[str, ...], LearningResource], ...] = (
             concept_id="dist-kafka-event-streaming",
         ),
     ),
-    # Docker & Containers
     (
-        ("docker", "dockerfile", "docker compose", "container", "containers", "oci"),
+        (
+            "system design",
+            "hexagonal",
+            "modular monolith",
+            "ddd",
+            "architecture",
+            "clean architecture",
+        ),
         LearningResource(
-            title="Docker Official Get Started Guide",
-            url="https://docs.docker.com/get-started/",
+            title="Cloud & Enterprise Architecture Design Patterns — Microsoft Learn",
+            url="https://learn.microsoft.com/en-us/azure/architecture/patterns/",
             type="DOCS",
-            description="Hướng dẫn chính thức về containerization, Dockerfile multi-stage build, networking và volumes.",
-            domain="devops",
-            concept_id="docker-containers-compose",
+            description="Danh mục mẫu kiến trúc hệ thống chuẩn công nghiệp: Circuit Breaker, CQRS, Outbox, Saga.",
+            domain="system-design",
+            concept_id="sys-hexagonal-modular-monolith",
         ),
     ),
     (
-        ("docker compose", "docker", "multi-container"),
+        ("outbox", "transactional outbox", "sse", "server-sent events", "event-driven"),
         LearningResource(
-            title="Docker Compose Official Documentation",
-            url="https://docs.docker.com/compose/",
+            title="Transactional Outbox Pattern — Microservices.io",
+            url="https://microservices.io/patterns/data/transactional-outbox.html",
             type="DOCS",
-            description="Tài liệu chính thức điều phối nhiều container bằng compose.yaml.",
-            domain="devops",
-            concept_id="docker-containers-compose",
+            description="Đặc tả chuẩn mẫu Transactional Outbox đảm bảo nhất quán dữ liệu và sự kiện.",
+            domain="system-design",
+            concept_id="sys-transactional-outbox-sse",
+        ),
+    ),
+    (
+        (
+            "security",
+            "owasp",
+            "owasp top 10",
+            "xss",
+            "sql injection",
+            "csrf",
+            "ssrf",
+            "idor",
+            "appsec",
+            "bảo mật",
+        ),
+        LearningResource(
+            title="OWASP Top Ten Web Application Security Risks",
+            url="https://owasp.org/www-project-top-ten/",
+            type="DOCS",
+            description="Chuẩn OWASP Top 10 về nhận diện và phòng chống lỗ hổng bảo mật ứng dụng web phổ biến nhất.",
+            domain="security",
+            concept_id="sec-owasp-web-security",
+        ),
+    ),
+    (
+        (
+            "security",
+            "owasp",
+            "authentication",
+            "jwt",
+            "authorization",
+            "ssrf",
+            "csrf",
+            "xss",
+            "password hashing",
+        ),
+        LearningResource(
+            title="OWASP Cheat Sheet Series",
+            url="https://cheatsheetseries.owasp.org/",
+            type="DOCS",
+            description="Bộ hướng dẫn kỹ thuật thực thi bảo mật chuẩn OWASP cho xác thực, phiên làm việc, SSRF và API.",
+            domain="security",
+            concept_id="sec-owasp-web-security",
         ),
     ),
     # AWS & Cloud Architecture
@@ -436,189 +1551,6 @@ _CURATED_TOPIC_ENTRIES: tuple[tuple[tuple[str, ...], LearningResource], ...] = (
             concept_id="cloud-aws-core-iam-vpc",
         ),
     ),
-    # React & Next.js
-    (
-        ("react", "reactjs", "jsx", "react hooks", "useeffect", "usestate", "server components"),
-        LearningResource(
-            title="React Official Learn Documentation",
-            url="https://react.dev/learn",
-            type="DOCS",
-            description="Tài liệu React hiện đại chính thức về Components, Hooks, State và Rendering.",
-            domain="frontend",
-            concept_id="fe-react-nextjs-app-router",
-        ),
-    ),
-    (
-        ("nextjs", "next.js", "app router", "rsc", "ssr", "react"),
-        LearningResource(
-            title="Next.js Official App Router Documentation",
-            url="https://nextjs.org/docs",
-            type="DOCS",
-            description="Tài liệu chính thức Next.js về App Router, Server Actions, Routing và Caching.",
-            domain="frontend",
-            concept_id="fe-react-nextjs-app-router",
-        ),
-    ),
-    # Java & Spring Boot
-    (
-        ("java", "jvm", "jdk", "maven", "gradle", "spring", "spring boot"),
-        LearningResource(
-            title="Oracle Official Java Documentation",
-            url="https://docs.oracle.com/en/java/",
-            type="DOCS",
-            description="Tài liệu ngôn ngữ Java, JVM, Collections, Concurrency và chuẩn Java SE.",
-            domain="java",
-            concept_id="java-spring-boot-apis",
-        ),
-    ),
-    (
-        ("spring", "spring boot", "spring security", "jpa", "hibernate", "java"),
-        LearningResource(
-            title="Spring Boot Official Reference Documentation",
-            url="https://docs.spring.io/spring-boot/index.html",
-            type="DOCS",
-            description="Hướng dẫn chính thức xây dựng REST API, JPA/Hibernate và Spring Security với Spring Boot.",
-            domain="java",
-            concept_id="java-spring-boot-apis",
-        ),
-    ),
-    # IELTS & Academic English
-    (
-        (
-            "ielts",
-            "academic english",
-            "ielts writing",
-            "ielts speaking",
-            "ielts reading",
-            "ielts listening",
-            "ielts band",
-            "english",
-        ),
-        LearningResource(
-            title="IELTS Official Preparation Resources",
-            url="https://ielts.org/take-a-test/preparation-resources",
-            type="DOCS",
-            description="Tài liệu luyện thi IELTS chính thức gồm đề mẫu Listening, Reading, Writing và Speaking.",
-            domain="english",
-            concept_id="eng-ielts-academic-skills",
-        ),
-    ),
-    (
-        ("ielts", "academic english", "british council", "english grammar", "writing"),
-        LearningResource(
-            title="British Council LearnEnglish Official Hub",
-            url="https://learnenglish.britishcouncil.org/",
-            type="PRACTICE",
-            description="Kho bài học và thực hành Academic English, ngữ pháp, từ vựng và kỹ năng viết chuẩn CEFR/IELTS.",
-            domain="english",
-            concept_id="eng-ielts-academic-skills",
-        ),
-    ),
-    # System Design, Architecture & Redis
-    (
-        (
-            "system design",
-            "hexagonal",
-            "modular monolith",
-            "ddd",
-            "architecture",
-            "clean architecture",
-        ),
-        LearningResource(
-            title="Cloud & Enterprise Architecture Design Patterns — Microsoft Learn",
-            url="https://learn.microsoft.com/en-us/azure/architecture/patterns/",
-            type="DOCS",
-            description="Danh mục mẫu kiến trúc hệ thống chuẩn công nghiệp: Circuit Breaker, CQRS, Outbox, Saga.",
-            domain="system-design",
-            concept_id="sys-hexagonal-modular-monolith",
-        ),
-    ),
-    (
-        ("redis", "caching", "cache", "redis streams", "pub/sub"),
-        LearningResource(
-            title="Redis Official Documentation",
-            url="https://redis.io/docs/latest/",
-            type="DOCS",
-            description="Tài liệu chính thức Redis về cấu trúc dữ liệu, Caching, Streams và Persistence.",
-            domain="system-design",
-            concept_id="sys-caching-redis-queues",
-        ),
-    ),
-    (
-        ("outbox", "transactional outbox", "sse", "server-sent events", "event-driven"),
-        LearningResource(
-            title="Transactional Outbox Pattern — Microservices.io",
-            url="https://microservices.io/patterns/data/transactional-outbox.html",
-            type="DOCS",
-            description="Đặc tả chuẩn mẫu Transactional Outbox đảm bảo nhất quán dữ liệu và sự kiện.",
-            domain="system-design",
-            concept_id="sys-transactional-outbox-sse",
-        ),
-    ),
-    # Machine Learning & AI Engineering
-    (
-        ("pytorch", "deep learning", "neural network", "transformer", "backpropagation"),
-        LearningResource(
-            title="PyTorch Official Documentation",
-            url="https://pytorch.org/docs/stable/index.html",
-            type="DOCS",
-            description="Tài liệu chính thức PyTorch về Tensors, Autograd, nn.Module và huấn luyện mô hình sâu.",
-            domain="machine-learning",
-            concept_id="ml-supervised-evaluation",
-        ),
-    ),
-    (
-        (
-            "scikit-learn",
-            "sklearn",
-            "machine learning",
-            "supervised learning",
-            "regression",
-            "classification",
-        ),
-        LearningResource(
-            title="scikit-learn Official User Guide",
-            url="https://scikit-learn.org/stable/user_guide.html",
-            type="DOCS",
-            description="Tài liệu chính thức về mô hình học có giám sát, Cross-Validation và đánh giá hiệu năng.",
-            domain="machine-learning",
-            concept_id="ml-supervised-evaluation",
-        ),
-    ),
-    (
-        ("numpy", "pandas", "data analysis", "data preprocessing", "machine learning"),
-        LearningResource(
-            title="NumPy & Pandas Official Documentation",
-            url="https://pandas.pydata.org/docs/",
-            type="DOCS",
-            description="Tài liệu chính thức Pandas xử lý dữ liệu dạng bảng và vectorization.",
-            domain="machine-learning",
-            concept_id="ml-math-numpy-pandas",
-        ),
-    ),
-    (
-        ("llm", "gemini", "rag", "agent", "agents", "structured output", "prompt engineering"),
-        LearningResource(
-            title="Google Gemini API Official Documentation",
-            url="https://ai.google.dev/gemini-api/docs",
-            type="DOCS",
-            description="Tài liệu chính thức Gemini API về Structured Outputs, Function Calling và Grounding.",
-            domain="machine-learning",
-            concept_id="ai-llm-structured-rag-agents",
-        ),
-    ),
-    (
-        ("huggingface", "transformers", "llm", "fine-tuning", "rag", "embeddings"),
-        LearningResource(
-            title="Hugging Face Official Documentation",
-            url="https://huggingface.co/docs",
-            type="DOCS",
-            description="Tài liệu chính thức Transformers, Tokenizers, Datasets và mô hình ngôn ngữ lớn.",
-            domain="machine-learning",
-            concept_id="ai-llm-structured-rag-agents",
-        ),
-    ),
-    # Additional DevOps / Backend / Mobile / Languages
     (
         ("terraform", "iac", "infrastructure as code", "hcl"),
         LearningResource(
@@ -641,61 +1573,132 @@ _CURATED_TOPIC_ENTRIES: tuple[tuple[tuple[str, ...], LearningResource], ...] = (
             concept_id="k8s-architecture-workloads",
         ),
     ),
+    # --- Machine Learning, Data Science & AI/LLM Engineering ---
     (
-        ("graphql", "apollo", "schema"),
+        ("numpy", "ndarray", "vectorization", "linear algebra python", "scientific computing"),
         LearningResource(
-            title="GraphQL Official Learn Guide",
-            url="https://graphql.org/learn/",
+            title="NumPy Official Documentation",
+            url="https://numpy.org/doc/stable/",
             type="DOCS",
-            description="Tài liệu chính thức về Query, Mutation, Schema và Type System trong GraphQL.",
-            domain="backend",
-            concept_id="http-rest-fundamentals",
+            description="Tài liệu chính thức NumPy về mảng đa chiều ndarray, broadcasting và đại số tuyến tính.",
+            domain="machine-learning",
+            concept_id="ml-math-numpy-pandas",
         ),
     ),
     (
-        ("grpc", "protobuf", "protocol buffers"),
+        ("pandas", "dataframe", "data analysis", "data preprocessing", "etl python"),
         LearningResource(
-            title="gRPC Official Documentation",
-            url="https://grpc.io/docs/",
+            title="Pandas Official User Guide",
+            url="https://pandas.pydata.org/docs/user_guide/index.html",
             type="DOCS",
-            description="Tài liệu chính thức thiết kế dịch vụ RPC hiệu năng cao với Protocol Buffers và HTTP/2.",
-            domain="backend",
-            concept_id="http-rest-fundamentals",
+            description="Tài liệu chính thức Pandas xử lý dữ liệu dạng bảng DataFrame, groupby, merge và time-series.",
+            domain="machine-learning",
+            concept_id="ml-math-numpy-pandas",
         ),
     ),
     (
-        ("nodejs", "node.js", "express", "nestjs"),
+        (
+            "scikit-learn",
+            "sklearn",
+            "machine learning",
+            "supervised learning",
+            "regression",
+            "classification",
+        ),
         LearningResource(
-            title="Node.js Official Learn Guide",
-            url="https://nodejs.org/en/learn/getting-started/introduction-to-nodejs",
+            title="scikit-learn Official User Guide",
+            url="https://scikit-learn.org/stable/user_guide.html",
             type="DOCS",
-            description="Tài liệu chính thức Node.js runtime, event loop và xử lý I/O bất đồng bộ.",
-            domain="backend",
-            concept_id="js-es6-async-dom",
+            description="Tài liệu chính thức về mô hình học có giám sát, Cross-Validation và đánh giá hiệu năng.",
+            domain="machine-learning",
+            concept_id="ml-supervised-evaluation",
         ),
     ),
     (
-        ("django", "drf", "django rest"),
+        (
+            "machine learning",
+            "ml fundamentals",
+            "gradient descent",
+            "overfitting",
+            "feature engineering",
+            "học máy",
+        ),
         LearningResource(
-            title="Django Official Documentation",
-            url="https://docs.djangoproject.com/en/stable/",
-            type="DOCS",
-            description="Tài liệu chính thức Django ORM, Views, Authentication và Security.",
-            domain="backend",
-            concept_id="fastapi-routing-pydantic",
+            title="Google Machine Learning Crash Course",
+            url="https://developers.google.com/machine-learning/crash-course",
+            type="TUTORIAL",
+            description="Khóa học nền tảng miễn phí của Google về hồi quy, phân loại, gradient descent và đánh giá mô hình.",
+            domain="machine-learning",
+            concept_id="ml-supervised-evaluation",
         ),
     ),
     (
-        ("vue", "vuejs", "vue.js", "nuxt"),
+        ("pytorch", "deep learning", "neural network", "transformer", "backpropagation"),
         LearningResource(
-            title="Vue.js Official Guide",
-            url="https://vuejs.org/guide/introduction.html",
+            title="PyTorch Official Documentation",
+            url="https://pytorch.org/docs/stable/index.html",
             type="DOCS",
-            description="Tài liệu chính thức Vue 3 Composition API, Reactivity và Components.",
-            domain="frontend",
-            concept_id="js-es6-async-dom",
+            description="Tài liệu chính thức PyTorch về Tensors, Autograd, nn.Module và huấn luyện mô hình sâu.",
+            domain="machine-learning",
+            concept_id="ml-deep-learning-pytorch",
         ),
     ),
+    (
+        ("pytorch", "deep learning", "neural network", "training loop", "cnn", "rnn"),
+        LearningResource(
+            title="PyTorch Official Tutorials",
+            url="https://pytorch.org/tutorials/",
+            type="TUTORIAL",
+            description="Chuỗi bài hướng dẫn thực hành huấn luyện mạng nơ-ron, NLP và Computer Vision với PyTorch.",
+            domain="machine-learning",
+            concept_id="ml-deep-learning-pytorch",
+        ),
+    ),
+    (
+        ("llm", "gemini", "rag", "agent", "agents", "structured output", "function calling"),
+        LearningResource(
+            title="Google Gemini API Official Documentation",
+            url="https://ai.google.dev/gemini-api/docs",
+            type="DOCS",
+            description="Tài liệu chính thức Gemini API về Structured Outputs, Function Calling và Grounding.",
+            domain="machine-learning",
+            concept_id="ai-llm-structured-rag-agents",
+        ),
+    ),
+    (
+        ("prompt engineering", "prompting", "few-shot", "chain of thought", "llm", "rag"),
+        LearningResource(
+            title="Gemini API Official Prompting Strategies",
+            url="https://ai.google.dev/gemini-api/docs/prompting-strategies",
+            type="DOCS",
+            description="Hướng dẫn chính thức thiết kế prompt hiệu quả, few-shot, ràng buộc ngữ cảnh và giảm ảo giác.",
+            domain="machine-learning",
+            concept_id="ai-llm-structured-rag-agents",
+        ),
+    ),
+    (
+        ("prompt engineering", "llm", "structured outputs", "rag", "ai engineering"),
+        LearningResource(
+            title="OpenAI Official Prompt Engineering Guide",
+            url="https://platform.openai.com/docs/guides/prompt-engineering",
+            type="DOCS",
+            description="Cẩm nang kỹ thuật thiết kế prompt, phân tách tác vụ, đánh giá hệ thống và kiểm soát đầu ra LLM.",
+            domain="machine-learning",
+            concept_id="ai-llm-structured-rag-agents",
+        ),
+    ),
+    (
+        ("huggingface", "transformers", "llm", "fine-tuning", "rag", "embeddings"),
+        LearningResource(
+            title="Hugging Face Official Documentation",
+            url="https://huggingface.co/docs",
+            type="DOCS",
+            description="Tài liệu chính thức Transformers, Tokenizers, Datasets và mô hình ngôn ngữ lớn.",
+            domain="machine-learning",
+            concept_id="ai-llm-structured-rag-agents",
+        ),
+    ),
+    # --- Mobile & Systems ---
     (
         ("flutter", "dart", "widget"),
         LearningResource(
@@ -718,15 +1721,58 @@ _CURATED_TOPIC_ENTRIES: tuple[tuple[tuple[str, ...], LearningResource], ...] = (
             concept_id="dsa-complexity-arrays-hashing",
         ),
     ),
+    # --- English / IELTS / Academic Writing ---
     (
-        ("git", "github", "version control"),
+        (
+            "ielts",
+            "academic english",
+            "ielts writing",
+            "ielts speaking",
+            "ielts reading",
+            "ielts listening",
+            "ielts band",
+            "english",
+        ),
         LearningResource(
-            title="Git Official Reference Manual",
-            url="https://git-scm.com/doc",
+            title="IELTS Official Preparation Resources",
+            url="https://ielts.org/take-a-test/preparation-resources",
             type="DOCS",
-            description="Tài liệu chính thức Git branching, rebasing, merging và quy trình làm việc.",
-            domain="devops",
-            concept_id="docker-containers-compose",
+            description="Tài liệu luyện thi IELTS chính thức gồm đề mẫu Listening, Reading, Writing và Speaking.",
+            domain="english",
+            concept_id="eng-ielts-academic-skills",
+        ),
+    ),
+    (
+        ("ielts", "academic english", "british council", "english grammar", "writing", "english"),
+        LearningResource(
+            title="British Council LearnEnglish Official Hub",
+            url="https://learnenglish.britishcouncil.org/",
+            type="PRACTICE",
+            description="Kho bài học và thực hành Academic English, ngữ pháp, từ vựng và kỹ năng viết chuẩn CEFR/IELTS.",
+            domain="english",
+            concept_id="eng-ielts-academic-skills",
+        ),
+    ),
+    (
+        ("ielts", "cambridge english", "english", "vocabulary", "cefr", "english grammar"),
+        LearningResource(
+            title="Cambridge English Official Learning Activities",
+            url="https://www.cambridgeenglish.org/learning-english/",
+            type="PRACTICE",
+            description="Bài tập luyện nghe, đọc, viết, ngữ pháp và từ vựng tiếng Anh học thuật chuẩn Cambridge.",
+            domain="english",
+            concept_id="eng-ielts-academic-skills",
+        ),
+    ),
+    (
+        ("academic writing", "essay", "ielts writing", "research writing", "writing"),
+        LearningResource(
+            title="Purdue OWL: Academic Writing & Grammar Guide",
+            url="https://owl.purdue.edu/owl/general_writing/academic_writing/index.html",
+            type="DOCS",
+            description="Hướng dẫn chuẩn học thuật về cấu trúc bài luận, lập luận mạch lạc và trích dẫn.",
+            domain="english",
+            concept_id="eng-ielts-academic-skills",
         ),
     ),
 )
@@ -884,6 +1930,9 @@ def match_task_fallback_resources(
         if is_learner_material:
             # Grounded learner KnowledgeSources uploaded for this Goal always qualify if matching or as Goal material
             score += 1.5
+        elif rid.startswith("grounded_"):
+            # Verified Tier 2 grounded resources scoped to this milestone qualify as low-priority fallback
+            score += 0.5
 
         if score > 0.0:
             scored.append((score, r_dict))

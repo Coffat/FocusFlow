@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter, Router, ActivatedRoute } from '@angular/router';
+import { ConfirmationService } from 'primeng/api';
 import { signal } from '@angular/core';
 import { of, Subject } from 'rxjs';
 import { RoadmapPageComponent } from './roadmap-page.component';
@@ -15,6 +16,7 @@ import {
   SseJobTicketResponse,
 } from '../../models/roadmap.model';
 import { createDefaultSchedule } from '../../../../core/services/availability.service';
+import { AppToastService } from '../../../../core/services/app-toast.service';
 import { CalendarIntegrationService } from '../../../../core/services/calendar-integration.service';
 
 describe('RoadmapPageComponent (WBS 6.3 3-Step AI Planning & Approval Workspace)', () => {
@@ -41,6 +43,9 @@ describe('RoadmapPageComponent (WBS 6.3 3-Step AI Planning & Approval Workspace)
     status: 'INITIALIZED',
     start_date: '2026-11-02',
     target_date: '2026-12-30',
+    weekly_reschedule_budget: 3,
+    weekly_reschedule_used: 0,
+    weekly_reschedule_remaining: 3,
     created_at: '2026-10-30T08:00:00Z',
     updated_at: '2026-10-30T08:00:00Z',
     goal: {
@@ -88,6 +93,7 @@ describe('RoadmapPageComponent (WBS 6.3 3-Step AI Planning & Approval Workspace)
       imports: [RoadmapPageComponent],
       providers: [
         RoadmapService,
+        ConfirmationService,
         provideRouter([{ path: 'availability', component: RoadmapPageComponent }]),
         provideHttpClient(),
         provideHttpClientTesting(),
@@ -1308,6 +1314,282 @@ describe('RoadmapPageComponent (WBS 6.3 3-Step AI Planning & Approval Workspace)
       expect(pipeline).toBeTruthy();
       const dividers = pipeline?.querySelectorAll('.hidden.sm\\:block');
       expect(dividers?.length).toBe(3);
+    });
+
+    it('hiển thị lỗi inline khi tạo lộ trình thiếu tiêu đề và xóa lỗi khi nhập tiêu đề', () => {
+      service.setActiveStep(1);
+      component.toggleCreateForm();
+      component.newGoalTitle.set('   ');
+      fixture.detectChanges();
+
+      const submitBtn = fixture.nativeElement.querySelector(
+        '[data-testid="submit-create-roadmap-btn"]'
+      ) as HTMLButtonElement;
+      expect(submitBtn.disabled).toBe(false);
+      submitBtn.click();
+      fixture.detectChanges();
+
+      expect(component.createTitleError()).toContain('tiêu đề');
+      expect(
+        fixture.nativeElement.querySelector('[data-testid="create-roadmap-title-error"]')
+      ).toBeTruthy();
+
+      component.onNewGoalTitleChange('Học TypeScript');
+      fixture.detectChanges();
+      expect(component.createTitleError()).toBeNull();
+    });
+
+    it('hỏi xác nhận ConfirmDialog khi onArchiveRoadmap và phản ánh proposalDirty qua hasPendingChanges', () => {
+      const confirmationService = TestBed.inject(ConfirmationService);
+      const confirmSpy = vi.spyOn(confirmationService, 'confirm');
+
+      component.onArchiveRoadmap(mockDetail.id);
+      expect(confirmSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          header: 'Lưu trữ lộ trình học?',
+          acceptButtonStyleClass: 'p-button-danger',
+        })
+      );
+
+      expect(component.hasPendingChanges()).toBe(false);
+      service.proposalDirty.set(true);
+      expect(component.hasPendingChanges()).toBe(true);
+    });
+
+    it('bắn toast success khi lưu tài nguyên học tập vào nhiệm vụ qua ff-task-resource-list', () => {
+      const appToast = TestBed.inject(AppToastService);
+      const successSpy = vi.spyOn(appToast, 'success');
+
+      service.milestones.set([
+        {
+          ...mockDetail.milestones![0],
+          status: 'APPROVED',
+        },
+      ]);
+      service.editableTasks.set([
+        {
+          task_id: 't-res-1',
+          milestone_id: 'ms-1',
+          milestone_sequence_order: 1,
+          title: 'Task tài nguyên',
+          task_type: 'PRACTICE',
+          estimated_minutes: 45,
+          learning_resources: [],
+          prerequisite_ids: [],
+        },
+      ]);
+      service.setActiveStep(3);
+      fixture.detectChanges();
+
+      component.onAddTaskResource(0, {
+        title: 'Tài liệu Angular',
+        url: 'https://angular.dev',
+        type: 'DOCS',
+        description: null,
+      });
+      fixture.detectChanges();
+
+      expect(successSpy).toHaveBeenCalledWith(
+        'Đã thêm tài liệu học tập',
+        expect.stringContaining('Tài liệu Angular')
+      );
+      expect(service.editableTasks()[0].learning_resources?.length).toBe(1);
+    });
+
+    it('hiển thị tài liệu tải lên (#knowledge-source-<uuid>) không phải liên kết và xóa đúng tài nguyên khi có mục lỗi/trùng phía trước', () => {
+      service.milestones.set([
+        {
+          ...mockDetail.milestones![0],
+          status: 'APPROVED',
+        },
+      ]);
+      service.editableTasks.set([
+        {
+          task_id: 't-rag-1',
+          milestone_id: 'ms-1',
+          milestone_sequence_order: 1,
+          title: 'Task kèm tài liệu RAG',
+          task_type: 'PRACTICE',
+          estimated_minutes: 60,
+          learning_resources: [
+            {
+              title: 'Unsafe JS',
+              url: 'javascript:alert(1)',
+              type: 'DOCS',
+              description: null,
+            },
+            {
+              title: 'Invalid Anchor',
+              url: '#other',
+              type: 'DOCS',
+              description: null,
+            },
+            {
+              title: 'Python Docs',
+              url: 'https://docs.python.org/3/',
+              type: 'DOCS',
+              description: null,
+            },
+            {
+              title: 'Python Docs Duplicate',
+              url: 'https://DOCS.PYTHON.ORG/3',
+              type: 'DOCS',
+              description: null,
+            },
+            {
+              title: 'Bai-giang-tuan-1.pdf',
+              url: '#knowledge-source-123e4567-e89b-12d3-a456-426614174000',
+              type: 'USER_UPLOAD',
+              description: null,
+            },
+            {
+              title: 'FastAPI Docs',
+              url: 'https://fastapi.tiangolo.com/',
+              type: 'DOCS',
+              description: null,
+            },
+          ],
+          prerequisite_ids: [],
+        },
+      ]);
+      service.setActiveStep(3);
+      fixture.detectChanges();
+
+      const compiled = fixture.nativeElement as HTMLElement;
+      const resourceListEl = compiled.querySelector('[data-testid="task-learning-resources-0"]') as HTMLElement;
+      expect(resourceListEl).toBeTruthy();
+
+      const internalDoc = resourceListEl.querySelector('[data-testid="resource-item-internal"]') as HTMLElement | null;
+      expect(internalDoc).toBeTruthy();
+      expect(internalDoc?.querySelector('a')).toBeNull();
+      expect(internalDoc?.textContent).toContain('Bai-giang-tuan-1.pdf');
+      expect(internalDoc?.textContent).toContain('Tài liệu đã tải lên');
+
+      // Remove index 2 in normalized list (FastAPI Docs) -> must NOT delete Python Docs or Bai-giang-tuan-1.pdf
+      const removeFastApiBtn = resourceListEl.querySelector(
+        '[data-testid="remove-resource-btn-2"]'
+      ) as HTMLButtonElement | null;
+      expect(removeFastApiBtn?.getAttribute('aria-label')).toBe('Xóa tài liệu FastAPI Docs');
+      removeFastApiBtn?.click();
+      fixture.detectChanges();
+
+      expect(service.editableTasks()[0].learning_resources).toEqual([
+        {
+          title: 'Python Docs',
+          url: 'https://docs.python.org/3/',
+          type: 'DOCS',
+          description: null,
+        },
+        {
+          title: 'Bai-giang-tuan-1.pdf',
+          url: '#knowledge-source-123e4567-e89b-12d3-a456-426614174000',
+          type: 'USER_UPLOAD',
+          description: null,
+        },
+      ]);
+      expect(service.proposalDirty()).toBe(true);
+    });
+
+    it('nhóm các cột mốc chính thức theo Giai đoạn (Phase -> Milestone), hiển thị tài liệu chỉ trên Task và không hiển thị trên Milestone', () => {
+      const phasedMilestones = [
+        {
+          ...mockDetail.milestones![0],
+          id: 'ms-p1',
+          sequence_order: 1,
+          phase_order: 1,
+          phase_name: 'Nền tảng Python',
+          title: 'Cú pháp & Kiểu dữ liệu',
+          status: 'APPROVED',
+        },
+        {
+          ...mockDetail.milestones![0],
+          id: 'ms-p2',
+          sequence_order: 2,
+          phase_order: 2,
+          phase_name: 'Lập trình Bất đồng bộ',
+          title: 'Asyncio & Coroutines',
+          status: 'APPROVED',
+        },
+      ];
+
+      service.milestones.set(phasedMilestones);
+      service.selectedRoadmapDetail.set({
+        ...mockDetail,
+        status: 'ACTIVE',
+        milestones: phasedMilestones,
+        official_schedule: {
+          id: 'off-phase-1',
+          roadmap_id: mockDetail.id,
+          total_sessions: 2,
+          total_planned_minutes: 120,
+          buffer_minutes_per_week: 60,
+          recovery_window_days: 7,
+          daily_workload_cap_minutes: 180,
+          stability_weight: 0.8,
+          activated_at: '2026-10-30T10:00:00Z',
+          created_at: '2026-10-30T10:00:00Z',
+          updated_at: '2026-10-30T10:00:00Z',
+        },
+        scheduled_tasks: [
+          {
+            task_id: 'task-p1',
+            roadmap_id: mockDetail.id,
+            milestone_id: 'ms-p1',
+            title: 'Thực hành Type Hints',
+            description: 'Áp dụng typing cho các hàm cốt lõi.',
+            estimated_minutes: 60,
+            scheduled_date: '2026-11-02',
+            status: 'PENDING',
+            learning_resources: [
+              {
+                title: 'Python Typing Docs',
+                url: 'https://docs.python.org/3/library/typing.html',
+                type: 'DOCS',
+                description: null,
+              },
+            ],
+          },
+          {
+            task_id: 'task-p2',
+            roadmap_id: mockDetail.id,
+            milestone_id: 'ms-p2',
+            title: 'Xây dựng Event Loop',
+            estimated_minutes: 60,
+            scheduled_date: '2026-11-03',
+            status: 'PENDING',
+            learning_resources: [],
+          },
+        ],
+      });
+      service.setActiveStep(4);
+      fixture.detectChanges();
+
+      const compiled = fixture.nativeElement as HTMLElement;
+      const phase1 = compiled.querySelector('[data-testid="official-phase-group-1"]') as HTMLElement;
+      const phase2 = compiled.querySelector('[data-testid="official-phase-group-2"]') as HTMLElement;
+      expect(phase1).toBeTruthy();
+      expect(phase2).toBeTruthy();
+      expect(phase1.textContent).toContain('Nền tảng Python');
+      expect(phase2.textContent).toContain('Lập trình Bất đồng bộ');
+
+      // Task renders ff-task-resource-list
+      const taskResources = compiled.querySelector('[data-testid="official-task-resources-task-p1"]');
+      expect(taskResources?.querySelector('ff-task-resource-list')).toBeTruthy();
+      expect(taskResources?.textContent).toContain('Python Typing Docs');
+
+      // Zero resources rendered directly on Milestones (every ff-task-resource-list inside official schedule is inside a task item)
+      const officialCard = compiled.querySelector('[data-testid="official-schedule-card"]') as HTMLElement;
+      const allResourceLists = Array.from(officialCard.querySelectorAll('ff-task-resource-list'));
+      expect(allResourceLists.length).toBe(1);
+      expect(allResourceLists.every((el) => Boolean(el.closest('[data-testid^="official-task-item-"]')))).toBe(true);
+
+      // Collapsing Phase 1 hides its milestones
+      const toggleBtn = compiled.querySelector('[data-testid="toggle-official-phase-1"]') as HTMLButtonElement;
+      expect(toggleBtn.getAttribute('aria-expanded')).toBe('true');
+      toggleBtn.click();
+      fixture.detectChanges();
+      expect(toggleBtn.getAttribute('aria-expanded')).toBe('false');
+      expect(compiled.querySelector('[data-testid="official-milestone-group-1"]')).toBeNull();
     });
   });
 });

@@ -35,7 +35,6 @@ from src.planning.application.use_cases.proposal_management_use_cases import (
     UpdateScheduleProposalUseCase,
 )
 from src.planning.domain.exceptions.planning_exceptions import (
-    JudgeReviewConfirmationRequiredError,
     PartialScheduleConfirmationRequiredError,
     PlanInfeasibleError,
     PlanningDomainError,
@@ -1033,8 +1032,8 @@ async def test_apply_rejects_undetermined_and_judge_failed_or_error_statuses() -
             user_id=user_id, roadmap_id=roadmap_id, proposal_id=undetermined_prop.id, now=now
         )
 
-    # Judge status FAILED and ERROR require confirmation
-    for j_status in ("FAILED", "ERROR"):
+    # Advisory Tier 3 judge_status (FAILED/ERROR/NEEDS_REVIEW/SKIPPED) NEVER blocks Apply when Tier 1 & Tier 2 pass
+    for j_status in ("FAILED", "ERROR", "NEEDS_REVIEW", "SKIPPED"):
         judge_prop = ScheduleProposal(
             id=uuid7(),
             roadmap_id=roadmap_id,
@@ -1049,16 +1048,29 @@ async def test_apply_rejects_undetermined_and_judge_failed_or_error_statuses() -
             updated_at=now,
         )
         uc_j, _, _, _ = _build_apply_uc(
-            roadmap=roadmap, milestone=ms, proposal=judge_prop, avail_snap=avail
-        )
-        with pytest.raises(JudgeReviewConfirmationRequiredError):
-            await uc_j.execute(
+            roadmap=Roadmap(
+                id=roadmap_id,
                 user_id=user_id,
-                roadmap_id=roadmap_id,
-                proposal_id=judge_prop.id,
-                confirm_warnings=False,
-                now=now,
-            )
+                goal_id=uuid7(),
+                title="Roadmap",
+                start_date=date(2026, 11, 16),
+                target_date=date(2026, 11, 20),
+                status=RoadmapStatus.INITIALIZED,
+                created_at=now,
+                updated_at=now,
+            ),
+            milestone=ms,
+            proposal=judge_prop,
+            avail_snap=avail,
+        )
+        applied = await uc_j.execute(
+            user_id=user_id,
+            roadmap_id=roadmap_id,
+            proposal_id=judge_prop.id,
+            confirm_warnings=False,
+            now=now,
+        )
+        assert applied.proposal.status == ScheduleProposalStatus.APPLIED
 
 
 @pytest.mark.asyncio

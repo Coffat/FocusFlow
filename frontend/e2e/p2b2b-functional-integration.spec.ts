@@ -337,22 +337,32 @@ test.describe('P2B2B Functional Integration (Real Backend + PostgreSQL)', () => 
       return;
     }
 
+    // PAID_ENABLED: /pricing CTA redirects authenticated learner to /checkout?plan=PREMIUM_MONTHLY
+    await Promise.all([
+      page.waitForURL(/\/checkout(?:\?|$)/, { timeout: 15_000 }),
+      premiumBtn.click(),
+    ]);
+    await expect(page).toHaveURL(/\/checkout\?plan=PREMIUM_MONTHLY/);
+
+    const createCheckoutBtn = page.getByTestId('create-checkout-btn');
+    await expect(createCheckoutBtn).toBeVisible({ timeout: 15_000 });
+    await expect(createCheckoutBtn).toBeEnabled({ timeout: 15_000 });
+
     const [checkoutRes] = await Promise.all([
       page.waitForResponse(
         (res) =>
           res.url().includes('/api/v1/account/billing/checkout') &&
           res.request().method() === 'POST'
       ),
-      premiumBtn.click(),
+      createCheckoutBtn.click(),
     ]);
 
-    const modal = page.getByTestId('billing-checkout-modal');
-    await expect(modal).toBeVisible();
-
     if (checkoutRes.status() === 200) {
-      await expect(page.getByTestId('billing-checkout-details')).toBeVisible();
-      const mockConfirmBtn = page.getByTestId('billing-mock-confirm-btn');
-      if (await mockConfirmBtn.isVisible()) {
+      await expect(page.getByTestId('checkout-pending-panel')).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByTestId('checkout-countdown')).toBeVisible();
+
+      const mockConfirmBtn = page.getByTestId('checkout-mock-confirm-btn');
+      if (billingConfig.mock_confirm_enabled && (await mockConfirmBtn.isVisible())) {
         const [confirmRes] = await Promise.all([
           page.waitForResponse(
             (res) =>
@@ -362,17 +372,18 @@ test.describe('P2B2B Functional Integration (Real Backend + PostgreSQL)', () => 
           mockConfirmBtn.click(),
         ]);
         expect(confirmRes.status()).toBe(200);
-        await expect(page.getByTestId('billing-mock-success-banner')).toBeVisible();
+        await expect(page.getByTestId('checkout-paid-card')).toBeVisible({ timeout: 15_000 });
 
         const meRes = await request.get(`${BACKEND_API_URL}/auth/me`);
         expect(meRes.ok()).toBeTruthy();
-        const meBody = (await meRes.json()) as { tier?: string };
+        const meBody = (await meRes.json()) as { tier?: string; premium_expires_at?: string | null };
         expect((meBody.tier || '').toUpperCase()).toBe('PREMIUM');
+        expect(meBody.premium_expires_at).toBeTruthy();
       }
     } else {
-      expect(checkoutRes.status()).toBe(503);
-      await expect(page.getByTestId('billing-error-banner')).toBeVisible();
-      await expect(page.getByTestId('billing-mock-success-banner')).toHaveCount(0);
+      expect([502, 503]).toContain(checkoutRes.status());
+      await expect(page.getByTestId('checkout-error-alert')).toBeVisible();
+      await expect(page.getByTestId('checkout-paid-card')).toHaveCount(0);
     }
   });
 

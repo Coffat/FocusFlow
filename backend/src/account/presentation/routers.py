@@ -9,6 +9,7 @@ from src.account.application.dtos.availability import (
 )
 from src.account.application.dtos.export import AccountDataExportDTO
 from src.account.application.dtos.learner_memory import (
+    ConceptMasteryListResponseDTO,
     LearnerMemoryResponseDTO,
     ResetLearnerMemoryRequestDTO,
     UpdateLearnerMemoryRequestDTO,
@@ -32,6 +33,7 @@ from src.account.application.use_cases.availability.update_availability_use_case
 )
 from src.account.application.use_cases.learner_memory import (
     LearnerMemoryNotFoundError,
+    ListConceptMasteriesUseCase,
     ListLearnerMemoryUseCase,
     ResetLearnerMemoryUseCase,
     UpdateLearnerMemoryUseCase,
@@ -58,6 +60,7 @@ from src.account.presentation.deps import (
     get_export_account_data_use_case,
     get_get_availability_use_case,
     get_get_quota_use_case,
+    get_list_concept_masteries_use_case,
     get_list_learner_memory_use_case,
     get_list_notifications_use_case,
     get_mark_all_notifications_read_use_case,
@@ -92,9 +95,17 @@ async def get_admin_status(
 ) -> dict[str, object]:
     """Role-enforced admin status endpoint (ADR-008)."""
     return {
-        "enabled": False,
+        "enabled": True,
         "role": "ADMIN",
-        "message": "Cổng quản trị chưa được kích hoạt trong bản phát hành hiện tại.",
+        "features": {
+            "billing_reconciliation": True,
+            "ai_quality_telemetry": True,
+            "user_quota_management": False,
+        },
+        "message": (
+            "Cổng quản trị đã kích hoạt Đối soát thanh toán (UC-27) và Giám sát chất lượng AI "
+            "(UC-28). Tính năng Quản lý tài khoản & hạn ngạch (UC-26) chưa được kích hoạt."
+        ),
     }
 
 
@@ -225,6 +236,20 @@ async def reset_learner_memory(
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)
         ) from exc
+
+
+@router.get(
+    "/concept-masteries",
+    response_model=ConceptMasteryListResponseDTO,
+    status_code=status.HTTP_200_OK,
+    summary="List learner concept masteries with calibration gap and illusion-of-competence flags",
+)
+async def list_concept_masteries(
+    roadmap_id: UUID | None = Query(default=None),
+    user_id: UUID = Depends(get_current_learner_id),
+    use_case: ListConceptMasteriesUseCase = Depends(get_list_concept_masteries_use_case),
+) -> ConceptMasteryListResponseDTO:
+    return await use_case.execute(user_id=user_id, roadmap_id=roadmap_id)
 
 
 @router.get(

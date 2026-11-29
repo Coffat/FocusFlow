@@ -24,9 +24,27 @@ export type ScopeApprovalStatus =
   | 'PENDING_LEARNER_APPROVAL'
   | 'APPROVED_BY_LEARNER';
 
+export type StreamingMilestonePreview = Pick<
+  MilestoneUpsertItemSchema,
+  | 'sequence_order'
+  | 'phase_name'
+  | 'phase_order'
+  | 'title'
+  | 'description'
+  | 'learning_outcomes'
+  | 'completion_criteria'
+  | 'estimated_effort_minutes'
+  | 'required_concepts'
+  | 'unverified_concepts'
+> & {
+  dependencies?: number[];
+};
+
 export interface FeasibilityScopeItem {
   sequence_order: number;
   milestone_id?: string | null;
+  phase_name?: string | null;
+  phase_order?: number | null;
   title: string;
   completion_criteria?: string | null;
   estimated_effort_minutes: number;
@@ -70,6 +88,7 @@ export interface PreliminaryFeasibility {
   approved_scope_version?: number | null;
   hard_packable_capacity_minutes?: number | null;
   soft_target_capacity_minutes?: number | null;
+  user_target_commitment_minutes?: number | null;
   llm_estimated_total_minutes?: number;
   estimated_total_minutes?: number;
   minimum_defensible_total_minutes?: number;
@@ -119,6 +138,8 @@ function parseScopeItem(raw: unknown): FeasibilityScopeItem | null {
   return {
     sequence_order: seq,
     milestone_id: typeof raw['milestone_id'] === 'string' ? raw['milestone_id'] : null,
+    phase_name: typeof raw['phase_name'] === 'string' ? raw['phase_name'] : null,
+    phase_order: toOptionalNumber(raw['phase_order']),
     title,
     completion_criteria:
       typeof raw['completion_criteria'] === 'string' ? raw['completion_criteria'] : null,
@@ -221,6 +242,7 @@ export function parsePreliminaryFeasibility(raw: unknown): PreliminaryFeasibilit
     approved_scope_version: toOptionalNumber(raw['approved_scope_version']),
     hard_packable_capacity_minutes: toOptionalNumber(raw['hard_packable_capacity_minutes']),
     soft_target_capacity_minutes: toOptionalNumber(raw['soft_target_capacity_minutes']),
+    user_target_commitment_minutes: toOptionalNumber(raw['user_target_commitment_minutes']),
     llm_estimated_total_minutes: toOptionalNumber(raw['llm_estimated_total_minutes']) ?? undefined,
     estimated_total_minutes: toOptionalNumber(raw['estimated_total_minutes']) ?? undefined,
     minimum_defensible_total_minutes:
@@ -257,6 +279,10 @@ export type ProposedTaskItemSchema = components['schemas']['ProposedTaskItemSche
 export type ProposedDependencyItemSchema = components['schemas']['ProposedDependencyItemSchema'];
 export type ConstraintViolationSchema = components['schemas']['ConstraintViolationSchema'];
 export type SoftOverflowWarningSchema = components['schemas']['SoftOverflowWarningSchema'];
+export type PauseRoadmapRequest = components['schemas']['PauseRoadmapRequest'];
+export type ResumeRoadmapRequest = components['schemas']['ResumeRoadmapRequest'];
+export type DominoShiftRoadmapResponse = components['schemas']['DominoShiftRoadmapResponse'];
+export type DominoShiftSummarySchema = components['schemas']['DominoShiftSummarySchema'];
 export type ScheduleProposalResponse = components['schemas']['ScheduleProposalResponse'];
 export type UpdateScheduleProposalRequest = components['schemas']['UpdateScheduleProposalRequest'];
 export type CreateManualRoadmapPlanRequest = components['schemas']['CreateManualRoadmapPlanRequest'];

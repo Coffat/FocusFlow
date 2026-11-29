@@ -18,6 +18,7 @@ from src.evaluation.application.dtos.intelligence import (
     GenerateWeeklyReviewRequestDTO,
     LatestMilestoneProofResponseDTO,
     MilestoneProofResponseDTO,
+    MilestoneProofSummaryDTO,
     ProveAnswerFeedbackSchema,
     ProveGradingLLMOutput,
     ProveQuestionItemSchema,
@@ -39,14 +40,22 @@ from src.evaluation.application.prompts import (
     build_prove_question_prompt,
     build_weekly_review_prompt,
 )
+from src.evaluation.domain.events import WeeklyReviewCompletedEvent
 from src.evaluation.domain.exceptions import (
+    EvaluationResourceNotFoundError,
     ProofAlreadyGradedError,
     ProveGradingUnavailableError,
 )
 from src.evaluation.domain.models.intelligence import WeeklyReview
 from src.evaluation.domain.services import QuantitativeFaithfulnessValidator
 from src.execution.public_api import WeeklyExecutionMetricsDTO, WeeklyExecutionMetricsQueryPort
-from src.planning.public_api import MilestoneOwnershipQueryPort
+from src.planning.public_api import (
+    WEEKLY_REVIEW_COMPLETED_EVENT_TYPE,
+    MilestoneExecutionContextDTO,
+    MilestoneOwnershipQueryPort,
+    PlanningExecutionBridgePort,
+)
+from src.shared_kernel.application.event_bus import OutboxRepositoryPort
 from src.shared_kernel.application.harness.execution_manager import (
     AIExecutionManager,
     AIQuotaPort,
@@ -68,6 +77,8 @@ from src.shared_kernel.domain.base import generate_uuid7
 logger = structlog.get_logger(__name__)
 
 _PROVE_PASS_THRESHOLD = 70
+_PROVE_ILLUSION_CONFIDENCE_THRESHOLD = 0.8
+_PROVE_ILLUSION_SCORE_THRESHOLD = 60
 
 __all__ = [
     "EvaluationResourceNotFoundError",
@@ -75,6 +86,8 @@ __all__ = [
     "GenerateWeeklyReviewUseCase",
     "GetLatestMilestoneProofUseCase",
     "GetLatestWeeklyReviewUseCase",
+    "ListMilestoneProofsUseCase",
+    "ListWeeklyReviewsUseCase",
     "ProofAlreadyGradedError",
     "ProveAnswerFeedbackSchema",
     "ProveGradingLLMOutput",
@@ -88,10 +101,6 @@ __all__ = [
 ]
 
 
-class EvaluationResourceNotFoundError(LookupError):
-    pass
-
-
 @dataclass(frozen=True, slots=True)
 class WeeklyReviewWriteScope:
     """Fresh write-phase dependencies opened strictly after external LLM execution."""
@@ -100,6 +109,7 @@ class WeeklyReviewWriteScope:
     repository: EvaluationIntelligenceRepositoryPort
     learner_memory_port: LearnerMemoryQueryPort | None = None
     workflow_repo: WorkflowRepositoryPort | None = None
+    outbox_repo: OutboxRepositoryPort | None = None
 
 
 WeeklyReviewWriteScopeFactory = Callable[[], AbstractAsyncContextManager[WeeklyReviewWriteScope]]
@@ -343,6 +353,7 @@ class SubmitMilestoneProofUseCase:
         repository: EvaluationIntelligenceRepositoryPort,
         uow: AsyncUnitOfWork,
         *,
+        ownership: MilestoneOwnershipQueryPort | None = None,
         learner_memory_port: LearnerMemoryQueryPort | None = None,
         workflow_repo: WorkflowRepositoryPort | None = None,
         llm_provider: LLMProviderPort | None = None,
@@ -350,6 +361,7 @@ class SubmitMilestoneProofUseCase:
     ) -> None:
         self._repository = repository
         self._uow = uow
+        self._ownership = ownership
         self._learner_memory_port = learner_memory_port
         self._workflow_repo = workflow_repo
         self._llm_provider = llm_provider
@@ -376,6 +388,16 @@ class SubmitMilestoneProofUseCase:
         if answered == 0:
             await _close_read_transaction(self._uow)
             raise ValueError("Vui lòng trả lời ít nhất một câu hỏi trước khi nộp bài.")
+
+        milestone_meta: Any | None = None
+        if self._ownership is not None:
+            get_for_user = getattr(self._ownership, "get_milestone_for_user", None)
+            if callable(get_for_user):
+                milestone_meta = await get_for_user(milestone_id, user_id)
+            else:
+                ms_candidate = await self._ownership.get_milestone(milestone_id)
+                if ms_candidate is not None and getattr(ms_candidate, "user_id", None) == user_id:
+                    milestone_meta = ms_candidate
 
         questions_snapshot = list(proof.questions)
         # Close read transaction / release DB pool connection strictly BEFORE external LLM call.
@@ -534,6 +556,69 @@ class SubmitMilestoneProofUseCase:
         if self._learner_memory_port is not None:
             mastery_score = round(float(total_score) / 100.0, 4)
             confidence_pct = round(float(request.confidence) * 100)
+            ms_title = (
+                str(getattr(milestone_meta, "title", "") or "").strip()
+                if milestone_meta is not None
+                else ""
+            )
+            raw_concepts: list[str] = []
+            if milestone_meta is not None:
+                for raw_c in (
+                    *(getattr(milestone_meta, "required_concepts", ()) or ()),
+                    *(getattr(milestone_meta, "unverified_concepts", ()) or ()),
+                ):
+                    c_slug = str(raw_c or "").strip()
+                    if (
+                        c_slug
+                        and c_slug != f"milestone:{milestone_id}"
+                        and c_slug not in raw_concepts
+                    ):
+                        raw_concepts.append(c_slug)
+                    if len(raw_concepts) >= 5:
+                        break
+
+            if ms_title:
+                concept_suffix = f" [{', '.join(raw_concepts)}]" if raw_concepts else ""
+                summary_text = (
+                    f"Prove Mode '{ms_title}'{concept_suffix}: {proof.status} "
+                    f"(score {total_score}%, confidence {confidence_pct}%)."
+                )
+            else:
+                summary_text = (
+                    f"Prove Mode milestone {milestone_id}: {proof.status} "
+                    f"(score {total_score}%, confidence {confidence_pct}%)."
+                )
+
+            memory_val: dict[str, Any] = {
+                "summary": summary_text,
+                "source_workflow": "PROVE_MODE",
+                "proof_id": str(proof.id),
+                "score": total_score,
+                "confidence": round(float(request.confidence), 4),
+                "confidence_pct": confidence_pct,
+                "calibration_error": calibration_error,
+                "model_used": model_used,
+                "milestone_title": ms_title,
+                "required_concepts": list(raw_concepts),
+                "corrective_action": proof.corrective_action,
+            }
+
+            mastery_payloads: list[dict[str, Any]] = [
+                {
+                    "concept_key": f"milestone:{milestone_id}",
+                    "mastery_score": mastery_score,
+                    "last_evidence_type": "PROVE_MODE",
+                }
+            ]
+            for c_slug in raw_concepts:
+                mastery_payloads.append(
+                    {
+                        "concept_key": c_slug,
+                        "mastery_score": mastery_score,
+                        "last_evidence_type": "PROVE_MODE",
+                    }
+                )
+
             await self._learner_memory_port.upsert_memory_and_mastery_feedback(
                 user_id,
                 memories=[
@@ -542,29 +627,11 @@ class SubmitMilestoneProofUseCase:
                         "category": "KNOWLEDGE",
                         "epistemic_level": "OBSERVED",
                         "confidence": 0.9,
-                        "value": {
-                            "summary": (
-                                f"Prove Mode milestone {milestone_id}: {proof.status} "
-                                f"(score {total_score}%, confidence {confidence_pct}%)."
-                            ),
-                            "source_workflow": "PROVE_MODE",
-                            "proof_id": str(proof.id),
-                            "score": total_score,
-                            "confidence": round(float(request.confidence), 4),
-                            "confidence_pct": confidence_pct,
-                            "calibration_error": calibration_error,
-                            "model_used": model_used,
-                        },
+                        "value": memory_val,
                         "evidence": [{"proof_id": str(proof.id), "score": total_score}],
                     }
                 ],
-                masteries=[
-                    {
-                        "concept_key": f"milestone:{milestone_id}",
-                        "mastery_score": mastery_score,
-                        "last_evidence_type": "PROVE_MODE",
-                    }
-                ],
+                masteries=mastery_payloads,
             )
 
         await self._uow.commit()
@@ -610,6 +677,7 @@ class GenerateWeeklyReviewUseCase:
         llm_provider: LLMProviderPort | None = None,
         quota_port: AIQuotaPort | None = None,
         write_scope_factory: WeeklyReviewWriteScopeFactory | None = None,
+        outbox_repo: OutboxRepositoryPort | None = None,
     ) -> None:
         self._repository = repository
         self._ownership = ownership
@@ -620,6 +688,7 @@ class GenerateWeeklyReviewUseCase:
         self._llm_provider = llm_provider
         self._quota_port = quota_port
         self._write_scope_factory = write_scope_factory
+        self._outbox_repo = outbox_repo
 
     @staticmethod
     def _build_quantitative_summary(
@@ -887,6 +956,7 @@ class GenerateWeeklyReviewUseCase:
                     repository=self._repository,
                     learner_memory_port=self._learner_memory_port,
                     workflow_repo=self._workflow_repo,
+                    outbox_repo=self._outbox_repo,
                 )
             )
         )
@@ -912,6 +982,17 @@ class GenerateWeeklyReviewUseCase:
                     await write_scope.repository.save_weekly_review(review, model_used=model_used)
 
                     if write_scope.learner_memory_port is not None:
+                        raw_recs = review.action_recommendations
+                        if isinstance(raw_recs, (list, tuple)):
+                            action_recs_list = [
+                                str(item).strip() for item in raw_recs if str(item).strip()
+                            ][:3]
+                        else:
+                            action_recs_list = [
+                                line.lstrip("-•* ").strip()
+                                for line in str(raw_recs or "").replace(";", "\n").splitlines()
+                                if line.lstrip("-•* ").strip()
+                            ][:3]
                         await write_scope.learner_memory_port.upsert_memory_and_mastery_feedback(
                             user_id,
                             memories=[
@@ -925,6 +1006,7 @@ class GenerateWeeklyReviewUseCase:
                                     "value": {
                                         "summary": review.strengths_feedback,
                                         "bottleneck": review.bottlenecks_feedback,
+                                        "action_recommendations": action_recs_list,
                                         "source_workflow": "WEEKLY_REVIEW",
                                         "quantitative_summary": dict(review.quantitative_summary),
                                         "model_used": model_used,
@@ -970,6 +1052,17 @@ class GenerateWeeklyReviewUseCase:
                         ),
                         error_detail=fallback_reason_code,
                     )
+                    if write_scope.outbox_repo is not None:
+                        await write_scope.outbox_repo.add_events(
+                            [
+                                WeeklyReviewCompletedEvent(
+                                    aggregate_id=review.id,
+                                    user_id=user_id,
+                                    roadmap_id=request.roadmap_id,
+                                    override_event_type=WEEKLY_REVIEW_COMPLETED_EVENT_TYPE,
+                                )
+                            ]
+                        )
                     await write_scope.uow.commit()
             except DuplicateWeeklyReviewConflictError as dup_exc:
                 if dup_exc.existing_review is not None:
@@ -1017,11 +1110,148 @@ class GetLatestMilestoneProofUseCase:
 
 
 class GetLatestWeeklyReviewUseCase:
-    def __init__(self, repository: EvaluationIntelligenceRepositoryPort) -> None:
+    def __init__(
+        self,
+        repository: EvaluationIntelligenceRepositoryPort,
+        ownership: MilestoneOwnershipQueryPort | None = None,
+    ) -> None:
         self._repository = repository
+        self._ownership = ownership
 
-    async def execute(self, user_id: UUID) -> WeeklyReviewResponseDTO:
-        review = await self._repository.latest_weekly_review(user_id)
+    async def execute(
+        self,
+        user_id: UUID,
+        *,
+        roadmap_id: UUID | None = None,
+    ) -> WeeklyReviewResponseDTO:
+        if roadmap_id is not None and self._ownership is not None:
+            if not await self._ownership.roadmap_belongs_to(roadmap_id, user_id):
+                raise EvaluationResourceNotFoundError
+        review = (
+            await self._repository.latest_weekly_review(user_id)
+            if roadmap_id is None
+            else await self._repository.latest_weekly_review(user_id, roadmap_id=roadmap_id)
+        )
         if review is None:
             raise EvaluationResourceNotFoundError
         return _weekly_dto(review)
+
+
+class ListWeeklyReviewsUseCase:
+    def __init__(
+        self,
+        repository: EvaluationIntelligenceRepositoryPort,
+        ownership: MilestoneOwnershipQueryPort | None = None,
+    ) -> None:
+        self._repository = repository
+        self._ownership = ownership
+
+    async def execute(
+        self,
+        user_id: UUID,
+        *,
+        roadmap_id: UUID | None = None,
+        limit: int = 12,
+    ) -> list[WeeklyReviewResponseDTO]:
+        if roadmap_id is not None and self._ownership is not None:
+            if not await self._ownership.roadmap_belongs_to(roadmap_id, user_id):
+                raise EvaluationResourceNotFoundError
+        safe_limit = max(1, min(int(limit), 50))
+        reviews = await self._repository.list_weekly_reviews(
+            user_id,
+            roadmap_id=roadmap_id,
+            limit=safe_limit,
+        )
+        return [_weekly_dto(review) for review in reviews]
+
+
+class ListMilestoneProofsUseCase:
+    def __init__(
+        self,
+        repository: EvaluationIntelligenceRepositoryPort,
+        *,
+        planning_bridge: PlanningExecutionBridgePort | None = None,
+        ownership: MilestoneOwnershipQueryPort | None = None,
+    ) -> None:
+        self._repository = repository
+        self._planning_bridge = planning_bridge
+        self._ownership = ownership
+
+    async def execute(
+        self,
+        user_id: UUID,
+        *,
+        roadmap_id: UUID | None = None,
+        limit: int = 20,
+    ) -> list[MilestoneProofSummaryDTO]:
+        if roadmap_id is not None and self._ownership is not None:
+            if not await self._ownership.roadmap_belongs_to(roadmap_id, user_id):
+                raise EvaluationResourceNotFoundError
+
+        milestones_by_id: dict[UUID, MilestoneExecutionContextDTO] = {}
+        if self._planning_bridge is not None:
+            roadmaps = await self._planning_bridge.get_user_roadmaps_context(
+                user_id,
+                roadmap_id=roadmap_id,
+            )
+            if roadmap_id is not None and not roadmaps:
+                raise EvaluationResourceNotFoundError
+            roadmap_ids = [r.roadmap_id for r in roadmaps]
+            if roadmap_ids:
+                milestones_by_id = await self._planning_bridge.get_milestones_context(roadmap_ids)
+
+        safe_limit = max(1, min(int(limit), 100))
+        proofs = await self._repository.list_milestone_proofs(
+            user_id,
+            roadmap_id=roadmap_id,
+            limit=safe_limit,
+        )
+
+        fallback_milestone_cache: dict[UUID, tuple[UUID | None, str | None]] = {}
+        summaries: list[MilestoneProofSummaryDTO] = []
+        for proof in proofs:
+            resolved_roadmap_id: UUID | None = roadmap_id
+            milestone_title: str | None = None
+
+            ctx = milestones_by_id.get(proof.milestone_id)
+            if ctx is not None:
+                resolved_roadmap_id = ctx.roadmap_id
+                milestone_title = ctx.title
+            elif self._ownership is not None:
+                if proof.milestone_id not in fallback_milestone_cache:
+                    ms = await self._ownership.get_milestone(proof.milestone_id)
+                    if ms is not None and ms.user_id == user_id:
+                        fallback_milestone_cache[proof.milestone_id] = (ms.roadmap_id, ms.title)
+                    else:
+                        fallback_milestone_cache[proof.milestone_id] = (roadmap_id, None)
+                resolved_roadmap_id, milestone_title = fallback_milestone_cache[proof.milestone_id]
+
+            verified_score = proof.score
+            self_confidence_avg = (
+                round(float(proof.confidence), 4) if proof.confidence is not None else None
+            )
+            calibration_gap: float | None = None
+            is_illusion = False
+            if self_confidence_avg is not None and verified_score is not None:
+                calibration_gap = round((self_confidence_avg * 100.0) - float(verified_score), 2)
+                is_illusion = (
+                    self_confidence_avg >= _PROVE_ILLUSION_CONFIDENCE_THRESHOLD
+                    and verified_score < _PROVE_ILLUSION_SCORE_THRESHOLD
+                )
+
+            summaries.append(
+                MilestoneProofSummaryDTO(
+                    id=proof.id,
+                    roadmap_id=resolved_roadmap_id,
+                    milestone_id=proof.milestone_id,
+                    milestone_title=milestone_title,
+                    status=proof.status,
+                    verified_score=verified_score,
+                    self_confidence_avg=self_confidence_avg,
+                    calibration_gap=calibration_gap,
+                    is_illusion_of_competence=is_illusion,
+                    created_at=proof.created_at,
+                    graded_at=proof.submitted_at,
+                )
+            )
+        return summaries

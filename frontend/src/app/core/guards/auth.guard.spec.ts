@@ -8,7 +8,7 @@ import {
 } from '@angular/router';
 import { Observable, firstValueFrom, of } from 'rxjs';
 import { signal } from '@angular/core';
-import { authGuard } from './auth.guard';
+import { authGuard, sanitizeReturnUrl } from './auth.guard';
 import { AuthService } from '../services/auth.service';
 
 describe('authGuard (HttpOnly Cookie Session Verification)', () => {
@@ -77,7 +77,7 @@ describe('authGuard (HttpOnly Cookie Session Verification)', () => {
     mockAuthService.checkSession.mockReturnValue(of(true));
 
     const result$ = TestBed.runInInjectionContext(() =>
-      authGuard(dummyRoute, dummyState)
+      authGuard(dummyRoute, dummyState),
     ) as Observable<boolean | UrlTree>;
 
     const allowed = await firstValueFrom(result$);
@@ -91,12 +91,46 @@ describe('authGuard (HttpOnly Cookie Session Verification)', () => {
     mockAuthService.checkSession.mockReturnValue(of(false));
 
     const result$ = TestBed.runInInjectionContext(() =>
-      authGuard(dummyRoute, dummyState)
+      authGuard(dummyRoute, dummyState),
     ) as Observable<boolean | UrlTree>;
 
     const decision = await firstValueFrom(result$);
     expect(decision).toBeInstanceOf(UrlTree);
     expect(router.serializeUrl(decision as UrlTree)).toBe('/sign-in');
     expect(mockAuthService.checkSession).toHaveBeenCalledTimes(1);
+  });
+
+  it('giữ returnUrl an toàn khi truy cập deep-link được bảo vệ mà chưa đăng nhập', async () => {
+    isAuthenticatedSignal.set(false);
+    mockAuthService.checkSession.mockReturnValue(of(false));
+
+    const deepLinkState = { url: '/tasks?tab=overdue' } as RouterStateSnapshot;
+    const result$ = TestBed.runInInjectionContext(() =>
+      authGuard(dummyRoute, deepLinkState),
+    ) as Observable<boolean | UrlTree>;
+
+    const decision = await firstValueFrom(result$);
+    expect(decision).toBeInstanceOf(UrlTree);
+    expect(router.serializeUrl(decision as UrlTree)).toBe(
+      '/sign-in?returnUrl=%2Ftasks%3Ftab%3Doverdue',
+    );
+  });
+
+  describe('sanitizeReturnUrl', () => {
+    it('accepts safe internal paths', () => {
+      expect(sanitizeReturnUrl('/tasks')).toBe('/tasks');
+      expect(sanitizeReturnUrl('/roadmaps/123?view=plan')).toBe('/roadmaps/123?view=plan');
+    });
+
+    it('rejects open redirects, protocol-relative URLs, and auth routes', () => {
+      expect(sanitizeReturnUrl(null)).toBe('/dashboard');
+      expect(sanitizeReturnUrl('')).toBe('/dashboard');
+      expect(sanitizeReturnUrl('https://evil.example')).toBe('/dashboard');
+      expect(sanitizeReturnUrl('//evil.example/phish')).toBe('/dashboard');
+      expect(sanitizeReturnUrl('/\\evil.example')).toBe('/dashboard');
+      expect(sanitizeReturnUrl('/sign-in')).toBe('/dashboard');
+      expect(sanitizeReturnUrl('/sign-in?expired=1')).toBe('/dashboard');
+      expect(sanitizeReturnUrl('/sign-up')).toBe('/dashboard');
+    });
   });
 });

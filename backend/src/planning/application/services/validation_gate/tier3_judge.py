@@ -36,7 +36,7 @@ from src.shared_kernel.config import get_settings
 
 logger = structlog.get_logger(__name__)
 
-TIER3_JUDGE_TIMEOUT_SECONDS: float = 12.0
+TIER3_JUDGE_TIMEOUT_SECONDS: float = 5.0
 DEFAULT_MIN_JUDGE_REMAINING_SECONDS: float = 3.0
 PEDAGOGICAL_JUDGE_RESPONSE_SCHEMA: dict[str, Any] = PedagogicalJudgeLLMOutput.model_json_schema()
 

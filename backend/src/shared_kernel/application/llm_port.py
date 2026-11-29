@@ -346,6 +346,11 @@ class LLMProviderPort(Protocol):
         """Whether this provider natively enforces JSON Schema at generation time."""
         return True
 
+    @property
+    def supports_structured_streaming(self) -> bool:
+        """Whether this provider supports structured JSON streaming via stream_structured."""
+        return False
+
     async def generate_structured(
         self,
         *,
@@ -367,6 +372,9 @@ class LLMProviderPort(Protocol):
         *,
         system_prompt: str,
         user_prompt: str,
+        response_schema: dict[str, Any] | type[Any] | None = None,
+        thinking_level: str | None = None,
+        timeout_seconds: float | None = None,
     ) -> AsyncIterator[str]:
         """Yield incremental text/JSON chunks for 2-Stage SSE Streaming (ADR-005)."""
         ...

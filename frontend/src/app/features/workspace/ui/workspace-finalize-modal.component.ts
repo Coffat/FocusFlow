@@ -3,6 +3,7 @@ import {
   Component,
   computed,
   effect,
+  inject,
   input,
   output,
   signal,
@@ -17,6 +18,7 @@ import {
   LucideAngularModule,
   LucideIconProvider,
 } from 'lucide-angular';
+import { AppConfirmService } from '../../../core/services/app-confirm.service';
 import { evaluateTakeawayCheck } from '../../../core/services/workspace-session.service';
 import {
   FinalizeSessionRequest,
@@ -49,7 +51,7 @@ import {
     @if (isOpen()) {
       <div
         class="fixed inset-0 z-40 bg-black/45 backdrop-blur-[1px]"
-        (click)="closeModal.emit()"
+        (click)="onRequestClose()"
         aria-hidden="true"
       ></div>
       <div
@@ -82,7 +84,7 @@ import {
             </div>
             <button
               type="button"
-              (click)="closeModal.emit()"
+              (click)="onRequestClose()"
               aria-label="Đóng hộp thoại hoàn tất phiên học"
               class="inline-flex items-center justify-center w-8 h-8 rounded-full border border-transparent hover:border-[var(--border,#bfc9c0)] hover:bg-[var(--muted,#f5f3f3)] text-[var(--muted-foreground,#404942)] cursor-pointer"
             >
@@ -300,7 +302,7 @@ import {
           <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-[var(--border,#bfc9c0)]">
             <button
               type="button"
-              (click)="closeModal.emit()"
+              (click)="onRequestClose()"
               class="px-4 py-2 rounded-full border border-[var(--border,#bfc9c0)] bg-[var(--background,#fbf9f8)] hover:border-[#111111] text-xs font-medium cursor-pointer transition-colors"
             >
               Hủy
@@ -325,6 +327,8 @@ import {
   `,
 })
 export class WorkspaceFinalizeModalComponent {
+  private readonly appConfirm = inject(AppConfirmService);
+
   readonly isOpen = input.required<boolean>();
   readonly earlyStop = input.required<boolean>();
   readonly activeSessionTasks = input.required<TaskResponse[]>();
@@ -379,8 +383,20 @@ export class WorkspaceFinalizeModalComponent {
 
   onEscape(): void {
     if (this.isOpen()) {
-      this.closeModal.emit();
+      void this.onRequestClose();
     }
+  }
+
+  async onRequestClose(): Promise<void> {
+    if (this.takeaway().trim().length > 0) {
+      const confirmed = await this.appConfirm.confirmDiscardUnsaved(
+        'Key Takeaway bạn vừa nhập chưa được lưu lại. Bạn có chắc muốn đóng mà không hoàn tất phiên học không?'
+      );
+      if (!confirmed) {
+        return;
+      }
+    }
+    this.closeModal.emit();
   }
 
   toggleCompletedTask(taskId: string): void {

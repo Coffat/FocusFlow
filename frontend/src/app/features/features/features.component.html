@@ -49,7 +49,8 @@
   <!-- ======================================================================
        SECTION 2: CORE FEATURE BENTO GRID (6 SRL SUBSYSTEMS)
        ====================================================================== -->
-  <section class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12" id="modules">
+  <section class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12" id="modules" appScrollReveal revealDirection="up">
+    @defer (on viewport) {
     <!-- Header of Bento Grid -->
     <div class="flex flex-col md:flex-row justify-between items-start md:items-end mb-10 gap-4">
       <div>
@@ -337,12 +338,21 @@
       </div>
 
     </div>
+  
+    } @placeholder {
+      <div class="defer-placeholder" aria-hidden="true">
+        <span class="defer-placeholder__line"></span>
+        <span class="defer-placeholder__line defer-placeholder__line--short"></span>
+        <span class="defer-placeholder__block"></span>
+      </div>
+    }
   </section>
 
   <!-- ======================================================================
        SECTION 3: EDITORIAL SPLIT SHOWCASE (3 REAL FOCUSFLOW SCENARIOS)
        ====================================================================== -->
-  <section class="w-full bg-surface-container-low border-y border-outline-variant/60 py-16" id="disciplines">
+  <section class="w-full bg-surface-container-low border-y border-outline-variant/60 py-16" id="disciplines" appScrollReveal revealDirection="up">
+    @defer (on viewport) {
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <!-- Section Header -->
       <div class="text-center max-w-2xl mx-auto mb-10">
@@ -487,6 +497,14 @@
 
       </div>
     </div>
+  
+    } @placeholder {
+      <div class="defer-placeholder" aria-hidden="true">
+        <span class="defer-placeholder__line"></span>
+        <span class="defer-placeholder__line defer-placeholder__line--short"></span>
+        <span class="defer-placeholder__block"></span>
+      </div>
+    }
   </section>
 
   <!-- ======================================================================

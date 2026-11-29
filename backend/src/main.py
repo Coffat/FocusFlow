@@ -11,6 +11,17 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from uuid6 import uuid7
 
+from src.account.domain.exceptions.billing import (
+    BillingForbiddenError,
+    BillingUnavailableError,
+    InvalidPaymentPlanError,
+    InvalidPaymentStateTransitionError,
+    PaymentAmountMismatchError,
+    PaymentGatewayError,
+    PaymentMethodUnavailableError,
+    PaymentTransactionNotFoundError,
+)
+from src.account.presentation.admin_billing_router import router as admin_billing_router
 from src.account.presentation.auth_router import router as auth_router
 from src.account.presentation.billing_router import router as billing_router
 from src.account.presentation.calendar_router import (
@@ -26,6 +37,9 @@ from src.account.presentation.routers import (
     router as account_router,
 )
 from src.account.presentation.webhook_router import router as webhook_router
+from src.evaluation.presentation.admin_telemetry_router import (
+    router as admin_telemetry_router,
+)
 from src.evaluation.presentation.routers import (
     analytics_router,
 )
@@ -225,10 +239,83 @@ def create_app() -> FastAPI:
             },
         )
 
+    @app.exception_handler(BillingUnavailableError)
+    async def billing_unavailable_handler(
+        _request: Request, exc: BillingUnavailableError
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            content={"code": exc.code, "detail": exc.message},
+        )
+
+    @app.exception_handler(PaymentMethodUnavailableError)
+    async def payment_method_unavailable_handler(
+        _request: Request, exc: PaymentMethodUnavailableError
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            content={"code": exc.code, "detail": exc.message},
+        )
+
+    @app.exception_handler(BillingForbiddenError)
+    async def billing_forbidden_handler(
+        _request: Request, exc: BillingForbiddenError
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=status.HTTP_403_FORBIDDEN,
+            content={"code": exc.code, "detail": exc.message},
+        )
+
+    @app.exception_handler(PaymentTransactionNotFoundError)
+    async def payment_transaction_not_found_handler(
+        _request: Request, exc: PaymentTransactionNotFoundError
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=status.HTTP_404_NOT_FOUND,
+            content={"code": exc.code, "detail": exc.message},
+        )
+
+    @app.exception_handler(InvalidPaymentPlanError)
+    async def invalid_payment_plan_handler(
+        _request: Request, exc: InvalidPaymentPlanError
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            content={"code": exc.code, "detail": exc.message},
+        )
+
+    @app.exception_handler(InvalidPaymentStateTransitionError)
+    async def invalid_payment_state_transition_handler(
+        _request: Request, exc: InvalidPaymentStateTransitionError
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=status.HTTP_409_CONFLICT,
+            content={"code": exc.code, "detail": exc.message},
+        )
+
+    @app.exception_handler(PaymentGatewayError)
+    async def payment_gateway_error_handler(
+        _request: Request, exc: PaymentGatewayError
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            content={"code": exc.code, "detail": exc.message},
+        )
+
+    @app.exception_handler(PaymentAmountMismatchError)
+    async def payment_amount_mismatch_handler(
+        _request: Request, exc: PaymentAmountMismatchError
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            content={"code": exc.code, "detail": exc.message},
+        )
+
     app.include_router(account_router)
     app.include_router(availabilities_router)
     app.include_router(auth_router)
     app.include_router(billing_router)
+    app.include_router(admin_billing_router)
     app.include_router(calendar_router)
     app.include_router(feeds_router)
     app.include_router(webhook_router)
@@ -239,6 +326,7 @@ def create_app() -> FastAPI:
     app.include_router(sessions_router)
     app.include_router(evaluation_router)
     app.include_router(analytics_router)
+    app.include_router(admin_telemetry_router, prefix="/api/v1")
 
     @app.get("/api/health", tags=["System"])
     async def health_check() -> JSONResponse:

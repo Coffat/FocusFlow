@@ -24,8 +24,11 @@ import {
   ShieldAlert,
   StickyNote,
 } from 'lucide-angular';
+import { HasPendingChanges } from '../../core/guards/pending-changes.guard';
+import { AppToastService } from '../../core/services/app-toast.service';
 import { WorkspaceSessionService } from '../../core/services/workspace-session.service';
 import { ButtonDirective } from '../../shared/ui/button/button.directive';
+import { ErrorStateComponent } from '../../shared/ui/error-state/error-state.component';
 import { AmbientAudioService } from './data/ambient-audio.service';
 import { WorkspaceStudioStore } from './data/workspace-studio.store';
 import {
@@ -53,6 +56,7 @@ import { WorkspaceToolPanelComponent } from './ui/workspace-tool-panel.component
     RouterLink,
     LucideAngularModule,
     ButtonDirective,
+    ErrorStateComponent,
     WorkspaceSceneBackdropComponent,
     WorkspaceLeftPanelComponent,
     WorkspaceToolPanelComponent,
@@ -166,32 +170,25 @@ import { WorkspaceToolPanelComponent } from './ui/workspace-tool-panel.component
 
           <!-- Global Error Banner -->
           @if (sessionService.errorState(); as err) {
-            <div
-              role="alert"
+            <ff-error-state
               data-testid="workspace-error-banner"
-              class="p-3.5 rounded-xl border border-red-500/40 bg-red-500/10 text-red-900 dark:text-red-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-              [class.bg-red-950/75]="isDarkScene()"
-              [class.text-red-100]="isDarkScene()"
-            >
-              <div class="space-y-0.5">
-                <div class="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
-                  <lucide-icon name="alert-triangle" [size]="14" aria-hidden="true"></lucide-icon>
-                  <span>{{ err.isOffline ? 'Mất kết nối mạng' : 'Không thể thực hiện thao tác' }}</span>
-                  @if (err.code) {
-                    <span class="font-mono px-1.5 py-0.5 rounded bg-red-500/15 text-[11px]">{{ err.code }}</span>
-                  }
-                </div>
-                <p class="text-xs sm:text-sm m-0">{{ err.message }}</p>
-              </div>
-              <div class="flex items-center gap-2 shrink-0">
-                <button type="button" appButton variant="outline" size="sm" (click)="refreshWorkspace()">
-                  Thử lại
-                </button>
-                <button type="button" appButton variant="ghost" size="sm" (click)="sessionService.clearError()">
-                  Đóng
-                </button>
-              </div>
-            </div>
+              [title]="
+                err.isOffline
+                  ? 'Mất kết nối mạng'
+                  : err.isTimeout
+                    ? 'Yêu cầu quá thời gian chờ'
+                    : 'Không thể thực hiện thao tác'
+              "
+              [message]="err.message"
+              [code]="err.code"
+              [correlationId]="err.correlationId"
+              retryLabel="Thử lại"
+              [showRetry]="true"
+              [dismissible]="true"
+              [compact]="true"
+              (retry)="refreshWorkspace()"
+              (dismiss)="sessionService.clearError()"
+            />
           }
 
           <!-- Session Finalized Success Banner -->
@@ -655,7 +652,7 @@ import { WorkspaceToolPanelComponent } from './ui/workspace-tool-panel.component
     </div>
   `,
 })
-export class WorkspaceComponent implements OnInit {
+export class WorkspaceComponent implements OnInit, HasPendingChanges {
   readonly sessionService = inject(WorkspaceSessionService);
   readonly studioStore = inject(WorkspaceStudioStore);
   readonly audioService = inject(AmbientAudioService);
@@ -663,6 +660,7 @@ export class WorkspaceComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
   private readonly titleService = inject(Title);
+  private readonly appToast = inject(AppToastService);
 
   private readonly originalTitle = this.titleService.getTitle();
   private lastChimeTick = this.sessionService.timerCompletedTick();
@@ -837,7 +835,7 @@ export class WorkspaceComponent implements OnInit {
 
       if (event.key === 'Escape') {
         if (this.finalizeModalOpen()) {
-          this.closeFinalizeModal();
+          return;
         } else if (this.studioStore.activeToolPopover() !== null) {
           this.studioStore.closeToolPopover();
         } else if (this.mobileLeftOpen()) {
@@ -878,6 +876,14 @@ export class WorkspaceComponent implements OnInit {
         window.removeEventListener('beforeunload', onBeforeUnload);
       }
     });
+  }
+
+  hasPendingChanges(): boolean {
+    return this.sessionService.isRunning();
+  }
+
+  getPendingChangesMessage(): string {
+    return 'Phiên học Pomodoro vẫn đang chạy. Bạn có chắc muốn rời khỏi Không gian học tập?';
   }
 
   ngOnInit(): void {
@@ -948,6 +954,10 @@ export class WorkspaceComponent implements OnInit {
           if (serializedNotes.length > 0) {
             this.sessionService.setScratchpadNote(serializedNotes);
           }
+          this.appToast.success(
+            'Phiên học đã bắt đầu',
+            'Chúc bạn tập trung hiệu quả.'
+          );
         },
         error: () => {
           if (
@@ -982,6 +992,10 @@ export class WorkspaceComponent implements OnInit {
         next: () => {
           this.finalizeModalOpen.set(false);
           this.switchTaskWarning.set(null);
+          this.appToast.success(
+            'Đã hoàn tất phiên học',
+            'Tiến độ và Key Takeaways của bạn đã được lưu.'
+          );
           this.refreshWorkspace();
         },
       });
@@ -990,6 +1004,10 @@ export class WorkspaceComponent implements OnInit {
   onAttemptSwitchOutsideTask(_task: TaskResponse): void {
     this.switchTaskWarning.set(
       'Cần hoàn tất hoặc dừng sớm phiên hiện tại trước khi chuyển sang nhiệm vụ khác'
+    );
+    this.appToast.warn(
+      'Đang trong phiên tập trung',
+      'Vui lòng hoàn thành hoặc kết thúc phiên hiện tại trước khi chuyển sang nhiệm vụ khác ngoài phiên.'
     );
   }
 
@@ -1032,6 +1050,10 @@ export class WorkspaceComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
+          this.appToast.success(
+            'Đã hoàn tất Key Takeaway',
+            'Lịch sử phiên học đã được cập nhật.'
+          );
           this.refreshWorkspace();
         },
       });

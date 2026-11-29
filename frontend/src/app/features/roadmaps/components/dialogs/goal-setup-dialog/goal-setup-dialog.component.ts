@@ -3,12 +3,14 @@ import {
   Component,
   computed,
   effect,
+  inject,
   input,
   output,
   signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { AppConfirmService } from '../../../../../core/services/app-confirm.service';
 import {
   CreateRoadmapRequest,
   DraftKnowledgeAttachment,
@@ -22,14 +24,30 @@ export interface BaselineLevelOption {
   description: string;
 }
 
-function getDefaultDeadlineIso(weeksAhead = 12): string {
-  const now = new Date();
-  const target = new Date(now.getTime() + weeksAhead * 7 * 24 * 60 * 60 * 1000);
-  return target.toISOString().split('T')[0];
+function formatLocalDateIso(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
 }
 
-function getTodayIso(): string {
-  return new Date().toISOString().split('T')[0];
+export function getDefaultDeadlineIso(weeksAhead = 12, now: Date = new Date()): string {
+  const target = new Date(now.getFullYear(), now.getMonth(), now.getDate() + weeksAhead * 7);
+  return formatLocalDateIso(target);
+}
+
+export function getTodayIso(now: Date = new Date()): string {
+  return formatLocalDateIso(now);
+}
+
+function parseLocalDateIso(isoDate: string): Date | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate.trim());
+  if (!match) {
+    const parsed = new Date(isoDate);
+    return Number.isNaN(parsed.getTime()) ? null : parsed;
+  }
+  const parsed = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
 
 @Component({
@@ -41,9 +59,12 @@ function getTodayIso(): string {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GoalSetupDialogComponent {
+  private readonly appConfirm = inject(AppConfirmService);
+
   readonly initialTitle = input<string>('');
   readonly initialLevel = input<PriorKnowledgeLevel>('BEGINNER');
   readonly initialWeeklyHours = input<number>(12);
+  readonly initialDeadline = input<string | null>(null);
   readonly isSubmitting = input<boolean>(false);
 
   readonly submitGoal = output<CreateRoadmapRequest>();
@@ -57,7 +78,12 @@ export class GoalSetupDialogComponent {
   readonly goalTitle = signal<string>('');
   readonly currentLevel = signal<PriorKnowledgeLevel>('BEGINNER');
   readonly weeklyHours = signal<number>(12);
-  readonly targetDeadline = signal<string>(getDefaultDeadlineIso(12));
+  private readonly defaultDeadline = getDefaultDeadlineIso(12);
+  private readonly initialEffectiveDeadline = computed<string>(() => {
+    const passed = this.initialDeadline()?.trim();
+    return passed ? passed : this.defaultDeadline;
+  });
+  readonly targetDeadline = signal<string>(this.defaultDeadline);
   readonly validationError = signal<string | null>(null);
 
   readonly attachments = signal<DraftKnowledgeAttachment[]>([]);
@@ -67,6 +93,15 @@ export class GoalSetupDialogComponent {
   readonly isAttachmentLimitReached = computed<boolean>(
     () => this.attachments().length >= this.maxAttachments
   );
+  readonly isDirty = computed<boolean>(() => {
+    if (this.goalTitle().trim() !== this.initialTitle().trim()) return true;
+    if (this.currentLevel() !== this.initialLevel()) return true;
+    if (this.weeklyHours() !== this.initialWeeklyHours()) return true;
+    if (this.targetDeadline() !== this.initialEffectiveDeadline()) return true;
+    if (this.attachments().length > 0) return true;
+    if (this.urlInputValue().trim().length > 0) return true;
+    return false;
+  });
 
   readonly quickSuggestions: readonly string[] = [
     'Chứng chỉ AWS Solutions Architect',
@@ -106,11 +141,12 @@ export class GoalSetupDialogComponent {
   readonly remainingDays = computed<number>(() => {
     const deadlineStr = this.targetDeadline();
     if (!deadlineStr) return 84;
-    const target = new Date(deadlineStr);
-    if (Number.isNaN(target.getTime())) return 84;
+    const target = parseLocalDateIso(deadlineStr);
+    if (!target) return 84;
     const now = new Date();
-    const diffMs = target.getTime() - now.getTime();
-    const days = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+    const todayLocal = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const diffMs = target.getTime() - todayLocal.getTime();
+    const days = Math.round(diffMs / (1000 * 60 * 60 * 24));
     return Math.max(7, days);
   });
 
@@ -126,18 +162,16 @@ export class GoalSetupDialogComponent {
     return Math.max(1, Math.round((this.totalEstimatedHours() * 60) / 30));
   });
 
-  readonly estimatedMilestones = computed<number>(() => {
-    return Math.max(3, Math.min(8, Math.round(this.remainingWeeks() / 2)));
-  });
-
   constructor() {
     effect(() => {
       const title = this.initialTitle();
       const level = this.initialLevel();
       const hours = this.initialWeeklyHours();
+      const deadline = this.initialEffectiveDeadline();
       this.goalTitle.set(title);
       this.currentLevel.set(level);
       this.weeklyHours.set(hours);
+      this.targetDeadline.set(deadline);
       this.validationError.set(null);
     });
   }
@@ -295,6 +329,7 @@ export class GoalSetupDialogComponent {
     }
 
     this.validationError.set(null);
+    const effectiveTargetDate = this.targetDeadline() || this.defaultDeadline;
     const payload: CreateRoadmapRequest = {
       title: trimmed,
       description: trimmed,
@@ -302,11 +337,11 @@ export class GoalSetupDialogComponent {
       goal_description: trimmed,
       prior_knowledge_level: this.currentLevel(),
       start_date: getTodayIso(),
-      target_date: this.targetDeadline() || getDefaultDeadlineIso(12),
+      target_date: effectiveTargetDate,
       weekly_commitment_hours: this.weeklyHours(),
       input_provenance: {
         target_date:
-          (this.targetDeadline() || getDefaultDeadlineIso(12)) !== getDefaultDeadlineIso(12)
+          effectiveTargetDate !== this.defaultDeadline
             ? 'USER_EXPLICIT'
             : 'USER_CONFIRMED',
         prior_knowledge_level:
@@ -324,7 +359,15 @@ export class GoalSetupDialogComponent {
     this.submitGoal.emit(payload);
   }
 
-  onCancel(): void {
+  async onCancel(): Promise<void> {
+    if (this.isDirty()) {
+      const confirmed = await this.appConfirm.confirmDiscardUnsaved(
+        'Thông tin mục tiêu và tài liệu đính kèm bạn vừa nhập sẽ không được lưu nếu đóng ngay bây giờ.'
+      );
+      if (!confirmed) {
+        return;
+      }
+    }
     this.canceled.emit();
   }
 }

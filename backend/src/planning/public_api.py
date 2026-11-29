@@ -1,10 +1,20 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
-from typing import Any, Protocol
+from typing import Any, Final, Protocol
 from uuid import UUID
 
 from src.shared_kernel.domain.events import DomainEvent
+
+WEEKLY_REVIEW_COMPLETED_EVENT_TYPE: Final[str] = "WeeklyReviewCompleted"
+
+
+@dataclass(frozen=True, slots=True)
+class WeeklyReviewCompletedPayloadDTO:
+    """Outbox payload contract consumed by Planning on `WeeklyReviewCompleted` (FR-REPORT-002)."""
+
+    user_id: UUID
+    roadmap_id: UUID | None = None
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -168,6 +178,9 @@ class PlanningActiveRoadmapDTO:
     progress_pct: float
     next_task_code: str | None
     next_task_title: str | None
+    weekly_reschedule_budget: int = 3
+    weekly_reschedule_used: int = 0
+    weekly_reschedule_remaining: int = 3
 
 
 @dataclass(frozen=True, slots=True)
@@ -184,6 +197,7 @@ class PlanningDashboardScheduleBlockDTO:
     duration_minutes: int
     roadmap_code: str
     description: str | None = None
+    learning_resources: tuple[dict[str, Any], ...] = ()
 
 
 class PlanningDashboardQueryPort(Protocol):
@@ -234,6 +248,10 @@ class RoadmapExecutionContextDTO:
     weekly_reschedule_budget: int
     weekly_reschedule_used: int
     budget_week_start: date | None
+
+    @property
+    def weekly_reschedule_remaining(self) -> int:
+        return max(0, self.weekly_reschedule_budget - self.weekly_reschedule_used)
 
 
 @dataclass(frozen=True, slots=True)
@@ -448,3 +466,72 @@ async def get_latest_applied_proposal_data(
     """Return latest APPLIED (falling back to DRAFT) proposal_data dicts for `roadmap_id`."""
     port = create_planning_read_query_port(session)
     return await port.get_latest_applied_proposal_data(roadmap_id, limit=limit)
+
+
+@dataclass(frozen=True, slots=True)
+class ProposalQualitySignalsDTO:
+    """Read-only schedule proposal telemetry counts exposed by Planning for Evaluation."""
+
+    total_proposals: int = 0
+    applied_proposals: int = 0
+    discarded_proposals: int = 0
+    draft_proposals: int = 0
+    edited_proposals: int = 0
+    total_user_edits: int = 0
+    roadmap_ids: tuple[UUID, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class SystemProposalQualitySignalsDTO:
+    """Read-only system-wide schedule proposal telemetry counts exposed by Planning for Admin Telemetry (UC-28)."""
+
+    total_proposals: int = 0
+    applied_proposals: int = 0
+    discarded_proposals: int = 0
+    draft_proposals: int = 0
+    edited_proposals: int = 0
+    total_user_edits: int = 0
+    active_users_count: int = 0
+    total_roadmaps_count: int = 0
+    roadmap_ids: tuple[UUID, ...] = ()
+
+
+class PlanningQualityTelemetryPort(Protocol):
+    """Cross-context read-only query port for ScheduleProposal & Roadmap quality telemetry."""
+
+    async def get_proposal_quality_signals(
+        self,
+        user_id: UUID,
+        *,
+        roadmap_id: UUID | None = None,
+        since: datetime | None = None,
+    ) -> ProposalQualitySignalsDTO: ...
+
+    async def get_system_proposal_quality_signals(
+        self,
+        *,
+        user_id: UUID | None = None,
+        roadmap_id: UUID | None = None,
+        since: datetime | None = None,
+    ) -> SystemProposalQualitySignalsDTO: ...
+
+
+_planning_quality_telemetry_factory: Any = None
+
+
+def register_planning_quality_telemetry_factory(factory: Any) -> None:
+    global _planning_quality_telemetry_factory
+    _planning_quality_telemetry_factory = factory
+
+
+def create_planning_quality_telemetry_port(session: Any) -> PlanningQualityTelemetryPort:
+    global _planning_quality_telemetry_factory
+    if _planning_quality_telemetry_factory is None:
+        import importlib
+
+        importlib.import_module(
+            "src.planning.infrastructure.adapters.planning_quality_telemetry_adapter"
+        )
+    assert callable(_planning_quality_telemetry_factory)
+    res: PlanningQualityTelemetryPort = _planning_quality_telemetry_factory(session)
+    return res

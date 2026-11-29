@@ -23,6 +23,7 @@ from src.account.application.use_cases.calendar.sync_schedule_blocks_use_case im
     SyncScheduleBlocksToGoogleUseCase,
 )
 from src.account.application.use_cases.calendar.webcal_use_cases import (
+    ExportUserCalendarIcsUseCase,
     GetWebcalIcsFeedUseCase,
     GetWebcalStatusUseCase,
     RevokeWebcalTokenUseCase,
@@ -32,6 +33,7 @@ from src.account.application.use_cases.calendar.webcal_use_cases import (
 
 __all__ = [
     "DisconnectGoogleCalendarUseCase",
+    "ExportUserCalendarIcsUseCase",
     "GetCalendarConnectionStatusUseCase",
     "GetWebcalIcsFeedUseCase",
     "GetWebcalStatusUseCase",

@@ -908,15 +908,15 @@ async def test_metric2_self_correction_post_retry_recovery_and_single_quota_comm
 
     assert saved_proposal.status == ScheduleProposalStatus.DRAFT
     assert saved_proposal.proposal_data["attempts_used"] == 2
-    assert saved_proposal.proposal_data["judge_status"] == "PASSED"
-    assert saved_proposal.proposal_data["judge_skipped"] is False
+    assert saved_proposal.proposal_data["judge_status"] == "SKIPPED"
+    assert saved_proposal.proposal_data["judge_skipped"] is True
     # Quota committed exactly ONCE across 2 LLM attempts, 0 releases:
-    # Attempt 1 fails Tier 1/2 before Critics/Judge (150 prompt, 220 completion);
-    # Attempt 2 runs Decomposer (150, 220) + 2 Critics (25*2, 10*2) + parallel Judge (40, 15).
+    # Attempt 1 fails Tier 1/2 (150 prompt, 220 completion);
+    # Attempt 2 runs Decomposer (150, 220) with Tier 3 Judge skipped by default on hot path.
     assert len(quota_facade.committed) == 1
     assert quota_facade.committed[0][0] == reservation_id
-    assert quota_facade.committed[0][1] == 390
-    assert quota_facade.committed[0][2] == 475
+    assert quota_facade.committed[0][1] == 300
+    assert quota_facade.committed[0][2] == 440
     assert len(quota_facade.released) == 0
 
     # Verify SSE stream emitted `validation_retry` followed by `completed`

@@ -1,0 +1,260 @@
+<div class="min-h-[calc(100vh-8rem)] bg-[var(--surface)] text-[var(--on-surface)] py-6 sm:py-10 px-4 sm:px-6">
+  <div class="max-w-3xl mx-auto space-y-6">
+    <!-- Calm Editorial Header -->
+    <header class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <div class="min-w-0 space-y-1.5">
+        <h1 class="m-0 font-serif text-2xl sm:text-[30px] font-medium tracking-tight text-[var(--on-surface)] leading-tight">
+          Thông báo
+        </h1>
+        <p class="m-0 text-sm text-[var(--on-surface-variant)] leading-relaxed">
+          Cập nhật về lộ trình, lịch học và phiên tập trung của bạn.
+        </p>
+      </div>
+
+      <button
+        type="button"
+        data-testid="notifications-mark-all-btn"
+        (click)="onMarkAllRead()"
+        [disabled]="unreadCount() === 0 || markingAllRead()"
+        class="inline-flex min-h-9 shrink-0 self-start sm:self-auto cursor-pointer items-center gap-2 rounded-full border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-4 py-1.5 text-xs font-medium text-[var(--on-surface)] transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
+      >
+        <lucide-icon name="check-check" [size]="14" aria-hidden="true" />
+        <span>{{ markingAllRead() ? 'Đang cập nhật...' : 'Đánh dấu đã đọc tất cả' }}</span>
+      </button>
+    </header>
+
+    <!-- Soft Segmented Pill Switcher -->
+    <div
+      role="tablist"
+      aria-label="Lọc thông báo"
+      class="flex flex-wrap items-center justify-between gap-3"
+    >
+      <div class="inline-flex items-center rounded-full bg-[var(--surface-container)] p-1">
+        <button
+          type="button"
+          role="tab"
+          data-testid="notifications-filter-all"
+          [attr.aria-selected]="activeFilter() === 'all'"
+          (click)="setFilter('all')"
+          class="inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
+          [ngClass]="
+            activeFilter() === 'all'
+              ? 'bg-[var(--surface-container-lowest)] text-[var(--on-surface)] shadow-xs'
+              : 'text-[var(--on-surface-variant)] hover:text-[var(--on-surface)]'
+          "
+        >
+          <span>Tất cả</span>
+          <span class="tabular-nums opacity-75">({{ total() }})</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          data-testid="notifications-filter-unread"
+          [attr.aria-selected]="activeFilter() === 'unread'"
+          (click)="setFilter('unread')"
+          class="inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
+          [ngClass]="
+            activeFilter() === 'unread'
+              ? 'bg-[var(--surface-container-lowest)] text-[var(--on-surface)] shadow-xs'
+              : 'text-[var(--on-surface-variant)] hover:text-[var(--on-surface)]'
+          "
+        >
+          <span>Chưa đọc</span>
+          <span class="tabular-nums opacity-75">({{ unreadCount() }})</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Content Area -->
+    @if (loading() && displayedItems().length === 0) {
+      <div
+        data-testid="notifications-loading"
+        role="status"
+        aria-live="polite"
+        aria-label="Đang tải danh sách thông báo"
+        class="rounded-3xl bg-[var(--surface-container-lowest)] border border-[var(--outline-variant)]/70 shadow-[0_2px_12px_rgba(0,0,0,0.025)] overflow-hidden divide-y divide-[var(--surface-container)]"
+      >
+        @for (row of skeletonPlaceholders; track row) {
+          <div class="py-4 px-5 animate-pulse">
+            <div class="flex items-start gap-4">
+              <div class="h-[38px] w-[38px] shrink-0 rounded-full bg-[var(--surface-container)]"></div>
+              <div class="flex-1 space-y-2.5">
+                <div class="h-4 w-2/5 rounded bg-[var(--surface-container)]"></div>
+                <div class="h-3.5 w-full rounded bg-[var(--surface-container-low)]"></div>
+                <div class="h-3 w-28 rounded bg-[var(--surface-container-low)]"></div>
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+    } @else if (error(); as errMsg) {
+      <ff-error-state
+        data-testid="notifications-error-state"
+        title="Không thể tải danh sách thông báo"
+        [message]="errMsg"
+        [correlationId]="errorCorrelationId()"
+        (retry)="onRetry()"
+      />
+    } @else if (displayedItems().length === 0) {
+      @if (activeFilter() === 'unread') {
+        <ff-empty-state
+          data-testid="notifications-empty-state"
+          icon="check-circle-2"
+          title="Bạn đã đọc hết thông báo"
+          description="Không còn thông báo chưa đọc nào. Bạn có thể xem lại toàn bộ lịch sử thông báo nếu cần."
+          actionLabel="Xem tất cả thông báo"
+          (actionClick)="setFilter('all')"
+        />
+      } @else {
+        <ff-empty-state
+          data-testid="notifications-empty-state"
+          icon="bell"
+          title="Chưa có thông báo nào"
+          description="Các cập nhật về lịch học, nhắc nhở quá hạn và tiến độ phiên học sẽ hiển thị tại đây."
+          actionLabel="Về Tổng quan"
+          actionRouterLink="/dashboard"
+        />
+      }
+    } @else {
+      <div
+        data-testid="notifications-list"
+        class="space-y-6"
+      >
+        @for (group of groupedNotifications(); track group.key) {
+          <section
+            [attr.data-testid]="'notifications-group-' + group.key"
+            class="space-y-2.5"
+          >
+            <div class="flex items-center justify-between px-1">
+              <h2 class="m-0 font-sans text-[12px] font-semibold uppercase tracking-[0.06em] text-[var(--on-surface-variant)]">
+                {{ group.label }}
+              </h2>
+              <span class="text-xs text-[var(--on-surface-variant)] tabular-nums">
+                {{ group.unreadCount > 0 ? group.unreadCount + ' mới' : group.items.length + ' cập nhật' }}
+              </span>
+            </div>
+
+            <div class="rounded-3xl bg-[var(--surface-container-lowest)] border border-[var(--outline-variant)]/70 shadow-[0_2px_12px_rgba(0,0,0,0.025)] overflow-hidden divide-y divide-[var(--surface-container)]">
+              @for (item of group.items; track item.id) {
+                @let meta = getTypeMeta(item.notification_type);
+                <div
+                  role="button"
+                  tabindex="0"
+                  data-testid="notifications-page-item"
+                  [attr.data-notification-id]="item.id"
+                  [attr.data-unread]="!item.is_read"
+                  [attr.aria-label]="item.title + (item.is_read ? '' : ' (Chưa đọc)')"
+                  (click)="onNotificationClick(item)"
+                  (keydown.enter)="onNotificationClick(item)"
+                  (keydown.space)="$event.preventDefault(); onNotificationClick(item)"
+                  class="group w-full cursor-pointer py-4 px-5 flex items-start gap-4 text-left transition-colors hover:bg-[var(--surface-container-low)]/70 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--ring)]"
+                >
+                  <!-- Pastel Circular Icon -->
+                  <div
+                    class="mt-0.5 flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full"
+                    [ngClass]="{
+                      'bg-[var(--warning-soft)] text-[var(--warning)]': meta.tone === 'warning',
+                      'bg-[var(--primary-soft)] text-[var(--primary)]': meta.tone === 'primary',
+                      'bg-[var(--surface-container-low)] text-[var(--on-surface-variant)]': meta.tone === 'neutral'
+                    }"
+                    aria-hidden="true"
+                  >
+                    <lucide-icon [name]="meta.icon" [size]="17" [strokeWidth]="1.75" />
+                  </div>
+
+                  <!-- Center Content -->
+                  <div class="min-w-0 flex-1 space-y-1">
+                    <div class="flex items-center gap-2 min-w-0">
+                      @if (!item.is_read) {
+                        <span
+                          data-testid="notifications-item-unread-dot"
+                          class="h-[7px] w-[7px] shrink-0 rounded-full bg-[var(--primary)]"
+                          aria-hidden="true"
+                        ></span>
+                      }
+                      <h3
+                        class="m-0 font-sans text-[14.5px] leading-snug text-[var(--on-surface)] min-w-0 break-words"
+                        [ngClass]="!item.is_read ? 'font-medium' : 'font-normal opacity-80'"
+                      >
+                        {{ item.title }}
+                      </h3>
+                    </div>
+
+                    <p
+                      class="m-0 text-[13.5px] leading-relaxed text-[var(--on-surface-variant)] text-pretty break-words"
+                      [ngClass]="{ 'opacity-80': item.is_read }"
+                    >
+                      {{ item.content }}
+                    </p>
+
+                    <div class="flex flex-wrap items-center gap-1.5 pt-0.5 text-xs text-[var(--on-surface-variant)]">
+                      <time
+                        [attr.datetime]="item.created_at"
+                        [title]="(item.created_at | date: 'HH:mm dd/MM/yyyy') ?? ''"
+                        class="tabular-nums"
+                      >
+                        {{ formatRelativeTime(item.created_at) }}
+                      </time>
+                      <span aria-hidden="true">·</span>
+                      <span
+                        data-testid="notifications-item-type-badge"
+                        [ngClass]="meta.tone === 'warning' ? 'text-[var(--warning)] font-medium' : 'text-[var(--on-surface-variant)]'"
+                      >
+                        {{ meta.label }}
+                      </span>
+                    </div>
+                  </div>
+
+                  <!-- Right Quick-Triage -->
+                  <div class="shrink-0 flex items-center self-center pl-1">
+                    @if (!item.is_read) {
+                      <button
+                        type="button"
+                        data-testid="notifications-item-mark-read-btn"
+                        aria-label="Đánh dấu đã đọc"
+                        title="Đánh dấu đã đọc"
+                        (click)="$event.stopPropagation(); onMarkSingleRead(item)"
+                        (keydown.enter)="$event.stopPropagation()"
+                        (keydown.space)="$event.stopPropagation()"
+                        class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] text-[var(--on-surface-variant)] transition-colors hover:border-[var(--primary)] hover:bg-[var(--primary-soft)] hover:text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
+                      >
+                        <lucide-icon name="check" [size]="15" [strokeWidth]="2" aria-hidden="true" />
+                      </button>
+                    } @else if (item.resource_url) {
+                      <lucide-icon
+                        name="chevron-right"
+                        [size]="16"
+                        class="text-[var(--on-surface-variant)]/70 transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--primary)]"
+                        aria-hidden="true"
+                      />
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          </section>
+        }
+      </div>
+
+      @if (hasMore()) {
+        <div class="flex justify-center pt-2">
+          <button
+            type="button"
+            data-testid="notifications-load-more-btn"
+            (click)="onLoadMore()"
+            [disabled]="loadingMore()"
+            class="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-5 py-2 text-xs font-medium text-[var(--on-surface)] transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
+          >
+            @if (loadingMore()) {
+              <span class="h-3.5 w-3.5 rounded-full border-2 border-[var(--primary)]/30 border-t-[var(--primary)] animate-spin"></span>
+              <span>Đang tải thêm...</span>
+            } @else {
+              <span>Tải thêm thông báo</span>
+            }
+          </button>
+        </div>
+      }
+    }
+  </div>
+</div>

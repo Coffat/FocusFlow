@@ -31,6 +31,12 @@ class SqlAlchemyUserRepository:
         result = await self.session.execute(stmt)
         return result.scalar_one_or_none()
 
+    async def find_by_id_for_update(self, user_id: uuid.UUID) -> UserORM | None:
+        """Lock and query user record with SELECT ... FOR UPDATE."""
+        stmt = select(UserORM).where(UserORM.id == user_id).with_for_update()
+        result = await self.session.execute(stmt)
+        return result.scalar_one_or_none()
+
     async def create_user_with_quota(
         self, user: UserORM | User | Any, quota: AIQuotaORM | Any = None
     ) -> UserORM:
@@ -119,14 +125,18 @@ class SqlAlchemyUserRepository:
         user_id: uuid.UUID,
         *,
         premium_monthly_limit: int = 300,
+        premium_expires_at: datetime | None = None,
     ) -> None:
-        """Upgrade user's tier to PREMIUM and raise AI quota monthly_limit without committing."""
-        user = await self.find_by_id(user_id)
+        """Upgrade user's tier to PREMIUM, update expiry, and raise AI quota monthly_limit without committing."""
+        user = await self.find_by_id_for_update(user_id)
         if user is not None:
             user.tier = "PREMIUM"
+            if premium_expires_at is not None:
+                user.premium_expires_at = premium_expires_at
             await self.session.flush()
 
-        quota = await self.get_quota_by_user_id(user_id)
+        stmt = select(AIQuotaORM).where(AIQuotaORM.user_id == user_id).with_for_update()
+        quota = (await self.session.execute(stmt)).scalar_one_or_none()
         if quota is None:
             now = datetime.now(UTC)
             quota = AIQuotaORM(
@@ -143,6 +153,76 @@ class SqlAlchemyUserRepository:
         else:
             quota.monthly_limit = max(quota.monthly_limit, premium_monthly_limit)
         await self.session.flush()
+
+    async def find_expired_premium_users_for_update(
+        self,
+        *,
+        now: datetime,
+        limit: int = 100,
+    ) -> list[UserORM]:
+        """Lock a batch of expired PREMIUM users using FOR UPDATE SKIP LOCKED (UC-ACC-10)."""
+        stmt = (
+            select(UserORM)
+            .where(
+                UserORM.tier == "PREMIUM",
+                UserORM.premium_expires_at.is_not(None),
+                UserORM.premium_expires_at < now,
+            )
+            .order_by(UserORM.premium_expires_at.asc())
+            .limit(max(1, min(limit, 500)))
+            .with_for_update(skip_locked=True)
+        )
+        return list((await self.session.execute(stmt)).scalars().all())
+
+    async def downgrade_user_to_free(
+        self,
+        user_id: uuid.UUID,
+        *,
+        free_monthly_limit: int = 30,
+    ) -> None:
+        """Downgrade user's tier to FREE and clamp AI quota safely respecting DB check constraints."""
+        user = await self.find_by_id_for_update(user_id)
+        if user is not None:
+            user.tier = "FREE"
+            await self.session.flush()
+
+        stmt = select(AIQuotaORM).where(AIQuotaORM.user_id == user_id).with_for_update()
+        quota = (await self.session.execute(stmt)).scalar_one_or_none()
+        if quota is not None:
+            reserved = int(quota.reserved_calls or 0)
+            target_limit = max(free_monthly_limit, reserved)
+            quota.used_calls = min(int(quota.used_calls or 0), max(0, target_limit - reserved))
+            quota.monthly_limit = target_limit
+            await self.session.flush()
+
+    async def reset_monthly_quotas_batch(
+        self,
+        *,
+        now: datetime,
+        reset_before: datetime,
+        next_cycle_end: datetime,
+        limit: int = 200,
+    ) -> int:
+        """Reset monthly AI quota used_calls=0 in batches using SKIP LOCKED (UC-ACC-09)."""
+        stmt = (
+            select(AIQuotaORM, UserORM.tier)
+            .join(UserORM, UserORM.id == AIQuotaORM.user_id)
+            .where(AIQuotaORM.cycle_start < reset_before)
+            .order_by(AIQuotaORM.cycle_start.asc())
+            .limit(max(1, min(limit, 500)))
+            .with_for_update(of=AIQuotaORM, skip_locked=True)
+        )
+        rows = (await self.session.execute(stmt)).all()
+        for quota, tier in rows:
+            reserved = int(quota.reserved_calls or 0)
+            tier_limit = 300 if tier == "PREMIUM" else 30
+            quota.used_calls = 0
+            quota.monthly_limit = max(tier_limit, reserved)
+            quota.cycle_start = now
+            quota.cycle_end = next_cycle_end
+        if rows:
+            await self.session.flush()
+        return len(rows)
 
 
 # Legacy alias for backward compatibility

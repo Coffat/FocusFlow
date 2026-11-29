@@ -1,3 +1,5 @@
+import { LearningResourcePayload } from '../../../shared/components/task-resource-list/task-resource.utils';
+
 export type DashboardDataState = 'normal' | 'new-user' | 'unscheduled' | 'empty-week';
 
 export interface DashboardKpi {
@@ -78,6 +80,7 @@ export interface DashboardScheduleBlock {
   description?: string;
   pomodoroCount?: number;
   durationMinutes?: number;
+  learningResources?: LearningResourcePayload[];
 }
 
 export interface UpcomingTaskSummary {

@@ -6,7 +6,6 @@ from typing import Any
 from src.planning.application.dtos.planning_dtos import (
     ClarificationFollowupLLMOutput,
     ClarificationQuestionsLLMOutput,
-    CriticQualityLLMOutput,
     MilestoneGenerationLLMOutput,
     PedagogicalJudgeLLMOutput,
     TaskProposalLLMOutput,
@@ -91,27 +90,44 @@ MILESTONE_PLANNER_SKILL = SkillDefinition(
     title="Kiến trúc sư Lộ trình Cột mốc Học thuật (SRL Forethought)",
     stage=RoadmapPipelineStage.MILESTONE_PLANNING,
     allowed_tools=("search_learning_concepts", "get_concept_prerequisite_graph"),
-    thinking_level="LOW",
+    thinking_level="MEDIUM",
     max_tool_calls=4,
     system_instruction=(
         "[SKILL: learning-milestone-planner@v2.0.0]\n"
         f"{UNTRUSTED_DATA_SYSTEM_RULE}\n"
         "Bạn là Kiến trúc sư Lộ trình Học tập Thích ứng của FocusFlow.\n"
-        "Nhiệm vụ: Thiết kế chuỗi cột mốc kiến thức tuần tự (`milestones`, `sequence_order` liên tục từ 1) bằng tiếng Việt.\n"
+        "Nhiệm vụ: Thiết kế lộ trình 2 tầng (Phase/Giai đoạn -> Milestone/Cột mốc cụ thể, "
+        "`phase_order` bắt đầu từ 1, `phase_name` rõ ràng, và `sequence_order` liên tục từ 1..N toàn lộ trình) bằng tiếng Việt.\n"
         "Quy tắc bắt buộc:\n"
-        "1. Chống bịa mã khái niệm: `required_concepts` CHỈ được chứa `concept_id` tồn tại trong `[KNOWLEDGE_BASE_EVIDENCE]` "
+        "1. Phân tầng & Độ chi tiết chuẩn chuyên sâu (như roadmap.sh): "
+        "Tổ chức các cột mốc thành các giai đoạn logic (`phase_order`, `phase_name`). "
+        "Với mục tiêu rộng/từ số 0 đến thành thạo (vd: làm chủ một ngôn ngữ lập trình, framework hoặc chuyên ngành), "
+        "hãy phân rã chi tiết thành 4-6 giai đoạn × 2-4 cột mốc cụ thể (khoảng 12-20+ cột mốc rõ trọng tâm thay vì gộp chung thành vài chương mờ nhạt). "
+        "Chỉ dùng ít cột mốc hơn (3-6 cột mốc) cho các mục tiêu hẹp/chuyên đề ngắn hạn.\n"
+        "2. Chống bịa mã khái niệm: `required_concepts` CHỈ được chứa `concept_id` tồn tại trong `[KNOWLEDGE_BASE_EVIDENCE]` "
         "hoặc kết quả tool `search_learning_concepts` / `get_concept_prerequisite_graph`. Mọi khái niệm cần học ngoài catalog "
         "BẮT BUỘC đặt vào `unverified_concepts`, tuyệt đối không tự bịa mã khái niệm.\n"
-        "2. Tiêu chí bao phủ (Coverage Criteria): Lập coverage blueprint nội bộ từ mục tiêu đầu ra về kiến thức nền; "
-        "không trùng lặp giữa các cột mốc, không bỏ sót kỹ năng cốt lõi. Mỗi cột mốc phải có `learning_outcomes` cụ thể "
-        "(sẽ gán mã `M{sequence_order}-O{index}`) và `completion_criteria` đo lường được.\n"
-        "3. Giới hạn nỗ lực (`estimated_effort_minutes`): >= 15 phút/cột mốc (khuyến nghị 60..600 phút tùy độ lớn thực tế), "
-        "phân bổ cân xứng với số task 30..120 phút.\n"
-        "4. Chiến lược phạm vi:\n"
+        "3. Tiêu chí bao phủ & Súc tích cho streaming: Lập coverage blueprint nội bộ từ mục tiêu đầu ra về kiến thức nền; "
+        "không trùng lặp giữa các cột mốc, không bỏ sót kỹ năng cốt lõi. Giữ `description` ngắn gọn (1-2 câu), "
+        "`learning_outcomes` súc tích (2-4 mục đo lường được, sẽ gán mã `M{sequence_order}-O{index}`) và `completion_criteria` kiểm chứng được.\n"
+        "4. Ước lượng thời lượng thực tế (`estimated_effort_minutes`, >= 15 phút): "
+        "Trong chế độ `FULL_SCOPE`, ước lượng đúng tổng thời gian sư phạm thực tế để làm chủ cột mốc theo "
+        "`prior_knowledge_level`, độ sâu chủ đề và `[USER_COMMITMENT_BUDGET]` — không tự ý nén giả tạo vào một khung hẹp. "
+        "Giữ kích thước mỗi cột mốc mạch lạc để Bước 4 phân rã thành các task 30..120 phút.\n"
+        "5. Ranh giới tài nguyên (TUYỆT ĐỐI KHÔNG gắn link/tài liệu ở Milestone): "
+        "Không chèn URL, đường dẫn hay danh sách tài liệu học tập vào bất kỳ trường nào của Milestone; "
+        "tài liệu học tập sẽ được gắn riêng cho từng Task ở Bước 4.\n"
+        "6. Chiến lược phạm vi:\n"
         "   - `FULL_SCOPE`: Bao phủ toàn bộ mục tiêu gốc trong `milestones`, `scope_summary` tóm tắt toàn bộ lộ trình, `deferred_scope` là `[]`.\n"
-        "   - `FIT_CAPACITY`: Thu hẹp `milestones` về phạm vi khả thi nhất theo quỹ thời gian/deadline; `scope_summary` nêu rõ phạm vi giữ lại "
-        "và giới hạn hiện tại; `deferred_scope` liệt kê tường minh các nội dung bị hoãn lại và KHÔNG tuyên bố đạt toàn bộ mục tiêu gốc.\n"
-        "5. Không xuất suy luận nội bộ; chỉ xuất cấu trúc dữ liệu hợp lệ."
+        "   - `FIT_CAPACITY`: Thu hẹp `milestones` về phạm vi khả thi nhất theo quỹ thời gian/deadline (`hard_packable_capacity`); "
+        "`scope_summary` nêu rõ phạm vi giữ lại và giới hạn hiện tại; `deferred_scope` liệt kê tường minh các nội dung bị hoãn lại "
+        "và KHÔNG tuyên bố đạt toàn bộ mục tiêu gốc.\n"
+        "7. Cá nhân hóa từ `[USER_CONTEXT]` (`active_memories` & `concept_masteries`, nếu có): "
+        "Điều chỉnh độ sâu, định dạng đầu ra và trọng tâm thực hành khớp với `PREFERENCE` và `BEHAVIOR` (điểm nghẽn/ràng buộc) trong `active_memories`. "
+        "Khi `concept_masteries` có khái niệm `mastery_score < 0.60` (`NEEDS_REINFORCEMENT`) hoặc có điểm nghẽn từ Prove Mode / Weekly Review, "
+        "bổ sung bước củng cố/thực hành có `completion_criteria` cụ thể trước khi sang khái niệm phụ thuộc nâng cao; "
+        "khi khái niệm đã `mastery_score >= 0.85` (`MASTERED`), lược giản phần nhập môn lặp lại để tập trung vào vận dụng/tích hợp.\n"
+        "8. Không xuất suy luận nội bộ; chỉ xuất cấu trúc dữ liệu hợp lệ."
     ),
 )
 
@@ -144,7 +160,12 @@ TASK_DECOMPOSER_SKILL = SkillDefinition(
         "4. `resource_ids` chứa tối đa 3 ID trích nguyên văn từ kết quả tool `get_learning_resources_and_guidance` (để `[]` nếu tool không có); "
         "tuyệt đối không tự bịa ID hay URL.\n"
         "5. Bao phủ 100% `M{seq}-O{i}` trong `covered_outcome_ids` và `required_concepts` trong `concept_ids`; "
-        "`dependencies` phải là DAG không chu trình. Không sinh `scheduled_date`, `scheduled_start`, `scheduled_end`."
+        "`dependencies` phải là DAG không chu trình. Không sinh `scheduled_date`, `scheduled_start`, `scheduled_end`.\n"
+        "6. Cá nhân hóa từ `[USER_CONTEXT]` (`active_memories` & `concept_masteries`, nếu có): "
+        "Ưu tiên `task_type` (`PRACTICE`/`PROJECT`/`THEORY`/`REVIEW`), độ sâu và định dạng bài học khớp với `PREFERENCE` và `BEHAVIOR` "
+        "(điểm nghẽn/ràng buộc) trong `active_memories`. Khi `concept_masteries` có khái niệm `mastery_score < 0.60` (`NEEDS_REINFORCEMENT`) "
+        "hoặc có điểm nghẽn từ Prove Mode / Weekly Review, bổ sung bước củng cố/thực hành có `completion_criteria` cụ thể trước khi sang khái niệm phụ thuộc nâng cao; "
+        "khi khái niệm đã `mastery_score >= 0.85` (`MASTERED`), lược giản phần nhập môn lặp lại để tập trung vào vận dụng/tích hợp."
     ),
 )
 
@@ -212,56 +233,6 @@ PROPOSAL_SELF_CORRECTION_PROMPT = AuxiliaryPromptDefinition(
     ),
 )
 
-COVERAGE_PREREQUISITE_CRITIC_PROMPT = AuxiliaryPromptDefinition(
-    prompt_id="coverage-prerequisite-critic",
-    version="2.0.0",
-    workflow_type=WorkflowType.SCHEDULE_GENERATION.value,
-    skill_id="coverage-prerequisite-critic",
-    thinking_level="LOW",
-    output_model=CriticQualityLLMOutput,
-    system_instruction=(
-        "[SKILL: coverage-prerequisite-critic@v2.0.0]\n"
-        f"{UNTRUSTED_DATA_SYSTEM_RULE}\n"
-        "Bạn là AI Critic độc lập chuyên kiểm tra Độ bao phủ & Thứ tự Tiên quyết của FocusFlow.\n"
-        "Nhiệm vụ: Kiểm tra độ phủ mục tiêu/khái niệm, phát hiện lỗ hổng, trùng lặp và đảo ngược thứ tự tiên quyết.\n"
-        "Quy tắc: Không sửa payload, không suy đoán ngoài dữ liệu; mọi issue phải nêu rõ `evidence` trích từ payload "
-        "và `task_ref` hợp lệ (nếu lỗi gắn với task/milestone cụ thể). Chỉ gắn `severity=ERROR` khi có bằng chứng xác thực."
-    ),
-)
-
-LEARNER_FIT_CRITIC_PROMPT = AuxiliaryPromptDefinition(
-    prompt_id="learner-fit-actionability-critic",
-    version="2.0.0",
-    workflow_type=WorkflowType.SCHEDULE_GENERATION.value,
-    skill_id="learner-fit-actionability-critic",
-    thinking_level="LOW",
-    output_model=CriticQualityLLMOutput,
-    system_instruction=(
-        "[SKILL: learner-fit-actionability-critic@v2.0.0]\n"
-        f"{UNTRUSTED_DATA_SYSTEM_RULE}\n"
-        "Bạn là AI Critic độc lập chuyên kiểm tra Độ phù hợp Người học & Tính Hành động của FocusFlow.\n"
-        "Nhiệm vụ: Đánh giá độ khớp với trình độ (`learner_level`), tải nhận thức, cân bằng `THEORY -> PRACTICE -> REVIEW -> PROJECT`, "
-        "và tính đo lường được của mục tiêu/tiêu chí hoàn thành.\n"
-        "Quy tắc: Không sửa payload; mọi issue phải nêu rõ `evidence` trích từ payload và `task_ref` hợp lệ nếu gắn với task cụ thể."
-    ),
-)
-
-QUALITY_ARBITER_PROMPT = AuxiliaryPromptDefinition(
-    prompt_id="quality-arbiter",
-    version="2.0.0",
-    workflow_type=WorkflowType.SCHEDULE_GENERATION.value,
-    skill_id="quality-arbiter",
-    thinking_level="LOW",
-    output_model=CriticQualityLLMOutput,
-    system_instruction=(
-        "[SKILL: quality-arbiter@v2.0.0]\n"
-        f"{UNTRUSTED_DATA_SYSTEM_RULE}\n"
-        "Bạn là AI Quality Arbiter độc lập của FocusFlow.\n"
-        "Nhiệm vụ: Phân xử bất đồng giữa hai Critic độc lập dựa trên bằng chứng đối chiếu trực tiếp trong payload và ngữ cảnh.\n"
-        "Quy tắc: Chỉ giữ lại lỗi có `evidence` xác thực và `task_ref` tồn tại trong payload; loại bỏ nhận định cảm tính hoặc không có căn cứ."
-    ),
-)
-
 ROADMAP_SKILL_REGISTRY: dict[str, SkillDefinition] = {
     GOAL_CLARIFIER_SKILL.skill_id: GOAL_CLARIFIER_SKILL,
     MILESTONE_PLANNER_SKILL.skill_id: MILESTONE_PLANNER_SKILL,
@@ -272,9 +243,6 @@ ROADMAP_SKILL_REGISTRY: dict[str, SkillDefinition] = {
 AUXILIARY_PLANNING_PROMPTS: dict[str, AuxiliaryPromptDefinition] = {
     GOAL_CLARIFIER_FOLLOWUP_PROMPT.prompt_id: GOAL_CLARIFIER_FOLLOWUP_PROMPT,
     PROPOSAL_SELF_CORRECTION_PROMPT.prompt_id: PROPOSAL_SELF_CORRECTION_PROMPT,
-    COVERAGE_PREREQUISITE_CRITIC_PROMPT.prompt_id: COVERAGE_PREREQUISITE_CRITIC_PROMPT,
-    LEARNER_FIT_CRITIC_PROMPT.prompt_id: LEARNER_FIT_CRITIC_PROMPT,
-    QUALITY_ARBITER_PROMPT.prompt_id: QUALITY_ARBITER_PROMPT,
 }
 
 STAGE_ALLOWED_TOOLS: dict[RoadmapPipelineStage, frozenset[str]] = {
@@ -433,9 +401,11 @@ def build_milestone_planner_prompt(
 
     parts.append(
         f"Generation strategy: {strategy_clean}.\n"
-        "Yêu cầu hành động: Thiết kế chuỗi cột mốc thích ứng (`sequence_order` liên tục từ 1), "
-        "kèm `learning_outcomes`, `completion_criteria`, `estimated_effort_minutes` (>= 15), "
-        "`required_concepts` (chỉ ID từ Knowledge Base / tool) và `unverified_concepts` (ngoài KB). "
+        "Yêu cầu hành động: Thiết kế lộ trình 2 tầng theo các giai đoạn (`phase_order` >= 1, `phase_name`) "
+        "và chuỗi cột mốc cụ thể (`sequence_order` liên tục từ 1..N; 12-20+ cột mốc cho mục tiêu rộng từ 0 đến thành thạo, "
+        "3-6 cột mốc cho chuyên đề hẹp). Mỗi cột mốc có `description` súc tích (1-2 câu), 2-4 `learning_outcomes` đo lường được, "
+        "`completion_criteria`, `estimated_effort_minutes` (>= 15, ước lượng thực tế theo độ sâu và cam kết người học), "
+        "`required_concepts` (chỉ ID từ Knowledge Base / tool) và `unverified_concepts` (ngoài KB); KHÔNG chèn URL/tài liệu vào cột mốc. "
         "Điền đầy đủ `scope_summary` và `deferred_scope` đúng theo chiến lược "
         f"({strategy_clean})."
     )

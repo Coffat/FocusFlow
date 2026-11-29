@@ -30,6 +30,12 @@ class UserORM(Base):
         UniqueConstraint("email", name="uq_users_email"),
         CheckConstraint("role IN ('LEARNER', 'ADMIN')", name="chk_users_role"),
         CheckConstraint("tier IN ('FREE', 'PREMIUM')", name="chk_users_tier"),
+        Index(
+            "idx_users_premium_expires",
+            "tier",
+            "premium_expires_at",
+            postgresql_where=text("tier = 'PREMIUM' AND premium_expires_at IS NOT NULL"),
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
@@ -43,6 +49,10 @@ class UserORM(Base):
     timezone: Mapped[str] = mapped_column(String(50), nullable=False, default="Asia/Ho_Chi_Minh")
     role: Mapped[str] = mapped_column(String(20), nullable=False, default="LEARNER")
     tier: Mapped[str] = mapped_column(String(20), nullable=False, default="FREE")
+    premium_expires_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
     is_locked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
@@ -475,17 +485,37 @@ class PaymentTransactionORM(Base):
     __table_args__ = (
         UniqueConstraint("transaction_ref", name="uq_payment_transactions_ref"),
         CheckConstraint(
-            "gateway_provider IN ('PAYOS', 'VNPAY', 'MOCK')",
+            "gateway_provider IN ('PAYOS', 'MOMO', 'VNPAY', 'MOCK')",
             name="chk_payment_transactions_provider",
         ),
         CheckConstraint("amount_vnd > 0", name="chk_payment_transactions_amount"),
         CheckConstraint(
-            "status IN ('PENDING', 'PAID', 'FAILED', 'CANCELLED', 'REFUNDED')",
+            "status IN ('PENDING', 'PAID', 'FAILED', 'CANCELLED', 'EXPIRED', 'REFUNDED')",
             name="chk_payment_transactions_status",
         ),
         CheckConstraint(
             "(status IN ('PAID', 'REFUNDED') AND paid_at IS NOT NULL) OR (status NOT IN ('PAID', 'REFUNDED') AND paid_at IS NULL)",
             name="chk_payment_transactions_paid_at",
+        ),
+        CheckConstraint(
+            "payment_method IN ('VIETQR', 'MOMO', 'VNPAY')",
+            name="chk_payment_transactions_method",
+        ),
+        CheckConstraint(
+            "plan_code IN ('PREMIUM_MONTHLY', 'PREMIUM_YEARLY')",
+            name="chk_payment_transactions_plan_code",
+        ),
+        Index(
+            "uq_payment_transactions_provider_order",
+            "gateway_provider",
+            "provider_order_id",
+            unique=True,
+            postgresql_where=text("provider_order_id IS NOT NULL"),
+        ),
+        Index(
+            "idx_payment_transactions_pending_expires",
+            "expires_at",
+            postgresql_where=text("status = 'PENDING'"),
         ),
     )
 
@@ -497,11 +527,45 @@ class PaymentTransactionORM(Base):
     )
     transaction_ref: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)
     gateway_provider: Mapped[str] = mapped_column(String(20), nullable=False, default="PAYOS")
+    payment_method: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="VIETQR", server_default=text("'VIETQR'")
+    )
+    plan_code: Mapped[str] = mapped_column(
+        String(32),
+        nullable=False,
+        default="PREMIUM_MONTHLY",
+        server_default=text("'PREMIUM_MONTHLY'"),
+    )
     amount_vnd: Mapped[int] = mapped_column(Integer, nullable=False)
     currency: Mapped[str] = mapped_column(String(10), nullable=False, default="VND")
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="PENDING")
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(UTC) + timedelta(minutes=15),
+    )
+    checkout_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     qr_code_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    qr_code_data: Mapped[str | None] = mapped_column(Text, nullable=True)
+    provider_order_id: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    provider_txn_id: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    payment_instructions: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+    failure_reason: Mapped[str | None] = mapped_column(String(255), nullable=True)
     webhook_signature_verified: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    late_payment_reconciled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    manual_reconciled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    bank_ref_code: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    reconciliation_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    reconciled_by_admin_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL", name="fk_payment_transactions_reconciled_by"),
+        nullable=True,
+    )
+    reconciled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=lambda: datetime.now(UTC)

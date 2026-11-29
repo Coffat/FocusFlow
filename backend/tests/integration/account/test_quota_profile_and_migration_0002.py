@@ -302,10 +302,10 @@ async def test_learner_profile_query_adapter_cold_start_and_persisted() -> None:
         async with async_session_factory() as session:
             adapter = LearnerProfileQueryAdapter(session=session)
 
-            # 1. Cold-start default when no learner_profiles row exists
+            # 1. Cold-start default when no learner_profiles row exists (SRS v1.3: 25m)
             cold_dto = await adapter.get_learner_profile(user_id)
             assert cold_dto.user_id == user_id
-            assert cold_dto.opt_session_minutes == 45
+            assert cold_dto.opt_session_minutes == 25
             assert cold_dto.estimation_bias_beta == 1.0
             assert cold_dto.peak_productivity_slots == {}
             assert cold_dto.is_cold_start is True

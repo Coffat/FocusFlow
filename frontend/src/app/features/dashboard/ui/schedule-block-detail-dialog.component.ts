@@ -22,12 +22,14 @@ import {
   GraduationCap,
 } from 'lucide-angular';
 import { DashboardScheduleBlock } from '../models/dashboard.model';
+import { TaskResourceListComponent } from '../../../shared/components/task-resource-list/task-resource-list.component';
+import { normalizeTaskResources } from '../../../shared/components/task-resource-list/task-resource.utils';
 
 @Component({
   selector: 'app-schedule-block-detail-dialog',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, LucideAngularModule],
+  imports: [CommonModule, LucideAngularModule, TaskResourceListComponent],
   providers: [
     {
       provide: LUCIDE_ICONS,
@@ -55,7 +57,7 @@ import { DashboardScheduleBlock } from '../models/dashboard.model';
         (click)="onBackdropClick($event)"
       >
         <div
-          class="bg-white rounded-2xl shadow-xl border border-neutral-200/80 max-w-md w-full overflow-hidden flex flex-col"
+          class="bg-[var(--p-content-background,var(--surface-container-lowest,#ffffff))] rounded-2xl shadow-xl border border-[var(--p-content-border-color,var(--outline-variant))] max-w-md w-full max-h-[90vh] overflow-hidden flex flex-col"
           (click)="$event.stopPropagation()"
         >
           <!-- Header -->
@@ -115,7 +117,7 @@ import { DashboardScheduleBlock } from '../models/dashboard.model';
           </div>
 
           <!-- Body -->
-          <div class="px-6 py-5 space-y-4 text-xs text-neutral-700">
+          <div class="px-6 py-5 space-y-4 text-xs text-neutral-700 overflow-y-auto">
             <!-- Time Box -->
             <div class="bg-neutral-50 border border-neutral-200/60 rounded-xl p-3 flex items-center justify-between gap-3">
               <div class="flex items-center gap-2">
@@ -182,6 +184,17 @@ import { DashboardScheduleBlock } from '../models/dashboard.model';
                 {{ b.description || 'Phiên học tập tập trung theo lộ trình cá nhân hóa, tối ưu theo phương pháp tự điều hòa học tập (SRL Zimmerman).' }}
               </div>
             </div>
+
+            <!-- Task Learning Resources -->
+            @if (hasTaskResources()) {
+              <div data-testid="dashboard-block-resources">
+                <ff-task-resource-list
+                  [resources]="b.learningResources"
+                  mode="list"
+                  heading="Tài liệu học tập"
+                />
+              </div>
+            }
           </div>
 
           <!-- Footer -->
@@ -221,6 +234,10 @@ export class ScheduleBlockDetailDialogComponent {
       this.onClose();
     }
   }
+
+  readonly hasTaskResources = computed<boolean>(
+    () => normalizeTaskResources(this.block()?.learningResources).length > 0
+  );
 
   readonly durationMinutes = computed(() => {
     const b = this.block();

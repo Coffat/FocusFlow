@@ -1,9 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter, Router } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { Subject, of, throwError, Observable } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
 import { SignInComponent } from './sign-in.component';
 import { AuthService } from '../../../core/services/auth.service';
+import { AppToastService } from '../../../core/services/app-toast.service';
 import { GoogleSsoService } from '../../../core/services/google-sso.service';
 import { TranslationService } from '../../../core/services/translation.service';
 import { LoginResponse } from '../../../models/auth.interface';
@@ -146,6 +147,8 @@ describe('SignInComponent', () => {
     });
 
     it('should call authService.signIn and navigate to /dashboard on success', () => {
+      const appToast = TestBed.inject(AppToastService);
+      const toastSpy = vi.spyOn(appToast, 'success');
       mockAuthService.signIn.mockReturnValue(of(mockLoginResponse));
 
       component.signInForm.setValue({
@@ -162,6 +165,10 @@ describe('SignInComponent', () => {
         rememberMe: true
       });
       expect(component.isLoading()).toBe(false);
+      expect(toastSpy).toHaveBeenCalledWith(
+        'Đăng nhập thành công',
+        'Chào mừng bạn trở lại FocusFlow.',
+      );
       expect(router.navigate).toHaveBeenCalledWith(['/dashboard']);
       expect(component.errorMessage()).toBe('');
     });
@@ -198,6 +205,8 @@ describe('SignInComponent', () => {
     });
 
     it('should handle credential$ event and invoke authService.signInWithGoogle', () => {
+      const appToast = TestBed.inject(AppToastService);
+      const toastSpy = vi.spyOn(appToast, 'success');
       mockAuthService.signInWithGoogle.mockReturnValue(of(mockLoginResponse));
 
       credentialSubject.next('google-id-token-xyz');
@@ -206,6 +215,10 @@ describe('SignInComponent', () => {
         idToken: 'google-id-token-xyz',
         accessToken: ''
       });
+      expect(toastSpy).toHaveBeenCalledWith(
+        'Đăng nhập thành công',
+        'Chào mừng bạn trở lại FocusFlow.',
+      );
       expect(router.navigate).toHaveBeenCalledWith(['/dashboard']);
     });
 
@@ -240,6 +253,137 @@ describe('SignInComponent', () => {
 
       expect(component.isLoading()).toBe(false);
       expect(component.errorMessage()).toContain('Google account not linked');
+    });
+  });
+
+  describe('Session Expired Notice & ReturnUrl Handling', () => {
+    it('displays session-expired infoMessage when query param expired=1 is present', async () => {
+      TestBed.resetTestingModule();
+      await TestBed.configureTestingModule({
+        imports: [SignInComponent],
+        providers: [
+          provideRouter([]),
+          {
+            provide: ActivatedRoute,
+            useValue: { snapshot: { queryParamMap: convertToParamMap({ expired: '1' }) } },
+          },
+          { provide: AuthService, useValue: mockAuthService },
+          { provide: GoogleSsoService, useValue: mockGoogleSsoService },
+          { provide: TranslationService, useValue: mockTranslationService },
+        ],
+      }).compileComponents();
+
+      const localFixture = TestBed.createComponent(SignInComponent);
+      localFixture.detectChanges();
+
+      expect(localFixture.componentInstance.infoMessage()).toBe(
+        'Phiên đăng nhập của bạn đã hết hạn. Vui lòng đăng nhập lại để tiếp tục.',
+      );
+    });
+
+    it('navigates to safe returnUrl after email sign-in', async () => {
+      TestBed.resetTestingModule();
+      await TestBed.configureTestingModule({
+        imports: [SignInComponent],
+        providers: [
+          provideRouter([]),
+          {
+            provide: ActivatedRoute,
+            useValue: {
+              snapshot: { queryParamMap: convertToParamMap({ returnUrl: '/roadmaps/abc?tab=plan' }) },
+            },
+          },
+          { provide: AuthService, useValue: mockAuthService },
+          { provide: GoogleSsoService, useValue: mockGoogleSsoService },
+          { provide: TranslationService, useValue: mockTranslationService },
+        ],
+      }).compileComponents();
+
+      const localFixture = TestBed.createComponent(SignInComponent);
+      const localComponent = localFixture.componentInstance;
+      const localRouter = TestBed.inject(Router);
+      const navigateByUrlSpy = vi.spyOn(localRouter, 'navigateByUrl').mockResolvedValue(true);
+      const navigateSpy = vi.spyOn(localRouter, 'navigate').mockResolvedValue(true);
+      localFixture.detectChanges();
+
+      mockAuthService.signIn.mockReturnValue(of(mockLoginResponse));
+      localComponent.signInForm.setValue({
+        email: 'alex@university.edu',
+        password: 'SecretPassword123',
+        rememberMe: true,
+      });
+
+      localComponent.signIn();
+
+      expect(navigateByUrlSpy).toHaveBeenCalledWith('/roadmaps/abc?tab=plan');
+      expect(navigateSpy).not.toHaveBeenCalled();
+    });
+
+    it('falls back to /dashboard when returnUrl is an unsafe external URL', async () => {
+      TestBed.resetTestingModule();
+      await TestBed.configureTestingModule({
+        imports: [SignInComponent],
+        providers: [
+          provideRouter([]),
+          {
+            provide: ActivatedRoute,
+            useValue: {
+              snapshot: { queryParamMap: convertToParamMap({ returnUrl: 'https://evil.example' }) },
+            },
+          },
+          { provide: AuthService, useValue: mockAuthService },
+          { provide: GoogleSsoService, useValue: mockGoogleSsoService },
+          { provide: TranslationService, useValue: mockTranslationService },
+        ],
+      }).compileComponents();
+
+      const localFixture = TestBed.createComponent(SignInComponent);
+      const localComponent = localFixture.componentInstance;
+      const localRouter = TestBed.inject(Router);
+      const navigateByUrlSpy = vi.spyOn(localRouter, 'navigateByUrl').mockResolvedValue(true);
+      const navigateSpy = vi.spyOn(localRouter, 'navigate').mockResolvedValue(true);
+      localFixture.detectChanges();
+
+      mockAuthService.signIn.mockReturnValue(of(mockLoginResponse));
+      localComponent.signInForm.setValue({
+        email: 'alex@university.edu',
+        password: 'SecretPassword123',
+        rememberMe: true,
+      });
+
+      localComponent.signIn();
+
+      expect(navigateByUrlSpy).not.toHaveBeenCalled();
+      expect(navigateSpy).toHaveBeenCalledWith(['/dashboard']);
+    });
+
+    it('navigates to safe returnUrl after Google sign-in', async () => {
+      TestBed.resetTestingModule();
+      await TestBed.configureTestingModule({
+        imports: [SignInComponent],
+        providers: [
+          provideRouter([]),
+          {
+            provide: ActivatedRoute,
+            useValue: {
+              snapshot: { queryParamMap: convertToParamMap({ returnUrl: '/admin' }) },
+            },
+          },
+          { provide: AuthService, useValue: mockAuthService },
+          { provide: GoogleSsoService, useValue: mockGoogleSsoService },
+          { provide: TranslationService, useValue: mockTranslationService },
+        ],
+      }).compileComponents();
+
+      const localFixture = TestBed.createComponent(SignInComponent);
+      const localRouter = TestBed.inject(Router);
+      const navigateByUrlSpy = vi.spyOn(localRouter, 'navigateByUrl').mockResolvedValue(true);
+      localFixture.detectChanges();
+
+      mockAuthService.signInWithGoogle.mockReturnValue(of(mockLoginResponse));
+      credentialSubject.next('google-id-token-xyz');
+
+      expect(navigateByUrlSpy).toHaveBeenCalledWith('/admin');
     });
   });
 });

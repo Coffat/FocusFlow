@@ -1,8 +1,9 @@
 from datetime import date, datetime
 from typing import Any, Literal
+from urllib.parse import urlsplit
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from src.planning.application.dtos.planning_dtos import (
     ClarificationAnswerItem,
@@ -82,6 +83,8 @@ class MilestoneUpsertItemSchema(BaseModel):
     id: UUID | None = None
     milestone_id: UUID | None = None
     sequence_order: int = Field(default=1, ge=1)
+    phase_name: str | None = Field(default=None, max_length=120)
+    phase_order: int | None = Field(default=None, ge=1)
     title: str = Field(..., min_length=1, max_length=255)
     description: str | None = None
     learning_outcomes: list[str] = Field(default_factory=list)
@@ -98,6 +101,8 @@ class MilestoneResponse(BaseModel):
     id: UUID
     roadmap_id: UUID
     sequence_order: int
+    phase_name: str | None = None
+    phase_order: int | None = None
     title: str
     description: str | None = None
     learning_outcomes: list[str] = Field(default_factory=list)
@@ -165,6 +170,47 @@ class UpdateRoadmapRequest(BaseModel):
     status: str | None = None
 
 
+class PauseRoadmapRequest(BaseModel):
+    """Optional request payload for pausing an active roadmap (UC-22)."""
+
+    pause_start_date: date | None = None
+    pause_end_date: date | None = None
+    reason: str | None = Field(default=None, max_length=500)
+    confirm_soft_overflow: bool = False
+
+    @model_validator(mode="after")
+    def validate_pause_date_range(self) -> "PauseRoadmapRequest":
+        if (
+            self.pause_start_date is not None
+            and self.pause_end_date is not None
+            and self.pause_end_date < self.pause_start_date
+        ):
+            raise ValueError(
+                "Ngày kết thúc tạm dừng (pause_end_date) phải lớn hơn hoặc bằng ngày bắt đầu (pause_start_date)."
+            )
+        return self
+
+
+class ResumeRoadmapRequest(BaseModel):
+    """Optional request payload for resuming a paused roadmap with Domino Shift (UC-22)."""
+
+    confirm_soft_overflow: bool = False
+
+
+class DominoShiftSummarySchema(BaseModel):
+    """Structured summary of the deterministic Domino Shift applied on Pause/Resume (UC-22)."""
+
+    mode: str
+    affected_tasks_count: int = 0
+    affected_blocks_count: int = 0
+    available_days_shifted: int = 0
+    total_shifted_minutes: int = 0
+    projected_end_date: date | None = None
+    deadline_exceeded: bool = False
+    protected_blocks_shifted_count: int = 0
+    soft_overflow_applied: bool = False
+
+
 class RoadmapResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -176,10 +222,20 @@ class RoadmapResponse(BaseModel):
     status: str
     start_date: date | None = None
     target_date: date | None = None
+    weekly_reschedule_budget: int = 3
+    weekly_reschedule_used: int = 0
+    weekly_reschedule_remaining: int = 3
+    budget_week_start: date | None = None
     created_at: datetime
     updated_at: datetime
     goal: GoalResponse | None = None
     preliminary_feasibility: dict[str, Any] | None = None
+
+
+class DominoShiftRoadmapResponse(RoadmapResponse):
+    """Roadmap response enriched with deterministic Domino Shift summary for Pause/Resume."""
+
+    domino_shift_summary: DominoShiftSummarySchema | None = None
 
 
 class SseJobTicketResponse(BaseModel):
@@ -194,11 +250,40 @@ class SseJobTicketResponse(BaseModel):
     streamUrl: str  # noqa: N815
 
 
+_KNOWLEDGE_SOURCE_REF_PREFIX = "#knowledge-source-"
+
+
+def _is_valid_knowledge_source_ref(cleaned: str) -> bool:
+    if not cleaned.startswith(_KNOWLEDGE_SOURCE_REF_PREFIX):
+        return False
+    raw_id = cleaned[len(_KNOWLEDGE_SOURCE_REF_PREFIX) :]
+    if not raw_id or raw_id != raw_id.strip():
+        return False
+    try:
+        return str(UUID(raw_id)) == raw_id.lower()
+    except ValueError:
+        return False
+
+
 class LearningResourceSchema(BaseModel):
     title: str = Field(..., min_length=1, max_length=255)
     url: str = Field(..., min_length=1)
     type: str = Field(default="DOCS")
     description: str | None = None
+
+    @field_validator("url")
+    @classmethod
+    def _validate_safe_resource_url(cls, value: str) -> str:
+        cleaned = value.strip()
+        if _is_valid_knowledge_source_ref(cleaned):
+            return cleaned
+        parsed = urlsplit(cleaned)
+        scheme = (parsed.scheme or "").lower()
+        if scheme not in ("http", "https") or not parsed.netloc:
+            raise ValueError(
+                "URL tài liệu học tập phải bắt đầu bằng http://, https:// hoặc #knowledge-source-<uuid>."
+            )
+        return cleaned
 
 
 class ProposedTaskItemSchema(BaseModel):
@@ -354,7 +439,10 @@ class ScheduledTaskResponse(BaseModel):
     roadmap_id: UUID
     milestone_id: UUID
     title: str
+    description: str | None = None
+    concept_id: str | None = None
     estimated_minutes: int
+    learning_resources: list[LearningResourceSchema] = Field(default_factory=list)
     scheduled_date: date | None = None
     scheduled_start: datetime | None = None
     scheduled_end: datetime | None = None
@@ -390,6 +478,10 @@ class RoadmapDetailResponse(BaseModel):
     status: str
     start_date: date | None = None
     target_date: date | None = None
+    weekly_reschedule_budget: int = 3
+    weekly_reschedule_used: int = 0
+    weekly_reschedule_remaining: int = 3
+    budget_week_start: date | None = None
     created_at: datetime
     updated_at: datetime
     goal: GoalResponse | None = None
@@ -398,3 +490,38 @@ class RoadmapDetailResponse(BaseModel):
     scheduled_tasks: list[ScheduledTaskResponse] = Field(default_factory=list)
     current_draft_proposal: ScheduleProposalResponse | None = None
     preliminary_feasibility: dict[str, Any] | None = None
+
+
+class ScheduleChangeLogItemResponse(BaseModel):
+    id: UUID
+    roadmap_id: UUID
+    roadmap_title: str = ""
+    schedule_id: UUID | None = None
+    task_id: UUID | None = None
+    trigger_type: str
+    action_type: str
+    reason: str | None = None
+    affected_tasks_count: int = 0
+    total_shifted_minutes: int = 0
+    diff_payload: dict[str, Any] = Field(default_factory=dict)
+    disruption_category: str | None = None
+    counts_toward_budget: bool = True
+    created_at: datetime
+
+
+class ActivePauseItemResponse(BaseModel):
+    id: UUID
+    roadmap_id: UUID
+    roadmap_title: str = ""
+    pause_start_date: date
+    pause_end_date: date
+    shifted_days: int
+    reason: str | None = None
+    status: str = "ACTIVE"
+    created_at: datetime | None = None
+    updated_at: datetime | None = None
+
+
+class ScheduleChangeHistoryResponse(BaseModel):
+    items: list[ScheduleChangeLogItemResponse] = Field(default_factory=list)
+    active_pauses: list[ActivePauseItemResponse] = Field(default_factory=list)

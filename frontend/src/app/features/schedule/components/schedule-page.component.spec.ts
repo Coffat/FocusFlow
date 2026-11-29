@@ -1,48 +1,53 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { ConfirmationService, MessageService } from 'primeng/api';
 import { vi } from 'vitest';
 import { SchedulePageComponent } from './schedule-page.component';
-import { ScheduleService, getLocalMondayIso } from '../services/schedule.service';
+import { ScheduleStore } from '../data/schedule.store';
+import { getLocalMondayIso } from '../models/schedule.model';
 
 describe('SchedulePageComponent', () => {
   let component: SchedulePageComponent;
   let fixture: ComponentFixture<SchedulePageComponent>;
   let httpMock: HttpTestingController;
+  let router: Router;
+  let store: ScheduleStore;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [SchedulePageComponent],
       providers: [
-        ScheduleService,
         provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
+        provideNoopAnimations(),
+        ConfirmationService,
+        MessageService,
       ],
     }).compileComponents();
+
+    store = TestBed.inject(ScheduleStore);
+    store.reset();
 
     fixture = TestBed.createComponent(SchedulePageComponent);
     component = fixture.componentInstance;
     httpMock = TestBed.inject(HttpTestingController);
+    router = TestBed.inject(Router);
   });
 
   afterEach(() => {
     httpMock.verify();
   });
 
-  function flushInitialLoad() {
+  function flushInitialLoad(items: unknown[] = []) {
     fixture.detectChanges();
     httpMock.expectOne('/api/v1/account/calendar/status').flush({
       connected: false,
       provider: 'GOOGLE',
       sync_status: 'REVOKED',
-    });
-    const monday = getLocalMondayIso(0);
-    httpMock.expectOne(`/api/v1/tasks/schedule/week?week_start=${monday}`).flush({
-      week_start: monday,
-      week_end: monday,
-      items: [],
     });
     httpMock.expectOne('/api/v1/roadmaps').flush([
       {
@@ -51,37 +56,75 @@ describe('SchedulePageComponent', () => {
         goal_id: 'g-1',
         title: 'Lộ trình Python',
         status: 'ACTIVE',
+        weekly_reschedule_budget: 3,
+        weekly_reschedule_used: 1,
+        weekly_reschedule_remaining: 2,
         created_at: '2026-11-18T00:00:00Z',
         updated_at: '2026-11-18T00:00:00Z',
       },
+      {
+        id: 'rm-paused',
+        user_id: 'u-1',
+        goal_id: 'g-2',
+        title: 'Lộ trình IELTS',
+        status: 'PAUSED',
+        weekly_reschedule_budget: 3,
+        weekly_reschedule_used: 0,
+        weekly_reschedule_remaining: 3,
+        created_at: '2026-11-10T00:00:00Z',
+        updated_at: '2026-11-15T00:00:00Z',
+      },
     ]);
+    const monday = getLocalMondayIso(0);
+    httpMock.expectOne(`/api/v1/tasks/schedule/week?week_start=${monday}`).flush({
+      week_start: monday,
+      week_end: monday,
+      items,
+      availability_mode: 'MODE_B',
+      availability_windows: [],
+      external_busy_blocks: [],
+    });
     fixture.detectChanges();
   }
 
-  it('khởi tạo trang thời khóa biểu thành công và không gọi endpoint /calendar/tokens/reset', () => {
-    flushInitialLoad();
-    expect(component).toBeTruthy();
-    expect(component.isDrawerOpen()).toBe(false);
+  it('hiển thị empty state chuẩn Architectural Focus kèm CTA tới /roadmaps và /tasks khi tuần trống', () => {
+    flushInitialLoad([]);
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-testid="schedule-empty-state"]')).toBeTruthy();
+    expect(el.textContent).toContain('Thời khóa biểu');
+    expect(el.textContent).toContain('Quản lý Lộ trình học');
+    expect(el.textContent).toContain('Mở danh sách Nhiệm vụ');
   });
 
-  it('mở và đóng Quick Drawer khi nhấn nút và phím Escape', () => {
-    flushInitialLoad();
-    component.openQuickDrawer();
-    fixture.detectChanges();
-    expect(component.isDrawerOpen()).toBe(true);
+  it('lọc thời khóa biểu theo chip Roadmap và chuyển đổi chế độ Tuần / Ngày / Danh sách', () => {
+    flushInitialLoad([]);
+    const monday = getLocalMondayIso(0);
 
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    fixture.detectChanges();
-    expect(component.isDrawerOpen()).toBe(false);
+    component.selectRoadmapFilter('rm-1');
+    const req = httpMock.expectOne(
+      `/api/v1/tasks/schedule/week?week_start=${monday}&roadmap_id=rm-1`
+    );
+    expect(req.request.method).toBe('GET');
+    req.flush({ week_start: monday, week_end: monday, items: [] });
+
+    component.setViewMode('day');
+    expect(store.viewMode()).toBe('day');
+    component.setViewMode('list');
+    expect(store.viewMode()).toBe('list');
   });
 
-  it('Quick Drawer gọi POST /api/v1/roadmaps/{id}/reoptimize-schedule khi chọn tái tối ưu lịch', () => {
-    flushInitialLoad();
-    component.openQuickDrawer();
-    component.selectedActionType.set('REOPTIMIZE_SCHEDULE');
-    component.selectedDrawerRoadmapId.set('rm-1');
-    component.applyTodayAdjustment();
+  it('mở Adaptation Drawer tải schedule-changes, gọi reoptimize-schedule và điều hướng sang /roadmaps/{id}', () => {
+    flushInitialLoad([]);
+    const navSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
 
+    component.openAdaptationDrawer();
+    httpMock.expectOne('/api/v1/planning/schedule-changes?limit=30').flush({
+      items: [],
+      active_pauses: [],
+    });
+    expect(component.isAdaptationDrawerOpen()).toBe(true);
+
+    component.onReoptimizeRoadmap('rm-1');
     const req = httpMock.expectOne('/api/v1/roadmaps/rm-1/reoptimize-schedule');
     expect(req.request.method).toBe('POST');
     req.flush({
@@ -91,28 +134,253 @@ describe('SchedulePageComponent', () => {
       status: 'DRAFT',
       is_valid: true,
       has_soft_overflow: false,
+      judge_status: 'PASSED',
+      is_partial_schedule: false,
+      scheduled_tasks_count: 2,
+      unscheduled_tasks_count: 0,
+      feasibility_verdict: 'VERIFIED_FEASIBLE',
+      schedule_completeness_status: 'FULL',
       created_at: '2026-11-18T00:00:00Z',
       updated_at: '2026-11-18T00:00:00Z',
     });
-    fixture.detectChanges();
 
-    expect(component.isDrawerOpen()).toBe(false);
-    expect(component.drawerSuccess()?.message).toContain('DRAFT');
+    expect(component.isAdaptationDrawerOpen()).toBe(false);
+    expect(navSpy).toHaveBeenCalledWith(['/roadmaps', 'rm-1']);
   });
 
-  it('hiển thị empty state khi tuần chưa có lịch học', () => {
-    flushInitialLoad();
-    const el = fixture.nativeElement as HTMLElement;
-    expect(el.textContent).toContain('Chưa có buổi học nào trong tuần');
-    expect(el.textContent).toContain('Tạo Lộ trình mới với AI');
+  it('mở Sync Dialog tải trạng thái WebCal và xóa URL WebCal một lần khi đóng dialog (NFR-SEC-004)', () => {
+    flushInitialLoad([]);
+
+    component.openSyncDialog();
+    httpMock.expectOne('/api/v1/account/calendar/webcal').flush({
+      has_active_token: false,
+      is_active: false,
+    });
+    expect(component.isSyncDialogOpen()).toBe(true);
+
+    component.confirmRotateWebcal();
+    httpMock.expectOne('/api/v1/account/calendar/webcal/rotate').flush({
+      webcal_url: 'webcal://example.com/feeds/secret-token.ics',
+      feed_url: 'https://example.com/feeds/secret-token.ics',
+      rotated_at: '2026-11-18T10:00:00Z',
+    });
+    expect(store.revealedWebcalUrl()).toContain('secret-token.ics');
+
+    component.onSyncDialogVisibleChange(false);
+    expect(store.revealedWebcalUrl()).toBeNull();
   });
 
-  it('xử lý kết nối Google Calendar từ thanh tác vụ schedule', () => {
-    flushInitialLoad();
+  it('xử lý kết nối Google Calendar với return_to = /schedule', () => {
+    flushInitialLoad([]);
     const connectSpy = vi
       .spyOn(component.calendarService, 'connectGoogleCalendar')
       .mockImplementation(() => {});
     component.connectGoogleCalendar();
     expect(connectSpy).toHaveBeenCalledWith('/schedule');
+  });
+
+  it('onPauseRoadmap() và onResumeRoadmap() truyền confirm_soft_overflow và hiển thị toast warn khi deadline_exceeded hoặc protected_blocks_shifted_count > 0', () => {
+    flushInitialLoad([]);
+    const messageService = TestBed.inject(MessageService);
+    const addSpy = vi.spyOn(messageService, 'add');
+    const monday = getLocalMondayIso(0);
+
+    component.onPauseRoadmap({
+      roadmapId: 'rm-1',
+      request: {
+        pause_start_date: '2026-11-20',
+        pause_end_date: '2026-11-27',
+        reason: 'Thi cuối kỳ',
+        confirm_soft_overflow: true,
+      },
+    });
+
+    const pauseReq = httpMock.expectOne('/api/v1/roadmaps/rm-1/pause');
+    expect(pauseReq.request.body).toEqual({
+      pause_start_date: '2026-11-20',
+      pause_end_date: '2026-11-27',
+      reason: 'Thi cuối kỳ',
+      confirm_soft_overflow: true,
+    });
+    pauseReq.flush({
+      id: 'rm-1',
+      user_id: 'u-1',
+      goal_id: 'g-1',
+      title: 'Lộ trình Python',
+      status: 'PAUSED',
+      target_date: '2026-12-10',
+      weekly_reschedule_budget: 3,
+      weekly_reschedule_used: 1,
+      weekly_reschedule_remaining: 2,
+      created_at: '2026-11-18T00:00:00Z',
+      updated_at: '2026-11-20T00:00:00Z',
+      domino_shift_summary: {
+        mode: 'PAUSE',
+        affected_tasks_count: 4,
+        affected_blocks_count: 5,
+        available_days_shifted: 6,
+        total_shifted_minutes: 240,
+        projected_end_date: '2026-12-18',
+        deadline_exceeded: true,
+        protected_blocks_shifted_count: 2,
+        soft_overflow_applied: true,
+      },
+    });
+
+    httpMock.expectOne(`/api/v1/tasks/schedule/week?week_start=${monday}`).flush({
+      week_start: monday,
+      week_end: monday,
+      items: [],
+    });
+    httpMock.expectOne('/api/v1/planning/schedule-changes?limit=30').flush({
+      items: [],
+      active_pauses: [],
+    });
+
+    expect(addSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        severity: 'info',
+        detail: expect.stringContaining('4 nhiệm vụ (không tăng reschedule_count)'),
+      })
+    );
+    expect(addSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        severity: 'warn',
+        detail: expect.stringContaining('18/12/2026'),
+      })
+    );
+    expect(addSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        severity: 'warn',
+        detail: expect.stringContaining('2 buổi học bảo vệ'),
+      })
+    );
+
+    addSpy.mockClear();
+    component.onResumeRoadmap({
+      roadmapId: 'rm-paused',
+      request: { confirm_soft_overflow: false },
+    });
+
+    const resumeReq = httpMock.expectOne('/api/v1/roadmaps/rm-paused/resume');
+    expect(resumeReq.request.body).toEqual({ confirm_soft_overflow: false });
+    resumeReq.flush({
+      id: 'rm-paused',
+      user_id: 'u-1',
+      goal_id: 'g-2',
+      title: 'Lộ trình IELTS',
+      status: 'ACTIVE',
+      weekly_reschedule_budget: 3,
+      weekly_reschedule_used: 0,
+      weekly_reschedule_remaining: 3,
+      created_at: '2026-11-10T00:00:00Z',
+      updated_at: '2026-11-20T00:00:00Z',
+      domino_shift_summary: {
+        mode: 'EARLY_RESUME',
+        affected_tasks_count: 3,
+        affected_blocks_count: 3,
+        available_days_shifted: 2,
+        total_shifted_minutes: 180,
+        projected_end_date: '2026-12-01',
+        deadline_exceeded: false,
+        protected_blocks_shifted_count: 0,
+        soft_overflow_applied: false,
+      },
+    });
+
+    httpMock.expectOne(`/api/v1/tasks/schedule/week?week_start=${monday}`).flush({
+      week_start: monday,
+      week_end: monday,
+      items: [],
+    });
+    httpMock.expectOne('/api/v1/planning/schedule-changes?limit=30').flush({
+      items: [],
+      active_pauses: [],
+    });
+
+    expect(addSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        severity: 'success',
+        detail: expect.stringContaining('3 nhiệm vụ, không tăng reschedule_count'),
+      })
+    );
+  });
+
+  it('hiển thị header Swiss Craft tối giản với metadata động và liên kết /availability', () => {
+    const monday = getLocalMondayIso(0);
+    flushInitialLoad([
+      {
+        block_id: 'blk-1',
+        roadmap_id: 'rm-1',
+        roadmap_title: 'Lộ trình Python',
+        roadmap_status: 'ACTIVE',
+        official_schedule_id: 'os-1',
+        task_id: 'tsk-1',
+        sequence_in_task: 1,
+        block_type: 'STUDY',
+        block_date: monday,
+        start_time: `${monday}T09:00:00`,
+        end_time: `${monday}T10:00:00`,
+        scheduled_duration_minutes: 60,
+        block_status: 'COMPLETED',
+        sync_status: 'NOT_SYNCED',
+        is_protected: false,
+        task: {
+          id: 'tsk-1',
+          roadmap_id: 'rm-1',
+          milestone_id: 'ms-1',
+          title: 'Task Done',
+          estimated_minutes: 60,
+          status: 'COMPLETED',
+          reschedule_count: 0,
+          is_overdue: false,
+          is_blocked: false,
+          is_stalled: false,
+          created_at: `${monday}T00:00:00Z`,
+          updated_at: `${monday}T00:00:00Z`,
+        },
+      },
+      {
+        block_id: 'blk-2',
+        roadmap_id: 'rm-1',
+        roadmap_title: 'Lộ trình Python',
+        roadmap_status: 'ACTIVE',
+        official_schedule_id: 'os-1',
+        task_id: 'tsk-2',
+        sequence_in_task: 2,
+        block_type: 'STUDY',
+        block_date: monday,
+        start_time: `${monday}T19:00:00`,
+        end_time: `${monday}T20:00:00`,
+        scheduled_duration_minutes: 60,
+        block_status: 'SCHEDULED',
+        sync_status: 'NOT_SYNCED',
+        is_protected: false,
+        task: {
+          id: 'tsk-2',
+          roadmap_id: 'rm-1',
+          milestone_id: 'ms-1',
+          title: 'Task Overdue',
+          estimated_minutes: 60,
+          status: 'TODO',
+          reschedule_count: 0,
+          is_overdue: true,
+          is_blocked: false,
+          is_stalled: false,
+          created_at: `${monday}T00:00:00Z`,
+          updated_at: `${monday}T00:00:00Z`,
+        },
+      },
+    ]);
+
+    const el = fixture.nativeElement as HTMLElement;
+    const header = el.querySelector('header');
+    expect(header?.textContent).toContain('Thời khóa biểu');
+    expect(header?.textContent).toContain('1/2 buổi');
+    expect(header?.textContent).toContain('1 quá hạn');
+    expect(header?.textContent).toContain('Còn 2/3 lượt dời');
+    expect(header?.querySelector('a[href="/availability"]')).toBeTruthy();
+    expect(el.querySelector('[aria-label="Tóm tắt thời khóa biểu"]')).toBeNull();
+    expect(el.querySelector('[data-testid="today-week-btn"]')?.textContent?.trim()).toBe('Tuần này');
   });
 });

@@ -260,6 +260,7 @@ class PreliminaryFeasibilityResult:
     existing_tasks_fingerprint: str | None = None
     effective_start_date: str | None = None
     prior_knowledge_level: str = "BEGINNER"
+    user_target_commitment_minutes: int | None = None
 
     def to_metadata_dict(self) -> dict[str, Any]:
         return {
@@ -271,6 +272,7 @@ class PreliminaryFeasibilityResult:
             "approved_scope_version": self.approved_scope_version,
             "hard_packable_capacity_minutes": self.hard_packable_capacity_minutes,
             "soft_target_capacity_minutes": self.soft_target_capacity_minutes,
+            "user_target_commitment_minutes": self.user_target_commitment_minutes,
             "llm_estimated_total_minutes": self.llm_estimated_total_minutes,
             "estimated_total_minutes": self.estimated_total_minutes,
             "minimum_defensible_total_minutes": self.minimum_defensible_total_minutes,
@@ -296,6 +298,7 @@ class PreliminaryFeasibilityResult:
             "requires_learner_approval": self.requires_learner_approval,
             "hard_packable_capacity_minutes": self.hard_packable_capacity_minutes,
             "soft_target_capacity_minutes": self.soft_target_capacity_minutes,
+            "user_target_commitment_minutes": self.user_target_commitment_minutes,
             "normalized_planned_total_minutes": self.normalized_planned_total_minutes,
             "kept_sequence_orders": [int(item["sequence_order"]) for item in self.kept_scope],
             "deferred_sequence_orders": [
@@ -375,7 +378,7 @@ class MilestoneEffortAllocator:
             outcome_workload += b_outcome + complexity_bonus
 
         concept_count = len(item["required_concepts"]) + len(item["unverified_concepts"])
-        concept_workload = b_concept * min(6, concept_count)
+        concept_workload = b_concept * concept_count
 
         title = item["title"]
         desc = item["description"]
@@ -600,6 +603,7 @@ class MilestoneEffortAllocator:
         target_date: date | None = None,
         availability: AvailabilityConfigurationDTO | None = None,
         existing_tasks: Sequence[Any] = (),
+        user_target_commitment_minutes: int | None = None,
     ) -> PreliminaryFeasibilityResult:
         """Compute 3-effort breakdown, preliminary feasibility zone, and versioned scope proposal."""
         if not milestones:
@@ -647,8 +651,12 @@ class MilestoneEffortAllocator:
                 weights=raw_heuristics,
             )
         else:
+            # Preserve realistic LLM estimates without 60/40 downward drag when E_llm >= H_est;
+            # use H_est strictly as a lower sanity floor when LLM under-estimates.
             e_ests = [
-                max(m_floors[i], _round_to_30(0.60 * llm_efforts[i] + 0.40 * h_ests[i]))
+                max(m_floors[i], _round_to_30(llm_efforts[i]))
+                if llm_efforts[i] >= h_ests[i]
+                else max(m_floors[i], _round_to_30(0.60 * llm_efforts[i] + 0.40 * h_ests[i]))
                 for i in range(n)
             ]
 
@@ -945,4 +953,9 @@ class MilestoneEffortAllocator:
             existing_tasks_fingerprint=existing_fp,
             effective_start_date=effective_start_iso,
             prior_knowledge_level=str(prior_knowledge_level or "BEGINNER").upper(),
+            user_target_commitment_minutes=(
+                int(user_target_commitment_minutes)
+                if user_target_commitment_minutes is not None
+                else None
+            ),
         )

@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { vi } from 'vitest';
+import { AppToastService } from '../../../core/services/app-toast.service';
 import { ThemeSignalService } from '../../../core/services/theme-signal.service';
 import { StickyNoteResponse, WorkspaceStudioConfigResponse } from '../models/workspace.model';
 import { WORKSPACE_SCENES, WorkspaceStudioStore } from './workspace-studio.store';
@@ -686,11 +687,17 @@ describe('WorkspaceStudioStore', () => {
     expect(delReq.request.withCredentials).toBe(true);
     delReq.flush(null, { status: 204, statusText: 'No Content' });
 
-    // Offline POST failure keeps local note in store and localStorage
+    // Offline POST failure keeps local note in store and localStorage and warns user
+    const appToast = TestBed.inject(AppToastService);
+    const warnSpy = vi.spyOn(appToast, 'warn');
     const offlineNote = store.pinNewNoteFromComposer('Offline content', 'cream', null, null);
     const failedPost = httpMock!.expectOne('/api/v1/sessions/notes');
     failedPost.error(new ProgressEvent('error'));
     expect(store.notes().find((n) => n.id === offlineNote!.id)?.serverSynced).toBe(false);
+    expect(warnSpy).toHaveBeenCalledWith(
+      'Không thể đồng bộ ghi chú mới',
+      'Ghi chú vẫn được lưu an toàn trên thiết bị này.'
+    );
   });
 
   it('debounces PUT /api/v1/sessions/studio-config (600ms) across studio config mutations', () => {

@@ -5,7 +5,7 @@ import { firstValueFrom } from 'rxjs';
 export type ColorMap = Record<string, string>;
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class ColorService {
   private readonly http = inject(HttpClient);
@@ -13,28 +13,29 @@ export class ColorService {
   async loadColors() {
     try {
       const palette = await firstValueFrom(
-        this.http.get<ColorMap>('/assets/color/palette.json')
+        this.http.get<ColorMap>('/assets/color/palette.json'),
       );
       const light = await firstValueFrom(
-        this.http.get<ColorMap>('/assets/color/light.json')
+        this.http.get<ColorMap>('/assets/color/light.json'),
       );
 
-      const root = document.documentElement;
+      const paletteLines: string[] = [];
+      const lightLines: string[] = [];
 
       for (const [key, value] of Object.entries(palette)) {
-        root.style.setProperty(`--${key}`, value);
+        paletteLines.push(`  --${key}: ${value};`);
         const rgb = this.hexToRgb(value);
         if (rgb.length > 0) {
-          root.style.setProperty(`--${key}-rgb`, rgb);
+          paletteLines.push(`  --${key}-rgb: ${rgb};`);
         }
       }
 
       for (const [key, value] of Object.entries(light)) {
-        root.style.setProperty(`--${key}`, value);
+        lightLines.push(`  --${key}: ${value};`);
         if (value.startsWith('#')) {
           const rgb = this.hexToRgb(value);
           if (rgb.length > 0) {
-            root.style.setProperty(`--${key}-rgb`, rgb);
+            lightLines.push(`  --${key}-rgb: ${rgb};`);
           }
         } else if (value.startsWith('var(--') && value.endsWith(')')) {
           const referencedKey = value.slice(6, -1);
@@ -42,11 +43,24 @@ export class ColorService {
           if (rawHex.length > 0) {
             const rgb = this.hexToRgb(rawHex);
             if (rgb.length > 0) {
-              root.style.setProperty(`--${key}-rgb`, rgb);
+              lightLines.push(`  --${key}-rgb: ${rgb};`);
             }
           }
         }
       }
+
+      // Scope light semantic overrides to non-dark mode so `.dark` / `.dark-mode` variables take precedence cleanly.
+      const styleId = 'ff-theme-tokens';
+      let styleEl = document.getElementById(styleId) as HTMLStyleElement | null;
+      if (!styleEl) {
+        styleEl = document.createElement('style');
+        styleEl.id = styleId;
+        document.head.appendChild(styleEl);
+      }
+      styleEl.textContent = [
+        `:root {\n${paletteLines.join('\n')}\n}`,
+        `:root:not(.dark):not(.dark-mode) {\n${lightLines.join('\n')}\n}`,
+      ].join('\n');
     } catch (_error) {
       // Stylesheet fallback already defined in styles.scss
     }

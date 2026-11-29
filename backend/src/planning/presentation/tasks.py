@@ -3,32 +3,55 @@ import inspect
 import logging
 import time
 from collections.abc import Callable
+from contextlib import AbstractAsyncContextManager
+from datetime import UTC, datetime
 from typing import Any, cast
 from uuid import UUID
 
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from src.evaluation.public_api import create_pause_record_port
 from src.planning.application.ports.sse_job_port import SseJobPort, sanitize_sse_error_details
+from src.planning.application.use_cases.roadmap_management_use_cases import (
+    _resolve_learner_local_date,
+)
+from src.planning.domain.exceptions.planning_exceptions import (
+    ActiveRoadmapLimitExceededError,
+    InvalidRoadmapStateTransitionError,
+    ProposalValidationGateError,
+    SoftOverflowConfirmationRequiredError,
+)
+from src.planning.domain.models.roadmap import RoadmapStatus
 from src.planning.presentation.deps import (
     get_execute_milestone_generation_use_case,
     get_execute_schedule_proposal_generation_use_case,
     get_goal_repository,
+    get_grounded_resource_discovery,
     get_handle_availability_updated_event_use_case,
+    get_handle_user_downgraded_to_free_event_use_case,
+    get_handle_weekly_review_completed_event_use_case,
     get_ingest_knowledge_source_use_case,
     get_knowledge_base_repository,
     get_knowledge_file_store,
     get_knowledge_source_repository,
     get_llm_provider,
     get_milestone_repository,
+    get_official_schedule_repository,
     get_planning_availability_query_port,
     get_planning_calendar_connection_query_port,
+    get_planning_domino_shift_engine,
     get_planning_embedding_provider,
     get_planning_execution_sync_port,
     get_planning_learner_memory_port,
     get_planning_learner_profile_port,
     get_planning_outbox_repository,
+    get_planning_pause_record_port,
     get_planning_quota_facade,
+    get_planning_schedule_change_log_port,
     get_planning_uow,
     get_planning_user_query_port,
     get_planning_workflow_repository,
+    get_resume_roadmap_use_case,
     get_roadmap_repository,
     get_schedule_block_repository,
     get_schedule_proposal_repository,
@@ -134,6 +157,10 @@ async def execute_ai_roadmap_generation(
                 user_query_port = get_planning_user_query_port(session)
                 block_repo = get_schedule_block_repository(session)
                 cal_conn_port = get_planning_calendar_connection_query_port(session)
+                grounded_discovery = await _resolve_dep(
+                    get_grounded_resource_discovery,
+                    get_grounded_resource_discovery,
+                )
                 prop_uc = get_execute_schedule_proposal_generation_use_case(
                     goal_repo=goal_repo,
                     roadmap_repo=roadmap_repo,
@@ -154,6 +181,7 @@ async def execute_ai_roadmap_generation(
                     embedding_provider=embedding_provider,
                     workflow_repo=workflow_repo,
                     calendar_connection_query_port=cal_conn_port,
+                    grounded_resource_discovery=grounded_discovery,
                 )
                 execute_started = True
                 await prop_uc.execute(
@@ -339,43 +367,239 @@ async def consume_availability_updated_event(
         return await uc.execute(event_id=UUID(event_id), user_id=UUID(user_id))
 
 
+@broker.task
+async def consume_weekly_review_completed_event(
+    event_id: str,
+    user_id: str,
+    roadmap_id: str | None = None,
+) -> int:
+    """Idempotent Taskiq consumer for `WeeklyReviewCompleted` resetting `weekly_reschedule_used = 0` (FR-REPORT-002)."""
+    cleaned_rid = (roadmap_id or "").strip() or None
+    async with async_session_factory() as session:
+        uc = get_handle_weekly_review_completed_event_use_case(
+            roadmap_repo=get_roadmap_repository(session),
+            outbox_repo=get_planning_outbox_repository(session),
+            uow=get_planning_uow(session),
+        )
+        return await uc.execute(
+            event_id=UUID(event_id),
+            user_id=UUID(user_id),
+            roadmap_id=UUID(cleaned_rid) if cleaned_rid is not None else None,
+        )
+
+
+def _parse_iso_datetime(raw: Any) -> datetime | None:
+    if raw is None:
+        return None
+    text = str(raw).strip()
+    if not text:
+        return None
+    try:
+        parsed = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return parsed if parsed.tzinfo is not None else parsed.replace(tzinfo=UTC)
+
+
+@broker.task
+async def consume_user_downgraded_to_free_event(
+    event_id: str,
+    user_id: str,
+    max_active_roadmaps: int = 3,
+    expired_at: str | None = None,
+    session_factory: Callable[[], AbstractAsyncContextManager[AsyncSession]] | None = None,
+) -> int:
+    """Idempotent Taskiq consumer for `UserDowngradedToFreeEvent` enforcing EDF active cap (UC-ACC-10, BR-DOWN-01/02)."""
+    factory = session_factory or async_session_factory
+    async with factory() as session:
+        uc = get_handle_user_downgraded_to_free_event_use_case(
+            roadmap_repo=get_roadmap_repository(session),
+            outbox_repo=get_planning_outbox_repository(session),
+            uow=get_planning_uow(session),
+            schedule_change_log_port=get_planning_schedule_change_log_port(session),
+            schedule_repo=get_official_schedule_repository(session),
+        )
+        return await uc.execute(
+            event_id=UUID(event_id),
+            user_id=UUID(user_id),
+            max_active_roadmaps=max_active_roadmaps,
+            expired_at=_parse_iso_datetime(expired_at),
+        )
+
+
+@broker.task(schedule=[{"cron": "15 * * * *"}])
+async def auto_resume_expired_paused_roadmaps(
+    *,
+    session_factory: Callable[[], AbstractAsyncContextManager[AsyncSession]] | None = None,
+    now: datetime | None = None,
+) -> int:
+    """Hourly cron resuming PAUSED roadmaps whose planned pause_end_date has elapsed in learner local TZ (UC-22)."""
+    factory = session_factory or async_session_factory
+    effective_now = now or datetime.now(UTC)
+
+    async with factory() as read_session:
+        active_pauses = await create_pause_record_port(read_session).list_active_pauses()
+
+    resumed_count = 0
+    for pause in active_pauses:
+        async with factory() as item_session:
+            try:
+                roadmap_repo = get_roadmap_repository(item_session)
+                roadmap = await roadmap_repo.get_by_id(pause.roadmap_id)
+                if roadmap is None or roadmap.status != RoadmapStatus.PAUSED:
+                    continue
+
+                user_query_port = get_planning_user_query_port(item_session)
+                user_snap = await user_query_port.get_user_by_id(roadmap.user_id)
+                user_tz = (
+                    user_snap.timezone
+                    if (user_snap is not None and user_snap.timezone)
+                    else "Asia/Ho_Chi_Minh"
+                )
+                learner_local_today = _resolve_learner_local_date(effective_now, user_tz)
+                if learner_local_today <= pause.pause_end_date:
+                    continue
+
+                resume_uc = get_resume_roadmap_use_case(
+                    goal_repo=get_goal_repository(item_session),
+                    roadmap_repo=roadmap_repo,
+                    schedule_repo=get_official_schedule_repository(item_session),
+                    uow=get_planning_uow(item_session),
+                    execution_sync_port=get_planning_execution_sync_port(item_session),
+                    block_repo=get_schedule_block_repository(item_session),
+                    user_query_port=user_query_port,
+                    schedule_change_log_port=get_planning_schedule_change_log_port(item_session),
+                    pause_record_port=get_planning_pause_record_port(item_session),
+                    availability_query_port=get_planning_availability_query_port(item_session),
+                    calendar_connection_query_port=get_planning_calendar_connection_query_port(
+                        item_session
+                    ),
+                    domino_shift_engine=get_planning_domino_shift_engine(),
+                )
+                await resume_uc.execute_with_summary(
+                    user_id=roadmap.user_id,
+                    roadmap_id=roadmap.id,
+                    confirm_soft_overflow=False,
+                    now=effective_now,
+                )
+                resumed_count += 1
+            except (
+                ActiveRoadmapLimitExceededError,
+                SoftOverflowConfirmationRequiredError,
+                ProposalValidationGateError,
+                InvalidRoadmapStateTransitionError,
+            ) as exc:
+                await item_session.rollback()
+                logger.warning(
+                    "auto_resume_skipped_for_roadmap roadmap_id=%s code=%s detail=%s",
+                    pause.roadmap_id,
+                    exc.code,
+                    exc.message,
+                )
+            except Exception:
+                await item_session.rollback()
+                logger.exception(
+                    "auto_resume_unexpected_error roadmap_id=%s",
+                    pause.roadmap_id,
+                )
+    return resumed_count
+
+
 @broker.task(schedule=[{"cron": "* * * * *"}])
 async def poll_planning_outbox_events(batch_size: int = 50) -> int:
-    """Poll unprocessed `AvailabilityUpdatedEvent` outbox rows idempotently via `processed_events`."""
-    from src.planning.application.use_cases import HandleAvailabilityUpdatedEventUseCase
+    """Poll unprocessed Planning outbox events (`AvailabilityUpdatedEvent`, `WeeklyReviewCompleted`, `UserDowngradedToFreeEvent`) idempotently."""
+    from src.planning.application.use_cases import (
+        HandleAvailabilityUpdatedEventUseCase,
+        HandleUserDowngradedToFreeEventUseCase,
+        HandleWeeklyReviewCompletedEventUseCase,
+    )
 
     processed = 0
     async with async_session_factory() as session:
         outbox_repo = SqlAlchemyOutboxRepository(session)
-        events = await outbox_repo.list_unprocessed_events(
+        availability_events = await outbox_repo.list_unprocessed_events(
             event_type="AvailabilityUpdatedEvent",
             consumer_name=HandleAvailabilityUpdatedEventUseCase.CONSUMER_NAME,
             limit=batch_size,
         )
-        if not events:
-            return 0
+        if availability_events:
+            uc = get_handle_availability_updated_event_use_case(
+                roadmap_repo=get_roadmap_repository(session),
+                milestone_repo=get_milestone_repository(session),
+                proposal_repo=get_schedule_proposal_repository(session),
+                availability_query_port=get_planning_availability_query_port(session),
+                outbox_repo=outbox_repo,
+                uow=get_planning_uow(session),
+                goal_repo=get_goal_repository(session),
+                execution_sync_port=get_planning_execution_sync_port(session),
+                block_repo=get_schedule_block_repository(session),
+                user_query_port=get_planning_user_query_port(session),
+                calendar_connection_query_port=get_planning_calendar_connection_query_port(session),
+            )
+            event_pairs = [
+                (ev.id, (ev.payload or {}).get("user_id"))
+                for ev in availability_events
+                if (ev.payload or {}).get("user_id")
+            ]
+            for event_id, raw_uid in event_pairs:
+                await uc.execute(event_id=event_id, user_id=UUID(str(raw_uid)))
+                processed += 1
 
-        uc = get_handle_availability_updated_event_use_case(
-            roadmap_repo=get_roadmap_repository(session),
-            milestone_repo=get_milestone_repository(session),
-            proposal_repo=get_schedule_proposal_repository(session),
-            availability_query_port=get_planning_availability_query_port(session),
-            outbox_repo=outbox_repo,
-            uow=get_planning_uow(session),
-            goal_repo=get_goal_repository(session),
-            execution_sync_port=get_planning_execution_sync_port(session),
-            block_repo=get_schedule_block_repository(session),
-            user_query_port=get_planning_user_query_port(session),
-            calendar_connection_query_port=get_planning_calendar_connection_query_port(session),
+        weekly_review_events = await outbox_repo.list_unprocessed_events(
+            event_type=HandleWeeklyReviewCompletedEventUseCase.EVENT_TYPE,
+            consumer_name=HandleWeeklyReviewCompletedEventUseCase.CONSUMER_NAME,
+            limit=batch_size,
         )
-        event_pairs = [
-            (ev.id, (ev.payload or {}).get("user_id"))
-            for ev in events
-            if (ev.payload or {}).get("user_id")
-        ]
-        for event_id, raw_uid in event_pairs:
-            await uc.execute(event_id=event_id, user_id=UUID(str(raw_uid)))
-            processed += 1
+        if weekly_review_events:
+            review_uc = get_handle_weekly_review_completed_event_use_case(
+                roadmap_repo=get_roadmap_repository(session),
+                outbox_repo=outbox_repo,
+                uow=get_planning_uow(session),
+            )
+            for ev in weekly_review_events:
+                payload = ev.payload or {}
+                raw_uid = payload.get("user_id")
+                if not raw_uid:
+                    continue
+                raw_rid = payload.get("roadmap_id")
+                cleaned_rid = str(raw_rid).strip() if raw_rid is not None else ""
+                await review_uc.execute(
+                    event_id=ev.id,
+                    user_id=UUID(str(raw_uid)),
+                    roadmap_id=UUID(cleaned_rid) if cleaned_rid else None,
+                )
+                processed += 1
+
+        downgrade_events = await outbox_repo.list_unprocessed_events(
+            event_type=HandleUserDowngradedToFreeEventUseCase.EVENT_TYPE,
+            consumer_name=HandleUserDowngradedToFreeEventUseCase.CONSUMER_NAME,
+            limit=batch_size,
+        )
+        if downgrade_events:
+            downgrade_uc = get_handle_user_downgraded_to_free_event_use_case(
+                roadmap_repo=get_roadmap_repository(session),
+                outbox_repo=outbox_repo,
+                uow=get_planning_uow(session),
+                schedule_change_log_port=get_planning_schedule_change_log_port(session),
+                schedule_repo=get_official_schedule_repository(session),
+            )
+            for ev in downgrade_events:
+                payload = ev.payload or {}
+                raw_uid = payload.get("user_id")
+                if not raw_uid:
+                    continue
+                raw_max = payload.get("max_active_roadmaps", 3)
+                try:
+                    max_active = int(raw_max)
+                except (TypeError, ValueError):
+                    max_active = 3
+                await downgrade_uc.execute(
+                    event_id=ev.id,
+                    user_id=UUID(str(raw_uid)),
+                    max_active_roadmaps=max_active,
+                    expired_at=_parse_iso_datetime(payload.get("expired_at")),
+                )
+                processed += 1
     return processed
 
 
@@ -392,8 +616,52 @@ async def _handle_availability_updated_outbox_event(
     )
 
 
+async def _handle_weekly_review_completed_outbox_event(
+    event_id: UUID, payload: dict[str, Any]
+) -> None:
+    user_id = payload.get("user_id")
+    if not user_id:
+        return
+    raw_roadmap_id = payload.get("roadmap_id")
+    cleaned_rid = str(raw_roadmap_id).strip() if raw_roadmap_id is not None else ""
+    await consume_weekly_review_completed_event.kiq(
+        event_id=str(event_id),
+        user_id=str(user_id),
+        roadmap_id=cleaned_rid or None,
+    )
+
+
+async def _handle_user_downgraded_outbox_event(event_id: UUID, payload: dict[str, Any]) -> None:
+    user_id = payload.get("user_id")
+    if not user_id:
+        return
+    raw_max = payload.get("max_active_roadmaps", 3)
+    try:
+        max_active = int(raw_max)
+    except (TypeError, ValueError):
+        max_active = 3
+    raw_expired_at = payload.get("expired_at")
+    cleaned_expired_at = str(raw_expired_at).strip() if raw_expired_at is not None else ""
+    await consume_user_downgraded_to_free_event.kiq(
+        event_id=str(event_id),
+        user_id=str(user_id),
+        max_active_roadmaps=max_active,
+        expired_at=cleaned_expired_at or None,
+    )
+
+
 register_outbox_handler(
     "AvailabilityUpdatedEvent",
     "planning.availability_updated_dispatch",
     _handle_availability_updated_outbox_event,
+)
+register_outbox_handler(
+    "WeeklyReviewCompleted",
+    "planning.weekly_review_completed_dispatch",
+    _handle_weekly_review_completed_outbox_event,
+)
+register_outbox_handler(
+    "UserDowngradedToFreeEvent",
+    "planning.user_downgraded_dispatch",
+    _handle_user_downgraded_outbox_event,
 )

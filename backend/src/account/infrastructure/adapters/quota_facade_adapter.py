@@ -2,6 +2,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Literal
 from uuid import UUID
 
+import structlog
 from sqlalchemy import select, text
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import IntegrityError
@@ -27,6 +28,8 @@ from src.account.infrastructure.orm.user_orm import (
     AIUsageLogORM,
 )
 from src.account.public_api import QuotaFacadePort
+
+_logger = structlog.get_logger(__name__)
 
 _VALID_ACTION_TYPES: frozenset[str] = frozenset(
     {
@@ -204,7 +207,15 @@ class QuotaFacadeAdapter(QuotaFacadePort):
         if res.status == "COMMITTED":
             return
 
-        if res.status in ("RELEASED", "EXPIRED"):
+        if res.status == "EXPIRED":
+            _logger.warning(
+                "quota_reservation_expired_before_commit",
+                reservation_id=str(res.id),
+                user_id=str(res.user_id),
+            )
+            return
+
+        if res.status == "RELEASED":
             return
 
         quota_stmt = select(AIQuotaORM).where(AIQuotaORM.id == res.quota_id).with_for_update()
@@ -434,6 +445,30 @@ class QuotaFacadeAdapter(QuotaFacadePort):
         res.status = "RELEASED"
         res.resolved_at = datetime.now(UTC)
         await self._session.flush()
+
+    async def extend_reservation_ttl(
+        self,
+        reservation_id: UUID,
+        *,
+        ttl_seconds: int = 120,
+    ) -> bool:
+        """Extend an active RESERVED quota reservation TTL to prevent premature expiry on multi-wave jobs."""
+        stmt = (
+            select(AIQuotaReservationORM)
+            .where(AIQuotaReservationORM.id == reservation_id)
+            .with_for_update()
+        )
+        res = (await self._session.execute(stmt)).scalar_one_or_none()
+        if res is None or res.status != "RESERVED":
+            return False
+
+        target_expiry = datetime.now(UTC) + timedelta(seconds=max(30, int(ttl_seconds)))
+        existing = res.expires_at
+        if existing is not None and existing.tzinfo is None:
+            existing = existing.replace(tzinfo=UTC)
+        res.expires_at = max(existing, target_expiry) if existing is not None else target_expiry
+        await self._session.flush()
+        return True
 
     async def expire_stale_reservations(self, now: datetime | None = None) -> int:
         """Sweeper helper: mark expired RESERVED rows as EXPIRED with SKIP LOCKED."""

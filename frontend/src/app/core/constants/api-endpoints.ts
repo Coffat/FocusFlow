@@ -103,6 +103,17 @@ export const API_ENDPOINTS = {
     CONFIG: '/api/v1/account/billing/config',
     CHECKOUT: '/api/v1/account/billing/checkout',
     TRANSACTIONS: '/api/v1/account/billing/transactions',
+    TRANSACTION_BY_ID: (id: string) => `/api/v1/account/billing/transactions/${id}`,
+    TRANSACTION_BY_REF: (ref: string) =>
+      `/api/v1/account/billing/transactions/by-ref/${encodeURIComponent(ref)}`,
+    CANCEL_TRANSACTION: (id: string) => `/api/v1/account/billing/transactions/${id}/cancel`,
     MOCK_CONFIRM: (id: string) => `/api/v1/account/billing/mock-confirm/${id}`,
+  },
+  ADMIN_BILLING: {
+    TRANSACTIONS: '/api/v1/admin/billing/transactions',
+    RECONCILE: (id: string) => `/api/v1/admin/billing/transactions/${id}/reconcile`,
+  },
+  ADMIN_TELEMETRY: {
+    AI_QUALITY: '/api/v1/admin/telemetry/ai-quality',
   },
 } as const;

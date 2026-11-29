@@ -69,6 +69,21 @@ export class AuthService {
     this._currentUser.set(null);
   }
 
+  private mapBackendUser(user: BackendUserPayload): UserProfile {
+    const mapped: UserProfile = {
+      id: user.id,
+      email: user.email,
+      fullName: user.full_name,
+      role: user.role,
+      tier: user.tier,
+      createdAt: user.created_at,
+    };
+    if (user.premium_expires_at !== undefined) {
+      mapped.premiumExpiresAt = user.premium_expires_at;
+    }
+    return mapped;
+  }
+
   checkSession(): Observable<boolean> {
     if (this._currentUser() !== null) {
       return of(true);
@@ -81,15 +96,7 @@ export class AuthService {
       .get<BackendUserPayload>(AUTH_ENDPOINTS.ME, { withCredentials: true })
       .pipe(
         map((user: BackendUserPayload) => {
-          const mappedUser: UserProfile = {
-            id: user.id,
-            email: user.email,
-            fullName: user.full_name,
-            role: user.role,
-            tier: user.tier,
-            createdAt: user.created_at
-          };
-          this.setUser(mappedUser);
+          this.setUser(this.mapBackendUser(user));
           return true;
         }),
         catchError(() => {
@@ -103,6 +110,22 @@ export class AuthService {
       );
 
     return this.sessionCheck$;
+  }
+
+  /**
+   * Forces a fresh GET /api/v1/auth/me call to sync updated tier and premium_expires_at
+   * (e.g., immediately after a billing transaction transitions to PAID).
+   */
+  refreshSession(): Observable<boolean> {
+    return this.http
+      .get<BackendUserPayload>(AUTH_ENDPOINTS.ME, { withCredentials: true })
+      .pipe(
+        map((user: BackendUserPayload) => {
+          this.setUser(this.mapBackendUser(user));
+          return true;
+        }),
+        catchError(() => of(false))
+      );
   }
 
   initAuth(): void {

@@ -222,6 +222,7 @@ class GetDashboardSummaryUseCase:
                 duration_minutes=b.duration_minutes,
                 roadmap_code=b.roadmap_code,
                 description=b.description,
+                learning_resources=[dict(item) for item in b.learning_resources],
             )
             for b in schedule_blocks_raw
         ]

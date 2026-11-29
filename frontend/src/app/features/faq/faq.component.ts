@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { ScrollRevealDirective } from '../../shared/directives/scroll-reveal.directive';
 import { AuthService } from '../../core/services/auth.service';
 import { FloatingNavbarComponent } from '../../shared/components/floating-navbar/floating-navbar.component';
 import { LandingFooterComponent } from '../../shared/components/landing-footer/landing-footer.component';
@@ -35,7 +36,7 @@ export interface FaqCategory {
 @Component({
   selector: 'app-faq',
   standalone: true,
-  imports: [FormsModule, FloatingNavbarComponent, LandingFooterComponent],
+  imports: [FormsModule, FloatingNavbarComponent, LandingFooterComponent, ScrollRevealDirective],
   templateUrl: './faq.component.html',
   styleUrl: './faq.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

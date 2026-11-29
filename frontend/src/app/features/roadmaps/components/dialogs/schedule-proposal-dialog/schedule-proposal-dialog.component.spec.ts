@@ -242,6 +242,9 @@ describe('ScheduleProposalDialogComponent', () => {
     expect(compiled.querySelector('[data-testid="weekly-schedule-group-1"]')?.textContent).toContain(
       'Thiết kế Aggregate Root'
     );
+    const weeklyResources = compiled.querySelector('[data-testid="weekly-task-resources-0"]');
+    expect(weeklyResources?.querySelector('ff-task-resource-list')).toBeTruthy();
+    expect(weeklyResources?.textContent).toContain('DDD Reference Guide');
   });
 
   it('hiển thị hộp cảnh báo unscheduled_tasks (AC-07) và yêu cầu xác nhận khi judge_status là REVIEW_PENDING hoặc NEEDS_REVIEW', () => {

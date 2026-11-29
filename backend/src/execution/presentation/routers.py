@@ -2,7 +2,7 @@ from datetime import date
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Body, Query, status
+from fastapi import APIRouter, Body, Query, Response, status
 from fastapi.responses import JSONResponse
 
 from src.execution.application.dtos.execution_dtos import (
@@ -15,6 +15,7 @@ from src.execution.domain.exceptions.execution_exceptions import ExecutionDomain
 from src.execution.domain.services.dag_cycle_validator import DagValidationError
 from src.execution.presentation.deps import (
     AddTaskDependencyUseCaseDep,
+    BatchMoveToBacklogUseCaseDep,
     CompleteTaskUseCaseDep,
     CreateManualTaskUseCaseDep,
     CreateStickyNoteUseCaseDep,
@@ -41,9 +42,13 @@ from src.execution.presentation.deps import (
 )
 from src.execution.presentation.schemas.execution_schemas import (
     AddTaskDependencyRequest,
+    AvailabilityWindowResponse,
+    BatchBacklogRequest,
+    BatchBacklogResponse,
     CompleteTaskRequest,
     CreateStickyNoteRequest,
     CreateTaskRequest,
+    ExternalBusyBlockResponse,
     FinalizeSessionRequest,
     HeartbeatSessionRequest,
     ParkingThoughtSchema,
@@ -214,10 +219,16 @@ async def get_execution_context_status() -> dict[str, str]:
     summary="List learner tasks with derived OVERDUE/BLOCKED/STALLED flags",
 )
 async def list_tasks(
+    response: Response,
     user_id: CurrentExecutionLearnerIdDep,
     use_case: ListTasksUseCaseDep,
     roadmap_id: Annotated[UUID | None, Query()] = None,
     status_filter: Annotated[str | None, Query(alias="status")] = None,
+    milestone_id: Annotated[UUID | None, Query()] = None,
+    overdue_only: Annotated[bool, Query()] = False,
+    stalled_only: Annotated[bool, Query()] = False,
+    blocked_only: Annotated[bool, Query()] = False,
+    search: Annotated[str | None, Query()] = None,
     limit: Annotated[int | None, Query(ge=1, le=500)] = None,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> list[TaskResponse] | JSONResponse:
@@ -226,7 +237,14 @@ async def list_tasks(
             user_id=user_id,
             roadmap_id=roadmap_id,
             status=status_filter,
+            milestone_id=milestone_id,
+            overdue_only=overdue_only,
+            stalled_only=stalled_only,
+            blocked_only=blocked_only,
+            search=search,
         )
+        total_count = len(views)
+        response.headers["X-Total-Count"] = str(total_count)
         sliced = views[offset : offset + limit] if limit is not None else views[offset:]
         return [_to_task_response(v) for v in sliced]
     except DomainError as exc:
@@ -256,7 +274,9 @@ async def create_manual_task(
             scheduled_start=request.scheduled_start,
             scheduled_end=request.scheduled_end,
             concept_id=request.concept_id,
-            learning_resources=request.learning_resources,
+            learning_resources=[
+                r.model_dump(exclude_none=True) for r in request.learning_resources
+            ],
             confirm_soft_overflow=request.confirm_soft_overflow,
         )
         return _to_task_response(view)
@@ -285,6 +305,32 @@ async def list_backlog_tasks(
         return _handle_execution_error(exc)
 
 
+@tasks_router.post(
+    "/batch-backlog",
+    response_model=BatchBacklogResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Move a batch of tasks back to Backlog in a single unit of work",
+)
+async def batch_move_tasks_to_backlog(
+    request: BatchBacklogRequest,
+    user_id: CurrentExecutionLearnerIdDep,
+    use_case: BatchMoveToBacklogUseCaseDep,
+) -> BatchBacklogResponse | JSONResponse:
+    try:
+        result = await use_case.execute(
+            user_id=user_id,
+            task_ids=request.task_ids,
+            allow_stalled_commitment=request.allow_stalled_commitment,
+        )
+        return BatchBacklogResponse(
+            moved_tasks=[_to_task_response(v) for v in result.moved_tasks],
+            skipped_task_ids=list(result.skipped_task_ids),
+            skipped_reasons=dict(result.skipped_reasons),
+        )
+    except DomainError as exc:
+        return _handle_execution_error(exc)
+
+
 @tasks_router.get(
     "/schedule/week",
     response_model=WeeklyScheduleResponse,
@@ -295,9 +341,14 @@ async def get_weekly_schedule(
     user_id: CurrentExecutionLearnerIdDep,
     use_case: GetWeeklyScheduleUseCaseDep,
     week_start: Annotated[date | None, Query()] = None,
+    roadmap_id: Annotated[UUID | None, Query()] = None,
 ) -> WeeklyScheduleResponse | JSONResponse:
     try:
-        dto = await use_case.execute(user_id=user_id, week_start=week_start)
+        dto = await use_case.execute(
+            user_id=user_id,
+            week_start=week_start,
+            roadmap_id=roadmap_id,
+        )
         return WeeklyScheduleResponse(
             week_start=dto.week_start,
             week_end=dto.week_end,
@@ -323,6 +374,30 @@ async def get_weekly_schedule(
                 )
                 for item in dto.items
             ],
+            availability_mode=dto.availability_mode,
+            daily_capacity_minutes=dto.daily_capacity_minutes,
+            daily_capacity_by_day=dict(dto.daily_capacity_by_day),
+            availability_windows=[
+                AvailabilityWindowResponse(
+                    day_of_week=w.day_of_week,
+                    day_name=w.day_name,
+                    start_time=w.start_time,
+                    end_time=w.end_time,
+                    energy_level=w.energy_level,
+                    end_day_offset=w.end_day_offset,
+                    slot_type=w.slot_type,
+                )
+                for w in dto.availability_windows
+            ],
+            external_busy_blocks=[
+                ExternalBusyBlockResponse(
+                    start_at=b.start_at,
+                    end_at=b.end_at,
+                    summary=b.summary,
+                    source=b.source,
+                )
+                for b in dto.external_busy_blocks
+            ],
         )
     except DomainError as exc:
         return _handle_execution_error(exc)
@@ -347,6 +422,11 @@ async def update_task(
             title=request.title,
             description=request.description,
             estimated_minutes=request.estimated_minutes,
+            learning_resources=(
+                [r.model_dump(mode="json") for r in request.learning_resources]
+                if request.learning_resources is not None
+                else None
+            ),
         )
         return _to_task_response(view)
     except DomainError as exc:

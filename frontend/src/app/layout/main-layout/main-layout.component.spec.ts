@@ -30,12 +30,12 @@ describe('MainLayoutComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('chứa đầy đủ app-navbar, router-outlet, app-footer, p-toast và p-confirmdialog', () => {
+  it('chứa đầy đủ app-navbar, router-outlet, app-footer và không nhân đôi p-toast / p-confirmdialog', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('app-navbar')).toBeTruthy();
     expect(el.querySelector('router-outlet')).toBeTruthy();
     expect(el.querySelector('app-footer')).toBeTruthy();
-    expect(el.querySelector('p-toast')).toBeTruthy();
-    expect(el.querySelector('p-confirmdialog')).toBeTruthy();
+    expect(el.querySelector('p-toast')).toBeNull();
+    expect(el.querySelector('p-confirmdialog')).toBeNull();
   });
 });

@@ -25,6 +25,8 @@ class Milestone(Entity):
     sequence_order: int = 1
     title: str = ""
     description: str | None = None
+    phase_name: str | None = None
+    phase_order: int | None = None
     learning_outcomes: tuple[str, ...] = ()
     completion_criteria: str | None = None
     estimated_effort_minutes: int = 60
@@ -47,6 +49,15 @@ class Milestone(Entity):
                 message="Tiêu đề cột mốc (Milestone.title) không được để trống."
             )
         self.title = self.title.strip()
+        if self.phase_name is not None:
+            cleaned_phase = self.phase_name.strip()
+            self.phase_name = cleaned_phase if cleaned_phase else None
+        if self.phase_order is not None:
+            if int(self.phase_order) < 1:
+                raise InvalidMilestoneSequenceError(
+                    message=f"Thứ tự giai đoạn (phase_order={self.phase_order}) phải >= 1."
+                )
+            self.phase_order = int(self.phase_order)
         self.learning_outcomes = tuple(
             outcome.strip() for outcome in self.learning_outcomes if outcome.strip()
         )

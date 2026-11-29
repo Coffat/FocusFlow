@@ -17,6 +17,31 @@ Các feature flag rollout theo thứ tự:
 Job đã tạo trên đường cũ được phép hoàn tất trên đường cũ. Không bật đồng loạt các flag trước khi
 gate của increment tương ứng xanh.
 
+## Kiến trúc Cổng Kiểm định & Bộ nhớ Học tập (Tinh gọn Production)
+
+- **Deterministic Gates trên đường nóng (0 LLM gate call)**:
+  - Giai đoạn Milestone (`validate_adaptive_milestones`) kiểm tra tất định tính đầy đủ của các
+    trường sư phạm, thứ tự `sequence_order` liên tục, không trùng `required_concepts`
+    (`DUPLICATE_REQUIRED_CONCEPT`) và không đảo ngược thứ tự đồ thị tiên quyết `REQUIRES`
+    (`PREREQUISITE_ORDER_INVERSION`).
+  - Giai đoạn Task & Schedule kiểm tra tất định độ phủ outcome/concept (`validate_task_coverage`),
+    Tier 1 Schema/Bounds và Tier 2 `SpatioTemporalRuleEngine` + DAG acyclicity (fail-closed, tối đa
+    2 vòng self-correction retry trong cùng quota reservation).
+  - Hệ thống đã loại bỏ hoàn toàn `Dual Quality Critics` và `Quality Arbiter` khỏi runtime; khóa
+    prompt sản phẩm (`backend/prompts.lock`) gồm đúng 9 prompt (6 `planning` + 3 `evaluation`).
+- **Tier 3 Pedagogical Judge (Advisory-Only & Offline Eval)**:
+  - Mặc định tắt trên đường nóng production (`ENABLE_TIER3_JUDGE=false`, trả `judge_skipped=True` và
+    `judge_status="SKIPPED"` để giữ tương thích ngược hợp đồng OpenAPI/Frontend).
+  - Khi được bật tường minh (offline evaluation / sampling), Judge chạy với trần timeout độc lập
+    `<= 5s` (`TIER3_JUDGE_TIMEOUT_SECONDS=5.0`), cơ chế Fail-Open, chỉ đóng vai trò tham vấn mềm:
+    không kích hoạt retry sinh lại lịch và không chặn thao tác `ApplyScheduleProposal`.
+- **Trạng thái nguồn ghi Learner Memory**:
+  - `EXPLICIT` (`CONFIRMED`, `confidence=1.0`) được trích xuất tất định từ câu trả lời Clarification
+    của người học (0 LLM call).
+  - `OBSERVED` được ghi từ bằng chứng thực thi cụ thể (`ProveMode`, `WeeklyReview`).
+  - `INFERRED` memory giữ nguyên quy ước miền trong thiết kế dữ liệu nhưng **chưa bật writer tự động
+    ở giai đoạn hiện tại** (thuộc lộ trình mở rộng tương lai khi đủ telemetry thực tế).
+
 ## Invariant bắt buộc
 
 - AI chỉ đề xuất; lịch sinh ra luôn là `ScheduleProposal(DRAFT)` và chỉ learner Apply mới tạo lịch
@@ -25,7 +50,8 @@ gate của increment tương ứng xanh.
   `schedule_change_logs` dạng thô.
 - URL ingestion kiểm DNS trước request và sau mỗi redirect; địa chỉ non-global bị quarantine.
 - Nội dung retrieval luôn được escape và bọc trong `<untrusted_knowledge_context>`.
-- `EXPLICIT` luôn confirmed; `INFERRED` cần ít nhất 3 mẫu, confidence từ 0.7 và 7 evidence record.
+- `EXPLICIT` luôn confirmed; `INFERRED` (lộ trình tương lai, hiện chưa bật writer tự động) yêu cầu
+  ít nhất 3 mẫu, confidence từ 0.7 và 7 evidence record khi kích hoạt.
 - Task completion đơn thuần không phải bằng chứng concept mastery.
 - Reset Profile cần xác nhận rõ, xóa memory/mastery nhưng không xóa lịch sử phiên học.
 

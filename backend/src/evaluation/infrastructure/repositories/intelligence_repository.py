@@ -16,6 +16,7 @@ from src.evaluation.application.ports.intelligence_repository_port import (
 from src.evaluation.domain.models.intelligence import MilestoneProof, WeeklyReview
 from src.evaluation.infrastructure.orm.ai_review_orm import AIReviewORM
 from src.evaluation.infrastructure.orm.milestone_proof_orm import MilestoneProofORM
+from src.planning.public_api import create_planning_execution_bridge
 
 
 class SqlAlchemyEvaluationIntelligenceRepository(EvaluationIntelligenceRepositoryPort):
@@ -86,6 +87,25 @@ class SqlAlchemyEvaluationIntelligenceRepository(EvaluationIntelligenceRepositor
         if row is None:
             return None
         return self._to_milestone_proof(row)
+
+    async def list_milestone_proofs(
+        self,
+        user_id: UUID,
+        roadmap_id: UUID | None = None,
+        limit: int = 20,
+    ) -> list[MilestoneProof]:
+        safe_limit = max(1, min(int(limit), 100))
+        stmt = select(MilestoneProofORM).where(MilestoneProofORM.user_id == user_id)
+        if roadmap_id is not None:
+            milestones = await create_planning_execution_bridge(
+                self._session
+            ).get_milestones_context([roadmap_id])
+            if not milestones:
+                return []
+            stmt = stmt.where(MilestoneProofORM.milestone_id.in_(list(milestones.keys())))
+        stmt = stmt.order_by(MilestoneProofORM.created_at.desc()).limit(safe_limit)
+        rows = list((await self._session.execute(stmt)).scalars().all())
+        return [self._to_milestone_proof(row) for row in rows]
 
     async def save_proof(self, proof: MilestoneProof) -> None:
         row = await self._session.get(MilestoneProofORM, proof.id)
@@ -274,10 +294,20 @@ class SqlAlchemyEvaluationIntelligenceRepository(EvaluationIntelligenceRepositor
         row.model_used = model_used[:100]
         await self._session.flush()
 
-    async def latest_weekly_review(self, user_id: UUID) -> WeeklyReview | None:
+    async def latest_weekly_review(
+        self,
+        user_id: UUID,
+        roadmap_id: UUID | None = None,
+    ) -> WeeklyReview | None:
+        conditions = [
+            AIReviewORM.user_id == user_id,
+            AIReviewORM.review_cycle == "WEEKLY",
+        ]
+        if roadmap_id is not None:
+            conditions.append(AIReviewORM.roadmap_id == roadmap_id)
         result = await self._session.execute(
             select(AIReviewORM)
-            .where(AIReviewORM.user_id == user_id, AIReviewORM.review_cycle == "WEEKLY")
+            .where(*conditions)
             .order_by(AIReviewORM.generated_at.desc())
             .limit(1)
         )
@@ -285,3 +315,31 @@ class SqlAlchemyEvaluationIntelligenceRepository(EvaluationIntelligenceRepositor
         if row is None or row.period_start is None or row.period_end is None:
             return None
         return self._to_weekly_review(row)
+
+    async def list_weekly_reviews(
+        self,
+        user_id: UUID,
+        roadmap_id: UUID | None = None,
+        limit: int = 12,
+    ) -> list[WeeklyReview]:
+        safe_limit = max(1, min(int(limit), 50))
+        conditions = [
+            AIReviewORM.user_id == user_id,
+            AIReviewORM.review_cycle == "WEEKLY",
+            AIReviewORM.period_start.is_not(None),
+            AIReviewORM.period_end.is_not(None),
+        ]
+        if roadmap_id is not None:
+            conditions.append(AIReviewORM.roadmap_id == roadmap_id)
+        result = await self._session.execute(
+            select(AIReviewORM)
+            .where(*conditions)
+            .order_by(AIReviewORM.generated_at.desc())
+            .limit(safe_limit)
+        )
+        rows = list(result.scalars().all())
+        return [
+            self._to_weekly_review(row)
+            for row in rows
+            if row.period_start is not None and row.period_end is not None
+        ]

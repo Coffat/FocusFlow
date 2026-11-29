@@ -3,6 +3,7 @@ import { AuthLayoutComponent } from './layout/auth-layout/auth-layout.component'
 import { MainLayoutComponent } from './layout/main-layout/main-layout.component';
 import { authGuard } from './core/guards/auth.guard';
 import { adminGuard } from './core/guards/admin.guard';
+import { pendingChangesGuard } from './core/guards/pending-changes.guard';
 
 export const routes: Routes = [
   {
@@ -106,6 +107,7 @@ export const routes: Routes = [
       },
       {
         path: 'availability',
+        canDeactivate: [pendingChangesGuard],
         loadComponent: () => import('./features/settings/components/availability-config/availability-config.component').then(m => m.AvailabilityConfigComponent)
       },
       {
@@ -125,11 +127,54 @@ export const routes: Routes = [
         loadChildren: () => import('./features/settings/settings.routes').then(m => m.SETTINGS_ROUTES)
       },
       {
+        path: 'checkout',
+        loadComponent: () =>
+          import('./features/billing/pages/checkout-page.component').then(
+            m => m.CheckoutPageComponent
+          )
+      },
+      {
+        path: 'billing',
+        loadChildren: () =>
+          import('./features/billing/billing.routes').then(m => m.BILLING_ROUTES)
+      },
+      {
+        path: 'notifications',
+        loadComponent: () =>
+          import('./features/notifications/notifications-page.component').then(
+            m => m.NotificationsPageComponent
+          )
+      },
+      {
         path: 'admin',
         canActivate: [adminGuard],
         loadChildren: () => import('./features/admin/admin.routes').then(m => m.ADMIN_ROUTES)
       }
     ]
+  },
+  {
+    path: '403',
+    data: { errorCode: 403 },
+    loadComponent: () =>
+      import('./features/errors/error-page.component').then(m => m.ErrorPageComponent)
+  },
+  {
+    path: '404',
+    data: { errorCode: 404 },
+    loadComponent: () =>
+      import('./features/errors/error-page.component').then(m => m.ErrorPageComponent)
+  },
+  {
+    path: '500',
+    data: { errorCode: 500 },
+    loadComponent: () =>
+      import('./features/errors/error-page.component').then(m => m.ErrorPageComponent)
+  },
+  {
+    path: '503',
+    data: { errorCode: 503 },
+    loadComponent: () =>
+      import('./features/errors/error-page.component').then(m => m.ErrorPageComponent)
   },
   {
     path: 'login',
@@ -145,6 +190,8 @@ export const routes: Routes = [
   },
   {
     path: '**',
-    redirectTo: 'sign-in'
+    data: { errorCode: 404 },
+    loadComponent: () =>
+      import('./features/errors/error-page.component').then(m => m.ErrorPageComponent)
   }
 ];

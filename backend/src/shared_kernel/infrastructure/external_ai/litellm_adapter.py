@@ -1,5 +1,6 @@
 import asyncio
 import hashlib
+import inspect
 import json
 import os
 import re
@@ -419,11 +420,16 @@ class LiteLLMAdapter(LLMProviderPort):
         self.last_model_used: str = self.model_used
         self.degraded_model_used: bool = False
         self.last_degraded_model_used: bool = False
+        self.last_stream_usage: dict[str, Any] = {}
 
     @property
     def supports_native_structured_output(self) -> bool:
         provider = self._settings.llm_provider.strip().lower()
         return provider == "gemini"
+
+    @property
+    def supports_structured_streaming(self) -> bool:
+        return True
 
     def _validate_provider_config(self) -> None:
         provider = (self._settings.llm_provider or "").strip().lower()
@@ -1314,25 +1320,200 @@ class LiteLLMAdapter(LLMProviderPort):
         *,
         system_prompt: str,
         user_prompt: str,
+        response_schema: dict[str, Any] | type[Any] | None = None,
+        thinking_level: str | None = None,
+        timeout_seconds: float | None = None,
     ) -> AsyncIterator[str]:
+        self.last_stream_usage = {}
         self._validate_provider_config()
+
+        total_budget = (
+            float(timeout_seconds)
+            if timeout_seconds is not None and timeout_seconds > 0
+            else float(getattr(self._settings, "ai_hard_timeout_seconds", 55.0))
+        )
+        schema_dict = _extract_json_schema(response_schema)
+        schema_enforced_by_gateway = bool(
+            getattr(self._settings, "llm_schema_enforced_by_gateway", False)
+        )
+        compact_schema_spec = (
+            render_compact_schema_spec(schema_dict)
+            if (schema_dict and not schema_enforced_by_gateway)
+            else ""
+        )
+
+        if self._should_use_google_genai_sdk():
+            base_url = self._resolve_base_url()
+            if not base_url:
+                raise RuntimeError(
+                    "AI_PROVIDER_NOT_CONFIGURED: Thiếu LLM_BASE_URL cho gateway cobhub. "
+                    "Hãy đặt LLM_BASE_URL trong .env (xem .env.example)."
+                )
+            effective_level = _normalize_thinking_level(
+                thinking_level or getattr(self._settings, "llm_thinking_level", "MEDIUM")
+            )
+            thinking_control = self._resolve_thinking_control()
+            candidate_models, degraded_set = self._resolve_candidate_models(effective_level)
+            final_thinking_level = effective_level if thinking_control == "param" else None
+            client = self.get_shared_google_genai_client(self._settings.llm_api_key or "", base_url)
+
+            final_directive = (
+                "[FINAL_OUTPUT_STAGE]: KHÔNG gọi thêm bất kỳ tool/function call nào ở bước này. "
+                "Chỉ xuất DUY NHẤT JSON hợp lệ theo schema."
+                if schema_dict
+                else ""
+            )
+            final_system_instruction = "\n\n".join(
+                part for part in (system_prompt, final_directive, compact_schema_spec) if part
+            )
+            stream_cfg = self.build_generate_content_config(
+                system_instruction=final_system_instruction or None,
+                response_mime_type="application/json" if schema_dict else None,
+                response_json_schema=schema_dict if schema_dict else None,
+                max_output_tokens=32768,
+                thinking_level=final_thinking_level,
+            )
+
+            loop = asyncio.get_running_loop()
+            deadline = loop.time() + total_budget
+            outbound_semaphore = self._get_outbound_semaphore(loop)
+
+            last_err: Exception | None = None
+            for cand in candidate_models:
+                remaining_wait = deadline - loop.time()
+                if remaining_wait <= 0:
+                    raise TimeoutError(
+                        f"LLM stream exceeded remaining timeout budget ({total_budget:.2f}s)"
+                    )
+                try:
+                    async with asyncio.timeout(remaining_wait):
+                        await outbound_semaphore.acquire()
+                except TimeoutError as sem_exc:
+                    raise TimeoutError(
+                        f"LLM stream exceeded remaining timeout budget ({total_budget:.2f}s)"
+                    ) from sem_exc
+
+                yielded_any = False
+                prompt_tokens = 0
+                completion_tokens = 0
+                thinking_tokens = 0
+                actual_model_id = cand
+
+                try:
+                    remaining = deadline - loop.time()
+                    if remaining <= 0:
+                        raise TimeoutError(
+                            f"LLM stream exceeded remaining timeout budget ({total_budget:.2f}s)"
+                        )
+                    async with asyncio.timeout(remaining):
+                        stream_obj = client.aio.models.generate_content_stream(
+                            model=cand,
+                            contents=user_prompt,
+                            config=stream_cfg,
+                        )
+                        stream_iter = (
+                            await stream_obj if inspect.isawaitable(stream_obj) else stream_obj
+                        )
+                        async for part in stream_iter:
+                            verified_m, fallback_m = extract_upstream_model_from_response(
+                                part, default_model=cand
+                            )
+                            actual_model_id = verified_m or fallback_m
+                            usage = getattr(part, "usage_metadata", None)
+                            if usage is not None:
+                                p_tok = int(getattr(usage, "prompt_token_count", 0) or 0)
+                                if p_tok > 0:
+                                    prompt_tokens = p_tok
+                                tot_tok = getattr(usage, "total_token_count", None)
+                                thought_tok = int(getattr(usage, "thoughts_token_count", 0) or 0)
+                                if thought_tok > 0:
+                                    thinking_tokens = thought_tok
+                                if tot_tok is not None and int(tot_tok) > 0:
+                                    completion_tokens = max(0, int(tot_tok) - prompt_tokens)
+                                else:
+                                    cand_tok = int(getattr(usage, "candidates_token_count", 0) or 0)
+                                    if cand_tok > 0 or thought_tok > 0:
+                                        completion_tokens = cand_tok + thought_tok
+
+                            text_piece = getattr(part, "text", None) or ""
+                            if text_piece:
+                                yielded_any = True
+                                yield str(text_piece)
+
+                    self.model_used = actual_model_id
+                    self.last_model_used = actual_model_id
+                    is_degraded = cand in degraded_set
+                    self.degraded_model_used = is_degraded
+                    self.last_degraded_model_used = is_degraded
+                    self.last_stream_usage = {
+                        "prompt_tokens": prompt_tokens,
+                        "output_tokens": max(completion_tokens, thinking_tokens),
+                        "thinking_tokens": thinking_tokens,
+                        "model_id": actual_model_id,
+                    }
+                    return
+                except TimeoutError:
+                    raise
+                except Exception as exc:
+                    if yielded_any:
+                        raise
+                    err_str = str(exc)
+                    err_lower = err_str.lower()
+                    last_err = exc
+                    if (
+                        "500" in err_str
+                        or "503" in err_str
+                        or "UNAVAILABLE" in err_str
+                        or "high demand" in err_lower
+                        or "RESOURCE_EXHAUSTED" in err_str
+                        or "429" in err_str
+                        or "quota" in err_lower
+                        or "404" in err_str
+                        or "NOT_FOUND" in err_str
+                        or "stream interrupted" in err_lower
+                    ):
+                        continue
+                    raise
+                finally:
+                    outbound_semaphore.release()
+
+            if last_err is not None:
+                raise last_err
+            raise RuntimeError("No candidate models available for Google GenAI streaming")
 
         from litellm import acompletion
 
-        response = await acompletion(
-            model=self.model_identifier,
-            messages=[
-                {"role": "system", "content": system_prompt},
+        sys_content = (
+            f"{system_prompt}\n\n{compact_schema_spec}".strip()
+            if compact_schema_spec
+            else system_prompt
+        )
+        completion_kwargs: dict[str, Any] = {
+            "model": self.model_identifier,
+            "messages": [
+                {"role": "system", "content": sys_content},
                 {"role": "user", "content": user_prompt},
             ],
-            api_key=self._settings.llm_api_key,
-            api_base=self._resolve_base_url(),
-            stream=True,
-        )
-        async for part in response:
-            delta = part.choices[0].delta.content
-            if delta:
-                yield delta
+            "api_key": self._settings.llm_api_key,
+            "api_base": self._resolve_base_url(),
+            "stream": True,
+            "timeout": total_budget,
+        }
+        if schema_dict:
+            completion_kwargs["response_format"] = {"type": "json_object"}
+
+        async with asyncio.timeout(total_budget):
+            response = await acompletion(**completion_kwargs)
+            async for part in response:
+                delta = part.choices[0].delta.content
+                if delta:
+                    yield delta
+            self.last_stream_usage = {
+                "prompt_tokens": 0,
+                "output_tokens": 0,
+                "thinking_tokens": 0,
+                "model_id": self.model_identifier.split("/")[-1],
+            }
 
 
 def _normalize_thinking_control(effective_settings: Any) -> str:

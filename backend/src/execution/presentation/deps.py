@@ -9,7 +9,12 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jwt.exceptions import ExpiredSignatureError, PyJWTError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.account.public_api import UserQueryPort, create_user_query_port
+from src.account.public_api import (
+    UserQueryPort,
+    WeeklyAvailabilityQueryPort,
+    create_user_query_port,
+    create_weekly_availability_query_port,
+)
 from src.evaluation.public_api import (
     ScheduleChangeLogPort,
     create_schedule_change_log_port,
@@ -34,6 +39,7 @@ from src.execution.application.use_cases.session_use_cases import (
 )
 from src.execution.application.use_cases.task_use_cases import (
     AddTaskDependencyUseCase,
+    BatchMoveToBacklogUseCase,
     CompleteTaskUseCase,
     CreateManualTaskUseCase,
     DeleteTaskDependencyUseCase,
@@ -103,6 +109,12 @@ def get_execution_schedule_change_log_port(
     session: AsyncSession = Depends(get_execution_db_session),
 ) -> ScheduleChangeLogPort:
     return create_schedule_change_log_port(session)
+
+
+def get_execution_weekly_availability_port(
+    session: AsyncSession = Depends(get_execution_db_session),
+) -> WeeklyAvailabilityQueryPort:
+    return create_weekly_availability_query_port(session)
 
 
 async def get_current_execution_learner_id(
@@ -228,10 +240,32 @@ def get_weekly_schedule_use_case(
     task_repo: TaskRepositoryPort = Depends(get_task_repository),
     planning_bridge: PlanningExecutionBridgePort = Depends(get_execution_planning_bridge),
     user_query_port: UserQueryPort = Depends(get_execution_user_query_port),
+    weekly_availability_port: WeeklyAvailabilityQueryPort = Depends(
+        get_execution_weekly_availability_port
+    ),
 ) -> GetWeeklyScheduleUseCase:
     return GetWeeklyScheduleUseCase(
         task_repo=task_repo,
         planning_bridge=planning_bridge,
+        user_query_port=user_query_port,
+        weekly_availability_port=weekly_availability_port,
+    )
+
+
+def get_batch_move_to_backlog_use_case(
+    task_repo: TaskRepositoryPort = Depends(get_task_repository),
+    planning_bridge: PlanningExecutionBridgePort = Depends(get_execution_planning_bridge),
+    schedule_change_log_port: ScheduleChangeLogPort = Depends(
+        get_execution_schedule_change_log_port
+    ),
+    uow: AsyncUnitOfWork = Depends(get_execution_uow),
+    user_query_port: UserQueryPort = Depends(get_execution_user_query_port),
+) -> BatchMoveToBacklogUseCase:
+    return BatchMoveToBacklogUseCase(
+        task_repo=task_repo,
+        planning_bridge=planning_bridge,
+        schedule_change_log_port=schedule_change_log_port,
+        uow=uow,
         user_query_port=user_query_port,
     )
 
@@ -462,6 +496,9 @@ CreateManualTaskUseCaseDep = Annotated[
 GetBacklogTasksUseCaseDep = Annotated[GetBacklogTasksUseCase, Depends(get_backlog_tasks_use_case)]
 GetWeeklyScheduleUseCaseDep = Annotated[
     GetWeeklyScheduleUseCase, Depends(get_weekly_schedule_use_case)
+]
+BatchMoveToBacklogUseCaseDep = Annotated[
+    BatchMoveToBacklogUseCase, Depends(get_batch_move_to_backlog_use_case)
 ]
 UpdateTaskUseCaseDep = Annotated[UpdateTaskUseCase, Depends(get_update_task_use_case)]
 CompleteTaskUseCaseDep = Annotated[CompleteTaskUseCase, Depends(get_complete_task_use_case)]

@@ -1,5 +1,5 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   Observable,
@@ -20,7 +20,7 @@ import {
 import { components } from '../api/schema';
 import { API_ENDPOINTS } from '../constants/api-endpoints';
 import { EntityInvalidationService } from './entity-invalidation.service';
-import { parseHttpErrorMessage } from '../utils/error-parser.util';
+import { normalizeApiError } from '../api/error-messages';
 import type {
   MilestoneContextSummary,
   SessionLifecycleState,
@@ -41,6 +41,8 @@ export interface ExecutionApiError {
   code: string | null;
   message: string;
   isOffline: boolean;
+  isTimeout: boolean;
+  correlationId: string | null;
 }
 
 export interface TodayProgressSummary {
@@ -63,19 +65,16 @@ export interface LocalTakeawayCheck {
 
 export function extractExecutionError(
   err: unknown,
-  fallback = 'Đã có lỗi xảy ra. Vui lòng thử lại.'
+  fallback = 'Đã có lỗi xảy ra. Vui lòng thử lại.',
 ): ExecutionApiError {
-  if (err instanceof HttpErrorResponse) {
-    const isOffline = err.status === 0;
-    const rawBody =
-      err.error && typeof err.error === 'object'
-        ? (err.error as Record<string, unknown>)
-        : null;
-    const code = rawBody && typeof rawBody['code'] === 'string' ? rawBody['code'] : null;
-    const message = parseHttpErrorMessage(err, fallback);
-    return { code, message, isOffline };
-  }
-  return { code: null, message: fallback, isOffline: false };
+  const normalized = normalizeApiError(err, fallback);
+  return {
+    code: normalized.code,
+    message: normalized.message,
+    isOffline: normalized.isOffline,
+    isTimeout: normalized.isTimeout,
+    correlationId: normalized.correlationId,
+  };
 }
 
 export function evaluateTakeawayCheck(takeaway: string): LocalTakeawayCheck {

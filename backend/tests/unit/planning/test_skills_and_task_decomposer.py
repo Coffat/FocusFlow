@@ -48,7 +48,7 @@ def test_four_versioned_skills_and_prompt_builders_contract() -> None:
     }
     expected_levels = {
         "goal-clarifier": "LOW",
-        "learning-milestone-planner": "LOW",
+        "learning-milestone-planner": "MEDIUM",
         "learning-task-decomposer": "LOW",
         "pedagogical-quality-judge": "LOW",
     }
@@ -394,7 +394,10 @@ async def test_tier3_pedagogical_judge_detects_inverted_prerequisites_and_all_th
         "dependencies": [],
     }
 
-    orchestrator = ProposalValidationGateOrchestrator(llm_provider=StubLLMAdapter())
+    orchestrator = ProposalValidationGateOrchestrator(
+        llm_provider=StubLLMAdapter(),
+        enable_tier3_judge=True,
+    )
     avail = AvailabilityConfigurationDTO(mode="QUOTA", default_daily_quota_minutes=120)
     res = await orchestrator.validate_proposal(
         proposal_with_pedagogical_issues,

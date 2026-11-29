@@ -1,11 +1,13 @@
 import { Component, OnInit, DestroyRef, inject, ChangeDetectionStrategy, signal } from '@angular/core';
 import { FormBuilder, Validators, ReactiveFormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
+import { sanitizeReturnUrl } from '../../../core/guards/auth.guard';
 import { parseHttpErrorMessage } from '../../../core/utils/error-parser.util';
 import { strictEmailValidator } from '../../../shared/validators/email.validator';
 import { AuthService } from '../../../core/services/auth.service';
+import { AppToastService } from '../../../core/services/app-toast.service';
 import { GoogleSsoService } from '../../../core/services/google-sso.service';
 import { TranslationService, LanguageCode } from '../../../core/services/translation.service';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
@@ -37,9 +39,11 @@ import {
 })
 export class SignInComponent implements OnInit {
   readonly authService = inject(AuthService);
+  private readonly appToast = inject(AppToastService);
   readonly googleSsoService = inject(GoogleSsoService);
   readonly translationService = inject(TranslationService);
   readonly formBuilder = inject(FormBuilder);
+  readonly route = inject(ActivatedRoute);
   readonly router = inject(Router);
   readonly destroyRef = inject(DestroyRef);
 
@@ -57,6 +61,11 @@ export class SignInComponent implements OnInit {
   ngOnInit() {
     this.errorMessage.set('');
     this.infoMessage.set('');
+    if (this.route.snapshot.queryParamMap.get('expired') === '1') {
+      this.infoMessage.set(
+        'Phiên đăng nhập của bạn đã hết hạn. Vui lòng đăng nhập lại để tiếp tục.',
+      );
+    }
     this.initGoogleAuth();
   }
 
@@ -115,7 +124,8 @@ export class SignInComponent implements OnInit {
       .subscribe({
         next: (_response: LoginResponse) => {
           this.isLoading.set(false);
-          this.router.navigate(['/dashboard']);
+          this.appToast.success('Đăng nhập thành công', 'Chào mừng bạn trở lại FocusFlow.');
+          this.navigateAfterSignIn();
         },
         error: (err: HttpErrorResponse) => {
           this.isLoading.set(false);
@@ -156,7 +166,8 @@ export class SignInComponent implements OnInit {
       .subscribe({
         next: (_response: LoginResponse) => {
           this.isLoading.set(false);
-          this.router.navigate(['/dashboard']);
+          this.appToast.success('Đăng nhập thành công', 'Chào mừng bạn trở lại FocusFlow.');
+          this.navigateAfterSignIn();
         },
         error: (err: HttpErrorResponse) => {
           this.isLoading.set(false);
@@ -166,5 +177,17 @@ export class SignInComponent implements OnInit {
           this.isLoading.set(false);
         }
       });
+  }
+
+  private navigateAfterSignIn(): void {
+    const rawReturnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
+    if (rawReturnUrl) {
+      const safeReturnUrl = sanitizeReturnUrl(rawReturnUrl, '');
+      if (safeReturnUrl && safeReturnUrl !== '/dashboard') {
+        void this.router.navigateByUrl(safeReturnUrl);
+        return;
+      }
+    }
+    void this.router.navigate(['/dashboard']);
   }
 }

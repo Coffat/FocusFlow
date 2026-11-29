@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { provideHttpClient } from '@angular/common/http';
+import { HttpErrorResponse, HttpHeaders, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { vi } from 'vitest';
 import {
@@ -8,6 +8,7 @@ import {
   TodayFocusResponse,
   WorkspaceSessionService,
   evaluateTakeawayCheck,
+  extractExecutionError,
 } from './workspace-session.service';
 import { EntityInvalidationService } from './entity-invalidation.service';
 
@@ -805,5 +806,36 @@ describe('WorkspaceSessionService', () => {
     expect(invalidation.versionFor('schedule')()).toBe(1);
     expect(invalidation.versionFor('dashboard')()).toBe(1);
     expect(invalidation.versionFor('analytics')()).toBe(1);
+  });
+
+  it('extractExecutionError() ủy quyền normalizeApiError, giữ code/isOffline và bổ sung correlationId + isTimeout', () => {
+    const httpErr = new HttpErrorResponse({
+      status: 409,
+      headers: new HttpHeaders({ 'X-Correlation-ID': 'corr-ws-409' }),
+      error: {
+        code: 'PENDING_TAKEAWAY_REQUIRED',
+        detail: 'Vui lòng hoàn tất Key Takeaway của phiên trước.',
+      },
+    });
+    expect(extractExecutionError(httpErr)).toEqual({
+      code: 'PENDING_TAKEAWAY_REQUIRED',
+      message: 'Vui lòng hoàn tất Key Takeaway của phiên trước.',
+      isOffline: false,
+      isTimeout: false,
+      correlationId: 'corr-ws-409',
+    });
+
+    const offlineErr = new HttpErrorResponse({ status: 0, statusText: 'Unknown Error' });
+    const offlineParsed = extractExecutionError(offlineErr);
+    expect(offlineParsed.isOffline).toBe(true);
+    expect(offlineParsed.isTimeout).toBe(false);
+    expect(offlineParsed.code).toBe('NETWORK_OFFLINE');
+
+    const timeoutErr = new Error('Timeout has occurred');
+    timeoutErr.name = 'TimeoutError';
+    const timeoutParsed = extractExecutionError(timeoutErr);
+    expect(timeoutParsed.isTimeout).toBe(true);
+    expect(timeoutParsed.isOffline).toBe(false);
+    expect(timeoutParsed.code).toBe('REQUEST_TIMEOUT');
   });
 });

@@ -568,4 +568,221 @@ describe('SettingsPageComponent', () => {
       );
     });
   });
+
+  describe('Billing & Lịch sử thanh toán trong Settings', () => {
+    it('hiển thị nhãn tab Gói, AI & Thanh toán và kích hoạt tab ai khi query param ?tab=billing hoặc ?tab=ai', async () => {
+      const el = fixture.nativeElement as HTMLElement;
+      const aiTabBtn = el.querySelector('[data-testid="tab-ai"]');
+      expect(aiTabBtn?.textContent).toContain('Gói, AI & Thanh toán');
+
+      const router = TestBed.inject(Router);
+      await router.navigate([], { queryParams: { tab: 'billing' } });
+      component.ngOnInit();
+      fixture.detectChanges();
+      expect(component.activeTab()).toBe('ai');
+      expect(el.querySelector('[data-testid="settings-plan-card"]')).toBeTruthy();
+
+      await router.navigate([], { queryParams: { tab: 'general' } });
+      fixture.detectChanges();
+      expect(component.activeTab()).toBe('general');
+
+      await router.navigate([], { queryParams: { tab: 'ai' } });
+      fixture.detectChanges();
+      expect(component.activeTab()).toBe('ai');
+    });
+
+    it('luôn hiển thị thẻ Gói dịch vụ & nút Nâng cấp (settings-upgrade-btn) ngay cả khi hạn ngạch AI đang tải, lỗi hoặc rỗng', () => {
+      component.setTab('ai');
+
+      // 1. Quota loading
+      mockSettingsService.quotaLoading.set(true);
+      mockSettingsService.quotaError.set(null);
+      mockSettingsService.quota.set(null);
+      fixture.detectChanges();
+
+      const el = fixture.nativeElement as HTMLElement;
+      expect(el.querySelector('[data-testid="quota-loading-state"]')).toBeTruthy();
+      expect(el.querySelector('[data-testid="settings-plan-card"]')).toBeTruthy();
+      expect(el.querySelector('[data-testid="settings-upgrade-btn"]')).toBeTruthy();
+
+      // 2. Quota errored
+      mockSettingsService.quotaLoading.set(false);
+      mockSettingsService.quotaError.set('Lỗi kết nối hạn ngạch AI');
+      mockSettingsService.quota.set(null);
+      fixture.detectChanges();
+
+      expect(el.querySelector('[data-testid="quota-error-state"]')).toBeTruthy();
+      expect(el.querySelector('[data-testid="settings-plan-card"]')).toBeTruthy();
+      expect(el.querySelector('[data-testid="settings-upgrade-btn"]')).toBeTruthy();
+
+      // 3. Quota empty
+      mockSettingsService.quotaLoading.set(false);
+      mockSettingsService.quotaError.set(null);
+      mockSettingsService.quota.set(null);
+      fixture.detectChanges();
+
+      expect(el.querySelector('[data-testid="quota-empty-state"]')).toBeTruthy();
+      expect(el.querySelector('[data-testid="settings-plan-card"]')).toBeTruthy();
+      expect(el.querySelector('[data-testid="settings-upgrade-btn"]')).toBeTruthy();
+    });
+
+    it('onUpgradePlan điều hướng tới /checkout khi checkout_enabled === true, hiện toast Free Beta chỉ khi release_mode === FREE_BETA', () => {
+      const router = TestBed.inject(Router);
+      const navSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+      component.billingConfig.set({
+        release_mode: 'FREE_BETA',
+        checkout_enabled: false,
+        mock_confirm_enabled: false,
+        provider: 'none',
+        status_message: 'Đang ở chế độ Free Beta.',
+        plans: [],
+        available_methods: [],
+      });
+      component.onUpgradePlan();
+      expect(navSpy).not.toHaveBeenCalled();
+      expect(mockMessageService.add).toHaveBeenCalledWith(
+        expect.objectContaining({ severity: 'info', detail: 'Đang ở chế độ Free Beta.' }),
+      );
+
+      mockMessageService.add.mockClear();
+      component.billingConfig.set(null);
+      component.onUpgradePlan();
+      expect(navSpy).toHaveBeenCalledWith(['/checkout']);
+      expect(mockMessageService.add).not.toHaveBeenCalled();
+
+      navSpy.mockClear();
+      component.billingConfig.set({
+        release_mode: 'PAID_ENABLED',
+        checkout_enabled: true,
+        mock_confirm_enabled: true,
+        provider: 'local_mock',
+        status_message: 'Mở bán Premium',
+        plans: [],
+        available_methods: [],
+      });
+      component.onUpgradePlan();
+      expect(navSpy).toHaveBeenCalledWith(['/checkout']);
+    });
+
+    it('hiển thị lịch sử giao dịch với nút Tiếp tục thanh toán và Hủy đơn cho giao dịch PENDING', () => {
+      component.setTab('ai');
+      component.transactionsLoading.set(false);
+      component.transactionsError.set(null);
+      component.billingTransactions.set([
+        {
+          id: 'tx-pending-1',
+          transaction_ref: 'FF-PM-PEND1',
+          plan_code: 'PREMIUM_MONTHLY',
+          payment_method: 'VIETQR',
+          amount_vnd: 99000,
+          currency: 'VND',
+          status: 'PENDING',
+          provider: 'PAYOS',
+          checkout_url: 'https://pay.payos.vn/web/1',
+          qr_code_url: null,
+          qr_code_data: null,
+          payment_instructions: null,
+          expires_at: '2026-11-27T11:00:00Z',
+          webhook_signature_verified: false,
+          late_payment_reconciled: false,
+          manual_reconciled: false,
+          failure_reason: null,
+          provider_txn_id: null,
+          paid_at: null,
+          created_at: '2026-11-27T10:45:00Z',
+        },
+      ]);
+      fixture.detectChanges();
+
+      const el = fixture.nativeElement as HTMLElement;
+      expect(el.querySelector('[data-testid="settings-billing-history"]')).toBeTruthy();
+      expect(el.querySelector('[data-testid="settings-tx-row-tx-pending-1"]')).toBeTruthy();
+      expect(el.querySelector('[data-testid="settings-resume-tx-tx-pending-1"]')).toBeTruthy();
+      expect(el.querySelector('[data-testid="settings-cancel-tx-tx-pending-1"]')).toBeTruthy();
+    });
+  });
+
+  describe('Wave 2A: AppToastService & ConfirmationService hygiene', () => {
+    it('onChangePassword hiển thị toast cảnh báo khi form không hợp lệ, mật khẩu yếu hoặc không khớp', async () => {
+      await component.onChangePassword();
+      expect(mockSettingsService.changePassword).not.toHaveBeenCalled();
+      expect(mockMessageService.add).toHaveBeenCalledWith(
+        expect.objectContaining({ severity: 'warn', summary: 'Thông tin chưa hợp lệ' }),
+      );
+
+      mockMessageService.add.mockClear();
+      component.passwordForm.patchValue({
+        current_password: 'OldPassword123!',
+        new_password: 'weakpassword',
+        confirm_password: 'weakpassword',
+      });
+      component.checkPasswordStrength();
+      await component.onChangePassword();
+      expect(mockSettingsService.changePassword).not.toHaveBeenCalled();
+      expect(mockMessageService.add).toHaveBeenCalledWith(
+        expect.objectContaining({ severity: 'warn', summary: 'Mật khẩu chưa đủ mạnh' }),
+      );
+
+      mockMessageService.add.mockClear();
+      component.passwordForm.patchValue({
+        current_password: 'OldPassword123!',
+        new_password: 'ValidPassword123!',
+        confirm_password: 'DifferentPassword123!',
+      });
+      component.checkPasswordStrength();
+      await component.onChangePassword();
+      expect(mockSettingsService.changePassword).not.toHaveBeenCalled();
+      expect(mockMessageService.add).toHaveBeenCalledWith(
+        expect.objectContaining({ severity: 'warn', summary: 'Mật khẩu không khớp' }),
+      );
+    });
+
+    it('bắn toast error khi rotateWebcalToken hoặc revokeWebcalToken thất bại và có webcalError', async () => {
+      mockSettingsService.rotateWebcalToken.mockResolvedValueOnce(null);
+      mockSettingsService.webcalError.set('Không thể xoay vòng WebCal token.');
+      component.onCreateWebcalToken();
+      await Promise.resolve();
+      expect(mockMessageService.add).toHaveBeenCalledWith(
+        expect.objectContaining({
+          severity: 'error',
+          summary: 'Không thể tạo liên kết WebCal',
+          detail: 'Không thể xoay vòng WebCal token.',
+        }),
+      );
+
+      mockMessageService.add.mockClear();
+      mockSettingsService.revokeWebcalToken.mockResolvedValueOnce(false);
+      mockSettingsService.webcalError.set('Không thể thu hồi liên kết WebCal.');
+      mockConfirmationService.confirm.mockImplementation((opts: { accept?: () => void }) => {
+        opts.accept?.();
+      });
+      component.onRevokeWebcalToken();
+      await Promise.resolve();
+      expect(mockMessageService.add).toHaveBeenCalledWith(
+        expect.objectContaining({
+          severity: 'error',
+          summary: 'Không thể thu hồi liên kết WebCal',
+          detail: 'Không thể thu hồi liên kết WebCal.',
+        }),
+      );
+    });
+
+    it('dùng ConfirmationService cho reset/revoke WebCal và không gọi window.confirm', () => {
+      const confirmSpy = vi.spyOn(window, 'confirm');
+
+      component.onResetWebcalToken();
+      expect(mockConfirmationService.confirm).toHaveBeenCalledWith(
+        expect.objectContaining({ header: 'Đặt lại WebCal Token' }),
+      );
+
+      component.onRevokeWebcalToken();
+      expect(mockConfirmationService.confirm).toHaveBeenCalledWith(
+        expect.objectContaining({ header: 'Thu hồi liên kết WebCal' }),
+      );
+
+      expect(confirmSpy).not.toHaveBeenCalled();
+      confirmSpy.mockRestore();
+    });
+  });
 });

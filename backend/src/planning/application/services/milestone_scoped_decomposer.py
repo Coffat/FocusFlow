@@ -26,17 +26,18 @@ from src.planning.application.ports.milestone_checkpoint_port import (
 )
 from src.planning.application.services.learning_quality import (
     assess_schedule_feasibility,
-    has_operational_quality_review_failure,
     resolve_task_resources_from_tool_results,
-    run_dual_quality_critics,
     validate_task_coverage,
 )
 from src.planning.application.services.learning_resource_discovery import (
+    GroundedResourceDiscoveryPort,
+    canonicalize_resource_url,
     discover_curated_official_resources,
     knowledge_source_to_learning_resource,
     tokenize_meaningful_terms,
     verify_official_url_live,
 )
+from src.planning.application.services.pedagogy_linter import lint_task_pedagogy
 from src.planning.application.services.roadmap_context_builder import (
     RoadmapContextBuilder,
 )
@@ -102,6 +103,8 @@ _SCHEDULE_FIELDS = frozenset(
     {"scheduled_date", "scheduled_start", "scheduled_end", "start_time", "end_time"}
 )
 _DEFAULT_PREFETCH_URL_VERIFY_TIMEOUT_SECONDS = 3.0
+_PREFETCH_MILESTONE_RESOURCE_CAP = 12
+_GROUNDED_DISCOVERY_MAX_CONCURRENCY = 3
 
 
 class MilestoneDecompositionTimeoutError(TimeoutError):
@@ -147,6 +150,24 @@ def calculate_dynamic_subjob_concurrency(milestone_count: int, *, ceiling: int) 
     if milestone_count <= 0:
         return 0
     return min(max(1, milestone_count), max(1, int(ceiling)))
+
+
+def calculate_multi_wave_pipeline_budget(
+    milestone_count: int,
+    *,
+    concurrency: int,
+    base_budget_seconds: float = 55.0,
+    extra_seconds_per_wave: float = 42.0,
+    max_budget_seconds: float = 300.0,
+) -> float:
+    """Scale total job timeout linearly by parallel waves while keeping 1 wave at base_budget_seconds."""
+    base = max(0.05, float(base_budget_seconds))
+    if milestone_count <= 0:
+        return base
+    waves = max(1, math.ceil(milestone_count / max(1, int(concurrency))))
+    computed = base + (waves - 1) * max(0.0, float(extra_seconds_per_wave))
+    ceiling = max(base, float(max_budget_seconds))
+    return min(ceiling, computed)
 
 
 def calculate_milestone_subjob_timeout(
@@ -438,7 +459,9 @@ def compute_decomposition_context_fingerprint(
     for r in prefetched_resources or ():
         r_id = str(
             getattr(r, "resource_id", None)
+            or getattr(r, "id", None)
             or (r.get("resource_id") if isinstance(r, dict) else "")
+            or (r.get("id") if isinstance(r, dict) else "")
             or ""
         ).strip()
         r_title = str(
@@ -448,35 +471,63 @@ def compute_decomposition_context_fingerprint(
             getattr(r, "url", None) or (r.get("url") if isinstance(r, dict) else "") or ""
         ).strip()
         r_type = str(
-            getattr(r, "type", None) or (r.get("type") if isinstance(r, dict) else "") or ""
+            getattr(r, "resource_type", None)
+            or getattr(r, "type", None)
+            or (r.get("resource_type") if isinstance(r, dict) else "")
+            or (r.get("type") if isinstance(r, dict) else "")
+            or ""
         ).strip()
-        resources_data.append({"id": r_id, "title": r_title, "url": r_url, "type": r_type})
-    resources_data.sort(key=lambda x: (x["id"], x["title"]))
+        # Exclude volatile live-URL probe fields (is_reachable, verified_live, http_status,
+        # checked_at) so checkpoint resumes achieve 100% cache hit across transient network jitter.
+        resources_data.append({"id": r_id, "url": r_url, "title": r_title, "resource_type": r_type})
+    resources_data.sort(key=lambda x: (x["id"], x["url"], x["title"], x["resource_type"]))
 
     rag_evidence = {
         "chunks": chunks_data,
         "resources": resources_data,
     }
 
-    memory_ids = sorted(
-        str(
+    memories_data: list[dict[str, str]] = []
+    for m in memory_items or ():
+        m_id = str(
             getattr(m, "id", None)
             or getattr(m, "memory_id", None)
             or (m.get("id") if isinstance(m, dict) else "")
             or (m.get("memory_id") if isinstance(m, dict) else "")
             or ""
         ).strip()
-        for m in (memory_items or ())
-        if str(
-            getattr(m, "id", None)
-            or getattr(m, "memory_id", None)
-            or (m.get("id") if isinstance(m, dict) else "")
-            or (m.get("memory_id") if isinstance(m, dict) else "")
+        m_key = str(
+            getattr(m, "memory_key", None)
+            or (m.get("memory_key") if isinstance(m, dict) else "")
             or ""
         ).strip()
-    )
-    mastery_ids = sorted(
-        str(
+        m_val_raw = (
+            getattr(m, "memory_value", None)
+            if not isinstance(m, dict)
+            else m.get("memory_value", m.get("value"))
+        )
+        m_val = (
+            json.dumps(m_val_raw, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+            if isinstance(m_val_raw, (dict, list))
+            else str(m_val_raw or "").strip()
+        )
+        m_status = str(
+            getattr(m, "status", None) or (m.get("status") if isinstance(m, dict) else "") or ""
+        ).strip()
+        if m_id or m_key or m_val:
+            memories_data.append(
+                {
+                    "id": m_id,
+                    "memory_key": m_key,
+                    "memory_value": m_val,
+                    "status": m_status,
+                }
+            )
+    memories_data.sort(key=lambda x: (x["id"], x["memory_key"], x["memory_value"], x["status"]))
+
+    masteries_data: list[dict[str, Any]] = []
+    for cm in concept_masteries or ():
+        cm_id = str(
             getattr(cm, "id", None)
             or getattr(cm, "mastery_id", None)
             or getattr(cm, "concept_id", None)
@@ -485,21 +536,43 @@ def compute_decomposition_context_fingerprint(
             or (cm.get("concept_id") if isinstance(cm, dict) else "")
             or ""
         ).strip()
-        for cm in (concept_masteries or ())
-        if str(
-            getattr(cm, "id", None)
-            or getattr(cm, "mastery_id", None)
-            or getattr(cm, "concept_id", None)
-            or (cm.get("id") if isinstance(cm, dict) else "")
-            or (cm.get("mastery_id") if isinstance(cm, dict) else "")
+        cm_concept = str(
+            getattr(cm, "concept_id", None)
+            or getattr(cm, "concept_key", None)
             or (cm.get("concept_id") if isinstance(cm, dict) else "")
+            or (cm.get("concept_key") if isinstance(cm, dict) else "")
             or ""
         ).strip()
+        raw_score = (
+            getattr(cm, "mastery_score", None)
+            if not isinstance(cm, dict)
+            else cm.get("mastery_score")
+        )
+        cm_score = round(float(raw_score), 4) if raw_score is not None else None
+        cm_status = str(
+            getattr(cm, "status", None) or (cm.get("status") if isinstance(cm, dict) else "") or ""
+        ).strip()
+        if cm_id or cm_concept:
+            masteries_data.append(
+                {
+                    "id": cm_id,
+                    "concept_id": cm_concept,
+                    "mastery_score": cm_score,
+                    "status": cm_status,
+                }
+            )
+    masteries_data.sort(
+        key=lambda x: (
+            str(x["id"]),
+            str(x["concept_id"]),
+            "" if x["mastery_score"] is None else f"{x['mastery_score']:.4f}",
+            str(x["status"]),
+        )
     )
 
     learner_memory_data = {
-        "memory_ids": memory_ids,
-        "mastery_ids": mastery_ids,
+        "memories": memories_data,
+        "masteries": masteries_data,
     }
 
     siblings_data: list[dict[str, Any]] = []
@@ -822,17 +895,19 @@ class MilestoneScopedTaskDecomposer:
         llm_provider: LLMProviderPort,
         knowledge_base: KnowledgeBasePort | None = None,
         knowledge_source_repo: KnowledgeSourceRepositoryPort | None = None,
-        enable_tier3_judge: bool = True,
+        enable_tier3_judge: bool = False,
         tier3_timeout_seconds: float | None = None,
         workflow_repo: WorkflowRepositoryPort | None = None,
         user_id: UUID | None = None,
         goal_id: UUID | None = None,
         roadmap_id: UUID | None = None,
-        max_concurrency: int = 4,
+        max_concurrency: int = 6,
         checkpoint_store: MilestoneCheckpointStorePort | None = None,
         quota: Any = None,
         reservation_id: UUID | None = None,
         url_verify_timeout_seconds: float = _DEFAULT_PREFETCH_URL_VERIFY_TIMEOUT_SECONDS,
+        grounded_resource_discovery: GroundedResourceDiscoveryPort | None = None,
+        grounded_min_tier1_count: int | None = None,
     ) -> None:
         self._llm = llm_provider
         self._kb = knowledge_base
@@ -850,6 +925,10 @@ class MilestoneScopedTaskDecomposer:
         self._quota = quota
         self._reservation_id = reservation_id
         self._url_verify_timeout_seconds = max(0.05, float(url_verify_timeout_seconds))
+        self._grounded_resource_discovery = grounded_resource_discovery
+        self._grounded_min_tier1_count = (
+            max(1, int(grounded_min_tier1_count)) if grounded_min_tier1_count is not None else None
+        )
         self._wf_lock = asyncio.Lock()
 
     async def _prefetch_resources_for_milestones(
@@ -857,6 +936,7 @@ class MilestoneScopedTaskDecomposer:
         milestones: Sequence[Milestone],
         *,
         indexed_sources: Sequence[KnowledgeSource] = (),
+        goal_title: str = "",
     ) -> dict[UUID, list[LearningResource]]:
         learner_resources: list[LearningResource] = []
         for src in indexed_sources:
@@ -864,11 +944,46 @@ class MilestoneScopedTaskDecomposer:
             if lr is not None:
                 learner_resources.append(lr)
 
-        if self._kb is None and not learner_resources:
+        if self._kb is None and not learner_resources and self._grounded_resource_discovery is None:
             return {m.id: [] for m in milestones}
 
+        settings = get_settings()
+        min_tier1_count = (
+            self._grounded_min_tier1_count
+            if self._grounded_min_tier1_count is not None
+            else max(1, int(getattr(settings, "ai_grounded_resource_min_tier1_count", 3)))
+        )
+        grounded_timeout = max(
+            0.5,
+            float(getattr(settings, "ai_grounded_resource_timeout_seconds", 10.0)),
+        )
+
         kb = self._kb
+        grounded_port = self._grounded_resource_discovery
         sem = asyncio.Semaphore(self._max_concurrency)
+        grounded_sem = asyncio.Semaphore(_GROUNDED_DISCOVERY_MAX_CONCURRENCY)
+
+        def _merge_unique(
+            *groups: Sequence[LearningResource],
+            cap: int = _PREFETCH_MILESTONE_RESOURCE_CAP,
+        ) -> list[LearningResource]:
+            deduped: list[LearningResource] = []
+            seen_ids: set[str] = set()
+            seen_urls: set[str] = set()
+            for group in groups:
+                for item in group:
+                    if not item.resource_id or item.resource_id in seen_ids:
+                        continue
+                    canon_url = canonicalize_resource_url(item.url) if item.url else ""
+                    if canon_url and canon_url in seen_urls:
+                        continue
+                    seen_ids.add(item.resource_id)
+                    if canon_url:
+                        seen_urls.add(canon_url)
+                    deduped.append(item)
+                    if len(deduped) >= cap:
+                        return deduped
+            return deduped
 
         async def _fetch_one(milestone: Milestone) -> tuple[UUID, list[LearningResource]]:
             query = " ".join(
@@ -876,6 +991,8 @@ class MilestoneScopedTaskDecomposer:
                 for part in (milestone.title, *milestone.learning_outcomes)
                 if isinstance(part, str) and part.strip()
             ).strip()[:200]
+
+            # Priority 2A: Internal Knowledge Base
             raw: list[LearningResource] = []
             if kb is not None:
                 async with sem:
@@ -883,7 +1000,7 @@ class MilestoneScopedTaskDecomposer:
                         raw = await kb.get_learning_resources_and_guidance(
                             query=query or None,
                             concept_ids=list(milestone.required_concepts),
-                            limit=6,
+                            limit=8,
                         )
                     except asyncio.CancelledError:
                         raise
@@ -897,14 +1014,18 @@ class MilestoneScopedTaskDecomposer:
                         )
                         raw = []
 
+            # Priority 2B: Expanded Tier 1 Curated Official Catalog
             unverified = tuple(getattr(milestone, "unverified_concepts", ()) or ())
             discovered: list[LearningResource] = []
-            if kb is not None and (not raw or bool(unverified)):
+            should_query_curated = (kb is not None and (not raw or bool(unverified))) or (
+                grounded_port is not None and (len(raw) < min_tier1_count or bool(unverified))
+            )
+            if should_query_curated:
                 candidates = discover_curated_official_resources(
                     query=query,
                     concept_ids=list(milestone.required_concepts),
                     unverified_concepts=unverified,
-                    limit=6,
+                    limit=8,
                 )
                 if candidates:
 
@@ -945,7 +1066,7 @@ class MilestoneScopedTaskDecomposer:
                     )
                     discovered.extend(item for item in verified_results if item is not None)
 
-            # Rank learner INDEXED KnowledgeSource materials for this milestone
+            # Priority 1: Rank learner INDEXED KnowledgeSource materials for this milestone
             m_terms = set(
                 tokenize_meaningful_terms(
                     " ".join(
@@ -966,20 +1087,57 @@ class MilestoneScopedTaskDecomposer:
                 ),
             )
 
-            deduped: list[LearningResource] = []
-            seen_ids: set[str] = set()
-            seen_urls: set[str] = set()
-            for item in (*ranked_learner, *raw, *discovered):
-                if not item.resource_id or item.resource_id in seen_ids:
-                    continue
-                if item.url and item.url in seen_urls:
-                    continue
-                seen_ids.add(item.resource_id)
-                if item.url:
-                    seen_urls.add(item.url)
-                deduped.append(item)
-                if len(deduped) >= 8:
-                    break
+            tier1_merged = _merge_unique(
+                ranked_learner,
+                raw,
+                discovered,
+                cap=_PREFETCH_MILESTONE_RESOURCE_CAP,
+            )
+
+            # Priority 3: Hybrid Tier 2 Grounded Search fallback ONLY when Tier 1 < min_tier1_count
+            grounded: list[LearningResource] = []
+            if len(tier1_merged) < min_tier1_count and grounded_port is not None:
+                concepts = [
+                    *(str(c).strip() for c in milestone.required_concepts if str(c).strip()),
+                    *(str(u).strip() for u in unverified if str(u).strip()),
+                ]
+                async with grounded_sem:
+                    try:
+                        grounded = await asyncio.wait_for(
+                            grounded_port.discover_for_milestone(
+                                goal_title=goal_title,
+                                milestone_title=milestone.title or "",
+                                concepts=concepts,
+                                limit=_PREFETCH_MILESTONE_RESOURCE_CAP,
+                            ),
+                            timeout=grounded_timeout,
+                        )
+                    except asyncio.CancelledError:
+                        raise
+                    except TimeoutError:
+                        logger.warning(
+                            "milestone_grounded_resource_timeout",
+                            extra={
+                                "milestone_id": str(milestone.id),
+                                "timeout_seconds": grounded_timeout,
+                            },
+                        )
+                        grounded = []
+                    except Exception as exc:
+                        logger.warning(
+                            "milestone_grounded_resource_failed",
+                            extra={
+                                "milestone_id": str(milestone.id),
+                                "error_type": type(exc).__name__,
+                            },
+                        )
+                        grounded = []
+
+            deduped = _merge_unique(
+                tier1_merged,
+                grounded,
+                cap=_PREFETCH_MILESTONE_RESOURCE_CAP,
+            )
             return milestone.id, deduped
 
         pairs = await asyncio.gather(*(_fetch_one(m) for m in milestones))
@@ -1137,6 +1295,7 @@ class MilestoneScopedTaskDecomposer:
         allow_partial_schedule: bool = True,
         reference_date: date | None = None,
         checkpoint_store: MilestoneCheckpointStorePort | None = None,
+        pipeline_timeout_seconds: float | None = None,
     ) -> ValidationGateResultDTO:
         if not milestones:
             raise ProposalValidationGateError(
@@ -1149,9 +1308,25 @@ class MilestoneScopedTaskDecomposer:
         effective_start_date = start_date or roadmap.start_date or effective_ref_date
 
         settings = get_settings()
-        pipeline_deadline = asyncio.get_running_loop().time() + float(
-            settings.ai_sse_pipeline_timeout_seconds
+        subjob_concurrency = calculate_dynamic_subjob_concurrency(
+            len(sorted_milestones),
+            ceiling=self._max_concurrency,
         )
+        if pipeline_timeout_seconds is not None:
+            effective_pipeline_timeout = max(0.05, float(pipeline_timeout_seconds))
+        else:
+            effective_pipeline_timeout = calculate_multi_wave_pipeline_budget(
+                len(sorted_milestones),
+                concurrency=subjob_concurrency,
+                base_budget_seconds=float(settings.ai_sse_pipeline_timeout_seconds),
+                extra_seconds_per_wave=float(
+                    getattr(settings, "ai_multi_wave_extra_seconds_per_wave", 42.0)
+                ),
+                max_budget_seconds=float(
+                    getattr(settings, "ai_multi_wave_max_pipeline_timeout_seconds", 300.0)
+                ),
+            )
+        pipeline_deadline = asyncio.get_running_loop().time() + effective_pipeline_timeout
         min_retry_remaining = float(settings.ai_min_retry_remaining_seconds)
         finalization_reserve = float(settings.ai_proposal_finalize_reserve_seconds)
 
@@ -1221,13 +1396,11 @@ class MilestoneScopedTaskDecomposer:
                     extra={"goal_id": str(eff_goal_id), "error_type": type(exc).__name__},
                 )
 
+        goal_title_for_prefetch = (goal.title if goal is not None else roadmap.title) or ""
         prefetched_map = await self._prefetch_resources_for_milestones(
             sorted_milestones,
             indexed_sources=indexed_sources,
-        )
-        subjob_concurrency = calculate_dynamic_subjob_concurrency(
-            len(sorted_milestones),
-            ceiling=self._max_concurrency,
+            goal_title=goal_title_for_prefetch,
         )
         llm_semaphore = asyncio.Semaphore(subjob_concurrency)
         max_attempts_per_milestone = 1 + max(0, min(1, int(max_milestone_retries)))
@@ -1291,6 +1464,12 @@ class MilestoneScopedTaskDecomposer:
                     )
                     cached_tasks = tuple(cached_payload.get("tasks", ()))
                     cached_deps = tuple(cached_payload.get("dependencies", ()))
+                    raw_cached_adv = cached_payload.get("advisory_warnings", ())
+                    cached_advisories = (
+                        tuple(str(w) for w in raw_cached_adv if str(w).strip())
+                        if isinstance(raw_cached_adv, (list, tuple))
+                        else ()
+                    )
                     outcome = MilestoneDecompositionOutcome(
                         milestone=milestone,
                         tasks=cached_tasks,
@@ -1301,6 +1480,7 @@ class MilestoneScopedTaskDecomposer:
                         attempts_used=0,
                         retry_history=(),
                         from_checkpoint=True,
+                        advisory_warnings=cached_advisories,
                     )
                     if (
                         self._quota is not None
@@ -1426,7 +1606,17 @@ class MilestoneScopedTaskDecomposer:
                         is_ai_generated=True,
                         allow_unscheduled_tasks=True,
                     )
-                    local_violations = [*local_coverage, *local_tier1]
+                    local_pedagogy = lint_task_pedagogy(
+                        stripped_tasks,
+                        [milestone],
+                        memory_items=mem_items,
+                        concept_masteries=concept_masteries,
+                    )
+                    local_violations = [
+                        *local_coverage,
+                        *local_tier1,
+                        *local_pedagogy.hard_violations,
+                    ]
                     if not local_violations:
                         outcome = MilestoneDecompositionOutcome(
                             milestone=milestone,
@@ -1438,6 +1628,7 @@ class MilestoneScopedTaskDecomposer:
                             attempts_used=attempt,
                             retry_history=tuple(m_retry_history),
                             from_checkpoint=False,
+                            advisory_warnings=local_pedagogy.advisory_warnings,
                         )
                         if effective_cp_store is not None:
                             await effective_cp_store.set_checkpoint(cp_key, outcome)
@@ -1581,6 +1772,7 @@ class MilestoneScopedTaskDecomposer:
         total_completion_tokens = 0
         total_thinking_tokens = 0
         all_retry_history: list[dict[str, Any]] = []
+        all_pedagogy_advisories: list[str] = []
         max_attempts_used = 1
 
         for outcome, _ in milestone_results:
@@ -1589,6 +1781,7 @@ class MilestoneScopedTaskDecomposer:
             total_completion_tokens += outcome.completion_tokens
             total_thinking_tokens += outcome.thinking_tokens
             all_retry_history.extend(outcome.retry_history)
+            all_pedagogy_advisories.extend(outcome.advisory_warnings)
             max_attempts_used = max(max_attempts_used, outcome.attempts_used)
 
         reconciled = reconcile_milestone_proposals(sorted_milestones, outcomes_by_mid)
@@ -1602,6 +1795,23 @@ class MilestoneScopedTaskDecomposer:
                 code="AI_SCHEMA_VALIDATION_ERROR",
                 violations=[v.to_dict() for v in global_coverage_violations],
             )
+
+        # Global-level pedagogy lint runs without a global retry loop; surface findings
+        # as advisory_warnings so cross-milestone duplicates or balance drift never kill a
+        # locally-validated job.
+        global_pedagogy = lint_task_pedagogy(
+            reconciled.tasks,
+            sorted_milestones,
+            memory_items=mem_items,
+            concept_masteries=concept_masteries,
+        )
+        for violation in global_pedagogy.hard_violations:
+            all_pedagogy_advisories.append(
+                f"PEDAGOGY_ADVISORY[{violation.rule_code}]: "
+                f"{violation.actual_value} — {violation.suggested_fix}"
+            )
+        all_pedagogy_advisories.extend(global_pedagogy.advisory_warnings)
+        all_pedagogy_advisories = list(dict.fromkeys(all_pedagogy_advisories))
 
         milestone_order_map = {str(m.id): m.sequence_order for m in sorted_milestones}
         soft_pacing_v2_enabled = bool(
@@ -1752,11 +1962,26 @@ class MilestoneScopedTaskDecomposer:
                 violations=[v.to_dict() for v in deterministic_violations],
             )
 
-        remaining_budget = max(0.0, pipeline_deadline - asyncio.get_running_loop().time())
-        min_critic_remaining = float(getattr(settings, "ai_min_critic_remaining_seconds", 6.0))
-        min_judge_remaining = float(getattr(settings, "ai_min_judge_remaining_seconds", 3.0))
-        critics_budget_ok = remaining_budget >= min_critic_remaining
+        if not self._enable_tier3_judge:
+            return orchestrator._build_valid_gate_result(
+                merged_proposal,
+                soft_warnings=soft_warnings,
+                judge_skipped=True,
+                score=None,
+                advisories=list(all_pedagogy_advisories),
+                judge_status="SKIPPED",
+                prompt_tokens=total_prompt_tokens,
+                completion_tokens=total_completion_tokens,
+                thinking_tokens=total_thinking_tokens,
+                attempts_used=max_attempts_used,
+                retry_history=tuple(all_retry_history),
+                available_minutes=attempt_avail_mins,
+                schedule_completeness_status=attempt_completeness,
+                allow_partial_schedule=allow_partial_schedule,
+            )
 
+        remaining_budget = max(0.0, pipeline_deadline - asyncio.get_running_loop().time())
+        min_judge_remaining = float(getattr(settings, "ai_min_judge_remaining_seconds", 3.0))
         goal_title = goal.title if goal is not None else roadmap.title
         milestone_summary = json.dumps(
             [
@@ -1773,81 +1998,14 @@ class MilestoneScopedTaskDecomposer:
             ],
             ensure_ascii=False,
         )
-
-        critic_advisory_warnings: list[str] = []
-        quality_violations: list[ConstraintViolationDTO] = []
-        quality_reports: list[dict[str, Any]] = []
-        critic_step_records: list[tuple[WorkflowRun, WorkflowStepExecution]] = []
         judge_step_records: list[tuple[WorkflowRun, WorkflowStepExecution]] = []
-
-        if not critics_budget_ok:
-            critic_advisory_warnings.append(
-                "Ngân sách thời gian còn lại không đủ cho AI Critic — đã bỏ qua bước Critic và giữ kiểm định Tier 1/2."
-            )
-            quality_reports = [
-                {"critic": "QUALITY_CRITIC", "status": "SKIPPED_LOW_BUDGET", "issues": []}
-            ]
-
-        async def _run_critics_coro() -> tuple[
-            list[ConstraintViolationDTO], list[dict[str, Any]], int, int, int, bool
-        ]:
-            critic_timeout = min(
-                float(settings.ai_quality_critic_timeout_seconds), remaining_budget
-            )
-            arbiter_timeout = min(
-                float(settings.ai_quality_arbiter_timeout_seconds), remaining_budget
-            )
-            critic_tokens: dict[str, int] = {}
-            try:
-                c_violations, c_reports, c_p, c_c = await asyncio.wait_for(
-                    run_dual_quality_critics(
-                        self._llm,
-                        stage="TASK_DECOMPOSITION",
-                        payload={
-                            "tasks": merged_proposal["tasks"],
-                            "dependencies": merged_proposal["dependencies"],
-                        },
-                        context=f"Goal: {sanitize_untrusted_text(goal_title)}",
-                        learner_level=prior_knowledge,
-                        milestone_summary=milestone_summary,
-                        timeout_seconds=critic_timeout,
-                        arbiter_timeout_seconds=arbiter_timeout,
-                        remaining_budget_seconds=remaining_budget,
-                        workflow_repo=None,
-                        step_records_out=critic_step_records,
-                        user_id=self._user_id,
-                        goal_id=self._goal_id,
-                        roadmap_id=self._roadmap_id,
-                        workflow_type=WorkflowType.SCHEDULE_GENERATION,
-                        token_accumulator=critic_tokens,
-                        quota=self._quota,
-                    ),
-                    timeout=remaining_budget,
-                )
-                return (
-                    c_violations,
-                    c_reports,
-                    c_p,
-                    c_c,
-                    int(critic_tokens.get("thinking_tokens", 0)),
-                    False,
-                )
-            except TimeoutError:
-                return (
-                    [],
-                    [{"critic": "QUALITY_CRITIC", "status": "SKIPPED_LOW_BUDGET", "issues": []}],
-                    0,
-                    0,
-                    0,
-                    True,
-                )
 
         async def _run_judge_coro() -> Tier3JudgeOutcome:
             dynamic_judge_cap = min(
                 float(
                     self._tier3_timeout_seconds
                     if self._tier3_timeout_seconds is not None
-                    else getattr(settings, "tier3_judge_timeout_seconds", 12.0)
+                    else getattr(settings, "tier3_judge_timeout_seconds", 5.0)
                 ),
                 remaining_budget,
             )
@@ -1870,79 +2028,26 @@ class MilestoneScopedTaskDecomposer:
                 quota=self._quota,
             )
 
-        critic_result: (
-            tuple[list[ConstraintViolationDTO], list[dict[str, Any]], int, int, int, bool] | None
-        ) = None
-        if critics_budget_ok and self._enable_tier3_judge:
-            critic_result, judge_outcome = await asyncio.gather(
-                _run_critics_coro(),
-                _run_judge_coro(),
-            )
-        elif critics_budget_ok:
-            critic_result = await _run_critics_coro()
-            judge_outcome = await _run_judge_coro()
-        else:
-            judge_outcome = await _run_judge_coro()
+        judge_outcome = await _run_judge_coro()
 
         if self._workflow_repo is not None:
             persisted_runs: set[UUID] = set()
-            for run, step in [*critic_step_records, *judge_step_records]:
+            for run, step in judge_step_records:
                 if run.id not in persisted_runs:
                     await self._workflow_repo.add_run(run)
                     persisted_runs.add(run.id)
                 await self._workflow_repo.add_step(step)
 
-        if critic_result is not None:
-            (
-                critic_violations,
-                quality_reports,
-                critic_p,
-                critic_c,
-                critic_t,
-                critic_timed_out,
-            ) = critic_result
-            total_prompt_tokens += critic_p
-            total_completion_tokens += critic_c
-            total_thinking_tokens += critic_t
-            if critic_timed_out:
-                critic_advisory_warnings.append(
-                    "AI Critic hết ngân sách thời gian — đã bỏ qua bước Critic và giữ kiểm định Tier 1/2."
-                )
-            else:
-                if has_operational_quality_review_failure(critic_violations):
-                    critic_advisory_warnings.append(
-                        "AI Critic tạm thời quá thời gian chờ — đã tiếp tục kiểm định Tier 1/2."
-                    )
-                    critic_violations = [
-                        v
-                        for v in critic_violations
-                        if v.rule_code
-                        not in {"QUALITY_CRITIC_UNAVAILABLE", "QUALITY_ARBITER_UNAVAILABLE"}
-                    ]
-                quality_violations.extend(critic_violations)
-
-        merged_proposal["quality_reviews"] = quality_reports
-
         total_prompt_tokens += judge_outcome.prompt_tokens
         total_completion_tokens += judge_outcome.completion_tokens
         total_thinking_tokens += judge_outcome.thinking_tokens
-
-        if quality_violations:
-            raise ProposalValidationGateError(
-                message=(
-                    "Đề xuất lịch học hợp nhất vi phạm thẩm định chất lượng AI Critic: "
-                    + ", ".join(qv.rule_code for qv in quality_violations)
-                ),
-                code="AI_SCHEMA_VALIDATION_ERROR",
-                violations=[qv.to_dict() for qv in quality_violations],
-            )
 
         return orchestrator._build_valid_gate_result(
             merged_proposal,
             soft_warnings=soft_warnings,
             judge_skipped=judge_outcome.judge_skipped,
             score=judge_outcome.pedagogical_score,
-            advisories=[*critic_advisory_warnings, *judge_outcome.advisory_warnings],
+            advisories=[*all_pedagogy_advisories, *judge_outcome.advisory_warnings],
             judge_status=judge_outcome.judge_status,
             prompt_tokens=total_prompt_tokens,
             completion_tokens=total_completion_tokens,

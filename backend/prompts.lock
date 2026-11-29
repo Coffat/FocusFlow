@@ -1,14 +1,6 @@
 {
-  "prompt_count": 12,
+  "prompt_count": 9,
   "prompts": [
-    {
-      "prompt_checksum": "a62f0ee8191d8f79acf62246ac6d83dfde706eea6144f90abf8910912913ccf8",
-      "prompt_id": "coverage-prerequisite-critic",
-      "schema_checksum": "c65cf105804da7809a185890895226d20ebdaa0f2f14823eab0c0f7c2a4473ba",
-      "skill_id": "coverage-prerequisite-critic",
-      "version": "2.0.0",
-      "workflow_type": "SCHEDULE_GENERATION"
-    },
     {
       "prompt_checksum": "61b58841755d9501da29cbd440cb2432f2f5d77364856b39878ff7c0a2be4c50",
       "prompt_id": "goal-clarifier",
@@ -26,23 +18,15 @@
       "workflow_type": "PLAN_CREATION"
     },
     {
-      "prompt_checksum": "94e6dc7eacde28b00ec97d6c1d101d37f8d5199af354acd3d37365d9b97aafb6",
-      "prompt_id": "learner-fit-actionability-critic",
-      "schema_checksum": "c65cf105804da7809a185890895226d20ebdaa0f2f14823eab0c0f7c2a4473ba",
-      "skill_id": "learner-fit-actionability-critic",
-      "version": "2.0.0",
-      "workflow_type": "SCHEDULE_GENERATION"
-    },
-    {
-      "prompt_checksum": "9590b16c50cdf7608a91e4626d450a790df354478563089968b19aca338643c5",
+      "prompt_checksum": "e74e460a1392fae31650ca83f89528a582a862dfb54be0f7fc706cf17c7b290e",
       "prompt_id": "learning-milestone-planner",
-      "schema_checksum": "889b6ee080e13995207f91064b3d2214d420c24b3c8b9c309db353d9e3668eda",
+      "schema_checksum": "ceeb1e0f6dad8aa63a828ca711d01609beec47a47540184e232c794a66e36dad",
       "skill_id": "learning-milestone-planner",
       "version": "2.0.0",
       "workflow_type": "PLAN_CREATION"
     },
     {
-      "prompt_checksum": "b96e2221c0ba0ad72113ac6c9baee52f65ee935e4c4e5263272490c1f7f08471",
+      "prompt_checksum": "cf4f30c6ca14c92a7c1d33738b354f22555675a9879b611a4da684a586582581",
       "prompt_id": "learning-task-decomposer",
       "schema_checksum": "055cc0720d3455240387975c3c33496da876e19a7ad305218611e71930806281",
       "skill_id": "learning-task-decomposer",
@@ -80,14 +64,6 @@
       "skill_id": "prove-question-generator",
       "version": "2.0.0",
       "workflow_type": "CONTINUOUS_LEARNING"
-    },
-    {
-      "prompt_checksum": "5ba1e6abaca752867104d84aefca943201520f638e3495160235592be4e05a85",
-      "prompt_id": "quality-arbiter",
-      "schema_checksum": "c65cf105804da7809a185890895226d20ebdaa0f2f14823eab0c0f7c2a4473ba",
-      "skill_id": "quality-arbiter",
-      "version": "2.0.0",
-      "workflow_type": "SCHEDULE_GENERATION"
     },
     {
       "prompt_checksum": "2e4f02d66bdffd80cef4da493d3593475ebc652f93f0732253d0c8cf5cb70c78",

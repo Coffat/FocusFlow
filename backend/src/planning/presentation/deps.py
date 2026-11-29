@@ -26,8 +26,10 @@ from src.account.public_api import (
     create_user_query_port,
 )
 from src.evaluation.public_api import (
+    DominoShiftEnginePort,
     PauseRecordPort,
     ScheduleChangeLogPort,
+    create_domino_shift_engine,
     create_pause_record_port,
     create_schedule_change_log_port,
 )
@@ -50,7 +52,13 @@ from src.planning.application.ports.planning_repository_ports import (
 from src.planning.application.ports.schedule_block_repository_port import (
     ScheduleBlockRepositoryPort,
 )
+from src.planning.application.ports.schedule_change_history_port import (
+    ScheduleChangeHistoryQueryPort,
+)
 from src.planning.application.ports.sse_job_port import SseJobPort
+from src.planning.application.services.learning_resource_discovery import (
+    GroundedResourceDiscoveryPort,
+)
 from src.planning.application.use_cases import (
     ApplyScheduleProposalUseCase,
     ApproveMilestonesUseCase,
@@ -62,10 +70,13 @@ from src.planning.application.use_cases import (
     GetCurrentScheduleProposalUseCase,
     GetRoadmapDetailUseCase,
     HandleAvailabilityUpdatedEventUseCase,
+    HandleUserDowngradedToFreeEventUseCase,
+    HandleWeeklyReviewCompletedEventUseCase,
     InitiateMilestoneGenerationUseCase,
     InitiateOverdueRecoveryUseCase,
     InitiateScheduleProposalGenerationUseCase,
     ListRoadmapsUseCase,
+    ListScheduleChangesUseCase,
     PauseRoadmapUseCase,
     ReoptimizeScheduleProposalUseCase,
     ResumeRoadmapUseCase,
@@ -78,6 +89,9 @@ from src.planning.application.use_cases import (
 from src.planning.application.use_cases.knowledge_source_use_cases import (
     CreateKnowledgeSourceUseCase,
     IngestKnowledgeSourceUseCase,
+)
+from src.planning.infrastructure.adapters.grounded_resource_discovery import (
+    build_grounded_resource_discovery_from_settings,
 )
 from src.planning.infrastructure.knowledge import LocalKnowledgeFileStore
 from src.planning.infrastructure.repositories.knowledge_source_repository import (
@@ -93,6 +107,9 @@ from src.planning.infrastructure.repositories.planning_repositories import (
 from src.planning.infrastructure.repositories.schedule_block_repository import (
     SqlAlchemyScheduleBlockRepository,
 )
+from src.planning.infrastructure.repositories.schedule_change_history_repository import (
+    SqlAlchemyScheduleChangeHistoryRepository,
+)
 from src.planning.infrastructure.repositories.sqlalchemy_knowledge_base_repository import (
     SqlAlchemyKnowledgeBaseRepository,
 )
@@ -103,7 +120,10 @@ from src.shared_kernel.application.harness.workflow_port import WorkflowReposito
 from src.shared_kernel.application.llm_port import LLMProviderPort
 from src.shared_kernel.application.uow import AsyncUnitOfWork
 from src.shared_kernel.config import get_settings
-from src.shared_kernel.infrastructure.database.session import get_async_session
+from src.shared_kernel.infrastructure.database.session import (
+    async_session_factory,
+    get_async_session,
+)
 from src.shared_kernel.infrastructure.database.sqlalchemy_uow import (
     SqlAlchemyUnitOfWork,
 )
@@ -168,6 +188,12 @@ def get_schedule_block_repository(
     session: AsyncSession = Depends(get_planning_db_session),
 ) -> ScheduleBlockRepositoryPort:
     return SqlAlchemyScheduleBlockRepository(session)
+
+
+def get_schedule_change_history_repository(
+    session: AsyncSession = Depends(get_planning_db_session),
+) -> ScheduleChangeHistoryQueryPort:
+    return SqlAlchemyScheduleChangeHistoryRepository(session)
 
 
 def get_knowledge_base_repository(
@@ -292,6 +318,10 @@ def get_planning_pause_record_port(
     return create_pause_record_port(session)
 
 
+def get_planning_domino_shift_engine() -> DominoShiftEnginePort:
+    return create_domino_shift_engine()
+
+
 def get_planning_learner_memory_port(
     session: AsyncSession = Depends(get_planning_db_session),
 ) -> LearnerMemoryQueryPort:
@@ -320,6 +350,12 @@ def get_llm_provider() -> LLMProviderPort:
 
 def get_sse_job_store() -> SseJobPort:
     return default_redis_sse_job_store
+
+
+def get_grounded_resource_discovery() -> GroundedResourceDiscoveryPort:
+    """Build Tier 2 grounded resource discovery adapter (NoOp in test/mock/disabled mode)."""
+    redis_client = getattr(default_redis_sse_job_store, "_redis", None)
+    return build_grounded_resource_discovery_from_settings(redis_client=redis_client)
 
 
 # --- Authentication Dependency ---
@@ -448,13 +484,20 @@ def get_submit_clarification_answers_use_case(
     workflow_repo: WorkflowRepositoryPort = Depends(get_planning_workflow_repository),
     quota_facade: QuotaFacadePort = Depends(get_planning_quota_facade),
     llm_provider: LLMProviderPort = Depends(get_llm_provider),
+    learner_memory_port: LearnerMemoryQueryPort | None = Depends(get_planning_learner_memory_port),
 ) -> SubmitClarificationAnswersUseCase:
+    effective_memory_port = (
+        learner_memory_port
+        if hasattr(learner_memory_port, "upsert_memory_and_mastery_feedback")
+        else None
+    )
     return SubmitClarificationAnswersUseCase(
         goal_repo=goal_repo,
         uow=uow,
         workflow_repo=workflow_repo,
         quota_facade=quota_facade,
         llm_provider=llm_provider,
+        learner_memory_port=effective_memory_port,
     )
 
 
@@ -603,6 +646,22 @@ def get_approve_milestones_use_case(
     )
 
 
+async def _extend_quota_reservation_isolated(
+    reservation_id: UUID,
+    ttl_seconds: int = 120,
+) -> bool:
+    """Extend a quota reservation TTL on an isolated short-lived AsyncSession to avoid concurrent session use."""
+    async with async_session_factory() as hb_session:
+        hb_quota = create_quota_facade(hb_session)
+        extended = await hb_quota.extend_reservation_ttl(
+            reservation_id,
+            ttl_seconds=ttl_seconds,
+        )
+        if extended:
+            await hb_session.commit()
+        return extended
+
+
 def get_execute_schedule_proposal_generation_use_case(
     goal_repo: GoalRepositoryPort = Depends(get_goal_repository),
     roadmap_repo: RoadmapRepositoryPort = Depends(get_roadmap_repository),
@@ -627,12 +686,24 @@ def get_execute_schedule_proposal_generation_use_case(
     calendar_connection_query_port: CalendarConnectionQueryPort | None = Depends(
         get_planning_calendar_connection_query_port
     ),
+    grounded_resource_discovery: GroundedResourceDiscoveryPort | None = Depends(
+        get_grounded_resource_discovery
+    ),
 ) -> ExecuteScheduleProposalGenerationUseCase:
     effective_kb = knowledge_base if isinstance(knowledge_base, KnowledgeBasePort) else None
     effective_cal = (
         calendar_connection_query_port
         if isinstance(calendar_connection_query_port, CalendarConnectionQueryPort)
         else None
+    )
+    effective_grounded = (
+        grounded_resource_discovery
+        if isinstance(grounded_resource_discovery, GroundedResourceDiscoveryPort)
+        else None
+    )
+    quota_session = getattr(quota_facade, "_session", None)
+    quota_heartbeat_fn = (
+        _extend_quota_reservation_isolated if isinstance(quota_session, AsyncSession) else None
     )
     return ExecuteScheduleProposalGenerationUseCase(
         goal_repo=goal_repo,
@@ -655,6 +726,8 @@ def get_execute_schedule_proposal_generation_use_case(
         embedding_provider=embedding_provider,
         workflow_repo=workflow_repo,
         calendar_connection_query_port=effective_cal,
+        quota_heartbeat_fn=quota_heartbeat_fn,
+        grounded_resource_discovery=effective_grounded,
     )
 
 
@@ -915,6 +988,42 @@ def get_handle_availability_updated_event_use_case(
     )
 
 
+def get_handle_weekly_review_completed_event_use_case(
+    roadmap_repo: RoadmapRepositoryPort = Depends(get_roadmap_repository),
+    outbox_repo: OutboxRepositoryPort = Depends(get_planning_outbox_repository),
+    uow: AsyncUnitOfWork = Depends(get_planning_uow),
+) -> HandleWeeklyReviewCompletedEventUseCase:
+    return HandleWeeklyReviewCompletedEventUseCase(
+        roadmap_repo=roadmap_repo,
+        outbox_repo=outbox_repo,
+        uow=uow,
+    )
+
+
+def get_handle_user_downgraded_to_free_event_use_case(
+    roadmap_repo: RoadmapRepositoryPort = Depends(get_roadmap_repository),
+    outbox_repo: OutboxRepositoryPort = Depends(get_planning_outbox_repository),
+    uow: AsyncUnitOfWork = Depends(get_planning_uow),
+    schedule_change_log_port: ScheduleChangeLogPort | None = Depends(
+        get_planning_schedule_change_log_port
+    ),
+    schedule_repo: OfficialScheduleRepositoryPort | None = Depends(
+        get_official_schedule_repository
+    ),
+) -> HandleUserDowngradedToFreeEventUseCase:
+    effective_log_port = (
+        schedule_change_log_port if hasattr(schedule_change_log_port, "record_change_log") else None
+    )
+    effective_schedule_repo = schedule_repo if hasattr(schedule_repo, "get_by_roadmap_id") else None
+    return HandleUserDowngradedToFreeEventUseCase(
+        roadmap_repo=roadmap_repo,
+        outbox_repo=outbox_repo,
+        uow=uow,
+        schedule_change_log_port=effective_log_port,
+        schedule_repo=effective_schedule_repo,
+    )
+
+
 def get_archive_roadmap_use_case(
     goal_repo: GoalRepositoryPort = Depends(get_goal_repository),
     roadmap_repo: RoadmapRepositoryPort = Depends(get_roadmap_repository),
@@ -935,13 +1044,44 @@ def get_pause_roadmap_use_case(
         get_planning_schedule_change_log_port
     ),
     pause_record_port: PauseRecordPort = Depends(get_planning_pause_record_port),
+    user_query_port: UserQueryPort = Depends(get_planning_user_query_port),
+    execution_sync_port: ExecutionScheduleSyncPort = Depends(get_planning_execution_sync_port),
+    block_repo: ScheduleBlockRepositoryPort = Depends(get_schedule_block_repository),
+    availability_query_port: AvailabilityQueryPort = Depends(get_planning_availability_query_port),
+    calendar_connection_query_port: CalendarConnectionQueryPort | None = Depends(
+        get_planning_calendar_connection_query_port
+    ),
+    domino_shift_engine: DominoShiftEnginePort = Depends(get_planning_domino_shift_engine),
 ) -> PauseRoadmapUseCase:
+    effective_cal = (
+        calendar_connection_query_port
+        if isinstance(calendar_connection_query_port, CalendarConnectionQueryPort)
+        else None
+    )
     return PauseRoadmapUseCase(
         roadmap_repo=roadmap_repo,
         schedule_repo=schedule_repo,
         uow=uow,
         schedule_change_log_port=schedule_change_log_port,
         pause_record_port=pause_record_port,
+        user_query_port=user_query_port,
+        execution_sync_port=execution_sync_port,
+        block_repo=block_repo,
+        availability_query_port=availability_query_port,
+        calendar_connection_query_port=effective_cal,
+        domino_shift_engine=domino_shift_engine,
+    )
+
+
+def get_list_schedule_changes_use_case(
+    roadmap_repo: RoadmapRepositoryPort = Depends(get_roadmap_repository),
+    history_query_port: ScheduleChangeHistoryQueryPort = Depends(
+        get_schedule_change_history_repository
+    ),
+) -> ListScheduleChangesUseCase:
+    return ListScheduleChangesUseCase(
+        roadmap_repo=roadmap_repo,
+        history_query_port=history_query_port,
     )
 
 
@@ -957,7 +1097,17 @@ def get_resume_roadmap_use_case(
         get_planning_schedule_change_log_port
     ),
     pause_record_port: PauseRecordPort = Depends(get_planning_pause_record_port),
+    availability_query_port: AvailabilityQueryPort = Depends(get_planning_availability_query_port),
+    calendar_connection_query_port: CalendarConnectionQueryPort | None = Depends(
+        get_planning_calendar_connection_query_port
+    ),
+    domino_shift_engine: DominoShiftEnginePort = Depends(get_planning_domino_shift_engine),
 ) -> ResumeRoadmapUseCase:
+    effective_cal = (
+        calendar_connection_query_port
+        if isinstance(calendar_connection_query_port, CalendarConnectionQueryPort)
+        else None
+    )
     return ResumeRoadmapUseCase(
         goal_repo=goal_repo,
         roadmap_repo=roadmap_repo,
@@ -968,6 +1118,9 @@ def get_resume_roadmap_use_case(
         user_query_port=user_query_port,
         schedule_change_log_port=schedule_change_log_port,
         pause_record_port=pause_record_port,
+        availability_query_port=availability_query_port,
+        calendar_connection_query_port=effective_cal,
+        domino_shift_engine=domino_shift_engine,
     )
 
 
@@ -1083,6 +1236,9 @@ GetRoadmapDetailUseCaseDep = Annotated[
 UpdateRoadmapUseCaseDep = Annotated[UpdateRoadmapUseCase, Depends(get_update_roadmap_use_case)]
 ArchiveRoadmapUseCaseDep = Annotated[ArchiveRoadmapUseCase, Depends(get_archive_roadmap_use_case)]
 PauseRoadmapUseCaseDep = Annotated[PauseRoadmapUseCase, Depends(get_pause_roadmap_use_case)]
+ListScheduleChangesUseCaseDep = Annotated[
+    ListScheduleChangesUseCase, Depends(get_list_schedule_changes_use_case)
+]
 ResumeRoadmapUseCaseDep = Annotated[ResumeRoadmapUseCase, Depends(get_resume_roadmap_use_case)]
 ReoptimizeScheduleProposalUseCaseDep = Annotated[
     ReoptimizeScheduleProposalUseCase, Depends(get_reoptimize_schedule_proposal_use_case)

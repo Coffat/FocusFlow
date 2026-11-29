@@ -1,0 +1,171 @@
+{
+  "input": "/Users/vuthang/Documents/FocusFlow/docs_ute/03_status_reports/PROJECT STATUS REPORT - Week 11.docx",
+  "fonts_by_char_count": {
+    "Google Sans Text": 7933,
+    "Google Sans": 282
+  },
+  "direct_run_formatting_runs": 170,
+  "direct_paragraph_formatting_paragraphs": 172,
+  "heading_like_paragraphs_not_heading_style": [
+    {
+      "para_index": 25,
+      "text": "H\u1ea1ng m\u1ee5c",
+      "style": "Normal"
+    },
+    {
+      "para_index": 26,
+      "text": "Tr\u1ea1ng th\u00e1i",
+      "style": "Normal"
+    },
+    {
+      "para_index": 27,
+      "text": "Di\u1ec5n gi\u1ea3i ng\u1eafn g\u1ecdn",
+      "style": "Normal"
+    },
+    {
+      "para_index": 28,
+      "text": "Ti\u1ebfn \u0111\u1ed9 (Schedule)",
+      "style": "Normal"
+    },
+    {
+      "para_index": 29,
+      "text": "\u25cf Green",
+      "style": "Normal"
+    },
+    {
+      "para_index": 31,
+      "text": "Ph\u1ea1m vi (Scope)",
+      "style": "Normal"
+    },
+    {
+      "para_index": 32,
+      "text": "\u25cf Green",
+      "style": "Normal"
+    },
+    {
+      "para_index": 34,
+      "text": "Ch\u1ea5t l\u01b0\u1ee3ng (Quality)",
+      "style": "Normal"
+    },
+    {
+      "para_index": 35,
+      "text": "\u25cf Green",
+      "style": "Normal"
+    },
+    {
+      "para_index": 37,
+      "text": "R\u1ee7i ro (Risk)",
+      "style": "Normal"
+    },
+    {
+      "para_index": 38,
+      "text": "\u25cf Green",
+      "style": "Normal"
+    },
+    {
+      "para_index": 40,
+      "text": "ID",
+      "style": "Normal"
+    },
+    {
+      "para_index": 41,
+      "text": "C\u00f4ng vi\u1ec7c / H\u1ea1ng m\u1ee5c",
+      "style": "Normal"
+    },
+    {
+      "para_index": 42,
+      "text": "Ng\u01b0\u1eddi ph\u1ee5 tr\u00e1ch",
+      "style": "Normal"
+    },
+    {
+      "para_index": 43,
+      "text": "K\u1ebft qu\u1ea3",
+      "style": "Normal"
+    },
+    {
+      "para_index": 44,
+      "text": "Ghi ch\u00fa",
+      "style": "Normal"
+    },
+    {
+      "para_index": 45,
+      "text": "7.1",
+      "style": "Normal"
+    },
+    {
+      "para_index": 48,
+      "text": "Ho\u00e0n th\u00e0nh",
+      "style": "Normal"
+    },
+    {
+      "para_index": 50,
+      "text": "7.2",
+      "style": "Normal"
+    },
+    {
+      "para_index": 53,
+      "text": "Ho\u00e0n th\u00e0nh",
+      "style": "Normal"
+    }
+  ],
+  "examples": {
+    "direct_paragraph_formatting": [
+      {
+        "para_index": 1,
+        "text": "PROJECT STATUS REPORT",
+        "style": "Heading 1"
+      },
+      {
+        "para_index": 2,
+        "text": "(B\u00c1O C\u00c1O T\u00ccNH TR\u1ea0NG D\u1ef0 \u00c1N)",
+        "style": "Heading 1"
+      },
+      {
+        "para_index": 3,
+        "text": "D\u1ef1 \u00c1n: FocusFlow \u2014 H\u1ec7 th\u1ed1ng h\u1ed7 tr\u1ee3 l\u1eadp k\u1ebf ho\u1ea1ch v\u00e0 th\u1ef1c thi l\u1ed9 tr\u00ecnh t\u1ef1 h\u1ecdc th\u00edch \u1ee9ng t\u00edch h\u1ee3p AI",
+        "style": "Normal"
+      },
+      {
+        "para_index": 4,
+        "text": "K\u1ef3 B\u00e1o C\u00e1o: Tu\u1ea7n 11 - T\u1eeb ng\u00e0y 06/11/2026 \u0111\u1ebfn ng\u00e0y 12/11/2026",
+        "style": "Normal"
+      },
+      {
+        "para_index": 5,
+        "text": "Ng\u01b0\u1eddi L\u1eadp B\u00e1o C\u00e1o: V\u0169 To\u00e0n Th\u1eafng (23110329) & Phan \u0110\u00ecnh Du\u1ea9n (23110192)",
+        "style": "Normal"
+      }
+    ],
+    "direct_run_formatting": [
+      {
+        "para_index": 1,
+        "run_text": "PROJECT STATUS REPORT",
+        "style": "Heading 1"
+      },
+      {
+        "para_index": 2,
+        "run_text": "(B\u00c1O C\u00c1O T\u00ccNH TR\u1ea0NG D\u1ef0 \u00c1N)",
+        "style": "Heading 1"
+      },
+      {
+        "para_index": 3,
+        "run_text": "D\u1ef1 \u00c1n: FocusFlow \u2014 H\u1ec7 th\u1ed1ng h\u1ed7 tr\u1ee3 l\u1eadp k\u1ebf ho\u1ea1ch v\u00e0 th\u1ef1c thi l\u1ed9 tr\u00ecnh t\u1ef1 h\u1ecdc th\u00edc",
+        "style": "Normal"
+      },
+      {
+        "para_index": 4,
+        "run_text": "K\u1ef3 B\u00e1o C\u00e1o: Tu\u1ea7n 11 - T\u1eeb ng\u00e0y 06/11/2026 \u0111\u1ebfn ng\u00e0y 12/11/2026",
+        "style": "Normal"
+      },
+      {
+        "para_index": 5,
+        "run_text": "Ng\u01b0\u1eddi L\u1eadp B\u00e1o C\u00e1o: V\u0169 To\u00e0n Th\u1eafng (23110329) & Phan \u0110\u00ecnh Du\u1ea9n (23110192)",
+        "style": "Normal"
+      }
+    ]
+  },
+  "notes": [
+    "Direct formatting is not always wrong, but it often causes inconsistent output when templates change.",
+    "Heading-like paragraphs not using Heading styles can break TOC and accessibility."
+  ]
+}

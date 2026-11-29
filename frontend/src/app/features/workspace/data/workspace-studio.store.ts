@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, catchError, debounceTime, forkJoin, of, switchMap } from 'rxjs';
 import { API_ENDPOINTS } from '../../../core/constants/api-endpoints';
+import { AppToastService } from '../../../core/services/app-toast.service';
 import { ThemeSignalService } from '../../../core/services/theme-signal.service';
 import {
   ClockSize,
@@ -304,6 +305,7 @@ type UndoActionMeta =
 export class WorkspaceStudioStore {
   private readonly http = inject(HttpClient, { optional: true });
   private readonly themeSignal = inject(ThemeSignalService);
+  private readonly appToast = inject(AppToastService);
   private readonly destroyRef = inject(DestroyRef);
 
   private undoTimerId: ReturnType<typeof setTimeout> | null = null;
@@ -350,7 +352,15 @@ export class WorkspaceStudioStore {
               API_ENDPOINTS.SESSIONS.STUDIO_CONFIG,
               this.buildStudioConfigRequest(),
               { withCredentials: true }
-            ).pipe(catchError(() => of(null)))
+            ).pipe(
+              catchError(() => {
+                this.appToast.warn(
+                  'Không thể đồng bộ cấu hình Studio',
+                  'Thay đổi vẫn được lưu cục bộ trên trình duyệt.'
+                );
+                return of(null);
+              })
+            )
           ),
           takeUntilDestroyed(this.destroyRef)
         )
@@ -451,13 +461,29 @@ export class WorkspaceStudioStore {
       .get<StickyNoteResponse[]>(API_ENDPOINTS.SESSIONS.NOTES, {
         withCredentials: true,
       })
-      .pipe(catchError(() => of(null)));
+      .pipe(
+        catchError(() => {
+          this.appToast.warn(
+            'Không thể tải ghi chú từ máy chủ',
+            'Đang hiển thị ghi chú đã lưu cục bộ.'
+          );
+          return of(null);
+        })
+      );
 
     const config$ = this.http
       .get<WorkspaceStudioConfigResponse>(API_ENDPOINTS.SESSIONS.STUDIO_CONFIG, {
         withCredentials: true,
       })
-      .pipe(catchError(() => of(null)));
+      .pipe(
+        catchError(() => {
+          this.appToast.warn(
+            'Không thể tải cấu hình Studio',
+            'Đang sử dụng cấu hình đã lưu cục bộ.'
+          );
+          return of(null);
+        })
+      );
 
     forkJoin({ notes: notes$, config: config$ })
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -1239,7 +1265,13 @@ export class WorkspaceStudioStore {
         withCredentials: true,
       })
       .pipe(
-        catchError(() => of(null)),
+        catchError(() => {
+          this.appToast.warn(
+            'Không thể đồng bộ ghi chú mới',
+            'Ghi chú vẫn được lưu an toàn trên thiết bị này.'
+          );
+          return of(null);
+        }),
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe((created) => {
@@ -1333,7 +1365,15 @@ export class WorkspaceStudioStore {
               API_ENDPOINTS.SESSIONS.NOTE_DETAIL(noteId),
               payload,
               { withCredentials: true }
-            ).pipe(catchError(() => of(null)));
+            ).pipe(
+              catchError(() => {
+                this.appToast.warn(
+                  'Không thể đồng bộ thay đổi ghi chú',
+                  'Thay đổi vẫn được lưu cục bộ trên trình duyệt.'
+                );
+                return of(null);
+              })
+            );
           }),
           takeUntilDestroyed(this.destroyRef)
         )
@@ -1372,7 +1412,13 @@ export class WorkspaceStudioStore {
         withCredentials: true,
       })
       .pipe(
-        catchError(() => of(null)),
+        catchError(() => {
+          this.appToast.error(
+            'Không thể xóa ghi chú trên máy chủ',
+            'Ghi chú đã được gỡ khỏi giao diện, vui lòng thử đồng bộ lại sau.'
+          );
+          return of(null);
+        }),
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe();

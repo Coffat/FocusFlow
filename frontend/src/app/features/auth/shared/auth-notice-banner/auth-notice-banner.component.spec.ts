@@ -52,7 +52,7 @@ describe('AuthNoticeBannerComponent', () => {
 
     const icon = compiled.querySelector('.material-symbols-outlined');
     expect(icon?.textContent?.trim()).toBe('error');
-    expect(icon?.classList.contains('text-[#ba1a1a]')).toBe(true);
+    expect(icon?.classList.contains('text-[var(--error)]')).toBe(true);
   });
 
   it('should render info banner with info icon and role="status"', () => {
@@ -81,7 +81,7 @@ describe('AuthNoticeBannerComponent', () => {
 
     const icon = compiled.querySelector('.material-symbols-outlined');
     expect(icon?.textContent?.trim()).toBe('check_circle');
-    expect(icon?.classList.contains('text-[#005234]')).toBe(true);
+    expect(icon?.classList.contains('text-[var(--primary)]')).toBe(true);
   });
 
   it('should render session-lock banner with shield icon and inline title', () => {

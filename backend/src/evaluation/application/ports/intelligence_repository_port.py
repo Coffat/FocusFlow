@@ -29,6 +29,13 @@ class EvaluationIntelligenceRepositoryPort(Protocol):
         self, milestone_id: UUID, user_id: UUID
     ) -> MilestoneProof | None: ...
 
+    async def list_milestone_proofs(
+        self,
+        user_id: UUID,
+        roadmap_id: UUID | None = None,
+        limit: int = 20,
+    ) -> list[MilestoneProof]: ...
+
     async def save_proof(self, proof: MilestoneProof) -> None: ...
 
     async def get_user_proof_metrics(self, user_id: UUID) -> dict[str, Any]: ...
@@ -62,4 +69,15 @@ class EvaluationIntelligenceRepositoryPort(Protocol):
         period_end: date,
     ) -> WeeklyReview | None: ...
 
-    async def latest_weekly_review(self, user_id: UUID) -> WeeklyReview | None: ...
+    async def latest_weekly_review(
+        self,
+        user_id: UUID,
+        roadmap_id: UUID | None = None,
+    ) -> WeeklyReview | None: ...
+
+    async def list_weekly_reviews(
+        self,
+        user_id: UUID,
+        roadmap_id: UUID | None = None,
+        limit: int = 12,
+    ) -> list[WeeklyReview]: ...

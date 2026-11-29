@@ -33,7 +33,6 @@ from src.planning.application.use_cases.proposal_management_use_cases import (
 )
 from src.planning.domain.exceptions.planning_exceptions import (
     FreshCalendarConflictDetectedError,
-    JudgeReviewConfirmationRequiredError,
 )
 from src.planning.domain.models.milestone import Milestone, MilestoneStatus
 from src.planning.domain.models.roadmap import Roadmap, RoadmapStatus
@@ -339,9 +338,7 @@ async def test_phase_c2_partial_schedule_triggers_one_condense_retry_then_return
 
 
 @pytest.mark.asyncio
-async def test_phase_c2_tier3_judge_fail_triggers_retry_and_marks_needs_review_or_review_pending() -> (
-    None
-):
+async def test_phase_c2_tier3_judge_fail_is_advisory_only_without_planner_retry() -> None:
     milestone_id = uuid7()
     valid_task_payload = {
         "tasks": [
@@ -370,12 +367,10 @@ async def test_phase_c2_tier3_judge_fail_triggers_retry_and_marks_needs_review_o
         "warnings": ["Thiếu bài tập thực hành cho cột mốc."],
     }
 
-    # Attempt 1: task decomposer -> judge FAIL (triggers pedagogical retry)
-    # Attempt 2: task decomposer -> judge FAIL (exhausted -> judge_status = NEEDS_REVIEW)
+    # Tier 3 Judge is strictly advisory-only (SRS FR-PLAN-005 / ADR-009):
+    # Judge FAIL sets judge_status="NEEDS_REVIEW" + advisory_warnings without triggering planner retry.
     llm = StubLLMAdapter(
         canned_responses=[
-            valid_task_payload,
-            judge_fail_payload,
             valid_task_payload,
             judge_fail_payload,
         ]
@@ -392,7 +387,8 @@ async def test_phase_c2_tier3_judge_fail_triggers_retry_and_marks_needs_review_o
         deterministic_allocation=False,
         max_retries=2,
     )
-    assert res.attempts_used == 2
+    assert res.is_valid is True
+    assert res.attempts_used == 1
     assert res.judge_status == "NEEDS_REVIEW"
     assert len(res.advisory_warnings) >= 1
     assert any("Thiếu bài tập thực hành" in w for w in res.advisory_warnings)
@@ -823,24 +819,13 @@ async def test_phase_b4_apply_schedule_fresh_conflict_idempotency_and_honest_syn
     assert conflict_exc.value.code == "FRESH_CALENDAR_CONFLICT_DETECTED"
     assert len(conflict_exc.value.conflicts) == 1
 
-    # 2. Clear conflict -> Judge review confirmation gate: without confirm_warnings -> JudgeReviewConfirmationRequiredError
+    # 2. Clear conflict -> Advisory judge_status="NEEDS_REVIEW" does NOT block Apply when Tier 1/2 pass
     cal_port.busy_list = []
-    with pytest.raises(JudgeReviewConfirmationRequiredError):
-        await uc.execute(
-            user_id=user_id,
-            roadmap_id=roadmap_id,
-            proposal_id=proposal_id,
-            confirm_warnings=False,
-            confirm_partial_schedule=True,
-            now=now,
-        )
-
-    # 3. With confirm_warnings=True -> Apply succeeds, syncs to Google Calendar, and preserves Backlog task
     res1 = await uc.execute(
         user_id=user_id,
         roadmap_id=roadmap_id,
         proposal_id=proposal_id,
-        confirm_warnings=True,
+        confirm_warnings=False,
         confirm_partial_schedule=True,
         now=now,
     )
@@ -849,7 +834,7 @@ async def test_phase_b4_apply_schedule_fresh_conflict_idempotency_and_honest_syn
     assert len(block_repo.blocks) == 1
     assert sync_facade.calls == 1
 
-    # 4. AC-10 Idempotency: calling execute again on APPLIED proposal returns idempotently
+    # 3. AC-10 Idempotency: calling execute again on APPLIED proposal returns idempotently
     res2 = await uc.execute(
         user_id=user_id,
         roadmap_id=roadmap_id,

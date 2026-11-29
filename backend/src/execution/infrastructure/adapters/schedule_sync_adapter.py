@@ -6,8 +6,10 @@ from sqlalchemy import delete, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 from uuid6 import uuid7
 
+from src.execution.infrastructure.orm.session_orm import StudySessionORM
 from src.execution.infrastructure.orm.task_orm import TaskDependencyORM, TaskORM
 from src.execution.public_api import (
+    DominoTaskScheduleUpdateDTO,
     ExecutionScheduleSyncPort,
     ExistingScheduledTaskDTO,
     ExistingTaskDependencyDTO,
@@ -329,6 +331,66 @@ class ExecutionScheduleSyncAdapter(ExecutionScheduleSyncPort):
             shifted_count += 1
         await self._session.flush()
         return shifted_count
+
+    async def apply_domino_task_schedule_updates(
+        self,
+        *,
+        roadmap_id: UUID,
+        updates: Sequence[DominoTaskScheduleUpdateDTO],
+        now: datetime,
+    ) -> int:
+        """Apply exact per-task Domino Shift updates without incrementing `reschedule_count` (UC-22)."""
+        if not updates:
+            return 0
+
+        update_map: dict[UUID, DominoTaskScheduleUpdateDTO] = {u.task_id: u for u in updates}
+        stmt = select(TaskORM).where(
+            TaskORM.roadmap_id == roadmap_id,
+            TaskORM.id.in_(list(update_map.keys())),
+            TaskORM.status.in_(("TODO", "IN_PROGRESS")),
+        )
+        bind = self._session.bind
+        if bind is not None and getattr(bind.dialect, "name", "") == "postgresql":
+            stmt = stmt.with_for_update()
+
+        rows = list((await self._session.execute(stmt)).scalars().all())
+        updated_count = 0
+        for row in rows:
+            upd = update_map.get(row.id)
+            if upd is None:
+                continue
+            if (
+                row.scheduled_date == upd.scheduled_date
+                and row.scheduled_start == upd.scheduled_start
+                and row.scheduled_end == upd.scheduled_end
+            ):
+                continue
+            # INVARIANT (UC-22 / BUSR-07): NEVER mutate `row.reschedule_count`!
+            row.scheduled_date = upd.scheduled_date
+            row.scheduled_start = upd.scheduled_start
+            row.scheduled_end = upd.scheduled_end
+            row.updated_at = now
+            updated_count += 1
+
+        await self._session.flush()
+        return updated_count
+
+    async def has_active_study_session(
+        self,
+        *,
+        user_id: UUID,
+        roadmap_id: UUID | None = None,
+    ) -> bool:
+        """Return True if the learner currently has an IN_PROGRESS StudySession."""
+        stmt = select(StudySessionORM.id).where(
+            StudySessionORM.user_id == user_id,
+            StudySessionORM.status == "IN_PROGRESS",
+        )
+        if roadmap_id is not None:
+            stmt = stmt.where(StudySessionORM.roadmap_id == roadmap_id)
+        stmt = stmt.limit(1)
+        result = await self._session.execute(stmt)
+        return result.scalar_one_or_none() is not None
 
 
 SqlAlchemyExecutionScheduleSyncAdapter = ExecutionScheduleSyncAdapter

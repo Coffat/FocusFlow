@@ -1,11 +1,16 @@
 import asyncio
+import inspect
+import json
 import logging
 import random
+import re
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any, Literal, Protocol, TypeVar
 from uuid import UUID
+
+from pydantic import BaseModel, ValidationError
 
 from src.shared_kernel.application.llm_port import (
     AIErrorCategory,
@@ -241,6 +246,82 @@ def default_ai_retry_predicate(exc: Exception) -> bool:
         return False
 
     return True
+
+
+def _parse_streamed_json_text(raw: str) -> Any:
+    clean = (raw or "").strip()
+    if clean.startswith("```json"):
+        clean = clean[7:]
+    elif clean.startswith("```"):
+        clean = clean[3:]
+    if clean.endswith("```"):
+        clean = clean[:-3]
+    clean = clean.strip()
+    if not clean:
+        raise ValueError("Empty JSON response from streaming model")
+    try:
+        return json.loads(clean)
+    except json.JSONDecodeError:
+        obj_match = re.search(r"(\{.*\})", clean, re.DOTALL)
+        if obj_match:
+            return json.loads(obj_match.group(1))
+        arr_match = re.search(r"(\[.*\])", clean, re.DOTALL)
+        if arr_match:
+            return json.loads(arr_match.group(1))
+        raise
+
+
+def _normalize_streamed_payload(
+    parsed: Any,
+    response_schema: type[Any] | dict[str, Any] | None,
+) -> Any:
+    if isinstance(parsed, list):
+        if isinstance(response_schema, type) and issubclass(response_schema, BaseModel):
+            fields = getattr(response_schema, "model_fields", {})
+            if "milestones" in fields:
+                parsed = {
+                    "milestones": parsed,
+                    "scope_summary": "Lộ trình cột mốc thích ứng theo mục tiêu.",
+                    "deferred_scope": [],
+                }
+            elif "tasks" in fields:
+                parsed = {"tasks": parsed, "dependencies": []}
+            elif "questions" in fields:
+                parsed = {"questions": parsed}
+        elif isinstance(response_schema, dict):
+            props = response_schema.get("properties", {})
+            if "milestones" in props:
+                parsed = {
+                    "milestones": parsed,
+                    "scope_summary": "Lộ trình cột mốc thích ứng theo mục tiêu.",
+                    "deferred_scope": [],
+                }
+            elif "tasks" in props:
+                parsed = {"tasks": parsed, "dependencies": []}
+            elif "questions" in props:
+                parsed = {"questions": parsed}
+    if isinstance(parsed, dict):
+        copied = dict(parsed)
+        if isinstance(response_schema, dict):
+            props = response_schema.get("properties", {})
+            if "milestones" in props:
+                copied.setdefault(
+                    "scope_summary",
+                    str(copied.get("summary") or "Lộ trình cột mốc thích ứng theo mục tiêu."),
+                )
+                copied.setdefault("deferred_scope", [])
+        elif isinstance(response_schema, type) and issubclass(response_schema, BaseModel):
+            fields = getattr(response_schema, "model_fields", {})
+            if "milestones" in fields:
+                copied.setdefault(
+                    "scope_summary",
+                    str(copied.get("summary") or "Lộ trình cột mốc thích ứng theo mục tiêu."),
+                )
+                copied.setdefault("deferred_scope", [])
+            validated = response_schema.model_validate(copied)
+            return validated.model_dump(mode="json")
+        return copied
+    return parsed
 
 
 def _extract_raw_gen(
@@ -944,6 +1025,465 @@ class AIExecutionManager:
                     output_payload={
                         "model_id": resolved_model_id,
                         "actual_model_id": resolved_model_id,
+                        "prompt_tokens": prompt_tokens,
+                        "output_tokens": billable_completion_tokens,
+                        "completion_tokens": billable_completion_tokens,
+                        "thinking_tokens": thinking_tokens,
+                        "attempts": attempts_done,
+                        "repair_attempts": repair_attempts_done,
+                    },
+                    retry_count=max(0, attempts_done - 1),
+                    started_at=started_at,
+                    completed_at=finished_at,
+                )
+            )
+        return AIExecutionResult(
+            value=validated_value,
+            prompt_tokens=prompt_tokens,
+            completion_tokens=billable_completion_tokens,
+            attempts=attempts_done,
+            reservation_id=reservation_id,
+            thinking_tokens=thinking_tokens,
+            model_id=resolved_model_id,
+            repair_attempts=repair_attempts_done,
+            error_category=None,
+        )
+
+    async def execute_stream(
+        self,
+        *,
+        user_id: UUID,
+        operation_type: str,
+        system_prompt: str,
+        user_prompt: str,
+        response_schema: type[T] | dict[str, Any] | None,
+        model_name: str = "gemini-3.8-flash",
+        thinking_level: str | None = None,
+        on_text_chunk: Callable[[str], Awaitable[None] | None] | None = None,
+        on_stream_reset: Callable[[], Awaitable[None] | None] | None = None,
+        existing_reservation_id: UUID | None = None,
+        commit_on_success: bool = True,
+        release_on_failure: bool = True,
+        manage_quota: bool | None = None,
+        workflow_type: WorkflowType | None = None,
+        step_name: str | None = None,
+        step_order: int = 1,
+        goal_id: UUID | None = None,
+        roadmap_id: UUID | None = None,
+        context_snapshot: dict[str, Any] | None = None,
+        prompt_template: PromptTemplate | None = None,
+        idempotency_key: str | None = None,
+    ) -> AIExecutionResult:
+        """Streaming counterpart of `execute(...)` emitting incremental deltas via `on_text_chunk`."""
+        resolved_thinking_level = (thinking_level or "").strip()
+        if not resolved_thinking_level and prompt_template is not None:
+            resolved_thinking_level = (prompt_template.thinking_level or "").strip()
+        if not resolved_thinking_level:
+            raise ValueError(
+                "AI_MODEL_SELECTION_ERROR: thinking_level must be explicitly specified per stage"
+            )
+
+        effective_manage_quota = self._manage_quota if manage_quota is None else manage_quota
+        effective_commit = commit_on_success and effective_manage_quota
+        effective_release = release_on_failure and effective_manage_quota
+
+        if existing_reservation_id is not None:
+            reservation_id = existing_reservation_id
+        elif effective_manage_quota:
+            reservation_id = await self._quota.reserve_quota(
+                user_id,
+                operation_type=operation_type,
+                ttl_seconds=max(120, int(self._timeout_seconds) + 30),
+            )
+        else:
+            reservation_id = generate_uuid7()
+
+        prompt_audit = (
+            build_prompt_audit_metadata(prompt_template) if prompt_template is not None else {}
+        )
+        merged_snapshot = {**dict(context_snapshot or {}), **prompt_audit}
+
+        started_at = datetime.now(UTC)
+        run: WorkflowRun | None = None
+        if self._workflow_repo is not None and workflow_type is not None:
+            run = WorkflowRun(
+                id=generate_uuid7(),
+                user_id=user_id,
+                goal_id=goal_id,
+                roadmap_id=roadmap_id,
+                workflow_type=workflow_type,
+                current_step=step_name or operation_type,
+                status=WorkflowStatus.RUNNING,
+                context_snapshot=merged_snapshot,
+                started_at=started_at,
+            )
+
+        reservation_finalized = False
+
+        async def _commit_once(
+            *,
+            p_tokens: int,
+            c_tokens: int,
+            t_tokens: int,
+            actual_model: str,
+        ) -> None:
+            nonlocal reservation_finalized
+            if reservation_finalized or not effective_commit:
+                return
+            reservation_finalized = True
+            billable_completion_tokens = max(int(c_tokens or 0), int(t_tokens or 0))
+            await self._quota.commit_reservation(
+                reservation_id,
+                prompt_tokens=p_tokens,
+                completion_tokens=billable_completion_tokens,
+                model_name=actual_model,
+            )
+
+        async def _release_once(reason: str) -> None:
+            nonlocal reservation_finalized
+            if reservation_finalized or not effective_release:
+                return
+            reservation_finalized = True
+            try:
+                await self._quota.release_reservation(
+                    reservation_id,
+                    reason=reason,
+                )
+            except Exception as rel_exc:
+                if getattr(rel_exc, "code", None) == "QUOTA_RESERVATION_NOT_FOUND" or (
+                    type(rel_exc).__name__ == "QuotaReservationNotFoundError"
+                ):
+                    return
+                raise
+
+        async def _cleanup_on_cancel() -> None:
+            await _release_once("CANCELLED")
+            if run is not None and self._workflow_repo is not None:
+                await self._workflow_repo.add_run(
+                    run.fail(now=datetime.now(UTC), error_detail="CANCELLED")
+                )
+
+        async def _cleanup_on_failure(
+            err: Exception | None,
+            attempts_made: int,
+            category: AIErrorCategory,
+            repairs_made: int,
+            p_tokens: int,
+            c_tokens: int,
+            t_tokens: int,
+        ) -> None:
+            err_name = type(err).__name__ if err else "AI_EXECUTION_FAILED"
+            key_prefix = idempotency_key or f"{reservation_id}:{step_name or operation_type}"
+            fail_attempt = max(step_order, attempts_made)
+            fail_key = f"{key_prefix}:{fail_attempt}"
+            is_to = category is AIErrorCategory.TIMEOUT or isinstance(err, TimeoutError)
+            status_val: Literal["SUCCESS", "FAILED", "RATE_LIMITED", "TIMEOUT"] = (
+                "TIMEOUT"
+                if is_to
+                else (
+                    "RATE_LIMITED"
+                    if (
+                        category is AIErrorCategory.QUOTA
+                        or "429" in str(err)
+                        or "quota" in str(err).lower()
+                    )
+                    else "FAILED"
+                )
+            )
+            comp_val: Literal["COMPLETE", "PARTIAL", "UNKNOWN"] = (
+                "PARTIAL" if (p_tokens > 0 or c_tokens > 0) else "UNKNOWN"
+            )
+            await self._safe_record_usage(
+                user_id=user_id,
+                action_type=operation_type,
+                requested_model=model_name,
+                resolved_model=resolved_model_id,
+                prompt_tokens=p_tokens,
+                completion_tokens=c_tokens,
+                thinking_tokens=t_tokens,
+                status=status_val,
+                usage_completeness=comp_val,
+                usage_source="GATEWAY_TELEMETRY" if comp_val == "PARTIAL" else "UNKNOWN",
+                error_code=err_name,
+                error_message=str(err) if err else err_name,
+                attempt_no=attempts_made,
+                idempotency_key=fail_key,
+                reservation_id=reservation_id,
+            )
+            await _release_once(err_name)
+            if run is not None and self._workflow_repo is not None:
+                finished_at = datetime.now(UTC)
+                await self._workflow_repo.add_run(run.fail(now=finished_at, error_detail=err_name))
+                await self._workflow_repo.add_step(
+                    WorkflowStepExecution(
+                        id=generate_uuid7(),
+                        workflow_run_id=run.id,
+                        step_name=step_name or operation_type,
+                        step_order=max(1, step_order),
+                        status=WorkflowStepStatus.FAILED,
+                        input_summary={
+                            "operation_type": operation_type,
+                            "model_name": model_name,
+                            "prompt_tokens": p_tokens,
+                            "streaming": True,
+                            **prompt_audit,
+                        },
+                        output_payload={
+                            "error": str(err) if err else err_name,
+                            "error_category": category.value,
+                            "repair_attempts": repairs_made,
+                            "prompt_tokens": p_tokens,
+                            "output_tokens": c_tokens,
+                            "completion_tokens": c_tokens,
+                            "thinking_tokens": t_tokens,
+                        },
+                        retry_count=max(0, attempts_made - 1),
+                        started_at=started_at,
+                        completed_at=finished_at,
+                    )
+                )
+
+        last_error: Exception | None = None
+        last_error_category: AIErrorCategory | None = None
+        attempts_done = 0
+        repair_attempts_done = 0
+        http500_retries_used = 0
+        validated_value: Any = None
+        prompt_tokens = 0
+        completion_tokens = 0
+        thinking_tokens = 0
+        resolved_model_id = model_name
+        succeeded = False
+
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + self._timeout_seconds
+        try:
+            for attempt in range(1, self._max_retries + 2):
+                attempts_done = attempt
+                if attempt > 1 and on_stream_reset is not None:
+                    maybe_reset = on_stream_reset()
+                    if inspect.isawaitable(maybe_reset):
+                        await maybe_reset
+                try:
+                    remaining_seconds = deadline - loop.time()
+                    if remaining_seconds <= 0:
+                        raise TimeoutError("AI stream execution exceeded the total timeout budget")
+
+                    chunks: list[str] = []
+                    async with asyncio.timeout(remaining_seconds):
+                        async for delta in self._provider.stream_structured(
+                            system_prompt=system_prompt,
+                            user_prompt=user_prompt,
+                            response_schema=response_schema,
+                            thinking_level=resolved_thinking_level,
+                            timeout_seconds=remaining_seconds,
+                        ):
+                            if not delta:
+                                continue
+                            chunks.append(delta)
+                            if on_text_chunk is not None:
+                                maybe_coro = on_text_chunk(delta)
+                                if inspect.isawaitable(maybe_coro):
+                                    await maybe_coro
+
+                    usage_info = getattr(self._provider, "last_stream_usage", None)
+                    if isinstance(usage_info, dict):
+                        p_tok = int(usage_info.get("prompt_tokens") or 0)
+                        t_tok = int(usage_info.get("thinking_tokens") or 0)
+                        c_tok = max(int(usage_info.get("output_tokens") or 0), t_tok)
+                        m_id = str(
+                            usage_info.get("model_id")
+                            or getattr(self._provider, "last_model_used", None)
+                            or model_name
+                        )
+                    else:
+                        p_tok, c_tok, t_tok = 0, 0, 0
+                        m_id = str(getattr(self._provider, "last_model_used", None) or model_name)
+
+                    prompt_tokens += p_tok
+                    completion_tokens += c_tok
+                    thinking_tokens += t_tok
+                    resolved_model_id = m_id
+
+                    raw_text = "".join(chunks)
+                    try:
+                        parsed = _parse_streamed_json_text(raw_text)
+                        normalized = _normalize_streamed_payload(parsed, response_schema)
+                        validated_value = OutputEngine.validate(normalized, response_schema)
+                    except (json.JSONDecodeError, ValidationError, ValueError) as parse_exc:
+                        concise_err = format_concise_schema_errors(parse_exc)
+                        raise SchemaMismatchError(
+                            f"AI_SCHEMA_VALIDATION_ERROR: {concise_err}",
+                            already_repaired=False,
+                            validation_summary=concise_err,
+                            prompt_tokens=p_tok,
+                            output_tokens=c_tok,
+                            thinking_tokens=t_tok,
+                            model_id=m_id,
+                        ) from parse_exc
+
+                    succeeded = True
+                    last_error = None
+                    last_error_category = None
+                    effective_attempt = max(step_order, attempt)
+                    key_base = idempotency_key or f"{reservation_id}:{step_name or operation_type}"
+                    attempt_key = f"{key_base}:{effective_attempt}"
+                    await self._safe_record_usage(
+                        user_id=user_id,
+                        action_type=operation_type,
+                        requested_model=model_name,
+                        resolved_model=resolved_model_id,
+                        prompt_tokens=p_tok,
+                        completion_tokens=c_tok,
+                        thinking_tokens=t_tok,
+                        status="SUCCESS",
+                        usage_completeness="COMPLETE" if (p_tok > 0 or c_tok > 0) else "UNKNOWN",
+                        usage_source="GATEWAY_TELEMETRY" if (p_tok > 0 or c_tok > 0) else "UNKNOWN",
+                        attempt_no=effective_attempt,
+                        idempotency_key=attempt_key,
+                        reservation_id=reservation_id,
+                    )
+                    break
+                except Exception as exc:
+                    exc_category = classify_ai_error(exc)
+                    remaining_seconds = deadline - loop.time()
+                    if (
+                        exc_category is AIErrorCategory.SCHEMA_MISMATCH
+                        and repair_attempts_done == 0
+                        and remaining_seconds > 2.0
+                    ):
+                        repair_attempts_done = 1
+                        if on_stream_reset is not None:
+                            maybe_reset = on_stream_reset()
+                            if inspect.isawaitable(maybe_reset):
+                                await maybe_reset
+                        concise_errors = format_concise_schema_errors(exc)
+                        repair_user_prompt = (
+                            f"{user_prompt}\n\n[SCHEMA_REPAIR_ERRORS]\n{concise_errors}\n"
+                            "Hãy sửa lại JSON cho đúng hoàn toàn schema yêu cầu."
+                        )
+                        try:
+                            repair_raw = await asyncio.wait_for(
+                                self._provider.generate_structured(
+                                    system_prompt=system_prompt,
+                                    user_prompt=repair_user_prompt,
+                                    response_schema=response_schema,
+                                    thinking_level=resolved_thinking_level,
+                                    timeout_seconds=remaining_seconds,
+                                ),
+                                timeout=remaining_seconds,
+                            )
+                            r_payload, r_p_tok, r_c_tok, r_t_tok, r_m_id, _ = _extract_raw_gen(
+                                repair_raw, model_name, self._provider
+                            )
+                            prompt_tokens += r_p_tok
+                            completion_tokens += r_c_tok
+                            thinking_tokens += r_t_tok
+                            resolved_model_id = r_m_id
+                            validated_value = OutputEngine.validate(r_payload, response_schema)
+                            succeeded = True
+                            last_error = None
+                            last_error_category = None
+                            break
+                        except Exception as repair_exc:
+                            last_error = repair_exc
+                            last_error_category = classify_ai_error(repair_exc)
+                            break
+
+                    last_error = exc
+                    last_error_category = exc_category
+                    if attempt > self._max_retries or not self._retry_predicate(exc):
+                        break
+                    if _is_http_500_stream_error(exc):
+                        if http500_retries_used >= 1:
+                            break
+                        http500_retries_used += 1
+                    backoff_cap = min(10.0, float(2**attempt))
+                    remaining_seconds = deadline - loop.time()
+                    if remaining_seconds <= 0:
+                        last_error = TimeoutError(
+                            "AI stream execution exceeded the total timeout budget"
+                        )
+                        last_error_category = AIErrorCategory.TIMEOUT
+                        break
+                    await self._sleep(min(random.uniform(0.0, backoff_cap), remaining_seconds))
+        except asyncio.CancelledError:
+            try:
+                await asyncio.shield(_cleanup_on_cancel())
+            except Exception as cleanup_exc:
+                logger.warning(
+                    "ai_stream_cancel_cleanup_failed for reservation %s: %s",
+                    reservation_id,
+                    cleanup_exc,
+                )
+            raise
+
+        if not succeeded:
+            failure_category = last_error_category or (
+                classify_ai_error(last_error) if last_error is not None else AIErrorCategory.OTHER
+            )
+            try:
+                await asyncio.shield(
+                    _cleanup_on_failure(
+                        last_error,
+                        attempts_done,
+                        failure_category,
+                        repair_attempts_done,
+                        prompt_tokens,
+                        max(completion_tokens, thinking_tokens),
+                        thinking_tokens,
+                    )
+                )
+            except Exception as cleanup_exc:
+                logger.warning(
+                    "ai_stream_failure_cleanup_failed for reservation %s: %s",
+                    reservation_id,
+                    cleanup_exc,
+                )
+            if last_error is None:
+                raise RuntimeError("AI stream execution failed without an exception")
+            raise last_error
+
+        billable_completion_tokens = max(completion_tokens, thinking_tokens)
+        await _commit_once(
+            p_tokens=prompt_tokens,
+            c_tokens=billable_completion_tokens,
+            t_tokens=thinking_tokens,
+            actual_model=resolved_model_id,
+        )
+        logger.info(
+            "ai_stream_execution_completed",
+            extra={
+                "operation_type": operation_type,
+                "step_name": step_name or operation_type,
+                "model_id": resolved_model_id,
+                "prompt_tokens": prompt_tokens,
+                "output_tokens": billable_completion_tokens,
+                "thinking_tokens": thinking_tokens,
+                "attempts": attempts_done,
+                "repair_attempts": repair_attempts_done,
+                "reservation_id": str(reservation_id),
+            },
+        )
+        if run is not None and self._workflow_repo is not None:
+            finished_at = datetime.now(UTC)
+            await self._workflow_repo.add_run(run.complete(now=finished_at))
+            await self._workflow_repo.add_step(
+                WorkflowStepExecution(
+                    id=generate_uuid7(),
+                    workflow_run_id=run.id,
+                    step_name=step_name or operation_type,
+                    step_order=max(1, step_order),
+                    status=WorkflowStepStatus.COMPLETED,
+                    input_summary={
+                        "operation_type": operation_type,
+                        "model_name": resolved_model_id,
+                        "prompt_tokens": prompt_tokens,
+                        "streaming": True,
+                        **prompt_audit,
+                    },
+                    output_payload={
+                        "model_id": resolved_model_id,
                         "prompt_tokens": prompt_tokens,
                         "output_tokens": billable_completion_tokens,
                         "completion_tokens": billable_completion_tokens,

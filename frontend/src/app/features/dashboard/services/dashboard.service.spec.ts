@@ -174,6 +174,37 @@ describe('DashboardService', () => {
     expect(emptyResult.todayQueue).toEqual([]);
   });
 
+  it('mapDashboardSummary ánh xạ learning_resources hợp lệ cho schedule_blocks và lọc bỏ URL không an toàn', () => {
+    const mapped = mapDashboardSummary({
+      schedule_blocks: [
+        {
+          id: 'sb-res-1',
+          title: 'Học FastAPI Async',
+          day_of_week: 2,
+          day_label: 'T3',
+          start_time: '19:00',
+          end_time: '20:00',
+          status: 'SCHEDULED',
+          pomodoro_count: 2,
+          duration_minutes: 60,
+          learning_resources: [
+            { title: 'FastAPI Docs', url: 'https://fastapi.tiangolo.com', type: 'DOCS' },
+            { title: 'Bad Link', url: 'javascript:alert(1)', type: 'DOCS' },
+          ],
+        },
+      ],
+    });
+
+    expect(mapped.scheduleBlocks[0].learningResources).toEqual([
+      {
+        title: 'FastAPI Docs',
+        url: 'https://fastapi.tiangolo.com',
+        type: 'DOCS',
+        description: null,
+      },
+    ]);
+  });
+
   it('loadSummary fallback an toàn về EMPTY_DASHBOARD_SUMMARY khi backend gặp lỗi', () => {
     service.loadSummary().subscribe((data) => {
       expect(data).toEqual(EMPTY_DASHBOARD_SUMMARY);
