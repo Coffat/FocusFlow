@@ -368,9 +368,19 @@
                   type="text"
                   placeholder="VD: Chinh phục FastAPI, Hexagonal Architecture & Angular 21"
                   [ngModel]="newGoalTitle()"
-                  (ngModelChange)="newGoalTitle.set($event)"
+                  (ngModelChange)="onNewGoalTitleChange($event)"
+                  [attr.aria-invalid]="createTitleError() !== null"
                   class="form-input"
                 />
+                @if (createTitleError(); as titleErr) {
+                  <p
+                    role="alert"
+                    data-testid="create-roadmap-title-error"
+                    class="text-xs font-medium text-[var(--error)] mt-1"
+                  >
+                    {{ titleErr }}
+                  </p>
+                }
               </div>
 
               <div class="form-full-span form-field">
@@ -458,7 +468,7 @@
               <button
                 type="button"
                 data-testid="submit-create-roadmap-btn"
-                [disabled]="!newGoalTitle().trim() || roadmapService.saving()"
+                [disabled]="roadmapService.saving()"
                 (click)="onCreateRoadmap()"
                 class="btn-pill-action primary"
               >
@@ -1371,97 +1381,16 @@
                             class="learning-resources-box"
                             data-testid="task-learning-resources"
                           >
-                            <div class="resources-header">
-                              <span class="resources-label">
-                                <span class="material-symbols-outlined text-sm">menu_book</span>
-                                <span>Nguồn học tập & Hướng dẫn (Learning Resources)</span>
-                              </span>
-                              <button
-                                type="button"
-                                [attr.data-testid]="'add-resource-btn-' + tIdx"
-                                [disabled]="roadmapService.isReadOnlyRoadmap()"
-                                (click)="onAddQuickResource(tIdx)"
-                                class="btn-icon-tiny"
-                                title="Thêm nguồn học tập"
-                              >
-                                <span class="material-symbols-outlined">add</span>
-                              </button>
-                            </div>
-
-                            @if (resourceEditorTaskIndex() === tIdx) {
-                              <div class="mt-3 grid gap-2 sm:grid-cols-2" aria-label="Thêm nguồn học tập">
-                                <label class="form-field">
-                                  <span class="form-label">Tên tài liệu</span>
-                                  <input class="form-input" type="text" [ngModel]="resourceTitle()" (ngModelChange)="resourceTitle.set($event)" />
-                                </label>
-                                <label class="form-field">
-                                  <span class="form-label">URL tài liệu</span>
-                                  <input class="form-input" type="url" [ngModel]="resourceUrl()" (ngModelChange)="resourceUrl.set($event)" />
-                                </label>
-                                @if (resourceError()) {
-                                  <p class="text-[var(--error)] sm:col-span-2" role="alert">{{ resourceError() }}</p>
-                                }
-                                <div class="flex gap-2 sm:col-span-2">
-                                  <button type="button" class="btn-pill-action primary" (click)="onSaveResource()">Lưu nguồn học</button>
-                                  <button type="button" class="btn-pill-action outline" (click)="resourceEditorTaskIndex.set(null)">Hủy</button>
-                                </div>
-                              </div>
-                            }
-
-                            @if (!task.learning_resources || task.learning_resources.length === 0) {
-                              <p class="text-xs text-[var(--secondary)] italic m-0">
-                                Chưa đính kèm tài liệu học tập. Bấm dấu + để thêm nguồn học của bạn.
-                              </p>
-                            } @else {
-                              <div
-                                class="resources-grid"
-                                [attr.data-testid]="'task-learning-resources-' + tIdx"
-                              >
-                                @for (res of task.learning_resources; track $index) {
-                                  @let rIdx = $index;
-                                  <div
-                                    class="resource-item-row"
-                                    [attr.data-testid]="'task-resource-item-' + tIdx + '-' + rIdx"
-                                  >
-                                    <div class="resource-left">
-                                      <span
-                                        appBadge
-                                        [variant]="getResourceTypeBadgeVariant(res.type)"
-                                        class="resource-type-tag"
-                                      >
-                                        {{ res.type }}
-                                      </span>
-                                      <div>
-                                        <a
-                                          [href]="res.url"
-                                          target="_blank"
-                                          rel="noopener noreferrer"
-                                          class="resource-title-link"
-                                          title="Mở tài liệu học tập trong tab mới"
-                                        >
-                                          <span>{{ res.title }}</span>
-                                          <span class="material-symbols-outlined">open_in_new</span>
-                                        </a>
-                                        @if (res.description) {
-                                          <p class="resource-desc">{{ res.description }}</p>
-                                        }
-                                      </div>
-                                    </div>
-
-                                    <button
-                                      type="button"
-                                      [attr.data-testid]="'remove-resource-btn-' + tIdx + '-' + rIdx"
-                                      [disabled]="roadmapService.isReadOnlyRoadmap()"
-                                      (click)="onRemoveResource(tIdx, rIdx)"
-                                      class="btn-icon-tiny delete"
-                                      title="Xóa nguồn học"
-                                    >
-                                      <span class="material-symbols-outlined">close</span>
-                                    </button>
-                                  </div>
-                                }
-                              </div>
-                            }
+                            <ff-task-resource-list
+                              [attr.data-testid]="'task-learning-resources-' + tIdx"
+                              [resources]="task.learning_resources"
+                              mode="editable"
+                              heading="Nguồn học tập & Hướng dẫn"
+                              emptyText="Chưa đính kèm tài liệu học tập. Bấm Thêm tài liệu để gắn nguồn học của bạn."
+                              [readonly]="roadmapService.isReadOnlyRoadmap()"
+                              (addResource)="onAddTaskResource(tIdx, $event)"
+                              (resourcesChange)="onTaskResourcesChange(tIdx, $event)"
+                            />
                           </div>
                         </div>
                       }
@@ -2046,7 +1975,7 @@
                 </div>
               </div>
 
-              <!-- Official Scheduled Tasks List Grouped by Milestone -->
+              <!-- Official Scheduled Tasks List Grouped by Phase -> Milestone -->
               @if ((detail.scheduled_tasks?.length ?? 0) === 0) {
                 <div class="empty-state-box" data-testid="empty-official-schedule">
                   <span class="material-symbols-outlined">event_busy</span>
@@ -2054,70 +1983,133 @@
                 </div>
               } @else {
                 <div class="space-y-4">
-                  @for (group of roadmapService.officialTasksGroupedByMilestone(); track group.milestone.id) {
+                  @for (phase of officialDisplayGroups(); track phase.key) {
                     <div
-                      class="official-milestone-group"
-                      [attr.data-testid]="'official-milestone-group-' + group.milestone.sequence_order"
+                      [attr.data-testid]="phase.showPhaseHeader ? 'official-phase-group-' + phase.phaseOrder : null"
+                      [class]="
+                        phase.showPhaseHeader
+                          ? 'rounded-xl border border-[var(--p-content-border-color,var(--outline-variant))] bg-[var(--p-surface-ground,var(--surface-container-low))] overflow-hidden'
+                          : 'space-y-4'
+                      "
                     >
-                      <div class="group-header">
-                        <div>
-                          <span class="text-xs font-mono text-[var(--secondary)]">
-                            Chặng #{{ group.milestone.sequence_order }}
-                          </span>
-                          <h4 class="text-sm sm:text-base font-semibold m-0">
-                            {{ group.milestone.title }}
-                          </h4>
-                        </div>
-                        <div class="flex flex-wrap items-center gap-2">
-                          @if (proveModeService.proofByMilestone()[group.milestone.id]; as proofSummary) {
-                            <span
-                              appBadge
-                              [attr.data-testid]="'milestone-proof-badge-' + group.milestone.id"
-                              [variant]="proofSummary.status === 'PASSED' ? 'success' : 'secondary'"
-                            >
-                              @if (proofSummary.score !== null) {
-                                {{ proofSummary.status }} &bull; {{ proofSummary.score }}/100
-                              } @else {
-                                {{ proofSummary.status }}
-                              }
+                      @if (phase.showPhaseHeader) {
+                        <button
+                          type="button"
+                          [attr.data-testid]="'toggle-official-phase-' + phase.phaseOrder"
+                          [attr.aria-expanded]="!isOfficialPhaseCollapsed(phase.key)"
+                          (click)="toggleOfficialPhase(phase.key)"
+                          class="w-full flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-left bg-[var(--p-content-background,var(--surface-container-lowest))] border-b border-[var(--p-content-border-color,var(--outline-variant))] hover:bg-[var(--p-surface-hover,var(--surface-container-low))] transition-colors cursor-pointer"
+                        >
+                          <div class="flex flex-wrap items-center gap-2 min-w-0">
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-[var(--p-primary-color,var(--primary))]/10 text-[var(--p-primary-color,var(--primary))]">
+                              Giai đoạn {{ phase.phaseOrder }}
                             </span>
-                          }
-                          <button
-                            type="button"
-                            data-testid="open-prove-mode-btn"
-                            (click)="openProveMode(group.milestone.id, group.milestone.title)"
-                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border border-[#246B4A]/30 bg-emerald-50/70 text-[#246B4A] hover:bg-[#246B4A] hover:text-white transition-colors cursor-pointer"
-                          >
-                            <span>Chứng minh kiến thức</span>
-                          </button>
-                          <span class="system-badge">
-                            {{ group.tasks.length }} nhiệm vụ
-                          </span>
-                        </div>
-                      </div>
+                            <h4 class="m-0 text-sm sm:text-base font-semibold text-[var(--p-text-color,var(--on-surface))] truncate">
+                              {{ phase.phaseName }}
+                            </h4>
+                          </div>
 
-                      <div class="space-y-2 mt-2">
-                        @for (t of group.tasks; track t.task_id) {
-                          <div
-                            [attr.data-testid]="'official-task-item-' + t.task_id"
-                            class="official-task-row"
-                          >
-                            <div>
-                              <div class="task-title-text">{{ t.title }}</div>
-                              <div class="task-meta-text">
-                                Ngày: {{ t.scheduled_date || 'Chưa xếp lịch' }} &bull; Thời lượng: {{ t.estimated_minutes }} phút
-                              </div>
-                            </div>
-
-                            <span
-                              appBadge
-                              [variant]="t.status === 'COMPLETED' ? 'success' : t.status === 'OVERDUE' ? 'destructive' : 'secondary'"
-                            >
-                              {{ t.status }}
+                          <div class="flex flex-wrap items-center gap-2 text-xs text-[var(--p-text-muted-color,var(--secondary))] shrink-0">
+                            <span class="font-mono">
+                              {{ phase.milestones.length }} cột mốc &bull; {{ phase.totalTasks }} nhiệm vụ &bull; {{ formatEffort(phase.totalMinutes) }}
+                            </span>
+                            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">
+                              {{ isOfficialPhaseCollapsed(phase.key) ? 'expand_more' : 'expand_less' }}
                             </span>
                           </div>
-                        }
-                      </div>
+                        </button>
+                      }
+
+                      @if (!phase.showPhaseHeader || !isOfficialPhaseCollapsed(phase.key)) {
+                        <div [class]="phase.showPhaseHeader ? 'space-y-4 p-3 sm:p-4' : 'space-y-4'">
+                          @for (group of phase.milestones; track group.milestone.id) {
+                            <div
+                              class="official-milestone-group"
+                              [attr.data-testid]="'official-milestone-group-' + group.milestone.sequence_order"
+                            >
+                              <div class="group-header">
+                                <div>
+                                  <span class="text-xs font-mono text-[var(--secondary)]">
+                                    Chặng #{{ group.milestone.sequence_order }}
+                                  </span>
+                                  <h4 class="text-sm sm:text-base font-semibold m-0">
+                                    {{ group.milestone.title }}
+                                  </h4>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                  @if (proveModeService.proofByMilestone()[group.milestone.id]; as proofSummary) {
+                                    <span
+                                      appBadge
+                                      [attr.data-testid]="'milestone-proof-badge-' + group.milestone.id"
+                                      [variant]="proofSummary.status === 'PASSED' ? 'success' : 'secondary'"
+                                    >
+                                      @if (proofSummary.score !== null) {
+                                        {{ proofSummary.status }} &bull; {{ proofSummary.score }}/100
+                                      } @else {
+                                        {{ proofSummary.status }}
+                                      }
+                                    </span>
+                                  }
+                                  <button
+                                    type="button"
+                                    data-testid="open-prove-mode-btn"
+                                    (click)="openProveMode(group.milestone.id, group.milestone.title)"
+                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border border-[#246B4A]/30 bg-emerald-50/70 text-[#246B4A] hover:bg-[#246B4A] hover:text-white transition-colors cursor-pointer"
+                                  >
+                                    <span>Chứng minh kiến thức</span>
+                                  </button>
+                                  <span class="system-badge">
+                                    {{ group.tasks.length }} nhiệm vụ
+                                  </span>
+                                </div>
+                              </div>
+
+                              <div class="space-y-2 mt-2">
+                                @for (t of group.tasks; track t.task_id) {
+                                  <div
+                                    [attr.data-testid]="'official-task-item-' + t.task_id"
+                                    class="official-task-row !flex-col !items-stretch gap-2"
+                                  >
+                                    <div class="flex flex-wrap items-start justify-between gap-2">
+                                      <div class="min-w-0 flex-1 space-y-0.5">
+                                        <div class="task-title-text">{{ t.title }}</div>
+                                        @if (t.description) {
+                                          <p class="m-0 text-xs text-[var(--p-text-muted-color,var(--secondary))] leading-relaxed break-words">
+                                            {{ t.description }}
+                                          </p>
+                                        }
+                                        <div class="task-meta-text">
+                                          Ngày: {{ t.scheduled_date || 'Chưa xếp lịch' }} &bull; Thời lượng: {{ t.estimated_minutes }} phút
+                                        </div>
+                                      </div>
+
+                                      <span
+                                        appBadge
+                                        [variant]="t.status === 'COMPLETED' ? 'success' : t.status === 'OVERDUE' ? 'destructive' : 'secondary'"
+                                      >
+                                        {{ t.status }}
+                                      </span>
+                                    </div>
+
+                                    @if (hasOfficialTaskResources(t.learning_resources)) {
+                                      <div
+                                        [attr.data-testid]="'official-task-resources-' + t.task_id"
+                                        class="pt-1.5 border-t border-[var(--p-content-border-color,var(--outline-variant))]"
+                                      >
+                                        <ff-task-resource-list
+                                          [resources]="t.learning_resources"
+                                          mode="chips"
+                                          [maxVisible]="3"
+                                        />
+                                      </div>
+                                    }
+                                  </div>
+                                }
+                              </div>
+                            </div>
+                          }
+                        </div>
+                      }
                     </div>
                   }
                 </div>

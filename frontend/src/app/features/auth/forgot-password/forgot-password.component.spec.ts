@@ -4,6 +4,7 @@ import { of, throwError } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ForgotPasswordComponent } from './forgot-password.component';
 import { AuthService } from '../../../core/services/auth.service';
+import { AppToastService } from '../../../core/services/app-toast.service';
 import { TranslationService } from '../../../core/services/translation.service';
 import {
   MessageResponse,
@@ -70,6 +71,8 @@ describe('ForgotPasswordComponent', () => {
     });
 
     it('should request OTP and advance to otp step on success', () => {
+      const appToast = TestBed.inject(AppToastService);
+      const infoSpy = vi.spyOn(appToast, 'info');
       mockAuthService.requestPasswordResetOtp.mockReturnValue(of(mockMessageResponse));
 
       component.forgotForm.setValue({ email: 'scholar@oxford.ac.uk' });
@@ -81,6 +84,10 @@ describe('ForgotPasswordComponent', () => {
       expect(component.step()).toBe('otp');
       expect(component.isLoading()).toBe(false);
       expect(component.successMessage()).toBe('OTP sent');
+      expect(infoSpy).toHaveBeenCalledWith(
+        'Đã gửi mã khôi phục',
+        'Kiểm tra email để lấy mã xác nhận đặt lại mật khẩu.',
+      );
     });
 
     it('should handle request OTP error', () => {
@@ -128,6 +135,8 @@ describe('ForgotPasswordComponent', () => {
     });
 
     it('should verify OTP and advance to new_password step on success', () => {
+      const appToast = TestBed.inject(AppToastService);
+      const successSpy = vi.spyOn(appToast, 'success');
       mockAuthService.verifyPasswordResetOtp.mockReturnValue(of(mockVerifyOtpResponse));
 
       component.currentOtpCode.set('654321');
@@ -140,6 +149,10 @@ describe('ForgotPasswordComponent', () => {
       expect(component.resetToken).toBe('valid-reset-token-123');
       expect(component.step()).toBe('new_password');
       expect(component.isLoading()).toBe(false);
+      expect(successSpy).toHaveBeenCalledWith(
+        'Mã xác thực hợp lệ',
+        'Hãy thiết lập mật khẩu mới.',
+      );
     });
 
     it('should handle verify OTP error', () => {
@@ -202,6 +215,8 @@ describe('ForgotPasswordComponent', () => {
     });
 
     it('should confirm reset and transition to success view', () => {
+      const appToast = TestBed.inject(AppToastService);
+      const successSpy = vi.spyOn(appToast, 'success');
       mockAuthService.confirmPasswordReset.mockReturnValue(of(mockMessageResponse));
 
       component.passwordForm.setValue({
@@ -218,6 +233,10 @@ describe('ForgotPasswordComponent', () => {
       });
       expect(component.isSuccess()).toBe(true);
       expect(component.isLoading()).toBe(false);
+      expect(successSpy).toHaveBeenCalledWith(
+        'Đặt lại mật khẩu thành công',
+        'Bạn có thể đăng nhập bằng mật khẩu mới.',
+      );
     });
 
     it('should handle confirm reset error', () => {

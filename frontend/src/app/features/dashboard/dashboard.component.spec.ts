@@ -3,12 +3,14 @@ import { By } from '@angular/platform-browser';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter, Router, ActivatedRoute } from '@angular/router';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { signal } from '@angular/core';
 import { of } from 'rxjs';
 import { describe, it, expect, beforeEach, vi, type Mock } from 'vitest';
 import { DashboardComponent } from './dashboard.component';
 import { DashboardService, EMPTY_DASHBOARD_SUMMARY } from './services/dashboard.service';
 import { AvailabilityService } from '../../core/services/availability.service';
+import { AppToastService } from '../../core/services/app-toast.service';
 import { CalendarIntegrationService } from '../../core/services/calendar-integration.service';
 import { RoadmapWizardHostComponent } from '../roadmaps/components/dialogs/roadmap-wizard-host/roadmap-wizard-host.component';
 
@@ -57,6 +59,7 @@ describe('DashboardComponent', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([]),
+        provideNoopAnimations(),
         { provide: AvailabilityService, useValue: mockAvailabilityService },
         { provide: CalendarIntegrationService, useValue: mockCalendarService },
       ],
@@ -350,6 +353,44 @@ describe('DashboardComponent', () => {
         'Không đủ khung giờ rảnh'
       );
       httpMock.verify();
+    });
+
+    it('khi chọn chiến lược BACKLOG_PAUSE trên Dashboard, đóng modal và điều hướng sang /schedule mà không gọi reoptimize-schedule', () => {
+      const httpMock = TestBed.inject(HttpTestingController);
+      httpMock.match('/api/v1/auth/me').forEach((req) => req.flush({}));
+      httpMock.match('/api/v1/evaluation/dashboard-summary').forEach((req) => req.flush({}));
+      vi.clearAllMocks();
+
+      component.openAdaptationModal();
+      component.onConfirmAdaptation({
+        strategy: 'BACKLOG_PAUSE',
+        roadmapId: 'rm-adapt-1',
+      });
+
+      expect(component.adaptationModalOpen()).toBe(false);
+      expect(router.navigate).toHaveBeenCalledWith(['/schedule']);
+      httpMock.expectNone('/api/v1/roadmaps/rm-adapt-1/reoptimize-schedule');
+      httpMock.verify();
+    });
+  });
+
+  describe('Wave 2B: AppToastService notifications', () => {
+    it('bắn toast success khi onRoadmapApplied() và toast info khi signOut()', () => {
+      const appToast = TestBed.inject(AppToastService);
+      const successSpy = vi.spyOn(appToast, 'success');
+      const infoSpy = vi.spyOn(appToast, 'info');
+
+      component.onRoadmapApplied('rm-applied-1');
+      expect(successSpy).toHaveBeenCalledWith(
+        'Đã áp dụng lịch học chính thức',
+        'Lộ trình mới đã sẵn sàng trong không gian học tập.'
+      );
+
+      component.signOut();
+      expect(infoSpy).toHaveBeenCalledWith(
+        'Đã đăng xuất',
+        'Phiên làm việc của bạn đã kết thúc an toàn.'
+      );
     });
   });
 });

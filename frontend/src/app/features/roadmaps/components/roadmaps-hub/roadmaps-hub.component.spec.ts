@@ -4,6 +4,7 @@ import { By } from '@angular/platform-browser';
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter, Router, ActivatedRoute } from '@angular/router';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { signal } from '@angular/core';
 import { of, throwError } from 'rxjs';
 import { ConfirmationService, MessageService } from 'primeng/api';
@@ -49,6 +50,9 @@ describe('RoadmapsHubComponent', () => {
       status: 'ACTIVE',
       start_date: '2026-10-01',
       target_date: '2026-12-31',
+      weekly_reschedule_budget: 3,
+      weekly_reschedule_used: 0,
+      weekly_reschedule_remaining: 3,
       created_at: '2026-10-01T00:00:00Z',
       updated_at: '2026-10-15T00:00:00Z',
     },
@@ -61,6 +65,9 @@ describe('RoadmapsHubComponent', () => {
       status: 'PAUSED',
       start_date: '2026-08-01',
       target_date: '2026-11-30',
+      weekly_reschedule_budget: 3,
+      weekly_reschedule_used: 0,
+      weekly_reschedule_remaining: 3,
       created_at: '2026-08-01T00:00:00Z',
       updated_at: '2026-09-01T00:00:00Z',
     },
@@ -73,6 +80,9 @@ describe('RoadmapsHubComponent', () => {
       status: 'COMPLETED',
       start_date: '2026-06-01',
       target_date: '2026-09-10',
+      weekly_reschedule_budget: 3,
+      weekly_reschedule_used: 0,
+      weekly_reschedule_remaining: 3,
       created_at: '2026-06-01T00:00:00Z',
       updated_at: '2026-09-10T00:00:00Z',
     },
@@ -131,6 +141,7 @@ describe('RoadmapsHubComponent', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([]),
+        provideNoopAnimations(),
         ConfirmationService,
         MessageService,
         { provide: RoadmapService, useValue: mockRoadmapService },
@@ -239,11 +250,85 @@ describe('RoadmapsHubComponent', () => {
     expect(tags).toContain('Python');
   });
 
-  it('nên kích hoạt ConfirmationService khi tạm dừng lộ trình', () => {
-    const confirmationService = TestBed.inject(ConfirmationService);
-    const confirmSpy = vi.spyOn(confirmationService, 'confirm');
+  it('nên mở PrimeNG Pause Dialog với ngày mặc định khi bấm tạm dừng lộ trình', () => {
+    expect(component.pauseDialogOpen()).toBe(false);
     component.onPauseRoadmap('rm-1');
-    expect(confirmSpy).toHaveBeenCalled();
+    fixture.detectChanges();
+
+    expect(component.pauseDialogOpen()).toBe(true);
+    expect(component.pauseRoadmapId()).toBe('rm-1');
+    expect(component.pauseRoadmapTitle()).toBe('Master FastAPI & Hexagonal Architecture');
+    expect(component.pauseDateValidationError()).toBeNull();
+  });
+
+  it('hỗ trợ xác nhận 2 bước Soft Overflow khi tạm dừng lộ trình từ Pause Dialog', () => {
+    const messageService = TestBed.inject(MessageService);
+    const addSpy = vi.spyOn(messageService, 'add');
+
+    mockRoadmapService.pauseRoadmap
+      .mockReturnValueOnce(
+        throwError(
+          () =>
+            new HttpErrorResponse({
+              status: 409,
+              error: {
+                code: 'SOFT_OVERFLOW_CONFIRMATION_REQUIRED',
+                overflow_minutes: 15,
+                soft_overflow_warnings: [
+                  {
+                    task_index: 0,
+                    task_title: 'Lab Docker Compose',
+                    scheduled_date: '2026-12-05',
+                    overflow_minutes: 15,
+                    message: 'Tràn 15 phút',
+                  },
+                ],
+              },
+            })
+        )
+      )
+      .mockReturnValueOnce(
+        of({
+          id: 'rm-1',
+          title: 'Master FastAPI & Hexagonal Architecture',
+          status: 'PAUSED',
+          target_date: '2026-12-31',
+          domino_shift_summary: {
+            mode: 'PAUSE',
+            affected_tasks_count: 5,
+            affected_blocks_count: 5,
+            available_days_shifted: 7,
+            total_shifted_minutes: 300,
+            projected_end_date: '2027-01-06',
+            deadline_exceeded: true,
+            protected_blocks_shifted_count: 1,
+            soft_overflow_applied: true,
+          },
+        })
+      );
+
+    component.onPauseRoadmap('rm-1');
+    component.onConfirmPause();
+
+    expect(component.pauseDialogOpen()).toBe(true);
+    expect(component.pauseSoftOverflowWarnings()).toHaveLength(1);
+    expect(component.isPauseSubmitDisabled()).toBe(true);
+
+    component.pauseSoftOverflowConfirmed.set(true);
+    expect(component.isPauseSubmitDisabled()).toBe(false);
+
+    component.onConfirmPause();
+    expect(mockRoadmapService.pauseRoadmap).toHaveBeenLastCalledWith(
+      'rm-1',
+      expect.objectContaining({ confirm_soft_overflow: true })
+    );
+    expect(component.pauseDialogOpen()).toBe(false);
+    expect(addSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        severity: 'warn',
+        summary: 'Lưu ý sau Domino Shift',
+      })
+    );
   });
 
   it('nên mở AdaptationModalDialogComponent (SCR-08) khi bấm kích hoạt lại / tái cân bằng Domino Shift', () => {
@@ -252,6 +337,107 @@ describe('RoadmapsHubComponent', () => {
     expect(component.adaptationModalOpen()).toBe(true);
     expect(component.adaptationRoadmapId()).toBe('rm-2');
     expect(component.adaptationRoadmapTitle()).toBe('AWS Certified Solutions Architect');
+  });
+
+  it('vô hiệu hóa nút header Domino Shift khi không có lộ trình PAUSED và không fallback sang lộ trình ACTIVE', () => {
+    roadmapsSignal.set([mockRoadmaps[0], mockRoadmaps[2]]);
+    fixture.detectChanges();
+
+    expect(component.pausedCount()).toBe(0);
+    const compiled = fixture.nativeElement as HTMLElement;
+    const headerBtn = compiled.querySelector(
+      '[data-testid="hub-open-adaptation-btn"]'
+    ) as HTMLButtonElement;
+    expect(headerBtn).toBeTruthy();
+    expect(headerBtn.disabled).toBe(true);
+    expect(headerBtn.getAttribute('aria-disabled')).toBe('true');
+
+    component.openAdaptationModal();
+    expect(component.adaptationModalOpen()).toBe(false);
+    expect(component.adaptationRoadmapId()).toBeNull();
+
+    component.openAdaptationModal('rm-1');
+    expect(component.adaptationModalOpen()).toBe(false);
+    expect(component.adaptationRoadmapId()).toBeNull();
+  });
+
+  it('409 SOFT_OVERFLOW_CONFIRMATION_REQUIRED với soft_overflow_warnings rỗng vẫn hiển thị checkbox xác nhận cho Pause và Resume', () => {
+    mockRoadmapService.pauseRoadmap
+      .mockReturnValueOnce(
+        throwError(
+          () =>
+            new HttpErrorResponse({
+              status: 409,
+              error: {
+                code: 'SOFT_OVERFLOW_CONFIRMATION_REQUIRED',
+                soft_overflow_warnings: [],
+              },
+            })
+        )
+      )
+      .mockReturnValueOnce(
+        of({
+          id: 'rm-1',
+          title: 'Master FastAPI & Hexagonal Architecture',
+          status: 'PAUSED',
+        })
+      );
+
+    component.onPauseRoadmap('rm-1');
+    fixture.detectChanges();
+    component.onConfirmPause();
+    fixture.detectChanges();
+
+    expect(component.pauseSoftOverflowRequired()).toBe(true);
+    expect(component.pauseSoftOverflowWarnings()).toHaveLength(0);
+    expect(component.isPauseSubmitDisabled()).toBe(true);
+
+    const pauseCheckbox = document.querySelector(
+      '[data-testid="hub-pause-soft-overflow-checkbox"]'
+    ) as HTMLInputElement | null;
+    expect(document.querySelector('[data-testid="hub-pause-soft-overflow-panel"]')).toBeTruthy();
+    expect(pauseCheckbox).toBeTruthy();
+
+    pauseCheckbox!.click();
+    fixture.detectChanges();
+
+    expect(component.pauseSoftOverflowConfirmed()).toBe(true);
+    expect(component.isPauseSubmitDisabled()).toBe(false);
+
+    component.onConfirmPause();
+    expect(mockRoadmapService.pauseRoadmap).toHaveBeenLastCalledWith(
+      'rm-1',
+      expect.objectContaining({ confirm_soft_overflow: true })
+    );
+    expect(component.pauseSoftOverflowRequired()).toBe(false);
+
+    // Resume flow with empty soft_overflow_warnings
+    mockRoadmapService.resumeRoadmap.mockReturnValueOnce(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 409,
+            error: {
+              code: 'SOFT_OVERFLOW_CONFIRMATION_REQUIRED',
+              soft_overflow_warnings: [],
+            },
+          })
+      )
+    );
+
+    component.onResumeRoadmap('rm-2');
+    fixture.detectChanges();
+    component.onConfirmAdaptation({
+      roadmapId: 'rm-2',
+      strategy: 'DOMINO_SHIFT',
+      confirmSoftOverflow: false,
+    });
+    fixture.detectChanges();
+
+    expect(component.adaptationSoftOverflowRequired()).toBe(true);
+    expect(component.adaptationSoftOverflowWarnings()).toHaveLength(0);
+    expect(document.querySelector('[data-testid="adaptation-soft-overflow-panel"]')).toBeTruthy();
+    expect(document.querySelector('[data-testid="adaptation-soft-overflow-checkbox"]')).toBeTruthy();
   });
 
   it('nên kích hoạt ConfirmationService khi lưu trữ lộ trình', () => {
@@ -352,7 +538,7 @@ describe('RoadmapsHubComponent', () => {
   });
 
   describe('FE-API-03: Xử lý lỗi HTTP trung thực cho Resume, Pause và Archive', () => {
-    it('executeResume gặp lỗi HTTP -> giữ nguyên trạng thái PAUSED, hiện toast lỗi và không hiện toast thành công', () => {
+    it('executeResume gặp lỗi HTTP -> giữ modal mở, giữ nguyên trạng thái PAUSED, hiện toast lỗi và không hiện toast thành công', () => {
       const messageService = TestBed.inject(MessageService);
       const addSpy = vi.spyOn(messageService, 'add');
 
@@ -367,13 +553,17 @@ describe('RoadmapsHubComponent', () => {
         )
       );
 
+      component.onResumeRoadmap('rm-2');
       component.onConfirmAdaptation({
         roadmapId: 'rm-2',
         strategy: 'DOMINO_SHIFT',
+        confirmSoftOverflow: false,
       });
 
       const target = roadmapsSignal().find(r => r.id === 'rm-2');
       expect(target?.status).toBe('PAUSED');
+      expect(component.adaptationModalOpen()).toBe(true);
+      expect(component.adaptationError()).toBe('Lỗi máy chủ khi kích hoạt lại lộ trình.');
       expect(addSpy).toHaveBeenCalledTimes(1);
       expect(addSpy).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -387,15 +577,73 @@ describe('RoadmapsHubComponent', () => {
       );
     });
 
-    it('executePause gặp lỗi HTTP -> giữ nguyên trạng thái ACTIVE, hiện toast lỗi và không hiện toast thành công/cảnh báo', () => {
-      const confirmationService = TestBed.inject(ConfirmationService);
+    it('executeResume gặp 409 SOFT_OVERFLOW_CONFIRMATION_REQUIRED -> giữ modal mở và nạp softOverflowWarnings để xác nhận bước 2', () => {
+      mockRoadmapService.resumeRoadmap
+        .mockReturnValueOnce(
+          throwError(
+            () =>
+              new HttpErrorResponse({
+                status: 409,
+                error: {
+                  code: 'SOFT_OVERFLOW_CONFIRMATION_REQUIRED',
+                  soft_overflow_warnings: [
+                    {
+                      task_index: 0,
+                      task_title: 'Ôn tập VPC',
+                      scheduled_date: '2026-12-01',
+                      overflow_minutes: 10,
+                      message: 'Tràn 10 phút',
+                    },
+                  ],
+                },
+              })
+          )
+        )
+        .mockReturnValueOnce(
+          of({
+            id: 'rm-2',
+            title: 'AWS Certified Solutions Architect',
+            status: 'ACTIVE',
+            domino_shift_summary: {
+              mode: 'EARLY_RESUME',
+              affected_tasks_count: 2,
+              affected_blocks_count: 2,
+              available_days_shifted: 1,
+              total_shifted_minutes: 90,
+              projected_end_date: '2026-11-29',
+              deadline_exceeded: false,
+              protected_blocks_shifted_count: 0,
+              soft_overflow_applied: true,
+            },
+          })
+        );
+
+      component.onResumeRoadmap('rm-2');
+      component.onConfirmAdaptation({
+        roadmapId: 'rm-2',
+        strategy: 'DOMINO_SHIFT',
+        confirmSoftOverflow: false,
+      });
+
+      expect(component.adaptationModalOpen()).toBe(true);
+      expect(component.adaptationSoftOverflowWarnings()).toHaveLength(1);
+
+      component.onConfirmAdaptation({
+        roadmapId: 'rm-2',
+        strategy: 'DOMINO_SHIFT',
+        confirmSoftOverflow: true,
+      });
+
+      expect(mockRoadmapService.resumeRoadmap).toHaveBeenLastCalledWith('rm-2', {
+        confirm_soft_overflow: true,
+      });
+      expect(component.adaptationModalOpen()).toBe(false);
+    });
+
+    it('executePause gặp lỗi HTTP -> giữ dialog mở, giữ nguyên trạng thái ACTIVE, hiện toast lỗi và không hiện toast thành công/cảnh báo', () => {
       const messageService = TestBed.inject(MessageService);
       const addSpy = vi.spyOn(messageService, 'add');
 
-      vi.spyOn(confirmationService, 'confirm').mockImplementation(cfg => {
-        cfg.accept?.();
-        return confirmationService;
-      });
       mockRoadmapService.pauseRoadmap.mockReturnValue(
         throwError(
           () =>
@@ -408,9 +656,12 @@ describe('RoadmapsHubComponent', () => {
       );
 
       component.onPauseRoadmap('rm-1');
+      component.onConfirmPause();
 
       const target = roadmapsSignal().find(r => r.id === 'rm-1');
       expect(target?.status).toBe('ACTIVE');
+      expect(component.pauseDialogOpen()).toBe(true);
+      expect(component.pauseError()).toBe('Không thể tạm dừng lộ trình lúc này.');
       expect(addSpy).toHaveBeenCalledTimes(1);
       expect(addSpy).toHaveBeenCalledWith(
         expect.objectContaining({

@@ -465,16 +465,21 @@ test.describe('P2A Cross-Feature Data Consistency E2E (Real Backend + PostgreSQL
 
     // Navigate via SPA to /tasks -> confirm roadmap list & tasks reflect persisted state
     await clickNavbarLink(page, 'Hàng đợi Task');
-    await expect(page.getByRole('heading', { name: /Hàng Đợi Công Việc/ })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Hàng đợi học tập/i })).toBeVisible();
     await expect(page.locator('#roadmap-filter-select')).toContainText(roadmapTitle);
 
     // Navigate via SPA to /schedule -> confirm RoadmapStore reflects PAUSED (no stale ACTIVE)
     await clickNavbarLink(page, 'Thời khóa biểu');
-    await expect(page.getByRole('heading', { name: 'Thời Khóa Biểu Học Tập' })).toBeVisible();
-    await page.getByTestId('open-quick-drawer-btn').click();
-    await page.getByTestId('action-reoptimize').check();
-    await expect(page.locator('#drawer-roadmap-select')).toContainText(`${roadmapTitle} (PAUSED)`);
-    await page.getByRole('button', { name: 'Hủy bỏ' }).click();
+    await expect(page.getByRole('heading', { name: 'Thời khóa biểu', exact: true })).toBeVisible();
+    await page.getByTestId('open-adaptation-drawer-btn').click();
+    const adaptationDrawer = page
+      .getByTestId('schedule-adaptation-drawer')
+      .getByRole('complementary');
+    await expect(adaptationDrawer).toBeVisible();
+    await expect(
+      adaptationDrawer.getByTestId('paused-roadmap-card').filter({ hasText: roadmapTitle })
+    ).toBeVisible();
+    await page.keyboard.press('Escape');
 
     // Navigate back to /roadmaps & Resume roadmap
     await clickNavbarLink(page, 'Roadmap Hub');
@@ -499,12 +504,15 @@ test.describe('P2A Cross-Feature Data Consistency E2E (Real Backend + PostgreSQL
 
     // Re-check /tasks and /schedule after Resume
     await clickNavbarLink(page, 'Hàng đợi Task');
-    await expect(page.getByTestId('task-card').filter({ hasText: taskTitle })).toBeVisible();
+    await expect(page.getByTestId('task-queue-row').filter({ hasText: taskTitle })).toBeVisible();
 
     await clickNavbarLink(page, 'Thời khóa biểu');
-    await page.getByTestId('open-quick-drawer-btn').click();
-    await page.getByTestId('action-reoptimize').check();
-    await expect(page.locator('#drawer-roadmap-select')).toContainText(`${roadmapTitle} (ACTIVE)`);
+    await page.getByTestId('open-adaptation-drawer-btn').click();
+    await expect(adaptationDrawer).toBeVisible();
+    await expect(adaptationDrawer).toContainText(roadmapTitle);
+    await expect(
+      adaptationDrawer.getByTestId('paused-roadmap-card').filter({ hasText: roadmapTitle })
+    ).toHaveCount(0);
   });
 
   test('Workflow 3: Complete Task in Workspace -> Tasks Page reflects COMPLETED immediately', async ({
@@ -539,10 +547,10 @@ test.describe('P2A Cross-Feature Data Consistency E2E (Real Backend + PostgreSQL
 
     // Navigate via SPA navbar to /tasks and verify immediately shown as COMPLETED
     await clickNavbarLink(page, 'Hàng đợi Task');
-    await expect(page.getByRole('heading', { name: /Hàng Đợi Công Việc/ })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Hàng đợi học tập/i })).toBeVisible();
     await page.getByTestId('tab-completed').click();
 
-    const completedCard = page.getByTestId('task-card').filter({ hasText: taskTitle });
+    const completedCard = page.getByTestId('task-queue-row').filter({ hasText: taskTitle });
     await expect(completedCard).toBeVisible();
     await expect(completedCard).toContainText('Hoàn thành');
   });
@@ -634,10 +642,10 @@ test.describe('P2A Cross-Feature Data Consistency E2E (Real Backend + PostgreSQL
 
     // Navigate via SPA to /analytics & verify KPI matches backend summary
     await clickNavbarLink(page, 'Báo cáo');
-    await expect(page.getByRole('heading', { name: /Báo Cáo & Phân Tích Hiệu Suất/ })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Báo cáo & Phân tích học tập/i })).toBeVisible();
     await expect(
       page.getByText(
-        `${backendAnalytics.completed_tasks_count} / ${backendAnalytics.total_tasks_count} nhiệm vụ hoàn thành`
+        `${backendAnalytics.completed_tasks_count} / ${backendAnalytics.total_tasks_count} nhiệm vụ đã hoàn tất`
       )
     ).toBeVisible();
   });
@@ -664,34 +672,35 @@ test.describe('P2A Cross-Feature Data Consistency E2E (Real Backend + PostgreSQL
     });
 
     await page.goto('/schedule');
-    await expect(page.getByRole('heading', { name: 'Thời Khóa Biểu Học Tập' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Thời khóa biểu', exact: true })).toBeVisible();
 
-    const blockItem = page.getByTestId('schedule-block-item').filter({ hasText: taskTitle });
+    const blockItem = page.getByTestId('schedule-grid-block').filter({ hasText: taskTitle });
     await expect(blockItem).toBeVisible();
     await expect(blockItem).toContainText('19:00');
 
-    // Open reschedule modal and move to Tuesday 20:00 - 21:00
-    await blockItem.getByRole('button', { name: 'Dời lịch' }).click();
-    await expect(page.getByTestId('schedule-reschedule-dialog')).toBeVisible();
+    // Open block inspector drawer and move to Tuesday 20:00 - 21:00
+    await blockItem.click();
+    const blockDrawer = page.getByTestId('schedule-block-drawer').getByRole('complementary');
+    await expect(blockDrawer).toBeVisible();
 
-    await page.locator('#sched-reschedule-date').fill(tuesdayIso);
-    await page.locator('#sched-reschedule-start').fill('20:00');
-    await page.locator('#sched-reschedule-end').fill('21:00');
+    await page.locator('#drawer-resched-date').fill(tuesdayIso);
+    await page.locator('#drawer-resched-start').fill('20:00');
+    await page.locator('#drawer-resched-end').fill('21:00');
 
     const reschedulePromise = page.waitForResponse(
       (res) =>
         res.url().includes(`/api/v1/tasks/${taskId}/reschedule`) &&
         res.request().method() === 'POST'
     );
-    await page.getByRole('button', { name: 'Xác nhận dời' }).click();
+    await page.getByTestId('drawer-confirm-reschedule-btn').click();
     const rescheduleRes = await reschedulePromise;
     expect(
       rescheduleRes.ok(),
       `POST /tasks/reschedule failed: ${await rescheduleRes.text()}`
     ).toBeTruthy();
 
-    await expect(page.getByTestId('schedule-reschedule-dialog')).toBeHidden();
-    const movedBlock = page.getByTestId('schedule-block-item').filter({ hasText: taskTitle });
+    await expect(blockDrawer).toBeHidden();
+    const movedBlock = page.getByTestId('schedule-grid-block').filter({ hasText: taskTitle });
     await expect(movedBlock).toBeVisible();
     await expect(movedBlock).toContainText('20:00');
 
@@ -821,7 +830,7 @@ test.describe('P2A Cross-Feature Data Consistency E2E (Real Backend + PostgreSQL
     });
 
     await page.goto('/tasks');
-    const taskCard = page.getByTestId('task-card').filter({ hasText: taskTitle });
+    const taskCard = page.getByTestId('task-queue-row').filter({ hasText: taskTitle });
     await expect(taskCard).toBeVisible();
 
     // Intercept ONLY the target mutation endpoint with HTTP 500
@@ -838,8 +847,11 @@ test.describe('P2A Cross-Feature Data Consistency E2E (Real Backend + PostgreSQL
     });
 
     await taskCard.getByRole('button', { name: 'Hoàn thành' }).click();
-    const dialog = page.getByTestId('complete-task-dialog');
+    const dialog = page.getByTestId('complete-task-dialog').getByRole('dialog');
     await expect(dialog).toBeVisible();
+    await dialog
+      .getByTestId('complete-takeaway-input')
+      .fill('Đã hoàn thành nhiệm vụ kiểm thử xử lý lỗi HTTP 500 và giữ nguyên trạng thái dữ liệu.');
 
     await page.getByTestId('submit-complete-task-btn').click();
 
@@ -873,9 +885,12 @@ test.describe('P2A Cross-Feature Data Consistency E2E (Real Backend + PostgreSQL
 
     // Mutation 1: Complete task on /tasks
     await page.goto('/tasks');
-    const taskCard = page.getByTestId('task-card').filter({ hasText: taskTitle });
+    const taskCard = page.getByTestId('task-queue-row').filter({ hasText: taskTitle });
     await expect(taskCard).toBeVisible();
     await taskCard.getByRole('button', { name: 'Hoàn thành' }).click();
+    await page
+      .getByTestId('complete-takeaway-input')
+      .fill('Đã nắm vững cơ chế lưu bền vững trạng thái công việc trên PostgreSQL khi tải lại trang.');
 
     const completePromise = page.waitForResponse(
       (res) =>
@@ -909,9 +924,9 @@ test.describe('P2A Cross-Feature Data Consistency E2E (Real Backend + PostgreSQL
     // Navigate to /tasks and execute Browser refresh (F5) -> state restored from PostgreSQL
     await page.goto('/tasks');
     await page.reload();
-    await expect(page.getByRole('heading', { name: /Hàng Đợi Công Việc/ })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Hàng đợi học tập/i })).toBeVisible();
     await page.getByTestId('tab-completed').click();
-    await expect(page.getByTestId('task-card').filter({ hasText: taskTitle })).toContainText(
+    await expect(page.getByTestId('task-queue-row').filter({ hasText: taskTitle })).toContainText(
       'Hoàn thành'
     );
 
@@ -975,7 +990,7 @@ test.describe('P2A Cross-Feature Data Consistency E2E (Real Backend + PostgreSQL
 
     // Rapid week switching on /schedule (+2 weeks then -2 weeks back to current week)
     await clickNavbarLink(page, 'Thời khóa biểu');
-    await expect(page.getByRole('heading', { name: 'Thời Khóa Biểu Học Tập' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Thời khóa biểu', exact: true })).toBeVisible();
 
     await page.getByTestId('next-week-btn').click();
     await page.getByTestId('next-week-btn').click();
@@ -993,9 +1008,10 @@ test.describe('P2A Cross-Feature Data Consistency E2E (Real Backend + PostgreSQL
 
     // Final rendered week must match current week's backend schedule (no stale future-week overwrite)
     const backendWeek = await fetchBackendScheduleWeek(request, currentMonday);
-    await expect(page.getByTestId('week-range-label')).toContainText(backendWeek.week_start);
+    const [, startMonth, startDay] = backendWeek.week_start.split('-');
+    await expect(page.getByTestId('week-range-label')).toContainText(`${startDay}/${startMonth}`);
     await expect(
-      page.getByTestId('schedule-block-item').filter({ hasText: taskTitle })
+      page.getByTestId('schedule-grid-block').filter({ hasText: taskTitle })
     ).toBeVisible();
 
     expect(consoleErrors, `Unexpected console errors: ${consoleErrors.join('; ')}`).toEqual([]);
@@ -1037,9 +1053,12 @@ test.describe('P2A Cross-Feature Data Consistency E2E (Real Backend + PostgreSQL
 
       // Client A completes task on /tasks
       await pageA.goto('/tasks');
-      const taskCardA = pageA.getByTestId('task-card').filter({ hasText: taskTitle });
+      const taskCardA = pageA.getByTestId('task-queue-row').filter({ hasText: taskTitle });
       await expect(taskCardA).toBeVisible();
       await taskCardA.getByRole('button', { name: 'Hoàn thành' }).click();
+      await pageA
+        .getByTestId('complete-takeaway-input')
+        .fill('Đã hoàn tất nhiệm vụ kiểm thử đồng bộ đa trình duyệt và lưu bền vững trên máy chủ.');
 
       const completePromiseA = pageA.waitForResponse(
         (res) =>
@@ -1073,7 +1092,7 @@ test.describe('P2A Cross-Feature Data Consistency E2E (Real Backend + PostgreSQL
       // Client B navigates to /tasks -> sees exact COMPLETED task persisted by Client A
       await pageB.goto('/tasks');
       await pageB.getByTestId('tab-completed').click();
-      await expect(pageB.getByTestId('task-card').filter({ hasText: taskTitle })).toContainText(
+      await expect(pageB.getByTestId('task-queue-row').filter({ hasText: taskTitle })).toContainText(
         'Hoàn thành'
       );
 

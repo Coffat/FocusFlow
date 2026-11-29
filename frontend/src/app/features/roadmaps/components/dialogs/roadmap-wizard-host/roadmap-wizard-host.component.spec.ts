@@ -5,6 +5,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { of } from 'rxjs';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { RoadmapWizardHostComponent } from './roadmap-wizard-host.component';
+import { AppConfirmService } from '../../../../../core/services/app-confirm.service';
 import { RoadmapService } from '../../../services/roadmap.service';
 import { API_ENDPOINTS } from '../../../../../core/constants/api-endpoints';
 import { CalendarIntegrationService } from '../../../../../core/services/calendar-integration.service';
@@ -105,6 +106,9 @@ describe('RoadmapWizardHostComponent', () => {
       status: 'INITIALIZED',
       start_date: '2026-11-12',
       target_date: '2027-02-01',
+      weekly_reschedule_budget: 3,
+      weekly_reschedule_used: 0,
+      weekly_reschedule_remaining: 3,
       created_at: '2026-11-12T00:00:00Z',
       updated_at: '2026-11-12T00:00:00Z',
     });
@@ -149,6 +153,9 @@ describe('RoadmapWizardHostComponent', () => {
       status: 'INITIALIZED',
       start_date: '2026-11-12',
       target_date: '2027-02-01',
+      weekly_reschedule_budget: 3,
+      weekly_reschedule_used: 0,
+      weekly_reschedule_remaining: 3,
       created_at: '2026-11-12T00:00:00Z',
       updated_at: '2026-11-12T00:00:00Z',
     });
@@ -216,6 +223,9 @@ describe('RoadmapWizardHostComponent', () => {
       status: 'INITIALIZED',
       start_date: '2026-11-12',
       target_date: '2027-02-01',
+      weekly_reschedule_budget: 3,
+      weekly_reschedule_used: 0,
+      weekly_reschedule_remaining: 3,
       created_at: '2026-11-12T00:00:00Z',
       updated_at: '2026-11-12T00:00:00Z',
     });
@@ -260,6 +270,9 @@ describe('RoadmapWizardHostComponent', () => {
       status: 'INITIALIZED',
       start_date: '2026-11-12',
       target_date: '2027-02-01',
+      weekly_reschedule_budget: 3,
+      weekly_reschedule_used: 0,
+      weekly_reschedule_remaining: 3,
       created_at: '2026-11-12T00:00:00Z',
       updated_at: '2026-11-12T00:00:00Z',
     });
@@ -344,6 +357,9 @@ describe('RoadmapWizardHostComponent', () => {
       status: 'INITIALIZED',
       start_date: '2026-11-12',
       target_date: '2027-02-01',
+      weekly_reschedule_budget: 3,
+      weekly_reschedule_used: 0,
+      weekly_reschedule_remaining: 3,
       milestones: msList,
       created_at: '2026-11-12T00:00:00Z',
       updated_at: '2026-11-12T00:00:00Z',
@@ -438,6 +454,9 @@ describe('RoadmapWizardHostComponent', () => {
       status: 'DRAFT',
       start_date: '2026-11-12',
       target_date: '2027-02-01',
+      weekly_reschedule_budget: 3,
+      weekly_reschedule_used: 0,
+      weekly_reschedule_remaining: 3,
       milestones: [],
       created_at: '2026-11-12T00:00:00Z',
       updated_at: '2026-11-12T00:00:00Z',
@@ -485,5 +504,95 @@ describe('RoadmapWizardHostComponent', () => {
     expect(appliedSpy).not.toHaveBeenCalled();
     expect(closeSpy).not.toHaveBeenCalled();
     expect(roadmapService.errorMessage()).toBe('Không thể áp dụng đề xuất lịch học lúc này.');
+  });
+
+  it('đóng thẳng ở Bước 1 khi chưa chỉnh sửa và hỏi xác nhận khi đang ở Bước > 1 hoặc đang stream', async () => {
+    const appConfirm = TestBed.inject(AppConfirmService);
+    const confirmSpy = vi.spyOn(appConfirm, 'confirmDiscardUnsaved');
+    const closeSpy = vi.fn();
+    component.closeWizard.subscribe(closeSpy);
+
+    await component.onClose();
+    expect(confirmSpy).not.toHaveBeenCalled();
+    expect(closeSpy).toHaveBeenCalledTimes(1);
+
+    component.currentStep.set(2);
+    confirmSpy.mockResolvedValueOnce(false);
+    await component.onClose();
+    expect(confirmSpy).toHaveBeenCalledTimes(1);
+    expect(closeSpy).toHaveBeenCalledTimes(1);
+
+    confirmSpy.mockResolvedValueOnce(true);
+    await component.onClose();
+    expect(closeSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it('cập nhật draftWeeklyHours, tính đúng targetCapacityHours theo deadline thực tế và khôi phục khi quay lại Bước 1', () => {
+    const now = new Date();
+    const targetDateObj = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 26 * 7);
+    const targetIso = `${targetDateObj.getFullYear()}-${String(targetDateObj.getMonth() + 1).padStart(2, '0')}-${String(targetDateObj.getDate()).padStart(2, '0')}`;
+
+    component.onGoalSubmit({
+      title: 'Master Python từ 0',
+      description: 'Master Python từ 0',
+      goal_title: 'Master Python từ 0',
+      goal_description: 'Master Python từ 0',
+      prior_knowledge_level: 'BEGINNER',
+      start_date: '2026-11-28',
+      target_date: targetIso,
+      weekly_commitment_hours: 18,
+    });
+
+    const req = httpTesting.expectOne(API_ENDPOINTS.ROADMAPS.BASE);
+    req.flush({
+      id: 'rm-py-1',
+      user_id: 'usr-1',
+      goal_id: 'goal-py-1',
+      title: 'Master Python từ 0',
+      description: 'Master Python từ 0',
+      status: 'INITIALIZED',
+      start_date: '2026-11-28',
+      target_date: targetIso,
+      weekly_reschedule_budget: 3,
+      weekly_reschedule_used: 0,
+      weekly_reschedule_remaining: 3,
+      created_at: '2026-11-28T00:00:00Z',
+      updated_at: '2026-11-28T00:00:00Z',
+    });
+    httpTesting.expectOne(API_ENDPOINTS.ROADMAPS.CLARIFY_QUESTIONS('goal-py-1')).flush({ questions: [] });
+    fixture.detectChanges();
+
+    expect(component.draftWeeklyHours()).toBe(18);
+    expect(component.draftDeadline()).toBe(targetIso);
+    // 26 weeks * 18h/week = 468h (NOT 18 * 12 = 216h)
+    expect(component.step1TargetCapacityHours()).toBe(468);
+
+    // Move to Step 3 with differing backend hard availability capacity
+    roadmapService.preliminaryFeasibility.set({
+      status: 'FULL_SCOPE_FEASIBLE',
+      scope_proposal_version: 1,
+      requires_learner_approval: false,
+      scope_approval_status: 'NOT_REQUIRED',
+      hard_packable_capacity_minutes: 300 * 60,
+      user_target_commitment_minutes: 468 * 60,
+      kept_scope: [],
+      deferred_scope: [],
+      feasibility_reasons: [],
+    });
+    component.onStepChange(3);
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('[data-testid="step1-commitment-hours-badge"]')?.textContent).toContain('468h');
+    expect(compiled.querySelector('[data-testid="backend-hard-capacity-badge"]')?.textContent).toContain('300h');
+
+    // Navigate back to Step 1 and verify deadline & weekly hours restored in GoalSetupDialog
+    component.onStepChange(1);
+    fixture.detectChanges();
+    const deadlineInput = compiled.querySelector('[data-testid="target-deadline-input"]') as HTMLInputElement;
+    const weeklyBadge = compiled.querySelector('[data-testid="weekly-hours-badge"]');
+    expect(deadlineInput).toBeTruthy();
+    expect(weeklyBadge?.textContent).toContain('18 giờ / tuần');
+    expect(component.draftDeadline()).toBe(targetIso);
   });
 });

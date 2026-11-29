@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter, Router, ActivatedRoute } from '@angular/router';
-import { MessageService } from 'primeng/api';
+import { ConfirmationService, MessageService } from 'primeng/api';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { AvailabilityConfigComponent } from './availability-config.component';
 import { AvailabilityService } from '../../../../core/services/availability.service';
@@ -161,10 +161,41 @@ describe('AvailabilityConfigComponent', () => {
     expect(toastSpy).toHaveBeenCalledWith(
       expect.objectContaining({
         severity: 'success',
-        detail: 'Đã lưu cấu hình thời gian rảnh thành công!',
+        summary: 'Đã lưu khung giờ rảnh',
+        detail: 'Lịch rảnh hàng tuần đã được cập nhật.',
       })
     );
     expect(navigateSpy).toHaveBeenCalledWith('/roadmaps?autoOpen=true');
+  });
+
+  it('luôn bắn toast thành công và xóa hasPendingChanges khi lưu mà không có returnUrl', () => {
+    const toastSpy = vi.spyOn(messageService, 'add');
+    component.updateDayQuota('monday', 4.0);
+    expect(component.hasPendingChanges()).toBe(true);
+
+    vi.spyOn(service, 'saveMyAvailability').mockImplementation((cb) => {
+      cb?.({
+        id: 'avail-1',
+        user_id: 'usr-1',
+        mode: 'MODE_A',
+        calendar_integration_mode: 'NONE',
+        min_session_minutes: 30,
+        weekly_schedule: service.weeklySchedule(),
+        total_weekly_hours: 18.0,
+        updated_at: '2026-11-13T00:00:00Z',
+      });
+    });
+
+    component.onSaveAvailability();
+
+    expect(component.hasPendingChanges()).toBe(false);
+    expect(toastSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        severity: 'success',
+        summary: 'Đã lưu khung giờ rảnh',
+        detail: 'Lịch rảnh hàng tuần đã được cập nhật.',
+      })
+    );
   });
 
   it('tự động cuộn tới phần Calendar Sync khi có query param focus=calendar', async () => {
@@ -348,5 +379,40 @@ describe('AvailabilityConfigComponent', () => {
     component.adjustDayQuota('monday', 0.5);
     fixture.detectChanges();
     expect(component.showModeConflictBox()).toBe(true);
+  });
+
+  it('theo dõi hasPendingChanges() và yêu cầu ConfirmationService trước khi resetToDefault khi service được cung cấp', async () => {
+    const mockConfirm = {
+      confirm: vi.fn((opts: { accept?: () => void }) => opts.accept?.()),
+    };
+
+    TestBed.resetTestingModule();
+    await TestBed.configureTestingModule({
+      imports: [AvailabilityConfigComponent],
+      providers: [
+        AvailabilityService,
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        MessageService,
+        { provide: ConfirmationService, useValue: mockConfirm },
+      ],
+    }).compileComponents();
+
+    const localFixture = TestBed.createComponent(AvailabilityConfigComponent);
+    const localComp = localFixture.componentInstance;
+    const localService = TestBed.inject(AvailabilityService);
+    localFixture.detectChanges();
+
+    expect(localComp.hasPendingChanges()).toBe(false);
+    localComp.setMode('MODE_B');
+    expect(localComp.hasPendingChanges()).toBe(true);
+
+    localComp.resetToDefault();
+    expect(mockConfirm.confirm).toHaveBeenCalledWith(
+      expect.objectContaining({ header: 'Khôi phục lịch mặc định?' }),
+    );
+    expect(localService.activeMode()).toBe('MODE_A');
+    expect(localComp.hasPendingChanges()).toBe(false);
   });
 });

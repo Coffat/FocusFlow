@@ -110,4 +110,26 @@ describe('ScheduleBlockDetailDialogComponent', () => {
 
     expect(host.startedBlock()?.id).toBe('block-1');
   });
+
+  it('hiển thị danh sách tài liệu học tập qua ff-task-resource-list khi block có learningResources', () => {
+    host.block.set({
+      ...mockBlock,
+      learningResources: [
+        {
+          title: 'Cambridge IELTS Guide',
+          url: 'https://www.cambridgeenglish.org/exams-and-tests/ielts/',
+          type: 'DOCS',
+          description: 'Tài liệu hướng dẫn chính thức',
+        },
+      ],
+    });
+    host.open.set(true);
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    const resourcesBox = el.querySelector('[data-testid="dashboard-block-resources"]');
+    expect(resourcesBox?.querySelector('ff-task-resource-list')).toBeTruthy();
+    expect(resourcesBox?.textContent).toContain('Tài liệu học tập');
+    expect(resourcesBox?.textContent).toContain('Cambridge IELTS Guide');
+  });
 });

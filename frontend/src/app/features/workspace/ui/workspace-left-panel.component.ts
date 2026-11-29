@@ -9,11 +9,9 @@ import {
 import { RouterLink } from '@angular/router';
 import {
   AlertTriangle,
-  BookOpen,
   Check,
   CheckCircle2,
   Clock,
-  ExternalLink,
   EyeOff,
   Focus,
   LUCIDE_ICONS,
@@ -30,8 +28,11 @@ import {
   VolumeX,
 } from 'lucide-angular';
 import { evaluateTakeawayCheck } from '../../../core/services/workspace-session.service';
+import { TaskResourceListComponent } from '../../../shared/components/task-resource-list/task-resource-list.component';
+import { normalizeTaskResources } from '../../../shared/components/task-resource-list/task-resource.utils';
 import { BadgeDirective } from '../../../shared/ui/badge/badge.directive';
 import { ButtonDirective } from '../../../shared/ui/button/button.directive';
+import { EmptyStateComponent } from '../../../shared/ui/empty-state/empty-state.component';
 import {
   StudySessionResponse,
   TaskFilterMode,
@@ -40,29 +41,29 @@ import {
   WorkspaceToolPopover,
 } from '../models/workspace.model';
 
-interface TaskResourceLink {
-  label: string;
-  url: string | null;
-}
-
 const TARGET_POMODOROS_PER_DAY = 4;
 
 @Component({
   selector: 'ff-workspace-left-panel',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, LucideAngularModule, ButtonDirective, BadgeDirective],
+  imports: [
+    RouterLink,
+    LucideAngularModule,
+    ButtonDirective,
+    BadgeDirective,
+    EmptyStateComponent,
+    TaskResourceListComponent,
+  ],
   providers: [
     {
       provide: LUCIDE_ICONS,
       multi: true,
       useValue: new LucideIconProvider({
         AlertTriangle,
-        BookOpen,
         Check,
         CheckCircle2,
         Clock,
-        ExternalLink,
         EyeOff,
         Focus,
         Maximize2,
@@ -342,31 +343,25 @@ const TARGET_POMODOROS_PER_DAY = 4;
         }
 
         @if (tasks().length === 0) {
-          <div
+          <ff-empty-state
             data-testid="workspace-empty-state"
-            class="rounded-lg border border-dashed border-[var(--ws-border,var(--outline-variant))] px-3.5 py-6 text-center"
+            icon="calendar"
+            title="Chưa có nhiệm vụ nào cho hôm nay"
+            description="Hàng đợi hôm nay đang trống. Hãy chọn việc từ danh sách hoặc lập lịch học mới."
+            actionLabel="Mở Công việc"
+            actionRouterLink="/tasks"
+            [compact]="true"
           >
-            <div class="mx-auto mb-2 flex h-8 w-8 items-center justify-center rounded-md border border-[var(--ws-border,var(--outline-variant))] opacity-80">
-              <lucide-icon name="clock" [size]="16" aria-hidden="true"></lucide-icon>
-            </div>
-            <h4 class="m-0 font-serif text-sm font-medium">
-              Chưa có nhiệm vụ nào cho hôm nay
-            </h4>
-            <p
-              class="mt-1 text-xs leading-relaxed"
-              style="color: var(--ws-text-secondary, var(--on-surface-variant));"
+            <a
+              routerLink="/roadmaps"
+              appButton
+              variant="outline"
+              size="sm"
+              class="rounded-full"
             >
-              Hàng đợi hôm nay đang trống. Hãy chọn việc từ danh sách hoặc lập lịch học mới.
-            </p>
-            <div class="mt-3 flex flex-wrap items-center justify-center gap-2">
-              <a routerLink="/tasks" appButton variant="default" size="sm" class="rounded">
-                Mở Công việc
-              </a>
-              <a routerLink="/planning" appButton variant="outline" size="sm" class="rounded">
-                Lập kế hoạch
-              </a>
-            </div>
-          </div>
+              Lập kế hoạch
+            </a>
+          </ff-empty-state>
         } @else {
           <!-- Filter Pills -->
           <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Lọc nhiệm vụ">
@@ -508,32 +503,18 @@ const TARGET_POMODOROS_PER_DAY = 4;
                           </div>
                         </div>
 
-                        @if (getTaskResources(task).length > 0) {
-                          <div class="flex flex-wrap gap-1.5 pl-6">
-                            @for (res of getTaskResources(task); track $index) {
-                              @if (res.url) {
-                                <a
-                                  [href]="res.url"
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  (click)="$event.stopPropagation()"
-                                  class="inline-flex items-center gap-1 rounded border border-[var(--ws-border,var(--outline-variant))] px-2 py-0.5 text-[11px] no-underline hover:opacity-85"
-                                  style="color: var(--ws-accent, var(--primary));"
-                                >
-                                  <lucide-icon name="book-open" [size]="11" aria-hidden="true"></lucide-icon>
-                                  <span class="max-w-[150px] truncate">{{ res.label }}</span>
-                                  <lucide-icon name="external-link" [size]="10" aria-hidden="true"></lucide-icon>
-                                </a>
-                              } @else {
-                                <span
-                                  class="inline-flex items-center gap-1 rounded border border-[var(--ws-border,var(--outline-variant))] px-2 py-0.5 text-[11px]"
-                                  style="color: var(--ws-text-secondary, var(--on-surface-variant));"
-                                >
-                                  <lucide-icon name="book-open" [size]="11" aria-hidden="true"></lucide-icon>
-                                  <span class="max-w-[150px] truncate">{{ res.label }}</span>
-                                </span>
-                              }
-                            }
+                        @if (hasTaskResources(task)) {
+                          <div
+                            class="pl-6"
+                            data-testid="active-task-resources"
+                            (click)="$event.stopPropagation()"
+                            (keydown)="$event.stopPropagation()"
+                          >
+                            <ff-task-resource-list
+                              [resources]="task.learning_resources"
+                              mode="chips"
+                              [maxVisible]="2"
+                            />
                           </div>
                         }
                       </div>
@@ -570,63 +551,80 @@ const TARGET_POMODOROS_PER_DAY = 4;
                   <div class="space-y-1.5">
                     @for (task of filteredRemainingTasks(); track task.id) {
                       <div
-                        class="flex items-start gap-2 rounded-lg border border-[var(--ws-border,var(--outline-variant))] p-2.5 opacity-85 transition-opacity hover:opacity-100 cursor-pointer"
+                        class="rounded-lg border border-[var(--ws-border,var(--outline-variant))] p-2.5 space-y-1.5 opacity-85 transition-opacity hover:opacity-100 cursor-pointer"
                         (click)="attemptSwitchOutsideTask.emit(task)"
                         (keydown.enter)="attemptSwitchOutsideTask.emit(task)"
                         tabindex="0"
                         role="button"
                         [attr.aria-label]="'Nhiệm vụ ngoài phiên: ' + task.title"
                       >
-                        <button
-                          type="button"
-                          [disabled]="togglingTaskId() === task.id || task.status === 'CANCELLED'"
-                          (click)="onToggleCompleteClick($event, task)"
-                          [attr.aria-label]="
-                            task.status === 'COMPLETED'
-                              ? 'Mở lại nhiệm vụ: ' + task.title
-                              : 'Đánh dấu hoàn thành: ' + task.title
-                          "
-                          [attr.aria-pressed]="task.status === 'COMPLETED'"
-                          class="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-[3px] border transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
-                          [class]="task.status === 'COMPLETED'
-                            ? 'border-[var(--ws-accent,var(--primary))] bg-[var(--ws-accent,var(--primary))] text-[var(--on-primary)]'
-                            : 'border-[var(--outline)] bg-transparent text-transparent hover:border-[var(--ws-accent,var(--primary))]'"
-                        >
-                          <lucide-icon name="check" [size]="11" aria-hidden="true"></lucide-icon>
-                        </button>
-
-                        <div class="min-w-0 flex-1 space-y-0.5">
-                          <div class="flex flex-wrap items-center gap-1.5">
-                            <span
-                              class="text-xs font-medium leading-snug"
-                              [class.line-through]="task.status === 'COMPLETED'"
-                              [class.opacity-60]="task.status === 'COMPLETED'"
-                            >
-                              {{ task.title }}
-                            </span>
-                            @if (task.is_overdue && task.status !== 'COMPLETED') {
-                              <span appBadge variant="destructive" class="rounded-[2px] px-1.5 py-0 text-[10px]">
-                                Quá hạn
-                              </span>
-                            }
-                            @if (task.is_blocked) {
-                              <span appBadge variant="outline" class="rounded-[2px] border-amber-500/60 px-1.5 py-0 text-[10px] text-amber-700 dark:text-amber-300">
-                                Bị chặn
-                              </span>
-                            }
-                          </div>
-
-                          <div
-                            class="flex flex-wrap items-center gap-1.5 text-[11px]"
-                            style="color: var(--ws-text-secondary, var(--on-surface-variant));"
+                        <div class="flex items-start gap-2">
+                          <button
+                            type="button"
+                            [disabled]="togglingTaskId() === task.id || task.status === 'CANCELLED'"
+                            (click)="onToggleCompleteClick($event, task)"
+                            [attr.aria-label]="
+                              task.status === 'COMPLETED'
+                                ? 'Mở lại nhiệm vụ: ' + task.title
+                                : 'Đánh dấu hoàn thành: ' + task.title
+                            "
+                            [attr.aria-pressed]="task.status === 'COMPLETED'"
+                            class="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-[3px] border transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+                            [class]="task.status === 'COMPLETED'
+                              ? 'border-[var(--ws-accent,var(--primary))] bg-[var(--ws-accent,var(--primary))] text-[var(--on-primary)]'
+                              : 'border-[var(--outline)] bg-transparent text-transparent hover:border-[var(--ws-accent,var(--primary))]'"
                           >
-                            @if (task.roadmap_title) {
-                              <span class="max-w-[140px] truncate">{{ task.roadmap_title }}</span>
-                              <span>&bull;</span>
-                            }
-                            <span class="font-mono">{{ task.estimated_minutes }} phút</span>
+                            <lucide-icon name="check" [size]="11" aria-hidden="true"></lucide-icon>
+                          </button>
+
+                          <div class="min-w-0 flex-1 space-y-0.5">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                              <span
+                                class="text-xs font-medium leading-snug"
+                                [class.line-through]="task.status === 'COMPLETED'"
+                                [class.opacity-60]="task.status === 'COMPLETED'"
+                              >
+                                {{ task.title }}
+                              </span>
+                              @if (task.is_overdue && task.status !== 'COMPLETED') {
+                                <span appBadge variant="destructive" class="rounded-[2px] px-1.5 py-0 text-[10px]">
+                                  Quá hạn
+                                </span>
+                              }
+                              @if (task.is_blocked) {
+                                <span appBadge variant="outline" class="rounded-[2px] border-amber-500/60 px-1.5 py-0 text-[10px] text-amber-700 dark:text-amber-300">
+                                  Bị chặn
+                                </span>
+                              }
+                            </div>
+
+                            <div
+                              class="flex flex-wrap items-center gap-1.5 text-[11px]"
+                              style="color: var(--ws-text-secondary, var(--on-surface-variant));"
+                            >
+                              @if (task.roadmap_title) {
+                                <span class="max-w-[140px] truncate">{{ task.roadmap_title }}</span>
+                                <span>&bull;</span>
+                              }
+                              <span class="font-mono">{{ task.estimated_minutes }} phút</span>
+                            </div>
                           </div>
                         </div>
+
+                        @if (hasTaskResources(task)) {
+                          <div
+                            class="pl-6"
+                            data-testid="remaining-task-resources"
+                            (click)="$event.stopPropagation()"
+                            (keydown)="$event.stopPropagation()"
+                          >
+                            <ff-task-resource-list
+                              [resources]="task.learning_resources"
+                              mode="chips"
+                              [maxVisible]="2"
+                            />
+                          </div>
+                        }
                       </div>
                     }
                   </div>
@@ -647,85 +645,102 @@ const TARGET_POMODOROS_PER_DAY = 4;
                     @let disabledReason = getSelectDisabledReason(task);
                     @let selected = isTaskSelected(task.id);
                     <div
-                      class="flex items-start gap-2 rounded-lg border p-2.5 transition-colors"
+                      class="rounded-lg border p-2.5 space-y-1.5 transition-colors"
                       [class]="selected
                         ? 'border-[var(--ws-accent,var(--primary))] bg-[var(--ws-accent,var(--primary))]/10'
                         : disabledReason
                           ? 'border-[var(--ws-border,var(--outline-variant))] opacity-70'
                           : 'border-[var(--ws-border,var(--outline-variant))] hover:border-[var(--ws-accent,var(--primary))]/50'"
                     >
-                      <label
-                        class="flex min-w-0 flex-1 items-start gap-2"
-                        [class.cursor-pointer]="!disabledReason"
-                        [class.cursor-not-allowed]="!!disabledReason"
-                      >
-                        <input
-                          type="checkbox"
-                          [checked]="selected"
-                          [disabled]="!!disabledReason"
-                          (change)="toggleSelectTask.emit(task.id)"
-                          [attr.aria-label]="'Chọn nhiệm vụ vào phiên học: ' + task.title"
-                          class="mt-0.5 h-4 w-4 shrink-0 rounded-[2px] border border-[var(--outline)] accent-[var(--ws-accent,var(--primary))] disabled:cursor-not-allowed"
-                        />
-                        <div class="min-w-0 flex-1 space-y-0.5">
-                          <div class="flex flex-wrap items-center gap-1.5">
-                            <span
-                              class="text-xs font-medium leading-snug"
-                              [class.line-through]="task.status === 'COMPLETED'"
-                              [class.opacity-60]="task.status === 'COMPLETED'"
-                            >
-                              {{ task.title }}
-                            </span>
-                            @if (task.is_overdue && task.status !== 'COMPLETED') {
-                              <span appBadge variant="destructive" class="rounded-[2px] px-1.5 py-0 text-[10px]">
-                                Quá hạn
-                              </span>
-                            }
-                            @if (disabledReason) {
+                      <div class="flex items-start gap-2">
+                        <label
+                          class="flex min-w-0 flex-1 items-start gap-2"
+                          [class.cursor-pointer]="!disabledReason"
+                          [class.cursor-not-allowed]="!!disabledReason"
+                        >
+                          <input
+                            type="checkbox"
+                            [checked]="selected"
+                            [disabled]="!!disabledReason"
+                            (change)="toggleSelectTask.emit(task.id)"
+                            [attr.aria-label]="'Chọn nhiệm vụ vào phiên học: ' + task.title"
+                            class="mt-0.5 h-4 w-4 shrink-0 rounded-[2px] border border-[var(--outline)] accent-[var(--ws-accent,var(--primary))] disabled:cursor-not-allowed"
+                          />
+                          <div class="min-w-0 flex-1 space-y-0.5">
+                            <div class="flex flex-wrap items-center gap-1.5">
                               <span
-                                appBadge
-                                variant="outline"
-                                class="rounded-[2px] border-[var(--ws-border,var(--outline-variant))] px-1.5 py-0 text-[10px]"
+                                class="text-xs font-medium leading-snug"
+                                [class.line-through]="task.status === 'COMPLETED'"
+                                [class.opacity-60]="task.status === 'COMPLETED'"
                               >
-                                {{ disabledReason }}
+                                {{ task.title }}
                               </span>
-                            }
-                          </div>
+                              @if (task.is_overdue && task.status !== 'COMPLETED') {
+                                <span appBadge variant="destructive" class="rounded-[2px] px-1.5 py-0 text-[10px]">
+                                  Quá hạn
+                                </span>
+                              }
+                              @if (disabledReason) {
+                                <span
+                                  appBadge
+                                  variant="outline"
+                                  class="rounded-[2px] border-[var(--ws-border,var(--outline-variant))] px-1.5 py-0 text-[10px]"
+                                >
+                                  {{ disabledReason }}
+                                </span>
+                              }
+                            </div>
 
-                          <div
-                            class="flex flex-wrap items-center gap-1.5 text-[11px]"
-                            style="color: var(--ws-text-secondary, var(--on-surface-variant));"
-                          >
-                            @if (task.roadmap_title) {
-                              <span class="max-w-[140px] truncate">{{ task.roadmap_title }}</span>
-                              <span>&bull;</span>
-                            }
-                            <span class="font-mono">{{ task.estimated_minutes }} phút</span>
-                            @if (task.scheduled_date) {
-                              <span>&bull;</span>
-                              <span>{{ task.scheduled_date }}</span>
-                            }
+                            <div
+                              class="flex flex-wrap items-center gap-1.5 text-[11px]"
+                              style="color: var(--ws-text-secondary, var(--on-surface-variant));"
+                            >
+                              @if (task.roadmap_title) {
+                                <span class="max-w-[140px] truncate">{{ task.roadmap_title }}</span>
+                                <span>&bull;</span>
+                              }
+                              <span class="font-mono">{{ task.estimated_minutes }} phút</span>
+                              @if (task.scheduled_date) {
+                                <span>&bull;</span>
+                                <span>{{ task.scheduled_date }}</span>
+                              }
+                            </div>
                           </div>
+                        </label>
+
+                        <button
+                          type="button"
+                          [disabled]="togglingTaskId() === task.id || task.status === 'CANCELLED'"
+                          (click)="toggleTaskComplete.emit(task)"
+                          [attr.aria-label]="
+                            task.status === 'COMPLETED'
+                              ? 'Mở lại nhiệm vụ: ' + task.title
+                              : 'Hoàn thành nhanh nhiệm vụ: ' + task.title
+                          "
+                          [attr.aria-pressed]="task.status === 'COMPLETED'"
+                          class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded border transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
+                          [class]="task.status === 'COMPLETED'
+                            ? 'border-[var(--ws-accent,var(--primary))] bg-[var(--ws-accent,var(--primary))] text-[var(--on-primary)]'
+                            : 'border-[var(--ws-border,var(--outline-variant))] opacity-75 hover:border-[var(--ws-accent,var(--primary))] hover:opacity-100'"
+                        >
+                          <lucide-icon name="check-circle-2" [size]="13" aria-hidden="true"></lucide-icon>
+                        </button>
+                      </div>
+
+                      @if (hasTaskResources(task)) {
+                        <div
+                          class="pl-6"
+                          data-testid="today-queue-task-resources"
+                          (click)="$event.stopPropagation()"
+                          (keydown)="$event.stopPropagation()"
+                        >
+                          <ff-task-resource-list
+                            [resources]="task.learning_resources"
+                            mode="chips"
+                            [maxVisible]="2"
+                          />
                         </div>
-                      </label>
-
-                      <button
-                        type="button"
-                        [disabled]="togglingTaskId() === task.id || task.status === 'CANCELLED'"
-                        (click)="toggleTaskComplete.emit(task)"
-                        [attr.aria-label]="
-                          task.status === 'COMPLETED'
-                            ? 'Mở lại nhiệm vụ: ' + task.title
-                            : 'Hoàn thành nhanh nhiệm vụ: ' + task.title
-                        "
-                        [attr.aria-pressed]="task.status === 'COMPLETED'"
-                        class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded border transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
-                        [class]="task.status === 'COMPLETED'
-                          ? 'border-[var(--ws-accent,var(--primary))] bg-[var(--ws-accent,var(--primary))] text-[var(--on-primary)]'
-                          : 'border-[var(--ws-border,var(--outline-variant))] opacity-75 hover:border-[var(--ws-accent,var(--primary))] hover:opacity-100'"
-                      >
-                        <lucide-icon name="check-circle-2" [size]="13" aria-hidden="true"></lucide-icon>
-                      </button>
+                      }
                     </div>
                   }
                 </div>
@@ -977,21 +992,8 @@ export class WorkspaceLeftPanelComponent {
     }
   }
 
-  getTaskResources(task: TaskResponse): TaskResourceLink[] {
-    const items = task.learning_resources ?? [];
-    return items.map((raw, idx) => {
-      const labelCandidate = raw['title'] ?? raw['name'] ?? raw['label'] ?? raw['url'];
-      const label =
-        typeof labelCandidate === 'string' && labelCandidate.trim().length > 0
-          ? labelCandidate.trim()
-          : `Tài liệu #${idx + 1}`;
-      const urlCandidate = raw['url'] ?? raw['href'];
-      const url =
-        typeof urlCandidate === 'string' && /^https?:\/\//i.test(urlCandidate.trim())
-          ? urlCandidate.trim()
-          : null;
-      return { label, url };
-    });
+  hasTaskResources(task: TaskResponse): boolean {
+    return normalizeTaskResources(task.learning_resources).length > 0;
   }
 
   onToggleCompleteClick(event: Event, task: TaskResponse): void {

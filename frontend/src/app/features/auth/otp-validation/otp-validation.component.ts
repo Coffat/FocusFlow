@@ -11,6 +11,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { parseHttpErrorMessage } from '../../../core/utils/error-parser.util';
 import { AuthService } from '../../../core/services/auth.service';
+import { AppToastService } from '../../../core/services/app-toast.service';
 import { TranslationService } from '../../../core/services/translation.service';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { LoginResponse, MessageResponse } from '../../../models/auth.interface';
@@ -38,6 +39,7 @@ import {
 })
 export class OtpValidationComponent implements OnInit {
   readonly authService = inject(AuthService);
+  private readonly appToast = inject(AppToastService);
   readonly translationService = inject(TranslationService);
   readonly router = inject(Router);
   readonly activatedRoute = inject(ActivatedRoute);
@@ -116,6 +118,7 @@ export class OtpValidationComponent implements OnInit {
         next: (_response: LoginResponse) => {
           this.isLoading.set(false);
           this.successMessage.set(this.translationService.get('auth.otp.verifySuccessRedirect'));
+          this.appToast.success('Xác thực thành công', 'Tài khoản của bạn đã sẵn sàng.');
           sessionStorage.removeItem('pending_register_email');
           setTimeout(() => {
             this.router.navigate(['/dashboard']);
@@ -158,6 +161,7 @@ export class OtpValidationComponent implements OnInit {
           this.successMessage.set(
             response.message || this.translationService.get('auth.otp.codeSentSuccess')
           );
+          this.appToast.info('Đã gửi lại mã OTP', 'Vui lòng kiểm tra email để lấy mã mới.');
         },
         error: (err: HttpErrorResponse) => {
           this.isLoading.set(false);

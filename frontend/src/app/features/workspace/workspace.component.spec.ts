@@ -2,6 +2,9 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
+import { vi } from 'vitest';
+import { AppConfirmService } from '../../core/services/app-confirm.service';
+import { AppToastService } from '../../core/services/app-toast.service';
 import { WorkspaceComponent } from './workspace.component';
 import {
   StickyNoteResponse,
@@ -101,7 +104,7 @@ describe('WorkspaceComponent', () => {
     fixture.detectChanges();
   }
 
-  it('hiển thị empty state khi chưa có nhiệm vụ hôm nay', () => {
+  it('hiển thị empty state chuẩn ff-empty-state với liên kết /tasks và /roadmaps khi chưa có nhiệm vụ hôm nay', () => {
     flushInitialLoad({
       local_date: '2026-11-18',
       active_session: null,
@@ -112,8 +115,76 @@ describe('WorkspaceComponent', () => {
     });
 
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('[data-testid="workspace-empty-state"]')).toBeTruthy();
+    const emptyState = el.querySelector('[data-testid="workspace-empty-state"]');
+    expect(emptyState).toBeTruthy();
+    expect(emptyState?.tagName.toLowerCase()).toBe('ff-empty-state');
     expect(el.textContent).toContain('Chưa có nhiệm vụ nào cho hôm nay');
+    const hrefs = Array.from(emptyState?.querySelectorAll('a') ?? []).map((a) =>
+      a.getAttribute('href')
+    );
+    expect(hrefs).toContain('/tasks');
+    expect(hrefs).toContain('/roadmaps');
+    expect(hrefs).not.toContain('/planning');
+  });
+
+  it('hiển thị ff-error-state với mã tra cứu, nút Thử lại và nút Đóng khi tải workspace lỗi', () => {
+    fixture.detectChanges();
+    httpMock.expectOne('/api/v1/sessions/notes').flush([]);
+    httpMock.expectOne('/api/v1/sessions/studio-config').flush({
+      scene: 'lofi-night',
+      clock_style: 'ring',
+      clock_size: 'lg',
+      show_seconds: true,
+      show_in_tab_title: true,
+      tab_guard_enabled: true,
+      zen_lock_enabled: false,
+      blocklist: [],
+      parking_lot: [],
+      updated_at: null,
+    });
+    httpMock.expectOne('/api/v1/sessions/active').flush(null);
+    httpMock.expectOne('/api/v1/sessions/today-focus').flush(
+      { code: 'EXECUTION_UNAVAILABLE', detail: 'Không thể đồng bộ dữ liệu phiên học.' },
+      {
+        status: 503,
+        statusText: 'Service Unavailable',
+        headers: { 'X-Correlation-ID': 'corr-ws-503' },
+      }
+    );
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    const errorBanner = el.querySelector('[data-testid="workspace-error-banner"]');
+    expect(errorBanner).toBeTruthy();
+    expect(errorBanner?.tagName.toLowerCase()).toBe('ff-error-state');
+    expect(errorBanner?.textContent).toContain('Không thể đồng bộ dữ liệu phiên học.');
+    expect(errorBanner?.textContent).toContain('EXECUTION_UNAVAILABLE');
+    expect(errorBanner?.querySelector('[data-testid="ff-error-copy-correlation-btn"]')?.textContent).toContain(
+      'corr-ws-503'
+    );
+
+    const retryBtn = errorBanner?.querySelector(
+      '[data-testid="ff-error-retry-btn"]'
+    ) as HTMLButtonElement;
+    expect(retryBtn).toBeTruthy();
+    retryBtn.click();
+    httpMock.expectOne('/api/v1/sessions/active').flush(null);
+    httpMock.expectOne('/api/v1/sessions/today-focus').flush(
+      { code: 'EXECUTION_UNAVAILABLE', detail: 'Thử lại vẫn lỗi.' },
+      { status: 503, statusText: 'Service Unavailable' }
+    );
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="workspace-error-banner"]')?.textContent).toContain(
+      'Thử lại vẫn lỗi.'
+    );
+
+    const dismissBtn = el.querySelector(
+      '[data-testid="workspace-error-banner"] [data-testid="ff-error-dismiss-btn"]'
+    ) as HTMLButtonElement;
+    expect(dismissBtn).toBeTruthy();
+    dismissBtn.click();
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="workspace-error-banner"]')).toBeNull();
   });
 
   it('hiển thị banner xử lý Takeaway Debt khi tồn tại pending_takeaway_session', () => {
@@ -774,5 +845,102 @@ describe('WorkspaceComponent', () => {
 
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('[data-testid="workspace-timer-display"] .flip-card')).toBeTruthy();
+  });
+
+  it('bắn AppToastService ở các mốc chính (bắt đầu phiên, hoàn tất, giải quyết nợ takeaway, chuyển task ngoài phiên) và báo hasPendingChanges khi đang chạy', async () => {
+    const appToast = TestBed.inject(AppToastService);
+    const appConfirm = TestBed.inject(AppConfirmService);
+    const successSpy = vi.spyOn(appToast, 'success');
+    const warnSpy = vi.spyOn(appToast, 'warn');
+    const confirmSpy = vi.spyOn(appConfirm, 'confirmDiscardUnsaved');
+
+    flushInitialLoad({
+      local_date: '2026-11-18',
+      active_session: null,
+      pending_takeaway_session: null,
+      focus_task: sampleTask,
+      today_queue: [sampleTask],
+      overdue_tasks_count: 0,
+    });
+
+    expect(component.hasPendingChanges()).toBe(false);
+
+    // Start session -> toast success & hasPendingChanges true
+    component.startStudySession();
+    httpMock.expectOne('/api/v1/sessions/start').flush({
+      id: 'sess-toast-1',
+      user_id: 'u-1',
+      roadmap_id: 'rm-1',
+      started_at: new Date().toISOString(),
+      planned_minutes: 25,
+      actual_minutes: 0,
+      status: 'IN_PROGRESS',
+      last_heartbeat_at: new Date().toISOString(),
+      session_mode: 'STANDARD',
+      pending_takeaway: false,
+      scratchpad_content: '',
+      session_tasks: [],
+      notes: [],
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    });
+    expect(successSpy).toHaveBeenCalledWith('Phiên học đã bắt đầu', 'Chúc bạn tập trung hiệu quả.');
+    expect(component.hasPendingChanges()).toBe(true);
+
+    // Attempt switch outside task -> toast warn
+    component.onAttemptSwitchOutsideTask(sampleTask);
+    expect(warnSpy).toHaveBeenCalledWith(
+      'Đang trong phiên tập trung',
+      'Vui lòng hoàn thành hoặc kết thúc phiên hiện tại trước khi chuyển sang nhiệm vụ khác ngoài phiên.'
+    );
+
+    // Finalize modal dirty close check
+    component.openFinalizeModal(false);
+    fixture.detectChanges();
+    const takeawayInput = fixture.nativeElement.querySelector(
+      '[data-testid="finalize-takeaway-textarea"]'
+    ) as HTMLTextAreaElement;
+    takeawayInput.value = 'Đang viết takeaway dở';
+    takeawayInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    confirmSpy.mockResolvedValueOnce(false);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await Promise.resolve();
+    expect(confirmSpy).toHaveBeenCalledTimes(1);
+    expect(component.finalizeModalOpen()).toBe(true);
+
+    // Submit finalize -> toast success
+    component.onSubmitFinalize({
+      early_stop: false,
+      completed_task_ids: ['task-1'],
+      takeaway: 'Takeaway hoàn chỉnh đủ độ dài và số từ tối thiểu cần thiết',
+      self_confidence: 4,
+      actual_minutes: 25,
+      checkin_time_sufficiency: 'JUST_RIGHT',
+      checkin_perceived_difficulty: 3,
+      checkin_focus_level: 4,
+    });
+    httpMock.expectOne('/api/v1/sessions/sess-toast-1/finalize').flush({
+      id: 'sess-toast-1',
+      actual_minutes: 25,
+      status: 'COMPLETED',
+    });
+    httpMock.expectOne('/api/v1/sessions/today-focus').flush({
+      local_date: '2026-11-18',
+      active_session: null,
+      pending_takeaway_session: null,
+      focus_task: null,
+      today_queue: [],
+      overdue_tasks_count: 0,
+      completed_sessions_today: 1,
+      studied_minutes_today: 25,
+    });
+    httpMock.expectOne('/api/v1/sessions/active').flush(null);
+
+    expect(successSpy).toHaveBeenCalledWith(
+      'Đã hoàn tất phiên học',
+      'Tiến độ và Key Takeaways của bạn đã được lưu.'
+    );
   });
 });

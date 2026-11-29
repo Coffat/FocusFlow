@@ -5,6 +5,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { parseHttpErrorMessage } from '../../../core/utils/error-parser.util';
 import { AuthService } from '../../../core/services/auth.service';
+import { AppToastService } from '../../../core/services/app-toast.service';
 import { GoogleSsoService } from '../../../core/services/google-sso.service';
 import { TranslationService, LanguageCode } from '../../../core/services/translation.service';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
@@ -53,6 +54,7 @@ import {
 })
 export class SignUpComponent implements OnInit {
   readonly authService = inject(AuthService);
+  private readonly appToast = inject(AppToastService);
   readonly googleSsoService = inject(GoogleSsoService);
   readonly translationService = inject(TranslationService);
   readonly formBuilder = inject(FormBuilder);
@@ -159,6 +161,7 @@ export class SignUpComponent implements OnInit {
       .subscribe({
         next: (_response: LoginResponse) => {
           this.isLoading.set(false);
+          this.appToast.success('Đăng nhập thành công', 'Chào mừng bạn đến với FocusFlow.');
           this.router.navigate(['/dashboard']);
         },
         error: (err: HttpErrorResponse) => {
@@ -244,6 +247,7 @@ export class SignUpComponent implements OnInit {
       .subscribe({
         next: (_response: MessageResponse) => {
           this.isLoading.set(false);
+          this.appToast.info('Đã gửi mã xác thực OTP', 'Vui lòng kiểm tra hộp thư email của bạn.');
           sessionStorage.setItem('pending_register_email', cleanEmail);
           this.router.navigate(['/verify-otp'], {
             queryParams: { email: cleanEmail, flow: 'register' }

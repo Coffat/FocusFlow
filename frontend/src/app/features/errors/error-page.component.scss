@@ -1,0 +1,67 @@
+:host {
+  display: block;
+}
+
+.error-page-shell {
+  background-color: var(--surface);
+  background-image: radial-gradient(
+    ellipse 65% 55% at 50% 42%,
+    var(--primary-soft),
+    transparent 70%
+  );
+}
+
+.error-page-shell[data-error-code='403'],
+.error-page-shell[data-error-code='503'] {
+  background-image: radial-gradient(
+    ellipse 65% 55% at 50% 42%,
+    var(--warning-soft),
+    transparent 70%
+  );
+}
+
+.error-page-shell[data-error-code='500'] {
+  background-image: radial-gradient(
+    ellipse 65% 55% at 50% 42%,
+    var(--error-soft),
+    transparent 70%
+  );
+}
+
+.error-visual-anchor {
+  background-color: var(--primary-soft);
+  color: var(--primary);
+  border: 1px solid color-mix(in srgb, var(--primary) 18%, transparent);
+  box-shadow: 0 2px 12px color-mix(in srgb, var(--on-surface) 4%, transparent);
+}
+
+.error-page-shell[data-error-code='403'] .error-visual-anchor,
+.error-page-shell[data-error-code='503'] .error-visual-anchor {
+  background-color: var(--warning-soft);
+  color: var(--warning);
+  border-color: color-mix(in srgb, var(--warning) 22%, transparent);
+}
+
+.error-page-shell[data-error-code='500'] .error-visual-anchor {
+  background-color: var(--error-soft);
+  color: var(--error);
+  border-color: color-mix(in srgb, var(--error) 20%, transparent);
+}
+
+.error-status-pill--neutral {
+  background-color: var(--surface-container-low);
+  color: var(--on-surface-variant);
+  border: 1px solid color-mix(in srgb, var(--outline-variant) 60%, transparent);
+}
+
+.error-status-pill--warning {
+  background-color: var(--warning-soft);
+  color: var(--warning);
+  border: 1px solid color-mix(in srgb, var(--warning) 20%, transparent);
+}
+
+.error-status-pill--error {
+  background-color: var(--error-soft);
+  color: var(--error);
+  border: 1px solid color-mix(in srgb, var(--error) 20%, transparent);
+}

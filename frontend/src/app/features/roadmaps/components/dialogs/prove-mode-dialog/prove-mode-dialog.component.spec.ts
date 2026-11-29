@@ -1,5 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
+import { AppConfirmService } from '../../../../../core/services/app-confirm.service';
+import { AppToastService } from '../../../../../core/services/app-toast.service';
 import { ProveModeDialogComponent } from './prove-mode-dialog.component';
 import {
   ProveModeService,
@@ -292,5 +294,79 @@ describe('ProveModeDialogComponent (FE-FUNC-01)', () => {
     expect(el.querySelector('[data-testid="prove-result-panel"]')?.textContent).toContain(
       'Kết quả đã được xác thực'
     );
+  });
+
+  it('hỏi xác nhận khi đóng trong phase answering có nội dung và bắn toast theo kết quả chấm điểm', async () => {
+    const appConfirm = TestBed.inject(AppConfirmService);
+    const appToast = TestBed.inject(AppToastService);
+    const confirmSpy = vi.spyOn(appConfirm, 'confirmDiscardUnsaved');
+    const successSpy = vi.spyOn(appToast, 'success');
+    const infoSpy = vi.spyOn(appToast, 'info');
+    const closeSpy = vi.fn();
+    component.closeModal.subscribe(closeSpy);
+
+    mockProveModeService.getLatestProof.mockReturnValue(of(null));
+    mockProveModeService.generateProof.mockReturnValue(
+      of({
+        proof_id: 'proof-dirty-1',
+        status: 'READY',
+        questions: [{ id: 'q1', prompt: 'Câu hỏi 1?' }],
+      })
+    );
+
+    openDialog();
+    component.onGenerateQuestions();
+    fixture.detectChanges();
+
+    // Closing without typing should not prompt
+    await component.onClose();
+    expect(confirmSpy).not.toHaveBeenCalled();
+    expect(closeSpy).toHaveBeenCalledTimes(1);
+
+    // Typing an answer triggers dirty confirmation
+    component.answersByQuestionId.set({ q1: 'Câu trả lời đang viết dở' });
+    confirmSpy.mockResolvedValueOnce(false);
+    await component.onClose();
+    expect(confirmSpy).toHaveBeenCalledWith(
+      'Bài kiểm tra đang làm dở sẽ không được lưu nếu bạn đóng ngay bây giờ.'
+    );
+    expect(closeSpy).toHaveBeenCalledTimes(1);
+
+    // Submitting NEEDS_REVIEW triggers info toast; PASSED triggers success toast
+    mockProveModeService.submitProof
+      .mockReturnValueOnce(
+        of({
+          id: 'proof-dirty-1',
+          milestone_id: 'ms-101',
+          status: 'NEEDS_REVIEW',
+          score: 55,
+          confidence: 0.7,
+          corrective_action: 'Ôn lại',
+          is_verified: true,
+          calibration_error: 0.15,
+          answer_evidence: [],
+        })
+      )
+      .mockReturnValueOnce(
+        of({
+          id: 'proof-dirty-2',
+          milestone_id: 'ms-101',
+          status: 'PASSED',
+          score: 92,
+          confidence: 0.9,
+          corrective_action: null,
+          is_verified: true,
+          calibration_error: 0.02,
+          answer_evidence: [],
+        })
+      );
+
+    component.onSubmitAnswers();
+    expect(infoSpy).toHaveBeenCalled();
+
+    component.onGenerateQuestions();
+    component.answersByQuestionId.set({ q1: 'Câu trả lời đạt chuẩn' });
+    component.onSubmitAnswers();
+    expect(successSpy).toHaveBeenCalled();
   });
 });

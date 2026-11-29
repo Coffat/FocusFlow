@@ -456,7 +456,6 @@
         <!-- MODE 1: FULL-WIDTH TIMELINE / LIST VIEW -->
         <div class="space-y-3" data-testid="schedule-timeline-list-view">
           @for (task of editableTasks(); track idx; let idx = $index) {
-            @let resources = getTaskResources(task);
             <div
               [attr.data-testid]="'proposed-task-card-' + idx"
               class="rounded-xl border border-[#DCDCDC] bg-[#FFFFFF] p-4 space-y-3"
@@ -579,29 +578,16 @@
               </div>
 
               <!-- Attached Learning Resources (if any) -->
-              @if (resources.length > 0) {
+              @if (hasTaskResources(task)) {
                 <div
                   [attr.data-testid]="'task-resources-list-' + idx"
-                  class="pt-2 border-t border-[#EAEAE6] space-y-1.5"
+                  class="pt-2 border-t border-[var(--p-content-border-color,#EAEAE6)]"
                 >
-                  <span class="block text-[10px] font-mono uppercase text-[#555555]">
-                    Tài liệu học tập đính kèm ({{ resources.length }})
-                  </span>
-                  <div class="flex flex-wrap gap-1.5">
-                    @for (res of resources; track $index) {
-                      <a
-                        [href]="res.url"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#FAFAFA] hover:bg-[#EBF3EE] border border-[#DCDCDC] text-[11px] text-[#246B4A] font-medium transition-colors"
-                      >
-                        <span class="font-mono text-[9px] uppercase px-1.5 py-0.5 rounded bg-[#EBF3EE] text-[#246B4A]">
-                          {{ res.resourceType }}
-                        </span>
-                        <span class="truncate max-w-[260px]">{{ res.title }}</span>
-                      </a>
-                    }
-                  </div>
+                  <ff-task-resource-list
+                    [resources]="getTaskRawResources(task)"
+                    mode="chips"
+                    heading="Tài liệu học tập đính kèm"
+                  />
                 </div>
               }
             </div>
@@ -651,23 +637,38 @@
 
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
                       @for (session of day.sessions; track session.globalIndex) {
-                        <div class="p-2.5 rounded-lg border border-[#EAEAE6] bg-[#FAFAFA] flex flex-wrap items-center justify-between gap-2 text-xs">
-                          <div class="min-w-0 flex-1 space-y-0.5">
-                            <div class="font-semibold text-[#111111] truncate">
-                              #{{ session.globalIndex + 1 }} • {{ session.task.title }}
+                        <div class="p-2.5 rounded-lg border border-[var(--p-content-border-color,#EAEAE6)] bg-[var(--p-surface-ground,#FAFAFA)] flex flex-col gap-2 text-xs">
+                          <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="min-w-0 flex-1 space-y-0.5">
+                              <div class="font-semibold text-[var(--p-text-color,#111111)] truncate">
+                                #{{ session.globalIndex + 1 }} • {{ session.task.title }}
+                              </div>
+                              <div class="text-[11px] text-[var(--p-text-muted-color,#555555)] truncate">
+                                {{ session.milestoneTitle }}
+                              </div>
                             </div>
-                            <div class="text-[11px] text-[#555555] truncate">
-                              {{ session.milestoneTitle }}
+                            <div class="flex items-center gap-2 font-mono text-[11px] shrink-0">
+                              <span class="px-2 py-0.5 rounded bg-[var(--p-content-background,#FFFFFF)] border border-[var(--p-content-border-color,#DCDCDC)] text-[var(--p-text-color,#111111)]">
+                                {{ session.timeSlotLabel }}
+                              </span>
+                              <span class="px-2 py-0.5 rounded bg-[#EBF3EE] text-[#246B4A] font-semibold">
+                                {{ session.task.estimated_minutes }}p ({{ getPomodoroCount(session.task.estimated_minutes) }} Pomo)
+                              </span>
                             </div>
                           </div>
-                          <div class="flex items-center gap-2 font-mono text-[11px] shrink-0">
-                            <span class="px-2 py-0.5 rounded bg-[#FFFFFF] border border-[#DCDCDC] text-[#111111]">
-                              {{ session.timeSlotLabel }}
-                            </span>
-                            <span class="px-2 py-0.5 rounded bg-[#EBF3EE] text-[#246B4A] font-semibold">
-                              {{ session.task.estimated_minutes }}p ({{ getPomodoroCount(session.task.estimated_minutes) }} Pomo)
-                            </span>
-                          </div>
+
+                          @if (hasTaskResources(session.task)) {
+                            <div
+                              [attr.data-testid]="'weekly-task-resources-' + session.globalIndex"
+                              class="pt-1.5 border-t border-[var(--p-content-border-color,#EAEAE6)]"
+                            >
+                              <ff-task-resource-list
+                                [resources]="getTaskRawResources(session.task)"
+                                mode="chips"
+                                [maxVisible]="2"
+                              />
+                            </div>
+                          }
                         </div>
                       }
                     </div>

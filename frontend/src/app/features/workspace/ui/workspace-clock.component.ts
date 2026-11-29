@@ -10,7 +10,9 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { interval } from 'rxjs';
+import { Popover } from 'primeng/popover';
 import {
+  BookOpen,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
@@ -28,6 +30,11 @@ import {
   LucideAngularModule,
   LucideIconProvider,
 } from 'lucide-angular';
+import { TaskResourceListComponent } from '../../../shared/components/task-resource-list/task-resource-list.component';
+import {
+  NormalizedTaskResource,
+  normalizeTaskResources,
+} from '../../../shared/components/task-resource-list/task-resource.utils';
 import {
   BreakType,
   ClockSize,
@@ -113,31 +120,17 @@ const RULER_TICKS: readonly RulerTick[] = Array.from({ length: 29 }, (_, index) 
   major: index % 4 === 0,
 }));
 
-function extractSafeHttpUrl(raw: unknown): string | null {
-  if (typeof raw !== 'string') return null;
-  const trimmed = raw.trim();
-  if (!trimmed) return null;
-  try {
-    const parsed = new URL(trimmed);
-    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
-      return parsed.toString();
-    }
-    return null;
-  } catch {
-    return null;
-  }
-}
-
 @Component({
   selector: 'ff-workspace-clock',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [LucideAngularModule],
+  imports: [LucideAngularModule, Popover, TaskResourceListComponent],
   providers: [
     {
       provide: LUCIDE_ICONS,
       multi: true,
       useValue: new LucideIconProvider({
+        BookOpen,
         CheckCircle2,
         ChevronDown,
         ChevronUp,
@@ -259,18 +252,46 @@ function extractSafeHttpUrl(raw: unknown): string | null {
               <span aria-hidden="true">·</span>
               <span class="font-digital tabular-nums">Ước lượng {{ task.estimated_minutes }}p</span>
 
-              @if (safeResourceUrl(); as resourceUrl) {
+              @if (singleResource(); as resource) {
                 <span aria-hidden="true">·</span>
                 <a
-                  [href]="resourceUrl"
+                  [href]="resource.url"
                   target="_blank"
                   rel="noopener noreferrer"
                   data-testid="active-task-resource-link"
+                  [title]="resource.title"
+                  [attr.aria-label]="'Mở tài liệu ' + resource.title + ' trong tab mới'"
                   class="inline-flex items-center gap-1 font-medium text-[var(--ws-accent,#246B4A)] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ws-accent,#246B4A)] rounded"
                 >
                   <span>Tài liệu</span>
                   <lucide-icon name="external-link" [size]="11" aria-hidden="true"></lucide-icon>
                 </a>
+              } @else if (hasMultipleResources()) {
+                <span aria-hidden="true">·</span>
+                <button
+                  type="button"
+                  data-testid="active-task-resources-popover-btn"
+                  aria-haspopup="dialog"
+                  [attr.aria-label]="'Xem ' + activeTaskResources().length + ' tài liệu học tập'"
+                  (click)="resourcesPopover.toggle($event)"
+                  class="inline-flex items-center gap-1 font-medium text-[var(--ws-accent,#246B4A)] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ws-accent,#246B4A)] rounded cursor-pointer"
+                >
+                  <lucide-icon name="book-open" [size]="11" aria-hidden="true"></lucide-icon>
+                  <span>Tài liệu ({{ activeTaskResources().length }})</span>
+                  <lucide-icon name="chevron-down" [size]="11" aria-hidden="true"></lucide-icon>
+                </button>
+                <p-popover #resourcesPopover>
+                  <div
+                    class="w-72 max-w-[85vw] p-1 text-left"
+                    data-testid="active-task-resources-popover-content"
+                  >
+                    <ff-task-resource-list
+                      [resources]="activeTask()?.learning_resources"
+                      mode="list"
+                      heading="Tài liệu học tập"
+                    />
+                  </div>
+                </p-popover>
               }
 
               @if (hasObjectiveDetails()) {
@@ -917,19 +938,18 @@ export class WorkspaceClockComponent {
     () => this.activeSession()?.status === 'IN_PROGRESS'
   );
 
-  readonly safeResourceUrl = computed<string | null>(() => {
-    const resources = this.activeTask()?.learning_resources;
-    if (!resources?.length) return null;
-    for (const item of resources) {
-      if (!item || typeof item !== 'object') continue;
-      const candidate =
-        extractSafeHttpUrl(item['url']) ??
-        extractSafeHttpUrl(item['href']) ??
-        extractSafeHttpUrl(item['link']);
-      if (candidate) return candidate;
-    }
-    return null;
+  readonly activeTaskResources = computed<NormalizedTaskResource[]>(() =>
+    normalizeTaskResources(this.activeTask()?.learning_resources)
+  );
+
+  readonly singleResource = computed<NormalizedTaskResource | null>(() => {
+    const list = this.activeTaskResources();
+    return list.length === 1 ? list[0] : null;
   });
+
+  readonly hasMultipleResources = computed<boolean>(
+    () => this.activeTaskResources().length > 1
+  );
 
   readonly hasObjectiveDetails = computed<boolean>(() => {
     const task = this.activeTask();

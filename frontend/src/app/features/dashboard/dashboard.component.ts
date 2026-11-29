@@ -1,5 +1,6 @@
 import {
   Component,
+  DestroyRef,
   OnInit,
   inject,
   ChangeDetectionStrategy,
@@ -8,8 +9,8 @@ import {
   computed,
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs';
-import { MessageService } from 'primeng/api';
 import {
   LucideAngularModule,
   LUCIDE_ICONS,
@@ -19,6 +20,7 @@ import {
 import { AuthService } from '../../core/services/auth.service';
 import { AvailabilityService } from '../../core/services/availability.service';
 import { TranslationService } from '../../core/services/translation.service';
+import { AppToastService } from '../../core/services/app-toast.service';
 import { parseHttpErrorMessage } from '../../core/utils/error-parser.util';
 import { DashboardService } from './services/dashboard.service';
 import { DashboardDataState } from './models/dashboard.model';
@@ -74,7 +76,8 @@ export class DashboardComponent implements OnInit {
   readonly translationService = inject(TranslationService);
   readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
-  private readonly messageService = inject(MessageService, { optional: true });
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly appToast = inject(AppToastService);
 
   readonly currentUser = this.authService.currentUser;
   readonly summary = this.dashboardService.summary;
@@ -176,6 +179,10 @@ export class DashboardComponent implements OnInit {
     if (state === 'new-user' || state === 'unscheduled') {
       this.dashboardService.setState('normal');
     }
+    this.appToast.success(
+      'Đã áp dụng lịch học chính thức',
+      'Lộ trình mới đã sẵn sàng trong không gian học tập.'
+    );
     this.dashboardService.loadSummary().subscribe();
   }
 
@@ -203,6 +210,17 @@ export class DashboardComponent implements OnInit {
   }
 
   onConfirmAdaptation(event: AdaptationConfirmEvent): void {
+    if (event.strategy === 'BACKLOG_PAUSE') {
+      this.adaptationModalOpen.set(false);
+      this.adaptationError.set(null);
+      this.appToast.info(
+        'Mở trang Thời khóa biểu',
+        'Bạn có thể đưa nhiệm vụ về Backlog hoặc thiết lập lịch Tạm dừng lộ trình (Domino Shift) tại màn hình Thời khóa biểu.'
+      );
+      this.router.navigate(['/schedule']);
+      return;
+    }
+
     const roadmapId = event.roadmapId ?? this.adaptationContext().roadmapId;
     if (!roadmapId) {
       this.adaptationError.set(
@@ -214,9 +232,15 @@ export class DashboardComponent implements OnInit {
     this.adaptationSubmitting.set(true);
     this.adaptationError.set(null);
 
+    const strategyDetail =
+      event.strategy === 'COMPACT_REBALANCE'
+        ? 'Bản nháp nén lịch bù vào cuối tuần (DRAFT) đã sẵn sàng để bạn xem Diff và bấm Áp dụng trước khi đổi lịch chính thức.'
+        : 'Bản nháp AI tái tối ưu lịch học theo khung giờ rảnh (DRAFT) đã sẵn sàng để bạn xem Diff và bấm Áp dụng (khác với Domino Shift tự động khi Tạm dừng/Tiếp tục).';
+
     this.roadmapService
       .reoptimizeSchedule(roadmapId)
       .pipe(
+        takeUntilDestroyed(this.destroyRef),
         finalize(() => {
           this.adaptationSubmitting.set(false);
         })
@@ -225,12 +249,10 @@ export class DashboardComponent implements OnInit {
         next: () => {
           this.adaptationModalOpen.set(false);
           this.adaptationError.set(null);
-          this.messageService?.add({
-            severity: 'info',
-            summary: 'Đã tạo bản nháp đề xuất (DRAFT)',
-            detail:
-              'Bản nháp tái tối ưu lịch học đã sẵn sàng để bạn xem xét và xác nhận trước khi áp dụng.',
-          });
+          this.appToast.info(
+            'Đã tạo bản nháp tái tối ưu (DRAFT)',
+            strategyDetail
+          );
           this.router.navigate(['/roadmaps', roadmapId]);
         },
         error: (err: unknown) => {
@@ -246,6 +268,10 @@ export class DashboardComponent implements OnInit {
 
   signOut(): void {
     this.authService.signOut();
+    this.appToast.info(
+      'Đã đăng xuất',
+      'Phiên làm việc của bạn đã kết thúc an toàn.'
+    );
     this.router.navigate(['/sign-in']);
   }
 

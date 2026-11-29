@@ -9,14 +9,76 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import {
+  ArrowDown,
+  ArrowUp,
+  CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  Clock,
+  LUCIDE_ICONS,
+  Layers,
+  LucideAngularModule,
+  LucideIconProvider,
+  Plus,
+  SlidersHorizontal,
+  Trash2,
+  Zap,
+} from 'lucide-angular';
 import { RoadmapService } from '../../../services/roadmap.service';
-import { MilestoneUpsertItemSchema } from '../../../models/roadmap.model';
+import {
+  MilestoneUpsertItemSchema,
+  StreamingMilestonePreview,
+} from '../../../models/roadmap.model';
 import { FitCapacityScopePanelComponent } from '../../shared/fit-capacity-scope-panel/fit-capacity-scope-panel.component';
+
+export interface EditableMilestoneEntry {
+  readonly milestone: MilestoneUpsertItemSchema;
+  readonly flatIndex: number;
+}
+
+export interface EditableMilestonePhaseGroup {
+  readonly key: string;
+  readonly phaseOrder: number;
+  readonly phaseName: string;
+  readonly entries: EditableMilestoneEntry[];
+  readonly totalHours: number;
+}
+
+export interface StreamingMilestonePhaseGroup {
+  readonly key: string;
+  readonly phaseOrder: number;
+  readonly phaseName: string;
+  readonly items: StreamingMilestonePreview[];
+  readonly totalHours: number;
+}
+
+const UNASSIGNED_PHASE_ORDER = 9999;
+const UNASSIGNED_PHASE_NAME = 'Giai đoạn khác';
 
 @Component({
   selector: 'app-milestone-approval-dialog',
   standalone: true,
-  imports: [CommonModule, FormsModule, FitCapacityScopePanelComponent],
+  imports: [CommonModule, FormsModule, LucideAngularModule, FitCapacityScopePanelComponent],
+  providers: [
+    {
+      provide: LUCIDE_ICONS,
+      multi: true,
+      useValue: new LucideIconProvider({
+        ArrowDown,
+        ArrowUp,
+        CheckCircle2,
+        ChevronDown,
+        ChevronRight,
+        Clock,
+        Layers,
+        Plus,
+        SlidersHorizontal,
+        Trash2,
+        Zap,
+      }),
+    },
+  ],
   templateUrl: './milestone-approval-dialog.component.html',
   styleUrl: './milestone-approval-dialog.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -25,6 +87,7 @@ export class MilestoneApprovalDialogComponent {
   readonly roadmapService = inject(RoadmapService);
 
   readonly targetCapacityHours = input<number>(120);
+  readonly backendHardCapacityHours = input<number | null>(null);
 
   readonly backToStep2 = output<void>();
   readonly generateMilestones = output<string | undefined>();
@@ -35,10 +98,18 @@ export class MilestoneApprovalDialogComponent {
 
   readonly additionalContext = signal<string>('');
   readonly isContextExpanded = signal<boolean>(false);
-  readonly milestoneEstimatedHoursMap = signal<Record<number, number>>({});
+  readonly collapsedPhaseKeys = signal<Record<string, boolean>>({});
 
   readonly editableMilestones = computed<MilestoneUpsertItemSchema[]>(() =>
     this.roadmapService.editableMilestones()
+  );
+
+  readonly streamingMilestones = computed<StreamingMilestonePreview[]>(() =>
+    this.roadmapService.streamingMilestones()
+  );
+
+  readonly hasStreamingPreview = computed<boolean>(
+    () => this.roadmapService.isGeneratingStream() && this.streamingMilestones().length > 0
   );
 
   readonly sseProgress = computed(() => this.roadmapService.sseProgress());
@@ -51,34 +122,171 @@ export class MilestoneApprovalDialogComponent {
     return 'Giai đoạn 1/2: Thiết kế cột mốc';
   });
 
-  toggleAdditionalContext(): void {
-    this.isContextExpanded.update(v => !v);
-  }
+  readonly hasPhaseGrouping = computed<boolean>(() =>
+    this.editableMilestones().some(ms => Boolean(ms.phase_name?.trim()))
+  );
+
+  readonly hasStreamingPhaseGrouping = computed<boolean>(() =>
+    this.streamingMilestones().some(ms => Boolean(ms.phase_name?.trim()))
+  );
+
+  readonly editablePhaseGroups = computed<EditableMilestonePhaseGroup[]>(() => {
+    const list = this.editableMilestones();
+    if (!this.hasPhaseGrouping()) {
+      return [];
+    }
+
+    const groupMap = new Map<
+      string,
+      { phaseOrder: number; phaseName: string; entries: EditableMilestoneEntry[] }
+    >();
+
+    list.forEach((milestone, flatIndex) => {
+      const normalizedName = milestone.phase_name?.trim() || UNASSIGNED_PHASE_NAME;
+      const normalizedOrder =
+        typeof milestone.phase_order === 'number' && milestone.phase_order >= 1
+          ? milestone.phase_order
+          : UNASSIGNED_PHASE_ORDER;
+      const key = `${normalizedOrder}::${normalizedName}`;
+      const existing = groupMap.get(key);
+      if (existing) {
+        existing.entries.push({ milestone, flatIndex });
+      } else {
+        groupMap.set(key, {
+          phaseOrder: normalizedOrder,
+          phaseName: normalizedName,
+          entries: [{ milestone, flatIndex }],
+        });
+      }
+    });
+
+    return Array.from(groupMap.entries())
+      .map(([key, group]) => {
+        const sortedEntries = [...group.entries].sort(
+          (a, b) =>
+            (a.milestone.sequence_order || a.flatIndex + 1) -
+              (b.milestone.sequence_order || b.flatIndex + 1) ||
+            a.flatIndex - b.flatIndex
+        );
+        const subtotal = sortedEntries.reduce(
+          (sum, entry) => sum + this.effortMinutesToHours(entry.milestone.estimated_effort_minutes),
+          0
+        );
+        return {
+          key,
+          phaseOrder: group.phaseOrder,
+          phaseName: group.phaseName,
+          entries: sortedEntries,
+          totalHours: Math.round(subtotal * 10) / 10,
+        };
+      })
+      .sort(
+        (a, b) =>
+          a.phaseOrder - b.phaseOrder || a.phaseName.localeCompare(b.phaseName, 'vi')
+      );
+  });
+
+  readonly streamingPhaseGroups = computed<StreamingMilestonePhaseGroup[]>(() => {
+    const list = this.streamingMilestones();
+    if (!this.hasStreamingPhaseGrouping()) {
+      return [];
+    }
+
+    const groupMap = new Map<
+      string,
+      { phaseOrder: number; phaseName: string; items: StreamingMilestonePreview[] }
+    >();
+
+    for (const item of list) {
+      const normalizedName = item.phase_name?.trim() || UNASSIGNED_PHASE_NAME;
+      const normalizedOrder =
+        typeof item.phase_order === 'number' && item.phase_order >= 1
+          ? item.phase_order
+          : UNASSIGNED_PHASE_ORDER;
+      const key = `${normalizedOrder}::${normalizedName}`;
+      const existing = groupMap.get(key);
+      if (existing) {
+        existing.items.push(item);
+      } else {
+        groupMap.set(key, {
+          phaseOrder: normalizedOrder,
+          phaseName: normalizedName,
+          items: [item],
+        });
+      }
+    }
+
+    return Array.from(groupMap.entries())
+      .map(([key, group]) => {
+        const sortedItems = [...group.items].sort(
+          (a, b) => a.sequence_order - b.sequence_order
+        );
+        const subtotal = sortedItems.reduce(
+          (sum, item) => sum + this.effortMinutesToHours(item.estimated_effort_minutes),
+          0
+        );
+        return {
+          key,
+          phaseOrder: group.phaseOrder,
+          phaseName: group.phaseName,
+          items: sortedItems,
+          totalHours: Math.round(subtotal * 10) / 10,
+        };
+      })
+      .sort(
+        (a, b) =>
+          a.phaseOrder - b.phaseOrder || a.phaseName.localeCompare(b.phaseName, 'vi')
+      );
+  });
 
   readonly totalEstimatedHours = computed<number>(() => {
     const list = this.editableMilestones();
-    return list.reduce((sum, _, idx) => sum + this.getMilestoneHours(idx), 0);
+    const sum = list.reduce(
+      (acc, ms) => acc + this.effortMinutesToHours(ms.estimated_effort_minutes),
+      0
+    );
+    return Math.round(sum * 10) / 10;
   });
 
+  readonly showSeparateHardCapacity = computed<boolean>(() => {
+    const hard = this.backendHardCapacityHours();
+    return hard !== null && Math.abs(hard - this.targetCapacityHours()) >= 0.5;
+  });
+
+  effortMinutesToHours(minutes: number | null | undefined): number {
+    if (typeof minutes === 'number' && !Number.isNaN(minutes) && minutes > 0) {
+      return Math.max(0.5, Math.round((minutes / 60) * 10) / 10);
+    }
+    return 2;
+  }
+
   getMilestoneHours(index: number): number {
-    const override = this.milestoneEstimatedHoursMap()[index];
-    if (override !== undefined) {
-      return override;
-    }
     const ms = this.editableMilestones()[index];
-    if (ms && typeof ms.estimated_effort_minutes === 'number' && ms.estimated_effort_minutes > 0) {
-      return Math.max(1, Math.round((ms.estimated_effort_minutes / 60) * 10) / 10);
-    }
-    return 24;
+    return this.effortMinutesToHours(ms?.estimated_effort_minutes);
+  }
+
+  isPhaseCollapsed(phaseKey: string): boolean {
+    return Boolean(this.collapsedPhaseKeys()[phaseKey]);
+  }
+
+  togglePhaseCollapse(phaseKey: string): void {
+    this.collapsedPhaseKeys.update(prev => ({
+      ...prev,
+      [phaseKey]: !prev[phaseKey],
+    }));
+  }
+
+  toggleAdditionalContext(): void {
+    this.isContextExpanded.update(v => !v);
   }
 
   onMilestoneHoursChange(index: number, value: number | string): void {
     const parsed = Number(value);
     if (!Number.isNaN(parsed) && parsed > 0) {
-      this.milestoneEstimatedHoursMap.update(prev => ({
-        ...prev,
-        [index]: Math.min(200, Math.max(1, parsed)),
-      }));
+      const clampedHours = Math.min(200, Math.max(0.5, Math.round(parsed * 10) / 10));
+      this.roadmapService.updateEditableMilestone(index, {
+        estimated_effort_minutes: Math.round(clampedHours * 60),
+      });
     }
   }
 
@@ -98,11 +306,20 @@ export class MilestoneApprovalDialogComponent {
     this.roadmapService.removeEditableMilestone(index);
   }
 
-  onAddMilestone(): void {
+  onAddMilestone(phaseGroup?: EditableMilestonePhaseGroup): void {
     const nextNum = this.editableMilestones().length + 1;
     this.roadmapService.addEditableMilestone(
       `Cột mốc #${nextNum}: Chuyên đề học tập mới`,
-      'Nắm vững lý thuyết trọng tâm và hoàn thành bài tập thực hành.'
+      'Nắm vững lý thuyết trọng tâm và hoàn thành bài tập thực hành.',
+      phaseGroup
+        ? {
+            estimated_effort_minutes: 120,
+            phase_name:
+              phaseGroup.phaseOrder === UNASSIGNED_PHASE_ORDER ? null : phaseGroup.phaseName,
+            phase_order:
+              phaseGroup.phaseOrder === UNASSIGNED_PHASE_ORDER ? null : phaseGroup.phaseOrder,
+          }
+        : { estimated_effort_minutes: 120 }
     );
   }
 

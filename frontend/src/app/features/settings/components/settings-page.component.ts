@@ -1,6 +1,7 @@
 import {
   Component,
   ChangeDetectionStrategy,
+  DestroyRef,
   inject,
   signal,
   computed,
@@ -10,6 +11,7 @@ import {
 import { CommonModule, DatePipe, DecimalPipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subscription } from 'rxjs';
 import {
   LucideAngularModule,
@@ -39,12 +41,21 @@ import {
   CheckCircle2,
   RotateCcw,
   ExternalLink,
+  CreditCard,
+  Crown,
+  XCircle,
 } from 'lucide-angular';
-import { ConfirmationService, MessageService } from 'primeng/api';
-import { ConfirmDialogModule } from 'primeng/confirmdialog';
-import { ToastModule } from 'primeng/toast';
+import { ConfirmationService } from 'primeng/api';
+import { AppToastService } from '../../../core/services/app-toast.service';
+import { TagModule } from 'primeng/tag';
 import { SettingsService } from '../services/settings.service';
 import { AuthService } from '../../../core/services/auth.service';
+import {
+  BillingConfigResponseDTO,
+  BillingPaymentMethod,
+  BillingService,
+  PaymentTransactionDTO,
+} from '../../../core/services/billing.service';
 import { CalendarIntegrationService } from '../../../core/services/calendar-integration.service';
 
 export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
@@ -60,8 +71,7 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
     DatePipe,
     DecimalPipe,
     LucideAngularModule,
-    ConfirmDialogModule,
-    ToastModule,
+    TagModule,
   ],
   providers: [
     {
@@ -92,6 +102,9 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
         CheckCircle2,
         RotateCcw,
         ExternalLink,
+        CreditCard,
+        Crown,
+        XCircle,
       }),
     },
   ],
@@ -179,7 +192,7 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
             }"
           >
             <lucide-icon name="sparkles" [size]="15"></lucide-icon>
-            <span>AI & Hạn ngạch</span>
+            <span>Gói, AI &amp; Thanh toán</span>
           </button>
 
           <!-- Tab 3: Calendar -->
@@ -412,9 +425,73 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
             </div>
           }
 
-          <!-- ================= TAB 2: AI & HẠN NGẠCH ================= -->
+          <!-- ================= TAB 2: GÓI, AI & THANH TOÁN ================= -->
           @if (activeTab() === 'ai') {
             <div role="tabpanel" id="panel-ai" aria-labelledby="tab-ai" class="space-y-6">
+
+              <!-- Plan Status & Upgrade CTA Card (always visible regardless of AI quota fetch state) -->
+              <section
+                data-testid="settings-plan-card"
+                class="bg-[var(--surface-container-lowest)] rounded-2xl border border-[var(--outline-variant)] p-6 sm:p-8 shadow-xs"
+              >
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div class="space-y-1.5 min-w-0">
+                    <div class="flex items-center flex-wrap gap-2">
+                      <span class="text-[11px] font-mono uppercase tracking-widest text-[var(--primary)] font-semibold">
+                        Gói Dịch Vụ Hiện Tại
+                      </span>
+                      <span
+                        data-testid="settings-plan-tier-badge"
+                        class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold tracking-wide uppercase border"
+                        [ngClass]="{
+                          'bg-[var(--primary-soft)] text-[var(--primary)] border-[var(--primary)]/30': isPremiumUser(),
+                          'bg-[var(--surface-container-low)] text-[var(--on-surface-variant)] border-[var(--outline-variant)]': !isPremiumUser()
+                        }"
+                      >
+                        <lucide-icon
+                          name="crown"
+                          [size]="11"
+                          [ngClass]="isPremiumUser() ? 'text-[var(--warning)]' : 'text-[var(--on-surface-variant)]'"
+                          aria-hidden="true"
+                        ></lucide-icon>
+                        <span>Gói {{ userTier() }}</span>
+                      </span>
+                    </div>
+
+                    <h2 class="text-xl sm:text-2xl font-serif font-bold text-[var(--on-surface)] tracking-tight">
+                      {{ isPremiumUser() ? 'FocusFlow Premium đang hoạt động' : 'FocusFlow Miễn Phí (Free)' }}
+                    </h2>
+
+                    <p class="text-xs sm:text-sm text-[var(--on-surface-variant)] leading-relaxed">
+                      @if (isPremiumUser()) {
+                        Tài khoản của bạn đang tận hưởng đầy đủ hạn ngạch AI nâng cao và các tính năng lập lịch thông minh.
+                      } @else {
+                        Nâng cấp lên Premium để mở rộng hạn ngạch AI mỗi tháng, lập lịch thích ứng không gián đoạn và ưu tiên xử lý.
+                      }
+                    </p>
+
+                    @if (isPremiumUser() && formattedPremiumExpiry(); as expiryLabel) {
+                      <div
+                        data-testid="settings-premium-expires-at"
+                        class="text-xs font-mono text-[var(--primary)] font-semibold pt-1"
+                      >
+                        <span>Hạn gói Premium ({{ userTimezone() }}): </span>
+                        <strong>{{ expiryLabel }}</strong>
+                      </div>
+                    }
+                  </div>
+
+                  <button
+                    type="button"
+                    data-testid="settings-upgrade-btn"
+                    (click)="onUpgradePlan()"
+                    class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full text-xs font-semibold bg-[var(--primary)] hover:bg-[var(--primary-container)] text-[var(--on-primary)] transition-colors shadow-2xs cursor-pointer self-start sm:self-auto shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+                  >
+                    <lucide-icon name="sparkles" [size]="13" class="text-[var(--on-primary-container)]" aria-hidden="true"></lucide-icon>
+                    <span>{{ isPremiumUser() ? 'Gia hạn gói Premium' : 'Nâng cấp gói PRO / PREMIUM' }}</span>
+                  </button>
+                </div>
+              </section>
 
               <section class="bg-white rounded-2xl border border-[#EAE8E7] p-6 sm:p-8 shadow-xs space-y-6">
                 <!-- Header with Tier Badge and Refresh Button -->
@@ -545,26 +622,19 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                       </div>
                     </div>
 
-                    <!-- Cycle Details & Upgrade Action -->
+                    <!-- Cycle Details -->
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-[#EAE8E7]">
-                      <div class="text-xs text-[#656464] font-mono">
-                        <span>Ngày làm mới hạn ngạch chu kỳ: </span>
-                        <strong class="text-[#1B1C1C]" data-testid="quota-cycle-end">
-                          {{ q.cycle_end | date: 'dd/MM/yyyy' }}
-                        </strong>
-                        <span class="block text-[11px] text-neutral-400 mt-0.5">
+                      <div class="text-xs text-[#656464] font-mono space-y-1">
+                        <div>
+                          <span>Ngày làm mới hạn ngạch chu kỳ: </span>
+                          <strong class="text-[#1B1C1C]" data-testid="quota-cycle-end">
+                            {{ q.cycle_end | date: 'dd/MM/yyyy' }}
+                          </strong>
+                        </div>
+                        <span class="block text-[11px] text-neutral-400">
                           Định mức sẽ tự động được phục hồi đầy đủ vào đầu chu kỳ tiếp theo.
                         </span>
                       </div>
-
-                      <button
-                        type="button"
-                        (click)="onUpgradePlan()"
-                        class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full text-xs font-semibold text-white bg-[#246B4A] hover:bg-[#1B5338] transition-colors shadow-2xs cursor-pointer self-start sm:self-auto"
-                      >
-                        <lucide-icon name="sparkles" [size]="13" class="text-amber-300"></lucide-icon>
-                        <span>Nâng cấp gói PRO / PREMIUM</span>
-                      </button>
                     </div>
                   </div>
                 } @else {
@@ -587,6 +657,145 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                       <lucide-icon name="refresh-cw" [size]="13"></lucide-icon>
                       <span>Tải lại</span>
                     </button>
+                  </div>
+                }
+              </section>
+
+              <!-- Billing & Payment Transaction History Section -->
+              <section
+                data-testid="settings-billing-history"
+                class="bg-[var(--surface-container-lowest)] rounded-2xl border border-[var(--outline-variant)] p-6 sm:p-8 shadow-xs space-y-5"
+              >
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--outline-variant)] pb-4">
+                  <div>
+                    <span class="ff-eyebrow text-[var(--primary)]">Thanh Toán &amp; Gia Hạn</span>
+                    <h2 class="text-xl sm:text-2xl font-serif font-bold text-[var(--on-surface)] tracking-tight mt-1">
+                      Lịch Sử Thanh Toán
+                    </h2>
+                    <p class="text-xs sm:text-sm text-[var(--on-surface-variant)] mt-1">
+                      Theo dõi toàn bộ giao dịch nâng cấp Premium qua VietQR, MoMo và VNPay. Thời gian hiển thị theo múi giờ {{ userTimezone() }}.
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    data-testid="settings-billing-refresh-btn"
+                    [disabled]="transactionsLoading()"
+                    (click)="loadBillingTransactions()"
+                    class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-mono font-medium border border-[var(--outline-variant)] bg-[var(--surface-container-low)] hover:border-[var(--primary)] text-[var(--on-surface)] transition-colors self-start sm:self-auto cursor-pointer disabled:opacity-50"
+                  >
+                    <lucide-icon name="refresh-cw" [size]="13" aria-hidden="true"></lucide-icon>
+                    <span>Làm mới</span>
+                  </button>
+                </div>
+
+                @if (transactionsLoading()) {
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    data-testid="settings-billing-loading"
+                    class="p-5 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] flex items-center gap-3 text-xs text-[var(--on-surface-variant)]"
+                  >
+                    <span class="w-4 h-4 border-2 border-[var(--outline-variant)] border-t-[var(--primary)] rounded-full animate-spin shrink-0"></span>
+                    <span>Đang tải lịch sử giao dịch...</span>
+                  </div>
+                } @else if (transactionsError(); as txErr) {
+                  <div
+                    role="alert"
+                    data-testid="settings-billing-error"
+                    class="p-4 rounded-xl border border-[var(--error)] bg-[var(--error-soft)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+                  >
+                    <div class="flex items-start gap-2">
+                      <lucide-icon name="alert-triangle" [size]="16" class="text-[var(--error)] shrink-0 mt-0.5" aria-hidden="true"></lucide-icon>
+                      <span class="text-[var(--on-surface)]">{{ txErr }}</span>
+                    </div>
+                    <button
+                      type="button"
+                      (click)="loadBillingTransactions()"
+                      class="px-4 py-1.5 rounded-full text-xs font-semibold bg-[var(--primary)] text-[var(--on-primary)] cursor-pointer self-start sm:self-auto"
+                    >
+                      Thử lại
+                    </button>
+                  </div>
+                } @else if (billingTransactions().length === 0) {
+                  <div
+                    data-testid="settings-billing-empty"
+                    class="p-6 rounded-xl border border-dashed border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-center space-y-2"
+                  >
+                    <lucide-icon name="credit-card" [size]="22" class="text-[var(--on-surface-variant)] mx-auto" aria-hidden="true"></lucide-icon>
+                    <p class="text-sm font-semibold text-[var(--on-surface)]">Chưa có giao dịch thanh toán nào</p>
+                    <p class="text-xs text-[var(--on-surface-variant)]">
+                      Các đơn thanh toán nâng cấp hoặc gia hạn gói Premium của bạn sẽ xuất hiện tại đây.
+                    </p>
+                  </div>
+                } @else {
+                  <div class="overflow-x-auto rounded-xl border border-[var(--outline-variant)]">
+                    <table class="w-full text-left border-collapse min-w-[640px] text-xs">
+                      <thead>
+                        <tr class="bg-[var(--surface-container-low)] border-b border-[var(--outline-variant)] text-[var(--on-surface-variant)] uppercase font-mono text-[11px]">
+                          <th class="py-3 px-4">Mã giao dịch</th>
+                          <th class="py-3 px-4">Gói dịch vụ</th>
+                          <th class="py-3 px-4">Phương thức</th>
+                          <th class="py-3 px-4">Số tiền</th>
+                          <th class="py-3 px-4">Trạng thái</th>
+                          <th class="py-3 px-4">Ngày tạo</th>
+                          <th class="py-3 px-4 text-right">Thao tác</th>
+                        </tr>
+                      </thead>
+                      <tbody class="divide-y divide-[var(--outline-variant)]/60">
+                        @for (tx of billingTransactions(); track tx.id) {
+                          <tr [attr.data-testid]="'settings-tx-row-' + tx.id" class="bg-[var(--surface-container-lowest)]">
+                            <td class="py-3 px-4 font-mono font-semibold text-[var(--on-surface)]">
+                              {{ tx.transaction_ref }}
+                            </td>
+                            <td class="py-3 px-4 text-[var(--on-surface)]">
+                              {{ billingPlanLabel(tx.plan_code) }}
+                            </td>
+                            <td class="py-3 px-4 text-[var(--on-surface-variant)]">
+                              {{ billingMethodLabel(tx.payment_method) }}
+                            </td>
+                            <td class="py-3 px-4 font-mono font-semibold text-[var(--on-surface)]">
+                              {{ tx.amount_vnd | number }}đ
+                            </td>
+                            <td class="py-3 px-4">
+                              <p-tag
+                                [value]="txStatusLabel(tx.status)"
+                                [severity]="txStatusSeverity(tx.status)"
+                                [icon]="txStatusIcon(tx.status)"
+                              />
+                            </td>
+                            <td class="py-3 px-4 font-mono text-[var(--on-surface-variant)]">
+                              {{ formatDateInUserTimezone(tx.created_at) }}
+                            </td>
+                            <td class="py-3 px-4 text-right">
+                              @if (tx.status === 'PENDING') {
+                                <div class="inline-flex items-center justify-end gap-2">
+                                  <a
+                                    routerLink="/checkout"
+                                    [queryParams]="{ tx: tx.id }"
+                                    [attr.data-testid]="'settings-resume-tx-' + tx.id"
+                                    class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[11px] font-semibold bg-[var(--primary)] text-[var(--on-primary)] hover:bg-[var(--primary-container)] no-underline whitespace-nowrap"
+                                  >
+                                    <span>Tiếp tục thanh toán</span>
+                                  </a>
+                                  <button
+                                    type="button"
+                                    [attr.data-testid]="'settings-cancel-tx-' + tx.id"
+                                    [disabled]="cancellingTxId() === tx.id"
+                                    (click)="onCancelPendingTransaction(tx)"
+                                    class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[11px] font-semibold border border-[var(--error)] text-[var(--error)] bg-transparent hover:bg-[var(--error-soft)] cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                                  >
+                                    <span>{{ cancellingTxId() === tx.id ? 'Đang hủy...' : 'Hủy đơn' }}</span>
+                                  </button>
+                                </div>
+                              } @else {
+                                <span class="text-[var(--on-surface-variant)]">—</span>
+                              }
+                            </td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
                   </div>
                 }
               </section>
@@ -1122,11 +1331,13 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
 export class SettingsPageComponent implements OnInit, OnDestroy {
   readonly settingsService = inject(SettingsService);
   readonly calendarService = inject(CalendarIntegrationService);
+  private readonly billingService = inject(BillingService);
   private readonly authService = inject(AuthService);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly fb = inject(FormBuilder);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
-  private readonly messageService = inject(MessageService, { optional: true });
+  private readonly appToast = inject(AppToastService);
   private readonly confirmationService = inject(ConfirmationService, { optional: true });
 
   readonly preferences = this.settingsService.preferences;
@@ -1140,6 +1351,12 @@ export class SettingsPageComponent implements OnInit, OnDestroy {
   readonly exportLoading = this.settingsService.exportLoading;
   readonly exportError = this.settingsService.exportError;
 
+  readonly billingConfig = signal<BillingConfigResponseDTO | null>(null);
+  readonly billingTransactions = signal<PaymentTransactionDTO[]>([]);
+  readonly transactionsLoading = signal<boolean>(false);
+  readonly transactionsError = signal<string | null>(null);
+  readonly cancellingTxId = signal<string | null>(null);
+
   readonly activeTab = signal<SettingsTab>('general');
   readonly returnUrl = signal<string | null>(null);
   readonly autoOpen = signal<boolean>(false);
@@ -1147,6 +1364,28 @@ export class SettingsPageComponent implements OnInit, OnDestroy {
 
   readonly userTier = computed<string>(() => {
     return (this.authService.currentUser()?.tier || 'FREE').toUpperCase();
+  });
+
+  readonly isPremiumUser = computed<boolean>(() => {
+    return this.userTier() === 'PREMIUM' || this.userTier() === 'PRO';
+  });
+
+  readonly userTimezone = computed<string>(() => {
+    const profileTz = this.settingsService.profile?.()?.timezone;
+    return profileTz && profileTz.trim().length > 0 ? profileTz : 'Asia/Ho_Chi_Minh';
+  });
+
+  readonly premiumExpiresAt = computed<string | null>(() => {
+    return (
+      this.settingsService.profile?.()?.premium_expires_at ??
+      this.authService.currentUser()?.premiumExpiresAt ??
+      null
+    );
+  });
+
+  readonly formattedPremiumExpiry = computed<string | null>(() => {
+    const iso = this.premiumExpiresAt();
+    return iso ? this.formatDateInUserTimezone(iso) : null;
   });
 
   readonly quotaUsagePercent = computed<number>(() => {
@@ -1175,6 +1414,9 @@ export class SettingsPageComponent implements OnInit, OnDestroy {
     this.calendarService.loadStatus().subscribe();
     void this.settingsService.loadQuota();
     void this.settingsService.loadWebcalStatus();
+    void this.settingsService.loadProfile?.();
+    this.loadBillingConfig();
+    this.loadBillingTransactions();
 
     const snapshotParams = this.route.snapshot.queryParamMap;
     const initialReturnUrl = snapshotParams.get('returnUrl');
@@ -1187,11 +1429,11 @@ export class SettingsPageComponent implements OnInit, OnDestroy {
     }
 
     const initialFocus = snapshotParams.get('focus');
-    const initialTab = snapshotParams.get('tab') as SettingsTab | null;
+    const initialTab = this.resolveTabParam(snapshotParams.get('tab'));
     if (initialFocus === 'calendar') {
       this.activeTab.set('calendar');
       setTimeout(() => this.scrollToGoogleCalendarSection(), 100);
-    } else if (initialTab && this.isValidTab(initialTab)) {
+    } else if (initialTab) {
       this.activeTab.set(initialTab);
     }
 
@@ -1215,8 +1457,8 @@ export class SettingsPageComponent implements OnInit, OnDestroy {
         this.activeTab.set('calendar');
         return;
       }
-      const tab = params.get('tab') as SettingsTab | null;
-      if (tab && this.isValidTab(tab)) {
+      const tab = this.resolveTabParam(params.get('tab'));
+      if (tab) {
         if (tab !== this.activeTab()) {
           this.activeTab.set(tab);
         }
@@ -1239,6 +1481,16 @@ export class SettingsPageComponent implements OnInit, OnDestroy {
 
   private isValidTab(tab: string): tab is SettingsTab {
     return ['general', 'ai', 'calendar', 'security'].includes(tab);
+  }
+
+  private resolveTabParam(rawTab: string | null): SettingsTab | null {
+    if (!rawTab) {
+      return null;
+    }
+    if (rawTab === 'billing') {
+      return 'ai';
+    }
+    return this.isValidTab(rawTab) ? rawTab : null;
   }
 
   setTab(tab: SettingsTab): void {
@@ -1293,6 +1545,10 @@ export class SettingsPageComponent implements OnInit, OnDestroy {
   }
 
   onDisconnectGoogleCalendar(): void {
+    const executeDisconnect = (): void => {
+      this.calendarService.disconnectGoogleCalendar().subscribe();
+    };
+
     if (this.confirmationService) {
       this.confirmationService.confirm({
         message:
@@ -1302,15 +1558,12 @@ export class SettingsPageComponent implements OnInit, OnDestroy {
         acceptLabel: 'Ngắt kết nối',
         rejectLabel: 'Giữ liên kết',
         acceptButtonStyleClass: 'p-button-danger',
-        accept: () => {
-          this.calendarService.disconnectGoogleCalendar().subscribe();
-        },
+        accept: executeDisconnect,
       });
-    } else {
-      if (confirm('Bạn có chắc chắn muốn ngắt kết nối Google Calendar?')) {
-        this.calendarService.disconnectGoogleCalendar().subscribe();
-      }
+      return;
     }
+
+    executeDisconnect();
   }
 
   scrollToSection(event: Event, sectionId: string): void {
@@ -1326,25 +1579,202 @@ export class SettingsPageComponent implements OnInit, OnDestroy {
     val: ReturnType<typeof this.preferences>[K]
   ): void {
     this.settingsService.savePreferences({ [key]: val });
-    this.messageService?.add({
-      severity: 'success',
-      summary: 'Đã lưu tùy chọn',
-      detail: 'Tùy chọn học tập đã được cập nhật thành công.',
-      life: 2500,
-    });
+    this.appToast.success(
+      'Đã lưu tùy chọn',
+      'Tùy chọn học tập đã được cập nhật thành công.',
+      { life: 2500 },
+    );
   }
 
   reloadQuota(): void {
     void this.settingsService.loadQuota();
   }
 
+  loadBillingConfig(): void {
+    this.billingService
+      .getBillingConfig()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (cfg) => this.billingConfig.set(cfg),
+        error: () => {
+          // Fail-closed to Free Beta notice when config is unreachable
+        },
+      });
+  }
+
+  loadBillingTransactions(): void {
+    this.transactionsLoading.set(true);
+    this.transactionsError.set(null);
+
+    this.billingService
+      .listTransactions()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (list) => {
+          this.billingTransactions.set(list);
+          this.transactionsLoading.set(false);
+        },
+        error: () => {
+          this.transactionsLoading.set(false);
+          this.transactionsError.set('Không thể tải lịch sử giao dịch thanh toán. Vui lòng thử lại.');
+        },
+      });
+  }
+
   onUpgradePlan(): void {
-    this.messageService?.add({
-      severity: 'info',
-      summary: 'Gói dịch vụ (Free Beta)',
-      detail: 'FocusFlow đang trong giai đoạn Free Beta — gói Premium sẽ sớm mở bán.',
-      life: 4000,
-    });
+    const cfg = this.billingConfig();
+    if (cfg?.checkout_enabled) {
+      void this.router.navigate(['/checkout']);
+      return;
+    }
+    if (cfg?.release_mode === 'FREE_BETA') {
+      this.appToast.info(
+        'Gói dịch vụ (Free Beta)',
+        cfg.status_message ||
+          'FocusFlow đang trong giai đoạn Free Beta — gói Premium sẽ sớm mở bán.',
+        { life: 4000 },
+      );
+      return;
+    }
+    void this.router.navigate(['/checkout']);
+  }
+
+  onCancelPendingTransaction(tx: PaymentTransactionDTO): void {
+    if (tx.status !== 'PENDING' || this.cancellingTxId() !== null) {
+      return;
+    }
+
+    const executeCancel = () => {
+      this.cancellingTxId.set(tx.id);
+      this.billingService
+        .cancelTransaction(tx.id)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (updated) => {
+            this.cancellingTxId.set(null);
+            this.billingTransactions.update((items) =>
+              items.map((item) => (item.id === updated.id ? updated : item)),
+            );
+            this.appToast.info(
+              'Đã hủy đơn thanh toán',
+              `Đơn ${tx.transaction_ref} đã được chuyển sang trạng thái Đã hủy.`,
+              { life: 3500 },
+            );
+          },
+          error: () => {
+            this.cancellingTxId.set(null);
+            this.appToast.error(
+              'Không thể hủy đơn',
+              'Đơn thanh toán có thể đã thay đổi trạng thái. Vui lòng làm mới danh sách.',
+              { life: 4000 },
+            );
+          },
+        });
+    };
+
+    if (this.confirmationService) {
+      this.confirmationService.confirm({
+        message: `Bạn có chắc chắn muốn hủy đơn thanh toán ${tx.transaction_ref} không?`,
+        header: 'Hủy đơn thanh toán',
+        icon: 'pi pi-exclamation-triangle',
+        acceptLabel: 'Hủy đơn',
+        rejectLabel: 'Giữ lại',
+        acceptButtonStyleClass: 'p-button-danger',
+        accept: executeCancel,
+      });
+      return;
+    }
+    executeCancel();
+  }
+
+  formatDateInUserTimezone(isoDate: string): string {
+    const parsed = new Date(isoDate);
+    if (Number.isNaN(parsed.getTime())) {
+      return isoDate;
+    }
+    try {
+      return new Intl.DateTimeFormat('vi-VN', {
+        timeZone: this.userTimezone(),
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+      }).format(parsed);
+    } catch {
+      return new Intl.DateTimeFormat('vi-VN', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+      }).format(parsed);
+    }
+  }
+
+  billingPlanLabel(planCode: string): string {
+    return planCode === 'PREMIUM_YEARLY' ? 'Premium Hàng Năm' : 'Premium Hàng Tháng';
+  }
+
+  billingMethodLabel(method: BillingPaymentMethod): string {
+    switch (method) {
+      case 'VIETQR':
+        return 'VietQR';
+      case 'MOMO':
+        return 'Ví MoMo';
+      case 'VNPAY':
+        return 'VNPay';
+    }
+  }
+
+  txStatusLabel(status: string): string {
+    switch ((status || '').toUpperCase()) {
+      case 'PAID':
+      case 'COMPLETED':
+        return 'Đã thanh toán';
+      case 'PENDING':
+        return 'Đang chờ';
+      case 'EXPIRED':
+        return 'Hết hạn';
+      case 'FAILED':
+        return 'Thất bại';
+      case 'CANCELLED':
+        return 'Đã hủy';
+      default:
+        return status;
+    }
+  }
+
+  txStatusSeverity(
+    status: string,
+  ): 'success' | 'info' | 'warn' | 'danger' | 'secondary' | 'contrast' {
+    switch ((status || '').toUpperCase()) {
+      case 'PAID':
+      case 'COMPLETED':
+        return 'success';
+      case 'PENDING':
+        return 'warn';
+      case 'EXPIRED':
+      case 'FAILED':
+        return 'danger';
+      default:
+        return 'secondary';
+    }
+  }
+
+  txStatusIcon(status: string): string {
+    switch ((status || '').toUpperCase()) {
+      case 'PAID':
+      case 'COMPLETED':
+        return 'pi pi-check-circle';
+      case 'PENDING':
+        return 'pi pi-clock';
+      case 'EXPIRED':
+      case 'FAILED':
+        return 'pi pi-times-circle';
+      default:
+        return 'pi pi-ban';
+    }
   }
 
   reloadWebcalStatus(): void {
@@ -1358,19 +1788,17 @@ export class SettingsPageComponent implements OnInit, OnDestroy {
     }
     try {
       await navigator.clipboard.writeText(url);
-      this.messageService?.add({
-        severity: 'success',
-        summary: 'Đã sao chép liên kết',
-        detail: 'Địa chỉ WebCal feed đã được lưu vào bộ nhớ tạm.',
-        life: 3000,
-      });
+      this.appToast.success(
+        'Đã sao chép liên kết',
+        'Địa chỉ WebCal feed đã được lưu vào bộ nhớ tạm.',
+        { life: 3000 },
+      );
     } catch {
-      this.messageService?.add({
-        severity: 'warn',
-        summary: 'Sao chép thủ công',
-        detail: 'Hãy chọn và sao chép trực tiếp từ ô nhập liệu.',
-        life: 4000,
-      });
+      this.appToast.warn(
+        'Sao chép thủ công',
+        'Hãy chọn và sao chép trực tiếp từ ô nhập liệu.',
+        { life: 4000 },
+      );
     }
   }
 
@@ -1379,6 +1807,10 @@ export class SettingsPageComponent implements OnInit, OnDestroy {
   }
 
   onResetWebcalToken(): void {
+    const runRotate = (): void => {
+      void this.executeRotateWebcal();
+    };
+
     if (this.confirmationService) {
       this.confirmationService.confirm({
         message: 'Đặt lại token sẽ vô hiệu hóa tất cả các ứng dụng lịch đang đồng bộ. Bạn có chắc chắn muốn tiếp tục?',
@@ -1386,18 +1818,19 @@ export class SettingsPageComponent implements OnInit, OnDestroy {
         icon: 'pi pi-refresh',
         acceptLabel: 'Xác nhận tạo mới',
         rejectLabel: 'Hủy',
-        accept: () => {
-          void this.executeRotateWebcal();
-        },
+        accept: runRotate,
       });
-    } else {
-      if (confirm('Đặt lại token sẽ vô hiệu hóa tất cả các ứng dụng lịch đang đồng bộ. Tiếp tục?')) {
-        void this.executeRotateWebcal();
-      }
+      return;
     }
+
+    runRotate();
   }
 
   onRevokeWebcalToken(): void {
+    const runRevoke = (): void => {
+      void this.executeRevokeWebcal();
+    };
+
     if (this.confirmationService) {
       this.confirmationService.confirm({
         message: 'Thu hồi liên kết sẽ ngắt đồng bộ tất cả ứng dụng lịch đang dùng URL WebCal hiện tại. Bạn có chắc chắn?',
@@ -1406,54 +1839,55 @@ export class SettingsPageComponent implements OnInit, OnDestroy {
         acceptLabel: 'Thu hồi liên kết',
         rejectLabel: 'Hủy',
         acceptButtonStyleClass: 'p-button-danger',
-        accept: () => {
-          void this.executeRevokeWebcal();
-        },
+        accept: runRevoke,
       });
-    } else {
-      if (confirm('Thu hồi liên kết sẽ ngắt đồng bộ tất cả ứng dụng lịch đang dùng URL WebCal hiện tại. Tiếp tục?')) {
-        void this.executeRevokeWebcal();
-      }
+      return;
     }
+
+    runRevoke();
   }
 
   private async executeRotateWebcal(): Promise<void> {
     const res = await this.settingsService.rotateWebcalToken();
     if (!res) {
+      const err = this.webcalError();
+      if (err) {
+        this.appToast.error('Không thể tạo liên kết WebCal', err, { life: 4500 });
+      }
       return;
     }
-    this.messageService?.add({
-      severity: 'success',
-      summary: 'Đã tạo liên kết WebCal mới',
-      detail: 'Liên kết chỉ hiển thị một lần. Hãy sao chép và cập nhật vào ứng dụng lịch của bạn.',
-      life: 4500,
-    });
+    this.appToast.success(
+      'Đã tạo liên kết WebCal mới',
+      'Liên kết chỉ hiển thị một lần. Hãy sao chép và cập nhật vào ứng dụng lịch của bạn.',
+      { life: 4500 },
+    );
   }
 
   private async executeRevokeWebcal(): Promise<void> {
     const ok = await this.settingsService.revokeWebcalToken();
     if (!ok) {
+      const err = this.webcalError();
+      if (err) {
+        this.appToast.error('Không thể thu hồi liên kết WebCal', err, { life: 4500 });
+      }
       return;
     }
-    this.messageService?.add({
-      severity: 'info',
-      summary: 'Đã thu hồi liên kết WebCal',
-      detail: 'Liên kết WebCal cũ đã bị vô hiệu hóa hoàn toàn.',
-      life: 4000,
-    });
+    this.appToast.info(
+      'Đã thu hồi liên kết WebCal',
+      'Liên kết WebCal cũ đã bị vô hiệu hóa hoàn toàn.',
+      { life: 4000 },
+    );
   }
 
   async onExportData(): Promise<void> {
     const snapshot = await this.settingsService.exportAccountData();
     if (!snapshot) {
-      this.messageService?.add({
-        severity: 'error',
-        summary: 'Lỗi xuất dữ liệu',
-        detail:
-          this.exportError() ||
+      this.appToast.error(
+        'Lỗi xuất dữ liệu',
+        this.exportError() ||
           'Không thể xuất dữ liệu cá nhân lúc này. Vui lòng thử lại sau.',
-        life: 5000,
-      });
+        { life: 5000 },
+      );
       return;
     }
 
@@ -1465,12 +1899,11 @@ export class SettingsPageComponent implements OnInit, OnDestroy {
     a.download = `focusflow-account-export-${dateStamp}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    this.messageService?.add({
-      severity: 'success',
-      summary: 'Đã xuất dữ liệu',
-      detail: 'Tệp JSON chứa toàn bộ dữ liệu học tập cá nhân từ máy chủ đã được tải về.',
-      life: 4000,
-    });
+    this.appToast.success(
+      'Đã xuất dữ liệu',
+      'Tệp JSON chứa toàn bộ dữ liệu học tập cá nhân từ máy chủ đã được tải về.',
+      { life: 4000 },
+    );
   }
 
   checkPasswordStrength(): void {
@@ -1498,7 +1931,28 @@ export class SettingsPageComponent implements OnInit, OnDestroy {
   }
 
   async onChangePassword(): Promise<void> {
-    if (this.passwordForm.invalid || this.passwordsMismatch() || !this.isPasswordStrong()) {
+    if (this.passwordForm.invalid) {
+      this.passwordForm.markAllAsTouched();
+      this.appToast.warn(
+        'Thông tin chưa hợp lệ',
+        'Vui lòng nhập đầy đủ mật khẩu hiện tại, mật khẩu mới và xác nhận mật khẩu.',
+      );
+      return;
+    }
+    if (!this.isPasswordStrong()) {
+      this.passwordForm.markAllAsTouched();
+      this.appToast.warn(
+        'Mật khẩu chưa đủ mạnh',
+        'Mật khẩu mới cần tối thiểu 8 ký tự, gồm chữ hoa, chữ thường và số hoặc ký tự đặc biệt.',
+      );
+      return;
+    }
+    if (this.passwordsMismatch()) {
+      this.passwordForm.markAllAsTouched();
+      this.appToast.warn(
+        'Mật khẩu không khớp',
+        'Mật khẩu xác nhận không trùng khớp với mật khẩu mới.',
+      );
       return;
     }
 
@@ -1514,19 +1968,17 @@ export class SettingsPageComponent implements OnInit, OnDestroy {
       this.hasLower.set(false);
       this.hasNumberOrSpecial.set(false);
 
-      this.messageService?.add({
-        severity: 'success',
-        summary: 'Đổi mật khẩu thành công',
-        detail: 'Mật khẩu đã được cập nhật. Mọi phiên đăng nhập cũ đã được thu hồi.',
-        life: 5000,
-      });
+      this.appToast.success(
+        'Đổi mật khẩu thành công',
+        'Mật khẩu đã được cập nhật. Mọi phiên đăng nhập cũ đã được thu hồi.',
+        { life: 5000 },
+      );
     } catch {
-      this.messageService?.add({
-        severity: 'error',
-        summary: 'Lỗi đổi mật khẩu',
-        detail: 'Mật khẩu hiện tại không chính xác hoặc không đáp ứng tiêu chuẩn an toàn.',
-        life: 5000,
-      });
+      this.appToast.error(
+        'Lỗi đổi mật khẩu',
+        'Mật khẩu hiện tại không chính xác hoặc không đáp ứng tiêu chuẩn an toàn.',
+        { life: 5000 },
+      );
     }
   }
 

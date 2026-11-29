@@ -316,35 +316,44 @@
       <!-- COMPACT HORIZONTAL SUMMARY BAR -->
       <div
         data-testid="ai-cognitive-estimate-box"
-        class="rounded-xl bg-[#EBF3EE]/60 border border-[#246B4A]/20 px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+        class="rounded-xl bg-[#EBF3EE]/60 border border-[#246B4A]/20 px-5 py-3.5 space-y-2"
       >
-        <div class="flex items-center gap-2.5">
-          <span class="material-symbols-outlined text-[#246B4A] text-[20px] shrink-0" aria-hidden="true">
-            auto_awesome
-          </span>
-          <span class="text-xs sm:text-sm font-semibold text-[#111111]">
-            Khối lượng lộ trình dự kiến:
-          </span>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div class="flex items-center gap-2.5">
+            <span class="material-symbols-outlined text-[#246B4A] text-[20px] shrink-0" aria-hidden="true">
+              auto_awesome
+            </span>
+            <span class="text-xs sm:text-sm font-semibold text-[#111111]">
+              Tóm tắt cam kết học tập:
+            </span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5 sm:gap-3.5 text-xs sm:text-sm text-[#555555]">
+            <div class="flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#246B4A]" aria-hidden="true"></span>
+              <span><strong class="font-mono text-[#111111]">~{{ remainingWeeks() }} tuần</strong></span>
+            </div>
+
+            <span class="text-[#DCDCDC]" aria-hidden="true">•</span>
+
+            <div class="flex items-center gap-1.5">
+              <span>Tổng <strong class="font-mono text-[#111111]">{{ totalEstimatedHours() }} giờ học cam kết</strong></span>
+            </div>
+
+            <span class="text-[#DCDCDC]" aria-hidden="true">•</span>
+
+            <div class="flex items-center gap-1.5">
+              <span><strong class="font-mono text-[#246B4A]">{{ estimatedPomodoros() }} phiên Pomodoro</strong></span>
+            </div>
+          </div>
         </div>
 
-        <div class="flex flex-wrap items-center gap-3 sm:gap-5 text-xs sm:text-sm text-[#555555]">
-          <div class="flex items-center gap-1.5">
-            <span class="w-1.5 h-1.5 rounded-full bg-[#246B4A]" aria-hidden="true"></span>
-            <span>Tổng <strong class="font-mono text-[#111111]">{{ totalEstimatedHours() }} giờ học</strong></span>
-          </div>
-
-          <span class="text-[#DCDCDC] hidden sm:inline" aria-hidden="true">|</span>
-
-          <div class="flex items-center gap-1.5">
-            <span>Tương đương <strong class="font-mono text-[#246B4A]">{{ estimatedPomodoros() }} phiên Pomodoro</strong></span>
-          </div>
-
-          <span class="text-[#DCDCDC] hidden sm:inline" aria-hidden="true">|</span>
-
-          <div class="flex items-center gap-1.5">
-            <span>Chia thành <strong class="font-mono text-[#111111]">{{ estimatedMilestones() }} cột mốc kiến thức</strong></span>
-          </div>
-        </div>
+        <p
+          data-testid="ai-milestone-depth-note"
+          class="text-xs text-[#555555] leading-relaxed pl-0 sm:pl-7"
+        >
+          AI sẽ tự động phân rã các giai đoạn và cột mốc dựa theo độ sâu thực tế của chủ đề.
+        </p>
       </div>
     </div>
   </div>

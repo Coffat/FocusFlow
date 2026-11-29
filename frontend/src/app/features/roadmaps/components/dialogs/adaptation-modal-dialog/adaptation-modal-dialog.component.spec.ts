@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { AdaptationModalDialogComponent } from './adaptation-modal-dialog.component';
 
@@ -9,6 +10,7 @@ describe('AdaptationModalDialogComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [AdaptationModalDialogComponent],
+      providers: [provideNoopAnimations()],
     }).compileComponents();
 
     fixture = TestBed.createComponent(AdaptationModalDialogComponent);
@@ -18,7 +20,7 @@ describe('AdaptationModalDialogComponent', () => {
     fixture.detectChanges();
   });
 
-  it('hiển thị đầy đủ 3 phương án thích ứng và chọn mặc định DOMINO_SHIFT', () => {
+  it('hiển thị đầy đủ 3 phương án thích ứng và chọn mặc định DOMINO_SHIFT ở chế độ overdue_recovery', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('[role="dialog"]')).toBeTruthy();
     expect(compiled.textContent).toContain('Tái cân bằng lộ trình học tập');
@@ -80,5 +82,87 @@ describe('AdaptationModalDialogComponent', () => {
 
     expect(errorBanner?.textContent).toContain('Không thể tái tối ưu lịch học.');
     expect(confirmBtn.disabled).toBe(true);
+  });
+
+  it('chế độ resume_domino hiển thị xác nhận Domino Shift trực tiếp và khóa nút khi có Soft Overflow chưa tích checkbox', () => {
+    const confirmSpy = vi.fn();
+    component.confirmAdaptation.subscribe(confirmSpy);
+
+    fixture.componentRef.setInput('mode', 'resume_domino');
+    fixture.componentRef.setInput('roadmapTitle', 'AWS SAA');
+    fixture.componentRef.setInput('softOverflowWarnings', [
+      {
+        task_index: 0,
+        task_title: 'Thực hành IAM Policy',
+        scheduled_date: '2026-12-03',
+        overflow_minutes: 15,
+        message: 'Tràn 15 phút cuối khung giờ.',
+      },
+    ]);
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.textContent).toContain('Tiếp tục lộ trình (Domino Shift)');
+    expect(compiled.querySelector('[data-testid="resume-domino-summary-box"]')).toBeTruthy();
+    const softPanel = compiled.querySelector('[data-testid="adaptation-soft-overflow-panel"]');
+    expect(softPanel?.textContent).toContain('Thực hành IAM Policy');
+    expect(softPanel?.textContent).toContain('+15 phút');
+
+    const confirmBtn = compiled.querySelector(
+      '[data-testid="adaptation-confirm-btn"]'
+    ) as HTMLButtonElement;
+    expect(confirmBtn.disabled).toBe(true);
+
+    const checkbox = compiled.querySelector(
+      '[data-testid="adaptation-soft-overflow-checkbox"]'
+    ) as HTMLInputElement;
+    checkbox.click();
+    fixture.detectChanges();
+
+    expect(confirmBtn.disabled).toBe(false);
+    confirmBtn.click();
+
+    expect(confirmSpy).toHaveBeenCalledWith({
+      strategy: 'DOMINO_SHIFT',
+      roadmapId: 'rm-2',
+      confirmSoftOverflow: true,
+    });
+  });
+
+  it('chế độ resume_domino với softOverflowRequired=true và warnings rỗng vẫn hiển thị checkbox và khóa nút xác nhận cho đến khi tích', () => {
+    const confirmSpy = vi.fn();
+    component.confirmAdaptation.subscribe(confirmSpy);
+
+    fixture.componentRef.setInput('mode', 'resume_domino');
+    fixture.componentRef.setInput('roadmapTitle', 'AWS SAA');
+    fixture.componentRef.setInput('softOverflowRequired', true);
+    fixture.componentRef.setInput('softOverflowWarnings', []);
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const softPanel = compiled.querySelector('[data-testid="adaptation-soft-overflow-panel"]');
+    expect(softPanel).toBeTruthy();
+
+    const confirmBtn = compiled.querySelector(
+      '[data-testid="adaptation-confirm-btn"]'
+    ) as HTMLButtonElement;
+    expect(confirmBtn.disabled).toBe(true);
+
+    const checkbox = compiled.querySelector(
+      '[data-testid="adaptation-soft-overflow-checkbox"]'
+    ) as HTMLInputElement;
+    expect(checkbox).toBeTruthy();
+
+    checkbox.click();
+    fixture.detectChanges();
+
+    expect(confirmBtn.disabled).toBe(false);
+    confirmBtn.click();
+
+    expect(confirmSpy).toHaveBeenCalledWith({
+      strategy: 'DOMINO_SHIFT',
+      roadmapId: 'rm-2',
+      confirmSoftOverflow: true,
+    });
   });
 });

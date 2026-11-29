@@ -7,15 +7,15 @@ import { Component, ChangeDetectionStrategy, input, computed } from '@angular/co
   template: `
     @if (message() || title()) {
       <div [class]="containerClasses()" [attr.role]="ariaRole()">
-        <span class="material-symbols-outlined" [class]="iconClasses()">
+        <span class="material-symbols-outlined" [class]="iconClasses()" aria-hidden="true">
           {{ iconName() }}
         </span>
-        <div class="leading-relaxed">
+        <div class="min-w-0 flex-1 leading-relaxed [text-wrap:pretty]">
           @if (title()) {
             @if (type() === 'session-lock') {
-              <span class="font-semibold text-on-surface">{{ title() }}: </span>
+              <span class="font-semibold text-[var(--on-surface)]">{{ title() }}: </span>
             } @else {
-              <div class="font-semibold mb-0.5">{{ title() }}</div>
+              <div class="mb-0.5 font-semibold text-[var(--on-surface)]">{{ title() }}</div>
             }
           }
           @if (message()) {
@@ -51,28 +51,28 @@ export class AuthNoticeBannerComponent {
   readonly containerClasses = computed(() => {
     switch (this.type()) {
       case 'error':
-        return 'mb-5 p-3.5 rounded-lg bg-[#ffdad6] dark:bg-error-container/30 text-[#93000a] dark:text-error text-xs font-sans flex items-start gap-2.5 border border-[#ba1a1a]/20 dark:border-error/30';
+        return 'mb-5 flex items-start gap-2.5 rounded-2xl border border-[var(--error)]/25 bg-[var(--error-soft)] p-3.5 font-sans text-xs text-[var(--on-surface)]';
       case 'success':
-        return 'mb-5 p-3.5 rounded-lg bg-[#aaf2c8]/30 dark:bg-emerald-950/30 text-[#005234] dark:text-emerald-300 text-xs font-sans flex items-start gap-2.5 border border-[#005234]/20 dark:border-emerald-800/30';
+        return 'mb-5 flex items-start gap-2.5 rounded-2xl border border-[var(--primary)]/25 bg-[var(--primary-soft)] p-3.5 font-sans text-xs text-[var(--on-surface)]';
       case 'session-lock':
-        return 'p-3.5 rounded-lg border border-outline-variant bg-surface text-secondary text-xs font-sans flex items-start gap-3';
+        return 'flex items-start gap-3 rounded-2xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] p-3.5 font-sans text-xs text-[var(--on-surface-variant)]';
       case 'info':
       default:
-        return 'mb-5 p-3.5 rounded-lg bg-[#f0dbff] dark:bg-primary-container/20 text-[#583878] dark:text-on-primary-container text-xs font-sans flex items-start gap-2.5 border border-[#715091]/20 dark:border-outline-variant/30';
+        return 'mb-5 flex items-start gap-2.5 rounded-2xl border border-[var(--warning)]/25 bg-[var(--warning-soft)] p-3.5 font-sans text-xs text-[var(--on-surface)]';
     }
   });
 
   readonly iconClasses = computed(() => {
     switch (this.type()) {
       case 'error':
-        return 'text-[18px] text-[#ba1a1a] dark:text-error shrink-0';
+        return 'shrink-0 text-[18px] text-[var(--error)]';
       case 'success':
-        return 'text-[18px] text-[#005234] dark:text-emerald-400 shrink-0';
+        return 'shrink-0 text-[18px] text-[var(--primary)]';
       case 'session-lock':
-        return 'text-base text-primary mt-0.5 shrink-0';
+        return 'mt-0.5 shrink-0 text-base text-primary text-[var(--primary)]';
       case 'info':
       default:
-        return 'text-[18px] text-[#583878] dark:text-primary shrink-0';
+        return 'shrink-0 text-[18px] text-[var(--warning)]';
     }
   });
 }

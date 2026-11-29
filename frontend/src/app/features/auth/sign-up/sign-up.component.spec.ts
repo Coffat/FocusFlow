@@ -4,6 +4,7 @@ import { Subject, of, throwError, Observable } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
 import { SignUpComponent } from './sign-up.component';
 import { AuthService } from '../../../core/services/auth.service';
+import { AppToastService } from '../../../core/services/app-toast.service';
 import { GoogleSsoService } from '../../../core/services/google-sso.service';
 import { TranslationService } from '../../../core/services/translation.service';
 import { MessageResponse, LoginResponse } from '../../../models/auth.interface';
@@ -193,6 +194,8 @@ describe('SignUpComponent', () => {
     });
 
     it('should submit registration and navigate to verify-otp with query params on success', () => {
+      const appToast = TestBed.inject(AppToastService);
+      const infoSpy = vi.spyOn(appToast, 'info');
       mockAuthService.requestRegisterOtp.mockReturnValue(of(mockMessageResponse));
 
       component.signUpForm.setValue({
@@ -210,6 +213,10 @@ describe('SignUpComponent', () => {
         email: 'elena@institute.ac.uk',
         password: 'P@ssword123!'
       });
+      expect(infoSpy).toHaveBeenCalledWith(
+        'Đã gửi mã xác thực OTP',
+        'Vui lòng kiểm tra hộp thư email của bạn.',
+      );
       expect(sessionStorage.getItem('pending_register_email')).toBe('elena@institute.ac.uk');
       expect(router.navigate).toHaveBeenCalledWith(['/verify-otp'], {
         queryParams: { email: 'elena@institute.ac.uk', flow: 'register' }
@@ -249,6 +256,8 @@ describe('SignUpComponent', () => {
     });
 
     it('should handle Google SSO credential and navigate to dashboard', () => {
+      const appToast = TestBed.inject(AppToastService);
+      const successSpy = vi.spyOn(appToast, 'success');
       mockAuthService.signInWithGoogle.mockReturnValue(of(mockLoginResponse));
       credentialSubject.next('google-credential-abc');
 
@@ -256,6 +265,10 @@ describe('SignUpComponent', () => {
         idToken: 'google-credential-abc',
         accessToken: ''
       });
+      expect(successSpy).toHaveBeenCalledWith(
+        'Đăng nhập thành công',
+        'Chào mừng bạn đến với FocusFlow.',
+      );
       expect(router.navigate).toHaveBeenCalledWith(['/dashboard']);
     });
   });

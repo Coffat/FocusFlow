@@ -13,6 +13,8 @@ import { RoadmapService } from '../../../services/roadmap.service';
 import { ProposedTaskItemSchema } from '../../../models/roadmap.model';
 import { CalendarIntegrationService } from '../../../../../core/services/calendar-integration.service';
 import { AvailabilityService } from '../../../../../core/services/availability.service';
+import { TaskResourceListComponent } from '../../../../../shared/components/task-resource-list/task-resource-list.component';
+import { normalizeTaskResources } from '../../../../../shared/components/task-resource-list/task-resource.utils';
 
 export interface ScheduleViewResourceItem {
   title: string;
@@ -85,7 +87,7 @@ function getDayOfWeekLabel(dateStr: string): string {
 @Component({
   selector: 'app-schedule-proposal-dialog',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, TaskResourceListComponent],
   templateUrl: './schedule-proposal-dialog.component.html',
   styleUrl: './schedule-proposal-dialog.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -398,31 +400,20 @@ export class ScheduleProposalDialogComponent implements OnInit {
     return `${start} – ${end}`;
   }
 
-  getTaskResources(task: ProposedTaskItemSchema): ScheduleViewResourceItem[] {
-    const learningRes = task.learning_resources ?? [];
-    const altRes = task.resources ?? [];
-    const combined = [...learningRes, ...altRes];
-    const seen = new Set<string>();
-    const result: ScheduleViewResourceItem[] = [];
+  getTaskRawResources(task: ProposedTaskItemSchema): unknown[] {
+    return [...(task.learning_resources ?? []), ...(task.resources ?? [])];
+  }
 
-    for (const item of combined) {
-      if (!item || typeof item !== 'object') continue;
-      const rec = item as Record<string, unknown>;
-      const title = typeof rec['title'] === 'string' ? rec['title'].trim() : '';
-      const url = typeof rec['url'] === 'string' ? rec['url'].trim() : '';
-      if (!title || !url) continue;
-      const key = `${title}|${url}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      const resourceType =
-        typeof rec['resource_type'] === 'string' && rec['resource_type']
-          ? rec['resource_type']
-          : typeof rec['type'] === 'string' && rec['type']
-            ? rec['type']
-            : 'DOCS';
-      result.push({ title, url, resourceType });
-    }
-    return result;
+  hasTaskResources(task: ProposedTaskItemSchema): boolean {
+    return normalizeTaskResources(this.getTaskRawResources(task)).length > 0;
+  }
+
+  getTaskResources(task: ProposedTaskItemSchema): ScheduleViewResourceItem[] {
+    return normalizeTaskResources(this.getTaskRawResources(task)).map((res) => ({
+      title: res.title,
+      url: res.url,
+      resourceType: res.type,
+    }));
   }
 
   formatUnscheduledReason(reason: string | null | undefined): string {

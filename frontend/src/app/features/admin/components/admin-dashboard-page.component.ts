@@ -17,6 +17,8 @@ import {
   CardTitleDirective,
 } from '../../../shared/ui/card/card.component';
 import { AdminStatusService } from '../services/admin-status.service';
+import { AdminBillingPanelComponent } from './admin-billing-panel.component';
+import { AdminTelemetryPanelComponent } from './admin-telemetry-panel.component';
 
 @Component({
   selector: 'app-admin-dashboard-page',
@@ -29,9 +31,11 @@ import { AdminStatusService } from '../services/admin-status.service';
     CardHeaderDirective,
     CardTitleDirective,
     CardDescriptionDirective,
+    AdminBillingPanelComponent,
+    AdminTelemetryPanelComponent,
   ],
   template: `
-    <div class="max-w-4xl mx-auto w-full p-6 space-y-6">
+    <div class="max-w-6xl mx-auto w-full p-4 sm:p-6 space-y-6">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 class="text-2xl font-bold tracking-tight">Cổng Quản Trị Hệ Thống (Admin Portal)</h1>
@@ -99,7 +103,7 @@ import { AdminStatusService } from '../services/admin-status.service';
         <app-card>
           <div appCardHeader class="pb-2">
             <h2 appCardTitle class="text-base font-semibold" data-testid="admin-honest-status-title">
-              Cổng Quản Trị chưa được kích hoạt trong bản phát hành hiện tại
+              Trạng thái phân hệ Cổng Quản Trị
             </h2>
             <p appCardDescription>
               Bảo vệ tuyến đường bằng quyền ADMIN (Route Guard + Backend RBAC)
@@ -110,19 +114,34 @@ import { AdminStatusService } from '../services/admin-status.service';
             <p class="text-[var(--foreground)] leading-relaxed">
               {{ statusMessage() }}
             </p>
+            <div class="flex flex-wrap gap-2">
+              <span appBadge variant="default" data-testid="admin-feature-uc27-active">
+                UC-27 Đối soát thanh toán: Đã kích hoạt
+              </span>
+              <span appBadge variant="default" data-testid="admin-feature-uc28-active">
+                UC-28 Giám sát AI Quality Telemetry: Đã kích hoạt
+              </span>
+              <span appBadge variant="secondary" data-testid="admin-feature-uc26-inactive">
+                UC-26 Quản lý tài khoản &amp; hạn ngạch: Chưa kích hoạt
+              </span>
+            </div>
             <p class="leading-relaxed">
-              Các API giám sát AI telemetry (UC-28) và quản lý tài khoản / hạn ngạch người học (UC-26) chưa được bật ở máy chủ trong phiên bản này. Hệ thống không hiển thị số liệu giả lập hay thao tác cộng hạn ngạch cục bộ.
+              Phân hệ Quản lý tài khoản &amp; hạn ngạch người học (UC-26) chưa được kích hoạt ở máy chủ trong phiên bản này. Hệ thống không hiển thị số liệu giả lập hay thao tác cộng hạn ngạch cục bộ.
             </p>
             <div>
               <a
                 routerLink="/dashboard"
-                class="inline-flex items-center text-xs font-semibold text-[#246B4A] hover:underline"
+                class="inline-flex items-center text-xs font-semibold text-[var(--primary)] hover:underline"
               >
                 &larr; Quay lại Bảng điều khiển học tập
               </a>
             </div>
           </div>
         </app-card>
+
+        <app-admin-telemetry-panel />
+
+        <app-admin-billing-panel />
       }
     </div>
   `,
@@ -135,7 +154,7 @@ export class AdminDashboardPageComponent implements OnInit {
   readonly forbidden = signal<boolean>(false);
   readonly errorMessage = signal<string | null>(null);
   readonly statusMessage = signal<string>(
-    'Cổng quản trị chưa được kích hoạt trong bản phát hành hiện tại.'
+    'Cổng quản trị đã kích hoạt Đối soát thanh toán (UC-27) và Giám sát chất lượng AI (UC-28). Tính năng Quản lý tài khoản & hạn ngạch người học (UC-26) chưa được kích hoạt.',
   );
 
   ngOnInit(): void {

@@ -45,6 +45,9 @@ describe('RoadmapService (WBS 6.3 AI Planning & Approval Store)', () => {
     status: 'INITIALIZED',
     start_date: '2026-11-02',
     target_date: '2026-12-30',
+    weekly_reschedule_budget: 3,
+    weekly_reschedule_used: 0,
+    weekly_reschedule_remaining: 3,
     created_at: '2026-10-30T08:00:00Z',
     updated_at: '2026-10-30T08:00:00Z',
     goal: {
@@ -1241,5 +1244,353 @@ describe('RoadmapService (WBS 6.3 AI Planning & Approval Store)', () => {
     expect(clearSpy).toHaveBeenCalledWith(mockRoadmap.id, 'PROPOSAL');
     expect(service.sseProgress().isStreaming).toBe(false);
     expect(service.sseProgress().stage).toBe('FAILED');
+  });
+
+  it('tích lũy streamingMilestones từ SSE chunk milestone_preview, reset khi validation_retry và xóa sạch khi completed', () => {
+    const stream$ = new Subject<AiStreamChunkEvent<unknown>>();
+    vi.spyOn(aiSseService, 'observeJobStream').mockReturnValue(stream$.asObservable());
+
+    service.generateMilestonesWithAi(mockRoadmap.id);
+    httpTesting
+      .expectOne(API_ENDPOINTS.ROADMAPS.MILESTONES_GENERATE_JOBS(mockRoadmap.id))
+      .flush({
+        job_id: 'job-preview-1',
+        reservation_id: 'res-preview-1',
+        roadmap_id: mockRoadmap.id,
+        job_type: 'MILESTONE_GEN',
+        status: 'RESERVED',
+        stream_url: '/api/v1/roadmaps/jobs/job-preview-1/stream',
+        jobId: 'job-preview-1',
+        reservationId: 'res-preview-1',
+        streamUrl: '/api/v1/roadmaps/jobs/job-preview-1/stream',
+      } satisfies SseJobTicketResponse);
+
+    stream$.next({
+      eventType: 'chunk',
+      stage: 'STREAMING',
+      progress: 38,
+      deltaText: 'Đang dựng cột mốc #1: Cú pháp Python',
+      payload: {
+        kind: 'milestone_preview',
+        streamed_count: 1,
+        milestone: {
+          sequence_order: 1,
+          phase_order: 1,
+          phase_name: 'Nền tảng',
+          title: 'Cú pháp Python',
+          description: 'Biến và vòng lặp',
+          estimated_effort_minutes: 180,
+        },
+      },
+    });
+    // Duplicate sequence_order 1 should update in place, not duplicate
+    stream$.next({
+      eventType: 'chunk',
+      stage: 'STREAMING',
+      progress: 41,
+      payload: {
+        kind: 'milestone_preview',
+        streamed_count: 1,
+        milestone: {
+          sequence_order: 1,
+          phase_order: 1,
+          phase_name: 'Nền tảng',
+          title: 'Cú pháp Python cơ bản',
+          description: 'Biến và vòng lặp',
+          estimated_effort_minutes: 240,
+        },
+      },
+    });
+
+    expect(service.streamingMilestones().length).toBe(1);
+    expect(service.streamingMilestones()[0].title).toBe('Cú pháp Python cơ bản');
+    expect(service.streamingMilestones()[0].phase_name).toBe('Nền tảng');
+
+    // validation_retry must reset streamingMilestones
+    stream$.next({
+      eventType: 'validation_retry',
+      stage: 'VALIDATING_TIER_1_2_3',
+      progress: 55,
+      retry_attempt: 1,
+    });
+    expect(service.streamingMilestones().length).toBe(0);
+    expect(service.sseProgress().message).toContain('kiểm định lại');
+
+    // completed must clear streamingMilestones & sync phase_name/phase_order
+    const finalMilestones = [
+      {
+        id: 'ms-final-1',
+        roadmap_id: mockRoadmap.id,
+        sequence_order: 1,
+        phase_order: 1,
+        phase_name: 'Nền tảng Python',
+        title: 'Cú pháp & Kiểu dữ liệu',
+        description: 'Mô tả chi tiết',
+        estimated_effort_minutes: 240,
+        learning_outcomes: ['Viết script Python sạch'],
+        completion_criteria: 'Hoàn thành 5 bài tập',
+        required_concepts: ['python_basics'],
+        unverified_concepts: [],
+        prerequisite_milestone_ids: [],
+        status: 'PENDING',
+        created_at: '2026-10-30T08:00:00Z',
+        updated_at: '2026-10-30T08:00:00Z',
+      },
+    ];
+    stream$.next({
+      eventType: 'completed',
+      stage: 'COMPLETED',
+      progress: 100,
+      payload: { milestones: finalMilestones },
+    });
+    stream$.complete();
+
+    httpTesting.expectOne(API_ENDPOINTS.ROADMAPS.DETAIL(mockRoadmap.id)).flush({
+      ...mockRoadmap,
+      milestones: finalMilestones,
+      official_schedule: null,
+      scheduled_tasks: [],
+      current_draft_proposal: null,
+    } satisfies RoadmapDetailResponse);
+
+    expect(service.streamingMilestones().length).toBe(0);
+    expect(service.editableMilestones()[0].phase_name).toBe('Nền tảng Python');
+    expect(service.editableMilestones()[0].phase_order).toBe(1);
+    expect(service.editableMilestones()[0].estimated_effort_minutes).toBe(240);
+  });
+
+  it('saveMilestones gửi đầy đủ estimated_effort_minutes, phase_name, phase_order và các trường sư phạm; addEditableMilestone mặc định 120 phút', () => {
+    service.addEditableMilestone('Cột mốc mới', 'Mô tả mới');
+    expect(service.editableMilestones()[0].estimated_effort_minutes).toBe(120);
+
+    service.editableMilestones.set([
+      {
+        id: 'ms-1',
+        milestone_id: 'ms-1',
+        sequence_order: 1,
+        phase_name: 'Giai đoạn Nền tảng',
+        phase_order: 1,
+        title: 'Cú pháp Python',
+        description: 'Nắm vững kiểu dữ liệu',
+        estimated_effort_minutes: 360,
+        learning_outcomes: ['Sử dụng list/dict thành thạo'],
+        completion_criteria: 'Pass quiz 80%',
+        required_concepts: ['variables', 'collections'],
+        unverified_concepts: ['pattern_matching'],
+        prerequisite_milestone_ids: [],
+      },
+    ]);
+
+    service.saveMilestones(mockRoadmap.id);
+    const putReq = httpTesting.expectOne(API_ENDPOINTS.ROADMAPS.MILESTONES(mockRoadmap.id));
+    expect(putReq.request.method).toBe('PUT');
+    expect(putReq.request.body.milestones).toEqual([
+      {
+        id: 'ms-1',
+        milestone_id: 'ms-1',
+        sequence_order: 1,
+        phase_name: 'Giai đoạn Nền tảng',
+        phase_order: 1,
+        title: 'Cú pháp Python',
+        description: 'Nắm vững kiểu dữ liệu',
+        estimated_effort_minutes: 360,
+        learning_outcomes: ['Sử dụng list/dict thành thạo'],
+        completion_criteria: 'Pass quiz 80%',
+        required_concepts: ['variables', 'collections'],
+        unverified_concepts: ['pattern_matching'],
+        prerequisite_milestone_ids: [],
+      },
+    ]);
+
+    putReq.flush({
+      roadmap_id: mockRoadmap.id,
+      milestones: [
+        {
+          id: 'ms-1',
+          roadmap_id: mockRoadmap.id,
+          sequence_order: 1,
+          phase_name: 'Giai đoạn Nền tảng',
+          phase_order: 1,
+          title: 'Cú pháp Python',
+          description: 'Nắm vững kiểu dữ liệu',
+          estimated_effort_minutes: 360,
+          learning_outcomes: ['Sử dụng list/dict thành thạo'],
+          completion_criteria: 'Pass quiz 80%',
+          required_concepts: ['variables', 'collections'],
+          unverified_concepts: ['pattern_matching'],
+          prerequisite_milestone_ids: [],
+          status: 'PENDING',
+          created_at: '2026-10-30T08:00:00Z',
+          updated_at: '2026-10-30T08:00:00Z',
+        },
+      ],
+    } satisfies MilestoneListResponse);
+
+    expect(service.editableMilestones()[0].estimated_effort_minutes).toBe(360);
+    expect(service.editableMilestones()[0].phase_name).toBe('Giai đoạn Nền tảng');
+  });
+
+  it('addEditableMilestone chèn ngay sau cột mốc cuối của giai đoạn đích và đánh lại sequence_order liên tục (M3)', () => {
+    service.editableMilestones.set([
+      {
+        id: 'ms-1',
+        milestone_id: 'ms-1',
+        sequence_order: 1,
+        phase_order: 1,
+        phase_name: 'Nền tảng',
+        title: 'M1',
+        description: '',
+        estimated_effort_minutes: 120,
+      },
+      {
+        id: 'ms-2',
+        milestone_id: 'ms-2',
+        sequence_order: 2,
+        phase_order: 1,
+        phase_name: 'Nền tảng',
+        title: 'M2',
+        description: '',
+        estimated_effort_minutes: 120,
+      },
+      {
+        id: 'ms-3',
+        milestone_id: 'ms-3',
+        sequence_order: 3,
+        phase_order: 2,
+        phase_name: 'Thực hành',
+        title: 'M3',
+        description: '',
+        estimated_effort_minutes: 180,
+      },
+      {
+        id: 'ms-4',
+        milestone_id: 'ms-4',
+        sequence_order: 4,
+        phase_order: 3,
+        phase_name: 'Dự án cuối khóa',
+        title: 'M4',
+        description: '',
+        estimated_effort_minutes: 240,
+      },
+    ]);
+
+    service.addEditableMilestone('M2.5 (mới trong Phase 1)', 'Bổ sung nền tảng', {
+      phase_order: 1,
+      phase_name: 'Nền tảng',
+      estimated_effort_minutes: 150,
+    });
+
+    const list = service.editableMilestones();
+    expect(list.map(m => m.title)).toEqual([
+      'M1',
+      'M2',
+      'M2.5 (mới trong Phase 1)',
+      'M3',
+      'M4',
+    ]);
+    expect(list.map(m => m.sequence_order)).toEqual([1, 2, 3, 4, 5]);
+    expect(list[2].phase_order).toBe(1);
+    expect(list[2].phase_name).toBe('Nền tảng');
+    expect(list[3].phase_order).toBe(2);
+
+    // Up/Down swap works cleanly inside Phase 1
+    service.moveEditableMilestone(2, 'UP');
+    expect(service.editableMilestones().map(m => m.title)).toEqual([
+      'M1',
+      'M2.5 (mới trong Phase 1)',
+      'M2',
+      'M3',
+      'M4',
+    ]);
+    expect(service.editableMilestones().map(m => m.sequence_order)).toEqual([1, 2, 3, 4, 5]);
+
+    service.moveEditableMilestone(1, 'DOWN');
+    expect(service.editableMilestones().map(m => m.title)).toEqual([
+      'M1',
+      'M2',
+      'M2.5 (mới trong Phase 1)',
+      'M3',
+      'M4',
+    ]);
+
+    // Adding a non-existent phase appends at the end and keeps contiguous sequence_order
+    service.addEditableMilestone('M5 (Phase 4 mới)', 'Giai đoạn mới', {
+      phase_order: 4,
+      phase_name: 'Mở rộng',
+    });
+    expect(service.editableMilestones().map(m => m.title)).toEqual([
+      'M1',
+      'M2',
+      'M2.5 (mới trong Phase 1)',
+      'M3',
+      'M4',
+      'M5 (Phase 4 mới)',
+    ]);
+    expect(service.editableMilestones().map(m => m.sequence_order)).toEqual([1, 2, 3, 4, 5, 6]);
+  });
+
+  it('removeResourceFromTask và setTaskResources xóa đúng tài liệu kể cả khi có URL lỗi/trùng lặp hoặc #knowledge-source-<uuid> phía trước (M2)', () => {
+    service.editableTasks.set([
+      {
+        task_id: 'task-res-1',
+        milestone_id: 'ms-1',
+        milestone_sequence_order: 1,
+        title: 'Task tài nguyên',
+        task_type: 'PRACTICE',
+        estimated_minutes: 60,
+        learning_resources: [
+          { title: 'Bad JS', url: 'javascript:alert(1)', type: 'DOCS', description: null },
+          { title: 'Bad Anchor', url: '#other', type: 'DOCS', description: null },
+          { title: 'Python Docs', url: 'https://docs.python.org/3/', type: 'DOCS', description: null },
+          { title: 'Python Docs Dup', url: 'https://DOCS.PYTHON.ORG/3', type: 'DOCS', description: null },
+          {
+            title: 'Lecture.pdf',
+            url: '#knowledge-source-123e4567-e89b-12d3-a456-426614174000',
+            type: 'USER_UPLOAD',
+            description: null,
+          },
+          { title: 'FastAPI Docs', url: 'https://fastapi.tiangolo.com/', type: 'DOCS', description: null },
+        ],
+        prerequisite_ids: [],
+      },
+    ]);
+
+    // Normalized order: 0 = Python Docs, 1 = Lecture.pdf, 2 = FastAPI Docs
+    service.removeResourceFromTask(0, 2);
+    expect(service.editableTasks()[0].learning_resources).toEqual([
+      { title: 'Python Docs', url: 'https://docs.python.org/3/', type: 'DOCS', description: null },
+      {
+        title: 'Lecture.pdf',
+        url: '#knowledge-source-123e4567-e89b-12d3-a456-426614174000',
+        type: 'USER_UPLOAD',
+        description: null,
+      },
+    ]);
+
+    // Remove internal knowledge source by canonical URL
+    service.removeResourceFromTask(0, '#knowledge-source-123E4567-E89B-12D3-A456-426614174000');
+    expect(service.editableTasks()[0].learning_resources).toEqual([
+      { title: 'Python Docs', url: 'https://docs.python.org/3/', type: 'DOCS', description: null },
+    ]);
+
+    // setTaskResources replaces full list cleanly and marks proposal dirty
+    service.proposalDirty.set(false);
+    service.setTaskResources(0, [
+      {
+        title: 'Notes.md',
+        url: '#knowledge-source-abcdef12-3456-7890-abcd-ef1234567890',
+        type: 'USER_UPLOAD',
+        description: null,
+      },
+    ]);
+    expect(service.proposalDirty()).toBe(true);
+    expect(service.editableTasks()[0].learning_resources).toEqual([
+      {
+        title: 'Notes.md',
+        url: '#knowledge-source-abcdef12-3456-7890-abcd-ef1234567890',
+        type: 'USER_UPLOAD',
+        description: null,
+      },
+    ]);
   });
 });

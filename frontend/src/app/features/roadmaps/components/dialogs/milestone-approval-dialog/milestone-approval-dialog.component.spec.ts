@@ -1,9 +1,13 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Subject } from 'rxjs';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { MilestoneApprovalDialogComponent } from './milestone-approval-dialog.component';
 import { RoadmapService } from '../../../services/roadmap.service';
+import { AiSseService, AiStreamChunkEvent } from '../../../../../core/services/ai-sse.service';
+import { API_ENDPOINTS } from '../../../../../core/constants/api-endpoints';
+import { SseJobTicketResponse } from '../../../models/roadmap.model';
 
 describe('MilestoneApprovalDialogComponent', () => {
   let component: MilestoneApprovalDialogComponent;
@@ -239,5 +243,278 @@ describe('MilestoneApprovalDialogComponent', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('[data-testid="preliminary-unschedulable-alert"]')).toBeTruthy();
     expect((compiled.querySelector('[data-testid="approve-milestones-btn"]') as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('nhóm cột mốc theo cây 2 tầng Phase -> Milestone có thể thu gọn/mở rộng và fallback danh sách phẳng cho dữ liệu cũ', () => {
+    roadmapService.editableMilestones.set([
+      {
+        id: 'ms-1',
+        milestone_id: 'ms-1',
+        sequence_order: 1,
+        phase_order: 1,
+        phase_name: 'Nền tảng Python',
+        title: 'Cú pháp & Kiểu dữ liệu',
+        description: 'Biến, kiểu dữ liệu, cấu trúc điều khiển',
+        estimated_effort_minutes: 180,
+      },
+      {
+        id: 'ms-2',
+        milestone_id: 'ms-2',
+        sequence_order: 2,
+        phase_order: 1,
+        phase_name: 'Nền tảng Python',
+        title: 'Hàm & Module',
+        description: 'Tổ chức mã nguồn',
+        estimated_effort_minutes: 120,
+      },
+      {
+        id: 'ms-3',
+        milestone_id: 'ms-3',
+        sequence_order: 3,
+        phase_order: 2,
+        phase_name: 'Lập trình hướng đối tượng & Async',
+        title: 'OOP & Typing',
+        description: 'Class, dataclass, typing',
+        estimated_effort_minutes: 240,
+      },
+    ]);
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('[data-testid="milestones-phase-tree"]')).toBeTruthy();
+    expect(compiled.querySelector('[data-testid="milestone-phase-group-1"]')).toBeTruthy();
+    expect(compiled.querySelector('[data-testid="milestone-phase-group-2"]')).toBeTruthy();
+    expect(compiled.querySelector('[data-testid="milestone-phase-count-1"]')?.textContent).toContain('2 cột mốc');
+    expect(compiled.querySelector('[data-testid="milestone-phase-hours-1"]')?.textContent).toContain('5h');
+    expect(compiled.querySelector('[data-testid="milestone-phase-hours-2"]')?.textContent).toContain('4h');
+
+    // Toggle collapse Phase 1 and check aria-expanded
+    const toggle1 = compiled.querySelector('[data-testid="milestone-phase-toggle-1"]') as HTMLButtonElement;
+    expect(toggle1.getAttribute('aria-expanded')).toBe('true');
+    toggle1.click();
+    fixture.detectChanges();
+    expect(toggle1.getAttribute('aria-expanded')).toBe('false');
+    expect(compiled.querySelector('[data-testid="editable-milestone-card-0"]')).toBeNull();
+    expect(compiled.querySelector('[data-testid="editable-milestone-card-2"]')).toBeTruthy();
+
+    // Legacy flat fallback when phase_name is null
+    roadmapService.editableMilestones.set([
+      {
+        id: 'legacy-1',
+        milestone_id: 'legacy-1',
+        sequence_order: 1,
+        phase_name: null,
+        phase_order: null,
+        title: 'Cột mốc cũ 1',
+        description: 'Không có phase',
+        estimated_effort_minutes: 180,
+      },
+    ]);
+    fixture.detectChanges();
+    expect(compiled.querySelector('[data-testid="milestones-phase-tree"]')).toBeNull();
+    expect(compiled.querySelector('[data-testid="milestones-flat-list"]')).toBeTruthy();
+    expect(compiled.querySelector('[data-testid="editable-milestone-card-0"]')).toBeTruthy();
+  });
+
+  it('ghi trực tiếp giờ chỉnh sửa vào editableMilestones, giữ đúng giờ sau khi đổi thứ tự/xóa, làm tròn tổng sạch và không hiển thị tài nguyên trên Cột mốc', () => {
+    roadmapService.editableMilestones.set([
+      {
+        id: 'ms-1',
+        milestone_id: 'ms-1',
+        sequence_order: 1,
+        title: 'Cột mốc A',
+        description: 'Mô tả A',
+        estimated_effort_minutes: 198, // 3.3h
+      },
+      {
+        id: 'ms-2',
+        milestone_id: 'ms-2',
+        sequence_order: 2,
+        title: 'Cột mốc B',
+        description: 'Mô tả B',
+        estimated_effort_minutes: 198, // 3.3h
+      },
+      {
+        id: 'ms-3',
+        milestone_id: 'ms-3',
+        sequence_order: 3,
+        title: 'Cột mốc C',
+        description: 'Mô tả C',
+        estimated_effort_minutes: 198, // 3.3h
+      },
+    ]);
+    fixture.detectChanges();
+
+    // 3.3 + 3.3 + 3.3 = 9.9 (not 9.899999999999999)
+    expect(component.totalEstimatedHours()).toBe(9.9);
+
+    // Edit Cột mốc A to 7.5h (450m)
+    component.onMilestoneHoursChange(0, 7.5);
+    fixture.detectChanges();
+    expect(roadmapService.editableMilestones()[0].estimated_effort_minutes).toBe(450);
+    expect(component.getMilestoneHours(0)).toBe(7.5);
+
+    // Reorder Cột mốc A DOWN -> now at index 1; its 7.5h must move WITH it
+    component.onMoveMilestone(0, 'DOWN');
+    fixture.detectChanges();
+    expect(roadmapService.editableMilestones()[1].title).toBe('Cột mốc A');
+    expect(component.getMilestoneHours(1)).toBe(7.5);
+    expect(roadmapService.editableMilestones()[0].title).toBe('Cột mốc B');
+    expect(component.getMilestoneHours(0)).toBe(3.3);
+
+    // Delete index 0 (Cột mốc B) -> Cột mốc A shifts to index 0 and keeps 7.5h
+    component.onRemoveMilestone(0);
+    fixture.detectChanges();
+    expect(roadmapService.editableMilestones()[0].title).toBe('Cột mốc A');
+    expect(component.getMilestoneHours(0)).toBe(7.5);
+
+    // Adding a new milestone defaults to 120 minutes (2h), never silent 24h
+    component.onAddMilestone();
+    fixture.detectChanges();
+    const lastIdx = roadmapService.editableMilestones().length - 1;
+    expect(roadmapService.editableMilestones()[lastIdx].estimated_effort_minutes).toBe(120);
+    expect(component.getMilestoneHours(lastIdx)).toBe(2);
+
+    // Verify ZERO learning resource UI elements on Milestone cards
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('ff-task-resource-list')).toBeNull();
+    expect(compiled.querySelector('[data-testid*="resource"]')).toBeNull();
+  });
+
+  it('hiển thị preview từng cột mốc ngay khi đang stream SSE (progressive preview theo Phase)', () => {
+    const httpTesting = TestBed.inject(HttpTestingController);
+    const aiSse = TestBed.inject(AiSseService);
+    const stream$ = new Subject<AiStreamChunkEvent<unknown>>();
+    vi.spyOn(aiSse, 'observeJobStream').mockReturnValue(stream$.asObservable());
+
+    roadmapService.generateMilestonesWithAi('rm-stream-1');
+    httpTesting.expectOne(API_ENDPOINTS.ROADMAPS.MILESTONES_GENERATE_JOBS('rm-stream-1')).flush({
+      job_id: 'job-stream-1',
+      reservation_id: 'res-stream-1',
+      roadmap_id: 'rm-stream-1',
+      job_type: 'MILESTONE_GEN',
+      status: 'RESERVED',
+      stream_url: '/api/v1/roadmaps/jobs/job-stream-1/stream',
+      jobId: 'job-stream-1',
+      reservationId: 'res-stream-1',
+      streamUrl: '/api/v1/roadmaps/jobs/job-stream-1/stream',
+    } satisfies SseJobTicketResponse);
+
+    stream$.next({
+      eventType: 'chunk',
+      stage: 'STREAMING',
+      progress: 40,
+      deltaText: 'Đang dựng cột mốc #1: Biến & Kiểu dữ liệu',
+      payload: {
+        kind: 'milestone_preview',
+        streamed_count: 1,
+        milestone: {
+          sequence_order: 1,
+          phase_order: 1,
+          phase_name: 'Nền tảng Python',
+          title: 'Biến & Kiểu dữ liệu',
+          description: 'Hiểu các kiểu dữ liệu cơ bản trong Python',
+          estimated_effort_minutes: 180,
+        },
+      },
+    });
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('[data-testid="streaming-milestones-preview"]')).toBeTruthy();
+    expect(compiled.querySelector('[data-testid="streaming-phase-group-1"]')?.textContent).toContain('Nền tảng Python');
+    expect(compiled.querySelector('[data-testid="streaming-milestone-card-1"]')?.textContent).toContain('Biến & Kiểu dữ liệu');
+    expect(compiled.querySelector('[data-testid="streaming-milestones-count-badge"]')?.textContent).toContain('1 cột mốc');
+
+    roadmapService.closeActiveStream();
+    httpTesting.verify();
+  });
+
+  it('bấm nút + trên Giai đoạn 1 chèn cột mốc mới ngay cuối Giai đoạn 1 với sequence_order liên tục và Up/Down hoạt động mượt trong Giai đoạn 1 (M3)', () => {
+    roadmapService.editableMilestones.set([
+      {
+        id: 'ms-1',
+        milestone_id: 'ms-1',
+        sequence_order: 1,
+        phase_order: 1,
+        phase_name: 'Nền tảng Python',
+        title: 'Cú pháp cơ bản',
+        description: '',
+        estimated_effort_minutes: 120,
+      },
+      {
+        id: 'ms-2',
+        milestone_id: 'ms-2',
+        sequence_order: 2,
+        phase_order: 1,
+        phase_name: 'Nền tảng Python',
+        title: 'Hàm & Module',
+        description: '',
+        estimated_effort_minutes: 120,
+      },
+      {
+        id: 'ms-3',
+        milestone_id: 'ms-3',
+        sequence_order: 3,
+        phase_order: 2,
+        phase_name: 'FastAPI Cốt lõi',
+        title: 'Router & Dependency Injection',
+        description: '',
+        estimated_effort_minutes: 180,
+      },
+      {
+        id: 'ms-4',
+        milestone_id: 'ms-4',
+        sequence_order: 4,
+        phase_order: 3,
+        phase_name: 'Triển khai & Kiểm thử',
+        title: 'Docker & Pytest',
+        description: '',
+        estimated_effort_minutes: 180,
+      },
+    ]);
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const addPhase1Btn = compiled.querySelector(
+      '[data-testid="phase-add-milestone-btn-1"]'
+    ) as HTMLButtonElement | null;
+    expect(addPhase1Btn).toBeTruthy();
+    addPhase1Btn?.click();
+    fixture.detectChanges();
+
+    const afterAdd = roadmapService.editableMilestones();
+    expect(afterAdd).toHaveLength(5);
+    expect(afterAdd.map(m => m.sequence_order)).toEqual([1, 2, 3, 4, 5]);
+    expect(afterAdd[2].phase_order).toBe(1);
+    expect(afterAdd[2].phase_name).toBe('Nền tảng Python');
+    expect(afterAdd[3].title).toBe('Router & Dependency Injection');
+    expect(afterAdd[3].sequence_order).toBe(4);
+    expect(afterAdd[4].title).toBe('Docker & Pytest');
+    expect(afterAdd[4].sequence_order).toBe(5);
+    expect(compiled.querySelector('[data-testid="milestone-phase-count-1"]')?.textContent).toContain(
+      '3 cột mốc'
+    );
+
+    const insertedTitle = afterAdd[2].title;
+    // Move the newly inserted milestone UP inside Phase 1 (index 2 -> index 1)
+    const upBtn = compiled.querySelector('[data-testid="milestone-up-btn-2"]') as HTMLButtonElement | null;
+    expect(upBtn).toBeTruthy();
+    upBtn?.click();
+    fixture.detectChanges();
+
+    expect(roadmapService.editableMilestones()[1].title).toBe(insertedTitle);
+    expect(roadmapService.editableMilestones()[2].title).toBe('Hàm & Module');
+    expect(roadmapService.editableMilestones().map(m => m.sequence_order)).toEqual([1, 2, 3, 4, 5]);
+
+    // Move it back DOWN inside Phase 1 (index 1 -> index 2)
+    const downBtn = compiled.querySelector('[data-testid="milestone-down-btn-1"]') as HTMLButtonElement | null;
+    expect(downBtn).toBeTruthy();
+    downBtn?.click();
+    fixture.detectChanges();
+
+    expect(roadmapService.editableMilestones()[1].title).toBe('Hàm & Module');
+    expect(roadmapService.editableMilestones()[2].title).toBe(insertedTitle);
+    expect(roadmapService.editableMilestones().map(m => m.sequence_order)).toEqual([1, 2, 3, 4, 5]);
   });
 });

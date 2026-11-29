@@ -13,10 +13,11 @@
         [initialTitle]="draftTitle()"
         [initialLevel]="draftLevel()"
         [initialWeeklyHours]="draftWeeklyHours()"
+        [initialDeadline]="draftDeadline() || null"
         [isSubmitting]="isSaving()"
         (submitAttachments)="onAttachmentsSelected($event)"
         (submitGoal)="onGoalSubmit($event)"
-        (canceled)="onClose()"
+        (canceled)="onClose(true)"
       />
     }
     @case (2) {
@@ -34,7 +35,8 @@
     }
     @case (3) {
       <app-milestone-approval-dialog
-        [targetCapacityHours]="draftWeeklyHours() * 12"
+        [targetCapacityHours]="step1TargetCapacityHours()"
+        [backendHardCapacityHours]="backendHardCapacityHours()"
         (backToStep2)="onStepChange(2)"
         (generateMilestones)="onGenerateMilestones($event)"
         (saveMilestones)="onSaveMilestones($event)"

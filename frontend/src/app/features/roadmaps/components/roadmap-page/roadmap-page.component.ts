@@ -4,24 +4,51 @@ import {
   DestroyRef,
   OnInit,
   computed,
+  effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ConfirmationService } from 'primeng/api';
 import { RoadmapService } from '../../services/roadmap.service';
 import { AvailabilityService } from '../../../../core/services/availability.service';
+import { AppToastService } from '../../../../core/services/app-toast.service';
+import { HasPendingChanges } from '../../../../core/guards/pending-changes.guard';
 import { BadgeDirective, BadgeVariant } from '../../../../shared/ui/badge/badge.directive';
+import { TaskResourceListComponent } from '../../../../shared/components/task-resource-list/task-resource-list.component';
+import {
+  LearningResourcePayload,
+  normalizeTaskResources,
+} from '../../../../shared/components/task-resource-list/task-resource.utils';
 import {
   ClarificationAnswerItem,
+  MilestoneResponse,
   PriorKnowledgeLevel,
   ProposedTaskItemSchema,
+  RoadmapDetailResponse,
   formatEffortMinutes,
 } from '../../models/roadmap.model';
 import { FitCapacityScopePanelComponent } from '../shared/fit-capacity-scope-panel/fit-capacity-scope-panel.component';
 import { ProveModeService } from '../../services/prove-mode.service';
 import { ProveModeDialogComponent } from '../dialogs/prove-mode-dialog/prove-mode-dialog.component';
+
+interface OfficialMilestoneTaskGroup {
+  readonly milestone: MilestoneResponse;
+  readonly tasks: NonNullable<RoadmapDetailResponse['scheduled_tasks']>;
+}
+
+interface OfficialDisplayPhaseGroup {
+  readonly key: string;
+  readonly showPhaseHeader: boolean;
+  readonly phaseOrder: number;
+  readonly phaseName: string;
+  readonly milestones: OfficialMilestoneTaskGroup[];
+  readonly totalTasks: number;
+  readonly totalMinutes: number;
+}
 
 @Component({
   selector: 'app-roadmap-page',
@@ -33,18 +60,21 @@ import { ProveModeDialogComponent } from '../dialogs/prove-mode-dialog/prove-mod
     BadgeDirective,
     FitCapacityScopePanelComponent,
     ProveModeDialogComponent,
+    TaskResourceListComponent,
   ],
   templateUrl: './roadmap-page.component.html',
   styleUrl: './roadmap-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class RoadmapPageComponent implements OnInit {
+export class RoadmapPageComponent implements OnInit, HasPendingChanges {
   readonly roadmapService = inject(RoadmapService);
   readonly availabilityService = inject(AvailabilityService);
   readonly proveModeService = inject(ProveModeService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly appToast = inject(AppToastService);
+  private readonly confirmationService = inject(ConfirmationService, { optional: true });
 
   readonly Number = Number;
 
@@ -57,14 +87,15 @@ export class RoadmapPageComponent implements OnInit {
   readonly showCreateForm = signal<boolean>(false);
   readonly showOnboardingModal = signal<boolean>(false);
   readonly newGoalTitle = signal<string>('');
+  readonly createTitleError = signal<string | null>(null);
   readonly newGoalDescription = signal<string>('');
   readonly newPriorKnowledgeLevel = signal<PriorKnowledgeLevel>('BEGINNER');
   readonly newStartDate = signal<string>('');
   readonly newTargetDate = signal<string>('');
-  readonly resourceEditorTaskIndex = signal<number | null>(null);
-  readonly resourceTitle = signal<string>('');
-  readonly resourceUrl = signal<string>('');
-  readonly resourceError = signal<string | null>(null);
+  readonly collapsedOfficialPhases = signal<Record<string, boolean>>({});
+
+  private lastToastedSuccess: string | null = untracked(() => this.roadmapService.successMessage());
+  private lastToastedError: string | null = untracked(() => this.roadmapService.errorMessage());
 
   // AI Diagnostic Clarification Questionnaire State (FR-GOAL-002)
   readonly userAnswers = signal<Record<string, string>>({});
@@ -82,10 +113,137 @@ export class RoadmapPageComponent implements OnInit {
     return tasks.reduce((acc, t) => acc + (t.estimated_minutes || 0), 0);
   });
 
+  readonly hasOfficialPhases = computed<boolean>(() =>
+    this.roadmapService
+      .officialTasksGroupedByMilestone()
+      .some((group) => Boolean(group.milestone.phase_name?.trim()))
+  );
+
+  readonly officialDisplayGroups = computed<OfficialDisplayPhaseGroup[]>(() => {
+    const groups = this.roadmapService.officialTasksGroupedByMilestone();
+    if (groups.length === 0) {
+      return [];
+    }
+
+    if (!this.hasOfficialPhases()) {
+      const totalTasks = groups.reduce((acc, g) => acc + g.tasks.length, 0);
+      const totalMinutes = groups.reduce(
+        (acc, g) =>
+          acc +
+          (g.tasks.length > 0
+            ? g.tasks.reduce((sum, t) => sum + (t.estimated_minutes || 0), 0)
+            : g.milestone.estimated_effort_minutes || 0),
+        0
+      );
+      return [
+        {
+          key: 'flat',
+          showPhaseHeader: false,
+          phaseOrder: 1,
+          phaseName: '',
+          milestones: groups,
+          totalTasks,
+          totalMinutes,
+        },
+      ];
+    }
+
+    const phaseMap = new Map<
+      string,
+      {
+        phaseOrder: number;
+        phaseName: string;
+        milestones: OfficialMilestoneTaskGroup[];
+      }
+    >();
+    let fallbackOrder = 1;
+
+    for (const group of groups) {
+      const rawName = group.milestone.phase_name?.trim() || 'Các cột mốc khác';
+      const order =
+        typeof group.milestone.phase_order === 'number' && group.milestone.phase_order >= 1
+          ? group.milestone.phase_order
+          : fallbackOrder;
+      if (group.milestone.phase_name?.trim()) {
+        fallbackOrder = Math.max(fallbackOrder, order + 1);
+      }
+      const key = `${order}::${rawName.toLowerCase()}`;
+      const existing = phaseMap.get(key);
+      if (existing) {
+        existing.milestones.push(group);
+      } else {
+        phaseMap.set(key, {
+          phaseOrder: order,
+          phaseName: rawName,
+          milestones: [group],
+        });
+      }
+    }
+
+    return Array.from(phaseMap.entries())
+      .map(([key, bucket]) => {
+        const totalTasks = bucket.milestones.reduce((acc, g) => acc + g.tasks.length, 0);
+        const totalMinutes = bucket.milestones.reduce(
+          (acc, g) =>
+            acc +
+            (g.tasks.length > 0
+              ? g.tasks.reduce((sum, t) => sum + (t.estimated_minutes || 0), 0)
+              : g.milestone.estimated_effort_minutes || 0),
+          0
+        );
+        return {
+          key,
+          showPhaseHeader: true,
+          phaseOrder: bucket.phaseOrder,
+          phaseName: bucket.phaseName,
+          milestones: bucket.milestones,
+          totalTasks,
+          totalMinutes,
+        };
+      })
+      .sort((a, b) => a.phaseOrder - b.phaseOrder);
+  });
+
   constructor() {
+    effect(() => {
+      const msg = this.roadmapService.successMessage();
+      if (!msg) {
+        this.lastToastedSuccess = null;
+        return;
+      }
+      if (msg !== this.lastToastedSuccess) {
+        this.lastToastedSuccess = msg;
+        this.appToast.success(msg);
+      }
+    });
+
+    effect(() => {
+      const msg = this.roadmapService.errorMessage();
+      if (!msg) {
+        this.lastToastedError = null;
+        return;
+      }
+      if (msg !== this.lastToastedError) {
+        this.lastToastedError = msg;
+        this.appToast.error('Thao tác chưa thành công', msg);
+      }
+    });
+
     this.destroyRef.onDestroy(() => {
       this.roadmapService.closeActiveStream();
     });
+  }
+
+  hasPendingChanges(): boolean {
+    return this.roadmapService.proposalDirty();
+  }
+
+  getPendingChangesHeader(): string {
+    return 'Rời khỏi kế hoạch chưa lưu?';
+  }
+
+  getPendingChangesMessage(): string {
+    return 'Bạn có chỉnh sửa lịch học hoặc danh sách nhiệm vụ chưa lưu trong bản nháp. Nếu rời trang ngay bây giờ, các thay đổi này sẽ bị mất.';
   }
 
   ngOnInit(): void {
@@ -157,6 +315,7 @@ export class RoadmapPageComponent implements OnInit {
   }
 
   toggleCreateForm(): void {
+    this.createTitleError.set(null);
     if (this.showCreateForm()) {
       this.showCreateForm.set(false);
       return;
@@ -179,7 +338,13 @@ export class RoadmapPageComponent implements OnInit {
     this.availabilityService.setCalendarIntegrationMode('CONNECTED');
     this.availabilityService.saveMyAvailability((res) => {
       if (res) {
-        this.roadmapService.successMessage.set('Đã liên kết Google Calendar thành công!');
+        const msg = 'Đã liên kết Google Calendar thành công!';
+        this.lastToastedSuccess = msg;
+        this.roadmapService.successMessage.set(msg);
+        this.appToast.success(
+          'Đã liên kết Google Calendar',
+          'Lịch rảnh và lịch bận sẽ được đồng bộ để AI xếp lịch chính xác.'
+        );
         this.showOnboardingModal.set(false);
         this.showCreateForm.set(true);
       }
@@ -190,11 +355,24 @@ export class RoadmapPageComponent implements OnInit {
     this.availabilityService.applyPreset(presetId);
     this.availabilityService.saveMyAvailability((res) => {
       if (res) {
-        this.roadmapService.successMessage.set('Đã áp dụng mẫu quỹ giờ rảnh thành công!');
+        const msg = 'Đã áp dụng mẫu quỹ giờ rảnh thành công!';
+        this.lastToastedSuccess = msg;
+        this.roadmapService.successMessage.set(msg);
+        this.appToast.success(
+          'Đã áp dụng mẫu quỹ giờ rảnh',
+          'Quỹ thời gian rảnh hàng tuần đã được cập nhật.'
+        );
         this.showOnboardingModal.set(false);
         this.showCreateForm.set(true);
       }
     });
+  }
+
+  onNewGoalTitleChange(value: string): void {
+    this.newGoalTitle.set(value);
+    if (value.trim()) {
+      this.createTitleError.set(null);
+    }
   }
 
   onSelectRoadmap(event: Event): void {
@@ -207,8 +385,12 @@ export class RoadmapPageComponent implements OnInit {
   onCreateRoadmap(): void {
     const title = this.newGoalTitle().trim();
     if (!title) {
+      this.createTitleError.set(
+        'Vui lòng nhập tiêu đề mục tiêu học tập trước khi tạo lộ trình.'
+      );
       return;
     }
+    this.createTitleError.set(null);
     if (!this.availabilityService.hasConfiguredAvailability()) {
       this.showOnboardingModal.set(true);
       return;
@@ -338,31 +520,28 @@ export class RoadmapPageComponent implements OnInit {
     }
   }
 
-  onAddQuickResource(taskGlobalIndex: number): void {
-    this.resourceEditorTaskIndex.set(taskGlobalIndex);
-    this.resourceTitle.set('');
-    this.resourceUrl.set('');
-    this.resourceError.set(null);
+  isOfficialPhaseCollapsed(key: string): boolean {
+    return Boolean(this.collapsedOfficialPhases()[key]);
   }
 
-  onSaveResource(): void {
-    const taskIndex = this.resourceEditorTaskIndex();
-    const title = this.resourceTitle().trim();
-    const url = this.resourceUrl().trim();
-    if (taskIndex === null || !title) {
-      this.resourceError.set('Vui lòng nhập tên tài liệu.');
-      return;
-    }
-    try {
-      const parsed = new URL(url);
-      if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error('invalid protocol');
-    } catch {
-      this.resourceError.set('Vui lòng nhập URL http hoặc https hợp lệ.');
-      return;
-    }
-    this.roadmapService.addResourceToTask(taskIndex, { title, url, type: 'DOCS' });
-    this.resourceEditorTaskIndex.set(null);
-    this.resourceError.set(null);
+  toggleOfficialPhase(key: string): void {
+    this.collapsedOfficialPhases.update((curr) => ({
+      ...curr,
+      [key]: !curr[key],
+    }));
+  }
+
+  hasOfficialTaskResources(resources: unknown): boolean {
+    return normalizeTaskResources(resources).length > 0;
+  }
+
+  onAddTaskResource(taskGlobalIndex: number, resource: LearningResourcePayload): void {
+    this.roadmapService.addResourceToTask(taskGlobalIndex, resource);
+    this.appToast.success('Đã thêm tài liệu học tập', `Đã gắn "${resource.title}" vào nhiệm vụ.`);
+  }
+
+  onTaskResourcesChange(taskGlobalIndex: number, resources: LearningResourcePayload[]): void {
+    this.roadmapService.setTaskResources(taskGlobalIndex, resources);
   }
 
   getBlockTaskTitle(taskId: string): string {
@@ -388,25 +567,42 @@ export class RoadmapPageComponent implements OnInit {
     }
   }
 
-  getResourceTypeBadgeVariant(type: string): BadgeVariant {
-    switch (type) {
-      case 'DOCS':
-        return 'default';
-      case 'TUTORIAL':
-        return 'success';
-      case 'VIDEO':
-        return 'outline';
-      case 'BOOK':
-        return 'secondary';
-      case 'PRACTICE':
-        return 'destructive';
-      default:
-        return 'secondary';
+  onArchiveRoadmap(roadmapId: string): void {
+    if (this.confirmationService) {
+      this.confirmationService.confirm({
+        header: 'Lưu trữ lộ trình học?',
+        message:
+          'Lộ trình sẽ chuyển sang chế độ chỉ đọc (ARCHIVED) và không nhận thêm lịch học mới. Bạn có chắc chắn muốn lưu trữ không?',
+        icon: 'pi pi-exclamation-circle',
+        acceptLabel: 'Lưu trữ',
+        rejectLabel: 'Hủy',
+        acceptButtonStyleClass: 'p-button-danger',
+        rejectButtonStyleClass: 'p-button-text',
+        dismissableMask: true,
+        closeOnEscape: true,
+        accept: () => {
+          this.executeArchive(roadmapId);
+        },
+      });
+    } else {
+      this.executeArchive(roadmapId);
     }
   }
 
-  onArchiveRoadmap(roadmapId: string): void {
-    this.roadmapService.archiveRoadmap(roadmapId);
+  private executeArchive(roadmapId: string): void {
+    this.roadmapService.archiveRoadmap(roadmapId, {
+      onSuccess: () => {
+        this.lastToastedSuccess = this.roadmapService.successMessage();
+        this.appToast.info(
+          'Đã lưu trữ lộ trình',
+          'Lộ trình đã chuyển sang chế độ chỉ đọc (ARCHIVED).'
+        );
+      },
+      onError: (detail: string) => {
+        this.lastToastedError = this.roadmapService.errorMessage();
+        this.appToast.error('Lưu trữ thất bại', detail);
+      },
+    });
   }
 
   openProveMode(milestoneId: string, milestoneTitle: string): void {
