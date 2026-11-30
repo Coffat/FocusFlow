@@ -27,6 +27,8 @@ import {
   AlertTriangle,
   Layers,
   ArrowRight,
+  ChevronDown,
+  Target,
 } from 'lucide-angular';
 import { ConfirmationService } from 'primeng/api';
 import { AppToastService } from '../../../core/services/app-toast.service';
@@ -38,6 +40,80 @@ interface TimezoneOption {
   value: string;
   label: string;
   offset: string;
+}
+
+interface MemoryCategoryFilter {
+  readonly id: 'ALL' | 'PREFERENCE' | 'BEHAVIOR' | 'KNOWLEDGE' | 'INTERACTION';
+  readonly label: string;
+}
+
+export interface GoalClarificationPresentation {
+  readonly kind: 'GOAL_CLARIFICATION';
+  readonly summary: string;
+  readonly questionText: string | null;
+}
+
+export interface ProveModePresentation {
+  readonly kind: 'PROVE_MODE';
+  readonly score: number | null;
+  readonly confidencePct: number | null;
+  readonly calibrationError: number | null;
+  readonly requiredConcepts: readonly string[];
+  readonly correctiveAction: string | null;
+  readonly summary: string | null;
+}
+
+export interface ConceptMasteryPresentation {
+  readonly kind: 'CONCEPT_MASTERY';
+  readonly conceptName: string;
+  readonly masteryPct: number | null;
+  readonly confidencePct: number | null;
+  readonly masteryLevel: 'MASTERED' | 'DEVELOPING' | 'NEEDS_WORK' | null;
+  readonly masteryStatusLabel: string | null;
+  readonly overconfidenceGap: number | null;
+  readonly summary: string | null;
+}
+
+export interface WeeklyReviewPresentation {
+  readonly kind: 'WEEKLY_REVIEW';
+  readonly periodEndLabel: string | null;
+  readonly completedMinutes: number | null;
+  readonly completedDurationLabel: string | null;
+  readonly adherenceRatePct: number | null;
+  readonly summary: string | null;
+  readonly bottleneck: string | null;
+  readonly actionRecommendations: readonly string[];
+}
+
+export interface GenericMemoryRow {
+  readonly label: string;
+  readonly value: string;
+}
+
+export interface GenericMemoryPresentation {
+  readonly kind: 'GENERIC';
+  readonly summary: string | null;
+  readonly rows: readonly GenericMemoryRow[];
+}
+
+export type MemoryPresentation =
+  | GoalClarificationPresentation
+  | ProveModePresentation
+  | ConceptMasteryPresentation
+  | WeeklyReviewPresentation
+  | GenericMemoryPresentation;
+
+export interface MemoryCardViewModel {
+  readonly item: LearnerMemoryResponseDTO;
+  readonly title: string;
+  readonly categoryLabel: string;
+  readonly epistemicLabel: string;
+  readonly statusLabel: string;
+  readonly presentation: MemoryPresentation;
+  readonly updatedAtLabel: string | null;
+  readonly hasExpandableText: boolean;
+  readonly showConfirmAction: boolean;
+  readonly showRejectAction: boolean;
 }
 
 @Component({
@@ -71,6 +147,8 @@ interface TimezoneOption {
         AlertTriangle,
         Layers,
         ArrowRight,
+        ChevronDown,
+        Target,
       }),
     },
   ],
@@ -430,15 +508,17 @@ interface TimezoneOption {
               </div>
 
               <!-- Category Filter Pills -->
-              <div class="flex flex-wrap items-center gap-1.5">
+              <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Lọc danh mục bộ nhớ học tập">
                 @for (cat of memoryCategories; track cat.id) {
                   <button
                     type="button"
+                    [attr.data-testid]="'memory-filter-' + cat.id.toLowerCase()"
+                    [attr.aria-pressed]="selectedCategory() === cat.id"
                     (click)="selectedCategory.set(cat.id)"
-                    class="px-3 py-1 rounded-full text-xs font-mono transition-colors border cursor-pointer"
+                    class="px-3 py-1 rounded-full text-xs font-medium transition-colors border cursor-pointer"
                     [ngClass]="{
                       'bg-[#246B4A] text-white border-[#246B4A] font-semibold': selectedCategory() === cat.id,
-                      'bg-white text-[#656464] border-[#EAE8E7] hover:border-neutral-400': selectedCategory() !== cat.id
+                      'bg-white dark:bg-neutral-900 text-[#656464] dark:text-neutral-300 border-[#EAE8E7] dark:border-neutral-700 hover:border-neutral-400': selectedCategory() !== cat.id
                     }"
                   >
                     {{ cat.label }}
@@ -458,86 +538,539 @@ interface TimezoneOption {
                   <button
                     type="button"
                     (click)="reloadMemory()"
-                    class="font-semibold underline ml-3"
+                    class="font-semibold underline ml-3 cursor-pointer"
                   >
                     Thử lại
                   </button>
                 </div>
-              } @else if (filteredMemories().length === 0) {
-                <div class="py-12 px-6 rounded-xl border border-dashed border-[#EAE8E7] bg-[#FBF9F8] text-center space-y-2">
+              } @else if (memoryViewModels().length === 0) {
+                <div class="py-12 px-6 rounded-xl border border-dashed border-[#EAE8E7] bg-[#FBF9F8] dark:bg-neutral-900/50 dark:border-neutral-800 text-center space-y-2">
                   <div class="w-10 h-10 rounded-full bg-neutral-200/60 mx-auto flex items-center justify-center text-[#656464]">
                     <lucide-icon name="layers" [size]="18"></lucide-icon>
                   </div>
-                  <h4 class="text-sm font-semibold font-serif text-[#1B1C1C]">Chưa có bản ghi ký ức nào</h4>
-                  <p class="text-xs text-[#656464] max-w-md mx-auto">
+                  <h4 class="text-sm font-semibold font-serif text-[#1B1C1C] dark:text-neutral-100">Chưa có bản ghi ký ức nào</h4>
+                  <p class="text-xs text-[#656464] dark:text-neutral-400 max-w-md mx-auto">
                     Hệ thống sẽ tự động tổng hợp thói quen và kỹ năng sau khi bạn hoàn thành các phiên học Pomodoro hoặc xác nhận trực tiếp.
                   </p>
                 </div>
               } @else {
-                <div class="space-y-3">
-                  @for (item of filteredMemories(); track item.id) {
-                    <article class="p-4 rounded-xl border border-[#EAE8E7] bg-[#FBF9F8] hover:bg-white transition-all space-y-3">
-                      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                        <div class="flex items-center gap-2 flex-wrap">
-                          <span class="font-mono text-xs font-bold text-[#1B1C1C]">{{ item.memory_key }}</span>
-                          <span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold uppercase bg-neutral-200/80 text-neutral-800">
-                            {{ item.category }}
-                          </span>
-                          <span
-                            class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold uppercase border"
-                            [ngClass]="{
-                              'bg-emerald-50 text-[#246B4A] border-emerald-200': item.epistemic_level === 'EXPLICIT',
-                              'bg-blue-50 text-blue-700 border-blue-200': item.epistemic_level === 'OBSERVED',
-                              'bg-amber-50 text-amber-700 border-amber-200': item.epistemic_level === 'INFERRED'
-                            }"
+                <div class="space-y-4">
+                  @for (vm of memoryViewModels(); track vm.item.id) {
+                    <article
+                      data-testid="memory-card"
+                      [attr.data-memory-id]="vm.item.id"
+                      class="p-4 sm:p-5 rounded-xl border border-[#EAE8E7] dark:border-neutral-800 bg-[#FBF9F8] dark:bg-neutral-900/70 hover:bg-white dark:hover:bg-neutral-900 transition-colors space-y-3.5"
+                    >
+                      <!-- Header: Vietnamese Title + Badges + Confidence -->
+                      <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                        <div class="space-y-2 min-w-0">
+                          <h4
+                            data-testid="memory-card-title"
+                            class="text-sm sm:text-base font-serif font-bold text-[#1B1C1C] dark:text-neutral-100 leading-snug break-words"
                           >
-                            {{ item.epistemic_level }}
-                          </span>
+                            {{ vm.title }}
+                          </h4>
+                          <div class="flex items-center gap-1.5 flex-wrap">
+                            <span
+                              data-testid="memory-category-badge"
+                              class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-neutral-200/70 dark:bg-neutral-800 text-[#1B1C1C] dark:text-neutral-200"
+                            >
+                              {{ vm.categoryLabel }}
+                            </span>
+                            <span
+                              data-testid="memory-epistemic-badge"
+                              class="px-2 py-0.5 rounded-full text-[11px] font-medium border"
+                              [ngClass]="{
+                                'bg-emerald-50 text-[#246B4A] border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800': vm.item.epistemic_level.toUpperCase() === 'EXPLICIT',
+                                'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800': vm.item.epistemic_level.toUpperCase() === 'OBSERVED',
+                                'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800': vm.item.epistemic_level.toUpperCase() === 'INFERRED'
+                              }"
+                            >
+                              {{ vm.epistemicLabel }}
+                            </span>
+                            <span
+                              data-testid="memory-status-badge"
+                              class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border"
+                              [ngClass]="{
+                                'bg-emerald-50/80 text-[#246B4A] border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800': vm.item.status.toUpperCase() === 'CONFIRMED',
+                                'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800': vm.item.status.toUpperCase() === 'PENDING',
+                                'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800': vm.item.status.toUpperCase() === 'REJECTED'
+                              }"
+                            >
+                              @switch (vm.item.status.toUpperCase()) {
+                                @case ('CONFIRMED') {
+                                  <lucide-icon name="check-circle-2" [size]="11" class="shrink-0"></lucide-icon>
+                                }
+                                @case ('REJECTED') {
+                                  <lucide-icon name="x-circle" [size]="11" class="shrink-0"></lucide-icon>
+                                }
+                                @default {
+                                  <lucide-icon name="clock" [size]="11" class="shrink-0"></lucide-icon>
+                                }
+                              }
+                              <span>{{ vm.statusLabel }}</span>
+                            </span>
+                          </div>
                         </div>
 
                         <!-- Confidence Bar -->
-                        <div class="flex items-center gap-2 text-xs font-mono text-[#656464]">
+                        <div class="flex items-center gap-2 text-xs font-mono text-[#656464] dark:text-neutral-400 shrink-0">
                           <span>Độ tin cậy:</span>
-                          <div class="w-16 h-1.5 rounded-full bg-neutral-200 overflow-hidden">
+                          <div class="w-16 h-1.5 rounded-full bg-neutral-200 dark:bg-neutral-700 overflow-hidden">
                             <div
                               class="h-full bg-[#246B4A]"
-                              [style.width.%]="item.confidence * 100"
+                              [style.width.%]="vm.item.confidence * 100"
                             ></div>
                           </div>
-                          <span class="font-bold text-[#1B1C1C]">{{ item.confidence * 100 | number: '1.0-0' }}%</span>
+                          <span class="font-bold text-[#1B1C1C] dark:text-neutral-100">{{ vm.item.confidence * 100 | number: '1.0-0' }}%</span>
                         </div>
                       </div>
 
-                      <!-- Raw Value Presentation -->
-                      <div class="bg-white p-3 rounded-lg border border-[#EAE8E7] font-mono text-xs text-[#1B1C1C] overflow-x-auto">
-                        <span class="text-[#656464] block text-[10px] uppercase font-semibold mb-1">Dữ liệu quan trắc:</span>
-                        {{ formatValue(item.value) }}
+                      <!-- Structured Human-Readable Body -->
+                      <div
+                        data-testid="memory-card-body"
+                        class="bg-white dark:bg-neutral-950/60 p-3.5 rounded-lg border border-[#EAE8E7] dark:border-neutral-800 space-y-3"
+                      >
+                        @switch (vm.presentation.kind) {
+                          @case ('GOAL_CLARIFICATION') {
+                            @if (vm.presentation.summary) {
+                              <p
+                                data-testid="memory-goal-summary"
+                                class="text-sm font-medium text-[#1B1C1C] dark:text-neutral-100 leading-relaxed"
+                                [class.line-clamp-3]="isLongText(vm.presentation.summary) && !isExpanded(vm.item.id)"
+                              >
+                                {{ vm.presentation.summary }}
+                              </p>
+                            }
+                            @if (vm.presentation.questionText) {
+                              <p
+                                data-testid="memory-goal-question"
+                                class="text-xs text-[#656464] dark:text-neutral-400 leading-relaxed border-t border-[#EAE8E7]/80 dark:border-neutral-800 pt-2"
+                                [class.line-clamp-3]="isLongText(vm.presentation.questionText) && !isExpanded(vm.item.id)"
+                              >
+                                <span class="font-medium text-[#656464] dark:text-neutral-300">Câu hỏi làm rõ:</span>
+                                {{ vm.presentation.questionText }}
+                              </p>
+                            }
+                          }
+
+                          @case ('PROVE_MODE') {
+                            @if (
+                              vm.presentation.score !== null ||
+                              vm.presentation.confidencePct !== null ||
+                              vm.presentation.calibrationError !== null
+                            ) {
+                              <div data-testid="memory-prove-metrics" class="flex flex-wrap items-center gap-2">
+                                @if (vm.presentation.score !== null) {
+                                  <span
+                                    class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold border"
+                                    [ngClass]="{
+                                      'bg-emerald-50 text-[#246B4A] border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800': vm.presentation.score >= 70,
+                                      'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800': vm.presentation.score < 70
+                                    }"
+                                  >
+                                    Điểm: {{ vm.presentation.score | number: '1.0-0' }}/100
+                                  </span>
+                                }
+                                @if (vm.presentation.confidencePct !== null) {
+                                  <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-neutral-100 dark:bg-neutral-800 text-[#1B1C1C] dark:text-neutral-200 border border-[#EAE8E7] dark:border-neutral-700">
+                                    Tự tin: {{ vm.presentation.confidencePct | number: '1.0-0' }}%
+                                  </span>
+                                }
+                                @if (vm.presentation.calibrationError !== null) {
+                                  <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-neutral-100 dark:bg-neutral-800 text-[#656464] dark:text-neutral-300 border border-[#EAE8E7] dark:border-neutral-700">
+                                    Độ lệch: {{ formatCalibrationError(vm.presentation.calibrationError) }}
+                                  </span>
+                                }
+                              </div>
+                            }
+
+                            @if (vm.presentation.requiredConcepts.length > 0) {
+                              <div class="space-y-1.5">
+                                <span class="block text-[11px] font-medium text-[#656464] dark:text-neutral-400">
+                                  Khái niệm liên quan
+                                </span>
+                                <div data-testid="memory-prove-concepts" class="flex flex-wrap gap-1.5">
+                                  @for (concept of vm.presentation.requiredConcepts; track concept) {
+                                    <span class="px-2.5 py-0.5 rounded-md text-xs font-medium bg-[#FBF9F8] dark:bg-neutral-900 text-[#1B1C1C] dark:text-neutral-200 border border-[#EAE8E7] dark:border-neutral-700">
+                                      {{ concept }}
+                                    </span>
+                                  }
+                                </div>
+                              </div>
+                            }
+
+                            @if (vm.presentation.correctiveAction) {
+                              <div
+                                data-testid="memory-prove-corrective-action"
+                                class="rounded-lg border border-amber-200/90 dark:border-amber-800/70 bg-amber-50/70 dark:bg-amber-950/30 p-3 space-y-1"
+                              >
+                                <div class="flex items-center gap-1.5 text-xs font-semibold text-amber-900 dark:text-amber-200">
+                                  <lucide-icon name="target" [size]="13" class="shrink-0"></lucide-icon>
+                                  <span>Gợi ý hành động</span>
+                                </div>
+                                <p
+                                  class="text-xs text-amber-950/90 dark:text-amber-100 leading-relaxed"
+                                  [class.line-clamp-3]="isLongText(vm.presentation.correctiveAction) && !isExpanded(vm.item.id)"
+                                >
+                                  {{ vm.presentation.correctiveAction }}
+                                </p>
+                              </div>
+                            }
+
+                            @if (
+                              vm.presentation.score === null &&
+                              vm.presentation.confidencePct === null &&
+                              vm.presentation.requiredConcepts.length === 0 &&
+                              !vm.presentation.correctiveAction &&
+                              vm.presentation.summary
+                            ) {
+                              <p
+                                data-testid="memory-prove-summary"
+                                class="text-sm text-[#1B1C1C] dark:text-neutral-100 leading-relaxed"
+                                [class.line-clamp-3]="isLongText(vm.presentation.summary) && !isExpanded(vm.item.id)"
+                              >
+                                {{ vm.presentation.summary }}
+                              </p>
+                            }
+                          }
+
+                          @case ('CONCEPT_MASTERY') {
+                            @if (vm.presentation.masteryStatusLabel) {
+                              <div class="flex flex-wrap items-center gap-2">
+                                <span
+                                  data-testid="memory-concept-status"
+                                  class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border"
+                                  [ngClass]="{
+                                    'bg-emerald-50 text-[#246B4A] border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800': vm.presentation.masteryLevel === 'MASTERED',
+                                    'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800': vm.presentation.masteryLevel === 'DEVELOPING',
+                                    'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800': vm.presentation.masteryLevel === 'NEEDS_WORK'
+                                  }"
+                                >
+                                  @switch (vm.presentation.masteryLevel) {
+                                    @case ('MASTERED') {
+                                      <lucide-icon name="check-circle-2" [size]="12" class="shrink-0"></lucide-icon>
+                                    }
+                                    @case ('DEVELOPING') {
+                                      <lucide-icon name="compass" [size]="12" class="shrink-0"></lucide-icon>
+                                    }
+                                    @default {
+                                      <lucide-icon name="alert-triangle" [size]="12" class="shrink-0"></lucide-icon>
+                                    }
+                                  }
+                                  <span>{{ vm.presentation.masteryStatusLabel }}</span>
+                                </span>
+                              </div>
+                            }
+
+                            @if (vm.presentation.masteryPct !== null || vm.presentation.confidencePct !== null) {
+                              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                @if (vm.presentation.masteryPct !== null) {
+                                  <div
+                                    data-testid="memory-concept-mastery"
+                                    class="rounded-lg border border-[#EAE8E7] dark:border-neutral-800 bg-[#FBF9F8] dark:bg-neutral-900/70 p-3 space-y-2"
+                                  >
+                                    <div class="flex items-center justify-between gap-2 text-xs">
+                                      <span class="font-medium text-[#656464] dark:text-neutral-400">Mức độ làm chủ</span>
+                                      <span class="font-bold font-mono text-[#1B1C1C] dark:text-neutral-100">
+                                        {{ vm.presentation.masteryPct }}%
+                                      </span>
+                                    </div>
+                                    <div
+                                      role="progressbar"
+                                      aria-label="Mức độ làm chủ"
+                                      aria-valuemin="0"
+                                      aria-valuemax="100"
+                                      [attr.aria-valuenow]="vm.presentation.masteryPct"
+                                      class="w-full h-2 rounded-full bg-neutral-200 dark:bg-neutral-800 overflow-hidden"
+                                    >
+                                      <div
+                                        class="h-full rounded-full transition-all"
+                                        [ngClass]="{
+                                          'bg-[#246B4A]': vm.presentation.masteryLevel === 'MASTERED',
+                                          'bg-blue-600': vm.presentation.masteryLevel === 'DEVELOPING',
+                                          'bg-amber-500': vm.presentation.masteryLevel === 'NEEDS_WORK'
+                                        }"
+                                        [style.width.%]="vm.presentation.masteryPct"
+                                      ></div>
+                                    </div>
+                                  </div>
+                                }
+
+                                @if (vm.presentation.confidencePct !== null) {
+                                  <div
+                                    data-testid="memory-concept-confidence"
+                                    class="rounded-lg border border-[#EAE8E7] dark:border-neutral-800 bg-[#FBF9F8] dark:bg-neutral-900/70 p-3 space-y-2"
+                                  >
+                                    <div class="flex items-center justify-between gap-2 text-xs">
+                                      <span class="font-medium text-[#656464] dark:text-neutral-400">Độ tự tin</span>
+                                      <span class="font-bold font-mono text-[#1B1C1C] dark:text-neutral-100">
+                                        {{ vm.presentation.confidencePct }}%
+                                      </span>
+                                    </div>
+                                    <div
+                                      role="progressbar"
+                                      aria-label="Độ tự tin"
+                                      aria-valuemin="0"
+                                      aria-valuemax="100"
+                                      [attr.aria-valuenow]="vm.presentation.confidencePct"
+                                      class="w-full h-2 rounded-full bg-neutral-200 dark:bg-neutral-800 overflow-hidden"
+                                    >
+                                      <div
+                                        class="h-full rounded-full bg-neutral-700 dark:bg-neutral-300 transition-all"
+                                        [style.width.%]="vm.presentation.confidencePct"
+                                      ></div>
+                                    </div>
+                                  </div>
+                                }
+                              </div>
+                            }
+
+                            @if (vm.presentation.overconfidenceGap !== null) {
+                              <div
+                                data-testid="memory-concept-overconfidence"
+                                class="rounded-lg border border-amber-200/90 dark:border-amber-800/70 bg-amber-50/70 dark:bg-amber-950/30 p-3 flex items-start gap-2 text-xs text-amber-900 dark:text-amber-200"
+                              >
+                                <lucide-icon name="alert-triangle" [size]="14" class="shrink-0 mt-0.5 text-amber-700 dark:text-amber-300"></lucide-icon>
+                                <p class="leading-relaxed">
+                                  Độ tự tin đang cao hơn mức độ làm chủ thực tế (+{{ vm.presentation.overconfidenceGap }}%). Nên ôn tập và thực hành thêm để củng cố vững kiến thức này.
+                                </p>
+                              </div>
+                            }
+
+                            @if (vm.presentation.summary) {
+                              <p
+                                data-testid="memory-concept-summary"
+                                class="text-xs text-[#656464] dark:text-neutral-300 leading-relaxed"
+                                [class.line-clamp-3]="isLongText(vm.presentation.summary) && !isExpanded(vm.item.id)"
+                              >
+                                {{ vm.presentation.summary }}
+                              </p>
+                            }
+                          }
+
+                          @case ('WEEKLY_REVIEW') {
+                            @if (
+                              vm.presentation.periodEndLabel ||
+                              vm.presentation.completedDurationLabel ||
+                              vm.presentation.adherenceRatePct !== null
+                            ) {
+                              <div
+                                data-testid="memory-weekly-metrics"
+                                class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"
+                              >
+                                @if (vm.presentation.periodEndLabel) {
+                                  <div
+                                    data-testid="memory-weekly-period"
+                                    class="rounded-lg border border-[#EAE8E7] dark:border-neutral-800 bg-[#FBF9F8] dark:bg-neutral-900/70 p-3 space-y-1"
+                                  >
+                                    <span class="block text-[11px] font-medium text-[#656464] dark:text-neutral-400">
+                                      Kỳ đánh giá
+                                    </span>
+                                    <span class="block text-sm font-bold font-mono text-[#1B1C1C] dark:text-neutral-100">
+                                      {{ vm.presentation.periodEndLabel }}
+                                    </span>
+                                  </div>
+                                }
+
+                                @if (vm.presentation.completedDurationLabel) {
+                                  <div
+                                    data-testid="memory-weekly-duration"
+                                    class="rounded-lg border border-[#EAE8E7] dark:border-neutral-800 bg-[#FBF9F8] dark:bg-neutral-900/70 p-3 space-y-1"
+                                  >
+                                    <span class="block text-[11px] font-medium text-[#656464] dark:text-neutral-400">
+                                      Thời lượng hoàn thành
+                                    </span>
+                                    <span class="block text-sm font-bold text-[#1B1C1C] dark:text-neutral-100">
+                                      {{ vm.presentation.completedDurationLabel }}
+                                    </span>
+                                  </div>
+                                }
+
+                                @if (vm.presentation.adherenceRatePct !== null) {
+                                  <div
+                                    data-testid="memory-weekly-adherence"
+                                    class="rounded-lg border border-[#EAE8E7] dark:border-neutral-800 bg-[#FBF9F8] dark:bg-neutral-900/70 p-3 space-y-1.5"
+                                  >
+                                    <div class="flex items-center justify-between gap-2">
+                                      <span class="text-[11px] font-medium text-[#656464] dark:text-neutral-400">
+                                        Bám sát lịch học
+                                      </span>
+                                      <span class="text-sm font-bold font-mono text-[#246B4A] dark:text-emerald-400">
+                                        {{ vm.presentation.adherenceRatePct | number: '1.0-1' }}%
+                                      </span>
+                                    </div>
+                                    <div
+                                      role="progressbar"
+                                      aria-label="Bám sát lịch học"
+                                      aria-valuemin="0"
+                                      aria-valuemax="100"
+                                      [attr.aria-valuenow]="vm.presentation.adherenceRatePct"
+                                      class="w-full h-1.5 rounded-full bg-neutral-200 dark:bg-neutral-800 overflow-hidden"
+                                    >
+                                      <div
+                                        class="h-full rounded-full bg-[#246B4A] transition-all"
+                                        [style.width.%]="vm.presentation.adherenceRatePct"
+                                      ></div>
+                                    </div>
+                                  </div>
+                                }
+                              </div>
+                            }
+
+                            @if (vm.presentation.summary) {
+                              <div data-testid="memory-weekly-strengths" class="space-y-1">
+                                <span class="block text-[11px] font-semibold uppercase tracking-wider text-[#246B4A]">
+                                  Điểm nổi bật
+                                </span>
+                                <p
+                                  class="text-sm text-[#1B1C1C] dark:text-neutral-100 leading-relaxed"
+                                  [class.line-clamp-3]="isLongText(vm.presentation.summary) && !isExpanded(vm.item.id)"
+                                >
+                                  {{ vm.presentation.summary }}
+                                </p>
+                              </div>
+                            }
+
+                            @if (vm.presentation.bottleneck) {
+                              <div
+                                data-testid="memory-weekly-bottleneck"
+                                class="rounded-lg border border-amber-200/80 dark:border-amber-800/70 bg-amber-50/60 dark:bg-amber-950/30 p-3 space-y-1"
+                              >
+                                <span class="block text-[11px] font-semibold uppercase tracking-wider text-amber-800 dark:text-amber-200">
+                                  Điểm nghẽn cần lưu ý
+                                </span>
+                                <p
+                                  class="text-xs text-amber-950/90 dark:text-amber-100 leading-relaxed"
+                                  [class.line-clamp-3]="isLongText(vm.presentation.bottleneck) && !isExpanded(vm.item.id)"
+                                >
+                                  {{ vm.presentation.bottleneck }}
+                                </p>
+                              </div>
+                            }
+
+                            @if (vm.presentation.actionRecommendations.length > 0) {
+                              <div data-testid="memory-weekly-recommendations" class="space-y-1.5">
+                                <span class="block text-[11px] font-semibold uppercase tracking-wider text-[#656464] dark:text-neutral-400">
+                                  Gợi ý hành động
+                                </span>
+                                <ul class="list-disc pl-4 space-y-1 text-xs text-[#1B1C1C] dark:text-neutral-200 leading-relaxed">
+                                  @for (rec of vm.presentation.actionRecommendations; track $index) {
+                                    <li>{{ rec }}</li>
+                                  }
+                                </ul>
+                              </div>
+                            }
+
+                            @if (
+                              !vm.presentation.periodEndLabel &&
+                              !vm.presentation.completedDurationLabel &&
+                              vm.presentation.adherenceRatePct === null &&
+                              !vm.presentation.summary &&
+                              !vm.presentation.bottleneck &&
+                              vm.presentation.actionRecommendations.length === 0
+                            ) {
+                              <p class="text-xs text-[#656464] dark:text-neutral-400 italic">
+                                Đã ghi nhận dữ liệu đánh giá tiến độ tuần này.
+                              </p>
+                            }
+                          }
+
+                          @case ('GENERIC') {
+                            @if (vm.presentation.summary) {
+                              <p
+                                data-testid="memory-generic-summary"
+                                class="text-sm font-medium text-[#1B1C1C] dark:text-neutral-100 leading-relaxed"
+                                [class.line-clamp-3]="isLongText(vm.presentation.summary) && !isExpanded(vm.item.id)"
+                              >
+                                {{ vm.presentation.summary }}
+                              </p>
+                            }
+
+                            @if (vm.presentation.rows.length > 0) {
+                              <dl
+                                data-testid="memory-generic-rows"
+                                class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 text-xs"
+                              >
+                                @for (row of vm.presentation.rows; track row.label) {
+                                  <div class="flex flex-col gap-0.5 rounded-md bg-[#FBF9F8] dark:bg-neutral-900/60 px-2.5 py-2 border border-[#EAE8E7]/70 dark:border-neutral-800">
+                                    <dt class="text-[11px] text-[#656464] dark:text-neutral-400">{{ row.label }}</dt>
+                                    <dd class="font-medium text-[#1B1C1C] dark:text-neutral-100 break-words">
+                                      {{ row.value }}
+                                    </dd>
+                                  </div>
+                                }
+                              </dl>
+                            }
+
+                            @if (!vm.presentation.summary && vm.presentation.rows.length === 0) {
+                              <p class="text-xs text-[#656464] dark:text-neutral-400 italic">
+                                Chưa có mô tả chi tiết cho bản ghi này.
+                              </p>
+                            }
+                          }
+                        }
+
+                        @if (vm.hasExpandableText) {
+                          <div class="pt-1">
+                            <button
+                              type="button"
+                              data-testid="memory-expand-btn"
+                              [attr.aria-expanded]="isExpanded(vm.item.id)"
+                              (click)="toggleExpand(vm.item.id)"
+                              class="inline-flex items-center gap-1 text-xs font-medium text-[#246B4A] dark:text-emerald-400 hover:underline cursor-pointer"
+                            >
+                              <span>{{ isExpanded(vm.item.id) ? 'Thu gọn' : 'Xem thêm' }}</span>
+                              <lucide-icon
+                                name="chevron-down"
+                                [size]="13"
+                                class="shrink-0 transition-transform"
+                                [class.rotate-180]="isExpanded(vm.item.id)"
+                              ></lucide-icon>
+                            </button>
+                          </div>
+                        }
                       </div>
 
                       <!-- Metadata & Actions -->
                       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1 text-xs">
-                        <span class="text-[11px] text-[#656464] font-mono">
-                          Mẫu quan sát: {{ item.sample_size }} lần
-                        </span>
-
-                        <div class="flex items-center gap-2">
-                          <button
-                            type="button"
-                            (click)="onConfirmMemory(item.id)"
-                            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border border-emerald-300 bg-emerald-50 text-[#246B4A] hover:bg-emerald-100 transition-colors cursor-pointer"
-                          >
-                            <lucide-icon name="check" [size]="12"></lucide-icon>
-                            <span>Xác nhận</span>
-                          </button>
-                          <button
-                            type="button"
-                            (click)="onRejectMemory(item.id)"
-                            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 transition-colors cursor-pointer"
-                          >
-                            <lucide-icon name="x-circle" [size]="12"></lucide-icon>
-                            <span>Từ chối inference</span>
-                          </button>
+                        <div
+                          data-testid="memory-card-footer-meta"
+                          class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-[#656464] dark:text-neutral-400"
+                        >
+                          <span>Quan sát {{ vm.item.sample_size }} lần</span>
+                          @if (vm.updatedAtLabel) {
+                            <span aria-hidden="true">·</span>
+                            <span data-testid="memory-updated-at">Cập nhật {{ vm.updatedAtLabel }}</span>
+                          }
                         </div>
+
+                        @if (vm.showConfirmAction || vm.showRejectAction) {
+                          <div class="flex flex-wrap items-center gap-2">
+                            @if (vm.showConfirmAction) {
+                              <button
+                                type="button"
+                                data-testid="memory-confirm-btn"
+                                (click)="onConfirmMemory(vm.item.id)"
+                                class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border border-emerald-300 bg-emerald-50 text-[#246B4A] hover:bg-emerald-100 transition-colors cursor-pointer"
+                              >
+                                <lucide-icon name="check" [size]="12"></lucide-icon>
+                                <span>Xác nhận</span>
+                              </button>
+                            }
+                            @if (vm.showRejectAction) {
+                              <button
+                                type="button"
+                                data-testid="memory-reject-btn"
+                                (click)="onRejectMemory(vm.item.id)"
+                                class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 transition-colors cursor-pointer"
+                              >
+                                <lucide-icon name="x-circle" [size]="12"></lucide-icon>
+                                <span>Không chính xác</span>
+                              </button>
+                            }
+                          </div>
+                        }
                       </div>
                     </article>
                   }
@@ -596,6 +1129,7 @@ export class ProfilePageComponent implements OnInit, HasPendingChanges {
   readonly srlProfile = this.profileService.srlProfile;
   readonly isSrlColdStart = this.profileService.isSrlColdStart;
   readonly selectedCategory = signal<string>('ALL');
+  readonly expandedMemoryIds = signal<ReadonlySet<string>>(new Set());
 
   readonly peakProductivityLabel = computed<string>(() => {
     const slots = this.srlProfile()?.peak_productivity_slots ?? [];
@@ -629,11 +1163,116 @@ export class ProfilePageComponent implements OnInit, HasPendingChanges {
     { value: 'UTC', label: 'UTC (Giờ phối hợp quốc tế)', offset: 'GMT+00:00' },
   ];
 
-  readonly memoryCategories = [
+  private static readonly LONG_TEXT_THRESHOLD = 220;
+
+  private static readonly CONCEPT_ACRONYMS: Readonly<Record<string, string>> = {
+    sql: 'SQL',
+    nosql: 'NoSQL',
+    api: 'API',
+    apis: 'APIs',
+    rest: 'REST',
+    restful: 'RESTful',
+    jwt: 'JWT',
+    http: 'HTTP',
+    https: 'HTTPS',
+    asyncio: 'AsyncIO',
+    btree: 'B-Tree',
+    'b-tree': 'B-Tree',
+    cli: 'CLI',
+    k8s: 'K8s',
+    orm: 'ORM',
+    rbac: 'RBAC',
+    'ci/cd': 'CI/CD',
+    cicd: 'CI/CD',
+    fastapi: 'FastAPI',
+    graphql: 'GraphQL',
+    postgresql: 'PostgreSQL',
+    json: 'JSON',
+    html: 'HTML',
+    css: 'CSS',
+    dom: 'DOM',
+    oauth: 'OAuth',
+    oidc: 'OIDC',
+    grpc: 'gRPC',
+    url: 'URL',
+    uri: 'URI',
+    uuid: 'UUID',
+    crud: 'CRUD',
+    acid: 'ACID',
+    ssr: 'SSR',
+    ssrf: 'SSRF',
+    csrf: 'CSRF',
+    xss: 'XSS',
+    ai: 'AI',
+    llm: 'LLM',
+    rag: 'RAG',
+    srl: 'SRL',
+    dag: 'DAG',
+    sse: 'SSE',
+    tcp: 'TCP',
+    udp: 'UDP',
+    dns: 'DNS',
+    tls: 'TLS',
+    ssl: 'SSL',
+    sdk: 'SDK',
+    ui: 'UI',
+    ux: 'UX',
+    cpu: 'CPU',
+    ram: 'RAM',
+    gpu: 'GPU',
+    io: 'I/O',
+  };
+
+  private static readonly KNOWN_MEMORY_TITLES: Readonly<Record<string, string>> = {
+    'background:prior_knowledge': 'Nền tảng kiến thức ban đầu',
+    'background:practical_experience': 'Kinh nghiệm thực tế',
+    'preference:learning_style': 'Phong cách học ưa thích',
+    'preference:desired_depth': 'Độ sâu kiến thức mong muốn',
+    'constraint:learning_pace': 'Nhịp độ & quỹ thời gian',
+    session_capacity: 'Thời lượng phiên học phù hợp',
+  };
+
+  private static readonly GENERIC_FIELD_LABELS: Readonly<Record<string, string>> = {
+    capacity_minutes: 'Thời lượng phiên tối ưu',
+    optimal_focus_duration_mins: 'Thời lượng tập trung tối ưu',
+    estimation_bias_factor: 'Hệ số thiên kiến ước lượng',
+    preferred_time_of_day: 'Khung giờ học ưa thích',
+    peak_productivity_slots: 'Khung giờ hiệu suất cao',
+    weekly_completion_rate: 'Tỷ lệ hoàn thành tuần',
+    period_end: 'Kỳ đánh giá',
+    completed_minutes: 'Thời lượng hoàn thành',
+    adherence_rate_pct: 'Bám sát lịch học',
+    mastery_score: 'Mức độ làm chủ',
+    confidence: 'Độ tự tin',
+    concept_key: 'Khái niệm',
+    learning_style: 'Phong cách học',
+    desired_depth: 'Độ sâu kiến thức',
+    learning_pace: 'Nhịp độ học tập',
+    prior_knowledge: 'Kiến thức nền',
+    practical_experience: 'Kinh nghiệm thực tế',
+    dimension: 'Khía cạnh',
+    notes: 'Ghi chú',
+  };
+
+  private static readonly HIDDEN_GENERIC_KEYS: ReadonlySet<string> = new Set([
+    'summary',
+    'source_workflow',
+    'goal_id',
+    'proof_id',
+    'roadmap_id',
+    'milestone_id',
+    'model_used',
+    'quantitative_summary',
+  ]);
+
+  private static readonly UUID_SEGMENT_PATTERN =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+  readonly memoryCategories: readonly MemoryCategoryFilter[] = [
     { id: 'ALL', label: 'Tất cả' },
-    { id: 'PROFILE', label: 'Hồ sơ' },
-    { id: 'BEHAVIORAL', label: 'Hành vi' },
-    { id: 'KNOWLEDGE', label: 'Kiến thức' },
+    { id: 'PREFERENCE', label: 'Sở thích & Mục tiêu' },
+    { id: 'BEHAVIOR', label: 'Thói quen học' },
+    { id: 'KNOWLEDGE', label: 'Kiến thức & Năng lực' },
     { id: 'INTERACTION', label: 'Tương tác' },
   ];
 
@@ -651,6 +1290,27 @@ export class ProfilePageComponent implements OnInit, HasPendingChanges {
     if (cat === 'ALL') return list;
     return list.filter((item) => item.category.toUpperCase() === cat);
   });
+
+  readonly memoryViewModels = computed<readonly MemoryCardViewModel[]>(() =>
+    this.filteredMemories().map((item) => {
+      const normalizedStatus = item.status.toUpperCase();
+      const normalizedEpistemic = item.epistemic_level.toUpperCase();
+      const presentation = this.parseMemoryPresentation(item);
+      return {
+        item,
+        title: this.getMemoryTitle(item),
+        categoryLabel: this.getCategoryLabel(item.category),
+        epistemicLabel: this.getEpistemicLabel(item.epistemic_level),
+        statusLabel: this.getStatusLabel(item.status),
+        presentation,
+        updatedAtLabel: this.formatDisplayDate(item.updated_at),
+        hasExpandableText: this.hasLongNarrativeText(presentation),
+        showConfirmAction:
+          normalizedStatus !== 'CONFIRMED' && normalizedEpistemic !== 'EXPLICIT',
+        showRejectAction: normalizedStatus !== 'REJECTED',
+      };
+    }),
+  );
 
   profileForm: FormGroup = this.fb.group({
     full_name: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(100)]],
@@ -769,15 +1429,487 @@ export class ProfilePageComponent implements OnInit, HasPendingChanges {
     }
   }
 
-  formatValue(value: unknown): string {
-    if (!value) return '{}';
-    if (typeof value === 'object') {
-      try {
-        return JSON.stringify(value);
-      } catch {
-        return String(value);
+  getCategoryLabel(category: string): string {
+    switch (category.trim().toUpperCase()) {
+      case 'PREFERENCE':
+        return 'Sở thích học tập';
+      case 'BEHAVIOR':
+        return 'Thói quen & Nhịp độ';
+      case 'KNOWLEDGE':
+        return 'Kiến thức & Năng lực';
+      case 'INTERACTION':
+        return 'Tương tác';
+      default:
+        return this.humanizeKey(category);
+    }
+  }
+
+  getEpistemicLabel(level: string): string {
+    switch (level.trim().toUpperCase()) {
+      case 'EXPLICIT':
+        return 'Bạn khai báo';
+      case 'OBSERVED':
+        return 'Hệ thống quan sát';
+      case 'INFERRED':
+        return 'AI suy luận';
+      default:
+        return level;
+    }
+  }
+
+  getStatusLabel(status: string): string {
+    switch (status.trim().toUpperCase()) {
+      case 'CONFIRMED':
+        return 'Đã xác nhận';
+      case 'PENDING':
+        return 'Chờ xác nhận';
+      case 'REJECTED':
+        return 'Đã từ chối';
+      default:
+        return status;
+    }
+  }
+
+  isExpanded(id: string): boolean {
+    return this.expandedMemoryIds().has(id);
+  }
+
+  toggleExpand(id: string): void {
+    this.expandedMemoryIds.update((current) => {
+      const next = new Set(current);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  }
+
+  isLongText(text: string | null | undefined): boolean {
+    return typeof text === 'string' && text.length > ProfilePageComponent.LONG_TEXT_THRESHOLD;
+  }
+
+  getMemoryTitle(item: LearnerMemoryResponseDTO): string {
+    const key = item.memory_key.trim();
+    const normalizedKey = key.toLowerCase();
+    const knownTitle = ProfilePageComponent.KNOWN_MEMORY_TITLES[normalizedKey];
+    if (knownTitle) {
+      return knownTitle;
+    }
+
+    const record = this.asRecord(item.value);
+    const sourceWorkflow = this.readString(record, 'source_workflow')?.toUpperCase() ?? '';
+
+    if (this.isConceptMasteryMemory(normalizedKey, record)) {
+      const rawConcept =
+        this.readString(record, 'concept_name') ??
+        this.readString(record, 'concept_key') ??
+        (normalizedKey.startsWith('prove_mode:') ? key.slice('prove_mode:'.length) : key);
+      return `Kiến thức: ${this.humanizeConceptName(rawConcept)}`;
+    }
+
+    if (normalizedKey.startsWith('prove_mode:milestone:') || sourceWorkflow === 'PROVE_MODE') {
+      const milestoneTitle = this.readString(record, 'milestone_title');
+      return milestoneTitle ? `Kiểm chứng cột mốc: ${milestoneTitle}` : 'Kiểm chứng cột mốc';
+    }
+
+    if (normalizedKey.startsWith('weekly_review:') || sourceWorkflow === 'WEEKLY_REVIEW') {
+      return 'Đánh giá tiến độ tuần';
+    }
+
+    return this.humanizeKey(key);
+  }
+
+  parseMemoryPresentation(item: LearnerMemoryResponseDTO): MemoryPresentation {
+    const record = this.asRecord(item.value);
+    const sourceWorkflow = this.readString(record, 'source_workflow')?.toUpperCase() ?? '';
+    const normalizedKey = item.memory_key.trim().toLowerCase();
+
+    if (sourceWorkflow === 'GOAL_CLARIFICATION') {
+      return {
+        kind: 'GOAL_CLARIFICATION',
+        summary: this.readString(record, 'summary') ?? '',
+        questionText: this.readString(record, 'question_text'),
+      };
+    }
+
+    if (this.isConceptMasteryMemory(normalizedKey, record)) {
+      const rawConcept =
+        this.readString(record, 'concept_name') ??
+        this.readString(record, 'concept_key') ??
+        (normalizedKey.startsWith('prove_mode:')
+          ? item.memory_key.trim().slice('prove_mode:'.length)
+          : item.memory_key.trim());
+      const masteryPct = this.toPercentage(
+        this.readNumber(record, 'mastery_score') ?? this.readNumber(record, 'mastery_pct'),
+      );
+      const confidencePct = this.toPercentage(
+        this.readNumber(record, 'confidence_pct') ?? this.readNumber(record, 'confidence'),
+      );
+
+      let masteryLevel: ConceptMasteryPresentation['masteryLevel'] = null;
+      let masteryStatusLabel: string | null = null;
+      if (masteryPct !== null) {
+        if (masteryPct >= 80) {
+          masteryLevel = 'MASTERED';
+          masteryStatusLabel = 'Thành thạo';
+        } else if (masteryPct >= 50) {
+          masteryLevel = 'DEVELOPING';
+          masteryStatusLabel = 'Đang phát triển';
+        } else {
+          masteryLevel = 'NEEDS_WORK';
+          masteryStatusLabel = 'Cần củng cố';
+        }
+      }
+
+      const overconfidenceGap =
+        masteryPct !== null && confidencePct !== null && confidencePct - masteryPct >= 20
+          ? confidencePct - masteryPct
+          : null;
+
+      return {
+        kind: 'CONCEPT_MASTERY',
+        conceptName: this.humanizeConceptName(rawConcept),
+        masteryPct,
+        confidencePct,
+        masteryLevel,
+        masteryStatusLabel,
+        overconfidenceGap,
+        summary: this.readString(record, 'summary'),
+      };
+    }
+
+    if (sourceWorkflow === 'PROVE_MODE' || normalizedKey.startsWith('prove_mode:milestone:')) {
+      const score = this.readNumber(record, 'score');
+      const directConfidencePct = this.readNumber(record, 'confidence_pct');
+      const rawConfidence = this.readNumber(record, 'confidence');
+      const confidencePct =
+        directConfidencePct !== null
+          ? Math.round(directConfidencePct)
+          : this.toPercentage(rawConfidence);
+      return {
+        kind: 'PROVE_MODE',
+        score,
+        confidencePct,
+        calibrationError: this.readNumber(record, 'calibration_error'),
+        requiredConcepts: this.readStringArray(record, 'required_concepts').map((concept) =>
+          this.humanizeConceptName(concept),
+        ),
+        correctiveAction: this.readString(record, 'corrective_action'),
+        summary: this.readString(record, 'summary'),
+      };
+    }
+
+    if (sourceWorkflow === 'WEEKLY_REVIEW' || normalizedKey.startsWith('weekly_review:')) {
+      const quantRecord = this.asRecord(record['quantitative_summary']);
+      const rawPeriodEnd =
+        this.readString(record, 'period_end') ?? this.readString(quantRecord, 'period_end');
+      const completedMinutes =
+        this.readNumber(record, 'completed_minutes') ??
+        this.readNumber(quantRecord, 'completed_minutes');
+      const rawAdherence =
+        this.readNumber(record, 'adherence_rate_pct') ??
+        this.readNumber(quantRecord, 'adherence_rate_pct');
+      const adherenceRatePct =
+        rawAdherence !== null ? Math.min(100, Math.max(0, rawAdherence)) : null;
+
+      return {
+        kind: 'WEEKLY_REVIEW',
+        periodEndLabel: this.formatDisplayDate(rawPeriodEnd),
+        completedMinutes,
+        completedDurationLabel:
+          completedMinutes !== null ? this.formatDurationMinutes(completedMinutes) : null,
+        adherenceRatePct,
+        summary: this.readString(record, 'summary'),
+        bottleneck: this.readString(record, 'bottleneck'),
+        actionRecommendations: this.readStringArray(record, 'action_recommendations'),
+      };
+    }
+
+    const summary = this.readString(record, 'summary');
+    const rows: GenericMemoryRow[] = [];
+    for (const [key, rawVal] of Object.entries(record)) {
+      if (ProfilePageComponent.HIDDEN_GENERIC_KEYS.has(key)) {
+        continue;
+      }
+      const formattedVal = this.formatGenericFieldValue(key, rawVal);
+      if (formattedVal) {
+        rows.push({
+          label: ProfilePageComponent.GENERIC_FIELD_LABELS[key] ?? this.humanizeKey(key),
+          value: formattedVal,
+        });
       }
     }
-    return String(value);
+
+    return {
+      kind: 'GENERIC',
+      summary,
+      rows,
+    };
+  }
+
+  formatCalibrationError(error: number): string {
+    if (error === 0) {
+      return '0';
+    }
+    const fixed = Number(error.toFixed(2)).toString();
+    return error > 0 ? `+${fixed}` : fixed;
+  }
+
+  formatDisplayDate(raw: string | null | undefined): string | null {
+    if (!raw) {
+      return null;
+    }
+    const trimmed = raw.trim();
+    if (!trimmed) {
+      return null;
+    }
+    const dateOnlyMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+    if (dateOnlyMatch) {
+      const [, year, month, day] = dateOnlyMatch;
+      return `${day}/${month}/${year}`;
+    }
+    const parsed = new Date(trimmed);
+    if (Number.isNaN(parsed.getTime())) {
+      return null;
+    }
+    const tz = this.profile()?.timezone || 'Asia/Ho_Chi_Minh';
+    try {
+      return new Intl.DateTimeFormat('en-GB', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        timeZone: tz,
+      }).format(parsed);
+    } catch {
+      const dd = String(parsed.getUTCDate()).padStart(2, '0');
+      const mm = String(parsed.getUTCMonth() + 1).padStart(2, '0');
+      const yyyy = parsed.getUTCFullYear();
+      return `${dd}/${mm}/${yyyy}`;
+    }
+  }
+
+  formatDurationMinutes(minutes: number): string {
+    const total = Math.max(0, Math.round(minutes));
+    if (total >= 60) {
+      const hours = Math.floor(total / 60);
+      const mins = total % 60;
+      return mins > 0 ? `${hours}g ${mins}p (${total} phút)` : `${hours}g (${total} phút)`;
+    }
+    return `${total} phút`;
+  }
+
+  humanizeConceptName(raw: string): string {
+    const cleanedSegments = raw
+      .split(':')
+      .map((part) => part.trim())
+      .filter(
+        (part) => part.length > 0 && !ProfilePageComponent.UUID_SEGMENT_PATTERN.test(part),
+      );
+    const target =
+      cleanedSegments.length > 0 ? cleanedSegments[cleanedSegments.length - 1] : raw.trim();
+    const tokens = target
+      .replace(/[_-]+/g, ' ')
+      .trim()
+      .split(/\s+/)
+      .filter((token) => token.length > 0);
+
+    if (tokens.length === 0) {
+      return 'Kiến thức cốt lõi';
+    }
+
+    const formatted: string[] = [];
+    for (let i = 0; i < tokens.length; i++) {
+      const currentLower = tokens[i].toLowerCase();
+      const nextLower = tokens[i + 1]?.toLowerCase();
+
+      if (currentLower === 'b' && nextLower === 'tree') {
+        formatted.push('B-Tree');
+        i += 1;
+        continue;
+      }
+      if (currentLower === 'ci' && nextLower === 'cd') {
+        formatted.push('CI/CD');
+        i += 1;
+        continue;
+      }
+
+      const mapped = ProfilePageComponent.CONCEPT_ACRONYMS[currentLower];
+      if (mapped) {
+        formatted.push(mapped);
+        continue;
+      }
+
+      const token = tokens[i];
+      const hasInternalUpper = /[A-Z]/.test(token.slice(1));
+      if (hasInternalUpper && token !== token.toUpperCase()) {
+        formatted.push(token.charAt(0).toUpperCase() + token.slice(1));
+      } else {
+        formatted.push(token.charAt(0).toUpperCase() + token.slice(1).toLowerCase());
+      }
+    }
+
+    return formatted.join(' ');
+  }
+
+  private isConceptMasteryMemory(
+    normalizedKey: string,
+    record: Readonly<Record<string, unknown>>,
+  ): boolean {
+    if (normalizedKey.startsWith('prove_mode:milestone:')) {
+      return false;
+    }
+    if (normalizedKey.startsWith('prove_mode:')) {
+      return true;
+    }
+    return (
+      this.readNumber(record, 'mastery_score') !== null &&
+      this.readNumber(record, 'score') === null
+    );
+  }
+
+  private hasLongNarrativeText(presentation: MemoryPresentation): boolean {
+    switch (presentation.kind) {
+      case 'GOAL_CLARIFICATION':
+        return (
+          this.isLongText(presentation.summary) ||
+          this.isLongText(presentation.questionText)
+        );
+      case 'PROVE_MODE':
+        return (
+          this.isLongText(presentation.correctiveAction) ||
+          this.isLongText(presentation.summary)
+        );
+      case 'CONCEPT_MASTERY':
+        return this.isLongText(presentation.summary);
+      case 'WEEKLY_REVIEW':
+        return (
+          this.isLongText(presentation.summary) ||
+          this.isLongText(presentation.bottleneck)
+        );
+      case 'GENERIC':
+        return this.isLongText(presentation.summary);
+    }
+  }
+
+  private toPercentage(value: number | null): number | null {
+    if (value === null) {
+      return null;
+    }
+    const pct = value <= 1 ? value * 100 : value;
+    return Math.min(100, Math.max(0, Math.round(pct)));
+  }
+
+  private asRecord(value: unknown): Readonly<Record<string, unknown>> {
+    if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
+      return value as Record<string, unknown>;
+    }
+    return {};
+  }
+
+  private readString(record: Readonly<Record<string, unknown>>, key: string): string | null {
+    const val = record[key];
+    if (typeof val !== 'string') {
+      return null;
+    }
+    const trimmed = val.trim();
+    return trimmed.length > 0 ? trimmed : null;
+  }
+
+  private readNumber(record: Readonly<Record<string, unknown>>, key: string): number | null {
+    const val = record[key];
+    if (typeof val === 'number' && Number.isFinite(val)) {
+      return val;
+    }
+    if (typeof val === 'string' && val.trim().length > 0) {
+      const parsed = Number(val);
+      return Number.isFinite(parsed) ? parsed : null;
+    }
+    return null;
+  }
+
+  private readStringArray(
+    record: Readonly<Record<string, unknown>>,
+    key: string,
+  ): readonly string[] {
+    const val = record[key];
+    if (Array.isArray(val)) {
+      return val
+        .filter((entry): entry is string => typeof entry === 'string')
+        .map((entry) => entry.trim())
+        .filter((entry) => entry.length > 0);
+    }
+    if (typeof val === 'string' && val.trim().length > 0) {
+      return val
+        .replace(/;/g, '\n')
+        .split('\n')
+        .map((line) => line.replace(/^[-•*\s]+/, '').trim())
+        .filter((line) => line.length > 0);
+    }
+    return [];
+  }
+
+  private formatGenericFieldValue(key: string, val: unknown): string | null {
+    if (val === null || val === undefined) {
+      return null;
+    }
+    if (typeof val === 'string') {
+      const trimmed = val.trim();
+      if (!trimmed) {
+        return null;
+      }
+      if (key === 'period_end' || key.endsWith('_date')) {
+        return this.formatDisplayDate(trimmed) ?? trimmed;
+      }
+      if (key === 'concept_key') {
+        return this.humanizeConceptName(trimmed);
+      }
+      return trimmed;
+    }
+    if (typeof val === 'number' && Number.isFinite(val)) {
+      if (key.endsWith('_minutes') || key.endsWith('_mins')) {
+        return this.formatDurationMinutes(val);
+      }
+      if (key.endsWith('_pct') || key.endsWith('_rate_pct')) {
+        return `${Number(val.toFixed(1))}%`;
+      }
+      return String(val);
+    }
+    if (typeof val === 'boolean') {
+      return val ? 'Có' : 'Không';
+    }
+    if (Array.isArray(val)) {
+      const items = val
+        .map((entry) =>
+          typeof entry === 'string' || typeof entry === 'number' ? String(entry).trim() : '',
+        )
+        .filter((entry) => entry.length > 0);
+      return items.length > 0 ? items.join(', ') : null;
+    }
+    return null;
+  }
+
+  private humanizeKey(raw: string): string {
+    const cleanedSegments = raw
+      .split(':')
+      .map((part) => part.trim())
+      .filter(
+        (part) => part.length > 0 && !ProfilePageComponent.UUID_SEGMENT_PATTERN.test(part),
+      );
+
+    const target = cleanedSegments.length > 0 ? cleanedSegments[cleanedSegments.length - 1] : raw;
+    const words = target
+      .replace(/[_-]+/g, ' ')
+      .trim()
+      .split(/\s+/)
+      .filter((word) => word.length > 0);
+
+    if (words.length === 0) {
+      return 'Ghi nhận học tập';
+    }
+
+    const sentence = words.join(' ');
+    return sentence.charAt(0).toUpperCase() + sentence.slice(1);
   }
 }
