@@ -106,6 +106,9 @@ describe('BillingResultPageComponent', () => {
 
     expect(billingServiceMock.getTransactionByRef).toHaveBeenCalledTimes(2);
     expect(el.querySelector('[data-testid="billing-result-paid"]')).toBeTruthy();
+    expect(
+      el.querySelector('[data-testid="billing-result-receipt-email-note"]')?.textContent,
+    ).toContain('Email xác nhận nâng cấp và biên lai thanh toán');
     expect(authServiceMock.refreshSession).toHaveBeenCalledTimes(1);
   });
 
@@ -159,6 +162,9 @@ describe('BillingResultPageComponent', () => {
 
     expect(billingServiceMock.getTransactionByRef).toHaveBeenCalledTimes(2);
     expect(el.querySelector('[data-testid="billing-result-paid"]')).toBeTruthy();
+    expect(
+      el.querySelector('[data-testid="billing-result-receipt-email-note"]')?.textContent,
+    ).toContain('Email xác nhận nâng cấp và biên lai thanh toán');
     expect(authServiceMock.refreshSession).toHaveBeenCalledTimes(1);
   });
 });

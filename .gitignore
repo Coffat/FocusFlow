@@ -69,6 +69,7 @@ out/
 # Scratch directory (temporary scripts and experimental files)
 scratch/
 outputs/
+payment-sandbox.env.local
 
 # Testing & Coverage
 .pytest_cache/

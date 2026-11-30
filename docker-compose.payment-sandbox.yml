@@ -1,0 +1,81 @@
+name: focusflow-payment-sandbox
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: focusflow_payment_test
+      POSTGRES_PASSWORD: disposable-local-payment-db-password
+      POSTGRES_DB: focusflow_payment_test
+    ports: ["127.0.0.1:55432:5432"]
+    volumes: ["payment_pg:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U focusflow_payment_test -d focusflow_payment_test"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes
+    ports: ["127.0.0.1:56379:6379"]
+    volumes: ["payment_redis:/data"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+  mailpit:
+    image: axllent/mailpit:latest
+    ports: ["127.0.0.1:58025:8025"]
+  backend:
+    build: ./backend
+    ports: ["127.0.0.1:58000:8000"]
+    volumes:
+      - ./backend/supervisord.payment-sandbox.conf:/etc/supervisor/conf.d/supervisord.conf:ro
+    environment:
+      ENVIRONMENT: development
+      DEBUG: "False"
+      DATABASE_URL: postgresql+asyncpg://focusflow_payment_test:disposable-local-payment-db-password@postgres:5432/focusflow_payment_test
+      DATABASE_URL_SYNC: postgresql://focusflow_payment_test:disposable-local-payment-db-password@postgres:5432/focusflow_payment_test
+      REDIS_URL: redis://redis:6379/0
+      REDIS_HOST: redis
+      SECRET_KEY: disposable-sandbox-jwt-only-never-use-on-live-systems-0123456789
+      LLM_PROVIDER: mock
+      LLM_API_KEY: ""
+      EMBEDDING_API_KEY: ""
+      CALENDAR_PROVIDER: local_mock
+      EMAIL_BACKEND: smtp
+      EMAIL_HOST: mailpit
+      EMAIL_PORT: "1025"
+      BILLING_RELEASE_MODE: ${FF_SANDBOX_BILLING_RELEASE_MODE:-FREE_BETA}
+      PAYMENT_PROVIDER: vnpay
+      BILLING_ENABLED_METHODS: vnpay
+      FRONTEND_URL: ${FF_SANDBOX_FRONTEND_URL:-http://localhost:53000}
+      BACKEND_CORS_ORIGINS: '["http://localhost:53000","http://127.0.0.1:53000"]'
+      APP_PUBLIC_API_URL: ${FF_SANDBOX_PUBLIC_API_URL:-}
+      PAYOS_BASE_URL: https://payos-disabled.invalid
+      PAYOS_CLIENT_ID: ""
+      PAYOS_API_KEY: ""
+      PAYOS_CHECKSUM_KEY: ""
+      MOMO_BASE_URL: https://test-payment.momo.vn
+      MOMO_PARTNER_CODE: ${FF_SANDBOX_MOMO_PARTNER_CODE:-}
+      MOMO_ACCESS_KEY: ${FF_SANDBOX_MOMO_ACCESS_KEY:-}
+      MOMO_SECRET_KEY: ${FF_SANDBOX_MOMO_SECRET_KEY:-}
+      VNPAY_PAYMENT_URL: https://sandbox.vnpayment.vn/paymentv2/vpcpay.html
+      VNPAY_TMN_CODE: ${FF_SANDBOX_VNPAY_TMN_CODE:-}
+      VNPAY_HASH_SECRET: ${FF_SANDBOX_VNPAY_HASH_SECRET:-}
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.dev
+    environment:
+      BACKEND_URL: http://backend:8000
+    ports: ["127.0.0.1:53000:3000"]
+    depends_on: [backend]
+
+volumes:
+  payment_pg:
+  payment_redis:
