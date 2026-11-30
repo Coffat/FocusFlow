@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any, Literal, Protocol
 from uuid import UUID
 
@@ -134,6 +134,43 @@ class EmailServicePort(Protocol):
         to_email: str,
         overdue_task_titles: list[str],
         remaining_reschedule_budget: int,
+    ) -> None: ...
+
+    async def send_welcome_email(self, to_email: str, full_name: str) -> None: ...
+
+    async def send_password_changed_email(
+        self,
+        to_email: str,
+        full_name: str | None = None,
+        changed_at: datetime | None = None,
+    ) -> None: ...
+
+    async def send_dormant_roadmap_reminder_email(
+        self,
+        to_email: str,
+        roadmap_id: str,
+        roadmap_title: str,
+        progress_percent: int,
+        days_inactive: int,
+        full_name: str | None = None,
+    ) -> None: ...
+
+    async def send_premium_upgraded_email(
+        self,
+        to_email: str,
+        plan_code: str,
+        amount_vnd: int | None = None,
+        transaction_ref: str | None = None,
+        premium_expires_at: datetime | str | None = None,
+        full_name: str | None = None,
+    ) -> None: ...
+
+    async def send_premium_downgraded_email(
+        self,
+        to_email: str,
+        expired_at: datetime | str | None = None,
+        max_active_roadmaps: int = 3,
+        full_name: str | None = None,
     ) -> None: ...
 
 

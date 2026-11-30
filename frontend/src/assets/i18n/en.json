@@ -140,11 +140,11 @@
       "updatingPassword": "Updating...",
       "updateFailedError": "Password update failed. Please try again.",
       "passwordUpdatedTitle": "Password Updated",
-      "passwordUpdatedSubtitle": "Your credentials have been securely updated. You may now sign in to your workspace.",
+      "passwordUpdatedSubtitle": "Your credentials have been securely updated and a security confirmation email has been sent to your inbox. You may now sign in to your workspace.",
       "resendOtp": "Resend Code",
       "resendWait": "Resend in",
       "passwordMismatchError": "Passwords do not match",
-      "resetSuccess": "Password reset successful! Please sign in with your new password."
+      "resetSuccess": "Password reset successful! A security confirmation email has been sent to your inbox."
     },
     "otp": {
       "logoAlt": "FocusFlow",
@@ -169,7 +169,7 @@
       "verificationFailed": "Verification failed. Please check the OTP code.",
       "codeSentSuccess": "A new verification code has been dispatched to your email.",
       "resendFailedError": "Unable to resend code. Please try again later.",
-      "verifySuccessRedirect": "OTP verified successfully! Redirecting to workspace...",
+      "verifySuccessRedirect": "OTP verified successfully! A welcome email has been sent to your inbox. Redirecting to workspace...",
       "backupKeyNotice": "Backup recovery keys are currently managed under local enclave security.",
       "checkSpamNotice": "If you haven't received the code, please check your Spam/Junk folder or wait for the countdown to resend.",
       "sessionExpiredError": "Verification session has expired. Please return to the registration page."

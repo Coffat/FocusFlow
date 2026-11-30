@@ -140,11 +140,11 @@
       "updatingPassword": "Đang cập nhật...",
       "updateFailedError": "Cập nhật mật khẩu không thành công. Vui lòng thử lại.",
       "passwordUpdatedTitle": "Đã cập nhật mật khẩu",
-      "passwordUpdatedSubtitle": "Thông tin đăng nhập của bạn đã được cập nhật an toàn. Bây giờ bạn có thể đăng nhập vào không gian học.",
+      "passwordUpdatedSubtitle": "Thông tin đăng nhập của bạn đã được cập nhật an toàn và email xác nhận bảo mật đã được gửi đến hộp thư của bạn. Bây giờ bạn có thể đăng nhập vào không gian học.",
       "resendOtp": "Gửi lại mã",
       "resendWait": "Gửi lại sau",
       "passwordMismatchError": "Mật khẩu xác nhận không khớp",
-      "resetSuccess": "Đặt lại mật khẩu thành công! Vui lòng đăng nhập lại."
+      "resetSuccess": "Đặt lại mật khẩu thành công! Email xác nhận bảo mật đã được gửi đến hộp thư của bạn."
     },
     "otp": {
       "logoAlt": "FocusFlow",
@@ -169,7 +169,7 @@
       "verificationFailed": "Xác thực thất bại. Vui lòng kiểm tra lại mã OTP.",
       "codeSentSuccess": "Mã xác thực mới đã được gửi đến email của bạn.",
       "resendFailedError": "Không thể gửi lại mã. Vui lòng thử lại sau.",
-      "verifySuccessRedirect": "Xác thực OTP thành công! Đang chuyển hướng vào hệ thống...",
+      "verifySuccessRedirect": "Xác thực OTP thành công! Email chào mừng đã được gửi đến hộp thư của bạn. Đang chuyển hướng vào hệ thống...",
       "backupKeyNotice": "Tính năng khóa dự phòng đang ở chế độ bảo vệ cục bộ.",
       "checkSpamNotice": "Nếu chưa nhận được mã, vui lòng kiểm tra hộp thư Rác/Spam hoặc đợi hết thời gian đếm ngược để gửi lại mã mới.",
       "sessionExpiredError": "Phiên xác thực đã hết hạn. Vui lòng quay lại trang đăng ký."

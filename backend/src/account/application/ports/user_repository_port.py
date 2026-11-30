@@ -30,8 +30,14 @@ class UserRepositoryPort(Protocol):
         """Update password hash for an existing user."""
         ...
 
-    async def update_profile(self, user_id: UUID, full_name: str, timezone: str) -> Any | None:
-        """Update full_name and timezone for an existing user."""
+    async def update_profile(
+        self,
+        user_id: UUID,
+        full_name: str,
+        timezone: str,
+        notification_preferences: dict[str, bool] | None = None,
+    ) -> Any | None:
+        """Update full_name, timezone, and optional notification_preferences for an existing user."""
         ...
 
     async def get_quota_by_user_id(self, user_id: UUID) -> Any | None:

@@ -232,4 +232,128 @@ describe('SettingsService', () => {
     expect(service.exportLoading()).toBe(false);
     expect(service.exportError()).toBe('Không thể xuất dữ liệu cá nhân lúc này. Vui lòng thử lại sau.');
   });
+
+  it('loadProfile tải hồ sơ kèm notification_preferences từ GET /api/v1/account/profile', async () => {
+    const mockProfile = {
+      id: 'u-1',
+      email: 'learner@focusflow.ai',
+      full_name: 'Minh Hoàng',
+      timezone: 'Asia/Ho_Chi_Minh',
+      role: 'LEARNER',
+      tier: 'FREE',
+      premium_expires_at: null,
+      created_at: '2026-01-01T00:00:00Z',
+      srl_profile: null,
+      notification_preferences: {
+        overdue_task_alerts: true,
+        dormant_roadmap_reminders: false,
+      },
+    };
+
+    const promise = service.loadProfile();
+    expect(service.profileLoading()).toBe(true);
+
+    const req = httpMock.expectOne('/api/v1/account/profile');
+    expect(req.request.method).toBe('GET');
+    expect(req.request.withCredentials).toBe(true);
+    req.flush(mockProfile);
+
+    await promise;
+    expect(service.profileLoading()).toBe(false);
+    expect(service.profileError()).toBeNull();
+    expect(service.profile()?.notification_preferences).toEqual({
+      overdue_task_alerts: true,
+      dormant_roadmap_reminders: false,
+    });
+  });
+
+  it('updateNotificationPreferences cập nhật lạc quan và gửi PATCH /api/v1/account/profile thành công', async () => {
+    service.profile.set({
+      id: 'u-1',
+      email: 'learner@focusflow.ai',
+      full_name: 'Minh Hoàng',
+      timezone: 'Asia/Ho_Chi_Minh',
+      role: 'LEARNER',
+      tier: 'FREE',
+      premium_expires_at: null,
+      created_at: '2026-01-01T00:00:00Z',
+      srl_profile: null,
+      notification_preferences: {
+        overdue_task_alerts: true,
+        dormant_roadmap_reminders: true,
+      },
+    });
+
+    const promise = service.updateNotificationPreferences({
+      overdue_task_alerts: false,
+      dormant_roadmap_reminders: true,
+    });
+
+    // Optimistic update applied immediately
+    expect(service.notificationPrefsSaving()).toBe(true);
+    expect(service.profile()?.notification_preferences?.overdue_task_alerts).toBe(false);
+
+    const req = httpMock.expectOne('/api/v1/account/profile');
+    expect(req.request.method).toBe('PATCH');
+    expect(req.request.withCredentials).toBe(true);
+    expect(req.request.body).toEqual({
+      full_name: 'Minh Hoàng',
+      timezone: 'Asia/Ho_Chi_Minh',
+      notification_preferences: {
+        overdue_task_alerts: false,
+        dormant_roadmap_reminders: true,
+      },
+    });
+    req.flush({
+      ...service.profile()!,
+      notification_preferences: {
+        overdue_task_alerts: false,
+        dormant_roadmap_reminders: true,
+      },
+    });
+
+    const updated = await promise;
+    expect(updated?.notification_preferences?.overdue_task_alerts).toBe(false);
+    expect(service.notificationPrefsSaving()).toBe(false);
+    expect(service.notificationPrefsSaved()).toBe(true);
+    expect(service.notificationPrefsError()).toBeNull();
+  });
+
+  it('updateNotificationPreferences hoàn tác (rollback) state khi PATCH thất bại', async () => {
+    service.profile.set({
+      id: 'u-1',
+      email: 'learner@focusflow.ai',
+      full_name: 'Minh Hoàng',
+      timezone: 'Asia/Ho_Chi_Minh',
+      role: 'LEARNER',
+      tier: 'FREE',
+      premium_expires_at: null,
+      created_at: '2026-01-01T00:00:00Z',
+      srl_profile: null,
+      notification_preferences: {
+        overdue_task_alerts: true,
+        dormant_roadmap_reminders: true,
+      },
+    });
+
+    const promise = service.updateNotificationPreferences({
+      overdue_task_alerts: true,
+      dormant_roadmap_reminders: false,
+    });
+
+    // Optimistically toggled off
+    expect(service.profile()?.notification_preferences?.dormant_roadmap_reminders).toBe(false);
+
+    const req = httpMock.expectOne('/api/v1/account/profile');
+    expect(req.request.method).toBe('PATCH');
+    req.flush('Server Error', { status: 500, statusText: 'Internal Server Error' });
+
+    const result = await promise;
+    expect(result).toBeNull();
+    // Rolled back to previous value
+    expect(service.profile()?.notification_preferences?.dormant_roadmap_reminders).toBe(true);
+    expect(service.notificationPrefsSaving()).toBe(false);
+    expect(service.notificationPrefsSaved()).toBe(false);
+    expect(service.notificationPrefsError()).toContain('Không thể lưu tùy chọn thông báo email');
+  });
 });

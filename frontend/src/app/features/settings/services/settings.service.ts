@@ -11,6 +11,8 @@ import type {
   WebcalRevokeResponseDTO,
   AccountDataExportDTO,
   ProfileResponseDTO,
+  NotificationPreferencesDTO,
+  UpdateProfileRequestDTO,
 } from '../models/settings.model';
 
 const PREFERENCES_STORAGE_KEY = 'focusflow_user_preferences';
@@ -43,6 +45,11 @@ export class SettingsService {
   readonly exportLoading = signal<boolean>(false);
   readonly exportError = signal<string | null>(null);
   readonly profile = signal<ProfileResponseDTO | null>(null);
+  readonly profileLoading = signal<boolean>(false);
+  readonly profileError = signal<string | null>(null);
+  readonly notificationPrefsSaving = signal<boolean>(false);
+  readonly notificationPrefsError = signal<string | null>(null);
+  readonly notificationPrefsSaved = signal<boolean>(false);
 
   private getInitialPreferences(): UserPreferences {
     try {
@@ -168,6 +175,8 @@ export class SettingsService {
   }
 
   async loadProfile(): Promise<void> {
+    this.profileLoading.set(true);
+    this.profileError.set(null);
     try {
       const data = await firstValueFrom(
         this.http.get<ProfileResponseDTO>(API_ENDPOINTS.SETTINGS.PROFILE, {
@@ -176,7 +185,51 @@ export class SettingsService {
       );
       this.profile.set(data);
     } catch {
-      // Non-blocking profile fetch for timezone & premium_expires_at metadata
+      this.profileError.set('Không thể tải cài đặt thông báo email. Vui lòng thử lại.');
+    } finally {
+      this.profileLoading.set(false);
+    }
+  }
+
+  async updateNotificationPreferences(
+    nextPrefs: NotificationPreferencesDTO,
+    fallback?: { fullName?: string; timezone?: string },
+  ): Promise<ProfileResponseDTO | null> {
+    const previousProfile = this.profile();
+    this.notificationPrefsSaving.set(true);
+    this.notificationPrefsError.set(null);
+    this.notificationPrefsSaved.set(false);
+
+    if (previousProfile) {
+      this.profile.set({
+        ...previousProfile,
+        notification_preferences: nextPrefs,
+      });
+    }
+
+    const payload: UpdateProfileRequestDTO = {
+      full_name: previousProfile?.full_name || fallback?.fullName || 'FocusFlow Learner',
+      timezone: previousProfile?.timezone || fallback?.timezone || 'Asia/Ho_Chi_Minh',
+      notification_preferences: nextPrefs,
+    };
+
+    try {
+      const updated = await firstValueFrom(
+        this.http.patch<ProfileResponseDTO>(API_ENDPOINTS.SETTINGS.PROFILE, payload, {
+          withCredentials: true,
+        }),
+      );
+      this.profile.set(updated);
+      this.notificationPrefsSaved.set(true);
+      return updated;
+    } catch {
+      this.profile.set(previousProfile);
+      this.notificationPrefsError.set(
+        'Không thể lưu tùy chọn thông báo email. Thay đổi đã được hoàn tác, vui lòng thử lại.',
+      );
+      return null;
+    } finally {
+      this.notificationPrefsSaving.set(false);
     }
   }
 

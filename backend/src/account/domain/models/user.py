@@ -1,6 +1,14 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from uuid import UUID
+
+
+def default_notification_preferences() -> dict[str, bool]:
+    """Default learner email notification preferences (UC-25 opt-out controls)."""
+    return {
+        "overdue_task_alerts": True,
+        "dormant_roadmap_reminders": True,
+    }
 
 
 @dataclass
@@ -15,6 +23,9 @@ class User:
     role: str = "LEARNER"
     tier: str = "FREE"
     is_locked: bool = False
+    notification_preferences: dict[str, bool] = field(
+        default_factory=default_notification_preferences
+    )
     created_at: datetime | None = None
     updated_at: datetime | None = None
 

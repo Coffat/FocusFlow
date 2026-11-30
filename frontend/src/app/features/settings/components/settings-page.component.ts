@@ -44,11 +44,13 @@ import {
   CreditCard,
   Crown,
   XCircle,
+  Mail,
 } from 'lucide-angular';
 import { ConfirmationService } from 'primeng/api';
 import { AppToastService } from '../../../core/services/app-toast.service';
 import { TagModule } from 'primeng/tag';
 import { SettingsService } from '../services/settings.service';
+import type { NotificationPreferencesDTO } from '../models/settings.model';
 import { AuthService } from '../../../core/services/auth.service';
 import {
   BillingConfigResponseDTO,
@@ -105,6 +107,7 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
         CreditCard,
         Crown,
         XCircle,
+        Mail,
       }),
     },
   ],
@@ -420,6 +423,157 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                     </div>
                   </div>
                 </div>
+              </section>
+
+              <!-- Email Notification Preferences Card -->
+              <section
+                data-testid="email-notifications-section"
+                class="bg-[var(--surface-container-lowest)] rounded-2xl border border-[var(--outline-variant)] p-6 sm:p-8 shadow-xs space-y-6"
+              >
+                <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b border-[var(--outline-variant)] pb-4">
+                  <div>
+                    <span class="text-[11px] font-mono uppercase tracking-widest text-[var(--primary)] font-semibold">
+                      Email &amp; Nhắc Nhở
+                    </span>
+                    <h2 class="text-xl sm:text-2xl font-serif font-bold text-[var(--on-surface)] tracking-tight mt-1">
+                      Thông báo qua Email
+                    </h2>
+                    <p class="text-xs sm:text-sm text-[var(--on-surface-variant)] mt-1">
+                      Chọn các loại email nhắc nhở học tập bạn muốn nhận để duy trì nhịp độ mà không bị làm phiền.
+                    </p>
+                  </div>
+
+                  <div class="flex items-center gap-2 shrink-0" aria-live="polite">
+                    @if (notificationPrefsSaving()) {
+                      <span
+                        data-testid="email-prefs-saving"
+                        class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-mono bg-[var(--surface-container-low)] border border-[var(--outline-variant)] text-[var(--on-surface-variant)]"
+                      >
+                        <span class="w-3 h-3 border-2 border-[var(--outline-variant)] border-t-[var(--primary)] rounded-full animate-spin"></span>
+                        <span>Đang lưu...</span>
+                      </span>
+                    } @else if (notificationPrefsSaved()) {
+                      <span
+                        data-testid="email-prefs-saved"
+                        class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-mono bg-[var(--primary-soft)] text-[var(--primary)] border border-[var(--primary)]/20"
+                      >
+                        <lucide-icon name="check" [size]="12" aria-hidden="true"></lucide-icon>
+                        <span>Đã lưu</span>
+                      </span>
+                    }
+                  </div>
+                </div>
+
+                @if (profileLoading() && !hasLoadedProfile()) {
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    data-testid="email-prefs-loading"
+                    class="p-5 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] flex items-center gap-3 text-xs text-[var(--on-surface-variant)]"
+                  >
+                    <span class="w-4 h-4 border-2 border-[var(--outline-variant)] border-t-[var(--primary)] rounded-full animate-spin shrink-0"></span>
+                    <span>Đang tải tùy chọn thông báo email...</span>
+                  </div>
+                } @else {
+                  @if (profileError(); as profErr) {
+                    <div
+                      role="alert"
+                      data-testid="email-prefs-load-error"
+                      class="p-4 rounded-xl border border-[var(--error)] bg-[var(--error-soft)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+                    >
+                      <div class="flex items-start gap-2">
+                        <lucide-icon name="alert-triangle" [size]="15" class="text-[var(--error)] shrink-0 mt-0.5" aria-hidden="true"></lucide-icon>
+                        <span class="text-[var(--on-surface)]">{{ profErr }}</span>
+                      </div>
+                      <button
+                        type="button"
+                        data-testid="email-prefs-retry-btn"
+                        (click)="reloadProfile()"
+                        class="px-4 py-1.5 rounded-full text-xs font-semibold bg-[var(--primary)] text-[var(--on-primary)] cursor-pointer self-start sm:self-auto"
+                      >
+                        Thử lại
+                      </button>
+                    </div>
+                  }
+
+                  @if (notificationPrefsError(); as saveErr) {
+                    <div
+                      role="alert"
+                      data-testid="email-prefs-save-error"
+                      class="p-4 rounded-xl border border-[var(--error)] bg-[var(--error-soft)] flex items-start gap-2.5 text-xs text-[var(--on-surface)]"
+                    >
+                      <lucide-icon name="alert-triangle" [size]="15" class="text-[var(--error)] shrink-0 mt-0.5" aria-hidden="true"></lucide-icon>
+                      <span>{{ saveErr }}</span>
+                    </div>
+                  }
+
+                  <div class="space-y-3">
+                    <!-- Switch 1: Overdue task alerts -->
+                    <div class="flex items-center justify-between gap-4 p-4 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)]">
+                      <div class="space-y-0.5 min-w-0">
+                        <div class="flex items-center gap-2 text-sm font-semibold text-[var(--on-surface)]">
+                          <lucide-icon name="mail" [size]="15" class="text-[var(--primary)] shrink-0" aria-hidden="true"></lucide-icon>
+                          <span id="label-overdue-task-alerts">Nhắc nhở nhiệm vụ quá hạn</span>
+                        </div>
+                        <p class="text-xs text-[var(--on-surface-variant)] leading-relaxed">
+                          Gửi email tổng hợp khi có nhiệm vụ học tập đã quá hạn cần bạn xem lại hoặc dời lịch.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        role="switch"
+                        data-testid="toggle-overdue-task-alerts"
+                        aria-labelledby="label-overdue-task-alerts"
+                        [attr.aria-checked]="notificationPreferences().overdue_task_alerts"
+                        [disabled]="notificationPrefsSaving()"
+                        (click)="onToggleEmailNotification('overdue_task_alerts')"
+                        class="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                        [ngClass]="notificationPreferences().overdue_task_alerts ? 'bg-[var(--primary)]' : 'bg-[var(--outline-variant)]'"
+                      >
+                        <span
+                          class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform shadow-xs"
+                          [ngClass]="notificationPreferences().overdue_task_alerts ? 'translate-x-6' : 'translate-x-1'"
+                        ></span>
+                      </button>
+                    </div>
+
+                    <!-- Switch 2: Dormant roadmap reminders -->
+                    <div class="flex items-center justify-between gap-4 p-4 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)]">
+                      <div class="space-y-0.5 min-w-0">
+                        <div class="flex items-center gap-2 text-sm font-semibold text-[var(--on-surface)]">
+                          <lucide-icon name="mail" [size]="15" class="text-[var(--primary)] shrink-0" aria-hidden="true"></lucide-icon>
+                          <span id="label-dormant-roadmap-reminders">Nhắc nhở lộ trình tạm lắng</span>
+                        </div>
+                        <p class="text-xs text-[var(--on-surface-variant)] leading-relaxed">
+                          Gửi email khích lệ nhẹ nhàng khi lộ trình đang học chưa có hoạt động trong nhiều ngày.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        role="switch"
+                        data-testid="toggle-dormant-roadmap-reminders"
+                        aria-labelledby="label-dormant-roadmap-reminders"
+                        [attr.aria-checked]="notificationPreferences().dormant_roadmap_reminders"
+                        [disabled]="notificationPrefsSaving()"
+                        (click)="onToggleEmailNotification('dormant_roadmap_reminders')"
+                        class="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                        [ngClass]="notificationPreferences().dormant_roadmap_reminders ? 'bg-[var(--primary)]' : 'bg-[var(--outline-variant)]'"
+                      >
+                        <span
+                          class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform shadow-xs"
+                          [ngClass]="notificationPreferences().dormant_roadmap_reminders ? 'translate-x-6' : 'translate-x-1'"
+                        ></span>
+                      </button>
+                    </div>
+                  </div>
+                }
+
+                <p
+                  data-testid="email-prefs-mandatory-note"
+                  class="text-xs text-[var(--on-surface-variant)] leading-relaxed pt-1"
+                >
+                  Các email bảo mật (mã OTP, xác nhận đổi mật khẩu) và hóa đơn gói Premium luôn được gửi tự động.
+                </p>
               </section>
 
             </div>
@@ -1351,6 +1505,26 @@ export class SettingsPageComponent implements OnInit, OnDestroy {
   readonly exportLoading = this.settingsService.exportLoading;
   readonly exportError = this.settingsService.exportError;
 
+  readonly hasLoadedProfile = computed<boolean>(() => Boolean(this.settingsService.profile?.()));
+  readonly profileLoading = computed<boolean>(() => this.settingsService.profileLoading?.() ?? false);
+  readonly profileError = computed<string | null>(() => this.settingsService.profileError?.() ?? null);
+  readonly notificationPrefsSaving = computed<boolean>(
+    () => this.settingsService.notificationPrefsSaving?.() ?? false,
+  );
+  readonly notificationPrefsError = computed<string | null>(
+    () => this.settingsService.notificationPrefsError?.() ?? null,
+  );
+  readonly notificationPrefsSaved = computed<boolean>(
+    () => this.settingsService.notificationPrefsSaved?.() ?? false,
+  );
+  readonly notificationPreferences = computed<NotificationPreferencesDTO>(() => {
+    const prefs = this.settingsService.profile?.()?.notification_preferences;
+    return {
+      overdue_task_alerts: prefs?.overdue_task_alerts ?? true,
+      dormant_roadmap_reminders: prefs?.dormant_roadmap_reminders ?? true,
+    };
+  });
+
   readonly billingConfig = signal<BillingConfigResponseDTO | null>(null);
   readonly billingTransactions = signal<PaymentTransactionDTO[]>([]);
   readonly transactionsLoading = signal<boolean>(false);
@@ -1588,6 +1762,39 @@ export class SettingsPageComponent implements OnInit, OnDestroy {
 
   reloadQuota(): void {
     void this.settingsService.loadQuota();
+  }
+
+  reloadProfile(): void {
+    void this.settingsService.loadProfile?.();
+  }
+
+  async onToggleEmailNotification(key: keyof NotificationPreferencesDTO): Promise<void> {
+    if (this.notificationPrefsSaving()) {
+      return;
+    }
+    const current = this.notificationPreferences();
+    const nextPrefs: NotificationPreferencesDTO = {
+      ...current,
+      [key]: !current[key],
+    };
+    const updated = await this.settingsService.updateNotificationPreferences(nextPrefs, {
+      fullName: this.authService.currentUser()?.fullName,
+      timezone: this.userTimezone(),
+    });
+    if (updated) {
+      this.appToast.success(
+        'Đã lưu tùy chọn email',
+        'Cài đặt thông báo qua email đã được cập nhật.',
+        { life: 2500 },
+      );
+      return;
+    }
+    this.appToast.error(
+      'Không thể lưu tùy chọn email',
+      this.notificationPrefsError() ||
+        'Không thể cập nhật thông báo qua email. Vui lòng thử lại.',
+      { life: 4000 },
+    );
   }
 
   loadBillingConfig(): void {
@@ -1970,7 +2177,7 @@ export class SettingsPageComponent implements OnInit, OnDestroy {
 
       this.appToast.success(
         'Đổi mật khẩu thành công',
-        'Mật khẩu đã được cập nhật. Mọi phiên đăng nhập cũ đã được thu hồi.',
+        'Mật khẩu đã được cập nhật và email xác nhận bảo mật đã được gửi đến hộp thư của bạn. Mọi phiên đăng nhập cũ đã được thu hồi.',
         { life: 5000 },
       );
     } catch {

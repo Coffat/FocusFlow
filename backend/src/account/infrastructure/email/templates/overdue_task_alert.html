@@ -1,0 +1,58 @@
+{% extends "_base.html" %}
+{% block content %}
+<h1 style="margin:0 0 18px 0; font-family:'Newsreader', Georgia, 'Times New Roman', serif; font-size:27px; font-weight:400; line-height:1.25; color:#1C1B19; letter-spacing:-0.015em;">
+  Bạn có {{ overdue_count }} nhiệm vụ cần xem lại
+</h1>
+
+<p style="margin:0 0 28px 0; font-family:'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size:15px; line-height:1.75; color:#4A4945;">
+  {% if full_name %}Xin chào {{ full_name }},{% else %}Xin chào,{% endif %}
+  FocusFlow giữ nguyên lịch học của bạn mà không tự ý dời ngày. Dưới đây là các nhiệm vụ học tập đã quá hạn để bạn chủ động sắp xếp lại theo nhịp độ hiện tại.
+</p>
+
+<!-- Airy Editorial Task List -->
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse; border-top:1px solid #EFECE7; margin-bottom:28px;">
+  {% for title in overdue_task_titles %}
+  <tr>
+    <td style="padding:14px 0; border-bottom:1px solid #EFECE7;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">
+        <tr>
+          <td width="30" valign="top" style="font-family:'Newsreader', Georgia, serif; font-size:14px; color:#9A9790; line-height:1.6;">
+            {{ "%02d"|format(loop.index) }}
+          </td>
+          <td valign="top" style="font-family:'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size:15px; line-height:1.6; color:#1C1B19;">
+            {{ title }}
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+
+<!-- Soft Warm Alabaster Reschedule Budget Note -->
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse; margin-bottom:32px;">
+  <tr>
+    <td style="background-color:#F7F5F0; border-radius:14px; padding:20px 24px;">
+      <div style="font-family:'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size:13px; color:#6B6963; margin-bottom:6px;">
+        Ngân sách dời lịch bằng AI trong tuần
+      </div>
+      <div style="font-family:'Newsreader', Georgia, serif; font-size:22px; font-weight:400; color:#005234; line-height:1.3;">
+        Còn lại {{ remaining_reschedule_budget }} lượt điều chỉnh
+      </div>
+      <div style="font-family:'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size:13px; line-height:1.6; color:#6B6963; margin-top:6px;">
+        Mở mục Cần chú ý trên Bảng điều khiển để sử dụng AI Reschedule hoặc tự điều chỉnh lịch học.
+      </div>
+    </td>
+  </tr>
+</table>
+
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">
+  <tr>
+    <td align="center" style="background-color:#005234; border-radius:12px;">
+      <a href="{{ cta_url }}" style="display:inline-block; padding:13px 28px; font-family:'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size:14px; font-weight:500; color:#FFFFFF; text-decoration:none; letter-spacing:0.01em;">
+        Mở Bảng điều khiển
+      </a>
+    </td>
+  </tr>
+</table>
+{% endblock %}

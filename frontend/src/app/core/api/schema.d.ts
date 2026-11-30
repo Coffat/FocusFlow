@@ -4314,6 +4314,19 @@ export interface components {
             /** Unread Count */
             unread_count: number;
         };
+        /** NotificationPreferencesDTO */
+        NotificationPreferencesDTO: {
+            /**
+             * Overdue Task Alerts
+             * @default true
+             */
+            overdue_task_alerts: boolean;
+            /**
+             * Dormant Roadmap Reminders
+             * @default true
+             */
+            dormant_roadmap_reminders: boolean;
+        };
         /** OfficialScheduleResponse */
         OfficialScheduleResponse: {
             /**
@@ -4548,6 +4561,7 @@ export interface components {
             /** Created At */
             created_at: string;
             srl_profile?: components["schemas"]["LearnerSrlProfileDTO"] | null;
+            notification_preferences?: components["schemas"]["NotificationPreferencesDTO"];
         };
         /** ProposedDependencyItemSchema */
         ProposedDependencyItemSchema: {
@@ -5592,6 +5606,7 @@ export interface components {
              * @default Asia/Ho_Chi_Minh
              */
             timezone: string;
+            notification_preferences?: components["schemas"]["NotificationPreferencesDTO"] | null;
         };
         /** UpdateRoadmapRequest */
         UpdateRoadmapRequest: {

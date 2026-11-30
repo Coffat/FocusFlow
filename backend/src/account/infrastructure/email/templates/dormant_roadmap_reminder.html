@@ -1,0 +1,52 @@
+{% extends "_base.html" %}
+{% block content %}
+<h1 style="margin:0 0 18px 0; font-family:'Newsreader', Georgia, 'Times New Roman', serif; font-size:27px; font-weight:400; line-height:1.25; color:#1C1B19; letter-spacing:-0.015em;">
+  Lộ trình của bạn đang chờ một bước nhỏ tiếp theo
+</h1>
+
+<p style="margin:0 0 28px 0; font-family:'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size:15px; line-height:1.75; color:#4A4945;">
+  {% if full_name %}Xin chào {{ full_name }},{% else %}Xin chào,{% endif %}
+  đã {{ days_inactive }} ngày kể từ phiên học gần nhất của bạn trên lộ trình này. Đừng lo nếu tuần vừa rồi bận rộn — chỉ cần một phiên tập trung ngắn hôm nay để khơi lại nhịp học.
+</p>
+
+<!-- Soft Warm Alabaster Progress Snapshot -->
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse; margin-bottom:28px;">
+  <tr>
+    <td style="background-color:#F7F5F0; border-radius:14px; padding:24px 24px;">
+      <div style="font-family:'Newsreader', Georgia, serif; font-size:20px; font-weight:400; color:#1C1B19; line-height:1.35; margin-bottom:14px;">
+        {{ roadmap_title }}
+      </div>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse; margin-bottom:10px;">
+        <tr>
+          <td style="font-size:13px; color:#6B6963;">Tiến độ hiện tại</td>
+          <td align="right" style="font-size:13px; font-weight:500; color:#005234;">{{ progress_percent }}%</td>
+        </tr>
+      </table>
+      <!-- Table-based Progress Bar -->
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse; background-color:#E7E3DB; border-radius:999px; height:6px;">
+        <tr>
+          <td width="{{ progress_percent }}%" style="background-color:#005234; border-radius:999px; height:6px; font-size:0; line-height:0;">&nbsp;</td>
+          <td style="height:6px; font-size:0; line-height:0;">&nbsp;</td>
+        </tr>
+      </table>
+      <div style="margin-top:12px; font-family:'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size:13px; color:#6B6963;">
+        Tạm lắng {{ days_inactive }} ngày &middot; Bạn có thể tạm dừng lộ trình hoặc dời lịch nhẹ nhàng bất cứ lúc nào
+      </div>
+    </td>
+  </tr>
+</table>
+
+<p style="margin:0 0 28px 0; font-family:'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size:14px; line-height:1.75; color:#6B6963;">
+  Gợi ý nhỏ: hãy bắt đầu bằng một nhiệm vụ 25–30 phút hoặc kích hoạt chế độ Tạm dừng lộ trình nếu bạn cần nghỉ ngơi có chủ đích.
+</p>
+
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">
+  <tr>
+    <td align="center" style="background-color:#005234; border-radius:12px;">
+      <a href="{{ cta_url }}" style="display:inline-block; padding:13px 28px; font-family:'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size:14px; font-weight:500; color:#FFFFFF; text-decoration:none; letter-spacing:0.01em;">
+        Tiếp tục lộ trình
+      </a>
+    </td>
+  </tr>
+</table>
+{% endblock %}

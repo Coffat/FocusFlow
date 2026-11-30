@@ -1,0 +1,15 @@
+FocusFlow — Cảnh báo nhiệm vụ học tập quá hạn ({{ header_right_label }})
+
+{% if full_name %}Xin chào {{ full_name }},{% else %}Xin chào,{% endif %}
+
+Hệ thống ghi nhận bạn có {{ overdue_count }} nhiệm vụ học tập đã quá hạn (FocusFlow không tự động dời ngày lịch của bạn):
+{% for title in overdue_task_titles %}
+- {{ title }}
+{% endfor %}
+
+Số lượt dời lịch bằng AI còn lại trong tuần của bạn: {{ remaining_reschedule_budget }}.
+Vui lòng truy cập FocusFlow Dashboard (mục Cần chú ý) để thực hiện AI Reschedule hoặc điều chỉnh kế hoạch học tập.
+
+Mở Bảng điều khiển: {{ cta_url }}
+
+© {{ year }} FocusFlow · Cài đặt thông báo: {{ settings_url }}

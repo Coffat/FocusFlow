@@ -1,0 +1,15 @@
+FocusFlow — Xác nhận nâng cấp gói Premium
+
+{% if full_name %}Xin chào {{ full_name }},{% else %}Xin chào,{% endif %}
+
+Cảm ơn bạn đã nâng cấp tài khoản FocusFlow Premium. Biên nhận thanh toán của bạn:
+
+- Gói đăng ký: {{ plan_label }}
+- Số tiền thanh toán: {{ amount_label }}
+- Mã giao dịch: {{ transaction_ref }}
+- Hiệu lực đến: {{ expires_at_label }}
+- Hạn mức quyền lợi: 300 lượt AI/tháng · Tối đa 15 lộ trình hoạt động
+
+Bắt đầu học tập ngay: {{ cta_url }}
+
+© {{ year }} FocusFlow · Cài đặt thông báo: {{ settings_url }}

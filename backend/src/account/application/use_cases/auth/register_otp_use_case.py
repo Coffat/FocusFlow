@@ -1,3 +1,4 @@
+import logging
 import uuid
 
 from src.account.application.dtos.auth import (
@@ -22,6 +23,8 @@ from src.account.domain.exceptions.auth_exceptions import (
 from src.account.domain.models.user import User
 from src.account.domain.services.password_hasher import PasswordHasher
 from src.shared_kernel.application.uow import AsyncUnitOfWork
+
+logger = logging.getLogger(__name__)
 
 
 class RequestRegisterOtpUseCase:
@@ -125,12 +128,14 @@ class VerifyRegisterOtpUseCase:
         token_provider: TokenProviderPort,
         refresh_token_repo: RefreshTokenRepositoryPort,
         uow: AsyncUnitOfWork,
+        email_service: EmailServicePort | None = None,
     ) -> None:
         self.user_repo = user_repo
         self.otp_repo = otp_repo
         self.token_provider = token_provider
         self.refresh_token_repo = refresh_token_repo
         self.uow = uow
+        self.email_service = email_service
 
     async def execute(self, cmd: VerifyRegisterOtpCommand) -> AuthResultDTO:
         clean_email = cmd.email.lower().strip()
@@ -161,6 +166,16 @@ class VerifyRegisterOtpUseCase:
         async with self.uow:
             saved_user = await self.user_repo.create_user_with_quota(new_user)
             await self.uow.commit()
+
+        # 3b. Dispatch welcome email fail-open after commit
+        if self.email_service is not None:
+            try:
+                await self.email_service.send_welcome_email(
+                    to_email=saved_user.email,
+                    full_name=saved_user.full_name,
+                )
+            except Exception as exc:
+                logger.warning("Failed to dispatch welcome email after OTP registration: %s", exc)
 
         # 4. Issue JWT Access Token & Refresh Token
         access_token = self.token_provider.create_access_token(

@@ -5,9 +5,15 @@ from datetime import datetime
 from pydantic import BaseModel, Field, field_validator
 
 
+class NotificationPreferencesDTO(BaseModel):
+    overdue_task_alerts: bool = True
+    dormant_roadmap_reminders: bool = True
+
+
 class UpdateProfileRequestDTO(BaseModel):
     full_name: str = Field(..., min_length=2, max_length=100)
     timezone: str = Field(default="Asia/Ho_Chi_Minh")
+    notification_preferences: NotificationPreferencesDTO | None = None
 
     @field_validator("timezone")
     @classmethod
@@ -38,6 +44,9 @@ class ProfileResponseDTO(BaseModel):
     premium_expires_at: datetime | None = None
     created_at: str
     srl_profile: LearnerSrlProfileDTO | None = None
+    notification_preferences: NotificationPreferencesDTO = Field(
+        default_factory=NotificationPreferencesDTO
+    )
 
 
 class AIQuotaResponseDTO(BaseModel):

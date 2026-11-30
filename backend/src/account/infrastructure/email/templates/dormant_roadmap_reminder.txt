@@ -1,0 +1,16 @@
+FocusFlow — Nhắc nhở lộ trình tạm lắng
+
+{% if full_name %}Xin chào {{ full_name }},{% else %}Xin chào,{% endif %}
+
+Đã {{ days_inactive }} ngày kể từ phiên học gần nhất của bạn trên lộ trình "{{ roadmap_title }}".
+
+Tổng quan lộ trình:
+- Lộ trình: {{ roadmap_title }}
+- Tiến độ hiện tại: {{ progress_percent }}%
+- Thời gian tạm lắng: {{ days_inactive }} ngày
+
+Gợi ý nhỏ: hãy bắt đầu lại bằng một phiên tập trung 25–30 phút hoặc tạm dừng lộ trình nếu bạn đang cần nghỉ ngơi có chủ đích.
+
+Tiếp tục lộ trình: {{ cta_url }}
+
+© {{ year }} FocusFlow · Cài đặt thông báo: {{ settings_url }}

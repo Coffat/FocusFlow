@@ -9,6 +9,8 @@ import { SettingsService } from '../services/settings.service';
 import { AuthService } from '../../../core/services/auth.service';
 import type {
   AIQuotaResponseDTO,
+  NotificationPreferencesDTO,
+  ProfileResponseDTO,
   UserPreferences,
   WebcalStatusResponseDTO,
 } from '../models/settings.model';
@@ -58,7 +60,15 @@ describe('SettingsPageComponent', () => {
     webcalError: ReturnType<typeof signal<string | null>>;
     exportLoading: ReturnType<typeof signal<boolean>>;
     exportError: ReturnType<typeof signal<string | null>>;
+    profile: ReturnType<typeof signal<ProfileResponseDTO | null>>;
+    profileLoading: ReturnType<typeof signal<boolean>>;
+    profileError: ReturnType<typeof signal<string | null>>;
+    notificationPrefsSaving: ReturnType<typeof signal<boolean>>;
+    notificationPrefsError: ReturnType<typeof signal<string | null>>;
+    notificationPrefsSaved: ReturnType<typeof signal<boolean>>;
     loadQuota: ReturnType<typeof vi.fn>;
+    loadProfile: ReturnType<typeof vi.fn>;
+    updateNotificationPreferences: ReturnType<typeof vi.fn>;
     loadWebcalStatus: ReturnType<typeof vi.fn>;
     rotateWebcalToken: ReturnType<typeof vi.fn>;
     revokeWebcalToken: ReturnType<typeof vi.fn>;
@@ -92,7 +102,50 @@ describe('SettingsPageComponent', () => {
       webcalError: signal<string | null>(null),
       exportLoading: signal(false),
       exportError: signal<string | null>(null),
+      profile: signal<ProfileResponseDTO | null>({
+        id: mockUser.id,
+        email: mockUser.email,
+        full_name: mockUser.fullName,
+        timezone: 'Asia/Ho_Chi_Minh',
+        role: 'LEARNER',
+        tier: mockUser.tier,
+        premium_expires_at: null,
+        created_at: mockUser.createdAt,
+        srl_profile: null,
+        notification_preferences: {
+          overdue_task_alerts: true,
+          dormant_roadmap_reminders: true,
+        },
+      }),
+      profileLoading: signal(false),
+      profileError: signal<string | null>(null),
+      notificationPrefsSaving: signal(false),
+      notificationPrefsError: signal<string | null>(null),
+      notificationPrefsSaved: signal(false),
       loadQuota: vi.fn().mockResolvedValue(undefined),
+      loadProfile: vi.fn().mockResolvedValue(undefined),
+      updateNotificationPreferences: vi.fn().mockImplementation(
+        async (nextPrefs: NotificationPreferencesDTO) => {
+          const current = mockSettingsService.profile();
+          const updated: ProfileResponseDTO = {
+            ...(current ?? {
+              id: mockUser.id,
+              email: mockUser.email,
+              full_name: mockUser.fullName,
+              timezone: 'Asia/Ho_Chi_Minh',
+              role: 'LEARNER',
+              tier: mockUser.tier,
+              premium_expires_at: null,
+              created_at: mockUser.createdAt,
+              srl_profile: null,
+            }),
+            notification_preferences: nextPrefs,
+          };
+          mockSettingsService.profile.set(updated);
+          mockSettingsService.notificationPrefsSaved.set(true);
+          return updated;
+        },
+      ),
       loadWebcalStatus: vi.fn().mockResolvedValue(undefined),
       rotateWebcalToken: vi.fn().mockResolvedValue({
         webcal_url: 'webcal://localhost:8000/api/v1/feeds/new_real_token.ics',
@@ -783,6 +836,75 @@ describe('SettingsPageComponent', () => {
 
       expect(confirmSpy).not.toHaveBeenCalled();
       confirmSpy.mockRestore();
+    });
+  });
+
+  describe('Thông báo qua Email (Notification Preferences)', () => {
+    it('hiển thị 2 công tắc có role="switch" và ghi chú email bảo mật/hóa đơn trong tab Chung', () => {
+      const el = fixture.nativeElement as HTMLElement;
+      const section = el.querySelector('[data-testid="email-notifications-section"]');
+      expect(section).toBeTruthy();
+
+      const overdueToggle = el.querySelector(
+        '[data-testid="toggle-overdue-task-alerts"]',
+      ) as HTMLButtonElement | null;
+      const dormantToggle = el.querySelector(
+        '[data-testid="toggle-dormant-roadmap-reminders"]',
+      ) as HTMLButtonElement | null;
+
+      expect(overdueToggle?.getAttribute('role')).toBe('switch');
+      expect(overdueToggle?.getAttribute('aria-checked')).toBe('true');
+      expect(dormantToggle?.getAttribute('role')).toBe('switch');
+      expect(dormantToggle?.getAttribute('aria-checked')).toBe('true');
+
+      const mandatoryNote = el.querySelector('[data-testid="email-prefs-mandatory-note"]');
+      expect(mandatoryNote?.textContent).toContain(
+        'Các email bảo mật (mã OTP, xác nhận đổi mật khẩu) và hóa đơn gói Premium luôn được gửi tự động.',
+      );
+    });
+
+    it('gọi updateNotificationPreferences khi bật/tắt công tắc và bắn toast thành công', async () => {
+      const el = fixture.nativeElement as HTMLElement;
+      const overdueToggle = el.querySelector(
+        '[data-testid="toggle-overdue-task-alerts"]',
+      ) as HTMLButtonElement;
+
+      overdueToggle.click();
+      await Promise.resolve();
+      fixture.detectChanges();
+
+      expect(mockSettingsService.updateNotificationPreferences).toHaveBeenCalledWith(
+        {
+          overdue_task_alerts: false,
+          dormant_roadmap_reminders: true,
+        },
+        {
+          fullName: mockUser.fullName,
+          timezone: 'Asia/Ho_Chi_Minh',
+        },
+      );
+      expect(overdueToggle.getAttribute('aria-checked')).toBe('false');
+      expect(mockMessageService.add).toHaveBeenCalledWith(
+        expect.objectContaining({ severity: 'success', summary: 'Đã lưu tùy chọn email' }),
+      );
+    });
+
+    it('hiển thị lỗi và toast error khi lưu tùy chọn email thất bại', async () => {
+      mockSettingsService.updateNotificationPreferences.mockImplementationOnce(async () => {
+        mockSettingsService.notificationPrefsError.set('Không thể lưu tùy chọn thông báo email.');
+        return null;
+      });
+
+      await component.onToggleEmailNotification('dormant_roadmap_reminders');
+      fixture.detectChanges();
+
+      const el = fixture.nativeElement as HTMLElement;
+      expect(el.querySelector('[data-testid="email-prefs-save-error"]')?.textContent).toContain(
+        'Không thể lưu tùy chọn thông báo email.',
+      );
+      expect(mockMessageService.add).toHaveBeenCalledWith(
+        expect.objectContaining({ severity: 'error', summary: 'Không thể lưu tùy chọn email' }),
+      );
     });
   });
 });

@@ -1,0 +1,53 @@
+{% extends "_base.html" %}
+{% block content %}
+<h1 style="margin:0 0 18px 0; font-family:'Newsreader', Georgia, 'Times New Roman', serif; font-size:27px; font-weight:400; line-height:1.25; color:#1C1B19; letter-spacing:-0.015em;">
+  Gói Premium của bạn đã hết hạn
+</h1>
+
+<p style="margin:0 0 28px 0; font-family:'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size:15px; line-height:1.75; color:#4A4945;">
+  {% if full_name %}Xin chào {{ full_name }},{% else %}Xin chào,{% endif %}
+  chu kỳ gói Premium của bạn đã kết thúc và tài khoản vừa được chuyển về gói Miễn phí. Toàn bộ dữ liệu học tập, lịch sử phiên học và lộ trình của bạn vẫn được lưu giữ nguyên vẹn.
+</p>
+
+<!-- Editorial Summary Rows -->
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse; border-top:1px solid #EFECE7; margin-bottom:28px;">
+  <tr>
+    <td style="padding:14px 0; border-bottom:1px solid #EFECE7; font-size:14px; color:#6B6963;">
+      Ngày hết hạn
+    </td>
+    <td align="right" style="padding:14px 0; border-bottom:1px solid #EFECE7; font-size:14px; font-weight:500; color:#1C1B19;">
+      {{ expired_at_label }}
+    </td>
+  </tr>
+  <tr>
+    <td style="padding:14px 0; border-bottom:1px solid #EFECE7; font-size:14px; color:#6B6963;">
+      Hạn mức AI mới
+    </td>
+    <td align="right" style="padding:14px 0; border-bottom:1px solid #EFECE7; font-size:14px; font-weight:500; color:#1C1B19;">
+      30 lượt AI / tháng
+    </td>
+  </tr>
+  <tr>
+    <td style="padding:14px 0; border-bottom:1px solid #EFECE7; font-size:14px; color:#6B6963;">
+      Lộ trình hoạt động
+    </td>
+    <td align="right" style="padding:14px 0; border-bottom:1px solid #EFECE7; font-size:14px; font-weight:500; color:#1C1B19;">
+      Giữ tối đa {{ max_active_roadmaps }} lộ trình ưu tiên (EDF)
+    </td>
+  </tr>
+</table>
+
+<p style="margin:0 0 28px 0; font-family:'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size:14px; line-height:1.75; color:#6B6963;">
+  Nếu bạn có nhiều hơn {{ max_active_roadmaps }} lộ trình đang hoạt động, hệ thống đã tự động tạm dừng các lộ trình còn lại theo quy tắc ưu tiên hạn chót gần nhất (EDF). Bạn có thể gia hạn bất cứ lúc nào để mở khóa lại toàn bộ.
+</p>
+
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">
+  <tr>
+    <td align="center" style="background-color:#005234; border-radius:12px;">
+      <a href="{{ cta_url }}" style="display:inline-block; padding:13px 28px; font-family:'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size:14px; font-weight:500; color:#FFFFFF; text-decoration:none; letter-spacing:0.01em;">
+        Gia hạn gói Premium
+      </a>
+    </td>
+  </tr>
+</table>
+{% endblock %}

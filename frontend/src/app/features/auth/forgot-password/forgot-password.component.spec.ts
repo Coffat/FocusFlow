@@ -235,7 +235,7 @@ describe('ForgotPasswordComponent', () => {
       expect(component.isLoading()).toBe(false);
       expect(successSpy).toHaveBeenCalledWith(
         'Đặt lại mật khẩu thành công',
-        'Bạn có thể đăng nhập bằng mật khẩu mới.',
+        'Email xác nhận bảo mật đã được gửi. Bạn có thể đăng nhập bằng mật khẩu mới.',
       );
     });
 

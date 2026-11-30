@@ -118,7 +118,10 @@ export class OtpValidationComponent implements OnInit {
         next: (_response: LoginResponse) => {
           this.isLoading.set(false);
           this.successMessage.set(this.translationService.get('auth.otp.verifySuccessRedirect'));
-          this.appToast.success('Xác thực thành công', 'Tài khoản của bạn đã sẵn sàng.');
+          this.appToast.success(
+            'Xác thực thành công',
+            'Tài khoản của bạn đã sẵn sàng và email chào mừng đã được gửi đến hộp thư của bạn.',
+          );
           sessionStorage.removeItem('pending_register_email');
           setTimeout(() => {
             this.router.navigate(['/dashboard']);

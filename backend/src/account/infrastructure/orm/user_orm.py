@@ -54,6 +54,17 @@ class UserORM(Base):
         nullable=True,
     )
     is_locked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    notification_preferences: Mapped[dict[str, bool]] = mapped_column(
+        JSONB,
+        nullable=False,
+        default=lambda: {
+            "overdue_task_alerts": True,
+            "dormant_roadmap_reminders": True,
+        },
+        server_default=text(
+            '\'{"overdue_task_alerts": true, "dormant_roadmap_reminders": true}\'::jsonb'
+        ),
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         default=lambda: datetime.now(UTC),

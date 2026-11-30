@@ -86,13 +86,21 @@ class SqlAlchemyUserRepository:
             await self.session.flush()
 
     async def update_profile(
-        self, user_id: uuid.UUID, full_name: str, timezone: str
+        self,
+        user_id: uuid.UUID,
+        full_name: str,
+        timezone: str,
+        notification_preferences: dict[str, bool] | None = None,
     ) -> UserORM | None:
-        """Update full_name and timezone for an existing user record."""
+        """Update full_name, timezone, and optional notification_preferences for an existing user record."""
         user = await self.find_by_id(user_id)
         if user is not None:
             user.full_name = full_name
             user.timezone = timezone
+            if notification_preferences is not None:
+                merged_prefs = dict(user.notification_preferences or {})
+                merged_prefs.update(notification_preferences)
+                user.notification_preferences = merged_prefs
             await self.session.flush()
         return user
 

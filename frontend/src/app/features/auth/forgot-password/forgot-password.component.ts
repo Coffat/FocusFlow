@@ -263,7 +263,7 @@ export class ForgotPasswordComponent implements OnInit {
           );
           this.appToast.success(
             'Đặt lại mật khẩu thành công',
-            'Bạn có thể đăng nhập bằng mật khẩu mới.'
+            'Email xác nhận bảo mật đã được gửi. Bạn có thể đăng nhập bằng mật khẩu mới.'
           );
         },
         error: (err: HttpErrorResponse) => {

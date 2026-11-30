@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <title>{{ subject }}</title>
+  <style type="text/css">
+    @media only screen and (max-width: 600px) {
+      .ff-outer {
+        padding: 20px 12px !important;
+      }
+      .ff-sheet-inner {
+        padding: 32px 24px !important;
+      }
+    }
+  </style>
+</head>
+<body style="margin:0; padding:0; background-color:#FAF8F5; color:#4A4945; -webkit-font-smoothing:antialiased; font-family:'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#FAF8F5; width:100%; border-collapse:collapse;">
+    <tr>
+      <td align="center" class="ff-outer" style="padding:40px 16px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px; width:100%; background-color:#FFFFFF; border-radius:20px; border:1px solid #EFECE7; border-collapse:separate;">
+          <tr>
+            <td class="ff-sheet-inner" style="padding:48px 44px;">
+              <!-- Minimalist Editorial Brand Header -->
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse; margin-bottom:36px;">
+                <tr>
+                  <td align="left" valign="middle" style="padding:0;">
+                    <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">
+                      <tr>
+                        <td align="center" valign="middle" style="width:32px; height:32px; background-color:#005234; border-radius:8px; color:#FFFFFF; font-family:'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size:13px; font-weight:600; letter-spacing:0.04em; line-height:32px;">
+                          FF
+                        </td>
+                        <td valign="middle" style="padding-left:10px; font-family:'Newsreader', Georgia, 'Times New Roman', serif; font-size:19px; font-weight:400; color:#1C1B19; letter-spacing:-0.01em; line-height:1;">
+                          FocusFlow
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                  {% if header_right_label %}
+                  <td align="right" valign="middle" style="padding:0; font-family:'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size:12px; font-weight:400; color:#9A9790; white-space:nowrap;">
+                    {{ header_right_label }}
+                  </td>
+                  {% endif %}
+                </tr>
+              </table>
+
+              <!-- Main Content Block -->
+              {% block content %}{% endblock %}
+
+              <!-- Whisper Footer inside sheet -->
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse; margin-top:40px; border-top:1px solid #EFECE7;">
+                <tr>
+                  <td align="left" style="padding-top:20px; font-family:'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size:12px; line-height:1.6; color:#9A9790;">
+                    &copy; {{ year }} FocusFlow &middot;
+                    <a href="{{ settings_url }}" style="color:#9A9790; text-decoration:none;">Cài đặt thông báo</a> &middot;
+                    <a href="{{ support_url }}" style="color:#9A9790; text-decoration:none;">Hỗ trợ</a>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

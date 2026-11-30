@@ -1,7 +1,9 @@
+from typing import Any
 from uuid import UUID
 
 from src.account.application.dtos.profile import (
     LearnerSrlProfileDTO,
+    NotificationPreferencesDTO,
     ProfileResponseDTO,
     UpdateProfileRequestDTO,
 )
@@ -43,8 +45,18 @@ def _to_srl_profile_dto(record: LearnerProfileRecordDTO | None) -> LearnerSrlPro
     )
 
 
+def _to_notification_preferences_dto(user: Any) -> NotificationPreferencesDTO:
+    raw = getattr(user, "notification_preferences", None)
+    if not isinstance(raw, dict):
+        return NotificationPreferencesDTO()
+    return NotificationPreferencesDTO(
+        overdue_task_alerts=bool(raw.get("overdue_task_alerts", True)),
+        dormant_roadmap_reminders=bool(raw.get("dormant_roadmap_reminders", True)),
+    )
+
+
 class UpdateProfileUseCase:
-    """Updates learner profile information (full_name and IANA timezone)."""
+    """Updates learner profile information (full_name, IANA timezone, notification_preferences)."""
 
     def __init__(
         self,
@@ -67,16 +79,35 @@ class UpdateProfileUseCase:
         if not user:
             raise ValueError(f"User not found: {user_id}")
 
+        prefs_payload = (
+            dto.notification_preferences.model_dump()
+            if dto.notification_preferences is not None
+            else None
+        )
+
         async with self.uow:
-            updated_user = await self.user_repo.update_profile(
-                user_id=user_id,
-                full_name=dto.full_name,
-                timezone=dto.timezone,
-            )
+            if prefs_payload is not None:
+                updated_user = await self.user_repo.update_profile(
+                    user_id=user_id,
+                    full_name=dto.full_name,
+                    timezone=dto.timezone,
+                    notification_preferences=prefs_payload,
+                )
+            else:
+                updated_user = await self.user_repo.update_profile(
+                    user_id=user_id,
+                    full_name=dto.full_name,
+                    timezone=dto.timezone,
+                )
             await self.uow.commit()
 
         target_user = updated_user or user
         srl_profile = await self._load_srl_profile(user_id)
+        resolved_prefs = (
+            dto.notification_preferences
+            if dto.notification_preferences is not None
+            else _to_notification_preferences_dto(target_user)
+        )
         return ProfileResponseDTO(
             id=str(target_user.id),
             email=target_user.email,
@@ -91,6 +122,7 @@ class UpdateProfileUseCase:
                 else str(target_user.created_at)
             ),
             srl_profile=srl_profile,
+            notification_preferences=resolved_prefs,
         )
 
     async def get_profile(self, user_id: UUID) -> ProfileResponseDTO:
@@ -112,6 +144,7 @@ class UpdateProfileUseCase:
                 else str(user.created_at)
             ),
             srl_profile=srl_profile,
+            notification_preferences=_to_notification_preferences_dto(user),
         )
 
 
@@ -148,4 +181,5 @@ class GetProfileUseCase:
                 else str(user.created_at)
             ),
             srl_profile=srl_profile,
+            notification_preferences=_to_notification_preferences_dto(user),
         )

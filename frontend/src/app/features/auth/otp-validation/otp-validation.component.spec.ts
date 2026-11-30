@@ -146,7 +146,7 @@ describe('OtpValidationComponent', () => {
       expect(component.successMessage()).toBe('auth.otp.verifySuccessRedirect');
       expect(successSpy).toHaveBeenCalledWith(
         'Xác thực thành công',
-        'Tài khoản của bạn đã sẵn sàng.',
+        'Tài khoản của bạn đã sẵn sàng và email chào mừng đã được gửi đến hộp thư của bạn.',
       );
       expect(sessionStorage.getItem('pending_register_email')).toBeNull();
 

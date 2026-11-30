@@ -1,10 +1,14 @@
+import logging
+from datetime import UTC, datetime
 from uuid import UUID
 
 from src.account.application.dtos.profile import ChangePasswordRequestDTO
-from src.account.application.ports.auth_ports import RefreshTokenRepositoryPort
+from src.account.application.ports.auth_ports import EmailServicePort, RefreshTokenRepositoryPort
 from src.account.application.ports.user_repository_port import UserRepositoryPort
 from src.account.domain.services.password_hasher import PasswordHasher
 from src.shared_kernel.application.uow import AsyncUnitOfWork
+
+logger = logging.getLogger(__name__)
 
 
 class ChangePasswordUseCase:
@@ -15,10 +19,12 @@ class ChangePasswordUseCase:
         user_repo: UserRepositoryPort,
         uow: AsyncUnitOfWork,
         refresh_token_repo: RefreshTokenRepositoryPort | None = None,
+        email_service: EmailServicePort | None = None,
     ) -> None:
         self.user_repo = user_repo
         self.uow = uow
         self.refresh_token_repo = refresh_token_repo
+        self.email_service = email_service
 
     async def execute(self, user_id: UUID, dto: ChangePasswordRequestDTO) -> dict[str, str]:
         user = await self.user_repo.find_by_id(user_id)
@@ -45,5 +51,16 @@ class ChangePasswordUseCase:
             except Exception:
                 # Non-blocking if Redis is unreachable in disconnected test mode
                 pass
+
+        # 5. Security confirmation email (FR-AUTH-004), fail-open after commit
+        if self.email_service is not None:
+            try:
+                await self.email_service.send_password_changed_email(
+                    to_email=user.email,
+                    full_name=getattr(user, "full_name", None),
+                    changed_at=datetime.now(UTC),
+                )
+            except Exception as exc:
+                logger.warning("Failed to dispatch password-changed confirmation email: %s", exc)
 
         return {"message": "Mật khẩu đã được thay đổi thành công."}

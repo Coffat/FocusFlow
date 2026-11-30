@@ -1,4 +1,6 @@
+import logging
 import secrets
+from datetime import UTC, datetime
 
 from src.account.application.dtos.auth import (
     ConfirmPasswordResetCommand,
@@ -18,6 +20,8 @@ from src.account.domain.exceptions.auth_exceptions import (
 )
 from src.account.domain.services.password_hasher import PasswordHasher
 from src.shared_kernel.application.uow import AsyncUnitOfWork
+
+logger = logging.getLogger(__name__)
 
 _PASSWORD_RESET_GENERIC_MESSAGE = (
     "Nếu email tồn tại trong hệ thống, mã xác thực OTP đã được gửi đến hòm thư của bạn."
@@ -111,11 +115,13 @@ class ConfirmPasswordResetUseCase:
         otp_repo: OtpRepositoryPort,
         uow: AsyncUnitOfWork,
         refresh_token_repo: RefreshTokenRepositoryPort | None = None,
+        email_service: EmailServicePort | None = None,
     ) -> None:
         self.user_repo = user_repo
         self.otp_repo = otp_repo
         self.uow = uow
         self.refresh_token_repo = refresh_token_repo
+        self.email_service = email_service
 
     async def execute(self, cmd: ConfirmPasswordResetCommand) -> str:
         clean_email = cmd.email.lower().strip()
@@ -159,5 +165,16 @@ class ConfirmPasswordResetUseCase:
             except Exception:
                 # Non-blocking if Redis is unreachable in disconnected test mode
                 pass
+
+        # Security confirmation email (FR-AUTH-004), fail-open after commit
+        if self.email_service is not None:
+            try:
+                await self.email_service.send_password_changed_email(
+                    to_email=user.email,
+                    full_name=getattr(user, "full_name", None),
+                    changed_at=datetime.now(UTC),
+                )
+            except Exception as exc:
+                logger.warning("Failed to dispatch password-changed confirmation email: %s", exc)
 
         return "Mật khẩu đã được cập nhật thành công. Vui lòng đăng nhập lại."

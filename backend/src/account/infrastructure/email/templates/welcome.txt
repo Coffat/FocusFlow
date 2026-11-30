@@ -1,0 +1,15 @@
+Chào mừng {{ full_name }} đến với FocusFlow
+
+Tài khoản học tập của bạn đã sẵn sàng. FocusFlow đồng hành cùng bạn biến những mục tiêu lớn thành lộ trình rõ ràng, lịch học phù hợp nhịp sống và thói quen tự học bền bỉ.
+
+Ba bước nhẹ nhàng để bắt đầu:
+01. Định hình mục tiêu & lộ trình: Mô tả điều bạn muốn chinh phục để AI đề xuất các cột mốc và nhiệm vụ học tập vừa sức.
+02. Sắp lịch theo khung giờ rảnh thực tế: Thiết lập quỹ thời gian hàng tuần và chỉ áp dụng lịch học chính thức khi bạn thật sự hài lòng.
+03. Tập trung sâu & thích ứng mỗi tuần: Ghi nhận phiên học, ôn tập chủ động và tinh chỉnh tiến độ qua tổng kết cuối tuần.
+
+Khởi tạo lộ trình đầu tiên: {{ cta_url }}
+
+Chúc bạn có những giờ học thật tập trung và trọn vẹn,
+Đội ngũ FocusFlow
+
+© {{ year }} FocusFlow · Cài đặt thông báo: {{ settings_url }}

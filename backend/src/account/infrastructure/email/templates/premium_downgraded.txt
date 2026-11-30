@@ -1,0 +1,13 @@
+FocusFlow — Thông báo gói Premium đã hết hạn
+
+{% if full_name %}Xin chào {{ full_name }},{% else %}Xin chào,{% endif %}
+
+Chu kỳ gói Premium của bạn đã kết thúc vào ngày {{ expired_at_label }} và tài khoản đã chuyển về gói Miễn phí. Toàn bộ dữ liệu học tập của bạn vẫn được lưu giữ nguyên vẹn.
+
+Thay đổi trên gói Miễn phí:
+- Hạn mức AI: 30 lượt AI / tháng
+- Lộ trình hoạt động: giữ tối đa {{ max_active_roadmaps }} lộ trình theo quy tắc ưu tiên hạn chót gần nhất (EDF); các lộ trình còn lại được tạm dừng an toàn.
+
+Bạn có thể gia hạn bất cứ lúc nào để mở khóa lại toàn bộ lộ trình: {{ cta_url }}
+
+© {{ year }} FocusFlow · Cài đặt thông báo: {{ settings_url }}

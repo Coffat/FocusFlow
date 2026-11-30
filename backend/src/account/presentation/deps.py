@@ -1,4 +1,5 @@
 from collections.abc import AsyncGenerator
+from datetime import datetime
 from uuid import UUID
 
 from fastapi import Depends, HTTPException, Request, status
@@ -169,7 +170,11 @@ from src.account.infrastructure.security.google_auth_service import (
 from src.account.infrastructure.security.jwt_token_provider import (
     JwtTokenProvider,
 )
-from src.account.presentation.tasks import dispatch_otp_email
+from src.account.presentation.tasks import (
+    dispatch_otp_email,
+    dispatch_password_changed_email,
+    dispatch_welcome_email,
+)
 from src.account.public_api import LearnerProfileQueryPort, QuotaFacadePort
 from src.execution.public_api import (
     ExecutionDashboardQueryPort,
@@ -211,6 +216,77 @@ class TaskiqEmailServiceAdapter:
             to_email=to_email,
             overdue_task_titles=overdue_task_titles,
             remaining_reschedule_budget=remaining_reschedule_budget,
+        )
+
+    async def send_welcome_email(self, to_email: str, full_name: str) -> None:
+        await dispatch_welcome_email(to_email=to_email, full_name=full_name)
+
+    async def send_password_changed_email(
+        self,
+        to_email: str,
+        full_name: str | None = None,
+        changed_at: datetime | None = None,
+    ) -> None:
+        await dispatch_password_changed_email(
+            to_email=to_email,
+            full_name=full_name,
+            changed_at=changed_at,
+        )
+
+    async def send_dormant_roadmap_reminder_email(
+        self,
+        to_email: str,
+        roadmap_id: str,
+        roadmap_title: str,
+        progress_percent: int,
+        days_inactive: int,
+        full_name: str | None = None,
+    ) -> None:
+        from src.account.infrastructure.email.email_service import EmailService
+
+        await EmailService.send_dormant_roadmap_reminder_email(
+            to_email=to_email,
+            roadmap_id=roadmap_id,
+            roadmap_title=roadmap_title,
+            progress_percent=progress_percent,
+            days_inactive=days_inactive,
+            full_name=full_name,
+        )
+
+    async def send_premium_upgraded_email(
+        self,
+        to_email: str,
+        plan_code: str,
+        amount_vnd: int | None = None,
+        transaction_ref: str | None = None,
+        premium_expires_at: datetime | str | None = None,
+        full_name: str | None = None,
+    ) -> None:
+        from src.account.infrastructure.email.email_service import EmailService
+
+        await EmailService.send_premium_upgraded_email(
+            to_email=to_email,
+            plan_code=plan_code,
+            amount_vnd=amount_vnd,
+            transaction_ref=transaction_ref,
+            premium_expires_at=premium_expires_at,
+            full_name=full_name,
+        )
+
+    async def send_premium_downgraded_email(
+        self,
+        to_email: str,
+        expired_at: datetime | str | None = None,
+        max_active_roadmaps: int = 3,
+        full_name: str | None = None,
+    ) -> None:
+        from src.account.infrastructure.email.email_service import EmailService
+
+        await EmailService.send_premium_downgraded_email(
+            to_email=to_email,
+            expired_at=expired_at,
+            max_active_roadmaps=max_active_roadmaps,
+            full_name=full_name,
         )
 
 
@@ -352,6 +428,7 @@ def get_google_auth_use_case(
     token_provider: TokenProviderPort = Depends(get_token_provider),
     refresh_token_repo: RefreshTokenRepositoryPort = Depends(get_refresh_token_repository),
     uow: AsyncUnitOfWork = Depends(get_account_uow),
+    email_service: EmailServicePort = Depends(get_email_service),
 ) -> GoogleAuthUseCase:
     return GoogleAuthUseCase(
         user_repo=user_repo,
@@ -359,6 +436,7 @@ def get_google_auth_use_case(
         token_provider=token_provider,
         refresh_token_repo=refresh_token_repo,
         uow=uow,
+        email_service=email_service,
     )
 
 
@@ -406,6 +484,7 @@ def get_verify_register_otp_use_case(
     token_provider: TokenProviderPort = Depends(get_token_provider),
     refresh_token_repo: RefreshTokenRepositoryPort = Depends(get_refresh_token_repository),
     uow: AsyncUnitOfWork = Depends(get_account_uow),
+    email_service: EmailServicePort = Depends(get_email_service),
 ) -> VerifyRegisterOtpUseCase:
     return VerifyRegisterOtpUseCase(
         user_repo=user_repo,
@@ -413,6 +492,7 @@ def get_verify_register_otp_use_case(
         token_provider=token_provider,
         refresh_token_repo=refresh_token_repo,
         uow=uow,
+        email_service=email_service,
     )
 
 
@@ -443,12 +523,14 @@ def get_confirm_password_reset_use_case(
     otp_repo: OtpRepositoryPort = Depends(get_otp_repository),
     uow: AsyncUnitOfWork = Depends(get_account_uow),
     refresh_token_repo: RefreshTokenRepositoryPort = Depends(get_refresh_token_repository),
+    email_service: EmailServicePort = Depends(get_email_service),
 ) -> ConfirmPasswordResetUseCase:
     return ConfirmPasswordResetUseCase(
         user_repo=user_repo,
         otp_repo=otp_repo,
         uow=uow,
         refresh_token_repo=refresh_token_repo,
+        email_service=email_service,
     )
 
 
@@ -700,11 +782,13 @@ def get_change_password_use_case(
     user_repo: UserRepositoryPort = Depends(get_user_repository),
     uow: AsyncUnitOfWork = Depends(get_account_uow),
     refresh_token_repo: RefreshTokenRepositoryPort = Depends(get_refresh_token_repository),
+    email_service: EmailServicePort = Depends(get_email_service),
 ) -> ChangePasswordUseCase:
     return ChangePasswordUseCase(
         user_repo=user_repo,
         uow=uow,
         refresh_token_repo=refresh_token_repo,
+        email_service=email_service,
     )
 
 

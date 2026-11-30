@@ -17,3 +17,5 @@ export type WebcalRotateResponseDTO = components['schemas']['WebcalRotateRespons
 export type WebcalRevokeResponseDTO = components['schemas']['WebcalRevokeResponseDTO'];
 export type AccountDataExportDTO = components['schemas']['AccountDataExportDTO'];
 export type ProfileResponseDTO = components['schemas']['ProfileResponseDTO'];
+export type NotificationPreferencesDTO = components['schemas']['NotificationPreferencesDTO'];
+export type UpdateProfileRequestDTO = components['schemas']['UpdateProfileRequestDTO'];

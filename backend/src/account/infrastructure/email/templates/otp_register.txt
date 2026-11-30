@@ -1,0 +1,12 @@
+Mã xác thực đăng ký tài khoản FocusFlow
+
+{% if full_name %}Xin chào {{ full_name }},{% else %}Xin chào,{% endif %}
+
+Vui lòng sử dụng mã xác thực một lần (OTP) dưới đây để hoàn tất đăng ký tài khoản trên FocusFlow:
+
+Mã OTP của bạn: {{ formatted_otp }}
+
+Mã có hiệu lực trong {{ ttl_minutes }} phút (tối đa {{ max_attempts }} lần nhập sai) và chỉ sử dụng được một lần duy nhất.
+Vì an toàn tài khoản, vui lòng không chia sẻ mã này với bất kỳ ai. Nếu bạn không thực hiện yêu cầu này, bạn có thể yên tâm bỏ qua email này.
+
+© {{ year }} FocusFlow · Cài đặt thông báo: {{ settings_url }}
