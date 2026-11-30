@@ -1,0 +1,1129 @@
+{
+  "experiment": "exp_16_post_refactor_validation",
+  "timestamp_utc": "2026-11-27T17:26:42Z",
+  "gen_model": "gemini-3.8-flash-medium",
+  "judge_model": "gemini-3.8-flash-low",
+  "pricing_usd_per_1m": {
+    "prompt": 0.3,
+    "output_plus_thinking": 2.5
+  },
+  "budget_cap_usd": 1.5,
+  "budget": {
+    "prompt_tokens": 503382,
+    "output_tokens": 417999,
+    "est_usd": 1.196,
+    "part_a_prompt_tokens": 347063,
+    "part_a_output_tokens": 138314,
+    "part_a_usd": 0.4499,
+    "part_b_gen_prompt_tokens": 109696,
+    "part_b_gen_output_tokens": 265852,
+    "part_b_judge_prompt_tokens": 46623,
+    "part_b_judge_output_tokens": 13833,
+    "part_b_usd": 0.7461,
+    "calls": 214
+  },
+  "part_a": {
+    "n_runs": 12,
+    "delivered": 11,
+    "delivered_rate": 0.9167,
+    "passed": 11,
+    "passed_rate": 0.9167,
+    "hard_leak_count": 0,
+    "hard_leak_rate": 0.0,
+    "duplicate_concept_leak_count": 0,
+    "prereq_inversion_leak_count": 0,
+    "milestone_order_violation_runs": 0,
+    "ms_det_retry_runs": 7,
+    "det_retry_triggered_runs": 7,
+    "mean_calls": 6.92,
+    "mean_prompt_tokens": 28921.9,
+    "mean_output_tokens": 11526.2,
+    "mean_wall_s": 54.6,
+    "mean_cost_usd": 0.0375,
+    "total_cost_usd": 0.4499,
+    "calls_by_cat_per_run": {
+      "DECOMPOSER": 5.333,
+      "MS_PLANNER": 1.583
+    },
+    "llm_gate_calls_total": 0,
+    "judge_statuses": {
+      "SKIPPED": 11
+    },
+    "vs_pre_refactor_hard6_on": {
+      "calls_delta": -5.19,
+      "calls_pct": -42.9,
+      "prompt_tokens_delta": -44627.1,
+      "prompt_tokens_pct": -60.7,
+      "output_tokens_delta": -258.8,
+      "output_tokens_pct": -2.2,
+      "wall_s_delta": -11.3,
+      "wall_s_pct": -17.2,
+      "cost_usd_delta": -0.014,
+      "cost_usd_pct": -27.2
+    },
+    "pre_refactor_hard6_on": {
+      "runs": 18,
+      "delivered": 18,
+      "delivered_rate": 1.0,
+      "hard_leak_count": 0,
+      "hard_leak_rate": 0.0,
+      "mean_calls": 12.11,
+      "mean_prompt_tokens": 73549.0,
+      "mean_output_tokens": 11785.0,
+      "mean_wall_s": 65.9,
+      "mean_cost_usd": 0.0515
+    },
+    "pre_refactor_hard6_llm_off": {
+      "runs": 18,
+      "delivered": 16,
+      "delivered_rate": 0.8889,
+      "hard_leak_count": 0,
+      "hard_leak_rate": 0.0,
+      "mean_calls": 7.28,
+      "mean_prompt_tokens": 25316.0,
+      "mean_output_tokens": 10990.0,
+      "mean_wall_s": 54.1,
+      "mean_cost_usd": 0.0351
+    },
+    "per_run": [
+      {
+        "scenario_id": "H_E2E_01_DISTRIBUTED_GO",
+        "rep": 1,
+        "delivered": true,
+        "passed": true,
+        "error_category": null,
+        "n_calls": 5,
+        "prompt_tokens": 20460,
+        "output_tokens": 8579,
+        "wall_s": 33.46,
+        "cost_usd": 0.02759,
+        "judge_status": "SKIPPED",
+        "hard_violation_count": 0,
+        "ms_calls": 1,
+        "attempts_used": 1,
+        "sse_retries": 0
+      },
+      {
+        "scenario_id": "H_E2E_03_K8S_SECURITY_TERRAFORM",
+        "rep": 1,
+        "delivered": true,
+        "passed": true,
+        "error_category": null,
+        "n_calls": 6,
+        "prompt_tokens": 26592,
+        "output_tokens": 10775,
+        "wall_s": 49.07,
+        "cost_usd": 0.03492,
+        "judge_status": "SKIPPED",
+        "hard_violation_count": 0,
+        "ms_calls": 2,
+        "attempts_used": 1,
+        "sse_retries": 1
+      },
+      {
+        "scenario_id": "H_E2E_02_EMBEDDED_RUST_RTOS",
+        "rep": 1,
+        "delivered": false,
+        "passed": false,
+        "error_category": "TIMEOUT",
+        "n_calls": 9,
+        "prompt_tokens": 36176,
+        "output_tokens": 15089,
+        "wall_s": 95.4,
+        "cost_usd": 0.04858,
+        "judge_status": null,
+        "hard_violation_count": null,
+        "ms_calls": 2,
+        "attempts_used": null,
+        "sse_retries": 1
+      },
+      {
+        "scenario_id": "H_E2E_04_LAKEHOUSE_SPARK_ICEBERG",
+        "rep": 1,
+        "delivered": true,
+        "passed": true,
+        "error_category": null,
+        "n_calls": 8,
+        "prompt_tokens": 35271,
+        "output_tokens": 13845,
+        "wall_s": 54.86,
+        "cost_usd": 0.04519,
+        "judge_status": "SKIPPED",
+        "hard_violation_count": 0,
+        "ms_calls": 1,
+        "attempts_used": 1,
+        "sse_retries": 0
+      },
+      {
+        "scenario_id": "H_E2E_05_FULLSTACK_NEXTJS_PG",
+        "rep": 1,
+        "delivered": true,
+        "passed": true,
+        "error_category": null,
+        "n_calls": 7,
+        "prompt_tokens": 25830,
+        "output_tokens": 10113,
+        "wall_s": 52.05,
+        "cost_usd": 0.03303,
+        "judge_status": "SKIPPED",
+        "hard_violation_count": 0,
+        "ms_calls": 2,
+        "attempts_used": 1,
+        "sse_retries": 1
+      },
+      {
+        "scenario_id": "H_E2E_01_DISTRIBUTED_GO",
+        "rep": 2,
+        "delivered": true,
+        "passed": true,
+        "error_category": null,
+        "n_calls": 5,
+        "prompt_tokens": 20688,
+        "output_tokens": 8376,
+        "wall_s": 34.01,
+        "cost_usd": 0.02715,
+        "judge_status": "SKIPPED",
+        "hard_violation_count": 0,
+        "ms_calls": 1,
+        "attempts_used": 1,
+        "sse_retries": 0
+      },
+      {
+        "scenario_id": "H_E2E_06_MLOPS_LLMOPS_PROD",
+        "rep": 1,
+        "delivered": true,
+        "passed": true,
+        "error_category": null,
+        "n_calls": 7,
+        "prompt_tokens": 30407,
+        "output_tokens": 11932,
+        "wall_s": 49.88,
+        "cost_usd": 0.03895,
+        "judge_status": "SKIPPED",
+        "hard_violation_count": 0,
+        "ms_calls": 1,
+        "attempts_used": 1,
+        "sse_retries": 0
+      },
+      {
+        "scenario_id": "H_E2E_03_K8S_SECURITY_TERRAFORM",
+        "rep": 2,
+        "delivered": true,
+        "passed": true,
+        "error_category": null,
+        "n_calls": 6,
+        "prompt_tokens": 26355,
+        "output_tokens": 10658,
+        "wall_s": 49.23,
+        "cost_usd": 0.03455,
+        "judge_status": "SKIPPED",
+        "hard_violation_count": 0,
+        "ms_calls": 2,
+        "attempts_used": 1,
+        "sse_retries": 1
+      },
+      {
+        "scenario_id": "H_E2E_02_EMBEDDED_RUST_RTOS",
+        "rep": 2,
+        "delivered": true,
+        "passed": true,
+        "error_category": null,
+        "n_calls": 8,
+        "prompt_tokens": 35848,
+        "output_tokens": 13575,
+        "wall_s": 69.63,
+        "cost_usd": 0.04469,
+        "judge_status": "SKIPPED",
+        "hard_violation_count": 0,
+        "ms_calls": 2,
+        "attempts_used": 1,
+        "sse_retries": 1
+      },
+      {
+        "scenario_id": "H_E2E_04_LAKEHOUSE_SPARK_ICEBERG",
+        "rep": 2,
+        "delivered": true,
+        "passed": true,
+        "error_category": null,
+        "n_calls": 9,
+        "prompt_tokens": 33467,
+        "output_tokens": 13320,
+        "wall_s": 56.6,
+        "cost_usd": 0.04334,
+        "judge_status": "SKIPPED",
+        "hard_violation_count": 0,
+        "ms_calls": 1,
+        "attempts_used": 1,
+        "sse_retries": 0
+      },
+      {
+        "scenario_id": "H_E2E_05_FULLSTACK_NEXTJS_PG",
+        "rep": 2,
+        "delivered": true,
+        "passed": true,
+        "error_category": null,
+        "n_calls": 6,
+        "prompt_tokens": 25681,
+        "output_tokens": 11118,
+        "wall_s": 50.59,
+        "cost_usd": 0.0355,
+        "judge_status": "SKIPPED",
+        "hard_violation_count": 0,
+        "ms_calls": 2,
+        "attempts_used": 1,
+        "sse_retries": 1
+      },
+      {
+        "scenario_id": "H_E2E_06_MLOPS_LLMOPS_PROD",
+        "rep": 2,
+        "delivered": true,
+        "passed": true,
+        "error_category": null,
+        "n_calls": 7,
+        "prompt_tokens": 30288,
+        "output_tokens": 10934,
+        "wall_s": 60.37,
+        "cost_usd": 0.03642,
+        "judge_status": "SKIPPED",
+        "hard_violation_count": 0,
+        "ms_calls": 2,
+        "attempts_used": 1,
+        "sse_retries": 1
+      }
+    ]
+  },
+  "part_b": {
+    "n_rows": 64,
+    "n_ok": 64,
+    "n_errors": 0,
+    "errors_sample": [],
+    "turns": {
+      "all": {
+        "means": {
+          "E_PROFILE_ONLY": {
+            "j:overall": 3.438,
+            "j:preference_fit": 3.25,
+            "j:weakness_targeting": 3.5,
+            "j:time_fit": 4.75,
+            "d:pref_type_share": 0.471,
+            "d:weak_task_share": 0.521,
+            "d:mean_abs_dev_opt": 1.542,
+            "d:frac_within15_opt": 0.984,
+            "d:outcome_coverage": 1.0,
+            "d:minutes_in_range": 1.0,
+            "n_obs": 32
+          },
+          "SHIPPED_AFTER_REFACTOR": {
+            "j:overall": 4.0,
+            "j:preference_fit": 4.188,
+            "j:weakness_targeting": 3.969,
+            "j:time_fit": 4.688,
+            "d:pref_type_share": 0.483,
+            "d:weak_task_share": 0.608,
+            "d:mean_abs_dev_opt": 2.75,
+            "d:frac_within15_opt": 0.958,
+            "d:outcome_coverage": 1.0,
+            "d:minutes_in_range": 1.0,
+            "n_obs": 32
+          }
+        },
+        "paired": {
+          "SHIPPED_AFTER_REFACTOR-E_PROFILE_ONLY": {
+            "j:overall": {
+              "mean_diff": 0.562,
+              "ci95": [
+                0.281,
+                0.875
+              ],
+              "significant": true,
+              "personas_pos": 7,
+              "personas_neg": 0,
+              "n_personas": 8,
+              "per_persona_diff": {
+                "P1_python_evening": 1.25,
+                "P2_sql_weekend": 0.25,
+                "P3_ielts_morning": 0.25,
+                "P4_calculus_theory": 0.25,
+                "P5_guitar_short": 0.0,
+                "P6_ml_project": 0.75,
+                "P7_stats_review": 0.5,
+                "P8_ux_mixed": 1.25
+              }
+            },
+            "j:preference_fit": {
+              "mean_diff": 0.938,
+              "ci95": [
+                0.375,
+                1.531
+              ],
+              "significant": true,
+              "personas_pos": 6,
+              "personas_neg": 0,
+              "n_personas": 8,
+              "per_persona_diff": {
+                "P1_python_evening": 1.75,
+                "P2_sql_weekend": 0.0,
+                "P3_ielts_morning": 0.0,
+                "P4_calculus_theory": 0.25,
+                "P5_guitar_short": 0.75,
+                "P6_ml_project": 0.5,
+                "P7_stats_review": 2.25,
+                "P8_ux_mixed": 2.0
+              }
+            },
+            "j:weakness_targeting": {
+              "mean_diff": 0.469,
+              "ci95": [
+                0.312,
+                0.594
+              ],
+              "significant": true,
+              "personas_pos": 7,
+              "personas_neg": 0,
+              "n_personas": 8,
+              "per_persona_diff": {
+                "P1_python_evening": 0.5,
+                "P2_sql_weekend": 0.5,
+                "P3_ielts_morning": 0.75,
+                "P4_calculus_theory": 0.5,
+                "P5_guitar_short": 0.0,
+                "P6_ml_project": 0.5,
+                "P7_stats_review": 0.5,
+                "P8_ux_mixed": 0.5
+              }
+            },
+            "j:time_fit": {
+              "mean_diff": -0.062,
+              "ci95": [
+                -0.25,
+                0.125
+              ],
+              "significant": false,
+              "personas_pos": 1,
+              "personas_neg": 3,
+              "n_personas": 8,
+              "per_persona_diff": {
+                "P1_python_evening": -0.5,
+                "P2_sql_weekend": 0.0,
+                "P3_ielts_morning": 0.0,
+                "P4_calculus_theory": 0.0,
+                "P5_guitar_short": -0.25,
+                "P6_ml_project": -0.25,
+                "P7_stats_review": 0.0,
+                "P8_ux_mixed": 0.5
+              }
+            },
+            "d:pref_type_share": {
+              "mean_diff": 0.013,
+              "ci95": [
+                -0.037,
+                0.063
+              ],
+              "significant": false,
+              "personas_pos": 4,
+              "personas_neg": 3,
+              "n_personas": 8,
+              "per_persona_diff": {
+                "P1_python_evening": 0.142,
+                "P2_sql_weekend": -0.042,
+                "P3_ielts_morning": 0.042,
+                "P4_calculus_theory": -0.042,
+                "P5_guitar_short": 0.062,
+                "P6_ml_project": 0.0,
+                "P7_stats_review": 0.042,
+                "P8_ux_mixed": -0.104
+              }
+            },
+            "d:weak_task_share": {
+              "mean_diff": 0.087,
+              "ci95": [
+                0.065,
+                0.11
+              ],
+              "significant": true,
+              "personas_pos": 8,
+              "personas_neg": 0,
+              "n_personas": 8,
+              "per_persona_diff": {
+                "P1_python_evening": 0.092,
+                "P2_sql_weekend": 0.083,
+                "P3_ielts_morning": 0.125,
+                "P4_calculus_theory": 0.042,
+                "P5_guitar_short": 0.062,
+                "P6_ml_project": 0.125,
+                "P7_stats_review": 0.042,
+                "P8_ux_mixed": 0.125
+              }
+            },
+            "d:mean_abs_dev_opt": {
+              "mean_diff": 1.208,
+              "ci95": [
+                0.312,
+                2.417
+              ],
+              "significant": true,
+              "personas_pos": 3,
+              "personas_neg": 0,
+              "n_personas": 8,
+              "per_persona_diff": {
+                "P1_python_evening": 3.0,
+                "P2_sql_weekend": 0.0,
+                "P3_ielts_morning": 0.0,
+                "P4_calculus_theory": 0.0,
+                "P5_guitar_short": 0.0,
+                "P6_ml_project": 2.5,
+                "P7_stats_review": 0.0,
+                "P8_ux_mixed": 4.167
+              }
+            },
+            "d:frac_within15_opt": {
+              "mean_diff": -0.026,
+              "ci95": [
+                -0.062,
+                0.0
+              ],
+              "significant": false,
+              "personas_pos": 0,
+              "personas_neg": 2,
+              "n_personas": 8,
+              "per_persona_diff": {
+                "P1_python_evening": 0.0,
+                "P2_sql_weekend": 0.0,
+                "P3_ielts_morning": 0.0,
+                "P4_calculus_theory": 0.0,
+                "P5_guitar_short": 0.0,
+                "P6_ml_project": -0.083,
+                "P7_stats_review": 0.0,
+                "P8_ux_mixed": -0.125
+              }
+            },
+            "d:outcome_coverage": {
+              "mean_diff": 0.0,
+              "ci95": [
+                0.0,
+                0.0
+              ],
+              "significant": false,
+              "personas_pos": 0,
+              "personas_neg": 0,
+              "n_personas": 8,
+              "per_persona_diff": {
+                "P1_python_evening": 0.0,
+                "P2_sql_weekend": 0.0,
+                "P3_ielts_morning": 0.0,
+                "P4_calculus_theory": 0.0,
+                "P5_guitar_short": 0.0,
+                "P6_ml_project": 0.0,
+                "P7_stats_review": 0.0,
+                "P8_ux_mixed": 0.0
+              }
+            },
+            "d:minutes_in_range": {
+              "mean_diff": 0.0,
+              "ci95": [
+                0.0,
+                0.0
+              ],
+              "significant": false,
+              "personas_pos": 0,
+              "personas_neg": 0,
+              "n_personas": 8,
+              "per_persona_diff": {
+                "P1_python_evening": 0.0,
+                "P2_sql_weekend": 0.0,
+                "P3_ielts_morning": 0.0,
+                "P4_calculus_theory": 0.0,
+                "P5_guitar_short": 0.0,
+                "P6_ml_project": 0.0,
+                "P7_stats_review": 0.0,
+                "P8_ux_mixed": 0.0
+              }
+            }
+          }
+        }
+      },
+      "turn1": {
+        "means": {
+          "E_PROFILE_ONLY": {
+            "j:overall": 3.062,
+            "j:preference_fit": 3.062,
+            "j:weakness_targeting": 2.938,
+            "j:time_fit": 4.75,
+            "d:pref_type_share": 0.478,
+            "d:weak_task_share": 0.536,
+            "d:mean_abs_dev_opt": 1.0,
+            "d:frac_within15_opt": 1.0,
+            "d:outcome_coverage": 1.0,
+            "d:minutes_in_range": 1.0,
+            "n_obs": 16
+          },
+          "SHIPPED_AFTER_REFACTOR": {
+            "j:overall": 3.625,
+            "j:preference_fit": 4.0,
+            "j:weakness_targeting": 3.375,
+            "j:time_fit": 4.625,
+            "d:pref_type_share": 0.506,
+            "d:weak_task_share": 0.578,
+            "d:mean_abs_dev_opt": 1.625,
+            "d:frac_within15_opt": 0.979,
+            "d:outcome_coverage": 1.0,
+            "d:minutes_in_range": 1.0,
+            "n_obs": 16
+          }
+        },
+        "paired": {
+          "SHIPPED_AFTER_REFACTOR-E_PROFILE_ONLY": {
+            "j:overall": {
+              "mean_diff": 0.562,
+              "ci95": [
+                0.25,
+                0.875
+              ],
+              "significant": true,
+              "personas_pos": 6,
+              "personas_neg": 0,
+              "n_personas": 8,
+              "per_persona_diff": {
+                "P1_python_evening": 1.5,
+                "P2_sql_weekend": 0.5,
+                "P3_ielts_morning": 0.5,
+                "P4_calculus_theory": 0.5,
+                "P5_guitar_short": 0.0,
+                "P6_ml_project": 1.0,
+                "P7_stats_review": 0.0,
+                "P8_ux_mixed": 0.5
+              }
+            },
+            "j:preference_fit": {
+              "mean_diff": 0.938,
+              "ci95": [
+                0.312,
+                1.562
+              ],
+              "significant": true,
+              "personas_pos": 5,
+              "personas_neg": 0,
+              "n_personas": 8,
+              "per_persona_diff": {
+                "P1_python_evening": 2.5,
+                "P2_sql_weekend": 0.0,
+                "P3_ielts_morning": 0.0,
+                "P4_calculus_theory": 0.0,
+                "P5_guitar_short": 0.5,
+                "P6_ml_project": 1.0,
+                "P7_stats_review": 2.0,
+                "P8_ux_mixed": 1.5
+              }
+            },
+            "j:weakness_targeting": {
+              "mean_diff": 0.438,
+              "ci95": [
+                0.125,
+                0.75
+              ],
+              "significant": true,
+              "personas_pos": 4,
+              "personas_neg": 0,
+              "n_personas": 8,
+              "per_persona_diff": {
+                "P1_python_evening": 0.0,
+                "P2_sql_weekend": 1.0,
+                "P3_ielts_morning": 0.5,
+                "P4_calculus_theory": 1.0,
+                "P5_guitar_short": 0.0,
+                "P6_ml_project": 1.0,
+                "P7_stats_review": 0.0,
+                "P8_ux_mixed": 0.0
+              }
+            },
+            "j:time_fit": {
+              "mean_diff": -0.125,
+              "ci95": [
+                -0.312,
+                0.0
+              ],
+              "significant": false,
+              "personas_pos": 0,
+              "personas_neg": 2,
+              "n_personas": 8,
+              "per_persona_diff": {
+                "P1_python_evening": 0.0,
+                "P2_sql_weekend": 0.0,
+                "P3_ielts_morning": 0.0,
+                "P4_calculus_theory": 0.0,
+                "P5_guitar_short": -0.5,
+                "P6_ml_project": -0.5,
+                "P7_stats_review": 0.0,
+                "P8_ux_mixed": 0.0
+              }
+            },
+            "d:pref_type_share": {
+              "mean_diff": 0.028,
+              "ci95": [
+                -0.021,
+                0.084
+              ],
+              "significant": false,
+              "personas_pos": 2,
+              "personas_neg": 1,
+              "n_personas": 8,
+              "per_persona_diff": {
+                "P1_python_evening": 0.183,
+                "P2_sql_weekend": -0.083,
+                "P3_ielts_morning": 0.0,
+                "P4_calculus_theory": 0.0,
+                "P5_guitar_short": 0.125,
+                "P6_ml_project": 0.0,
+                "P7_stats_review": 0.0,
+                "P8_ux_mixed": 0.0
+              }
+            },
+            "d:weak_task_share": {
+              "mean_diff": 0.042,
+              "ci95": [
+                0.0,
+                0.125
+              ],
+              "significant": false,
+              "personas_pos": 1,
+              "personas_neg": 0,
+              "n_personas": 8,
+              "per_persona_diff": {
+                "P1_python_evening": 0.0,
+                "P2_sql_weekend": 0.0,
+                "P3_ielts_morning": 0.0,
+                "P4_calculus_theory": 0.0,
+                "P5_guitar_short": 0.0,
+                "P6_ml_project": 0.333,
+                "P7_stats_review": 0.0,
+                "P8_ux_mixed": 0.0
+              }
+            },
+            "d:mean_abs_dev_opt": {
+              "mean_diff": 0.625,
+              "ci95": [
+                0.0,
+                1.875
+              ],
+              "significant": false,
+              "personas_pos": 1,
+              "personas_neg": 0,
+              "n_personas": 8,
+              "per_persona_diff": {
+                "P1_python_evening": 0.0,
+                "P2_sql_weekend": 0.0,
+                "P3_ielts_morning": 0.0,
+                "P4_calculus_theory": 0.0,
+                "P5_guitar_short": 0.0,
+                "P6_ml_project": 5.0,
+                "P7_stats_review": 0.0,
+                "P8_ux_mixed": 0.0
+              }
+            },
+            "d:frac_within15_opt": {
+              "mean_diff": -0.021,
+              "ci95": [
+                -0.063,
+                0.0
+              ],
+              "significant": false,
+              "personas_pos": 0,
+              "personas_neg": 1,
+              "n_personas": 8,
+              "per_persona_diff": {
+                "P1_python_evening": 0.0,
+                "P2_sql_weekend": 0.0,
+                "P3_ielts_morning": 0.0,
+                "P4_calculus_theory": 0.0,
+                "P5_guitar_short": 0.0,
+                "P6_ml_project": -0.167,
+                "P7_stats_review": 0.0,
+                "P8_ux_mixed": 0.0
+              }
+            },
+            "d:outcome_coverage": {
+              "mean_diff": 0.0,
+              "ci95": [
+                0.0,
+                0.0
+              ],
+              "significant": false,
+              "personas_pos": 0,
+              "personas_neg": 0,
+              "n_personas": 8,
+              "per_persona_diff": {
+                "P1_python_evening": 0.0,
+                "P2_sql_weekend": 0.0,
+                "P3_ielts_morning": 0.0,
+                "P4_calculus_theory": 0.0,
+                "P5_guitar_short": 0.0,
+                "P6_ml_project": 0.0,
+                "P7_stats_review": 0.0,
+                "P8_ux_mixed": 0.0
+              }
+            },
+            "d:minutes_in_range": {
+              "mean_diff": 0.0,
+              "ci95": [
+                0.0,
+                0.0
+              ],
+              "significant": false,
+              "personas_pos": 0,
+              "personas_neg": 0,
+              "n_personas": 8,
+              "per_persona_diff": {
+                "P1_python_evening": 0.0,
+                "P2_sql_weekend": 0.0,
+                "P3_ielts_morning": 0.0,
+                "P4_calculus_theory": 0.0,
+                "P5_guitar_short": 0.0,
+                "P6_ml_project": 0.0,
+                "P7_stats_review": 0.0,
+                "P8_ux_mixed": 0.0
+              }
+            }
+          }
+        }
+      },
+      "turn2": {
+        "means": {
+          "E_PROFILE_ONLY": {
+            "j:overall": 3.812,
+            "j:preference_fit": 3.438,
+            "j:weakness_targeting": 4.062,
+            "j:time_fit": 4.75,
+            "d:pref_type_share": 0.464,
+            "d:weak_task_share": 0.505,
+            "d:mean_abs_dev_opt": 2.083,
+            "d:frac_within15_opt": 0.969,
+            "d:outcome_coverage": 1.0,
+            "d:minutes_in_range": 1.0,
+            "n_obs": 16
+          },
+          "SHIPPED_AFTER_REFACTOR": {
+            "j:overall": 4.375,
+            "j:preference_fit": 4.375,
+            "j:weakness_targeting": 4.562,
+            "j:time_fit": 4.75,
+            "d:pref_type_share": 0.46,
+            "d:weak_task_share": 0.637,
+            "d:mean_abs_dev_opt": 3.875,
+            "d:frac_within15_opt": 0.938,
+            "d:outcome_coverage": 1.0,
+            "d:minutes_in_range": 1.0,
+            "n_obs": 16
+          }
+        },
+        "paired": {
+          "SHIPPED_AFTER_REFACTOR-E_PROFILE_ONLY": {
+            "j:overall": {
+              "mean_diff": 0.562,
+              "ci95": [
+                0.125,
+                1.062
+              ],
+              "significant": true,
+              "personas_pos": 4,
+              "personas_neg": 0,
+              "n_personas": 8,
+              "per_persona_diff": {
+                "P1_python_evening": 1.0,
+                "P2_sql_weekend": 0.0,
+                "P3_ielts_morning": 0.0,
+                "P4_calculus_theory": 0.0,
+                "P5_guitar_short": 0.0,
+                "P6_ml_project": 0.5,
+                "P7_stats_review": 1.0,
+                "P8_ux_mixed": 2.0
+              }
+            },
+            "j:preference_fit": {
+              "mean_diff": 0.938,
+              "ci95": [
+                0.312,
+                1.625
+              ],
+              "significant": true,
+              "personas_pos": 5,
+              "personas_neg": 0,
+              "n_personas": 8,
+              "per_persona_diff": {
+                "P1_python_evening": 1.0,
+                "P2_sql_weekend": 0.0,
+                "P3_ielts_morning": 0.0,
+                "P4_calculus_theory": 0.5,
+                "P5_guitar_short": 1.0,
+                "P6_ml_project": 0.0,
+                "P7_stats_review": 2.5,
+                "P8_ux_mixed": 2.5
+              }
+            },
+            "j:weakness_targeting": {
+              "mean_diff": 0.5,
+              "ci95": [
+                0.125,
+                0.875
+              ],
+              "significant": true,
+              "personas_pos": 4,
+              "personas_neg": 0,
+              "n_personas": 8,
+              "per_persona_diff": {
+                "P1_python_evening": 1.0,
+                "P2_sql_weekend": 0.0,
+                "P3_ielts_morning": 1.0,
+                "P4_calculus_theory": 0.0,
+                "P5_guitar_short": 0.0,
+                "P6_ml_project": 0.0,
+                "P7_stats_review": 1.0,
+                "P8_ux_mixed": 1.0
+              }
+            },
+            "j:time_fit": {
+              "mean_diff": 0.0,
+              "ci95": [
+                -0.375,
+                0.375
+              ],
+              "significant": false,
+              "personas_pos": 1,
+              "personas_neg": 1,
+              "n_personas": 8,
+              "per_persona_diff": {
+                "P1_python_evening": -1.0,
+                "P2_sql_weekend": 0.0,
+                "P3_ielts_morning": 0.0,
+                "P4_calculus_theory": 0.0,
+                "P5_guitar_short": 0.0,
+                "P6_ml_project": 0.0,
+                "P7_stats_review": 0.0,
+                "P8_ux_mixed": 1.0
+              }
+            },
+            "d:pref_type_share": {
+              "mean_diff": -0.003,
+              "ci95": [
+                -0.078,
+                0.056
+              ],
+              "significant": false,
+              "personas_pos": 3,
+              "personas_neg": 2,
+              "n_personas": 8,
+              "per_persona_diff": {
+                "P1_python_evening": 0.1,
+                "P2_sql_weekend": 0.0,
+                "P3_ielts_morning": 0.083,
+                "P4_calculus_theory": -0.083,
+                "P5_guitar_short": 0.0,
+                "P6_ml_project": 0.0,
+                "P7_stats_review": 0.083,
+                "P8_ux_mixed": -0.208
+              }
+            },
+            "d:weak_task_share": {
+              "mean_diff": 0.132,
+              "ci95": [
+                0.057,
+                0.196
+              ],
+              "significant": true,
+              "personas_pos": 7,
+              "personas_neg": 1,
+              "n_personas": 8,
+              "per_persona_diff": {
+                "P1_python_evening": 0.183,
+                "P2_sql_weekend": 0.167,
+                "P3_ielts_morning": 0.25,
+                "P4_calculus_theory": 0.083,
+                "P5_guitar_short": 0.125,
+                "P6_ml_project": -0.083,
+                "P7_stats_review": 0.083,
+                "P8_ux_mixed": 0.25
+              }
+            },
+            "d:mean_abs_dev_opt": {
+              "mean_diff": 1.792,
+              "ci95": [
+                0.0,
+                4.167
+              ],
+              "significant": false,
+              "personas_pos": 2,
+              "personas_neg": 0,
+              "n_personas": 8,
+              "per_persona_diff": {
+                "P1_python_evening": 6.0,
+                "P2_sql_weekend": 0.0,
+                "P3_ielts_morning": 0.0,
+                "P4_calculus_theory": 0.0,
+                "P5_guitar_short": 0.0,
+                "P6_ml_project": 0.0,
+                "P7_stats_review": 0.0,
+                "P8_ux_mixed": 8.333
+              }
+            },
+            "d:frac_within15_opt": {
+              "mean_diff": -0.031,
+              "ci95": [
+                -0.094,
+                0.0
+              ],
+              "significant": false,
+              "personas_pos": 0,
+              "personas_neg": 1,
+              "n_personas": 8,
+              "per_persona_diff": {
+                "P1_python_evening": 0.0,
+                "P2_sql_weekend": 0.0,
+                "P3_ielts_morning": 0.0,
+                "P4_calculus_theory": 0.0,
+                "P5_guitar_short": 0.0,
+                "P6_ml_project": 0.0,
+                "P7_stats_review": 0.0,
+                "P8_ux_mixed": -0.25
+              }
+            },
+            "d:outcome_coverage": {
+              "mean_diff": 0.0,
+              "ci95": [
+                0.0,
+                0.0
+              ],
+              "significant": false,
+              "personas_pos": 0,
+              "personas_neg": 0,
+              "n_personas": 8,
+              "per_persona_diff": {
+                "P1_python_evening": 0.0,
+                "P2_sql_weekend": 0.0,
+                "P3_ielts_morning": 0.0,
+                "P4_calculus_theory": 0.0,
+                "P5_guitar_short": 0.0,
+                "P6_ml_project": 0.0,
+                "P7_stats_review": 0.0,
+                "P8_ux_mixed": 0.0
+              }
+            },
+            "d:minutes_in_range": {
+              "mean_diff": 0.0,
+              "ci95": [
+                0.0,
+                0.0
+              ],
+              "significant": false,
+              "personas_pos": 0,
+              "personas_neg": 0,
+              "n_personas": 8,
+              "per_persona_diff": {
+                "P1_python_evening": 0.0,
+                "P2_sql_weekend": 0.0,
+                "P3_ielts_morning": 0.0,
+                "P4_calculus_theory": 0.0,
+                "P5_guitar_short": 0.0,
+                "P6_ml_project": 0.0,
+                "P7_stats_review": 0.0,
+                "P8_ux_mixed": 0.0
+              }
+            }
+          }
+        }
+      }
+    },
+    "pre_refactor_b_minus_e": {
+      "j:overall": {
+        "mean_diff": -0.062,
+        "ci95": [
+          -0.208,
+          0.083
+        ],
+        "personas_pos": 3,
+        "n_personas": 8
+      },
+      "j:preference_fit": {
+        "mean_diff": 0.0,
+        "ci95": [
+          -0.208,
+          0.229
+        ],
+        "personas_pos": 2,
+        "n_personas": 8
+      },
+      "j:weakness_targeting": {
+        "mean_diff": -0.208,
+        "ci95": [
+          -0.375,
+          -0.063
+        ],
+        "personas_pos": 0,
+        "n_personas": 8
+      },
+      "j:time_fit": {
+        "mean_diff": -0.083,
+        "ci95": [
+          -0.333,
+          0.104
+        ],
+        "personas_pos": 1,
+        "n_personas": 8
+      },
+      "d:pref_type_share": {
+        "mean_diff": -0.023,
+        "ci95": [
+          -0.063,
+          0.025
+        ],
+        "personas_pos": 2,
+        "n_personas": 8
+      }
+    },
+    "pre_refactor_d_minus_e": {
+      "j:overall": {
+        "mean_diff": 0.438,
+        "ci95": [
+          0.229,
+          0.688
+        ],
+        "personas_pos": 7,
+        "n_personas": 8
+      },
+      "j:preference_fit": {
+        "mean_diff": 0.792,
+        "ci95": [
+          0.417,
+          1.167
+        ],
+        "personas_pos": 7,
+        "n_personas": 8
+      },
+      "j:weakness_targeting": {
+        "mean_diff": 0.104,
+        "ci95": [
+          0.021,
+          0.188
+        ],
+        "personas_pos": 4,
+        "n_personas": 8
+      },
+      "j:time_fit": {
+        "mean_diff": 0.188,
+        "ci95": [
+          -0.042,
+          0.542
+        ],
+        "personas_pos": 2,
+        "n_personas": 8
+      },
+      "d:pref_type_share": {
+        "mean_diff": 0.03,
+        "ci95": [
+          -0.031,
+          0.073
+        ],
+        "personas_pos": 7,
+        "n_personas": 8
+      }
+    }
+  }
+}
