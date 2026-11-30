@@ -86,9 +86,43 @@ def _task_minute_range_on_base_date(
     return None
 
 
+_EXTERNAL_BUSY_ROADMAP_ID: UUID = UUID(int=0)
+
+
+def _is_external_calendar_busy(ex: Any) -> bool:
+    """Return True for synthetic external calendar busy blocks (e.g. Google Calendar Busy)."""
+    if isinstance(ex, dict):
+        rid = ex.get("roadmap_id")
+        title = str(ex.get("title") or "")
+    else:
+        rid = getattr(ex, "roadmap_id", None)
+        title = str(getattr(ex, "title", "") or "")
+    is_zero_rid = rid == _EXTERNAL_BUSY_ROADMAP_ID or str(rid) == str(_EXTERNAL_BUSY_ROADMAP_ID)
+    return is_zero_rid and title == "Google Calendar Busy"
+
+
+def _remove_interval_multiset(
+    intervals: Sequence[tuple[int, int]],
+    to_remove: Sequence[tuple[int, int]],
+) -> list[tuple[int, int]]:
+    if not to_remove:
+        return list(intervals)
+    remaining_counts: dict[tuple[int, int], int] = {}
+    for iv in to_remove:
+        remaining_counts[iv] = remaining_counts.get(iv, 0) + 1
+    result: list[tuple[int, int]] = []
+    for iv in intervals:
+        cnt = remaining_counts.get(iv, 0)
+        if cnt > 0:
+            remaining_counts[iv] = cnt - 1
+            continue
+        result.append(iv)
+    return result
+
+
 def _record_occupied_interval(
     intervals_map: dict[date, list[tuple[int, int]]],
-    used_map: dict[date, int],
+    used_map: dict[date, int] | None,
     base_date: date,
     start_min: int,
     end_min: int,
@@ -104,7 +138,8 @@ def _record_occupied_interval(
         local_e = min(1440, end_min - day_offset * 1440)
         if local_e > local_s:
             intervals_map.setdefault(day_date, []).append((local_s, local_e))
-            used_map[day_date] = used_map.get(day_date, 0) + (local_e - local_s)
+            if used_map is not None:
+                used_map[day_date] = used_map.get(day_date, 0) + (local_e - local_s)
         cur_s = (day_offset + 1) * 1440
 
 
@@ -1203,6 +1238,7 @@ class SpatioTemporalRuleEngine:
 
         existing_used: dict[date, int] = {}
         existing_intervals: dict[date, list[tuple[int, int]]] = {}
+        external_busy_intervals: dict[date, list[tuple[int, int]]] = {}
         for ex in existing_tasks or ():
             status = (
                 str(ex.get("status", "TODO"))
@@ -1211,6 +1247,7 @@ class SpatioTemporalRuleEngine:
             ).upper()
             if status in ("CANCELLED", "COMPLETED"):
                 continue
+            is_ext_busy = _is_external_calendar_busy(ex)
             if isinstance(ex, dict):
                 ex_date = parse_iso_date(ex.get("scheduled_date"))
                 ex_mins = _to_int(ex.get("estimated_minutes"), 0)
@@ -1237,14 +1274,30 @@ class SpatioTemporalRuleEngine:
                 span_m = int((ex_end - ex_start).total_seconds() // 60)
                 e_m = s_m + max(ex_mins, span_m)
                 if e_m > s_m:
-                    _record_occupied_interval(
-                        existing_intervals,
-                        existing_used,
-                        base_d,
-                        s_m,
-                        e_m,
-                    )
-            elif ex_date is not None and ex_mins > 0:
+                    if is_ext_busy:
+                        _record_occupied_interval(
+                            existing_intervals,
+                            None,
+                            base_d,
+                            s_m,
+                            e_m,
+                        )
+                        _record_occupied_interval(
+                            external_busy_intervals,
+                            None,
+                            base_d,
+                            s_m,
+                            e_m,
+                        )
+                    else:
+                        _record_occupied_interval(
+                            existing_intervals,
+                            existing_used,
+                            base_d,
+                            s_m,
+                            e_m,
+                        )
+            elif ex_date is not None and ex_mins > 0 and not is_ext_busy:
                 existing_used[ex_date] = existing_used.get(ex_date, 0) + ex_mins
 
         mode_upper = (availability.mode or "QUOTA").strip().upper()
@@ -1260,6 +1313,7 @@ class SpatioTemporalRuleEngine:
             "slots_by_day": slots_by_day,
             "existing_used": existing_used,
             "existing_intervals": existing_intervals,
+            "external_busy_intervals": external_busy_intervals,
             "mode_b": mode_upper in ("FIXED_SLOTS", "MODE_B", "SLOTS"),
             "cap_ceiling": cap_ceiling,
             "default_quota": int(availability.default_daily_quota_minutes),
@@ -1303,13 +1357,35 @@ class SpatioTemporalRuleEngine:
                     merged_slots[-1] = (prev_s, max(prev_e, cur_e))
                 else:
                     merged_slots.append((cur_s, cur_e))
-            raw_day_cap = min(cap_ceiling, sum(max(0, e - s) for s, e in merged_slots))
-            rem_day_cap = max(0, raw_day_cap - used_today)
-            if rem_day_cap <= 0:
-                return [], 0, raw_day_cap
+            slot_total = sum(max(0, e - s) for s, e in merged_slots)
+            raw_day_cap = min(cap_ceiling, slot_total)
+            ext_busy_map: Mapping[date, Sequence[tuple[int, int]]] = ctx.get(
+                "external_busy_intervals", {}
+            )
+            ext_busy_today = ext_busy_map.get(cand_date, ())
+            study_occ_today = _remove_interval_multiset(occupied, ext_busy_today)
+            timed_study_mins = sum(max(0, e - s) for s, e in study_occ_today)
+            untimed_used = max(0, used_today - timed_study_mins)
+
             combined_occ = list(occupied)
+            study_combined_occ = list(study_occ_today)
             if next_day_occupied and any(e > 1440 for _, e in merged_slots):
                 combined_occ.extend((s + 1440, e + 1440) for s, e in next_day_occupied if s < 1440)
+                ext_busy_next = ext_busy_map.get(cand_date + timedelta(days=1), ())
+                study_occ_next = _remove_interval_multiset(next_day_occupied, ext_busy_next)
+                study_combined_occ.extend(
+                    (s + 1440, e + 1440) for s, e in study_occ_next if s < 1440
+                )
+
+            free_all = _subtract_intervals(merged_slots, combined_occ, earliest_min=0)
+            free_all_mins = sum(max(0, e - s) for s, e in free_all)
+            study_free_all = _subtract_intervals(merged_slots, study_combined_occ, earliest_min=0)
+            study_occ_in_slots = max(0, slot_total - sum(max(0, e - s) for s, e in study_free_all))
+            rem_by_cap = max(0, cap_ceiling - study_occ_in_slots - untimed_used)
+            rem_by_slots = max(0, free_all_mins - untimed_used)
+            rem_day_cap = min(rem_by_cap, rem_by_slots)
+            if rem_day_cap <= 0:
+                return [], 0, raw_day_cap
             free = [
                 (s, e)
                 for s, e in _subtract_intervals(
@@ -4021,100 +4097,20 @@ class SpatioTemporalRuleEngine:
         existing_tasks: Sequence[Any] | None = None,
         daily_workload_cap_minutes: int | None = None,
     ) -> int:
-        """Compute total net free study minutes from `start_date` through `target_date`."""
-        end_date = target_date if target_date is not None else (start_date + timedelta(days=29))
-        if end_date < start_date:
-            return 0
-        span_days = min(366, (end_date - start_date).days + 1)
+        """Compute total net free study minutes from `start_date` through `target_date`.
 
-        disabled_days = {
-            norm
-            for raw_d in availability.disabled_weekdays
-            if (norm := normalize_weekday_name(raw_d))
-        }
-        quota_by_day = {
-            norm: int(val)
-            for k, val in availability.daily_quota_minutes.items()
-            if (norm := normalize_weekday_name(k))
-        }
-        slots_by_day: dict[str, int] = {}
-        for slot in availability.availability_slots:
-            if isinstance(slot, AvailabilitySlotDTO):
-                if not slot.is_active:
-                    continue
-                s_day = normalize_weekday_name(slot.day_of_week)
-                s_start, s_end = _slot_minute_range(slot)
-                dur = max(0, s_end - s_start)
-            elif isinstance(slot, dict):
-                if slot.get("is_active", True) is False:
-                    continue
-                s_day = normalize_weekday_name(slot.get("day_of_week"))
-                st = parse_hhmm_or_time(slot.get("start_time"))
-                en = parse_hhmm_or_time(slot.get("end_time"))
-                if st is None or en is None:
-                    continue
-                s_m = st.hour * 60 + st.minute
-                e_m = en.hour * 60 + en.minute
-                if e_m <= s_m:
-                    e_m += 1440
-                dur = max(0, e_m - s_m)
-            else:
-                continue
-            if s_day:
-                slots_by_day[s_day] = slots_by_day.get(s_day, 0) + dur
-
-        used_by_date: dict[date, int] = {}
-        for ext in existing_tasks or ():
-            status = (
-                str(ext.get("status", "TODO"))
-                if isinstance(ext, dict)
-                else str(getattr(ext, "status", "TODO"))
-            ).upper()
-            if status in ("CANCELLED", "COMPLETED"):
-                continue
-            ext_date = (
-                parse_iso_date(ext.get("scheduled_date"))
-                if isinstance(ext, dict)
-                else parse_iso_date(getattr(ext, "scheduled_date", None))
-            )
-            ext_mins = (
-                _to_int(ext.get("estimated_minutes"), 0)
-                if isinstance(ext, dict)
-                else _to_int(getattr(ext, "estimated_minutes", 0), 0)
-            )
-            if ext_date is not None and ext_mins > 0:
-                used_by_date[ext_date] = used_by_date.get(ext_date, 0) + ext_mins
-
-        weekday_names = (
-            "monday",
-            "tuesday",
-            "wednesday",
-            "thursday",
-            "friday",
-            "saturday",
-            "sunday",
+        Uses the same interval-aware free-window logic as `calculate_hard_packable_capacity`
+        so Step 3 and Step 4 agree on net capacity without external busy intervals outside
+        study windows wiping out evening study slots.
+        """
+        total_free, _ = cls.calculate_hard_packable_capacity(
+            availability,
+            start_date=start_date,
+            target_date=target_date,
+            existing_tasks=existing_tasks,
+            daily_workload_cap_minutes=daily_workload_cap_minutes,
+            min_unit_minutes=1,
         )
-        mode_upper = (availability.mode or "MODE_A").strip().upper()
-        cap_ceiling = (
-            min(MAX_DAILY_PLANNED_MINUTES, max(10, int(daily_workload_cap_minutes)))
-            if daily_workload_cap_minutes is not None
-            else MAX_DAILY_PLANNED_MINUTES
-        )
-
-        total_free = 0
-        for offset in range(span_days):
-            day = start_date + timedelta(days=offset)
-            wname = weekday_names[day.weekday()]
-            if wname in disabled_days:
-                continue
-            if mode_upper in ("FIXED_SLOTS", "MODE_B", "SLOTS"):
-                raw_cap = min(cap_ceiling, slots_by_day.get(wname, 0))
-            else:
-                raw_cap = min(
-                    cap_ceiling,
-                    quota_by_day.get(wname, availability.default_daily_quota_minutes),
-                )
-            total_free += max(0, raw_cap - used_by_date.get(day, 0))
         return total_free
 
     @classmethod
@@ -4157,7 +4153,8 @@ class SpatioTemporalRuleEngine:
                 sum_usable = sum(min(1440, e) - s for s, e in usable_ivs if s < 1440)
             else:
                 sum_usable = sum(e - s for s, e in usable_ivs)
-            day_packable_map[d] = min(rem_cap, sum_usable)
+            day_cap = min(rem_cap, sum_usable)
+            day_packable_map[d] = day_cap if day_cap >= min_unit else 0
 
         return sum(day_packable_map.values()), day_packable_map
 

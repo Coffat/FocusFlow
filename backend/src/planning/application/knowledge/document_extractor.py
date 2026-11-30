@@ -7,6 +7,7 @@ import re
 import zipfile
 import zlib
 from dataclasses import dataclass
+from html.parser import HTMLParser
 from pathlib import PurePosixPath
 
 from docx import Document
@@ -41,6 +42,194 @@ _ALLOWED_UPLOAD_MIMES: dict[KnowledgeSourceType, frozenset[str]] = {
 
 _CONTROL_CHAR_RE = re.compile(r"[\x00-\x1f\x7f]")
 _DISALLOWED_TEXT_CONTROL_RE = re.compile(r"[\x00-\x08\x0e-\x1f\x7f]")
+_HTML_MEDIA_TYPES = frozenset({"text/html", "application/xhtml+xml"})
+_HTML_SNIFF_RE = re.compile(r"^\s*(?:<!doctype\s+html\b|<html\b)", re.IGNORECASE)
+_WHITESPACE_LINE_RE = re.compile(r"[ \t\r\f\v]+")
+_MULTI_NEWLINE_RE = re.compile(r"\n{3,}")
+
+_SKIP_CONTENT_TAGS = frozenset(
+    {
+        "script",
+        "style",
+        "svg",
+        "noscript",
+        "template",
+        "nav",
+        "header",
+        "footer",
+        "form",
+        "select",
+        "textarea",
+        "button",
+        "iframe",
+        "canvas",
+        "math",
+        "head",
+    }
+)
+_VOID_TAGS = frozenset(
+    {
+        "area",
+        "base",
+        "br",
+        "col",
+        "embed",
+        "hr",
+        "img",
+        "input",
+        "link",
+        "meta",
+        "param",
+        "source",
+        "track",
+        "wbr",
+    }
+)
+_HEADING_TAGS = frozenset({"h1", "h2", "h3", "h4", "h5", "h6"})
+_BLOCK_BREAK_TAGS = frozenset(
+    {
+        "p",
+        "div",
+        "li",
+        "tr",
+        "pre",
+        "blockquote",
+        "section",
+        "article",
+        "main",
+        "br",
+        "hr",
+        "dt",
+        "dd",
+        "table",
+    }
+)
+_PRIMARY_CONTAINER_TAGS = frozenset({"main", "article"})
+
+
+def _normalize_extracted_text(raw: str) -> str:
+    lines = [_WHITESPACE_LINE_RE.sub(" ", line).strip() for line in raw.splitlines()]
+    joined = "\n".join(line for line in lines if line)
+    return _MULTI_NEWLINE_RE.sub("\n\n", joined).strip()
+
+
+class _HtmlSectionParser(HTMLParser):
+    """Zero-dependency HTML cleaner that strips chrome/SVG/scripts and preserves headings."""
+
+    def __init__(self, *, restrict_to_primary: bool) -> None:
+        super().__init__(convert_charrefs=True)
+        self._restrict_to_primary = restrict_to_primary
+        self._skip_stack: list[str] = []
+        self._primary_depth = 0
+        self._heading_tag: str | None = None
+        self._heading_buf: list[str] = []
+        self._current_title: str | None = None
+        self._current_buf: list[str] = []
+        self._sections: list[ExtractedSection] = []
+
+    def _is_active(self) -> bool:
+        if self._skip_stack:
+            return False
+        if self._restrict_to_primary and self._primary_depth <= 0:
+            return False
+        return True
+
+    def _flush_section(self) -> None:
+        text = _normalize_extracted_text("".join(self._current_buf))
+        self._current_buf.clear()
+        if text:
+            self._sections.append(ExtractedSection(text=text, section_title=self._current_title))
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        del attrs
+        lowered = tag.lower()
+        if lowered in _VOID_TAGS:
+            if lowered == "br" and self._is_active():
+                if self._heading_tag is not None:
+                    self._heading_buf.append(" ")
+                else:
+                    self._current_buf.append("\n")
+            return
+
+        if lowered in _SKIP_CONTENT_TAGS:
+            self._skip_stack.append(lowered)
+            return
+
+        if lowered in _PRIMARY_CONTAINER_TAGS and not self._skip_stack:
+            self._primary_depth += 1
+
+        if not self._is_active():
+            return
+
+        if lowered in _HEADING_TAGS:
+            self._flush_section()
+            self._heading_tag = lowered
+            self._heading_buf.clear()
+        elif lowered in _BLOCK_BREAK_TAGS:
+            self._current_buf.append("\n")
+
+    def handle_endtag(self, tag: str) -> None:
+        lowered = tag.lower()
+        if lowered in _VOID_TAGS:
+            return
+
+        if self._skip_stack:
+            if lowered in self._skip_stack:
+                while self._skip_stack:
+                    popped = self._skip_stack.pop()
+                    if popped == lowered:
+                        break
+            return
+
+        if lowered in _HEADING_TAGS and self._heading_tag == lowered:
+            heading_text = _normalize_extracted_text("".join(self._heading_buf))
+            self._heading_buf.clear()
+            self._heading_tag = None
+            if heading_text:
+                self._current_title = heading_text[:200]
+            return
+
+        if self._is_active() and lowered in _BLOCK_BREAK_TAGS:
+            self._current_buf.append("\n")
+
+        if lowered in _PRIMARY_CONTAINER_TAGS and self._primary_depth > 0:
+            self._primary_depth -= 1
+
+    def handle_data(self, data: str) -> None:
+        if not self._is_active() or not data:
+            return
+        if self._heading_tag is not None:
+            self._heading_buf.append(data)
+        else:
+            self._current_buf.append(data)
+
+    def build_sections(self) -> list[ExtractedSection]:
+        self._flush_section()
+        return self._sections
+
+
+def _is_html_document(text: str, content_type: str | None) -> bool:
+    if content_type:
+        media_type = content_type.split(";", 1)[0].strip().lower()
+        if media_type in _HTML_MEDIA_TYPES:
+            return True
+    return bool(_HTML_SNIFF_RE.match(text))
+
+
+def extract_html_sections(raw_html: str) -> list[ExtractedSection]:
+    """Extract clean text sections from HTML, preferring <main>/<article> with full-doc fallback."""
+    primary_parser = _HtmlSectionParser(restrict_to_primary=True)
+    primary_parser.feed(raw_html)
+    primary_parser.close()
+    primary_sections = primary_parser.build_sections()
+    primary_chars = sum(len(item.text) for item in primary_sections)
+    if primary_sections and primary_chars >= 50:
+        return primary_sections
+
+    fallback_parser = _HtmlSectionParser(restrict_to_primary=False)
+    fallback_parser.feed(raw_html)
+    fallback_parser.close()
+    return fallback_parser.build_sections()
 
 
 class InvalidDocumentError(ValueError):
@@ -216,16 +405,30 @@ class DocumentExtractor:
         self._docx_max_compression_ratio = docx_max_compression_ratio
 
     async def extract(
-        self, content: bytes, source_type: KnowledgeSourceType
+        self,
+        content: bytes,
+        source_type: KnowledgeSourceType,
+        *,
+        content_type: str | None = None,
     ) -> list[ExtractedSection]:
-        return await asyncio.to_thread(self._extract_sync, content, source_type)
+        return await asyncio.to_thread(
+            self._extract_sync,
+            content,
+            source_type,
+            content_type=content_type,
+        )
 
     def _extract_sync(
-        self, content: bytes, source_type: KnowledgeSourceType
+        self,
+        content: bytes,
+        source_type: KnowledgeSourceType,
+        *,
+        content_type: str | None = None,
     ) -> list[ExtractedSection]:
         validate_uploaded_document(
             content,
             source_type,
+            content_type=content_type,
             max_bytes=self._max_file_bytes,
             docx_max_entries=self._docx_max_entries,
             docx_max_uncompressed_bytes=self._docx_max_uncompressed_bytes,
@@ -234,6 +437,12 @@ class DocumentExtractor:
 
         if source_type is KnowledgeSourceType.TXT:
             text = content.decode("utf-8").strip()
+            if _is_html_document(text, content_type):
+                html_sections = extract_html_sections(text)
+                total_chars = sum(len(item.text) for item in html_sections)
+                if total_chars > self._max_extracted_chars:
+                    raise InvalidDocumentError("Nội dung trích xuất từ tài liệu vượt quá giới hạn")
+                return html_sections
             if len(text) > self._max_extracted_chars:
                 raise InvalidDocumentError("Nội dung trích xuất từ tài liệu vượt quá giới hạn")
             return [ExtractedSection(text=text)] if text else []

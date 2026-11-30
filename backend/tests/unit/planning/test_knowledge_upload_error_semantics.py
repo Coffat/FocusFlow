@@ -233,3 +233,129 @@ async def test_dispatch_ingest_knowledge_source_inline_fallback_swallows_and_log
         # Must not raise so 202 Accepted upload does not turn into 500
         await dispatch_ingest_knowledge_source(source_id=source_id, user_id=user_id)
         inline_mock.assert_awaited_once_with(source_id=source_id, user_id=user_id)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("filename", "content_type"),
+    [
+        ("syllabus.md", ""),
+        ("syllabus.md", "application/octet-stream"),
+        ("syllabus.md", "text/markdown"),
+        ("notes.markdown", "text/x-markdown"),
+    ],
+)
+async def test_upload_markdown_file_maps_to_txt_and_preserves_filename(
+    filename: str,
+    content_type: str,
+) -> None:
+    user_id = uuid7()
+    goal_id = uuid7()
+    use_case = CreateKnowledgeSourceUseCase(
+        goal_repository=_FakeGoalRepo({(goal_id, user_id): _make_goal(user_id, goal_id)}),  # type: ignore[arg-type]
+        source_repository=_FakeKnowledgeSourceRepo(),  # type: ignore[arg-type]
+        file_store=_FakeFileStore(),
+        uow=_FakeUoW(),  # type: ignore[arg-type]
+        max_file_bytes=4096,
+    )
+    app = _build_test_app(user_id=user_id, use_case=use_case)
+
+    with patch(
+        "src.planning.presentation.routers.dispatch_ingest_knowledge_source",
+        new=AsyncMock(),
+    ) as dispatch_mock:
+        transport = httpx.ASGITransport(app=app, raise_app_exceptions=False)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            resp = await client.post(
+                f"/api/v1/planning/goals/{goal_id}/knowledge-sources/files",
+                files={
+                    "file": (filename, b"# Python Basics\nLearn variables and loops.", content_type)
+                },
+                data={"title": ""},
+            )
+
+    assert resp.status_code == 202
+    body = resp.json()
+    assert body["source_type"] == "TXT"
+    assert body["title"] == filename
+    dispatch_mock.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_document_extractor_cleans_html_chrome_svg_inputs_and_prefers_main() -> None:
+    from src.planning.application.knowledge.document_extractor import DocumentExtractor
+    from src.planning.domain.models.knowledge_source import KnowledgeSourceType
+
+    html = (
+        b"<!DOCTYPE html><html><head><title>Docs</title>"
+        b"<style>.hidden{display:none}</style><script>console.log('noise')</script></head>"
+        b"<body>"
+        b"<header><nav><svg><path d='M9.5 5 14 7.01'></path></svg>"
+        b"<form><input placeholder='Quick search' /><button>Go</button></form>"
+        b"<a href='/'>Home Navigation Noise</a></nav></header>"
+        b"<main>"
+        b"<h1>Python Introduction</h1>"
+        b"<p>Python is an easy to learn, powerful programming language with efficient data structures.</p>"
+        b"<h2>Lists and Slicing</h2>"
+        b"<p>Lists support indexing, slicing, and dynamic appending for everyday scripting tasks.</p>"
+        b"</main>"
+        b"<footer>Copyright footer noise</footer>"
+        b"</body></html>"
+    )
+
+    extractor = DocumentExtractor(max_extracted_chars=500)
+    sections = await extractor.extract(
+        html,
+        KnowledgeSourceType.TXT,
+        content_type="text/html; charset=utf-8",
+    )
+
+    assert len(sections) == 2
+    assert sections[0].section_title == "Python Introduction"
+    assert "powerful programming language" in sections[0].text
+    assert sections[1].section_title == "Lists and Slicing"
+    assert "indexing, slicing" in sections[1].text
+
+    combined = "\n".join(s.text for s in sections)
+    for forbidden in (
+        "M9.5 5",
+        "Quick search",
+        "Home Navigation Noise",
+        "Copyright footer",
+        "console.log",
+        "<svg",
+    ):
+        assert forbidden not in combined
+
+
+@pytest.mark.asyncio
+async def test_document_extractor_html_fallback_without_main_and_large_raw_chrome() -> None:
+    from src.planning.application.knowledge.document_extractor import DocumentExtractor
+    from src.planning.domain.models.knowledge_source import KnowledgeSourceType
+
+    huge_svg_noise = "<svg>" + ("<path d='M0 0 L10 10'/>" * 100) + "</svg>"
+    html = (
+        f"<!DOCTYPE html><html><body>{huge_svg_noise}"
+        "<h2>Core Concept</h2><p>Clean body fallback text without main tag.</p>"
+        "</body></html>"
+    ).encode()
+
+    # Raw HTML is > 2000 chars, but cleaned text is tiny -> must pass max_extracted_chars=300
+    extractor = DocumentExtractor(max_extracted_chars=300)
+    sections = await extractor.extract(html, KnowledgeSourceType.TXT, content_type="text/html")
+    assert len(sections) == 1
+    assert sections[0].section_title == "Core Concept"
+    assert sections[0].text == "Clean body fallback text without main tag."
+
+
+@pytest.mark.asyncio
+async def test_local_knowledge_file_store_accepts_md_and_markdown(tmp_path: Any) -> None:
+    from src.planning.infrastructure.knowledge.local_file_store import LocalKnowledgeFileStore
+
+    store = LocalKnowledgeFileStore(str(tmp_path))
+    for ext in ("md", "markdown"):
+        source_id = uuid7()
+        uri = await store.save(source_id, ext, b"# Hello Markdown")
+        assert uri.endswith(f".{ext}")
+        assert await store.read(uri) == b"# Hello Markdown"
+        await store.delete(uri)

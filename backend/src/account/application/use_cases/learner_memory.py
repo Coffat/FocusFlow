@@ -70,6 +70,40 @@ def _normalize_confidence_to_unit(
     return None
 
 
+_TECHNICAL_ACRONYMS: dict[str, str] = {
+    "sql": "SQL",
+    "api": "API",
+    "rest": "REST",
+    "jwt": "JWT",
+    "http": "HTTP",
+    "https": "HTTPS",
+    "json": "JSON",
+    "html": "HTML",
+    "css": "CSS",
+    "io": "IO",
+    "asyncio": "AsyncIO",
+    "rbac": "RBAC",
+    "orm": "ORM",
+    "dag": "DAG",
+    "cli": "CLI",
+    "url": "URL",
+    "pdf": "PDF",
+    "k8s": "K8s",
+    "ci/cd": "CI/CD",
+}
+
+
+def _format_concept_token(token: str) -> str:
+    lower = token.lower()
+    if lower in _TECHNICAL_ACRONYMS:
+        return _TECHNICAL_ACRONYMS[lower]
+    if "/" in token:
+        return "/".join(
+            _TECHNICAL_ACRONYMS.get(part.lower(), part.capitalize()) for part in token.split("/")
+        )
+    return token.capitalize()
+
+
 def _derive_concept_name(
     concept_key: str,
     milestones_by_id: dict[UUID, MilestoneExecutionContextDTO],
@@ -80,10 +114,28 @@ def _derive_concept_name(
             milestone_uuid = UUID(raw_id)
         except ValueError:
             milestone_uuid = None
-        if milestone_uuid is not None and milestone_uuid in milestones_by_id:
-            return milestones_by_id[milestone_uuid].title
+        if milestone_uuid is not None:
+            if milestone_uuid in milestones_by_id:
+                return milestones_by_id[milestone_uuid].title
+            return "Cột mốc đã lưu trữ"
     cleaned = concept_key.replace(":", " ").replace("_", " ").replace("-", " ").strip()
-    return cleaned.title() if cleaned else concept_key
+    if not cleaned:
+        return concept_key
+    tokens = cleaned.split()
+    formatted: list[str] = []
+    idx = 0
+    while idx < len(tokens):
+        if (
+            idx + 1 < len(tokens)
+            and tokens[idx].lower() == "ci"
+            and tokens[idx + 1].lower() == "cd"
+        ):
+            formatted.append("CI/CD")
+            idx += 2
+            continue
+        formatted.append(_format_concept_token(tokens[idx]))
+        idx += 1
+    return " ".join(formatted)
 
 
 class ListLearnerMemoryUseCase:

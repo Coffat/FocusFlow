@@ -43,6 +43,14 @@ _ALLOWED_UPLOAD_TYPES: frozenset[KnowledgeSourceType] = frozenset(
     }
 )
 
+_UPLOAD_EXTENSION_TO_SOURCE_TYPE: dict[str, KnowledgeSourceType] = {
+    "pdf": KnowledgeSourceType.PDF,
+    "docx": KnowledgeSourceType.DOCX,
+    "txt": KnowledgeSourceType.TXT,
+    "md": KnowledgeSourceType.TXT,
+    "markdown": KnowledgeSourceType.TXT,
+}
+
 
 class KnowledgeSourceNotFoundError(LookupError):
     code = "KNOWLEDGE_SOURCE_NOT_FOUND"
@@ -114,12 +122,9 @@ class CreateKnowledgeSourceUseCase:
 
         safe_filename = sanitize_filename(filename)
         suffix = Path(safe_filename).suffix.lower().lstrip(".")
-        try:
-            source_type = KnowledgeSourceType(suffix.upper())
-        except ValueError as exc:
-            raise InvalidKnowledgeSourceError("Chỉ hỗ trợ tệp PDF, DOCX hoặc TXT") from exc
-        if source_type not in _ALLOWED_UPLOAD_TYPES:
-            raise InvalidKnowledgeSourceError("Chỉ hỗ trợ tệp PDF, DOCX hoặc TXT")
+        source_type = _UPLOAD_EXTENSION_TO_SOURCE_TYPE.get(suffix)
+        if source_type is None or source_type not in _ALLOWED_UPLOAD_TYPES:
+            raise InvalidKnowledgeSourceError("Chỉ hỗ trợ tệp PDF, DOCX, TXT hoặc MD")
 
         try:
             validate_uploaded_document(
@@ -245,7 +250,16 @@ class IngestKnowledgeSourceUseCase:
                 detected = source.source_type
                 provenance = dict(source.provenance_metadata)
 
-            sections = await self._extractor.extract(content, detected)
+            extracted_content_type = (
+                str(provenance["content_type"])
+                if source.source_type is KnowledgeSourceType.URL and provenance.get("content_type")
+                else None
+            )
+            sections = await self._extractor.extract(
+                content,
+                detected,
+                content_type=extracted_content_type,
+            )
             semantic_chunks = self._chunker.chunk(sections)
             if not semantic_chunks:
                 raise ValueError("Không trích xuất được nội dung văn bản từ học liệu")

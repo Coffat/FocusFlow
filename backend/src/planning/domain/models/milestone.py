@@ -72,6 +72,15 @@ class Milestone(Entity):
                 message="Nỗ lực ước tính của Milestone phải lớn hơn 0 phút."
             )
 
+    def update_estimated_effort(self, minutes: int, now: datetime) -> None:
+        effort = int(minutes)
+        if effort <= 0:
+            raise InvalidMilestoneSequenceError(
+                message="Nỗ lực ước tính của Milestone phải lớn hơn 0 phút."
+            )
+        self.estimated_effort_minutes = effort
+        self.updated_at = now
+
     def approve(self, now: datetime) -> None:
         if self.status == MilestoneStatus.PENDING:
             self.status = MilestoneStatus.APPROVED

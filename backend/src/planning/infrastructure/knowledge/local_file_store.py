@@ -15,7 +15,7 @@ class LocalKnowledgeFileStore(KnowledgeFileStorePort):
 
     def _path(self, source_id: UUID, suffix: str) -> Path:
         safe_suffix = suffix.lower().lstrip(".")
-        if safe_suffix not in {"pdf", "docx", "txt"}:
+        if safe_suffix not in {"pdf", "docx", "txt", "md", "markdown"}:
             raise ValueError("Unsupported knowledge file extension")
         return self._root / f"{source_id}.{safe_suffix}"
 

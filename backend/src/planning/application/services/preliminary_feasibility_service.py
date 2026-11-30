@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from collections.abc import Sequence
-from dataclasses import dataclass
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime
 from typing import Any
 from uuid import UUID
@@ -95,6 +95,39 @@ def _build_allocator_inputs_from_milestones(
             }
         )
     return records
+
+
+def extract_kept_planned_effort_by_order(
+    prelim_payload: Mapping[str, Any] | None,
+) -> dict[int, int]:
+    """Extract `sequence_order -> planned_effort_minutes` from a `preliminary_feasibility` dict."""
+    if not isinstance(prelim_payload, Mapping):
+        return {}
+    effort_by_order: dict[int, int] = {}
+    raw_map = prelim_payload.get("kept_effort_by_order")
+    if isinstance(raw_map, Mapping):
+        for raw_seq, raw_mins in raw_map.items():
+            try:
+                seq = int(raw_seq)
+                mins = int(raw_mins)
+            except (TypeError, ValueError):
+                continue
+            if seq >= 1 and mins > 0:
+                effort_by_order[seq] = mins
+    for item in prelim_payload.get("kept_scope") or ():
+        if not isinstance(item, Mapping) or "sequence_order" not in item:
+            continue
+        raw_planned = item.get("planned_effort_minutes")
+        if raw_planned is None:
+            raw_planned = item.get("normalized_planned_effort_minutes")
+        try:
+            seq = int(item["sequence_order"])
+            mins = int(raw_planned) if raw_planned is not None else 0
+        except (TypeError, ValueError):
+            continue
+        if seq >= 1 and mins > 0:
+            effort_by_order[seq] = mins
+    return effort_by_order
 
 
 def _verify_preliminary_hash_matches(
@@ -237,7 +270,19 @@ def resolve_effective_milestones_for_proposal(
                             "đã xác nhận. Vui lòng phê duyệt lại."
                         ),
                     )
-                return kept_milestones
+                kept_effort_by_order = extract_kept_planned_effort_by_order(raw_prelim)
+                effective_kept: list[Milestone] = []
+                for m in kept_milestones:
+                    planned_mins = kept_effort_by_order.get(m.sequence_order)
+                    if (
+                        planned_mins is not None
+                        and planned_mins > 0
+                        and m.estimated_effort_minutes != planned_mins
+                    ):
+                        effective_kept.append(replace(m, estimated_effort_minutes=planned_mins))
+                    else:
+                        effective_kept.append(m)
+                return effective_kept
 
     if require_all_approved_without_prelim and any(
         m.status == MilestoneStatus.PENDING for m in milestones
@@ -329,6 +374,34 @@ def _apply_preliminary_result_to_roadmap(
     milestones: Sequence[Milestone],
     now: datetime,
 ) -> bool:
+    raw_kept_scope = prelim_dict.get("kept_scope")
+    if isinstance(raw_kept_scope, list):
+        normalized_kept_scope: list[dict[str, Any]] = []
+        for item in raw_kept_scope:
+            if not isinstance(item, dict):
+                continue
+            copied = dict(item)
+            planned_val = copied.get("planned_effort_minutes")
+            if planned_val is None:
+                planned_val = copied.get("normalized_planned_effort_minutes")
+            if planned_val is not None:
+                try:
+                    planned_int = int(planned_val)
+                except (TypeError, ValueError):
+                    planned_int = 0
+                if planned_int > 0:
+                    copied["planned_effort_minutes"] = planned_int
+            normalized_kept_scope.append(copied)
+        prelim_dict["kept_scope"] = normalized_kept_scope
+
+    kept_effort_map = extract_kept_planned_effort_by_order(prelim_dict)
+    if kept_effort_map:
+        prelim_dict["kept_effort_by_order"] = {
+            str(seq): mins for seq, mins in kept_effort_map.items()
+        }
+    else:
+        prelim_dict.pop("kept_effort_by_order", None)
+
     updated_meta = {
         **roadmap.planning_metadata,
         "preliminary_feasibility": prelim_dict,
@@ -789,6 +862,7 @@ __all__ = [
     "PreliminaryFeasibilityRefreshResult",
     "compute_availability_fingerprint",
     "compute_existing_tasks_fingerprint",
+    "extract_kept_planned_effort_by_order",
     "refresh_roadmap_preliminary_feasibility",
     "resolve_effective_milestones_for_proposal",
     "verify_or_refresh_preliminary_feasibility_for_gate",

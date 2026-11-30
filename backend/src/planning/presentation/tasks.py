@@ -4,10 +4,11 @@ import logging
 import time
 from collections.abc import Callable
 from contextlib import AbstractAsyncContextManager
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any, cast
 from uuid import UUID
 
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.evaluation.public_api import create_pause_record_port
@@ -59,6 +60,7 @@ from src.planning.presentation.deps import (
     get_sse_job_store,
 )
 from src.shared_kernel.infrastructure.database.session import async_session_factory
+from src.shared_kernel.infrastructure.outbox.models import OutboxEventORM
 from src.shared_kernel.infrastructure.outbox.relay import register_outbox_handler
 from src.shared_kernel.infrastructure.outbox.repository import SqlAlchemyOutboxRepository
 from src.shared_kernel.infrastructure.sse.job_store import TERMINAL_JOB_STATUSES
@@ -66,6 +68,7 @@ from src.shared_kernel.infrastructure.worker.broker import (
     broker,
     get_registered_dependency_overrides,
 )
+from src.shared_kernel.logging import correlation_id_ctx
 
 logger = logging.getLogger(__name__)
 _broker_retry_after: float = 0.0
@@ -531,6 +534,118 @@ async def auto_resume_expired_paused_roadmaps(
                     pause.roadmap_id,
                 )
     return resumed_count
+
+
+@broker.task(schedule=[{"cron": "0 9 * * *"}])
+async def sweep_dormant_roadmaps(
+    *,
+    session_factory: Callable[[], AbstractAsyncContextManager[AsyncSession]] | None = None,
+    now: datetime | None = None,
+    dormant_days: int = 7,
+) -> int:
+    """Daily cron sweeping ACTIVE roadmaps inactive for >= 7 days and emitting RoadmapDormantReminderEvent via Outbox (UC-25)."""
+    from src.planning.infrastructure.orm.planning_orm import MilestoneORM, RoadmapORM
+    from src.planning.public_api import RoadmapDormantReminderEvent
+
+    factory = session_factory or async_session_factory
+    current_time = now or datetime.now(UTC)
+    if current_time.tzinfo is None:
+        current_time = current_time.replace(tzinfo=UTC)
+    cutoff = current_time - timedelta(days=max(1, int(dormant_days)))
+    corr_id = correlation_id_ctx.get()
+
+    async with factory() as session:
+        async with session.begin():
+            activity_ts = func.coalesce(RoadmapORM.last_study_activity_at, RoadmapORM.created_at)
+            stmt = (
+                select(RoadmapORM)
+                .where(
+                    RoadmapORM.status == RoadmapStatus.ACTIVE.value,
+                    activity_ts <= cutoff,
+                )
+                .order_by(activity_ts.asc(), RoadmapORM.id.asc())
+            )
+            bind = session.bind
+            if bind is not None and getattr(bind.dialect, "name", "") == "postgresql":
+                stmt = stmt.with_for_update(skip_locked=True)
+
+            dormant_roadmaps = list((await session.execute(stmt)).scalars().all())
+            if not dormant_roadmaps:
+                return 0
+
+            roadmap_ids = [rm.id for rm in dormant_roadmaps]
+
+            # Deduplicate per roadmap per 7-day window via outbox_events
+            existing_rows = await session.execute(
+                select(OutboxEventORM.aggregate_id).where(
+                    OutboxEventORM.aggregate_type == "Roadmap",
+                    OutboxEventORM.event_type == "RoadmapDormantReminderEvent",
+                    OutboxEventORM.aggregate_id.in_(roadmap_ids),
+                    OutboxEventORM.created_at >= cutoff,
+                )
+            )
+            already_reminded_ids: set[UUID] = set()
+            for row in existing_rows.all():
+                rid = (
+                    row[0] if isinstance(row, (tuple, list)) else getattr(row, "aggregate_id", row)
+                )
+                if isinstance(rid, UUID):
+                    already_reminded_ids.add(rid)
+
+            # Compute milestone progress purely inside Planning context
+            milestone_rows = await session.execute(
+                select(MilestoneORM.roadmap_id, MilestoneORM.status).where(
+                    MilestoneORM.roadmap_id.in_(roadmap_ids)
+                )
+            )
+            totals: dict[UUID, int] = {}
+            completed: dict[UUID, int] = {}
+            for ms_rid, ms_status in milestone_rows.all():
+                status_val = str(ms_status or "")
+                totals[ms_rid] = totals.get(ms_rid, 0) + 1
+                if status_val == "COMPLETED":
+                    completed[ms_rid] = completed.get(ms_rid, 0) + 1
+
+            emitted = 0
+            for rm in dormant_roadmaps:
+                if rm.id in already_reminded_ids:
+                    continue
+
+                last_active = rm.last_study_activity_at or rm.created_at
+                if last_active.tzinfo is None:
+                    last_active = last_active.replace(tzinfo=UTC)
+                days_inactive = max(dormant_days, (current_time - last_active).days)
+
+                total_ms = totals.get(rm.id, 0)
+                completed_ms = completed.get(rm.id, 0)
+                progress_pct = round((completed_ms / total_ms) * 100) if total_ms > 0 else 0
+
+                event = RoadmapDormantReminderEvent(
+                    aggregate_type="Roadmap",
+                    aggregate_id=rm.id,
+                    user_id=rm.user_id,
+                    roadmap_id=rm.id,
+                    roadmap_title=rm.title,
+                    progress_percent=progress_pct,
+                    days_inactive=days_inactive,
+                )
+                session.add(
+                    OutboxEventORM(
+                        id=event.event_id,
+                        aggregate_type=event.aggregate_type,
+                        aggregate_id=event.aggregate_id,
+                        event_type=event.event_type,
+                        payload=event.to_payload(),
+                        correlation_id=corr_id,
+                        created_at=current_time,
+                    )
+                )
+                already_reminded_ids.add(rm.id)
+                emitted += 1
+
+            if emitted > 0:
+                logger.info("Emitted %d RoadmapDormantReminderEvent(s) to outbox", emitted)
+            return emitted
 
 
 @broker.task(schedule=[{"cron": "* * * * *"}])

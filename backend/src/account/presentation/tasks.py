@@ -3,6 +3,12 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
+from src.account.infrastructure.orm import (
+    learner_memory_orm as _learner_memory_orm,  # noqa: F401
+)
+from src.account.infrastructure.orm import (
+    user_orm as _user_orm,  # noqa: F401
+)
 from src.shared_kernel.infrastructure.database.session import async_session_factory
 from src.shared_kernel.infrastructure.outbox.relay import register_outbox_handler
 from src.shared_kernel.infrastructure.worker.broker import broker
@@ -108,6 +114,78 @@ async def dispatch_otp_email(to_email: str, otp_code: str, purpose: str) -> None
 
 
 @broker.task
+async def send_welcome_email_task(to_email: str, full_name: str) -> None:
+    """Dispatches welcome email asynchronously via Taskiq worker."""
+    from src.account.infrastructure.email.email_service import EmailService
+
+    await EmailService.send_welcome_email(to_email=to_email, full_name=full_name)
+
+
+async def dispatch_welcome_email(to_email: str, full_name: str) -> None:
+    """Dispatches welcome email via Taskiq with immediate direct fallback."""
+    from src.account.infrastructure.email.email_service import EmailService
+
+    try:
+        await send_welcome_email_task.kiq(to_email=to_email, full_name=full_name)
+    except Exception as exc:
+        logger.warning(
+            "Taskiq worker dispatch failed for welcome email (%s); falling back to direct delivery",
+            exc,
+        )
+        await EmailService.send_welcome_email(to_email=to_email, full_name=full_name)
+
+
+@broker.task
+async def send_password_changed_email_task(
+    to_email: str,
+    full_name: str | None = None,
+    changed_at_iso: str | None = None,
+) -> None:
+    """Dispatches password-changed confirmation email asynchronously (FR-AUTH-004)."""
+    from src.account.infrastructure.email.email_service import EmailService
+
+    parsed_changed_at: datetime | None = None
+    if changed_at_iso:
+        try:
+            parsed_changed_at = datetime.fromisoformat(changed_at_iso.replace("Z", "+00:00"))
+        except ValueError:
+            parsed_changed_at = None
+
+    await EmailService.send_password_changed_email(
+        to_email=to_email,
+        full_name=full_name,
+        changed_at=parsed_changed_at,
+    )
+
+
+async def dispatch_password_changed_email(
+    to_email: str,
+    full_name: str | None = None,
+    changed_at: datetime | None = None,
+) -> None:
+    """Dispatches password-changed email via Taskiq with immediate direct fallback (FR-AUTH-004)."""
+    from src.account.infrastructure.email.email_service import EmailService
+
+    changed_at_iso = changed_at.isoformat() if changed_at is not None else None
+    try:
+        await send_password_changed_email_task.kiq(
+            to_email=to_email,
+            full_name=full_name,
+            changed_at_iso=changed_at_iso,
+        )
+    except Exception as exc:
+        logger.warning(
+            "Taskiq worker dispatch failed for password-changed email (%s); falling back to direct delivery",
+            exc,
+        )
+        await EmailService.send_password_changed_email(
+            to_email=to_email,
+            full_name=full_name,
+            changed_at=changed_at,
+        )
+
+
+@broker.task
 async def sync_schedule_blocks_to_google(schedule_id: str, user_id: str) -> None:
     """Outbound sync worker: syncs ScheduleBlock entities to Google Calendar (UC-17)."""
     from src.account.presentation.deps import (
@@ -202,9 +280,12 @@ async def send_overdue_task_alert_email_task(
     remaining_reschedule_budget: int,
     event_id: str | None = None,
     session_factory: Any = None,
+    user_id: str | None = None,
+    alert_date: str | None = None,
 ) -> None:
     """Dispatches overdue tasks warning email asynchronously via Taskiq worker (UC-25, BUSR-23)."""
     from src.account.infrastructure.email.email_service import EmailService
+    from src.account.infrastructure.repositories.user_repository import SqlAlchemyUserRepository
     from src.shared_kernel.infrastructure.outbox.repository import SqlAlchemyOutboxRepository
 
     handler_name = "account.overdue_task_alert_email_worker"
@@ -221,11 +302,32 @@ async def send_overdue_task_alert_email_task(
                 )
                 return
 
+    full_name: str | None = None
+    if user_id:
+        async with session_maker() as session:
+            user = await SqlAlchemyUserRepository(session).find_by_id(UUID(user_id))
+            if user is not None:
+                prefs = user.notification_preferences or {}
+                if not bool(prefs.get("overdue_task_alerts", True)):
+                    logger.info(
+                        "User %s opted out of overdue_task_alerts; skipping email for event_id=%s",
+                        user_id,
+                        parsed_event_id,
+                    )
+                    if parsed_event_id is not None:
+                        outbox_repo = SqlAlchemyOutboxRepository(session)
+                        await outbox_repo.mark_event_processed(parsed_event_id, handler_name)
+                        await session.commit()
+                    return
+                full_name = user.full_name
+
     await EmailService.send_overdue_alert_email(
         to_email=email,
         overdue_task_titles=overdue_task_titles,
         remaining_reschedule_budget=remaining_reschedule_budget,
         raise_on_error=True,
+        alert_date=alert_date,
+        full_name=full_name,
     )
 
     if parsed_event_id is not None:
@@ -242,10 +344,261 @@ async def _handle_overdue_task_alert_event(event_id: UUID, payload: dict[str, An
     raw_titles = payload.get("overdue_task_titles")
     titles = [str(t) for t in raw_titles] if isinstance(raw_titles, list) else []
     budget = int(payload.get("remaining_reschedule_budget", 0))
+    raw_user_id = payload.get("user_id")
+    raw_alert_date = payload.get("alert_date")
     await send_overdue_task_alert_email_task.kiq(
         email=email,
         overdue_task_titles=titles,
         remaining_reschedule_budget=budget,
+        event_id=str(event_id),
+        user_id=str(raw_user_id) if raw_user_id else None,
+        alert_date=str(raw_alert_date) if raw_alert_date else None,
+    )
+
+
+@broker.task
+async def send_dormant_roadmap_reminder_email_task(
+    user_id: str,
+    roadmap_id: str,
+    roadmap_title: str,
+    progress_percent: int,
+    days_inactive: int,
+    event_id: str | None = None,
+    session_factory: Any = None,
+) -> bool:
+    """Idempotent consumer sending dormant roadmap reminder email respecting user preferences (UC-25)."""
+    from src.account.infrastructure.email.email_service import EmailService
+    from src.account.infrastructure.repositories.user_repository import SqlAlchemyUserRepository
+    from src.shared_kernel.infrastructure.outbox.repository import SqlAlchemyOutboxRepository
+
+    handler_name = "account.dormant_roadmap_reminder_email_worker"
+    parsed_event_id = UUID(event_id) if event_id else None
+    session_maker = session_factory or async_session_factory
+
+    if parsed_event_id is not None:
+        async with session_maker() as session:
+            outbox_repo = SqlAlchemyOutboxRepository(session)
+            if await outbox_repo.is_event_processed(parsed_event_id, handler_name):
+                logger.info(
+                    "Dormant roadmap email already processed for event_id=%s; skipping duplicate",
+                    parsed_event_id,
+                )
+                return False
+
+    async with session_maker() as session:
+        user = await SqlAlchemyUserRepository(session).find_by_id(UUID(user_id))
+        if user is None:
+            if parsed_event_id is not None:
+                outbox_repo = SqlAlchemyOutboxRepository(session)
+                await outbox_repo.mark_event_processed(parsed_event_id, handler_name)
+                await session.commit()
+            return False
+
+        prefs = user.notification_preferences or {}
+        if not bool(prefs.get("dormant_roadmap_reminders", True)):
+            logger.info(
+                "User %s opted out of dormant_roadmap_reminders; skipping email for event_id=%s",
+                user_id,
+                parsed_event_id,
+            )
+            if parsed_event_id is not None:
+                outbox_repo = SqlAlchemyOutboxRepository(session)
+                await outbox_repo.mark_event_processed(parsed_event_id, handler_name)
+                await session.commit()
+            return False
+
+        recipient_email = user.email
+        recipient_name = user.full_name
+
+    await EmailService.send_dormant_roadmap_reminder_email(
+        to_email=recipient_email,
+        roadmap_id=roadmap_id,
+        roadmap_title=roadmap_title,
+        progress_percent=progress_percent,
+        days_inactive=days_inactive,
+        full_name=recipient_name,
+        raise_on_error=True,
+    )
+
+    if parsed_event_id is not None:
+        async with session_maker() as session:
+            outbox_repo = SqlAlchemyOutboxRepository(session)
+            await outbox_repo.mark_event_processed(parsed_event_id, handler_name)
+            await session.commit()
+
+    return True
+
+
+async def _handle_roadmap_dormant_reminder_event(event_id: UUID, payload: dict[str, Any]) -> None:
+    raw_user_id = payload.get("user_id")
+    raw_roadmap_id = payload.get("roadmap_id")
+    if not raw_user_id or not raw_roadmap_id:
+        return
+    await send_dormant_roadmap_reminder_email_task.kiq(
+        user_id=str(raw_user_id),
+        roadmap_id=str(raw_roadmap_id),
+        roadmap_title=str(payload.get("roadmap_title") or "Lộ trình học tập"),
+        progress_percent=int(payload.get("progress_percent", 0)),
+        days_inactive=int(payload.get("days_inactive", 7)),
+        event_id=str(event_id),
+    )
+
+
+@broker.task
+async def send_premium_upgraded_email_task(
+    user_id: str,
+    plan_code: str = "PREMIUM_MONTHLY",
+    premium_expires_at: str | None = None,
+    transaction_id: str | None = None,
+    event_id: str | None = None,
+    session_factory: Any = None,
+) -> bool:
+    """Idempotent consumer sending Premium upgrade confirmation & receipt email (UC-04)."""
+    from sqlalchemy import select
+
+    from src.account.infrastructure.email.email_service import EmailService
+    from src.account.infrastructure.orm.user_orm import PaymentTransactionORM
+    from src.account.infrastructure.repositories.user_repository import SqlAlchemyUserRepository
+    from src.shared_kernel.infrastructure.outbox.repository import SqlAlchemyOutboxRepository
+
+    handler_name = "account.user_upgraded_email_worker"
+    parsed_event_id = UUID(event_id) if event_id else None
+    session_maker = session_factory or async_session_factory
+
+    if parsed_event_id is not None:
+        async with session_maker() as session:
+            outbox_repo = SqlAlchemyOutboxRepository(session)
+            if await outbox_repo.is_event_processed(parsed_event_id, handler_name):
+                logger.info(
+                    "Premium upgraded email already processed for event_id=%s; skipping duplicate",
+                    parsed_event_id,
+                )
+                return False
+
+    async with session_maker() as session:
+        user = await SqlAlchemyUserRepository(session).find_by_id(UUID(user_id))
+        if user is None:
+            if parsed_event_id is not None:
+                outbox_repo = SqlAlchemyOutboxRepository(session)
+                await outbox_repo.mark_event_processed(parsed_event_id, handler_name)
+                await session.commit()
+            return False
+
+        recipient_email = user.email
+        recipient_name = user.full_name
+        amount_vnd: int | None = None
+        transaction_ref: str | None = None
+
+        if transaction_id:
+            try:
+                txn_uuid = UUID(transaction_id)
+                stmt = select(PaymentTransactionORM).where(PaymentTransactionORM.id == txn_uuid)
+                txn = (await session.execute(stmt)).scalar_one_or_none()
+                if txn is not None:
+                    amount_vnd = int(txn.amount_vnd)
+                    transaction_ref = txn.transaction_ref
+            except ValueError:
+                pass
+
+    await EmailService.send_premium_upgraded_email(
+        to_email=recipient_email,
+        plan_code=plan_code,
+        amount_vnd=amount_vnd,
+        transaction_ref=transaction_ref,
+        premium_expires_at=premium_expires_at,
+        full_name=recipient_name,
+        raise_on_error=True,
+    )
+
+    if parsed_event_id is not None:
+        async with session_maker() as session:
+            outbox_repo = SqlAlchemyOutboxRepository(session)
+            await outbox_repo.mark_event_processed(parsed_event_id, handler_name)
+            await session.commit()
+
+    return True
+
+
+async def _handle_user_upgraded_to_premium_email(event_id: UUID, payload: dict[str, Any]) -> None:
+    raw_user_id = payload.get("user_id")
+    if not raw_user_id:
+        return
+    raw_expires = payload.get("premium_expires_at")
+    raw_txn_id = payload.get("transaction_id")
+    await send_premium_upgraded_email_task.kiq(
+        user_id=str(raw_user_id),
+        plan_code=str(payload.get("plan_code") or "PREMIUM_MONTHLY"),
+        premium_expires_at=str(raw_expires) if raw_expires else None,
+        transaction_id=str(raw_txn_id) if raw_txn_id else None,
+        event_id=str(event_id),
+    )
+
+
+@broker.task
+async def send_premium_downgraded_email_task(
+    user_id: str,
+    expired_at: str | None = None,
+    max_active_roadmaps: int = 3,
+    event_id: str | None = None,
+    session_factory: Any = None,
+) -> bool:
+    """Idempotent consumer sending Premium expiry / downgrade to Free email (UC-05)."""
+    from src.account.infrastructure.email.email_service import EmailService
+    from src.account.infrastructure.repositories.user_repository import SqlAlchemyUserRepository
+    from src.shared_kernel.infrastructure.outbox.repository import SqlAlchemyOutboxRepository
+
+    handler_name = "account.user_downgraded_email_worker"
+    parsed_event_id = UUID(event_id) if event_id else None
+    session_maker = session_factory or async_session_factory
+
+    if parsed_event_id is not None:
+        async with session_maker() as session:
+            outbox_repo = SqlAlchemyOutboxRepository(session)
+            if await outbox_repo.is_event_processed(parsed_event_id, handler_name):
+                logger.info(
+                    "Premium downgraded email already processed for event_id=%s; skipping duplicate",
+                    parsed_event_id,
+                )
+                return False
+
+    async with session_maker() as session:
+        user = await SqlAlchemyUserRepository(session).find_by_id(UUID(user_id))
+        if user is None:
+            if parsed_event_id is not None:
+                outbox_repo = SqlAlchemyOutboxRepository(session)
+                await outbox_repo.mark_event_processed(parsed_event_id, handler_name)
+                await session.commit()
+            return False
+
+        recipient_email = user.email
+        recipient_name = user.full_name
+
+    await EmailService.send_premium_downgraded_email(
+        to_email=recipient_email,
+        expired_at=expired_at,
+        max_active_roadmaps=max_active_roadmaps,
+        full_name=recipient_name,
+        raise_on_error=True,
+    )
+
+    if parsed_event_id is not None:
+        async with session_maker() as session:
+            outbox_repo = SqlAlchemyOutboxRepository(session)
+            await outbox_repo.mark_event_processed(parsed_event_id, handler_name)
+            await session.commit()
+
+    return True
+
+
+async def _handle_user_downgraded_to_free_email(event_id: UUID, payload: dict[str, Any]) -> None:
+    raw_user_id = payload.get("user_id")
+    if not raw_user_id:
+        return
+    raw_expired = payload.get("expired_at")
+    await send_premium_downgraded_email_task.kiq(
+        user_id=str(raw_user_id),
+        expired_at=str(raw_expired) if raw_expired else None,
+        max_active_roadmaps=int(payload.get("max_active_roadmaps") or 3),
         event_id=str(event_id),
     )
 
@@ -534,7 +887,22 @@ register_outbox_handler(
     _handle_user_upgraded_to_premium_notification,
 )
 register_outbox_handler(
+    "UserUpgradedToPremiumEvent",
+    "account.user_upgraded_email",
+    _handle_user_upgraded_to_premium_email,
+)
+register_outbox_handler(
     "UserDowngradedToFreeEvent",
     "account.user_downgraded_notification",
     _handle_user_downgraded_to_free_notification,
+)
+register_outbox_handler(
+    "UserDowngradedToFreeEvent",
+    "account.user_downgraded_email",
+    _handle_user_downgraded_to_free_email,
+)
+register_outbox_handler(
+    "RoadmapDormantReminderEvent",
+    "account.dormant_roadmap_reminder_email",
+    _handle_roadmap_dormant_reminder_event,
 )

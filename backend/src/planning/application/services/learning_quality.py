@@ -239,6 +239,7 @@ def validate_task_coverage(
     milestones: Sequence[Milestone],
     *,
     completed_tasks: Sequence[dict[str, Any]] = (),
+    strict_fit_capacity: bool = False,
 ) -> list[ConstraintViolationDTO]:
     violations: list[ConstraintViolationDTO] = []
     tasks_by_mid: dict[str, list[tuple[int, dict[str, Any]]]] = defaultdict(list)
@@ -304,17 +305,26 @@ def validate_task_coverage(
             )
         task_effort = sum(max(0, int(task.get("estimated_minutes", 0) or 0)) for _, task in grouped)
         milestone_effort = milestone.estimated_effort_minutes
-        if milestone_effort > 0 and (
-            task_effort < milestone_effort * 0.25 or task_effort > milestone_effort * 2
-        ):
-            violations.append(
-                _violation(
-                    None,
-                    "estimated_minutes",
-                    "MILESTONE_TASK_EFFORT_MISMATCH",
-                    f"25%..200% of milestone effort ({milestone_effort} minutes)",
-                )
+        if milestone_effort > 0:
+            upper_effort = (
+                max(milestone_effort * 1.15, milestone_effort + 30)
+                if strict_fit_capacity
+                else milestone_effort * 2
             )
+            if task_effort < milestone_effort * 0.25 or task_effort > upper_effort:
+                expected_effort = (
+                    f"25%..{int(upper_effort)} minutes (strict FIT_CAPACITY cap for {milestone_effort} minutes)"
+                    if strict_fit_capacity
+                    else f"25%..200% of milestone effort ({milestone_effort} minutes)"
+                )
+                violations.append(
+                    _violation(
+                        None,
+                        "estimated_minutes",
+                        "MILESTONE_TASK_EFFORT_MISMATCH",
+                        expected_effort,
+                    )
+                )
 
     for title, count in normalized_titles.items():
         if title and count > 1:

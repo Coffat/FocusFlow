@@ -1299,6 +1299,7 @@ def _validate_batch_coverage(
     *,
     milestone: Milestone,
     batch: MilestoneOutcomeBatch,
+    strict_fit_capacity: bool = False,
 ) -> list[ConstraintViolationDTO]:
     """Validate batch-scoped outcome coverage, effort bounds, and intra-batch uniqueness."""
     violations: list[ConstraintViolationDTO] = []
@@ -1364,21 +1365,28 @@ def _validate_batch_coverage(
     batch_task_effort = sum(
         max(0, int(task.get("estimated_minutes", 0) or 0)) for _, task in matching_tasks
     )
-    if batch.effort_minutes > 0 and (
-        batch_task_effort < batch.effort_minutes * 0.25
-        or batch_task_effort > batch.effort_minutes * 2.0
-    ):
-        expected_effort = f"25%..200% of batch effort ({batch.effort_minutes} minutes)"
-        violations.append(
-            ConstraintViolationDTO(
-                task_index=None,
-                field="estimated_minutes",
-                rule_code="MILESTONE_TASK_EFFORT_MISMATCH",
-                expected_bound=expected_effort,
-                actual_value=f"{batch_task_effort} minutes",
-                suggested_fix=f"Khắc phục MILESTONE_TASK_EFFORT_MISMATCH: {expected_effort}.",
-            )
+    if batch.effort_minutes > 0:
+        upper_effort = (
+            max(batch.effort_minutes * 1.15, batch.effort_minutes + 30)
+            if strict_fit_capacity
+            else batch.effort_minutes * 2.0
         )
+        if batch_task_effort < batch.effort_minutes * 0.25 or batch_task_effort > upper_effort:
+            expected_effort = (
+                f"25%..{int(upper_effort)} minutes (strict FIT_CAPACITY cap for {batch.effort_minutes} minutes)"
+                if strict_fit_capacity
+                else f"25%..200% of batch effort ({batch.effort_minutes} minutes)"
+            )
+            violations.append(
+                ConstraintViolationDTO(
+                    task_index=None,
+                    field="estimated_minutes",
+                    rule_code="MILESTONE_TASK_EFFORT_MISMATCH",
+                    expected_bound=expected_effort,
+                    actual_value=f"{batch_task_effort} minutes",
+                    suggested_fix=f"Khắc phục MILESTONE_TASK_EFFORT_MISMATCH: {expected_effort}.",
+                )
+            )
 
     for norm_title, count in normalized_titles.items():
         if count > 1:
@@ -2685,6 +2693,16 @@ class MilestoneScopedTaskDecomposer:
             )
 
         any_batch_checkpoint_saved = False
+        raw_prelim_meta = (
+            roadmap.planning_metadata.get("preliminary_feasibility")
+            if isinstance(getattr(roadmap, "planning_metadata", None), dict)
+            else None
+        )
+        strict_fit_capacity = (
+            isinstance(raw_prelim_meta, dict)
+            and str(raw_prelim_meta.get("scope_approval_status") or "").strip().upper()
+            == "APPROVED_BY_LEARNER"
+        )
 
         async def _flush_buffered_workflow(buffered_wf: BufferedWorkflowRepo) -> None:
             if self._workflow_repo is None:
@@ -2857,7 +2875,11 @@ class MilestoneScopedTaskDecomposer:
                         ]
                         stripped_proposal = {"tasks": stripped_tasks, "dependencies": m_deps}
 
-                        local_coverage = validate_task_coverage(stripped_tasks, [milestone])
+                        local_coverage = validate_task_coverage(
+                            stripped_tasks,
+                            [milestone],
+                            strict_fit_capacity=strict_fit_capacity,
+                        )
                         local_tier1 = run_tier1_gate(
                             stripped_proposal,
                             valid_milestone_ids={milestone.id},
@@ -3179,6 +3201,7 @@ class MilestoneScopedTaskDecomposer:
                         stripped_tasks,
                         milestone=milestone,
                         batch=batch,
+                        strict_fit_capacity=strict_fit_capacity,
                     )
                     batch_pedagogy = lint_task_pedagogy(
                         stripped_tasks,
@@ -3199,7 +3222,11 @@ class MilestoneScopedTaskDecomposer:
                         *batch_pedagogy.hard_violations,
                     ]
                     if batch.batch_index == batch.batch_total:
-                        final_cov = validate_task_coverage(preview_state.merged_tasks, [milestone])
+                        final_cov = validate_task_coverage(
+                            preview_state.merged_tasks,
+                            [milestone],
+                            strict_fit_capacity=strict_fit_capacity,
+                        )
                         final_ped = lint_task_pedagogy(
                             preview_state.merged_tasks,
                             [milestone],
@@ -3284,7 +3311,11 @@ class MilestoneScopedTaskDecomposer:
                         violations=[v.to_dict() for v in last_batch_violations],
                     )
 
-            merged_coverage = validate_task_coverage(accumulated_tasks, [milestone])
+            merged_coverage = validate_task_coverage(
+                accumulated_tasks,
+                [milestone],
+                strict_fit_capacity=strict_fit_capacity,
+            )
             merged_tier1 = run_tier1_gate(
                 {"tasks": accumulated_tasks, "dependencies": accumulated_deps},
                 valid_milestone_ids={milestone.id},
@@ -3491,7 +3522,11 @@ class MilestoneScopedTaskDecomposer:
             max_attempts_used = max(max_attempts_used, outcome.attempts_used)
 
         reconciled = reconcile_milestone_proposals(sorted_milestones, outcomes_by_mid)
-        global_coverage_violations = validate_task_coverage(reconciled.tasks, sorted_milestones)
+        global_coverage_violations = validate_task_coverage(
+            reconciled.tasks,
+            sorted_milestones,
+            strict_fit_capacity=strict_fit_capacity,
+        )
         if global_coverage_violations:
             raise ProposalValidationGateError(
                 message=(

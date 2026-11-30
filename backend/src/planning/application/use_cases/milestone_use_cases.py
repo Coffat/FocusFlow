@@ -59,6 +59,7 @@ from src.planning.application.services.learning_quality import (
 from src.planning.application.services.pedagogy_linter import lint_milestone_pedagogy
 from src.planning.application.services.preliminary_feasibility_service import (
     _verify_preliminary_hash_matches,
+    extract_kept_planned_effort_by_order,
     refresh_roadmap_preliminary_feasibility,
     verify_or_refresh_preliminary_feasibility_for_gate,
 )
@@ -1597,8 +1598,12 @@ class ApproveMilestonesUseCase:
                 }
                 roadmap.updated_at = effective_now
 
+                kept_effort_by_order = extract_kept_planned_effort_by_order(raw_prelim)
                 for milestone in current_milestones:
                     if milestone.sequence_order in kept_orders:
+                        planned_effort = kept_effort_by_order.get(milestone.sequence_order)
+                        if planned_effort is not None and planned_effort > 0:
+                            milestone.update_estimated_effort(planned_effort, effective_now)
                         milestone.approve(effective_now)
                     else:
                         milestone.reset_to_pending(effective_now)

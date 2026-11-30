@@ -35,6 +35,18 @@ class RoadmapPausedEvent(DomainEvent):
 
 
 @dataclass(frozen=True, kw_only=True)
+class RoadmapDormantReminderEvent(DomainEvent):
+    """Published to outbox when an active roadmap has been inactive for >= 7 days (UC-25)."""
+
+    user_id: UUID
+    roadmap_id: UUID
+    roadmap_title: str
+    progress_percent: int
+    days_inactive: int
+    aggregate_type: str = "Roadmap"
+
+
+@dataclass(frozen=True, kw_only=True)
 class TaskStalledThresholdReachedEvent(DomainEvent):
     """Published when a task exceeds the overdue/split threshold (UC-17)."""
 
