@@ -1,0 +1,17 @@
+{
+  "prompt_tokens": 3497720,
+  "output_tokens": 1517420,
+  "est_usd": 4.8429,
+  "part_a_prompt_tokens": 2785794,
+  "part_a_output_tokens": 1197896,
+  "part_a_usd": 3.8305,
+  "part_a_judge_prompt_tokens": 534427,
+  "part_a_judge_output_tokens": 40913,
+  "part_a_judge_usd": 0.2626,
+  "part_b_gen_prompt_tokens": 124361,
+  "part_b_gen_output_tokens": 266912,
+  "part_b_judge_prompt_tokens": 53138,
+  "part_b_judge_output_tokens": 11699,
+  "part_b_usd": 0.7498,
+  "calls": 952
+}

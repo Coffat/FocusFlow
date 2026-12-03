@@ -1,0 +1,962 @@
+{
+  "experiment": "exp_18_long_roadmap_stress",
+  "started_at_utc": "2026-11-28T06:24:02.185886+00:00",
+  "completed_at_utc": "2026-11-28T06:32:37.572952+00:00",
+  "production_config": {
+    "llm_model": "gemini-3.8-flash-medium",
+    "ai_decomposer_max_concurrency": 6,
+    "ai_max_concurrent_llm_requests": 6,
+    "ai_sse_pipeline_timeout_seconds": 55.0,
+    "ai_multi_wave_extra_seconds_per_wave": 42.0,
+    "ai_multi_wave_max_pipeline_timeout_seconds": 300.0,
+    "ai_task_decomposer_timeout_seconds": 36.0,
+    "ai_proposal_finalize_reserve_seconds": 6.0,
+    "enable_tier3_judge": false
+  },
+  "test1_exp17_retest": [
+    {
+      "scenario_id": "U03_PG_INTERNALS_MVCC_B",
+      "group": "TECH_HARD_6",
+      "planning_mode": "MODE_B",
+      "delivered": true,
+      "apply_passed": true,
+      "error_category": null,
+      "error_message": null,
+      "milestone_count": 6,
+      "waves": 1,
+      "computed_budget_s": 55.0,
+      "ms_wall_s": 46.59,
+      "decomposer_wall_s": 15.33,
+      "wall_s": 61.93,
+      "calls": 8,
+      "calls_by_cat": {
+        "MS_PLANNER": 2,
+        "DECOMPOSER": 6
+      },
+      "prompt_tokens": 34553,
+      "output_tokens": 13513,
+      "thinking_tokens": 0,
+      "output_plus_thinking_tokens": 13513,
+      "cost_usd": 0.04415,
+      "quota_heartbeat_calls": 0,
+      "audit": {
+        "recheck_error": null,
+        "task_count": 24,
+        "dependency_count": 25,
+        "schedule_block_count": 33,
+        "total_task_minutes": 2070,
+        "tasks_per_milestone": {
+          "1": 4,
+          "2": 4,
+          "3": 3,
+          "4": 4,
+          "5": 4,
+          "6": 5
+        },
+        "unscheduled_count": 0,
+        "feasibility_verdict": "VERIFIED_FEASIBLE",
+        "dag_acyclic": true,
+        "prereq_ordered": true,
+        "sensitive_split_count": 0,
+        "hard_t1": [],
+        "hard_t2": [],
+        "hard_cov": [],
+        "hard_ms": [],
+        "hard_ms_pedagogy": [],
+        "hard_local_task_pedagogy": [],
+        "global_task_pedagogy_hard": [],
+        "global_task_pedagogy_advisories": [],
+        "local_pedagogy_advisories": [],
+        "soft_warnings_count": 0,
+        "hard_violation_count": 0,
+        "hard_violation_any": false
+      },
+      "exp17_baseline": {
+        "exp17_rep": 3,
+        "exp17_arm": "LINTER_ON",
+        "exp17_error_category": "TIMEOUT",
+        "exp17_failed_milestone_seq": 6,
+        "exp17_error_message": "MilestoneDecompositionTimeoutError: Milestone-scoped decomposition timed out for milestone #6 (01a2209f-57c5-747f-a202-46ec2dd812de)",
+        "exp17_ms_wall_s": 26.88,
+        "exp17_decomposer_wall_s": 49.02,
+        "exp17_wall_s": 75.9,
+        "exp17_n_calls": 8,
+        "exp17_prompt_tokens": 29964,
+        "exp17_output_tokens": 11566,
+        "exp17_cost_usd": 0.0379
+      }
+    },
+    {
+      "scenario_id": "U04_CPP20_LOW_LATENCY_A",
+      "group": "TECH_HARD_6",
+      "planning_mode": "MODE_A",
+      "delivered": true,
+      "apply_passed": true,
+      "error_category": null,
+      "error_message": null,
+      "milestone_count": 5,
+      "waves": 1,
+      "computed_budget_s": 55.0,
+      "ms_wall_s": 21.91,
+      "decomposer_wall_s": 25.03,
+      "wall_s": 46.95,
+      "calls": 6,
+      "calls_by_cat": {
+        "MS_PLANNER": 1,
+        "DECOMPOSER": 5
+      },
+      "prompt_tokens": 24845,
+      "output_tokens": 12564,
+      "thinking_tokens": 0,
+      "output_plus_thinking_tokens": 12564,
+      "cost_usd": 0.03886,
+      "quota_heartbeat_calls": 0,
+      "audit": {
+        "recheck_error": null,
+        "task_count": 27,
+        "dependency_count": 31,
+        "schedule_block_count": 49,
+        "total_task_minutes": 2280,
+        "tasks_per_milestone": {
+          "1": 5,
+          "2": 5,
+          "3": 5,
+          "4": 6,
+          "5": 6
+        },
+        "unscheduled_count": 0,
+        "feasibility_verdict": "VERIFIED_FEASIBLE",
+        "dag_acyclic": true,
+        "prereq_ordered": true,
+        "sensitive_split_count": 0,
+        "hard_t1": [],
+        "hard_t2": [],
+        "hard_cov": [],
+        "hard_ms": [],
+        "hard_ms_pedagogy": [],
+        "hard_local_task_pedagogy": [],
+        "global_task_pedagogy_hard": [],
+        "global_task_pedagogy_advisories": [],
+        "local_pedagogy_advisories": [],
+        "soft_warnings_count": 0,
+        "hard_violation_count": 0,
+        "hard_violation_any": false
+      },
+      "exp17_baseline": {
+        "exp17_rep": 3,
+        "exp17_arm": "LINTER_OFF",
+        "exp17_error_category": "TIMEOUT",
+        "exp17_failed_milestone_seq": 6,
+        "exp17_error_message": "MilestoneDecompositionTimeoutError: Milestone-scoped decomposition timed out for milestone #6 (01a2209f-6df9-7939-91fd-bd1a51461dd5)",
+        "exp17_ms_wall_s": 26.75,
+        "exp17_decomposer_wall_s": 49.02,
+        "exp17_wall_s": 75.77,
+        "exp17_n_calls": 7,
+        "exp17_prompt_tokens": 25315,
+        "exp17_output_tokens": 11816,
+        "exp17_cost_usd": 0.03713
+      }
+    },
+    {
+      "scenario_id": "U07_VN_CONSTITUTIONAL_LAW_A",
+      "group": "THEORY_HUMANITIES_6",
+      "planning_mode": "MODE_A",
+      "delivered": true,
+      "apply_passed": true,
+      "error_category": null,
+      "error_message": null,
+      "milestone_count": 6,
+      "waves": 1,
+      "computed_budget_s": 55.0,
+      "ms_wall_s": 22.06,
+      "decomposer_wall_s": 19.54,
+      "wall_s": 41.61,
+      "calls": 7,
+      "calls_by_cat": {
+        "MS_PLANNER": 1,
+        "DECOMPOSER": 6
+      },
+      "prompt_tokens": 28576,
+      "output_tokens": 13720,
+      "thinking_tokens": 0,
+      "output_plus_thinking_tokens": 13720,
+      "cost_usd": 0.04287,
+      "quota_heartbeat_calls": 0,
+      "audit": {
+        "recheck_error": null,
+        "task_count": 30,
+        "dependency_count": 37,
+        "schedule_block_count": 31,
+        "total_task_minutes": 2550,
+        "tasks_per_milestone": {
+          "1": 5,
+          "2": 6,
+          "3": 5,
+          "4": 5,
+          "5": 5,
+          "6": 4
+        },
+        "unscheduled_count": 0,
+        "feasibility_verdict": "VERIFIED_FEASIBLE",
+        "dag_acyclic": true,
+        "prereq_ordered": true,
+        "sensitive_split_count": 0,
+        "hard_t1": [],
+        "hard_t2": [],
+        "hard_cov": [],
+        "hard_ms": [],
+        "hard_ms_pedagogy": [],
+        "hard_local_task_pedagogy": [],
+        "global_task_pedagogy_hard": [],
+        "global_task_pedagogy_advisories": [],
+        "local_pedagogy_advisories": [],
+        "soft_warnings_count": 0,
+        "hard_violation_count": 0,
+        "hard_violation_any": false
+      },
+      "exp17_baseline": {
+        "exp17_rep": 3,
+        "exp17_arm": "LINTER_ON",
+        "exp17_error_category": "TIMEOUT",
+        "exp17_failed_milestone_seq": 7,
+        "exp17_error_message": "MilestoneDecompositionTimeoutError: Milestone-scoped decomposition timed out for milestone #7 (01a220a1-af1b-7834-b40c-02cabc07a693)",
+        "exp17_ms_wall_s": 28.02,
+        "exp17_decomposer_wall_s": 49.01,
+        "exp17_wall_s": 77.03,
+        "exp17_n_calls": 8,
+        "exp17_prompt_tokens": 29864,
+        "exp17_output_tokens": 14165,
+        "exp17_cost_usd": 0.04437
+      }
+    },
+    {
+      "scenario_id": "U08_MACROECONOMICS_POLICY_B",
+      "group": "THEORY_HUMANITIES_6",
+      "planning_mode": "MODE_B",
+      "delivered": true,
+      "apply_passed": true,
+      "error_category": null,
+      "error_message": null,
+      "milestone_count": 6,
+      "waves": 1,
+      "computed_budget_s": 55.0,
+      "ms_wall_s": 22.1,
+      "decomposer_wall_s": 28.57,
+      "wall_s": 50.68,
+      "calls": 8,
+      "calls_by_cat": {
+        "MS_PLANNER": 1,
+        "DECOMPOSER": 7
+      },
+      "prompt_tokens": 33952,
+      "output_tokens": 13845,
+      "thinking_tokens": 0,
+      "output_plus_thinking_tokens": 13845,
+      "cost_usd": 0.0448,
+      "quota_heartbeat_calls": 0,
+      "audit": {
+        "recheck_error": null,
+        "task_count": 26,
+        "dependency_count": 29,
+        "schedule_block_count": 38,
+        "total_task_minutes": 2220,
+        "tasks_per_milestone": {
+          "1": 4,
+          "2": 4,
+          "3": 5,
+          "4": 5,
+          "5": 4,
+          "6": 4
+        },
+        "unscheduled_count": 0,
+        "feasibility_verdict": "VERIFIED_FEASIBLE",
+        "dag_acyclic": true,
+        "prereq_ordered": true,
+        "sensitive_split_count": 0,
+        "hard_t1": [],
+        "hard_t2": [],
+        "hard_cov": [],
+        "hard_ms": [],
+        "hard_ms_pedagogy": [],
+        "hard_local_task_pedagogy": [],
+        "global_task_pedagogy_hard": [],
+        "global_task_pedagogy_advisories": [],
+        "local_pedagogy_advisories": [],
+        "soft_warnings_count": 0,
+        "hard_violation_count": 0,
+        "hard_violation_any": false
+      },
+      "exp17_baseline": {
+        "exp17_rep": 3,
+        "exp17_arm": "LINTER_ON",
+        "exp17_error_category": "TIMEOUT",
+        "exp17_failed_milestone_seq": 6,
+        "exp17_error_message": "MilestoneDecompositionTimeoutError: Milestone-scoped decomposition timed out for milestone #6 (01a220a1-aaa0-7821-910c-d7b4e470dbf4)",
+        "exp17_ms_wall_s": 25.03,
+        "exp17_decomposer_wall_s": 49.01,
+        "exp17_wall_s": 74.04,
+        "exp17_n_calls": 8,
+        "exp17_prompt_tokens": 25327,
+        "exp17_output_tokens": 10845,
+        "exp17_cost_usd": 0.03471
+      }
+    }
+  ],
+  "test2_super_long": [
+    {
+      "case_id": "L12_DISTRIBUTED_SYSTEMS",
+      "label": "12 Milestones (2 waves) — Full-Stack Distributed Systems Engineer",
+      "planning_mode": "MODE_A",
+      "start_date": "2026-11-02",
+      "target_date": "2027-05-03",
+      "available_capacity_minutes": 15690,
+      "total_milestone_effort_minutes": 4680,
+      "milestone_count": 12,
+      "concurrency": 6,
+      "waves": 2,
+      "computed_budget_s": 97.0,
+      "initial_quota_ttl_s": 157,
+      "delivered": true,
+      "error_category": null,
+      "error_message": null,
+      "decomposer_wall_s": 37.99,
+      "budget_headroom_s": 59.01,
+      "calls": 13,
+      "retry_events_count": 0,
+      "retry_events": [],
+      "prompt_tokens": 41648,
+      "output_tokens": 18871,
+      "thinking_tokens": 0,
+      "output_plus_thinking_tokens": 18871,
+      "cost_usd": 0.05967,
+      "on_progress_callbacks_count": 12,
+      "quota_heartbeat_extensions_count": 2,
+      "heartbeat_min_interval_s": 20.0,
+      "progress_events": [
+        {
+          "milestone_sequence": 4,
+          "completed_count": 1,
+          "total_count": 12,
+          "from_checkpoint": false,
+          "elapsed_s": 12.79,
+          "heartbeat_triggered": true
+        },
+        {
+          "milestone_sequence": 1,
+          "completed_count": 2,
+          "total_count": 12,
+          "from_checkpoint": false,
+          "elapsed_s": 12.88,
+          "heartbeat_triggered": false
+        },
+        {
+          "milestone_sequence": 2,
+          "completed_count": 3,
+          "total_count": 12,
+          "from_checkpoint": false,
+          "elapsed_s": 13.84,
+          "heartbeat_triggered": false
+        },
+        {
+          "milestone_sequence": 5,
+          "completed_count": 4,
+          "total_count": 12,
+          "from_checkpoint": false,
+          "elapsed_s": 13.89,
+          "heartbeat_triggered": false
+        },
+        {
+          "milestone_sequence": 6,
+          "completed_count": 5,
+          "total_count": 12,
+          "from_checkpoint": false,
+          "elapsed_s": 17.73,
+          "heartbeat_triggered": false
+        },
+        {
+          "milestone_sequence": 3,
+          "completed_count": 6,
+          "total_count": 12,
+          "from_checkpoint": false,
+          "elapsed_s": 22.51,
+          "heartbeat_triggered": false
+        },
+        {
+          "milestone_sequence": 7,
+          "completed_count": 7,
+          "total_count": 12,
+          "from_checkpoint": false,
+          "elapsed_s": 28.37,
+          "heartbeat_triggered": false
+        },
+        {
+          "milestone_sequence": 8,
+          "completed_count": 8,
+          "total_count": 12,
+          "from_checkpoint": false,
+          "elapsed_s": 28.95,
+          "heartbeat_triggered": false
+        },
+        {
+          "milestone_sequence": 9,
+          "completed_count": 9,
+          "total_count": 12,
+          "from_checkpoint": false,
+          "elapsed_s": 30.18,
+          "heartbeat_triggered": false
+        },
+        {
+          "milestone_sequence": 11,
+          "completed_count": 10,
+          "total_count": 12,
+          "from_checkpoint": false,
+          "elapsed_s": 31.1,
+          "heartbeat_triggered": false
+        },
+        {
+          "milestone_sequence": 10,
+          "completed_count": 11,
+          "total_count": 12,
+          "from_checkpoint": false,
+          "elapsed_s": 31.98,
+          "heartbeat_triggered": false
+        },
+        {
+          "milestone_sequence": 12,
+          "completed_count": 12,
+          "total_count": 12,
+          "from_checkpoint": false,
+          "elapsed_s": 37.95,
+          "heartbeat_triggered": true
+        }
+      ],
+      "audit": {
+        "recheck_error": null,
+        "task_count": 53,
+        "dependency_count": 58,
+        "schedule_block_count": 64,
+        "total_task_minutes": 4680,
+        "tasks_per_milestone": {
+          "1": 4,
+          "2": 4,
+          "3": 5,
+          "4": 4,
+          "5": 4,
+          "6": 5,
+          "7": 5,
+          "8": 4,
+          "9": 5,
+          "10": 5,
+          "11": 4,
+          "12": 4
+        },
+        "unscheduled_count": 0,
+        "feasibility_verdict": "VERIFIED_FEASIBLE",
+        "dag_acyclic": true,
+        "prereq_ordered": true,
+        "sensitive_split_count": 0,
+        "hard_t1": [],
+        "hard_t2": [],
+        "hard_cov": [],
+        "hard_ms": [],
+        "hard_ms_pedagogy": [],
+        "hard_local_task_pedagogy": [],
+        "global_task_pedagogy_hard": [],
+        "global_task_pedagogy_advisories": [],
+        "local_pedagogy_advisories": [],
+        "soft_warnings_count": 0,
+        "hard_violation_count": 0,
+        "hard_violation_any": false
+      }
+    },
+    {
+      "case_id": "L16_AI_SYSTEMS_ML_ENG",
+      "label": "16 Milestones (3 waves) — AI Systems & Production ML Engineering",
+      "planning_mode": "MODE_B",
+      "start_date": "2026-11-02",
+      "target_date": "2027-08-02",
+      "available_capacity_minutes": 30540,
+      "total_milestone_effort_minutes": 6180,
+      "milestone_count": 16,
+      "concurrency": 6,
+      "waves": 3,
+      "computed_budget_s": 139.0,
+      "initial_quota_ttl_s": 199,
+      "delivered": true,
+      "error_category": null,
+      "error_message": null,
+      "decomposer_wall_s": 46.44,
+      "budget_headroom_s": 92.56,
+      "calls": 18,
+      "retry_events_count": 2,
+      "retry_events": [
+        {
+          "attempt": 1,
+          "violation_codes": [
+            "MILESTONE_TASK_EFFORT_MISMATCH",
+            "AI_TASK_DURATION_OUT_OF_BOUNDS",
+            "AI_TASK_DURATION_OUT_OF_BOUNDS",
+            "AI_TASK_DURATION_OUT_OF_BOUNDS",
+            "AI_TASK_DURATION_OUT_OF_BOUNDS"
+          ]
+        },
+        {
+          "attempt": 1,
+          "violation_codes": [
+            "AI_TASK_DURATION_OUT_OF_BOUNDS"
+          ]
+        }
+      ],
+      "prompt_tokens": 76151,
+      "output_tokens": 27337,
+      "thinking_tokens": 0,
+      "output_plus_thinking_tokens": 27337,
+      "cost_usd": 0.09119,
+      "on_progress_callbacks_count": 16,
+      "quota_heartbeat_extensions_count": 2,
+      "heartbeat_min_interval_s": 20.0,
+      "progress_events": [
+        {
+          "milestone_sequence": 5,
+          "completed_count": 1,
+          "total_count": 16,
+          "from_checkpoint": false,
+          "elapsed_s": 13.18,
+          "heartbeat_triggered": true
+        },
+        {
+          "milestone_sequence": 2,
+          "completed_count": 2,
+          "total_count": 16,
+          "from_checkpoint": false,
+          "elapsed_s": 13.26,
+          "heartbeat_triggered": false
+        },
+        {
+          "milestone_sequence": 3,
+          "completed_count": 3,
+          "total_count": 16,
+          "from_checkpoint": false,
+          "elapsed_s": 13.27,
+          "heartbeat_triggered": false
+        },
+        {
+          "milestone_sequence": 1,
+          "completed_count": 4,
+          "total_count": 16,
+          "from_checkpoint": false,
+          "elapsed_s": 13.42,
+          "heartbeat_triggered": false
+        },
+        {
+          "milestone_sequence": 4,
+          "completed_count": 5,
+          "total_count": 16,
+          "from_checkpoint": false,
+          "elapsed_s": 17.24,
+          "heartbeat_triggered": false
+        },
+        {
+          "milestone_sequence": 10,
+          "completed_count": 6,
+          "total_count": 16,
+          "from_checkpoint": false,
+          "elapsed_s": 25.87,
+          "heartbeat_triggered": false
+        },
+        {
+          "milestone_sequence": 8,
+          "completed_count": 7,
+          "total_count": 16,
+          "from_checkpoint": false,
+          "elapsed_s": 26.75,
+          "heartbeat_triggered": false
+        },
+        {
+          "milestone_sequence": 6,
+          "completed_count": 8,
+          "total_count": 16,
+          "from_checkpoint": false,
+          "elapsed_s": 27.25,
+          "heartbeat_triggered": false
+        },
+        {
+          "milestone_sequence": 7,
+          "completed_count": 9,
+          "total_count": 16,
+          "from_checkpoint": false,
+          "elapsed_s": 27.45,
+          "heartbeat_triggered": false
+        },
+        {
+          "milestone_sequence": 11,
+          "completed_count": 10,
+          "total_count": 16,
+          "from_checkpoint": false,
+          "elapsed_s": 30.55,
+          "heartbeat_triggered": false
+        },
+        {
+          "milestone_sequence": 13,
+          "completed_count": 11,
+          "total_count": 16,
+          "from_checkpoint": false,
+          "elapsed_s": 39.14,
+          "heartbeat_triggered": true
+        },
+        {
+          "milestone_sequence": 9,
+          "completed_count": 12,
+          "total_count": 16,
+          "from_checkpoint": false,
+          "elapsed_s": 40.57,
+          "heartbeat_triggered": false
+        },
+        {
+          "milestone_sequence": 15,
+          "completed_count": 13,
+          "total_count": 16,
+          "from_checkpoint": false,
+          "elapsed_s": 40.78,
+          "heartbeat_triggered": false
+        },
+        {
+          "milestone_sequence": 12,
+          "completed_count": 14,
+          "total_count": 16,
+          "from_checkpoint": false,
+          "elapsed_s": 42.15,
+          "heartbeat_triggered": false
+        },
+        {
+          "milestone_sequence": 16,
+          "completed_count": 15,
+          "total_count": 16,
+          "from_checkpoint": false,
+          "elapsed_s": 42.27,
+          "heartbeat_triggered": false
+        },
+        {
+          "milestone_sequence": 14,
+          "completed_count": 16,
+          "total_count": 16,
+          "from_checkpoint": false,
+          "elapsed_s": 46.4,
+          "heartbeat_triggered": false
+        }
+      ],
+      "audit": {
+        "recheck_error": null,
+        "task_count": 68,
+        "dependency_count": 73,
+        "schedule_block_count": 75,
+        "total_task_minutes": 6165,
+        "tasks_per_milestone": {
+          "1": 4,
+          "2": 4,
+          "3": 4,
+          "4": 5,
+          "5": 4,
+          "6": 4,
+          "7": 5,
+          "8": 4,
+          "9": 4,
+          "10": 4,
+          "11": 4,
+          "12": 5,
+          "13": 4,
+          "14": 5,
+          "15": 4,
+          "16": 4
+        },
+        "unscheduled_count": 0,
+        "feasibility_verdict": "VERIFIED_FEASIBLE",
+        "dag_acyclic": true,
+        "prereq_ordered": true,
+        "sensitive_split_count": 0,
+        "hard_t1": [],
+        "hard_t2": [],
+        "hard_cov": [],
+        "hard_ms": [],
+        "hard_ms_pedagogy": [],
+        "hard_local_task_pedagogy": [],
+        "global_task_pedagogy_hard": [],
+        "global_task_pedagogy_advisories": [],
+        "local_pedagogy_advisories": [],
+        "soft_warnings_count": 0,
+        "hard_violation_count": 0,
+        "hard_violation_any": false
+      }
+    }
+  ],
+  "test3_checkpoint_resume": {
+    "case_id": "L12_DISTRIBUTED_SYSTEMS",
+    "milestone_count": 12,
+    "computed_budget_s": 97.0,
+    "checkpoint_store_type": "RedisMilestoneCheckpointStore",
+    "redis_url_used": "redis://localhost:6379/0",
+    "store_is_durable": true,
+    "fresh_store_client_on_resume": true,
+    "run1_interrupted": {
+      "wall_s": 17.85,
+      "exception": {
+        "exception_type": "MilestoneDecompositionTimeoutError",
+        "message": "simulated_midflight_gateway_timeout",
+        "completed_milestones": 6,
+        "total_milestones": 12,
+        "failed_milestone_sequence": 7,
+        "resumable": true
+      },
+      "simulated_timeout_sequences": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "completed_progress_sequences": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "persisted_checkpoint_keys": 6,
+      "llm_calls": 8,
+      "llm_call_sequences": [
+        1,
+        2,
+        2,
+        3,
+        4,
+        5,
+        6,
+        6
+      ],
+      "prompt_tokens": 20824,
+      "output_tokens": 8766,
+      "thinking_tokens": 0,
+      "output_plus_thinking_tokens": 8766,
+      "cost_usd": 0.02816
+    },
+    "run2_resumed": {
+      "delivered": true,
+      "error": null,
+      "wall_s": 17.17,
+      "from_checkpoint_count": 6,
+      "from_checkpoint_sequences": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "fresh_ai_count": 6,
+      "fresh_ai_sequences": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "llm_calls_total": 6,
+      "llm_calls_m1_to_m6": 0,
+      "prompt_tokens_m1_to_m6": 0,
+      "output_tokens_m1_to_m6": 0,
+      "llm_calls_m7_to_m12": 6,
+      "llm_call_sequences": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "prompt_tokens_total": 20862,
+      "output_tokens_total": 9925,
+      "thinking_tokens_total": 0,
+      "output_plus_thinking_tokens_total": 9925,
+      "cost_usd": 0.03107,
+      "quota_cache_usage_records_count": 6,
+      "persisted_checkpoint_keys_after_run2": 12,
+      "progress_events": [
+        {
+          "milestone_sequence": 1,
+          "completed_count": 1,
+          "total_count": 12,
+          "from_checkpoint": true,
+          "elapsed_s": 0.02
+        },
+        {
+          "milestone_sequence": 5,
+          "completed_count": 2,
+          "total_count": 12,
+          "from_checkpoint": true,
+          "elapsed_s": 0.04
+        },
+        {
+          "milestone_sequence": 3,
+          "completed_count": 3,
+          "total_count": 12,
+          "from_checkpoint": true,
+          "elapsed_s": 0.04
+        },
+        {
+          "milestone_sequence": 2,
+          "completed_count": 4,
+          "total_count": 12,
+          "from_checkpoint": true,
+          "elapsed_s": 0.04
+        },
+        {
+          "milestone_sequence": 4,
+          "completed_count": 5,
+          "total_count": 12,
+          "from_checkpoint": true,
+          "elapsed_s": 0.04
+        },
+        {
+          "milestone_sequence": 6,
+          "completed_count": 6,
+          "total_count": 12,
+          "from_checkpoint": true,
+          "elapsed_s": 0.04
+        },
+        {
+          "milestone_sequence": 8,
+          "completed_count": 7,
+          "total_count": 12,
+          "from_checkpoint": false,
+          "elapsed_s": 13.37
+        },
+        {
+          "milestone_sequence": 12,
+          "completed_count": 8,
+          "total_count": 12,
+          "from_checkpoint": false,
+          "elapsed_s": 13.71
+        },
+        {
+          "milestone_sequence": 11,
+          "completed_count": 9,
+          "total_count": 12,
+          "from_checkpoint": false,
+          "elapsed_s": 13.84
+        },
+        {
+          "milestone_sequence": 9,
+          "completed_count": 10,
+          "total_count": 12,
+          "from_checkpoint": false,
+          "elapsed_s": 15.02
+        },
+        {
+          "milestone_sequence": 7,
+          "completed_count": 11,
+          "total_count": 12,
+          "from_checkpoint": false,
+          "elapsed_s": 16.87
+        },
+        {
+          "milestone_sequence": 10,
+          "completed_count": 12,
+          "total_count": 12,
+          "from_checkpoint": false,
+          "elapsed_s": 17.13
+        }
+      ],
+      "audit": {
+        "recheck_error": null,
+        "task_count": 53,
+        "dependency_count": 57,
+        "schedule_block_count": 64,
+        "total_task_minutes": 4680,
+        "tasks_per_milestone": {
+          "1": 4,
+          "2": 4,
+          "3": 5,
+          "4": 4,
+          "5": 4,
+          "6": 4,
+          "7": 5,
+          "8": 4,
+          "9": 5,
+          "10": 5,
+          "11": 4,
+          "12": 5
+        },
+        "unscheduled_count": 0,
+        "feasibility_verdict": "VERIFIED_FEASIBLE",
+        "dag_acyclic": true,
+        "prereq_ordered": true,
+        "sensitive_split_count": 0,
+        "hard_t1": [],
+        "hard_t2": [],
+        "hard_cov": [],
+        "hard_ms": [],
+        "hard_ms_pedagogy": [],
+        "hard_local_task_pedagogy": [],
+        "global_task_pedagogy_hard": [],
+        "global_task_pedagogy_advisories": [],
+        "local_pedagogy_advisories": [],
+        "soft_warnings_count": 0,
+        "hard_violation_count": 0,
+        "hard_violation_any": false
+      }
+    },
+    "combined_run1_plus_run2": {
+      "total_llm_calls": 14,
+      "total_prompt_tokens": 41686,
+      "total_output_plus_thinking_tokens": 18691,
+      "total_cost_usd": 0.05923
+    }
+  },
+  "budget_summary": {
+    "pricing_usd_per_1m": {
+      "prompt": 0.3,
+      "output_plus_thinking": 2.5
+    },
+    "hard_ceiling_usd": 3.0,
+    "safe_stop_usd": 2.9,
+    "prompt_tokens": 440661,
+    "output_tokens": 184438,
+    "thinking_tokens": 0,
+    "output_plus_thinking_tokens": 184438,
+    "calls": 113,
+    "est_usd": 0.59329,
+    "buckets": {
+      "test1_exp17_retest": {
+        "prompt_tokens": 121926,
+        "output_tokens": 53642,
+        "thinking_tokens": 0,
+        "calls": 29,
+        "est_usd": 0.17068
+      },
+      "test2_super_long": {
+        "prompt_tokens": 117799,
+        "output_tokens": 46208,
+        "thinking_tokens": 0,
+        "calls": 30,
+        "est_usd": 0.15086
+      },
+      "test3_checkpoint_resume": {
+        "prompt_tokens": 41686,
+        "output_tokens": 18691,
+        "thinking_tokens": 0,
+        "calls": 12,
+        "est_usd": 0.05923
+      },
+      "prior_rerun_discarded": {
+        "prompt_tokens": 159250,
+        "output_tokens": 65897,
+        "thinking_tokens": 0,
+        "calls": 42,
+        "est_usd": 0.21252
+      }
+    }
+  }
+}

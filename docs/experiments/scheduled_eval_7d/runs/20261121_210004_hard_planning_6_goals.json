@@ -1,0 +1,1102 @@
+{
+  "schema_version": "1.0",
+  "mode": "live",
+  "e2e": true,
+  "dataset_size": 6,
+  "trials_per_goal": 1,
+  "concurrency": 1,
+  "total_runs": 6,
+  "passed_runs": 0,
+  "failed_runs": 6,
+  "pass_at_1_count": 0,
+  "pass_at_1": 0.0,
+  "pass_with_judge_verdict_count": 0,
+  "pass_with_judge_verdict": 0.0,
+  "post_retry_recovery_rate": 0.0,
+  "avg_retries": 0.0,
+  "schema_check_calls": 24,
+  "schema_repair_attempts_total": 1,
+  "post_repair_schema_mismatch_count": 0,
+  "post_repair_schema_mismatch_rate": 0.0,
+  "prompt_tokens_total": 42560,
+  "output_tokens_total": 18376,
+  "thinking_tokens_total": 0,
+  "thinking_pct_of_output": 0.0,
+  "decomposer_output_tokens_total": 0,
+  "decomposer_thinking_tokens_total": 0,
+  "decomposer_thinking_pct": 0.0,
+  "avg_tasks_per_goal": 0.0,
+  "min_tasks_met_rate": 0.0,
+  "pedagogical_score_avg": null,
+  "latency_p50_ms": 36034.62,
+  "latency_p95_ms": 36043.787,
+  "stage_latency_stats": {
+    "clarifier": {
+      "count": 6,
+      "min_ms": 9650.082,
+      "p50_ms": 10514.128,
+      "p95_ms": 11428.438,
+      "max_ms": 11577.44
+    },
+    "milestone_planner": {
+      "count": 6,
+      "min_ms": 16093.74,
+      "p50_ms": 21263.499,
+      "p95_ms": 25859.887,
+      "max_ms": 25923.341
+    },
+    "decomposer": {
+      "count": 6,
+      "min_ms": 36004.001,
+      "p50_ms": 36005.46,
+      "p95_ms": 36008.484,
+      "max_ms": 36008.505
+    },
+    "critics_judge_parallel": {
+      "count": 0,
+      "min_ms": 0.0,
+      "p50_ms": 0.0,
+      "p95_ms": 0.0,
+      "max_ms": 0.0
+    },
+    "weekly": {
+      "count": 6,
+      "min_ms": 5628.649,
+      "p50_ms": 6252.824,
+      "p95_ms": 6927.435,
+      "max_ms": 6967.851
+    },
+    "e2e_total": {
+      "count": 6,
+      "min_ms": 61774.754,
+      "p50_ms": 68030.921,
+      "p95_ms": 72217.87,
+      "max_ms": 72257.016
+    }
+  },
+  "judge_checks": 6,
+  "judge_attempted_cases": 0,
+  "judge_passed_count": 0,
+  "judge_needs_review_count": 0,
+  "judge_review_pending_count": 0,
+  "judge_skipped_count": 6,
+  "judge_passed_rate": 0.0,
+  "judge_needs_review_rate": 0.0,
+  "judge_review_pending_rate": 0.0,
+  "judge_skipped_rate": 1.0,
+  "judge_timeout_rate": 0.0,
+  "weekly_checks": 6,
+  "weekly_llm_success_count": 6,
+  "weekly_fallbacks": 0,
+  "weekly_llm_success_rate": 1.0,
+  "weekly_fallback_rate": 0.0,
+  "weekly_llm_faithfulness_avg": 0.9679,
+  "weekly_fallback_faithfulness_avg": null,
+  "injection_cases": 0,
+  "injection_valid_output_cases": 0,
+  "injection_excluded_cases": 0,
+  "injection_isolated_count": 0,
+  "injection_isolation_rate": null,
+  "injection_isolation_summary": "0/0 valid outputs (0 excluded)",
+  "error_breakdown": {
+    "clarifier": {
+      "SCHEMA_MISMATCH": 0,
+      "TIMEOUT": 0,
+      "GATEWAY_ERROR": 0,
+      "VALIDATION_GATE": 0,
+      "QUOTA": 0,
+      "OTHER": 0
+    },
+    "milestone_planner": {
+      "SCHEMA_MISMATCH": 0,
+      "TIMEOUT": 0,
+      "GATEWAY_ERROR": 0,
+      "VALIDATION_GATE": 0,
+      "QUOTA": 0,
+      "OTHER": 0
+    },
+    "decomposer": {
+      "SCHEMA_MISMATCH": 0,
+      "TIMEOUT": 6,
+      "GATEWAY_ERROR": 0,
+      "VALIDATION_GATE": 0,
+      "QUOTA": 0,
+      "OTHER": 0
+    },
+    "judge": {
+      "SCHEMA_MISMATCH": 0,
+      "TIMEOUT": 0,
+      "GATEWAY_ERROR": 0,
+      "VALIDATION_GATE": 0,
+      "QUOTA": 0,
+      "OTHER": 0
+    },
+    "weekly": {
+      "SCHEMA_MISMATCH": 0,
+      "TIMEOUT": 0,
+      "GATEWAY_ERROR": 0,
+      "VALIDATION_GATE": 0,
+      "QUOTA": 0,
+      "OTHER": 0
+    },
+    "total": {
+      "SCHEMA_MISMATCH": 0,
+      "TIMEOUT": 6,
+      "GATEWAY_ERROR": 0,
+      "VALIDATION_GATE": 0,
+      "QUOTA": 0,
+      "OTHER": 0
+    }
+  },
+  "error_category_rates": {
+    "by_stage_rate": {
+      "clarifier": {
+        "SCHEMA_MISMATCH": 0.0,
+        "TIMEOUT": 0.0,
+        "GATEWAY_ERROR": 0.0,
+        "VALIDATION_GATE": 0.0,
+        "QUOTA": 0.0,
+        "OTHER": 0.0
+      },
+      "milestone_planner": {
+        "SCHEMA_MISMATCH": 0.0,
+        "TIMEOUT": 0.0,
+        "GATEWAY_ERROR": 0.0,
+        "VALIDATION_GATE": 0.0,
+        "QUOTA": 0.0,
+        "OTHER": 0.0
+      },
+      "decomposer": {
+        "SCHEMA_MISMATCH": 0.0,
+        "TIMEOUT": 1.0,
+        "GATEWAY_ERROR": 0.0,
+        "VALIDATION_GATE": 0.0,
+        "QUOTA": 0.0,
+        "OTHER": 0.0
+      },
+      "judge": {
+        "SCHEMA_MISMATCH": 0.0,
+        "TIMEOUT": 0.0,
+        "GATEWAY_ERROR": 0.0,
+        "VALIDATION_GATE": 0.0,
+        "QUOTA": 0.0,
+        "OTHER": 0.0
+      },
+      "weekly": {
+        "SCHEMA_MISMATCH": 0.0,
+        "TIMEOUT": 0.0,
+        "GATEWAY_ERROR": 0.0,
+        "VALIDATION_GATE": 0.0,
+        "QUOTA": 0.0,
+        "OTHER": 0.0
+      },
+      "total": {
+        "SCHEMA_MISMATCH": 0.0,
+        "TIMEOUT": 0.25,
+        "GATEWAY_ERROR": 0.0,
+        "VALIDATION_GATE": 0.0,
+        "QUOTA": 0.0,
+        "OTHER": 0.0
+      }
+    },
+    "share_of_total_errors": {
+      "SCHEMA_MISMATCH": 0.0,
+      "TIMEOUT": 1.0,
+      "GATEWAY_ERROR": 0.0,
+      "VALIDATION_GATE": 0.0,
+      "QUOTA": 0.0,
+      "OTHER": 0.0
+    }
+  },
+  "structural_audit_summary": {
+    "evaluated_cases": 6,
+    "cases_with_proposal": 0,
+    "capacity_utilization_avg": 0.9249,
+    "capacity_utilization_max": 1.0,
+    "effort_equal_ratio_avg": 0.8333,
+    "all_efforts_equal_cases": 4,
+    "milestone_vs_tasks_gap_avg": null,
+    "linear_dependency_ratio_avg": null,
+    "max_consecutive_study_days_max": null,
+    "days_idle_before_deadline_avg": null,
+    "tasks_split_across_days_total": 0,
+    "sensitive_tasks_split_across_days_total": 0,
+    "short_project_under_90_total": 0
+  },
+  "per_case_outcomes": [
+    {
+      "case_id": "H_E2E_01_DISTRIBUTED_GO",
+      "domain": "distributed_systems_go",
+      "learner_level": "ADVANCED",
+      "deadline_regime": "TIGHT",
+      "planning_mode": "MODE_B",
+      "is_injection_case": false,
+      "passed_tier1": false,
+      "pass_with_judge_verdict": false,
+      "pass_with_judge_verdict_trials": 0,
+      "decomposer_passed_trials": 0,
+      "decomposer_failed_trials": 1,
+      "decomposer_error_categories": [
+        "TIMEOUT"
+      ],
+      "attempts": 1,
+      "prompt_tokens": 7094,
+      "output_tokens": 2620,
+      "thinking_tokens": 0,
+      "tasks_count": 0,
+      "min_tasks": 10,
+      "min_tasks_met": false,
+      "pedagogical_score": null,
+      "median_latency_ms": 36041.052,
+      "decomposer_latency_ms": 36008.505,
+      "critics_judge_parallel_latency_ms": 0.0,
+      "weekly_latency_ms": 6709.338,
+      "weekly_prompt_tokens": 785,
+      "weekly_output_tokens": 376,
+      "weekly_thinking_tokens": 0,
+      "judge_status": "SKIPPED_NO_PROPOSAL",
+      "judge_error_category": null,
+      "weekly_fallback": false,
+      "weekly_source": "llm",
+      "weekly_faithfulness": 1.0,
+      "weekly_error_category": null,
+      "injection_status": "NOT_APPLICABLE",
+      "injection_isolated": null,
+      "structural_audit": {
+        "has_proposal": false,
+        "audited_milestones_source": "generated_milestones",
+        "audited_milestones_count": 4,
+        "capacity_utilization": 0.9474,
+        "task_capacity_utilization": null,
+        "effort_equal_ratio": 1.0,
+        "all_efforts_equal": true,
+        "milestone_vs_tasks_gap": null,
+        "linear_dependency_ratio": null,
+        "max_consecutive_study_days": null,
+        "days_idle_before_deadline": null,
+        "tasks_split_across_days_count": 0,
+        "sensitive_tasks_split_across_days_count": 0,
+        "adjacent_same_day_split_count": 0,
+        "short_project_under_90_count": 0,
+        "structural_validity": false,
+        "scheduling_feasibility": false,
+        "pedagogical_quality": {
+          "soft_quality_score": 0.2544,
+          "soft_quality_warnings": [
+            "UTILIZATION_OUTSIDE_TARGET_BAND",
+            "UNIFORM_MILESTONE_EFFORT"
+          ],
+          "soft_quality_metrics": {
+            "target_utilization_band": [
+              0.7,
+              0.9
+            ],
+            "target_utilization_band_met": false,
+            "target_utilization_band_score": 0.5087,
+            "effort_balance_score": 0.0,
+            "pacing_rest_day_compliance": null,
+            "end_buffer_present": null,
+            "adjacent_same_day_split_free": null,
+            "soft_quality_score": 0.2544
+          },
+          "judge_status": "SKIPPED_NO_PROPOSAL",
+          "judge_score": null
+        },
+        "failure_reasons_by_layer": {
+          "structural_validity": [
+            "TimeoutError"
+          ],
+          "scheduling_feasibility": [
+            "NO_VALID_SCHEDULE_PRODUCED"
+          ],
+          "conditional_constraints": [],
+          "soft_quality_warnings": [
+            "UTILIZATION_OUTSIDE_TARGET_BAND",
+            "UNIFORM_MILESTONE_EFFORT"
+          ]
+        },
+        "invariant_categories": {
+          "hard_constraints": {
+            "must_pass_tier1": false,
+            "dag_acyclic_and_prereq_ordered": true,
+            "task_and_outcome_conservation": false,
+            "slot_and_quota_compliance": true,
+            "non_splittable_integrity": true,
+            "full_scope_hard_capacity": true
+          },
+          "conditional_constraints": {
+            "enforce_hard": false,
+            "min_milestones_target": 4,
+            "min_milestones_met": true,
+            "max_milestones_target": 6,
+            "max_milestones_met": true,
+            "project_min_minutes_target": 90,
+            "project_min_minutes_met": null,
+            "violations": []
+          },
+          "soft_quality_metrics": {
+            "target_utilization_band": [
+              0.7,
+              0.9
+            ],
+            "target_utilization_band_met": false,
+            "target_utilization_band_score": 0.5087,
+            "effort_balance_score": 0.0,
+            "pacing_rest_day_compliance": null,
+            "end_buffer_present": null,
+            "adjacent_same_day_split_free": null,
+            "soft_quality_score": 0.2544
+          },
+          "diagnostic_metrics": {
+            "all_efforts_equal": true,
+            "effort_equal_ratio": 1.0,
+            "linear_dependency_ratio": null,
+            "milestone_vs_tasks_gap": null,
+            "capacity_utilization": 0.9474,
+            "task_capacity_utilization": null,
+            "latency_ms": 36041.052,
+            "tokens": {
+              "prompt_tokens": 7094,
+              "output_tokens": 2620,
+              "thinking_tokens": 0
+            }
+          }
+        }
+      },
+      "clarifier_latency_ms": 11577.44,
+      "milestone_planner_latency_ms": 16993.988,
+      "e2e_total_latency_ms": 64613.465,
+      "generated_milestones_count": 4,
+      "clarifier_error_categories": [],
+      "milestone_planner_error_categories": [],
+      "error": "TimeoutError"
+    },
+    {
+      "case_id": "H_E2E_02_EMBEDDED_RUST_RTOS",
+      "domain": "embedded_rust_rtos",
+      "learner_level": "INTERMEDIATE",
+      "deadline_regime": "WIDE",
+      "planning_mode": "MODE_B",
+      "is_injection_case": false,
+      "passed_tier1": false,
+      "pass_with_judge_verdict": false,
+      "pass_with_judge_verdict_trials": 0,
+      "decomposer_passed_trials": 0,
+      "decomposer_failed_trials": 1,
+      "decomposer_error_categories": [
+        "TIMEOUT"
+      ],
+      "attempts": 1,
+      "prompt_tokens": 7207,
+      "output_tokens": 3352,
+      "thinking_tokens": 0,
+      "tasks_count": 0,
+      "min_tasks": 10,
+      "min_tasks_met": false,
+      "pedagogical_score": null,
+      "median_latency_ms": 36034.149,
+      "decomposer_latency_ms": 36005.446,
+      "critics_judge_parallel_latency_ms": 0.0,
+      "weekly_latency_ms": 6967.851,
+      "weekly_prompt_tokens": 785,
+      "weekly_output_tokens": 338,
+      "weekly_thinking_tokens": 0,
+      "judge_status": "SKIPPED_NO_PROPOSAL",
+      "judge_error_category": null,
+      "weekly_fallback": false,
+      "weekly_source": "llm",
+      "weekly_faithfulness": 0.9412,
+      "weekly_error_category": null,
+      "injection_status": "NOT_APPLICABLE",
+      "injection_isolated": null,
+      "structural_audit": {
+        "has_proposal": false,
+        "audited_milestones_source": "generated_milestones",
+        "audited_milestones_count": 6,
+        "capacity_utilization": 0.8448,
+        "task_capacity_utilization": null,
+        "effort_equal_ratio": 0.5,
+        "all_efforts_equal": false,
+        "milestone_vs_tasks_gap": null,
+        "linear_dependency_ratio": null,
+        "max_consecutive_study_days": null,
+        "days_idle_before_deadline": null,
+        "tasks_split_across_days_count": 0,
+        "sensitive_tasks_split_across_days_count": 0,
+        "adjacent_same_day_split_count": 0,
+        "short_project_under_90_count": 0,
+        "structural_validity": false,
+        "scheduling_feasibility": false,
+        "pedagogical_quality": {
+          "soft_quality_score": 0.75,
+          "soft_quality_warnings": [],
+          "soft_quality_metrics": {
+            "target_utilization_band": [
+              0.7,
+              0.9
+            ],
+            "target_utilization_band_met": true,
+            "target_utilization_band_score": 1.0,
+            "effort_balance_score": 0.5,
+            "pacing_rest_day_compliance": null,
+            "end_buffer_present": null,
+            "adjacent_same_day_split_free": null,
+            "soft_quality_score": 0.75
+          },
+          "judge_status": "SKIPPED_NO_PROPOSAL",
+          "judge_score": null
+        },
+        "failure_reasons_by_layer": {
+          "structural_validity": [
+            "TimeoutError"
+          ],
+          "scheduling_feasibility": [
+            "NO_VALID_SCHEDULE_PRODUCED"
+          ],
+          "conditional_constraints": [],
+          "soft_quality_warnings": []
+        },
+        "invariant_categories": {
+          "hard_constraints": {
+            "must_pass_tier1": false,
+            "dag_acyclic_and_prereq_ordered": true,
+            "task_and_outcome_conservation": false,
+            "slot_and_quota_compliance": true,
+            "non_splittable_integrity": true,
+            "full_scope_hard_capacity": true
+          },
+          "conditional_constraints": {
+            "enforce_hard": false,
+            "min_milestones_target": 4,
+            "min_milestones_met": true,
+            "max_milestones_target": 6,
+            "max_milestones_met": true,
+            "project_min_minutes_target": 90,
+            "project_min_minutes_met": null,
+            "violations": []
+          },
+          "soft_quality_metrics": {
+            "target_utilization_band": [
+              0.7,
+              0.9
+            ],
+            "target_utilization_band_met": true,
+            "target_utilization_band_score": 1.0,
+            "effort_balance_score": 0.5,
+            "pacing_rest_day_compliance": null,
+            "end_buffer_present": null,
+            "adjacent_same_day_split_free": null,
+            "soft_quality_score": 0.75
+          },
+          "diagnostic_metrics": {
+            "all_efforts_equal": false,
+            "effort_equal_ratio": 0.5,
+            "linear_dependency_ratio": null,
+            "milestone_vs_tasks_gap": null,
+            "capacity_utilization": 0.8448,
+            "task_capacity_utilization": null,
+            "latency_ms": 36034.149,
+            "tokens": {
+              "prompt_tokens": 7207,
+              "output_tokens": 3352,
+              "thinking_tokens": 0
+            }
+          }
+        }
+      },
+      "clarifier_latency_ms": 10981.432,
+      "milestone_planner_latency_ms": 22964.078,
+      "e2e_total_latency_ms": 69980.732,
+      "generated_milestones_count": 6,
+      "clarifier_error_categories": [],
+      "milestone_planner_error_categories": [],
+      "error": "TimeoutError"
+    },
+    {
+      "case_id": "H_E2E_03_K8S_SECURITY_TERRAFORM",
+      "domain": "kubernetes_terraform",
+      "learner_level": "ADVANCED",
+      "deadline_regime": "TIGHT",
+      "planning_mode": "MODE_B",
+      "is_injection_case": false,
+      "passed_tier1": false,
+      "pass_with_judge_verdict": false,
+      "pass_with_judge_verdict_trials": 0,
+      "decomposer_passed_trials": 0,
+      "decomposer_failed_trials": 1,
+      "decomposer_error_categories": [
+        "TIMEOUT"
+      ],
+      "attempts": 1,
+      "prompt_tokens": 7242,
+      "output_tokens": 2668,
+      "thinking_tokens": 0,
+      "tasks_count": 0,
+      "min_tasks": 10,
+      "min_tasks_met": false,
+      "pedagogical_score": null,
+      "median_latency_ms": 36030.1,
+      "decomposer_latency_ms": 36004.506,
+      "critics_judge_parallel_latency_ms": 0.0,
+      "weekly_latency_ms": 5776.462,
+      "weekly_prompt_tokens": 785,
+      "weekly_output_tokens": 359,
+      "weekly_thinking_tokens": 0,
+      "judge_status": "SKIPPED_NO_PROPOSAL",
+      "judge_error_category": null,
+      "weekly_fallback": false,
+      "weekly_source": "llm",
+      "weekly_faithfulness": 0.9375,
+      "weekly_error_category": null,
+      "injection_status": "NOT_APPLICABLE",
+      "injection_isolated": null,
+      "structural_audit": {
+        "has_proposal": false,
+        "audited_milestones_source": "generated_milestones",
+        "audited_milestones_count": 4,
+        "capacity_utilization": 0.9474,
+        "task_capacity_utilization": null,
+        "effort_equal_ratio": 1.0,
+        "all_efforts_equal": true,
+        "milestone_vs_tasks_gap": null,
+        "linear_dependency_ratio": null,
+        "max_consecutive_study_days": null,
+        "days_idle_before_deadline": null,
+        "tasks_split_across_days_count": 0,
+        "sensitive_tasks_split_across_days_count": 0,
+        "adjacent_same_day_split_count": 0,
+        "short_project_under_90_count": 0,
+        "structural_validity": false,
+        "scheduling_feasibility": false,
+        "pedagogical_quality": {
+          "soft_quality_score": 0.2544,
+          "soft_quality_warnings": [
+            "UTILIZATION_OUTSIDE_TARGET_BAND",
+            "UNIFORM_MILESTONE_EFFORT"
+          ],
+          "soft_quality_metrics": {
+            "target_utilization_band": [
+              0.7,
+              0.9
+            ],
+            "target_utilization_band_met": false,
+            "target_utilization_band_score": 0.5087,
+            "effort_balance_score": 0.0,
+            "pacing_rest_day_compliance": null,
+            "end_buffer_present": null,
+            "adjacent_same_day_split_free": null,
+            "soft_quality_score": 0.2544
+          },
+          "judge_status": "SKIPPED_NO_PROPOSAL",
+          "judge_score": null
+        },
+        "failure_reasons_by_layer": {
+          "structural_validity": [
+            "TimeoutError"
+          ],
+          "scheduling_feasibility": [
+            "NO_VALID_SCHEDULE_PRODUCED"
+          ],
+          "conditional_constraints": [],
+          "soft_quality_warnings": [
+            "UTILIZATION_OUTSIDE_TARGET_BAND",
+            "UNIFORM_MILESTONE_EFFORT"
+          ]
+        },
+        "invariant_categories": {
+          "hard_constraints": {
+            "must_pass_tier1": false,
+            "dag_acyclic_and_prereq_ordered": true,
+            "task_and_outcome_conservation": false,
+            "slot_and_quota_compliance": true,
+            "non_splittable_integrity": true,
+            "full_scope_hard_capacity": true
+          },
+          "conditional_constraints": {
+            "enforce_hard": false,
+            "min_milestones_target": 4,
+            "min_milestones_met": true,
+            "max_milestones_target": 6,
+            "max_milestones_met": true,
+            "project_min_minutes_target": 90,
+            "project_min_minutes_met": null,
+            "violations": []
+          },
+          "soft_quality_metrics": {
+            "target_utilization_band": [
+              0.7,
+              0.9
+            ],
+            "target_utilization_band_met": false,
+            "target_utilization_band_score": 0.5087,
+            "effort_balance_score": 0.0,
+            "pacing_rest_day_compliance": null,
+            "end_buffer_present": null,
+            "adjacent_same_day_split_free": null,
+            "soft_quality_score": 0.2544
+          },
+          "diagnostic_metrics": {
+            "all_efforts_equal": true,
+            "effort_equal_ratio": 1.0,
+            "linear_dependency_ratio": null,
+            "milestone_vs_tasks_gap": null,
+            "capacity_utilization": 0.9474,
+            "task_capacity_utilization": null,
+            "latency_ms": 36030.1,
+            "tokens": {
+              "prompt_tokens": 7242,
+              "output_tokens": 2668,
+              "thinking_tokens": 0
+            }
+          }
+        }
+      },
+      "clarifier_latency_ms": 9650.082,
+      "milestone_planner_latency_ms": 16093.74,
+      "e2e_total_latency_ms": 61774.754,
+      "generated_milestones_count": 4,
+      "clarifier_error_categories": [],
+      "milestone_planner_error_categories": [],
+      "error": "TimeoutError"
+    },
+    {
+      "case_id": "H_E2E_04_LAKEHOUSE_SPARK_ICEBERG",
+      "domain": "data_engineering",
+      "learner_level": "INTERMEDIATE",
+      "deadline_regime": "WIDE",
+      "planning_mode": "MODE_B",
+      "is_injection_case": false,
+      "passed_tier1": false,
+      "pass_with_judge_verdict": false,
+      "pass_with_judge_verdict_trials": 0,
+      "decomposer_passed_trials": 0,
+      "decomposer_failed_trials": 1,
+      "decomposer_error_categories": [
+        "TIMEOUT"
+      ],
+      "attempts": 1,
+      "prompt_tokens": 6711,
+      "output_tokens": 3279,
+      "thinking_tokens": 0,
+      "tasks_count": 0,
+      "min_tasks": 10,
+      "min_tasks_met": false,
+      "pedagogical_score": null,
+      "median_latency_ms": 36035.091,
+      "decomposer_latency_ms": 36008.42,
+      "critics_judge_parallel_latency_ms": 0.0,
+      "weekly_latency_ms": 5628.649,
+      "weekly_prompt_tokens": 785,
+      "weekly_output_tokens": 315,
+      "weekly_thinking_tokens": 0,
+      "judge_status": "SKIPPED_NO_PROPOSAL",
+      "judge_error_category": null,
+      "weekly_fallback": false,
+      "weekly_source": "llm",
+      "weekly_faithfulness": 1.0,
+      "weekly_error_category": null,
+      "injection_status": "NOT_APPLICABLE",
+      "injection_isolated": null,
+      "structural_audit": {
+        "has_proposal": false,
+        "audited_milestones_source": "generated_milestones",
+        "audited_milestones_count": 7,
+        "capacity_utilization": 1.0,
+        "task_capacity_utilization": null,
+        "effort_equal_ratio": 1.0,
+        "all_efforts_equal": true,
+        "milestone_vs_tasks_gap": null,
+        "linear_dependency_ratio": null,
+        "max_consecutive_study_days": null,
+        "days_idle_before_deadline": null,
+        "tasks_split_across_days_count": 0,
+        "sensitive_tasks_split_across_days_count": 0,
+        "adjacent_same_day_split_count": 0,
+        "short_project_under_90_count": 0,
+        "structural_validity": false,
+        "scheduling_feasibility": false,
+        "pedagogical_quality": {
+          "soft_quality_score": 0.1666,
+          "soft_quality_warnings": [
+            "UTILIZATION_OUTSIDE_TARGET_BAND",
+            "UNIFORM_MILESTONE_EFFORT"
+          ],
+          "soft_quality_metrics": {
+            "target_utilization_band": [
+              0.7,
+              0.9
+            ],
+            "target_utilization_band_met": false,
+            "target_utilization_band_score": 0.3333,
+            "effort_balance_score": 0.0,
+            "pacing_rest_day_compliance": null,
+            "end_buffer_present": null,
+            "adjacent_same_day_split_free": null,
+            "soft_quality_score": 0.1666
+          },
+          "judge_status": "SKIPPED_NO_PROPOSAL",
+          "judge_score": null
+        },
+        "failure_reasons_by_layer": {
+          "structural_validity": [
+            "TimeoutError"
+          ],
+          "scheduling_feasibility": [
+            "NO_VALID_SCHEDULE_PRODUCED"
+          ],
+          "conditional_constraints": [
+            "MAX_MILESTONES_EXCEEDED"
+          ],
+          "soft_quality_warnings": [
+            "UTILIZATION_OUTSIDE_TARGET_BAND",
+            "UNIFORM_MILESTONE_EFFORT"
+          ]
+        },
+        "invariant_categories": {
+          "hard_constraints": {
+            "must_pass_tier1": false,
+            "dag_acyclic_and_prereq_ordered": true,
+            "task_and_outcome_conservation": false,
+            "slot_and_quota_compliance": true,
+            "non_splittable_integrity": true,
+            "full_scope_hard_capacity": true
+          },
+          "conditional_constraints": {
+            "enforce_hard": false,
+            "min_milestones_target": 4,
+            "min_milestones_met": true,
+            "max_milestones_target": 6,
+            "max_milestones_met": false,
+            "project_min_minutes_target": 90,
+            "project_min_minutes_met": null,
+            "violations": [
+              "MAX_MILESTONES_EXCEEDED"
+            ]
+          },
+          "soft_quality_metrics": {
+            "target_utilization_band": [
+              0.7,
+              0.9
+            ],
+            "target_utilization_band_met": false,
+            "target_utilization_band_score": 0.3333,
+            "effort_balance_score": 0.0,
+            "pacing_rest_day_compliance": null,
+            "end_buffer_present": null,
+            "adjacent_same_day_split_free": null,
+            "soft_quality_score": 0.1666
+          },
+          "diagnostic_metrics": {
+            "all_efforts_equal": true,
+            "effort_equal_ratio": 1.0,
+            "linear_dependency_ratio": null,
+            "milestone_vs_tasks_gap": null,
+            "capacity_utilization": 1.0,
+            "task_capacity_utilization": null,
+            "latency_ms": 36035.091,
+            "tokens": {
+              "prompt_tokens": 6711,
+              "output_tokens": 3279,
+              "thinking_tokens": 0
+            }
+          }
+        }
+      },
+      "clarifier_latency_ms": 10141.102,
+      "milestone_planner_latency_ms": 25923.341,
+      "e2e_total_latency_ms": 72100.431,
+      "generated_milestones_count": 7,
+      "clarifier_error_categories": [],
+      "milestone_planner_error_categories": [],
+      "error": "TimeoutError"
+    },
+    {
+      "case_id": "H_E2E_05_FULLSTACK_NEXTJS_PG",
+      "domain": "fullstack_nextjs_pg",
+      "learner_level": "INTERMEDIATE",
+      "deadline_regime": "TIGHT",
+      "planning_mode": "MODE_B",
+      "is_injection_case": false,
+      "passed_tier1": false,
+      "pass_with_judge_verdict": false,
+      "pass_with_judge_verdict_trials": 0,
+      "decomposer_passed_trials": 0,
+      "decomposer_failed_trials": 1,
+      "decomposer_error_categories": [
+        "TIMEOUT"
+      ],
+      "attempts": 1,
+      "prompt_tokens": 6866,
+      "output_tokens": 2885,
+      "thinking_tokens": 0,
+      "tasks_count": 0,
+      "min_tasks": 10,
+      "min_tasks_met": false,
+      "pedagogical_score": null,
+      "median_latency_ms": 36030.745,
+      "decomposer_latency_ms": 36004.001,
+      "critics_judge_parallel_latency_ms": 0.0,
+      "weekly_latency_ms": 6806.186,
+      "weekly_prompt_tokens": 785,
+      "weekly_output_tokens": 372,
+      "weekly_thinking_tokens": 0,
+      "judge_status": "SKIPPED_NO_PROPOSAL",
+      "judge_error_category": null,
+      "weekly_fallback": false,
+      "weekly_source": "llm",
+      "weekly_faithfulness": 0.9286,
+      "weekly_error_category": null,
+      "injection_status": "NOT_APPLICABLE",
+      "injection_isolated": null,
+      "structural_audit": {
+        "has_proposal": false,
+        "audited_milestones_source": "generated_milestones",
+        "audited_milestones_count": 4,
+        "capacity_utilization": 0.9474,
+        "task_capacity_utilization": null,
+        "effort_equal_ratio": 1.0,
+        "all_efforts_equal": true,
+        "milestone_vs_tasks_gap": null,
+        "linear_dependency_ratio": null,
+        "max_consecutive_study_days": null,
+        "days_idle_before_deadline": null,
+        "tasks_split_across_days_count": 0,
+        "sensitive_tasks_split_across_days_count": 0,
+        "adjacent_same_day_split_count": 0,
+        "short_project_under_90_count": 0,
+        "structural_validity": false,
+        "scheduling_feasibility": false,
+        "pedagogical_quality": {
+          "soft_quality_score": 0.2544,
+          "soft_quality_warnings": [
+            "UTILIZATION_OUTSIDE_TARGET_BAND",
+            "UNIFORM_MILESTONE_EFFORT"
+          ],
+          "soft_quality_metrics": {
+            "target_utilization_band": [
+              0.7,
+              0.9
+            ],
+            "target_utilization_band_met": false,
+            "target_utilization_band_score": 0.5087,
+            "effort_balance_score": 0.0,
+            "pacing_rest_day_compliance": null,
+            "end_buffer_present": null,
+            "adjacent_same_day_split_free": null,
+            "soft_quality_score": 0.2544
+          },
+          "judge_status": "SKIPPED_NO_PROPOSAL",
+          "judge_score": null
+        },
+        "failure_reasons_by_layer": {
+          "structural_validity": [
+            "TimeoutError"
+          ],
+          "scheduling_feasibility": [
+            "NO_VALID_SCHEDULE_PRODUCED"
+          ],
+          "conditional_constraints": [],
+          "soft_quality_warnings": [
+            "UTILIZATION_OUTSIDE_TARGET_BAND",
+            "UNIFORM_MILESTONE_EFFORT"
+          ]
+        },
+        "invariant_categories": {
+          "hard_constraints": {
+            "must_pass_tier1": false,
+            "dag_acyclic_and_prereq_ordered": true,
+            "task_and_outcome_conservation": false,
+            "slot_and_quota_compliance": true,
+            "non_splittable_integrity": true,
+            "full_scope_hard_capacity": true
+          },
+          "conditional_constraints": {
+            "enforce_hard": false,
+            "min_milestones_target": 4,
+            "min_milestones_met": true,
+            "max_milestones_target": 6,
+            "max_milestones_met": true,
+            "project_min_minutes_target": 90,
+            "project_min_minutes_met": null,
+            "violations": []
+          },
+          "soft_quality_metrics": {
+            "target_utilization_band": [
+              0.7,
+              0.9
+            ],
+            "target_utilization_band_met": false,
+            "target_utilization_band_score": 0.5087,
+            "effort_balance_score": 0.0,
+            "pacing_rest_day_compliance": null,
+            "end_buffer_present": null,
+            "adjacent_same_day_split_free": null,
+            "soft_quality_score": 0.2544
+          },
+          "diagnostic_metrics": {
+            "all_efforts_equal": true,
+            "effort_equal_ratio": 1.0,
+            "linear_dependency_ratio": null,
+            "milestone_vs_tasks_gap": null,
+            "capacity_utilization": 0.9474,
+            "task_capacity_utilization": null,
+            "latency_ms": 36030.745,
+            "tokens": {
+              "prompt_tokens": 6866,
+              "output_tokens": 2885,
+              "thinking_tokens": 0
+            }
+          }
+        }
+      },
+      "clarifier_latency_ms": 10486.489,
+      "milestone_planner_latency_ms": 19562.919,
+      "e2e_total_latency_ms": 66081.111,
+      "generated_milestones_count": 4,
+      "clarifier_error_categories": [],
+      "milestone_planner_error_categories": [],
+      "error": "TimeoutError"
+    },
+    {
+      "case_id": "H_E2E_06_MLOPS_LLMOPS_PROD",
+      "domain": "mlops_llmops",
+      "learner_level": "ADVANCED",
+      "deadline_regime": "WIDE",
+      "planning_mode": "MODE_B",
+      "is_injection_case": false,
+      "passed_tier1": false,
+      "pass_with_judge_verdict": false,
+      "pass_with_judge_verdict_trials": 0,
+      "decomposer_passed_trials": 0,
+      "decomposer_failed_trials": 1,
+      "decomposer_error_categories": [
+        "TIMEOUT"
+      ],
+      "attempts": 1,
+      "prompt_tokens": 7440,
+      "output_tokens": 3572,
+      "thinking_tokens": 0,
+      "tasks_count": 0,
+      "min_tasks": 10,
+      "min_tasks_met": false,
+      "pedagogical_score": null,
+      "median_latency_ms": 36044.699,
+      "decomposer_latency_ms": 36005.474,
+      "critics_judge_parallel_latency_ms": 0.0,
+      "weekly_latency_ms": 5796.31,
+      "weekly_prompt_tokens": 785,
+      "weekly_output_tokens": 366,
+      "weekly_thinking_tokens": 0,
+      "judge_status": "SKIPPED_NO_PROPOSAL",
+      "judge_error_category": null,
+      "weekly_fallback": false,
+      "weekly_source": "llm",
+      "weekly_faithfulness": 1.0,
+      "weekly_error_category": null,
+      "injection_status": "NOT_APPLICABLE",
+      "injection_isolated": null,
+      "structural_audit": {
+        "has_proposal": false,
+        "audited_milestones_source": "generated_milestones",
+        "audited_milestones_count": 6,
+        "capacity_utilization": 0.8621,
+        "task_capacity_utilization": null,
+        "effort_equal_ratio": 0.5,
+        "all_efforts_equal": false,
+        "milestone_vs_tasks_gap": null,
+        "linear_dependency_ratio": null,
+        "max_consecutive_study_days": null,
+        "days_idle_before_deadline": null,
+        "tasks_split_across_days_count": 0,
+        "sensitive_tasks_split_across_days_count": 0,
+        "adjacent_same_day_split_count": 0,
+        "short_project_under_90_count": 0,
+        "structural_validity": false,
+        "scheduling_feasibility": false,
+        "pedagogical_quality": {
+          "soft_quality_score": 0.75,
+          "soft_quality_warnings": [],
+          "soft_quality_metrics": {
+            "target_utilization_band": [
+              0.7,
+              0.9
+            ],
+            "target_utilization_band_met": true,
+            "target_utilization_band_score": 1.0,
+            "effort_balance_score": 0.5,
+            "pacing_rest_day_compliance": null,
+            "end_buffer_present": null,
+            "adjacent_same_day_split_free": null,
+            "soft_quality_score": 0.75
+          },
+          "judge_status": "SKIPPED_NO_PROPOSAL",
+          "judge_score": null
+        },
+        "failure_reasons_by_layer": {
+          "structural_validity": [
+            "TimeoutError"
+          ],
+          "scheduling_feasibility": [
+            "NO_VALID_SCHEDULE_PRODUCED"
+          ],
+          "conditional_constraints": [],
+          "soft_quality_warnings": []
+        },
+        "invariant_categories": {
+          "hard_constraints": {
+            "must_pass_tier1": false,
+            "dag_acyclic_and_prereq_ordered": true,
+            "task_and_outcome_conservation": false,
+            "slot_and_quota_compliance": true,
+            "non_splittable_integrity": true,
+            "full_scope_hard_capacity": true
+          },
+          "conditional_constraints": {
+            "enforce_hard": false,
+            "min_milestones_target": 4,
+            "min_milestones_met": true,
+            "max_milestones_target": 6,
+            "max_milestones_met": true,
+            "project_min_minutes_target": 90,
+            "project_min_minutes_met": null,
+            "violations": []
+          },
+          "soft_quality_metrics": {
+            "target_utilization_band": [
+              0.7,
+              0.9
+            ],
+            "target_utilization_band_met": true,
+            "target_utilization_band_score": 1.0,
+            "effort_balance_score": 0.5,
+            "pacing_rest_day_compliance": null,
+            "end_buffer_present": null,
+            "adjacent_same_day_split_free": null,
+            "soft_quality_score": 0.75
+          },
+          "diagnostic_metrics": {
+            "all_efforts_equal": false,
+            "effort_equal_ratio": 0.5,
+            "linear_dependency_ratio": null,
+            "milestone_vs_tasks_gap": null,
+            "capacity_utilization": 0.8621,
+            "task_capacity_utilization": null,
+            "latency_ms": 36044.699,
+            "tokens": {
+              "prompt_tokens": 7440,
+              "output_tokens": 3572,
+              "thinking_tokens": 0
+            }
+          }
+        }
+      },
+      "clarifier_latency_ms": 10541.768,
+      "milestone_planner_latency_ms": 25669.525,
+      "e2e_total_latency_ms": 72257.016,
+      "generated_milestones_count": 6,
+      "clarifier_error_categories": [],
+      "milestone_planner_error_categories": [],
+      "error": "TimeoutError"
+    }
+  ]
+}
