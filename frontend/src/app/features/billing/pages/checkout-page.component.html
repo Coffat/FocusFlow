@@ -1,0 +1,680 @@
+<p-confirmpopup
+  #cancelConfirmPopup
+  key="checkout-cancel"
+  [style]="{ background: 'transparent', border: '0', boxShadow: 'none', padding: '0' }"
+>
+  <ng-template #headless let-confirmation>
+    <div
+      data-testid="checkout-cancel-confirmpopup"
+      class="w-[min(300px,calc(100vw-2rem))] max-w-[300px] rounded-2xl border border-[var(--outline-variant)]/80 bg-[var(--surface-container-lowest)] p-4 text-[var(--on-surface)] shadow-xl"
+    >
+      <div class="flex items-start gap-2.5">
+        <div
+          class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--warning-soft)] text-[var(--warning)]"
+          aria-hidden="true"
+        >
+          <lucide-icon name="alert-triangle" [size]="15" [strokeWidth]="2" />
+        </div>
+
+        <div class="min-w-0 flex-1 space-y-1">
+          <p class="m-0 text-xs font-bold leading-snug text-[var(--on-surface)]">
+            {{ confirmation?.header || 'Hủy đơn thanh toán đang chờ này?' }}
+          </p>
+          <p class="m-0 text-[11px] leading-relaxed text-[var(--on-surface-variant)]">
+            {{ confirmation?.message || 'Đơn hàng sẽ bị hủy và không thể tiếp tục thanh toán bằng mã cũ.' }}
+          </p>
+        </div>
+      </div>
+
+      <div class="mt-3.5 flex items-center justify-end gap-2">
+        <button
+          type="button"
+          data-testid="checkout-popup-keep-btn"
+          (click)="cancelConfirmPopup.onReject()"
+          class="inline-flex min-h-8 cursor-pointer items-center justify-center rounded-full px-3 py-1 text-xs font-medium text-[var(--on-surface-variant)] transition-[color,background-color] duration-150 hover:bg-[var(--surface-container-low)] hover:text-[var(--on-surface)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
+        >
+          {{ confirmation?.rejectLabel || 'Giữ lại' }}
+        </button>
+        <button
+          type="button"
+          data-testid="checkout-popup-confirm-cancel-btn"
+          (click)="cancelConfirmPopup.onAccept()"
+          class="inline-flex min-h-8 cursor-pointer items-center justify-center rounded-full bg-[var(--error-soft)] px-3.5 py-1 text-xs font-semibold text-[var(--error)] transition-opacity duration-150 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
+        >
+          {{ confirmation?.acceptLabel || 'Hủy đơn hàng' }}
+        </button>
+      </div>
+    </div>
+  </ng-template>
+</p-confirmpopup>
+
+<div class="min-h-screen bg-[var(--surface)] text-[var(--on-surface)] py-6 sm:py-8 px-4 sm:px-6 lg:px-8">
+  <div class="max-w-6xl mx-auto space-y-6">
+    <!-- Top Header -->
+    <header class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[var(--outline-variant)] pb-5">
+      <div class="space-y-1">
+        <a
+          routerLink="/pricing"
+          class="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--primary)] hover:underline no-underline mb-1"
+        >
+          <lucide-icon name="arrow-left" [size]="14" aria-hidden="true"></lucide-icon>
+          <span>Quay lại Bảng giá</span>
+        </a>
+        <div class="flex items-center gap-2">
+          <span class="ff-eyebrow text-[var(--primary)]">FocusFlow Billing</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-serif font-bold tracking-tight text-[var(--on-surface)]">
+          Thanh Toán Nâng Cấp Gói Premium
+        </h1>
+        <p class="text-xs sm:text-sm text-[var(--on-surface-variant)] max-w-2xl">
+          Mở khóa 300 lượt AI/tháng, tối đa 15 lộ trình ACTIVE, Prove Mode &amp; Weekly AI Review. Mọi giao dịch được xác thực chữ ký điện tử trực tiếp với cổng thanh toán.
+        </p>
+      </div>
+      <div class="flex items-center gap-2 text-xs text-[var(--on-surface-variant)]">
+        <lucide-icon name="shield-check" [size]="16" class="text-[var(--primary)]" aria-hidden="true"></lucide-icon>
+        <span>Bảo mật HMAC &amp; Tự động cộng dồn thời hạn</span>
+      </div>
+    </header>
+
+    <!-- Screen-reader live region for clipboard & state announcements -->
+    <div class="sr-only" aria-live="polite" data-testid="checkout-live-region">
+      {{ copyLiveMessage() }}
+    </div>
+
+    <!-- Cancelled redirect notice -->
+    @if (cancelledReturnNotice()) {
+      <div
+        role="status"
+        aria-live="polite"
+        data-testid="checkout-cancelled-return-notice"
+        class="p-4 rounded-xl border border-[var(--outline-variant)] bg-[var(--warning-soft)] text-[var(--on-surface)] flex items-start gap-3 text-xs sm:text-sm"
+      >
+        <lucide-icon name="info" [size]="18" class="text-[var(--warning)] shrink-0 mt-0.5" aria-hidden="true"></lucide-icon>
+        <div>
+          <p class="font-semibold">Bạn vừa quay lại từ cổng thanh toán</p>
+          <p class="text-xs text-[var(--on-surface-variant)] mt-0.5">
+            Nếu giao dịch trước đó đã bị hủy, bạn có thể chọn lại gói hoặc phương thức thanh toán bên dưới để tạo đơn mới.
+          </p>
+        </div>
+      </div>
+    }
+
+    <!-- Config Loading -->
+    @if (store.loadingConfig()) {
+      <div
+        role="status"
+        aria-live="polite"
+        data-testid="checkout-config-loading"
+        class="p-8 rounded-2xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] flex flex-col items-center justify-center gap-3 text-sm text-[var(--on-surface-variant)]"
+      >
+        <div class="w-6 h-6 border-2 border-[var(--outline-variant)] border-t-[var(--primary)] rounded-full animate-spin"></div>
+        <span>Đang tải thông tin gói dịch vụ và cổng thanh toán...</span>
+      </div>
+    } @else if (store.config() && !store.checkoutEnabled()) {
+      <!-- Honest FREE_BETA / Unavailable Banner -->
+      <section class="p-6 sm:p-8 rounded-2xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] space-y-4">
+        <ff-alert-banner
+          data-testid="checkout-unavailable-banner"
+          severity="info"
+          [title]="'Cổng thanh toán hiện chưa mở (' + (store.config()?.release_mode ?? '') + ')'"
+          [message]="store.config()?.status_message || 'Cổng thanh toán hiện chưa khả dụng.'"
+        />
+        <div class="flex flex-wrap items-center gap-3 pt-1">
+          <a
+            routerLink="/dashboard"
+            class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-semibold bg-[var(--primary)] text-[var(--on-primary)] hover:bg-[var(--primary-container)] transition-colors no-underline"
+          >
+            <span>Về Bảng điều khiển</span>
+          </a>
+          <a
+            routerLink="/settings"
+            [queryParams]="{ tab: 'ai' }"
+            class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-semibold border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-[var(--on-surface)] hover:border-[var(--primary)] transition-colors no-underline"
+          >
+            <span>Xem hạn ngạch &amp; lịch sử</span>
+          </a>
+        </div>
+      </section>
+    } @else {
+      <!-- Error Alert -->
+      @if (store.error(); as errMsg) {
+        <ff-error-state
+          data-testid="checkout-error-alert"
+          [title]="
+            store.errorState()?.isOffline
+              ? 'Mất kết nối mạng'
+              : store.errorState()?.isTimeout
+                ? 'Yêu cầu quá thời gian chờ'
+                : 'Không thể xử lý yêu cầu thanh toán'
+          "
+          [message]="errMsg"
+          [code]="store.errorCode()"
+          [correlationId]="store.errorCorrelationId()"
+          retryLabel="Thử lại"
+          [showRetry]="true"
+          [dismissible]="true"
+          [compact]="true"
+          (retry)="store.retryLastAction()"
+          (dismiss)="store.resetError()"
+        />
+      }
+
+      <!-- Main 2-Column Responsive Layout -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- LEFT COLUMN: Plan & Payment Method Selection -->
+        <div class="lg:col-span-7 space-y-6">
+          <!-- Step 1: Plan Selector -->
+          <section class="p-5 sm:p-6 rounded-2xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] space-y-4">
+            <div class="space-y-1">
+              <span class="ff-eyebrow text-[var(--primary)]">Bước 1</span>
+              <h2 class="text-lg font-serif font-bold text-[var(--on-surface)]">
+                Chọn gói Premium phù hợp
+              </h2>
+            </div>
+
+            <div
+              role="radiogroup"
+              aria-label="Chọn gói dịch vụ Premium"
+              class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"
+            >
+              @for (plan of store.plans(); track plan.plan_code) {
+                <button
+                  type="button"
+                  role="radio"
+                  [attr.aria-checked]="store.selectedPlan() === plan.plan_code"
+                  [attr.data-testid]="'plan-card-' + plan.plan_code"
+                  (click)="store.selectPlan(plan.plan_code)"
+                  class="p-4 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-3 focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
+                  [class.border-[var(--primary)]]="store.selectedPlan() === plan.plan_code"
+                  [class.bg-[var(--primary-soft)]]="store.selectedPlan() === plan.plan_code"
+                  [class.ring-1]="store.selectedPlan() === plan.plan_code"
+                  [class.ring-[var(--primary)]]="store.selectedPlan() === plan.plan_code"
+                  [class.border-[var(--outline-variant)]]="store.selectedPlan() !== plan.plan_code"
+                  [class.bg-[var(--surface-container-low)]]="store.selectedPlan() !== plan.plan_code"
+                >
+                  <div class="flex items-start justify-between gap-2">
+                    <div>
+                      <div class="text-sm font-bold text-[var(--on-surface)]">{{ plan.name }}</div>
+                      <div class="text-xs text-[var(--on-surface-variant)] mt-0.5">
+                        Thời hạn {{ plan.duration_days }} ngày
+                      </div>
+                    </div>
+                    @if (plan.plan_code === 'PREMIUM_YEARLY') {
+                      <p-tag value="Tiết kiệm 17%" severity="success" />
+                    }
+                  </div>
+
+                  <div class="flex items-baseline justify-between gap-2 pt-2 border-t border-[var(--outline-variant)]/60">
+                    <span class="text-2xl font-serif font-bold text-[var(--on-surface)] ff-tabular">
+                      {{ plan.amount_vnd | number }}đ
+                    </span>
+                    <span class="text-[11px] text-[var(--on-surface-variant)]">
+                      {{ plan.ai_monthly_limit }} AI/tháng • {{ plan.max_active_roadmaps }} lộ trình
+                    </span>
+                  </div>
+                </button>
+              }
+            </div>
+          </section>
+
+          <!-- Step 2: Payment Method Selector -->
+          <section class="p-5 sm:p-6 rounded-2xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] space-y-4">
+            <div class="space-y-1">
+              <span class="ff-eyebrow text-[var(--primary)]">Bước 2</span>
+              <h2 class="text-lg font-serif font-bold text-[var(--on-surface)]">
+                Chọn phương thức thanh toán
+              </h2>
+            </div>
+
+            <div
+              role="radiogroup"
+              aria-label="Chọn phương thức thanh toán"
+              class="space-y-3"
+            >
+              @for (method of store.availableMethods(); track method.method) {
+                <button
+                  type="button"
+                  role="radio"
+                  [disabled]="!method.enabled"
+                  [attr.aria-checked]="store.selectedMethod() === method.method"
+                  [attr.aria-disabled]="!method.enabled"
+                  [attr.data-testid]="'method-card-' + method.method"
+                  (click)="store.selectMethod(method.method)"
+                  class="w-full p-4 rounded-xl border text-left transition-all flex items-start justify-between gap-3 focus-visible:outline-2 focus-visible:outline-[var(--primary)] disabled:opacity-55 disabled:cursor-not-allowed"
+                  [class.cursor-pointer]="method.enabled"
+                  [class.border-[var(--primary)]]="store.selectedMethod() === method.method && method.enabled"
+                  [class.bg-[var(--primary-soft)]]="store.selectedMethod() === method.method && method.enabled"
+                  [class.ring-1]="store.selectedMethod() === method.method && method.enabled"
+                  [class.ring-[var(--primary)]]="store.selectedMethod() === method.method && method.enabled"
+                  [class.border-[var(--outline-variant)]]="store.selectedMethod() !== method.method || !method.enabled"
+                  [class.bg-[var(--surface-container-low)]]="store.selectedMethod() !== method.method || !method.enabled"
+                >
+                  <div class="flex items-start gap-3 min-w-0">
+                    <div class="w-10 h-10 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] text-[var(--primary)] flex items-center justify-center shrink-0">
+                      <lucide-icon [name]="methodIcon(method.method)" [size]="20" aria-hidden="true"></lucide-icon>
+                    </div>
+                    <div class="min-w-0">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-sm font-bold text-[var(--on-surface)]">
+                          {{ method.display_name || methodLabelMap[method.method] }}
+                        </span>
+                        @if (method.is_mock && method.enabled) {
+                          <p-tag value="Mock Dev" severity="warn" />
+                        }
+                        @if (!method.enabled) {
+                          <p-tag value="Chưa khả dụng" severity="secondary" />
+                        }
+                      </div>
+                      <p class="text-xs text-[var(--on-surface-variant)] mt-0.5 leading-relaxed">
+                        {{ method.enabled ? method.description : (method.disabled_reason || 'Cổng thanh toán chưa được cấu hình trên máy chủ.') }}
+                      </p>
+                    </div>
+                  </div>
+                  @if (store.selectedMethod() === method.method && method.enabled) {
+                    <span class="w-5 h-5 rounded-full bg-[var(--primary)] text-[var(--on-primary)] flex items-center justify-center shrink-0 mt-0.5">
+                      <lucide-icon name="check" [size]="12" aria-hidden="true"></lucide-icon>
+                    </span>
+                  }
+                </button>
+              }
+            </div>
+
+            <!-- Action CTA -->
+            <div class="pt-2 space-y-2">
+              @if (store.hasSelectionChangedFromActive()) {
+                <p class="text-xs text-[var(--warning)] flex items-start gap-1.5">
+                  <lucide-icon name="info" [size]="14" class="shrink-0 mt-0.5" aria-hidden="true"></lucide-icon>
+                  <span>
+                    Đổi gói hoặc phương thức thanh toán sẽ tự động hủy đơn đang chờ hiện tại và tạo đơn mới (hiệu lực 15 phút).
+                  </span>
+                </p>
+              }
+
+              <button
+                type="button"
+                data-testid="create-checkout-btn"
+                [disabled]="store.submitting() || !store.selectedMethodInfo()?.enabled"
+                (click)="onCreateCheckout()"
+                class="w-full py-3.5 px-6 rounded-full text-sm font-semibold bg-[var(--primary)] text-[var(--on-primary)] hover:bg-[var(--primary-container)] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2"
+              >
+                @if (store.submitting()) {
+                  <span class="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin"></span>
+                  <span>Đang khởi tạo đơn thanh toán...</span>
+                } @else if (store.hasSelectionChangedFromActive()) {
+                  <lucide-icon name="refresh-cw" [size]="16" aria-hidden="true"></lucide-icon>
+                  <span>Tạo đơn mới với lựa chọn này</span>
+                } @else if (store.isPending()) {
+                  <lucide-icon name="refresh-cw" [size]="16" aria-hidden="true"></lucide-icon>
+                  <span>Cập nhật thông tin thanh toán</span>
+                } @else {
+                  <lucide-icon name="sparkles" [size]="16" aria-hidden="true"></lucide-icon>
+                  <span>Tiếp tục thanh toán</span>
+                }
+              </button>
+            </div>
+          </section>
+        </div>
+
+        <!-- RIGHT COLUMN: Order Summary & Dynamic Payment Instruction Panel -->
+        <aside class="lg:col-span-5 space-y-4">
+          <section class="p-5 sm:p-6 rounded-2xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] space-y-5">
+            <div class="flex items-center justify-between gap-2 border-b border-[var(--outline-variant)] pb-3">
+              <div>
+                <span class="ff-eyebrow text-[var(--primary)]">Đơn hàng</span>
+                <h2 class="text-lg font-serif font-bold text-[var(--on-surface)]">
+                  Tóm tắt &amp; Hướng dẫn thanh toán
+                </h2>
+              </div>
+              @if (store.activeTransaction(); as tx) {
+                @if (tx.status === 'PENDING' && store.remainingSeconds() > 0) {
+                  <div
+                    data-testid="checkout-countdown"
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--warning-soft)] text-[var(--warning)] text-xs font-bold ff-tabular"
+                    aria-label="Thời gian còn lại của đơn thanh toán"
+                  >
+                    <lucide-icon name="clock" [size]="14" aria-hidden="true"></lucide-icon>
+                    <span>{{ store.formattedCountdown() }}</span>
+                  </div>
+                }
+              }
+            </div>
+
+            <!-- Selected Plan Summary -->
+            @if (store.selectedPlanInfo(); as plan) {
+              <div class="p-4 rounded-xl bg-[var(--surface-container-low)] border border-[var(--outline-variant)] space-y-2 text-xs sm:text-sm">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[var(--on-surface-variant)]">Gói dịch vụ</span>
+                  <strong class="text-[var(--on-surface)]">{{ plan.name }}</strong>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[var(--on-surface-variant)]">Thời hạn</span>
+                  <span class="text-[var(--on-surface)]">{{ plan.duration_days }} ngày</span>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[var(--on-surface-variant)]">Phương thức</span>
+                  <span class="text-[var(--on-surface)] font-medium">
+                    {{ store.selectedMethodInfo()?.display_name || methodLabelMap[store.selectedMethod()] }}
+                  </span>
+                </div>
+                <div class="flex items-center justify-between gap-2 pt-2 border-t border-[var(--outline-variant)]">
+                  <span class="font-semibold text-[var(--on-surface)]">Tổng thanh toán</span>
+                  <strong class="text-lg font-serif text-[var(--primary)] ff-tabular" data-testid="checkout-summary-amount">
+                    {{ plan.amount_vnd | number }}đ
+                  </strong>
+                </div>
+              </div>
+            }
+
+            <!-- Dynamic Transaction Panel -->
+            @if (store.activeTransaction(); as tx) {
+              <!-- PAID STATE -->
+              @if (store.isPaid()) {
+                <div
+                  role="status"
+                  aria-live="polite"
+                  data-testid="checkout-paid-card"
+                  class="p-5 rounded-xl border border-[var(--primary)] bg-[var(--primary-soft)] space-y-4"
+                >
+                  <div class="flex items-start gap-3">
+                    <lucide-icon name="check-circle-2" [size]="24" class="text-[var(--primary)] shrink-0 mt-0.5" aria-hidden="true"></lucide-icon>
+                    <div class="space-y-1">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <h3 class="text-base font-bold text-[var(--on-surface)]">Thanh toán thành công</h3>
+                        <p-tag value="PREMIUM" severity="success" />
+                      </div>
+                      <p class="text-xs text-[var(--on-surface-variant)] leading-relaxed">
+                        Tài khoản FocusFlow của bạn đã được nâng cấp/gia hạn gói <strong>{{ planDisplayName(tx.plan_code) }}</strong>. Hạn ngạch AI 300 lượt/tháng đã sẵn sàng.
+                      </p>
+                    </div>
+                  </div>
+                  <div class="text-xs space-y-1 border-t border-[var(--outline-variant)] pt-3">
+                    <div class="flex justify-between gap-2">
+                      <span class="text-[var(--on-surface-variant)]">Mã đơn hàng</span>
+                      <code class="ff-tabular font-semibold text-[var(--on-surface)]">{{ tx.transaction_ref }}</code>
+                    </div>
+                    <div class="flex justify-between gap-2">
+                      <span class="text-[var(--on-surface-variant)]">Số tiền</span>
+                      <strong class="ff-tabular text-[var(--on-surface)]">{{ tx.amount_vnd | number }}đ</strong>
+                    </div>
+                  </div>
+                  <div class="flex flex-wrap gap-2.5 pt-1">
+                    <a
+                      routerLink="/dashboard"
+                      class="flex-1 text-center px-4 py-2.5 rounded-full text-xs font-semibold bg-[var(--primary)] text-[var(--on-primary)] hover:bg-[var(--primary-container)] no-underline"
+                    >
+                      Vào Bảng điều khiển
+                    </a>
+                    <a
+                      routerLink="/settings"
+                      [queryParams]="{ tab: 'ai' }"
+                      class="flex-1 text-center px-4 py-2.5 rounded-full text-xs font-semibold border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] text-[var(--on-surface)] no-underline"
+                    >
+                      Xem lịch sử giao dịch
+                    </a>
+                  </div>
+                </div>
+              } @else if (store.isTerminalFailure()) {
+                <!-- EXPIRED / FAILED / CANCELLED STATE -->
+                <div
+                  role="alert"
+                  data-testid="checkout-terminal-card"
+                  class="p-5 rounded-xl border border-[var(--error)] bg-[var(--error-soft)] space-y-3"
+                >
+                  <div class="flex items-start gap-2.5">
+                    <lucide-icon name="x-circle" [size]="20" class="text-[var(--error)] shrink-0 mt-0.5" aria-hidden="true"></lucide-icon>
+                    <div class="space-y-1">
+                      <h3 class="text-sm font-bold text-[var(--on-surface)]">{{ activeStatusLabel() }}</h3>
+                      <p class="text-xs text-[var(--on-surface-variant)]">
+                        Mã đơn: <code class="ff-tabular">{{ tx.transaction_ref }}</code>
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    data-testid="checkout-recreate-btn"
+                    (click)="onCreateCheckout()"
+                    class="w-full py-2.5 px-4 rounded-full text-xs font-semibold bg-[var(--primary)] text-[var(--on-primary)] hover:bg-[var(--primary-container)] transition-colors cursor-pointer"
+                  >
+                    Tạo đơn thanh toán mới
+                  </button>
+                </div>
+              } @else {
+                <!-- PENDING STATE -->
+                <div data-testid="checkout-pending-panel" class="space-y-4">
+                  @if (tx.is_mock_provider) {
+                    <div
+                      data-testid="checkout-mock-badge"
+                      class="p-3 rounded-xl border border-[var(--warning)] bg-[var(--warning-soft)] text-xs flex items-center justify-between gap-2"
+                    >
+                      <span class="font-semibold text-[var(--on-surface)]">Chế độ Mock Dev</span>
+                      <p-tag value="LOCAL MOCK" severity="warn" />
+                    </div>
+                  }
+
+                  @if (tx.reused_pending) {
+                    <div class="p-3 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-xs text-[var(--on-surface-variant)] flex items-center gap-2">
+                      <lucide-icon name="info" [size]="14" class="text-[var(--primary)] shrink-0" aria-hidden="true"></lucide-icon>
+                      <span>Đang tiếp tục đơn thanh toán còn hiệu lực trước đó của bạn.</span>
+                    </div>
+                  }
+
+                  <!-- VIETQR INSTRUCTIONS -->
+                  @if (tx.payment_method === 'VIETQR') {
+                    <div data-testid="checkout-vietqr-panel" class="space-y-4">
+                      @if (tx.qr_code_url) {
+                        <div class="flex flex-col items-center gap-2 p-4 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)]">
+                          <img
+                            [src]="tx.qr_code_url"
+                            alt="Mã VietQR thanh toán FocusFlow"
+                            data-testid="checkout-vietqr-img"
+                            class="w-56 h-56 object-contain rounded-lg bg-[var(--surface-container-lowest)] p-2 border border-[var(--outline-variant)]"
+                          />
+                          <p class="text-[11px] text-[var(--on-surface-variant)] text-center">
+                            Mở ứng dụng ngân hàng bất kỳ và quét mã VietQR để chuyển khoản tự động.
+                          </p>
+                        </div>
+                      }
+
+                      <!-- Bank Transfer Details Table with Copy Buttons -->
+                      <div class="rounded-xl border border-[var(--outline-variant)] divide-y divide-[var(--outline-variant)] text-xs overflow-hidden">
+                        @if (tx.payment_instructions?.bank_name; as bankName) {
+                          <div class="p-3 flex items-center justify-between gap-2 bg-[var(--surface-container-lowest)]">
+                            <div class="min-w-0">
+                              <span class="block text-[11px] text-[var(--on-surface-variant)]">Ngân hàng</span>
+                              <strong class="text-[var(--on-surface)] break-words">{{ bankName }}</strong>
+                            </div>
+                            <button
+                              type="button"
+                              (click)="copyText('bank_name', 'Tên ngân hàng', bankName)"
+                              aria-label="Sao chép tên ngân hàng"
+                              class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-[var(--on-surface)] hover:border-[var(--primary)] cursor-pointer shrink-0"
+                            >
+                              <lucide-icon [name]="copiedField() === 'bank_name' ? 'check' : 'copy'" [size]="12" aria-hidden="true"></lucide-icon>
+                              <span>{{ copiedField() === 'bank_name' ? 'Đã chép' : 'Sao chép' }}</span>
+                            </button>
+                          </div>
+                        }
+
+                        @if (tx.payment_instructions?.bank_account_number; as accNum) {
+                          <div class="p-3 flex items-center justify-between gap-2 bg-[var(--surface-container-lowest)]">
+                            <div class="min-w-0">
+                              <span class="block text-[11px] text-[var(--on-surface-variant)]">Số tài khoản</span>
+                              <strong class="text-[var(--on-surface)] ff-tabular break-all" data-testid="vietqr-account-number">
+                                {{ accNum }}
+                              </strong>
+                            </div>
+                            <button
+                              type="button"
+                              data-testid="copy-account-number-btn"
+                              (click)="copyText('bank_account_number', 'Số tài khoản', accNum)"
+                              aria-label="Sao chép số tài khoản"
+                              class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-[var(--on-surface)] hover:border-[var(--primary)] cursor-pointer shrink-0"
+                            >
+                              <lucide-icon [name]="copiedField() === 'bank_account_number' ? 'check' : 'copy'" [size]="12" aria-hidden="true"></lucide-icon>
+                              <span>{{ copiedField() === 'bank_account_number' ? 'Đã chép' : 'Sao chép' }}</span>
+                            </button>
+                          </div>
+                        }
+
+                        @if (tx.payment_instructions?.bank_account_name; as accName) {
+                          <div class="p-3 flex items-center justify-between gap-2 bg-[var(--surface-container-lowest)]">
+                            <div class="min-w-0">
+                              <span class="block text-[11px] text-[var(--on-surface-variant)]">Chủ tài khoản</span>
+                              <strong class="text-[var(--on-surface)] break-words">{{ accName }}</strong>
+                            </div>
+                            <button
+                              type="button"
+                              (click)="copyText('bank_account_name', 'Chủ tài khoản', accName)"
+                              aria-label="Sao chép tên chủ tài khoản"
+                              class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-[var(--on-surface)] hover:border-[var(--primary)] cursor-pointer shrink-0"
+                            >
+                              <lucide-icon [name]="copiedField() === 'bank_account_name' ? 'check' : 'copy'" [size]="12" aria-hidden="true"></lucide-icon>
+                              <span>{{ copiedField() === 'bank_account_name' ? 'Đã chép' : 'Sao chép' }}</span>
+                            </button>
+                          </div>
+                        }
+
+                        <div class="p-3 flex items-center justify-between gap-2 bg-[var(--surface-container-lowest)]">
+                          <div class="min-w-0">
+                            <span class="block text-[11px] text-[var(--on-surface-variant)]">Số tiền chính xác</span>
+                            <strong class="text-[var(--primary)] ff-tabular text-sm">{{ tx.amount_vnd | number }}đ</strong>
+                          </div>
+                          <button
+                            type="button"
+                            data-testid="copy-amount-btn"
+                            (click)="copyText('amount_vnd', 'Số tiền', tx.amount_vnd)"
+                            aria-label="Sao chép số tiền"
+                            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-[var(--on-surface)] hover:border-[var(--primary)] cursor-pointer shrink-0"
+                          >
+                            <lucide-icon [name]="copiedField() === 'amount_vnd' ? 'check' : 'copy'" [size]="12" aria-hidden="true"></lucide-icon>
+                            <span>{{ copiedField() === 'amount_vnd' ? 'Đã chép' : 'Sao chép' }}</span>
+                          </button>
+                        </div>
+
+                        <div class="p-3 flex items-center justify-between gap-2 bg-[var(--surface-container-lowest)]">
+                          <div class="min-w-0">
+                            <span class="block text-[11px] text-[var(--on-surface-variant)]">Nội dung chuyển khoản</span>
+                            <code class="text-[var(--on-surface)] font-bold ff-tabular break-all" data-testid="vietqr-transfer-content">
+                              {{ tx.payment_instructions?.transfer_content || tx.transaction_ref }}
+                            </code>
+                          </div>
+                          <button
+                            type="button"
+                            data-testid="copy-transfer-content-btn"
+                            (click)="copyText('transfer_content', 'Nội dung chuyển khoản', tx.payment_instructions?.transfer_content || tx.transaction_ref)"
+                            aria-label="Sao chép nội dung chuyển khoản"
+                            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-[var(--on-surface)] hover:border-[var(--primary)] cursor-pointer shrink-0"
+                          >
+                            <lucide-icon [name]="copiedField() === 'transfer_content' ? 'check' : 'copy'" [size]="12" aria-hidden="true"></lucide-icon>
+                            <span>{{ copiedField() === 'transfer_content' ? 'Đã chép' : 'Sao chép' }}</span>
+                          </button>
+                        </div>
+                      </div>
+
+                      @if (tx.checkout_url) {
+                        <a
+                          [href]="tx.checkout_url"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          data-testid="payos-checkout-link"
+                          class="w-full py-2.5 px-4 rounded-full text-xs font-semibold border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-[var(--on-surface)] hover:border-[var(--primary)] transition-colors inline-flex items-center justify-center gap-2 no-underline"
+                        >
+                          <span>Mở trang PayOS</span>
+                          <lucide-icon name="external-link" [size]="14" aria-hidden="true"></lucide-icon>
+                        </a>
+                      }
+                    </div>
+                  } @else {
+                    <!-- MOMO / VNPAY REDIRECT PANEL -->
+                    <div data-testid="checkout-redirect-panel" class="space-y-3">
+                      <div class="p-4 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-xs space-y-2">
+                        <div class="flex justify-between gap-2">
+                          <span class="text-[var(--on-surface-variant)]">Mã đơn hàng</span>
+                          <code class="ff-tabular font-semibold text-[var(--on-surface)]">{{ tx.transaction_ref }}</code>
+                        </div>
+                        <p class="text-[var(--on-surface-variant)] leading-relaxed">
+                          Bấm nút bên dưới để chuyển sang trang thanh toán bảo mật của
+                          <strong>{{ tx.payment_method === 'MOMO' ? 'Ví MoMo' : 'VNPay' }}</strong>.
+                          Sau khi hoàn tất, bạn sẽ tự động quay về FocusFlow để xác minh kết quả.
+                        </p>
+                      </div>
+
+                      @if (tx.checkout_url) {
+                        <a
+                          [href]="tx.checkout_url"
+                          data-testid="gateway-redirect-cta"
+                          class="w-full py-3.5 px-5 rounded-full text-sm font-semibold bg-[var(--primary)] text-[var(--on-primary)] hover:bg-[var(--primary-container)] transition-colors inline-flex items-center justify-center gap-2 no-underline"
+                        >
+                          <span>{{ tx.payment_method === 'MOMO' ? 'Thanh toán qua MoMo' : 'Thanh toán qua VNPay' }}</span>
+                          <lucide-icon name="external-link" [size]="15" aria-hidden="true"></lucide-icon>
+                        </a>
+                      }
+
+                      @if (tx.payment_method === 'MOMO' && tx.payment_instructions?.deeplink; as deeplink) {
+                        <a
+                          [href]="deeplink"
+                          data-testid="momo-deeplink-btn"
+                          class="w-full py-2.5 px-4 rounded-full text-xs font-semibold border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-[var(--on-surface)] hover:border-[var(--primary)] transition-colors inline-flex items-center justify-center gap-2 no-underline"
+                        >
+                          <lucide-icon name="smartphone" [size]="14" aria-hidden="true"></lucide-icon>
+                          <span>Mở ứng dụng MoMo trên điện thoại</span>
+                        </a>
+                      }
+                    </div>
+                  }
+
+                  <!-- Auto-polling status indicator -->
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    class="p-3 rounded-xl bg-[var(--surface-container-low)] border border-[var(--outline-variant)] flex items-center gap-2.5 text-xs text-[var(--on-surface-variant)]"
+                  >
+                    <span class="w-3.5 h-3.5 border-2 border-[var(--outline-variant)] border-t-[var(--primary)] rounded-full animate-spin shrink-0"></span>
+                    <span>Đang tự động kiểm tra xác nhận thanh toán từ hệ thống (mỗi 4 giây)...</span>
+                  </div>
+
+                  <!-- Mock Dev Confirm Action -->
+                  @if (tx.is_mock_provider && store.mockConfirmEnabled()) {
+                    <button
+                      type="button"
+                      data-testid="checkout-mock-confirm-btn"
+                      [disabled]="store.mockConfirming()"
+                      (click)="store.confirmMockPayment()"
+                      class="w-full py-2.5 px-4 rounded-full text-xs font-semibold bg-[var(--primary-container)] text-[var(--on-primary)] hover:bg-[var(--primary)] transition-colors cursor-pointer disabled:opacity-50"
+                    >
+                      {{ store.mockConfirming() ? 'Đang xác nhận giao dịch...' : 'Xác nhận thanh toán (Mock)' }}
+                    </button>
+                  }
+
+                  <!-- Cancel Pending Order -->
+                  <button
+                    type="button"
+                    data-testid="checkout-cancel-btn"
+                    [disabled]="store.cancelling()"
+                    (click)="onConfirmCancel($event)"
+                    class="w-full py-2.5 px-4 rounded-full text-xs font-semibold border border-[var(--error)] text-[var(--error)] bg-transparent hover:bg-[var(--error-soft)] transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    {{ store.cancelling() ? 'Đang hủy đơn...' : 'Hủy đơn hàng' }}
+                  </button>
+                </div>
+              }
+            } @else {
+              <!-- Empty pre-checkout state -->
+              <div
+                data-testid="checkout-pre-order-hint"
+                class="p-4 rounded-xl border border-dashed border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-xs text-[var(--on-surface-variant)] space-y-2 leading-relaxed"
+              >
+                <p>
+                  Bấm <strong>"Tiếp tục thanh toán"</strong> để hệ thống sinh mã đơn hàng và hướng dẫn thanh toán có hiệu lực trong <strong>15 phút</strong>.
+                </p>
+                <p>
+                  Nếu bạn đang ở gói Premium, thời hạn mới sẽ được <strong>cộng dồn tự động</strong> vào ngày hết hạn hiện tại.
+                </p>
+              </div>
+            }
+          </section>
+        </aside>
+      </div>
+    }
+  </div>
+</div>
