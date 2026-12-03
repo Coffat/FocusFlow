@@ -1,0 +1,86 @@
+{
+  "prompt_count": 10,
+  "prompts": [
+    {
+      "prompt_checksum": "61b58841755d9501da29cbd440cb2432f2f5d77364856b39878ff7c0a2be4c50",
+      "prompt_id": "goal-clarifier",
+      "schema_checksum": "c289714d0bdac9356f993285e4549b299f9b932e2214d436a4f1f97991d5ae44",
+      "skill_id": "goal-clarifier",
+      "version": "2.0.0",
+      "workflow_type": "PLAN_CREATION"
+    },
+    {
+      "prompt_checksum": "96cbae5c1e60a314b19322365ffd8d1fd58926a4ced0aae24315fdde5417c5cd",
+      "prompt_id": "goal-clarifier-followup",
+      "schema_checksum": "8649c6f45b373579b7cd566225a8dfce08ef795c459ef74e52559d23d97b01c5",
+      "skill_id": "goal-clarifier",
+      "version": "2.0.0",
+      "workflow_type": "PLAN_CREATION"
+    },
+    {
+      "prompt_checksum": "abc20aa8f6a71379fc4cb224a788b6691ce70641ef4b1fc6eeacbd15baf92c74",
+      "prompt_id": "learning-milestone-planner",
+      "schema_checksum": "ceeb1e0f6dad8aa63a828ca711d01609beec47a47540184e232c794a66e36dad",
+      "skill_id": "learning-milestone-planner",
+      "version": "2.0.0",
+      "workflow_type": "PLAN_CREATION"
+    },
+    {
+      "prompt_checksum": "cf4f30c6ca14c92a7c1d33738b354f22555675a9879b611a4da684a586582581",
+      "prompt_id": "learning-task-decomposer",
+      "schema_checksum": "055cc0720d3455240387975c3c33496da876e19a7ad305218611e71930806281",
+      "skill_id": "learning-task-decomposer",
+      "version": "2.0.0",
+      "workflow_type": "SCHEDULE_GENERATION"
+    },
+    {
+      "prompt_checksum": "971c5a0e1bf2a7d24b1a3fa1e74eb821ea5b3d14f6b6a1ce55ab5a363ec593f6",
+      "prompt_id": "monthly-review-advisor",
+      "schema_checksum": "e37bed510ddd1b28a02cd38e34e359342c3b6ccea944f388705d377b4ce03964",
+      "skill_id": "monthly-review-advisor",
+      "version": "1.0.0",
+      "workflow_type": "WEEKLY_REVIEW"
+    },
+    {
+      "prompt_checksum": "4e36a47067a26337872dc1e273af9bd3bcc59244cfdc1d75b79618f02381f048",
+      "prompt_id": "pedagogical-quality-judge",
+      "schema_checksum": "e8bbe373a900180ae8ef415fb027cc30eed9bb9c1c137c85cbd6a1f399177e79",
+      "skill_id": "pedagogical-quality-judge",
+      "version": "2.0.0",
+      "workflow_type": "SCHEDULE_GENERATION"
+    },
+    {
+      "prompt_checksum": "ce08c6d94c47ee058df15b4dd7f2789f6be43a7b9b00d046ac2c767dc8052a10",
+      "prompt_id": "proposal-self-correction",
+      "schema_checksum": "055cc0720d3455240387975c3c33496da876e19a7ad305218611e71930806281",
+      "skill_id": "learning-task-decomposer",
+      "version": "2.0.0",
+      "workflow_type": "SCHEDULE_GENERATION"
+    },
+    {
+      "prompt_checksum": "f87749a2ffea72e18066cd9f5f9dbe78961b1c71dd8cbed8569d0e18ac86f818",
+      "prompt_id": "prove-mode-grader",
+      "schema_checksum": "2677182dc110cf72cae52e615edb0fd49fdf2f7ab3663166ecfe330fd1f27b0a",
+      "skill_id": "prove-mode-grader",
+      "version": "3.0.0",
+      "workflow_type": "CONTINUOUS_LEARNING"
+    },
+    {
+      "prompt_checksum": "34351440d7b5a35c9518e0a1173ceee948ad44b0534698c42b9afc538d39ea58",
+      "prompt_id": "prove-question-generator",
+      "schema_checksum": "5a0185267ac4063ade97494aee02a1f18a1e7651eb3ffa7ff017e66404ef8f60",
+      "skill_id": "prove-question-generator",
+      "version": "3.0.0",
+      "workflow_type": "CONTINUOUS_LEARNING"
+    },
+    {
+      "prompt_checksum": "e008f3791a207509c8fdd0b1f325c17d36f58be075c388d71c0188f63e98ffa3",
+      "prompt_id": "weekly-review-advisor",
+      "schema_checksum": "e37bed510ddd1b28a02cd38e34e359342c3b6ccea944f388705d377b4ce03964",
+      "skill_id": "weekly-review-advisor",
+      "version": "3.0.0",
+      "workflow_type": "WEEKLY_REVIEW"
+    }
+  ],
+  "schema_version": 1
+}
