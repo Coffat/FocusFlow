@@ -1,0 +1,388 @@
+<div class="flex-1 min-h-0 flex flex-col bg-[#FFFFFF] text-[#111111] overflow-hidden">
+  <!-- PART B: CENTERED SPACIOUS SINGLE-FLOW WORKSPACE -->
+  <div class="flex-1 min-h-0 overflow-y-auto bg-[#FFFFFF]">
+    <div class="max-w-[840px] mx-auto px-6 sm:px-8 py-6 space-y-6">
+      <!-- STEP TITLE IN CONTENT -->
+      <div class="space-y-1">
+        <h2 class="font-serif text-xl sm:text-2xl text-[#111111] font-semibold tracking-tight">
+          Bạn dự định chinh phục mục tiêu học tập nào?
+        </h2>
+        <p class="text-xs sm:text-sm text-[#555555] leading-relaxed">
+          Cho FocusAI biết mục tiêu và quỹ thời gian của bạn để thiết kế lộ trình vừa sức, hiệu quả nhất.
+        </p>
+      </div>
+
+      <!-- SECTION 1: CORE LEARNING GOAL TEXTAREA & QUICK CHIPS -->
+      <div class="space-y-2">
+        <div class="flex items-baseline justify-between gap-2">
+          <label
+            for="wizard-goal-title-input"
+            class="text-sm font-semibold text-[#111111]"
+          >
+            Mục tiêu học tập của bạn <span class="text-[#246B4A]">*</span>
+          </label>
+          <span
+            data-testid="goal-char-counter"
+            class="text-xs font-mono text-[#8E8E8A]"
+          >
+            {{ charCount() }}/250
+          </span>
+        </div>
+
+        <textarea
+          id="wizard-goal-title-input"
+          data-testid="goal-title-textarea"
+          rows="2"
+          maxlength="250"
+          [ngModel]="goalTitle()"
+          (ngModelChange)="onTitleInput($event)"
+          placeholder="Ví dụ: Chứng chỉ AWS Solutions Architect Associate trong 12 tuần, hoặc IELTS Academic 7.5..."
+          class="w-full rounded-xl border border-[#DCDCDC] bg-[#FAFAFA] px-4 py-3 text-sm text-[#111111] placeholder-[#8E8E8A] focus:bg-[#FFFFFF] focus:border-[#246B4A] focus:outline-none focus:ring-2 focus:ring-[#246B4A]/20 transition-all resize-none leading-relaxed"
+        ></textarea>
+
+        @if (validationError(); as err) {
+          <p
+            role="alert"
+            data-testid="goal-validation-error"
+            class="text-xs font-medium text-[#B91C1C] flex items-center gap-1.5"
+          >
+            <span class="material-symbols-outlined text-[15px]" aria-hidden="true">warning</span>
+            <span>{{ err }}</span>
+          </p>
+        }
+
+        <!-- Quick Suggestion Chips -->
+        <div class="flex flex-wrap items-center gap-2 pt-0.5">
+          <span class="text-xs text-[#8E8E8A]">Gợi ý nhanh:</span>
+          @for (chip of quickSuggestions; track chip; let idx = $index) {
+            <button
+              type="button"
+              [attr.data-testid]="'goal-suggestion-chip-' + idx"
+              (click)="selectSuggestion(chip)"
+              class="text-xs font-medium text-[#555555] hover:text-[#111111] bg-[#F3F3F1] hover:bg-[#EAEAE6] border border-[#DCDCDC] px-3 py-1 rounded-full transition-colors cursor-pointer"
+            >
+              {{ chip }}
+            </button>
+          }
+        </div>
+
+        <!-- Compact Knowledge Source Attachments Toolbar (Files + URLs, Max 3, Max 5MB) -->
+        <div class="pt-2.5 border-t border-[#F3F3F1] space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <input
+                #knowledgeFileInput
+                type="file"
+                accept=".pdf,.md,.txt,application/pdf,text/markdown,text/plain"
+                multiple
+                class="hidden"
+                data-testid="goal-attachment-file-input"
+                (change)="onFilesSelected($event)"
+              />
+
+              <button
+                type="button"
+                data-testid="goal-attach-file-btn"
+                [disabled]="isAttachmentLimitReached()"
+                (click)="knowledgeFileInput.click()"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-[#111111] bg-[#FAFAFA] hover:bg-[#F3F3F1] border border-[#DCDCDC] disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              >
+                <span class="material-symbols-outlined text-[15px] text-[#246B4A]" aria-hidden="true">attach_file</span>
+                <span>Đính kèm tệp (.pdf, .md, .txt)</span>
+              </button>
+
+              <button
+                type="button"
+                data-testid="goal-toggle-url-btn"
+                [disabled]="isAttachmentLimitReached()"
+                (click)="toggleUrlInput()"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-[#111111] bg-[#FAFAFA] hover:bg-[#F3F3F1] border border-[#DCDCDC] disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              >
+                <span class="material-symbols-outlined text-[15px] text-[#246B4A]" aria-hidden="true">add_link</span>
+                <span>Thêm link URL</span>
+              </button>
+            </div>
+
+            <span
+              data-testid="goal-attachment-counter"
+              class="font-mono text-[11px] font-medium text-[#555555] bg-[#F3F3F1] px-2.5 py-1 rounded-full border border-[#EAEAE6]"
+            >
+              {{ attachments().length }}/{{ maxAttachments }} nguồn (≤ 5MB/tệp)
+            </span>
+          </div>
+
+          @if (showUrlInput()) {
+            <div
+              data-testid="goal-url-input-row"
+              class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 p-2.5 rounded-xl bg-[#FAFAFA] border border-[#DCDCDC]"
+            >
+              <input
+                type="url"
+                data-testid="goal-url-input"
+                [ngModel]="urlInputValue()"
+                (ngModelChange)="onUrlInputChange($event)"
+                (keydown.enter)="$event.preventDefault(); addUrlAttachment()"
+                placeholder="Dán đường dẫn tài liệu hoặc giáo trình (https://...)..."
+                class="flex-1 rounded-lg border border-[#DCDCDC] bg-[#FFFFFF] px-3 py-1.5 text-xs text-[#111111] placeholder-[#8E8E8A] focus:border-[#246B4A] focus:outline-none focus:ring-2 focus:ring-[#246B4A]/20"
+              />
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  data-testid="goal-add-url-btn"
+                  (click)="addUrlAttachment()"
+                  class="px-3 py-1.5 rounded-lg bg-[#246B4A] hover:bg-[#1D583C] text-white text-xs font-semibold transition-colors cursor-pointer"
+                >
+                  Thêm URL
+                </button>
+                <button
+                  type="button"
+                  data-testid="goal-close-url-btn"
+                  (click)="toggleUrlInput()"
+                  class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-[#555555] hover:text-[#111111] hover:bg-[#EAEAE6] transition-colors cursor-pointer"
+                >
+                  Đóng
+                </button>
+              </div>
+            </div>
+          }
+
+          @if (attachmentError(); as attErr) {
+            <p
+              role="alert"
+              data-testid="goal-attachment-error"
+              class="text-xs font-medium text-[#B91C1C] flex items-center gap-1.5"
+            >
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">error</span>
+              <span>{{ attErr }}</span>
+            </p>
+          }
+
+          @if (attachments().length > 0) {
+            <div
+              data-testid="goal-attachment-list"
+              class="flex flex-wrap items-center gap-2"
+            >
+              @for (item of attachments(); track item.id; let idx = $index) {
+                <div
+                  [attr.data-testid]="'goal-attachment-chip-' + idx"
+                  class="inline-flex items-center gap-2 max-w-full px-3 py-1.5 rounded-lg bg-[#EBF3EE]/60 border border-[#246B4A]/25 text-xs text-[#111111]"
+                >
+                  <span
+                    class="material-symbols-outlined text-[15px] text-[#246B4A] shrink-0"
+                    aria-hidden="true"
+                  >
+                    {{ item.kind === 'FILE' ? 'description' : 'link' }}
+                  </span>
+                  <span class="font-medium truncate max-w-[200px]" [title]="item.url || item.title">
+                    {{ item.title }}
+                  </span>
+                  <span class="font-mono text-[10px] text-[#246B4A] bg-[#FFFFFF] px-1.5 py-0.5 rounded border border-[#246B4A]/20 shrink-0">
+                    {{ item.kind === 'FILE' ? formatFileSize(item.sizeBytes) : 'URL' }}
+                  </span>
+                  <button
+                    type="button"
+                    [attr.data-testid]="'goal-remove-attachment-' + idx"
+                    (click)="removeAttachment(item.id)"
+                    class="text-[#555555] hover:text-[#B91C1C] font-bold leading-none px-1 cursor-pointer"
+                    aria-label="Xóa tài liệu đính kèm"
+                  >
+                    ✕
+                  </button>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+
+      <!-- SECTION 2: BASELINE LEVEL (3 CLEAN RADIO CARDS) -->
+      <div class="space-y-2.5">
+        <span class="block text-sm font-semibold text-[#111111]">
+          Trình độ hiện tại của bạn <span class="text-[#246B4A]">*</span>
+        </span>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5" role="radiogroup" aria-label="Trình độ nền tảng">
+          @for (opt of levelOptions; track opt.value) {
+            <button
+              type="button"
+              role="radio"
+              [attr.aria-checked]="currentLevel() === opt.value"
+              [attr.data-testid]="'goal-level-card-' + opt.value"
+              (click)="selectLevel(opt.value)"
+              class="text-left p-4 rounded-xl transition-all cursor-pointer flex flex-col justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#246B4A]"
+              [class.border-2]="currentLevel() === opt.value"
+              [class.border-[#246B4A]]="currentLevel() === opt.value"
+              [class.bg-[#EBF3EE]/40]="currentLevel() === opt.value"
+              [class.border]="currentLevel() !== opt.value"
+              [class.border-[#DCDCDC]]="currentLevel() !== opt.value"
+              [class.bg-[#FFFFFF]]="currentLevel() !== opt.value"
+              [class.hover:border-[#8E8E8A]]="currentLevel() !== opt.value"
+            >
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span
+                    class="text-sm font-semibold"
+                    [class.text-[#246B4A]]="currentLevel() === opt.value"
+                    [class.text-[#111111]]="currentLevel() !== opt.value"
+                  >
+                    {{ opt.title }}
+                  </span>
+                  <span
+                    class="w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0"
+                    [class.bg-[#246B4A]]="currentLevel() === opt.value"
+                    [class.text-white]="currentLevel() === opt.value"
+                    [class.border]="currentLevel() !== opt.value"
+                    [class.border-[#DCDCDC]]="currentLevel() !== opt.value"
+                  >
+                    @if (currentLevel() === opt.value) {
+                      ✓
+                    }
+                  </span>
+                </div>
+                <p class="text-xs text-[#555555] leading-relaxed">
+                  {{ opt.description }}
+                </p>
+              </div>
+            </button>
+          }
+        </div>
+      </div>
+
+      <!-- SECTION 3: WEEKLY STUDY HOURS SLIDER & TARGET DEADLINE -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-2">
+        <!-- Weekly Hours Slider -->
+        <div class="p-4 rounded-xl border border-[#EAEAE6] bg-[#FAFAFA] space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <label
+              for="wizard-weekly-hours-slider"
+              class="text-sm font-semibold text-[#111111]"
+            >
+              Thời gian dành cho việc học
+            </label>
+            <span
+              data-testid="weekly-hours-badge"
+              class="font-mono text-xs font-bold text-[#246B4A] bg-[#EBF3EE] px-2.5 py-1 rounded-full border border-[#246B4A]/20"
+            >
+              {{ weeklyHours() }} giờ / tuần
+            </span>
+          </div>
+
+          <input
+            id="wizard-weekly-hours-slider"
+            data-testid="weekly-hours-slider"
+            type="range"
+            min="3"
+            max="40"
+            [ngModel]="weeklyHours()"
+            (ngModelChange)="onWeeklyHoursChange($event)"
+            class="w-full h-2 bg-[#DCDCDC] rounded-lg appearance-none cursor-pointer accent-[#246B4A]"
+          />
+
+          <div class="flex items-center justify-between text-xs text-[#555555]">
+            <span>3h/tuần</span>
+            <span class="font-medium text-[#111111]">Trung bình ~{{ dailyHoursEstimate() }} giờ/ngày</span>
+            <span>40h/tuần</span>
+          </div>
+        </div>
+
+        <!-- Target Deadline Date Picker -->
+        <div class="p-4 rounded-xl border border-[#EAEAE6] bg-[#FAFAFA] space-y-3 flex flex-col justify-between">
+          <div class="flex items-center justify-between gap-2">
+            <label
+              for="wizard-target-deadline"
+              class="text-sm font-semibold text-[#111111]"
+            >
+              Ngày muốn hoàn thành
+            </label>
+            <span
+              data-testid="deadline-remaining-badge"
+              class="font-mono text-xs font-semibold text-[#246B4A] bg-[#EBF3EE] px-2.5 py-1 rounded-full border border-[#246B4A]/20"
+            >
+              ~{{ remainingWeeks() }} tuần ({{ remainingDays() }} ngày)
+            </span>
+          </div>
+
+          <input
+            id="wizard-target-deadline"
+            data-testid="target-deadline-input"
+            type="date"
+            [ngModel]="targetDeadline()"
+            (ngModelChange)="onDeadlineChange($event)"
+            class="w-full px-3.5 py-2 text-sm font-mono font-medium text-[#111111] bg-[#FFFFFF] border border-[#DCDCDC] rounded-lg focus:border-[#246B4A] focus:outline-none focus:ring-2 focus:ring-[#246B4A]/20"
+          />
+        </div>
+      </div>
+
+      <!-- COMPACT HORIZONTAL SUMMARY BAR -->
+      <div
+        data-testid="ai-cognitive-estimate-box"
+        class="rounded-xl bg-[#EBF3EE]/60 border border-[#246B4A]/20 px-5 py-3.5 space-y-2"
+      >
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div class="flex items-center gap-2.5">
+            <span class="material-symbols-outlined text-[#246B4A] text-[20px] shrink-0" aria-hidden="true">
+              auto_awesome
+            </span>
+            <span class="text-xs sm:text-sm font-semibold text-[#111111]">
+              Tóm tắt cam kết học tập:
+            </span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5 sm:gap-3.5 text-xs sm:text-sm text-[#555555]">
+            <div class="flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#246B4A]" aria-hidden="true"></span>
+              <span><strong class="font-mono text-[#111111]">~{{ remainingWeeks() }} tuần</strong></span>
+            </div>
+
+            <span class="text-[#DCDCDC]" aria-hidden="true">•</span>
+
+            <div class="flex items-center gap-1.5">
+              <span>Tổng <strong class="font-mono text-[#111111]">{{ totalEstimatedHours() }} giờ học cam kết</strong></span>
+            </div>
+
+            <span class="text-[#DCDCDC]" aria-hidden="true">•</span>
+
+            <div class="flex items-center gap-1.5">
+              <span><strong class="font-mono text-[#246B4A]">{{ estimatedPomodoros() }} phiên Pomodoro</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <p
+          data-testid="ai-milestone-depth-note"
+          class="text-xs text-[#555555] leading-relaxed pl-0 sm:pl-7"
+        >
+          AI sẽ tự động phân rã các giai đoạn và cột mốc dựa theo độ sâu thực tế của chủ đề.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- PART C: PINNED STICKY ACTION FOOTER -->
+  <div class="px-6 sm:px-8 py-3.5 bg-[#FFFFFF] border-t border-[#EAEAE6] flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
+    <button
+      type="button"
+      (click)="onCancel()"
+      data-testid="goal-cancel-btn"
+      class="w-full sm:w-auto px-4 py-2 rounded-full text-xs font-medium text-[#555555] hover:text-[#111111] hover:bg-[#F3F3F1] transition-colors cursor-pointer"
+    >
+      Hủy bỏ
+    </button>
+
+    <button
+      type="button"
+      (click)="onSubmit()"
+      [disabled]="isSubmitting()"
+      data-testid="goal-submit-btn"
+      class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full bg-[#246B4A] hover:bg-[#1B5338] disabled:opacity-50 text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
+    >
+      @if (isSubmitting()) {
+        <span class="w-3.5 h-3.5 rounded-full border-2 border-white border-t-transparent animate-spin" aria-hidden="true"></span>
+        <span>Đang khởi tạo...</span>
+      } @else {
+        <span>Tiếp tục: AI Phỏng vấn Làm rõ</span>
+        <span class="font-mono text-xs" aria-hidden="true">→</span>
+      }
+    </button>
+  </div>
+</div>

@@ -1,0 +1,388 @@
+<p-dialog
+  [visible]="open()"
+  (visibleChange)="onVisibleChange($event)"
+  [modal]="true"
+  [dismissableMask]="!submitting()"
+  [closeOnEscape]="false"
+  [closable]="!submitting()"
+  [draggable]="false"
+  [resizable]="false"
+  [style]="{
+    width: 'min(94vw, 660px)',
+    background: 'var(--surface-container-lowest)',
+    color: 'var(--on-surface)'
+  }"
+  data-testid="adaptation-modal-container"
+>
+  <ng-template #header>
+    <div class="pr-4 space-y-2">
+      <div class="flex flex-wrap items-center gap-2">
+        @if (mode() === 'resume_domino') {
+          <span
+            class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--warning-soft)] text-[var(--warning)] border border-[var(--warning)]/30 ff-tabular text-[11px] font-semibold uppercase tracking-wider"
+          >
+            <lucide-icon name="play-circle" [size]="12" aria-hidden="true"></lucide-icon>
+            <span>Domino Shift • UC-22</span>
+          </span>
+          <span
+            class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[var(--primary-soft)] text-[var(--primary)] border border-[var(--primary)]/20 text-[11px] font-medium"
+          >
+            <lucide-icon name="shield-check" [size]="12" aria-hidden="true"></lucide-icon>
+            <span>Không tăng reschedule_count</span>
+          </span>
+        } @else {
+          <span
+            class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--warning-soft)] text-[var(--warning)] border border-[var(--warning)]/30 ff-tabular text-[11px] font-semibold uppercase tracking-wider"
+          >
+            <span class="w-1.5 h-1.5 rounded-full bg-[var(--warning)]" aria-hidden="true"></span>
+            <span>Cần điều chỉnh lộ trình</span>
+          </span>
+          <span
+            class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[var(--primary-soft)] text-[var(--primary)] border border-[var(--primary)]/20 text-[11px] font-medium"
+          >
+            <lucide-icon name="check" [size]="12" aria-hidden="true"></lucide-icon>
+            <span>Chuỗi học tập (Streak) của bạn vẫn được bảo toàn</span>
+          </span>
+        }
+      </div>
+
+      <h2
+        id="adaptation-modal-title"
+        class="font-serif text-xl sm:text-2xl font-medium tracking-tight text-[var(--on-surface)]"
+      >
+        {{
+          mode() === 'resume_domino'
+            ? 'Tiếp tục lộ trình (Domino Shift)'
+            : 'Tái cân bằng lộ trình học tập'
+        }}
+      </h2>
+    </div>
+  </ng-template>
+
+  <div class="space-y-4 pt-1 text-[var(--on-surface)]">
+    @if (mode() === 'resume_domino') {
+      <p class="text-xs sm:text-sm text-[var(--on-surface-variant)] leading-relaxed">
+        @if (roadmapTitle()) {
+          Lộ trình <strong class="text-[var(--on-surface)]">{{ roadmapTitle() }}</strong>
+        } @else {
+          Lộ trình đang tạm dừng
+        }
+        sẽ được kích hoạt trở lại ngay lập tức. Hệ thống áp dụng thuật toán
+        <strong class="text-[var(--on-surface)]">Domino Shift</strong> để tự động điều chỉnh các buổi
+        học chưa hoàn thành từ hôm nay theo khung giờ rảnh thực tế.
+      </p>
+
+      @if (errorMessage(); as errMsg) {
+        <div
+          role="alert"
+          aria-live="polite"
+          data-testid="adaptation-error-banner"
+          class="rounded-lg border border-[var(--error)]/40 bg-[var(--error-soft)] px-4 py-3 text-xs sm:text-sm text-[var(--error)] flex items-start gap-2"
+        >
+          <lucide-icon name="alert-triangle" [size]="16" class="shrink-0 mt-0.5" aria-hidden="true"></lucide-icon>
+          <span>{{ errMsg }}</span>
+        </div>
+      }
+
+      <div
+        class="rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] p-4 space-y-2.5"
+        data-testid="resume-domino-summary-box"
+      >
+        <div class="flex items-center gap-2 text-xs font-semibold text-[var(--on-surface)]">
+          <lucide-icon name="calendar-clock" [size]="15" class="text-[var(--primary)]" aria-hidden="true"></lucide-icon>
+          <span>Điều chỉnh trực tiếp lịch học chính thức (không tạo bản nháp DRAFT)</span>
+        </div>
+        <ul class="list-disc pl-5 space-y-1 text-xs text-[var(--on-surface-variant)] leading-relaxed">
+          <li>
+            Tự động kéo lịch về từ hôm nay (nếu học lại sớm), giữ nguyên hoặc dịch cục bộ nếu phát sinh xung đột lịch ngoài (Google Calendar).
+          </li>
+          <li>
+            Giữ nguyên <code class="ff-tabular text-[11px] text-[var(--on-surface)]">reschedule_count</code>, ngân sách dời lịch tuần và <code class="ff-tabular text-[11px] text-[var(--on-surface)]">target_date</code> của lộ trình.
+          </li>
+          <li>
+            Các nhiệm vụ quá hạn trước thời điểm tạm dừng vẫn được tách bạch, không tự động che giấu.
+          </li>
+        </ul>
+      </div>
+
+      @if (requiresSoftOverflowConfirmation()) {
+        <div
+          role="alert"
+          aria-live="polite"
+          data-testid="adaptation-soft-overflow-panel"
+          class="rounded-xl border border-[var(--warning)] bg-[var(--warning-soft)] p-4 space-y-3"
+        >
+          <div class="flex items-start gap-2 text-xs font-semibold text-[var(--warning)]">
+            <lucide-icon name="alert-triangle" [size]="15" class="shrink-0 mt-0.5" aria-hidden="true"></lucide-icon>
+            <span>Cảnh báo Soft Overflow (≤ 30 phút) — Yêu cầu xác nhận trước khi áp dụng</span>
+          </div>
+
+          @if (hasSoftOverflowWarnings()) {
+            <ul class="list-disc pl-5 space-y-1 text-xs text-[var(--on-surface-variant)]">
+              @for (w of softOverflowWarnings(); track w.task_index + '-' + w.scheduled_date) {
+                <li>
+                  <strong class="text-[var(--on-surface)]">{{ w.task_title }}</strong>
+                  @if (w.scheduled_date) {
+                    <span class="ff-tabular"> ({{ w.scheduled_date }})</span>
+                  }
+                  : <span class="ff-tabular font-semibold text-[var(--warning)]">+{{ w.overflow_minutes }} phút</span>
+                  — {{ w.message }}
+                </li>
+              }
+            </ul>
+          }
+
+          <label class="flex items-start gap-2 text-xs text-[var(--on-surface)] cursor-pointer pt-1">
+            <input
+              type="checkbox"
+              data-testid="adaptation-soft-overflow-checkbox"
+              [ngModel]="softOverflowConfirmed()"
+              (ngModelChange)="softOverflowConfirmed.set($event)"
+              class="mt-0.5 h-4 w-4 accent-[var(--warning)] shrink-0"
+            />
+            <span>
+              Tôi hiểu và xác nhận cho phép Soft Overflow (≤ 30 phút ở phiên cuối ngày) để tiếp tục lộ trình bằng Domino Shift.
+            </span>
+          </label>
+        </div>
+      }
+    } @else {
+      <p class="text-xs sm:text-sm text-[var(--on-surface-variant)] leading-relaxed">
+        @if (roadmapTitle()) {
+          Lộ trình <strong class="text-[var(--on-surface)]">{{ roadmapTitle() }}</strong>
+        } @else {
+          Lộ trình học tập hiện tại
+        }
+        @if (missedSessionsCount() > 0) {
+          đang có
+          <strong class="ff-tabular text-[var(--warning)]">{{ missedSessionsCount() }} phiên học</strong>
+          @if (missedMinutes() > 0) {
+            <span>({{ missedMinutes() }} phút)</span>
+          }
+          cần tái phân bổ.
+        } @else {
+          đã sẵn sàng tạo bản nháp tái tối ưu lịch học (DRAFT) để bạn xem Diff trước khi áp dụng.
+        }
+        Hãy chọn phương án phục hồi phù hợp với nhịp học của bạn.
+      </p>
+
+      @if (errorMessage(); as errMsg) {
+        <div
+          role="alert"
+          aria-live="polite"
+          data-testid="adaptation-error-banner"
+          class="rounded-lg border border-[var(--error)]/40 bg-[var(--error-soft)] px-4 py-3 text-xs sm:text-sm text-[var(--error)] flex items-start gap-2"
+        >
+          <lucide-icon name="alert-triangle" [size]="16" class="shrink-0 mt-0.5" aria-hidden="true"></lucide-icon>
+          <span>{{ errMsg }}</span>
+        </div>
+      }
+
+      <!-- 3 STRATEGY RADIO CARDS (AI Overdue Recovery DRAFT vs Schedule Backlog/Pause) -->
+      <div class="space-y-3" role="radiogroup" aria-label="Chiến lược tái cân bằng lộ trình">
+        <!-- Strategy 1: DOMINO_SHIFT (AI Reoptimize DRAFT along free slots) -->
+        <button
+          type="button"
+          role="radio"
+          [attr.aria-checked]="selectedStrategy() === 'DOMINO_SHIFT'"
+          data-testid="strategy-card-DOMINO_SHIFT"
+          (click)="selectStrategy('DOMINO_SHIFT')"
+          class="w-full text-left rounded-xl p-4 transition-all cursor-pointer block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+          [class]="
+            selectedStrategy() === 'DOMINO_SHIFT'
+              ? 'border-2 border-[var(--primary)] bg-[var(--primary-soft)]'
+              : 'border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] hover:bg-[var(--surface-container-low)]'
+          "
+        >
+          <div class="flex items-start gap-3">
+            <span
+              class="mt-0.5 w-4 h-4 rounded-full flex items-center justify-center shrink-0"
+              [class]="
+                selectedStrategy() === 'DOMINO_SHIFT'
+                  ? 'bg-[var(--primary)] text-[var(--on-primary)]'
+                  : 'border border-[var(--outline-variant)] bg-transparent'
+              "
+            >
+              @if (selectedStrategy() === 'DOMINO_SHIFT') {
+                <lucide-icon name="check" [size]="11" aria-hidden="true"></lucide-icon>
+              }
+            </span>
+
+            <div class="flex-1 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-sm font-bold text-[var(--on-surface)]">
+                  Phương án 1: Đề xuất dời lịch theo nhịp rảnh (Bản nháp DRAFT)
+                </span>
+                <span
+                  class="px-2.5 py-0.5 rounded-full bg-[var(--primary-soft)] text-[var(--primary)] border border-[var(--primary)]/30 text-[10px] ff-tabular font-bold uppercase"
+                >
+                  Khuyên dùng
+                </span>
+              </div>
+
+              <p class="text-xs text-[var(--on-surface-variant)] leading-relaxed">
+                AI tạo bản nháp <strong class="ff-tabular text-[var(--on-surface)]">DRAFT</strong> tái phân bổ các phiên học quá hạn theo khung giờ rảnh thực tế để bạn xem Diff và bấm Áp dụng (BUSR-02).
+              </p>
+
+              @if (currentDeadline() && shiftedDeadline()) {
+                <div
+                  class="p-2.5 rounded-lg bg-[var(--surface-container-lowest)] border border-[var(--outline-variant)] flex flex-wrap items-center justify-between gap-2 text-xs ff-tabular"
+                >
+                  <span class="text-[var(--on-surface-variant)]">
+                    Hạn cũ: <span class="line-through">{{ currentDeadline() }}</span>
+                  </span>
+                  <span class="text-[var(--primary)] font-semibold">── tịnh tiến theo lịch rảnh ──→</span>
+                  <span class="font-bold text-[var(--primary)]">
+                    Hạn mới: {{ shiftedDeadline() }}
+                  </span>
+                </div>
+              } @else if (currentDeadline()) {
+                <div
+                  class="p-2.5 rounded-lg bg-[var(--surface-container-lowest)] border border-[var(--outline-variant)] flex flex-wrap items-center justify-between gap-2 text-xs ff-tabular"
+                >
+                  <span class="text-[var(--on-surface-variant)]">
+                    Hạn hiện tại: <strong class="text-[var(--on-surface)]">{{ currentDeadline() }}</strong>
+                  </span>
+                  <span class="text-[var(--primary)] font-medium">Bản nháp DRAFT sẽ tính lại mốc phù hợp</span>
+                </div>
+              }
+            </div>
+          </div>
+        </button>
+
+        <!-- Strategy 2: COMPACT_REBALANCE -->
+        <button
+          type="button"
+          role="radio"
+          [attr.aria-checked]="selectedStrategy() === 'COMPACT_REBALANCE'"
+          data-testid="strategy-card-COMPACT_REBALANCE"
+          (click)="selectStrategy('COMPACT_REBALANCE')"
+          class="w-full text-left rounded-xl p-4 transition-all cursor-pointer block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+          [class]="
+            selectedStrategy() === 'COMPACT_REBALANCE'
+              ? 'border-2 border-[var(--primary)] bg-[var(--primary-soft)]'
+              : 'border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] hover:bg-[var(--surface-container-low)]'
+          "
+        >
+          <div class="flex items-start gap-3">
+            <span
+              class="mt-0.5 w-4 h-4 rounded-full flex items-center justify-center shrink-0"
+              [class]="
+                selectedStrategy() === 'COMPACT_REBALANCE'
+                  ? 'bg-[var(--primary)] text-[var(--on-primary)]'
+                  : 'border border-[var(--outline-variant)] bg-transparent'
+              "
+            >
+              @if (selectedStrategy() === 'COMPACT_REBALANCE') {
+                <lucide-icon name="check" [size]="11" aria-hidden="true"></lucide-icon>
+              }
+            </span>
+
+            <div class="flex-1 space-y-1">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-sm font-bold text-[var(--on-surface)]">
+                  Phương án 2: Nén &amp; Phân bổ vào cuối tuần (Bản nháp DRAFT)
+                </span>
+                <span class="text-[10px] ff-tabular text-[var(--on-surface-variant)]">Giữ nguyên Deadline</span>
+              </div>
+              <p class="text-xs text-[var(--on-surface-variant)] leading-relaxed">
+                @if (currentDeadline()) {
+                  Tạo bản nháp giữ nguyên ngày kết thúc dự kiến ({{ currentDeadline() }}) bằng cách phân bổ thêm phiên học bù vào khung giờ trống cuối tuần.
+                } @else {
+                  Tạo bản nháp phân bổ thêm phiên học bù vào khung giờ trống cuối tuần để giữ nhịp tiến độ mục tiêu.
+                }
+              </p>
+            </div>
+          </div>
+        </button>
+
+        <!-- Strategy 3: BACKLOG_PAUSE -->
+        <button
+          type="button"
+          role="radio"
+          [attr.aria-checked]="selectedStrategy() === 'BACKLOG_PAUSE'"
+          data-testid="strategy-card-BACKLOG_PAUSE"
+          (click)="selectStrategy('BACKLOG_PAUSE')"
+          class="w-full text-left rounded-xl p-4 transition-all cursor-pointer block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+          [class]="
+            selectedStrategy() === 'BACKLOG_PAUSE'
+              ? 'border-2 border-[var(--primary)] bg-[var(--primary-soft)]'
+              : 'border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] hover:bg-[var(--surface-container-low)]'
+          "
+        >
+          <div class="flex items-start gap-3">
+            <span
+              class="mt-0.5 w-4 h-4 rounded-full flex items-center justify-center shrink-0"
+              [class]="
+                selectedStrategy() === 'BACKLOG_PAUSE'
+                  ? 'bg-[var(--primary)] text-[var(--on-primary)]'
+                  : 'border border-[var(--outline-variant)] bg-transparent'
+              "
+            >
+              @if (selectedStrategy() === 'BACKLOG_PAUSE') {
+                <lucide-icon name="check" [size]="11" aria-hidden="true"></lucide-icon>
+              }
+            </span>
+
+            <div class="flex-1 space-y-1">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-sm font-bold text-[var(--on-surface)]">
+                  Phương án 3: Đưa vào Hàng chờ (Backlog) / Tạm dừng tại Thời khóa biểu
+                </span>
+                <span class="text-[10px] ff-tabular text-[var(--on-surface-variant)]">Mở trang Lịch</span>
+              </div>
+              <p class="text-xs text-[var(--on-surface-variant)] leading-relaxed">
+                Đi tới trang Thời khóa biểu để chuyển các phiên học hôm nay về Backlog hoặc thiết lập lịch Tạm dừng lộ trình (Domino Shift).
+              </p>
+            </div>
+          </div>
+        </button>
+      </div>
+    }
+  </div>
+
+  <ng-template #footer>
+    <div class="w-full pt-3 border-t border-[var(--outline-variant)] flex flex-col sm:flex-row items-center justify-between gap-3">
+      <button
+        type="button"
+        (click)="onClose()"
+        [disabled]="submitting()"
+        data-testid="adaptation-cancel-btn"
+        class="btn-pill-action ghost w-full sm:w-auto"
+      >
+        Để sau
+      </button>
+
+      <button
+        type="button"
+        (click)="onConfirm()"
+        [disabled]="isConfirmDisabled()"
+        data-testid="adaptation-confirm-btn"
+        class="btn-pill-action primary w-full sm:w-auto"
+      >
+        @if (mode() === 'resume_domino') {
+          @if (submitting()) {
+            <span>Đang kích hoạt &amp; dịch lịch...</span>
+          } @else if (requiresSoftOverflowConfirmation()) {
+            <lucide-icon name="alert-triangle" [size]="14" aria-hidden="true"></lucide-icon>
+            <span>Xác nhận Soft Overflow &amp; Tiếp tục</span>
+          } @else {
+            <lucide-icon name="play-circle" [size]="14" aria-hidden="true"></lucide-icon>
+            <span>Xác nhận tiếp tục lộ trình</span>
+          }
+        } @else {
+          @if (submitting()) {
+            <span>Đang tạo bản nháp đề xuất...</span>
+          } @else if (selectedStrategy() === 'BACKLOG_PAUSE') {
+            <span>Mở trang Thời khóa biểu</span>
+            <lucide-icon name="arrow-right" [size]="14" aria-hidden="true"></lucide-icon>
+          } @else {
+            <lucide-icon name="sparkles" [size]="14" aria-hidden="true"></lucide-icon>
+            <span>Tạo bản nháp đề xuất</span>
+            <lucide-icon name="arrow-right" [size]="14" aria-hidden="true"></lucide-icon>
+          }
+        }
+      </button>
+    </div>
+  </ng-template>
+</p-dialog>
