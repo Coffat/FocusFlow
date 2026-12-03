@@ -1,0 +1,736 @@
+<div class="flex-1 min-h-0 flex flex-col bg-[var(--p-surface-0,#FFFFFF)] text-[var(--p-text-color,#111111)] overflow-hidden">
+  <!-- FULL-WIDTH 1-COLUMN WORKSPACE CONTAINER -->
+  <div class="flex-1 min-h-0 overflow-y-auto p-4 sm:p-7 bg-[var(--p-surface-0,#FFFFFF)] flex flex-col space-y-5">
+
+    @if (roadmapService.isGeneratingStream()) {
+      @if (hasStreamingPreview()) {
+        <!-- PROGRESSIVE STREAMING PREVIEW (ADR-005 CHUNK STREAMING) -->
+        <div
+          data-testid="milestones-stream-generating-state"
+          aria-live="polite"
+          class="space-y-5"
+        >
+          <!-- Live Streaming Progress Header -->
+          <div class="rounded-xl border border-[var(--p-primary-color,#246B4A)]/25 bg-[var(--p-surface-50,#FAFAFA)] p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div
+                  class="w-4 h-4 rounded-full border-2 border-[var(--p-primary-color,#246B4A)]/25 border-t-[var(--p-primary-color,#246B4A)] animate-spin shrink-0"
+                  aria-hidden="true"
+                ></div>
+                <h3 class="text-sm sm:text-base font-semibold text-[var(--p-text-color,#111111)] tracking-tight truncate">
+                  Đang kiến trúc chuỗi cột mốc học tập...
+                </h3>
+              </div>
+
+              <span
+                data-testid="streaming-milestones-count-badge"
+                class="font-mono text-xs font-semibold text-[var(--p-primary-color,#246B4A)] bg-[var(--p-primary-50,#EBF3EE)] px-2.5 py-0.5 rounded-full border border-[var(--p-primary-color,#246B4A)]/20 shrink-0"
+              >
+                Đã nhận {{ streamingMilestones().length }} cột mốc
+              </span>
+            </div>
+
+            <p
+              data-testid="stream-status-message"
+              class="text-xs text-[var(--p-text-muted-color,#555555)] leading-relaxed"
+            >
+              {{ sseProgress().message || 'Hệ thống đang cấu trúc hóa các chuyên đề và cân đối thời lượng học tập tối ưu.' }}
+            </p>
+
+            <div class="space-y-1.5">
+              <div class="w-full h-1.5 bg-[var(--p-surface-200,#EAEAE6)] rounded-full overflow-hidden">
+                <div
+                  class="h-full bg-[var(--p-primary-color,#246B4A)] rounded-full transition-all duration-300 ease-out"
+                  [style.width.%]="sseProgress().progress"
+                ></div>
+              </div>
+              <div class="flex items-center justify-between gap-2 text-[11px] font-mono text-[var(--p-text-muted-color,#777773)]">
+                <span data-testid="stream-stage-hero-badge" class="truncate">{{ currentStageBadgeText() }}</span>
+                <span class="font-semibold text-[var(--p-primary-color,#246B4A)] shrink-0">{{ sseProgress().progress }}%</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Progressive Phase -> Milestone Preview List -->
+          <div data-testid="streaming-milestones-preview" class="space-y-4">
+            @if (hasStreamingPhaseGrouping()) {
+              @for (group of streamingPhaseGroups(); track group.key) {
+                <section
+                  [attr.data-testid]="'streaming-phase-group-' + group.phaseOrder"
+                  class="rounded-xl border border-[var(--p-content-border-color,#EAEAE6)] bg-[var(--p-surface-0,#FFFFFF)] overflow-hidden"
+                >
+                  <div class="px-4 py-3 bg-[var(--p-surface-50,#FAFAFA)] border-b border-[var(--p-content-border-color,#EAEAE6)] flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <lucide-icon
+                        name="layers"
+                        [size]="15"
+                        class="text-[var(--p-primary-color,#246B4A)] shrink-0"
+                        aria-hidden="true"
+                      />
+                      <span class="text-xs sm:text-sm font-semibold text-[var(--p-text-color,#111111)] truncate">
+                        Giai đoạn {{ group.phaseOrder }}: {{ group.phaseName }}
+                      </span>
+                    </div>
+                    <div class="flex items-center gap-2 text-[11px] font-mono text-[var(--p-text-muted-color,#555555)] shrink-0">
+                      <span>{{ group.items.length }} cột mốc</span>
+                      <span aria-hidden="true">•</span>
+                      <span class="font-semibold text-[var(--p-primary-color,#246B4A)]">~{{ group.totalHours }}h</span>
+                    </div>
+                  </div>
+
+                  <div class="divide-y divide-[var(--p-content-border-color,#EAEAE6)]">
+                    @for (item of group.items; track item.sequence_order) {
+                      <div
+                        [attr.data-testid]="'streaming-milestone-card-' + item.sequence_order"
+                        class="px-4 py-3 flex items-start justify-between gap-3"
+                      >
+                        <div class="flex items-start gap-2.5 min-w-0 flex-1">
+                          <span class="w-6 h-6 rounded-md bg-[var(--p-primary-50,#F4F9F6)] text-[var(--p-primary-color,#246B4A)] font-mono text-xs font-semibold flex items-center justify-center shrink-0 border border-[var(--p-primary-color,#246B4A)]/20 mt-0.5">
+                            {{ item.sequence_order }}
+                          </span>
+                          <div class="min-w-0 space-y-0.5">
+                            <p class="text-xs sm:text-sm font-semibold text-[var(--p-text-color,#111111)] break-words">
+                              {{ item.title }}
+                            </p>
+                            @if (item.description) {
+                              <p class="text-xs text-[var(--p-text-muted-color,#555555)] leading-relaxed break-words">
+                                {{ item.description }}
+                              </p>
+                            }
+                          </div>
+                        </div>
+
+                        <span class="font-mono text-xs font-medium text-[var(--p-primary-color,#246B4A)] bg-[var(--p-primary-50,#EBF3EE)] px-2 py-0.5 rounded-full border border-[var(--p-primary-color,#246B4A)]/20 shrink-0">
+                          ~{{ effortMinutesToHours(item.estimated_effort_minutes) }}h
+                        </span>
+                      </div>
+                    }
+                  </div>
+                </section>
+              }
+            } @else {
+              <div class="space-y-2.5">
+                @for (item of streamingMilestones(); track item.sequence_order) {
+                  <div
+                    [attr.data-testid]="'streaming-milestone-card-' + item.sequence_order"
+                    class="rounded-xl border border-[var(--p-content-border-color,#EAEAE6)] bg-[var(--p-surface-0,#FFFFFF)] px-4 py-3 flex items-start justify-between gap-3"
+                  >
+                    <div class="flex items-start gap-2.5 min-w-0 flex-1">
+                      <span class="w-6 h-6 rounded-md bg-[var(--p-primary-50,#F4F9F6)] text-[var(--p-primary-color,#246B4A)] font-mono text-xs font-semibold flex items-center justify-center shrink-0 border border-[var(--p-primary-color,#246B4A)]/20 mt-0.5">
+                        {{ item.sequence_order }}
+                      </span>
+                      <div class="min-w-0 space-y-0.5">
+                        <p class="text-xs sm:text-sm font-semibold text-[var(--p-text-color,#111111)] break-words">
+                          {{ item.title }}
+                        </p>
+                        @if (item.description) {
+                          <p class="text-xs text-[var(--p-text-muted-color,#555555)] leading-relaxed break-words">
+                            {{ item.description }}
+                          </p>
+                        }
+                      </div>
+                    </div>
+
+                    <span class="font-mono text-xs font-medium text-[var(--p-primary-color,#246B4A)] bg-[var(--p-primary-50,#EBF3EE)] px-2 py-0.5 rounded-full border border-[var(--p-primary-color,#246B4A)]/20 shrink-0">
+                      ~{{ effortMinutesToHours(item.estimated_effort_minutes) }}h
+                    </span>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </div>
+      } @else {
+        <!-- FULL CENTER LOADING SCREEN (BEFORE FIRST MILESTONE CHUNK ARRIVES) -->
+        <div
+          data-testid="milestones-stream-generating-state"
+          aria-live="polite"
+          class="flex-1 min-h-[380px] flex flex-col items-center justify-center p-6 sm:p-8 text-center space-y-6"
+        >
+          <div class="relative w-12 h-12 flex items-center justify-center">
+            <div class="w-10 h-10 rounded-full border-2 border-[var(--p-primary-color,#246B4A)]/20 border-t-[var(--p-primary-color,#246B4A)] animate-spin"></div>
+          </div>
+
+          <div class="space-y-1.5 max-w-md mx-auto">
+            <h3 class="text-base sm:text-lg font-medium text-[var(--p-text-color,#111111)] tracking-tight">
+              Đang kiến trúc chuỗi cột mốc học tập...
+            </h3>
+            <p
+              data-testid="stream-status-message"
+              class="text-xs text-[var(--p-text-muted-color,#777773)] leading-relaxed"
+            >
+              {{ sseProgress().message || 'Hệ thống đang cấu trúc hóa các chuyên đề và cân đối thời lượng học tập tối ưu.' }}
+            </p>
+          </div>
+
+          <div class="w-full max-w-sm space-y-2">
+            <div class="w-full h-1 bg-[var(--p-surface-200,#EAEAE6)] rounded-full overflow-hidden">
+              <div
+                class="h-full bg-[var(--p-primary-color,#246B4A)] rounded-full transition-all duration-500 ease-out"
+                [style.width.%]="sseProgress().progress"
+              ></div>
+            </div>
+            <div class="flex items-center justify-between gap-2 text-[11px] font-mono text-[var(--p-text-muted-color,#8E8E8A)] whitespace-nowrap">
+              <span data-testid="stream-stage-hero-badge" class="truncate">{{ currentStageBadgeText() }}</span>
+              <span class="font-semibold text-[var(--p-primary-color,#246B4A)] shrink-0">{{ sseProgress().progress }}%</span>
+            </div>
+          </div>
+        </div>
+      }
+    } @else {
+      <!-- KHI SINH XONG: FULL KHUNG CÂY CỘT MỐC CẤP 1 -->
+      <div class="space-y-5">
+        <!-- NORMALIZED HEADER TOOLBAR -->
+        <div class="pb-3.5 border-b border-[var(--p-content-border-color,#EAEAE6)] space-y-2 shrink-0">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2 min-w-0 flex-1">
+              <h2 class="font-serif text-base sm:text-lg font-semibold text-[var(--p-text-color,#111111)] tracking-tight">
+                Cột mốc học tập
+              </h2>
+
+              <span
+                data-testid="milestones-count-badge"
+                class="font-mono tabular-nums text-xs font-medium text-[var(--p-text-muted-color)] bg-[var(--p-surface-100)] px-2.5 py-0.5 rounded-full border border-[var(--p-content-border-color)] shrink-0"
+              >
+                {{ editableMilestones().length }} cột mốc
+              </span>
+
+              <span
+                data-testid="total-estimated-hours-badge"
+                class="font-mono tabular-nums text-xs font-semibold text-[var(--p-primary-color)] bg-[var(--p-primary-50)] px-2.5 py-0.5 rounded-full border border-[var(--p-primary-color)]/20 shrink-0"
+              >
+                Tổng ước tính: {{ totalEstimatedHours() }}h
+              </span>
+
+              <span
+                data-testid="step1-commitment-hours-badge"
+                class="font-mono tabular-nums text-xs font-medium text-[var(--p-text-muted-color)] bg-[var(--p-surface-50)] px-2.5 py-0.5 rounded-full border border-[var(--p-content-border-color)] shrink-0"
+              >
+                Cam kết Bước 1: {{ targetCapacityHours() }}h
+              </span>
+
+              @if (showSeparateHardCapacity()) {
+                <span
+                  data-testid="backend-hard-capacity-badge"
+                  [attr.data-capacity-tone]="isHardCapacityTighter() ? 'tighter' : 'comfortable'"
+                  class="inline-flex items-center gap-1 font-mono tabular-nums text-xs font-medium px-2.5 py-0.5 rounded-full border shrink-0"
+                  [ngClass]="
+                    isHardCapacityTighter()
+                      ? 'text-[var(--warning)] bg-[var(--warning-soft)] border-[var(--warning)]/35'
+                      : 'text-[var(--p-text-muted-color)] bg-[var(--p-surface-100)] border-[var(--p-content-border-color)]'
+                  "
+                >
+                  <lucide-icon
+                    [name]="isHardCapacityTighter() ? 'alert-triangle' : 'clock'"
+                    [size]="12"
+                    aria-hidden="true"
+                  />
+                  <span>Quỹ giờ rảnh: {{ backendHardCapacityHours() }}h</span>
+                </span>
+              }
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                (click)="onAddMilestone()"
+                data-testid="add-milestone-btn"
+                class="px-3 py-1.5 rounded-full bg-[var(--p-surface-0)] hover:bg-[var(--p-surface-100)] text-[var(--p-text-color)] border border-[var(--p-content-border-color)] text-xs font-medium transition-colors cursor-pointer inline-flex items-center gap-1 whitespace-nowrap"
+              >
+                <lucide-icon name="plus" [size]="14" class="text-[var(--p-primary-color)]" aria-hidden="true" />
+                <span>+ Thêm cột mốc</span>
+              </button>
+
+              <button
+                type="button"
+                (click)="toggleAdditionalContext()"
+                [attr.aria-expanded]="isContextExpanded()"
+                data-testid="toggle-context-btn"
+                class="px-3 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer inline-flex items-center gap-1 border whitespace-nowrap"
+                [ngClass]="
+                  isContextHighlighted()
+                    ? 'bg-[var(--p-primary-50)] border-[var(--p-primary-color)] text-[var(--p-primary-color)]'
+                    : 'bg-[var(--p-surface-0)] border-[var(--p-content-border-color)] text-[var(--p-text-muted-color)] hover:bg-[var(--p-surface-100)]'
+                "
+              >
+                <lucide-icon name="sliders-horizontal" [size]="14" aria-hidden="true" />
+                <span>Ngữ cảnh</span>
+                @if (additionalContext().trim()) {
+                  <span class="w-1.5 h-1.5 rounded-full bg-[var(--p-primary-color)]"></span>
+                }
+              </button>
+
+              <button
+                type="button"
+                (click)="onGenerateMilestones()"
+                [disabled]="roadmapService.isGeneratingStream()"
+                data-testid="generate-milestones-btn"
+                class="px-3.5 py-1.5 rounded-full bg-[var(--p-primary-color,#246B4A)] hover:bg-[var(--p-primary-hover-color,#1B5338)] disabled:opacity-50 text-white text-xs font-medium transition-colors cursor-pointer inline-flex items-center gap-1 whitespace-nowrap"
+              >
+                <lucide-icon name="zap" [size]="14" aria-hidden="true" />
+                <span>Sinh lại AI</span>
+              </button>
+            </div>
+          </div>
+
+          <p class="text-xs text-[var(--p-text-muted-color,#777773)]">
+            Kiểm tra, điều chỉnh nội dung và thời lượng từng cột mốc trước khi phân rã nhiệm vụ và xếp lịch.
+          </p>
+        </div>
+
+        <!-- Collapsible Additional Context Panel -->
+        @if (isContextExpanded()) {
+          <div class="p-4 rounded-xl border border-[var(--p-content-border-color,#EAEAE6)] bg-[var(--p-surface-50,#FAFAFA)] space-y-2.5 shadow-2xs">
+            <div class="flex items-center justify-between text-xs">
+              <label for="milestone-additional-context" class="font-medium text-[var(--p-text-color,#111111)] flex items-center gap-1.5">
+                <lucide-icon name="sliders-horizontal" [size]="14" class="text-[var(--p-primary-color,#246B4A)]" aria-hidden="true" />
+                <span>Ngữ cảnh bổ sung cho AI (Tùy chọn)</span>
+              </label>
+              <button
+                type="button"
+                (click)="toggleAdditionalContext()"
+                class="text-[11px] text-[var(--p-text-muted-color,#777773)] hover:text-[var(--p-text-color,#111111)] cursor-pointer"
+              >
+                Thu gọn ✕
+              </button>
+            </div>
+            <textarea
+              id="milestone-additional-context"
+              data-testid="milestone-additional-context-input"
+              rows="2"
+              [ngModel]="additionalContext()"
+              (ngModelChange)="additionalContext.set($event)"
+              placeholder="Ví dụ: Ưu tiên thêm các bài lab thực hành kiến trúc Microservices & bảo mật..."
+              class="w-full rounded-lg border border-[var(--p-content-border-color,#EAEAE6)] bg-[var(--p-surface-0,#FFFFFF)] p-2.5 text-xs text-[var(--p-text-color,#111111)] placeholder-[var(--p-text-muted-color,#8E8E8A)] focus:border-[var(--p-primary-color,#246B4A)] focus:outline-none focus:ring-1 focus:ring-[var(--p-primary-color,#246B4A)]/20 resize-none"
+            ></textarea>
+          </div>
+        }
+
+        <!-- FIT_CAPACITY Scope Proposal & PRELIMINARY_UNSCHEDULABLE Panel (DEF-05) -->
+        <app-fit-capacity-scope-panel
+          [preliminaryFeasibility]="roadmapService.preliminaryFeasibility()"
+          [conflict]="roadmapService.scopeApprovalConflict()"
+          [isReadOnly]="roadmapService.isReadOnlyRoadmap()"
+          [isBusy]="roadmapService.saving() || roadmapService.isApprovingMilestones()"
+          [isStreaming]="roadmapService.isGeneratingStream()"
+          [showAvailabilityLink]="false"
+          (approveFitCapacity)="onApproveFitCapacity($event)"
+          (regenerateFitCapacity)="onRegenerateFitCapacity()"
+        />
+
+        <!-- Non-Blocking Commitment Alignment Advisory -->
+        @if (showUnderCommitmentAdvisory()) {
+          <section
+            data-testid="commitment-under-allocation-advisory"
+            role="status"
+            aria-live="polite"
+            class="rounded-xl border border-[var(--p-content-border-color)] bg-[var(--p-surface-50)] text-[var(--p-text-color)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 shadow-2xs"
+          >
+            <div class="flex items-start gap-2.5 min-w-0 flex-1">
+              <div
+                class="w-7 h-7 rounded-lg bg-[var(--p-primary-50)] text-[var(--p-primary-color)] border border-[var(--p-primary-color)]/20 flex items-center justify-center shrink-0 mt-0.5"
+                aria-hidden="true"
+              >
+                <lucide-icon name="info" [size]="15" />
+              </div>
+              <div class="space-y-1 min-w-0">
+                <p class="text-xs sm:text-sm font-semibold text-[var(--p-text-color)]">
+                  Tổng thời lượng ước tính đang thấp hơn đáng kể so với cam kết Bước 1
+                </p>
+                <p class="text-xs text-[var(--p-text-muted-color)] leading-relaxed">
+                  Các cột mốc hiện tại ước tính
+                  <strong class="font-mono tabular-nums text-[var(--p-text-color)]">{{ totalEstimatedHours() }}h</strong>
+                  @if (commitmentUtilizationPercent() !== null) {
+                    (<span class="font-mono tabular-nums">~{{ commitmentUtilizationPercent() }}%</span>
+                    so với cam kết
+                    <strong class="font-mono tabular-nums text-[var(--p-text-color)]">{{ targetCapacityHours() }}h</strong>).
+                  }
+                  Nếu đây là mục tiêu rộng hoặc dài hạn, bạn có thể nhờ AI mở rộng thêm chiều sâu thực hành và dự án thực tế; nếu mục tiêu vốn ngắn gọn, bạn hoàn toàn có thể giữ nguyên hoặc rút ngắn ngày đích ở Bước 1.
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              data-testid="expand-depth-to-commitment-btn"
+              (click)="onExpandDepthToCommitment()"
+              [disabled]="
+                roadmapService.saving() ||
+                roadmapService.isApprovingMilestones() ||
+                roadmapService.isGeneratingStream() ||
+                roadmapService.isReadOnlyRoadmap()
+              "
+              class="w-full sm:w-auto px-3.5 py-2 rounded-full bg-[var(--p-surface-0)] hover:bg-[var(--p-primary-50)] text-[var(--p-primary-color)] border border-[var(--p-primary-color)]/35 disabled:opacity-50 disabled:cursor-not-allowed text-xs font-semibold transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5 shrink-0 whitespace-nowrap"
+            >
+              <lucide-icon name="sparkles" [size]="14" aria-hidden="true" />
+              <span>Mở rộng chiều sâu theo cam kết Bước 1</span>
+            </button>
+          </section>
+        }
+
+        @if (editableMilestones().length === 0) {
+          <!-- EMPTY MILESTONES STATE -->
+          <div
+            data-testid="milestones-empty-state"
+            class="flex-1 min-h-[280px] flex flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--p-content-border-color,#DCDCDC)] bg-[var(--p-surface-50,#FAFAFA)] p-8 text-center space-y-4 shadow-2xs"
+          >
+            <div class="w-12 h-12 rounded-full bg-[var(--p-primary-50,#EBF3EE)] text-[var(--p-primary-color,#246B4A)] mx-auto flex items-center justify-center shadow-xs">
+              <lucide-icon name="layers" [size]="22" aria-hidden="true" />
+            </div>
+            <div class="space-y-1.5 max-w-md mx-auto">
+              <h3 class="text-sm sm:text-base font-semibold text-[var(--p-text-color,#111111)]">
+                Chưa có cột mốc nào trong lộ trình
+              </h3>
+              <p class="text-xs text-[var(--p-text-muted-color,#555555)] leading-relaxed">
+                Hãy bấm <strong>"Sinh lại AI"</strong> hoặc <strong>"+ Thêm cột mốc"</strong> để bắt đầu xây dựng cấu trúc học tập.
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center justify-center gap-2.5 pt-2">
+              <button
+                type="button"
+                (click)="onGenerateMilestones()"
+                [disabled]="roadmapService.isGeneratingStream()"
+                class="px-4 py-2 rounded-full bg-[var(--p-primary-color,#246B4A)] hover:bg-[var(--p-primary-hover-color,#1B5338)] disabled:opacity-50 text-white text-xs font-semibold transition-colors cursor-pointer inline-flex items-center gap-1.5 shadow-xs"
+              >
+                <lucide-icon name="zap" [size]="14" aria-hidden="true" />
+                <span>Sinh Cột mốc bằng AI</span>
+              </button>
+              <button
+                type="button"
+                (click)="onAddMilestone()"
+                class="px-4 py-2 rounded-full bg-[var(--p-surface-0,#FFFFFF)] hover:bg-[var(--p-surface-100,#F3F3F1)] text-[var(--p-text-color,#111111)] border border-[var(--p-content-border-color,#DCDCDC)] text-xs font-semibold transition-colors cursor-pointer shadow-2xs"
+              >
+                + Thêm cột mốc thủ công
+              </button>
+            </div>
+          </div>
+        } @else if (hasPhaseGrouping()) {
+          <!-- 2-TIER COLLAPSIBLE PHASE -> MILESTONE VIEW -->
+          <div data-testid="milestones-phase-tree" class="space-y-4">
+            @for (group of editablePhaseGroups(); track group.key) {
+              @let collapsed = isPhaseCollapsed(group.key);
+              <section
+                [attr.data-testid]="'milestone-phase-group-' + group.phaseOrder"
+                class="rounded-xl border border-[var(--p-content-border-color,#EAEAE6)] bg-[var(--p-surface-0,#FFFFFF)] overflow-hidden shadow-2xs"
+              >
+                <!-- Collapsible Phase Header -->
+                <div class="px-4 py-3 bg-[var(--p-surface-50,#FAFAFA)] border-b border-[var(--p-content-border-color,#EAEAE6)] flex flex-wrap items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    [attr.data-testid]="'milestone-phase-toggle-' + group.phaseOrder"
+                    [attr.aria-expanded]="!collapsed"
+                    [attr.aria-controls]="'phase-panel-' + group.phaseOrder"
+                    (click)="togglePhaseCollapse(group.key)"
+                    class="flex items-center gap-2 min-w-0 flex-1 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--p-primary-color,#246B4A)] rounded-md py-0.5"
+                  >
+                    <lucide-icon
+                      [name]="collapsed ? 'chevron-right' : 'chevron-down'"
+                      [size]="16"
+                      class="text-[var(--p-text-muted-color,#555555)] shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-[var(--p-primary-50,#EBF3EE)] text-[var(--p-primary-color,#246B4A)] border border-[var(--p-primary-color,#246B4A)]/20 shrink-0">
+                      Giai đoạn {{ group.phaseOrder }}
+                    </span>
+                    <span class="text-xs sm:text-sm font-semibold text-[var(--p-text-color,#111111)] truncate">
+                      {{ group.phaseName }}
+                    </span>
+                  </button>
+
+                  <div class="flex items-center gap-2 shrink-0">
+                    <span
+                      [attr.data-testid]="'milestone-phase-count-' + group.phaseOrder"
+                      class="font-mono text-[11px] text-[var(--p-text-muted-color,#555555)] bg-[var(--p-surface-0,#FFFFFF)] px-2 py-0.5 rounded-full border border-[var(--p-content-border-color,#DCDCDC)]"
+                    >
+                      {{ group.entries.length }} cột mốc
+                    </span>
+                    <span
+                      [attr.data-testid]="'milestone-phase-hours-' + group.phaseOrder"
+                      class="font-mono text-[11px] font-semibold text-[var(--p-primary-color,#246B4A)] bg-[var(--p-primary-50,#EBF3EE)] px-2 py-0.5 rounded-full border border-[var(--p-primary-color,#246B4A)]/20"
+                    >
+                      {{ group.totalHours }}h
+                    </span>
+                    <button
+                      type="button"
+                      [attr.data-testid]="'phase-add-milestone-btn-' + group.phaseOrder"
+                      (click)="onAddMilestone(group)"
+                      [attr.aria-label]="'Thêm cột mốc vào giai đoạn ' + group.phaseName"
+                      class="p-1 rounded-md text-[var(--p-primary-color,#246B4A)] hover:bg-[var(--p-primary-50,#EBF3EE)] transition-colors cursor-pointer"
+                    >
+                      <lucide-icon name="plus" [size]="14" aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+
+                @if (!collapsed) {
+                  <div
+                    [id]="'phase-panel-' + group.phaseOrder"
+                    class="p-3 sm:p-4 space-y-3 bg-[var(--p-surface-0,#FFFFFF)]"
+                  >
+                    @for (entry of group.entries; track entry.flatIndex) {
+                      @let idx = entry.flatIndex;
+                      @let ms = entry.milestone;
+                      @let scopeStatus = roadmapService.getMilestoneScopeStatus(ms);
+                      <div
+                        [attr.data-testid]="'editable-milestone-card-' + idx"
+                        class="rounded-xl border border-[var(--p-content-border-color,#EAEAE6)] bg-[var(--p-surface-0,#FFFFFF)] p-4 space-y-3.5 hover:border-[var(--p-primary-color,#246B4A)]/40 transition-all"
+                      >
+                        <div class="flex items-center justify-between gap-2.5">
+                          <div class="flex items-center gap-2.5 flex-1 min-w-0">
+                            <span class="w-6 h-6 rounded-md bg-[var(--p-primary-50,#F4F9F6)] text-[var(--p-primary-color,#246B4A)] font-mono text-xs font-semibold flex items-center justify-center shrink-0 border border-[var(--p-primary-color,#246B4A)]/20">
+                              {{ idx + 1 }}
+                            </span>
+                            <input
+                              type="text"
+                              [attr.data-testid]="'milestone-title-input-' + idx"
+                              [ngModel]="ms.title"
+                              (ngModelChange)="onTitleChange(idx, $event)"
+                              placeholder="Tiêu đề cột mốc..."
+                              aria-label="Tiêu đề cột mốc"
+                              class="flex-1 min-w-0 text-xs sm:text-sm font-semibold text-[var(--p-text-color,#111111)] bg-[var(--p-surface-50,#FAFAFA)] border border-[var(--p-content-border-color,#EAEAE6)] rounded-lg px-3 py-1.5 focus:bg-[var(--p-surface-0,#FFFFFF)] focus:border-[var(--p-primary-color,#246B4A)] focus:outline-none focus:ring-1 focus:ring-[var(--p-primary-color,#246B4A)]/20"
+                            />
+                            @if (scopeStatus === 'KEPT') {
+                              <span
+                                [attr.data-testid]="'dialog-milestone-scope-badge-' + idx"
+                                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border border-[var(--p-primary-color,#246B4A)]/30 bg-[var(--p-primary-50,#EBF3EE)] text-[var(--p-primary-color,#246B4A)] shrink-0"
+                              >
+                                <lucide-icon name="check-circle-2" [size]="12" aria-hidden="true" />
+                                <span>Giữ lại</span>
+                              </span>
+                            } @else if (scopeStatus === 'DEFERRED') {
+                              <span
+                                [attr.data-testid]="'dialog-milestone-scope-badge-' + idx"
+                                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border border-amber-600/35 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 shrink-0"
+                              >
+                                <lucide-icon name="clock" [size]="12" aria-hidden="true" />
+                                <span>Hoãn lại (PENDING)</span>
+                              </span>
+                            }
+                          </div>
+
+                          <div class="flex items-center gap-1 shrink-0">
+                            <button
+                              type="button"
+                              (click)="onMoveMilestone(idx, 'UP')"
+                              [disabled]="idx === 0"
+                              [attr.data-testid]="'milestone-up-btn-' + idx"
+                              aria-label="Di chuyển cột mốc lên"
+                              class="p-1.5 rounded-md text-[var(--p-text-muted-color,#777773)] hover:text-[var(--p-text-color,#111111)] hover:bg-[var(--p-surface-100,#F5F5F3)] disabled:opacity-30 cursor-pointer transition-colors"
+                            >
+                              <lucide-icon name="arrow-up" [size]="14" aria-hidden="true" />
+                            </button>
+                            <button
+                              type="button"
+                              (click)="onMoveMilestone(idx, 'DOWN')"
+                              [disabled]="idx === editableMilestones().length - 1"
+                              [attr.data-testid]="'milestone-down-btn-' + idx"
+                              aria-label="Di chuyển cột mốc xuống"
+                              class="p-1.5 rounded-md text-[var(--p-text-muted-color,#777773)] hover:text-[var(--p-text-color,#111111)] hover:bg-[var(--p-surface-100,#F5F5F3)] disabled:opacity-30 cursor-pointer transition-colors"
+                            >
+                              <lucide-icon name="arrow-down" [size]="14" aria-hidden="true" />
+                            </button>
+                            <button
+                              type="button"
+                              (click)="onRemoveMilestone(idx)"
+                              [attr.data-testid]="'milestone-delete-btn-' + idx"
+                              aria-label="Xóa cột mốc"
+                              class="p-1.5 rounded-md text-[var(--p-text-muted-color,#999999)] hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/30 cursor-pointer transition-colors"
+                            >
+                              <lucide-icon name="trash-2" [size]="14" aria-hidden="true" />
+                            </button>
+                          </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-start">
+                          <div class="sm:col-span-9">
+                            <textarea
+                              rows="2"
+                              [attr.data-testid]="'milestone-desc-input-' + idx"
+                              [ngModel]="ms.description ?? ''"
+                              (ngModelChange)="onDescriptionChange(idx, $event)"
+                              placeholder="Mô tả mục tiêu đầu ra của cột mốc..."
+                              aria-label="Mô tả cột mốc"
+                              class="w-full text-xs text-[var(--p-text-muted-color,#555555)] bg-[var(--p-surface-50,#FAFAFA)] border border-[var(--p-content-border-color,#EAEAE6)] rounded-lg p-2.5 focus:bg-[var(--p-surface-0,#FFFFFF)] focus:border-[var(--p-primary-color,#246B4A)] focus:outline-none focus:ring-1 focus:ring-[var(--p-primary-color,#246B4A)]/20 resize-none"
+                            ></textarea>
+                          </div>
+
+                          <div class="sm:col-span-3">
+                            <div class="flex items-center gap-1.5 sm:mt-1">
+                              <input
+                                type="number"
+                                min="0.5"
+                                max="200"
+                                step="0.5"
+                                [attr.data-testid]="'milestone-hours-input-' + idx"
+                                [ngModel]="getMilestoneHours(idx)"
+                                (ngModelChange)="onMilestoneHoursChange(idx, $event)"
+                                aria-label="Thời lượng ước tính (giờ)"
+                                class="w-20 font-mono text-xs font-semibold text-[var(--p-text-color,#111111)] bg-[var(--p-surface-50,#FAFAFA)] border border-[var(--p-content-border-color,#EAEAE6)] rounded-lg px-2.5 py-1.5 focus:bg-[var(--p-surface-0,#FFFFFF)] focus:border-[var(--p-primary-color,#246B4A)] focus:outline-none focus:ring-1 focus:ring-[var(--p-primary-color,#246B4A)]/20"
+                              />
+                              <span class="text-xs text-[var(--p-text-muted-color,#777773)] shrink-0 font-sans">giờ ước tính</span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    }
+                  </div>
+                }
+              </section>
+            }
+          </div>
+        } @else {
+          <!-- GRACEFUL FLAT-LIST FALLBACK FOR LEGACY ROADMAPS WITHOUT PHASE_NAME -->
+          <div data-testid="milestones-flat-list" class="space-y-3.5">
+            @for (ms of editableMilestones(); track idx; let idx = $index) {
+              @let scopeStatus = roadmapService.getMilestoneScopeStatus(ms);
+              <div
+                [attr.data-testid]="'editable-milestone-card-' + idx"
+                class="rounded-xl border border-[var(--p-content-border-color,#EAEAE6)] bg-[var(--p-surface-0,#FFFFFF)] p-4 sm:p-5 space-y-4 shadow-2xs hover:border-[var(--p-primary-color,#246B4A)]/40 transition-all"
+              >
+                <div class="flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-2.5 flex-1 min-w-0">
+                    <span class="w-6 h-6 rounded-md bg-[var(--p-primary-50,#F4F9F6)] text-[var(--p-primary-color,#246B4A)] font-mono text-xs font-semibold flex items-center justify-center shrink-0 border border-[var(--p-primary-color,#246B4A)]/20">
+                      {{ idx + 1 }}
+                    </span>
+                    <input
+                      type="text"
+                      [attr.data-testid]="'milestone-title-input-' + idx"
+                      [ngModel]="ms.title"
+                      (ngModelChange)="onTitleChange(idx, $event)"
+                      placeholder="Tiêu đề cột mốc..."
+                      aria-label="Tiêu đề cột mốc"
+                      class="flex-1 min-w-0 text-xs sm:text-sm font-semibold text-[var(--p-text-color,#111111)] bg-[var(--p-surface-50,#FAFAFA)] border border-[var(--p-content-border-color,#EAEAE6)] rounded-lg px-3 py-1.5 focus:bg-[var(--p-surface-0,#FFFFFF)] focus:border-[var(--p-primary-color,#246B4A)] focus:outline-none focus:ring-1 focus:ring-[var(--p-primary-color,#246B4A)]/20"
+                    />
+                    @if (scopeStatus === 'KEPT') {
+                      <span
+                        [attr.data-testid]="'dialog-milestone-scope-badge-' + idx"
+                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border border-[var(--p-primary-color,#246B4A)]/30 bg-[var(--p-primary-50,#EBF3EE)] text-[var(--p-primary-color,#246B4A)] shrink-0"
+                      >
+                        <lucide-icon name="check-circle-2" [size]="12" aria-hidden="true" />
+                        <span>Giữ lại</span>
+                      </span>
+                    } @else if (scopeStatus === 'DEFERRED') {
+                      <span
+                        [attr.data-testid]="'dialog-milestone-scope-badge-' + idx"
+                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border border-amber-600/35 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 shrink-0"
+                      >
+                        <lucide-icon name="clock" [size]="12" aria-hidden="true" />
+                        <span>Hoãn lại (PENDING)</span>
+                      </span>
+                    }
+                  </div>
+
+                  <!-- Reorder & Delete Controls -->
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      (click)="onMoveMilestone(idx, 'UP')"
+                      [disabled]="idx === 0"
+                      [attr.data-testid]="'milestone-up-btn-' + idx"
+                      aria-label="Di chuyển cột mốc lên"
+                      class="p-1.5 rounded-md text-[var(--p-text-muted-color,#777773)] hover:text-[var(--p-text-color,#111111)] hover:bg-[var(--p-surface-100,#F5F5F3)] disabled:opacity-30 cursor-pointer transition-colors"
+                    >
+                      <lucide-icon name="arrow-up" [size]="14" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      (click)="onMoveMilestone(idx, 'DOWN')"
+                      [disabled]="idx === editableMilestones().length - 1"
+                      [attr.data-testid]="'milestone-down-btn-' + idx"
+                      aria-label="Di chuyển cột mốc xuống"
+                      class="p-1.5 rounded-md text-[var(--p-text-muted-color,#777773)] hover:text-[var(--p-text-color,#111111)] hover:bg-[var(--p-surface-100,#F5F5F3)] disabled:opacity-30 cursor-pointer transition-colors"
+                    >
+                      <lucide-icon name="arrow-down" [size]="14" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      (click)="onRemoveMilestone(idx)"
+                      [attr.data-testid]="'milestone-delete-btn-' + idx"
+                      aria-label="Xóa cột mốc"
+                      class="p-1.5 rounded-md text-[var(--p-text-muted-color,#999999)] hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/30 cursor-pointer transition-colors"
+                    >
+                      <lucide-icon name="trash-2" [size]="14" aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-start">
+                  <div class="sm:col-span-9">
+                    <textarea
+                      rows="2"
+                      [attr.data-testid]="'milestone-desc-input-' + idx"
+                      [ngModel]="ms.description ?? ''"
+                      (ngModelChange)="onDescriptionChange(idx, $event)"
+                      placeholder="Mô tả mục tiêu đầu ra của cột mốc..."
+                      aria-label="Mô tả cột mốc"
+                      class="w-full text-xs text-[var(--p-text-muted-color,#555555)] bg-[var(--p-surface-50,#FAFAFA)] border border-[var(--p-content-border-color,#EAEAE6)] rounded-lg p-2.5 focus:bg-[var(--p-surface-0,#FFFFFF)] focus:border-[var(--p-primary-color,#246B4A)] focus:outline-none focus:ring-1 focus:ring-[var(--p-primary-color,#246B4A)]/20 resize-none"
+                    ></textarea>
+                  </div>
+
+                  <div class="sm:col-span-3">
+                    <div class="flex items-center gap-1.5 sm:mt-1">
+                      <input
+                        type="number"
+                        min="0.5"
+                        max="200"
+                        step="0.5"
+                        [attr.data-testid]="'milestone-hours-input-' + idx"
+                        [ngModel]="getMilestoneHours(idx)"
+                        (ngModelChange)="onMilestoneHoursChange(idx, $event)"
+                        aria-label="Thời lượng ước tính (giờ)"
+                        class="w-20 font-mono text-xs font-semibold text-[var(--p-text-color,#111111)] bg-[var(--p-surface-50,#FAFAFA)] border border-[var(--p-content-border-color,#EAEAE6)] rounded-lg px-2.5 py-1.5 focus:bg-[var(--p-surface-0,#FFFFFF)] focus:border-[var(--p-primary-color,#246B4A)] focus:outline-none focus:ring-1 focus:ring-[var(--p-primary-color,#246B4A)]/20"
+                      />
+                      <span class="text-xs text-[var(--p-text-muted-color,#777773)] shrink-0 font-sans">giờ ước tính</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    }
+  </div>
+
+  <!-- PART C: PINNED STICKY ACTION FOOTER -->
+  <div class="px-4 sm:px-8 py-3.5 bg-[var(--p-surface-0,#FFFFFF)] border-t border-[var(--p-content-border-color,#EAEAE6)] flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
+    <button
+      type="button"
+      (click)="onBack()"
+      data-testid="milestone-back-btn"
+      class="w-full sm:w-auto px-4 py-2 rounded-full text-xs font-medium text-[var(--p-text-muted-color,#555555)] hover:text-[var(--p-text-color,#111111)] hover:bg-[var(--p-surface-100,#F3F3F1)] transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5"
+    >
+      <span class="font-mono" aria-hidden="true">←</span>
+      <span>Quay lại Bước 2</span>
+    </button>
+
+    <div class="flex flex-col sm:flex-row items-center gap-2.5 w-full sm:w-auto">
+      <button
+        type="button"
+        (click)="onSaveMilestones()"
+        [disabled]="roadmapService.saving() || roadmapService.isGeneratingStream()"
+        data-testid="save-milestones-btn"
+        class="w-full sm:w-auto px-4 py-2 rounded-full text-xs font-semibold text-[var(--p-text-color,#111111)] bg-[var(--p-surface-0,#FFFFFF)] hover:bg-[var(--p-surface-100,#F3F3F1)] border border-[var(--p-content-border-color,#DCDCDC)] disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer shadow-2xs"
+      >
+        Lưu chỉnh sửa Cột mốc
+      </button>
+
+      <button
+        type="button"
+        (click)="onApproveMilestones()"
+        [disabled]="
+          roadmapService.saving() ||
+          roadmapService.isApprovingMilestones() ||
+          roadmapService.isGeneratingStream() ||
+          roadmapService.isPreliminaryUnschedulable()
+        "
+        data-testid="approve-milestones-btn"
+        class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full bg-[var(--p-primary-color,#246B4A)] hover:bg-[var(--p-primary-hover-color,#1B5338)] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer shadow-xs"
+      >
+        <span>Phê duyệt Cột mốc Cấp 1 &amp; Xếp lịch</span>
+        <span class="font-mono text-xs" aria-hidden="true">→</span>
+      </button>
+    </div>
+  </div>
+</div>
