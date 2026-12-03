@@ -1,0 +1,14 @@
+{
+  "prompt_tokens": 503382,
+  "output_tokens": 417999,
+  "est_usd": 1.196,
+  "part_a_prompt_tokens": 347063,
+  "part_a_output_tokens": 138314,
+  "part_a_usd": 0.4499,
+  "part_b_gen_prompt_tokens": 109696,
+  "part_b_gen_output_tokens": 265852,
+  "part_b_judge_prompt_tokens": 46623,
+  "part_b_judge_output_tokens": 13833,
+  "part_b_usd": 0.7461,
+  "calls": 214
+}

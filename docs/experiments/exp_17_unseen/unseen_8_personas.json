@@ -1,0 +1,379 @@
+[
+  {
+    "pid": "U1_rust_wasm_visual",
+    "topic": "WebAssembly & Rust cho xử lý ảnh trên trình duyệt",
+    "opt": 40,
+    "daily": 80,
+    "slots_desc": "tối T2, T4, T6 mỗi buổi 80 phút (20:00-21:20)",
+    "prefs": "thích thực hành trực quan trên Canvas kết hợp benchmark code, không thích đọc đặc tả dài",
+    "pref_types": [
+      "PRACTICE",
+      "PROJECT"
+    ],
+    "weak": "quản lý bộ nhớ tuyến tính WASM và zero-copy ImageData",
+    "weak_kw": [
+      "bộ nhớ tuyến tính",
+      "linear memory",
+      "zero-copy",
+      "imagedata",
+      "wasm memory"
+    ],
+    "m1": [
+      "Biên dịch Rust sang WASM và Linear Memory",
+      [
+        "Thiết lập wasm-pack và gọi hàm Rust từ JS",
+        "Truyền buffer ảnh qua bộ nhớ tuyến tính WASM zero-copy",
+        "Hiển thị kết quả biến đổi pixel lên HTML Canvas"
+      ],
+      [
+        "wasm-bindgen",
+        "quản lý bộ nhớ tuyến tính WASM và zero-copy ImageData",
+        "canvas"
+      ]
+    ],
+    "m2": [
+      "Tối ưu bộ lọc ảnh với WASM SIMD128",
+      [
+        "Cài đặt bộ lọc Gaussian blur thao tác trực tiếp trên bộ nhớ tuyến tính zero-copy",
+        "Tăng tốc vòng lặp pixel bằng WASM SIMD128",
+        "Đo FPS so sánh Rust WASM và JavaScript thuần"
+      ],
+      [
+        "wasm simd128",
+        "quản lý bộ nhớ tuyến tính WASM và zero-copy ImageData",
+        "benchmark"
+      ]
+    ],
+    "review_strength": "Chạy tốt các ví dụ vẽ Canvas, giữ đều nhịp 2 phiên 40 phút mỗi tối."
+  },
+  {
+    "pid": "U2_jlpt_n2_commuter",
+    "topic": "Luyện thi JLPT N2 Đọc hiểu & Nghe hiểu cấp tốc",
+    "opt": 25,
+    "daily": 50,
+    "slots_desc": "hai phiên ngắn 25 phút mỗi ngày khi đi làm sáng và tối (T2-T6)",
+    "prefs": "thích bài tập luyện đề ngắn, shadowing audio nhanh, không thích học lý thuyết ngữ pháp dài",
+    "pref_types": [
+      "PRACTICE",
+      "REVIEW"
+    ],
+    "weak": "đọc hiểu đoạn trung và nhận diện ý chính tác giả",
+    "weak_kw": [
+      "đoạn trung",
+      "ý chính",
+      "đọc hiểu",
+      "tác giả",
+      "chubun"
+    ],
+    "m1": [
+      "Chiến thuật đọc hiểu đoạn ngắn và đoạn trung N2",
+      [
+        "Xác định từ nối chuyển ý và câu chủ đề trong đoạn ngắn",
+        "Đọc hiểu đoạn trung và nhận diện ý chính tác giả dưới áp lực thời gian",
+        "Loại trừ đáp án nhiễu phổ biến trong đề JLPT N2"
+      ],
+      [
+        "đọc hiểu đoạn trung và nhận diện ý chính tác giả",
+        "từ nối logic",
+        "bấm giờ đọc"
+      ]
+    ],
+    "m2": [
+      "Nghe hiểu điểm chính và đọc hiểu đối chiếu văn bản",
+      [
+        "Ghi chú nhanh từ khóa khi nghe hiểu điểm chính (Point Comprehension)",
+        "Củng cố đọc hiểu đoạn trung và nhận diện ý chính tác giả trong bài đối chiếu 2 văn bản",
+        "Chữa lỗi sai sau bài mini-test 25 phút"
+      ],
+      [
+        "nghe điểm chính",
+        "đọc hiểu đoạn trung và nhận diện ý chính tác giả",
+        "đối chiếu văn bản"
+      ]
+    ],
+    "review_strength": "Duy trì rất đều 2 khung 25 phút lúc di chuyển, phản xạ nghe ứng đáp nhanh tiến bộ rõ."
+  },
+  {
+    "pid": "U3_ifrs_case_study",
+    "topic": "Kế toán tài chính theo chuẩn mực quốc tế IFRS",
+    "opt": 60,
+    "daily": 120,
+    "slots_desc": "tối T3, T5 (20:00-22:00) và sáng T7 (09:00-11:00)",
+    "prefs": "thích học qua case study báo cáo tài chính thực tế và bài tập định khoản chuyển đổi VAS-IFRS",
+    "pref_types": [
+      "PRACTICE",
+      "PROJECT"
+    ],
+    "weak": "ghi nhận doanh thu 5 bước theo IFRS 15",
+    "weak_kw": [
+      "ifrs 15",
+      "doanh thu",
+      "5 bước",
+      "nghĩa vụ thực hiện",
+      "revenue"
+    ],
+    "m1": [
+      "Khung khái niệm IFRS và ghi nhận doanh thu IFRS 15",
+      [
+        "Phân tích khung khái niệm và cấu trúc báo cáo IAS 1",
+        "Áp dụng mô hình ghi nhận doanh thu 5 bước theo IFRS 15 cho hợp đồng đa thành phần",
+        "Lập bút toán điều chỉnh doanh thu từ VAS sang IFRS 15"
+      ],
+      [
+        "ias 1",
+        "ghi nhận doanh thu 5 bước theo IFRS 15",
+        "chuyển đổi vas-ifrs"
+      ]
+    ],
+    "m2": [
+      "Kế toán thuê tài sản IFRS 16 và suy giảm tài sản IAS 36",
+      [
+        "Tính toán tài sản quyền sử dụng (ROU) và nợ thuê tài chính theo IFRS 16",
+        "Phân tích case study hợp đồng phức hợp kết hợp ghi nhận doanh thu 5 bước theo IFRS 15 và thuê tài sản",
+        "Kiểm tra dấu hiệu suy giảm giá trị tài sản theo IAS 36"
+      ],
+      [
+        "ifrs 16",
+        "ghi nhận doanh thu 5 bước theo IFRS 15",
+        "ias 36"
+      ]
+    ],
+    "review_strength": "Nắm chắc bút toán VAS và hoàn thành đầy đủ các bảng đối chiếu Excel hàng tuần."
+  },
+  {
+    "pid": "U4_cardiology_active_recall",
+    "topic": "Giải phẫu & Sinh lý hệ tim mạch (Y khoa năm 2)",
+    "opt": 50,
+    "daily": 100,
+    "slots_desc": "tối T2, T4, T6 (19:30-21:10) và chiều CN (15:00-16:40)",
+    "prefs": "thích ôn tập active recall bằng flashcard, vẽ sơ đồ cơ chế sinh lý và tự kiểm tra câu hỏi ngắn",
+    "pref_types": [
+      "REVIEW",
+      "THEORY"
+    ],
+    "weak": "chu chuyển tim trên đồ thị Wiggers và tiếng tim",
+    "weak_kw": [
+      "wiggers",
+      "chu chuyển tim",
+      "tiếng tim",
+      "tâm thu",
+      "tâm trương"
+    ],
+    "m1": [
+      "Giải phẫu tim và sinh lý chu chuyển tim",
+      [
+        "Mô tả giải phẫu 4 buồng tim, van tim và mạch vành",
+        "Phân tích 4 pha chu chuyển tim trên đồ thị Wiggers và tiếng tim T1/T2",
+        "Giải thích cơ chế điện thế hoạt động tế bào cơ tim"
+      ],
+      [
+        "giải phẫu van tim",
+        "chu chuyển tim trên đồ thị Wiggers và tiếng tim",
+        "điện sinh lý tim"
+      ]
+    ],
+    "m2": [
+      "Điều hòa cung lượng tim và huyết áp động mạch",
+      [
+        "Vận dụng định luật Frank-Starling và tiền tải/hậu tải",
+        "Liên hệ thay đổi áp suất buồng tim trong chu chuyển tim trên đồ thị Wiggers và tiếng tim bệnh lý",
+        "Trình bày phản xạ áp thụ quan và hệ RAAS điều hòa huyết áp"
+      ],
+      [
+        "frank-starling",
+        "chu chuyển tim trên đồ thị Wiggers và tiếng tim",
+        "raas"
+      ]
+    ],
+    "review_strength": "Chăm chỉ ôn flashcard đều đặn và ghi nhớ tốt giải phẫu mạch vành."
+  },
+  {
+    "pid": "U5_macro_econ_essay",
+    "topic": "Kinh tế vĩ mô nâng cao: Chính sách tiền tệ & Lạm phát",
+    "opt": 75,
+    "daily": 150,
+    "slots_desc": "sáng T7 và CN (08:30-11:00), mỗi tuần 2 buổi tập trung sâu",
+    "prefs": "ưu tiên lý thuyết kinh tế học chuẩn mực, đọc tài liệu chính sách và viết bài luận phân tích sâu",
+    "pref_types": [
+      "REVIEW",
+      "THEORY"
+    ],
+    "weak": "cơ chế truyền dẫn lãi suất và quy tắc Taylor",
+    "weak_kw": [
+      "truyền dẫn",
+      "lãi suất",
+      "taylor",
+      "chính sách tiền tệ",
+      "transmission"
+    ],
+    "m1": [
+      "Mô hình IS-LM mở rộng và chính sách tiền tệ",
+      [
+        "Phân tích cân bằng đồng thời thị trường hàng hóa và tiền tệ",
+        "Trình bày cơ chế truyền dẫn lãi suất và quy tắc Taylor của Ngân hàng Trung ương",
+        "So sánh hiệu lực chính sách tài khóa và tiền tệ trong nền kinh tế mở"
+      ],
+      [
+        "is-lm-bp",
+        "cơ chế truyền dẫn lãi suất và quy tắc Taylor",
+        "chính sách tài khóa"
+      ]
+    ],
+    "m2": [
+      "Động lực lạm phát, kỳ vọng và ổn định chu kỳ kinh tế",
+      [
+        "Phân tích đường cong Phillips có kỳ vọng lạm phát",
+        "Viết tiểu luận đánh giá độ trễ cơ chế truyền dẫn lãi suất và quy tắc Taylor trong đợt thắt chặt 2022-2024",
+        "Đánh giá đánh đổi giữa kiềm chế lạm phát và suy thoái sản lượng"
+      ],
+      [
+        "phillips curve",
+        "cơ chế truyền dẫn lãi suất và quy tắc Taylor",
+        "kỳ vọng lạm phát"
+      ]
+    ],
+    "review_strength": "Viết phân tích lập luận chặt chẽ, duy trì tốt 2 buổi đọc sâu cuối tuần."
+  },
+  {
+    "pid": "U6_kafka_hands_on",
+    "topic": "Kiến trúc Event-Driven với Apache Kafka & Schema Registry",
+    "opt": 90,
+    "daily": 180,
+    "slots_desc": "tối T3, T5 (19:30-22:30) mỗi buổi 3 giờ tập trung lab",
+    "prefs": "thích thực hành hands-on dựng Docker lab, viết code producer/consumer và test lỗi thật",
+    "pref_types": [
+      "PRACTICE",
+      "PROJECT"
+    ],
+    "weak": "consumer group rebalancing và exactly-once semantics",
+    "weak_kw": [
+      "rebalancing",
+      "exactly-once",
+      "eos",
+      "consumer group",
+      "offset"
+    ],
+    "m1": [
+      "Cụm Kafka KRaft, Partitioning và Consumer Group",
+      [
+        "Triển khai cụm Kafka 3 broker bằng Docker Compose",
+        "Xử lý consumer group rebalancing và exactly-once semantics khi thêm/tắt consumer",
+        "Thiết kế partition key đảm bảo thứ tự sự kiện theo thực thể"
+      ],
+      [
+        "kafka kraft",
+        "consumer group rebalancing và exactly-once semantics",
+        "partitioning"
+      ]
+    ],
+    "m2": [
+      "Schema Registry, Dead-Letter Topic và Giám sát Lag",
+      [
+        "Tích hợp Avro Schema Registry kiểm tra backward compatibility",
+        "Xây dựng luồng xử lý giao dịch chống trùng lặp kết hợp consumer group rebalancing và exactly-once semantics",
+        "Cấu hình Dead-Letter Topic và cảnh báo consumer lag"
+      ],
+      [
+        "schema registry",
+        "consumer group rebalancing và exactly-once semantics",
+        "dead-letter topic"
+      ]
+    ],
+    "review_strength": "Triển khai Docker lab nhanh, code producer/consumer gọn và kiểm thử lỗi rất kỹ."
+  },
+  {
+    "pid": "U7_delf_b2_speaking",
+    "topic": "Luyện viết luận & phỏng vấn DELF B2 tiếng Pháp",
+    "opt": 30,
+    "daily": 60,
+    "slots_desc": "buổi sáng sớm 06:30-07:30 từ T2 đến T6",
+    "prefs": "thích bài tập thực hành nói ghi âm ngắn, phản biện theo tình huống và sửa lỗi cụ thể",
+    "pref_types": [
+      "PRACTICE",
+      "REVIEW"
+    ],
+    "weak": "lập luận phản biện và từ nối logic tiếng Pháp",
+    "weak_kw": [
+      "phản biện",
+      "từ nối",
+      "connecteur",
+      "lập luận",
+      "antithèse",
+      "tranh biện"
+    ],
+    "m1": [
+      "Cấu trúc trình bày quan điểm DELF B2 (Production Orale)",
+      [
+        "Xác định vấn đề cốt lõi (problématique) từ bài báo ngắn trong 10 phút",
+        "Xây dựng lập luận phản biện và từ nối logic tiếng Pháp cho bài nói 7 phút",
+        "Ghi âm bài trình bày và tự chấm tiêu chí phát âm/mạch lạc"
+      ],
+      [
+        "problématique",
+        "lập luận phản biện và từ nối logic tiếng Pháp",
+        "production orale"
+      ]
+    ],
+    "m2": [
+      "Viết thư nghị luận và tranh biện trực tiếp với giám khảo",
+      [
+        "Viết thư trang trọng trình bày kiến nghị (250 từ)",
+        "Thực hành trả lời câu hỏi chất vấn sử dụng lập luận phản biện và từ nối logic tiếng Pháp",
+        "Rà soát lỗi ngữ pháp subjonctif và cấu trúc câu phức"
+      ],
+      [
+        "lettre formelle",
+        "lập luận phản biện và từ nối logic tiếng Pháp",
+        "débat"
+      ]
+    ],
+    "review_strength": "Giữ đều thói quen học 6h30 sáng, vốn từ vựng chủ đề xã hội khá phong phú."
+  },
+  {
+    "pid": "U8_powerbi_evening_short",
+    "topic": "Phân tích dữ liệu kinh doanh & Dashboard Power BI",
+    "opt": 35,
+    "daily": 70,
+    "slots_desc": "tối T2-T5 từ 20:30-21:40 sau giờ làm việc",
+    "prefs": "thích bài tập thực hành trực tiếp trên file dữ liệu mẫu Power BI, từng bước ngắn gọn dễ làm theo",
+    "pref_types": [
+      "PRACTICE",
+      "PROJECT"
+    ],
+    "weak": "ngữ cảnh lọc Filter Context và hàm CALCULATE trong DAX",
+    "weak_kw": [
+      "filter context",
+      "calculate",
+      "ngữ cảnh lọc",
+      "dax",
+      "time intelligence"
+    ],
+    "m1": [
+      "Power Query và Mô hình hóa Star Schema",
+      [
+        "Làm sạch và chuẩn hóa bảng bán hàng bằng Power Query",
+        "Thiết kế quan hệ 1-nhiều chuẩn Star Schema và bảng Date Table",
+        "Hiểu tác động của mô hình lên ngữ cảnh lọc Filter Context và hàm CALCULATE trong DAX"
+      ],
+      [
+        "power query",
+        "star schema",
+        "ngữ cảnh lọc Filter Context và hàm CALCULATE trong DAX"
+      ]
+    ],
+    "m2": [
+      "Công thức DAX nâng cao và Thiết kế Dashboard KPI",
+      [
+        "Viết các measure tính doanh thu YoY/MoM bằng ngữ cảnh lọc Filter Context và hàm CALCULATE trong DAX",
+        "Thiết kế trang Dashboard KPI có slicer, drill-through và tooltip",
+        "Kiểm tra đối chiếu số liệu Dashboard với báo cáo Excel gốc"
+      ],
+      [
+        "ngữ cảnh lọc Filter Context và hàm CALCULATE trong DAX",
+        "dashboard kpi",
+        "time intelligence"
+      ]
+    ],
+    "review_strength": "Chăm chỉ thực hành buổi tối đều đặn, thao tác Power Query làm sạch bảng rất nhanh."
+  }
+]
