@@ -1,0 +1,38 @@
+@startuml
+title FocusFlow Azure staging (proposed; not yet verified live)
+node "Internet" {
+  actor Learner
+  cloud UptimeRobot
+  cloud "GitHub Actions" as GHA
+  cloud GHCR
+}
+node "Azure VM — Ubuntu 24.04" {
+  component "Caddy — host :80/:443" as Caddy
+  frame "Docker Compose: focusflow-internal" {
+    component "frontend\nnginx :8080\nhost 127.0.0.1:8080" as frontend
+    node "backend — Supervisord" {
+      component "Uvicorn :8000" as API
+      component "Taskiq worker" as worker
+      component "Taskiq scheduler (one)" as scheduler
+    }
+    database "postgres\nPostgreSQL 16 + pgvector" as postgres
+    database "redis\nRedis 7 / AOF" as redis
+    component "migrate (one-shot profile)\nAlembic upgrade head" as migrate
+  }
+}
+Learner --> Caddy : HTTPS
+UptimeRobot --> Caddy : /api/health
+Caddy --> frontend : HTTP / SSE
+frontend --> API : /api, no buffering
+API --> postgres
+worker --> postgres
+migrate --> postgres
+API --> redis
+worker --> redis
+scheduler --> redis
+GHA --> GHCR : publish scanned image
+GHA --> Caddy : runner smoke HTTPS
+GHA --> migrate : SSH deploy.sh
+GHCR --> frontend : pull
+GHCR --> API : pull backend image
+@enduml

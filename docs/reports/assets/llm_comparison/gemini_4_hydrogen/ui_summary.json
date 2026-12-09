@@ -1,0 +1,12 @@
+{
+  "model_tag": "gemini_4_hydrogen",
+  "started_at": "2026-12-04T17:53:21.366Z",
+  "steps": {
+    "clarify_generate_ms": 6378,
+    "milestones_generate_ms": 15389,
+    "tasks_generate_ms": 11875
+  },
+  "status": "SUCCESS",
+  "error": null,
+  "finished_at": "2026-12-04T17:54:02.658Z"
+}
