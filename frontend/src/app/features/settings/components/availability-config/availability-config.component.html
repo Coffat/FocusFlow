@@ -280,7 +280,7 @@
                 class="w-full px-3 py-2 rounded-lg border border-[#EAE8E7] bg-white text-xs text-[#1B1C1C] focus:outline-none focus:border-[#246B4A] cursor-pointer"
               >
                 <option value="NONE">Chỉ dùng nội bộ FocusFlow</option>
-                <option value="EXPORT_ICS">Xuất WebCal feed (.ics)</option>
+                <option value="EXPORT_ICS">Xuất liên kết đồng bộ lịch (.ics)</option>
                 <option value="CONNECTED">Đồng bộ tự động Google Calendar</option>
               </select>
             </div>
@@ -340,7 +340,7 @@
                   Xác nhận Chế độ Nguồn Thời Gian Rảnh Chủ Đạo
                 </h3>
                 <p class="text-xs text-[#656464] leading-relaxed">
-                  Bạn đang đồng thời cấu hình <strong>Rảnh Lai thủ công (Mode A/B)</strong> và bật <strong>Đồng bộ tự động Google Calendar (CONNECTED)</strong>. Vui lòng chọn 1 chế độ chủ đạo để bộ xếp lịch tất định áp dụng:
+                  Bạn đang đồng thời cấu hình <strong>Lịch rảnh thủ công</strong> và bật <strong>Đồng bộ tự động Google Calendar</strong>. Vui lòng chọn 1 chế độ chính để hệ thống sắp xếp lịch chính xác:
                 </p>
               </div>
             </div>
@@ -353,13 +353,13 @@
                 class="p-3.5 rounded-xl border border-[#EAE8E7] bg-white hover:border-[#246B4A] hover:bg-emerald-50/40 text-left transition-all cursor-pointer space-y-1.5"
               >
                 <div class="text-xs font-bold text-[#1B1C1C] flex items-center justify-between gap-2">
-                  <span>1. Dùng Rảnh Lai thủ công (Mode A/B)</span>
+                  <span>1. Dùng Lịch rảnh thủ công</span>
                   <span class="font-mono text-[10px] px-2 py-0.5 rounded bg-emerald-50 text-[#246B4A] border border-emerald-200">
-                    Mode A/B
+                    Thủ công
                   </span>
                 </div>
                 <p class="text-[11px] text-[#656464] leading-relaxed">
-                  Vô hiệu hóa đồng bộ lịch tự động (<code>calendarIntegrationMode = 'NONE'</code>) và xếp lịch theo đúng Quỹ giờ / Khung giờ Rảnh Lai bạn đã thiết lập.
+                  Tắt đồng bộ lịch ngoài và xếp lịch theo đúng Quỹ giờ / Khung giờ rảnh bạn đã thiết lập.
                 </p>
               </button>
 
@@ -370,13 +370,13 @@
                 class="p-3.5 rounded-xl border border-[#246B4A]/40 bg-white hover:border-[#246B4A] hover:bg-emerald-50/40 text-left transition-all cursor-pointer space-y-1.5"
               >
                 <div class="text-xs font-bold text-[#246B4A] flex items-center justify-between gap-2">
-                  <span>2. Dùng Đồng bộ Google Calendar (CONNECTED)</span>
+                  <span>2. Dùng Đồng bộ Google Calendar</span>
                   <span class="font-mono text-[10px] px-2 py-0.5 rounded bg-[#246B4A] text-white">
-                    Google Sync
+                    Google Calendar
                   </span>
                 </div>
                 <p class="text-[11px] text-[#656464] leading-relaxed">
-                  Hệ thống sẽ lấy khung giờ cho phép trong ngày trừ đi khoảng bận của Google Calendar và sắp xếp theo khung giờ cố định giống Mode B (vô hiệu hóa việc dùng riêng lẻ quỹ giờ Rảnh Lai).
+                  Hệ thống sẽ lấy khung giờ cho phép trong ngày trừ đi khoảng bận của Google Calendar và sắp xếp theo khung giờ cố định (không dùng riêng lẻ quỹ giờ thủ công).
                 </p>
               </button>
             </div>
@@ -392,9 +392,9 @@
             <div class="flex items-start gap-2.5 text-xs text-[#246B4A]">
               <lucide-icon name="check-circle-2" [size]="17" class="shrink-0 mt-0.5"></lucide-icon>
               <div class="space-y-0.5">
-                <div class="font-bold">Đang dùng Đồng bộ Google Calendar (CONNECTED) làm chế độ chủ đạo</div>
+                <div class="font-bold">Đang dùng Đồng bộ Google Calendar làm chế độ chính</div>
                 <p class="text-[11px] text-[#1B1C1C]/80 leading-relaxed">
-                  Hệ thống lấy khung giờ cho phép trong ngày ({{ service.allowedWindow().start }} – {{ service.allowedWindow().end }}) trừ đi khoảng bận trên Google Calendar và xếp theo khung giờ cố định giống Mode B (quỹ giờ Rảnh Lai riêng lẻ đang được bỏ qua).
+                  Hệ thống lấy khung giờ cho phép trong ngày ({{ service.allowedWindow().start }} – {{ service.allowedWindow().end }}) trừ đi khoảng bận trên Google Calendar và xếp theo khung giờ cố định (quỹ giờ thủ công riêng lẻ đang được bỏ qua).
                 </p>
               </div>
             </div>
@@ -404,7 +404,7 @@
               (click)="chooseManualHybridPrimaryMode()"
               class="px-3.5 py-1.5 rounded-full bg-white border border-emerald-300 text-[#246B4A] hover:bg-emerald-100 text-xs font-semibold transition-colors cursor-pointer shrink-0"
             >
-              Chuyển sang Rảnh Lai thủ công
+              Chuyển sang Lịch rảnh thủ công
             </button>
           </section>
         }
@@ -845,7 +845,7 @@
     <!-- Sticky Bottom Action Bar -->
     <footer class="sticky bottom-4 z-20 bg-white/95 backdrop-blur-md rounded-2xl border border-[#EAE8E7] p-4 sm:p-5 shadow-lg space-y-3">
       @if (service.errorMessage()) {
-        <div role="alert" class="p-3 rounded-xl border border-rose-200 bg-rose-50 text-xs text-[#BA1A1A] flex items-center justify-between">
+        <div role="alert" class="p-3 rounded-xl border border-[var(--error)]/30 bg-[var(--error-soft)] text-xs text-[var(--error)] flex items-center justify-between">
           <div class="flex items-center gap-2">
             <lucide-icon name="alert-triangle" [size]="15"></lucide-icon>
             <span>{{ service.errorMessage() }}</span>
@@ -858,7 +858,7 @@
         <div
           role="status"
           data-testid="save-success-banner"
-          class="p-3 rounded-xl border border-emerald-200 bg-emerald-50 text-xs text-[#246B4A] flex items-center justify-between"
+          class="p-3 rounded-xl border border-[var(--primary)]/30 bg-[var(--primary-soft)] text-xs text-[var(--primary)] flex items-center justify-between"
         >
           <div class="flex items-center gap-2 font-medium">
             <lucide-icon name="check-circle-2" [size]="15"></lucide-icon>

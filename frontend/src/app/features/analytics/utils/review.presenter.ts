@@ -24,7 +24,7 @@ const METRIC_LABELS: Record<string, string> = {
   adherence_rate_pct: '% tuân thủ kế hoạch',
   overdue_tasks_count: 'nhiệm vụ quá hạn',
   revision_tasks_completed_count: 'buổi ôn tập bù',
-  proofs_passed_count: 'bài Prove Mode đạt',
+  proofs_passed_count: 'bài kiểm tra đạt',
 };
 
 const FOLLOWUP: Record<string, { label: string; tone: 'success' | 'warn' | 'neutral' }> = {
@@ -46,7 +46,7 @@ const BOTTLENECK: Record<string, string> = {
   NO_PRACTICE: 'Chưa có phiên học',
   OVERDUE: 'Nhiệm vụ quá hạn',
   LOW_ADHERENCE: 'Bám kế hoạch thấp',
-  PENDING_REMEDIATION: 'Chưa ôn bù sau Prove Mode',
+  PENDING_REMEDIATION: 'Chưa hoàn thành buổi ôn tập bù',
   LOW_MASTERY: 'Mức thành thạo thấp',
   NONE: 'Không có nút thắt lớn',
 };

@@ -259,7 +259,7 @@ async def test_export_user_calendar_ics_renders_only_owner_active_official_block
     assert "END:VCALENDAR\r\n" in ics_text
     assert "X-WR-TIMEZONE:Asia/Ho_Chi_Minh" in ics_text
     assert f"UID:{active_block_id}@focusflow.app" in ics_text
-    assert "SUMMARY:[FocusFlow] System Design - STUDY" in ics_text
+    assert "SUMMARY:[FocusFlow] System Design - Buổi học" in ics_text
     assert "DESCRIPTION:Deep work morning block" in ics_text
     assert f"UID:{paused_block_id}@focusflow.app" not in ics_text
     assert f"UID:{other_block_id}@focusflow.app" not in ics_text
@@ -744,7 +744,7 @@ async def test_weekly_availability_snapshot_mode_b_with_external_busy_blocks(
         ExternalCalendarBusyBlockDTO(
             start_at=busy_1.start_time,
             end_at=busy_1.end_time,
-            summary="Busy",
+            summary="Lịch bận",
             source="GOOGLE_CALENDAR",
         ),
     )

@@ -49,18 +49,18 @@ class TakeawayGuard:
         if takeaway is not None and len(takeaway) > MAX_TAKEAWAY_CHARS:
             return TakeawayValidationResult(
                 is_valid=False,
-                reasons=(f"Nội dung Key Takeaway tối đa {MAX_TAKEAWAY_CHARS} ký tự.",),
+                reasons=(f"Nội dung tổng kết bài học tối đa {MAX_TAKEAWAY_CHARS} ký tự.",),
             )
         normalized = " ".join((takeaway or "").split())
 
         if len(normalized) < MIN_TAKEAWAY_CHARS:
             reasons.append(
-                f"Độ dài Key Takeaway phải từ {MIN_TAKEAWAY_CHARS} ký tự trở lên (hiện có {len(normalized)} ký tự)."
+                f"Độ dài tổng kết bài học phải từ {MIN_TAKEAWAY_CHARS} ký tự trở lên (hiện có {len(normalized)} ký tự)."
             )
 
         if not _ALPHA_RE.search(normalized):
             reasons.append(
-                "Key Takeaway phải chứa từ ngữ có nghĩa, không thể chỉ là số hoặc ký tự đặc biệt."
+                "Nội dung tổng kết bài học phải chứa từ ngữ có nghĩa, không thể chỉ là số hoặc ký tự đặc biệt."
             )
 
         if _CONSECUTIVE_REPEAT_RE.search(normalized.lower()):
@@ -70,18 +70,18 @@ class TakeawayGuard:
         distinct_words = set(words)
         if len(distinct_words) < MIN_DISTINCT_WORDS:
             reasons.append(
-                f"Key Takeaway cần tối thiểu {MIN_DISTINCT_WORDS} từ riêng biệt có nghĩa (hiện có {len(distinct_words)} từ)."
+                f"Nội dung tổng kết bài học cần tối thiểu {MIN_DISTINCT_WORDS} từ riêng biệt có nghĩa (hiện có {len(distinct_words)} từ)."
             )
 
         non_space_chars = [c.lower() for c in normalized if not c.isspace()]
         if non_space_chars and len(set(non_space_chars)) < MIN_UNIQUE_CHARS:
-            reasons.append("Nội dung Key Takeaway có độ đa dạng ký tự quá thấp (nghi ngờ gõ rác).")
+            reasons.append("Nội dung tổng kết bài học có độ đa dạng ký tự quá thấp.")
 
         if (
             len(words) >= MIN_DISTINCT_WORDS
             and (len(distinct_words) / len(words)) < MIN_WORD_DIVERSITY_RATIO
         ):
-            reasons.append("Nội dung Key Takeaway lặp lại quá nhiều từ giống nhau.")
+            reasons.append("Nội dung tổng kết bài học lặp lại quá nhiều từ giống nhau.")
 
         overlap_ratio = 0.0
         source_text = f"{task_title or ''} {task_description or ''}".strip()
@@ -90,7 +90,7 @@ class TakeawayGuard:
             overlap_ratio = len(distinct_words & source_tokens) / len(distinct_words)
             if overlap_ratio >= MAX_SOURCE_OVERLAP_RATIO:
                 reasons.append(
-                    "Nội dung Key Takeaway trùng lặp quá cao (>= 85%) với tiêu đề/mô tả bài học. Hãy diễn đạt bằng lời của chính bạn."
+                    "Nội dung tổng kết bài học trùng lặp quá cao (>= 85%) với tiêu đề/mô tả bài học. Hãy diễn đạt bằng lời của chính bạn."
                 )
 
         return TakeawayValidationResult(

@@ -25,6 +25,7 @@ from src.shared_kernel.application.llm_port import (
 )
 from src.shared_kernel.config import get_settings
 from src.shared_kernel.domain.base import generate_uuid7
+from src.shared_kernel.domain.model_pricing import ModelPricingOverride
 
 from .models import (
     PromptTemplate,
@@ -87,6 +88,7 @@ class AIQuotaPort(Protocol):
         attempt_no: int = 1,
         idempotency_key: str | None = None,
         reservation_id: UUID | None = None,
+        pricing_override: ModelPricingOverride | None = None,
     ) -> Any: ...
 
 
@@ -140,9 +142,10 @@ class _NoOpQuotaAdapter:
         attempt_no: int = 1,
         idempotency_key: str | None = None,
         reservation_id: UUID | None = None,
+        pricing_override: ModelPricingOverride | None = None,
     ) -> Any:
         del user_id, action_type, requested_model, resolved_model, prompt_tokens, completion_tokens
-        del thinking_tokens, latency_ms, status, usage_completeness, usage_source
+        del thinking_tokens, latency_ms, status, usage_completeness, usage_source, pricing_override
         del error_code, error_message, attempt_no, idempotency_key, reservation_id
         return None
 
@@ -419,7 +422,14 @@ class AIExecutionManager:
         recorder = getattr(self._quota, "record_attempt_usage", None)
         if recorder is not None and callable(recorder):
             try:
+                pricing = getattr(self._provider, "pricing_override", None)
+                pricing_kwargs = (
+                    {"pricing_override": pricing}
+                    if isinstance(pricing, ModelPricingOverride)
+                    else {}
+                )
                 await recorder(
+                    **pricing_kwargs,
                     user_id=user_id,
                     action_type=action_type,
                     requested_model=requested_model,

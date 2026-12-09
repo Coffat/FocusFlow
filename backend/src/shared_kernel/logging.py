@@ -15,6 +15,8 @@ SENSITIVE_KEYS = frozenset(
         "refresh_token",
         "secret_key",
         "llm_api_key",
+        "api_key",
+        "api_key_encrypted",
         "embedding_api_key",
         "gemini_api_key",
         "oauth_refresh_token_enc",

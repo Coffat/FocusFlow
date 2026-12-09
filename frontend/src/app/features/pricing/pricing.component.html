@@ -503,27 +503,6 @@
                 }
               </div>
             </div>
-
-            @if (mockConfirmSuccess(); as settledTx) {
-              <div
-                data-testid="billing-mock-success-banner"
-                role="status"
-                class="p-4 rounded-xl border border-emerald-200 bg-emerald-50/70 text-xs text-emerald-900 space-y-1"
-              >
-                <div class="font-semibold">Thanh toán mô phỏng hoàn tất ({{ settledTx.status }})</div>
-                <p>Tài khoản của bạn đã được nâng cấp lên gói Premium. Phiên đăng nhập đã được đồng bộ.</p>
-              </div>
-            } @else if (checkout.is_mock_provider && mockConfirmEnabled()) {
-              <button
-                type="button"
-                data-testid="billing-mock-confirm-btn"
-                [disabled]="mockConfirmLoading()"
-                (click)="confirmMockPayment()"
-                class="w-full py-3 px-5 rounded-full text-xs font-semibold text-white bg-[#246B4A] hover:bg-[#1B5338] transition cursor-pointer disabled:opacity-50"
-              >
-                {{ mockConfirmLoading() ? 'Đang xác nhận giao dịch...' : 'Xác nhận thanh toán mô phỏng (Dev/Test)' }}
-              </button>
-            }
           </div>
         }
       </div>

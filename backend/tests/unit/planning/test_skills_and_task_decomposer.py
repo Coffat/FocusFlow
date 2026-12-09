@@ -409,8 +409,8 @@ async def test_tier3_pedagogical_judge_detects_inverted_prerequisites_and_all_th
     assert res.is_valid is True
     assert res.judge_skipped is False
     assert len(res.advisory_warnings) >= 2
-    assert any("PREREQUISITE_ORDER" in w for w in res.advisory_warnings)
-    assert any("THEORY_PRACTICE_BALANCE" in w for w in res.advisory_warnings)
+    assert any("Thứ tự kiến thức" in w for w in res.advisory_warnings)
+    assert any("Cân bằng lý thuyết và thực hành" in w for w in res.advisory_warnings)
 
 
 def test_prompt_registry_uses_canonical_skill_ids_and_immutable_schemas() -> None:

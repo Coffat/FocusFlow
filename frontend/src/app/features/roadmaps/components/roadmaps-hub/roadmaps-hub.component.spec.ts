@@ -323,12 +323,8 @@ describe('RoadmapsHubComponent', () => {
       expect.objectContaining({ confirm_soft_overflow: true })
     );
     expect(component.pauseDialogOpen()).toBe(false);
-    expect(addSpy).toHaveBeenCalledWith(
-      expect.objectContaining({
-        severity: 'warn',
-        summary: 'Lưu ý sau Domino Shift',
-      })
-    );
+    expect(component.dominoOverrun()).not.toBeNull();
+    expect(addSpy).not.toHaveBeenCalled();
   });
 
   it('nên mở AdaptationModalDialogComponent (SCR-08) khi bấm kích hoạt lại / tái cân bằng Domino Shift', () => {
@@ -538,7 +534,7 @@ describe('RoadmapsHubComponent', () => {
   });
 
   describe('FE-API-03: Xử lý lỗi HTTP trung thực cho Resume, Pause và Archive', () => {
-    it('executeResume gặp lỗi HTTP -> giữ modal mở, giữ nguyên trạng thái PAUSED, hiện toast lỗi và không hiện toast thành công', () => {
+    it('executeResume gặp lỗi HTTP -> giữ modal mở, giữ nguyên trạng thái PAUSED, chỉ hiện thông báo trong modal (không toast trùng)', () => {
       const messageService = TestBed.inject(MessageService);
       const addSpy = vi.spyOn(messageService, 'add');
 
@@ -564,17 +560,7 @@ describe('RoadmapsHubComponent', () => {
       expect(target?.status).toBe('PAUSED');
       expect(component.adaptationModalOpen()).toBe(true);
       expect(component.adaptationError()).toBe('Lỗi máy chủ khi kích hoạt lại lộ trình.');
-      expect(addSpy).toHaveBeenCalledTimes(1);
-      expect(addSpy).toHaveBeenCalledWith(
-        expect.objectContaining({
-          severity: 'error',
-          summary: 'Kích hoạt lại thất bại',
-          detail: 'Lỗi máy chủ khi kích hoạt lại lộ trình.',
-        })
-      );
-      expect(addSpy).not.toHaveBeenCalledWith(
-        expect.objectContaining({ severity: 'success' })
-      );
+      expect(addSpy).not.toHaveBeenCalled();
     });
 
     it('executeResume gặp 409 SOFT_OVERFLOW_CONFIRMATION_REQUIRED -> giữ modal mở và nạp softOverflowWarnings để xác nhận bước 2', () => {
@@ -640,7 +626,7 @@ describe('RoadmapsHubComponent', () => {
       expect(component.adaptationModalOpen()).toBe(false);
     });
 
-    it('executePause gặp lỗi HTTP -> giữ dialog mở, giữ nguyên trạng thái ACTIVE, hiện toast lỗi và không hiện toast thành công/cảnh báo', () => {
+    it('executePause gặp lỗi HTTP -> giữ dialog mở, giữ nguyên trạng thái ACTIVE, chỉ hiện thông báo trong dialog (không toast trùng)', () => {
       const messageService = TestBed.inject(MessageService);
       const addSpy = vi.spyOn(messageService, 'add');
 
@@ -662,20 +648,7 @@ describe('RoadmapsHubComponent', () => {
       expect(target?.status).toBe('ACTIVE');
       expect(component.pauseDialogOpen()).toBe(true);
       expect(component.pauseError()).toBe('Không thể tạm dừng lộ trình lúc này.');
-      expect(addSpy).toHaveBeenCalledTimes(1);
-      expect(addSpy).toHaveBeenCalledWith(
-        expect.objectContaining({
-          severity: 'error',
-          summary: 'Tạm dừng thất bại',
-          detail: 'Không thể tạm dừng lộ trình lúc này.',
-        })
-      );
-      expect(addSpy).not.toHaveBeenCalledWith(
-        expect.objectContaining({ severity: 'warn' })
-      );
-      expect(addSpy).not.toHaveBeenCalledWith(
-        expect.objectContaining({ severity: 'success' })
-      );
+      expect(addSpy).not.toHaveBeenCalled();
     });
 
     it('onArchiveRoadmap gặp lỗi HTTP -> giữ nguyên trạng thái, hiện toast lỗi và không hiện toast Đã lưu trữ', () => {

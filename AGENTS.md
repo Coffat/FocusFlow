@@ -10,7 +10,7 @@ FocusFlow là hệ thống quản lý và điều phối học tập cá nhân h
 |---|---|
 | Backend | Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2.0 async (asyncpg), Alembic, Taskiq + Redis Streams, PostgreSQL 16 (pgvector) |
 | Frontend | Angular 21+ (standalone, zoneless, OnPush, Signals), Tailwind CSS v4, PrimeNG v21, Lucide, openapi-typescript |
-| Kiến trúc | Context-First Modular Monolith + Hexagonal + Shared AI Harness Runtime. 4 Bounded Context: `account`, `planning`, `execution`, `evaluation`, cùng `shared_kernel`. 36 bảng (13 `account`, 10 `planning`, 5 `execution`, 4 `evaluation`, 4 `shared_kernel`) |
+| Kiến trúc | Context-First Modular Monolith + Hexagonal + Shared AI Harness Runtime. 4 Bounded Context: `account`, `planning`, `execution`, `evaluation`, cùng `shared_kernel`. 37 bảng (13 `account`, 10 `planning`, 5 `execution`, 4 `evaluation`, 5 `shared_kernel`) |
 | Hạ tầng | Docker Compose 4 container: postgres, redis, backend (gộp Uvicorn API, Taskiq worker, Taskiq scheduler qua Supervisord), frontend |
 | Test | pytest + pytest-asyncio, Vitest, Playwright |
 
@@ -72,7 +72,7 @@ Nếu skill chưa được cài, đọc trực tiếp `focusflow-*/SKILL.md` và
 5. Chạy cổng chất lượng (mục 6). Không báo "xong" khi chưa chạy; nếu không chạy được, nói rõ phần nào chưa kiểm chứng.
 6. Báo cáo ngắn: file đã đổi, quyết định đáng chú ý, giả định, việc cần người dùng xác nhận.
 
-Engineering harness: xem `docs/engineering/harness-quality.md`; chạy `scripts/quality-gates.sh` theo phần backend/frontend liên quan và `scripts/check-api-contract.sh` khi đổi API. Các golden eval trong CI luôn chạy offline với mock provider. Skill FocusFlow phân biệt thiết kế đích SRS v1.3 (35 bảng) với migration hiện có (36 bảng, head `0020_review_cycles_revision`; xem đề xuất `docs/srs/proposals/2026-12-srs-v1.4-outcome-loop.md`); khi lệch, ưu tiên SRS về nghiệp vụ và kiểm schema thực tế trước khi dùng bảng.
+Engineering harness: xem `docs/engineering/harness-quality.md`; chạy `scripts/quality-gates.sh` theo phần backend/frontend liên quan và `scripts/check-api-contract.sh` khi đổi API. Production runtime (`backend/src/`) là zero-mock; unit/golden eval trong CI chạy offline bằng test stubs tại `backend/tests/helpers/`, còn E2E chạy qua container HTTP LLM stub tách biệt tại `backend/tests/e2e_stub/server.py`. Skill FocusFlow phân biệt thiết kế đích SRS v1.3 (35 bảng) với migration hiện có (37 bảng, head `0023_remove_mock_constraints`; xem đề xuất `docs/srs/proposals/2026-12-srs-v1.4-outcome-loop.md`); khi lệch, ưu tiên SRS về nghiệp vụ và kiểm schema thực tế trước khi dùng bảng.
 
 ## 6. Lệnh kiểm tra
 
@@ -94,14 +94,14 @@ npx ng build --configuration production
 npx playwright test     # khi đụng luồng chính
 ```
 
-Chạy toàn hệ thống: `docker compose up --build`. Chế độ offline/demo dùng `LLM_PROVIDER=mock`, `PAYMENT_PROVIDER=local_mock`, `CALENDAR_PROVIDER=local_mock`.
+Chạy toàn hệ thống: `docker compose up --build`. Production runtime (`backend/src/`) không chứa mock/local_mock adapter; kiểm thử offline dùng test stubs trong `backend/tests/helpers/`, và E2E trỏ `LLM_BASE_URL` tới container `backend/tests/e2e_stub/server.py` (cổng `8090`).
 
 ## 7. Definition of Done
 
 - Đúng SRS (BUSR/FR/state machine) và không phá luật mục 4.
 - Có test phù hợp và đang xanh; CI gate (ruff, mypy, import-linter, build FE) sạch.
 - Không có secret, token hoặc PII trong code, log hoặc prompt gửi LLM.
-- Nếu thêm tích hợp ngoài thì có adapter mock tương ứng.
+- Nếu thêm tích hợp ngoài thì có fake/stub port hoặc HTTP stub tương ứng trong `backend/tests/` (không đặt code mock trong `backend/src/`).
 - Nếu đổi API: OpenAPI cập nhật, FE regenerate type, báo breaking change cho người dùng.
 - Nếu đổi schema: migration có upgrade/downgrade, schema diff xanh.
 - Mọi trạng thái UI (loading/empty/error/offline) có xử lý; a11y và responsive đã kiểm.
@@ -109,10 +109,10 @@ Chạy toàn hệ thống: `docker compose up --build`. Chế độ offline/demo
 ## 8. Những việc không làm khi chưa được phép
 
 - Thêm thư viện lớn hoặc đổi công nghệ đã chốt trong ADR.
-- Thêm bảng mới hoặc đổi số lượng 36 bảng (13 `account`, 10 `planning`, 5 `execution`, 4 `evaluation`, 4 `shared_kernel`).
+- Thêm bảng mới hoặc đổi số lượng 37 bảng (13 `account`, 10 `planning`, 5 `execution`, 4 `evaluation`, 5 `shared_kernel`).
 - Sửa nội dung ADR/SRS (chỉ đề xuất thay đổi).
 - Xóa dữ liệu, `git push --force`, đổi cấu hình CI/CD, hoặc chạm vào file `.env` thật.
-- Gọi cổng thanh toán thật trong test/CI. (Gọi LLM thật được phép khi chạy thí nghiệm/eval thủ công có chủ đích; CI vẫn dùng mock provider.)
+- Gọi cổng thanh toán thật trong test/CI. (Gọi LLM thật được phép khi chạy thí nghiệm/eval thủ công có chủ đích; CI dùng test stubs trong `backend/tests/helpers/` hoặc E2E HTTP stub `backend/tests/e2e_stub/server.py`.)
 - Bỏ qua hoặc "tắt" lint/import-linter/mypy để cho qua; hãy sửa thiết kế.
 
 ## 9. Cách giao tiếp

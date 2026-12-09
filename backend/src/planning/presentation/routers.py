@@ -659,7 +659,9 @@ async def upload_knowledge_source_file(
 ) -> KnowledgeSourceResponse:
     await enforce_rate_limit(http_request, "knowledge_upload_user", identifier=str(current_user_id))
     if not get_settings().knowledge_rag_enabled:
-        raise HTTPException(status_code=404, detail="Knowledge RAG is not enabled")
+        raise HTTPException(
+            status_code=404, detail="Tính năng tải lên tài liệu học tập hiện chưa được kích hoạt."
+        )
     content = await file.read(get_settings().knowledge_file_max_bytes + 1)
     try:
         source = await use_case.create_file(
@@ -671,7 +673,7 @@ async def upload_knowledge_source_file(
             content_type=file.content_type,
         )
     except LookupError as exc:
-        raise HTTPException(status_code=404, detail="Goal not found") from exc
+        raise HTTPException(status_code=404, detail="Không tìm thấy mục tiêu học tập.") from exc
     except InvalidKnowledgeSourceError as exc:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
@@ -695,7 +697,9 @@ async def add_knowledge_source_url(
 ) -> KnowledgeSourceResponse:
     await enforce_rate_limit(http_request, "knowledge_upload_user", identifier=str(current_user_id))
     if not get_settings().knowledge_rag_enabled:
-        raise HTTPException(status_code=404, detail="Knowledge RAG is not enabled")
+        raise HTTPException(
+            status_code=404, detail="Tính năng tải lên tài liệu học tập hiện chưa được kích hoạt."
+        )
     try:
         source = await use_case.create_url(
             user_id=current_user_id,
@@ -704,7 +708,7 @@ async def add_knowledge_source_url(
             url=request.url,
         )
     except LookupError as exc:
-        raise HTTPException(status_code=404, detail="Goal not found") from exc
+        raise HTTPException(status_code=404, detail="Không tìm thấy mục tiêu học tập.") from exc
     except (InvalidKnowledgeSourceError, UnsafeUrlError) as exc:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
@@ -726,7 +730,7 @@ async def list_knowledge_sources(
 ) -> list[KnowledgeSourceResponse]:
     goal = await goal_repository.get_by_id_for_user(goal_id, current_user_id)
     if goal is None:
-        raise HTTPException(status_code=404, detail="Goal not found")
+        raise HTTPException(status_code=404, detail="Không tìm thấy mục tiêu học tập.")
     sources = await repository.list_sources_for_goal(goal_id, current_user_id)
     return [_to_knowledge_source_response(source) for source in sources]
 
@@ -743,10 +747,10 @@ async def get_knowledge_source(
 ) -> KnowledgeSourceResponse:
     source = await repository.get_source_for_user(source_id, current_user_id)
     if source is None:
-        raise HTTPException(status_code=404, detail="Knowledge source not found")
+        raise HTTPException(status_code=404, detail="Không tìm thấy tài liệu học tập.")
     goal = await goal_repository.get_by_id_for_user(source.goal_id, current_user_id)
     if goal is None:
-        raise HTTPException(status_code=404, detail="Knowledge source not found")
+        raise HTTPException(status_code=404, detail="Không tìm thấy tài liệu học tập.")
     return _to_knowledge_source_response(source)
 
 
@@ -990,7 +994,7 @@ async def submit_clarification_answers(
             questions=list(turn.questions) if turn is not None else [],
             information_gaps=list(turn.information_gaps) if turn is not None else [],
             next_turn_quota_cost=turn.next_turn_quota_cost if turn is not None else 0,
-            message="Clarification context updated successfully",
+            message="Đã cập nhật thông tin làm rõ mục tiêu.",
         )
     except DomainError as exc:
         return _handle_planning_error(exc)
@@ -1034,7 +1038,7 @@ async def skip_clarification_questions(
             session_id=turn.session_id if turn is not None else None,
             round=turn.round if turn is not None else 1,
             information_gaps=list(turn.information_gaps) if turn is not None else [],
-            message="Clarification survey skipped and assumptions recorded",
+            message="Đã bỏ qua khảo sát và ghi nhận thông tin mặc định.",
         )
     except DomainError as exc:
         return _handle_planning_error(exc)

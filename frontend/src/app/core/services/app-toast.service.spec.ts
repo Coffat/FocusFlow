@@ -137,6 +137,27 @@ describe('AppToastService', () => {
     );
   });
 
+  it('replaces raw machine code messages in fromApiError with learner-friendly copy', () => {
+    service.fromApiError({
+      status: 504,
+      code: 'AI_GATEWAY_TIMEOUT',
+      message: 'AI_GATEWAY_TIMEOUT',
+      details: null,
+      correlationId: 'cid-504',
+      retryAfterSeconds: null,
+      isOffline: false,
+      isTimeout: true,
+    });
+
+    expect(mockMessageService.add).toHaveBeenCalledWith(
+      expect.objectContaining({
+        severity: 'warn',
+        summary: 'Yêu cầu quá thời gian chờ',
+        detail: expect.stringContaining('Hệ thống AI phản hồi quá chậm'),
+      }),
+    );
+  });
+
   it('clears MessageService and resets deduplication cache', () => {
     service.info('A', 'B');
     service.clear();

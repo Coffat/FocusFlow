@@ -298,8 +298,8 @@ class ExecuteMilestoneGenerationUseCase:
                 data={
                     "stage": "STREAMING",
                     "progress": 35,
-                    "delta_text": "Đang phân tích phạm vi mục tiêu và lập coverage blueprint...",
-                    "deltaText": "Đang phân tích phạm vi mục tiêu và lập coverage blueprint...",
+                    "delta_text": "Đang phân tích mục tiêu và xây dựng khung lộ trình học tập...",
+                    "deltaText": "Đang phân tích mục tiêu và xây dựng khung lộ trình học tập...",
                 },
             )
 
@@ -751,8 +751,8 @@ class ExecuteMilestoneGenerationUseCase:
                             "progress": min(85, 50 + attempt * 15),
                             "retry_attempt": attempt,
                             "violations": [v.to_dict() for v in violations],
-                            "delta_text": f"Tự động điều chỉnh cấu trúc cột mốc (vòng thử #{attempt})...",
-                            "deltaText": f"Tự động điều chỉnh cấu trúc cột mốc (vòng thử #{attempt})...",
+                            "delta_text": "Đang tự động điều chỉnh cấu trúc cột mốc...",
+                            "deltaText": "Đang tự động điều chỉnh cấu trúc cột mốc...",
                         },
                     )
                     current_prompt = (
@@ -767,7 +767,7 @@ class ExecuteMilestoneGenerationUseCase:
 
             if not validated_items:
                 raise ProposalValidationGateError(
-                    message="AI không thể sinh danh sách cột mốc thích ứng, đầy đủ và tuần tự sau khi tự sửa lỗi.",
+                    message="Hệ thống chưa thể tạo danh sách cột mốc phù hợp. Vui lòng thử lại.",
                     code="AI_SCHEMA_VALIDATION_ERROR",
                     violations=[v.to_dict() for v in last_violations],
                 )
@@ -779,8 +779,8 @@ class ExecuteMilestoneGenerationUseCase:
                 data={
                     "stage": "VALIDATING_TIER_1_2_3",
                     "progress": 80,
-                    "delta_text": f"Đã kiểm định {len(validated_items)} cột mốc học tập. Đang lưu bản nháp...",
-                    "deltaText": f"Đã kiểm định {len(validated_items)} cột mốc học tập. Đang lưu bản nháp...",
+                    "delta_text": f"Đã hoàn thiện {len(validated_items)} cột mốc học tập. Đang lưu...",
+                    "deltaText": f"Đã hoàn thiện {len(validated_items)} cột mốc học tập. Đang lưu...",
                 },
             )
 
@@ -868,10 +868,15 @@ class ExecuteMilestoneGenerationUseCase:
                     updated_meta["deferred_scope"] = [
                         str(item.get("title", "")) for item in prelim_res.deferred_scope
                     ]
-                    if not str(updated_meta.get("scope_summary", "")).startswith("FIT_CAPACITY"):
+                    existing_summary = str(updated_meta.get("scope_summary") or "")
+                    if not (
+                        existing_summary.startswith("FIT_CAPACITY")
+                        or existing_summary.startswith("Đề xuất thu gọn phạm vi")
+                    ):
                         updated_meta["scope_summary"] = (
-                            f"FIT_CAPACITY (chờ xác nhận v{prelim_res.scope_proposal_version}): "
-                            + str(updated_meta.get("scope_summary") or "")
+                            f"Đề xuất thu gọn phạm vi cho phù hợp quỹ thời gian (chờ bạn xác nhận): {existing_summary}"
+                            if existing_summary
+                            else "Đề xuất thu gọn phạm vi cho phù hợp quỹ thời gian (chờ bạn xác nhận)."
                         ).strip()
                 roadmap.planning_metadata = updated_meta
             else:
@@ -1547,7 +1552,7 @@ class ApproveMilestonesUseCase:
                             preliminary_feasibility=raw_prelim,
                             scope_proposal_version=current_version,
                             scope_proposal_hash=proposal_hash,
-                            message="Đề xuất phạm vi FIT_CAPACITY đã thay đổi (hash không khớp). Vui lòng xác nhận lại phiên bản mới nhất.",
+                            message="Phương án điều chỉnh phạm vi lộ trình đã thay đổi. Vui lòng xác nhận lại phương án mới nhất.",
                         )
 
                 if approval_status == "APPROVED_BY_LEARNER":

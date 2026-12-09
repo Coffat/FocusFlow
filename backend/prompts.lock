@@ -1,6 +1,14 @@
 {
-  "prompt_count": 10,
+  "prompt_count": 11,
   "prompts": [
+    {
+      "prompt_checksum": "16d64ef6882fde0de286ee924210557a575c0c060eada45da2898361ce674a34",
+      "prompt_id": "admin-ai-connection-probe",
+      "schema_checksum": "7f2f33797c67e8b718093f6e1f6e22f3cced926cf8c628a09a024b83d587248a",
+      "skill_id": "admin-ai-connection-probe",
+      "version": "1.0.0",
+      "workflow_type": "ADMIN_SYSTEM_ACTIVITY"
+    },
     {
       "prompt_checksum": "61b58841755d9501da29cbd440cb2432f2f5d77364856b39878ff7c0a2be4c50",
       "prompt_id": "goal-clarifier",
@@ -34,11 +42,11 @@
       "workflow_type": "SCHEDULE_GENERATION"
     },
     {
-      "prompt_checksum": "971c5a0e1bf2a7d24b1a3fa1e74eb821ea5b3d14f6b6a1ce55ab5a363ec593f6",
+      "prompt_checksum": "cdca827c31d12ff46c33c7517135e1429efc527400526c9caddc5472948c300a",
       "prompt_id": "monthly-review-advisor",
       "schema_checksum": "e37bed510ddd1b28a02cd38e34e359342c3b6ccea944f388705d377b4ce03964",
       "skill_id": "monthly-review-advisor",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "workflow_type": "WEEKLY_REVIEW"
     },
     {
@@ -58,27 +66,27 @@
       "workflow_type": "SCHEDULE_GENERATION"
     },
     {
-      "prompt_checksum": "f87749a2ffea72e18066cd9f5f9dbe78961b1c71dd8cbed8569d0e18ac86f818",
+      "prompt_checksum": "c5401fc9d3bd13f27e92ee5a96bd1eb7ecd122de1d038e2a84391dfff41929ac",
       "prompt_id": "prove-mode-grader",
       "schema_checksum": "2677182dc110cf72cae52e615edb0fd49fdf2f7ab3663166ecfe330fd1f27b0a",
       "skill_id": "prove-mode-grader",
-      "version": "3.0.0",
+      "version": "3.1.0",
       "workflow_type": "CONTINUOUS_LEARNING"
     },
     {
-      "prompt_checksum": "34351440d7b5a35c9518e0a1173ceee948ad44b0534698c42b9afc538d39ea58",
+      "prompt_checksum": "1a9ae957f0474c60c9a3e9936aa8272ef7db7e6be94ba24fcb2b4cc42e65dbbf",
       "prompt_id": "prove-question-generator",
       "schema_checksum": "5a0185267ac4063ade97494aee02a1f18a1e7651eb3ffa7ff017e66404ef8f60",
       "skill_id": "prove-question-generator",
-      "version": "3.0.0",
+      "version": "3.1.0",
       "workflow_type": "CONTINUOUS_LEARNING"
     },
     {
-      "prompt_checksum": "e008f3791a207509c8fdd0b1f325c17d36f58be075c388d71c0188f63e98ffa3",
+      "prompt_checksum": "4a750cbe75d29dbd97380c32488d63fa2d678b2731eda74e759f1b25dcd11738",
       "prompt_id": "weekly-review-advisor",
       "schema_checksum": "e37bed510ddd1b28a02cd38e34e359342c3b6ccea944f388705d377b4ce03964",
       "skill_id": "weekly-review-advisor",
-      "version": "3.0.0",
+      "version": "3.1.0",
       "workflow_type": "WEEKLY_REVIEW"
     }
   ],

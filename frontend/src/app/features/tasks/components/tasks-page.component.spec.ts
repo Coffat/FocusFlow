@@ -228,7 +228,7 @@ describe('TasksPageComponent', () => {
     component.onRemoveDependency({ taskId: 'tsk-01', predecessorId: 'pred-1' });
     expect(mockConfirmationService.confirm).toHaveBeenCalledWith(
       expect.objectContaining({
-        header: 'Gỡ phụ thuộc tiên quyết?',
+        header: 'Gỡ điều kiện tiên quyết?',
         acceptButtonStyleClass: 'p-button-danger',
       })
     );

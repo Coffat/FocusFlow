@@ -17,7 +17,7 @@ from src.shared_kernel.domain.exceptions import DomainError
 class NotificationNotFoundError(DomainError):
     """Raised when a notification does not exist or does not belong to the authenticated user."""
 
-    def __init__(self, message: str = "Notification not found") -> None:
+    def __init__(self, message: str = "Không tìm thấy thông báo.") -> None:
         super().__init__(message=message, code="NOTIFICATION_NOT_FOUND")
 
 
@@ -123,7 +123,7 @@ class MarkNotificationReadUseCase:
                 now=effective_now,
             )
             if updated is None:
-                raise NotificationNotFoundError("Notification not found")
+                raise NotificationNotFoundError("Không tìm thấy thông báo.")
             await self._uow.commit()
         return _record_to_item_dto(updated)
 

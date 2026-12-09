@@ -65,7 +65,7 @@
         } @else if (status() === 'PAUSED') {
           <span class="bg-amber-50 text-amber-800 border border-amber-200 px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5">
             <span class="material-symbols-outlined text-[13px] text-amber-700" aria-hidden="true">pause</span>
-            <span>TẠM DỪNG (DOMINO SHIFT)</span>
+            <span>ĐANG TẠM DỪNG</span>
           </span>
         } @else {
           <span class="bg-slate-100 text-slate-700 border border-slate-200 px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5">
@@ -218,11 +218,11 @@
         </div>
       </div>
 
-      <!-- Domino Shift Policy Alert Note (for Paused) -->
+      <!-- Schedule Protection Alert Note (for Paused) -->
       @if (status() === 'PAUSED') {
         <div class="mt-3 p-2.5 rounded-lg bg-[var(--warning-soft)] border border-[var(--warning)]/30 text-[11px] text-[var(--on-surface)] leading-relaxed flex items-start gap-2">
           <span class="material-symbols-outlined text-[15px] text-[var(--warning)] shrink-0 mt-0.5" aria-hidden="true">info</span>
-          <span>Lịch học đã được tịnh tiến bảo vệ bằng Domino Shift (không tăng <code class="font-mono">reschedule_count</code>); khi kích hoạt lại, hệ thống sẽ tự động điều chỉnh lịch từ hôm nay.</span>
+          <span>Lịch học đã được tạm dời an toàn (không tính vào số lần dời lịch); khi kích hoạt lại, hệ thống sẽ tự động sắp xếp lại lịch từ hôm nay.</span>
         </div>
       }
     </div>

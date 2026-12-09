@@ -1,9 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { Subject, of, throwError, Observable } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
 import { SignInComponent } from './sign-in.component';
 import { AuthService } from '../../../core/services/auth.service';
+import { AuthConfigService } from '../../../core/services/auth-config.service';
 import { AppToastService } from '../../../core/services/app-toast.service';
 import { GoogleSsoService } from '../../../core/services/google-sso.service';
 import { TranslationService } from '../../../core/services/translation.service';
@@ -21,6 +23,12 @@ describe('SignInComponent', () => {
   const mockAuthService = {
     signIn: vi.fn(),
     signInWithGoogle: vi.fn()
+  };
+
+  const mockGoogleSsoEnabled = signal<boolean>(true);
+  const mockAuthConfigService = {
+    googleClientId: signal('test-google-client-id').asReadonly(),
+    googleSsoEnabled: mockGoogleSsoEnabled.asReadonly(),
   };
 
   const mockGoogleSsoService: {
@@ -65,6 +73,7 @@ describe('SignInComponent', () => {
     mockGoogleSsoService.token$ = tokenSubject.asObservable();
     mockGoogleSsoService.error$ = errorSubject.asObservable();
 
+    mockGoogleSsoEnabled.set(true);
     vi.clearAllMocks();
 
     await TestBed.configureTestingModule({
@@ -72,6 +81,7 @@ describe('SignInComponent', () => {
       providers: [
         provideRouter([]),
         { provide: AuthService, useValue: mockAuthService },
+        { provide: AuthConfigService, useValue: mockAuthConfigService },
         { provide: GoogleSsoService, useValue: mockGoogleSsoService },
         { provide: TranslationService, useValue: mockTranslationService }
       ]
@@ -253,6 +263,29 @@ describe('SignInComponent', () => {
       expect(component.isLoading()).toBe(false);
       expect(component.errorMessage()).toContain('Google account not linked');
     });
+
+    it('hides social auth button and skips initialization when googleSsoEnabled is false', async () => {
+      mockGoogleSsoEnabled.set(false);
+      mockGoogleSsoService.initialize.mockClear();
+
+      TestBed.resetTestingModule();
+      await TestBed.configureTestingModule({
+        imports: [SignInComponent],
+        providers: [
+          provideRouter([]),
+          { provide: AuthService, useValue: mockAuthService },
+          { provide: AuthConfigService, useValue: mockAuthConfigService },
+          { provide: GoogleSsoService, useValue: mockGoogleSsoService },
+          { provide: TranslationService, useValue: mockTranslationService }
+        ]
+      }).compileComponents();
+
+      const localFixture = TestBed.createComponent(SignInComponent);
+      localFixture.detectChanges();
+
+      expect(mockGoogleSsoService.initialize).not.toHaveBeenCalled();
+      expect((localFixture.nativeElement as HTMLElement).querySelector('app-social-auth')).toBeNull();
+    });
   });
 
   describe('Session Expired Notice & ReturnUrl Handling', () => {
@@ -267,6 +300,7 @@ describe('SignInComponent', () => {
             useValue: { snapshot: { queryParamMap: convertToParamMap({ expired: '1' }) } },
           },
           { provide: AuthService, useValue: mockAuthService },
+          { provide: AuthConfigService, useValue: mockAuthConfigService },
           { provide: GoogleSsoService, useValue: mockGoogleSsoService },
           { provide: TranslationService, useValue: mockTranslationService },
         ],
@@ -293,6 +327,7 @@ describe('SignInComponent', () => {
             },
           },
           { provide: AuthService, useValue: mockAuthService },
+          { provide: AuthConfigService, useValue: mockAuthConfigService },
           { provide: GoogleSsoService, useValue: mockGoogleSsoService },
           { provide: TranslationService, useValue: mockTranslationService },
         ],
@@ -331,6 +366,7 @@ describe('SignInComponent', () => {
             },
           },
           { provide: AuthService, useValue: mockAuthService },
+          { provide: AuthConfigService, useValue: mockAuthConfigService },
           { provide: GoogleSsoService, useValue: mockGoogleSsoService },
           { provide: TranslationService, useValue: mockTranslationService },
         ],
@@ -369,6 +405,7 @@ describe('SignInComponent', () => {
             },
           },
           { provide: AuthService, useValue: mockAuthService },
+          { provide: AuthConfigService, useValue: mockAuthConfigService },
           { provide: GoogleSsoService, useValue: mockGoogleSsoService },
           { provide: TranslationService, useValue: mockTranslationService },
         ],

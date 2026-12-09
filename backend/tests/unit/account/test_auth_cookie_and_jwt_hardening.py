@@ -63,7 +63,7 @@ async def test_logout_revokes_refresh_token_and_deletes_cookies() -> None:
             refresh_token_repo=refresh_repo,
         )
 
-    assert result == {"message": "Logged out successfully."}
+    assert result == {"message": "Đăng xuất thành công."}
     token_provider.hash_token.assert_called_once_with(raw_refresh)
     refresh_repo.revoke_refresh_token.assert_awaited_once_with("hashed_refresh_token_abc")
 
@@ -96,7 +96,7 @@ async def test_logout_succeeds_even_when_redis_unavailable() -> None:
         token_provider=token_provider,
         refresh_token_repo=refresh_repo,
     )
-    assert result == {"message": "Logged out successfully."}
+    assert result == {"message": "Đăng xuất thành công."}
     set_cookie_headers = resp.headers.getlist("set-cookie")
     assert len(set_cookie_headers) == 3
     assert any("access_token=" in h and "Path=/" in h for h in set_cookie_headers)

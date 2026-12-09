@@ -422,7 +422,7 @@ export class ScheduleProposalDialogComponent implements OnInit {
     }
     const normalized = reason.trim().toUpperCase();
     if (normalized === 'OVER_CAPACITY' || normalized === 'INSUFFICIENT_AVAILABILITY') {
-      return 'Vượt quá quỹ thời gian rảnh trước deadline (OVER_CAPACITY).';
+      return 'Vượt quá quỹ thời gian rảnh trước hạn chót.';
     }
     if (normalized === 'DEADLINE_EXCEEDED') {
       return 'Không còn khung giờ trống hợp lệ trước ngày hoàn thành mục tiêu.';

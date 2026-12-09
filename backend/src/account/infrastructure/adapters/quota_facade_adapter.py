@@ -28,6 +28,7 @@ from src.account.infrastructure.orm.user_orm import (
     AIUsageLogORM,
 )
 from src.account.public_api import QuotaFacadePort
+from src.shared_kernel.domain.model_pricing import ModelPricingOverride
 
 _logger = structlog.get_logger(__name__)
 
@@ -164,8 +165,8 @@ class QuotaFacadeAdapter(QuotaFacadePort):
         if total_available < actual_cost:
             raise QuotaExceededException(
                 message=(
-                    f"Không đủ hạn ngạch AI: cần {actual_cost} credit, "
-                    f"hiện còn {max(0, total_available)} credit."
+                    f"Không đủ hạn ngạch AI: cần {actual_cost} lượt, "
+                    f"hiện còn {max(0, total_available)} lượt."
                 )
             )
 
@@ -201,7 +202,7 @@ class QuotaFacadeAdapter(QuotaFacadePort):
         )
         res = (await self._session.execute(stmt)).scalar_one_or_none()
         if res is None:
-            raise QuotaReservationNotFoundError(f"Không tìm thấy reservation_id={reservation_id}.")
+            raise QuotaReservationNotFoundError("Không tìm thấy thông tin giữ chỗ hạn ngạch AI.")
 
         # Idempotent if already COMMITTED
         if res.status == "COMMITTED":
@@ -307,6 +308,7 @@ class QuotaFacadeAdapter(QuotaFacadePort):
         attempt_no: int = 1,
         idempotency_key: str | None = None,
         reservation_id: UUID | None = None,
+        pricing_override: ModelPricingOverride | None = None,
     ) -> AIUsageLogORM | None:
         """Idempotently record a single attempt's provider token usage and cost accounting.
 
@@ -322,6 +324,7 @@ class QuotaFacadeAdapter(QuotaFacadePort):
             resolved_model=resolved_model,
             usage_completeness=usage_completeness,
             usage_source=usage_source,
+            pricing_override=pricing_override,
         )
 
         meta_dict = build_usage_log_metadata_dict(
@@ -331,6 +334,7 @@ class QuotaFacadeAdapter(QuotaFacadePort):
             usage_source=usage_source,
             usage_completeness=usage_completeness,
             cost_verification_status=cost_res.gateway_cost_status,
+            cost_status=cost_res.cost_status,
             thinking_tokens=thinking_tokens,
             attempt_no=attempt_no,
             idempotency_key=idempotency_key,
@@ -338,7 +342,22 @@ class QuotaFacadeAdapter(QuotaFacadePort):
             error_detail=error_message,
         )
 
-        chosen_model = resolved_model or requested_model or "gemini-3.8-flash"
+        if cost_res.cost_status == "UNPRICED":
+            _logger.warning(
+                "ai_usage_unpriced",
+                model=requested_model,
+                resolved_model=resolved_model,
+                cost_status="UNPRICED",
+            )
+        if pricing_override and cost_res.pricing_version == pricing_override.version:
+            meta_dict["pricing_override"] = {
+                "model": pricing_override.model,
+                "input": str(pricing_override.input_price_per_million),
+                "cached_input": str(pricing_override.cached_input_price_per_million),
+                "output": str(pricing_override.output_price_per_million),
+            }
+
+        chosen_model = resolved_model or requested_model or "unknown"
         normalized_action = normalize_action_type(action_type)
         now = datetime.now(UTC)
         log_id = uuid7()

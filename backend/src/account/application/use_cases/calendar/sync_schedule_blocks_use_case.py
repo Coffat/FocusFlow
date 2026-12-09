@@ -43,7 +43,7 @@ class SyncScheduleBlocksToGoogleUseCase:
                 total_blocks_scanned=0,
                 synced_blocks_count=0,
                 skipped=True,
-                error_detail="No active Google Calendar connection found.",
+                error_detail="Chưa có kết nối Google Calendar đang hoạt động.",
             )
 
         # Query blocks belonging to official_schedule_id
@@ -73,7 +73,7 @@ class SyncScheduleBlocksToGoogleUseCase:
                 total_blocks_scanned=len(blocks),
                 synced_blocks_count=0,
                 skipped=True,
-                error_detail="Missing encrypted OAuth refresh token for Google Calendar.",
+                error_detail="Thiếu mã xác thực đồng bộ Google Calendar.",
             )
 
         try:
@@ -81,7 +81,7 @@ class SyncScheduleBlocksToGoogleUseCase:
                 conn.oauth_refresh_token_encrypted,
                 key=self._settings.calendar_encryption_key,
             )
-        except Exception as exc:
+        except Exception:
             for block in blocks:
                 await self._schedule_block_port.update_block_sync_info(
                     block.id,
@@ -98,22 +98,30 @@ class SyncScheduleBlocksToGoogleUseCase:
                 total_blocks_scanned=len(blocks),
                 synced_blocks_count=0,
                 skipped=True,
-                error_detail=f"Failed to decrypt Google Calendar token: {exc}",
+                error_detail="Không thể giải mã thông tin kết nối Google Calendar. Vui lòng kết nối lại.",
             )
 
         synced_count = 0
         conflict_resolved_count = 0
         error_messages: list[str] = []
+        _block_type_titles = {
+            "STUDY": "Buổi học",
+            "REVIEW": "Buổi ôn tập",
+            "PRACTICE": "Buổi thực hành",
+            "REVISION": "Buổi ôn tập",
+        }
 
         for block in blocks:
             event_id = get_deterministic_event_id(block.id)
-            title = f"FocusFlow: {block.block_type.capitalize()} Session"
+            title = (
+                f"FocusFlow: {_block_type_titles.get(str(block.block_type).upper(), 'Buổi học')}"
+            )
             event_dto = CalendarEventDTO(
                 id=event_id,
                 title=title,
                 start_time=block.start_time,
                 end_time=block.end_time,
-                description=f"FocusFlow Study Block ({block.scheduled_duration_minutes}m)",
+                description=f"Buổi học FocusFlow ({block.scheduled_duration_minutes} phút)",
                 block_id=block.id,
                 extended_properties={
                     "focusflow_block_id": str(block.id),
@@ -164,7 +172,7 @@ class SyncScheduleBlocksToGoogleUseCase:
                         sync_status="SYNC_FAILED",
                         last_synced_at=now,
                     )
-                    error_messages.append(f"Conflict unresolved for block {block.id}")
+                    error_messages.append("Xung đột sự kiện lịch chưa thể tự động giải quyết.")
             except Exception as exc:
                 await self._schedule_block_port.update_block_sync_info(
                     block.id,

@@ -27,6 +27,8 @@ class AIUsageAggregateRecord:
     latency_p50_ms: float | None
     latency_p95_ms: float | None
     estimated_cost_usd: float
+    unpriced_calls: int = 0
+    incomplete_cost_calls: int = 0
 
 
 @dataclass(frozen=True, slots=True)

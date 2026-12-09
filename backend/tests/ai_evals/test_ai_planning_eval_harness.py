@@ -1203,7 +1203,7 @@ async def test_metric4_tier3_pedagogical_judge_fail_open_resilience() -> None:
     assert res_timeout.judge_skipped is True
     assert res_timeout.pedagogical_score is None
     assert len(res_timeout.advisory_warnings) == 1
-    assert "Fail-Open" in res_timeout.advisory_warnings[0]
+    assert "chưa kịp đánh giá chất lượng lộ trình" in res_timeout.advisory_warnings[0]
 
     # 2. Simulated network/provider error
     error_gate = ProposalValidationGateOrchestrator(
@@ -1221,7 +1221,7 @@ async def test_metric4_tier3_pedagogical_judge_fail_open_resilience() -> None:
     assert res_error.judge_skipped is True
     assert res_error.pedagogical_score is None
     assert len(res_error.advisory_warnings) == 1
-    assert "Fail-Open" in res_error.advisory_warnings[0]
+    assert "tạm thời chưa phản hồi" in res_error.advisory_warnings[0]
 
 
 @pytest.mark.asyncio

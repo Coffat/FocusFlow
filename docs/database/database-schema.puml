@@ -669,4 +669,30 @@ milestones ||--o{ milestone_proofs : "1:N"
 roadmaps ||--o{ milestone_proofs : "1:N"
 tasks ||--o{ milestone_proofs : "0..1:N"
 
+entity "ai_provider_configs (WP6 / 0021, pending live verification)" as ai_provider_configs {
+  * id : UUID <<PK>>
+  --
+  provider : VARCHAR(30)
+  base_url : VARCHAR(2048)
+  api_key_encrypted : TEXT
+  api_key_last4 : VARCHAR(4)
+  model : VARCHAR(200)
+  model_low : VARCHAR(200)
+  model_medium : VARCHAR(200)
+  model_high : VARCHAR(200)
+  input_price_per_million : NUMERIC(18,8)
+  cached_input_price_per_million : NUMERIC(18,8)
+  output_price_per_million : NUMERIC(18,8)
+  thinking_control : VARCHAR(30)
+  is_active : BOOLEAN
+  version : INTEGER
+  updated_by_user_id : UUID (no FK)
+  created_at : TIMESTAMPTZ
+  updated_at : TIMESTAMPTZ
+}
+note right of ai_provider_configs
+  Partial unique index on is_active WHERE true.
+  Starts empty; env fallback preserves Hydrogen.
+end note
+
 @enduml

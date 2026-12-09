@@ -37,17 +37,17 @@ class LoginUseCase:
         clean_email = cmd.email.lower().strip()
         user_record = await self.user_repo.find_by_email(clean_email)
         if user_record is None:
-            raise InvalidCredentialsError("Invalid email or password.")
+            raise InvalidCredentialsError("Email hoặc mật khẩu không chính xác.")
 
         # Step 2: Verify Argon2id password hash
         is_valid = PasswordHasher.verify_password(cmd.password, user_record.password_hash)
         if not is_valid:
-            raise InvalidCredentialsError("Invalid email or password.")
+            raise InvalidCredentialsError("Email hoặc mật khẩu không chính xác.")
 
         # Step 3: Check account status
         is_locked = getattr(user_record, "is_locked", False)
         if user_record.role == "LOCKED" or is_locked is True:
-            raise AccountLockedError("Your account has been locked or suspended.")
+            raise AccountLockedError("Tài khoản của bạn hiện đang bị khóa hoặc tạm ngừng.")
 
         # Step 4: Issue JWT Access Token & Refresh Token
         settings = get_settings()

@@ -300,7 +300,6 @@ test.describe('P2B2B Functional Integration (Real Backend + PostgreSQL)', () => 
     const billingConfig = (await configRes.json()) as {
       release_mode: 'FREE_BETA' | 'PAID_ENABLED';
       checkout_enabled: boolean;
-      mock_confirm_enabled: boolean;
       status_message: string;
     };
 
@@ -322,13 +321,7 @@ test.describe('P2B2B Functional Integration (Real Backend + PostgreSQL)', () => 
         data: { plan_code: 'PREMIUM_MONTHLY' },
       });
       expect(checkoutRes.status()).toBe(503);
-      expect(await checkoutRes.text()).toContain('BILLING_FREE_BETA_DISABLED');
-
-      const mockConfirmRes = await request.post(
-        `${BACKEND_API_URL}/account/billing/mock-confirm/00000000-0000-0000-0000-000000000000`,
-        { headers: E2E_CSRF_HEADERS }
-      );
-      expect(mockConfirmRes.status()).toBe(403);
+      expect(await checkoutRes.text()).toContain(billingConfig.status_message);
 
       const meRes = await request.get(`${BACKEND_API_URL}/auth/me`);
       expect(meRes.ok()).toBeTruthy();
@@ -360,26 +353,7 @@ test.describe('P2B2B Functional Integration (Real Backend + PostgreSQL)', () => 
     if (checkoutRes.status() === 200) {
       await expect(page.getByTestId('checkout-pending-panel')).toBeVisible({ timeout: 15_000 });
       await expect(page.getByTestId('checkout-countdown')).toBeVisible();
-
-      const mockConfirmBtn = page.getByTestId('checkout-mock-confirm-btn');
-      if (billingConfig.mock_confirm_enabled && (await mockConfirmBtn.isVisible())) {
-        const [confirmRes] = await Promise.all([
-          page.waitForResponse(
-            (res) =>
-              res.url().includes('/api/v1/account/billing/mock-confirm/') &&
-              res.request().method() === 'POST'
-          ),
-          mockConfirmBtn.click(),
-        ]);
-        expect(confirmRes.status()).toBe(200);
-        await expect(page.getByTestId('checkout-paid-card')).toBeVisible({ timeout: 15_000 });
-
-        const meRes = await request.get(`${BACKEND_API_URL}/auth/me`);
-        expect(meRes.ok()).toBeTruthy();
-        const meBody = (await meRes.json()) as { tier?: string; premium_expires_at?: string | null };
-        expect((meBody.tier || '').toUpperCase()).toBe('PREMIUM');
-        expect(meBody.premium_expires_at).toBeTruthy();
-      }
+      await expect(page.getByTestId('checkout-mock-confirm-btn')).toHaveCount(0);
     } else {
       expect([502, 503]).toContain(checkoutRes.status());
       await expect(page.getByTestId('checkout-error-alert')).toBeVisible();

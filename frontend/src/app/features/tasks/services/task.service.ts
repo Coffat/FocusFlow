@@ -28,15 +28,15 @@ export type { TaskApiError };
 
 const KNOWN_ERROR_MESSAGES: Record<string, string> = {
   DEPENDENCY_CYCLE_DETECTED:
-    'Không thể thêm phụ thuộc vì sẽ tạo ra vòng lặp (cycle) trong đồ thị nhiệm vụ tiên quyết (DAG).',
+    'Không thể thêm điều kiện tiên quyết vì sẽ tạo vòng lặp thứ tự học trước–sau.',
   SOFT_OVERFLOW_CONFIRMATION_REQUIRED:
-    'Khung giờ đã chọn vượt thời lượng rảnh trong ngày (Soft Overflow ≤ 30 phút). Hãy đánh dấu xác nhận để tiếp tục.',
+    'Khung giờ đã chọn vượt nhẹ quỹ giờ rảnh trong ngày (nới thêm tối đa 30 phút). Hãy đánh dấu xác nhận để tiếp tục.',
   STALLED_TASK_REQUIRES_INTERVENTION:
-    'Nhiệm vụ đã dời lịch từ 3 lần trở lên (Đình trệ). Hãy xác nhận cam kết học lại, đưa về Backlog hoặc hủy nhiệm vụ.',
+    'Nhiệm vụ đã dời lịch từ 3 lần trở lên. Hãy xác nhận cam kết học lại, đưa vào Hàng chờ hoặc hủy nhiệm vụ.',
   TASK_BLOCKED_BY_PREDECESSOR:
     'Cần hoàn thành toàn bộ nhiệm vụ tiền đề trước khi đánh dấu hoàn thành nhiệm vụ này.',
   TASK_WEEKLY_RESCHEDULE_BUDGET_EXCEEDED:
-    'Bạn đã sử dụng hết ngân sách dời lịch trong tuần của lộ trình này. Hãy cân nhắc đưa về Backlog hoặc dùng AI dời lịch.',
+    'Bạn đã sử dụng hết giới hạn dời lịch trong tuần của lộ trình này. Hãy cân nhắc đưa vào Hàng chờ hoặc dùng AI sắp xếp lại lịch.',
 };
 
 export function parseTaskApiError(
@@ -234,7 +234,7 @@ export class TaskService {
         catchError((err: unknown) => {
           if (seq === this.backlogRequestSeq) {
             this.errorState.set(
-              parseTaskApiError(err, 'Không thể tải hàng đợi phục hồi Backlog.')
+              parseTaskApiError(err, 'Không thể tải danh sách Hàng chờ.')
             );
           }
           return of([]);

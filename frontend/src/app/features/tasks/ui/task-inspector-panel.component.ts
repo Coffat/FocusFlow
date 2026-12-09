@@ -53,7 +53,7 @@ import { normalizeTaskResources } from '../../../shared/components/task-resource
   ],
   template: `
     <section
-      aria-label="Chi tiết nhiệm vụ và đồ thị phụ thuộc DAG"
+      aria-label="Chi tiết nhiệm vụ và điều kiện tiên quyết"
       data-testid="task-inspector-panel"
       class="p-5 sm:p-6 space-y-5"
     >
@@ -89,7 +89,7 @@ import { normalizeTaskResources } from '../../../shared/components/task-resource
                 class="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md border border-[var(--outline-variant)] bg-[var(--surface-container-low)]/60 hover:bg-[var(--surface-container-low)] text-xs font-medium text-[var(--on-surface)] disabled:opacity-50 cursor-pointer transition-colors"
               >
                 <lucide-icon name="zap" [size]="12" aria-hidden="true"></lucide-icon>
-                <span>{{ launchingMvs() ? 'Đang mở...' : 'MVS 15p' }}</span>
+                <span>{{ launchingMvs() ? 'Đang mở...' : 'Phiên ngắn 15p' }}</span>
               </button>
             }
           </div>
@@ -213,12 +213,12 @@ import { normalizeTaskResources } from '../../../shared/components/task-resource
           </div>
         }
 
-        <!-- DAG Dependency Manager (UC-11) -->
+        <!-- Prerequisite Dependency Manager -->
         <div class="space-y-2.5" data-testid="dag-dependency-section">
           <div class="flex items-center justify-between gap-2">
             <h3 class="font-sans text-xs font-semibold text-[var(--on-surface)] flex items-center gap-1.5">
               <lucide-icon name="git-branch" [size]="13" aria-hidden="true"></lucide-icon>
-              <span>Phụ thuộc tiên quyết (DAG)</span>
+              <span>Bài học cần hoàn thành trước</span>
             </h3>
             <span class="ff-tabular text-[11px] text-[var(--on-surface-variant)]">
               {{ resolvedPredecessors().length }} tiền đề
@@ -234,21 +234,18 @@ import { normalizeTaskResources } from '../../../shared/components/task-resource
               <div class="flex items-center justify-between gap-2">
                 <span class="font-semibold flex items-center gap-1">
                   <lucide-icon name="alert-triangle" [size]="12" aria-hidden="true"></lucide-icon>
-                  <span>{{ depErr.code === 'DEPENDENCY_CYCLE_DETECTED' ? 'Phát hiện vòng lặp phụ thuộc' : 'Không thể cập nhật phụ thuộc' }}</span>
+                  <span>{{ depErr.code === 'DEPENDENCY_CYCLE_DETECTED' ? 'Phát hiện vòng lặp thứ tự học' : 'Không thể cập nhật điều kiện tiên quyết' }}</span>
                 </span>
                 <button
                   type="button"
                   (click)="dismissDependencyError.emit()"
-                  aria-label="Đóng thông báo lỗi phụ thuộc"
+                  aria-label="Đóng thông báo lỗi điều kiện tiên quyết"
                   class="p-0.5 hover:opacity-80 cursor-pointer"
                 >
                   <lucide-icon name="x" [size]="12" aria-hidden="true"></lucide-icon>
                 </button>
               </div>
               <p class="leading-snug text-[var(--on-surface)]">{{ depErr.message }}</p>
-              @if (depErr.code) {
-                <div class="ff-tabular text-[10px] opacity-80">Mã lỗi: {{ depErr.code }}</div>
-              }
             </div>
           }
 
@@ -361,7 +358,7 @@ import { normalizeTaskResources } from '../../../shared/components/task-resource
           </div>
           <h2 class="font-sans text-sm font-semibold text-[var(--on-surface)]">Chi tiết nhiệm vụ</h2>
           <p class="text-xs text-[var(--on-surface-variant)] leading-relaxed max-w-xs mx-auto">
-            Chọn một nhiệm vụ trong hàng đợi để xem mục tiêu học tập, tài liệu và quản lý phụ thuộc tiên quyết (DAG).
+            Chọn một nhiệm vụ trong danh sách để xem mục tiêu học tập, tài liệu và sắp xếp thứ tự bài học trước–sau.
           </p>
         </div>
       }

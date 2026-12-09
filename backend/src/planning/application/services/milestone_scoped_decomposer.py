@@ -33,9 +33,12 @@ from src.planning.application.services.learning_quality import (
     validate_task_coverage,
 )
 from src.planning.application.services.learning_resource_discovery import (
+    KNOWN_CATALOG_DOMAINS,
     GroundedResourceDiscoveryPort,
     canonicalize_resource_url,
     discover_curated_official_resources,
+    domains_compatible,
+    infer_domain_context,
     knowledge_source_to_learning_resource,
     tokenize_meaningful_terms,
     verify_official_url_live,
@@ -58,6 +61,7 @@ from src.planning.application.services.validation_gate.tier1_schema import (
     run_tier1_gate,
 )
 from src.planning.application.services.validation_gate.tier3_judge import (
+    TIER3_JUDGE_TIMEOUT_SECONDS,
     Tier3JudgeOutcome,
     execute_tier3_pedagogical_judge,
 )
@@ -1100,7 +1104,7 @@ def topological_sort_milestones(milestones: Sequence[Milestone]) -> list[Milesto
 
     if len(ordered) != len(milestones):
         raise ProposalValidationGateError(
-            message="Phát hiện chu trình trong prerequisite_milestone_ids của các cột mốc.",
+            message="Thứ tự phụ thuộc giữa các cột mốc đang bị lặp vòng. Vui lòng điều chỉnh lại.",
             code="DEPENDENCY_CYCLE_DETECTED",
             violations=[
                 {
@@ -1781,6 +1785,8 @@ class MilestoneScopedTaskDecomposer:
         ranked_learner_by_mid: dict[UUID, list[LearningResource]] = {}
         query_by_mid: dict[UUID, str] = {}
         unverified_by_mid: dict[UUID, tuple[str, ...]] = {}
+        target_domains_by_mid: dict[UUID, set[str]] = {}
+        inferred_domain_by_mid: dict[UUID, str | None] = {}
         for milestone in milestones:
             unverified = tuple(getattr(milestone, "unverified_concepts", ()) or ())
             unverified_by_mid[milestone.id] = unverified
@@ -1789,6 +1795,22 @@ class MilestoneScopedTaskDecomposer:
                 for part in (milestone.title, *milestone.learning_outcomes)
                 if isinstance(part, str) and part.strip()
             ).strip()[:200]
+
+            m_domain_text = " ".join(
+                [
+                    milestone.title or "",
+                    *(str(o) for o in (milestone.learning_outcomes or ())),
+                    *milestone.required_concepts,
+                    *unverified,
+                ]
+            )
+            m_domains = infer_domain_context(m_domain_text)
+            g_domains = infer_domain_context(goal_title) if goal_title else set()
+            combined_domains = m_domains or g_domains
+            target_domains_by_mid[milestone.id] = m_domains | g_domains
+            inferred_domain_by_mid[milestone.id] = (
+                next(iter(combined_domains)) if len(combined_domains) == 1 else None
+            )
 
             m_terms = set(
                 tokenize_meaningful_terms(
@@ -1818,18 +1840,88 @@ class MilestoneScopedTaskDecomposer:
 
         # Priority 2A: Internal Knowledge Base
         kb_by_mid: dict[UUID, list[LearningResource]] = {m.id: [] for m in milestones}
+        kb_supports_domain = False
+        if kb is not None:
+            try:
+                kb_params = inspect.signature(kb.get_learning_resources_and_guidance).parameters
+                kb_supports_domain = "domain" in kb_params or any(
+                    p.kind == inspect.Parameter.VAR_KEYWORD for p in kb_params.values()
+                )
+            except (TypeError, ValueError):
+                kb_supports_domain = False
+
+        def _filter_relevant_kb_hits(
+            raw_items: Sequence[LearningResource],
+            *,
+            milestone: Milestone,
+        ) -> list[LearningResource]:
+            if not raw_items:
+                return []
+            target_domains = target_domains_by_mid.get(milestone.id, set())
+            m_cids = {c.strip().lower() for c in milestone.required_concepts if c and c.strip()}
+            m_terms = set(
+                tokenize_meaningful_terms(
+                    " ".join(
+                        [
+                            goal_title,
+                            milestone.title or "",
+                            *(str(o) for o in (milestone.learning_outcomes or ())),
+                            *milestone.required_concepts,
+                            *unverified_by_mid[milestone.id],
+                        ]
+                    )
+                )
+            )
+            kept: list[LearningResource] = []
+            for item in raw_items:
+                r_cid = (item.concept_id or "").strip().lower()
+                if r_cid and r_cid in m_cids:
+                    kept.append(item)
+                    continue
+                r_dom = (item.domain or "").strip().lower()
+                if r_dom == "learner-material" or (item.resource_id or "").startswith("src-"):
+                    kept.append(item)
+                    continue
+                if r_dom in KNOWN_CATALOG_DOMAINS:
+                    r_inferred = infer_domain_context(f"{item.title} {r_cid} {item.url}")
+                    r_domains = {r_dom} | r_inferred
+                    if (
+                        target_domains
+                        and r_domains
+                        and not domains_compatible(target_domains, r_domains)
+                    ):
+                        continue
+                    title_meta_terms = set(
+                        tokenize_meaningful_terms(f"{item.title} {r_dom} {r_cid}")
+                    )
+                    if (
+                        r_domains
+                        and not (m_terms & title_meta_terms)
+                        and not (target_domains & r_domains)
+                    ):
+                        continue
+                kept.append(item)
+            return kept
 
         async def _fetch_kb_for_milestone(milestone: Milestone) -> None:
             if kb is None:
                 return
-            query = query_by_mid[milestone.id]
+            kb_query = " ".join(
+                part
+                for part in (goal_title, milestone.title, *milestone.learning_outcomes)
+                if isinstance(part, str) and part.strip()
+            ).strip()[:260]
+            inferred_domain = inferred_domain_by_mid[milestone.id]
+            kb_kwargs: dict[str, Any] = {
+                "query": kb_query or None,
+                "concept_ids": list(milestone.required_concepts),
+                "limit": 8,
+            }
+            if kb_supports_domain and inferred_domain is not None:
+                kb_kwargs["domain"] = inferred_domain
             async with sem:
                 try:
-                    raw = await kb.get_learning_resources_and_guidance(
-                        query=query or None,
-                        concept_ids=list(milestone.required_concepts),
-                        limit=8,
-                    )
+                    raw = await kb.get_learning_resources_and_guidance(**kb_kwargs)
                 except asyncio.CancelledError:
                     raise
                 except Exception as exc:
@@ -1841,12 +1933,13 @@ class MilestoneScopedTaskDecomposer:
                         },
                     )
                     raw = []
-            kb_by_mid[milestone.id] = raw
+            filtered_kb = _filter_relevant_kb_hits(raw, milestone=milestone)
+            kb_by_mid[milestone.id] = filtered_kb
             _record_milestone_resources(
                 milestone,
                 _merge_unique(
                     ranked_learner_by_mid[milestone.id],
-                    raw,
+                    filtered_kb,
                     cap=_PREFETCH_MILESTONE_RESOURCE_CAP,
                 ),
             )
@@ -1865,12 +1958,27 @@ class MilestoneScopedTaskDecomposer:
             )
             if not should_query_curated:
                 continue
+            curated_query = query_by_mid[milestone.id]
+            if not curated_query and goal_title:
+                curated_query = goal_title[:200]
             candidates = discover_curated_official_resources(
-                query=query_by_mid[milestone.id],
+                query=curated_query,
                 concept_ids=list(milestone.required_concepts),
                 unverified_concepts=unverified,
                 limit=8,
             )
+            if (
+                not candidates
+                and grounded_port is None
+                and goal_title
+                and curated_query != goal_title[:200]
+            ):
+                candidates = discover_curated_official_resources(
+                    query=goal_title[:200],
+                    concept_ids=list(milestone.required_concepts),
+                    unverified_concepts=unverified,
+                    limit=8,
+                )
             if candidates:
                 curated_candidates_by_mid[milestone.id] = candidates
                 for cand in candidates:
@@ -2837,6 +2945,8 @@ class MilestoneScopedTaskDecomposer:
                             prefetched_resources,
                             strict=True,
                             fallback_on_empty=bool(prefetched_resources),
+                            goal_title=goal.title if goal is not None else roadmap.title,
+                            milestone_title=milestone.title or "",
                         )
                         raw_tasks = resolved_proposal.get("tasks")
                         m_tasks = (
@@ -2927,9 +3037,8 @@ class MilestoneScopedTaskDecomposer:
 
                 raise ProposalValidationGateError(
                     message=(
-                        f"Phân rã nhiệm vụ cho cột mốc #{milestone.sequence_order} "
-                        f"('{milestone.title}') vi phạm ràng buộc cục bộ: "
-                        + ", ".join(v.rule_code for v in last_local_violations)
+                        f"Chưa thể chia nhỏ bài học phù hợp cho cột mốc {milestone.sequence_order} "
+                        f"('{milestone.title}'). Vui lòng thử lại hoặc điều chỉnh mô tả cột mốc."
                     ),
                     code="AI_SCHEMA_VALIDATION_ERROR",
                     violations=[v.to_dict() for v in last_local_violations],
@@ -3151,6 +3260,8 @@ class MilestoneScopedTaskDecomposer:
                         prefetched_resources,
                         strict=True,
                         fallback_on_empty=bool(prefetched_resources),
+                        goal_title=goal.title if goal is not None else roadmap.title,
+                        milestone_title=milestone.title or "",
                     )
                     raw_tasks = resolved_proposal.get("tasks")
                     b_tasks = (
@@ -3275,10 +3386,8 @@ class MilestoneScopedTaskDecomposer:
                 if not batch_succeeded:
                     raise ProposalValidationGateError(
                         message=(
-                            f"Phân rã nhiệm vụ cho cột mốc #{milestone.sequence_order} "
-                            f"('{milestone.title}', đợt {batch.batch_index}/{batch.batch_total}) "
-                            "vi phạm ràng buộc cục bộ: "
-                            + ", ".join(v.rule_code for v in last_batch_violations)
+                            f"Chưa thể chia nhỏ bài học phù hợp cho cột mốc {milestone.sequence_order} "
+                            f"('{milestone.title}'). Vui lòng thử lại hoặc thu gọn phạm vi cột mốc."
                         ),
                         code="AI_SCHEMA_VALIDATION_ERROR",
                         violations=[v.to_dict() for v in last_batch_violations],
@@ -3303,9 +3412,8 @@ class MilestoneScopedTaskDecomposer:
             if merged_violations:
                 raise ProposalValidationGateError(
                     message=(
-                        f"Phân rã nhiệm vụ hợp nhất cho cột mốc #{milestone.sequence_order} "
-                        f"('{milestone.title}') vi phạm ràng buộc cục bộ: "
-                        + ", ".join(v.rule_code for v in merged_violations)
+                        f"Nội dung bài học cho cột mốc {milestone.sequence_order} "
+                        f"('{milestone.title}') chưa đáp ứng các ràng buộc hợp lệ. Vui lòng thử lại."
                     ),
                     code="AI_SCHEMA_VALIDATION_ERROR",
                     violations=[v.to_dict() for v in merged_violations],
@@ -3494,10 +3602,7 @@ class MilestoneScopedTaskDecomposer:
         global_coverage_violations = validate_task_coverage(reconciled.tasks, sorted_milestones)
         if global_coverage_violations:
             raise ProposalValidationGateError(
-                message=(
-                    "Đề xuất hợp nhất từ các cột mốc vi phạm bao phủ toàn cục: "
-                    + ", ".join(v.rule_code for v in global_coverage_violations)
-                ),
+                message="Nội dung bài học sau khi tổng hợp chưa bao phủ đầy đủ các cột mốc. Vui lòng thử lại.",
                 code="AI_SCHEMA_VALIDATION_ERROR",
                 violations=[v.to_dict() for v in global_coverage_violations],
             )
@@ -3513,8 +3618,7 @@ class MilestoneScopedTaskDecomposer:
         )
         for violation in global_pedagogy.hard_violations:
             all_pedagogy_advisories.append(
-                f"PEDAGOGY_ADVISORY[{violation.rule_code}]: "
-                f"{violation.actual_value} — {violation.suggested_fix}"
+                f"Lưu ý về trình tự và cân bằng bài học: {violation.suggested_fix}"
             )
         all_pedagogy_advisories.extend(global_pedagogy.advisory_warnings)
         all_pedagogy_advisories = list(dict.fromkeys(all_pedagogy_advisories))
@@ -3625,10 +3729,7 @@ class MilestoneScopedTaskDecomposer:
                 )
             if attempt_completeness == "UNDETERMINED":
                 raise ProposalValidationGateError(
-                    message=(
-                        "Đề xuất lịch học chưa hoàn tất kiểm định tất định (UNDETERMINED) "
-                        "nên không thể lưu bản nháp."
-                    ),
+                    message="Đề xuất lịch học chưa hoàn chỉnh nên chưa thể lưu. Vui lòng thử lại.",
                     code="AI_SCHEMA_VALIDATION_ERROR",
                 )
             if attempt_completeness == "PARTIAL":
@@ -3661,8 +3762,8 @@ class MilestoneScopedTaskDecomposer:
         if deterministic_violations:
             raise ProposalValidationGateError(
                 message=(
-                    "Đề xuất lịch học hợp nhất vi phạm kiểm định Tier 1/2: "
-                    + ", ".join(v.rule_code for v in deterministic_violations)
+                    "Đề xuất lịch học sau khi tổng hợp chưa đáp ứng các ràng buộc về "
+                    "thời gian rảnh hoặc thứ tự bài học. Vui lòng thử lại."
                 ),
                 code="AI_SCHEMA_VALIDATION_ERROR",
                 violations=[v.to_dict() for v in deterministic_violations],
@@ -3764,7 +3865,11 @@ class MilestoneScopedTaskDecomposer:
                 float(
                     self._tier3_timeout_seconds
                     if self._tier3_timeout_seconds is not None
-                    else getattr(settings, "tier3_judge_timeout_seconds", 5.0)
+                    else getattr(
+                        settings,
+                        "tier3_judge_timeout_seconds",
+                        TIER3_JUDGE_TIMEOUT_SECONDS,
+                    )
                 ),
                 remaining_budget,
             )

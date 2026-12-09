@@ -31,15 +31,18 @@ describe('InteractiveWorkspaceComponent', () => {
     const el = fixture.nativeElement as HTMLElement;
     const text = el.textContent ?? '';
     expect(text).toContain('Plan Smarter • Do Better');
-    expect(text).toContain('Roadmap Hub');
+    expect(text).toContain('Lộ trình học');
     expect(text).toContain('Thời khóa biểu');
     expect(text).toContain('Vào học');
-    expect(text).toContain('AI Quota: 24/30 lượt');
-    expect(text).toContain('3-Tier Gate: Passed');
-    expect(text).toContain('Giai đoạn 1: Nền tảng Modular Monolith & Domain');
-    expect(text).toContain('FocusFlow AI Harness • 2-Stage SSE');
-    expect(text).toContain('WCAG 2.2 AA');
+    expect(text).toContain('Lượt AI: 24/30 lượt');
+    expect(text).toContain('Kiểm tra lộ trình: Đạt');
+    expect(text).toContain('Giai đoạn 1: Nền tảng Kiến trúc & Dữ liệu');
+    expect(text).toContain('FocusFlow • Trợ lý lập lộ trình & xếp lịch thời gian thực');
+    expect(text).toContain('Dễ tiếp cận');
     expect(text).not.toContain('Attio');
+    expect(text).not.toContain('BUSR-');
+    expect(text).not.toContain('OS-01');
+    expect(text).not.toContain('pgvector');
     expect(el.querySelector('aside')).toBeNull();
     expect(el.querySelector('.lg\\:h-\\[468px\\]')).toBeTruthy();
 
@@ -52,52 +55,52 @@ describe('InteractiveWorkspaceComponent', () => {
     expect(el.querySelector('.lg\\:h-\\[468px\\]')).toBeTruthy();
   });
 
-  it('should select DAG nodes and update effort, DagCycleValidator, RAG source, and 3-Tier Gate details', () => {
+  it('should select learning path nodes and update duration, prerequisites, reference source, and validation details', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(component.selectedDagNodeId()).toBe('hexagonal');
-    expect(el.textContent).toContain('Architecture ADR-002 & Clean Architecture Notes');
+    expect(el.textContent).toContain('Ghi chú Kiến trúc Sạch & Tách lớp Nghiệp vụ');
 
     component.selectDagNode('indexing');
     fixture.detectChanges();
     expect(component.selectedDagNodeId()).toBe('indexing');
-    expect(el.textContent).toContain('estimated_effort: 60 phút');
-    expect(el.textContent).toContain('rag_chunk #104');
+    expect(el.textContent).toContain('Thời lượng dự kiến: 60 phút');
+    expect(el.textContent).toContain('Mục #104');
 
     component.selectDagNode('outbox');
     fixture.detectChanges();
     expect(component.selectedDagNodeId()).toBe('outbox');
-    expect(el.textContent).toContain('Taskiq Outbox & Idempotent Consumer');
-    expect(el.textContent).toContain('rag_chunk #309');
-    expect(el.textContent).toContain('BLOCKED');
+    expect(el.textContent).toContain('Xử lý Tác vụ Nền & Đảm bảo Tin cậy');
+    expect(el.textContent).toContain('Mục #309');
+    expect(el.textContent).toContain('Chưa mở khóa');
   });
 
-  it('should switch to "schedule" tab, show Soft Overflow notice, and apply/reset proposal explicitly', () => {
+  it('should switch to "schedule" tab, show overflow notice, and apply/reset proposal explicitly', () => {
     component.setTab('schedule');
     fixture.detectChanges();
 
     const el = fixture.nativeElement as HTMLElement;
     expect(component.activeTab()).toBe('schedule');
     expect(component.proposalApplied()).toBe(false);
-    expect(el.textContent).toContain('Đề xuất Lịch học (Mode B)');
+    expect(el.textContent).toContain('Đề xuất Lịch học (Khung giờ cố định)');
     expect(el.textContent).toContain('T2–T6: 19:30–21:30 • T7: 09:00–11:30');
-    expect(el.textContent).toContain('ScheduleProposal (DRAFT)');
-    expect(el.textContent).toContain('Soft Overflow: +15 phút ở block cuối ngày');
-    expect(el.textContent).toContain('BUSR-04');
+    expect(el.textContent).toContain('Bản nháp lịch học');
+    expect(el.textContent).toContain('Vượt nhẹ khung giờ: +15 phút ở buổi cuối ngày');
+    expect(el.textContent).not.toContain('BUSR-04');
 
     component.applyProposal();
     fixture.detectChanges();
 
     expect(component.proposalApplied()).toBe(true);
-    expect(el.textContent).toContain('OfficialSchedule (Đã áp dụng)');
+    expect(el.textContent).toContain('Lịch chính thức (Đã áp dụng)');
 
     component.resetProposal();
     fixture.detectChanges();
 
     expect(component.proposalApplied()).toBe(false);
-    expect(el.textContent).toContain('ScheduleProposal (DRAFT)');
+    expect(el.textContent).toContain('Bản nháp lịch học');
   });
 
-  it('should switch to "pomodoro" tab and toggle between Pomodoro 25:00 and MVS 15:00 modes', () => {
+  it('should switch to "pomodoro" tab and toggle between Pomodoro 25:00 and quick session 15:00 modes', () => {
     component.setTab('pomodoro');
     fixture.detectChanges();
 
@@ -105,7 +108,7 @@ describe('InteractiveWorkspaceComponent', () => {
     expect(component.activeTab()).toBe('pomodoro');
     expect(component.isMvsMode()).toBe(false);
     expect(component.formattedTime()).toBe('25:00');
-    expect(el.textContent).toContain('Phiên học Focus & TakeawayGuard');
+    expect(el.textContent).toContain('Phiên học tập trung & Đúc kết kiến thức');
     expect(el.textContent).toContain('25:00');
 
     component.setMvsMode(true);
@@ -186,7 +189,7 @@ describe('InteractiveWorkspaceComponent', () => {
 
     expect(component.sessionCompleted()).toBe(true);
     expect((fixture.nativeElement as HTMLElement).textContent).toContain(
-      'Phiên học đã hoàn thành & lưu Key Takeaways!'
+      'Phiên học đã hoàn thành & lưu ghi chú đúc kết!'
     );
   });
 

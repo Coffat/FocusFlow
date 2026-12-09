@@ -2,7 +2,7 @@ import asyncio
 import inspect
 import logging
 import time
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from contextlib import AbstractAsyncContextManager
 from datetime import UTC, datetime
 from typing import Any, cast
@@ -60,6 +60,7 @@ from src.planning.presentation.deps import (
     get_schedule_proposal_repository,
     get_sse_job_store,
 )
+from src.shared_kernel.application.llm_port import LLMProviderPort
 from src.shared_kernel.infrastructure.database.session import async_session_factory
 from src.shared_kernel.infrastructure.outbox.relay import register_outbox_handler
 from src.shared_kernel.infrastructure.outbox.repository import SqlAlchemyOutboxRepository
@@ -73,14 +74,19 @@ logger = logging.getLogger(__name__)
 _broker_retry_after: float = 0.0
 
 
-async def _resolve_dep[T](dep_fn: Callable[..., Any], default_factory: Callable[[], T]) -> T:
+async def _resolve_dep[T](
+    dep_fn: Callable[..., Any], default_factory: Callable[[], T | Awaitable[T]]
+) -> T:
     override = get_registered_dependency_overrides().get(dep_fn)
     if override is not None:
         value = override()
         if inspect.isawaitable(value):
             return cast("T", await value)
         return cast("T", value)
-    return default_factory()
+    value = default_factory()
+    if inspect.isawaitable(value):
+        return cast("T", await value)
+    return value
 
 
 @broker.task
@@ -106,7 +112,7 @@ async def execute_ai_roadmap_generation(
             goal_repo = get_goal_repository(session)
             roadmap_repo = get_roadmap_repository(session)
             milestone_repo = get_milestone_repository(session)
-            llm_provider = await _resolve_dep(get_llm_provider, get_llm_provider)
+            llm_provider: LLMProviderPort = await _resolve_dep(get_llm_provider, get_llm_provider)
             sse_store = await _resolve_dep(get_sse_job_store, get_sse_job_store)
             knowledge_base = get_knowledge_base_repository(session)
             learner_memory_port = get_planning_learner_memory_port(session)

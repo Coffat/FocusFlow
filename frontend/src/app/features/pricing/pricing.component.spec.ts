@@ -7,7 +7,6 @@ import { AuthService } from '../../core/services/auth.service';
 import {
   BillingService,
   type BillingConfigResponseDTO,
-  type BillingWebhookResponseDTO,
   type CheckoutResponseDTO,
 } from '../../core/services/billing.service';
 
@@ -23,7 +22,6 @@ describe('PricingComponent', () => {
     getBillingConfig: ReturnType<typeof vi.fn>;
     createCheckout: ReturnType<typeof vi.fn>;
     listTransactions: ReturnType<typeof vi.fn>;
-    confirmMockCheckout: ReturnType<typeof vi.fn>;
   };
 
   const freeBetaConfig: BillingConfigResponseDTO = {
@@ -61,8 +59,8 @@ describe('PricingComponent', () => {
     ...freeBetaConfig,
     release_mode: 'PAID_ENABLED',
     checkout_enabled: true,
-    mock_confirm_enabled: true,
-    provider: 'local_mock',
+    mock_confirm_enabled: false,
+    provider: 'PAYOS',
     status_message: 'Thanh toán Premium đang hoạt động.',
   };
 
@@ -74,21 +72,15 @@ describe('PricingComponent', () => {
     amount_vnd: 99000,
     currency: 'VND',
     status: 'PENDING',
-    provider: 'local_mock',
-    gateway_provider: 'MOCK',
-    checkout_url: 'http://localhost:8000/mock/checkout/tx-123',
-    qr_code_url: 'http://localhost:8000/mock/qr/tx-123',
+    provider: 'PAYOS',
+    gateway_provider: 'PAYOS',
+    checkout_url: 'https://pay.payos.vn/web/tx-123',
+    qr_code_url: 'https://img.vietqr.io/image/970422-123456-compact2.png',
     qr_code_data: null,
     payment_instructions: null,
     expires_at: '2026-11-27T10:30:00Z',
-    is_mock_provider: true,
+    is_mock_provider: false,
     reused_pending: false,
-  };
-
-  const mockSettlementRes: BillingWebhookResponseDTO = {
-    status: 'PAID',
-    transaction_id: 'tx-123',
-    already_processed: false,
   };
 
   function createComponent(config: BillingConfigResponseDTO = freeBetaConfig): void {
@@ -107,7 +99,6 @@ describe('PricingComponent', () => {
       getBillingConfig: vi.fn().mockReturnValue(of(freeBetaConfig)),
       createCheckout: vi.fn().mockReturnValue(of(mockCheckoutRes)),
       listTransactions: vi.fn().mockReturnValue(of([])),
-      confirmMockCheckout: vi.fn().mockReturnValue(of(mockSettlementRes)),
     };
 
     await TestBed.configureTestingModule({

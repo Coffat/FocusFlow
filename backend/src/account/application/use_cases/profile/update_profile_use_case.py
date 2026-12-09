@@ -65,7 +65,7 @@ class UpdateProfileUseCase:
     async def execute(self, user_id: UUID, dto: UpdateProfileRequestDTO) -> ProfileResponseDTO:
         user = await self.user_repo.find_by_id(user_id)
         if not user:
-            raise ValueError(f"User not found: {user_id}")
+            raise ValueError("Không tìm thấy tài khoản người dùng.")
 
         async with self.uow:
             updated_user = await self.user_repo.update_profile(
@@ -96,7 +96,7 @@ class UpdateProfileUseCase:
     async def get_profile(self, user_id: UUID) -> ProfileResponseDTO:
         user = await self.user_repo.find_by_id(user_id)
         if not user:
-            raise ValueError(f"User not found: {user_id}")
+            raise ValueError("Không tìm thấy tài khoản người dùng.")
         srl_profile = await self._load_srl_profile(user_id)
         return ProfileResponseDTO(
             id=str(user.id),
@@ -129,7 +129,7 @@ class GetProfileUseCase:
     async def execute(self, user_id: UUID) -> ProfileResponseDTO:
         user = await self.user_repo.find_by_id(user_id)
         if not user:
-            raise ValueError(f"User not found: {user_id}")
+            raise ValueError("Không tìm thấy tài khoản người dùng.")
         srl_profile: LearnerSrlProfileDTO | None = None
         if self.learner_profile_repo is not None:
             record = await self.learner_profile_repo.get_by_user_id(user_id)

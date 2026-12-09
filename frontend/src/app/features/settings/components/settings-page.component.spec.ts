@@ -446,12 +446,10 @@ describe('SettingsPageComponent', () => {
     await component.onExportData();
 
     expect(createObjectUrlSpy).not.toHaveBeenCalled();
-    expect(mockMessageService.add).toHaveBeenCalledWith(
-      expect.objectContaining({
-        severity: 'error',
-        summary: 'Lỗi xuất dữ liệu',
-      })
-    );
+    expect(component.exportError()).toBe('Không thể xuất dữ liệu cá nhân lúc này. Vui lòng thử lại sau.');
+    component.setTab('security');
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain(component.exportError());
     expect(mockMessageService.add).not.toHaveBeenCalledWith(
       expect.objectContaining({ severity: 'success' })
     );
@@ -675,8 +673,8 @@ describe('SettingsPageComponent', () => {
       component.billingConfig.set({
         release_mode: 'PAID_ENABLED',
         checkout_enabled: true,
-        mock_confirm_enabled: true,
-        provider: 'local_mock',
+        mock_confirm_enabled: false,
+        provider: 'PAYOS',
         status_message: 'Mở bán Premium',
         plans: [],
         available_methods: [],
@@ -763,13 +761,7 @@ describe('SettingsPageComponent', () => {
       mockSettingsService.webcalError.set('Không thể xoay vòng WebCal token.');
       component.onCreateWebcalToken();
       await Promise.resolve();
-      expect(mockMessageService.add).toHaveBeenCalledWith(
-        expect.objectContaining({
-          severity: 'error',
-          summary: 'Không thể tạo liên kết WebCal',
-          detail: 'Không thể xoay vòng WebCal token.',
-        }),
-      );
+      expect(component.webcalError()).toBe('Không thể xoay vòng WebCal token.');
 
       mockMessageService.add.mockClear();
       mockSettingsService.revokeWebcalToken.mockResolvedValueOnce(false);
@@ -779,13 +771,10 @@ describe('SettingsPageComponent', () => {
       });
       component.onRevokeWebcalToken();
       await Promise.resolve();
-      expect(mockMessageService.add).toHaveBeenCalledWith(
-        expect.objectContaining({
-          severity: 'error',
-          summary: 'Không thể thu hồi liên kết WebCal',
-          detail: 'Không thể thu hồi liên kết WebCal.',
-        }),
-      );
+      expect(component.webcalError()).toBe('Không thể thu hồi liên kết WebCal.');
+      component.setTab('calendar');
+      fixture.detectChanges();
+      expect((fixture.nativeElement as HTMLElement).textContent).toContain(component.webcalError());
     });
 
     it('dùng ConfirmationService cho reset/revoke WebCal và không gọi window.confirm', () => {
@@ -793,12 +782,12 @@ describe('SettingsPageComponent', () => {
 
       component.onResetWebcalToken();
       expect(mockConfirmationService.confirm).toHaveBeenCalledWith(
-        expect.objectContaining({ header: 'Đặt lại WebCal Token' }),
+        expect.objectContaining({ header: 'Đặt lại liên kết đồng bộ lịch' }),
       );
 
       component.onRevokeWebcalToken();
       expect(mockConfirmationService.confirm).toHaveBeenCalledWith(
-        expect.objectContaining({ header: 'Thu hồi liên kết WebCal' }),
+        expect.objectContaining({ header: 'Thu hồi liên kết đồng bộ lịch' }),
       );
 
       expect(confirmSpy).not.toHaveBeenCalled();

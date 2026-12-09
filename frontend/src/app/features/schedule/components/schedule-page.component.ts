@@ -36,7 +36,6 @@ import { EmptyStateComponent } from '../../../shared/ui/empty-state/empty-state.
 import { ErrorStateComponent } from '../../../shared/ui/error-state/error-state.component';
 import { ScheduleStore } from '../data/schedule.store';
 import {
-  DominoShiftRoadmapResponse,
   PauseRoadmapSubmitPayload,
   RescheduleSubmitPayload,
   ResumeRoadmapSubmitPayload,
@@ -346,7 +345,7 @@ import { ScheduleSyncDialogComponent } from '../ui/schedule-sync-dialog.componen
               [description]="
                 store.selectedRoadmapId()
                   ? 'Hãy chuyển sang tuần khác, bỏ bộ lọc lộ trình, hoặc tối ưu lại lịch để phân bổ các nhiệm vụ vào khung giờ rảnh.'
-                  : 'Khởi tạo một lộ trình học tập mới với AI, hoặc kiểm tra danh sách nhiệm vụ Backlog để xếp lịch vào tuần này.'
+                  : 'Khởi tạo một lộ trình học tập mới với AI, hoặc kiểm tra danh sách nhiệm vụ Hàng chờ để xếp lịch vào tuần này.'
               "
               actionLabel="Quản lý Lộ trình học"
               actionRouterLink="/roadmaps"
@@ -508,9 +507,9 @@ export class SchedulePageComponent implements OnInit {
     const mode = this.store.availabilityMode();
     const modeText =
       mode === 'MODE_B'
-        ? 'Chế độ B'
+        ? 'Khung giờ cố định'
         : mode === 'MODE_A'
-          ? 'Chế độ A'
+          ? 'Quỹ giờ linh hoạt'
           : 'Khung giờ rảnh';
     let tz = 'Giờ địa phương';
     try {
@@ -613,8 +612,8 @@ export class SchedulePageComponent implements OnInit {
         next: () => {
           this.store.selectBlock(null);
           this.toast.info(
-            'Đã đưa về Backlog',
-            'Nhiệm vụ đã được chuyển sang Hàng đợi Backlog.',
+            'Đã đưa về Hàng chờ',
+            'Nhiệm vụ đã được chuyển sang Hàng chờ.',
             { life: 4500 }
           );
           this.reloadCurrentWeek();
@@ -634,20 +633,13 @@ export class SchedulePageComponent implements OnInit {
       .subscribe({
         next: () => {
           this.store.selectBlock(null);
-          this.toast.success('Bắt đầu phiên MVS', 'Đã mở phiên học tối thiểu 15 phút.', {
+          this.toast.success('Bắt đầu phiên học ngắn 15 phút', 'Đã mở phiên học ngắn 15 phút.', {
             life: 4500,
           });
           this.router.navigate(['/workspace'], { queryParams: { taskId } });
         },
-        error: (err) => {
-          const storeErr = this.store.error();
-          const msg = storeErr?.message ?? 'Không thể khởi động phiên MVS.';
-          this.toast.error('Không thể bắt đầu MVS', msg, {
-            life: 4500,
-            correlationId: storeErr?.correlationId,
-            retryAfterSeconds: storeErr?.retryAfterSeconds,
-          });
-          void err;
+        error: () => {
+          // Error is rendered inline via schedule-error-banner / blockDrawerError
         },
       });
   }
@@ -683,8 +675,8 @@ export class SchedulePageComponent implements OnInit {
           const skippedCount = res.skipped_task_ids?.length ?? 0;
           const detail =
             skippedCount > 0
-              ? `Đã chuyển ${movedCount} nhiệm vụ về Backlog (${skippedCount} nhiệm vụ bị bỏ qua do ràng buộc).`
-              : `Đã chuyển ${movedCount} nhiệm vụ chưa hoàn thành hôm nay về Backlog.`;
+              ? `Đã chuyển ${movedCount} nhiệm vụ về Hàng chờ (${skippedCount} nhiệm vụ bị bỏ qua do ràng buộc).`
+              : `Đã chuyển ${movedCount} nhiệm vụ chưa hoàn thành hôm nay về Hàng chờ.`;
           this.toast.success('Đã cập nhật lịch hôm nay', detail, { life: 4500 });
           this.reloadCurrentWeek();
           this.loadChanges();
@@ -703,8 +695,8 @@ export class SchedulePageComponent implements OnInit {
         next: () => {
           this.isAdaptationDrawerOpen.set(false);
           this.toast.success(
-            'Đã tạo bản nháp tối ưu lịch (DRAFT)',
-            'Chuyển sang trang Lộ trình để xem Diff và bấm Áp dụng (0 AI credit).',
+            'Đã tạo bản nháp tối ưu lịch',
+            'Chuyển sang trang Lộ trình để xem So sánh thay đổi và bấm Áp dụng (0 lượt AI).',
             { life: 4500 }
           );
           this.router.navigate(['/roadmaps', roadmapId]);
@@ -723,8 +715,8 @@ export class SchedulePageComponent implements OnInit {
         next: () => {
           this.isAdaptationDrawerOpen.set(false);
           this.toast.info(
-            'Đã khởi tạo Phục hồi quá hạn AI (UC-23)',
-            'AI đang tạo bản nháp (DRAFT) để bạn kiểm duyệt trước khi áp dụng.',
+            'Đã khởi tạo Phục hồi quá hạn bằng AI',
+            'AI đang tạo bản nháp để bạn kiểm duyệt trước khi áp dụng.',
             { life: 4500 }
           );
           this.router.navigate(['/roadmaps', roadmapId]);
@@ -741,13 +733,21 @@ export class SchedulePageComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (res) => {
-          const shiftedCount = res.domino_shift_summary?.affected_tasks_count ?? 0;
-          this.toast.info(
-            'Đã tạm dừng lộ trình (Domino Shift)',
-            `Lộ trình "${res.title}" đã tạm dừng và tịnh tiến ${shiftedCount} nhiệm vụ (không tăng reschedule_count).`,
-            { life: 4500 }
-          );
-          this.showDominoShiftWarningsToast(res);
+          const outcome = buildDominoShiftOutcome(res);
+          this.dominoOverrun.set(outcome.overrun);
+          if (outcome.overrun === null) {
+            const shiftedCount = res.domino_shift_summary?.affected_tasks_count ?? 0;
+            this.toast.info(
+              'Đã tạm dừng lộ trình',
+              `Lộ trình "${res.title}" đã tạm dừng và tự động điều chỉnh lịch cho ${shiftedCount} nhiệm vụ (không tính vào giới hạn dời lịch).`,
+              { life: 4500 }
+            );
+            if (outcome.notes.length > 0) {
+              this.toast.warn('Lưu ý sau khi điều chỉnh lịch', outcome.notes.join(' '), {
+                life: 4500,
+              });
+            }
+          }
           this.reloadCurrentWeek();
           this.loadChanges();
         },
@@ -763,13 +763,21 @@ export class SchedulePageComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (res) => {
-          const shiftedCount = res.domino_shift_summary?.affected_tasks_count ?? 0;
-          this.toast.success(
-            'Đã tiếp tục lộ trình (Domino Shift)',
-            `Lịch học của "${res.title}" đã được điều chỉnh (${shiftedCount} nhiệm vụ, không tăng reschedule_count).`,
-            { life: 4500 }
-          );
-          this.showDominoShiftWarningsToast(res);
+          const outcome = buildDominoShiftOutcome(res);
+          this.dominoOverrun.set(outcome.overrun);
+          if (outcome.overrun === null) {
+            const shiftedCount = res.domino_shift_summary?.affected_tasks_count ?? 0;
+            this.toast.success(
+              'Đã tiếp tục lộ trình',
+              `Lịch học của "${res.title}" đã được tự động điều chỉnh (${shiftedCount} nhiệm vụ, không tính vào giới hạn dời lịch).`,
+              { life: 4500 }
+            );
+            if (outcome.notes.length > 0) {
+              this.toast.warn('Lưu ý sau khi điều chỉnh lịch', outcome.notes.join(' '), {
+                life: 4500,
+              });
+            }
+          }
           this.reloadCurrentWeek();
           this.loadChanges();
         },
@@ -777,14 +785,6 @@ export class SchedulePageComponent implements OnInit {
           // Shown in drawer error banner or Soft Overflow confirmation panel
         },
       });
-  }
-
-  private showDominoShiftWarningsToast(res: DominoShiftRoadmapResponse): void {
-    const outcome = buildDominoShiftOutcome(res);
-    this.dominoOverrun.set(outcome.overrun);
-    if (outcome.notes.length > 0) {
-      this.toast.warn('Lưu ý sau Domino Shift', outcome.notes.join(' '), { life: 4500 });
-    }
   }
 
   onReoptimizeAfterOverrun(roadmapId: string): void {
@@ -835,9 +835,9 @@ export class SchedulePageComponent implements OnInit {
     }
 
     this.runWithConfirm(
-      'Xoay vòng liên kết WebCal?',
-      'Liên kết WebCal cũ sẽ lập tức hết hiệu lực. Liên kết mới chỉ hiển thị một lần duy nhất.',
-      'Xoay vòng liên kết',
+      'Tạo lại liên kết đồng bộ lịch?',
+      'Liên kết đồng bộ lịch cũ sẽ lập tức hết hiệu lực. Liên kết mới chỉ hiển thị một lần duy nhất.',
+      'Tạo liên kết mới',
       () => this.executeRotateWebcal()
     );
   }
@@ -849,25 +849,21 @@ export class SchedulePageComponent implements OnInit {
       .subscribe({
         next: () => {
           this.toast.success(
-            'Đã cấp liên kết WebCal mới',
+            'Đã cấp liên kết đồng bộ lịch mới',
             'Hãy sao chép liên kết ngay vì nó chỉ hiển thị một lần duy nhất.',
             { life: 4500 }
           );
         },
         error: () => {
-          const storeErr = this.store.error();
-          this.toast.error('Lỗi WebCal', storeErr?.message ?? 'Không thể tạo liên kết WebCal mới.', {
-            life: 4500,
-            correlationId: storeErr?.correlationId,
-          });
+          // Error is rendered inline via schedule-error-banner
         },
       });
   }
 
   confirmRevokeWebcal(): void {
     this.runWithConfirm(
-      'Thu hồi liên kết WebCal?',
-      'Mọi ứng dụng lịch đang đăng ký nguồn WebCal này sẽ không thể cập nhật lịch học nữa.',
+      'Thu hồi liên kết đồng bộ lịch?',
+      'Mọi ứng dụng lịch đang đăng ký liên kết này sẽ không thể cập nhật lịch học nữa.',
       'Thu hồi',
       () => {
         this.store
@@ -876,21 +872,13 @@ export class SchedulePageComponent implements OnInit {
           .subscribe({
             next: () => {
               this.toast.info(
-                'Đã thu hồi WebCal',
+                'Đã thu hồi liên kết đồng bộ lịch',
                 'Liên kết đăng ký lịch đã bị vô hiệu hóa.',
                 { life: 4500 }
               );
             },
             error: () => {
-              const storeErr = this.store.error();
-              this.toast.error(
-                'Lỗi thu hồi WebCal',
-                storeErr?.message ?? 'Không thể thu hồi liên kết WebCal.',
-                {
-                  life: 4500,
-                  correlationId: storeErr?.correlationId,
-                }
-              );
+              // Error is rendered inline via schedule-error-banner
             },
           });
       }
@@ -918,22 +906,14 @@ export class SchedulePageComponent implements OnInit {
           );
         },
         error: () => {
-          const storeErr = this.store.error();
-          this.toast.error(
-            'Lỗi xuất lịch .ics',
-            storeErr?.message ?? 'Không thể tải tệp lịch .ics lúc này.',
-            {
-              life: 4500,
-              correlationId: storeErr?.correlationId,
-            }
-          );
+          // Error is rendered inline via schedule-error-banner
         },
       });
   }
 
   onWebcalCopied(): void {
     this.toast.success(
-      'Đã sao chép liên kết WebCal',
+      'Đã sao chép liên kết đồng bộ lịch',
       'Dán vào ứng dụng lịch của bạn để theo dõi.',
       { life: 4500 }
     );

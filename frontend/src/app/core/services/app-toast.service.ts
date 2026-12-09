@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { MessageService } from 'primeng/api';
-import { NormalizedApiError } from '../api/error-messages';
+import { ERROR_CODE_MESSAGES_VI, NormalizedApiError } from '../api/error-messages';
 
 export type AppToastSeverity = 'success' | 'info' | 'warn' | 'error';
 
@@ -66,9 +66,17 @@ export class AppToastService {
             ? 'Quá nhiều yêu cầu'
             : 'Đã xảy ra lỗi');
 
-    const dedupeKey = `api-error|${err.status}|${err.code ?? ''}|${err.message}`;
+    const rawMessage = (err.message ?? '').trim();
+    const isMachineCode = /^[A-Z][A-Z0-9_]{2,}$/.test(rawMessage);
+    const resolvedDetail =
+      rawMessage && !isMachineCode
+        ? rawMessage
+        : (err.code ? ERROR_CODE_MESSAGES_VI[err.code] : undefined) ??
+          'Đã xảy ra lỗi không mong muốn. Vui lòng thử lại.';
 
-    this.show(severity, resolvedSummary, err.message, {
+    const dedupeKey = `api-error|${err.status}|${err.code ?? ''}|${resolvedDetail}`;
+
+    this.show(severity, resolvedSummary, resolvedDetail, {
       correlationId: err.correlationId,
       retryAfterSeconds: err.retryAfterSeconds,
       dedupeKey,

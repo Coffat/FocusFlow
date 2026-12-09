@@ -292,7 +292,7 @@ class StartStudySessionUseCase:
             for t in ordered_tasks:
                 if t.status in (TaskStatus.COMPLETED, TaskStatus.CANCELLED):
                     raise InvalidSessionStateError(
-                        f"Nhiệm vụ '{t.title}' đang ở trạng thái '{t.status.value}' nên không thể bắt đầu phiên."
+                        f"Nhiệm vụ '{t.title}' đã hoàn thành hoặc đã hủy nên không thể bắt đầu phiên học."
                     )
 
             all_roadmap_tasks = await self._task_repo.list_by_roadmap_ids([roadmap_id])
@@ -320,7 +320,7 @@ class StartStudySessionUseCase:
                 )
                 if not (10 <= eff_planned <= 15):
                     raise ExecutionDomainError(
-                        message="Phiên MVS Mode phải có thời lượng dự kiến từ 10 đến 15 phút.",
+                        message="Phiên học nhanh phải có thời lượng dự kiến từ 10 đến 15 phút.",
                         code="INVALID_SESSION_DURATION",
                     )
             else:
@@ -473,9 +473,7 @@ class FinalizeStudySessionUseCase:
             if session is None or session.user_id != user_id:
                 raise SessionNotFoundError()
             if session.status != SessionStatus.IN_PROGRESS:
-                raise InvalidSessionStateError(
-                    f"Phiên học đã kết thúc ({session.status.value}) và không thể chốt lại."
-                )
+                raise InvalidSessionStateError("Phiên học đã kết thúc và không thể chốt lại.")
 
             session_tasks = await self._session_repo.list_session_tasks(session.id)
             tasks = await self._task_repo.list_by_ids([st.task_id for st in session_tasks])
@@ -648,7 +646,9 @@ class ResolvePendingTakeawayUseCase:
             if session is None or session.user_id != user_id:
                 raise SessionNotFoundError()
             if not session.pending_takeaway:
-                raise InvalidSessionStateError("Phiên học này không có nghĩa vụ nợ Key Takeaway.")
+                raise InvalidSessionStateError(
+                    "Phiên học này không có ghi chú tổng kết cần bổ sung."
+                )
 
             session_tasks = await self._session_repo.list_session_tasks(session.id)
             tasks = await self._task_repo.list_by_ids([st.task_id for st in session_tasks])

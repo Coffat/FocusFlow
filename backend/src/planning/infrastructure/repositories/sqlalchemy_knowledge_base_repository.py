@@ -8,6 +8,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.planning.application.ports.knowledge_base_port import KnowledgeBasePort
 from src.planning.application.services.learning_resource_discovery import (
+    KNOWN_CATALOG_DOMAINS,
+    domains_compatible,
+    infer_domain_context,
     tokenize_meaningful_terms,
 )
 from src.planning.domain.models.knowledge_concept import (
@@ -1145,6 +1148,8 @@ def _filter_learning_resources(
     }
     preferred_types = task_type_resource_pref.get(t_norm or "", set())
     query_tokens = tokenize_meaningful_terms(q_norm or "") if q_norm else []
+    query_token_set = set(query_tokens)
+    inferred_query_domains = infer_domain_context(q_norm or "") if q_norm else set()
     has_filter = bool(concept_id_set or dom_norm or query_tokens or q_norm)
 
     results: list[tuple[float, LearningResource]] = []
@@ -1158,30 +1163,58 @@ def _filter_learning_resources(
             results.append((base_score, r))
             continue
 
-        relevance_score = 0.0
-        if concept_id_set and r_cid in concept_id_set:
-            relevance_score += 5.0
+        is_concept_match = bool(concept_id_set and r_cid in concept_id_set)
+        r_inferred = infer_domain_context(f"{r.title} {r.concept_id} {r.url}")
+        r_domains = ({r_dom} if r_dom in KNOWN_CATALOG_DOMAINS else set()) | r_inferred
 
         if dom_norm:
-            if dom_norm in r_dom or r_dom in dom_norm:
-                relevance_score += 3.0
-            elif not concept_id_set:
+            explicit_match = dom_norm in r_dom or r_dom in dom_norm
+            compat_match = domains_compatible({dom_norm}, r_domains)
+            if not explicit_match and not compat_match and not is_concept_match:
+                continue
+        elif inferred_query_domains and r_domains and not is_concept_match:
+            if not domains_compatible(inferred_query_domains, r_domains):
                 continue
 
-        if query_tokens:
-            text_corpus = f"{r.title} {r.description} {r.domain} {r.concept_id}".lower()
-            corpus_terms = set(tokenize_meaningful_terms(text_corpus))
-            match_count = sum(
-                1
-                for tok in query_tokens
-                if tok in corpus_terms or (len(tok) >= 4 and tok in text_corpus)
-            )
-            if match_count > 0:
-                relevance_score += (match_count / len(query_tokens)) * 4.0
+        relevance_score = 0.0
+        if is_concept_match:
+            relevance_score += 6.0
 
-        # Never return unrelated fallback resources when query/domain/concept_ids had 0 overlap
+        if dom_norm:
+            if dom_norm in r_dom or r_dom in dom_norm or dom_norm in r_domains:
+                relevance_score += 3.0
+            elif domains_compatible({dom_norm}, r_domains):
+                relevance_score += 1.5
+        elif inferred_query_domains and (inferred_query_domains & r_domains):
+            relevance_score += 1.5
+
+        if query_token_set:
+            title_terms = set(tokenize_meaningful_terms(r.title))
+            meta_terms = set(tokenize_meaningful_terms(f"{r.domain} {r.concept_id}"))
+            desc_terms = set(tokenize_meaningful_terms(r.description))
+
+            title_hits = len(query_token_set & title_terms)
+            meta_hits = len(query_token_set & meta_terms)
+            desc_hits = len(query_token_set & desc_terms)
+
+            weighted_hits = (
+                float(title_hits) * 3.0 + float(meta_hits) * 2.0 + min(1.5, float(desc_hits) * 0.5)
+            )
+            # Require real title/meta/concept alignment (or >=2 meaningful description terms)
+            if title_hits > 0 or meta_hits > 0 or desc_hits >= 2:
+                relevance_score += weighted_hits
+            elif not is_concept_match and not dom_norm:
+                continue
+
+        # Never return unrelated fallback resources when query/domain/concept_ids had 0 meaningful overlap
         if relevance_score <= 0.0:
             continue
+        if q_norm and not is_concept_match and not dom_norm:
+            # Guard against domain-only bonus without actual token overlap on query
+            if query_token_set and relevance_score < 2.0:
+                continue
+            if not query_token_set:
+                continue
 
         if preferred_types and r_type in preferred_types:
             relevance_score += 2.0

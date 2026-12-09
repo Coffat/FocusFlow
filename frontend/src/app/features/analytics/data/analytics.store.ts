@@ -458,7 +458,7 @@ export class AnalyticsStore {
         catchError((err: unknown) => {
           if (seq === this.proofsSeq) {
             this._proofsError.set(
-              parseAnalyticsApiError(err, 'Không thể tải lịch sử kiểm chứng Prove Mode.')
+              parseAnalyticsApiError(err, 'Không thể tải lịch sử kiểm tra kiến thức.')
             );
           }
           return of(null);
@@ -596,10 +596,6 @@ export class AnalyticsStore {
           ]);
           this._selectedReviewId.set(created.id);
           this._generateReviewSuccess.set(true);
-          this.appToast.success(
-            'Đã tạo Đánh giá tuần',
-            'Bản tổng kết tuần mới đã sẵn sàng.'
-          );
         }),
         catchError((err: unknown) => {
           if (err instanceof HttpErrorResponse && err.status === 409) {

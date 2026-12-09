@@ -407,10 +407,6 @@ export class AvailabilityConfigComponent implements OnInit, HasPendingChanges {
     this.service.saveMyAvailability((res) => {
       if (res) {
         this.dirty.set(false);
-        this.appToast.success(
-          'Đã lưu khung giờ rảnh',
-          'Lịch rảnh hàng tuần đã được cập nhật.',
-        );
         const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
         if (returnUrl) {
           const autoOpen = this.route.snapshot.queryParamMap.get('autoOpen');

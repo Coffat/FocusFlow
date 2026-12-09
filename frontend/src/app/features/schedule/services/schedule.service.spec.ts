@@ -106,13 +106,13 @@ describe('ScheduleService', () => {
     expect(parsedSoft.overflowMinutes).toBe(25);
     expect(parsedSoft.softOverflowWarnings).toHaveLength(1);
     expect(parsedSoft.softOverflowWarnings?.[0].task_title).toBe('Luyện nghe IELTS');
-    expect(parsedSoft.message).toContain('Soft Overflow');
+    expect(parsedSoft.message).toContain('nới thêm ≤ 30 phút');
 
     const activeSessionErr = new HttpErrorResponse({
       status: 409,
       error: { code: 'ACTIVE_STUDY_SESSION_BLOCKS_PAUSE', message: 'Active session blocks pause' },
     });
-    expect(parseScheduleApiError(activeSessionErr).message).toContain('IN_PROGRESS');
+    expect(parseScheduleApiError(activeSessionErr).message).toContain('phiên học đang diễn ra');
 
     const limitErr = new HttpErrorResponse({
       status: 422,

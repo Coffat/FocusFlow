@@ -16,11 +16,17 @@ describe('prove-mode.presenter', () => {
     expect(isRetakeLocked(null, now)).toBe(false);
   });
 
-  it('explains governance blocks and ignores unrelated error codes', () => {
-    expect(describeProveBlock('ALREADY_PROVEN', undefined)).toContain('đã được kiểm chứng');
-    expect(
-      describeProveBlock('MILESTONE_TASKS_INCOMPLETE', { incomplete_task_titles: ['A', 'B', 'C', 'D'] })
-    ).toContain('A, B, C…');
+  it('explains governance blocks with a non-error severity and ignores unrelated error codes', () => {
+    const proven = describeProveBlock('ALREADY_PROVEN', undefined);
+    expect(proven?.severity).toBe('info');
+    expect(proven?.message).toContain('đã được kiểm tra đạt chuẩn');
+
+    const incomplete = describeProveBlock('MILESTONE_TASKS_INCOMPLETE', {
+      incomplete_task_titles: ['A', 'B', 'C', 'D'],
+    });
+    expect(incomplete?.severity).toBe('warn');
+    expect(incomplete?.message).toContain('A, B, C…');
+
     expect(describeProveBlock('QUOTA_EXHAUSTED', undefined)).toBeNull();
   });
 });

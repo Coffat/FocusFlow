@@ -537,7 +537,7 @@ class SpatioTemporalRuleEngine:
                 for ext_title, occ_s, occ_e, ext_target in existing_timed:
                     if abs_s < occ_e and occ_s < abs_e:
                         edf_info = (
-                            f" (EDF ưu tiên lộ trình có target_date={ext_target.isoformat()})"
+                            f" (ưu tiên lộ trình có ngày mục tiêu {ext_target.isoformat()})"
                             if ext_target is not None
                             and (
                                 current_roadmap_target_date is None
@@ -550,9 +550,9 @@ class SpatioTemporalRuleEngine:
                                 task_index=idx,
                                 field="scheduled_start",
                                 rule_code="CROSS_ROADMAP_EDF_SLOT_CONFLICT",
-                                expected_bound=f"Không trùng khung giờ đã xếp của lộ trình ACTIVE khác ('{ext_title}'){edf_info}",
+                                expected_bound=f"Không trùng khung giờ đã xếp của lộ trình đang học khác ('{ext_title}'){edf_info}",
                                 actual_value=f"Nhiệm vụ '{raw_task.get('title')}' trùng khung giờ với '{ext_title}' vào ngày {d.isoformat()}",
-                                suggested_fix="Chọn khung giờ rảnh khác hoặc chuyển sang ngày khác chưa bị lộ trình ưu tiên EDF chiếm.",
+                                suggested_fix="Chọn khung giờ rảnh khác hoặc chuyển sang ngày khác chưa bị lộ trình ưu tiên hơn chiếm.",
                             )
                         )
 
@@ -593,7 +593,7 @@ class SpatioTemporalRuleEngine:
                 overflow = total_sum - quota_mins
                 if occupied_sum > 0:
                     edf_notes = ", ".join(
-                        f"'{t}' ({m}p, EDF target={td.isoformat() if td else 'N/A'})"
+                        f"'{t}' ({m} phút, mục tiêu {td.isoformat() if td else 'chưa đặt'})"
                         for t, m, td in existing_edf_by_date.get(sched_date, [])
                     )
                     rule_code = (
@@ -696,9 +696,9 @@ class SpatioTemporalRuleEngine:
                         task_index=idx,
                         field="scheduled_start",
                         rule_code="MODE_B_MISSING_TIME_BOUNDS",
-                        expected_bound="scheduled_date, scheduled_start, and scheduled_end required in Mode B",
+                        expected_bound="Cần có đầy đủ ngày học, giờ bắt đầu và giờ kết thúc",
                         actual_value=f"date={sched_date}, start={raw_task.get('scheduled_start')}, end={raw_task.get('scheduled_end')}",
-                        suggested_fix="Cung cấp đầy đủ scheduled_date, scheduled_start và scheduled_end cho từng nhiệm vụ trong Mode B.",
+                        suggested_fix="Cung cấp đầy đủ ngày học, giờ bắt đầu và giờ kết thúc cho từng nhiệm vụ theo khung giờ cố định.",
                     )
                 )
                 continue
@@ -727,9 +727,9 @@ class SpatioTemporalRuleEngine:
                         task_index=idx,
                         field="estimated_minutes",
                         rule_code="MODE_B_DURATION_MISMATCH",
-                        expected_bound=f"estimated_minutes == (scheduled_end - scheduled_start) ({actual_duration} phút)",
-                        actual_value=f"estimated_minutes={est_mins} phút nhưng khoảng giờ là {actual_duration} phút",
-                        suggested_fix=f"Đồng bộ estimated_minutes={actual_duration} hoặc điều chỉnh scheduled_end khớp với {est_mins} phút.",
+                        expected_bound=f"Thời lượng dự kiến khớp với khoảng giờ đã chọn ({actual_duration} phút)",
+                        actual_value=f"Thời lượng {est_mins} phút nhưng khoảng giờ là {actual_duration} phút",
+                        suggested_fix=f"Điều chỉnh thời lượng hoặc giờ kết thúc khớp với {actual_duration} phút.",
                     )
                 )
 
@@ -804,7 +804,7 @@ class SpatioTemporalRuleEngine:
             for ext_title, occ_s, occ_e, ext_target in existing_abs_entries:
                 if abs_s < occ_e and occ_s < abs_e:
                     edf_info = (
-                        f" (EDF ưu tiên lộ trình có target_date={ext_target.isoformat()})"
+                        f" (ưu tiên lộ trình có ngày mục tiêu {ext_target.isoformat()})"
                         if ext_target is not None
                         and (
                             current_roadmap_target_date is None
@@ -817,9 +817,9 @@ class SpatioTemporalRuleEngine:
                             task_index=idx,
                             field="scheduled_start",
                             rule_code="CROSS_ROADMAP_EDF_SLOT_CONFLICT",
-                            expected_bound=f"Không trùng khung giờ đã xếp của lộ trình ACTIVE khác ('{ext_title}'){edf_info}",
+                            expected_bound=f"Không trùng khung giờ đã xếp của lộ trình đang học khác ('{ext_title}'){edf_info}",
                             actual_value=f"Nhiệm vụ '{raw_task.get('title')}' trùng khung giờ với '{ext_title}' vào ngày {sched_date.isoformat()}",
-                            suggested_fix="Chọn khung giờ rảnh khác trong ngày hoặc chuyển sang ngày khác chưa bị lộ trình ưu tiên EDF chiếm.",
+                            suggested_fix="Chọn khung giờ rảnh khác trong ngày hoặc chuyển sang ngày khác chưa bị lộ trình ưu tiên hơn chiếm.",
                         )
                     )
 
@@ -846,7 +846,7 @@ class SpatioTemporalRuleEngine:
                             task_index=idx,
                             field="scheduled_date",
                             rule_code="NO_AVAILABILITY_SLOT_FOR_DAY",
-                            expected_bound=f"Ngày có khung giờ rảnh (Mode B) — {weekday_name} không có slot",
+                            expected_bound=f"Ngày có khung giờ rảnh — {weekday_name} chưa cấu hình giờ rảnh",
                             actual_value=f"{sched_date.isoformat()} ({weekday_name})",
                             suggested_fix=f"Dời nhiệm vụ '{raw_task.get('title')}' sang ngày có cấu hình khung giờ rảnh.",
                         )
@@ -897,8 +897,8 @@ class SpatioTemporalRuleEngine:
                             overflow_minutes=matched_soft_overflow,
                             message=(
                                 f"Nhiệm vụ cuối ngày '{title_str}' ({sched_date.isoformat()}) "
-                                f"tràn {matched_soft_overflow} phút sau mốc kết thúc khung giờ rảnh (<= 30 phút). "
-                                "Cần xác nhận Soft Overflow trước khi Apply."
+                                f"vượt {matched_soft_overflow} phút sau giờ kết thúc khung rảnh. "
+                                "Vui lòng xác nhận nếu bạn đồng ý giữ lịch học này."
                             ),
                         )
                     )
@@ -932,10 +932,10 @@ class SpatioTemporalRuleEngine:
                             task_index=idx,
                             field="scheduled_start",
                             rule_code="OUTSIDE_AVAILABILITY_SLOT",
-                            expected_bound=f"Nằm gọn trong khung giờ rảnh Mode B ({slot_bounds_str})",
+                            expected_bound=f"Nằm gọn trong khung giờ rảnh ({slot_bounds_str})",
                             actual_value=(
                                 f"Nhiệm vụ '{title_str}' [{(t_s // 60) % 24:02d}:{t_s % 60:02d}-"
-                                f"{(t_e // 60) % 24:02d}:{t_e % 60:02d}] nằm ngoài slot"
+                                f"{(t_e // 60) % 24:02d}:{t_e % 60:02d}] nằm ngoài khung rảnh"
                             ),
                             suggested_fix=f"Đặt giờ học của '{title_str}' nằm trong khung [{slot_bounds_str}].",
                         )
@@ -3508,24 +3508,21 @@ class SpatioTemporalRuleEngine:
                         else "TOTAL_EFFORT_EXCEEDS_HARD_CAPACITY"
                     )
                     msg = (
-                        f"DEADLINE_CAPACITY_EXCEEDED: Không đủ thời gian rảnh trước ngày mục tiêu "
-                        f"({r_code}: cần {nc_result.total_required_minutes}p, khả dụng {nc_result.total_hard_packable_minutes}p)."
+                        f"Không đủ thời gian rảnh trước ngày mục tiêu "
+                        f"(cần {nc_result.total_required_minutes} phút, khả dụng {nc_result.total_hard_packable_minutes} phút)."
                     )
                 elif not nc_result.nc3_passed:
                     r_code = "CRITICAL_PATH_EXCEEDS_WINDOW"
-                    msg = (
-                        "DEADLINE_CAPACITY_EXCEEDED: Đường găng phụ thuộc vượt quá khung thời gian khả dụng "
-                        "(CRITICAL_PATH_EXCEEDS_WINDOW)."
-                    )
+                    msg = "Chuỗi bài học phụ thuộc đòi hỏi nhiều thời gian hơn khung rảnh khả dụng trước ngày mục tiêu."
                 elif has_unplaced_pred:
                     r_code = "BLOCKED_BY_UNSCHEDULABLE_PREDECESSOR"
                     msg = (
-                        f"BLOCKED_BY_UNSCHEDULABLE_PREDECESSOR: Nhiệm vụ '{title}' ({eff}p) bị chặn "
-                        "vì nhiệm vụ tiền đề không thể xếp lịch trong giới hạn hiện tại."
+                        f"Nhiệm vụ '{title}' ({eff} phút) chưa thể xếp lịch vì bài học cần học trước đó "
+                        "chưa tìm được khung giờ phù hợp."
                     )
                 else:
                     r_code = "TASK_EXCEEDS_CONTINUOUS_SLOT"
-                    msg = f"TASK_EXCEEDS_CONTINUOUS_SLOT: Không có khung giờ liên tục đủ lớn cho '{title}' ({eff}p)."
+                    msg = f"Chưa có khung giờ liên tục đủ dài cho '{title}' ({eff} phút)."
                 diag = UnscheduledTaskDiagnosticDTO(
                     task_id=tid,
                     title=title,
@@ -3548,8 +3545,8 @@ class SpatioTemporalRuleEngine:
                     verdict="HEURISTIC_ALLOCATION_INCOMPLETE",
                     reason_code="HEURISTIC_ALLOCATION_INCOMPLETE",
                     message=(
-                        f"HEURISTIC_ALLOCATION_INCOMPLETE: Quỹ giờ tổng đạt điều kiện cần nhưng "
-                        f"bộ xếp lịch chưa thể đóng gói '{title}' ({eff}p) vào các ô trống rời rạc."
+                        f"Tổng quỹ thời gian có thể đáp ứng nhưng các khung giờ rảnh rời rạc hiện tại "
+                        f"chưa đủ để xếp gọn '{title}' ({eff} phút)."
                     ),
                     max_contiguous_window_minutes=nc_result.max_contiguous_window_minutes,
                     required_minutes=eff,
@@ -3561,13 +3558,9 @@ class SpatioTemporalRuleEngine:
                 "CRITICAL_PATH_EXCEEDS_WINDOW",
             ):
                 if nc_result.total_hard_packable_minutes <= 0:
-                    t_item["unscheduled_reason"] = (
-                        f"NO_AVAILABILITY_CONFIGURED: Chưa có khung giờ rảnh khả dụng ({diag.reason_code})"
-                    )
+                    t_item["unscheduled_reason"] = "Chưa có khung giờ rảnh khả dụng"
                 else:
-                    t_item["unscheduled_reason"] = (
-                        f"DEADLINE_CAPACITY_EXCEEDED: Không đủ thời gian rảnh trước ngày mục tiêu ({diag.reason_code})"
-                    )
+                    t_item["unscheduled_reason"] = "Không đủ thời gian rảnh trước ngày mục tiêu"
             else:
                 t_item["unscheduled_reason"] = diag.message
 

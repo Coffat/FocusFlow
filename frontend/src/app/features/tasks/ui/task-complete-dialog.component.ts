@@ -57,7 +57,7 @@ const CONFIDENCE_LABELS: Record<number, string> = {
       [resizable]="false"
       [dismissableMask]="true"
       [style]="{ width: 'min(94vw, 31rem)' }"
-      header="Hoàn thành nhiệm vụ & Ghi nhận Key Takeaway"
+      header="Hoàn thành nhiệm vụ & Ghi chú rút ra"
       data-testid="complete-task-dialog"
     >
       @if (task(); as current) {
@@ -76,19 +76,16 @@ const CONFIDENCE_LABELS: Record<number, string> = {
                 <lucide-icon name="alert-triangle" [size]="13" aria-hidden="true"></lucide-icon>
                 <span>{{ err.message }}</span>
               </div>
-              @if (err.code) {
-                <div class="ff-tabular text-[11px] opacity-80">Mã lỗi: {{ err.code }}</div>
-              }
             </div>
           }
 
-          <!-- Required Key Takeaway -->
+          <!-- Required Takeaway -->
           <div class="space-y-1.5">
             <label
               for="complete-takeaway-input"
               class="block text-xs font-semibold text-[var(--on-surface)]"
             >
-              Key Takeaway (bắt buộc &ge; 30 ký tự &amp; &ge; 6 từ khác nhau) *
+              Ghi chú rút ra (bắt buộc &ge; 30 ký tự &amp; &ge; 6 từ khác nhau) *
             </label>
             <textarea
               id="complete-takeaway-input"

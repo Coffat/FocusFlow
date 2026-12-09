@@ -18,6 +18,7 @@ import {
   LUCIDE_ICONS,
   LucideAngularModule,
   LucideIconProvider,
+  RefreshCw,
   X,
 } from 'lucide-angular';
 
@@ -38,6 +39,7 @@ export type AlertBannerSeverity = 'info' | 'warn' | 'error' | 'success';
         CheckCircle2,
         Copy,
         Check,
+        RefreshCw,
         X,
       }),
     },
@@ -78,55 +80,55 @@ export type AlertBannerSeverity = 'info' | 'warn' | 'error' | 'success';
             {{ message() }}
           </p>
 
-          @if (correlationId() || actionLabel()) {
-            <div class="mt-2.5 flex flex-wrap items-center gap-2.5">
-              @if (actionLabel()) {
-                <button
-                  type="button"
-                  (click)="actionClick.emit()"
-                  class="inline-flex min-h-8 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-3.5 py-1 text-xs font-medium text-[var(--on-surface)] transition-[border-color,color] duration-150 hover:border-[var(--primary)] hover:text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
-                >
-                  {{ actionLabel() }}
-                </button>
-              }
+          <div class="mt-2.5 flex flex-wrap items-center gap-2 empty:hidden">
+            @if (actionLabel()) {
+              <button
+                type="button"
+                (click)="actionClick.emit()"
+                class="inline-flex min-h-8 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-3.5 py-1 text-xs font-medium text-[var(--on-surface)] transition-[border-color,color] duration-150 hover:border-[var(--primary)] hover:text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
+              >
+                {{ actionLabel() }}
+              </button>
+            }
 
-              @if (correlationId(); as cid) {
-                <button
-                  type="button"
-                  (click)="copyCorrelationId(cid)"
-                  [attr.aria-label]="'Sao chép mã hỗ trợ ' + cid"
-                  data-testid="ff-alert-copy-correlation-btn"
-                  class="inline-flex min-h-7 max-w-full cursor-pointer items-center gap-1.5 rounded px-1 py-0.5 text-[11px] text-[var(--on-surface-variant)] transition-colors duration-150 hover:text-[var(--on-surface)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
-                >
-                  <span class="shrink-0">Mã hỗ trợ:</span>
-                  <code class="truncate font-[var(--font-mono)] text-[11px] text-[var(--on-surface)]">
-                    {{ cid }}
-                  </code>
-                  <span aria-hidden="true" class="text-[var(--outline)]/70">·</span>
-                  <span class="shrink-0 underline decoration-[var(--outline-variant)] underline-offset-2">
-                    Sao chép
-                  </span>
-                  <lucide-icon
-                    [name]="copied() ? 'check' : 'copy'"
-                    [size]="12"
-                    [strokeWidth]="1.75"
-                    class="shrink-0"
-                    [style.color]="copied() ? 'var(--primary)' : 'currentColor'"
-                    aria-hidden="true"
-                  />
-                </button>
+            <ng-content select="[ffAlertActions]" />
 
-                <span
-                  aria-live="polite"
-                  class="text-[11px] font-medium text-[var(--primary)]"
-                >
-                  @if (copied()) {
-                    Đã sao chép
-                  }
+            @if (correlationId(); as cid) {
+              <button
+                type="button"
+                (click)="copyCorrelationId(cid)"
+                [attr.aria-label]="'Sao chép mã hỗ trợ ' + cid"
+                data-testid="ff-alert-copy-correlation-btn"
+                class="inline-flex min-h-7 max-w-full cursor-pointer items-center gap-1.5 rounded px-1 py-0.5 text-[11px] text-[var(--on-surface-variant)] transition-colors duration-150 hover:text-[var(--on-surface)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
+              >
+                <span class="shrink-0">Mã hỗ trợ:</span>
+                <code class="truncate font-[var(--font-mono)] text-[11px] text-[var(--on-surface)]">
+                  {{ cid }}
+                </code>
+                <span aria-hidden="true" class="text-[var(--outline)]/70">·</span>
+                <span class="shrink-0 underline decoration-[var(--outline-variant)] underline-offset-2">
+                  Sao chép
                 </span>
-              }
-            </div>
-          }
+                <lucide-icon
+                  [name]="copied() ? 'check' : 'copy'"
+                  [size]="12"
+                  [strokeWidth]="1.75"
+                  class="shrink-0"
+                  [style.color]="copied() ? 'var(--primary)' : 'currentColor'"
+                  aria-hidden="true"
+                />
+              </button>
+
+              <span
+                aria-live="polite"
+                class="text-[11px] font-medium text-[var(--primary)]"
+              >
+                @if (copied()) {
+                  Đã sao chép
+                }
+              </span>
+            }
+          </div>
         </div>
       </div>
 
@@ -167,7 +169,7 @@ export class AlertBannerComponent {
   });
 
   readonly ariaLive = computed<'assertive' | 'polite'>(() =>
-    this.ariaRole() === 'alert' ? 'assertive' : 'polite',
+    this.severity() === 'error' ? 'assertive' : 'polite',
   );
 
   readonly iconName = computed<string>(() => {

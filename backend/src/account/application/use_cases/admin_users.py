@@ -39,7 +39,7 @@ _logger = structlog.get_logger(__name__)
 
 def _require_admin(role: str) -> None:
     if (role or "").strip().upper() != "ADMIN":
-        raise AdminUserForbiddenError("Chỉ quản trị viên (ADMIN) mới có quyền quản lý người dùng.")
+        raise AdminUserForbiddenError("Chỉ quản trị viên mới có quyền quản lý người dùng.")
 
 
 def _to_dto(user: Any, quota: Any | None, active_roadmaps: int = 0) -> AdminUserDTO:
@@ -230,7 +230,7 @@ class AdminUpdateUserQuotaUseCase(_AdminUserMutation):
     ) -> AdminUserDTO:
         if request.monthly_limit is None and not request.reset_used_calls:
             raise AdminUserInvalidOperationError(
-                "Cần chỉ định monthly_limit mới hoặc reset_used_calls."
+                "Cần chỉ định hạn mức AI mới hoặc đặt lại số lượt đã sử dụng."
             )
         async with self._uow:
             user = await self._load_target(acting_user_id, acting_user_role, target_user_id)
@@ -244,7 +244,7 @@ class AdminUpdateUserQuotaUseCase(_AdminUserMutation):
             new_limit = request.monthly_limit or int(quota.monthly_limit)
             if new_limit < used + reserved:
                 raise AdminUserInvalidOperationError(
-                    "monthly_limit phải >= used_calls + reserved_calls hiện tại."
+                    "Hạn mức hàng tháng phải lớn hơn hoặc bằng tổng số lượt đã dùng và đang giữ chỗ hiện tại."
                 )
             await self._user_repo.set_user_quota(user.id, monthly_limit=new_limit, used_calls=used)
             quota = await self._user_repo.get_quota_by_user_id(user.id)

@@ -2,6 +2,7 @@ export const API_ENDPOINTS = {
   AUTH: {
     LOGIN: '/api/v1/auth/login',
     REGISTER: '/api/v1/auth/register',
+    CONFIG: '/api/v1/auth/config',
     REFRESH: '/api/v1/auth/refresh',
     LOGOUT: '/api/v1/auth/logout',
     ME: '/api/v1/auth/me',
@@ -110,7 +111,6 @@ export const API_ENDPOINTS = {
     TRANSACTION_BY_REF: (ref: string) =>
       `/api/v1/account/billing/transactions/by-ref/${encodeURIComponent(ref)}`,
     CANCEL_TRANSACTION: (id: string) => `/api/v1/account/billing/transactions/${id}/cancel`,
-    MOCK_CONFIRM: (id: string) => `/api/v1/account/billing/mock-confirm/${id}`,
   },
   ADMIN_BILLING: {
     TRANSACTIONS: '/api/v1/admin/billing/transactions',

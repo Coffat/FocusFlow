@@ -14,7 +14,6 @@ import { AuthService } from '../../core/services/auth.service';
 import {
   BillingConfigResponseDTO,
   BillingService,
-  BillingWebhookResponseDTO,
   CheckoutResponseDTO,
 } from '../../core/services/billing.service';
 import { FloatingNavbarComponent } from '../../shared/components/floating-navbar/floating-navbar.component';
@@ -90,7 +89,6 @@ export class PricingComponent {
   readonly billingConfig = signal<BillingConfigResponseDTO>(DEFAULT_BILLING_CONFIG);
   readonly releaseMode = computed(() => this.billingConfig().release_mode);
   readonly checkoutEnabled = computed(() => this.billingConfig().checkout_enabled);
-  readonly mockConfirmEnabled = computed(() => this.billingConfig().mock_confirm_enabled);
   readonly billingStatusMessage = computed(() => this.billingConfig().status_message);
 
   readonly monthlyPlan = computed(
@@ -114,8 +112,6 @@ export class PricingComponent {
   readonly checkoutLoading = signal<boolean>(false);
   readonly checkoutError = signal<string | null>(null);
   readonly checkoutData = signal<CheckoutResponseDTO | null>(null);
-  readonly mockConfirmLoading = signal<boolean>(false);
-  readonly mockConfirmSuccess = signal<BillingWebhookResponseDTO | null>(null);
 
   constructor() {
     if (!this.authService.isAuthenticated()) {
@@ -324,7 +320,6 @@ export class PricingComponent {
     this.checkoutLoading.set(true);
     this.checkoutError.set(null);
     this.checkoutData.set(null);
-    this.mockConfirmSuccess.set(null);
 
     this.billingService
       .createCheckout(planCode)
@@ -337,37 +332,6 @@ export class PricingComponent {
         error: (err: unknown) => {
           this.checkoutLoading.set(false);
           this.checkoutData.set(null);
-          this.checkoutError.set(this.extractCheckoutError(err));
-        },
-      });
-  }
-
-  confirmMockPayment(): void {
-    const current = this.checkoutData();
-    if (
-      !current ||
-      !current.is_mock_provider ||
-      !this.mockConfirmEnabled() ||
-      this.mockConfirmLoading()
-    ) {
-      return;
-    }
-
-    this.mockConfirmLoading.set(true);
-    this.checkoutError.set(null);
-
-    this.billingService
-      .confirmMockCheckout(current.transaction_id)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (settlement) => {
-          this.mockConfirmLoading.set(false);
-          this.mockConfirmSuccess.set(settlement);
-          this.checkoutData.set({ ...current, status: settlement.status });
-          this.authService.checkSession().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
-        },
-        error: (err: unknown) => {
-          this.mockConfirmLoading.set(false);
           this.checkoutError.set(this.extractCheckoutError(err));
         },
       });

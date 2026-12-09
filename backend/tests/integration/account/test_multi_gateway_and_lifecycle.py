@@ -54,6 +54,7 @@ from src.account.infrastructure.repositories.payment_transaction_repository impo
 )
 from src.account.infrastructure.repositories.user_repository import SqlAlchemyUserRepository
 from src.account.infrastructure.security.jwt_token_provider import JwtTokenProvider
+from src.account.presentation.deps import get_payment_gateway_registry
 from src.account.presentation.tasks import (
     _handle_user_downgraded_to_free_notification,
     _handle_user_upgraded_to_premium_notification,
@@ -69,6 +70,7 @@ from src.shared_kernel.infrastructure.database.session import async_session_fact
 from src.shared_kernel.infrastructure.database.sqlalchemy_uow import SqlAlchemyUnitOfWork
 from src.shared_kernel.infrastructure.outbox.models import OutboxEventORM, ProcessedEventORM
 from src.shared_kernel.infrastructure.outbox.repository import SqlAlchemyOutboxRepository
+from tests.helpers.payment_stubs import FakePaymentGatewayRegistry
 
 _JWT_SECRET = "test_jwt_secret_key_64_chars_long_1234567890abcdef1234567890abcd"
 _PAYOS_CHECKSUM_KEY = "payos_test_checksum_key_32_bytes_secret"
@@ -160,19 +162,6 @@ async def _cleanup_users(*user_ids: UUID) -> None:
         await session.commit()
 
 
-def _dev_mock_settings() -> Settings:
-    return Settings(
-        _env_file=None,
-        environment="test",
-        debug=True,
-        billing_release_mode="PAID_ENABLED",
-        payment_provider="local_mock",
-        secret_key=_JWT_SECRET,
-        frontend_url="http://localhost:3000",
-        app_public_api_url="https://api.focusflow.vn",
-    )
-
-
 def _live_gateway_settings(
     *,
     enable_payos: bool = True,
@@ -205,17 +194,18 @@ async def test_multi_method_checkout_reuse_switch_cancel_and_idor() -> None:
     other_id, other_token = await _seed_user()
     owner_headers = {"Authorization": f"Bearer {owner_token}"}
     other_headers = {"Authorization": f"Bearer {other_token}"}
-    mock_settings = _dev_mock_settings()
+    live_settings = _live_gateway_settings()
 
     try:
         async with httpx.AsyncClient(
             transport=ASGITransport(app=app), base_url="http://test"
         ) as client:
+            app.dependency_overrides[get_payment_gateway_registry] = FakePaymentGatewayRegistry
             with (
-                patch("src.account.presentation.deps.get_settings", return_value=mock_settings),
+                patch("src.account.presentation.deps.get_settings", return_value=live_settings),
                 patch(
                     "src.account.presentation.billing_router.get_settings",
-                    return_value=mock_settings,
+                    return_value=live_settings,
                 ),
             ):
                 # 1. Create VIETQR checkout -> reused_pending=False
@@ -315,6 +305,7 @@ async def test_multi_method_checkout_reuse_switch_cancel_and_idor() -> None:
                 )
                 assert cancel_again.status_code == 409
     finally:
+        app.dependency_overrides.pop(get_payment_gateway_registry, None)
         await _cleanup_users(owner_id, other_id)
 
 
@@ -464,9 +455,12 @@ async def test_payos_momo_vnpay_webhooks_late_payment_and_profile_expiry() -> No
         async with httpx.AsyncClient(
             transport=ASGITransport(app=app), base_url="http://test"
         ) as client:
-            with patch(
-                "src.account.presentation.billing_router.get_settings",
-                return_value=live_settings,
+            with (
+                patch("src.account.presentation.deps.get_settings", return_value=live_settings),
+                patch(
+                    "src.account.presentation.billing_router.get_settings",
+                    return_value=live_settings,
+                ),
             ):
                 # --- A. PayOS Webhook ---
                 # 1. Invalid signature -> 401
@@ -795,7 +789,7 @@ async def test_lifecycle_jobs_expiry_quota_reset_and_edf_downgrade() -> None:
                     id=overdue_tx_id,
                     user_id=free_user_id,
                     transaction_ref=f"FF-PM-{overdue_tx_id.hex[:16].upper()}",
-                    gateway_provider="MOCK",
+                    gateway_provider="PAYOS",
                     payment_method="VIETQR",
                     plan_code="PREMIUM_MONTHLY",
                     amount_vnd=99_000,
@@ -811,7 +805,7 @@ async def test_lifecycle_jobs_expiry_quota_reset_and_edf_downgrade() -> None:
                     id=fresh_tx_id,
                     user_id=free_user_id,
                     transaction_ref=f"FF-PM-{fresh_tx_id.hex[:16].upper()}",
-                    gateway_provider="MOCK",
+                    gateway_provider="PAYOS",
                     payment_method="VIETQR",
                     plan_code="PREMIUM_MONTHLY",
                     amount_vnd=99_000,

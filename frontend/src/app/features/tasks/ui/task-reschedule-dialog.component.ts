@@ -60,7 +60,7 @@ import {
       [resizable]="false"
       [dismissableMask]="true"
       [style]="{ width: 'min(94vw, 33rem)' }"
-      [header]="stalled() ? 'Can thiệp nhiệm vụ Đình trệ (STALLED)' : 'Dời lịch hoặc đưa về Backlog'"
+      [header]="stalled() ? 'Xử lý nhiệm vụ bị trì hoãn nhiều lần' : 'Dời lịch hoặc đưa vào Hàng chờ'"
       data-testid="reschedule-task-dialog"
     >
       @if (task(); as current) {
@@ -85,7 +85,7 @@ import {
               </div>
               <p class="leading-relaxed text-[var(--on-surface-variant)]">
                 Hãy chọn 1 trong 3 hướng xử lý: <strong>(1) Cam kết học lại</strong> với khung giờ cụ thể,
-                <strong>(2) Đưa về Backlog ưu tiên</strong> để tạm giải phóng lịch, hoặc
+                <strong>(2) Đưa vào Hàng chờ ưu tiên</strong> để tạm giải phóng lịch, hoặc
                 <strong>(3) Hủy nhiệm vụ</strong> nếu không còn phù hợp.
               </p>
               <label class="flex items-start gap-2 cursor-pointer pt-0.5">
@@ -97,7 +97,7 @@ import {
                   class="mt-0.5 h-4 w-4 accent-[var(--intelligence)]"
                 />
                 <span class="font-medium">
-                  Tôi cam kết hoàn thành nhiệm vụ này trong khung giờ mới đã chọn (Re-commit).
+                  Tôi cam kết hoàn thành nhiệm vụ này trong khung giờ mới đã chọn.
                 </span>
               </label>
               @if (!allowStalledCommitment()) {
@@ -105,7 +105,7 @@ import {
                   data-testid="stalled-recommit-hint"
                   class="text-[11px] font-medium text-[var(--warning)]"
                 >
-                  Cần tích chọn cam kết ở trên để mở khóa nút "Cam kết &amp; Dời lịch", hoặc chọn "Đưa về Backlog" / "Hủy task".
+                  Cần tích chọn cam kết ở trên để mở khóa nút "Cam kết &amp; Dời lịch", hoặc chọn "Đưa vào Hàng chờ" / "Hủy nhiệm vụ".
                 </p>
               }
             </div>
@@ -126,9 +126,6 @@ import {
                 <lucide-icon name="alert-triangle" [size]="13" aria-hidden="true"></lucide-icon>
                 <span>{{ err.message }}</span>
               </div>
-              @if (err.code) {
-                <div class="ff-tabular text-[11px] opacity-80">Mã lỗi: {{ err.code }}</div>
-              }
             </div>
           }
 
@@ -213,7 +210,7 @@ import {
                 class="mt-0.5 h-4 w-4 accent-[var(--primary)]"
               />
               <span class="leading-snug">
-                Xác nhận <strong>Soft Overflow (&le; 30 phút)</strong> nếu khung giờ vượt nhẹ thời gian rảnh trong ngày.
+                Xác nhận cho phép <strong>nới thêm tối đa 30 phút cuối ngày</strong> nếu khung giờ vượt nhẹ quỹ giờ rảnh.
               </span>
             </label>
           </div>
@@ -229,7 +226,7 @@ import {
                 class="btn-pill-action outline"
               >
                 <lucide-icon name="inbox" [size]="13" aria-hidden="true"></lucide-icon>
-                <span>Đưa về Backlog</span>
+                <span>Đưa vào Hàng chờ</span>
               </button>
 
               @if (stalled()) {
@@ -241,7 +238,7 @@ import {
                   class="btn-pill-action outline !border-[var(--error)]/40 !text-[var(--error)] hover:!bg-[var(--error-soft)]"
                 >
                   <lucide-icon name="trash-2" [size]="13" aria-hidden="true"></lucide-icon>
-                  <span>Hủy task</span>
+                  <span>Hủy nhiệm vụ</span>
                 </button>
               }
             </div>
@@ -412,7 +409,7 @@ export class TaskRescheduleDialogComponent {
         scheduled_date: null,
         scheduled_start: null,
         scheduled_end: null,
-        reason: this.reason().trim() || 'Chuyển về Hàng đợi Phục hồi (Backlog)',
+        reason: this.reason().trim() || 'Chuyển vào Hàng chờ ưu tiên',
         allow_stalled_commitment: true,
         confirm_soft_overflow: false,
       },

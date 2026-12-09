@@ -225,3 +225,113 @@ async def test_monthly_review_aggregates_weekly_follow_through() -> None:
     assert res.period_start == date(2026, 11, 1) and res.period_end == date(2026, 11, 30)
     assert res.action_items  # measurable next-month commitments
     assert repo.reviews[-1].review_cycle == "MONTHLY"
+
+
+@pytest.mark.asyncio
+async def test_periodic_review_exposes_avg_mastery_pct_humanized_prompt_and_clean_copy() -> None:
+    from types import SimpleNamespace
+
+    from src.evaluation.application.prompts import build_weekly_review_prompt
+
+    user_id, roadmap_id = uuid4(), uuid4()
+    repo = _Repo()
+    captured_prompts: list[str] = []
+
+    class _Memory:
+        async def list_concept_masteries(
+            self, uid: UUID, keys: list[str] | None = None
+        ) -> list[Any]:
+            del uid, keys
+            return [
+                SimpleNamespace(
+                    concept_id="event-loop",
+                    concept_name="Vòng lặp sự kiện",
+                    mastery_score=0.3542,
+                    mastery_level="NOVICE",
+                ),
+                SimpleNamespace(
+                    concept_id="pytest-unit",
+                    concept_name="Kiểm thử đơn vị",
+                    mastery_score=0.7566,
+                    mastery_level="PROFICIENT",
+                ),
+            ]
+
+        async def upsert_memory_and_mastery_feedback(self, uid: UUID, **kw: Any) -> None:
+            del uid, kw
+
+    class _SpyLLM:
+        async def generate_structured(self, **kw: Any) -> LLMGenerationResult:
+            captured_prompts.append(str(kw.get("user_prompt", "")))
+            return LLMGenerationResult(
+                payload={
+                    "strengths_feedback": "Mức thành thạo trung bình đạt 55.5% trên 2 khái niệm.",
+                    "bottlenecks_feedback": "Tỷ lệ bám sát lịch 75.0%, còn mức NOVICE ở một số ý.",
+                    "action_recommendations": "Thực hiện 1 phiên Prove Mode cho Vòng lặp sự kiện.",
+                    "action_items": ["Làm 1 phiên Prove Mode củng cố Vòng lặp sự kiện"],
+                },
+                prompt_tokens=1,
+                output_tokens=1,
+                model_id="spy",
+            )
+
+        async def stream_structured(self, **kw: Any) -> AsyncIterator[str]:
+            del kw
+            yield "{}"
+
+    uc = GenerateWeeklyReviewUseCase(
+        repo,  # type: ignore[arg-type]
+        _Ownership(),  # type: ignore[arg-type]
+        _UoW(),  # type: ignore[arg-type]
+        learner_memory_port=_Memory(),  # type: ignore[arg-type]
+        execution_metrics_port=_Metrics(  # type: ignore[arg-type]
+            {
+                W1: WeeklyExecutionMetricsDTO(
+                    completed_minutes=180,
+                    planned_minutes=240,
+                    completed_sessions_count=3,
+                    adherence_rate_pct=75.0,
+                )
+            }
+        ),
+        llm_provider=_SpyLLM(),  # type: ignore[arg-type]
+    )
+    res = await uc.execute(
+        user_id,
+        GenerateWeeklyReviewRequestDTO(
+            roadmap_id=roadmap_id, period_start=W1, period_end=date(2026, 11, 8)
+        ),
+    )
+    assert res.quantitative_summary["avg_mastery_score"] == 0.5554
+    assert res.quantitative_summary["avg_mastery_pct"] == 55.5
+    assert res.quantitative_summary["lowest_mastery_concept"] == "Vòng lặp sự kiện"
+    assert "0.5554" not in captured_prompts[0]
+    assert "55.5" in captured_prompts[0]
+    assert "NOVICE" not in captured_prompts[0]
+    assert "Mới bắt đầu" in captured_prompts[0]
+    assert "55.5%" in res.strengths_feedback
+    assert "NOVICE" not in res.bottlenecks_feedback
+    assert "Prove Mode" not in res.action_recommendations
+    assert all("Prove Mode" not in str(i["text"]) for i in res.action_items)
+
+    # Also verify build_weekly_review_prompt directly maps action_followup statuses & task types
+    rendered = build_weekly_review_prompt(
+        quantitative_summary={
+            "avg_mastery_score": 0.5554,
+            "task_type_breakdown": {"THEORY": {"completed_minutes": 30}},
+            "insights": {
+                "trend": "DOWN",
+                "main_bottleneck": "NO_PRACTICE",
+                "positive_signal": None,
+            },
+        },
+        reflection={},
+        action_followup=[
+            {"text": "Học 3 phiên", "status": "AUTO_MISSED", "actual_value": 1, "target_value": 3}
+        ],
+    )
+    assert "AUTO_MISSED" not in rendered
+    assert "NO_PRACTICE" not in rendered
+    assert "0.5554" not in rendered
+    assert "Chưa đạt (hệ thống ghi nhận)" in rendered
+    assert "Lý thuyết" in rendered

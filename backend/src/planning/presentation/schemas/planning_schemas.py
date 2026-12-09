@@ -76,7 +76,7 @@ class SubmitClarificationAnswersResponse(BaseModel):
     questions: list[ClarificationQuestion] = Field(default_factory=list)
     information_gaps: list[dict[str, Any]] = Field(default_factory=list)
     next_turn_quota_cost: int = Field(default=0, ge=0, le=1)
-    message: str = "Clarification context updated successfully"
+    message: str = "Đã cập nhật thông tin làm rõ mục tiêu."
 
 
 class MilestoneUpsertItemSchema(BaseModel):
@@ -186,9 +186,7 @@ class PauseRoadmapRequest(BaseModel):
             and self.pause_end_date is not None
             and self.pause_end_date < self.pause_start_date
         ):
-            raise ValueError(
-                "Ngày kết thúc tạm dừng (pause_end_date) phải lớn hơn hoặc bằng ngày bắt đầu (pause_start_date)."
-            )
+            raise ValueError("Ngày kết thúc tạm dừng phải lớn hơn hoặc bằng ngày bắt đầu tạm dừng.")
         return self
 
 
@@ -209,10 +207,10 @@ class DominoShiftSummarySchema(BaseModel):
     projected_end_date: date | None = None
     deadline_exceeded: bool = False
     deadline_overrun_days: int = Field(
-        default=0, ge=0, description="Số ngày lịch dự kiến kết thúc vượt quá target_date."
+        default=0, ge=0, description="Số ngày lịch dự kiến kết thúc vượt quá ngày mục tiêu."
     )
     remaining_minutes_after_target: int = Field(
-        default=0, ge=0, description="Số phút học bị đẩy sang sau target_date."
+        default=0, ge=0, description="Số phút học bị đẩy sang sau ngày mục tiêu."
     )
     protected_blocks_shifted_count: int = 0
     soft_overflow_applied: bool = False
@@ -288,7 +286,7 @@ class LearningResourceSchema(BaseModel):
         scheme = (parsed.scheme or "").lower()
         if scheme not in ("http", "https") or not parsed.netloc:
             raise ValueError(
-                "URL tài liệu học tập phải bắt đầu bằng http://, https:// hoặc #knowledge-source-<uuid>."
+                "Liên kết tài liệu học tập chưa hợp lệ. Vui lòng dùng đường dẫn http://, https:// hoặc chọn từ tài liệu đã tải lên."
             )
         return cleaned
 
@@ -428,7 +426,7 @@ class ProposeRevisionBlockRequest(BaseModel):
     @model_validator(mode="after")
     def _exactly_one_source(self) -> "ProposeRevisionBlockRequest":
         if (self.proof_id is None) == (self.concept_key is None):
-            raise ValueError("Cần đúng một trong hai: proof_id hoặc concept_key.")
+            raise ValueError("Cần chọn đúng một nguồn ôn tập: bài đánh giá hoặc khái niệm cần ôn.")
         return self
 
 

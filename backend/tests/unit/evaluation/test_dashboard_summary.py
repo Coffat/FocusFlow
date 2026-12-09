@@ -245,4 +245,4 @@ def test_dashboard_summary_endpoint_unauthorized() -> None:
     client = TestClient(app)
     response = client.get("/api/v1/evaluation/dashboard-summary")
     assert response.status_code == 401
-    assert response.json()["detail"] == "Authentication required"
+    assert response.json()["detail"] == "Vui lòng đăng nhập để tiếp tục."

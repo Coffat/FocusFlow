@@ -44,12 +44,12 @@ describe('DashboardWeeklyGridComponent', () => {
 
   it('badge Domino Shift chỉ hiển thị khi hasDominoShift = true', () => {
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.textContent).not.toContain('Domino Shift Active');
+    expect(el.textContent).not.toContain('Lịch đã tự động điều chỉnh');
 
     fixture.componentRef.setInput('hasDominoShift', true);
     fixture.detectChanges();
 
-    expect(el.textContent).toContain('Domino Shift Active');
+    expect(el.textContent).toContain('Lịch đã tự động điều chỉnh');
   });
 
   it('hiển thị ca học và tính toán phân cấp hiển thị chính xác', () => {

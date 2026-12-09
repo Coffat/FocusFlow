@@ -24,7 +24,14 @@ backend_static() {
 
 backend_tests() {
   cd "$root_dir/backend"
-  uv run --extra dev pytest tests/unit tests/ai_evals -q \
+  uv run --extra dev python -m unittest discover -s "$root_dir/scripts/usability/tests"
+  uv run --extra dev python -m unittest discover -s "$root_dir/deploy/azure/tests"
+  uv run --extra dev python -m unittest discover -s "$root_dir/scripts/evidence/tests"
+  uv run --extra dev python -m unittest discover -s "$root_dir/scripts/tests"
+  uv run --extra dev python -m unittest discover -s "$root_dir/deploy/scripts/tests"
+  uv run --extra dev pytest tests/unit tests/ai_evals -q -m perf -p no:cov \
+    --junitxml="$root_dir/artifacts/quality/backend-perf.xml"
+  uv run --extra dev pytest tests/unit tests/ai_evals -q -m "not perf" \
     --cov=src.account.domain.services.hybrid_availability_rule_engine \
     --cov=src.execution.public_api \
     --cov=src.planning.domain.services.spatio_temporal_engine \
@@ -38,7 +45,9 @@ frontend_static() {
   cd "$root_dir/frontend"
   pnpm exec ng lint
   pnpm exec ng test --watch=false
-  pnpm exec ng build --configuration production
+  # Match GitHub's cache policy. The local LMDB disk cache can abort native Node code.
+  # CI disables that performance cache; production optimization and budgets stay intact.
+  CI=true pnpm exec ng build --configuration production
 }
 
 frontend_e2e() {

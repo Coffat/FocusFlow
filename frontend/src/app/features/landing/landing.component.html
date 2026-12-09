@@ -36,7 +36,7 @@
       revealDirection="up"
       class="mt-6 text-base md:text-lg text-on-surface-variant max-w-2xl mx-auto font-normal font-sans leading-relaxed"
     >
-      Phân rã mục tiêu lớn thành lộ trình DAG khả thi, đề xuất bản nháp lịch học theo quỹ giờ rảnh thực tế (Mode A/B) và đồng hành tái cân bằng có kiểm soát khi có việc đột xuất.
+      Phân rã mục tiêu lớn thành lộ trình học tập khoa học, đề xuất bản nháp lịch học theo quỹ giờ rảnh thực tế (linh hoạt hoặc cố định) và đồng hành tái cân bằng có kiểm soát khi có việc đột xuất.
     </p>
 
     <!-- CTA Cluster -->
@@ -99,7 +99,7 @@
     class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 border-t border-b border-outline-variant/30 text-center"
   >
     <p class="text-xs uppercase tracking-widest text-on-surface-variant/80 mb-6 font-semibold font-sans">
-      KIẾN TRÚC ĐIỀU PHỐI &amp; TÍCH HỢP THỰC TẾ CỦA FOCUSFLOW
+      CÔNG NGHỆ &amp; TÍCH HỢP THỰC TẾ CỦA FOCUSFLOW
     </p>
     <div class="flex flex-wrap items-center justify-center gap-3 md:gap-4">
       @for (item of architectureIntegrations; track item.label) {
@@ -121,108 +121,108 @@
     >
       <div class="inline-flex items-center gap-2 text-primary text-xs uppercase tracking-wider font-semibold mb-2 font-sans">
         <span class="w-1.5 h-1.5 rounded-full bg-primary-container"></span>
-        Kiến trúc Tính năng
+        Tính năng cốt lõi
       </div>
       <h2 class="font-serif-headline text-3xl sm:text-4xl text-on-surface tracking-tight leading-tight">
-        Hệ thống điều phối tự học thích ứng theo chuẩn kỹ thuật.
+        Hệ thống lập lộ trình &amp; xếp lịch tự học thông minh.
       </h2>
       <p class="mt-3 text-sm sm:text-base text-on-surface-variant font-sans leading-relaxed">
-        Phân tách rạch ròi giữa suy luận AI và bộ máy xếp lịch tất định, giúp bạn làm chủ từng khối kiến thức mà không đánh mất quyền kiểm soát lịch trình.
+        Kết hợp AI phân tích mục tiêu với bộ xếp lịch chính xác theo giờ rảnh, giúp bạn làm chủ từng khối kiến thức mà không đánh mất quyền kiểm soát lịch trình.
       </p>
     </div>
 
     <!-- Deferred Bento Grid -->
     @defer (on viewport) {
       <div class="grid grid-cols-1 md:grid-cols-12 gap-5 animate-fade-in-up">
-        <!-- Bento Card 1: DAG Roadmap & RAG Grounding (7 Cols) -->
+        <!-- Bento Card 1: Learning Path & Source Grounding (7 Cols) -->
         <app-bento-card
           [colSpan]="7"
           appScrollReveal
           [revealDelay]="0"
           revealDirection="up"
           icon="account_tree"
-          title="Phân rã Lộ trình & Đồ thị DAG có Kiểm chứng RAG"
-          description="AI phân rã mục tiêu thành các Milestone và Task dài 30–120 phút, được kiểm tra không chu trình bởi DagCycleValidator và neo kiến thức từ tài liệu RAG của chính bạn (pgvector)."
+          title="Chia nhỏ Lộ trình theo thứ tự bài học &amp; Tài liệu của bạn"
+          description="AI chia nhỏ mục tiêu thành các cột mốc và bài học dài 30–120 phút theo đúng thứ tự tiên quyết, không trùng lặp và bám sát tài liệu tham khảo của chính bạn."
         >
-          <!-- Miniature DAG + RAG Preview -->
+          <!-- Miniature Learning Path + Reference Preview -->
           <div class="p-4 rounded-lg bg-surface-container-low border border-outline-variant/40 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-on-surface-variant">
               <span class="px-2 py-0.5 rounded bg-white border border-outline-variant/50 text-on-surface">Mục tiêu</span>
               <span class="material-symbols-outlined text-[15px] text-outline-variant" aria-hidden="true">trending_flat</span>
-              <span class="px-2 py-0.5 rounded bg-white border border-outline-variant/50 text-on-surface">Milestones</span>
+              <span class="px-2 py-0.5 rounded bg-white border border-outline-variant/50 text-on-surface">Cột mốc</span>
               <span class="material-symbols-outlined text-[15px] text-outline-variant" aria-hidden="true">trending_flat</span>
-              <span class="px-2 py-0.5 rounded bg-primary/10 border border-primary/20 text-primary font-semibold">Task 30–120 phút</span>
+              <span class="px-2 py-0.5 rounded bg-primary/10 border border-primary/20 text-primary font-semibold">Bài học 30–120 phút</span>
             </div>
             <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-outline-variant/30 text-[11px] font-mono">
               <span class="inline-flex items-center gap-1.5 text-primary font-semibold">
                 <span class="material-symbols-outlined text-[14px]" aria-hidden="true">verified</span>
-                DagCycleValidator: 0 Cycle
+                Thứ tự bài học: Hợp lệ
               </span>
               <span class="inline-flex items-center gap-1.5 text-on-surface-variant">
                 <span class="material-symbols-outlined text-[14px] text-primary" aria-hidden="true">manage_search</span>
-                RAG Grounding: pgvector
+                Bám sát tài liệu cá nhân
               </span>
             </div>
           </div>
         </app-bento-card>
 
-        <!-- Bento Card 2: Deterministic Mode A/B & Human-in-the-Loop (5 Cols) -->
+        <!-- Bento Card 2: Flexible Schedule & Human-in-the-Loop (5 Cols) -->
         <app-bento-card
           [colSpan]="5"
           appScrollReveal
           [revealDelay]="150"
           revealDirection="up"
           icon="fact_check"
-          title="Xếp lịch Tất định Mode A/B & Duyệt Bản nháp (Human-in-the-Loop)"
-          description="AI chỉ tạo bản nháp ScheduleProposal (DRAFT) qua HybridAvailabilityRuleEngine kiểm tra Mode A/B và Soft Overflow ≤ 30 phút. Lịch chính thức chỉ đổi khi bạn bấm Áp dụng (Apply)."
+          title="Xếp lịch theo giờ rảnh &amp; Duyệt bản nháp trước khi áp dụng"
+          description="AI chỉ tạo bản nháp lịch học phù hợp quỹ giờ linh hoạt hoặc cố định của bạn, kèm cảnh báo nếu vượt nhẹ tối đa 30 phút. Lịch chính thức chỉ đổi khi bạn bấm Áp dụng."
         >
           <div class="p-3.5 rounded-lg border border-primary/20 bg-primary/5 space-y-2.5">
             <div class="flex items-center justify-between gap-2 text-xs font-mono">
               <span class="px-2 py-0.5 rounded bg-white border border-outline-variant/50 text-on-surface font-semibold">
-                ScheduleProposal (DRAFT)
+                Bản nháp lịch học
               </span>
-              <span class="text-primary font-semibold">Soft Overflow ≤ 30p</span>
+              <span class="text-primary font-semibold">Vượt nhẹ &le; 30p</span>
             </div>
             <div class="flex items-center justify-between gap-2 text-xs font-sans text-on-surface">
-              <span class="text-on-surface-variant">Chờ người học xác nhận</span>
+              <span class="text-on-surface-variant">Chờ bạn xác nhận</span>
               <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-primary-container text-white text-[11px] font-semibold">
                 <span class="material-symbols-outlined text-[13px]" aria-hidden="true">check</span>
-                Áp dụng (Apply)
+                Áp dụng
               </span>
             </div>
           </div>
         </app-bento-card>
 
-        <!-- Bento Card 3: Pomodoro, MVS & TakeawayGuard (5 Cols) -->
+        <!-- Bento Card 3: Pomodoro, Quick Session & Takeaways (5 Cols) -->
         <app-bento-card
           [colSpan]="5"
           appScrollReveal
           [revealDelay]="300"
           revealDirection="up"
           icon="timer"
-          title="Phiên học Pomodoro, MVS & TakeawayGuard (OS-01)"
-          description="Bộ đếm tính theo mốc thời gian thực, hỗ trợ Minimum Viable Session (5–15 phút) cho ngày bận rộn và bắt buộc ghi nhận Key Takeaways (≥ 20 ký tự) trước khi hoàn tất phiên học."
+          title="Phiên học Pomodoro, Phiên nhanh &amp; Đúc kết kiến thức"
+          description="Bộ đếm tính theo mốc thời gian thực, hỗ trợ Phiên học tối thiểu giữ nhịp (5–15 phút) cho ngày bận rộn và ghi nhận đúc kết cốt lõi (&ge; 20 ký tự) trước khi hoàn tất phiên."
         >
           <div class="p-4 rounded-lg bg-white border border-outline-variant/40 flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-2.5">
               <span class="font-serif-headline text-2xl font-normal text-on-surface tracking-tight tabular-nums">25:00</span>
-              <span class="text-[11px] font-mono text-primary bg-primary/10 px-2 py-0.5 rounded border border-primary/20">MVS 5–15p</span>
+              <span class="text-[11px] font-mono text-primary bg-primary/10 px-2 py-0.5 rounded border border-primary/20">Phiên nhanh 5–15p</span>
             </div>
             <span class="text-[11px] font-mono text-on-surface-variant bg-surface-container-low px-2 py-0.5 rounded border border-outline-variant/40">
-              Takeaways ≥ 20 ký tự
+              Đúc kết &ge; 20 ký tự
             </span>
           </div>
         </app-bento-card>
 
-        <!-- Bento Card 4: Learner Model 4x3 & Weekly Review (7 Cols) -->
+        <!-- Bento Card 4: Learner Profile & Weekly Review (7 Cols) -->
         <app-bento-card
           [colSpan]="7"
           appScrollReveal
           [revealDelay]="450"
           revealDirection="up"
           icon="bar_chart"
-          title="Hồ sơ Người học 4×3 & Báo cáo Tự điều hòa (Weekly Review)"
-          description="Theo dõi tỷ lệ tuân thủ lịch, khung giờ năng suất cao nhất và gắn cờ task STALLED (reschedule_count >= 3) để can thiệp Micro-Stepping thay vì âm thầm dời lịch."
+          title="Hồ sơ năng lực cá nhân &amp; Báo cáo tổng kết tuần"
+          description="Theo dõi tỷ lệ hoàn thành lịch, khung giờ tập trung hiệu quả nhất và phát hiện bài học bị hoãn nhiều lần (&ge; 3 lần) để gợi ý chia nhỏ thay vì âm thầm dời lịch."
         >
           <!-- Mini Column Chart Preview -->
           <div class="grid grid-cols-7 gap-2 items-end h-20 pt-2 border-b border-outline-variant/30">
@@ -259,7 +259,7 @@
             <span>Khung giờ vàng: <strong class="text-on-surface font-semibold font-mono">19:30–21:30</strong></span>
             <span class="text-primary font-semibold font-mono flex items-center gap-1">
               <span class="material-symbols-outlined text-[14px]" aria-hidden="true">flag</span>
-              STALLED (&ge;3 lần dời) &rarr; Micro-Stepping
+              Hoãn &ge; 3 lần &rarr; Gợi ý chia nhỏ
             </span>
           </div>
         </app-bento-card>
@@ -280,15 +280,15 @@
         revealDirection="up"
         class="lg:col-span-5"
       >
-        <span class="text-xs uppercase tracking-wider text-primary font-semibold mb-2 block font-sans">Phương pháp luận FocusFlow</span>
+        <span class="text-xs uppercase tracking-wider text-primary font-semibold mb-2 block font-sans">Phương pháp FocusFlow</span>
         <h2 class="font-serif-headline text-3xl sm:text-4xl text-on-surface tracking-tight leading-tight mb-4">
-          Chu trình 6 bước SRL và 3 thực thể cốt lõi tách biệt.
+          Chu trình học tập 6 bước và 3 phần dữ liệu độc lập.
         </h2>
         <p class="text-sm text-on-surface-variant mb-4 font-sans leading-relaxed">
-          FocusFlow vận hành theo chu trình 6 bước (<em>Understand &rarr; Plan &rarr; Schedule &rarr; Adapt &rarr; Learn &rarr; Improve</em>) thống nhất với mô hình Tự điều hòa học tập 3 pha của Zimmerman (<em>Forethought &rarr; Performance &rarr; Self-Reflection</em>).
+          FocusFlow vận hành theo chu trình 6 bước khép kín (<em>Hiểu mục tiêu &rarr; Lập lộ trình &rarr; Xếp lịch &rarr; Thích ứng &rarr; Thực hành &rarr; Cải thiện</em>), giúp bạn chủ động điều chỉnh nhịp học từ lúc bắt đầu đến khi kiểm chứng năng lực.
         </p>
         <p class="text-sm text-on-surface-variant font-sans leading-relaxed">
-          AI chỉ đảm nhiệm suy luận ngữ nghĩa và đề xuất; mọi ràng buộc cứng về giờ rảnh, phụ thuộc DAG và hạn chót đều được kiểm soát bởi bộ máy xếp lịch tất định.
+          AI chỉ đảm nhiệm gợi ý nội dung và thứ tự học; mọi ràng buộc cứng về giờ rảnh, điều kiện tiên quyết và hạn chót đều được kiểm soát chặt chẽ bằng thuật toán chính xác.
         </p>
       </div>
 
@@ -307,9 +307,9 @@
         >
           <span class="w-8 h-8 rounded-full bg-surface-container flex items-center justify-center font-mono text-primary font-bold text-sm shrink-0 border border-outline-variant/40">01</span>
           <div>
-            <h4 class="text-sm font-semibold text-on-surface mb-1 font-sans">Roadmap (Học gì &amp; Thứ tự nào)</h4>
+            <h4 class="text-sm font-semibold text-on-surface mb-1 font-sans">Lộ trình học (Học gì &amp; Thứ tự nào)</h4>
             <p class="text-xs text-on-surface-variant font-sans leading-relaxed">
-              Đồ thị phụ thuộc DAG, ước lượng nỗ lực (<code class="font-mono text-on-surface">estimated_effort</code>) và kiểm tra tính khả thi (<code class="font-mono text-on-surface">Feasibility Check</code>) trước khi người học cam kết.
+              Sắp xếp các bài học theo đúng thứ tự tiên quyết, ước lượng thời lượng từng phần và kiểm tra độ khả thi trước khi bạn bắt đầu cam kết.
             </p>
           </div>
         </div>
@@ -324,15 +324,15 @@
         >
           <span class="w-8 h-8 rounded-full bg-surface-container flex items-center justify-center font-mono text-primary font-bold text-sm shrink-0 border border-outline-variant/40">02</span>
           <div>
-            <h4 class="text-sm font-semibold text-on-surface mb-1 font-sans">Schedule (Học khi nào — Mode A &amp; Mode B)</h4>
+            <h4 class="text-sm font-semibold text-on-surface mb-1 font-sans">Lịch học (Học khi nào — Linh hoạt &amp; Cố định)</h4>
             <p class="text-xs text-on-surface-variant font-sans leading-relaxed">
-              Tách biệt hoàn toàn khỏi Roadmap: thay đổi giờ rảnh chỉ tối ưu hóa lại lịch học (<code class="font-mono text-on-surface">schedule_blocks</code>) mà không sinh lại lộ trình; hỗ trợ Pause/Resume tịnh tiến hạn chót qua Domino Shift.
+              Tách biệt hoàn toàn khỏi lộ trình: thay đổi giờ rảnh chỉ sắp xếp lại khung giờ học mà không làm thay đổi bài học; hỗ trợ tạm dừng và dời hạn an toàn khi có việc đột xuất.
             </p>
           </div>
         </div>
         <div class="h-px bg-outline-variant/30 w-full"></div>
 
-        <!-- Entity 03: Learner Model 4x3 -->
+        <!-- Entity 03: Learner Profile -->
         <div
           appScrollReveal
           [revealDelay]="350"
@@ -341,9 +341,9 @@
         >
           <span class="w-8 h-8 rounded-full bg-surface-container flex items-center justify-center font-mono text-primary font-bold text-sm shrink-0 border border-outline-variant/40">03</span>
           <div>
-            <h4 class="text-sm font-semibold text-on-surface mb-1 font-sans">Learner Model 4×3 (Học như thế nào)</h4>
+            <h4 class="text-sm font-semibold text-on-surface mb-1 font-sans">Hồ sơ năng lực (Học như thế nào)</h4>
             <p class="text-xs text-on-surface-variant font-sans leading-relaxed">
-              Lưu giữ hồ sơ năng lực xuyên suốt nhiều lộ trình (<code class="font-mono text-on-surface">learner_profiles</code>, <code class="font-mono text-on-surface">learner_memory_items</code>, <code class="font-mono text-on-surface">learner_concept_masteries</code>), cập nhật sau mỗi phiên học và kiểm chứng qua <strong>Prove Mode</strong>.
+              Lưu giữ thói quen tập trung, mức độ nắm vững kiến thức và các điểm cần củng cố xuyên suốt nhiều lộ trình, cập nhật sau mỗi buổi học và kiểm chứng qua <strong>Chế độ Kiểm chứng</strong>.
             </p>
           </div>
         </div>
@@ -364,7 +364,7 @@
         Lộ trình mẫu gắn liền quỹ giờ và kiểm chứng năng lực.
       </h2>
       <p class="mt-3 text-sm sm:text-base text-on-surface-variant font-sans leading-relaxed">
-        Chọn một kịch bản để xem cách FocusFlow tách bạch nỗ lực Roadmap, quỹ giờ Mode A/B, nguồn tài liệu RAG và các mốc Prove Mode.
+        Chọn một kịch bản để xem cách FocusFlow ước lượng thời lượng, phân bổ quỹ giờ rảnh, bám sát tài liệu và đặt mốc kiểm chứng năng lực.
       </p>
     </div>
 
@@ -398,7 +398,7 @@
         Kiểm soát nhịp học theo lịch sống thật.
       </h2>
       <p class="mt-3 text-sm sm:text-base text-on-surface-variant font-sans leading-relaxed">
-        Từ quy trình duyệt bản nháp lịch Mode B, phiên MVS 15 phút ngày bận rộn đến kiểm tra tính khả thi trước khi bắt đầu.
+        Từ quy trình duyệt bản nháp lịch theo khung giờ cố định, phiên học nhanh 15 phút ngày bận rộn đến kiểm tra độ khả thi trước khi bắt đầu.
       </p>
     </div>
 
@@ -460,7 +460,7 @@
         }
       </div>
       <p class="mt-4 text-xs font-sans text-on-surface-variant">
-        Không yêu cầu thẻ tín dụng • Đồng bộ Google Calendar OAuth2 &amp; WebCal (.ics)
+        Không yêu cầu thẻ tín dụng • Đồng bộ Google Calendar &amp; lịch cá nhân (.ics)
       </p>
     </div>
   </section>

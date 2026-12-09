@@ -424,7 +424,7 @@ function clampMinutesToGrid(mins: number): number {
         @if (availabilityMode() === 'MODE_B') {
           <div class="flex items-center gap-1.5">
             <span class="w-3 h-2.5 rounded-xs bg-[var(--primary)]/10 border-l border-[var(--primary)]/50 inline-block" aria-hidden="true"></span>
-            <span>Khung giờ rảnh (Chế độ B)</span>
+            <span>Khung giờ rảnh (Khung giờ cố định)</span>
           </div>
         }
         <div class="flex items-center gap-1.5">
@@ -445,7 +445,7 @@ function clampMinutesToGrid(mins: number): number {
         </div>
         <div class="flex items-center gap-1.5">
           <span class="w-1.5 h-1.5 rounded-full bg-[var(--intelligence)] inline-block" aria-hidden="true"></span>
-          <span>MVS / Đình trệ</span>
+          <span>Phiên ngắn / Đình trệ</span>
         </div>
         <div class="flex items-center gap-1.5">
           <lucide-icon name="shield-check" [size]="11" class="text-[var(--primary)]" aria-hidden="true"></lucide-icon>
@@ -715,7 +715,7 @@ export class ScheduleWeekGridComponent {
         } else if (isMvs) {
           accentBorder = 'var(--intelligence)';
           accentFill = 'color-mix(in srgb, var(--intelligence) 8%, var(--surface-container-lowest))';
-          statusLabel = 'MVS';
+          statusLabel = 'Phiên ngắn';
           statusColor = 'var(--intelligence)';
         } else if (isBlocked) {
           accentBorder = 'var(--warning)';

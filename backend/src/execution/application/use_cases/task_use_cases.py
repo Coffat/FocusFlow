@@ -870,7 +870,7 @@ class RescheduleTaskUseCase:
                         and node_dates[d.predecessor_id] is None
                     ):
                         raise ExecutionDomainError(
-                            message="Không thể xếp lịch nhiệm vụ khi nhiệm vụ tiền đề bắt buộc vẫn đang ở Backlog.",
+                            message="Không thể xếp lịch nhiệm vụ khi nhiệm vụ tiền đề bắt buộc vẫn đang ở danh sách chờ.",
                             code="DEPENDENCY_TEMPORAL_ORDER_VIOLATION",
                         )
 
@@ -911,7 +911,9 @@ class RescheduleTaskUseCase:
                 trigger_type="MANUAL_EDIT",
                 reason=reason
                 or (
-                    "Chuyển nhiệm vụ về Backlog" if scheduled_date is None else "Dời lịch thủ công"
+                    "Chuyển nhiệm vụ về danh sách chờ"
+                    if scheduled_date is None
+                    else "Dời lịch thủ công"
                 ),
                 affected_tasks_count=1,
                 total_shifted_minutes=saved.estimated_minutes,
@@ -987,13 +989,13 @@ class BatchMoveToBacklogUseCase:
                 if task.status in (TaskStatus.COMPLETED, TaskStatus.CANCELLED):
                     skipped_task_ids.append(task.id)
                     skipped_reasons[str(task.id)] = (
-                        f"INVALID_TASK_STATE: Không thể đưa nhiệm vụ trạng thái '{task.status.value}' về Backlog."
+                        "Không thể đưa nhiệm vụ đã hoàn thành hoặc đã hủy về danh sách chờ."
                     )
                     continue
                 if task.is_stalled() and not allow_stalled_commitment:
                     skipped_task_ids.append(task.id)
                     skipped_reasons[str(task.id)] = (
-                        "TASK_STALLED_INTERVENTION_REQUIRED: Nhiệm vụ đã dời lịch quá hạn từ 3 lần trở lên (STALLED)."
+                        "Nhiệm vụ đã dời lịch quá hạn từ 3 lần trở lên và cần chọn phương án xử lý."
                     )
                     continue
 
@@ -1028,7 +1030,7 @@ class BatchMoveToBacklogUseCase:
                         schedule_id=saved.official_schedule_id,
                         task_id=saved.id,
                         trigger_type="MANUAL_EDIT",
-                        reason="Chuyển hàng loạt nhiệm vụ về Backlog",
+                        reason="Chuyển hàng loạt nhiệm vụ về danh sách chờ",
                         affected_tasks_count=1,
                         total_shifted_minutes=saved.estimated_minutes,
                         diff_payload={

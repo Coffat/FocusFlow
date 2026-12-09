@@ -10,9 +10,8 @@ export const AUTH_ENDPOINTS = {
   PASSWORD_RESET_VERIFY_OTP: `${API_BASE_URL}/auth/password-reset/verify-otp`,
   PASSWORD_RESET_CONFIRM: `${API_BASE_URL}/auth/password-reset/confirm`,
   GOOGLE: `${API_BASE_URL}/auth/google`,
+  CONFIG: `${API_BASE_URL}/auth/config`,
   ME: `${API_BASE_URL}/auth/me`,
   REFRESH_TOKEN: `${API_BASE_URL}/auth/refresh`,
   LOGOUT: `${API_BASE_URL}/auth/logout`
 };
-
-export const GOOGLE_CLIENT_ID = '227549369009-v57ekq00ntij7ni9or1k6k30mani1ojt.apps.googleusercontent.com';

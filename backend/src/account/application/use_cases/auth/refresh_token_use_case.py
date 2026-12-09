@@ -44,7 +44,7 @@ class RefreshTokenUseCase:
 
     async def execute(self, cmd: RefreshTokenCommand) -> AuthResultDTO:
         if not cmd.raw_refresh_token:
-            raise InvalidTokenError("Refresh token is required.")
+            raise InvalidTokenError("Thiếu mã làm mới phiên đăng nhập.")
 
         token_hash = self.token_provider.hash_token(cmd.raw_refresh_token)
         token_hash_prefix = token_hash[:12]
@@ -70,14 +70,14 @@ class RefreshTokenUseCase:
                     user_id=inspect_res.user_id,
                 )
                 raise InvalidTokenError(
-                    "Refresh token reuse detected. Session family has been revoked."
+                    "Phiên đăng nhập có dấu hiệu bất thường và đã được thu hồi. Vui lòng đăng nhập lại."
                 )
             if inspect_res.status == "FAMILY_REVOKED":
-                raise InvalidTokenError("Session has been revoked. Please log in again.")
+                raise InvalidTokenError("Phiên đăng nhập đã bị thu hồi. Vui lòng đăng nhập lại.")
             if inspect_res.status == "CORRUPTED":
-                raise InvalidTokenError("Corrupted token session metadata.")
+                raise InvalidTokenError("Dữ liệu phiên đăng nhập không hợp lệ.")
             if inspect_res.status != "ACTIVE":
-                raise InvalidTokenError("Refresh token has expired or has already been used.")
+                raise InvalidTokenError("Phiên đăng nhập đã hết hạn hoặc đã được sử dụng.")
 
             user_id_str = inspect_res.user_id
             family_id = inspect_res.family_id
@@ -87,29 +87,31 @@ class RefreshTokenUseCase:
             # Compatibility path for legacy in-memory test doubles lacking atomic methods
             token_data = await self.refresh_token_repo.get_refresh_token(token_hash)
             if not token_data:
-                raise InvalidTokenError("Refresh token has expired or has already been used.")
+                raise InvalidTokenError("Phiên đăng nhập đã hết hạn hoặc đã được sử dụng.")
             user_id_str = token_data.get("user_id")
             family_id = token_data.get("family_id")
             await self.refresh_token_repo.revoke_refresh_token(token_hash)
 
         if not user_id_str or not family_id:
-            raise InvalidTokenError("Corrupted token session metadata.")
+            raise InvalidTokenError("Dữ liệu phiên đăng nhập không hợp lệ.")
 
         # 2. Verify user in database
         try:
             user_uuid = UUID(user_id_str)
         except ValueError as exc:
-            raise InvalidTokenError("Invalid user identifier in token.") from exc
+            raise InvalidTokenError(
+                "Thông tin người dùng trong phiên đăng nhập không hợp lệ."
+            ) from exc
 
         user_record = await self.user_repo.find_by_id(user_uuid)
         if user_record is None:
-            raise InvalidTokenError("User associated with this token no longer exists.")
+            raise InvalidTokenError("Tài khoản gắn với phiên đăng nhập này không còn tồn tại.")
 
         is_locked = getattr(user_record, "is_locked", False)
         if user_record.role == "LOCKED" or is_locked is True:
             # If user locked, revoke entire token family
             await self.refresh_token_repo.revoke_family(family_id)
-            raise AccountLockedError("Your account has been locked or suspended.")
+            raise AccountLockedError("Tài khoản của bạn hiện đang bị khóa hoặc tạm ngừng.")
 
         # 3. Issue new Access Token (15m) & replacement Refresh Token
         access_seconds = access_token_seconds(
@@ -151,10 +153,10 @@ class RefreshTokenUseCase:
                     user_id=str(user_record.id),
                 )
                 raise InvalidTokenError(
-                    "Refresh token reuse detected. Session family has been revoked."
+                    "Phiên đăng nhập có dấu hiệu bất thường và đã được thu hồi. Vui lòng đăng nhập lại."
                 )
             if rotate_res.status != "ROTATED":
-                raise InvalidTokenError("Session has been revoked. Please log in again.")
+                raise InvalidTokenError("Phiên đăng nhập đã bị thu hồi. Vui lòng đăng nhập lại.")
         else:
             try:
                 rotated = await self.refresh_token_repo.save_rotated_refresh_token(
@@ -168,7 +170,7 @@ class RefreshTokenUseCase:
                 raise SessionStoreUnavailableError() from exc
 
             if not rotated:
-                raise InvalidTokenError("Session has been revoked. Please log in again.")
+                raise InvalidTokenError("Phiên đăng nhập đã bị thu hồi. Vui lòng đăng nhập lại.")
 
         created_at_str = (
             user_record.created_at.isoformat()

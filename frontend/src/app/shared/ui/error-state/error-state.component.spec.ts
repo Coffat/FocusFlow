@@ -40,16 +40,37 @@ describe('ErrorStateComponent', () => {
     expect(retrySpy).toHaveBeenCalledTimes(1);
   });
 
-  it('should hide retry button when showRetry is false and display code tag', () => {
+  it('should hide retry button when showRetry is false, hide code tag by default, and show code tag only when showTechnicalCode is true', () => {
     fixture.componentRef.setInput('showRetry', false);
     fixture.componentRef.setInput('code', 'AI_GATEWAY_TIMEOUT');
     fixture.detectChanges();
 
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('[data-testid="ff-error-retry-btn"]')).toBeNull();
+    expect(el.querySelector('[data-testid="ff-error-code-tag"]')).toBeNull();
+
+    fixture.componentRef.setInput('showTechnicalCode', true);
+    fixture.detectChanges();
     expect(el.querySelector('[data-testid="ff-error-code-tag"]')?.textContent?.trim()).toBe(
       'AI_GATEWAY_TIMEOUT',
     );
+  });
+
+  it('should use role="status" and aria-live="polite" when tone is warn or info', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('section')?.getAttribute('role')).toBe('alert');
+    expect(el.querySelector('section')?.getAttribute('aria-live')).toBe('assertive');
+
+    fixture.componentRef.setInput('tone', 'warn');
+    fixture.detectChanges();
+    expect(el.querySelector('section')?.getAttribute('role')).toBe('status');
+    expect(el.querySelector('section')?.getAttribute('aria-live')).toBe('polite');
+
+    fixture.componentRef.setInput('tone', 'info');
+    fixture.detectChanges();
+    expect(el.querySelector('section')?.getAttribute('role')).toBe('status');
+    expect(el.querySelector('section')?.getAttribute('aria-live')).toBe('polite');
+    expect(component.iconName()).toBe('info');
   });
 
   it('should render secondary CTA as button or routerLink and handle dismiss', () => {

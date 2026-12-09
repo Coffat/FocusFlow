@@ -125,67 +125,67 @@ export class InteractiveWorkspaceComponent {
   readonly isAutoPlayPaused = signal<boolean>(false);
   readonly isHovering = signal<boolean>(false);
 
-  // Tab 1: DAG Roadmap State
+  // Tab 1: Learning Path State
   readonly selectedDagNodeId = signal<DagNodeId>('hexagonal');
   readonly dagNodes: readonly DagNodeDetail[] = [
     {
       id: 'indexing',
-      title: 'PostgreSQL Indexing & Query Plan',
+      title: 'Tối ưu chỉ mục & Truy vấn Cơ sở dữ liệu',
       status: 'COMPLETED',
-      statusLabel: 'COMPLETED',
+      statusLabel: 'Hoàn thành',
       effortMinutes: 60,
       effortLabel: '60 phút',
       sessionSummary: '2 phiên',
-      prerequisiteLabel: 'Root Node — Không có tác vụ tiên quyết',
-      dagValidatorStatus: 'DagCycleValidator: Hợp lệ (0 chu trình • Root node đã hoàn tất)',
-      ragSourceTitle: 'PostgreSQL 16 Indexing & EXPLAIN ANALYZE Guide',
-      ragChunkId: 'rag_chunk #104',
+      prerequisiteLabel: 'Bài mở đầu — Không yêu cầu bài học trước đó',
+      dagValidatorStatus: 'Thứ tự học hợp lệ (Đã hoàn tất)',
+      ragSourceTitle: 'Tài liệu Tối ưu Truy vấn & Đọc kế hoạch thực thi',
+      ragChunkId: 'Mục #104',
       ragExcerpt:
-        'Ưu tiên Composite B-Tree theo thứ tự chọn lọc (user_id, scheduled_date) và Partial Index cho outbox_events WHERE processed_at IS NULL.',
+        'Ưu tiên chỉ mục kết hợp theo thứ tự chọn lọc của người dùng và chỉ mục bộ lọc cho các tác vụ đang chờ xử lý.',
       gateChecks: [
-        { tier: 'Tier 1', label: 'Pydantic Schema (30–120m)', detail: '60 phút nằm trong ngưỡng hợp lệ' },
-        { tier: 'Tier 2', label: 'Deterministic Rule Engine', detail: 'DAG topological order đã xác minh' },
-        { tier: 'Tier 3', label: 'Pedagogical Judge', detail: 'Đủ căn cứ RAG & tiêu chí hoàn thành' },
+        { tier: 'Bước 1', label: 'Thời lượng hợp lý (30–120p)', detail: '60 phút nằm trong ngưỡng tập trung tốt' },
+        { tier: 'Bước 2', label: 'Thứ tự bài học chuẩn xác', detail: 'Không trùng lặp hay đảo ngược kiến thức' },
+        { tier: 'Bước 3', label: 'Phù hợp trình độ hiện tại', detail: 'Khớp tài liệu tham khảo & tiêu chí đạt' },
       ],
     },
     {
       id: 'hexagonal',
-      title: 'Hexagonal Ports & Adapters',
+      title: 'Thiết kế Kiến trúc Sạch & Giao tiếp Module',
       status: 'IN_PROGRESS',
-      statusLabel: 'IN_PROGRESS',
+      statusLabel: 'Đang học',
       effortMinutes: 90,
       effortLabel: '90 phút',
-      sessionSummary: 'Đang thực thi',
-      prerequisiteLabel: 'Phụ thuộc: PostgreSQL Indexing & Query Plan (Đã hoàn tất)',
-      dagValidatorStatus: 'DagCycleValidator: Hợp lệ (0 chu trình • Mở khóa an toàn)',
-      ragSourceTitle: 'Architecture ADR-002 & Clean Architecture Notes',
-      ragChunkId: 'rag_chunk #218',
+      sessionSummary: 'Đang học',
+      prerequisiteLabel: 'Cần xong trước: Tối ưu chỉ mục & Truy vấn Cơ sở dữ liệu (Đã xong)',
+      dagValidatorStatus: 'Thứ tự học hợp lệ (Đã mở khóa an toàn)',
+      ragSourceTitle: 'Ghi chú Kiến trúc Sạch & Tách lớp Nghiệp vụ',
+      ragChunkId: 'Mục #218',
       ragExcerpt:
-        'Domain layer thuần Python, không phụ thuộc FastAPI hay SQLAlchemy. Giao tiếp liên context qua Query Port và Outbox Event cùng AsyncUnitOfWork.',
+        'Giữ phần nghiệp vụ cốt lõi độc lập với giao diện và cơ sở dữ liệu, giao tiếp qua các cổng chuẩn hóa để dễ kiểm thử.',
       gateChecks: [
-        { tier: 'Tier 1', label: 'Pydantic Schema (30–120m)', detail: '90 phút nằm trong ngưỡng hợp lệ' },
-        { tier: 'Tier 2', label: 'Deterministic Rule Engine', detail: 'import-linter & ranh giới Port/Adapter đạt chuẩn' },
-        { tier: 'Tier 3', label: 'Pedagogical Judge', detail: 'Phù hợp trình độ Learner Model 4×3 hiện tại' },
+        { tier: 'Bước 1', label: 'Thời lượng hợp lý (30–120p)', detail: '90 phút phù hợp một khối học sâu' },
+        { tier: 'Bước 2', label: 'Thứ tự bài học chuẩn xác', detail: 'Tiếp nối tự nhiên sau phần nền tảng dữ liệu' },
+        { tier: 'Bước 3', label: 'Phù hợp trình độ hiện tại', detail: 'Khớp hồ sơ năng lực hiện tại của bạn' },
       ],
     },
     {
       id: 'outbox',
-      title: 'Taskiq Outbox & Idempotent Consumer',
+      title: 'Xử lý Tác vụ Nền & Đảm bảo Tin cậy',
       status: 'PENDING',
-      statusLabel: 'PENDING',
+      statusLabel: 'Chưa mở khóa',
       effortMinutes: 90,
       effortLabel: '90 phút',
-      sessionSummary: 'Khóa bởi DAG — chờ hoàn tất Hexagonal',
-      prerequisiteLabel: 'Chờ hoàn tất: Hexagonal Ports & Adapters',
-      dagValidatorStatus: 'DagCycleValidator: Hợp lệ (Đang khóa bởi cạnh tiên quyết DAG)',
-      ragSourceTitle: 'ADR-005 Taskiq Redis Streams & Outbox Pattern',
-      ragChunkId: 'rag_chunk #309',
+      sessionSummary: 'Đang khóa — chờ xong bài trước',
+      prerequisiteLabel: 'Chờ hoàn tất: Thiết kế Kiến trúc Sạch & Giao tiếp Module',
+      dagValidatorStatus: 'Đang khóa — cần hoàn thành bài học tiên quyết',
+      ragSourceTitle: 'Hướng dẫn Xử lý Tác vụ Bất đồng bộ & Hàng đợi',
+      ragChunkId: 'Mục #309',
       ragExcerpt:
-        'Ghi outbox_events trong cùng transaction với business state; consumer khử trùng lặp idempotent qua bảng processed_events.',
+        'Lưu sự kiện xử lý đồng bộ với dữ liệu chính và chống chạy trùng lặp khi hệ thống thử lại.',
       gateChecks: [
-        { tier: 'Tier 1', label: 'Pydantic Schema (30–120m)', detail: '90 phút nằm trong ngưỡng hợp lệ' },
-        { tier: 'Tier 2', label: 'Deterministic Rule Engine', detail: 'Phát hiện cạnh phụ thuộc chưa hoàn tất (BLOCKED)' },
-        { tier: 'Tier 3', label: 'Pedagogical Judge', detail: 'Chỉ mở thực thi sau khi nắm vững Port/Adapter' },
+        { tier: 'Bước 1', label: 'Thời lượng hợp lý (30–120p)', detail: '90 phút nằm trong ngưỡng hợp lý' },
+        { tier: 'Bước 2', label: 'Thứ tự bài học chuẩn xác', detail: 'Đang chờ hoàn tất bài học tiên quyết' },
+        { tier: 'Bước 3', label: 'Phù hợp trình độ hiện tại', detail: 'Chỉ mở khóa sau khi nắm vững phần trước' },
       ],
     },
   ];
@@ -194,36 +194,36 @@ export class InteractiveWorkspaceComponent {
     () => this.dagNodes.find((node) => node.id === this.selectedDagNodeId()) ?? this.dagNodes[1]
   );
 
-  // Tab 2: Schedule Proposal State (BUSR-02 & BUSR-04)
+  // Tab 2: Schedule Proposal State
   readonly proposalApplied = signal<boolean>(false);
   readonly scheduleDiffBlocks: readonly ScheduleDiffBlock[] = [
     {
       id: 'mon-block',
       daySlot: 'T2 • 19:30–20:30',
-      title: 'PostgreSQL Indexing & Query Plan',
+      title: 'Tối ưu chỉ mục & Truy vấn Cơ sở dữ liệu',
       durationLabel: '60 phút',
-      beforeLabel: 'OfficialSchedule: 19:30–20:30',
+      beforeLabel: 'Lịch hiện tại: 19:30–20:30',
       afterLabel: 'Giữ nguyên (Đã hoàn tất 2 phiên)',
       badgeLabel: 'Không đổi',
     },
     {
       id: 'wed-block',
       daySlot: 'T4 • 19:30–21:00',
-      title: 'Hexagonal Ports & Adapters',
+      title: 'Thiết kế Kiến trúc Sạch & Giao tiếp Module',
       durationLabel: '90 phút',
-      beforeLabel: 'OfficialSchedule: Chưa xếp slot',
+      beforeLabel: 'Lịch hiện tại: Chưa xếp giờ',
       afterLabel: 'Đề xuất: Khối học sâu 90 phút',
-      badgeLabel: 'Mới (Draft)',
+      badgeLabel: 'Mới (Bản nháp)',
     },
     {
       id: 'fri-block',
       daySlot: 'T6 • 20:15–21:45',
-      title: 'Taskiq Outbox & Idempotent Consumer',
+      title: 'Xử lý Tác vụ Nền & Đảm bảo Tin cậy',
       durationLabel: '90 phút',
-      beforeLabel: 'OfficialSchedule: 20:00–21:30',
+      beforeLabel: 'Lịch hiện tại: 20:00–21:30',
       afterLabel: 'Đề xuất: 20:15–21:45 (+15 phút sau mốc 21:30)',
       isSoftOverflow: true,
-      badgeLabel: 'Soft Overflow +15m',
+      badgeLabel: 'Vượt nhẹ +15p',
     },
   ];
 

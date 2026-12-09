@@ -91,10 +91,12 @@ describe('RoadmapCardComponent', () => {
     fixture.detectChanges();
 
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.textContent).toContain('TẠM DỪNG (DOMINO SHIFT)');
+    expect(el.textContent).toContain('ĐANG TẠM DỪNG');
     expect(el.textContent).toContain('Kích hoạt lại lộ trình');
-    expect(el.textContent).toContain('Lịch học đã được tịnh tiến bảo vệ bằng Domino Shift');
-    expect(el.textContent).toContain('reschedule_count');
+    expect(el.textContent).toContain('Lịch học đã được tạm dời an toàn');
+    expect(el.textContent).not.toContain('reschedule_count');
+    expect(el.textContent).not.toContain('Domino Shift');
+    expect(el.textContent).not.toContain('DOMINO SHIFT');
   });
 
   it('mở menu 3 chấm và phát sự kiện pause khi chọn Tạm dừng', () => {
@@ -149,7 +151,7 @@ describe('RoadmapCardComponent', () => {
     expect(text).not.toContain('Mốc 2: Ports & Adapters');
     expect(text).not.toContain('Evening Flow');
     expect(text).toContain('Đang thực thi theo lịch chính thức');
-    expect(text).toContain('Lộ trình học tập thích ứng phân rã theo đồ thị DAG và đồng bộ lịch rảnh cá nhân.');
-    expect(text).toContain('Lịch rảnh Mode A/B');
+    expect(text).toContain('Lộ trình học tập cá nhân hóa sắp xếp theo thứ tự bài học hợp lý và đồng bộ với lịch rảnh của bạn.');
+    expect(text).toContain('Quỹ giờ linh hoạt / cố định');
   });
 });

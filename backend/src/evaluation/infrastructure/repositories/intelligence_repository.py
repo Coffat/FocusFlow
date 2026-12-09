@@ -339,7 +339,7 @@ class SqlAlchemyEvaluationIntelligenceRepository(EvaluationIntelligenceRepositor
         )
         default_actions = (
             action_recommendations
-            or "Ưu tiên một phiên Prove Mode cho khái niệm có confidence thấp nhất."
+            or "Ưu tiên một phiên kiểm tra kiến thức cho khái niệm cần củng cố nhất."
         )
         bind = self._session.get_bind() if hasattr(self._session, "get_bind") else None
         dialect_name = getattr(getattr(bind, "dialect", None), "name", None)

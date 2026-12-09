@@ -146,13 +146,13 @@ import {
             </div>
           }
 
-          <!-- Key Takeaway -->
+          <!-- Takeaway -->
           <div class="space-y-2">
             <label
               for="finalize-takeaway-input"
               class="block text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground,#404942)]"
             >
-              Key Takeaway (Tóm tắt điều bạn rút ra) *
+              Ghi chú rút ra (Tóm tắt điều bạn nhớ được) *
             </label>
 
             @if (usableStickyNotes().length > 0) {
@@ -182,7 +182,7 @@ import {
               rows="3"
               [ngModel]="takeaway()"
               (ngModelChange)="takeaway.set($event)"
-              placeholder="Ví dụ: Đã hiểu rõ cơ chế Outbox Pattern đảm bảo nhất quán sự kiện giữa PostgreSQL và Redis..."
+              placeholder="Ví dụ: Đã hiểu cách phân biệt B-Tree Index và Sequential Scan khi lọc dữ liệu và khi nào nên dùng mỗi loại..."
               class="w-full rounded-[4px] border border-[var(--border,#bfc9c0)] bg-[var(--background,#fbf9f8)] p-3 text-sm text-[var(--foreground,#1b1c1c)] focus:outline-none focus:border-[#246B4A]"
             ></textarea>
             <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
@@ -391,7 +391,7 @@ export class WorkspaceFinalizeModalComponent {
   async onRequestClose(): Promise<void> {
     if (this.takeaway().trim().length > 0) {
       const confirmed = await this.appConfirm.confirmDiscardUnsaved(
-        'Key Takeaway bạn vừa nhập chưa được lưu lại. Bạn có chắc muốn đóng mà không hoàn tất phiên học không?'
+        'Ghi chú rút ra bạn vừa nhập chưa được lưu lại. Bạn có chắc muốn đóng mà không hoàn tất phiên học không?'
       );
       if (!confirmed) {
         return;

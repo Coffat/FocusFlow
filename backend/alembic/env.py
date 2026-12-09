@@ -18,6 +18,7 @@ import src.account.infrastructure.orm  # noqa: F401
 import src.evaluation.infrastructure.orm  # noqa: F401
 import src.execution.infrastructure.orm  # noqa: F401
 import src.planning.infrastructure.orm  # noqa: F401
+import src.shared_kernel.infrastructure.external_ai.provider_config_repository  # noqa: F401
 import src.shared_kernel.infrastructure.outbox.models  # noqa: F401
 import src.shared_kernel.infrastructure.workflow.models  # noqa: F401
 from alembic import context

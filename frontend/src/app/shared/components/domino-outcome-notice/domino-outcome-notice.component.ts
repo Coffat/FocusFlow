@@ -15,16 +15,16 @@ import { DominoDeadlineOverrun, describeDeadlineOverrun } from './domino-outcome
   imports: [AlertBannerComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="space-y-2" data-testid="domino-overrun-notice" aria-label="Cảnh báo vượt hạn chót">
+    <section data-testid="domino-overrun-notice" aria-label="Cảnh báo vượt hạn chót">
       <ff-alert-banner
         severity="warn"
         [title]="title()"
         [message]="message()"
         [dismissible]="true"
         (dismiss)="dismiss.emit()"
-      />
-      <div class="flex flex-wrap gap-2 pl-1">
+      >
         <button
+          ffAlertActions
           type="button"
           class="btn-pill-action primary h-9 px-4 text-[13px]"
           data-testid="domino-overrun-reoptimize-btn"
@@ -33,13 +33,14 @@ import { DominoDeadlineOverrun, describeDeadlineOverrun } from './domino-outcome
           Tối ưu lại lịch (bản nháp)
         </button>
         <a
+          ffAlertActions
           routerLink="/availability"
           class="btn-pill-action outline inline-flex h-9 items-center px-4 text-[13px] no-underline"
           data-testid="domino-overrun-availability-link"
         >
           Tăng giờ rảnh
         </a>
-      </div>
+      </ff-alert-banner>
     </section>
   `,
 })

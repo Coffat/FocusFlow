@@ -82,12 +82,12 @@ def test_validate_payment_amount_and_currency() -> None:
         validate_payment_amount(99_000, 99_000, "USD")
 
 
-def test_resolve_billing_capabilities_free_beta_and_mock_boundaries() -> None:
+def test_resolve_billing_capabilities_free_beta_and_unconfigured_boundaries() -> None:
     free_beta = Settings(
         _env_file=None,
         environment="development",
         billing_release_mode="FREE_BETA",
-        payment_provider="local_mock",
+        payment_provider="multi",
         secret_key=_SAFE_JWT,
     )
     cap_fb = resolve_billing_capabilities(free_beta)
@@ -98,7 +98,7 @@ def test_resolve_billing_capabilities_free_beta_and_mock_boundaries() -> None:
     assert len(cap_fb.methods) == 3
     assert all(not m.enabled for m in cap_fb.methods)
 
-    dev_mock = Settings(
+    unknown_provider = Settings(
         _env_file=None,
         environment="test",
         billing_release_mode="PAID_ENABLED",
@@ -106,28 +106,28 @@ def test_resolve_billing_capabilities_free_beta_and_mock_boundaries() -> None:
         billing_enabled_methods="vietqr,vnpay",
         secret_key=_SAFE_JWT,
     )
-    cap_mock = resolve_billing_capabilities(dev_mock)
-    assert cap_mock.checkout_enabled is True
-    assert cap_mock.mock_confirm_enabled is True
-    assert cap_mock.provider == "local_mock"
-    by_method = {m.method: m for m in cap_mock.methods}
-    assert by_method["VIETQR"].enabled is True and by_method["VIETQR"].is_mock is True
-    assert by_method["MOMO"].enabled is False
-    assert by_method["VNPAY"].enabled is True and by_method["VNPAY"].provider == "MOCK"
+    cap_unknown = resolve_billing_capabilities(unknown_provider)
+    assert cap_unknown.checkout_enabled is False
+    assert cap_unknown.mock_confirm_enabled is False
+    assert cap_unknown.provider == "none"
+    assert cap_unknown.unavailable_code == "BILLING_PROVIDER_UNCONFIGURED"
+    assert all(not m.enabled for m in cap_unknown.methods)
 
-    prod_mock = Settings(
+    prod_unconfigured = Settings(
         _env_file=None,
         environment="production",
         debug=False,
         billing_release_mode="PAID_ENABLED",
-        payment_provider="local_mock",
-        calendar_provider="local_mock",
+        payment_provider="sepay",
+        calendar_provider="google",
+        calendar_encryption_key="AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
         secret_key=_SAFE_JWT,
     )
-    cap_prod_mock = resolve_billing_capabilities(prod_mock)
-    assert cap_prod_mock.checkout_enabled is False
-    assert cap_prod_mock.unavailable_code == "BILLING_MOCK_FORBIDDEN"
-    assert all(not m.enabled for m in cap_prod_mock.methods)
+    cap_prod = resolve_billing_capabilities(prod_unconfigured)
+    assert cap_prod.checkout_enabled is False
+    assert cap_prod.mock_confirm_enabled is False
+    assert cap_prod.unavailable_code == "BILLING_PROVIDER_UNCONFIGURED"
+    assert all(not m.enabled for m in cap_prod.methods)
 
 
 def test_resolve_billing_capabilities_multi_gateway_independent_activation() -> None:
@@ -138,7 +138,8 @@ def test_resolve_billing_capabilities_multi_gateway_independent_activation() -> 
         debug=False,
         billing_release_mode="PAID_ENABLED",
         payment_provider="multi",
-        calendar_provider="local_mock",
+        calendar_provider="google",
+        calendar_encryption_key="AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
         secret_key=_SAFE_JWT,
         payos_client_id="cid",
         payos_api_key="akey",
@@ -166,7 +167,8 @@ def test_resolve_billing_capabilities_multi_gateway_independent_activation() -> 
         debug=False,
         billing_release_mode="PAID_ENABLED",
         payment_provider="multi",
-        calendar_provider="local_mock",
+        calendar_provider="google",
+        calendar_encryption_key="AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
         secret_key=_SAFE_JWT,
     )
     cap_empty = resolve_billing_capabilities(empty_live)

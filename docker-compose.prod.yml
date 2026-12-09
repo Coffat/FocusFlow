@@ -70,6 +70,7 @@ services:
       - focusflow-internal
 
   migrate:
+    image: ${BACKEND_IMAGE:-focusflow-backend:local}
     build:
       context: ./backend
       dockerfile: Dockerfile
@@ -94,6 +95,7 @@ services:
       - focusflow-internal
 
   backend:
+    image: ${BACKEND_IMAGE:-focusflow-backend:local}
     build:
       context: ./backend
       dockerfile: Dockerfile
@@ -101,7 +103,6 @@ services:
     restart: unless-stopped
     entrypoint: ["/usr/bin/supervisord", "-c", "/app/supervisord.prod.conf", "-n"]
     volumes:
-      - ./backend/supervisord.prod.conf:/app/supervisord.prod.conf:ro
       - knowledge_uploads_prod:/var/lib/focusflow/knowledge
     environment:
       ENVIRONMENT: production
@@ -125,7 +126,7 @@ services:
       BACKEND_CORS_ORIGINS: ${BACKEND_CORS_ORIGINS:?BACKEND_CORS_ORIGINS is required}
       CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:-}
       RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}
-      RATE_LIMIT_TRUSTED_PROXIES: ${RATE_LIMIT_TRUSTED_PROXIES:-127.0.0.1/32,::1/128,172.16.0.0/12,10.0.0.0/8,192.168.0.0/16}
+      RATE_LIMIT_TRUSTED_PROXIES: ${RATE_LIMIT_TRUSTED_PROXIES:-127.0.0.1/32,::1/128,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,173.245.48.0/20,103.21.244.0/22,103.22.200.0/22,103.31.4.0/22,141.101.64.0/18,108.162.192.0/18,190.93.240.0/20,188.114.96.0/20,197.234.240.0/22,198.41.128.0/17,162.158.0.0/15,104.16.0.0/13,104.24.0.0/14,172.64.0.0/13,131.0.72.0/22,2400:cb00::/32,2606:4700::/32,2803:f800::/32,2405:b500::/32,2405:8100::/32,2a06:98c0::/29,2c0f:f248::/32}
 
       # Google Calendar OAuth & Webhooks
       CALENDAR_PROVIDER: ${CALENDAR_PROVIDER:-google}
@@ -145,13 +146,15 @@ services:
 
       # AI Harness & Embeddings
       LLM_PROVIDER: ${LLM_PROVIDER:-gemini}
-      LLM_API_KEY: ${LLM_API_KEY:?LLM_API_KEY is required}
+      AI_CONFIG_SOURCE: ${AI_CONFIG_SOURCE:-auto}
+      AI_CONFIG_CACHE_TTL_SECONDS: ${AI_CONFIG_CACHE_TTL_SECONDS:-15}
+      LLM_API_KEY: ${LLM_API_KEY:-}
       LLM_BASE_URL: ${LLM_BASE_URL:-}
       LLM_THINKING_CONTROL: ${LLM_THINKING_CONTROL:-model_suffix}
-      LLM_MODEL: ${LLM_MODEL:-gemini-3.8-flash-medium}
-      LLM_MODEL_LOW: ${LLM_MODEL_LOW:-gemini-3.8-flash-low}
-      LLM_MODEL_MEDIUM: ${LLM_MODEL_MEDIUM:-gemini-3.8-flash-medium}
-      LLM_MODEL_HIGH: ${LLM_MODEL_HIGH:-gemini-3.8-flash-high}
+      LLM_MODEL: ${LLM_MODEL:-gemini-4-hydrogen-medium}
+      LLM_MODEL_LOW: ${LLM_MODEL_LOW:-gemini-4-hydrogen-low}
+      LLM_MODEL_MEDIUM: ${LLM_MODEL_MEDIUM:-gemini-4-hydrogen-medium}
+      LLM_MODEL_HIGH: ${LLM_MODEL_HIGH:-gemini-4-hydrogen-high}
       LLM_FALLBACK_MODELS: ${LLM_FALLBACK_MODELS:-}
       AI_HARD_TIMEOUT_SECONDS: ${AI_HARD_TIMEOUT_SECONDS:-55}
       AI_MAX_CONCURRENT_LLM_REQUESTS: ${AI_MAX_CONCURRENT_LLM_REQUESTS:-6}
@@ -214,6 +217,7 @@ services:
       - focusflow-internal
 
   frontend:
+    image: ${FRONTEND_IMAGE:-focusflow-frontend:local}
     build:
       context: ./frontend
       dockerfile: Dockerfile.prod
