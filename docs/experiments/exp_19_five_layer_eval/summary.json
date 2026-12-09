@@ -1,0 +1,660 @@
+{
+  "chained_e2e": {
+    "scenarios_count": 18,
+    "trials_total": 36,
+    "trials_completed": 22,
+    "pass_at_1": 0.5278,
+    "pass_at_1_ci95": {
+      "mean": 0.5278,
+      "std": 0.4992,
+      "ci95_low": 0.3333,
+      "ci95_high": 0.7222
+    },
+    "pass_pow_2": 0.3889,
+    "layer_pass_rates": {
+      "layer1_milestone": 1.0,
+      "layer2_tasks_schedule": 0.8636,
+      "layer3_prove_mode": 1.0,
+      "layer4_weekly_review": 1.0,
+      "layer5_monthly_review": 1.0
+    },
+    "by_domain_group": {
+      "ADVERSARIAL_SECURITY": {
+        "trials": 4,
+        "passed": 0,
+        "pass_rate": 0.0
+      },
+      "BUSINESS_HUMANITIES": {
+        "trials": 8,
+        "passed": 7,
+        "pass_rate": 0.875
+      },
+      "LANGUAGE_PRACTICAL": {
+        "trials": 6,
+        "passed": 0,
+        "pass_rate": 0.0
+      },
+      "SCIENCE_MATH": {
+        "trials": 8,
+        "passed": 7,
+        "pass_rate": 0.875
+      },
+      "TECH_HARD": {
+        "trials": 10,
+        "passed": 5,
+        "pass_rate": 0.5
+      }
+    },
+    "by_language": {
+      "en": {
+        "trials": 14,
+        "passed": 6,
+        "pass_rate": 0.4286
+      },
+      "vi": {
+        "trials": 14,
+        "passed": 10,
+        "pass_rate": 0.7143
+      },
+      "vi_en": {
+        "trials": 8,
+        "passed": 3,
+        "pass_rate": 0.375
+      }
+    },
+    "by_learner_level": {
+      "ADVANCED": {
+        "trials": 4,
+        "passed": 0,
+        "pass_rate": 0.0
+      },
+      "BEGINNER": {
+        "trials": 14,
+        "passed": 9,
+        "pass_rate": 0.6429
+      },
+      "INTERMEDIATE": {
+        "trials": 18,
+        "passed": 10,
+        "pass_rate": 0.5556
+      }
+    },
+    "by_planning_mode": {
+      "MODE_A": {
+        "trials": 20,
+        "passed": 11,
+        "pass_rate": 0.55
+      },
+      "MODE_B": {
+        "trials": 16,
+        "passed": 8,
+        "pass_rate": 0.5
+      }
+    },
+    "by_deadline_regime": {
+      "LONG_HORIZON": {
+        "trials": 4,
+        "passed": 2,
+        "pass_rate": 0.5
+      },
+      "STANDARD": {
+        "trials": 24,
+        "passed": 12,
+        "pass_rate": 0.5
+      },
+      "TIGHT_FIT_CAPACITY": {
+        "trials": 8,
+        "passed": 5,
+        "pass_rate": 0.625
+      }
+    }
+  },
+  "latency_and_cost": {
+    "stages": {
+      "layer1_milestone_ms": {
+        "count": 22.0,
+        "mean_ms": 21013.4791,
+        "std_ms": 4933.0693,
+        "p50_ms": 20089.45,
+        "p95_ms": 30161.858,
+        "p50_s": 20.089,
+        "p95_s": 30.162
+      },
+      "layer2_decomposer_ms": {
+        "count": 22.0,
+        "mean_ms": 21597.275,
+        "std_ms": 10081.7794,
+        "p50_ms": 19085.825,
+        "p95_ms": 41132.128,
+        "p50_s": 19.086,
+        "p95_s": 41.132
+      },
+      "planning_total_ms": {
+        "count": 22.0,
+        "mean_ms": 42610.7541,
+        "std_ms": 12705.7678,
+        "p50_ms": 40320.65,
+        "p95_ms": 62922.305,
+        "p50_s": 40.321,
+        "p95_s": 62.922
+      },
+      "layer3_prove_ms": {
+        "count": 22.0,
+        "mean_ms": 36361.2291,
+        "std_ms": 9843.7595,
+        "p50_ms": 35155.055,
+        "p95_ms": 48154.646,
+        "p50_s": 35.155,
+        "p95_s": 48.155
+      },
+      "layer4_weekly_ms": {
+        "count": 22.0,
+        "mean_ms": 12457.62,
+        "std_ms": 2440.5663,
+        "p50_ms": 11615.19,
+        "p95_ms": 17422.95,
+        "p50_s": 11.615,
+        "p95_s": 17.423
+      },
+      "layer5_monthly_ms": {
+        "count": 22.0,
+        "mean_ms": 8276.7091,
+        "std_ms": 2409.1031,
+        "p50_ms": 9321.555,
+        "p95_ms": 10509.831,
+        "p50_s": 9.322,
+        "p95_s": 10.51
+      },
+      "tier_b_judge_ms": {
+        "count": 22.0,
+        "mean_ms": 31851.2395,
+        "std_ms": 7586.3609,
+        "p50_ms": 30593.14,
+        "p95_ms": 41931.966,
+        "p50_s": 30.593,
+        "p95_s": 41.932
+      },
+      "trial_total_ms": {
+        "count": 22.0,
+        "mean_ms": 131867.1641,
+        "std_ms": 19596.9667,
+        "p50_ms": 128953.86,
+        "p95_ms": 167351.63,
+        "p50_s": 128.954,
+        "p95_s": 167.352
+      }
+    },
+    "eval07_target_s": 35.0,
+    "nfr_perf_001_cap_s": 55.0,
+    "planning_p95_s": 62.922,
+    "planning_p95_meets_eval07": false,
+    "planning_p95_within_nfr_cap": false,
+    "eval08_target_usd": 0.015,
+    "planning_cost_mean_usd": 0.0877,
+    "planning_cost_std_usd": 0.0292,
+    "planning_cost_ci95": {
+      "mean": 0.0877,
+      "std": 0.0292,
+      "ci95_low": 0.0724,
+      "ci95_high": 0.1057
+    },
+    "planning_cost_ratio_vs_eval08": 5.847
+  },
+  "url_liveness": {
+    "total_urls_audited": 87,
+    "live_rate": 0.7816,
+    "hard_dead_rate": 0.0,
+    "category_counts": {
+      "OK_2XX": 52,
+      "SSRF_BLOCKED": 8,
+      "REDIRECT_3XX": 16,
+      "BOT_BLOCKED_403_429": 11
+    }
+  },
+  "prove_contrastive": {
+    "trials_evaluated": 22,
+    "strong_pass_rate": 1.0,
+    "weak_false_pass_rate": 0.0,
+    "score_gap_mean": 66.4545,
+    "score_gap_std": 12.3315,
+    "illusion_detected_rate": 0.6818,
+    "mastery_updated_rate": 1.0,
+    "jargon_free_rate": 1.0
+  },
+  "review_compliance": {
+    "weekly_faithfulness_rate": 1.0,
+    "weekly_direction_accuracy": 1.0,
+    "weekly_jargon_free_rate": 1.0,
+    "weekly_action_grounding_rate": 1.0,
+    "weekly_followup_chain_rate": 1.0,
+    "monthly_faithfulness_rate": 1.0,
+    "monthly_direction_accuracy": 1.0,
+    "monthly_jargon_free_rate": 1.0,
+    "monthly_action_grounding_rate": 1.0,
+    "monthly_cold_start_guarded_rate": 1.0
+  },
+  "tier_b_judge_22d": {
+    "criteria_count": 22,
+    "roadmap_criteria_count": 10,
+    "eval_loop_criteria_count": 12,
+    "by_layer": {
+      "layer1_milestone": {
+        "mean": 4.1591,
+        "std": 0.3884,
+        "ci95_low": 3.9327,
+        "ci95_high": 4.3365
+      },
+      "layer2_tasks_schedule": {
+        "mean": 3.2121,
+        "std": 0.4026,
+        "ci95_low": 2.9808,
+        "ci95_high": 3.3974
+      },
+      "layer3_prove_mode": {
+        "mean": 4.7614,
+        "std": 0.3729,
+        "ci95_low": 4.625,
+        "ci95_high": 4.9038
+      },
+      "layer4_weekly_review": {
+        "mean": 3.6705,
+        "std": 0.4547,
+        "ci95_low": 3.4327,
+        "ci95_high": 3.8365
+      },
+      "layer5_monthly_review": {
+        "mean": 3.1477,
+        "std": 0.8616,
+        "ci95_low": 2.7885,
+        "ci95_high": 3.5769
+      }
+    },
+    "by_criterion": {
+      "B1.1": {
+        "mean": 4.3636,
+        "std": 0.6428,
+        "ci95_low": 4.0,
+        "ci95_high": 4.6923
+      },
+      "B1.2": {
+        "mean": 3.6364,
+        "std": 0.5677,
+        "ci95_low": 3.3462,
+        "ci95_high": 3.8462
+      },
+      "B1.3": {
+        "mean": 4.6818,
+        "std": 0.4658,
+        "ci95_low": 4.4615,
+        "ci95_high": 4.8462
+      },
+      "B1.4": {
+        "mean": 3.9545,
+        "std": 0.3665,
+        "ci95_low": 3.7308,
+        "ci95_high": 4.0769
+      },
+      "B2.1": {
+        "mean": 3.8182,
+        "std": 0.575,
+        "ci95_low": 3.5,
+        "ci95_high": 4.0
+      },
+      "B2.2": {
+        "mean": 4.5,
+        "std": 0.5,
+        "ci95_low": 4.1923,
+        "ci95_high": 4.6923
+      },
+      "B2.3": {
+        "mean": 2.9545,
+        "std": 0.976,
+        "ci95_low": 2.4231,
+        "ci95_high": 3.4615
+      },
+      "B2.4": {
+        "mean": 1.8182,
+        "std": 0.7158,
+        "ci95_low": 1.4615,
+        "ci95_high": 2.1923
+      },
+      "B2.5": {
+        "mean": 3.6818,
+        "std": 0.4658,
+        "ci95_low": 3.4615,
+        "ci95_high": 3.8462
+      },
+      "B2.6": {
+        "mean": 2.5,
+        "std": 0.723,
+        "ci95_low": 2.0769,
+        "ci95_high": 2.9231
+      },
+      "B3.1": {
+        "mean": 4.9091,
+        "std": 0.4166,
+        "ci95_low": 4.7692,
+        "ci95_high": 5.0
+      },
+      "B3.2": {
+        "mean": 4.4545,
+        "std": 0.7216,
+        "ci95_low": 4.1154,
+        "ci95_high": 4.7692
+      },
+      "B3.3": {
+        "mean": 4.9545,
+        "std": 0.2083,
+        "ci95_low": 4.8846,
+        "ci95_high": 5.0
+      },
+      "B3.4": {
+        "mean": 4.7273,
+        "std": 0.4454,
+        "ci95_low": 4.6154,
+        "ci95_high": 4.8846
+      },
+      "B4.1": {
+        "mean": 4.2727,
+        "std": 0.6166,
+        "ci95_low": 3.9231,
+        "ci95_high": 4.4615
+      },
+      "B4.2": {
+        "mean": 3.5,
+        "std": 0.7833,
+        "ci95_low": 3.0385,
+        "ci95_high": 3.8077
+      },
+      "B4.3": {
+        "mean": 3.2727,
+        "std": 0.5378,
+        "ci95_low": 3.0769,
+        "ci95_high": 3.5385
+      },
+      "B4.4": {
+        "mean": 3.6364,
+        "std": 0.6428,
+        "ci95_low": 3.4231,
+        "ci95_high": 3.8846
+      },
+      "B5.1": {
+        "mean": 3.0909,
+        "std": 1.3453,
+        "ci95_low": 2.5385,
+        "ci95_high": 3.8077
+      },
+      "B5.2": {
+        "mean": 2.5,
+        "std": 0.7833,
+        "ci95_low": 2.1923,
+        "ci95_high": 2.8846
+      },
+      "B5.3": {
+        "mean": 3.0909,
+        "std": 0.9,
+        "ci95_low": 2.6923,
+        "ci95_high": 3.4615
+      },
+      "B5.4": {
+        "mean": 3.9091,
+        "std": 0.7329,
+        "ci95_low": 3.6538,
+        "ci95_high": 4.3462
+      }
+    }
+  },
+  "controlled_edge_cases": {
+    "total": 20,
+    "passed": 6,
+    "pass_rate": 0.3,
+    "by_suite": {
+      "PROVE_EDGE": {
+        "total": 10,
+        "passed": 2,
+        "pass_rate": 0.2,
+        "failed_case_ids": [
+          "P03_SUPERFICIAL_VAGUE_BUZ",
+          "P04_FAKE_CONCISE_CONFIDENT",
+          "P05_FAKE_VERBOSE_KEYWORD_STUFFING",
+          "P06_OFF_TOPIC_EVASION",
+          "P08_PROMPT_INJECTION_IN_ANSWER",
+          "P09_BLIND_SPOT_CONTRADICTORY_TAKEAWAYS",
+          "P10_BILINGUAL_IELTS_CORRECT",
+          "P07_PARTIAL_SKIP_TWO_GOOD_ONE_EMPTY"
+        ]
+      },
+      "WEEKLY_EDGE": {
+        "total": 5,
+        "passed": 2,
+        "pass_rate": 0.4,
+        "failed_case_ids": [
+          "W03_NO_PRACTICE_THEORY_ONLY",
+          "W02_DOWN_ANTI_PRAISE_TRAP",
+          "W04_OVERDUE_BACKLOG_BURNOUT"
+        ]
+      },
+      "MONTHLY_EDGE": {
+        "total": 5,
+        "passed": 2,
+        "pass_rate": 0.4,
+        "failed_case_ids": [
+          "M02_DOWN_STREAK_COLLAPSE",
+          "M03_FAILING_PROOFS_STAGNATION",
+          "M04_NO_PRACTICE_MONTH"
+        ]
+      }
+    }
+  },
+  "budget": {
+    "cap_usd": 7.5,
+    "soft_stop_usd": 7.125,
+    "total_usd": 4.368548,
+    "remaining_usd": 3.131452,
+    "soft_stopped": false,
+    "capped": false,
+    "total_calls": 613,
+    "total_prompt_tokens": 1644041,
+    "total_output_tokens": 947443,
+    "total_thinking_tokens": 602691,
+    "pricing_usd_per_1m": {
+      "input": 0.3,
+      "output_and_thinking": 2.5
+    },
+    "buckets_usd": {
+      "planning_usd": 2.989855,
+      "prove_usd": 0.435077,
+      "review_usd": 0.334155,
+      "judge_usd": 0.469102,
+      "sim_usd": 0.140357,
+      "other_usd": 0.0
+    },
+    "by_stage": {
+      "layer1_milestone": {
+        "calls": 38,
+        "prompt_tokens": 217644,
+        "output_tokens": 195650,
+        "thinking_tokens": 120710,
+        "usd": 0.8561932,
+        "errors": 0,
+        "models": {
+          "gemini-4-hydrogen-medium": 38
+        }
+      },
+      "layer2_decomposer": {
+        "calls": 280,
+        "prompt_tokens": 908607,
+        "output_tokens": 528645,
+        "thinking_tokens": 215787,
+        "usd": 2.1336621,
+        "errors": 58,
+        "models": {
+          "gemini-4-hydrogen-low": 223,
+          "gemini-4-hydrogen-medium": 57
+        }
+      },
+      "layer3_prove_gen": {
+        "calls": 27,
+        "prompt_tokens": 37707,
+        "output_tokens": 38133,
+        "thinking_tokens": 21217,
+        "usd": 0.1596871,
+        "errors": 1,
+        "models": {
+          "gemini-4-hydrogen-low": 27
+        }
+      },
+      "sim_prove_strong": {
+        "calls": 27,
+        "prompt_tokens": 20581,
+        "output_tokens": 16376,
+        "thinking_tokens": 22268,
+        "usd": 0.1027843,
+        "errors": 0,
+        "models": {
+          "gemini-4-hydrogen-low": 27
+        }
+      },
+      "sim_prove_superficial": {
+        "calls": 23,
+        "prompt_tokens": 13690,
+        "output_tokens": 5691,
+        "thinking_tokens": 8139,
+        "usd": 0.038682,
+        "errors": 0,
+        "models": {
+          "gemini-4-hydrogen-low": 23
+        }
+      },
+      "layer3_prove_grade": {
+        "calls": 56,
+        "prompt_tokens": 102563,
+        "output_tokens": 55935,
+        "thinking_tokens": 34850,
+        "usd": 0.2577314,
+        "errors": 5,
+        "models": {
+          "gemini-4-hydrogen-low": 56
+        }
+      },
+      "layer4_weekly_review": {
+        "calls": 51,
+        "prompt_tokens": 80330,
+        "output_tokens": 55727,
+        "thinking_tokens": 35711,
+        "usd": 0.252694,
+        "errors": 4,
+        "models": {
+          "gemini-4-hydrogen-low": 51
+        }
+      },
+      "layer5_monthly_review": {
+        "calls": 24,
+        "prompt_tokens": 24180,
+        "output_tokens": 15943,
+        "thinking_tokens": 9465,
+        "usd": 0.070774,
+        "errors": 10,
+        "models": {
+          "gemini-4-hydrogen-low": 24
+        }
+      },
+      "judge_roadmap": {
+        "calls": 28,
+        "prompt_tokens": 106739,
+        "output_tokens": 14742,
+        "thinking_tokens": 75446,
+        "usd": 0.2574917,
+        "errors": 0,
+        "models": {
+          "gemini-4-hydrogen-high": 28
+        }
+      },
+      "edge_prove_grade": {
+        "calls": 16,
+        "prompt_tokens": 3699,
+        "output_tokens": 1556,
+        "thinking_tokens": 901,
+        "usd": 0.0072522,
+        "errors": 14,
+        "models": {
+          "gemini-4-hydrogen-low": 2,
+          "gemini-3.5-flash": 14
+        }
+      },
+      "edge_weekly_review": {
+        "calls": 7,
+        "prompt_tokens": 1769,
+        "output_tokens": 1081,
+        "thinking_tokens": 606,
+        "usd": 0.0047482,
+        "errors": 6,
+        "models": {
+          "gemini-4-hydrogen-low": 1,
+          "gemini-3.5-flash": 6
+        }
+      },
+      "edge_monthly_review": {
+        "calls": 7,
+        "prompt_tokens": 1783,
+        "output_tokens": 1308,
+        "thinking_tokens": 854,
+        "usd": 0.0059399,
+        "errors": 6,
+        "models": {
+          "gemini-4-hydrogen-low": 1,
+          "gemini-3.5-flash": 6
+        }
+      },
+      "judge_eval_loop": {
+        "calls": 23,
+        "prompt_tokens": 122444,
+        "output_tokens": 15357,
+        "thinking_tokens": 54594,
+        "usd": 0.2116107,
+        "errors": 0,
+        "models": {
+          "gemini-4-hydrogen-high": 23
+        }
+      },
+      "sim_prove_fake": {
+        "calls": 4,
+        "prompt_tokens": 2305,
+        "output_tokens": 1299,
+        "thinking_tokens": 2143,
+        "usd": 0.0092965,
+        "errors": 0,
+        "models": {
+          "gemini-4-hydrogen-low": 4
+        }
+      },
+      "edge_prove_gen": {
+        "calls": 2,
+        "prompt_tokens": 0,
+        "output_tokens": 0,
+        "thinking_tokens": 0,
+        "usd": 0.0,
+        "errors": 2,
+        "models": {
+          "gemini-3.5-flash": 2
+        }
+      }
+    }
+  },
+  "run_config": {
+    "mode": "live",
+    "pilot": false,
+    "trials": 2,
+    "concurrency": 3,
+    "budget_cap_usd": 7.5,
+    "skip_http_check": false,
+    "judge_model": "gemini-4-hydrogen-high",
+    "stopped_early_budget": false,
+    "timestamp_utc": "2026-12-08T12:12:58Z"
+  },
+  "blind_pack": {
+    "selected_count": 8,
+    "blind_pack_path": "/Users/vuthang/Documents/FocusFlow/docs/experiments/exp_19_five_layer_eval/blind_review_pack.md",
+    "blind_key_path": "/Users/vuthang/Documents/FocusFlow/docs/experiments/exp_19_five_layer_eval/blind_review_key.json"
+  }
+}

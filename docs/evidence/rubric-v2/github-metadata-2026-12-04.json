@@ -1,0 +1,21 @@
+{
+  "collected_at_utc": "2026-12-03T20:49:01.940043+00:00",
+  "repository": "Coffat/FocusFlow",
+  "head": "f8021e7ca760040db846b564f48d00e09806e43c",
+  "github_status": "AVAILABLE",
+  "reviews_status": "AVAILABLE",
+  "artifacts_status": "AVAILABLE",
+  "weeks_with_commits": 10,
+  "week_ratio": null,
+  "week_ratio_note": "Requires the agreed project start/end; a count alone is not a ratio.",
+  "staging_deployment_records": 0,
+  "successful_staging_deployments": 0,
+  "deployment_status": "AVAILABLE",
+  "deployment_note": "Successful count requires at least one success status on a deployment record.",
+  "pr_total": 28,
+  "pr_reviewed": 14,
+  "pr_review_percent": 50.0,
+  "pr_review_definition": "At least one submitted non-bot review by someone other than the PR author; team membership is not verified.",
+  "coverage": null,
+  "coverage_note": "Download non-expired CI artifacts; local reports are not proof of CI success."
+}

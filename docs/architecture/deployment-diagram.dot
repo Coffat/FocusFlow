@@ -1,0 +1,34 @@
+digraph staging {
+  rankdir=TB;
+  graph [label="FocusFlow Azure staging — proposed, not yet verified live", labelloc=t, fontname="Helvetica"];
+  node [shape=box, fontname="Helvetica", style=rounded];
+  edge [fontname="Helvetica", fontsize=10];
+  learner [label="Learner"];
+  monitor [label="UptimeRobot"];
+  gha [label="GitHub Actions"];
+  ghcr [label="GHCR\nscanned images"];
+  subgraph cluster_vm {
+    label="Azure VM / Ubuntu 24.04";
+    caddy [label="Caddy (host)\n80 / 443 TLS"];
+    subgraph cluster_compose {
+      label="Compose: focusflow-internal";
+      frontend [label="frontend / nginx\n127.0.0.1:8080"];
+      backend [label="backend / Supervisord\nUvicorn + Taskiq worker\n+ one Taskiq scheduler"];
+      postgres [label="postgres\nPostgreSQL 16 + pgvector",shape=cylinder];
+      redis [label="redis\nRedis 7 / AOF",shape=cylinder];
+      migrate [label="migrate\nAlembic (one-shot)"];
+    }
+  }
+  learner -> caddy [label="HTTPS"];
+  monitor -> caddy [label="/api/health"];
+  caddy -> frontend [label="HTTP / SSE"];
+  frontend -> backend [label="/api; no buffering"];
+  backend -> postgres;
+  backend -> redis;
+  migrate -> postgres;
+  gha -> ghcr [label="publish"];
+  gha -> migrate [label="SSH / deploy.sh"];
+  gha -> caddy [label="runner smoke"];
+  ghcr -> frontend [label="pull",style=dashed];
+  ghcr -> backend [label="pull",style=dashed];
+}

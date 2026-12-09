@@ -172,3 +172,5 @@ Danh mục 8 test cases hồi quy đặc tả:
 ## 5. Kết Luận & Quyết Định Chuyển Pha (Staging UAT Verdict)
 
 Khiếm khuyết **DEF-17** đã được khắc phục toàn diện ở tầng kiến trúc, sổ cái DB PostgreSQL 16 (atomic partial unique index + JSONB audit metadata + autonomous persistence), luồng thực thi `AIExecutionManager` và bộ kiểm thử hồi quy/tích hợp thật. **Đủ điều kiện đóng DEF-17 và chuyển sang pha Staging User Acceptance Testing (UAT).**
+
+> Đối soát 04/12/2026: xem [báo cáo bảng giá và ảnh hưởng chi phí](cost-pricing-correction-2026-12.md). Giá model/telemetry cần kiểm lại; không tự nhân đôi mọi số và không coi chi phí gateway đã được xác minh.

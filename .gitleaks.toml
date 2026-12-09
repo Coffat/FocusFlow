@@ -1,0 +1,17 @@
+title = "FocusFlow full-history secret scan"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Exact false-positive test placeholders, masked audit examples, and doc strings; never directory exemptions or real secrets"
+regexes = [
+  '''^GOCSPX\.\.\.gGei$''',
+  '''^ff_live_sec_789123$''',
+  '''^JPA/Hibernate$''',
+  '''^idem-clarification-1$''',
+  '''^test_jwt_secret_key_64_chars_long_1234567890abcdef1234567890abcd$''',
+  '''^prod_non_default_secret_key_64_chars_long_1234567890abcdef123456$''',
+  '''^momo_prod_secret_key_32_bytes_00$''',
+  '''^REPLACE_WITH_64_HEX_CHAR_SECRET_KEY$''',
+]
