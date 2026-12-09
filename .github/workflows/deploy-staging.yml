@@ -1,0 +1,197 @@
+name: Deploy staging
+on:
+  workflow_run:
+    workflows: ['FocusFlow quality']
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [deploy, rollback]
+        default: deploy
+      image_tag:
+        description: 'For deploy: sha-<12 hex> from a successful main quality run'
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+  actions: read
+  packages: read
+  deployments: write
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: >-
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_sha == github.sha &&
+       github.event.workflow_run.head_repository.full_name == github.repository) ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+      url: https://${{ vars.FOCUSFLOW_DOMAIN }}
+    steps:
+      - name: Resolve trusted release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUESTED_TAG: ${{ inputs.image_tag }}
+          MODE: ${{ inputs.mode || 'deploy' }}
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          if [[ "$MODE" == rollback ]]; then
+            echo "sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+            echo 'mode=rollback' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [[ "$GITHUB_EVENT_NAME" == workflow_run ]]; then
+            sha="$RUN_SHA"
+          else
+            [[ "$REQUESTED_TAG" =~ ^sha-[a-f0-9]{12}$ ]] || exit 2
+            short="${REQUESTED_TAG#sha-}"
+            sha=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/workflows/quality.yml/runs?branch=main&event=push&status=success&per_page=100" \
+              --jq '.workflow_runs[].head_sha' | awk -v prefix="$short" 'index($0,prefix)==1 { print; exit }')
+            [[ "$sha" =~ ^[a-f0-9]{40}$ ]] || { echo 'No successful main run matches that tag'; exit 2; }
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "tag=sha-${sha:0:12}" >> "$GITHUB_OUTPUT"
+          echo 'mode=deploy' >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.release.outputs.sha }}
+          persist-credentials: false
+      - name: Prepare SSH credentials
+        env:
+          SSH_KEY: ${{ secrets.STAGING_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.STAGING_SSH_KNOWN_HOSTS }}
+        run: |
+          umask 077
+          test -n "$SSH_KEY" && test -n "$KNOWN_HOSTS"
+          printf '%s\n' "$SSH_KEY" > "$RUNNER_TEMP/staging-key"
+          printf '%s\n' "$KNOWN_HOSTS" > "$RUNNER_TEMP/staging-known-hosts"
+      - name: Transfer release tooling
+        env:
+          SSH_HOST: ${{ secrets.STAGING_SSH_HOST }}
+          SSH_USER: ${{ secrets.STAGING_SSH_USER }}
+        run: |
+          opts=(-i "$RUNNER_TEMP/staging-key" -o BatchMode=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$RUNNER_TEMP/staging-known-hosts")
+          ssh "${opts[@]}" "$SSH_USER@$SSH_HOST" 'mkdir -p /opt/focusflow/deploy/scripts /opt/focusflow/scripts'
+          scp "${opts[@]}" docker-compose.prod.yml "$SSH_USER@$SSH_HOST:/opt/focusflow/"
+          scp "${opts[@]}" deploy/scripts/{common.sh,deploy.sh,rollback.sh,backup.sh,render_env.py} "$SSH_USER@$SSH_HOST:/opt/focusflow/deploy/scripts/"
+          scp "${opts[@]}" scripts/{backup_postgres.sh,restore_postgres.sh,postgres_env.py} "$SSH_USER@$SSH_HOST:/opt/focusflow/scripts/"
+      - name: Render runtime secrets over stdin
+        if: steps.release.outputs.mode == 'deploy'
+        env:
+          SSH_HOST: ${{ secrets.STAGING_SSH_HOST }}
+          SSH_USER: ${{ secrets.STAGING_SSH_USER }}
+          FOCUSFLOW_DOMAIN: ${{ vars.FOCUSFLOW_DOMAIN }}
+          POSTGRES_USER: ${{ secrets.POSTGRES_USER }}
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          POSTGRES_DB: ${{ secrets.POSTGRES_DB }}
+          REDIS_PASSWORD: ${{ secrets.REDIS_PASSWORD }}
+          SECRET_KEY: ${{ secrets.SECRET_KEY }}
+          FERNET_KEY: ${{ secrets.FERNET_KEY }}
+          CALENDAR_ENCRYPTION_KEY: ${{ secrets.CALENDAR_ENCRYPTION_KEY }}
+          WEBCAL_SALT: ${{ secrets.WEBCAL_SALT }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID || vars.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
+          EMAIL_HOST: ${{ vars.EMAIL_HOST }}
+          EMAIL_FROM: ${{ vars.EMAIL_FROM }}
+          EMAIL_PORT: ${{ vars.EMAIL_PORT || '587' }}
+          EMAIL_USER: ${{ secrets.EMAIL_USER }}
+          EMAIL_PASS: ${{ secrets.EMAIL_PASS }}
+          EMBEDDING_API_KEY: ${{ secrets.EMBEDDING_API_KEY }}
+          BILLING_RELEASE_MODE: ${{ vars.BILLING_RELEASE_MODE || 'FREE_BETA' }}
+          BILLING_ENABLED_METHODS: ${{ vars.BILLING_ENABLED_METHODS }}
+          APP_PUBLIC_API_URL: ${{ vars.APP_PUBLIC_API_URL }}
+          PAYMENT_WEBHOOK_SECRET: ${{ secrets.PAYMENT_WEBHOOK_SECRET }}
+          PAYOS_BASE_URL: ${{ vars.PAYOS_BASE_URL }}
+          PAYOS_CLIENT_ID: ${{ secrets.PAYOS_CLIENT_ID }}
+          PAYOS_API_KEY: ${{ secrets.PAYOS_API_KEY }}
+          PAYOS_CHECKSUM_KEY: ${{ secrets.PAYOS_CHECKSUM_KEY }}
+          MOMO_BASE_URL: ${{ vars.MOMO_BASE_URL }}
+          MOMO_PARTNER_CODE: ${{ secrets.MOMO_PARTNER_CODE }}
+          MOMO_ACCESS_KEY: ${{ secrets.MOMO_ACCESS_KEY }}
+          MOMO_SECRET_KEY: ${{ secrets.MOMO_SECRET_KEY }}
+          VNPAY_PAYMENT_URL: ${{ vars.VNPAY_PAYMENT_URL }}
+          VNPAY_TMN_CODE: ${{ secrets.VNPAY_TMN_CODE }}
+          VNPAY_HASH_SECRET: ${{ secrets.VNPAY_HASH_SECRET }}
+        run: |
+          python3 - <<'PY' | ssh -i "$RUNNER_TEMP/staging-key" -o BatchMode=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$RUNNER_TEMP/staging-known-hosts" "$SSH_USER@$SSH_HOST" 'python3 /opt/focusflow/deploy/scripts/render_env.py /opt/focusflow'
+          import json, os
+          keys = (
+              'FOCUSFLOW_DOMAIN',
+              'POSTGRES_USER',
+              'POSTGRES_PASSWORD',
+              'POSTGRES_DB',
+              'REDIS_PASSWORD',
+              'SECRET_KEY',
+              'FERNET_KEY',
+              'CALENDAR_ENCRYPTION_KEY',
+              'WEBCAL_SALT',
+              'GOOGLE_CLIENT_ID',
+              'GOOGLE_CLIENT_SECRET',
+              'LLM_API_KEY',
+              'LLM_BASE_URL',
+              'EMAIL_HOST',
+              'EMAIL_FROM',
+              'EMAIL_PORT',
+              'EMAIL_USER',
+              'EMAIL_PASS',
+              'EMBEDDING_API_KEY',
+              'BILLING_RELEASE_MODE',
+              'BILLING_ENABLED_METHODS',
+              'APP_PUBLIC_API_URL',
+              'PAYMENT_WEBHOOK_SECRET',
+              'PAYOS_BASE_URL',
+              'PAYOS_CLIENT_ID',
+              'PAYOS_API_KEY',
+              'PAYOS_CHECKSUM_KEY',
+              'MOMO_BASE_URL',
+              'MOMO_PARTNER_CODE',
+              'MOMO_ACCESS_KEY',
+              'MOMO_SECRET_KEY',
+              'VNPAY_PAYMENT_URL',
+              'VNPAY_TMN_CODE',
+              'VNPAY_HASH_SECRET',
+          )
+          values = {key: os.environ.get(key, '') for key in keys}
+          values['IMAGE_NAMESPACE'] = 'ghcr.io/' + os.environ['GITHUB_REPOSITORY_OWNER'].lower()
+          print(json.dumps(values))
+          PY
+      - name: Deploy or roll back
+        env:
+          SSH_HOST: ${{ secrets.STAGING_SSH_HOST }}
+          SSH_USER: ${{ secrets.STAGING_SSH_USER }}
+          GHCR_TOKEN: ${{ secrets.GHCR_READ_TOKEN || github.token }}
+          MODE: ${{ steps.release.outputs.mode }}
+          TAG: ${{ steps.release.outputs.tag }}
+          FOCUSFLOW_DOMAIN: ${{ vars.FOCUSFLOW_DOMAIN }}
+        run: |
+          opts=(-i "$RUNNER_TEMP/staging-key" -o BatchMode=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$RUNNER_TEMP/staging-known-hosts")
+          target="$SSH_USER@$SSH_HOST"
+          ssh "${opts[@]}" "$target" 'install -d -m 700 /opt/focusflow/.registry'
+          trap 'ssh "${opts[@]}" "$target" "rm -f /opt/focusflow/.registry/config.json"' EXIT
+          printf '%s' "$GHCR_TOKEN" | ssh "${opts[@]}" "$target" "docker --config /opt/focusflow/.registry login ghcr.io -u '$GITHUB_ACTOR' --password-stdin"
+          if [[ "$MODE" == rollback ]]; then
+            ssh "${opts[@]}" "$target" 'DOCKER_CONFIG=/opt/focusflow/.registry bash /opt/focusflow/deploy/scripts/rollback.sh'
+          else
+            [[ "$TAG" =~ ^sha-[a-f0-9]{12}$ ]] || exit 2
+            ssh "${opts[@]}" "$target" "DOCKER_CONFIG=/opt/focusflow/.registry bash /opt/focusflow/deploy/scripts/deploy.sh '$TAG'"
+          fi
+          curl --connect-timeout 5 --max-time 15 -fsS "https://$FOCUSFLOW_DOMAIN/api/health" >/dev/null
+          echo "Mode: $MODE; requested release: ${TAG:-previous}" >> "$GITHUB_STEP_SUMMARY"
+          echo "Source commit: $(git rev-parse HEAD); commit UTC: $(git show -s --format=%cI HEAD)" >> "$GITHUB_STEP_SUMMARY"
+          echo "Runner smoke healthy at UTC: $(date -u +%FT%TZ)" >> "$GITHUB_STEP_SUMMARY"
+      - name: Remove runner credentials
+        if: always()
+        run: rm -f "$RUNNER_TEMP/staging-key" "$RUNNER_TEMP/staging-known-hosts"
