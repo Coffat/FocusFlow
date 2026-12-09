@@ -30,6 +30,7 @@ from src.planning.application.services.validation_gate.tier2_deterministic impor
     run_tier2_gate,
 )
 from src.planning.application.services.validation_gate.tier3_judge import (
+    TIER3_JUDGE_TIMEOUT_SECONDS,
     Tier3JudgeOutcome,
     execute_tier3_pedagogical_judge,
 )
@@ -281,9 +282,9 @@ class ProposalValidationGateOrchestrator:
                 ),
             )
         default_unscheduled_reason = (
-            "NO_AVAILABILITY_CONFIGURED: Chưa có khung giờ rảnh khả dụng"
+            "Chưa có khung giờ rảnh khả dụng"
             if avail_mins <= 0
-            else "DEADLINE_CAPACITY_EXCEEDED: Không đủ thời gian rảnh trước ngày mục tiêu"
+            else "Không đủ thời gian rảnh trước ngày mục tiêu"
         )
 
         updated_tasks: list[dict[str, Any]] = []
@@ -1027,7 +1028,11 @@ class ProposalValidationGateOrchestrator:
                     float(
                         self._tier3_timeout_seconds
                         if self._tier3_timeout_seconds is not None
-                        else getattr(settings, "tier3_judge_timeout_seconds", 5.0)
+                        else getattr(
+                            settings,
+                            "tier3_judge_timeout_seconds",
+                            TIER3_JUDGE_TIMEOUT_SECONDS,
+                        )
                     ),
                     remaining_budget,
                 )
@@ -1089,9 +1094,8 @@ class ProposalValidationGateOrchestrator:
 
         raise ProposalValidationGateError(
             message=(
-                f"Đề xuất lịch học của AI vẫn vi phạm ràng buộc sau {max_attempts} lần thử "
-                f"(tối đa {max_retries} vòng tự sửa lỗi): "
-                + ", ".join(v.rule_code for v in last_violations)
+                "Hệ thống chưa thể sắp xếp lịch học phù hợp với các ràng buộc thời gian rảnh và thứ tự bài học. "
+                "Vui lòng điều chỉnh quỹ thời gian rảnh hoặc thử tạo lại."
             ),
             code="AI_SCHEMA_VALIDATION_ERROR",
             violations=[v.to_dict() for v in last_violations],

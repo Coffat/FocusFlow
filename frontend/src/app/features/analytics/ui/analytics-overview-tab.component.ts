@@ -518,7 +518,7 @@ interface TimeSufficiencySegment {
               <ff-empty-state
                 icon="calendar"
                 title="Chưa có lịch sử điều chỉnh lịch"
-                description="Các lần áp dụng kế hoạch, dời lịch thủ công hoặc Domino Shift sẽ được ghi nhận minh bạch tại đây."
+                description="Các lần áp dụng kế hoạch, dời lịch thủ công hoặc điều chỉnh lịch tự động sẽ được ghi nhận minh bạch tại đây."
                 [compact]="true"
               />
             </div>
@@ -762,7 +762,7 @@ export class AnalyticsOverviewTabComponent {
       case 'REPLAN_MERGE':
         return 'AI Reschedule';
       case 'DOMINO_SHIFT':
-        return 'Domino Shift';
+        return 'Điều chỉnh lịch tự động';
       case 'ROADMAP_PAUSED':
         return 'Tạm dừng lộ trình';
       case 'MANUAL_RESCHEDULE':

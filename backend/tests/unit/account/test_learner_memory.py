@@ -46,7 +46,7 @@ def test_inferred_memory_requires_threshold_and_seven_evidence_records() -> None
 
 
 def test_mastery_rejects_plain_task_completion() -> None:
-    with pytest.raises(ValueError, match="not mastery evidence"):
+    with pytest.raises(ValueError, match="không phải là bằng chứng"):
         LearnerConceptMastery(
             user_id=uuid4(),
             concept_key="dag",
@@ -54,7 +54,7 @@ def test_mastery_rejects_plain_task_completion() -> None:
             evidence_count=1,
             last_evidence_type="TASK_COMPLETED",
         )
-    with pytest.raises(ValueError, match="not mastery evidence"):
+    with pytest.raises(ValueError, match="không phải là bằng chứng"):
         LearnerConceptMastery(
             user_id=uuid4(),
             concept_key="dag",

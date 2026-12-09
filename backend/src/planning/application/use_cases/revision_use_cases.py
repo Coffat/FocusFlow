@@ -110,13 +110,14 @@ class ProposeRevisionBlockUseCase:
             raise RoadmapNotFoundError()
         if (proof_id is None) == (concept_key is None):
             raise RevisionNotPossibleError(
-                "Cần chỉ định đúng một nguồn ôn tập: bài Prove Mode hoặc khái niệm đến hạn ôn.",
+                "Cần chọn đúng một nguồn ôn tập: bài kiểm chứng kiến thức hoặc khái niệm đến hạn ôn.",
                 "REVISION_SOURCE_REQUIRED",
             )
         schedule = await self._schedules.get_by_roadmap_id(roadmap_id)
         if schedule is None:
             raise RevisionNotPossibleError(
-                "Lộ trình chưa có lịch chính thức để thêm buổi ôn tập.", "NO_OFFICIAL_SCHEDULE"
+                "Lộ trình chưa có lịch học đang áp dụng để thêm buổi ôn tập.",
+                "NO_OFFICIAL_SCHEDULE",
             )
 
         source = (
@@ -224,7 +225,7 @@ class ProposeRevisionBlockUseCase:
             raise RoadmapNotFoundError()  # foreign / unknown proof -> 404 (IDOR)
         if ctx.status not in _REMEDIABLE_PROOF_STATUSES:
             raise RevisionNotPossibleError(
-                "Chỉ tạo buổi ôn bù cho bài Prove Mode chưa đạt.", "PROOF_NOT_REMEDIABLE"
+                "Chỉ tạo buổi ôn bù cho bài đánh giá chưa đạt.", "PROOF_NOT_REMEDIABLE"
             )
         milestone = await self._milestone_in_roadmap(roadmap, ctx.milestone_id)
         content = build_revision_content(
@@ -329,7 +330,8 @@ class IncrementalRevisionApplier:
         schedule = await self._schedules.get_by_roadmap_id(roadmap.id)
         if schedule is None:
             raise RevisionNotPossibleError(
-                "Lộ trình chưa có lịch chính thức để thêm buổi ôn tập.", "NO_OFFICIAL_SCHEDULE"
+                "Lộ trình chưa có lịch học đang áp dụng để thêm buổi ôn tập.",
+                "NO_OFFICIAL_SCHEDULE",
             )
         if proposal.status == ScheduleProposalStatus.APPLIED:
             # Idempotent re-apply (double click / retry): nothing more to insert.
@@ -396,7 +398,7 @@ class IncrementalRevisionApplier:
                 is_protected=True,
                 status="PLANNED",
                 sync_status="PENDING_SYNC",
-                placement_rationale="Prove Mode v2: buổi ôn tập do người học áp dụng.",
+                placement_rationale="Buổi ôn tập tăng cường do bạn chọn thêm vào lịch học.",
                 created_at=now,
                 updated_at=now,
             )

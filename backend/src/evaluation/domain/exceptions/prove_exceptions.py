@@ -44,13 +44,13 @@ class ProveAttemptBlockedError(Exception):
     """Raised when a new Prove Mode attempt is not allowed yet (UC-20 retake governance)."""
 
     _MESSAGES: dict[str, str] = {
-        "MILESTONE_HAS_NO_TASKS": "Cột mốc chưa có nhiệm vụ nào trong lịch học để kiểm chứng.",
+        "MILESTONE_HAS_NO_TASKS": "Cột mốc chưa có nhiệm vụ nào trong lịch học để kiểm tra kiến thức.",
         "MILESTONE_TASKS_INCOMPLETE": (
-            "Hãy hoàn thành tất cả nhiệm vụ của cột mốc (kể cả buổi ôn tập bù) trước khi làm Prove Mode."
+            "Hãy hoàn thành tất cả nhiệm vụ của cột mốc (kể cả buổi ôn tập bù) trước khi làm bài kiểm tra kiến thức."
         ),
-        "ALREADY_PROVEN": "Cột mốc này đã được kiểm chứng đạt (PROVEN).",
+        "ALREADY_PROVEN": "Cột mốc này đã được kiểm chứng đạt.",
         "PROVE_COOLDOWN_ACTIVE": (
-            "Bạn cần ôn tập trước khi thử lại. Prove Mode sẽ mở lại sau thời gian chờ."
+            "Bạn cần ôn tập trước khi thử lại. Bài kiểm tra kiến thức sẽ mở lại sau thời gian chờ."
         ),
     }
 
@@ -65,5 +65,7 @@ class ProveAttemptBlockedError(Exception):
         self.code = reason_code
         self.retry_at = retry_at
         self.incomplete_task_titles = incomplete_task_titles
-        self.message = self._MESSAGES.get(reason_code, "Chưa thể bắt đầu Prove Mode lúc này.")
+        self.message = self._MESSAGES.get(
+            reason_code, "Chưa thể bắt đầu kiểm tra kiến thức lúc này."
+        )
         super().__init__(self.message)

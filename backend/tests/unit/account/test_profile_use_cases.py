@@ -202,7 +202,7 @@ def test_update_profile_with_invalid_timezone_raises_validation_error() -> None:
             full_name="Nguyễn Văn A",
             timezone="Mars/Olympus_Mons",
         )
-    assert "not a valid IANA timezone" in str(exc_info.value)
+    assert "không hợp lệ" in str(exc_info.value)
 
 
 def test_update_profile_with_invalid_name_length_raises_validation_error() -> None:

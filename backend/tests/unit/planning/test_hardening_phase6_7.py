@@ -627,4 +627,5 @@ async def test_budget_exhaustion_skips_judge_returning_review_pending(
     assert skipped is True
     assert score is None
     assert status == "REVIEW_PENDING"
-    assert any("REVIEW_PENDING" in w for w in warnings)
+    assert len(warnings) >= 1
+    assert all("REVIEW_PENDING" not in w and "Tier 3" not in w for w in warnings)

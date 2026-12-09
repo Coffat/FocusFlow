@@ -261,17 +261,14 @@ const TARGET_POMODOROS_PER_DAY = 4;
               <div class="min-w-0 space-y-0.5">
                 <div class="flex flex-wrap items-center gap-1.5">
                   <span class="text-[10px] font-semibold uppercase tracking-[0.06em] text-amber-800 dark:text-amber-300">
-                    Nợ Key Takeaway
-                  </span>
-                  <span appBadge variant="outline" class="rounded-[2px] border-amber-500/50 px-1.5 py-0 text-[10px] text-amber-800 dark:text-amber-300">
-                    FR-SESSION-001
+                    Cần bổ sung ghi chú rút ra
                   </span>
                 </div>
                 <h4 id="left-panel-debt-heading" class="m-0 font-serif text-sm font-medium leading-snug text-[var(--on-surface)]">
                   Hoàn tất tóm tắt phiên trước
                 </h4>
                 <p class="m-0 text-[11px] leading-relaxed text-[var(--on-surface-variant)]">
-                  Phiên ({{ debt.session_mode }} &bull; {{ debt.actual_minutes }}/{{ debt.planned_minutes }} phút) cần tóm tắt cốt lõi trước khi mở phiên mới.
+                  Phiên học ({{ debt.session_mode === 'MVS' ? 'Phiên ngắn 15p' : 'Pomodoro' }} &bull; {{ debt.actual_minutes }}/{{ debt.planned_minutes }} phút) cần ghi chú rút ra trước khi mở phiên mới.
                 </p>
               </div>
             </div>
@@ -279,7 +276,7 @@ const TARGET_POMODOROS_PER_DAY = 4;
             <div class="space-y-2 rounded-md border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-2.5">
               <div class="space-y-1">
                 <label for="debt-takeaway-input" class="block text-[10px] font-medium uppercase tracking-[0.05em] text-[var(--on-surface-variant)]">
-                  Key Takeaway bắt buộc *
+                  Ghi chú rút ra bắt buộc *
                 </label>
                 <textarea
                   id="debt-takeaway-input"
@@ -287,7 +284,7 @@ const TARGET_POMODOROS_PER_DAY = 4;
                   rows="3"
                   [value]="debtTakeaway()"
                   (input)="onDebtTakeawayInput($event)"
-                  placeholder="Ví dụ: Em đã nắm được cách tách interface Port ở Application layer và Adapter ở Infrastructure layer..."
+                  placeholder="Ví dụ: Mình đã hiểu rõ nguyên nhân lỗi thường gặp và cách áp dụng vào bài tập thực hành..."
                   class="w-full rounded border border-[var(--outline-variant)] bg-[var(--surface)] p-2 text-xs leading-relaxed text-[var(--on-surface)] placeholder:text-[var(--on-surface-variant)]/60 focus:border-[var(--primary)] focus:outline-none"
                 ></textarea>
                 <div class="flex flex-wrap items-center justify-between gap-1 text-[10px]">

@@ -63,44 +63,51 @@ describe('LandingComponent', () => {
   });
 
   describe('Architecture Strip, Bento Grid & Methodology Copy', () => {
-    it('should render real FocusFlow architecture & integrations strip without fake partners', () => {
+    it('should render real FocusFlow capabilities & integrations strip without technical jargon', () => {
       const compiled = fixture.nativeElement as HTMLElement;
-      expect(compiled.textContent).toContain('KIẾN TRÚC ĐIỀU PHỐI & TÍCH HỢP THỰC TẾ CỦA FOCUSFLOW');
-      expect(compiled.textContent).toContain('Chu trình 6 bước SRL');
-      expect(compiled.textContent).toContain('3-Tier Validation Gate');
-      expect(compiled.textContent).toContain('RAG Grounding (pgvector)');
-      expect(compiled.textContent).toContain('2-Stage SSE Streaming');
-      expect(compiled.textContent).toContain('Google Calendar OAuth2');
-      expect(compiled.textContent).toContain('WebCal (.ics RFC 5545)');
+      expect(compiled.textContent).toContain('CÔNG NGHỆ & TÍCH HỢP THỰC TẾ CỦA FOCUSFLOW');
+      expect(compiled.textContent).toContain('Chu trình học tập 6 bước');
+      expect(compiled.textContent).toContain('Kiểm tra lộ trình 3 lớp');
+      expect(compiled.textContent).toContain('Bám sát tài liệu cá nhân');
+      expect(compiled.textContent).toContain('Phản hồi AI trực tiếp');
+      expect(compiled.textContent).toContain('Đồng bộ Google Calendar');
+      expect(compiled.textContent).toContain('Đăng ký lịch WebCal (.ics)');
 
       expect(compiled.textContent).not.toContain('ĐH BÁCH KHOA');
       expect(compiled.textContent).not.toContain('Coursera API');
       expect(compiled.textContent).not.toContain('LeetCode Sync');
+      expect(compiled.textContent).not.toContain('pgvector');
+      expect(compiled.textContent).not.toContain('RFC 5545');
     });
 
-    it('should render SRS v1.3 Bento capabilities including Human-in-the-Loop Apply', () => {
+    it('should render learner-friendly Bento capabilities including manual Apply', () => {
       const compiled = fixture.nativeElement as HTMLElement;
-      expect(compiled.textContent).toContain('Phân rã Lộ trình & Đồ thị DAG có Kiểm chứng RAG');
-      expect(compiled.textContent).toContain('DagCycleValidator');
-      expect(compiled.textContent).toContain('Xếp lịch Tất định Mode A/B & Duyệt Bản nháp (Human-in-the-Loop)');
-      expect(compiled.textContent).toContain('ScheduleProposal (DRAFT)');
-      expect(compiled.textContent).toContain('Áp dụng (Apply)');
-      expect(compiled.textContent).toContain('Phiên học Pomodoro, MVS & TakeawayGuard (OS-01)');
-      expect(compiled.textContent).toContain('Minimum Viable Session (5–15 phút)');
-      expect(compiled.textContent).toContain('Hồ sơ Người học 4×3 & Báo cáo Tự điều hòa (Weekly Review)');
-      expect(compiled.textContent).toContain('STALLED');
+      expect(compiled.textContent).toContain('Chia nhỏ Lộ trình theo thứ tự bài học & Tài liệu của bạn');
+      expect(compiled.textContent).toContain('Thứ tự bài học: Hợp lệ');
+      expect(compiled.textContent).toContain('Xếp lịch theo giờ rảnh & Duyệt bản nháp trước khi áp dụng');
+      expect(compiled.textContent).toContain('Bản nháp lịch học');
+      expect(compiled.textContent).toContain('Áp dụng');
+      expect(compiled.textContent).toContain('Phiên học Pomodoro, Phiên nhanh & Đúc kết kiến thức');
+      expect(compiled.textContent).toContain('Phiên học tối thiểu giữ nhịp (5–15 phút)');
+      expect(compiled.textContent).toContain('Hồ sơ năng lực cá nhân & Báo cáo tổng kết tuần');
+      expect(compiled.textContent).toContain('Gợi ý chia nhỏ');
+      expect(compiled.textContent).not.toContain('DagCycleValidator');
+      expect(compiled.textContent).not.toContain('HybridAvailabilityRuleEngine');
+      expect(compiled.textContent).not.toContain('OS-01');
+      expect(compiled.textContent).not.toContain('STALLED');
     });
 
     it('should render 3 separated core entities in Methodology and honest Bottom CTA', () => {
       const compiled = fixture.nativeElement as HTMLElement;
-      expect(compiled.textContent).toContain('Roadmap (Học gì & Thứ tự nào)');
-      expect(compiled.textContent).toContain('Schedule (Học khi nào — Mode A & Mode B)');
-      expect(compiled.textContent).toContain('Learner Model 4×3 (Học như thế nào)');
-      expect(compiled.textContent).toContain('Prove Mode');
+      expect(compiled.textContent).toContain('Lộ trình học (Học gì & Thứ tự nào)');
+      expect(compiled.textContent).toContain('Lịch học (Học khi nào — Linh hoạt & Cố định)');
+      expect(compiled.textContent).toContain('Hồ sơ năng lực (Học như thế nào)');
+      expect(compiled.textContent).toContain('Chế độ Kiểm chứng');
 
       expect(compiled.textContent).toContain('30 lượt điều phối AI miễn phí mỗi tháng');
       expect(compiled.textContent).not.toContain('12,000 học giả');
       expect(compiled.textContent).not.toContain('Ebbinghaus');
+      expect(compiled.textContent).not.toContain('Zimmerman');
     });
   });
 
@@ -155,7 +162,7 @@ describe('LandingComponent', () => {
       await fixture.whenStable();
       expect(component.activeScenario()).toBe('thesis');
       expect(scenariosCmp.activeScenario()).toBe('thesis');
-      expect(compiled.textContent).toContain('SRS & Đặc tả Kiến trúc');
+      expect(compiled.textContent).toContain('Phân tích Yêu cầu & Kiến trúc Hệ thống');
     });
   });
 

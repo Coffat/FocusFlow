@@ -30,7 +30,7 @@ from src.evaluation.domain.models.intelligence import MilestoneProof
 from src.evaluation.domain.services.prove_mode_policy import ProvePolicyConfig
 from src.planning.public_api import MilestoneOwnershipDTO
 from src.shared_kernel.application.llm_port import LLMProviderPort
-from src.shared_kernel.infrastructure.external_ai.mock_llm_adapter import MockLLMAdapter
+from tests.helpers.mock_llm_adapter import MockLLMAdapter
 
 DATASET = Path(__file__).parent / "datasets" / "golden_prove_grading_v1.jsonl"
 LABELS = ("CORRECT", "SUPERFICIAL", "FAKE", "OFF_TOPIC", "PARTIAL_SKIP")

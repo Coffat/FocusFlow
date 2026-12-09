@@ -30,7 +30,7 @@ class Goal(AggregateRoot):
         if isinstance(self.status, str):
             self.status = GoalStatus(self.status)
         if not self.title or not self.title.strip():
-            raise ValueError("Tiêu đề mục tiêu học tập (Goal.title) không được để trống.")
+            raise ValueError("Tiêu đề mục tiêu học tập không được để trống.")
         self.title = self.title.strip()
         if not self.prior_knowledge_level or not self.prior_knowledge_level.strip():
             self.prior_knowledge_level = "BEGINNER"

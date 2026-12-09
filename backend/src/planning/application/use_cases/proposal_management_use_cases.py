@@ -473,10 +473,7 @@ class UpdateScheduleProposalUseCase:
             raise ScheduleProposalNotFoundError()
         if proposal.status != ScheduleProposalStatus.DRAFT:
             raise PlanningDomainError(
-                message=(
-                    "Chỉ có thể chỉnh sửa đề xuất ở trạng thái DRAFT "
-                    f"(hiện tại: {proposal.status.value})."
-                ),
+                message="Chỉ có thể chỉnh sửa đề xuất lịch học đang ở trạng thái bản nháp.",
                 code="INVALID_PROPOSAL_STATE_TRANSITION",
             )
 
@@ -609,7 +606,7 @@ class UpdateScheduleProposalUseCase:
 
         if reject_invalid and not proposal_is_valid:
             raise ProposalValidationGateError(
-                message="Bản chỉnh sửa đề xuất lịch học vi phạm các ràng buộc kiểm định UC-12.",
+                message="Bản chỉnh sửa lịch học chưa đáp ứng các ràng buộc về thời gian rảnh hoặc thứ tự bài học.",
                 code="PROPOSAL_VALIDATION_FAILED",
                 violations=[v.to_dict() for v in combined_violations],
             )
@@ -708,10 +705,7 @@ class UpdateScheduleProposalUseCase:
                 raise ScheduleProposalNotFoundError()
             if locked_proposal.status != ScheduleProposalStatus.DRAFT:
                 raise PlanningDomainError(
-                    message=(
-                        "Chỉ có thể chỉnh sửa đề xuất ở trạng thái DRAFT "
-                        f"(hiện tại: {locked_proposal.status.value})."
-                    ),
+                    message="Chỉ có thể chỉnh sửa đề xuất lịch học đang ở trạng thái bản nháp.",
                     code="INVALID_PROPOSAL_STATE_TRANSITION",
                 )
             if not locked_proposal.original_proposal_data:
@@ -877,7 +871,7 @@ class ApplyScheduleProposalUseCase:
     ) -> ApplyScheduleProposalResultDTO:
         if existing_schedule is None:
             raise ProposalSupersededError(
-                message="Không thể áp dụng lại đề xuất vì lịch học chính thức không tồn tại.",
+                message="Chưa có lịch học đang áp dụng để thực hiện thao tác này.",
             )
 
         proposal_ts = proposal.applied_at or proposal.created_at
@@ -908,7 +902,7 @@ class ApplyScheduleProposalUseCase:
         applied_key = self._normalize_idempotency_key(raw_applied_key)
         if req_key != applied_key:
             raise ProposalSupersededError(
-                message="Đề xuất này đã được áp dụng với khóa lũy đẳng khác.",
+                message="Đề xuất lịch học này đã được áp dụng trước đó.",
             )
 
         return self._build_idempotent_apply_result(roadmap, existing_schedule, proposal)
@@ -961,10 +955,7 @@ class ApplyScheduleProposalUseCase:
 
         if proposal.status != ScheduleProposalStatus.DRAFT:
             raise PlanningDomainError(
-                message=(
-                    "Chỉ có thể áp dụng đề xuất ở trạng thái DRAFT "
-                    f"(hiện tại: {proposal.status.value})."
-                ),
+                message="Chỉ có thể áp dụng đề xuất lịch học đang ở trạng thái bản nháp.",
                 code="INVALID_PROPOSAL_STATE_TRANSITION",
             )
 
@@ -1169,10 +1160,7 @@ class ApplyScheduleProposalUseCase:
             raise PlanInfeasibleError(feasibility.schedulable_ratio)
         if completeness_status == "UNDETERMINED":
             raise ProposalValidationGateError(
-                message=(
-                    "Không thể áp dụng lịch học khi trạng thái hoàn thiện lịch chưa được "
-                    "xác định tất định (UNDETERMINED)."
-                ),
+                message="Không thể áp dụng vì đề xuất lịch học chưa hoàn chỉnh.",
                 code="PROPOSAL_VALIDATION_FAILED",
                 violations=[
                     {
@@ -1238,7 +1226,7 @@ class ApplyScheduleProposalUseCase:
 
         if not gate_result.is_valid or coverage_violations:
             raise ProposalValidationGateError(
-                message="Không thể áp dụng lịch học: phát hiện vi phạm ràng buộc tại cổng kiểm định UC-12.",
+                message="Không thể áp dụng lịch học vì còn xung đột với lịch rảnh hoặc thứ tự bài học.",
                 code="PROPOSAL_VALIDATION_FAILED",
                 violations=[v.to_dict() for v in [*gate_result.violations, *coverage_violations]],
             )
@@ -1391,10 +1379,7 @@ class ApplyScheduleProposalUseCase:
                 )
             if locked_proposal.status != ScheduleProposalStatus.DRAFT:
                 raise PlanningDomainError(
-                    message=(
-                        "Chỉ có thể áp dụng đề xuất ở trạng thái DRAFT "
-                        f"(hiện tại: {locked_proposal.status.value})."
-                    ),
+                    message="Chỉ có thể áp dụng đề xuất lịch học đang ở trạng thái bản nháp.",
                     code="INVALID_PROPOSAL_STATE_TRANSITION",
                 )
 
@@ -1632,7 +1617,11 @@ class ApplyScheduleProposalUseCase:
                 roadmap_id=roadmap_id,
                 schedule_id=saved_schedule.id,
                 trigger_type=trigger_type,
-                reason=f"Áp dụng lịch học chính thức ({trigger_type}) từ đề xuất {locked_proposal.id}",
+                reason=(
+                    "Áp dụng lịch học ban đầu"
+                    if trigger_type == "INITIAL_APPLY"
+                    else "Cập nhật lại lịch học từ đề xuất mới"
+                ),
                 affected_tasks_count=sync_result.affected_tasks_count,
                 total_shifted_minutes=sync_result.total_shifted_minutes,
                 diff_payload={
@@ -1978,7 +1967,7 @@ class SaveManualRoadmapPlanUseCase:
 
         if not gate_result.is_valid:
             raise ProposalValidationGateError(
-                message="Kế hoạch học tập thủ công vi phạm các ràng buộc kiểm định UC-12.",
+                message="Kế hoạch học tập chưa đáp ứng các ràng buộc về thời gian rảnh hoặc thứ tự bài học.",
                 code="MANUAL_PLAN_VALIDATION_FAILED",
                 violations=[v.to_dict() for v in gate_result.violations],
             )
@@ -2709,8 +2698,8 @@ class InitiateOverdueRecoveryUseCase:
             data={
                 "stage": "COMPLETED",
                 "progress": 100,
-                "delta_text": "Đã tạo bản nháp khôi phục nhiệm vụ quá hạn (DRAFT).",
-                "deltaText": "Đã tạo bản nháp khôi phục nhiệm vụ quá hạn (DRAFT).",
+                "delta_text": "Đã tạo bản đề xuất sắp xếp lại các bài học quá hạn.",
+                "deltaText": "Đã tạo bản đề xuất sắp xếp lại các bài học quá hạn.",
                 "payload": {
                     "proposal_id": str(view.proposal.id),
                     "roadmap_id": str(roadmap_id),

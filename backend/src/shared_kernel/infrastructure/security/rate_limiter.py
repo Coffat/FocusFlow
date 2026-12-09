@@ -229,6 +229,13 @@ _DEFAULT_POLICIES_DICT: dict[str, RateLimitPolicy] = {
         description="Per-IP Google OAuth login limit calibrated for shared campus/NAT; fails open on transient Redis blip.",
     ),
     # Authenticated user resource guards
+    "admin_ai_config_test": RateLimitPolicy(
+        name="admin_ai_config_test",
+        limit=5,
+        window_seconds=60,
+        fail_closed=True,
+        description="Admin AI connection probes; system activity, not learner quota.",
+    ),
     "account_export_user": RateLimitPolicy(
         name="account_export_user",
         limit=5,

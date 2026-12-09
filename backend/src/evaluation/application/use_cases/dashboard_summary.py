@@ -174,14 +174,14 @@ class GetDashboardSummaryUseCase:
                 latest_weekly_review.quantitative_summary.get("peak_hours", "08:30 - 10:30")
             )
             ai_insight = DashboardAiInsightDTO(
-                model_version="FocusFlow AI v2.4 (Gemini Pro H-SRL)",
+                model_version="FocusFlow AI v2.4",
                 message=message,
                 peak_hours=peak_hours,
                 efficiency_growth_pct=efficiency_growth_pct,
             )
         else:
             ai_insight = DashboardAiInsightDTO(
-                model_version="FocusFlow AI v2.4 (Gemini Pro H-SRL)",
+                model_version="FocusFlow AI v2.4",
                 message=(
                     "Chưa đủ dữ liệu học tập (yêu cầu hoàn thành tối thiểu "
                     "buổi học đầu tiên để kích hoạt AI Insight)"
@@ -196,7 +196,7 @@ class GetDashboardSummaryUseCase:
                 is_balanced=False,
                 message=(
                     f"Có {kpi_stats.overdue_tasks_count} nhiệm vụ trễ hạn, "
-                    f"cần điều chỉnh lịch (Domino Shift)."
+                    "cần điều chỉnh lịch học tự động."
                 ),
                 domino_shift_ready=True,
             )

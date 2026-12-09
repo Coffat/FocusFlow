@@ -115,7 +115,7 @@ describe('TaskInspectorPanelComponent', () => {
     const alert = (fixture.nativeElement as HTMLElement).querySelector(
       '[data-testid="dependency-error-alert"]'
     );
-    expect(alert?.textContent).toContain('Phát hiện vòng lặp phụ thuộc');
-    expect(alert?.textContent).toContain('DEPENDENCY_CYCLE_DETECTED');
+    expect(alert?.textContent).toContain('Phát hiện vòng lặp thứ tự học');
+    expect(alert?.textContent).toContain('Không thể tạo vòng lặp trong DAG.');
   });
 });

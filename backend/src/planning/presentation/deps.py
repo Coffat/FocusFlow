@@ -143,7 +143,6 @@ from src.shared_kernel.infrastructure.external_ai.embedding_factory import creat
 from src.shared_kernel.infrastructure.external_ai.litellm_adapter import (
     LiteLLMAdapter,
 )
-from src.shared_kernel.infrastructure.external_ai.mock_llm_adapter import MockLLMAdapter
 from src.shared_kernel.infrastructure.outbox.repository import SqlAlchemyOutboxRepository
 from src.shared_kernel.infrastructure.workflow.repository import SqlAlchemyWorkflowRepository
 
@@ -350,11 +349,13 @@ def get_planning_outbox_repository(
     return SqlAlchemyOutboxRepository(session)
 
 
-def get_llm_provider() -> LLMProviderPort:
-    settings = get_settings()
-    if settings.llm_provider.strip().lower() in {"mock", "local_mock"}:
-        return MockLLMAdapter()
-    provider: LLMProviderPort = LiteLLMAdapter()
+async def get_llm_provider() -> LLMProviderPort:
+    from src.shared_kernel.infrastructure.external_ai.provider_config_runtime import (
+        resolve_llm_settings,
+    )
+
+    settings = await resolve_llm_settings(get_settings())
+    provider: LLMProviderPort = LiteLLMAdapter(settings=settings)
     if not settings.ai_circuit_breaker_enabled:
         return provider
     return wrap_with_circuit_breaker(provider, provider_name="litellm")
@@ -365,7 +366,7 @@ def get_sse_job_store() -> SseJobPort:
 
 
 def get_grounded_resource_discovery() -> GroundedResourceDiscoveryPort:
-    """Build Tier 2 grounded resource discovery adapter (NoOp in test/mock/disabled mode)."""
+    """Build Tier 2 grounded resource discovery adapter (NoOp in test/disabled mode)."""
     getter = getattr(default_redis_sse_job_store, "get_redis_client", None)
     redis_client = getter() if callable(getter) else None
     return build_grounded_resource_discovery_from_settings(redis_client=redis_client)
@@ -398,7 +399,7 @@ async def get_current_learner_id(
     if not token:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication token required.",
+            detail="Vui lòng đăng nhập để tiếp tục.",
             headers={"WWW-Authenticate": "Bearer"},
         )
 
@@ -412,27 +413,27 @@ async def get_current_learner_id(
         if payload.get("type") != "access":
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Invalid authentication token.",
+                detail="Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.",
                 headers={"WWW-Authenticate": "Bearer"},
             )
         sub = payload.get("sub")
         if not sub:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Invalid authentication token.",
+                detail="Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.",
                 headers={"WWW-Authenticate": "Bearer"},
             )
         user_id = UUID(str(sub))
     except ExpiredSignatureError as exc:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Token has expired. Please refresh your session.",
+            detail="Phiên đăng nhập đã hết hạn. Vui lòng làm mới phiên hoặc đăng nhập lại.",
             headers={"WWW-Authenticate": "Bearer"},
         ) from exc
     except (PyJWTError, ValueError) as exc:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid authentication token.",
+            detail="Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.",
             headers={"WWW-Authenticate": "Bearer"},
         ) from exc
 
@@ -440,12 +441,12 @@ async def get_current_learner_id(
     if user_snap is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="User associated with this token no longer exists.",
+            detail="Tài khoản của phiên đăng nhập này không còn tồn tại.",
         )
     if user_snap.role == "LOCKED" or user_snap.is_locked:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Your account has been locked or suspended.",
+            detail="Tài khoản của bạn hiện đang bị khóa hoặc tạm ngưng.",
         )
 
     return user_snap.id

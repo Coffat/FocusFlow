@@ -158,13 +158,8 @@ describe('AvailabilityConfigComponent', () => {
 
     component.onSaveAvailability();
 
-    expect(toastSpy).toHaveBeenCalledWith(
-      expect.objectContaining({
-        severity: 'success',
-        summary: 'Đã lưu khung giờ rảnh',
-        detail: 'Lịch rảnh hàng tuần đã được cập nhật.',
-      })
-    );
+    expect(component.hasPendingChanges()).toBe(false);
+    expect(toastSpy).not.toHaveBeenCalled();
     expect(navigateSpy).toHaveBeenCalledWith('/roadmaps?autoOpen=true');
   });
 
@@ -189,13 +184,7 @@ describe('AvailabilityConfigComponent', () => {
     component.onSaveAvailability();
 
     expect(component.hasPendingChanges()).toBe(false);
-    expect(toastSpy).toHaveBeenCalledWith(
-      expect.objectContaining({
-        severity: 'success',
-        summary: 'Đã lưu khung giờ rảnh',
-        detail: 'Lịch rảnh hàng tuần đã được cập nhật.',
-      })
-    );
+    expect(toastSpy).not.toHaveBeenCalled();
   });
 
   it('tự động cuộn tới phần Calendar Sync khi có query param focus=calendar', async () => {

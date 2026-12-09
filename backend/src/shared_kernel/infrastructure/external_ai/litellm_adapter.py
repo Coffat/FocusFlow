@@ -30,7 +30,7 @@ from src.shared_kernel.application.llm_port import (
     format_concise_schema_errors,
     resolve_observable_error_category,
 )
-from src.shared_kernel.config import get_settings
+from src.shared_kernel.config import Settings, get_settings
 
 _REAL_HTTPX_ASYNC_CLIENT_CLS = httpx.AsyncClient
 
@@ -620,8 +620,9 @@ class _SseCommentStrippingTransport(httpx.AsyncBaseTransport):
 class LiteLLMAdapter(LLMProviderPort):
     """Provider-agnostic LLM Adapter routing to Gemini 3.8 Flash (google-genai) or LiteLLM."""
 
-    def __init__(self) -> None:
-        self._settings = get_settings()
+    def __init__(self, settings: Settings | None = None) -> None:
+        self._settings = settings if settings is not None else get_settings()
+        self.pricing_override = getattr(self._settings, "llm_pricing_override", None)
         self.model_used: str = self._settings.llm_model.split("/")[-1]
         self.last_model_used: str = self.model_used
         self.degraded_model_used: bool = False
@@ -639,13 +640,17 @@ class LiteLLMAdapter(LLMProviderPort):
 
     def _validate_provider_config(self) -> None:
         provider = (self._settings.llm_provider or "").strip().lower()
-        if not provider or provider in ("mock", "local_mock"):
+        if provider not in {"gemini", "openai", "anthropic", "ollama"}:
             raise RuntimeError(
                 f"AI_PROVIDER_NOT_CONFIGURED: Unsupported llm_provider={self._settings.llm_provider!r}. "
                 "Configure a real provider (e.g. 'gemini', 'openai', 'anthropic') and valid LLM_API_KEY."
             )
         base_url = (getattr(self._settings, "llm_base_url", "") or "").strip()
-        if provider == "gemini" and not base_url:
+        if (
+            provider == "gemini"
+            and not base_url
+            and getattr(self._settings, "llm_thinking_control", "model_suffix") == "model_suffix"
+        ):
             raise RuntimeError(
                 "AI_PROVIDER_NOT_CONFIGURED: Thiếu LLM_BASE_URL cho gateway cobhub. "
                 "Hãy đặt LLM_BASE_URL trong .env (xem .env.example)."

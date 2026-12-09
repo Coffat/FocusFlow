@@ -884,7 +884,7 @@ describe('RoadmapPageComponent (WBS 6.3 3-Step AI Planning & Approval Workspace)
       expect(compiled.querySelector('[data-testid="kept-scope-list"]')?.textContent).toContain('Chặng 1: Nền tảng cốt lõi');
       expect(compiled.querySelector('[data-testid="deferred-scope-list"]')?.textContent).toContain('Chặng 2: Mở rộng chuyên sâu');
       expect(compiled.querySelector('[data-testid="milestone-scope-badge-0"]')?.textContent).toContain('Trong phạm vi giữ lại');
-      expect(compiled.querySelector('[data-testid="milestone-scope-badge-1"]')?.textContent).toContain('Hoãn lại (PENDING)');
+      expect(compiled.querySelector('[data-testid="milestone-scope-badge-1"]')?.textContent).toContain('Tạm hoãn sau');
 
       const confirmApproveBtn = compiled.querySelector(
         '[data-testid="confirm-fit-capacity-approve-btn"]'

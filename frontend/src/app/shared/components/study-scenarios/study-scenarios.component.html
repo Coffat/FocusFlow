@@ -77,7 +77,7 @@
     <div class="md:col-span-3 flex items-start gap-2">
       <span class="material-symbols-outlined text-[16px] text-primary shrink-0 mt-0.5" aria-hidden="true">hourglass_bottom</span>
       <div>
-        <span class="text-[10px] uppercase tracking-wider font-mono text-on-surface-variant block">Tổng Effort (Roadmap)</span>
+        <span class="text-[10px] uppercase tracking-wider font-mono text-on-surface-variant block">Tổng thời lượng lộ trình</span>
         <span class="font-mono font-semibold text-on-surface">{{ currentScenario().totalEffortHours }}</span>
       </div>
     </div>
@@ -85,7 +85,7 @@
     <div class="md:col-span-4 flex items-start gap-2">
       <span class="material-symbols-outlined text-[16px] text-primary shrink-0 mt-0.5" aria-hidden="true">library_books</span>
       <div class="min-w-0">
-        <span class="text-[10px] uppercase tracking-wider font-mono text-on-surface-variant block mb-1">Nguồn RAG Grounding</span>
+        <span class="text-[10px] uppercase tracking-wider font-mono text-on-surface-variant block mb-1">Tài liệu tham khảo</span>
         <div class="flex flex-wrap gap-1.5">
           @for (source of currentScenario().ragSources; track source) {
             <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-white border border-outline-variant/50 text-on-surface-variant">

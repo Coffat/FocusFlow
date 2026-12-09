@@ -104,7 +104,7 @@ def validate_adaptive_milestones(
                 rule_code="EMPTY_MILESTONE_LIST",
                 expected_bound="At least one milestone",
                 actual_value="0 milestones",
-                suggested_fix="Sinh danh sách Milestone thích ứng nhưng không được rỗng.",
+                suggested_fix="Cần tạo ít nhất một cột mốc học tập phù hợp.",
             )
         ]
     orders: list[int] = []
@@ -331,7 +331,7 @@ def _violation(
         rule_code=code,
         expected_bound=expected,
         actual_value="Invalid or missing",
-        suggested_fix=f"Khắc phục {code}: {expected}.",
+        suggested_fix=f"Vui lòng điều chỉnh: {expected}.",
     )
 
 
@@ -346,6 +346,8 @@ def resolve_task_resources_from_tool_results(
     *,
     strict: bool = True,
     fallback_on_empty: bool = False,
+    goal_title: str = "",
+    milestone_title: str = "",
 ) -> dict[str, Any]:
     """Resolve `resource_ids` on each task against verified tool results; drop hallucinated IDs."""
     if not isinstance(proposal_data, dict):
@@ -406,7 +408,13 @@ def resolve_task_resources_from_tool_results(
             t_copy["learning_resources"] = []
 
         if fallback_on_empty and resource_lookup and not t_copy.get("learning_resources"):
-            matched = match_task_fallback_resources(t_copy, list(resource_lookup.values()), limit=3)
+            matched = match_task_fallback_resources(
+                t_copy,
+                list(resource_lookup.values()),
+                goal_title=goal_title,
+                milestone_title=milestone_title,
+                limit=3,
+            )
             if matched:
                 t_copy["learning_resources"] = matched
                 t_copy["resource_ids"] = [

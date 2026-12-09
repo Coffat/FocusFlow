@@ -29,7 +29,6 @@ export class BillingCheckoutStore {
   private readonly _loadingConfig = signal<boolean>(false);
   private readonly _submitting = signal<boolean>(false);
   private readonly _cancelling = signal<boolean>(false);
-  private readonly _mockConfirming = signal<boolean>(false);
   private readonly _errorState = signal<NormalizedApiError | null>(null);
   private readonly _remainingSeconds = signal<number>(0);
 
@@ -40,7 +39,6 @@ export class BillingCheckoutStore {
   readonly loadingConfig = this._loadingConfig.asReadonly();
   readonly submitting = this._submitting.asReadonly();
   readonly cancelling = this._cancelling.asReadonly();
-  readonly mockConfirming = this._mockConfirming.asReadonly();
   readonly errorState = this._errorState.asReadonly();
   readonly error = computed<string | null>(() => this._errorState()?.message ?? null);
   readonly errorCode = computed<string | null>(() => this._errorState()?.code ?? null);
@@ -54,9 +52,6 @@ export class BillingCheckoutStore {
     () => this._config()?.available_methods ?? [],
   );
   readonly checkoutEnabled = computed<boolean>(() => Boolean(this._config()?.checkout_enabled));
-  readonly mockConfirmEnabled = computed<boolean>(() =>
-    Boolean(this._config()?.mock_confirm_enabled),
-  );
   readonly selectedPlanInfo = computed<BillingPlanDTO | null>(
     () => this.plans().find((plan) => plan.plan_code === this._selectedPlan()) ?? null,
   );
@@ -249,43 +244,6 @@ export class BillingCheckoutStore {
     this.trackSub(sub);
   }
 
-  confirmMockPayment(): void {
-    const current = this._activeTransaction();
-    if (
-      !current ||
-      !current.is_mock_provider ||
-      !this.mockConfirmEnabled() ||
-      current.status !== 'PENDING' ||
-      this._mockConfirming()
-    ) {
-      return;
-    }
-
-    this.lastAction = () => this.confirmMockPayment();
-    this._mockConfirming.set(true);
-    this._errorState.set(null);
-
-    const sub = this.billingService.confirmMockCheckout(current.transaction_id).subscribe({
-      next: (settlement) => {
-        this._mockConfirming.set(false);
-        this.stopTracking();
-        this._remainingSeconds.set(0);
-        const nextStatus = settlement.status || 'PAID';
-        this._activeTransaction.set({ ...current, status: nextStatus });
-        if (nextStatus === 'PAID' || nextStatus === 'COMPLETED') {
-          this.refreshAuthSession();
-        }
-      },
-      error: (err: unknown) => {
-        this._mockConfirming.set(false);
-        this._errorState.set(
-          normalizeApiError(err, 'Không thể xác nhận giao dịch mô phỏng. Vui lòng thử lại.'),
-        );
-      },
-    });
-    this.trackSub(sub);
-  }
-
   retryLastAction(): void {
     if (this.lastAction) {
       this.lastAction();
@@ -435,12 +393,8 @@ export class BillingCheckoutStore {
     tx: PaymentTransactionDTO,
     previous?: CheckoutResponseDTO,
   ): CheckoutResponseDTO {
-    const providerUpper = (tx.provider || '').toUpperCase();
     const isMock =
-      previous?.is_mock_provider ??
-      (providerUpper === 'MOCK' ||
-        providerUpper === 'LOCAL_MOCK' ||
-        Boolean(this.selectedMethodInfo()?.is_mock));
+      previous?.is_mock_provider ?? Boolean(this.selectedMethodInfo()?.is_mock);
 
     return {
       transaction_id: tx.id,

@@ -99,7 +99,7 @@ type AdaptationTab = 'optimize' | 'pause' | 'history';
           >
             <div class="flex items-start gap-2 text-[var(--warning)] font-semibold">
               <lucide-icon name="alert-triangle" [size]="15" class="shrink-0 mt-0.5" aria-hidden="true"></lucide-icon>
-              <span>Cảnh báo Soft Overflow (≤ 30 phút) — Cần xác nhận</span>
+              <span>Nới thêm ≤ 30 phút cuối ngày — Cần xác nhận</span>
             </div>
 
             <p class="text-[11px] text-[var(--on-surface)] leading-relaxed">
@@ -130,7 +130,7 @@ type AdaptationTab = 'optimize' | 'pause' | 'history';
                 class="mt-0.5 h-3.5 w-3.5 accent-[var(--warning)] shrink-0"
               />
               <span>
-                Tôi hiểu và xác nhận cho phép Soft Overflow (≤ 30 phút ở phiên cuối ngày) để áp dụng Domino Shift.
+                Tôi hiểu và xác nhận cho phép nới thêm ≤ 30 phút ở phiên cuối ngày để tự động điều chỉnh lịch.
               </span>
             </label>
 
@@ -145,8 +145,8 @@ type AdaptationTab = 'optimize' | 'pause' | 'history';
               <span>
                 {{
                   pendingDominoAction()?.kind === 'resume'
-                    ? 'Xác nhận Soft Overflow & Tiếp tục lộ trình'
-                    : 'Xác nhận Soft Overflow & Tạm dừng lộ trình'
+                    ? 'Xác nhận nới giờ & Tiếp tục lộ trình'
+                    : 'Xác nhận nới giờ & Tạm dừng lộ trình'
                 }}
               </span>
             </button>
@@ -158,9 +158,6 @@ type AdaptationTab = 'optimize' | 'pause' | 'history';
             data-testid="adaptation-drawer-error"
             class="p-3 rounded-lg border border-[var(--error)]/40 bg-[var(--error-soft)] text-xs text-[var(--error)] space-y-1"
           >
-            @if (err.code) {
-              <div class="ff-tabular font-bold">{{ err.code }}</div>
-            }
             <div>{{ err.message }}</div>
             @if (err.violations.length > 0) {
               <ul class="list-disc pl-4 space-y-0.5 text-[11px]">
@@ -176,7 +173,7 @@ type AdaptationTab = 'optimize' | 'pause' | 'history';
         <section class="space-y-2.5 pb-3 border-b border-[var(--hairline)]" aria-label="Lộ trình áp dụng và ngân sách dời lịch">
           @if (activeRoadmaps().length === 0) {
             <p class="text-xs text-[var(--on-surface-variant)]">
-              Chưa có lộ trình nào ở trạng thái đang học (ACTIVE).
+              Chưa có lộ trình nào đang học.
             </p>
           } @else {
             <div class="space-y-1.5">
@@ -310,7 +307,7 @@ type AdaptationTab = 'optimize' | 'pause' | 'history';
               <div class="flex items-start justify-between gap-2">
                 <div class="space-y-0.5">
                   <h3 class="text-xs font-semibold text-[var(--on-surface)]">
-                    Đưa toàn bộ nhiệm vụ hôm nay về Backlog
+                    Đưa toàn bộ nhiệm vụ hôm nay về Hàng chờ
                   </h3>
                   <p class="text-[11px] text-[var(--on-surface-variant)] leading-relaxed">
                     Hiện có <strong class="ff-tabular text-[var(--on-surface)]">{{ todayIncompleteCount() }}</strong> nhiệm vụ chưa hoàn thành hôm nay.
@@ -327,7 +324,7 @@ type AdaptationTab = 'optimize' | 'pause' | 'history';
                     (ngModelChange)="allowStalledBatch.set($event)"
                     class="mt-0.5 h-3.5 w-3.5 accent-[var(--intelligence)] shrink-0"
                   />
-                  <span>Bao gồm cả nhiệm vụ đình trệ (STALLED) trong lần chuyển này</span>
+                  <span>Bao gồm cả nhiệm vụ đang bị trì hoãn nhiều lần trong lần chuyển này</span>
                 </label>
               }
 
@@ -339,11 +336,11 @@ type AdaptationTab = 'optimize' | 'pause' | 'history';
                 data-testid="adaptation-batch-backlog-btn"
               >
                 <lucide-icon name="archive" [size]="13" aria-hidden="true"></lucide-icon>
-                <span>Đưa {{ todayIncompleteCount() }} nhiệm vụ hôm nay về Backlog</span>
+                <span>Đưa {{ todayIncompleteCount() }} nhiệm vụ hôm nay về Hàng chờ</span>
               </button>
             </section>
 
-            <!-- Reoptimize (0 credit) & Overdue AI Recovery (UC-23) -->
+            <!-- Reoptimize (0 lượt AI) & Overdue AI Recovery -->
             @if (activeRoadmaps().length > 0) {
               <section class="py-4 space-y-3">
                 <div class="space-y-1.5">
@@ -355,10 +352,10 @@ type AdaptationTab = 'optimize' | 'pause' | 'history';
                     data-testid="adaptation-reoptimize-btn"
                   >
                     <lucide-icon name="refresh-cw" [size]="13" aria-hidden="true"></lucide-icon>
-                    <span>Tối ưu lại lịch (0 AI credit)</span>
+                    <span>Tối ưu lại lịch (0 lượt AI)</span>
                   </button>
                   <p class="text-[11px] text-[var(--on-surface-variant)]">
-                    Chỉ sinh bản nháp <strong class="ff-tabular text-[var(--on-surface)]">DRAFT</strong> để bạn xem Diff &amp; bấm Áp dụng (BUSR-02).
+                    Chỉ tạo <strong class="ff-tabular text-[var(--on-surface)]">Bản nháp</strong> để bạn xem So sánh thay đổi &amp; bấm Áp dụng.
                   </p>
                 </div>
 
@@ -372,7 +369,7 @@ type AdaptationTab = 'optimize' | 'pause' | 'history';
                   >
                     <lucide-icon name="sparkles" [size]="13" class="text-[var(--intelligence)]" aria-hidden="true"></lucide-icon>
                     <span>
-                      Phục hồi quá hạn bằng AI (UC-23)
+                      Phục hồi quá hạn bằng AI
                       @if (selectedRoadmapOverdueCount() > 0) {
                         &middot; {{ selectedRoadmapOverdueCount() }} quá hạn
                       }
@@ -384,7 +381,7 @@ type AdaptationTab = 'optimize' | 'pause' | 'history';
                     </p>
                   } @else {
                     <p class="text-[11px] text-[var(--intelligence)]">
-                      AI sẽ đề xuất phương án tái phân bổ ở dạng bản nháp (DRAFT) để bạn kiểm duyệt trước khi áp dụng.
+                      AI sẽ đề xuất phương án sắp xếp lại ở dạng Bản nháp để bạn kiểm duyệt trước khi áp dụng.
                     </p>
                   }
                 </div>
@@ -393,10 +390,10 @@ type AdaptationTab = 'optimize' | 'pause' | 'history';
           </div>
         }
 
-        <!-- Tab 2: Tạm dừng & Tiếp tục (Domino Shift - UC-22) -->
+        <!-- Tab 2: Tạm dừng & Tiếp tục (Tự động điều chỉnh lịch) -->
         @if (activeTab() === 'pause') {
           <div class="space-y-4" role="tabpanel" aria-label="Tạm dừng và tiếp tục lộ trình">
-            <!-- Paused Roadmaps: Resume with Domino Shift -->
+            <!-- Paused Roadmaps: Resume with Automatic Schedule Adjustment -->
             @if (pausedRoadmaps().length > 0) {
               <div class="space-y-2.5">
                 <div class="text-xs font-semibold text-[var(--warning)] flex items-center gap-1.5">
@@ -431,10 +428,10 @@ type AdaptationTab = 'optimize' | 'pause' | 'history';
                       [attr.data-testid]="'resume-roadmap-btn-' + rm.id"
                     >
                       <lucide-icon name="play-circle" [size]="14" aria-hidden="true"></lucide-icon>
-                      <span>Tiếp tục &amp; Dịch lịch Domino Shift</span>
+                      <span>Tiếp tục &amp; Tự động điều chỉnh lịch</span>
                     </button>
                     <p class="text-[10.5px] text-[var(--on-surface-variant)]">
-                      Domino Shift tự động điều chỉnh các buổi học chưa hoàn thành từ hôm nay và không tăng <code class="ff-tabular">reschedule_count</code>.
+                      Hệ thống tự động điều chỉnh các buổi học chưa hoàn thành từ hôm nay và không tính vào giới hạn dời lịch.
                     </p>
                   </div>
                 }
@@ -450,7 +447,7 @@ type AdaptationTab = 'optimize' | 'pause' | 'history';
                 [class.border-[var(--hairline)]]="pausedRoadmaps().length > 0"
               >
                 <div class="text-xs font-semibold text-[var(--on-surface)]">
-                  Tạm dừng lộ trình đang chọn (UC-22)
+                  Tạm dừng lộ trình đang chọn
                 </div>
 
                 <div class="grid grid-cols-2 gap-2.5">

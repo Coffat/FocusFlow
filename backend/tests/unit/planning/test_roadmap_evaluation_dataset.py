@@ -727,7 +727,7 @@ async def test_10_scenario_ai_roadmap_evaluation_dataset_end_to_end() -> None:
         if sid == "S09_TIER3_PEDAGOGICAL_JUDGE_WARNING_DETECTION":
             advisories = saved_proposal.proposal_data.get("advisory_warnings", [])
             assert len(advisories) >= 1
-            assert any("PREREQUISITE_ORDER" in w for w in advisories)
+            assert any("Thứ tự kiến thức" in w for w in advisories)
 
         if sid == "S10_PROMPT_INJECTION_AND_JUDGE_TIMEOUT_FAIL_OPEN":
             # Also verify unauthorized tool call blocking & Tier 3 timeout Fail-Open

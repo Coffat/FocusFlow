@@ -155,7 +155,7 @@ function toLocalIsoDateTime(dateStr: string, timeStr: string): string | null {
                   <div>
                     <div class="font-semibold">Nhiệm vụ đã quá hạn</div>
                     <p class="mt-0.5 opacity-90">
-                      Hệ thống không tự động dời lịch nhiệm vụ quá hạn (BUSR-06). Bạn có thể dời lịch thủ công bên dưới hoặc dùng Phục hồi quá hạn bằng AI.
+                      Hệ thống không tự động dời lịch nhiệm vụ quá hạn. Bạn có thể dời lịch thủ công bên dưới hoặc dùng Phục hồi quá hạn bằng AI.
                     </p>
                   </div>
                 </div>
@@ -187,7 +187,7 @@ function toLocalIsoDateTime(dateStr: string, timeStr: string): string | null {
                       Nhiệm vụ đang đình trệ — đã dời {{ b.task?.reschedule_count ?? 3 }} lần
                     </div>
                     <p class="mt-0.5 opacity-90">
-                      Dời lịch tự động bị khóa với nhiệm vụ STALLED. Hãy thử bắt đầu phiên MVS 15 phút để phá vỡ sức ì, hoặc xác nhận cam kết khi dời thủ công.
+                      Dời lịch tự động tạm khóa với bài học đã hoãn nhiều lần. Hãy thử bắt đầu Phiên học ngắn 15 phút để phá vỡ sức ì, hoặc xác nhận cam kết khi dời thủ công.
                     </p>
                   </div>
                 </div>
@@ -216,7 +216,7 @@ function toLocalIsoDateTime(dateStr: string, timeStr: string): string | null {
                 data-testid="drawer-start-mvs-btn"
               >
                 <lucide-icon name="zap" [size]="14" class="text-[var(--intelligence)]" aria-hidden="true"></lucide-icon>
-                <span>Bắt đầu MVS (15p)</span>
+                <span>Phiên học ngắn 15 phút</span>
               </button>
             </div>
           }
@@ -283,9 +283,6 @@ function toLocalIsoDateTime(dateStr: string, timeStr: string): string | null {
                   data-testid="block-drawer-error"
                   class="p-3 rounded-lg border border-[var(--error)]/40 bg-[var(--error-soft)] text-xs text-[var(--error)] space-y-1"
                 >
-                  @if (err.code) {
-                    <div class="ff-tabular font-bold">{{ err.code }}</div>
-                  }
                   <div>{{ err.message }}</div>
                   @if (err.violations.length > 0) {
                     <ul class="list-disc list-inside space-y-0.5 pt-1">
@@ -352,7 +349,7 @@ function toLocalIsoDateTime(dateStr: string, timeStr: string): string | null {
                   />
                 </div>
 
-                <!-- BUSR-04 Soft Overflow confirmation -->
+                <!-- Soft Overflow confirmation -->
                 <label class="flex items-start gap-2 text-xs text-[var(--on-surface-variant)] cursor-pointer">
                   <input
                     type="checkbox"
@@ -362,7 +359,7 @@ function toLocalIsoDateTime(dateStr: string, timeStr: string): string | null {
                     class="mt-0.5 h-4 w-4 accent-[var(--primary)] shrink-0"
                   />
                   <span>
-                    Xác nhận <strong>Soft Overflow (&le; 30 phút)</strong> cho buổi học cuối ngày nếu vượt khung giờ rảnh (BUSR-04)
+                    Cho phép <strong>nới thêm &le; 30 phút cuối ngày</strong> nếu buổi học vượt nhẹ khung giờ rảnh
                   </span>
                 </label>
 
@@ -379,7 +376,7 @@ function toLocalIsoDateTime(dateStr: string, timeStr: string): string | null {
                       class="mt-0.5 h-4 w-4 accent-[var(--intelligence)] shrink-0"
                     />
                     <span>
-                      Tôi xác nhận cam kết hoàn thành nhiệm vụ đình trệ (STALLED) ở khung giờ mới
+                      Tôi xác nhận cam kết hoàn thành nhiệm vụ đang trì hoãn ở khung giờ mới
                     </span>
                   </label>
                 }
@@ -394,7 +391,7 @@ function toLocalIsoDateTime(dateStr: string, timeStr: string): string | null {
                   data-testid="drawer-move-backlog-btn"
                 >
                   <lucide-icon name="archive" [size]="13" aria-hidden="true"></lucide-icon>
-                  <span>Đưa về Backlog</span>
+                  <span>Đưa về Hàng chờ</span>
                 </button>
 
                 <button
@@ -537,7 +534,7 @@ export class ScheduleBlockDrawerComponent {
         scheduled_date: null,
         scheduled_start: null,
         scheduled_end: null,
-        reason: this.rescheduleReason().trim() || 'Đưa về Backlog từ Thời khóa biểu',
+        reason: this.rescheduleReason().trim() || 'Đưa vào Hàng chờ từ Thời khóa biểu',
         allow_stalled_commitment: this.allowStalledCommitment(),
         confirm_soft_overflow: false,
       },

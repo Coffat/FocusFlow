@@ -840,4 +840,27 @@ TableGroup SharedKernel [color: #64748B] {
   processed_events
   workflow_runs
   workflow_step_executions
+  ai_provider_configs
+}
+
+// WP6 / migration 0021: prepared, not yet verified against a live database dump.
+Table ai_provider_configs {
+  id uuid [pk]
+  provider varchar(30) [not null, note: 'gemini/openai/anthropic']
+  base_url varchar(2048)
+  api_key_encrypted text [note: 'Fernet ciphertext; never plaintext']
+  api_key_last4 varchar(4)
+  model varchar(200) [not null]
+  model_low varchar(200)
+  model_medium varchar(200)
+  model_high varchar(200)
+  input_price_per_million decimal(18,8)
+  cached_input_price_per_million decimal(18,8)
+  output_price_per_million decimal(18,8)
+  thinking_control varchar(30) [not null, note: 'model_suffix/param']
+  is_active boolean [not null, note: 'PostgreSQL partial unique index WHERE is_active']
+  version integer [not null, note: '>0; optimistic concurrency under advisory transaction lock']
+  updated_by_user_id uuid [not null, note: 'Actor correlation ID; no cross-context FK']
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
 }

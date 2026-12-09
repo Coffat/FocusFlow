@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import case, func, select
+from sqlalchemy import and_, case, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.account.application.ports.admin_dashboard_port import (
@@ -41,6 +41,27 @@ class SqlAlchemyAdminDashboardRepository:
 
     async def aggregate_ai_usage(self, *, since: datetime) -> AIUsageAggregateRecord:
         log = AIUsageLogORM
+        cost_status = func.coalesce(log.audit_metadata["cost_status"].astext, "ESTIMATED")
+        source = func.coalesce(log.audit_metadata["usage_source"].astext, "GATEWAY_TELEMETRY")
+        completeness = func.coalesce(log.audit_metadata["usage_completeness"].astext, "COMPLETE")
+        unpriced = and_(
+            source != "CACHE",
+            or_(
+                cost_status == "UNPRICED",
+                log.audit_metadata["pricing_version"].astext == "UNPRICED",
+            ),
+        )
+        unknown = or_(
+            cost_status == "UNKNOWN",
+            completeness == "UNKNOWN",
+            and_(
+                log.status.in_(["FAILED", "TIMEOUT"]),
+                log.prompt_tokens == 0,
+                log.completion_tokens == 0,
+                source != "CACHE",
+            ),
+        )
+        incomplete = or_(unpriced, unknown, completeness == "PARTIAL")
         stmt = select(
             func.count(log.id),
             _count_if(log.status == "SUCCESS"),
@@ -51,7 +72,11 @@ class SqlAlchemyAdminDashboardRepository:
             func.coalesce(func.sum(log.completion_tokens), 0),
             func.percentile_cont(0.5).within_group(log.latency_ms),
             func.percentile_cont(0.95).within_group(log.latency_ms),
-            func.coalesce(func.sum(log.estimated_cost_usd), 0),
+            func.coalesce(
+                func.sum(case((or_(unpriced, unknown), 0), else_=log.estimated_cost_usd)), 0
+            ),
+            _count_if(unpriced),
+            _count_if(incomplete),
         ).where(log.created_at >= since)
         row = (await self._session.execute(stmt)).one()
         return AIUsageAggregateRecord(
@@ -65,6 +90,8 @@ class SqlAlchemyAdminDashboardRepository:
             latency_p50_ms=float(row[7]) if row[7] is not None else None,
             latency_p95_ms=float(row[8]) if row[8] is not None else None,
             estimated_cost_usd=float(row[9]),
+            unpriced_calls=int(row[10]),
+            incomplete_cost_calls=int(row[11]),
         )
 
     async def aggregate_payments(

@@ -118,7 +118,7 @@ export class SettingsService {
       );
       this.webcalStatus.set(status);
     } catch {
-      this.webcalError.set('Không thể tải trạng thái liên kết WebCal. Vui lòng thử lại.');
+      this.webcalError.set('Không thể tải trạng thái liên kết đồng bộ lịch. Vui lòng thử lại.');
     } finally {
       this.webcalLoading.set(false);
     }
@@ -144,7 +144,7 @@ export class SettingsService {
       });
       return res;
     } catch {
-      this.webcalError.set('Không thể tạo hoặc xoay vòng liên kết WebCal. Vui lòng thử lại.');
+      this.webcalError.set('Không thể tạo hoặc đổi mới liên kết đồng bộ lịch. Vui lòng thử lại.');
       return null;
     } finally {
       this.webcalLoading.set(false);
@@ -169,7 +169,7 @@ export class SettingsService {
       });
       return true;
     } catch {
-      this.webcalError.set('Không thể thu hồi liên kết WebCal. Vui lòng thử lại.');
+      this.webcalError.set('Không thể thu hồi liên kết đồng bộ lịch. Vui lòng thử lại.');
       return false;
     } finally {
       this.webcalLoading.set(false);

@@ -98,7 +98,7 @@ async def test_google_auth_missing_token() -> None:
     ) as client:
         response = await client.post("/api/v1/auth/google", json={})
         assert response.status_code == 400
-        assert "Google token is required" in response.json()["detail"]
+        assert "Thiếu mã xác thực Google" in response.json()["detail"]
 
 
 @pytest.mark.asyncio
@@ -146,4 +146,4 @@ async def test_google_auth_rejects_unverified_or_missing_email_verified() -> Non
                     "/api/v1/auth/google", json={"credential": "mock_token"}
                 )
                 assert response.status_code == 401
-                assert "verified" in response.json()["detail"].lower()
+                assert "chưa được xác minh" in response.json()["detail"].lower()

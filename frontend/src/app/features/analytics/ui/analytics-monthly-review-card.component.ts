@@ -106,7 +106,7 @@ export class AnalyticsMonthlyReviewCardComponent {
     rows.push({ label: 'Giữ cam kết tuần', value: followup !== null ? `${followup}%` : '—' });
     const passed = num('proofs_passed_count');
     const proofs = num('proofs_count');
-    if (proofs !== null) rows.push({ label: 'Prove đạt', value: `${passed ?? 0}/${proofs}` });
+    if (proofs !== null) rows.push({ label: 'Kiểm tra đạt', value: `${passed ?? 0}/${proofs}` });
     const delta = num('proficient_concepts_delta');
     rows.push({
       label: 'Khái niệm thành thạo',

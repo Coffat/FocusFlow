@@ -35,7 +35,7 @@ export function buildDominoShiftOutcome(res: DominoShiftRoadmapResponse): Domino
   const protectedCount = summary.protected_blocks_shifted_count ?? 0;
   if (protectedCount > 0) {
     notes.push(
-      `Có ${protectedCount} buổi học bảo vệ (protected) đã phải tịnh tiến do vùng tạm dừng hoặc ràng buộc tiên quyết.`,
+      `Có ${protectedCount} buổi học bạn đã khóa giờ đã được dời do vùng tạm dừng hoặc bài học tiên quyết.`,
     );
   }
 

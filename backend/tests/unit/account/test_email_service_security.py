@@ -82,25 +82,22 @@ async def test_valid_smtp_send_succeeds_without_printing_otp(
 
 
 @pytest.mark.asyncio
-async def test_console_backend_in_production_does_not_print_plaintext_otp(
+async def test_overdue_alert_email_dispatches_via_smtp_without_console_bypass(
     capsys: pytest.CaptureFixture[str],
-    caplog: pytest.LogCaptureFixture,
 ) -> None:
-    secret_otp = "902184"
     settings = _fake_settings(email_backend="console", environment="production")
+    mock_send = AsyncMock(return_value=({}, "250 OK"))
 
     with (
-        caplog.at_level(logging.WARNING, logger="focusflow.email"),
         patch("src.account.infrastructure.email.email_service.get_settings", return_value=settings),
+        patch("src.account.infrastructure.email.email_service.aiosmtplib.send", new=mock_send),
     ):
-        await EmailService.send_otp_email(
+        await EmailService.send_overdue_alert_email(
             to_email="learner@example.com",
-            otp_code=secret_otp,
-            purpose="register",
+            overdue_task_titles=["Ôn tập Python"],
+            remaining_reschedule_budget=2,
         )
 
+    mock_send.assert_awaited_once()
     captured = capsys.readouterr()
-    assert secret_otp not in captured.out
-    assert secret_otp not in captured.err
-    assert secret_otp not in caplog.text
-    assert len(caplog.records) >= 1
+    assert "MOCK EMAIL DISPATCH" not in captured.out

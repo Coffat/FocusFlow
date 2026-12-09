@@ -143,7 +143,7 @@ class MoMoPaymentAdapter(PaymentGatewayPort):
         base_url, partner_code, access_key, secret_key = self._require_credentials()
         if not ipn_url.strip():
             raise BillingUnavailableError(
-                "APP_PUBLIC_API_URL bắt buộc phải được cấu hình để nhận IPN từ MoMo."
+                "Địa chỉ máy chủ công khai chưa được cấu hình để nhận thông báo từ MoMo."
             )
 
         request_id = str(transaction_id)
@@ -213,7 +213,7 @@ class MoMoPaymentAdapter(PaymentGatewayPort):
                 status_code=resp.status_code,
             )
             raise PaymentGatewayError(
-                f"Cổng thanh toán MoMo từ chối yêu cầu (HTTP {resp.status_code})."
+                "Cổng thanh toán MoMo tạm thời từ chối yêu cầu. Vui lòng thử lại sau."
             )
 
         try:
@@ -296,9 +296,7 @@ class MoMoPaymentAdapter(PaymentGatewayPort):
                 "Không thể kết nối tới cổng thanh toán MoMo. Vui lòng thử lại sau."
             ) from exc
         if resp.status_code >= 400:
-            raise PaymentGatewayError(
-                f"Cổng thanh toán MoMo từ chối yêu cầu tra cứu (HTTP {resp.status_code})."
-            )
+            raise PaymentGatewayError("Cổng thanh toán MoMo từ chối yêu cầu tra cứu giao dịch.")
         try:
             body = resp.json()
         except ValueError as exc:
@@ -340,7 +338,7 @@ class MoMoPaymentAdapter(PaymentGatewayPort):
 
         payload_partner = str(payload.get("partnerCode") or "").strip()
         if payload_partner != partner_code:
-            raise InvalidWebhookPayloadError("partnerCode trong IPN MoMo không khớp cấu hình.")
+            raise InvalidWebhookPayloadError("Mã đối tác trong thông báo MoMo không khớp cấu hình.")
 
         expected_signature = compute_momo_ipn_signature(
             access_key=access_key,
@@ -348,14 +346,14 @@ class MoMoPaymentAdapter(PaymentGatewayPort):
             secret_key=secret_key,
         )
         if not hmac.compare_digest(expected_signature, provided_signature.strip().lower()):
-            raise InvalidWebhookPayloadError("Chữ ký IPN MoMo không hợp lệ.")
+            raise InvalidWebhookPayloadError("Chữ ký thông báo MoMo không hợp lệ.")
 
         try:
             result_code = int(payload["resultCode"])
             amount_vnd = int(payload["amount"])
         except (KeyError, TypeError, ValueError) as exc:
             raise InvalidWebhookPayloadError(
-                "Thiếu hoặc sai định dạng resultCode/amount trong IPN MoMo."
+                "Thiếu hoặc sai định dạng mã kết quả hoặc số tiền trong thông báo MoMo."
             ) from exc
 
         outcome: PaymentOutcome

@@ -317,7 +317,7 @@ test.describe('P2B1 — Study Data Integrity (Canonical Pomodoro & Real SRL Prof
           takeaway:
             'Đã nắm vững quy trình đồng bộ phiên học Pomodoro từ máy chủ xuống giao diện người dùng mà không dựa vào bộ nhớ cục bộ.',
           self_confidence: 4,
-          actual_minutes: 25,
+          actual_minutes: 5,
           checkin_time_sufficiency: 'JUST_RIGHT',
           checkin_perceived_difficulty: 3,
           checkin_focus_level: 5,
@@ -398,7 +398,7 @@ test.describe('P2B1 — Study Data Integrity (Canonical Pomodoro & Real SRL Prof
     );
 
     const badge = page.getByTestId('srl-state-badge');
-    await expect(badge).toContainText('SRL: Chưa đủ dữ liệu');
+    await expect(badge).toContainText('Thói quen: Chưa đủ dữ liệu');
 
     await expect(page.getByTestId('srl-optimal-focus')).toHaveText('—');
     await expect(page.getByTestId('srl-estimation-bias')).toHaveText('—');

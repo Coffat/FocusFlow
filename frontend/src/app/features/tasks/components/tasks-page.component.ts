@@ -383,23 +383,23 @@ export class TasksPageComponent implements OnInit {
         };
       case 'backlog':
         return {
-          title: 'Backlog ưu tiên đang trống',
+          title: 'Hàng chờ ưu tiên đang trống',
           description:
-            'Không có nhiệm vụ nào đang chờ xếp lịch trong Hàng đợi Phục hồi (Backlog).',
+            'Không có nhiệm vụ nào đang chờ xếp lịch trong Hàng chờ.',
           showResetFilter: true,
         };
       case 'scheduled':
         return {
           title: 'Chưa có nhiệm vụ đã lên lịch',
           description:
-            'Hãy áp dụng đề xuất lịch học từ Lộ trình hoặc tự chọn ngày học cho nhiệm vụ trong Backlog.',
+            'Hãy áp dụng đề xuất lịch học từ Lộ trình hoặc tự chọn ngày học cho nhiệm vụ trong Hàng chờ.',
           showResetFilter: hasCustomFilter,
         };
       case 'completed':
         return {
           title: 'Chưa có nhiệm vụ hoàn thành',
           description:
-            'Hoàn thành phiên học kèm Key Takeaway để tích lũy tiến độ và cập nhật hồ sơ năng lực.',
+            'Hoàn thành phiên học kèm ghi chú rút ra để tích lũy tiến độ và cập nhật hồ sơ năng lực.',
           showResetFilter: hasCustomFilter,
         };
       case 'all':
@@ -605,7 +605,7 @@ export class TasksPageComponent implements OnInit {
           this.completingTask.set(null);
           this.toast.success(
             'Hoàn thành nhiệm vụ',
-            `Đã ghi nhận Key Takeaway cho "${completed.title}".`
+            `Đã ghi nhận ghi chú rút ra cho "${completed.title}".`
           );
         },
         error: (err: unknown) => {
@@ -661,9 +661,9 @@ export class TasksPageComponent implements OnInit {
           this.reschedulingTask.set(null);
           const movedToBacklog = !updated.scheduled_date;
           this.toast.success(
-            movedToBacklog ? 'Đã chuyển về Backlog' : 'Đã cập nhật lịch học',
+            movedToBacklog ? 'Đã chuyển vào Hàng chờ' : 'Đã cập nhật lịch học',
             movedToBacklog
-              ? `"${updated.title}" đã được đưa về Hàng đợi Phục hồi (Backlog).`
+              ? `"${updated.title}" đã được đưa vào Hàng chờ.`
               : `Đã dời "${updated.title}" sang ngày ${updated.scheduled_date}.`
           );
         },
@@ -685,7 +685,7 @@ export class TasksPageComponent implements OnInit {
             this.toast.info(
               'Đã hủy nhiệm vụ',
               isSoftCancelled
-                ? `"${task.title}" đã chuyển trạng thái Đã hủy (CANCELLED) để bảo toàn lịch sử học tập.`
+                ? `"${task.title}" đã được chuyển sang trạng thái đã hủy để bảo toàn lịch sử học tập.`
                 : `Đã hủy nhiệm vụ "${task.title}".`
             );
           },
@@ -702,7 +702,7 @@ export class TasksPageComponent implements OnInit {
     if (this.confirmationService) {
       this.confirmationService.confirm({
         header: 'Xác nhận hủy nhiệm vụ',
-        message: `Bạn có chắc chắn muốn hủy nhiệm vụ "${task.title}"? Nhiệm vụ đã có phiên học sẽ được chuyển sang trạng thái Đã hủy (CANCELLED) để bảo toàn lịch sử.`,
+        message: `Bạn có chắc chắn muốn hủy nhiệm vụ "${task.title}"? Nhiệm vụ đã có phiên học sẽ được giữ lại ở trạng thái đã hủy để bảo toàn lịch sử.`,
         acceptLabel: 'Xác nhận hủy',
         rejectLabel: 'Giữ lại',
         acceptButtonStyleClass: 'p-button-danger p-button-sm',
@@ -714,7 +714,7 @@ export class TasksPageComponent implements OnInit {
     }
   }
 
-  // DAG Dependency Manager (UC-11)
+  // Prerequisite Dependency Manager
   onAddDependency(event: { taskId: string; predecessorId: string }): void {
     this.store
       .addDependency(event.taskId, {
@@ -725,22 +725,12 @@ export class TasksPageComponent implements OnInit {
       .subscribe({
         next: () => {
           this.toast.success(
-            'Đã thêm phụ thuộc tiên quyết',
-            'Đồ thị phụ thuộc (DAG) đã được cập nhật.'
+            'Đã thêm điều kiện tiên quyết',
+            'Thứ tự học trước–sau đã được cập nhật.'
           );
         },
-        error: (err: unknown) => {
-          const parsed = parseTaskApiError(err, 'Không thể thêm phụ thuộc tiền đề.');
-          this.toast.error(
-            parsed.code === 'DEPENDENCY_CYCLE_DETECTED'
-              ? 'Vi phạm vòng lặp DAG'
-              : 'Lỗi thêm phụ thuộc',
-            parsed.message,
-            {
-              correlationId: parsed.correlationId,
-              retryAfterSeconds: parsed.retryAfterSeconds,
-            }
-          );
+        error: () => {
+          // Inline dependency-error-alert in TaskInspectorPanel already presents the error
         },
       });
   }
@@ -753,25 +743,21 @@ export class TasksPageComponent implements OnInit {
         .subscribe({
           next: () => {
             this.toast.info(
-              'Đã gỡ phụ thuộc',
-              'Đã xóa liên kết nhiệm vụ tiền đề khỏi đồ thị DAG.'
+              'Đã gỡ điều kiện tiên quyết',
+              'Đã xóa liên kết bài học tiền đề.'
             );
           },
-          error: (err: unknown) => {
-            const parsed = parseTaskApiError(err, 'Không thể gỡ phụ thuộc tiền đề.');
-            this.toast.error('Lỗi gỡ phụ thuộc', parsed.message, {
-              correlationId: parsed.correlationId,
-              retryAfterSeconds: parsed.retryAfterSeconds,
-            });
+          error: () => {
+            // Inline dependency-error-alert in TaskInspectorPanel already presents the error
           },
         });
     };
 
     if (this.confirmationService) {
       this.confirmationService.confirm({
-        header: 'Gỡ phụ thuộc tiên quyết?',
+        header: 'Gỡ điều kiện tiên quyết?',
         message:
-          'Bạn có chắc chắn muốn gỡ liên kết nhiệm vụ tiên quyết này khỏi đồ thị phụ thuộc (DAG)?',
+          'Bạn có chắc chắn muốn gỡ liên kết nhiệm vụ tiên quyết này khỏi thứ tự học trước–sau?',
         acceptLabel: 'Gỡ phụ thuộc',
         rejectLabel: 'Giữ lại',
         acceptButtonStyleClass: 'p-button-danger',
@@ -794,7 +780,7 @@ export class TasksPageComponent implements OnInit {
         next: (ticket) => {
           this.toast.info(
             'Đã tạo bản nháp dời lịch AI',
-            'Đang chuyển sang màn xem khác biệt (Diff) để bạn kiểm tra và bấm Áp dụng.'
+            'Đang chuyển sang màn so sánh thay đổi để bạn kiểm tra và bấm Áp dụng.'
           );
           void this.router.navigate(['/roadmaps', roadmapId], {
             queryParams: { recoveryJobId: ticket.job_id },
@@ -818,7 +804,7 @@ export class TasksPageComponent implements OnInit {
       .subscribe({
         next: () => {
           this.toast.success(
-            'Đã khởi động phiên MVS 15 phút',
+            'Đã mở phiên học ngắn 15 phút',
             `Đang chuyển vào không gian học tập cho "${task.title}".`
           );
           void this.router.navigate(['/workspace'], {
@@ -826,8 +812,8 @@ export class TasksPageComponent implements OnInit {
           });
         },
         error: (err: unknown) => {
-          const parsed = parseTaskApiError(err, 'Không thể khởi động phiên học MVS.');
-          this.toast.error('Không thể mở phiên MVS', parsed.message, {
+          const parsed = parseTaskApiError(err, 'Không thể mở phiên học ngắn.');
+          this.toast.error('Không thể mở phiên học ngắn', parsed.message, {
             correlationId: parsed.correlationId,
             retryAfterSeconds: parsed.retryAfterSeconds,
           });

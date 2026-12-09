@@ -4,10 +4,8 @@ import {
   DestroyRef,
   OnInit,
   computed,
-  effect,
   inject,
   signal,
-  untracked,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -17,6 +15,7 @@ import { RoadmapService } from '../../services/roadmap.service';
 import { AvailabilityService } from '../../../../core/services/availability.service';
 import { AppToastService } from '../../../../core/services/app-toast.service';
 import { HasPendingChanges } from '../../../../core/guards/pending-changes.guard';
+import { AlertBannerComponent } from '../../../../shared/ui/alert-banner/alert-banner.component';
 import { BadgeDirective, BadgeVariant } from '../../../../shared/ui/badge/badge.directive';
 import { TaskResourceListComponent } from '../../../../shared/components/task-resource-list/task-resource-list.component';
 import {
@@ -57,6 +56,7 @@ interface OfficialDisplayPhaseGroup {
     CommonModule,
     FormsModule,
     RouterLink,
+    AlertBannerComponent,
     BadgeDirective,
     FitCapacityScopePanelComponent,
     ProveModeDialogComponent,
@@ -94,10 +94,7 @@ export class RoadmapPageComponent implements OnInit, HasPendingChanges {
   readonly newTargetDate = signal<string>('');
   readonly collapsedOfficialPhases = signal<Record<string, boolean>>({});
 
-  private lastToastedSuccess: string | null = untracked(() => this.roadmapService.successMessage());
-  private lastToastedError: string | null = untracked(() => this.roadmapService.errorMessage());
-
-  // AI Diagnostic Clarification Questionnaire State (FR-GOAL-002)
+  // AI Diagnostic Clarification Questionnaire State
   readonly userAnswers = signal<Record<string, string>>({});
 
   readonly knowledgeLevels: Array<{ value: PriorKnowledgeLevel; label: string; desc: string }> = [
@@ -205,30 +202,6 @@ export class RoadmapPageComponent implements OnInit, HasPendingChanges {
   });
 
   constructor() {
-    effect(() => {
-      const msg = this.roadmapService.successMessage();
-      if (!msg) {
-        this.lastToastedSuccess = null;
-        return;
-      }
-      if (msg !== this.lastToastedSuccess) {
-        this.lastToastedSuccess = msg;
-        this.appToast.success(msg);
-      }
-    });
-
-    effect(() => {
-      const msg = this.roadmapService.errorMessage();
-      if (!msg) {
-        this.lastToastedError = null;
-        return;
-      }
-      if (msg !== this.lastToastedError) {
-        this.lastToastedError = msg;
-        this.appToast.error('Thao tác chưa thành công', msg);
-      }
-    });
-
     this.destroyRef.onDestroy(() => {
       this.roadmapService.closeActiveStream();
     });
@@ -338,13 +311,7 @@ export class RoadmapPageComponent implements OnInit, HasPendingChanges {
     this.availabilityService.setCalendarIntegrationMode('CONNECTED');
     this.availabilityService.saveMyAvailability((res) => {
       if (res) {
-        const msg = 'Đã liên kết Google Calendar thành công!';
-        this.lastToastedSuccess = msg;
-        this.roadmapService.successMessage.set(msg);
-        this.appToast.success(
-          'Đã liên kết Google Calendar',
-          'Lịch rảnh và lịch bận sẽ được đồng bộ để AI xếp lịch chính xác.'
-        );
+        this.roadmapService.successMessage.set('Đã liên kết Google Calendar thành công!');
         this.showOnboardingModal.set(false);
         this.showCreateForm.set(true);
       }
@@ -355,13 +322,7 @@ export class RoadmapPageComponent implements OnInit, HasPendingChanges {
     this.availabilityService.applyPreset(presetId);
     this.availabilityService.saveMyAvailability((res) => {
       if (res) {
-        const msg = 'Đã áp dụng mẫu quỹ giờ rảnh thành công!';
-        this.lastToastedSuccess = msg;
-        this.roadmapService.successMessage.set(msg);
-        this.appToast.success(
-          'Đã áp dụng mẫu quỹ giờ rảnh',
-          'Quỹ thời gian rảnh hàng tuần đã được cập nhật.'
-        );
+        this.roadmapService.successMessage.set('Đã áp dụng mẫu quỹ giờ rảnh thành công!');
         this.showOnboardingModal.set(false);
         this.showCreateForm.set(true);
       }
@@ -555,15 +516,15 @@ export class RoadmapPageComponent implements OnInit, HasPendingChanges {
   getTaskTypeLabel(type: string | null | undefined): string {
     switch (type) {
       case 'THEORY':
-        return 'Lý thuyết (THEORY)';
+        return 'Lý thuyết';
       case 'PRACTICE':
-        return 'Thực hành (PRACTICE)';
+        return 'Thực hành';
       case 'REVIEW':
-        return 'Ôn tập (REVIEW)';
+        return 'Ôn tập';
       case 'PROJECT':
-        return 'Dự án (PROJECT)';
+        return 'Dự án';
       default:
-        return 'Thực hành (PRACTICE)';
+        return 'Thực hành';
     }
   }
 
@@ -572,7 +533,7 @@ export class RoadmapPageComponent implements OnInit, HasPendingChanges {
       this.confirmationService.confirm({
         header: 'Lưu trữ lộ trình học?',
         message:
-          'Lộ trình sẽ chuyển sang chế độ chỉ đọc (ARCHIVED) và không nhận thêm lịch học mới. Bạn có chắc chắn muốn lưu trữ không?',
+          'Lộ trình sẽ chuyển sang chế độ chỉ đọc và không nhận thêm lịch học mới. Bạn có chắc chắn muốn lưu trữ không?',
         icon: 'pi pi-exclamation-circle',
         acceptLabel: 'Lưu trữ',
         rejectLabel: 'Hủy',
@@ -590,19 +551,7 @@ export class RoadmapPageComponent implements OnInit, HasPendingChanges {
   }
 
   private executeArchive(roadmapId: string): void {
-    this.roadmapService.archiveRoadmap(roadmapId, {
-      onSuccess: () => {
-        this.lastToastedSuccess = this.roadmapService.successMessage();
-        this.appToast.info(
-          'Đã lưu trữ lộ trình',
-          'Lộ trình đã chuyển sang chế độ chỉ đọc (ARCHIVED).'
-        );
-      },
-      onError: (detail: string) => {
-        this.lastToastedError = this.roadmapService.errorMessage();
-        this.appToast.error('Lưu trữ thất bại', detail);
-      },
-    });
+    this.roadmapService.archiveRoadmap(roadmapId);
   }
 
   openProveMode(milestoneId: string, milestoneTitle: string): void {
@@ -653,17 +602,89 @@ export class RoadmapPageComponent implements OnInit, HasPendingChanges {
   getStatusLabel(status: string): string {
     switch (status) {
       case 'INITIALIZED':
-        return 'Khởi tạo (INITIALIZED)';
+        return 'Mới khởi tạo';
       case 'ACTIVE':
-        return 'Đang thực thi (ACTIVE)';
+        return 'Đang học';
       case 'PAUSED':
-        return 'Tạm dừng (PAUSED)';
+        return 'Tạm dừng';
       case 'COMPLETED':
-        return 'Hoàn thành (COMPLETED)';
+        return 'Đã hoàn thành';
       case 'ARCHIVED':
-        return 'Đã lưu trữ (ARCHIVED)';
+        return 'Đã lưu trữ';
       default:
         return status;
+    }
+  }
+
+  getKnowledgeLevelLabel(level: string | null | undefined): string {
+    switch (level) {
+      case 'INTERMEDIATE':
+        return 'Đã có nền tảng';
+      case 'ADVANCED':
+        return 'Nâng cao chuyên sâu';
+      case 'BEGINNER':
+      default:
+        return 'Mới bắt đầu';
+    }
+  }
+
+  getMilestoneStatusLabel(status: string | null | undefined): string {
+    switch (status) {
+      case 'APPROVED':
+        return 'Đã duyệt';
+      case 'IN_PROGRESS':
+        return 'Đang học';
+      case 'COMPLETED':
+        return 'Đã hoàn thành';
+      case 'PENDING':
+      default:
+        return 'Chờ duyệt';
+    }
+  }
+
+  getScheduledTaskStatusLabel(status: string | null | undefined): string {
+    switch (status) {
+      case 'COMPLETED':
+        return 'Đã hoàn thành';
+      case 'IN_PROGRESS':
+        return 'Đang học';
+      case 'OVERDUE':
+        return 'Quá hạn';
+      case 'SKIPPED':
+        return 'Đã bỏ qua';
+      case 'PENDING':
+      default:
+        return 'Chưa học';
+    }
+  }
+
+  getProofSummaryLabel(status: string | null | undefined): string {
+    switch (status) {
+      case 'PASSED':
+        return 'Đã đạt chuẩn';
+      case 'NEEDS_REVIEW':
+        return 'Cần ôn thêm';
+      default:
+        return 'Chưa đạt';
+    }
+  }
+
+  getSseStageLabel(stage: string | null | undefined): string {
+    switch (stage) {
+      case 'RESERVED':
+        return 'Đang chuẩn bị';
+      case 'STREAMING':
+        return 'Đang tạo nội dung';
+      case 'DECOMPOSING_MILESTONES':
+        return 'Đang chia cột mốc';
+      case 'VALIDATING_TIER_1_2_3':
+        return 'Đang kiểm tra chất lượng';
+      case 'COMPLETED':
+        return 'Hoàn thành';
+      case 'FAILED':
+        return 'Chưa hoàn tất';
+      default:
+        return 'Đang xử lý';
     }
   }
 }

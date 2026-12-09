@@ -166,7 +166,7 @@ async def get_current_execution_learner_id(
     if not token:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication token required.",
+            detail="Vui lòng đăng nhập để tiếp tục.",
             headers={"WWW-Authenticate": "Bearer"},
         )
 
@@ -180,27 +180,27 @@ async def get_current_execution_learner_id(
         if payload.get("type") != "access":
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Invalid authentication token.",
+                detail="Phiên đăng nhập không hợp lệ.",
                 headers={"WWW-Authenticate": "Bearer"},
             )
         sub = payload.get("sub")
         if not sub:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Invalid authentication token.",
+                detail="Phiên đăng nhập không hợp lệ.",
                 headers={"WWW-Authenticate": "Bearer"},
             )
         user_id = UUID(str(sub))
     except ExpiredSignatureError as exc:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Token has expired. Please refresh your session.",
+            detail="Phiên đăng nhập đã hết hạn. Vui lòng làm mới phiên hoặc đăng nhập lại.",
             headers={"WWW-Authenticate": "Bearer"},
         ) from exc
     except (PyJWTError, ValueError) as exc:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid authentication token.",
+            detail="Phiên đăng nhập không hợp lệ.",
             headers={"WWW-Authenticate": "Bearer"},
         ) from exc
 
@@ -208,12 +208,12 @@ async def get_current_execution_learner_id(
     if user_snap is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="User associated with this token no longer exists.",
+            detail="Tài khoản gắn với phiên đăng nhập này không còn tồn tại.",
         )
     if user_snap.role == "LOCKED" or user_snap.is_locked:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Your account has been locked or suspended.",
+            detail="Tài khoản của bạn đã bị khóa hoặc tạm ngừng.",
         )
     return user_snap.id
 

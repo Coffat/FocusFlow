@@ -59,6 +59,7 @@ from src.evaluation.domain.exceptions import (
     ProveGradingUnavailableError,
 )
 from src.evaluation.domain.models.intelligence import MilestoneProof
+from src.evaluation.domain.services import sanitize_technical_jargon
 from src.evaluation.domain.services.prove_mode_policy import (
     DEFAULT_ROLE_BY_QUESTION_ID,
     ProveAttemptPolicy,
@@ -630,11 +631,12 @@ class SubmitMilestoneProofUseCase:
                     points=g.points,
                     is_addressed=g.is_addressed,
                     mistake_category=None if g.mistake_category == "NONE" else g.mistake_category,
-                    evidence=g.evidence,
+                    evidence=sanitize_technical_jargon(g.evidence),
                 )
                 for g in graded.question_grades
             }
-            corrective_action = (graded.corrective_action or "").strip() or None
+            cleaned_action = sanitize_technical_jargon((graded.corrective_action or "").strip())
+            corrective_action = cleaned_action or None
             model_used = str(exec_res.model_id or "llm")
 
         verdict = self._scoring.grade(specs=specs, answers=answers, raw_grades=raw_grades)
@@ -666,7 +668,7 @@ class SubmitMilestoneProofUseCase:
             proof.next_attempt_allowed_at = None
         else:
             proof.corrective_action = corrective_action or (
-                "Ôn lại các ý chưa đạt ở từng câu, tạo buổi ôn tập bù rồi thử lại Prove Mode."
+                "Ôn lại các ý chưa đạt ở từng câu, tạo buổi ôn tập bù rồi thử lại bài kiểm tra kiến thức."
             )
             proof.next_attempt_allowed_at = self._attempts.cooldown_until(now)
         await self._repository.save_proof(proof)
@@ -771,9 +773,9 @@ class SubmitMilestoneProofUseCase:
         ]
         title = milestone.title.strip() if milestone else ""
         tested = list(verdict.concept_scores)
-        concept_suffix = f" [{', '.join(tested[:5])}]" if tested else ""
         confidence_pct = round(float(proof.confidence or 0) * 100)
-        label = f"'{title}'" if title else f"milestone {milestone_id}"
+        label = f"cột mốc '{title}'" if title else "cột mốc học tập"
+        status_vi = "đạt" if verdict.passed else "cần ôn tập thêm"
         await self._learner_memory_port.upsert_memory_and_mastery_feedback(
             user_id,
             memories=[
@@ -784,9 +786,9 @@ class SubmitMilestoneProofUseCase:
                     "confidence": 0.9,
                     "value": {
                         "summary": (
-                            f"Prove Mode {label}{concept_suffix}: {proof.status} "
-                            f"(score {verdict.total_score}%, confidence {confidence_pct}%, "
-                            f"attempt {proof.attempt_no})."
+                            f"Kiểm tra kiến thức {label}: {status_vi} "
+                            f"(điểm {verdict.total_score}%, tự tin {confidence_pct}%, "
+                            f"lần thử {proof.attempt_no})."
                         ),
                         "source_workflow": "PROVE_MODE",
                         "proof_id": str(proof.id),

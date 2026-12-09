@@ -45,7 +45,10 @@ def _dev_settings(*, webhook_secret: str = _WEBHOOK_SECRET) -> Settings:
         environment="test",
         debug=True,
         billing_release_mode="PAID_ENABLED",
-        payment_provider="local_mock",
+        payment_provider="payos",
+        payos_client_id="cid",
+        payos_api_key="akey",
+        payos_checksum_key="ckey",
         secret_key=_JWT_SECRET,
         payment_webhook_secret=webhook_secret,
     )
@@ -95,7 +98,7 @@ async def _seed_user_with_pending_txn(
                 id=txn_id,
                 user_id=user_id,
                 transaction_ref=txn_ref,
-                gateway_provider="MOCK",
+                gateway_provider="PAYOS",
                 amount_vnd=amount_vnd,
                 currency="VND",
                 status="PENDING",
@@ -476,10 +479,10 @@ async def test_concurrent_webhook_deliveries_settle_exactly_once() -> None:
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("env_name", ["staging", "production"])
-async def test_mock_confirm_and_mock_checkout_forbidden_in_staging_and_production(
+async def test_mock_provider_unconfigured_and_endpoint_removed(
     env_name: str,
 ) -> None:
-    """Mock payment adapter and mock-confirm endpoint MUST fail closed in staging and production."""
+    """Unsupported local_mock provider fails closed and removed /mock-confirm returns 404."""
     user_id, txn_id, _ = await _seed_user_with_pending_txn()
     token = JwtTokenProvider.create_access_token(
         user_id=user_id,
@@ -496,7 +499,8 @@ async def test_mock_confirm_and_mock_checkout_forbidden_in_staging_and_productio
         payment_provider="local_mock",
         secret_key=_JWT_SECRET,
         payment_webhook_secret=_WEBHOOK_SECRET,
-        calendar_provider="local_mock",
+        calendar_provider="google",
+        calendar_encryption_key="AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
     )
 
     try:
@@ -527,14 +531,12 @@ async def test_mock_confirm_and_mock_checkout_forbidden_in_staging_and_productio
                     headers=auth_headers,
                 )
                 assert checkout_resp.status_code == 503
-                assert "mock" in checkout_resp.json()["detail"].lower()
 
                 confirm_resp = await client.post(
                     f"/api/v1/account/billing/mock-confirm/{txn_id}",
                     headers=auth_headers,
                 )
-                assert confirm_resp.status_code == 403
-                assert "local_mock" in confirm_resp.json()["detail"].lower()
+                assert confirm_resp.status_code == 404
 
         await _assert_unsettled(user_id, txn_id)
     finally:
@@ -565,7 +567,8 @@ async def test_paid_enabled_with_unimplemented_live_providers_fails_closed(
         payment_provider=provider_name,
         secret_key=_JWT_SECRET,
         payment_webhook_secret=_WEBHOOK_SECRET,
-        calendar_provider="local_mock",
+        calendar_provider="google",
+        calendar_encryption_key="AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
     )
 
     try:
@@ -596,12 +599,6 @@ async def test_paid_enabled_with_unimplemented_live_providers_fails_closed(
                     headers=auth_headers,
                 )
                 assert checkout_resp.status_code == 503
-
-                confirm_resp = await client.post(
-                    f"/api/v1/account/billing/mock-confirm/{txn_id}",
-                    headers=auth_headers,
-                )
-                assert confirm_resp.status_code == 403
 
         await _assert_unsettled(user_id, txn_id)
     finally:

@@ -175,20 +175,26 @@ def _normalize_content_tokens(text: str) -> frozenset[str]:
     )
 
 
-def _is_numbered_series_pair(title_a: str, title_b: str) -> bool:
-    """Return True if two titles represent sequential/numbered parts (e.g., Phần 1 / Phần 2)."""
-    norm_a = _normalize_text(title_a)
-    norm_b = _normalize_text(title_b)
+def _series_signature(title: str) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    normalized = _normalize_text(title)
+    return (
+        tuple(m.group(1) for m in _SERIES_LABEL_RE.finditer(normalized)),
+        tuple(_DIGITS_RE.findall(normalized)),
+    )
 
-    series_a = tuple(m.group(1) for m in _SERIES_LABEL_RE.finditer(norm_a))
-    series_b = tuple(m.group(1) for m in _SERIES_LABEL_RE.finditer(norm_b))
+
+def _is_numbered_series_pair(
+    signature_a: tuple[tuple[str, ...], tuple[str, ...]],
+    signature_b: tuple[tuple[str, ...], tuple[str, ...]],
+) -> bool:
+    """Compare precomputed labels and digits for sequential task titles."""
+    series_a, digits_a = signature_a
+    series_b, digits_b = signature_b
     if series_a and series_b and series_a != series_b:
         return True
     if bool(series_a) != bool(series_b):
         return True
 
-    digits_a = tuple(_DIGITS_RE.findall(norm_a))
-    digits_b = tuple(_DIGITS_RE.findall(norm_b))
     return bool(digits_a and digits_b and digits_a != digits_b)
 
 
@@ -273,9 +279,8 @@ def lint_milestone_pedagogy(
                 )
             elif share > MILESTONE_PACING_SKEW_SOFT_THRESHOLD:
                 advisories.append(
-                    f"PEDAGOGY_ADVISORY[MILESTONE_PACING_SKEW]: Cột mốc #{seq} ('{title}') chiếm "
-                    f"{share:.0%} tổng nỗ lực ({effort}/{total_effort} phút). "
-                    "Cân nhắc tách bớt nội dung sang cột mốc khác để nhịp độ học đồng đều hơn."
+                    f"Cột mốc {seq} ('{title}') đang chiếm {share:.0%} tổng thời lượng học "
+                    f"({effort}/{total_effort} phút). Bạn có thể cân nhắc chia bớt nội dung sang cột mốc khác để nhịp độ học đều hơn."
                 )
 
     normalized_strategy = str(generation_strategy or "FULL_SCOPE").strip().upper()
@@ -288,12 +293,10 @@ def lint_milestone_pedagogy(
     ):
         ratio = total_effort / user_target_commitment_minutes
         advisories.append(
-            f"PEDAGOGY_ADVISORY[MILESTONE_COMMITMENT_UNDER_UTILIZED]: Tổng thời lượng ước tính "
-            f"({total_effort / 60:.1f} giờ = {total_effort} phút) chỉ sử dụng {ratio:.0%} "
-            f"ngân sách cam kết Bước 1 ({user_target_commitment_minutes / 60:.1f} giờ = "
+            f"Tổng thời lượng học dự kiến ({total_effort / 60:.1f} giờ = {total_effort} phút) "
+            f"hiện chỉ dùng {ratio:.0%} quỹ thời gian cam kết ban đầu ({user_target_commitment_minutes / 60:.1f} giờ = "
             f"{user_target_commitment_minutes} phút). "
-            "Nếu mục tiêu hẹp/ngắn hạn thì đây là kết quả bình thường; nếu muốn học chuyên sâu hơn, "
-            "người học có thể bổ sung ngữ cảnh hoặc tạo lại lộ trình."
+            "Nếu mục tiêu của bạn ngắn gọn thì mức này hoàn toàn bình thường; nếu muốn học sâu hơn, bạn có thể bổ sung thêm mong muốn rồi tạo lại lộ trình."
         )
 
     return PedagogyLintResult(
@@ -338,6 +341,8 @@ def lint_task_pedagogy(
         )
         for idx, task in dict_tasks
     ]
+    # Parse each title once; pairwise checks otherwise repeat Unicode regex scans.
+    series_signatures = [_series_signature(title) for _, title, _ in title_entries]
     dup_count = 0
     for pos_a in range(len(title_entries)):
         if dup_count >= MAX_NEAR_DUPLICATE_VIOLATIONS:
@@ -351,7 +356,7 @@ def lint_task_pedagogy(
             idx_b, title_b, tokens_b = title_entries[pos_b]
             if len(tokens_b) < NEAR_DUPLICATE_MIN_SHARED_TOKENS:
                 continue
-            if _is_numbered_series_pair(title_a, title_b):
+            if _is_numbered_series_pair(series_signatures[pos_a], series_signatures[pos_b]):
                 continue
             intersection = tokens_a & tokens_b
             union = tokens_a | tokens_b
@@ -579,9 +584,8 @@ def lint_task_pedagogy(
             )
         elif not has_hands_on_pref and theory_share > THEORY_HEAVY_SOFT_THRESHOLD:
             advisory_warnings.append(
-                f"PEDAGOGY_ADVISORY[THEORY_HEAVY_BALANCE]: Tỷ lệ nhiệm vụ lý thuyết (THEORY) đạt "
-                f"{theory_share:.0%} ({theory_count}/{total_tasks}). "
-                "Cân nhắc bổ sung thêm nhiệm vụ vận dụng (PRACTICE/REVIEW) nếu phù hợp với môn học."
+                f"Tỷ lệ bài học lý thuyết hiện chiếm {theory_share:.0%} ({theory_count}/{total_tasks} nhiệm vụ). "
+                "Bạn có thể cân nhắc thêm bài thực hành hoặc ôn tập để cân bằng hơn nếu phù hợp với môn học."
             )
 
     return PedagogyLintResult(

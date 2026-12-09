@@ -505,7 +505,7 @@ test.describe('PR-B FIT_CAPACITY End-to-End Scope Approval (DEF-05)', () => {
     await expect(page.locator('[data-testid="kept-scope-list"]')).toContainText('Chặng 1: FastAPI & Domain Core');
     await expect(page.locator('[data-testid="deferred-scope-list"]')).toContainText('Chặng 2: Distributed Caching & Observability (Hoãn)');
     await expect(page.locator('[data-testid="milestone-scope-badge-0"]')).toContainText('Trong phạm vi giữ lại');
-    await expect(page.locator('[data-testid="milestone-scope-badge-1"]')).toContainText('Hoãn lại (PENDING)');
+    await expect(page.locator('[data-testid="milestone-scope-badge-1"]')).toContainText('Tạm hoãn sau');
 
     // Confirm button must remain disabled until checkbox is checked
     const confirmApproveBtn = page.locator('[data-testid="confirm-fit-capacity-approve-btn"]');

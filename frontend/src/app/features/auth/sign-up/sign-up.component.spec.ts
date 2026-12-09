@@ -1,9 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
 import { provideRouter, Router } from '@angular/router';
 import { Subject, of, throwError, Observable } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
 import { SignUpComponent } from './sign-up.component';
 import { AuthService } from '../../../core/services/auth.service';
+import { AuthConfigService } from '../../../core/services/auth-config.service';
 import { AppToastService } from '../../../core/services/app-toast.service';
 import { GoogleSsoService } from '../../../core/services/google-sso.service';
 import { TranslationService } from '../../../core/services/translation.service';
@@ -21,6 +23,12 @@ describe('SignUpComponent', () => {
   const mockAuthService = {
     requestRegisterOtp: vi.fn(),
     signInWithGoogle: vi.fn()
+  };
+
+  const mockGoogleSsoEnabled = signal<boolean>(true);
+  const mockAuthConfigService = {
+    googleClientId: signal('test-google-client-id').asReadonly(),
+    googleSsoEnabled: mockGoogleSsoEnabled.asReadonly(),
   };
 
   const mockGoogleSsoService: {
@@ -69,6 +77,7 @@ describe('SignUpComponent', () => {
     mockGoogleSsoService.token$ = tokenSubject.asObservable();
     mockGoogleSsoService.error$ = errorSubject.asObservable();
 
+    mockGoogleSsoEnabled.set(true);
     sessionStorage.clear();
     vi.clearAllMocks();
 
@@ -77,6 +86,7 @@ describe('SignUpComponent', () => {
       providers: [
         provideRouter([]),
         { provide: AuthService, useValue: mockAuthService },
+        { provide: AuthConfigService, useValue: mockAuthConfigService },
         { provide: GoogleSsoService, useValue: mockGoogleSsoService },
         { provide: TranslationService, useValue: mockTranslationService }
       ]
@@ -269,6 +279,29 @@ describe('SignUpComponent', () => {
         'Chào mừng bạn đến với FocusFlow.',
       );
       expect(router.navigate).toHaveBeenCalledWith(['/dashboard']);
+    });
+
+    it('hides social auth button and skips initialization when googleSsoEnabled is false', async () => {
+      mockGoogleSsoEnabled.set(false);
+      mockGoogleSsoService.initialize.mockClear();
+
+      TestBed.resetTestingModule();
+      await TestBed.configureTestingModule({
+        imports: [SignUpComponent],
+        providers: [
+          provideRouter([]),
+          { provide: AuthService, useValue: mockAuthService },
+          { provide: AuthConfigService, useValue: mockAuthConfigService },
+          { provide: GoogleSsoService, useValue: mockGoogleSsoService },
+          { provide: TranslationService, useValue: mockTranslationService }
+        ]
+      }).compileComponents();
+
+      const localFixture = TestBed.createComponent(SignUpComponent);
+      localFixture.detectChanges();
+
+      expect(mockGoogleSsoService.initialize).not.toHaveBeenCalled();
+      expect((localFixture.nativeElement as HTMLElement).querySelector('app-social-auth')).toBeNull();
     });
   });
 });

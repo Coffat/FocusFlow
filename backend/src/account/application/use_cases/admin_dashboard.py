@@ -29,10 +29,10 @@ class AdminGetOperationsDashboardUseCase:
     ) -> AdminOperationsDashboardDTO:
         if (acting_user_role or "").strip().upper() != "ADMIN":
             raise AdminUserForbiddenError(
-                "Chỉ quản trị viên (ADMIN) mới có quyền xem bảng điều khiển vận hành."
+                "Chỉ quản trị viên mới có quyền xem bảng điều khiển vận hành."
             )
         if window_days < 1 or window_days > 365:
-            raise ValueError("window_days phải nằm trong khoảng 1..365.")
+            raise ValueError("Khoảng thời gian thống kê phải nằm trong khoảng từ 1 đến 365 ngày.")
         current = now or datetime.now(UTC)
 
         users = await self._repo.count_users_by_tier()
@@ -71,6 +71,11 @@ class AdminGetOperationsDashboardUseCase:
                 latency_p50_ms=ai.latency_p50_ms,
                 latency_p95_ms=ai.latency_p95_ms,
                 estimated_cost_usd=ai.estimated_cost_usd,
+                unpriced_calls=ai.unpriced_calls,
+                incomplete_cost_calls=ai.incomplete_cost_calls,
+                cost_completeness_status="INCOMPLETE_LOWER_BOUND"
+                if ai.incomplete_cost_calls
+                else "COMPLETE",
             ),
             payments=AdminDashboardPaymentsDTO(
                 pending=pay.pending,

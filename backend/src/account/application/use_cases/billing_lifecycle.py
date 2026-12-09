@@ -67,7 +67,7 @@ def _to_admin_transaction_dto(row: AdminPaymentTransactionRowDTO) -> AdminBillin
 def _require_admin_role(acting_user_role: str) -> None:
     if (acting_user_role or "").strip().upper() != "ADMIN":
         raise BillingForbiddenError(
-            "Chỉ quản trị viên (ADMIN) mới có quyền thực hiện thao tác đối soát thanh toán."
+            "Chỉ quản trị viên mới có quyền thực hiện thao tác đối soát thanh toán."
         )
 
 
@@ -185,7 +185,7 @@ class AdminListBillingTransactionsUseCase:
     ) -> AdminBillingTransactionListDTO:
         _require_admin_role(acting_user_role)
         if created_from and created_to and created_from >= created_to:
-            raise ValueError("created_from phải nhỏ hơn created_to.")
+            raise ValueError("Thời điểm bắt đầu phải nhỏ hơn thời điểm kết thúc.")
         rows, total = await self._payment_repo.list_all_for_admin(
             status=status,
             payment_method=payment_method,
@@ -254,7 +254,7 @@ class AdminReconcilePaymentUseCase:
             )
             if is_already_paid:
                 raise InvalidPaymentStateTransitionError(
-                    "Giao dịch đã ở trạng thái PAID, không thể đối soát thủ công lại."
+                    "Giao dịch đã hoàn tất thanh toán, không thể đối soát thủ công lại."
                 )
 
             updated = await self._payment_repo.mark_paid(
@@ -357,14 +357,12 @@ class AdminGatewayReconcileUseCase:
             raise PaymentTransactionNotFoundError("Không tìm thấy giao dịch thanh toán.")
         if record.status == "PAID":
             raise InvalidPaymentStateTransitionError(
-                "Giao dịch đã ở trạng thái PAID, không cần đối soát."
+                "Giao dịch đã hoàn tất thanh toán, không cần đối soát."
             )
 
         gateway = self._gateway_registry.get_gateway_by_provider(record.gateway_provider)
         if gateway is None:
-            raise PaymentGatewayError(
-                f"Không có adapter cho cổng thanh toán {record.gateway_provider}."
-            )
+            raise PaymentGatewayError("Không tìm thấy cổng thanh toán tương ứng cho giao dịch này.")
         gw = await gateway.query_payment_status(
             transaction_ref=record.transaction_ref,
             provider_order_id=record.provider_order_id,

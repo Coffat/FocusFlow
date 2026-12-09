@@ -72,7 +72,13 @@ describe('App', () => {
     const copyBtn = el.querySelector<HTMLButtonElement>(
       '[data-testid="global-toast-copy-correlation-btn"]',
     );
+    expect(copyBtn?.textContent).toContain('Mã hỗ trợ:');
     expect(copyBtn?.textContent).toContain('corr-abc-123');
+    expect(copyBtn?.textContent).toContain('Sao chép');
+    expect(fixture.componentInstance.getToastIcon('error')).toBe('circle-x');
+    expect(fixture.componentInstance.getToastIcon('warn')).toBe('alert-triangle');
+    expect(fixture.componentInstance.getToastIcon('success')).toBe('check-circle-2');
+    expect(fixture.componentInstance.getToastIcon('info')).toBe('info');
     copyBtn?.click();
     fixture.detectChanges();
 

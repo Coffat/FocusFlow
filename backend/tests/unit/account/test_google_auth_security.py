@@ -37,7 +37,7 @@ def test_verify_id_token_fails_closed_when_client_id_empty() -> None:
         return_value=MagicMock(google_client_id=""),
     ):
         svc = GoogleAuthService(client_id="")
-        with pytest.raises(InvalidCredentialsError, match="client_id"):
+        with pytest.raises(InvalidCredentialsError, match="chưa được cấu hình"):
             svc.verify_id_token("some.jwt.token")
 
 
@@ -47,7 +47,7 @@ def test_verify_id_token_rejects_wrong_audience() -> None:
         "src.account.infrastructure.security.google_auth_service.id_token.verify_oauth2_token",
         return_value=_valid_id_token_payload(aud="other-app.apps.googleusercontent.com"),
     ):
-        with pytest.raises(InvalidCredentialsError, match="audience"):
+        with pytest.raises(InvalidCredentialsError, match="không khớp ứng dụng"):
             svc.verify_id_token("some.jwt.token")
 
 
@@ -57,7 +57,7 @@ def test_verify_id_token_rejects_invalid_issuer() -> None:
         "src.account.infrastructure.security.google_auth_service.id_token.verify_oauth2_token",
         return_value=_valid_id_token_payload(iss="https://evil.example.com"),
     ):
-        with pytest.raises(InvalidCredentialsError, match="issuer"):
+        with pytest.raises(InvalidCredentialsError, match="Nhà phát hành"):
             svc.verify_id_token("some.jwt.token")
 
 
@@ -67,7 +67,7 @@ def test_verify_id_token_rejects_expired_token() -> None:
         "src.account.infrastructure.security.google_auth_service.id_token.verify_oauth2_token",
         return_value=_valid_id_token_payload(exp=int(time.time()) - 60),
     ):
-        with pytest.raises(InvalidCredentialsError, match="expired"):
+        with pytest.raises(InvalidCredentialsError, match="đã hết hạn"):
             svc.verify_id_token("some.jwt.token")
 
 
@@ -77,7 +77,7 @@ def test_verify_id_token_rejects_invalid_signature() -> None:
         "src.account.infrastructure.security.google_auth_service.id_token.verify_oauth2_token",
         side_effect=ValueError("Wrong signature"),
     ):
-        with pytest.raises(InvalidCredentialsError, match="Wrong signature"):
+        with pytest.raises(InvalidCredentialsError, match="Xác thực tài khoản Google thất bại"):
             svc.verify_id_token("forged.jwt.token")
 
 
@@ -96,7 +96,7 @@ def test_verify_id_token_rejects_missing_or_non_true_email_verified(
         "src.account.infrastructure.security.google_auth_service.id_token.verify_oauth2_token",
         return_value=payload,
     ):
-        with pytest.raises(InvalidCredentialsError, match="verified"):
+        with pytest.raises(InvalidCredentialsError, match="chưa được xác minh"):
             svc.verify_id_token("some.jwt.token")
 
 
@@ -106,7 +106,7 @@ def test_verify_id_token_rejects_invalid_azp() -> None:
         "src.account.infrastructure.security.google_auth_service.id_token.verify_oauth2_token",
         return_value=_valid_id_token_payload(azp="other-app.apps.googleusercontent.com"),
     ):
-        with pytest.raises(InvalidCredentialsError, match="azp"):
+        with pytest.raises(InvalidCredentialsError, match="Bên được ủy quyền"):
             svc.verify_id_token("some.jwt.token")
 
 
@@ -153,7 +153,7 @@ async def test_verify_access_token_fails_closed_when_client_id_empty() -> None:
         return_value=MagicMock(google_client_id=""),
     ):
         svc = GoogleAuthService(client_id="")
-        with pytest.raises(InvalidCredentialsError, match="client_id"):
+        with pytest.raises(InvalidCredentialsError, match="chưa được cấu hình"):
             await svc.verify_access_token("ya29.some_token")
 
 
@@ -190,7 +190,7 @@ async def test_verify_access_token_rejects_wrong_app_audience() -> None:
         "src.account.infrastructure.security.google_auth_service.httpx.AsyncClient",
         return_value=mock_cm,
     ):
-        with pytest.raises(InvalidCredentialsError, match="audience"):
+        with pytest.raises(InvalidCredentialsError, match="không khớp ứng dụng"):
             await svc.verify_access_token("ya29.other_app_token")
 
 
@@ -216,7 +216,7 @@ async def test_verify_access_token_rejects_invalid_azp() -> None:
         "src.account.infrastructure.security.google_auth_service.httpx.AsyncClient",
         return_value=mock_cm,
     ):
-        with pytest.raises(InvalidCredentialsError, match="azp"):
+        with pytest.raises(InvalidCredentialsError, match="Bên được ủy quyền"):
             await svc.verify_access_token("ya29.bad_azp")
 
 
@@ -242,7 +242,7 @@ async def test_verify_access_token_rejects_expired_tokeninfo() -> None:
         "src.account.infrastructure.security.google_auth_service.httpx.AsyncClient",
         return_value=mock_cm,
     ):
-        with pytest.raises(InvalidCredentialsError, match="expired"):
+        with pytest.raises(InvalidCredentialsError, match="đã hết hạn"):
             await svc.verify_access_token("ya29.expired")
 
 
@@ -265,7 +265,7 @@ async def test_verify_access_token_rejects_unverified_email(email_verified_val: 
         "src.account.infrastructure.security.google_auth_service.httpx.AsyncClient",
         return_value=mock_cm,
     ):
-        with pytest.raises(InvalidCredentialsError, match="verified"):
+        with pytest.raises(InvalidCredentialsError, match="chưa được xác minh"):
             await svc.verify_access_token("ya29.unverified")
 
 
@@ -340,8 +340,41 @@ async def test_google_auth_use_case_rejects_missing_or_non_bool_true_email_verif
         uow=uow,
     )
 
-    with pytest.raises(InvalidCredentialsError, match="verified"):
+    with pytest.raises(InvalidCredentialsError, match="chưa được xác minh"):
         await use_case.execute(GoogleAuthCommand(id_token="mock_id_token"))
 
     user_repo.find_by_email.assert_not_awaited()
     user_repo.create_user_with_quota.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_auth_config_endpoint_reports_google_sso_status() -> None:
+    import httpx
+
+    from src.main import create_app
+
+    app = create_app()
+    transport = httpx.ASGITransport(app=app)
+
+    async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
+        with patch(
+            "src.account.presentation.auth_router.get_settings",
+            return_value=MagicMock(google_client_id=VALID_CLIENT_ID),
+        ):
+            enabled_resp = await client.get("/api/v1/auth/config")
+        assert enabled_resp.status_code == 200
+        assert enabled_resp.json() == {
+            "google_client_id": VALID_CLIENT_ID,
+            "google_sso_enabled": True,
+        }
+
+        with patch(
+            "src.account.presentation.auth_router.get_settings",
+            return_value=MagicMock(google_client_id="   "),
+        ):
+            disabled_resp = await client.get("/api/v1/auth/config")
+        assert disabled_resp.status_code == 200
+        assert disabled_resp.json() == {
+            "google_client_id": "   ",
+            "google_sso_enabled": False,
+        }

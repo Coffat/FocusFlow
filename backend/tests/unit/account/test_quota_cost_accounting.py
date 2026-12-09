@@ -59,6 +59,10 @@ class MockQuotaAsyncSession:
 def test_resolve_canonical_gateway_model_mappings() -> None:
     """Verify suffix stripping and canonical normalization for Gemini models."""
     # Suffixes -low, -medium, -high
+    assert resolve_canonical_gateway_model("gemini-4-hydrogen-low") == "gemini-4-hydrogen"
+    assert resolve_canonical_gateway_model("gemini-4-hydrogen-medium") == "gemini-4-hydrogen"
+    assert resolve_canonical_gateway_model("gemini-4-hydrogen-high") == "gemini-4-hydrogen"
+    assert resolve_canonical_gateway_model("models/gemini-4-hydrogen-high") == "gemini-4-hydrogen"
     assert resolve_canonical_gateway_model("gemini-3.8-flash-low") == "gemini-3.8-flash"
     assert resolve_canonical_gateway_model("gemini-3.8-flash-medium") == "gemini-3.8-flash"
     assert resolve_canonical_gateway_model("gemini-3.8-flash-high") == "gemini-3.8-flash"
@@ -73,10 +77,10 @@ def test_resolve_canonical_gateway_model_mappings() -> None:
     assert resolve_canonical_gateway_model("GEMINI-3.8-FLASH-LOW") == "gemini-3.8-flash"
     assert resolve_canonical_gateway_model("models/gemini-3.8-flash-high") == "gemini-3.8-flash"
 
-    # Defaults on empty / None
-    assert resolve_canonical_gateway_model(None) == "gemini-3.8-flash"
-    assert resolve_canonical_gateway_model("") == "gemini-3.8-flash"
-    assert resolve_canonical_gateway_model("   ") == "gemini-3.8-flash"
+    # Missing model identifiers must not fabricate a Flash price
+    assert resolve_canonical_gateway_model(None) == "unknown"
+    assert resolve_canonical_gateway_model("") == "unknown"
+    assert resolve_canonical_gateway_model("   ") == "unknown"
 
     # Legacy models preserve base name
     assert resolve_canonical_gateway_model("gemini-2.5-flash-latest") == "gemini-2.5-flash"
@@ -111,6 +115,17 @@ def test_calculate_estimated_cost_usd_gemini_3_8_flash_standard_pricing() -> Non
         "0.004500"
     )
     assert calculate_estimated_cost_usd(1000, 1000, "gemini-3.8-flash-high") == Decimal("0.004500")
+
+    # 7. Gemini 4 Hydrogen canonical + tiered variants compute standard rate
+    assert calculate_estimated_cost_usd(1000, 1000, "gemini-4-hydrogen") == Decimal("0.009000")
+    assert calculate_estimated_cost_usd(1000, 1000, "gemini-4-hydrogen-low") == Decimal("0.009000")
+    assert calculate_estimated_cost_usd(1000, 1000, "gemini-4-hydrogen-medium") == Decimal(
+        "0.009000"
+    )
+    assert calculate_estimated_cost_usd(1000, 1000, "gemini-4-hydrogen-high") == Decimal("0.009000")
+    h4_res = calculate_cost_accounting(1000, 1000, model_name="gemini-4-hydrogen-medium")
+    assert h4_res.canonical_model == "gemini-4-hydrogen"
+    assert h4_res.pricing_version == "2026-12-04-HYDROGEN-STANDARD"
 
 
 def test_cost_accounting_separation_and_unverified_gateway() -> None:

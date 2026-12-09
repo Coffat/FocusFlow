@@ -38,7 +38,7 @@ async def test_direct_register_blocked_in_production_and_staging(env: str) -> No
             )
 
     assert resp.status_code == 403, resp.text
-    assert "REGISTRATION_OTP_REQUIRED" in str(resp.json()["detail"])
+    assert "xác thực email bằng mã OTP" in str(resp.json()["detail"])
     mock_register_exec.assert_not_awaited()
 
 

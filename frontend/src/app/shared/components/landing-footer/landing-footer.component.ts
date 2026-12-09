@@ -59,9 +59,9 @@ export interface FooterLink {
 export class LandingFooterComponent {
   readonly brandName = input<string>('FocusFlow');
   readonly copyrightText = input<string>(
-    '© 2026 FocusFlow — Hệ thống Điều phối Lộ trình Tự học Thích ứng (SRL Learning Harness).'
+    '© 2026 FocusFlow — Nền tảng lập lộ trình và điều phối tự học thông minh.'
   );
-  readonly statusText = input<string>('3-Tier Validation Gate • 2-Stage SSE');
+  readonly statusText = input<string>('Lộ trình cá nhân hóa • Xếp lịch thông minh');
   readonly links = input<FooterLink[]>([
     { label: 'Trang chủ', href: '/' },
     { label: 'Cách hoạt động', href: '/how-it-works' },

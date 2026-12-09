@@ -267,6 +267,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get public authentication configuration */
+        get: operations["get_auth_config_api_v1_auth_config_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/login": {
         parameters: {
             query?: never;
@@ -677,23 +694,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/account/billing/mock-confirm/{transaction_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Confirm a local_mock payment transaction in dev/test environments only */
-        post: operations["mock_confirm_billing_transaction_api_v1_account_billing_mock_confirm__transaction_id__post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/admin/billing/transactions": {
         parameters: {
             query?: never;
@@ -739,6 +739,58 @@ export interface paths {
         put?: never;
         /** Reconcile a transaction by querying the Payment Gateway (UC-27) */
         post: operations["reconcile_admin_billing_transaction_via_gateway_api_v1_admin_billing_transactions__transaction_id__reconcile_gateway_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ai-provider-config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Config */
+        get: operations["get_config_api_v1_admin_ai_provider_config_get"];
+        /** Update Config */
+        put: operations["update_config_api_v1_admin_ai_provider_config_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ai-provider-config/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** History */
+        get: operations["history_api_v1_admin_ai_provider_config_history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ai-provider-config/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Test Connection */
+        post: operations["test_connection_api_v1_admin_ai_provider_config_test_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2099,6 +2151,94 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AIConnectionTestResponse */
+        AIConnectionTestResponse: {
+            /** Ok */
+            ok: boolean;
+            /** Latency Ms */
+            latency_ms: number;
+            /** Model */
+            model: string;
+            /** Message */
+            message: string;
+        };
+        /** AIProviderConfigRequest */
+        AIProviderConfigRequest: {
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "gemini" | "openai" | "anthropic";
+            /** Base Url */
+            base_url?: string | null;
+            /** Model */
+            model: string;
+            /** Model Low */
+            model_low?: string | null;
+            /** Model Medium */
+            model_medium?: string | null;
+            /** Model High */
+            model_high?: string | null;
+            /**
+             * Thinking Control
+             * @enum {string}
+             */
+            thinking_control: "model_suffix" | "param";
+            /**
+             * Api Key
+             * @default
+             */
+            api_key: string;
+            /**
+             * Clear Api Key
+             * @default false
+             */
+            clear_api_key: boolean;
+            /** Version */
+            version: number;
+            /** Input Price Per Million */
+            input_price_per_million?: number | string | null;
+            /** Cached Input Price Per Million */
+            cached_input_price_per_million?: number | string | null;
+            /** Output Price Per Million */
+            output_price_per_million?: number | string | null;
+        };
+        /** AIProviderConfigResponse */
+        AIProviderConfigResponse: {
+            /** Provider */
+            provider: string;
+            /** Base Url */
+            base_url: string | null;
+            /** Model */
+            model: string;
+            /** Model Low */
+            model_low: string | null;
+            /** Model Medium */
+            model_medium: string | null;
+            /** Model High */
+            model_high: string | null;
+            /** Thinking Control */
+            thinking_control: string;
+            /** Api Key Last4 */
+            api_key_last4: string | null;
+            /** Version */
+            version: number;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "DATABASE" | "ENV";
+            /** Updated At */
+            updated_at: string | null;
+            /** Input Price Per Million */
+            input_price_per_million?: string | null;
+            /** Cached Input Price Per Million */
+            cached_input_price_per_million?: string | null;
+            /** Output Price Per Million */
+            output_price_per_million?: string | null;
+            /** Pricing */
+            pricing?: components["schemas"]["ModelPriceResponse"][];
+        };
         /** AIQuotaResponseDTO */
         AIQuotaResponseDTO: {
             /** Monthly Limit */
@@ -2424,6 +2564,22 @@ export interface components {
             latency_p95_ms?: number | null;
             /** Estimated Cost Usd */
             estimated_cost_usd: number;
+            /**
+             * Unpriced Calls
+             * @default 0
+             */
+            unpriced_calls: number;
+            /**
+             * Incomplete Cost Calls
+             * @default 0
+             */
+            incomplete_cost_calls: number;
+            /**
+             * Cost Completeness Status
+             * @default COMPLETE
+             * @enum {string}
+             */
+            cost_completeness_status: "COMPLETE" | "INCOMPLETE_LOWER_BOUND";
         };
         /**
          * AdminDashboardHealthDTO
@@ -2758,6 +2914,13 @@ export interface components {
              */
             accept_fit_capacity: boolean;
         };
+        /** AuthConfigResponseSchema */
+        AuthConfigResponseSchema: {
+            /** Google Client Id */
+            google_client_id: string;
+            /** Google Sso Enabled */
+            google_sso_enabled: boolean;
+        };
         /** AvailabilityResponseDTO */
         AvailabilityResponseDTO: {
             /** Id */
@@ -2841,7 +3004,10 @@ export interface components {
             release_mode: "FREE_BETA" | "PAID_ENABLED";
             /** Checkout Enabled */
             checkout_enabled: boolean;
-            /** Mock Confirm Enabled */
+            /**
+             * Mock Confirm Enabled
+             * @default false
+             */
             mock_confirm_enabled: boolean;
             /** Provider */
             provider: string;
@@ -2996,7 +3162,10 @@ export interface components {
              * Format: date-time
              */
             expires_at: string;
-            /** Is Mock Provider */
+            /**
+             * Is Mock Provider
+             * @default false
+             */
             is_mock_provider: boolean;
             /**
              * Reused Pending
@@ -3790,13 +3959,13 @@ export interface components {
             deadline_exceeded: boolean;
             /**
              * Deadline Overrun Days
-             * @description Số ngày lịch dự kiến kết thúc vượt quá target_date.
+             * @description Số ngày lịch dự kiến kết thúc vượt quá ngày mục tiêu.
              * @default 0
              */
             deadline_overrun_days: number;
             /**
              * Remaining Minutes After Target
-             * @description Số phút học bị đẩy sang sau target_date.
+             * @description Số phút học bị đẩy sang sau ngày mục tiêu.
              * @default 0
              */
             remaining_minutes_after_target: number;
@@ -4138,7 +4307,7 @@ export interface components {
             end_at: string;
             /**
              * Summary
-             * @default Busy
+             * @default Lịch bận
              */
             summary: string;
             /**
@@ -4765,6 +4934,32 @@ export interface components {
             /** Prerequisite Milestone Ids */
             prerequisite_milestone_ids?: string[];
         };
+        /** ModelPriceResponse */
+        ModelPriceResponse: {
+            /** Model */
+            model: string;
+            /**
+             * Cost Status
+             * @enum {string}
+             */
+            cost_status: "ESTIMATED" | "UNPRICED";
+            /** Pricing Version */
+            pricing_version?: string | null;
+            /** Input Price Per Million */
+            input_price_per_million?: string | null;
+            /** Cached Input Price Per Million */
+            cached_input_price_per_million?: string | null;
+            /** Output Price Per Million */
+            output_price_per_million?: string | null;
+            /** Source Url */
+            source_url?: string | null;
+            /**
+             * Gateway Cost Status
+             * @default UNVERIFIED
+             * @constant
+             */
+            gateway_cost_status: "UNVERIFIED";
+        };
         /**
          * NotificationItemDTO
          * @description API representation of a single persistent notification.
@@ -4921,7 +5116,10 @@ export interface components {
             display_name: string;
             /** Description */
             description: string;
-            /** Is Mock */
+            /**
+             * Is Mock
+             * @default false
+             */
             is_mock: boolean;
             /** Disabled Reason */
             disabled_reason?: string | null;
@@ -5893,7 +6091,7 @@ export interface components {
             next_turn_quota_cost: number;
             /**
              * Message
-             * @default Clarification context updated successfully
+             * @default Đã cập nhật thông tin làm rõ mục tiêu.
              */
             message: string;
         };
@@ -6975,6 +7173,26 @@ export interface operations {
             };
         };
     };
+    get_auth_config_api_v1_auth_config_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthConfigResponseSchema"];
+                };
+            };
+        };
+    };
     login_api_v1_auth_login_post: {
         parameters: {
             query?: never;
@@ -7604,37 +7822,6 @@ export interface operations {
             };
         };
     };
-    mock_confirm_billing_transaction_api_v1_account_billing_mock_confirm__transaction_id__post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                transaction_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BillingWebhookResponseDTO"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     list_admin_billing_transactions_api_v1_admin_billing_transactions_get: {
         parameters: {
             query?: {
@@ -7729,6 +7916,123 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminGatewayReconcileResultDTO"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_config_api_v1_admin_ai_provider_config_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AIProviderConfigResponse"];
+                };
+            };
+        };
+    };
+    update_config_api_v1_admin_ai_provider_config_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AIProviderConfigRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AIProviderConfigResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    history_api_v1_admin_ai_provider_config_history_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AIProviderConfigResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    test_connection_api_v1_admin_ai_provider_config_test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AIProviderConfigRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AIConnectionTestResponse"];
                 };
             };
             /** @description Validation Error */

@@ -23,9 +23,9 @@ describe('LandingFooterComponent', () => {
     expect(el.textContent).toContain('FocusFlow');
     expect(el.querySelector('img[src="assets/logo.svg"]')).toBeTruthy();
     expect(el.textContent).toContain(
-      '© 2026 FocusFlow — Hệ thống Điều phối Lộ trình Tự học Thích ứng (SRL Learning Harness).'
+      '© 2026 FocusFlow — Nền tảng lập lộ trình và điều phối tự học thông minh.'
     );
-    expect(el.textContent).toContain('3-Tier Validation Gate • 2-Stage SSE');
+    expect(el.textContent).toContain('Lộ trình cá nhân hóa • Xếp lịch thông minh');
 
     const anchorHrefs = Array.from(el.querySelectorAll('a')).map((a) => a.getAttribute('href'));
     expect(anchorHrefs).toEqual([

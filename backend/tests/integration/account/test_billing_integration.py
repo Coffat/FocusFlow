@@ -19,9 +19,11 @@ from src.account.infrastructure.orm.user_orm import (
     UserORM,
 )
 from src.account.infrastructure.security.jwt_token_provider import JwtTokenProvider
+from src.account.presentation.deps import get_payment_gateway_registry
 from src.main import app
 from src.shared_kernel.config import Settings
 from src.shared_kernel.infrastructure.database.session import async_session_factory
+from tests.helpers.payment_stubs import FakePaymentGatewayRegistry
 
 
 async def _seed_billing_user() -> UUID:
@@ -83,16 +85,19 @@ async def test_billing_checkout_reuse_hmac_webhook_idempotency_and_prod_guard() 
     )
     headers = {"Authorization": f"Bearer {token}"}
 
-    dev_mock_settings = Settings(
+    dev_live_settings = Settings(
         _env_file=None,
         environment="test",
         debug=True,
         billing_release_mode="PAID_ENABLED",
-        payment_provider="local_mock",
+        payment_provider="multi",
+        payos_client_id="test-payos-cid",
+        payos_api_key="test-payos-key",
+        payos_checksum_key="test-payos-checksum",
         secret_key="test_jwt_secret_key_64_chars_long_1234567890abcdef1234567890abcd",
         payment_webhook_secret="test_dedicated_billing_webhook_secret_64_chars_0987654321fedcba",
     )
-    prod_mock_settings = Settings(
+    prod_unconfigured_settings = Settings(
         _env_file=None,
         environment="production",
         debug=False,
@@ -100,21 +105,23 @@ async def test_billing_checkout_reuse_hmac_webhook_idempotency_and_prod_guard() 
         payment_provider="local_mock",
         secret_key="prod_non_default_secret_key_64_chars_long_1234567890abcdef123456",
         payment_webhook_secret="prod_dedicated_billing_webhook_secret_64_chars_0987654321fedcba",
-        calendar_provider="local_mock",
+        calendar_provider="google",
+        calendar_encryption_key="AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
     )
 
     try:
         async with httpx.AsyncClient(
             transport=ASGITransport(app=app), base_url="http://test"
         ) as client:
-            # 1. Production guard: local_mock in production MUST fail closed (503 checkout, 403 mock-confirm)
+            # 1. Production guard: unsupported/unconfigured provider in production MUST fail closed (503 checkout)
             with (
                 patch(
-                    "src.account.presentation.deps.get_settings", return_value=prod_mock_settings
+                    "src.account.presentation.deps.get_settings",
+                    return_value=prod_unconfigured_settings,
                 ),
                 patch(
                     "src.account.presentation.billing_router.get_settings",
-                    return_value=prod_mock_settings,
+                    return_value=prod_unconfigured_settings,
                 ),
             ):
                 prod_checkout = await client.post(
@@ -124,18 +131,19 @@ async def test_billing_checkout_reuse_hmac_webhook_idempotency_and_prod_guard() 
                 )
                 assert prod_checkout.status_code == 503
 
-                prod_confirm = await client.post(
+                removed_mock_confirm = await client.post(
                     f"/api/v1/account/billing/mock-confirm/{uuid7()}",
                     headers=headers,
                 )
-                assert prod_confirm.status_code == 403
+                assert removed_mock_confirm.status_code == 404
 
-            # 2. Dev/test local_mock checkout -> creates PENDING and reuses within 15m TTL
+            # 2. Dev/test checkout via FakePaymentGatewayRegistry -> creates PENDING and reuses within 15m TTL
+            app.dependency_overrides[get_payment_gateway_registry] = FakePaymentGatewayRegistry
             with (
-                patch("src.account.presentation.deps.get_settings", return_value=dev_mock_settings),
+                patch("src.account.presentation.deps.get_settings", return_value=dev_live_settings),
                 patch(
                     "src.account.presentation.billing_router.get_settings",
-                    return_value=dev_mock_settings,
+                    return_value=dev_live_settings,
                 ),
             ):
                 c1 = await client.post(
@@ -147,10 +155,10 @@ async def test_billing_checkout_reuse_hmac_webhook_idempotency_and_prod_guard() 
                 c1_data = c1.json()
                 assert c1_data["status"] == "PENDING"
                 assert c1_data["amount_vnd"] == 99000
-                assert c1_data["provider"] == "MOCK"
-                assert c1_data["is_mock_provider"] is True
+                assert c1_data["provider"] == "PAYOS"
+                assert c1_data["is_mock_provider"] is False
                 txn_id = c1_data["transaction_id"]
-                assert c1_data["checkout_url"] == f"http://localhost:3000/checkout?mock_tx={txn_id}"
+                assert c1_data["checkout_url"] == f"https://payment.test/payos?tx={txn_id}"
                 assert c1_data["payment_method"] == "VIETQR"
                 assert c1_data["reused_pending"] is False
 
@@ -211,7 +219,7 @@ async def test_billing_checkout_reuse_hmac_webhook_idempotency_and_prod_guard() 
 
                 # 4. Valid HMAC webhook -> PAID + User.tier=PREMIUM + AIQuota.monthly_limit=300
                 valid_sig = _sign_body(
-                    webhook_payload, now_ts, dev_mock_settings.payment_webhook_secret
+                    webhook_payload, now_ts, dev_live_settings.payment_webhook_secret
                 )
                 ok_webhook = await client.post(
                     "/api/v1/account/billing/webhook",
@@ -264,7 +272,7 @@ async def test_billing_checkout_reuse_hmac_webhook_idempotency_and_prod_guard() 
                 assert replay_webhook.json()["already_processed"] is True
                 assert replay_webhook.json()["status"] == "PAID"
 
-                # 6. Yearly checkout + mock-confirm works in dev/test
+                # 6. Yearly checkout + webhook settlement works cleanly
                 yearly = await client.post(
                     "/api/v1/account/billing/checkout",
                     json={"plan_code": "PREMIUM_YEARLY"},
@@ -274,14 +282,34 @@ async def test_billing_checkout_reuse_hmac_webhook_idempotency_and_prod_guard() 
                 yearly_id = yearly.json()["transaction_id"]
                 assert yearly.json()["amount_vnd"] == 990000
 
+                yearly_payload = json.dumps(
+                    {
+                        "event_type": "payment.succeeded",
+                        "transaction_id": yearly_id,
+                        "transaction_ref": yearly.json()["transaction_ref"],
+                        "status": "PAID",
+                        "amount_vnd": 990000,
+                        "currency": "VND",
+                        "user_id": str(user_id),
+                    }
+                ).encode("utf-8")
+                yearly_sig = _sign_body(
+                    yearly_payload, now_ts, dev_live_settings.payment_webhook_secret
+                )
                 confirm_resp = await client.post(
-                    f"/api/v1/account/billing/mock-confirm/{yearly_id}",
-                    headers=headers,
+                    "/api/v1/account/billing/webhook",
+                    content=yearly_payload,
+                    headers={
+                        "Content-Type": "application/json",
+                        "X-Webhook-Timestamp": now_ts,
+                        "X-Webhook-Signature": yearly_sig,
+                    },
                 )
                 assert confirm_resp.status_code == 200
                 assert confirm_resp.json()["status"] == "PAID"
                 assert confirm_resp.json()["already_processed"] is False
     finally:
+        app.dependency_overrides.pop(get_payment_gateway_registry, None)
         await _cleanup_billing_user(user_id)
 
 
@@ -302,15 +330,18 @@ async def test_billing_config_public_endpoint_and_free_beta_gating() -> None:
         environment="test",
         debug=True,
         billing_release_mode="FREE_BETA",
-        payment_provider="local_mock",
+        payment_provider="multi",
         secret_key="test_jwt_secret_key_64_chars_long_1234567890abcdef1234567890abcd",
     )
-    paid_mock_dev_settings = Settings(
+    paid_live_dev_settings = Settings(
         _env_file=None,
         environment="test",
         debug=True,
         billing_release_mode="PAID_ENABLED",
-        payment_provider="local_mock",
+        payment_provider="payos",
+        payos_client_id="cid",
+        payos_api_key="akey",
+        payos_checksum_key="ckey",
         secret_key="test_jwt_secret_key_64_chars_long_1234567890abcdef1234567890abcd",
     )
 
@@ -350,32 +381,27 @@ async def test_billing_config_public_endpoint_and_free_beta_gating() -> None:
                 assert plans_by_code["PREMIUM_YEARLY"]["ai_monthly_limit"] == 300
                 assert plans_by_code["PREMIUM_YEARLY"]["max_active_roadmaps"] == 15
 
-                # FREE_BETA enforces 503 on checkout and 403 on mock-confirm even in test env
+                # FREE_BETA enforces 503 on checkout even in test env
                 checkout_resp = await client.post(
                     "/api/v1/account/billing/checkout",
                     json={"plan_code": "PREMIUM_MONTHLY"},
                     headers=auth_headers,
                 )
                 assert checkout_resp.status_code == 503
-                assert "BILLING_FREE_BETA_DISABLED" in checkout_resp.json()["detail"]
+                assert "Free Beta" in checkout_resp.json()["detail"]
 
-                confirm_resp = await client.post(
-                    f"/api/v1/account/billing/mock-confirm/{uuid7()}",
-                    headers=auth_headers,
-                )
-                assert confirm_resp.status_code == 403
-
-            # 2. PAID_ENABLED + local_mock in isolated test env exposes mock capabilities
+            # 2. PAID_ENABLED + payos exposes live capability with mock_confirm_enabled=False
             with patch(
                 "src.account.presentation.billing_router.get_settings",
-                return_value=paid_mock_dev_settings,
+                return_value=paid_live_dev_settings,
             ):
                 paid_cfg_resp = await client.get("/api/v1/account/billing/config")
                 assert paid_cfg_resp.status_code == 200
                 paid_cfg = paid_cfg_resp.json()
                 assert paid_cfg["release_mode"] == "PAID_ENABLED"
                 assert paid_cfg["checkout_enabled"] is True
-                assert paid_cfg["mock_confirm_enabled"] is True
-                assert paid_cfg["provider"] == "local_mock"
+                assert paid_cfg["mock_confirm_enabled"] is False
+                assert paid_cfg["provider"] == "payos"
     finally:
+        app.dependency_overrides.pop(get_payment_gateway_registry, None)
         await _cleanup_billing_user(user_id)

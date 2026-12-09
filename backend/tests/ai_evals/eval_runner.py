@@ -21,6 +21,7 @@ from collections.abc import AsyncIterator, Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -41,6 +42,9 @@ from src.planning.application.services.clarification_gap_analysis import (
     GoalFactProvenance,
     InformationGapAnalyzer,
 )
+from src.planning.application.services.milestone_scoped_decomposer import (
+    MilestoneScopedTaskDecomposer,
+)
 from src.planning.application.services.roadmap_context_builder import (
     RoadmapContextBuilder,
 )
@@ -53,6 +57,9 @@ from src.planning.application.services.roadmap_skills import (
     build_planning_prompt_registry,
 )
 from src.planning.application.services.validation_gate import ProposalValidationGateOrchestrator
+from src.planning.application.services.validation_gate.tier3_judge import (
+    TIER3_JUDGE_TIMEOUT_SECONDS,
+)
 from src.planning.domain.exceptions.planning_exceptions import ProposalValidationGateError
 from src.planning.domain.models.goal import Goal
 from src.planning.domain.models.milestone import Milestone, MilestoneStatus
@@ -1447,15 +1454,46 @@ def _build_milestone_entities(milestones: Sequence[dict[str, Any]]) -> list[Mile
     return entities
 
 
+def _resolve_decomposer_mode(
+    decomposer_mode: str | None,
+    *,
+    use_live: bool,
+    has_custom_decomposer_provider: bool,
+) -> str:
+    if decomposer_mode is not None:
+        return decomposer_mode
+    if use_live and not has_custom_decomposer_provider:
+        return "milestone_scoped"
+    return "monolithic"
+
+
+def _build_eval_learner_profile(scenario: dict[str, Any]) -> SimpleNamespace:
+    raw_lp = scenario.get("learner_profile")
+    lp_dict = raw_lp if isinstance(raw_lp, dict) else {}
+    return SimpleNamespace(
+        prior_knowledge_level=str(
+            lp_dict.get("prior_knowledge_level") or scenario.get("learner_level") or "INTERMEDIATE"
+        ),
+        opt_session_minutes=int(lp_dict.get("opt_session_minutes") or 60),
+        estimation_bias_beta=float(lp_dict.get("estimation_bias_beta") or 1.0),
+        peak_productivity_slots=tuple(lp_dict.get("peak_productivity_slots") or ()),
+    )
+
+
 def _build_decomposer_inputs(
     scenario: dict[str, Any],
     milestones: Sequence[dict[str, Any]],
     *,
     effective_parallel: bool,
+    build_milestone_entities: bool = False,
     clarification_summary: str = "",
     include_budget_context: bool = True,
 ) -> tuple[list[Milestone], set[UUID], str, str]:
-    milestone_entities = _build_milestone_entities(milestones) if effective_parallel else []
+    milestone_entities = (
+        _build_milestone_entities(milestones)
+        if (effective_parallel or build_milestone_entities)
+        else []
+    )
     valid_milestone_ids = {UUID(str(m["milestone_id"])) for m in milestones}
     milestone_json = json.dumps(
         [
@@ -2029,6 +2067,7 @@ async def _evaluate_scenario(
     include_weekly: bool = True,
     include_budget_context: bool = True,
     parallel_critics_and_judge: bool | None = None,
+    decomposer_mode: str | None = None,
     apply_milestone_effort_allocator: bool = False,
     clarifier_provider_factory: ProviderFactory | None = None,
     milestone_planner_provider_factory: ProviderFactory | None = None,
@@ -2041,12 +2080,18 @@ async def _evaluate_scenario(
         if parallel_critics_and_judge is None
         else bool(parallel_critics_and_judge)
     )
+    effective_decomposer_mode = _resolve_decomposer_mode(
+        decomposer_mode,
+        use_live=use_live,
+        has_custom_decomposer_provider=decomposer_provider_factory is not None,
+    )
     availability = _build_availability(scenario["availability"])
     milestones = list(scenario.get("milestones", []))
     milestone_entities, valid_milestone_ids, milestone_json, user_prompt = _build_decomposer_inputs(
         scenario,
         milestones,
         effective_parallel=effective_parallel,
+        build_milestone_entities=(effective_decomposer_mode == "milestone_scoped"),
         include_budget_context=include_budget_context,
     )
 
@@ -2090,6 +2135,7 @@ async def _evaluate_scenario(
         trial_valid_milestone_ids = valid_milestone_ids
         trial_milestone_json = milestone_json
         trial_user_prompt = user_prompt
+        trial_goal: Goal | None = None
 
         if e2e:
             eval_user_id = generate_uuid7()
@@ -2125,6 +2171,7 @@ async def _evaluate_scenario(
                 result.clarifier_latencies_ms.append(
                     round((time.perf_counter() - c_t0) * 1000.0, 3)
                 )
+                trial_goal = clarified_goal
                 result.schema_repair_attempts += c_repairs
                 trial_p_tok += c_p_tok
                 trial_o_tok += c_o_tok
@@ -2136,6 +2183,7 @@ async def _evaluate_scenario(
                 result.clarifier_latencies_ms.append(
                     round((time.perf_counter() - c_t0) * 1000.0, 3)
                 )
+                trial_goal = clarified_goal
                 result.e2e_total_latencies_ms.append(
                     round((time.perf_counter() - e2e_t0) * 1000.0, 3)
                 )
@@ -2203,6 +2251,7 @@ async def _evaluate_scenario(
                     scenario,
                     trial_milestones,
                     effective_parallel=effective_parallel,
+                    build_milestone_entities=(effective_decomposer_mode == "milestone_scoped"),
                     clarification_summary=clarification_summary,
                     include_budget_context=include_budget_context,
                 )
@@ -2266,12 +2315,6 @@ async def _evaluate_scenario(
             if judge_timeout_seconds is not None
             else float(get_settings().tier3_judge_timeout_seconds)
         )
-        orchestrator = ProposalValidationGateOrchestrator(
-            llm_provider=provider,
-            enable_tier3_judge=effective_parallel,
-            tier3_timeout_seconds=effective_judge_timeout if effective_parallel else None,
-            workflow_repo=parallel_wf_repo if effective_parallel else None,
-        )
         t0 = time.perf_counter()
         step_start_idx = len(parallel_wf_repo.steps)
         proposal: dict[str, Any] = {}
@@ -2286,23 +2329,81 @@ async def _evaluate_scenario(
         trial_judge_status = "SKIPPED_NO_PROPOSAL"
 
         try:
-            gate_result = await orchestrator.generate_and_validate_proposal_with_retry(
-                system_prompt=decomposer_tpl.system_template,
-                user_prompt=trial_user_prompt,
-                response_schema=TaskProposalLLMOutput.model_json_schema(),
-                availability=availability,
-                valid_milestone_ids=trial_valid_milestone_ids,
-                start_date=date.fromisoformat(str(scenario["start_date"])),
-                current_roadmap_target_date=date.fromisoformat(str(scenario["target_date"])),
-                goal_title=str(scenario["goal"].get("title", "")),
-                learner_level=str(scenario.get("learner_level", "")),
-                milestone_summary=trial_milestone_json if effective_parallel else "",
-                milestones=trial_milestone_entities if effective_parallel else (),
-                thinking_level=decomposer_thinking_level or TASK_DECOMPOSER_SKILL.thinking_level,
-                deterministic_allocation=True,
-                max_retries=2,
-                prompt_template=decomposer_tpl,
-            )
+            start_d = date.fromisoformat(str(scenario["start_date"]))
+            target_d = date.fromisoformat(str(scenario["target_date"]))
+            if effective_decomposer_mode == "milestone_scoped":
+                scoped_goal = trial_goal or Goal(
+                    id=generate_uuid7(),
+                    user_id=generate_uuid7(),
+                    title=str(scenario["goal"].get("title", "Learning Goal")) or "Learning Goal",
+                    raw_description=str(scenario["goal"].get("raw_description", "")),
+                    target_date=target_d,
+                    prior_knowledge_level=str(scenario.get("learner_level", "INTERMEDIATE")),
+                )
+                scoped_roadmap_id = (
+                    trial_milestone_entities[0].roadmap_id
+                    if trial_milestone_entities
+                    else generate_uuid7()
+                )
+                scoped_roadmap = Roadmap(
+                    id=scoped_roadmap_id,
+                    user_id=scoped_goal.user_id,
+                    goal_id=scoped_goal.id,
+                    title=scoped_goal.title,
+                    description=scoped_goal.raw_description,
+                    start_date=start_d,
+                    target_date=target_d,
+                )
+                scoped_learner_profile = _build_eval_learner_profile(scenario)
+                scoped_decomposer = MilestoneScopedTaskDecomposer(
+                    llm_provider=provider,
+                    enable_tier3_judge=effective_parallel,
+                    tier3_timeout_seconds=effective_judge_timeout if effective_parallel else None,
+                    workflow_repo=parallel_wf_repo,
+                    user_id=scoped_goal.user_id,
+                    goal_id=scoped_goal.id,
+                    roadmap_id=scoped_roadmap.id,
+                    max_concurrency=get_settings().ai_decomposer_max_concurrency,
+                )
+                raw_cap = scenario.get("daily_workload_cap_minutes")
+                gate_result = await scoped_decomposer.decompose_and_validate(
+                    goal=scoped_goal,
+                    roadmap=scoped_roadmap,
+                    milestones=trial_milestone_entities,
+                    availability=availability,
+                    learner_profile=scoped_learner_profile,
+                    existing_tasks=scenario.get("existing_active_tasks")
+                    or scenario.get("existing_tasks")
+                    or (),
+                    start_date=start_d,
+                    reference_date=start_d,
+                    daily_workload_cap_minutes=int(raw_cap) if raw_cap is not None else None,
+                )
+            else:
+                orchestrator = ProposalValidationGateOrchestrator(
+                    llm_provider=provider,
+                    enable_tier3_judge=effective_parallel,
+                    tier3_timeout_seconds=effective_judge_timeout if effective_parallel else None,
+                    workflow_repo=parallel_wf_repo if effective_parallel else None,
+                )
+                gate_result = await orchestrator.generate_and_validate_proposal_with_retry(
+                    system_prompt=decomposer_tpl.system_template,
+                    user_prompt=trial_user_prompt,
+                    response_schema=TaskProposalLLMOutput.model_json_schema(),
+                    availability=availability,
+                    valid_milestone_ids=trial_valid_milestone_ids,
+                    start_date=start_d,
+                    current_roadmap_target_date=target_d,
+                    goal_title=str(scenario["goal"].get("title", "")),
+                    learner_level=str(scenario.get("learner_level", "")),
+                    milestone_summary=trial_milestone_json if effective_parallel else "",
+                    milestones=trial_milestone_entities if effective_parallel else (),
+                    thinking_level=decomposer_thinking_level
+                    or TASK_DECOMPOSER_SKILL.thinking_level,
+                    deterministic_allocation=True,
+                    max_retries=2,
+                    prompt_template=decomposer_tpl,
+                )
             attempts_used = max(1, int(gate_result.attempts_used))
             retries_used = max(0, attempts_used - 1)
             p_tok = int(gate_result.total_prompt_tokens or 0)
@@ -2352,7 +2453,8 @@ async def _evaluate_scenario(
             trial_exc = exc
 
         trial_steps = parallel_wf_repo.steps[step_start_idx:]
-        if trial_exc is not None and effective_parallel and p_tok == 0 and trial_steps:
+        track_wf_steps = effective_parallel or effective_decomposer_mode == "milestone_scoped"
+        if trial_exc is not None and track_wf_steps and p_tok == 0 and trial_steps:
             p_tok = sum(int(s.output_payload.get("prompt_tokens", 0) or 0) for s in trial_steps)
             o_tok = sum(
                 int(
@@ -2365,14 +2467,20 @@ async def _evaluate_scenario(
             )
             t_tok = sum(int(s.output_payload.get("thinking_tokens", 0) or 0) for s in trial_steps)
 
-        if effective_parallel:
-            decomposer_steps = [s for s in trial_steps if s.step_name == "TASK_DECOMPOSER"]
+        if track_wf_steps:
+            decomposer_steps = [
+                s
+                for s in trial_steps
+                if s.step_name == "TASK_DECOMPOSER" or s.step_name.startswith("TASK_DECOMPOSER_M")
+            ]
             judge_steps = [s for s in trial_steps if s.step_name == "PEDAGOGICAL_JUDGE"]
             result.schema_check_calls += max(1, len(decomposer_steps)) + len(judge_steps)
             result.schema_repair_attempts += sum(
                 int(s.output_payload.get("repair_attempts", 0) or 0) for s in trial_steps
             )
         else:
+            decomposer_steps = []
+            judge_steps = []
             result.schema_check_calls += attempts_used if trial_exc is None else 1
 
         elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 3)
@@ -2380,15 +2488,26 @@ async def _evaluate_scenario(
         if e2e:
             result.e2e_total_latencies_ms.append(round((time.perf_counter() - e2e_t0) * 1000.0, 3))
 
-        if effective_parallel:
-            decomposer_step_ms = [
-                max(0.0, (s.completed_at - s.started_at).total_seconds() * 1000.0)
-                for s in decomposer_steps
-                if s.started_at is not None and s.completed_at is not None
-            ]
-            result.decomposer_latencies_ms.append(
-                round(sum(decomposer_step_ms), 3) if decomposer_step_ms else elapsed_ms
-            )
+        if track_wf_steps:
+            if effective_decomposer_mode == "milestone_scoped":
+                dec_starts = [s.started_at for s in decomposer_steps if s.started_at is not None]
+                dec_ends = [s.completed_at for s in decomposer_steps if s.completed_at is not None]
+                if dec_starts and dec_ends:
+                    dec_wall_ms = max(
+                        0.0, (max(dec_ends) - min(dec_starts)).total_seconds() * 1000.0
+                    )
+                    result.decomposer_latencies_ms.append(round(dec_wall_ms, 3))
+                else:
+                    result.decomposer_latencies_ms.append(elapsed_ms)
+            else:
+                decomposer_step_ms = [
+                    max(0.0, (s.completed_at - s.started_at).total_seconds() * 1000.0)
+                    for s in decomposer_steps
+                    if s.started_at is not None and s.completed_at is not None
+                ]
+                result.decomposer_latencies_ms.append(
+                    round(sum(decomposer_step_ms), 3) if decomposer_step_ms else elapsed_ms
+                )
             cj_starts = [s.started_at for s in judge_steps if s.started_at is not None]
             cj_ends = [s.completed_at for s in judge_steps if s.completed_at is not None]
             if cj_starts and cj_ends:
@@ -2462,7 +2581,11 @@ async def _evaluate_scenario(
         judge_workflow_repo = _EvalWorkflowRepo()
         if judge_provider_factory is not None:
             judge_provider = judge_provider_factory(idx, scenario)
-            judge_timeout = judge_timeout_seconds if judge_timeout_seconds is not None else 5.0
+            judge_timeout = (
+                judge_timeout_seconds
+                if judge_timeout_seconds is not None
+                else TIER3_JUDGE_TIMEOUT_SECONDS
+            )
         elif use_live:
             judge_provider = LiteLLMAdapter()
             judge_timeout = (
@@ -2475,7 +2598,7 @@ async def _evaluate_scenario(
             judge_timeout = 0.01
         else:
             judge_provider = StubLLMAdapter()
-            judge_timeout = 5.0
+            judge_timeout = TIER3_JUDGE_TIMEOUT_SECONDS
 
         judge_orch = ProposalValidationGateOrchestrator(
             llm_provider=judge_provider,
@@ -2976,6 +3099,7 @@ async def run_planning_eval_suite(
     include_weekly: bool = True,
     include_budget_context: bool = True,
     parallel_critics_and_judge: bool | None = None,
+    decomposer_mode: str | None = None,
     apply_milestone_effort_allocator: bool = False,
     clarifier_provider_factory: ProviderFactory | None = None,
     milestone_planner_provider_factory: ProviderFactory | None = None,
@@ -2986,6 +3110,11 @@ async def run_planning_eval_suite(
     """Run the AI planning evaluation benchmark and return a PII-free metrics artifact."""
     scenarios = load_eval_dataset(dataset_path)
     use_live = bool(os.getenv("RUN_LIVE_AI_EVALS") == "1") if live is None else live
+    effective_decomposer_mode = _resolve_decomposer_mode(
+        decomposer_mode,
+        use_live=use_live,
+        has_custom_decomposer_provider=decomposer_provider_factory is not None,
+    )
     effective_trials = max(1, trials_per_goal)
     effective_concurrency = max(1, int(concurrency))
 
@@ -3011,6 +3140,7 @@ async def run_planning_eval_suite(
                 include_weekly=include_weekly,
                 include_budget_context=include_budget_context,
                 parallel_critics_and_judge=parallel_critics_and_judge,
+                decomposer_mode=effective_decomposer_mode,
                 apply_milestone_effort_allocator=apply_milestone_effort_allocator,
                 clarifier_provider_factory=clarifier_provider_factory,
                 milestone_planner_provider_factory=milestone_planner_provider_factory,
@@ -3040,6 +3170,7 @@ async def run_planning_eval_suite(
                     include_weekly=include_weekly,
                     include_budget_context=include_budget_context,
                     parallel_critics_and_judge=parallel_critics_and_judge,
+                    decomposer_mode=effective_decomposer_mode,
                     apply_milestone_effort_allocator=apply_milestone_effort_allocator,
                     clarifier_provider_factory=clarifier_provider_factory,
                     milestone_planner_provider_factory=milestone_planner_provider_factory,
@@ -3338,6 +3469,7 @@ async def run_planning_eval_suite(
         "schema_version": "1.0",
         "mode": "live" if use_live else "mock",
         "e2e": bool(e2e),
+        "decomposer_mode": effective_decomposer_mode,
         "dataset_size": len(scenarios),
         "trials_per_goal": effective_trials,
         "concurrency": effective_concurrency,
@@ -3493,6 +3625,12 @@ def parse_cli_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         help="Run Dual Critics and Tier 3 Judge in parallel inside orchestrator (default: enabled in live/e2e mode).",
     )
     parser.add_argument(
+        "--decomposer-mode",
+        choices=("milestone_scoped", "monolithic"),
+        default=None,
+        help="Task Decomposer architecture mode (default: milestone_scoped in live mode, monolithic in mock/stub mode).",
+    )
+    parser.add_argument(
         "--e2e",
         action="store_true",
         default=False,
@@ -3534,6 +3672,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             concurrency=args.concurrency,
             include_budget_context=args.include_budget_context,
             parallel_critics_and_judge=args.parallel_critics_judge,
+            decomposer_mode=args.decomposer_mode,
         )
     )
     print(json.dumps({k: v for k, v in res.items() if k != "per_case_outcomes"}, indent=2))

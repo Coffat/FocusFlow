@@ -1291,6 +1291,6 @@ async def test_execute_milestone_generation_threads_additional_context_and_effec
     assert prelim["commitment_alignment_status"] == "SIGNIFICANTLY_UNDER_COMMITMENT"
     # Soft advisory recorded in planning_metadata without triggering hard retry (only 1 LLM call!)
     assert any(
-        "MILESTONE_COMMITMENT_UNDER_UTILIZED" in w
+        "quỹ thời gian cam kết ban đầu" in w
         for w in rm_repo.roadmap.planning_metadata.get("advisory_warnings", [])
     )

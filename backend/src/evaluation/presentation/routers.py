@@ -108,7 +108,7 @@ async def list_milestone_proofs(
     try:
         return await use_case.execute(user_id, roadmap_id=roadmap_id, limit=limit)
     except EvaluationResourceNotFoundError as exc:
-        raise HTTPException(status_code=404, detail="Roadmap not found") from exc
+        raise HTTPException(status_code=404, detail="Không tìm thấy lộ trình học.") from exc
 
 
 @router.get(
@@ -125,7 +125,7 @@ async def list_due_concept_reviews(
     try:
         return await use_case.execute(user_id, roadmap_id=roadmap_id, limit=limit)
     except EvaluationResourceNotFoundError as exc:
-        raise HTTPException(status_code=404, detail="Roadmap not found") from exc
+        raise HTTPException(status_code=404, detail="Không tìm thấy lộ trình học.") from exc
 
 
 @router.get(
@@ -141,7 +141,7 @@ async def get_latest_milestone_proof(
     try:
         return await use_case.execute(user_id, milestone_id)
     except EvaluationResourceNotFoundError as exc:
-        raise HTTPException(status_code=404, detail="Milestone not found") from exc
+        raise HTTPException(status_code=404, detail="Không tìm thấy cột mốc học tập.") from exc
 
 
 @router.post(
@@ -174,7 +174,7 @@ async def generate_milestone_proof(
             },
         )
     except EvaluationResourceNotFoundError as exc:
-        raise HTTPException(status_code=404, detail="Milestone not found") from exc
+        raise HTTPException(status_code=404, detail="Không tìm thấy cột mốc học tập.") from exc
 
 
 @router.post(
@@ -206,7 +206,9 @@ async def submit_milestone_proof(
             content={"code": exc.code, "detail": exc.message},
         )
     except EvaluationResourceNotFoundError as exc:
-        raise HTTPException(status_code=404, detail="Proof not found") from exc
+        raise HTTPException(
+            status_code=404, detail="Không tìm thấy bài kiểm tra kiến thức."
+        ) from exc
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -237,7 +239,7 @@ async def generate_weekly_review(
             detail=str(exc),
         ) from exc
     except EvaluationResourceNotFoundError as exc:
-        raise HTTPException(status_code=404, detail="Roadmap not found") from exc
+        raise HTTPException(status_code=404, detail="Không tìm thấy lộ trình học.") from exc
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
@@ -261,7 +263,7 @@ async def generate_monthly_review(
             content={"code": exc.code, "message": exc.message, "detail": exc.message},
         )
     except EvaluationResourceNotFoundError as exc:
-        raise HTTPException(status_code=404, detail="Roadmap not found") from exc
+        raise HTTPException(status_code=404, detail="Không tìm thấy lộ trình học.") from exc
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
@@ -281,7 +283,7 @@ async def list_monthly_reviews(
     try:
         return await use_case.execute(user_id, roadmap_id=roadmap_id, limit=limit)
     except EvaluationResourceNotFoundError as exc:
-        raise HTTPException(status_code=404, detail="Roadmap not found") from exc
+        raise HTTPException(status_code=404, detail="Không tìm thấy lộ trình học.") from exc
 
 
 @router.get(
@@ -299,7 +301,7 @@ async def list_weekly_reviews(
     try:
         return await use_case.execute(user_id, roadmap_id=roadmap_id, limit=limit)
     except EvaluationResourceNotFoundError as exc:
-        raise HTTPException(status_code=404, detail="Roadmap not found") from exc
+        raise HTTPException(status_code=404, detail="Không tìm thấy lộ trình học.") from exc
 
 
 @router.get("/weekly-reviews/latest", response_model=WeeklyReviewResponseDTO)
@@ -311,7 +313,7 @@ async def latest_weekly_review(
     try:
         return await use_case.execute(user_id, roadmap_id=roadmap_id)
     except EvaluationResourceNotFoundError as exc:
-        raise HTTPException(status_code=404, detail="Weekly review not found") from exc
+        raise HTTPException(status_code=404, detail="Chưa có bản tổng kết tuần nào.") from exc
 
 
 @analytics_router.get(
@@ -328,7 +330,7 @@ async def get_analytics_summary(
     try:
         dto = await use_case.execute(user_id, roadmap_id=roadmap_id)
     except EvaluationResourceNotFoundError as exc:
-        raise HTTPException(status_code=404, detail="Roadmap not found") from exc
+        raise HTTPException(status_code=404, detail="Không tìm thấy lộ trình học.") from exc
     return AnalyticsSummaryResponse(
         total_focused_hours=dto.total_focused_hours,
         weekly_study_hours=dto.weekly_study_hours,
@@ -368,7 +370,7 @@ async def get_weekly_analytics(
     try:
         dto = await use_case.execute(user_id, week_start=week_start, roadmap_id=roadmap_id)
     except EvaluationResourceNotFoundError as exc:
-        raise HTTPException(status_code=404, detail="Roadmap not found") from exc
+        raise HTTPException(status_code=404, detail="Không tìm thấy lộ trình học.") from exc
     return AnalyticsWeeklyResponse(
         week_start=dto.week_start,
         week_end=dto.week_end,
@@ -420,7 +422,7 @@ async def get_evidence_timeline(
             offset=offset,
         )
     except EvaluationResourceNotFoundError as exc:
-        raise HTTPException(status_code=404, detail="Roadmap not found") from exc
+        raise HTTPException(status_code=404, detail="Không tìm thấy lộ trình học.") from exc
     return EvidenceTimelineResponse(
         items=[
             EvidenceSessionItemResponse(

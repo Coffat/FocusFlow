@@ -249,7 +249,8 @@ describe('ScheduleAdaptationDrawerComponent', () => {
 
     const genericError = el.querySelector('[data-testid="adaptation-drawer-error"]');
     expect(genericError).toBeTruthy();
-    expect(genericError?.textContent).toContain('ACTIVE_STUDY_SESSION_BLOCKS_PAUSE');
+    expect(genericError?.textContent).toContain('Đang có phiên học diễn ra nên không thể tạm dừng.');
+    expect(genericError?.textContent).not.toContain('ACTIVE_STUDY_SESSION_BLOCKS_PAUSE');
     expect(el.querySelector('[data-testid="domino-soft-overflow-panel"]')).toBeNull();
 
     // Closing drawer resets both

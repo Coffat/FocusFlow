@@ -444,7 +444,7 @@ class PlanningExecutionBridgeAdapter(PlanningExecutionBridgePort):
                         "task_index": w.get("task_index", 0),
                         "field": "scheduled_end",
                         "rule_code": "SOFT_OVERFLOW_CONFIRMATION_REQUIRED",
-                        "expected_bound": "Trong khung giờ rảnh hoặc xác nhận Soft Overflow <= 30 phút",
+                        "expected_bound": "Trong khung giờ rảnh hoặc xác nhận vượt quá tối đa 30 phút",
                         "actual_value": f"Tràn {w.get('overflow_minutes', 0)} phút",
                         "suggested_fix": str(w.get("message", "")),
                     }
@@ -462,7 +462,7 @@ class PlanningExecutionBridgeAdapter(PlanningExecutionBridgePort):
 
     async def _is_external_calendar_active(self, user_id: UUID) -> bool:
         cal_port = create_calendar_connection_query_port(self._session)
-        for provider in ("GOOGLE", "OUTLOOK", "LOCAL_MOCK"):
+        for provider in ("GOOGLE", "OUTLOOK"):
             snap = await cal_port.get_connection_snapshot(user_id=user_id, provider=provider)
             if snap is not None and snap.is_active:
                 return True

@@ -18,6 +18,7 @@ from src.planning.application.services.learning_resource_discovery import (
     GroundedResourceDiscoveryPort,
     canonicalize_resource_url,
     discover_curated_official_resources,
+    match_task_fallback_resources,
     validate_official_resource_url,
 )
 from src.planning.application.services.milestone_scoped_decomposer import (
@@ -37,6 +38,7 @@ from src.planning.infrastructure.adapters.grounded_resource_discovery import (
     reset_grounded_circuit_breakers,
 )
 from src.planning.infrastructure.repositories.sqlalchemy_knowledge_base_repository import (
+    VERIFIED_SEED_RESOURCES,
     InMemoryKnowledgeBaseRepository,
 )
 from src.planning.presentation.deps import get_grounded_resource_discovery
@@ -655,21 +657,7 @@ async def test_noop_adapter_and_settings_factory_selection(
         build_grounded_resource_discovery_from_settings(), NoOpGroundedResourceDiscoveryAdapter
     )
 
-    # 2. Mock provider -> NoOp
-    monkeypatch.setattr(
-        "src.planning.infrastructure.adapters.grounded_resource_discovery.get_settings",
-        lambda: SimpleNamespace(
-            environment="development",
-            llm_provider="mock",
-            llm_api_key="live-key",
-            ai_enable_grounded_resource_search=True,
-        ),
-    )
-    assert isinstance(
-        build_grounded_resource_discovery_from_settings(), NoOpGroundedResourceDiscoveryAdapter
-    )
-
-    # 3. Feature flag disabled -> NoOp
+    # 2. Feature flag disabled -> NoOp
     monkeypatch.setattr(
         "src.planning.infrastructure.adapters.grounded_resource_discovery.get_settings",
         lambda: SimpleNamespace(
@@ -1381,3 +1369,131 @@ async def test_no_negative_caching_on_error_timeout_or_empty_results() -> None:
     assert len(from_shared_mem) == 1
     assert mem_only_mock.await_count == 0
     assert adapter_mem.last_telemetry["cache_hit"] is True
+
+
+@pytest.mark.asyncio
+async def test_postgresql_acid_deadlock_never_receives_cross_domain_fallback_resources(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """WS1: PostgreSQL ACID/Deadlock tasks must never get Pandas, Angular, or Fluent Python links."""
+    import src.planning.application.services.milestone_scoped_decomposer as decomposer_mod
+
+    async def _always_live(url: str) -> bool:
+        del url
+        return True
+
+    monkeypatch.setattr(decomposer_mod, "verify_official_url_live", _always_live)
+
+    forbidden_titles = {
+        "Pandas Official Documentation",
+        "Angular 21 Docs: Standalone Components, Signals & Zoneless",
+        "Sách Fluent Python: Clear, Concise, and Effective Programming",
+    }
+
+    # 1. Direct match_task_fallback_resources against full VERIFIED_SEED_RESOURCES
+    pg_task = {
+        "task_id": "T-PG-1",
+        "title": "Xử lý giao dịch ACID và phòng tránh Deadlock trong bảng dữ liệu hiện đại",
+        "learning_objective": (
+            "Phân tích mức cô lập, khóa dòng, khóa bảng dữ liệu tài chính và kiểm chứng trong PostgreSQL"
+        ),
+        "description": (
+            "Thực hành tìm hiểu cách sử dụng MVCC, tối ưu truy vấn dữ liệu bảng và tái cấu trúc câu lệnh SQL."
+        ),
+        "concept_ids": [],
+    }
+    matched = match_task_fallback_resources(
+        pg_task,
+        VERIFIED_SEED_RESOURCES,
+        goal_title="Làm chủ PostgreSQL và tối ưu truy vấn",
+        limit=3,
+    )
+    matched_titles = {str(item.get("title") or "") for item in matched}
+    assert not (matched_titles & forbidden_titles)
+    assert all(
+        "postgresql" in str(item.get("title") or "").lower()
+        or str(item.get("domain") or "").lower() == "databases"
+        for item in matched
+    )
+
+    # Generic Vietnamese overlap with NO genuine domain match must return []
+    unrelated_task = {
+        "task_id": "T-GEN-1",
+        "title": "Phân tích dữ liệu bảng hiện đại trong thực hành tài chính mới",
+        "learning_objective": "Tổng quan cách làm và kiểm chứng dòng dữ liệu cơ bản",
+        "description": "Tìm hiểu cách sử dụng tài liệu chính thức nâng cao",
+        "concept_ids": [],
+    }
+    assert match_task_fallback_resources(unrelated_task, VERIFIED_SEED_RESOURCES, limit=3) == []
+
+    # 2. InMemoryKnowledgeBaseRepository query must not leak Pandas/Angular/Fluent Python
+    kb = InMemoryKnowledgeBaseRepository()
+    kb_hits = await kb.get_learning_resources_and_guidance(
+        query=(
+            "PostgreSQL ACID Transaction Deadlock xử lý dữ liệu bảng hiện đại "
+            "phân tích tài chính tối ưu cấu trúc"
+        ),
+        domain="databases",
+        limit=8,
+    )
+    kb_titles = {r.title for r in kb_hits}
+    assert not (kb_titles & forbidden_titles)
+
+    # 3. Poisoned cross-domain KB hits are filtered and do not suppress Tier 1 Curated Catalog
+    class _CrossDomainNoiseKB:
+        async def get_learning_resources_and_guidance(
+            self,
+            *,
+            query: str | None = None,
+            concept_ids: tuple[str, ...] | list[str] = (),
+            domain: str | None = None,
+            limit: int = 8,
+        ) -> list[LearningResource]:
+            del query, concept_ids, domain, limit
+            return [
+                LearningResource(
+                    resource_id="res-pandas-noise",
+                    title="Pandas Official Documentation",
+                    url="https://pandas.pydata.org/docs/",
+                    type="DOCS",
+                    domain="python",
+                    concept_id="py-pandas",
+                    description="Xử lý dữ liệu bảng hiện đại trong Python",
+                ),
+                LearningResource(
+                    resource_id="res-angular-noise",
+                    title="Angular 21 Docs: Standalone Components, Signals & Zoneless",
+                    url="https://angular.dev/guide/signals",
+                    type="DOCS",
+                    domain="frontend",
+                    concept_id="fe-angular-signals",
+                    description="Tài liệu thực hành frontend hiện đại",
+                ),
+                LearningResource(
+                    resource_id="res-fluent-noise",
+                    title="Sách Fluent Python: Clear, Concise, and Effective Programming",
+                    url="https://www.oreilly.com/library/view/fluent-python-2nd/9781492056348/",
+                    type="BOOK",
+                    domain="python",
+                    concept_id="py-fluent-python",
+                    description="Kiến trúc dữ liệu và thực hành nâng cao",
+                ),
+            ]
+
+    pg_milestone = _make_milestone(
+        title="Giao dịch ACID, MVCC & Xử lý Deadlock trong bảng dữ liệu hiện đại",
+        learning_outcomes=(
+            "Phân tích khóa bảng, khóa dòng và tránh Deadlock trong hệ thống tài chính",
+        ),
+    )
+    decomposer = MilestoneScopedTaskDecomposer(
+        llm_provider=StubLLMAdapter(),
+        knowledge_base=_CrossDomainNoiseKB(),  # type: ignore[arg-type]
+    )
+    prefetched = await decomposer._prefetch_resources_for_milestones(
+        [pg_milestone],
+        goal_title="Làm chủ PostgreSQL từ cơ bản đến nâng cao",
+    )
+    prefetched_titles = {r.title for r in prefetched[pg_milestone.id]}
+    assert not (prefetched_titles & forbidden_titles)
+    assert "PostgreSQL Official Documentation" in prefetched_titles

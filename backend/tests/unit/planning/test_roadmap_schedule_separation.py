@@ -348,7 +348,11 @@ async def test_ai_proposal_is_rejected_when_target_date_has_no_capacity() -> Non
     assert partial_res.is_partial_schedule is True
     assert partial_res.scheduled_tasks_count == 1
     assert partial_res.unscheduled_tasks_count == 1
-    assert "DEADLINE_CAPACITY_EXCEEDED" in str(
+    assert (
+        partial_res.unscheduled_tasks[0].get("unscheduled_diagnostic", {}).get("reason_code")
+        == "TOTAL_EFFORT_EXCEEDS_HARD_CAPACITY"
+    )
+    assert "Không đủ thời gian rảnh" in str(
         partial_res.unscheduled_tasks[0].get("unscheduled_reason", "")
     )
 

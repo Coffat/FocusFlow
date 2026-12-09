@@ -81,7 +81,7 @@ import { normalizeTaskResources } from '../../../shared/components/task-resource
                   @case ('domino_proposal') {
                     <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">
                       <lucide-icon name="zap" [size]="12" class="text-amber-600"></lucide-icon>
-                      <span>Đề xuất Domino Shift</span>
+                      <span>Đề xuất điều chỉnh lịch</span>
                     </span>
                   }
                   @case ('university') {
@@ -181,7 +181,7 @@ import { normalizeTaskResources } from '../../../shared/components/task-resource
                 Mục tiêu & Nội dung phiên học
               </div>
               <div class="p-3 rounded-xl bg-neutral-50/70 border border-neutral-200/60 text-xs text-neutral-700 leading-relaxed">
-                {{ b.description || 'Phiên học tập tập trung theo lộ trình cá nhân hóa, tối ưu theo phương pháp tự điều hòa học tập (SRL Zimmerman).' }}
+                {{ b.description || 'Phiên học tập trung theo lộ trình cá nhân hóa và nhịp độ học tập của bạn.' }}
               </div>
             </div>
 

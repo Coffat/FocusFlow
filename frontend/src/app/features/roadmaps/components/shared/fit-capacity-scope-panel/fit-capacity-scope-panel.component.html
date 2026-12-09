@@ -15,7 +15,7 @@
         </span>
         <div class="space-y-1">
           <h3 class="text-sm sm:text-base font-semibold text-[var(--destructive)]">
-            Không đủ quỹ thời gian khả dụng cho cột mốc nền tảng (PRELIMINARY_UNSCHEDULABLE)
+            Không đủ quỹ thời gian khả dụng cho chặng học nền tảng
           </h3>
           <p class="text-xs sm:text-sm text-[var(--foreground)] leading-relaxed">
             {{
@@ -75,7 +75,7 @@
           class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--accent)] text-[var(--foreground)] no-underline transition-colors"
         >
           <span class="material-symbols-outlined text-[15px]" aria-hidden="true">calendar_month</span>
-          <span>Mở cấu hình giờ rảnh (Availability)</span>
+          <span>Mở cấu hình giờ rảnh</span>
         </a>
       </div>
     }
@@ -97,13 +97,13 @@
             class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold border border-[var(--primary)]/30 bg-[var(--primary)]/10 text-[var(--primary)]"
           >
             <span class="material-symbols-outlined text-[14px]" aria-hidden="true">verified_user</span>
-            <span>Đề xuất thu gọn phạm vi (FIT_CAPACITY) &bull; v{{ effectiveVersion() }}</span>
+            <span>Đề xuất thu gọn vừa quỹ giờ &bull; v{{ effectiveVersion() }}</span>
           </span>
 
           @if (isScopeApproved()) {
             <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border border-[var(--primary)]/30 bg-[var(--primary)]/10 text-[var(--primary)]">
               <span class="material-symbols-outlined text-[14px]" aria-hidden="true">check_circle</span>
-              <span>Đã xác nhận phạm vi (APPROVED_BY_LEARNER)</span>
+              <span>Đã xác nhận phạm vi</span>
             </span>
           } @else {
             <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border border-amber-600/35 bg-amber-500/10 text-amber-800 dark:text-amber-300">
@@ -140,7 +140,7 @@
           </span>
         </div>
         <div class="rounded-lg border border-[var(--border)] bg-[var(--muted)]/40 p-3">
-          <span class="block text-[11px] text-[var(--muted-foreground)]">Phạm vi giữ lại (FIT_CAPACITY)</span>
+          <span class="block text-[11px] text-[var(--muted-foreground)]">Phạm vi giữ lại</span>
           <span class="font-mono font-semibold text-sm text-[var(--primary)]">
             {{ formatMinutes(pf.normalized_planned_total_minutes) }}
           </span>
@@ -188,7 +188,7 @@
         <div class="flex items-center justify-between gap-2">
           <h4 class="text-xs font-semibold text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
             <span class="material-symbols-outlined text-[16px]" aria-hidden="true">schedule</span>
-            <span>Nội dung hoãn lại (PENDING) ({{ deferredScope().length }})</span>
+            <span>Nội dung tạm hoãn sau ({{ deferredScope().length }})</span>
           </h4>
         </div>
         @if (deferredScope().length === 0) {
@@ -232,7 +232,7 @@
           <span>
             Tôi hiểu và xác nhận thu gọn phạm vi theo phiên bản
             <strong class="font-mono">v{{ effectiveVersion() }}</strong>
-            (các cột mốc hoãn lại giữ trạng thái <strong class="font-mono">PENDING</strong>).
+            (các chặng hoãn lại sẽ tạm giữ để học sau).
           </span>
         </label>
 
@@ -245,7 +245,7 @@
             class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-[#246B4A] hover:bg-[#1B5338] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-semibold transition-colors cursor-pointer"
           >
             <span class="material-symbols-outlined text-[16px]" aria-hidden="true">verified</span>
-            <span>Xác nhận FIT_CAPACITY (v{{ effectiveVersion() }}) &amp; Phê duyệt</span>
+            <span>Xác nhận thu gọn (v{{ effectiveVersion() }}) &amp; Phê duyệt</span>
           </button>
 
           <button
@@ -256,14 +256,14 @@
             class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--accent)] disabled:opacity-50 disabled:cursor-not-allowed text-[var(--foreground)] text-xs font-semibold transition-colors cursor-pointer"
           >
             <span class="material-symbols-outlined text-[16px]" aria-hidden="true">auto_awesome</span>
-            <span>Sinh lại cột mốc theo FIT_CAPACITY</span>
+            <span>Sinh lại chặng vừa quỹ giờ</span>
           </button>
         </div>
       </div>
     } @else {
       <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
         <span class="text-xs text-[var(--muted-foreground)]">
-          Phạm vi FIT_CAPACITY phiên bản v{{ effectiveVersion() }} đã được phê duyệt.
+          Phạm vi thu gọn phiên bản v{{ effectiveVersion() }} đã được phê duyệt.
         </span>
         <button
           type="button"
@@ -273,7 +273,7 @@
           class="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-full border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--accent)] disabled:opacity-50 disabled:cursor-not-allowed text-[var(--foreground)] text-xs font-medium transition-colors cursor-pointer"
         >
           <span class="material-symbols-outlined text-[15px]" aria-hidden="true">refresh</span>
-          <span>Sinh lại theo FIT_CAPACITY</span>
+          <span>Sinh lại vừa quỹ giờ</span>
         </button>
       </div>
     }

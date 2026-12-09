@@ -21,6 +21,7 @@ from src.account.domain.exceptions.billing import (
     PaymentMethodUnavailableError,
     PaymentTransactionNotFoundError,
 )
+from src.account.presentation.admin_ai_config_router import router as admin_ai_config_router
 from src.account.presentation.admin_billing_router import router as admin_billing_router
 from src.account.presentation.admin_dashboard_router import router as admin_dashboard_router
 from src.account.presentation.admin_users_router import router as admin_users_router
@@ -318,6 +319,7 @@ def create_app() -> FastAPI:
     app.include_router(auth_router)
     app.include_router(billing_router)
     app.include_router(admin_billing_router)
+    app.include_router(admin_ai_config_router)
     app.include_router(admin_users_router)
     app.include_router(admin_dashboard_router)
     app.include_router(calendar_router)

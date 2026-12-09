@@ -79,7 +79,7 @@ class Task(AggregateRoot):
             self.task_kind = TaskKind(self.task_kind)
         if not self.title or not self.title.strip():
             raise ExecutionDomainError(
-                message="Tiêu đề nhiệm vụ (title) không được để trống.",
+                message="Tiêu đề nhiệm vụ không được để trống.",
                 code="INVALID_TASK_TITLE",
             )
         self.title = self.title.strip()
@@ -108,7 +108,7 @@ class Task(AggregateRoot):
             )
         if start is not None and end is not None and end <= start:
             raise ExecutionDomainError(
-                message="Giờ kết thúc (scheduled_end) phải sau giờ bắt đầu (scheduled_start).",
+                message="Giờ kết thúc phải sau giờ bắt đầu.",
                 code="INVALID_TASK_TIME_BOUNDS",
             )
 
@@ -139,7 +139,7 @@ class Task(AggregateRoot):
             cleaned = title.strip()
             if not cleaned:
                 raise ExecutionDomainError(
-                    message="Tiêu đề nhiệm vụ (title) không được để trống.",
+                    message="Tiêu đề nhiệm vụ không được để trống.",
                     code="INVALID_TASK_TITLE",
                 )
             self.title = cleaned
@@ -155,7 +155,7 @@ class Task(AggregateRoot):
     def mark_in_progress(self, now: datetime) -> None:
         if self.status in (TaskStatus.COMPLETED, TaskStatus.CANCELLED):
             raise InvalidTaskStateError(
-                f"Không thể bắt đầu phiên học cho nhiệm vụ ở trạng thái '{self.status.value}'."
+                "Không thể bắt đầu phiên học cho nhiệm vụ đã hoàn thành hoặc đã hủy."
             )
         self.status = TaskStatus.IN_PROGRESS
         self.updated_at = now
@@ -170,7 +170,7 @@ class Task(AggregateRoot):
 
     def reopen(self, now: datetime) -> None:
         if self.status != TaskStatus.COMPLETED:
-            raise InvalidTaskStateError("Chỉ có thể mở lại nhiệm vụ đang ở trạng thái COMPLETED.")
+            raise InvalidTaskStateError("Chỉ có thể mở lại nhiệm vụ đã hoàn thành.")
         self.status = TaskStatus.TODO
         self.completed_at = None
         self.updated_at = now
@@ -178,7 +178,7 @@ class Task(AggregateRoot):
     def return_to_backlog(self, now: datetime) -> None:
         if self.status in (TaskStatus.COMPLETED, TaskStatus.CANCELLED):
             raise InvalidTaskStateError(
-                f"Không thể đưa nhiệm vụ trạng thái '{self.status.value}' về Backlog."
+                "Không thể đưa nhiệm vụ đã hoàn thành hoặc đã hủy về danh sách chờ."
             )
         self.status = TaskStatus.TODO
         self.scheduled_date = None
@@ -202,9 +202,7 @@ class Task(AggregateRoot):
         can deduct weekly reschedule budget).
         """
         if self.status in (TaskStatus.COMPLETED, TaskStatus.CANCELLED):
-            raise InvalidTaskStateError(
-                f"Không thể dời lịch nhiệm vụ ở trạng thái '{self.status.value}'."
-            )
+            raise InvalidTaskStateError("Không thể dời lịch nhiệm vụ đã hoàn thành hoặc đã hủy.")
         if self.is_stalled() and not allow_stalled_commitment:
             raise TaskStalledInterventionRequiredError()
 

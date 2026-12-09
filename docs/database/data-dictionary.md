@@ -966,3 +966,23 @@
 | `idx_milestone_proofs_corrective_task_id` | `milestone_proofs` | `(corrective_task_id)` | B-Tree Partial | `WHERE corrective_task_id IS NOT NULL` | Tra cứu và bảo vệ khóa ngoại tới bài học bổ trợ được chỉ định sau kiểm chứng. |
 | `idx_workflow_runs_goal_id` | `workflow_runs` | `(goal_id)` | B-Tree Partial | `WHERE goal_id IS NOT NULL` | Truy vấn các luồng workflow phân tán gắn với một mục tiêu học tập cụ thể. |
 | `idx_workflow_step_executions_ai_log_id` | `workflow_step_executions` | `(ai_usage_log_id)` | B-Tree Partial | `WHERE ai_usage_log_id IS NOT NULL` | Tra cứu liên kết giữa bước thực thi workflow và bản ghi kiểm toán cuộc gọi LLM. |
+# Phụ lục WP6 — ai_provider_configs (migration 0021)
+
+Đã được duyệt thêm ngày 04/12/2026; migration chuẩn bị sau 0020, chưa chạy/dump PostgreSQL trong phiên này. Các con số 35 bảng trong tài liệu baseline cũ chưa được đồng bộ toàn bộ; migration/ORM hiện hành cần đối soát bằng dump trước khi nghiệm thu. Không sửa tay schema.sql.
+
+| Cột | Kiểu | Ràng buộc / ý nghĩa |
+|---|---|---|
+| id | UUID | PK, UUIDv7 từ application composition root |
+| provider | VARCHAR(30) | NOT NULL, CHECK gemini/openai/anthropic |
+| base_url | VARCHAR(2048) | Nullable; guard HTTPS/IP/DNS ở cấu hình production |
+| api_key_encrypted | TEXT | Nullable; Fernet ciphertext bằng FERNET_KEY |
+| api_key_last4 | VARCHAR(4) | Nullable; phần duy nhất của key được trả API |
+| model | VARCHAR(200) | NOT NULL |
+| model_low / model_medium / model_high | VARCHAR(200) | Nullable; fallback model chung |
+| thinking_control | VARCHAR(30) | NOT NULL, CHECK model_suffix/param |
+| is_active | BOOLEAN | NOT NULL; unique partial index uq_ai_provider_config_active WHERE is_active |
+| version | INTEGER | NOT NULL, >0; tăng qua use case với lock/version check |
+| updated_by_user_id | UUID | NOT NULL; không FK sang account |
+| created_at / updated_at | TIMESTAMPTZ | NOT NULL; lưu UTC |
+
+Lịch sử append-only ở mức use case: bản cũ chỉ đổi is_active=false, bản mới có ID/version riêng. Bảng khởi tạo rỗng, không seed cấu hình. Migration 0022 thêm input_price_per_million, cached_input_price_per_million, output_price_per_million NUMERIC(18,8) NULL. CHECK cả ba NULL hoặc đủ ba giá 0..1000000; không có giá vẫn cho lưu UNPRICED theo quyết định 04/12/2026. Không thêm bảng; chưa chạy migration/dump thật.

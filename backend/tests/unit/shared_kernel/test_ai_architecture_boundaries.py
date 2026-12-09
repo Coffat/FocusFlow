@@ -12,8 +12,6 @@ _ALLOWED_GENERATE_STRUCTURED_CALLERS: frozenset[str] = frozenset(
         "shared_kernel/application/harness/execution_manager.py",
         "shared_kernel/infrastructure/external_ai/circuit_breaker.py",
         "shared_kernel/infrastructure/external_ai/litellm_adapter.py",
-        # The offline adapter streams chunks from its own deterministic response.
-        "shared_kernel/infrastructure/external_ai/mock_llm_adapter.py",
     }
 )
 
