@@ -8,8 +8,8 @@ ENV PYTHONUNBUFFERED=1
 ENV UV_PROJECT_ENVIRONMENT="/opt/venv"
 ENV PATH="/opt/venv/bin:$PATH"
 
-# Install supervisor
-RUN apt-get update && apt-get install -y --no-install-recommends supervisor && rm -rf /var/lib/apt/lists/*
+# Install supervisor and apply Debian security patches
+RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends supervisor && rm -rf /var/lib/apt/lists/*
 
 # Copy project specification files
 COPY pyproject.toml uv.lock README.md ./
