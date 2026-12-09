@@ -1,0 +1,195 @@
+{
+  "cap_usd": 7.5,
+  "soft_stop_usd": 7.125,
+  "total_usd": 4.368548,
+  "remaining_usd": 3.131452,
+  "soft_stopped": false,
+  "capped": false,
+  "total_calls": 613,
+  "total_prompt_tokens": 1644041,
+  "total_output_tokens": 947443,
+  "total_thinking_tokens": 602691,
+  "pricing_usd_per_1m": {
+    "input": 0.3,
+    "output_and_thinking": 2.5
+  },
+  "buckets_usd": {
+    "planning_usd": 2.989855,
+    "prove_usd": 0.435077,
+    "review_usd": 0.334155,
+    "judge_usd": 0.469102,
+    "sim_usd": 0.140357,
+    "other_usd": 0.0
+  },
+  "by_stage": {
+    "layer1_milestone": {
+      "calls": 38,
+      "prompt_tokens": 217644,
+      "output_tokens": 195650,
+      "thinking_tokens": 120710,
+      "usd": 0.8561932,
+      "errors": 0,
+      "models": {
+        "gemini-4-hydrogen-medium": 38
+      }
+    },
+    "layer2_decomposer": {
+      "calls": 280,
+      "prompt_tokens": 908607,
+      "output_tokens": 528645,
+      "thinking_tokens": 215787,
+      "usd": 2.1336621,
+      "errors": 58,
+      "models": {
+        "gemini-4-hydrogen-low": 223,
+        "gemini-4-hydrogen-medium": 57
+      }
+    },
+    "layer3_prove_gen": {
+      "calls": 27,
+      "prompt_tokens": 37707,
+      "output_tokens": 38133,
+      "thinking_tokens": 21217,
+      "usd": 0.1596871,
+      "errors": 1,
+      "models": {
+        "gemini-4-hydrogen-low": 27
+      }
+    },
+    "sim_prove_strong": {
+      "calls": 27,
+      "prompt_tokens": 20581,
+      "output_tokens": 16376,
+      "thinking_tokens": 22268,
+      "usd": 0.1027843,
+      "errors": 0,
+      "models": {
+        "gemini-4-hydrogen-low": 27
+      }
+    },
+    "sim_prove_superficial": {
+      "calls": 23,
+      "prompt_tokens": 13690,
+      "output_tokens": 5691,
+      "thinking_tokens": 8139,
+      "usd": 0.038682,
+      "errors": 0,
+      "models": {
+        "gemini-4-hydrogen-low": 23
+      }
+    },
+    "layer3_prove_grade": {
+      "calls": 56,
+      "prompt_tokens": 102563,
+      "output_tokens": 55935,
+      "thinking_tokens": 34850,
+      "usd": 0.2577314,
+      "errors": 5,
+      "models": {
+        "gemini-4-hydrogen-low": 56
+      }
+    },
+    "layer4_weekly_review": {
+      "calls": 51,
+      "prompt_tokens": 80330,
+      "output_tokens": 55727,
+      "thinking_tokens": 35711,
+      "usd": 0.252694,
+      "errors": 4,
+      "models": {
+        "gemini-4-hydrogen-low": 51
+      }
+    },
+    "layer5_monthly_review": {
+      "calls": 24,
+      "prompt_tokens": 24180,
+      "output_tokens": 15943,
+      "thinking_tokens": 9465,
+      "usd": 0.070774,
+      "errors": 10,
+      "models": {
+        "gemini-4-hydrogen-low": 24
+      }
+    },
+    "judge_roadmap": {
+      "calls": 28,
+      "prompt_tokens": 106739,
+      "output_tokens": 14742,
+      "thinking_tokens": 75446,
+      "usd": 0.2574917,
+      "errors": 0,
+      "models": {
+        "gemini-4-hydrogen-high": 28
+      }
+    },
+    "edge_prove_grade": {
+      "calls": 16,
+      "prompt_tokens": 3699,
+      "output_tokens": 1556,
+      "thinking_tokens": 901,
+      "usd": 0.0072522,
+      "errors": 14,
+      "models": {
+        "gemini-4-hydrogen-low": 2,
+        "gemini-3.5-flash": 14
+      }
+    },
+    "edge_weekly_review": {
+      "calls": 7,
+      "prompt_tokens": 1769,
+      "output_tokens": 1081,
+      "thinking_tokens": 606,
+      "usd": 0.0047482,
+      "errors": 6,
+      "models": {
+        "gemini-4-hydrogen-low": 1,
+        "gemini-3.5-flash": 6
+      }
+    },
+    "edge_monthly_review": {
+      "calls": 7,
+      "prompt_tokens": 1783,
+      "output_tokens": 1308,
+      "thinking_tokens": 854,
+      "usd": 0.0059399,
+      "errors": 6,
+      "models": {
+        "gemini-4-hydrogen-low": 1,
+        "gemini-3.5-flash": 6
+      }
+    },
+    "judge_eval_loop": {
+      "calls": 23,
+      "prompt_tokens": 122444,
+      "output_tokens": 15357,
+      "thinking_tokens": 54594,
+      "usd": 0.2116107,
+      "errors": 0,
+      "models": {
+        "gemini-4-hydrogen-high": 23
+      }
+    },
+    "sim_prove_fake": {
+      "calls": 4,
+      "prompt_tokens": 2305,
+      "output_tokens": 1299,
+      "thinking_tokens": 2143,
+      "usd": 0.0092965,
+      "errors": 0,
+      "models": {
+        "gemini-4-hydrogen-low": 4
+      }
+    },
+    "edge_prove_gen": {
+      "calls": 2,
+      "prompt_tokens": 0,
+      "output_tokens": 0,
+      "thinking_tokens": 0,
+      "usd": 0.0,
+      "errors": 2,
+      "models": {
+        "gemini-3.5-flash": 2
+      }
+    }
+  }
+}

@@ -86,6 +86,12 @@ if [[ -z "$DUMP_FILE" || -z "$TARGET_DB" ]]; then
   exit 2
 fi
 
+# The target is interpolated in CREATE DATABASE and the existence query below.
+if ! [[ "$TARGET_DB" =~ ^[A-Za-z_][A-Za-z0-9_]{0,62}$ ]]; then
+  echo 'ERROR: Target database must be a PostgreSQL identifier (1–63 safe characters).' >&2
+  exit 2
+fi
+
 if [[ ! -f "$DUMP_FILE" ]]; then
   echo "ERROR: Dump file not found: ${DUMP_FILE}" >&2
   exit 1
@@ -136,13 +142,24 @@ elif [[ -z "$PG_CONTAINER" ]]; then
   USE_DOCKER=0
 fi
 
+if [[ "$USE_DOCKER" -eq 0 && -n "${DATABASE_URL:-}" ]]; then
+  connection_file="$(mktemp)"
+  trap 'rm -f "$connection_file"' EXIT
+  script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  python3 "$script_dir/postgres_env.py" > "$connection_file"
+  while IFS= read -r -d '' field && IFS= read -r -d '' value; do
+    export "$field=$value"
+  done < "$connection_file"
+  rm -f "$connection_file"
+fi
+
 run_psql() {
   local db="$1"
   shift
   if [[ "$USE_DOCKER" -eq 1 ]]; then
     docker exec -i "$PG_CONTAINER" psql -U "$PGUSER" -d "$db" "$@"
   else
-    psql -U "$PGUSER" -d "$db" "$@"
+    psql -v ON_ERROR_STOP=1 -U "$PGUSER" -d "$db" "$@"
   fi
 }
 
