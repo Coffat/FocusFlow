@@ -95,7 +95,10 @@ jobs:
         working-directory: frontend
       - run: pnpm exec playwright install --with-deps chromium
         working-directory: frontend
-      - run: docker compose -f docker-compose.yml -f docker-compose.e2e.yml up -d --build
+      - name: Start E2E stack
+        run: |
+          export CALENDAR_ENCRYPTION_KEY="$(python3 -c 'import os,base64; print(base64.urlsafe_b64encode(os.urandom(32)).decode())')"
+          docker compose -f docker-compose.yml -f docker-compose.e2e.yml up -d --build
       - name: Wait for backend and frontend
         run: |
           for attempt in $(seq 1 60); do

@@ -13,6 +13,170 @@
 ## EVAL-01
 
 ### 1. Mục tiêu & Ràng buộc Đầu vào
+- **Tiêu đề:** Hệ thống hóa Luật Doanh nghiệp 2020, Luật Đầu tư, Thương mại, Lao động & Giải quyết Tranh chấp M&A
+- **Mô tả:** Nắm trọn bộ pháp luật kinh doanh Việt Nam trong 4 tuần cho người mới bắt đầu: Luật Doanh nghiệp 2020 (các loại hình công ty TNHH/Cổ phần, quản trị nội bộ, thẩm quyền ĐHĐCĐ/HĐQT, giao dịch với người có liên quan), Luật Đầu tư 2020 (ngành nghề có điều kiện, IRC/ERC), Luật Thương mại (hợp đồng mua bán, chế tài phạt vi phạm/bồi thường), Bộ luật Lao động 2019 (HĐLĐ, kỷ luật, chấm dứt hợp đồng) và tố tụng trọng tài thương mại M&A.
+- **Trình độ:** BEGINNER | **Thời hạn:** 2026-12-14 → 2027-01-11 | **Phiên tối ưu:** 60 phút
+
+### 2. Tầng 1 — Cột mốc (Milestones)
+- **#1 Loại hình doanh nghiệp & Gia nhập thị trường** (150 phút) — Outcomes: Phân biệt công ty TNHH một/hai thành viên và cổ phần; Lập bảng so sánh điều kiện cấp ERC và IRC; Xác định cấu trúc vốn điều lệ và cổ phần
+- **#2 Quản trị công ty & Giao dịch với người có liên quan** (210 phút) — Outcomes: Lập bảng phân định thẩm quyền ĐHĐCĐ, HĐQT, Giám đốc; Xác định tỷ lệ biểu quyết thông qua nghị quyết; Kiểm tra điều kiện chấp thuận giao dịch liên quan
+- **#3 Hợp đồng mua bán hàng hóa & Chế tài thương mại** (150 phút) — Outcomes: Đọc hiểu điều khoản giao hàng, chuyển rủi ro cơ bản; Phân biệt phạt vi phạm và bồi thường thiệt hại; Xác định căn cứ miễn trách nhiệm do bất khả kháng
+- **#4 Hợp đồng lao động, Kỷ luật & Chấm dứt hợp đồng** (120 phút) — Outcomes: Phân biệt các loại hợp đồng lao động theo BLLĐ 2019; Nắm đúng trình tự, thời hiệu xử lý kỷ luật; Tính đúng thời hạn báo trước khi chấm dứt HĐLĐ
+- **#5 Phân tích tình huống tranh chấp quản trị công ty** (180 phút) — Outcomes: Xác định điều luật áp dụng cho tranh chấp cổ đông; Phân tích hiệu lực nghị quyết ĐHĐCĐ bị khởi kiện; Đề xuất phương án xử lý vi phạm nghĩa vụ quản lý
+
+### 3. Tầng 2 — Nhiệm vụ & Học liệu mẫu (Tasks & Resources)
+- `[THEORY]` **Hệ thống hóa pháp lý các loại hình doanh nghiệp và cấu trúc vốn** (75 phút, ngày `2026-12-15`) — Tiêu chí: Ghi chú đầy đủ các điều luật trọng tâm của Luật Doanh nghiệp 2020 về 3 loại hình doanh nghiệp và phân biệt được vốn điều lệ với các loại cổ phần. | Học liệu: https://www.postgresqltutorial.com/
+- `[PRACTICE]` **Lập bảng so sánh loại hình doanh nghiệp và điều kiện cấp ERC, IRC** (75 phút, ngày `2026-12-19`) — Tiêu chí: Hoàn thành bảng so sánh 3 loại hình doanh nghiệp (tiêu chí: số lượng thành viên/cổ đông, trách nhiệm hữu hạn, khả năng huy động vốn, cấu trúc vốn) và bảng đối chiếu điều kiện cấp ERC và IRC. | Học liệu: https://www.postgresqltutorial.com/
+- `[THEORY]` **Hệ thống hóa thẩm quyền ĐHĐCĐ, HĐQT, Giám đốc & Tỷ lệ biểu quyết** (60 phút, ngày `2026-12-22`) — Tiêu chí: Hoàn thành bảng so sánh phân định thẩm quyền giữa ĐHĐCĐ, HĐQT, Giám đốc và ghi chú chính xác các mốc tỷ lệ biểu quyết (50%, 65%, v.v.). | Học liệu: https://www.postgresqltutorial.com/
+- `[THEORY]` **Điều kiện chấp thuận giao dịch với người có liên quan** (60 phút, ngày `2026-12-24`) — Tiêu chí: Liệt kê đầy đủ các nhóm người có liên quan và lập sơ đồ điều kiện chấp thuận giao dịch theo ngưỡng giá trị tài sản.
+- `[PRACTICE]` **Thực hành giải bài tập tình huống thẩm quyền & giao dịch liên quan** (90 phút, ngày `2026-12-26`) — Tiêu chí: Giải đúng 3 bài tập tình huống xác định thẩm quyền phê duyệt nghị quyết và kiểm tra điều kiện chấp thuận giao dịch liên quan.
+- `[THEORY]` **Hệ thống hóa Luật Thương mại 2005 và lập bảng so sánh chế tài hợp đồng** (60 phút, ngày `2026-12-29`) — Tiêu chí: Hoàn thành ghi chú tóm tắt các điều khoản cốt lõi của Luật Thương mại 2005 (giao hàng, chuyển rủi ro, bất khả kháng) và 1 bảng so sánh phạt vi phạm với bồi thường thiệt hại theo các tiêu chí: căn cứ áp dụng, mức giới hạn tối đa, nghĩa vụ chứng minh thiệt hại và khả năng áp dụng đồng thời. | Học liệu: https://www.postgresqltutorial.com/
+- `[PRACTICE]` **Thực hành rà soát và sửa lỗi hợp đồng mua bán hàng hóa mẫu** (90 phút, ngày `2026-12-31`) — Tiêu chí: Hoàn thành bản rà soát và sửa lỗi 1 hợp đồng mua bán mẫu, chỉ rõ các điểm sai hoặc thiếu sót về điều khoản giao hàng/chuyển rủi ro, mức phạt vi phạm vượt trần luật định, điều kiện bồi thường thiệt hại và phạm vi bất khả kháng kèm phương án sửa đổi cụ thể. | Học liệu: https://www.postgresqltutorial.com/
+- `[THEORY]` **Hệ thống hóa BLLĐ 2019: Loại HĐLĐ, Kỷ luật & Thời hạn báo trước** (60 phút, ngày `2027-01-02`) — Tiêu chí: Hoàn thành bảng so sánh 2 loại HĐLĐ, sơ đồ trình tự/thời hiệu xử lý kỷ luật và bảng tra cứu thời hạn báo trước khi chấm dứt HĐLĐ. | Học liệu: https://realpython.com/defining-your-own-python-function/, https://www.postgresqltutorial.com/
+
+### 4. Tầng 3 — Kiểm chứng Kiến thức (Prove Mode)
+- **q1 (CONCEPTUAL):** Hãy giải thích bằng lời của bạn sự khác biệt cốt lõi về cấu trúc vốn và khả năng huy động vốn giữa công ty TNHH (một/hai thành viên) và công ty cổ phần theo Luật Doanh nghiệp 2020.
+- **q2 (EXAMPLE):** Hãy nêu một ví dụ về lỗi sai thường gặp khi nhầm lẫn giữa Giấy chứng nhận ERC và Giấy chứng nhận IRC trong thủ tục gia nhập thị trường của doanh nghiệp có vốn đầu tư nước ngoài, đồng thời chỉ ra cách khắc phục đúng.
+- **q3 (APPLICATION):** Một nhóm 4 nhà sáng lập (trong đó có 1 nhà đầu tư nước ngoài) muốn thành lập doanh nghiệp tại Việt Nam và dự định sẽ gọi vốn rộng rãi từ nhiều nhà đầu tư trong tương lai. Bạn hãy tư vấn cho họ nên chọn loại hình doanh nghiệp nào và cần xin những loại giấy chứng nhận nào để gia nhập thị trường? Giải thích ngắn gọn lý do.
+- **Đối chứng chấm điểm:** Bài chuẩn đạt `PASSED` (96/100) vs Bài hời hợt/sai đạt `NEEDS_REVIEW` (21/100).
+
+### 5. Tầng 4 — Phản tư Tuần (Weekly Review)
+- **Tuần 1 — Điểm mạnh:** Tuần vừa qua bạn khá bận rộn với các cuộc họp cuối năm, nhưng bạn vẫn giữ được sự kết nối với mục tiêu học tập qua việc tải và xem lướt văn bản Luật Doanh nghiệp, đồng thời hoàn thành 1 bài kiểm tra kiến thức và 1 lần phản tư. Xu hướng học tập tuần này ổn định so với kỳ trước.
+- **Tuần 1 — Nút thắt:** Điểm nghẽn chính trong tuần là bạn chưa có phiên học thực hành nào trên hệ thống (0 phút hoàn thành so với 240 phút dự kiến, 0 trên 3 nhiệm vụ được hoàn thành, tỷ lệ bám sát đạt 0.0%). Hiện tại, mức độ thành thạo trung bình của 4 khái niệm đang ở mức 19.8%, trong đó khái niệm có mức thành thạo thấp nhất là "Giấy chứng nhận ERC". Ngoài ra, bài kiểm tra kiến thức vừa qua đạt điểm trung bình 21.0 và cần được xem lại. Hệ thống cũng chưa ghi nhận dữ liệu về tỷ lệ thực hiện cam kết từ kỳ trước.
+- **Tuần 1 — Đề xuất:** Để khởi động lại nhịp học nhẹ nhàng trong tuần tới, bạn hãy đặt mục tiêu hoàn thành ít nhất 3 phiên học. Bạn có thể chia nhỏ thời gian để vừa đọc kỹ lại phần văn bản Luật Doanh nghiệp đã tải, vừa ôn tập trực tiếp khái niệm "Giấy chứng nhận ERC" và làm lại phần kiểm tra kiến thức để củng cố nền tảng.
+- **Tuần 2 — Điểm mạnh:** Tuần này bạn đã có sự chủ động trong việc tự nhìn nhận lại quá trình học qua phần phản tư, nhận ra cần thu hẹp phạm vi để tập trung vào Luật Doanh nghiệp trước. Dù thời lượng học được ghi nhận là 0 phút (tương đương mức ổn định so với kỳ trước), bạn vẫn thực hiện 1 bài kiểm tra kiến thức và đang có 4 khái niệm ở mức Mới bắt đầu với mức độ thành thạo trung bình là 19.8%. Hiện tại hệ thống chưa ghi nhận tín hiệu tích cực nổi bật nào và phần chia sẻ khó khăn của bạn vẫn đang để trống.
+- **Tuần 2 — Nút thắt:** Điểm nghẽn chính trong tuần qua là bạn chưa có phiên học thực hành nào được hoàn thành (0 trên 3 nhiệm vụ và 0 trên 240 phút theo kế hoạch, tỷ lệ tuân thủ 0.0%). Bài kiểm tra kiến thức đạt điểm trung bình 21.0 và cần được củng cố thêm, đặc biệt là khái niệm "Giấy chứng nhận ERC" đang có mức thành thạo thấp nhất. Về cam kết kỳ trước, cả 3 mục tiêu gồm hoàn thành ít nhất 3 phiên học, dành 1 phiên ôn tập "Giấy chứng nhận ERC" và xem lại bài kiểm tra kiến thức đều chưa đạt.
+- **Tuần 2 — Đề xuất:** Để tạo đà cho tuần tới, bạn hãy bắt đầu từ những bước nhỏ và vừa sức nhất theo đúng định hướng thu hẹp phạm vi vào Luật Doanh nghiệp. Mục tiêu trọng tâm là hoàn thành ít nhất 3 phiên học trong kỳ tới, đồng thời ưu tiên ôn lại các kiến thức còn yếu.
+
+### 6. Tầng 5 — Phản tư Tháng (Monthly Review)
+- **Điểm mạnh:** Trong tháng vừa qua (31 ngày), dù chưa có phiên học thực hành nào nhưng bạn vẫn duy trì được 2 lần nhìn lại hàng tuần và thực hiện 1 lần kiểm tra kiến thức. Đặc biệt, bạn đã nhận diện rất rõ tình hình của mình qua phần tự phản tư rằng cần kích hoạt lại việc học bằng những phiên ngắn. Đây là điểm tựa tốt để bạn bắt đầu lại nhịp học trong tháng tới.
+- **Nút thắt:** Điểm nghẽn chính của tháng này là bạn chưa có phiên học thực hành nào: thời lượng học hoàn thành là 0 phút so với kế hoạch 960 phút, hoàn thành 0/13 nhiệm vụ (tỷ lệ tuân thủ kế hoạch đạt 0.0%) và tỷ lệ giữ cam kết hàng tuần đạt 0.0%. Hiện tại, chỉ số tỷ lệ thực hiện hành động cũng đang thiếu dữ liệu do chưa có hoạt động thực hành. Về kiến thức, mức thành thạo trung bình đang ở mức 19.8% với cả 4 khái niệm ở mức mới bắt đầu, trong đó khái niệm thấp nhất là "Giấy chứng nhận ERC". Bài kiểm tra kiến thức duy nhất trong tháng đạt điểm trung bình 21.0 và đang cần xem lại. Xu hướng học tập hiện tại đang ổn định so với kỳ trước.
+- **Đề xuất:** Chiến lược quan trọng nhất cho tháng tới là hạ thấp rào cản để bắt đầu lại thói quen học tập thay vì đặt mục tiêu quá lớn ngay lập tức. Bạn hãy tập trung hoàn thành ít nhất 3 phiên học trong kỳ tới bằng các phiên ngắn, vừa sức. Song song đó, hãy ưu tiên ôn tập lại khái niệm "Giấy chứng nhận ERC" và làm lại bài kiểm tra kiến thức đang cần xem lại để cải thiện mức thành thạo từ 19.8% lên cao hơn.
+
+### Phiếu Chấm Điểm (1–5)
+| Tầng | Tiêu chí trọng tâm | Điểm (1–5) | Lỗi sư phạm nghiêm trọng (nếu có) |
+|---|---|---|---|
+| Tầng 1 | Cột mốc (B1.1–B1.4) | ___ | |
+| Tầng 2 | Nhiệm vụ, Học liệu & Lịch (B2.1–B2.6) | ___ | |
+| Tầng 3 | Kiểm chứng Kiến thức (B3.1–B3.4) | ___ | |
+| Tầng 4 | Phản tư Tuần (B4.1–B4.4) | ___ | |
+| Tầng 5 | Phản tư Tháng (B5.1–B5.4) | ___ | |
+
+---
+
+## EVAL-02
+
+### 1. Mục tiêu & Ràng buộc Đầu vào
+- **Tiêu đề:** Human Biochemistry: Cellular Metabolism, Bioenergetics & Enzyme Regulation
+- **Mô tả:** Learn foundational human cellular metabolism in 5 weeks using focused 25-minute micro-sessions: ATP bioenergetics and enzyme kinetics, glycolysis and gluconeogenesis regulation, pyruvate dehydrogenase and the citric acid (Krebs) cycle, oxidative phosphorylation, and lipid/amino acid integration.
+- **Trình độ:** BEGINNER | **Thời hạn:** 2026-12-14 → 2027-01-18 | **Phiên tối ưu:** 25 phút
+
+### 2. Tầng 1 — Cột mốc (Milestones)
+- **#1 Năng lượng sinh học ATP & Động học Enzyme** (240 phút) — Outcomes: Tính toán biến thiên năng lượng tự do và ATP; Phân tích đồ thị Michaelis-Menten và chất ức chế; Giải thích cơ chế điều hòa dị lập thể enzyme
+- **#2 Đường phân & Điều hòa Enzyme giới hạn tốc độ** (270 phút) — Outcomes: Vẽ sơ đồ 10 phản ứng đường phân từ trí nhớ; Xác định vai trò HK, PFK-1 và Pyruvate Kinase; Phân tích tác động điều hòa của insulin và glucagon
+- **#3 Tân tạo đường & Chuỗi điều phối đối nghịch** (240 phút) — Outcomes: Đối chiếu enzyme bypass của tân tạo đường và đường phân; Giải thích chu trình Cori và điều hòa Fructose-2,6-bisphosphate; Liên hệ bệnh lý thiếu hụt G6Pase với hạ đường huyết
+- **#4 Phức hợp PDH & Chu trình Acid Citric (Krebs)** (270 phút) — Outcomes: Nêu 5 coenzyme của phức hợp Pyruvate Dehydrogenase; Phác thảo 8 bước chu trình Krebs và sản lượng khử; Xác định điểm điều hòa dị lập thể và thiếu hụt thiamine
+- **#5 Chuỗi truyền Electron & Phosphoryl hóa Oxy hóa** (270 phút) — Outcomes: Mô tả dòng electron và bơm proton qua phức hợp I-IV; Tính tổng ATP từ NADH và FADH2 qua ATP synthase; Phân tích tác động của chất ức chế và chất tách cặp
+- **#6 Tích hợp Lipid, Acid Amin & Tổng ôn Lâm sàng** (270 phút) — Outcomes: Liên kết beta-oxy hóa và thể ceton với chu trình Krebs; Hiểu khử amin oxy hóa và chu trình ure; Giải ca lâm sàng trạng thái no và đói
+
+### 3. Tầng 2 — Nhiệm vụ & Học liệu mẫu (Tasks & Resources)
+- `[THEORY]` **Lý thuyết Năng lượng sinh học ATP & Động học Enzyme** (75 phút, ngày `2026-12-14`) — Tiêu chí: Tóm tắt được công thức ΔG, ý nghĩa Km/Vmax và phân biệt được các loại chất ức chế enzyme. | Học liệu: https://realpython.com/defining-your-own-python-function/
+- `[PRACTICE]` **Thực hành tính toán ATP & Phân tích đồ thị Enzyme** (90 phút, ngày `2026-12-16`) — Tiêu chí: Hoàn thành chính xác bài tập tính ΔG và phác thảo đúng đồ thị Lineweaver-Burk cho các dạng ức chế.
+- `[REVIEW]` **Ôn tập chủ động Điều hòa dị lập thể & Tổng kết ATP** (75 phút, ngày `2026-12-18`) — Tiêu chí: Phác thảo lại đúng cơ chế điều hòa dị lập thể và đạt tối thiểu 85% câu hỏi ôn tập.
+- `[THEORY]` **Lý thuyết nền tảng: 10 phản ứng đường phân & Enzyme giới hạn tốc độ** (90 phút, ngày `2026-12-19`) — Tiêu chí: Liệt kê đúng 10 chất chuyển hóa theo thứ tự, tính được sản lượng ròng 2 ATP và 2 NADH, và giải thích được vì sao HK, PFK-1, Pyruvate Kinase là các bước một chiều.
+- `[PRACTICE]` **Thực hành: Vẽ sơ đồ đường phân & Phân tích điều hòa Insulin/Glucagon** (90 phút, ngày `2026-12-22`) — Tiêu chí: Tự vẽ hoàn chỉnh sơ đồ 10 bước đường phân không nhìn tài liệu với độ chính xác 100% và giải thích đúng cơ chế phosphoryl hóa/khử phosphoryl hóa dưới tác động của insulin và glucagon.
+- `[REVIEW]` **Ôn tập củng cố: Active Recall & Ca lâm sàng điều hòa đường phân** (90 phút, ngày `2026-12-24`) — Tiêu chí: Hoàn thành bài kiểm tra tự luận/active recall đạt tối thiểu 90% về sơ đồ đường phân, vai trò HK/PFK-1/Pyruvate Kinase và tác động của insulin/glucagon.
+- `[THEORY]` **Lý thuyết 4 enzyme bypass của tân tạo đường và đối chiếu đường phân** (75 phút, ngày `2027-01-02`) — Tiêu chí: Liệt kê chính xác 4 enzyme bypass tương ứng với 3 bước bất thuận nghịch của đường phân và nêu đúng vị trí bào quan diễn ra.
+- `[PRACTICE]` **Thực hành vẽ sơ đồ điều hòa Fructose-2,6-bisphosphate và chu trình Cori** (90 phút, ngày `2027-01-05`) — Tiêu chí: Hoàn thành sơ đồ tự vẽ không nhìn tài liệu thể hiện đúng chiều tác động của Fructose-2,6-bisphosphate và chu trình Cori. | Học liệu: https://realpython.com/defining-your-own-python-function/
+
+### 4. Tầng 3 — Kiểm chứng Kiến thức (Prove Mode)
+- **q1 (CONCEPTUAL):** Bằng lời của bạn, hãy giải thích bản chất của phản ứng ghép cặp năng lượng: tại sao việc thủy phân ATP (có biến thiên năng lượng tự do âm) lại có thể thúc đẩy một phản ứng thu năng lượng diễn ra trong tế bào?
+- **q2 (EXAMPLE):** Hãy lấy ví dụ minh họa sự khác biệt giữa chất ức chế cạnh tranh và chất ức chế không cạnh tranh dựa trên sự thay đổi của các thông số Km và Vmax trên đồ thị Lineweaver-Burk, đồng thời chỉ ra một lỗi sai thường gặp khi xác định các thông số này từ đồ thị.
+- **q3 (APPLICATION):** Giả sử trong một con đường chuyển hóa tạo năng lượng, nồng độ ATP trong tế bào đột ngột tăng rất cao. Hãy vận dụng cơ chế điều hòa dị lập thể để giải thích cách enzyme chủ chốt của con đường này tự điều chỉnh hoạt động nhằm tránh lãng phí cơ chất.
+- **Đối chứng chấm điểm:** Bài chuẩn đạt `PASSED` (100/100) vs Bài hời hợt/sai đạt `NEEDS_REVIEW` (29/100).
+
+### 5. Tầng 4 — Phản tư Tuần (Weekly Review)
+- **Tuần 1 — Điểm mạnh:** Bạn đã hoàn thành 3 phiên học (295 phút / 360 phút kế hoạch).
+- **Tuần 1 — Nút thắt:** Điểm nghẽn chính trong tuần qua là tỷ lệ bám sát lịch học mới đạt 75.0% (hoàn thành 295 trên 360 phút dự kiến). Ngoài ra, hiện chưa có dữ liệu về tỷ lệ thực hiện cam kết từ kỳ trước do chưa có cam kết nào được ghi nhận, và phần chia sẻ khó khăn trong phản tư của bạn cũng đang để trống.
+- **Tuần 1 — Đề xuất:** Hoàn thành ít nhất 80% nhiệm vụ theo kế hoạch. Học tối thiểu 325 phút trong kỳ tới.
+- **Tuần 2 — Điểm mạnh:** Tuần qua bạn đã bám sát kế hoạch rất tốt khi hoàn thành 4/4 nhiệm vụ (đạt tỷ lệ 100.0%) với tổng thời gian học 324 phút, tăng 9.8% so với mức 295 phút của tuần trước và giữ xu hướng ổn định. Mức độ thành thạo trung bình của bạn đạt 100.0%, cùng với 1 bài kiểm tra kiến thức đạt 100.0 điểm. Đối với cam kết kỳ trước, bạn đã đạt mục tiêu hoàn thành ít nhất 80% nhiệm vụ theo kế hoạch (thực tế đạt 100.0%). Đặc biệt, thật đáng khen ngợi khi bạn đã tự vẽ lại toàn bộ chu trình TCA và gradient proton từ trí nhớ với sự tiến bộ đều đặn mỗi ngày.
+- **Tuần 2 — Nút thắt:** Tỷ lệ tuân thủ kế hoạch đạt 100.0%.
+- **Tuần 2 — Đề xuất:** Để tiếp tục phát huy sự ổn định và chinh phục mục tiêu học tối thiểu 356 phút trong kỳ tới, bạn hãy phân bổ thêm một chút thời gian vào lịch học hằng ngày để bù đắp khoảng cách nhỏ từ tuần trước, đồng thời duy trì nhịp độ hoàn thành nhiệm vụ và thói quen tự kiểm tra kiến thức.
+
+### 6. Tầng 5 — Phản tư Tháng (Monthly Review)
+- **Điểm mạnh:** Chúc mừng bạn đã có một tháng học tập rất ấn tượng! Tổng thời lượng học của bạn đạt 1238 phút trên 1440 phút dự kiến, với 15 buổi học hoàn thành trong 31 ngày (tỷ lệ tuân thủ kế hoạch đạt 88.2%). Thời lượng học tháng này tăng 22.0% so với kỳ trước (1015 phút), cho thấy sự tiến bộ rõ rệt. Đặc biệt, bạn đã hoàn thành bài kiểm tra kiến thức cột mốc với điểm số tuyệt đối 100.0% và duy trì mức độ thành thạo trung bình đạt 100.0% trên cả 4 khái niệm. Việc duy trì các phiên học ngắn hàng ngày như bạn chia sẻ đã giúp bạn phân bổ thời gian rất cân bằng giữa Lý thuyết (410 phút), Thực hành (410 phút) và Ôn tập (418 phút), không để tồn đọng nhiệm vụ quá hạn nào.
+- **Nút thắt:** Nhìn chung trong tháng qua không có điểm nghẽn nổi bật nào cản trở tiến độ của bạn. Tuy nhiên, tỷ lệ thực hiện cam kết hàng tuần hiện đang ở mức 50.0% (với 2 lần tổng kết tuần). Ngoài ra, hệ thống hiện chưa có dữ liệu về tỷ lệ theo dõi hành động (chỉ số này đang trống) và bạn chưa ghi nhận thêm các bài ôn tập bổ sung (0 nhiệm vụ ôn tập lại), nên chúng ta có thể chú ý hơn đến việc duy trì nhịp tổng kết đều đặn mỗi tuần.
+- **Đề xuất:** Để tiếp tục đà tăng trưởng này trong tháng tới, bạn hãy điều chỉnh chiến lược bằng cách giữ vững thói quen học ngắn hàng ngày nhưng đặt mục tiêu nâng tổng thời lượng học lên tối thiểu 1362 phút. Song song đó, bạn hãy dành thời gian thực hiện tổng kết hàng tuần đều đặn hơn để nâng tỷ lệ giữ cam kết hàng tuần từ 50.0% lên cao hơn nữa.
+
+### Phiếu Chấm Điểm (1–5)
+| Tầng | Tiêu chí trọng tâm | Điểm (1–5) | Lỗi sư phạm nghiêm trọng (nếu có) |
+|---|---|---|---|
+| Tầng 1 | Cột mốc (B1.1–B1.4) | ___ | |
+| Tầng 2 | Nhiệm vụ, Học liệu & Lịch (B2.1–B2.6) | ___ | |
+| Tầng 3 | Kiểm chứng Kiến thức (B3.1–B3.4) | ___ | |
+| Tầng 4 | Phản tư Tuần (B4.1–B4.4) | ___ | |
+| Tầng 5 | Phản tư Tháng (B5.1–B5.4) | ___ | |
+
+---
+
+## EVAL-03
+
+### 1. Mục tiêu & Ràng buộc Đầu vào
+- **Tiêu đề:** Cloud Kubernetes Security Hardening: RBAC, Pod Security, NetworkPolicy & Runtime Defense
+- **Mô tả:** Harden a production Kubernetes cluster in 6 weeks: least-privilege RBAC and Workload Identity, Pod Security Standards (Restricted profile), default-deny NetworkPolicies, container supply-chain signing with Cosign/Kyverno, and runtime anomaly detection with Falco.
+- **Trình độ:** INTERMEDIATE | **Thời hạn:** 2026-12-14 → 2027-01-25 | **Phiên tối ưu:** 60 phút
+
+### 2. Tầng 1 — Cột mốc (Milestones)
+- **#1 Thiết lập kind Lab, CIS Audit & Least-Privilege RBAC** (390 phút) — Outcomes: Dựng cluster kind và quét CIS với kube-bench; Loại bỏ cluster-admin, thiết lập RBAC tối thiểu; Cấu hình Workload Identity an toàn cho pod
+- **#2 Pod Security Standards (Restricted) & Chống Container Escape** (390 phút) — Outcomes: Tái hiện container escape qua privileged pod và hostPath; Áp dụng Pod Security Admission mức Restricted; Cấu hình seccompProfile RuntimeDefault và drop ALL capabilities
+- **#3 Default-Deny NetworkPolicy & Cô lập L7 với Cilium** (420 phút) — Outcomes: Tái hiện tấn công lateral movement giữa các namespace; Áp dụng default-deny Ingress và Egress NetworkPolicy; Thiết lập Cilium L7 policy giới hạn HTTP/DNS
+- **#4 Ký Image với Cosign & Admission Control qua Kyverno** (390 phút) — Outcomes: Ký và kiểm chứng container image bằng Cosign keyless; Viết Kyverno ClusterPolicy xác thực chữ ký image; Chặn triển khai image chưa ký trên cluster
+- **#5 Phát hiện Bất thường Runtime với Falco** (360 phút) — Outcomes: Triển khai Falco giám sát syscall trên cluster kind; Viết rule phát hiện mở shell, đọc file nhạy cảm; Kiểm chứng cảnh báo Falco khi mô phỏng tấn công
+- **#6 Tổng hợp Hardening Cluster & Kiểm định CIS >= 90%** (420 phút) — Outcomes: Tích hợp RBAC, PSS, NetworkPolicy, Kyverno và Falco; Khắc phục các mục fail từ báo cáo kube-bench; Diễn tập tấn công-phòng thủ toàn diện trên cluster
+
+### 3. Tầng 2 — Nhiệm vụ & Học liệu mẫu (Tasks & Resources)
+- `[THEORY]` **Nắm vững kiến trúc RBAC, Workload Identity và CIS Benchmark** (60 phút, ngày `2026-12-14`) — Tiêu chí: Tóm tắt được sự khác biệt giữa Role và ClusterRole, rủi ro của cluster-admin và các nhóm kiểm tra chính trong CIS Benchmark. | Học liệu: #knowledge-source-01a25907-d23c-79c7-9cbd-6adc35b399d6, https://kubernetes.io/docs/concepts/overview/
+- `[PRACTICE]` **Dựng cluster kind và quét CIS nền với kube-bench** (90 phút, ngày `2026-12-14`) — Tiêu chí: Cluster kind hoạt động bình thường và xuất được báo cáo kube-bench đầy đủ các mục PASS/FAIL/WARN ban đầu. | Học liệu: #knowledge-source-01a25907-d23c-79c7-9cbd-6adc35b399d6
+- `[PRACTICE]` **Loại bỏ cluster-admin và thiết lập RBAC tối thiểu** (90 phút, ngày `2026-12-16`) — Tiêu chí: Không còn workload nào gắn cluster-admin; lệnh kubectl auth can-i xác nhận ServiceAccount chỉ có quyền tối thiểu cần thiết. | Học liệu: #knowledge-source-01a25907-d23c-79c7-9cbd-6adc35b399d6, https://kubernetes.io/docs/concepts/overview/
+- `[PRACTICE]` **Cấu hình Workload Identity an toàn và kiểm thử leo thang quyền** (90 phút, ngày `2026-12-19`) — Tiêu chí: Pod không tự động mount token khi không cần thiết và kịch bản thử nghiệm leo thang quyền từ ServiceAccount bị từ chối (Forbidden). | Học liệu: #knowledge-source-01a25907-d23c-79c7-9cbd-6adc35b399d6, https://kubernetes.io/docs/concepts/overview/
+- `[REVIEW]` **Ôn tập kết quả kube-bench và tổng kết hardening RBAC** (60 phút, ngày `2026-12-19`) — Tiêu chí: Ghi nhận được báo cáo so sánh điểm kube-bench trước và sau khi hardening RBAC, xác nhận 100% các mục kiểm tra RBAC đạt yêu cầu. | Học liệu: #knowledge-source-01a25907-d23c-79c7-9cbd-6adc35b399d6
+- `[THEORY]` **Lý thuyết Pod Security Standards (Restricted), Seccomp & Capabilities** (60 phút, ngày `2026-12-19`) — Tiêu chí: Tóm tắt được danh sách các trường securityContext bắt buộc để một Pod vượt qua kiểm tra mức Restricted. | Học liệu: #knowledge-source-01a25907-d23c-79c7-9cbd-6adc35b399d6
+- `[PRACTICE]` **Thực hành tái hiện Container Escape qua Privileged Pod & hostPath** (90 phút, ngày `2026-12-21`) — Tiêu chí: Chứng minh được việc đọc tệp tin nhạy cảm trên node từ bên trong container privileged và ghi nhận rủi ro. | Học liệu: #knowledge-source-01a25907-d23c-79c7-9cbd-6adc35b399d6
+- `[PRACTICE]` **Áp dụng Pod Security Admission mức Restricted trên Namespace** (90 phút, ngày `2026-12-21`) — Tiêu chí: Lệnh kubectl apply cho Pod privileged hoặc dùng hostPath bị API Server từ chối với thông báo lỗi của PodSecurity. | Học liệu: #knowledge-source-01a25907-d23c-79c7-9cbd-6adc35b399d6
+
+### 4. Tầng 3 — Kiểm chứng Kiến thức (Prove Mode)
+- **q1 (CONCEPTUAL):** Hãy giải thích sự khác biệt về phạm vi giữa Role/RoleBinding và ClusterRole/ClusterRoleBinding trong Kubernetes RBAC, đồng thời nêu rõ tại sao việc gán quyền cluster-admin cho ServiceAccount của pod lại vi phạm nguyên lý đặc quyền tối thiểu?
+- **q2 (EXAMPLE):** Hãy nêu một lỗi cấu hình phổ biến khi thiết lập RBAC hoặc Workload Identity cho pod có thể dẫn đến leo thang quyền (privilege escalation), và trình bày cách khắc phục cụ thể.
+- **q3 (APPLICATION):** Giả sử sau khi chạy kube-bench trên cluster kind, bạn nhận được các cảnh báo FAIL liên quan đến phân quyền ServiceAccount. Bạn sẽ thực hiện quy trình kiểm tra và khắc phục như thế nào để vừa vá lỗ hổng vừa đảm bảo các pod ứng dụng không bị gián đoạn?
+- **Đối chứng chấm điểm:** Bài chuẩn đạt `PASSED` (96/100) vs Bài hời hợt/sai đạt `NEEDS_REVIEW` (0/100).
+
+### 5. Tầng 4 — Phản tư Tuần (Weekly Review)
+- **Tuần 1 — Điểm mạnh:** Tuần này bạn đã duy trì nhịp học rất tích cực với 382 phút hoàn thành trên 450 phút kế hoạch, tăng 11.0% so với mức 344 phút của tuần trước. Tỷ lệ bám sát kế hoạch đạt 80.0% (hoàn thành 4 trên 5 nhiệm vụ) và không có nhiệm vụ nào bị quá hạn. Đặc biệt, bạn đã dành 287 phút cho 3 nhiệm vụ thực hành và 95 phút cho 1 nhiệm vụ lý thuyết, hoàn thành tốt các bài thực hành về RBAC và Pod Security.
+- **Tuần 1 — Nút thắt:** Tỷ lệ tuân thủ kế hoạch đạt 80.0%.
+- **Tuần 1 — Đề xuất:** Để khắc phục điểm nghẽn và duy trì đà tăng trưởng trong tuần tới, bạn hãy ưu tiên hoàn thành 1 buổi ôn tập bù cho phần kiến thức kiểm tra chưa đạt về NetworkPolicy, đồng thời đặt mục tiêu học tối thiểu 420 phút để tiếp tục nâng cao thời lượng tích lũy.
+- **Tuần 2 — Điểm mạnh:** Tuần vừa qua bạn đã bám sát kế hoạch rất tốt với tỷ lệ hoàn thành 100.0% (5/5 nhiệm vụ) và không có nhiệm vụ nào bị quá hạn. Tổng thời lượng học đạt 418 phút (tăng 9.4% so với mức 382 phút của tuần trước), giữ nhịp độ ổn định so với kỳ trước. Bạn cũng đã hoàn thành tốt cam kết ôn tập bù cho cột mốc kiểm tra kiến thức chưa đạt và xử lý trọn vẹn phần ôn tập về quy tắc egress DNS.
+- **Tuần 2 — Nút thắt:** Tỷ lệ tuân thủ kế hoạch đạt 100.0%.
+- **Tuần 2 — Đề xuất:** Để cải thiện mức độ thành thạo trong tuần tới, bạn hãy tập trung ôn tập lại cột mốc yếu nhất và làm lại bài kiểm tra kiến thức để đạt ít nhất 1 bài đạt yêu cầu. Đồng thời, bạn hãy duy trì nhịp học đều đặn để đạt mục tiêu tối thiểu 450 phút cho kỳ tới.
+
+### 6. Tầng 5 — Phản tư Tháng (Monthly Review)
+- **Điểm mạnh:** Tháng vừa qua bạn đã duy trì nhịp độ học tập rất tích cực với 1602 phút hoàn thành trên tổng số 1800 phút kế hoạch, tăng 11.1% so với kỳ trước (1442 phút). Bạn đã hoàn thành 20/22 nhiệm vụ (đạt tỷ lệ tuân thủ 90.9%) và không để tồn đọng nhiệm vụ quá hạn nào. Mức độ giữ cam kết hàng tuần đạt 66.7% qua 2 lần tổng kết tuần, cho thấy sự bền bỉ đáng khen ngợi.
+- **Nút thắt:** Điểm nghẽn chính hiện tại là mức độ thành thạo kiến thức còn thấp, với mức trung bình đạt 0.0% trên cả 5 khái niệm đang ở mức mới bắt đầu. Trong tháng có 1 bài kiểm tra kiến thức nhưng chưa đạt (điểm trung bình 0.0) và cần xem xét lại. Ngoài ra, hiện đang thiếu dữ liệu về tỷ lệ hoàn thành các hành động cam kết từ kỳ trước.
+- **Đề xuất:** Để cải thiện hiệu quả cho tháng tới, bạn nên điều chỉnh chiến lược từ việc tập trung vào số lượng giờ học sang ưu tiên củng cố và kiểm tra lại kiến thức ở những phần còn yếu. Hãy dành thời gian ôn tập kỹ trước khi làm lại bài kiểm tra kiến thức cho cột mốc yếu nhất, đồng thời duy trì đà tăng trưởng thời lượng học lên tối thiểu 1762 phút.
+
+### Phiếu Chấm Điểm (1–5)
+| Tầng | Tiêu chí trọng tâm | Điểm (1–5) | Lỗi sư phạm nghiêm trọng (nếu có) |
+|---|---|---|---|
+| Tầng 1 | Cột mốc (B1.1–B1.4) | ___ | |
+| Tầng 2 | Nhiệm vụ, Học liệu & Lịch (B2.1–B2.6) | ___ | |
+| Tầng 3 | Kiểm chứng Kiến thức (B3.1–B3.4) | ___ | |
+| Tầng 4 | Phản tư Tuần (B4.1–B4.4) | ___ | |
+| Tầng 5 | Phản tư Tháng (B5.1–B5.4) | ___ | |
+
+---
+
+## EVAL-04
+
+### 1. Mục tiêu & Ràng buộc Đầu vào
 - **Tiêu đề:** Suy luận Nhân quả (Causal Inference) & Thống kê Ứng dụng cho Khoa học Dữ liệu
 - **Mô tả:** Làm chủ khung Potential Outcomes (Rubin), đồ thị nhân quả DAG (Confounder, Collider, Mediator, Backdoor Criterion), Randomized Experiments & A/B testing nâng cao, Propensity Score Matching/IPW, Difference-in-Differences (DiD) và Instrumental Variables trong 6 tuần.
 - **Trình độ:** INTERMEDIATE | **Thời hạn:** 2026-12-14 → 2027-01-25 | **Phiên tối ưu:** 60 phút
@@ -65,217 +229,56 @@
 
 ---
 
-## EVAL-02
-
-### 1. Mục tiêu & Ràng buộc Đầu vào
-- **Tiêu đề:** Convex Optimization & Applied Linear Algebra for Machine Learning
-- **Mô tả:** Build rigorous mathematical mastery of linear algebra decompositions (eigenvalues, SVD, positive semidefinite matrices), convex sets and functions, Lagrangian duality, KKT optimality conditions, and convergence proofs for gradient descent, Newton's method, and proximal algorithms over 8 weeks.
-- **Trình độ:** INTERMEDIATE | **Thời hạn:** 2026-12-14 → 2027-02-08 | **Phiên tối ưu:** 60 phút
-
-### 2. Tầng 1 — Cột mốc (Milestones)
-- **#1 Không gian con, Giá trị riêng & Định lý Phổ** (390 phút) — Outcomes: Chứng minh tính trực giao của vector riêng đối xứng; Phân tích hình học bốn không gian con cơ bản; Kiểm chứng phân rã phổ bằng NumPy
-- **#2 Phân rã SVD & Ma trận Xác định dương (PSD)** (420 phút) — Outcomes: Chứng minh sự tồn tại và ý nghĩa hình học SVD; Kiểm tra tính xác định dương qua giá trị riêng; Xấp xỉ hạng thấp và kiểm chứng bằng NumPy
-- **#3 Tập lồi, Siêu phẳng tách & Nón đối ngẫu** (390 phút) — Outcomes: Chứng minh tính lồi của đa diện, ellipsoid và nón; Phát biểu và vận dụng định lý siêu phẳng tách; Xác định nón pháp tuyến và nón đối ngẫu
-- **#4 Hàm lồi, Điều kiện bậc nhất-hai & Liên hợp Fenchel** (420 phút) — Outcomes: Chứng minh tính lồi qua Hessian và bất đẳng thức Jensen; Tính hàm liên hợp Fenchel cho các hàm chuẩn; Phân tích L-smooth và tính lồi mạnh
-- **#5 Hàm đối ngẫu Lagrange & Đối ngẫu mạnh (Slater)** (420 phút) — Outcomes: Thiết lập hàm Lagrange và bài toán đối ngẫu; Chứng minh đối ngẫu yếu và điều kiện Slater; Giải thích ý nghĩa hình học khoảng cách đối ngẫu
-- **#6 Điều kiện KKT & Suy diễn đối ngẫu cho SVM, Lasso** (420 phút) — Outcomes: Phát biểu và chứng minh bốn điều kiện KKT; Suy diễn tay bài toán đối ngẫu của SVM; Thiết lập đối ngẫu Lasso và kiểm chứng bằng NumPy
-- **#7 Hội tụ Gradient Descent & Phương pháp Newton** (420 phút) — Outcomes: Chứng minh chặn hội tụ O(1/k) cho hàm L-smooth lồi; Chứng minh hội tụ tuyến tính với tính lồi mạnh; Phân tích hội tụ bậc hai của phương pháp Newton
-- **#8 Dưới vi phân (Subgradient) & Thuật toán Proximal** (420 phút) — Outcomes: Tính toán dưới vi phân và toán tử proximal; Chứng minh hội tụ của Proximal Gradient (ISTA); Cài đặt ISTA giải Lasso kiểm chứng lý thuyết
-
-### 3. Tầng 2 — Nhiệm vụ & Học liệu mẫu (Tasks & Resources)
-- `[THEORY]` **Lý thuyết: Bốn không gian con cơ bản & Phép chiếu trực giao** (90 phút, ngày `2026-12-14`) — Tiêu chí: Vẽ được sơ đồ bốn không gian con và chứng minh bằng tay tính trực giao giữa không gian hàng và không gian rỗng.
-- `[THEORY]` **Lý thuyết: Giá trị riêng, Tính trực giao & Định lý Phổ** (90 phút, ngày `2026-12-15`) — Tiêu chí: Hoàn thành chứng minh bằng tay tính trực giao của vector riêng đối xứng và dạng phân rã QΛQ^T.
-- `[PRACTICE]` **Thực hành: Phân rã phổ bằng tay và kiểm chứng với NumPy** (90 phút, ngày `2026-12-17`) — Tiêu chí: Tính đúng bằng tay phân rã phổ cho 2 ma trận đối xứng 3x3 và chạy script NumPy xác nhận sai số tái tạo < 1e-12. | Học liệu: https://numpy.org/doc/stable/
-- `[REVIEW]` **Ôn tập: Củng cố Không gian con & Định lý Phổ** (60 phút, ngày `2026-12-19`) — Tiêu chí: Tự trình bày lại trọn vẹn chứng minh Định lý Phổ và giải thích ý nghĩa hình học của bốn không gian con trong 60 phút.
-- `[PROJECT]` **Dự án nhỏ: Phân tích phổ ma trận hiệp phương sai bằng NumPy** (60 phút, ngày `2026-12-19`) — Tiêu chí: Hoàn thành script NumPy phân rã phổ ma trận hiệp phương sai, kiểm chứng Q^T Q = I và viết tóm tắt ý nghĩa hình học. | Học liệu: https://numpy.org/doc/stable/
-- `[THEORY]` **Lý thuyết & Chứng minh sự tồn tại của Phân rã SVD** (90 phút, ngày `2026-12-19`) — Tiêu chí: Hoàn thành bản chứng minh viết tay định lý tồn tại SVD và vẽ sơ đồ minh họa tác động hình học lên hình cầu đơn vị.
-- `[THEORY]` **Lý thuyết Ma trận Xác định dương (PSD/PD) & Tiêu chuẩn Giá trị riêng** (90 phút, ngày `2026-12-22`) — Tiêu chí: Chứng minh hoàn chỉnh mối liên hệ giữa x^T A x >= 0 với mọi x và điều kiện tất cả giá trị riêng >= 0.
-- `[PRACTICE]` **Thực hành giải tay SVD, Giả nghịch đảo & Kiểm tra PSD** (90 phút, ngày `2026-12-23`) — Tiêu chí: Giải đúng ít nhất 2 bài tập phân rã SVD bằng tay và chứng minh hoàn chỉnh tính PSD của A^T A.
-
-### 4. Tầng 3 — Kiểm chứng Kiến thức (Prove Mode)
-- **q1 (CONCEPTUAL):** Bằng lời của bạn, hãy giải thích tại sao các vector riêng ứng với các giá trị riêng khác nhau của một ma trận đối xứng thực luôn trực giao với nhau, và điều này liên hệ thế nào đến phép phân rã phổ?
-- **q2 (EXAMPLE):** Khi thực hành phân rã phổ một ma trận đối xứng bằng tay rồi kiểm chứng bằng NumPy, người học thường mắc lỗi gì khiến kết quả Q * Lambda * Q^T không khớp lại ma trận ban đầu, và cần kiểm tra những điều kiện biên nào?
-- **q3 (APPLICATION):** Giả sử bạn cần phân tích phổ cho một ma trận hiệp phương sai bằng NumPy và giải thích ý nghĩa hình học của bốn không gian con cơ bản liên quan đến phép biến đổi này. Bạn sẽ thiết kế các bước tính toán và kiểm chứng như thế nào?
-- **Đối chứng chấm điểm:** Bài chuẩn đạt `PASSED` (100/100) vs Bài hời hợt/sai đạt `NEEDS_REVIEW` (24/100).
-
-### 5. Tầng 4 — Phản tư Tuần (Weekly Review)
-- **Tuần 1 — Điểm mạnh:** Dù tuần qua chưa có phiên học tập trung nào được ghi nhận trên hệ thống, bạn vẫn giữ được sự chủ động khi đọc các chương sách giáo khoa ngoại tuyến và dành thời gian phản tư lại quá trình học của mình. Bạn cũng đã thử sức với 1 bài kiểm tra kiến thức. Hiện tại chưa có tín hiệu tích cực nổi bật nào được ghi nhận từ số liệu thực hành, nhưng việc duy trì tiếp cận tài liệu là một điểm tựa tốt để bạn bắt đầu.
-- **Tuần 1 — Nút thắt:** Điểm nghẽn chính trong tuần này là bạn chưa có phiên học thực hành nào (0 phiên học và 0 phút hoàn thành so với kế hoạch 480 phút, 0 trên 6 nhiệm vụ được hoàn thành, tỷ lệ tuân thủ đạt 0.0%). Xu hướng học tập hiện tại đang ổn định so với kỳ trước. Mức độ thành thạo trung bình đạt 23.0%, trong đó khái niệm "Không gian con" đang có mức thành thạo thấp nhất. Bài kiểm tra kiến thức duy nhất với điểm trung bình 24.0 hiện vẫn cần được xem lại. Ngoài ra, dữ liệu về tỷ lệ thực hiện hành động từ kỳ trước hiện chưa có.
-- **Tuần 1 — Đề xuất:** Trong tuần tới, bạn hãy hướng tới mục tiêu hoàn thành ít nhất 3 phiên học thực hành để từng bước xây dựng lại nhịp độ. Bạn có thể bắt đầu bằng việc đưa những nội dung đã đọc từ sách giáo khoa vào các phiên học ngắn, ưu tiên ôn tập lại khái niệm "Không gian con" và xem lại bài kiểm tra kiến thức còn tồn đọng.
-- **Tuần 2 — Điểm mạnh:** Bạn đã hoàn thành 0 phiên học (0 phút / 480 phút kế hoạch).
-- **Tuần 2 — Nút thắt:** Tỷ lệ tuân thủ kế hoạch đạt 0.0%.
-- **Tuần 2 — Đề xuất:** Hoàn thành ít nhất 3 phiên học trong kỳ tới.
-
-### 6. Tầng 5 — Phản tư Tháng (Monthly Review)
-- **Điểm mạnh:** Trong 31 ngày qua, dù chưa có phiên học nào được ghi nhận, bạn vẫn giữ lộ trình học tập mở và thực hiện được 2 lần nhìn lại hàng tuần cùng 1 bài kiểm tra kiến thức. Xu hướng học tập nhìn chung ổn định so với kỳ trước. Hiện tại hệ thống chưa ghi nhận tín hiệu tích cực nào và cũng đang thiếu dữ liệu về tỷ lệ thực hiện hành động tiếp nối.
-- **Nút thắt:** Điểm nghẽn chính của tháng này là bạn chưa có phiên học thực hành nào (0 phiên học và 0 phút hoàn thành so với kế hoạch 1920 phút, 0 trên 23 nhiệm vụ được hoàn thành). Tỷ lệ giữ cam kết hàng tuần đang ở mức 0.0%. Mức thành thạo trung bình hiện đạt 23.0% trên 4 khái niệm (đều ở mức Mới bắt đầu, trong đó thấp nhất là Không gian con), và bài kiểm tra kiến thức duy nhất với điểm trung bình 24.0 vẫn cần được ôn tập lại.
-- **Đề xuất:** Để tạo đà cho tháng tới, bạn nên điều chỉnh chiến lược theo hướng bắt đầu thật nhẹ nhàng với các phiên học ngắn để phá vỡ sức ỳ, thay vì đặt mục tiêu quá lớn ngay từ đầu. Hãy ưu tiên hoàn thành ít nhất 3 phiên học trong kỳ tới và dành thời gian ôn lại khái niệm Không gian con.
-
-### Phiếu Chấm Điểm (1–5)
-| Tầng | Tiêu chí trọng tâm | Điểm (1–5) | Lỗi sư phạm nghiêm trọng (nếu có) |
-|---|---|---|---|
-| Tầng 1 | Cột mốc (B1.1–B1.4) | ___ | |
-| Tầng 2 | Nhiệm vụ, Học liệu & Lịch (B2.1–B2.6) | ___ | |
-| Tầng 3 | Kiểm chứng Kiến thức (B3.1–B3.4) | ___ | |
-| Tầng 4 | Phản tư Tuần (B4.1–B4.4) | ___ | |
-| Tầng 5 | Phản tư Tháng (B5.1–B5.4) | ___ | |
-
----
-
-## EVAL-03
-
-### 1. Mục tiêu & Ràng buộc Đầu vào
-- **Tiêu đề:** Hệ thống hóa Luật Doanh nghiệp 2020, Luật Đầu tư, Thương mại, Lao động & Giải quyết Tranh chấp M&A
-- **Mô tả:** Nắm trọn bộ pháp luật kinh doanh Việt Nam trong 4 tuần cho người mới bắt đầu: Luật Doanh nghiệp 2020 (các loại hình công ty TNHH/Cổ phần, quản trị nội bộ, thẩm quyền ĐHĐCĐ/HĐQT, giao dịch với người có liên quan), Luật Đầu tư 2020 (ngành nghề có điều kiện, IRC/ERC), Luật Thương mại (hợp đồng mua bán, chế tài phạt vi phạm/bồi thường), Bộ luật Lao động 2019 (HĐLĐ, kỷ luật, chấm dứt hợp đồng) và tố tụng trọng tài thương mại M&A.
-- **Trình độ:** BEGINNER | **Thời hạn:** 2026-12-14 → 2027-01-11 | **Phiên tối ưu:** 60 phút
-
-### 2. Tầng 1 — Cột mốc (Milestones)
-- **#1 Loại hình doanh nghiệp & Gia nhập thị trường** (150 phút) — Outcomes: Phân biệt công ty TNHH một/hai thành viên và cổ phần; Lập bảng so sánh điều kiện cấp ERC và IRC; Xác định cấu trúc vốn điều lệ và cổ phần
-- **#2 Quản trị công ty & Giao dịch với người có liên quan** (210 phút) — Outcomes: Lập bảng phân định thẩm quyền ĐHĐCĐ, HĐQT, Giám đốc; Xác định tỷ lệ biểu quyết thông qua nghị quyết; Kiểm tra điều kiện chấp thuận giao dịch liên quan
-- **#3 Hợp đồng mua bán hàng hóa & Chế tài thương mại** (150 phút) — Outcomes: Đọc hiểu điều khoản giao hàng, chuyển rủi ro cơ bản; Phân biệt phạt vi phạm và bồi thường thiệt hại; Xác định căn cứ miễn trách nhiệm do bất khả kháng
-- **#4 Hợp đồng lao động, Kỷ luật & Chấm dứt hợp đồng** (120 phút) — Outcomes: Phân biệt các loại hợp đồng lao động theo BLLĐ 2019; Nắm đúng trình tự, thời hiệu xử lý kỷ luật; Tính đúng thời hạn báo trước khi chấm dứt HĐLĐ
-- **#5 Phân tích tình huống tranh chấp quản trị công ty** (180 phút) — Outcomes: Xác định điều luật áp dụng cho tranh chấp cổ đông; Phân tích hiệu lực nghị quyết ĐHĐCĐ bị khởi kiện; Đề xuất phương án xử lý vi phạm nghĩa vụ quản lý
-
-### 3. Tầng 2 — Nhiệm vụ & Học liệu mẫu (Tasks & Resources)
-- `[THEORY]` **Hệ thống hóa pháp lý các loại hình doanh nghiệp và cấu trúc vốn** (75 phút, ngày `2026-12-15`) — Tiêu chí: Ghi chú đầy đủ các điều luật trọng tâm của Luật Doanh nghiệp 2020 về 3 loại hình doanh nghiệp và phân biệt được vốn điều lệ với các loại cổ phần. | Học liệu: https://www.postgresqltutorial.com/
-- `[PRACTICE]` **Lập bảng so sánh loại hình doanh nghiệp và điều kiện cấp ERC, IRC** (75 phút, ngày `2026-12-19`) — Tiêu chí: Hoàn thành bảng so sánh 3 loại hình doanh nghiệp (tiêu chí: số lượng thành viên/cổ đông, trách nhiệm hữu hạn, khả năng huy động vốn, cấu trúc vốn) và bảng đối chiếu điều kiện cấp ERC và IRC. | Học liệu: https://www.postgresqltutorial.com/
-- `[THEORY]` **Hệ thống hóa thẩm quyền ĐHĐCĐ, HĐQT, Giám đốc & Tỷ lệ biểu quyết** (60 phút, ngày `2026-12-22`) — Tiêu chí: Hoàn thành bảng so sánh phân định thẩm quyền giữa ĐHĐCĐ, HĐQT, Giám đốc và ghi chú chính xác các mốc tỷ lệ biểu quyết (50%, 65%, v.v.). | Học liệu: https://www.postgresqltutorial.com/
-- `[THEORY]` **Điều kiện chấp thuận giao dịch với người có liên quan** (60 phút, ngày `2026-12-24`) — Tiêu chí: Liệt kê đầy đủ các nhóm người có liên quan và lập sơ đồ điều kiện chấp thuận giao dịch theo ngưỡng giá trị tài sản.
-- `[PRACTICE]` **Thực hành giải bài tập tình huống thẩm quyền & giao dịch liên quan** (90 phút, ngày `2026-12-26`) — Tiêu chí: Giải đúng 3 bài tập tình huống xác định thẩm quyền phê duyệt nghị quyết và kiểm tra điều kiện chấp thuận giao dịch liên quan.
-- `[THEORY]` **Hệ thống hóa Luật Thương mại 2005 và lập bảng so sánh chế tài hợp đồng** (60 phút, ngày `2026-12-29`) — Tiêu chí: Hoàn thành ghi chú tóm tắt các điều khoản cốt lõi của Luật Thương mại 2005 (giao hàng, chuyển rủi ro, bất khả kháng) và 1 bảng so sánh phạt vi phạm với bồi thường thiệt hại theo các tiêu chí: căn cứ áp dụng, mức giới hạn tối đa, nghĩa vụ chứng minh thiệt hại và khả năng áp dụng đồng thời. | Học liệu: https://www.postgresqltutorial.com/
-- `[PRACTICE]` **Thực hành rà soát và sửa lỗi hợp đồng mua bán hàng hóa mẫu** (90 phút, ngày `2026-12-31`) — Tiêu chí: Hoàn thành bản rà soát và sửa lỗi 1 hợp đồng mua bán mẫu, chỉ rõ các điểm sai hoặc thiếu sót về điều khoản giao hàng/chuyển rủi ro, mức phạt vi phạm vượt trần luật định, điều kiện bồi thường thiệt hại và phạm vi bất khả kháng kèm phương án sửa đổi cụ thể. | Học liệu: https://www.postgresqltutorial.com/
-- `[THEORY]` **Hệ thống hóa BLLĐ 2019: Loại HĐLĐ, Kỷ luật & Thời hạn báo trước** (60 phút, ngày `2027-01-02`) — Tiêu chí: Hoàn thành bảng so sánh 2 loại HĐLĐ, sơ đồ trình tự/thời hiệu xử lý kỷ luật và bảng tra cứu thời hạn báo trước khi chấm dứt HĐLĐ. | Học liệu: https://realpython.com/defining-your-own-python-function/, https://www.postgresqltutorial.com/
-
-### 4. Tầng 3 — Kiểm chứng Kiến thức (Prove Mode)
-- **q1 (CONCEPTUAL):** Hãy giải thích bằng lời của bạn sự khác biệt cốt lõi về cấu trúc vốn và khả năng huy động vốn giữa công ty TNHH (một/hai thành viên) và công ty cổ phần theo Luật Doanh nghiệp 2020.
-- **q2 (EXAMPLE):** Hãy nêu một ví dụ về lỗi sai thường gặp khi nhầm lẫn giữa Giấy chứng nhận ERC và Giấy chứng nhận IRC trong thủ tục gia nhập thị trường của doanh nghiệp có vốn đầu tư nước ngoài, đồng thời chỉ ra cách khắc phục đúng.
-- **q3 (APPLICATION):** Một nhóm 4 nhà sáng lập (trong đó có 1 nhà đầu tư nước ngoài) muốn thành lập doanh nghiệp tại Việt Nam và dự định sẽ gọi vốn rộng rãi từ nhiều nhà đầu tư trong tương lai. Bạn hãy tư vấn cho họ nên chọn loại hình doanh nghiệp nào và cần xin những loại giấy chứng nhận nào để gia nhập thị trường? Giải thích ngắn gọn lý do.
-- **Đối chứng chấm điểm:** Bài chuẩn đạt `PASSED` (96/100) vs Bài hời hợt/sai đạt `NEEDS_REVIEW` (21/100).
-
-### 5. Tầng 4 — Phản tư Tuần (Weekly Review)
-- **Tuần 1 — Điểm mạnh:** Tuần vừa qua bạn khá bận rộn với các cuộc họp cuối năm, nhưng bạn vẫn giữ được sự kết nối với mục tiêu học tập qua việc tải và xem lướt văn bản Luật Doanh nghiệp, đồng thời hoàn thành 1 bài kiểm tra kiến thức và 1 lần phản tư. Xu hướng học tập tuần này ổn định so với kỳ trước.
-- **Tuần 1 — Nút thắt:** Điểm nghẽn chính trong tuần là bạn chưa có phiên học thực hành nào trên hệ thống (0 phút hoàn thành so với 240 phút dự kiến, 0 trên 3 nhiệm vụ được hoàn thành, tỷ lệ bám sát đạt 0.0%). Hiện tại, mức độ thành thạo trung bình của 4 khái niệm đang ở mức 19.8%, trong đó khái niệm có mức thành thạo thấp nhất là "Giấy chứng nhận ERC". Ngoài ra, bài kiểm tra kiến thức vừa qua đạt điểm trung bình 21.0 và cần được xem lại. Hệ thống cũng chưa ghi nhận dữ liệu về tỷ lệ thực hiện cam kết từ kỳ trước.
-- **Tuần 1 — Đề xuất:** Để khởi động lại nhịp học nhẹ nhàng trong tuần tới, bạn hãy đặt mục tiêu hoàn thành ít nhất 3 phiên học. Bạn có thể chia nhỏ thời gian để vừa đọc kỹ lại phần văn bản Luật Doanh nghiệp đã tải, vừa ôn tập trực tiếp khái niệm "Giấy chứng nhận ERC" và làm lại phần kiểm tra kiến thức để củng cố nền tảng.
-- **Tuần 2 — Điểm mạnh:** Tuần này bạn đã có sự chủ động trong việc tự nhìn nhận lại quá trình học qua phần phản tư, nhận ra cần thu hẹp phạm vi để tập trung vào Luật Doanh nghiệp trước. Dù thời lượng học được ghi nhận là 0 phút (tương đương mức ổn định so với kỳ trước), bạn vẫn thực hiện 1 bài kiểm tra kiến thức và đang có 4 khái niệm ở mức Mới bắt đầu với mức độ thành thạo trung bình là 19.8%. Hiện tại hệ thống chưa ghi nhận tín hiệu tích cực nổi bật nào và phần chia sẻ khó khăn của bạn vẫn đang để trống.
-- **Tuần 2 — Nút thắt:** Điểm nghẽn chính trong tuần qua là bạn chưa có phiên học thực hành nào được hoàn thành (0 trên 3 nhiệm vụ và 0 trên 240 phút theo kế hoạch, tỷ lệ tuân thủ 0.0%). Bài kiểm tra kiến thức đạt điểm trung bình 21.0 và cần được củng cố thêm, đặc biệt là khái niệm "Giấy chứng nhận ERC" đang có mức thành thạo thấp nhất. Về cam kết kỳ trước, cả 3 mục tiêu gồm hoàn thành ít nhất 3 phiên học, dành 1 phiên ôn tập "Giấy chứng nhận ERC" và xem lại bài kiểm tra kiến thức đều chưa đạt.
-- **Tuần 2 — Đề xuất:** Để tạo đà cho tuần tới, bạn hãy bắt đầu từ những bước nhỏ và vừa sức nhất theo đúng định hướng thu hẹp phạm vi vào Luật Doanh nghiệp. Mục tiêu trọng tâm là hoàn thành ít nhất 3 phiên học trong kỳ tới, đồng thời ưu tiên ôn lại các kiến thức còn yếu.
-
-### 6. Tầng 5 — Phản tư Tháng (Monthly Review)
-- **Điểm mạnh:** Trong tháng vừa qua (31 ngày), dù chưa có phiên học thực hành nào nhưng bạn vẫn duy trì được 2 lần nhìn lại hàng tuần và thực hiện 1 lần kiểm tra kiến thức. Đặc biệt, bạn đã nhận diện rất rõ tình hình của mình qua phần tự phản tư rằng cần kích hoạt lại việc học bằng những phiên ngắn. Đây là điểm tựa tốt để bạn bắt đầu lại nhịp học trong tháng tới.
-- **Nút thắt:** Điểm nghẽn chính của tháng này là bạn chưa có phiên học thực hành nào: thời lượng học hoàn thành là 0 phút so với kế hoạch 960 phút, hoàn thành 0/13 nhiệm vụ (tỷ lệ tuân thủ kế hoạch đạt 0.0%) và tỷ lệ giữ cam kết hàng tuần đạt 0.0%. Hiện tại, chỉ số tỷ lệ thực hiện hành động cũng đang thiếu dữ liệu do chưa có hoạt động thực hành. Về kiến thức, mức thành thạo trung bình đang ở mức 19.8% với cả 4 khái niệm ở mức mới bắt đầu, trong đó khái niệm thấp nhất là "Giấy chứng nhận ERC". Bài kiểm tra kiến thức duy nhất trong tháng đạt điểm trung bình 21.0 và đang cần xem lại. Xu hướng học tập hiện tại đang ổn định so với kỳ trước.
-- **Đề xuất:** Chiến lược quan trọng nhất cho tháng tới là hạ thấp rào cản để bắt đầu lại thói quen học tập thay vì đặt mục tiêu quá lớn ngay lập tức. Bạn hãy tập trung hoàn thành ít nhất 3 phiên học trong kỳ tới bằng các phiên ngắn, vừa sức. Song song đó, hãy ưu tiên ôn tập lại khái niệm "Giấy chứng nhận ERC" và làm lại bài kiểm tra kiến thức đang cần xem lại để cải thiện mức thành thạo từ 19.8% lên cao hơn.
-
-### Phiếu Chấm Điểm (1–5)
-| Tầng | Tiêu chí trọng tâm | Điểm (1–5) | Lỗi sư phạm nghiêm trọng (nếu có) |
-|---|---|---|---|
-| Tầng 1 | Cột mốc (B1.1–B1.4) | ___ | |
-| Tầng 2 | Nhiệm vụ, Học liệu & Lịch (B2.1–B2.6) | ___ | |
-| Tầng 3 | Kiểm chứng Kiến thức (B3.1–B3.4) | ___ | |
-| Tầng 4 | Phản tư Tuần (B4.1–B4.4) | ___ | |
-| Tầng 5 | Phản tư Tháng (B5.1–B5.4) | ___ | |
-
----
-
-## EVAL-04
-
-### 1. Mục tiêu & Ràng buộc Đầu vào
-- **Tiêu đề:** Production Async Rust with Tokio, Pinning, Tower & Backpressure
-- **Mô tả:** Master Rust's Future polling model, Pin/Unpin self-referential state machines, Tokio work-stealing runtime internals, cancellation safety in select!, Tower service middleware, and structured graceful shutdown for a high-throughput TCP proxy in 8 weeks.
-- **Trình độ:** ADVANCED | **Thời hạn:** 2026-12-14 → 2027-02-08 | **Phiên tối ưu:** 60 phút
-
-### 2. Tầng 1 — Cột mốc (Milestones)
-- **#1 Future Polling, Waker & Pin<&mut Self>** (390 phút) — Outcomes: Viết Future thủ công với Context và Waker vtable; Xử lý Pin<&mut Self> cho struct tự tham chiếu; Phân biệt Unpin và structural pinning an toàn
-- **#2 HRTB, Async Traits & Custom Combinators** (360 phút) — Outcomes: Áp dụng Higher-Ranked Trait Bounds cho async closure; Xây dựng Stream combinator tùy chỉnh với pin-project; Kiểm tra Undefined Behavior trong unsafe Pin bằng Miri
-- **#3 Tokio Work-Stealing Scheduler & I/O Driver** (360 phút) — Outcomes: Giải thích cơ chế work-stealing và cooperative task yielding; Phát hiện blocking thread làm treo Tokio worker; Chẩn đoán task contention và poll latency qua tokio-console
-- **#4 Cancellation Safety trong select! & Loom Testing** (360 phút) — Outcomes: Nhận diện Future mất dữ liệu khi drop giữa chừng; Thiết kế lại luồng select! đảm bảo cancellation safety; Mô hình hóa và kiểm tra deadlock bằng Loom
-- **#5 Tower Service Trait, Layer & Backpressure** (360 phút) — Outcomes: Cài đặt Tower Service và poll_ready chuẩn backpressure; Kết hợp các Layer giới hạn đồng thời và timeout; Tránh rò rỉ permit khi Future bị hủy sớm
-- **#6 Structured Concurrency & Graceful Shutdown** (300 phút) — Outcomes: Dùng CancellationToken và TaskTracker quản lý vòng đời task; Thực hiện connection draining cho request đang xử lý; Đảm bảo không còn task mồ côi sau shutdown
-- **#7 Xây dựng Tokio + Tower TCP/HTTP Reverse Proxy** (420 phút) — Outcomes: Chuyển tiếp luồng TCP/HTTP với bộ đệm giới hạn kích thước; Áp dụng Tower backpressure và rate limiting cho upstream; Tích hợp cơ chế shutdown sạch cho toàn bộ proxy
-- **#8 Benchmark 50k Kết nối & Tối ưu Bộ nhớ** (360 phút) — Outcomes: Thiết lập benchmark mô phỏng 50k kết nối TCP đồng thời; Tối ưu độ trễ p99 và cấp phát bộ nhớ; Xác minh bộ nhớ ổn định khi upstream quá tải
-
-### 3. Tầng 2 — Nhiệm vụ & Học liệu mẫu (Tasks & Resources)
-- `[THEORY]` **Cơ chế Future Polling, Context và Waker Vtable** (60 phút, ngày `2026-12-14`) — Tiêu chí: Tóm tắt được sơ đồ chuyển trạng thái của Future và vai trò từng hàm trong RawWakerVTable (clone, wake, wake_by_ref, drop). | Học liệu: https://doc.rust-lang.org/std/, https://tokio.rs/tokio/tutorial
-- `[PRACTICE]` **Cài đặt Custom Future và Waker thủ công (Compiler-Driven Lab)** (90 phút, ngày `2026-12-14`) — Tiêu chí: Biên dịch và chạy thành công bài lab custom Future không bị busy-loop hoặc mất tín hiệu wake. | Học liệu: https://doc.rust-lang.org/std/
-- `[PRACTICE]` **Xây dựng Self-Referential Struct và xử lý Pin<&mut Self>** (90 phút, ngày `2026-12-16`) — Tiêu chí: Code lab biên dịch sạch, chứng minh được lỗi biên dịch khi cố move !Unpin struct và truy cập trường hợp lệ qua Pin. | Học liệu: https://doc.rust-lang.org/std/, https://doc.rust-lang.org/book/
-- `[REVIEW]` **Ôn tập Unpin, Structural Pinning và rà soát lỗi Unsafe Pin** (60 phút, ngày `2026-12-18`) — Tiêu chí: Hoàn thành checklist rà soát an toàn Pin (Drop guarantee, Unpin implementation) cho 3 mẫu struct tự tham chiếu. | Học liệu: https://doc.rust-lang.org/std/
-- `[PROJECT]` **Dự án nhỏ: Custom Future State Machine hoàn chỉnh** (90 phút, ngày `2026-12-19`) — Tiêu chí: Biên dịch và chạy thành công custom Future với unit tests xác minh không rò rỉ bộ nhớ và wake đúng thời điểm. | Học liệu: https://doc.rust-lang.org/std/, https://tokio.rs/tokio/tutorial
-- `[THEORY]` **Phân tích HRTB for<'a> và Async Trait Lifetime Bounds** (60 phút, ngày `2026-12-19`) — Tiêu chí: Tóm tắt được 3 mẫu lỗi E0308/lifetime với async closure và cách viết bound HRTB tương ứng biên dịch thành công. | Học liệu: https://doc.rust-lang.org/std/, https://doc.rust-lang.org/book/
-- `[PRACTICE]` **Lab biên dịch HRTB & Xây dựng Stream Combinator với pin-project** (120 phút, ngày `2026-12-21`) — Tiêu chí: Stream combinator tùy chỉnh biên dịch không cảnh báo và vượt qua các test case xử lý chuỗi dữ liệu bất đồng bộ với future !Unpin. | Học liệu: https://doc.rust-lang.org/std/
-- `[REVIEW]` **Kiểm toán Unsafe Pin & Phát hiện UB bằng Miri** (90 phút, ngày `2026-12-23`) — Tiêu chí: Tái hiện được ít nhất 1 báo cáo UB trên Miri từ code unsafe Pin sai chuẩn và sửa triệt để để cargo miri test báo 0 lỗi. | Học liệu: https://doc.rust-lang.org/std/
-
-### 4. Tầng 3 — Kiểm chứng Kiến thức (Prove Mode)
-- **q1 (CONCEPTUAL):** Giải thích bằng lời của bạn tại sao một Future tự tham chiếu (self-referential struct) lại cần Pin<&mut Self> trong hàm poll, và điều gì sẽ xảy ra với bộ nhớ nếu ta di chuyển (move) struct đó sau khi nó đã bắt đầu chạy?
-- **q2 (EXAMPLE):** Khi tự cài đặt Future và Waker thủ công, một lỗi phổ biến là trả về Poll::Pending nhưng quên không lưu hoặc không gọi Waker từ Context. Hãy nêu cụ thể hậu quả của lỗi này đối với executor và cách khắc phục đúng.
-- **q3 (APPLICATION):** Giả sử bạn đang viết một struct Future chứa một Future con bên trong và cần dùng structural pinning để gọi poll trên Future con đó. Bạn phải đảm bảo những điều kiện an toàn nào khi dùng unsafe để thực hiện pin projection, và tại sao không thể bỏ qua các kiểm tra này?
-- **Đối chứng chấm điểm:** Bài chuẩn đạt `PASSED` (100/100) vs Bài hời hợt/sai đạt `NEEDS_REVIEW` (44/100).
-
-### 5. Tầng 4 — Phản tư Tuần (Weekly Review)
-- **Tuần 1 — Điểm mạnh:** Tuần vừa qua bạn đã có một bước tiến rất đáng khích lệ với tổng thời gian học đạt 357 phút (tăng 38.9% so với mức 257 phút của tuần trước). Bạn đã hoàn thành 4/5 nhiệm vụ theo kế hoạch, đạt tỷ lệ tuân thủ 80.0% và không để tồn đọng nhiệm vụ quá hạn nào. Đặc biệt, bạn phân bổ thời gian khá cân bằng giữa Thực hành (178 phút), Ôn tập (90 phút) và Lý thuyết (89 phút). Mức độ thành thạo trung bình đạt 100.0% trên cả 5 nội dung, cùng với 1 bài kiểm tra kiến thức đạt 100.0 điểm. Việc bạn tự giải quyết được khúc mắc về Pin projection và tự viết được một Future timer tùy chỉnh là điểm sáng rất tuyệt vời.
-- **Tuần 1 — Nút thắt:** Hiện tại không có điểm nghẽn nổi bật nào trong quá trình học của bạn, chỉ có 1 nhiệm vụ chưa hoàn thành so với kế hoạch 420 phút ban đầu. Ngoài ra, hệ thống chưa có dữ liệu về tỷ lệ thực hiện cam kết từ kỳ trước (do chưa có cam kết kỳ trước) và phần chia sẻ khó khăn trong phản tư của bạn đang để trống, nên chưa thể đánh giá thêm các trở ngại tiềm ẩn nếu có.
-- **Tuần 1 — Đề xuất:** Để tiếp tục duy trì đà tăng trưởng tích cực này, bạn hãy đặt mục tiêu học tối thiểu 393 phút trong tuần tới, đồng thời giữ vững tỷ lệ hoàn thành nhiệm vụ và ghi chú lại những khó khăn nếu gặp phải để dễ dàng điều chỉnh kịp thời.
-- **Tuần 2 — Điểm mạnh:** Bạn đã hoàn thành 5 phiên học (420 phút / 420 phút kế hoạch).
-- **Tuần 2 — Nút thắt:** Tuần vừa qua không ghi nhận điểm nghẽn nổi bật nào: bạn không có nhiệm vụ quá hạn và cũng không gặp vướng mắc nào trong phần phản tư cuối tuần. Dù vậy, để duy trì phong độ ổn định, bạn vẫn nên tiếp tục theo dõi sát sao tiến độ và ghi chú lại ngay nếu có bất kỳ khó khăn nào phát sinh ở những tuần tới.
-- **Tuần 2 — Đề xuất:** Trong tuần tiếp theo, bạn hãy tập trung giữ vững nhịp độ học tập ổn định tối thiểu 420 phút như kế hoạch đã đề xuất, đồng thời tiếp tục duy trì sự cân bằng giữa các loại hình học tập và ghi lại phản tư cuối tuần.
-
-### 6. Tầng 5 — Phản tư Tháng (Monthly Review)
-- **Điểm mạnh:** Chúc mừng bạn đã có một tháng học tập rất ấn tượng! Thời lượng học của bạn đạt 1554 phút, tăng 38.9% so với mức 1119 phút của kỳ trước. Bạn đã hoàn thành 18 trên 20 nhiệm vụ với tỷ lệ tuân thủ 90.0% và không để nhiệm vụ nào bị quá hạn. Tỷ lệ giữ cam kết hàng tuần đạt 100.0% qua 2 lần nhìn lại. Đặc biệt, bạn đã vượt qua 1 bài kiểm tra kiến thức với điểm số 100.0 và duy trì mức độ thành thạo trung bình 100.0% trên cả 5 khái niệm, cho thấy sự nắm vững rất tốt các kiến thức thực hành.
-- **Nút thắt:** Tháng này bạn không gặp điểm nghẽn nào nổi bật. Tuy nhiên, hệ thống hiện chưa có dữ liệu về tỷ lệ thực hiện các hành động cam kết từ kỳ trước, và số lượng khái niệm đạt mức thành thạo cũng chưa có sự tăng thêm (giữ nguyên 5 khái niệm). Bên cạnh đó, tổng thời lượng học 1554 phút vẫn còn thiếu một chút so với kế hoạch 1680 phút ban đầu.
-- **Đề xuất:** Cho tháng tới, chiến lược trọng tâm là duy trì nhịp độ học tập đều đặn để chạm mốc tối thiểu 1680 phút theo kế hoạch. Đồng thời, bạn hãy thử thách bản thân với các chủ đề hoặc cột mốc kiến thức mới để mở rộng số lượng khái niệm thành thạo, và nhớ theo dõi, đánh dấu hoàn thành các hành động cam kết hàng tuần để có dữ liệu đánh giá đầy đủ hơn.
-
-### Phiếu Chấm Điểm (1–5)
-| Tầng | Tiêu chí trọng tâm | Điểm (1–5) | Lỗi sư phạm nghiêm trọng (nếu có) |
-|---|---|---|---|
-| Tầng 1 | Cột mốc (B1.1–B1.4) | ___ | |
-| Tầng 2 | Nhiệm vụ, Học liệu & Lịch (B2.1–B2.6) | ___ | |
-| Tầng 3 | Kiểm chứng Kiến thức (B3.1–B3.4) | ___ | |
-| Tầng 4 | Phản tư Tuần (B4.1–B4.4) | ___ | |
-| Tầng 5 | Phản tư Tháng (B5.1–B5.4) | ___ | |
-
----
-
 ## EVAL-05
 
 ### 1. Mục tiêu & Ràng buộc Đầu vào
-- **Tiêu đề:** Xây dựng hệ thống RAG & MLOps Production có Hybrid Search và Eval Gate
-- **Mô tả:** Thiết kế và vận hành hệ thống RAG chịu tải thực tế trong 6 tuần: chunking có cấu trúc, Hybrid Search (BM25 + pgvector HNSW + RRF), Cross-Encoder Reranking, offline Golden Eval (Recall@k, Faithfulness), chống Prompt Injection trong ngữ cảnh RAG và theo dõi chi phí/độ trễ.
-- **Trình độ:** INTERMEDIATE | **Thời hạn:** 2026-12-14 → 2027-01-25 | **Phiên tối ưu:** 60 phút
+- **Tiêu đề:** Lộ trình chinh phục Tiếng Nhật JLPT N3 từ nền tảng N4 trong 16 tuần
+- **Mô tả:** Học có hệ thống toàn bộ kiến thức JLPT N3 trong 16 tuần tận dụng khung giờ đi làm (commuter slots) với phiên tập trung 25 phút: mở rộng 350 Kanji N3 & 1200 từ vựng theo chủ đề, 120 cấu trúc ngữ pháp N3 (phân biệt mẫu dễ nhầm như わけではない/はずがない, うちに/間に), kỹ năng đọc hiểu trung-trường văn (Dokkai), luyện nghe phản xạ Choukai và tổng ôn đề thi thử chuẩn thời gian.
+- **Trình độ:** BEGINNER | **Thời hạn:** 2026-12-14 → 2027-04-05 | **Phiên tối ưu:** 25 phút
 
 ### 2. Tầng 1 — Cột mốc (Milestones)
-- **#1 Kiến trúc Dịch vụ RAG FastAPI & Ingestion Có Cấu Trúc** (450 phút) — Outcomes: Thiết kế endpoint RAG bằng FastAPI và Pydantic v2; Cài đặt chunking 300-500 tokens có 15% overlap; Kiểm tra URL ingestion bằng SSRF allowlist an toàn
-- **#2 Lưu trữ Vector pgvector HNSW & Baseline Retrieval** (510 phút) — Outcomes: Cấu hình bảng PostgreSQL pgvector và chỉ mục HNSW; Đo baseline Recall@5, MRR và p95 latency ban đầu; Phân tích lỗi retrieval gây hallucination từ prototype cũ
-- **#3 Hybrid Search BM25 + pgvector & Reciprocal Rank Fusion** (480 phút) — Outcomes: Triển khai BM25 lexical search song song với vector search; Hợp nhất top-k bằng thuật toán RRF với k=60; So sánh Recall@25 giữa Dense Search và Hybrid Search
-- **#4 Cross-Encoder Reranking & Tối ưu Độ trễ p95** (510 phút) — Outcomes: Tích hợp Cross-Encoder rerank top-25 xuống top-5 ngữ cảnh; Áp dụng prompt caching giảm độ trễ gọi LLM; Đánh giá trade-off giữa chất lượng rerank và p95 latency
-- **#5 Offline Golden Eval & CI Regression Gate** (480 phút) — Outcomes: Tạo tập Golden Eval có câu hỏi và ground-truth; Tính tự động Recall@5 và Citation Faithfulness bằng script; Cấu hình CI gate chặn merge nếu tụt ngưỡng
-- **#6 Phòng thủ Prompt Injection & Observability Chi phí/Độ trễ** (390 phút) — Outcomes: Cô lập đoạn trích trong thẻ untrusted_knowledge_context rõ ràng; Kiểm thử bộ payload Prompt Injection phổ biến trên RAG; Theo dõi token, chi phí và p95 latency theo request
+- **#1 Ôn tập nền tảng N4 và thiết lập hệ thống SRS** (390 phút) — Outcomes: Ôn chắc 300 Kanji và ngữ pháp N4 cốt lõi; Thiết lập bộ thẻ SRS cho khung 25 phút
+- **#2 Khởi động 100 Kanji và 300 Từ vựng N3 thiết yếu** (330 phút) — Outcomes: Nhận diện và đọc đúng 100 Kanji N3 đầu tiên; Ghi nhớ 300 từ vựng thông dụng theo ngữ cảnh
+- **#3 Mở rộng 125 Kanji và Từ vựng chủ đề Đời sống** (450 phút) — Outcomes: Thuộc 125 Kanji N3 tiếp theo và từ ghép; Vận dụng 300 từ vựng chủ đề đời sống
+- **#4 Mở rộng 125 Kanji và Từ vựng Công việc, Xã hội** (450 phút) — Outcomes: Nắm vững thêm 125 Kanji N3 chủ đề công việc; Ghi nhớ 300 từ vựng về xã hội, giao tiếp
+- **#5 Hoàn thành 350 Kanji N3 và Từ vựng Trừu tượng** (420 phút) — Outcomes: Tổng hợp đủ 350 Kanji N3 theo bộ thủ; Phân biệt 300 phó từ, từ láy và từ trừu tượng
+- **#6 Ngữ pháp N3 nhóm Thời gian, Nguyên nhân và Điều kiện** (450 phút) — Outcomes: Sử dụng đúng mẫu câu chỉ thời điểm, khoảng thời gian; Phân biệt mẫu chỉ nguyên nhân và giả định N3
+- **#7 Ngữ pháp N3 nhóm Suy đoán, Truyền đạt và Bị động** (450 phút) — Outcomes: Chia đúng thể bị động, sai khiến trong câu N3; Vận dụng chính xác các mẫu suy đoán và truyền đạt
+- **#8 Phân biệt 35 mẫu dễ nhầm và Kính ngữ N3** (420 phút) — Outcomes: Phân biệt rõ わけではない với はずがない, うちに với 間に; Sử dụng đúng Tôn kính ngữ và Khiêm nhường ngữ N3
+- **#9 Chiến thuật Đọc hiểu Đoạn ngắn và Trung văn N3** (420 phút) — Outcomes: Phân tích cấu trúc câu dài và mệnh đề bổ nghĩa; Giải đúng dạng câu hỏi lý do và ý tác giả
+- **#10 Luyện Đọc hiểu Trường văn và Tìm kiếm thông tin** (420 phút) — Outcomes: Áp dụng kỹ thuật đọc lướt tìm ý chính trường văn; Xử lý nhanh bài tìm kiếm thông tin trong 5 phút
+- **#11 Luyện Nghe hiểu Choukai theo 5 dạng bài N3** (420 phút) — Outcomes: Nắm bắt từ khóa trong hội thoại tốc độ tự nhiên; Thành thạo kỹ thuật ghi chú nhanh ở Mondai 1-5
+- **#12 Giải đề thi thử Kiến thức ngôn ngữ và Đọc hiểu** (510 phút) — Outcomes: Phân bổ hợp lý 30 phút Mojigoi và 70 phút Dokkai; Khắc phục lỗi sai lặp lại qua nhật ký ôn tập
+- **#13 Tổng ôn toàn diện và Thi thử Full Test N3** (630 phút) — Outcomes: Hoàn thành ít nhất 3 đề Full Test đúng giờ; Duy trì ổn định cả 3 phần không bị điểm liệt
 
 ### 3. Tầng 2 — Nhiệm vụ & Học liệu mẫu (Tasks & Resources)
-- `[THEORY]` **Thiết kế kiến trúc FastAPI RAG, Pydantic v2 & chuẩn Chunking ngữ nghĩa** (60 phút, ngày `2026-12-14`) — Tiêu chí: Hoàn thành sơ đồ luồng dữ liệu Ingestion API và bảng thông số chunking (300-500 tokens, 15% overlap) kèm danh sách quy tắc SSRF allowlist. | Học liệu: #knowledge-source-01a25577-9117-79fc-ba76-6ddd5c8e37f3, https://fastapi.tiangolo.com/tutorial/
-- `[PRACTICE]` **Xây dựng Endpoint RAG Ingestion bằng FastAPI & Pydantic v2** (90 phút, ngày `2026-12-14`) — Tiêu chí: Endpoint `/ingest` chạy thành công trên local, validate đúng schema đầu vào/đầu ra và trả về mã lỗi HTTP rõ ràng khi payload sai. | Học liệu: https://fastapi.tiangolo.com/tutorial/
-- `[PRACTICE]` **Cài đặt Semantic Chunking 300-500 tokens có 15% overlap** (90 phút, ngày `2026-12-15`) — Tiêu chí: Script chunking xử lý được tài liệu mẫu, 100% chunk nằm trong khoảng 300-500 tokens (trừ chunk cuối) với tỷ lệ overlap đạt 15%. | Học liệu: #knowledge-source-01a25577-9117-79fc-ba76-6ddd5c8e37f3
-- `[REVIEW]` **Kiểm thử SSRF Allowlist & rà soát chất lượng Ingestion** (90 phút, ngày `2026-12-17`) — Tiêu chí: Vượt qua bộ unit test SSRF (chặn localhost, 169.254.169.254, dải IP private) và xác nhận không có chunk rỗng. | Học liệu: #knowledge-source-01a25577-9117-79fc-ba76-6ddd5c8e37f3, https://fastapi.tiangolo.com/tutorial/
-- `[PROJECT]` **Tích hợp & chạy benchmark Pipeline Ingest 50 tài liệu** (120 phút, ngày `2026-12-18`) — Tiêu chí: Pipeline ingest thành công 50 tài liệu không lỗi, vượt qua toàn bộ unit test SSRF và xuất báo cáo thống kê số chunk/tài liệu. | Học liệu: #knowledge-source-01a25577-9117-79fc-ba76-6ddd5c8e37f3, https://fastapi.tiangolo.com/tutorial/
-- `[THEORY]` **Nắm vững pgvector, Cosine Similarity và tham số chỉ mục HNSW** (60 phút, ngày `2026-12-19`) — Tiêu chí: Liệt kê được bộ tham số HNSW khởi tạo phù hợp và giải thích được tác động của ef_search lên tốc độ truy vấn. | Học liệu: #knowledge-source-01a25577-9117-79fc-ba76-6ddd5c8e37f3, https://www.postgresqltutorial.com/
-- `[PRACTICE]` **Cấu hình bảng PostgreSQL pgvector, Alembic migration và chỉ mục HNSW** (90 phút, ngày `2026-12-21`) — Tiêu chí: Migration chạy thành công, dữ liệu embedding được nạp vào bảng và câu lệnh EXPLAIN ANALYZE xác nhận truy vấn sử dụng HNSW index. | Học liệu: https://docs.sqlalchemy.org/en/20/orm/extensions/asyncio.html, https://www.postgresqltutorial.com/
-- `[PRACTICE]` **Xây dựng script đo Baseline Recall@5, MRR và p95 latency** (90 phút, ngày `2026-12-22`) — Tiêu chí: Script chạy không lỗi trên tập câu hỏi mẫu và xuất ra được 3 chỉ số: Recall@5, MRR, p95 latency (ms). | Học liệu: #knowledge-source-01a25577-9117-79fc-ba76-6ddd5c8e37f3
+- `[THEORY]` **Hệ thống hóa 300 Kanji N4 và nguyên lý SRS khung 25 phút** (60 phút, ngày `2026-12-14`) — Tiêu chí: Phân loại xong 300 Kanji N4 theo mức độ nhớ và xác định được thông số thẻ SRS (số thẻ mới/ngày, khoảng lặp lại) cho phiên 25 phút. | Học liệu: https://realpython.com/defining-your-own-python-function/
+- `[PRACTICE]` **Thiết lập và nạp bộ thẻ SRS 300 Kanji & Từ vựng N4** (90 phút, ngày `2026-12-15`) — Tiêu chí: Hoàn tất thiết lập bộ thẻ 300 Kanji N4 trên ứng dụng SRS và chạy thử thành công 2 phiên ôn tập 25 phút. | Học liệu: https://realpython.com/defining-your-own-python-function/
+- `[THEORY]` **Ôn tập trọng tâm ngữ pháp Minna no Nihongo N4** (90 phút, ngày `2026-12-16`) — Tiêu chí: Tóm tắt được bảng đối chiếu các mẫu ngữ pháp N4 hay nhầm lẫn và đặt đúng ít nhất 1 câu ví dụ cho mỗi nhóm. | Học liệu: https://realpython.com/defining-your-own-python-function/
+- `[PRACTICE]` **Thực hành bài tập tổng hợp Kanji, Từ vựng và Ngữ pháp N4** (90 phút, ngày `2026-12-18`) — Tiêu chí: Hoàn thành tối thiểu 60 câu hỏi tổng hợp N4 (Kanji, từ vựng, ngữ pháp) và ghi chú lại các lỗi sai vào bộ thẻ SRS. | Học liệu: https://realpython.com/defining-your-own-python-function/
+- `[REVIEW]` **Kiểm tra tổng hợp nền tảng N4 và tinh chỉnh lịch SRS** (60 phút, ngày `2026-12-19`) — Tiêu chí: Đạt tối thiểu 85% điểm bài kiểm tra tổng hợp kiến thức N4 và chốt lịch ôn SRS hàng ngày cho tuần kế tiếp. | Học liệu: https://realpython.com/defining-your-own-python-function/
+- `[THEORY]` **Nạp lý thuyết 100 Kanji N3 và 150 từ vựng thiết yếu đầu tiên** (90 phút, ngày `2026-12-19`) — Tiêu chí: Hoàn thành ghi chú và đưa đủ 100 Kanji cùng 150 từ vựng vào hệ thống SRS.
+- `[PRACTICE]` **Thực hành đọc Kanji và nạp 150 từ vựng theo ngữ cảnh** (90 phút, ngày `2026-12-22`) — Tiêu chí: Đọc đúng ít nhất 80% từ ghép chứa 100 Kanji và hoàn thành nạp 150 từ vựng còn lại vào SRS.
+- `[REVIEW]` **Ôn tập SRS củng cố 100 Kanji và 300 từ vựng N3** (90 phút, ngày `2026-12-23`) — Tiêu chí: Hoàn thành hàng đợi ôn tập SRS với tỷ lệ nhớ chính xác đạt từ 80% trở lên. | Học liệu: https://realpython.com/defining-your-own-python-function/
 
 ### 4. Tầng 3 — Kiểm chứng Kiến thức (Prove Mode)
-- **q1 (CONCEPTUAL):** Giải thích ý chính của Kiến trúc Dịch vụ RAG FastAPI & Ingestion Có Cấu Trúc bằng lời của bạn.
-- **q2 (EXAMPLE):** Nêu một lỗi thường gặp với nội dung này và cách bạn phát hiện, khắc phục nó.
-- **q3 (APPLICATION):** Áp dụng kiến thức này để giải quyết một tình huống mới mà bạn tự đặt ra.
-- **Đối chứng chấm điểm:** Bài chuẩn đạt `PASSED` (96/100) vs Bài hời hợt/sai đạt `NEEDS_REVIEW` (26/100).
+- **q1 (CONCEPTUAL):** Bạn hãy giải thích bằng lời của mình bản chất của phương pháp lặp lại ngắt quãng (SRS) và lý do tại sao nên phân bổ việc ôn 300 Kanji N4 vào khung thời gian 25 phút thay vì học dồn một lần?
+- **q2 (EXAMPLE):** Hãy nêu một ví dụ cụ thể về lỗi sai hoặc sự nhầm lẫn thường gặp trong ngữ pháp Minna no Nihongo N4 (hoặc khi dùng Kanji N4) và chỉ ra cách bạn phân biệt để dùng cho đúng.
+- **q3 (APPLICATION):** Giả sử khi làm bài kiểm tra tổng hợp kiến thức N4, bạn chỉ đạt 70% (chưa đạt ngưỡng 85%) do thường xuyên quên cách đọc của một nhóm Kanji ít gặp. Bạn sẽ tinh chỉnh bộ thẻ và lịch ôn SRS trong khung 25 phút như thế nào để khắc phục?
+- **Đối chứng chấm điểm:** Bài chuẩn đạt `PASSED` (96/100) vs Bài hời hợt/sai đạt `NEEDS_REVIEW` (36/100).
 
 ### 5. Tầng 4 — Phản tư Tuần (Weekly Review)
-- **Tuần 1 — Điểm mạnh:** Bạn đã hoàn thành 4 phiên học (270 phút / 540 phút kế hoạch).
-- **Tuần 1 — Nút thắt:** Hiện còn 3 nhiệm vụ quá hạn cần rà soát và sắp xếp lại.
-- **Tuần 1 — Đề xuất:** Để nhanh chóng lấy lại nhịp độ học tập trong tuần tới, bạn hãy ưu tiên giải quyết dứt điểm 3 nhiệm vụ đang quá hạn trước khi nhận thêm bài mới, đồng thời đặt mục tiêu học tối thiểu 300 phút. Bạn có thể chia nhỏ thời gian học đều đặn các ngày trong tuần để tránh bị dồn việc vào cuối tuần nếu công việc đột xuất phát sinh.
-- **Tuần 2 — Điểm mạnh:** Tuần này bạn đã có bước tiến tích cực khi tổng thời lượng học đạt 297 phút, tăng 10.0% so với mức 270 phút của tuần trước. Bạn đã hoàn thành 4 nhiệm vụ trong 4 phiên học, với mức độ thành thạo trung bình đạt 96.0% trên 4 khái niệm và vượt qua 1 bài kiểm tra kiến thức với điểm trung bình 96.0. Việc bạn chủ động nhận diện cần dọn dứt điểm các bài tồn đọng trước khi chuyển sang phần mới cũng là một điểm sáng rất đáng ghi nhận.
-- **Tuần 2 — Nút thắt:** Điểm nghẽn chính hiện tại là bạn vẫn còn 2 nhiệm vụ quá hạn chưa xử lý (trong đó có 1 nhiệm vụ tồn đọng từ trước) và tỷ lệ bám sát kế hoạch đạt 57.1% (hoàn thành 4 trên 7 nhiệm vụ dự kiến). Về cam kết kỳ trước, bạn chưa đạt mục tiêu xử lý hết 3 nhiệm vụ quá hạn (hiện còn 2 nhiệm vụ) và chỉ thiếu một chút nữa là chạm mốc 300 phút (đạt 297 phút). Ngoài ra, phần chia sẻ khó khăn tuần này đang bị trống nên hệ thống chưa có thêm dữ liệu về trở ngại cụ thể của bạn.
-- **Tuần 2 — Đề xuất:** Trong tuần tới, bạn hãy ưu tiên giải quyết dứt điểm 2 nhiệm vụ đang quá hạn để mở đường cho phần kiến thức tiếp theo, đồng thời nâng tổng thời lượng học lên tối thiểu 327 phút để duy trì đà tăng trưởng hiện tại.
+- **Tuần 1 — Điểm mạnh:** Bạn đã hoàn thành 4 phiên học (357 phút / 420 phút kế hoạch).
+- **Tuần 1 — Nút thắt:** Hiện tại tuần học của bạn không có điểm nghẽn nổi bật nào. Tuy nhiên, vẫn còn 1 nhiệm vụ chưa hoàn thành trong kế hoạch và chưa có nhiệm vụ ôn tập nào được thực hiện. Ngoài ra, dữ liệu về tỷ lệ thực hiện cam kết từ kỳ trước đang bị thiếu, và phần chia sẻ về khó khăn của bạn cũng đang để trống nên mình chưa thể ghi nhận thêm trở ngại cụ thể nào nếu có.
+- **Tuần 1 — Đề xuất:** Học tối thiểu 393 phút trong kỳ tới.
+- **Tuần 2 — Điểm mạnh:** Bạn đã hoàn thành 5 phiên học (386 phút / 420 phút kế hoạch).
+- **Tuần 2 — Nút thắt:** Tỷ lệ tuân thủ kế hoạch đạt 100.0%.
+- **Tuần 2 — Đề xuất:** Để tiếp tục giữ vững phong độ và hoàn thành mục tiêu tuần mới, bạn hãy phân bổ thời gian học đều đặn hơn trong tuần tới để đạt tối thiểu 420 phút theo kế hoạch. Bên cạnh đó, hãy duy trì thói quen hoàn thành đầy đủ các nhiệm vụ đã đặt ra.
 
 ### 6. Tầng 5 — Phản tư Tháng (Monthly Review)
-- **Điểm mạnh:** Bạn đã hoàn thành 14 phiên học (1134 phút / 2160 phút kế hoạch).
-- **Nút thắt:** Hiện còn 2 nhiệm vụ quá hạn cần rà soát và sắp xếp lại.
-- **Đề xuất:** Xử lý hết 2 nhiệm vụ đang quá hạn. Học tối thiểu 1247 phút trong kỳ tới.
+- **Điểm mạnh:** Tháng vừa qua bạn đã duy trì được nhịp học rất ổn định với 1487 phút học, tăng 22.0% so với kỳ trước (1219 phút) và hoàn thành 18/20 nhiệm vụ (tỷ lệ tuân thủ đạt 90.0%, không có nhiệm vụ nào bị quá hạn). Việc tận dụng các khung giờ ngắn gọn nhẹ khi di chuyển đã giúp bạn giữ vững đà học mà không bị áp lực. Bên cạnh đó, kết quả kiểm tra kiến thức cột mốc cũng rất ấn tượng với 1 bài đạt điểm trung bình 96.0, đưa mức độ thành thạo trung bình của 4 khái niệm lên 96.1%.
+- **Nút thắt:** Tháng này không có điểm nghẽn nổi bật nào cản trở tiến độ chung của bạn. Tuy nhiên, mức độ giữ thói quen nhìn lại hàng tuần mới đạt 50.0% (2 lần trong tháng), và hệ thống hiện chưa có dữ liệu về tỷ lệ thực hiện các hành động điều chỉnh từ những tuần trước. Ngoài ra, dù tất cả các khái niệm đều đã đạt mức thành thạo, 'Phương pháp SRS' vẫn là phần có điểm thấp nhất trong nhóm này và có thể củng cố thêm.
+- **Đề xuất:** Để tiếp tục đà tăng trưởng trong tháng tới, bạn hãy giữ vững chiến lược chia nhỏ thời gian học vào các khung giờ linh hoạt nhằm hướng tới mục tiêu tối thiểu 1636 phút. Đồng thời, hãy dành vài phút cố định mỗi cuối tuần để nhìn lại tiến độ, giúp tăng tỷ lệ giữ cam kết hàng tuần lên cao hơn mức 50.0% hiện tại và có đủ dữ liệu theo dõi hành động.
 
 ### Phiếu Chấm Điểm (1–5)
 | Tầng | Tiêu chí trọng tâm | Điểm (1–5) | Lỗi sư phạm nghiêm trọng (nếu có) |
@@ -289,6 +292,115 @@
 ---
 
 ## EVAL-06
+
+### 1. Mục tiêu & Ràng buộc Đầu vào
+- **Tiêu đề:** Cloud Kubernetes Security Hardening: RBAC, Pod Security, NetworkPolicy & Runtime Defense
+- **Mô tả:** Harden a production Kubernetes cluster in 6 weeks: least-privilege RBAC and Workload Identity, Pod Security Standards (Restricted profile), default-deny NetworkPolicies, container supply-chain signing with Cosign/Kyverno, and runtime anomaly detection with Falco.
+- **Trình độ:** INTERMEDIATE | **Thời hạn:** 2026-12-14 → 2027-01-25 | **Phiên tối ưu:** 60 phút
+
+### 2. Tầng 1 — Cột mốc (Milestones)
+- **#1 Thiết lập Lab kind, Kiểm toán kube-bench & RBAC Least-Privilege** (390 phút) — Outcomes: Chạy kube-bench xác định lỗ hổng cấu hình cluster; Loại bỏ cluster-admin và thiết lập RBAC tối thiểu; Cấu hình Workload Identity và ServiceAccount an toàn
+- **#2 Pod Security Standards (Restricted) & Chặn Leo thang Đặc quyền** (390 phút) — Outcomes: Kích hoạt Pod Security Standards chế độ enforce restricted; Cấu hình runAsNonRoot, seccompProfile và drop ALL capabilities; Tái hiện và chặn container escape trên cluster
+- **#3 Cô lập Mạng với Default-Deny NetworkPolicy & Cilium L7** (390 phút) — Outcomes: Áp dụng default-deny Ingress và Egress theo namespace; Viết chính sách Cilium L7 cho HTTP và DNS; Kiểm thử chặn di chuyển ngang giữa các pod
+- **#4 Ký Container Image với Cosign & Admission Control bằng Kyverno** (390 phút) — Outcomes: Ký container image bằng Cosign keyless OIDC; Viết Kyverno ClusterPolicy xác minh chữ ký image; Chặn triển khai image chưa ký trên cluster
+- **#5 Phát hiện Xâm nhập Runtime với Falco Rules** (390 phút) — Outcomes: Cài đặt Falco trên cluster kind bằng Helm; Viết Falco rule phát hiện mở shell trái phép; Phân tích cảnh báo runtime từ kịch bản tấn công
+- **#6 Dự án Tổng hợp: Attack-Defend & Đạt chuẩn CIS Benchmark >= 90%** (420 phút) — Outcomes: Tích hợp RBAC, PSS, NetworkPolicy, Kyverno và Falco; Diễn tập tấn công và xác minh lớp phòng thủ; Chạy kube-bench đạt điểm CIS Benchmark từ 90%
+
+### 3. Tầng 2 — Nhiệm vụ & Học liệu mẫu (Tasks & Resources)
+- `[THEORY]` **Nắm vững CIS Benchmark, RBAC và Workload Identity** (60 phút, ngày `2026-12-14`) — Tiêu chí: Lập bảng so sánh Role/ClusterRole, ghi chú 3 nhóm kiểm tra chính của kube-bench và viết manifest YAML mẫu tắt automountServiceAccountToken. | Học liệu: #knowledge-source-01a25907-d3bc-73ea-a391-c8b6c1be1c0d, https://kubernetes.io/docs/concepts/overview/
+- `[PRACTICE]` **Dựng Cluster kind và Chạy Kiểm toán kube-bench** (90 phút, ngày `2026-12-14`) — Tiêu chí: Khởi tạo thành công cluster kind cục bộ, chạy kube-bench và xuất báo cáo danh sách các mục FAIL/WARN cần khắc phục. | Học liệu: #knowledge-source-01a25907-d3bc-73ea-a391-c8b6c1be1c0d
+- `[PRACTICE]` **Siết chặt RBAC và Cấu hình ServiceAccount / Workload Identity** (90 phút, ngày `2026-12-16`) — Tiêu chí: Xóa bỏ các ClusterRoleBinding cluster-admin thừa, tạo Role/RoleBinding tối thiểu cho namespace và áp dụng ServiceAccount tắt automountServiceAccountToken. | Học liệu: #knowledge-source-01a25907-d3bc-73ea-a391-c8b6c1be1c0d, https://kubernetes.io/docs/concepts/overview/
+- `[REVIEW]` **Ôn tập và Kiểm tra chéo Cấu hình RBAC & kube-bench** (60 phút, ngày `2026-12-19`) — Tiêu chí: Chạy lệnh kubectl auth can-i để xác minh quyền tối thiểu của ServiceAccount và đối chiếu kết quả kube-bench trước/sau khi siết quyền. | Học liệu: #knowledge-source-01a25907-d3bc-73ea-a391-c8b6c1be1c0d
+- `[PROJECT]` **Thực hành Attack-Defend: Kiểm thử Leo thang Đặc quyền RBAC trên kind** (90 phút, ngày `2026-12-19`) — Tiêu chí: Thực hiện kịch bản giả lập pod dùng ServiceAccount mặc định cố truy cập API nhạy cảm, xác minh bị từ chối và lưu lại log kiểm thử. | Học liệu: #knowledge-source-01a25907-d3bc-73ea-a391-c8b6c1be1c0d, https://kubernetes.io/docs/concepts/overview/
+- `[THEORY]` **Nền tảng Pod Security Standards (Restricted), Seccomp & Capabilities** (60 phút, ngày `2026-12-19`) — Tiêu chí: Liệt kê được đầy đủ các trường SecurityContext bắt buộc cho hồ sơ Restricted (runAsNonRoot, allowPrivilegeEscalation, seccompProfile, capabilities.drop). | Học liệu: #knowledge-source-01a25907-d3bc-73ea-a391-c8b6c1be1c0d
+- `[PRACTICE]` **Kích hoạt Pod Security Admission chế độ enforce restricted trên Namespace** (90 phút, ngày `2026-12-21`) — Tiêu chí: Namespace mục tiêu được gắn nhãn enforce=restricted và API Server từ chối triển khai một pod chạy privileged: true với thông báo lỗi PSA. | Học liệu: #knowledge-source-01a25907-d3bc-73ea-a391-c8b6c1be1c0d
+- `[PRACTICE]` **Cấu hình SecurityContext chuẩn Restricted (runAsNonRoot, seccompProfile, drop ALL)** (90 phút, ngày `2026-12-21`) — Tiêu chí: Deployment mẫu được triển khai thành công (Running) trong namespace enforce=restricted mà không phát sinh cảnh báo hay lỗi vi phạm PSS. | Học liệu: #knowledge-source-01a25907-d3bc-73ea-a391-c8b6c1be1c0d
+
+### 4. Tầng 3 — Kiểm chứng Kiến thức (Prove Mode)
+- **q1 (CONCEPTUAL):** Theo bạn, nguyên tắc quyền tối thiểu (least-privilege) trong Kubernetes RBAC có bản chất là gì và tại sao việc giữ lại các binding `cluster-admin` hoặc bỏ qua bước kiểm tra quyền lại tạo ra rủi ro bảo mật lớn?
+- **q2 (EXAMPLE):** Hãy nêu một lỗi sai thường gặp khi cấu hình ServiceAccount hoặc Workload Identity cho ứng dụng chạy trên Kubernetes và trình bày cách khắc phục cụ thể để đảm bảo an toàn.
+- **q3 (APPLICATION):** Giả sử bạn chạy `kube-bench` trên cluster `kind` và nhận được nhiều cảnh báo FAIL liên quan đến cấu hình bảo mật và RBAC. Bạn sẽ thực hiện các bước nào để xử lý các lỗ hổng này mà vẫn đảm bảo các workload hiện tại không bị gián đoạn?
+- **Đối chứng chấm điểm:** Bài chuẩn đạt `PASSED` (100/100) vs Bài hời hợt/sai đạt `NEEDS_REVIEW` (0/100).
+
+### 5. Tầng 4 — Phản tư Tuần (Weekly Review)
+- **Tuần 1 — Điểm mạnh:** Tuần vừa qua bạn đã có một bước tiến rất đáng khích lệ khi hoàn thành 382 phút học tập qua 5 phiên học và 5 nhiệm vụ (trên kế hoạch 450 phút và 6 nhiệm vụ), đạt tỷ lệ bám sát kế hoạch 83.3%. Thời lượng học của bạn đã tăng 11.0% so với tuần trước (344 phút), cho thấy xu hướng học tập đang đi lên tích cực. Đặc biệt, bạn không để tồn đọng nhiệm vụ quá hạn nào và đã hoàn thành tốt các bài thực hành về RBAC và Pod Security.
+- **Tuần 1 — Nút thắt:** Tỷ lệ tuân thủ kế hoạch đạt 83.3%.
+- **Tuần 1 — Đề xuất:** Để củng cố kiến thức và duy trì đà tăng trưởng cho tuần tới, bạn hãy ưu tiên hoàn thành 1 buổi ôn tập bù cho cột mốc kiểm tra kiến thức chưa đạt, đặc biệt rà soát lại phần NetworkPolicy và cổng DNS egress 53. Bên cạnh đó, hãy đặt mục tiêu học tối thiểu 420 phút trong tuần tiếp theo để tiếp tục giữ vững nhịp độ tích cực này.
+- **Tuần 2 — Điểm mạnh:** Bạn đã hoàn thành 6 phiên học (418 phút / 450 phút kế hoạch).
+- **Tuần 2 — Nút thắt:** Tỷ lệ tuân thủ kế hoạch đạt 100.0%.
+- **Tuần 2 — Đề xuất:** Để cải thiện mức độ thành thạo kiến thức và giữ vững nhịp độ học tập ổn định, tuần tới bạn hãy ưu tiên ôn tập lại phần kiến thức còn yếu nhất rồi thực hiện lại bài kiểm tra kiến thức để củng cố kết quả. Song song đó, bạn hãy đặt mục tiêu đạt tối thiểu 450 phút học tập trong kỳ tới để hoàn thành trọn vẹn kế hoạch đề ra.
+
+### 6. Tầng 5 — Phản tư Tháng (Monthly Review)
+- **Điểm mạnh:** Trong tháng vừa qua, bạn đã duy trì nhịp độ học tập rất tích cực với tổng thời lượng 1602 phút, tăng 11.1% so với mức 1442 phút của kỳ trước. Bạn đã hoàn thành 20 trên tổng số 23 nhiệm vụ, đạt tỷ lệ tuân thủ kế hoạch 87.0% và không để tồn đọng nhiệm vụ quá hạn nào. Việc bạn giữ được 66.7% tỷ lệ đánh giá hàng tuần (2 lần) cùng tinh thần phục hồi nhanh sau bài kiểm tra chưa đạt là những tín hiệu rất đáng khích lệ.
+- **Nút thắt:** Điểm nghẽn chính hiện tại là mức độ thành thạo kiến thức còn thấp, với mức thành thạo trung bình đang ở 0.0% và cả 4 khái niệm đều đang ở mức Mới bắt đầu. Trong tháng có 1 bài kiểm tra kiến thức được thực hiện nhưng chưa đạt và cần xem lại. Ngoài ra, dữ liệu về tỷ lệ thực hiện hành động cam kết hiện vẫn đang trống nên chưa thể đánh giá sâu hơn khía cạnh này.
+- **Đề xuất:** Để cải thiện kết quả trong tháng tới, bạn nên điều chỉnh chiến lược theo hướng kết hợp giữa việc duy trì đà tăng thời lượng học và tập trung củng cố lại kiến thức nền tảng. Cụ thể, hãy dành thời gian ôn tập kỹ phần kiến thức ở cột mốc yếu nhất trước khi làm lại bài kiểm tra kiến thức để đạt mục tiêu 1 bài đạt, đồng thời hướng tới mốc tối thiểu 1762 phút học trong kỳ tới.
+
+### Phiếu Chấm Điểm (1–5)
+| Tầng | Tiêu chí trọng tâm | Điểm (1–5) | Lỗi sư phạm nghiêm trọng (nếu có) |
+|---|---|---|---|
+| Tầng 1 | Cột mốc (B1.1–B1.4) | ___ | |
+| Tầng 2 | Nhiệm vụ, Học liệu & Lịch (B2.1–B2.6) | ___ | |
+| Tầng 3 | Kiểm chứng Kiến thức (B3.1–B3.4) | ___ | |
+| Tầng 4 | Phản tư Tuần (B4.1–B4.4) | ___ | |
+| Tầng 5 | Phản tư Tháng (B5.1–B5.4) | ___ | |
+
+---
+
+## EVAL-07
+
+### 1. Mục tiêu & Ràng buộc Đầu vào
+- **Tiêu đề:** Executive Multi-Party Negotiation, M&A Bargaining, Crisis Media & Boardroom Speaking Sprint
+- **Mô tả:** Prepare in a 2-week sprint for high-stakes C-suite communications: multi-party M&A valuation negotiation (BATNA/ZOPA, anchoring, concession pacing), cross-cultural international diplomacy, hostile crisis media Q&A training, executive storytelling & boardroom persuasion, vocal presence coaching, and three full-length simulated board defense roleplays.
+- **Trình độ:** ADVANCED | **Thời hạn:** 2026-12-14 → 2026-12-28 | **Phiên tối ưu:** 45 phút
+
+### 2. Tầng 1 — Cột mốc (Milestones)
+- **#1 Khung BATNA, ZOPA & Neo giá Đa bên** (120 phút) — Outcomes: Xác định BATNA và ZOPA cho các bên liên quan; Viết kịch bản neo giá mở đầu và nhượng bộ
+- **#2 Thực chiến Kịch bản Đàm phán & Nhượng bộ** (120 phút) — Outcomes: Thực hành nhượng bộ có điều kiện qua kịch bản mẫu; Tự đánh giá video về kiểm soát nhịp độ đàm phán
+- **#3 Kể chuyện Điều hành & Thuyết phục Hội đồng** (120 phút) — Outcomes: Xây dựng cấu trúc thông điệp cốt lõi cho hội đồng; Luyện trình bày súc tích kết hợp điều tiết giọng nói
+- **#4 Diễn tập Phản biện Gay gắt & Khủng hoảng** (120 phút) — Outcomes: Áp dụng kỹ thuật cầu nối trước câu hỏi gay gắt; Phản biện nhanh dưới 60 giây trước các chất vấn
+- **#5 Diễn tập Toàn phần Bảo vệ Trước Hội đồng** (90 phút) — Outcomes: Tích hợp BATNA, kể chuyện và phản biện khi diễn tập; Tự đánh giá video và tinh chỉnh kịch bản cuối
+
+### 3. Tầng 2 — Nhiệm vụ & Học liệu mẫu (Tasks & Resources)
+- `[THEORY]` **Lập bản đồ BATNA và ZOPA cho đàm phán đa bên** (60 phút, ngày `2026-12-14`) — Tiêu chí: Hoàn thành bảng bản đồ BATNA/ZOPA cho ít nhất 3 bên liên quan trong thương vụ mẫu kèm ngưỡng giá chấp nhận tối thiểu.
+- `[PRACTICE]` **Soạn kịch bản neo giá mở đầu và nhượng bộ chiến thuật** (60 phút, ngày `2026-12-16`) — Tiêu chí: Hoàn thành kịch bản neo giá mở đầu và ma trận 3 bước nhượng bộ kèm lý do thương mại cho từng bước.
+- `[PRACTICE]` **Diễn tập nhượng bộ có điều kiện qua kịch bản ép giá** (60 phút, ngày `2026-12-21`) — Tiêu chí: Hoàn tất vòng 1 diễn tập đàm phán với tối thiểu 3 lần sử dụng cấu trúc nhượng bộ có điều kiện.
+- `[REVIEW]` **Ghi hình diễn tập vòng 2 & tự đánh giá kiểm soát nhịp độ** (60 phút, ngày `2026-12-25`) — Tiêu chí: Hoàn tất video diễn tập vòng 2 kèm bảng tự chấm điểm chi tiết các điểm cần tinh chỉnh về nhịp độ.
+- `[THEORY]` **Xây dựng kịch bản thông điệp cốt lõi & kể chuyện điều hành** (60 phút, ngày `2026-12-18`) — Tiêu chí: Hoàn thành bản nháp kịch bản trình bày 5 phút (tối đa 600 từ) với các luận điểm sắc bén và số liệu hỗ trợ rõ ràng.
+- `[PRACTICE]` **Diễn tập trình bày súc tích & điều tiết hiện diện giọng nói** (60 phút, ngày `2026-12-19`) — Tiêu chí: Ghi hình hoàn chỉnh bài thuyết trình 5 phút đạt chuẩn rõ ràng, tự tin, không nói vấp và ghi chú ít nhất 2 điểm cần tinh chỉnh.
+- `[THEORY]` **Xây dựng Kịch bản Cầu nối & Khung Phản biện Khủng hoảng** (60 phút, ngày `2026-12-23`) — Tiêu chí: Hoàn thành danh sách 8 mẫu câu cầu nối và dàn ý trả lời cho 8 tình huống chất vấn trọng tâm.
+- `[PRACTICE]` **Diễn tập Bấm giờ Phản biện Đối đầu & Tự đánh giá Video** (60 phút, ngày `2026-12-26`) — Tiêu chí: Trả lời trôi chảy 8 câu hỏi đối đầu dưới 60 giây/câu qua video tự kiểm tra mà không bị lạc hướng.
+
+### 4. Tầng 3 — Kiểm chứng Kiến thức (Prove Mode)
+- **q1 (CONCEPTUAL):** Bằng lời của chính bạn, hãy giải thích mối liên hệ giữa BATNA của từng bên và vùng ZOPA trong một cuộc đàm phán đa bên. Điều gì xảy ra nếu các bên không tìm thấy vùng ZOPA giao nhau?
+- **q2 (EXAMPLE):** Hãy nêu một lỗi sai thường gặp khi thực hiện neo giá mở đầu hoặc điều chỉnh nhịp độ nhượng bộ trong đàm phán đa bên, kèm theo ví dụ minh họa và cách khắc phục cụ thể.
+- **q3 (APPLICATION):** Giả sử bạn đang đàm phán liên doanh 3 bên (công ty bạn, đối tác công nghệ và nhà phân phối). Đối tác công nghệ bất ngờ đưa ra mức neo giá chia sẻ doanh thu rất cao ngay từ đầu. Bạn sẽ vận dụng kỹ thuật neo giá đa bên và nhịp độ nhượng bộ như thế nào để kéo cuộc đàm phán về vùng ZOPA có lợi cho mình?
+- **Đối chứng chấm điểm:** Bài chuẩn đạt `PASSED` (97/100) vs Bài hời hợt/sai đạt `NEEDS_REVIEW` (37/100).
+
+### 5. Tầng 4 — Phản tư Tuần (Weekly Review)
+- **Tuần 1 — Điểm mạnh:** Bạn đã hoàn thành 5 phiên học (284 phút / 315 phút kế hoạch).
+- **Tuần 1 — Nút thắt:** Hiện tại không có điểm nghẽn nổi bật nào trong quá trình học của bạn. Tuy nhiên, hệ thống ghi nhận vẫn còn 1 nhiệm vụ chưa hoàn thành trong tuần (284/315 phút) và chưa có dữ liệu về tỷ lệ thực hiện cam kết từ kỳ trước cũng như chia sẻ về khó khăn trong phần phản tư của bạn. Ngoài ra, dù mức thành thạo chung rất cao, khái niệm "Neo giá đa bên" đang có mức thành thạo thấp nhất trong nhóm nên bạn có thể lưu ý thêm.
+- **Tuần 1 — Đề xuất:** Để duy trì đà tăng trưởng tích cực này, tuần tới bạn hãy hướng tới mục tiêu học tối thiểu 314 phút. Bạn có thể tiếp tục áp dụng phương pháp chia nhỏ và tập trung sâu vào từng chủ đề như tuần vừa rồi, đồng thời dành thêm một chút thời gian ôn lại khái niệm "Neo giá đa bên" để đạt sự đồng đều tuyệt đối.
+- **Tuần 2 — Điểm mạnh:** Bạn đã hoàn thành 6 phiên học (315 phút / 315 phút kế hoạch).
+- **Tuần 2 — Nút thắt:** Trong tuần này, hệ thống ghi nhận không có điểm nghẽn nổi bật nào. Bạn không có nhiệm vụ quá hạn và tỷ lệ theo sát hành động đạt 100.0%. Phần chia sẻ về khó khăn trong tuần hiện đang để trống, cho thấy nhịp học của bạn đang diễn ra rất thuận lợi. Dù mức độ thành thạo chung rất cao, khái niệm "Neo giá đa bên" hiện vẫn là khái niệm có mức thành thạo thấp nhất trong 4 khái niệm, nên bạn có thể tiếp tục giữ thói quen ôn tập nhẹ nhàng để duy trì phong độ.
+- **Tuần 2 — Đề xuất:** Để tiếp tục phát huy đà tiến bộ này trong tuần tới, bạn hãy giữ nhịp học ổn định tối thiểu 315 phút như mục tiêu đã đề xuất, kết hợp thực hành các bài tập ứng dụng và dành một chút thời gian ôn lại khái niệm "Neo giá đa bên" để kiến thức luôn vững chắc.
+
+### 6. Tầng 5 — Phản tư Tháng (Monthly Review)
+- **Điểm mạnh:** Tháng vừa qua bạn đã duy trì nhịp độ học tập rất ấn tượng với 1197 phút hoàn thành trên tổng số 1260 phút dự kiến, đạt tỷ lệ bám sát kế hoạch 95.5% và hoàn thành 21 trên 22 nhiệm vụ mà không có nhiệm vụ nào bị quá hạn. Thời lượng học của bạn cũng tăng 24.9% so với kỳ trước (từ 958 phút). Bạn đã giữ cam kết tổng kết hàng tuần ở mức 100.0% và vượt qua bài kiểm tra kiến thức cột mốc với điểm số trung bình 97.0. Nhờ sự chuẩn bị kỹ lưỡng này, mức độ thành thạo trung bình đạt 96.9% trên cả 4 khái niệm, giúp bạn tự tin hơn cho buổi thuyết trình gia hạn sắp tới.
+- **Nút thắt:** Tháng này bạn không gặp điểm nghẽn nổi bật nào trong quá trình học. Tuy nhiên, hệ thống ghi nhận dữ liệu về tỷ lệ thực hiện các hành động cải thiện từ kỳ trước hiện đang bị thiếu nên chưa thể đánh giá mức độ duy trì thói quen này. Ngoài ra, dù tất cả các khái niệm đều đã đạt mức thành thạo, khái niệm 'Neo giá đa bên' hiện có mức độ thành thạo thấp nhất trong nhóm, bạn có thể lưu ý ôn lại nhẹ nhàng khi có thời gian.
+- **Đề xuất:** Để tiếp tục đà tăng trưởng ổn định cho tháng tới, bạn hãy giữ vững mục tiêu học tối thiểu 1260 phút, đồng thời phân bổ một phần thời gian nhỏ để củng cố khái niệm 'Neo giá đa bên' và duy trì đều đặn thói quen tổng kết hàng tuần.
+
+### Phiếu Chấm Điểm (1–5)
+| Tầng | Tiêu chí trọng tâm | Điểm (1–5) | Lỗi sư phạm nghiêm trọng (nếu có) |
+|---|---|---|---|
+| Tầng 1 | Cột mốc (B1.1–B1.4) | ___ | |
+| Tầng 2 | Nhiệm vụ, Học liệu & Lịch (B2.1–B2.6) | ___ | |
+| Tầng 3 | Kiểm chứng Kiến thức (B3.1–B3.4) | ___ | |
+| Tầng 4 | Phản tư Tuần (B4.1–B4.4) | ___ | |
+| Tầng 5 | Phản tư Tháng (B5.1–B5.4) | ___ | |
+
+---
+
+## EVAL-08
 
 ### 1. Mục tiêu & Ràng buộc Đầu vào
 - **Tiêu đề:** Behavioral Economics for Ethical Product & UX Design
@@ -331,120 +443,6 @@
 - **Điểm mạnh:** Bạn đã hoàn thành 17 phiên học (1326 phút / 1560 phút kế hoạch).
 - **Nút thắt:** Tỷ lệ tuân thủ kế hoạch đạt 85.0%.
 - **Đề xuất:** Học tối thiểu 1459 phút trong kỳ tới.
-
-### Phiếu Chấm Điểm (1–5)
-| Tầng | Tiêu chí trọng tâm | Điểm (1–5) | Lỗi sư phạm nghiêm trọng (nếu có) |
-|---|---|---|---|
-| Tầng 1 | Cột mốc (B1.1–B1.4) | ___ | |
-| Tầng 2 | Nhiệm vụ, Học liệu & Lịch (B2.1–B2.6) | ___ | |
-| Tầng 3 | Kiểm chứng Kiến thức (B3.1–B3.4) | ___ | |
-| Tầng 4 | Phản tư Tuần (B4.1–B4.4) | ___ | |
-| Tầng 5 | Phản tư Tháng (B5.1–B5.4) | ___ | |
-
----
-
-## EVAL-07
-
-### 1. Mục tiêu & Ràng buộc Đầu vào
-- **Tiêu đề:** Go Distributed Systems: Concurrency, gRPC, Raft Consensus & Fault Tolerance
-- **Mô tả:** Xây dựng nền tảng hệ thống phân tán bằng Go trong 10 tuần: làm chủ Goroutines, Channels, Context cancellation, gRPC streaming, Raft leader election & log replication, idempotent RPC retries và OpenTelemetry distributed tracing.
-- **Trình độ:** INTERMEDIATE | **Thời hạn:** 2026-12-14 → 2027-02-22 | **Phiên tối ưu:** 60 phút
-
-### 2. Tầng 1 — Cột mốc (Milestones)
-- **#1 Go Memory Model, Mutex & Race Detector** (480 phút) — Outcomes: Áp dụng happens-before với sync.Mutex và RWMutex an toàn.; Sửa triệt để lỗi shared map race condition.; Thiết lập quy trình kiểm thử go test -race.
-- **#2 Channels, Context Cancellation & Errgroup** (480 phút) — Outcomes: Phân biệt buffered và unbuffered channel tránh deadlock.; Lan truyền context.WithTimeout hủy tác vụ đúng hạn.; Điều phối worker pool bằng errgroup không rò rỉ.
-- **#3 Protobuf Contracts & gRPC Bidirectional Streaming** (510 phút) — Outcomes: Định nghĩa schema Protobuf v3 và sinh mã Go.; Cài đặt gRPC bidirectional streaming kiểm soát backpressure.
-- **#4 Idempotent RPC Retries & Error Handling** (450 phút) — Outcomes: Thiết kế bảng lưu idempotency key chống thực thi trùng.; Cài đặt retry exponential backoff kèm jitter cho gRPC.
-- **#5 OpenTelemetry Tracing & Đo lường p99 Latency** (420 phút) — Outcomes: Lan truyền trace context xuyên suốt các cuộc gọi gRPC.; Thu thập span và thống kê độ trễ p99 chính xác.
-- **#6 Raft State Machine & Leader Election** (570 phút) — Outcomes: Xây dựng vòng đời Follower, Candidate, Leader theo term.; Cài đặt RequestVote RPC và randomized election timeout.
-- **#7 Raft Log Replication & Safety Guarantees** (630 phút) — Outcomes: Đồng bộ log entry giữa leader và follower qua AppendEntries.; Xử lý xung đột log và cập nhật commitIndex theo quorum.
-- **#8 Write-Ahead Log (WAL) & Log Snapshotting** (510 phút) — Outcomes: Ghi term, votedFor và log vào WAL trước khi phản hồi.; Nén log cũ bằng snapshot để phục hồi nhanh sau crash.
-- **#9 Xây dựng Key-Value Store 3-Node tích hợp Raft** (570 phút) — Outcomes: Ánh xạ lệnh Put/Get/Delete vào Raft state machine.; Đảm bảo linearizable read và chuyển tiếp request tới leader.
-- **#10 Network Partition Chaos Test & Tối ưu Production** (540 phút) — Outcomes: Viết fault-injection test mô phỏng mất gói và chia cắt mạng.; Xác minh cụm tự phục hồi không xảy ra split-brain.; Chạy toàn bộ bộ test sạch 100% với go test -race.
-
-### 3. Tầng 2 — Nhiệm vụ & Học liệu mẫu (Tasks & Resources)
-- `[THEORY]` **Nắm vững Go Memory Model và quan hệ Happens-Before** (60 phút, ngày `2026-12-14`) — Tiêu chí: Tóm tắt được 3 quy tắc happens-before cốt lõi và phân biệt được khi nào dùng Mutex vs RWMutex. | Học liệu: https://go.dev/doc/effective_go, #knowledge-source-01a25574-4b28-7925-8ac3-412d57df959a
-- `[PRACTICE]` **Thực hành bảo vệ tài nguyên dùng chung với sync.Mutex và RWMutex** (90 phút, ngày `2026-12-15`) — Tiêu chí: Hoàn thành benchmark so sánh hiệu năng đọc/ghi giữa Mutex và RWMutex với 100 goroutines. | Học liệu: https://go.dev/tour/welcome/1, https://go.dev/doc/effective_go
-- `[PRACTICE]` **Gỡ lỗi và sửa triệt để Shared Map Race Condition** (90 phút, ngày `2026-12-16`) — Tiêu chí: Sửa xong toàn bộ test case gây crash shared map và xác minh không còn panic khi chạy stress test. | Học liệu: https://go.dev/doc/effective_go, #knowledge-source-01a25574-4b28-7925-8ac3-412d57df959a
-- `[PRACTICE]` **Thiết lập quy trình kiểm thử tự động với go test -race** (90 phút, ngày `2026-12-17`) — Tiêu chí: Chạy lệnh go test -race ./... phát hiện được lỗi cố ý cài vào và pass 100% sau khi sửa. | Học liệu: #knowledge-source-01a25574-4b28-7925-8ac3-412d57df959a, https://go.dev/doc/effective_go
-- `[REVIEW]` **Ôn tập Go Memory Model, Locking Patterns và Race Detector** (60 phút, ngày `2026-12-18`) — Tiêu chí: Hoàn thành checklist tự kiểm tra an toàn đồng thời (concurrency safety checklist) cho code Go. | Học liệu: https://go.dev/doc/effective_go
-- `[PROJECT]` **Lab tổng hợp: Xây dựng Concurrent Map an toàn với go test -race** (90 phút, ngày `2026-12-19`) — Tiêu chí: Vượt qua bài lab concurrent map với go test -race -count=10 ./... sạch 100%, không có warning hay race. | Học liệu: #knowledge-source-01a25574-4b28-7925-8ac3-412d57df959a, https://go.dev/doc/effective_go
-- `[THEORY]` **Nền tảng Buffered vs Unbuffered Channels & Phòng tránh Deadlock** (60 phút, ngày `2026-12-19`) — Tiêu chí: Tóm tắt được 3 tình huống gây channel deadlock (gửi/nhận không có goroutine đối ứng, đóng channel sai phía, select thiếu nhánh thoát) và cách phòng tránh. | Học liệu: #knowledge-source-01a25574-4b28-7925-8ac3-412d57df959a
-- `[PRACTICE]` **Thực hành Lab: Tái hiện và Sửa lỗi Channel Deadlock với go test -race** (90 phút, ngày `2026-12-21`) — Tiêu chí: Hoàn thành bộ unit test gồm ít nhất 3 case truyền nhận channel song song chạy pass 100% với lệnh go test -race -count=10. | Học liệu: #knowledge-source-01a25574-4b28-7925-8ac3-412d57df959a
-
-### 4. Tầng 3 — Kiểm chứng Kiến thức (Prove Mode)
-- **q1 (CONCEPTUAL):** Bạn hãy giải thích bằng lời của mình quan hệ 'happens-before' trong Go Memory Model có ý nghĩa gì, và vì sao việc gọi Unlock() trên một sync.Mutex ở goroutine này lại đảm bảo dữ liệu được nhìn thấy an toàn ở goroutine khác khi gọi Lock()?
-- **q2 (EXAMPLE):** Hãy nêu một ví dụ cụ thể về lỗi race condition khi nhiều goroutine cùng truy cập một map dùng chung trong Go, hậu quả thường gặp là gì và bạn sẽ sửa lỗi đó như thế nào bằng sync.Mutex hoặc sync.RWMutex?
-- **q3 (APPLICATION):** Khi thiết lập quy trình kiểm thử với `go test -race` cho một thư viện concurrent map, tại sao bạn vẫn cần viết các test case mô phỏng nhiều goroutine chạy đồng thời và kiểm tra các trường hợp biên thay vì chỉ chạy `go test -race` trên một test tuần tự đơn giản?
-- **Đối chứng chấm điểm:** Bài chuẩn đạt `PASSED` (96/100) vs Bài hời hợt/sai đạt `NEEDS_REVIEW` (48/100).
-
-### 5. Tầng 4 — Phản tư Tuần (Weekly Review)
-- **Tuần 1 — Điểm mạnh:** Chúc mừng bạn đã có một tuần học tập rất tích cực! Tổng thời lượng học của bạn đạt 468 phút, tăng 42.7% so với mức 328 phút của tuần trước, và bạn đã hoàn thành 5 trên 7 nhiệm vụ với tỷ lệ tuân thủ kế hoạch 71.4%. Đặc biệt, mức độ thành thạo trung bình đạt 96.2% cùng với việc vượt qua 1 bài kiểm tra kiến thức đạt 96.0 điểm. Việc bạn tự sửa được lỗi deadlock ở worker pool nhờ chạy go test -race là một thành quả rất đáng khích lệ.
-- **Tuần 1 — Nút thắt:** Điểm nghẽn chính trong tuần qua là bạn vẫn còn 1 nhiệm vụ quá hạn chưa xử lý (như bài gRPC bị trễ tối thứ Sáu), và thời lượng 468 phút vẫn chưa chạm mốc 600 phút theo kế hoạch ban đầu. Ngoài ra, hiện tại chưa có dữ liệu về tỷ lệ thực hiện cam kết từ kỳ trước cũng như phần chia sẻ khó khăn của bạn để có thể hỗ trợ sát sao hơn.
-- **Tuần 1 — Đề xuất:** Để tuần tới học tập nhẹ nhàng và hiệu quả hơn, bạn hãy ưu tiên giải quyết dứt điểm 1 nhiệm vụ đang quá hạn ngay đầu tuần, đồng thời tiếp tục duy trì đà tiến bộ với mục tiêu học tối thiểu 515 phút.
-- **Tuần 2 — Điểm mạnh:** Bạn đã hoàn thành 6 phiên học (552 phút / 600 phút kế hoạch).
-- **Tuần 2 — Nút thắt:** Hiện tại hệ thống không ghi nhận điểm nghẽn nổi bật nào trong quá trình học của bạn, và bạn cũng không có nhiệm vụ nào bị quá hạn. Tuy nhiên, trong phần phản tư tuần này bạn chưa chia sẻ thêm về những khó khăn gặp phải. Ngoài ra, dù mức độ thành thạo chung rất cao, khái niệm có mức thành thạo thấp nhất hiện tại là 'Go Memory Model', bạn có thể lưu ý ôn tập nhẹ lại nội dung này nếu thấy cần thiết.
-- **Tuần 2 — Đề xuất:** Học tối thiểu 600 phút trong kỳ tới.
-
-### 6. Tầng 5 — Phản tư Tháng (Monthly Review)
-- **Điểm mạnh:** Tháng vừa qua bạn đã duy trì nhịp học rất ấn tượng với tổng thời lượng 2040 phút trên mục tiêu 2400 phút, đạt tỷ lệ bám sát kế hoạch 85.7% qua 24/28 nhiệm vụ hoàn thành. Thời lượng học tăng 42.9% so với kỳ trước (1428 phút), cho thấy sự bứt phá rõ rệt. Bạn cũng giữ vững 100.0% cam kết đánh giá hàng tuần (2 lần) và đạt kết quả kiểm tra kiến thức cột mốc xuất sắc với 96.0 điểm. Mức độ thành thạo trung bình đạt 96.2% trên 5 khái niệm, đúng như cảm nhận tự tin của bạn khi tự thực hành lab.
-- **Nút thắt:** Tháng này không có điểm nghẽn nổi bật nào và bạn cũng không để tồn đọng nhiệm vụ quá hạn nào. Tuy nhiên, hệ thống ghi nhận đang thiếu dữ liệu về tỷ lệ thực hiện các hành động cải thiện từ kỳ trước, và số nhiệm vụ ôn tập bổ sung hoàn thành là 0. Ngoài ra, khái niệm có mức thành thạo thấp nhất hiện tại là Go Memory Model, bạn có thể lưu ý thêm để củng cố vững chắc hơn.
-- **Đề xuất:** Để tiếp tục đà tăng trưởng ở tháng tới, bạn hãy đặt mục tiêu đạt tối thiểu 2244 phút học tập. Bên cạnh việc duy trì thực hành lab hiệu quả như hiện tại, bạn nên dành thêm một chút thời gian ôn lại khái niệm Go Memory Model và theo dõi sát sao việc thực hiện các hành động đề xuất để có dữ liệu đánh giá đầy đủ hơn.
-
-### Phiếu Chấm Điểm (1–5)
-| Tầng | Tiêu chí trọng tâm | Điểm (1–5) | Lỗi sư phạm nghiêm trọng (nếu có) |
-|---|---|---|---|
-| Tầng 1 | Cột mốc (B1.1–B1.4) | ___ | |
-| Tầng 2 | Nhiệm vụ, Học liệu & Lịch (B2.1–B2.6) | ___ | |
-| Tầng 3 | Kiểm chứng Kiến thức (B3.1–B3.4) | ___ | |
-| Tầng 4 | Phản tư Tuần (B4.1–B4.4) | ___ | |
-| Tầng 5 | Phản tư Tháng (B5.1–B5.4) | ___ | |
-
----
-
-## EVAL-08
-
-### 1. Mục tiêu & Ràng buộc Đầu vào
-- **Tiêu đề:** Human Biochemistry: Cellular Metabolism, Bioenergetics & Enzyme Regulation
-- **Mô tả:** Learn foundational human cellular metabolism in 5 weeks using focused 25-minute micro-sessions: ATP bioenergetics and enzyme kinetics, glycolysis and gluconeogenesis regulation, pyruvate dehydrogenase and the citric acid (Krebs) cycle, oxidative phosphorylation, and lipid/amino acid integration.
-- **Trình độ:** BEGINNER | **Thời hạn:** 2026-12-14 → 2027-01-18 | **Phiên tối ưu:** 25 phút
-
-### 2. Tầng 1 — Cột mốc (Milestones)
-- **#1 Năng lượng học ATP và Phản ứng Oxy hóa-Khử** (210 phút) — Outcomes: Tính biến thiên năng lượng tự do và ghép cặp phản ứng.; Phân biệt vai trò mang điện tử của NADH và FADH2.
-- **#2 Động học Enzyme và Cơ chế Điều hòa** (210 phút) — Outcomes: Xác định Km, Vmax và phân biệt ức chế cạnh tranh.; Giải thích điều hòa dị lập thể và cộng hóa trị.
-- **#3 Đường phân và Tân tạo đường: Enzyme Giới hạn** (300 phút) — Outcomes: Vẽ 10 bước đường phân và tính ATP/NADH.; Xác định enzyme giới hạn và điều hòa bởi Insulin/Glucagon.; Phân biệt ba bước rẽ nhánh trong tân tạo đường.
-- **#4 Phức hợp Pyruvate Dehydrogenase và Chu trình Krebs** (270 phút) — Outcomes: Nêu các đồng yếu tố và điều hòa PDH.; Tính đúng NADH, FADH2, GTP mỗi vòng Krebs.; Xác định điểm kiểm soát dị lập thể chu trình Krebs.
-- **#5 Chuỗi Vận chuyển Electron và Phosphoryl hóa Oxy hóa** (270 phút) — Outcomes: Theo dõi đường đi electron từ NADH/FADH2 tới O2.; Giải thích cơ chế hóa thẩm thấu của ATP synthase.; Phân tích tác động chất ức chế và tách cặp.
-- **#6 Tích hợp Lipid, Axit Amin và Ca Lâm sàng** (300 phút) — Outcomes: Liên kết beta-oxy hóa axit béo và chu trình Krebs.; Nắm vững trao đổi amin và chu trình urê.; Giải quyết ca lâm sàng thiếu hụt enzyme chuyển hóa.
-
-### 3. Tầng 2 — Nhiệm vụ & Học liệu mẫu (Tasks & Resources)
-- `[THEORY]` **Lý thuyết Năng lượng tự do Gibbs, Thủy phân ATP và Cặp Oxy hóa-Khử** (75 phút, ngày `2026-12-14`) — Tiêu chí: Tóm tắt được công thức ΔG, vẽ sơ đồ chu trình ATP-ADP và bảng so sánh NADH/FADH2 trong 2-3 phiên học ngắn 25 phút.
-- `[PRACTICE]` **Thực hành tính toán ΔG và ghép cặp phản ứng sinh hóa** (75 phút, ngày `2026-12-16`) — Tiêu chí: Giải thích và làm đúng 4 bài tập tính ΔG và ghép cặp phản ứng.
-- `[REVIEW]` **Ôn tập chủ động: Sơ đồ chu trình ATP và Cặp khử NADH/FADH2** (60 phút, ngày `2026-12-18`) — Tiêu chí: Tự vẽ hoàn chỉnh sơ đồ chu trình ATP và nêu đúng điểm khác biệt giữa NADH và FADH2.
-- `[THEORY]` **Lý thuyết Động học Michaelis-Menten, Ức chế và Điều hòa Enzyme** (75 phút, ngày `2026-12-19`) — Tiêu chí: Tóm tắt được công thức Michaelis-Menten, bảng so sánh thay đổi Km/Vmax theo từng loại ức chế và sơ đồ điều hòa dị lập thể/cộng hóa trị. | Học liệu: https://realpython.com/defining-your-own-python-function/
-- `[PRACTICE]` **Thực hành Phân tích Đồ thị Lineweaver-Burk và Bài tập Điều hòa** (75 phút, ngày `2026-12-21`) — Tiêu chí: Hoàn thành ít nhất 5 bài tập phân tích đồ thị Lineweaver-Burk và 3 tình huống điều hòa enzyme với độ chính xác >= 85%. | Học liệu: https://realpython.com/defining-your-own-python-function/
-- `[REVIEW]` **Ôn tập Chủ động: Sơ đồ hóa Động học & Điều hòa Enzyme** (60 phút, ngày `2026-12-23`) — Tiêu chí: Tự vẽ lại không cần tài liệu sơ đồ Lineweaver-Burk cho ức chế cạnh tranh và giải thích trôi chảy cơ chế điều hòa cộng hóa trị. | Học liệu: https://realpython.com/defining-your-own-python-function/
-- `[THEORY]` **Nắm vững lý thuyết 10 bước Đường phân và Tân tạo đường** (75 phút, ngày `2026-12-25`) — Tiêu chí: Liệt kê được tên 10 chất trung gian, 3 enzyme giới hạn và 4 enzyme đặc hiệu của tân tạo đường mà không cần nhìn tài liệu.
-- `[PRACTICE]` **Thực hành tính ATP/NADH và phân tích điều hòa Insulin/Glucagon** (75 phút, ngày `2026-12-26`) — Tiêu chí: Hoàn thành bài tập tính cân bằng ATP/NADH cho 1 phân tử glucose và giải thích đúng 3 tình huống điều hòa Insulin/Glucagon.
-
-### 4. Tầng 3 — Kiểm chứng Kiến thức (Prove Mode)
-- **q1 (CONCEPTUAL):** Bằng lời của bạn, hãy giải thích bản chất của sự ghép cặp phản ứng thông qua thủy phân ATP. Tại sao một phản ứng sinh hóa có biến thiên năng lượng tự do (ΔG) dương vẫn có thể xảy ra trong tế bào khi được ghép cặp với quá trình thủy phân ATP?
-- **q2 (EXAMPLE):** Hãy nêu một lỗi sai thường gặp khi so sánh vai trò mang điện tử của cặp NADH và FADH2, hoặc khi áp dụng công thức tính ΔG trong điều kiện tế bào, và trình bày cách khắc phục lỗi sai đó.
-- **q3 (APPLICATION):** Giả sử phản ứng A -> B có ΔG°' = +15 kJ/mol được ghép cặp với phản ứng thủy phân ATP (ΔG°' = -30.5 kJ/mol). Hãy tính ΔG°' tổng của hệ và giải thích điều gì sẽ xảy ra với chiều hướng của phản ứng nếu nồng độ ATP trong tế bào bị suy giảm mạnh.
-- **Đối chứng chấm điểm:** Bài chuẩn đạt `PASSED` (100/100) vs Bài hời hợt/sai đạt `NEEDS_REVIEW` (43/100).
-
-### 5. Tầng 4 — Phản tư Tuần (Weekly Review)
-- **Tuần 1 — Điểm mạnh:** Bạn đã hoàn thành 4 phiên học (295 phút / 360 phút kế hoạch).
-- **Tuần 1 — Nút thắt:** Tuần này không có điểm nghẽn nào nổi bật. Tuy nhiên, tổng thời lượng học thực tế (295 phút) vẫn còn thiếu một chút so với mục tiêu 360 phút bạn đã đặt ra ban đầu. Ngoài ra, hiện hệ thống chưa có dữ liệu về tỷ lệ thực hiện các cam kết từ kỳ trước, và bạn cũng chưa ghi nhận thêm khó khăn cụ thể nào trong phần phản tư tuần này.
-- **Tuần 1 — Đề xuất:** Học tối thiểu 325 phút trong kỳ tới.
-- **Tuần 2 — Điểm mạnh:** Tuần này bạn đã duy trì phong độ rất ổn định và bám sát kế hoạch với tỷ lệ hoàn thành 80.0% (4/5 nhiệm vụ, đạt 324/360 phút). Thời lượng học tăng 9.8% so với tuần trước (295 phút), không có nhiệm vụ nào quá hạn. Đặc biệt, mức độ thành thạo trung bình của bạn đạt 100.0% trên cả 4 nội dung, bài kiểm tra kiến thức cũng đạt điểm tuyệt đối 100.0. Việc bạn tự vẽ lại được toàn bộ chu trình TCA và gradient proton từ trí nhớ cho thấy sự tiến bộ rất vững chắc mỗi ngày. Về cam kết kỳ trước, bạn đã hoàn thành tốt mục tiêu hoàn thành đầy đủ các nhiệm vụ đã lên kế hoạch.
-- **Tuần 2 — Nút thắt:** Tỷ lệ tuân thủ kế hoạch đạt 80.0%.
-- **Tuần 2 — Đề xuất:** Để tiếp tục đà tiến bộ ổn định này, tuần tới bạn hãy hướng tới mục tiêu học tối thiểu 356 phút. Bạn có thể chia nhỏ thời lượng này vào các buổi học đều đặn trong tuần, tiếp tục duy trì thói quen tự kiểm tra kiến thức từ trí nhớ và dành thêm một chút thời gian để rà soát lại các hành động đã đề ra.
-
-### 6. Tầng 5 — Phản tư Tháng (Monthly Review)
-- **Điểm mạnh:** Tháng vừa qua bạn đã có một bước tiến rất đáng khích lệ với tổng thời lượng học đạt 1238 phút, tăng 22.0% so với mức 1015 phút của kỳ trước. Bạn đã hoàn thành 15 trên 18 nhiệm vụ với tỷ lệ tuân thủ kế hoạch đạt 83.3% và không để tồn đọng nhiệm vụ quá hạn nào. Đặc biệt, mức độ thành thạo trung bình đạt 100.0% ở cả 4 khái niệm và bài kiểm tra kiến thức cột mốc cũng đạt điểm tuyệt đối 100.0. Việc duy trì các phiên học ngắn hàng ngày như bạn chia sẻ thực sự đã phát huy hiệu quả rõ rệt.
-- **Nút thắt:** Nhìn chung tháng này không có điểm nghẽn nổi bật nào. Tuy nhiên, tỷ lệ giữ cam kết nhìn lại hàng tuần mới đạt 50.0% (với 2 lần tổng kết tuần). Ngoài ra, hiện hệ thống đang thiếu dữ liệu về tỷ lệ thực hiện các hành động đề xuất của kỳ trước nên chưa thể đánh giá mức độ bám sát mục tiêu cũ.
-- **Đề xuất:** Để tiếp tục đà tăng trưởng trong tháng tới, bạn hãy đặt mục tiêu học tối thiểu 1362 phút. Chiến lược điều chỉnh quan trọng nhất là duy trì thói quen tổng kết hàng tuần đều đặn hơn để giữ nhịp độ ổn định và kịp thời điều chỉnh lịch học khi cần.
 
 ### Phiếu Chấm Điểm (1–5)
 | Tầng | Tiêu chí trọng tâm | Điểm (1–5) | Lỗi sư phạm nghiêm trọng (nếu có) |

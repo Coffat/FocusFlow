@@ -5,6 +5,7 @@ from httpx import ASGITransport, AsyncClient
 
 from src.main import app
 from src.shared_kernel.config import Settings
+from src.shared_kernel.infrastructure.security.encryption import generate_fernet_key
 
 
 @pytest.mark.asyncio
@@ -15,6 +16,7 @@ async def test_direct_register_blocked_in_production_and_staging(env: str) -> No
         environment=env,
         debug=False,
         secret_key="a-very-strong-non-default-secret-key-for-prod-testing-12345",
+        calendar_encryption_key=generate_fernet_key(),
     )
 
     with (
