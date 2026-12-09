@@ -1,0 +1,82 @@
+{
+  "kind": "LOCAL_VALIDATION_NOT_CI",
+  "recorded_at": "2026-12-04T04:58:54.296600+00:00",
+  "head_before_uncommitted_changes": "f8021e7ca760040db846b564f48d00e09806e43c",
+  "scope": "Uncommitted working tree; includes pre-existing changes, not a commit attestation.",
+  "backend_static": {
+    "status": "PASSED",
+    "formatted_files": 598,
+    "mypy_source_files": 392,
+    "import_contracts_kept": 5
+  },
+  "backend_full_suite": {
+    "status": "FAILED",
+    "passed": 1244,
+    "failed": 11,
+    "skipped_existing": 1,
+    "deselected_perf": 1,
+    "elapsed_seconds": 97.31,
+    "coverage_percent": 95.45,
+    "coverage_scope": "Three core modules, not whole repository",
+    "failures": [
+      "tests/unit/account/test_quota_cost_accounting.py::test_commit_reservation_cost_with_database_session",
+      "tests/unit/account/test_register_otp_enforcement.py::test_direct_register_blocked_in_production_and_staging[production]",
+      "tests/unit/account/test_register_otp_enforcement.py::test_direct_register_blocked_in_production_and_staging[staging]",
+      "tests/unit/account/test_register_otp_enforcement.py::test_direct_register_blocked_in_production_and_staging[PRODUCTION]",
+      "tests/unit/account/test_register_otp_enforcement.py::test_direct_register_blocked_in_production_and_staging[STAGING]",
+      "tests/unit/account/test_register_otp_enforcement.py::test_direct_register_allowed_in_dev_and_test[development]",
+      "tests/unit/account/test_register_otp_enforcement.py::test_direct_register_allowed_in_dev_and_test[dev]",
+      "tests/unit/account/test_register_otp_enforcement.py::test_direct_register_allowed_in_dev_and_test[test]",
+      "tests/unit/account/test_register_otp_enforcement.py::test_direct_register_allowed_in_dev_and_test[local]",
+      "tests/unit/evaluation/test_dashboard_summary.py::test_dashboard_summary_endpoint_authenticated",
+      "tests/unit/planning/test_outer_quota_cancellation.py::test_quota_facade_release_reservation_is_idempotent_on_double_committed_and_missing"
+    ],
+    "environment": "Python 3.14.6; PostgreSQL/Redis unavailable; CI requires Python 3.12",
+    "command": "pytest tests/unit tests/ai_evals -q -m 'not perf' --cov=src.account.domain.services.hybrid_availability_rule_engine --cov=src.execution.public_api --cov=src.planning.domain.services.spatio_temporal_engine --cov-branch --cov-fail-under=95 --cov-report=term",
+    "test_process_overrides": {
+      "LLM_PROVIDER": "mock",
+      "PAYMENT_PROVIDER": "local_mock",
+      "CALENDAR_PROVIDER": "local_mock",
+      "RUN_LIVE_AI_EVALS": "0",
+      "inherited_proxy_variables_removed": true
+    }
+  },
+  "frontend_static": {
+    "status": "PASSED",
+    "unit_tests_passed": 958,
+    "unit_test_files": 129,
+    "lint": "PASSED",
+    "production_build": "PASSED",
+    "CI": true,
+    "budgets_unchanged": true
+  },
+  "pricing_config_def17_focused": {
+    "status": "PASSED",
+    "tests": 46
+  },
+  "admin_dashboard_use_case": {
+    "status": "PASSED",
+    "tests": 5
+  },
+  "tooling_tests": {
+    "status": "PASSED",
+    "tests": 37,
+    "scope": "Fixtures/stubs; no live deployment or UAT"
+  },
+  "api_contract": {
+    "status": "PASSED"
+  },
+  "compose_keyless_bootstrap": {
+    "status": "PASSED",
+    "scope": "Compose config only, fixture env, no daemon"
+  },
+  "migration_0022": {
+    "offline_upgrade_sql": "PASSED",
+    "offline_downgrade_sql": "PASSED",
+    "postgres_roundtrip": "NOT_RUN_DOCKER_UNAVAILABLE"
+  },
+  "live_llm_calls": 0,
+  "real_env_modified": false,
+  "commits_created": 0,
+  "deployments_created": 0
+}

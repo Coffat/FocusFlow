@@ -1,0 +1,21 @@
+{
+  "tool": "jscpd 4.0.5",
+  "scope": [
+    "frontend/src",
+    "backend/src"
+  ],
+  "source_artifact": "artifacts/duplication/jscpd-report.json",
+  "source_kind": "LOCAL_NOT_CI",
+  "statistics": {
+    "lines": 145315,
+    "tokens": 1173779,
+    "sources": 707,
+    "clones": 325,
+    "duplicatedLines": 4029,
+    "duplicatedTokens": 37731,
+    "percentage": 2.77,
+    "percentageTokens": 3.21,
+    "newDuplicatedLines": 0,
+    "newClones": 0
+  }
+}

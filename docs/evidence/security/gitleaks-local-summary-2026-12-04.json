@@ -1,0 +1,11 @@
+{
+  "scope": "local git --all; not a CI artifact",
+  "tool": "gitleaks 8.24.2",
+  "commits_scanned": 184,
+  "findings": 15,
+  "rules": [
+    "generic-api-key"
+  ],
+  "clean": false,
+  "note": "Values redacted; do not allowlist real historical secrets to pass the gate."
+}

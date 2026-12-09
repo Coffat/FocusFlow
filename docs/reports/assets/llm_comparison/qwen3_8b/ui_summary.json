@@ -1,0 +1,8 @@
+{
+  "model_tag": "qwen3_8b",
+  "started_at": "2026-12-04T18:11:55.251Z",
+  "steps": {},
+  "status": "FAILED",
+  "error": "locator.waitFor: Timeout 120000ms exceeded.\nCall log:\n  - waiting for locator('[data-testid=\"clarification-questionnaire-card\"]') to be visible\n\n    at run (/Users/vuthang/.gemini/antigravity/brain/ac851c91-3a64-4f9f-a330-cc720589ba65/scratch/capture_ui_evidence.mjs:129:76)",
+  "finished_at": "2026-12-04T18:13:59.556Z"
+}

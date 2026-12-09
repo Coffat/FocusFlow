@@ -1,0 +1,317 @@
+{
+  "https://doc.rust-lang.org/book/": {
+    "url": "https://doc.rust-lang.org/book/",
+    "final_url": "https://doc.rust-lang.org/book/",
+    "status_code": 200,
+    "category": "OK_2XX",
+    "reason": "OK"
+  },
+  "https://doc.rust-lang.org/std/": {
+    "url": "https://doc.rust-lang.org/std/",
+    "final_url": "https://doc.rust-lang.org/std/",
+    "status_code": 200,
+    "category": "OK_2XX",
+    "reason": "OK"
+  },
+  "https://tokio.rs/tokio/tutorial": {
+    "url": "https://tokio.rs/tokio/tutorial",
+    "final_url": "https://tokio.rs/tokio/tutorial",
+    "status_code": 200,
+    "category": "OK_2XX",
+    "reason": "OK"
+  },
+  "#knowledge-source-01a2556f-0b9c-72f3-855e-1366e1d5ecf9": {
+    "url": "#knowledge-source-01a2556f-0b9c-72f3-855e-1366e1d5ecf9",
+    "final_url": "#knowledge-source-01a2556f-0b9c-72f3-855e-1366e1d5ecf9",
+    "status_code": null,
+    "category": "SSRF_BLOCKED",
+    "reason": "DISALLOWED_SCHEME:"
+  },
+  "https://docs.docker.com/compose/": {
+    "url": "https://docs.docker.com/compose/",
+    "final_url": "https://docs.docker.com/compose/",
+    "status_code": 200,
+    "category": "OK_2XX",
+    "reason": "OK"
+  },
+  "https://grpc.io/docs/": {
+    "url": "https://grpc.io/docs/",
+    "final_url": "https://grpc.io/docs/",
+    "status_code": 200,
+    "category": "OK_2XX",
+    "reason": "OK"
+  },
+  "https://go.dev/tour/welcome/1": {
+    "url": "https://go.dev/tour/welcome/1",
+    "final_url": "https://go.dev/tour/welcome/1",
+    "status_code": 200,
+    "category": "OK_2XX",
+    "reason": "OK"
+  },
+  "https://go.dev/doc/effective_go": {
+    "url": "https://go.dev/doc/effective_go",
+    "final_url": "https://go.dev/doc/effective_go",
+    "status_code": 200,
+    "category": "OK_2XX",
+    "reason": "OK"
+  },
+  "https://martinfowler.com/articles/patterns-of-distributed-systems/": {
+    "url": "https://martinfowler.com/articles/patterns-of-distributed-systems/",
+    "final_url": "https://martinfowler.com/articles/patterns-of-distributed-systems/",
+    "status_code": 200,
+    "category": "OK_2XX",
+    "reason": "OK"
+  },
+  "https://developer.mozilla.org/en-US/docs/Web/HTTP": {
+    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP",
+    "final_url": "https://developer.mozilla.org/en-US/docs/Web/HTTP",
+    "status_code": 200,
+    "category": "OK_2XX",
+    "reason": "OK"
+  },
+  "#knowledge-source-01a25574-4b28-7925-8ac3-412d57df959a": {
+    "url": "#knowledge-source-01a25574-4b28-7925-8ac3-412d57df959a",
+    "final_url": "#knowledge-source-01a25574-4b28-7925-8ac3-412d57df959a",
+    "status_code": null,
+    "category": "SSRF_BLOCKED",
+    "reason": "DISALLOWED_SCHEME:"
+  },
+  "#knowledge-source-01a25577-9117-79fc-ba76-6ddd5c8e37f3": {
+    "url": "#knowledge-source-01a25577-9117-79fc-ba76-6ddd5c8e37f3",
+    "final_url": "#knowledge-source-01a25577-9117-79fc-ba76-6ddd5c8e37f3",
+    "status_code": null,
+    "category": "SSRF_BLOCKED",
+    "reason": "DISALLOWED_SCHEME:"
+  },
+  "https://scikit-learn.org/stable/user_guide.html": {
+    "url": "https://scikit-learn.org/stable/user_guide.html",
+    "final_url": "https://scikit-learn.org/stable/user_guide.html",
+    "status_code": 200,
+    "category": "OK_2XX",
+    "reason": "OK"
+  },
+  "https://redis.io/docs/latest/": {
+    "url": "https://redis.io/docs/latest/",
+    "final_url": "https://redis.io/docs/latest/",
+    "status_code": 200,
+    "category": "OK_2XX",
+    "reason": "OK"
+  },
+  "https://fastapi.tiangolo.com/tutorial/": {
+    "url": "https://fastapi.tiangolo.com/tutorial/",
+    "final_url": "https://fastapi.tiangolo.com/tutorial/",
+    "status_code": 200,
+    "category": "OK_2XX",
+    "reason": "OK"
+  },
+  "https://huggingface.co/docs": {
+    "url": "https://huggingface.co/docs",
+    "final_url": "https://huggingface.co/docs",
+    "status_code": 200,
+    "category": "OK_2XX",
+    "reason": "OK"
+  },
+  "https://docs.sqlalchemy.org/en/20/orm/extensions/asyncio.html": {
+    "url": "https://docs.sqlalchemy.org/en/20/orm/extensions/asyncio.html",
+    "final_url": "https://docs.sqlalchemy.org/en/20/orm/extensions/asyncio.html",
+    "status_code": 200,
+    "category": "OK_2XX",
+    "reason": "OK"
+  },
+  "https://www.postgresqltutorial.com/": {
+    "url": "https://www.postgresqltutorial.com/",
+    "final_url": "https://neon.com/postgresql/tutorial",
+    "status_code": 200,
+    "category": "REDIRECT_3XX",
+    "reason": "OK"
+  },
+  "https://ai.google.dev/gemini-api/docs": {
+    "url": "https://ai.google.dev/gemini-api/docs",
+    "final_url": "https://aistudio.google.com/docs",
+    "status_code": 200,
+    "category": "REDIRECT_3XX",
+    "reason": "OK"
+  },
+  "#knowledge-source-01a25578-aead-7d29-b0f3-e85bb2159acf": {
+    "url": "#knowledge-source-01a25578-aead-7d29-b0f3-e85bb2159acf",
+    "final_url": "#knowledge-source-01a25578-aead-7d29-b0f3-e85bb2159acf",
+    "status_code": null,
+    "category": "SSRF_BLOCKED",
+    "reason": "DISALLOWED_SCHEME:"
+  },
+  "https://git-scm.com/doc": {
+    "url": "https://git-scm.com/doc",
+    "final_url": "https://git-scm.com/doc",
+    "status_code": 200,
+    "category": "OK_2XX",
+    "reason": "OK"
+  },
+  "#knowledge-source-01a25583-3cce-709c-94b4-36675211cb22": {
+    "url": "#knowledge-source-01a25583-3cce-709c-94b4-36675211cb22",
+    "final_url": "#knowledge-source-01a25583-3cce-709c-94b4-36675211cb22",
+    "status_code": null,
+    "category": "SSRF_BLOCKED",
+    "reason": "DISALLOWED_SCHEME:"
+  },
+  "https://owasp.org/www-project-api-security/": {
+    "url": "https://owasp.org/www-project-api-security/",
+    "final_url": "https://owasp.org/projects/api-security-project",
+    "status_code": 200,
+    "category": "REDIRECT_3XX",
+    "reason": "OK"
+  },
+  "https://owasp.org/www-project-top-ten/": {
+    "url": "https://owasp.org/www-project-top-ten/",
+    "final_url": "https://owasp.org/projects/top-ten",
+    "status_code": 200,
+    "category": "REDIRECT_3XX",
+    "reason": "OK"
+  },
+  "#knowledge-source-01a25583-7081-7477-bad9-379227359cab": {
+    "url": "#knowledge-source-01a25583-7081-7477-bad9-379227359cab",
+    "final_url": "#knowledge-source-01a25583-7081-7477-bad9-379227359cab",
+    "status_code": null,
+    "category": "SSRF_BLOCKED",
+    "reason": "DISALLOWED_SCHEME:"
+  },
+  "https://cheatsheetseries.owasp.org/": {
+    "url": "https://cheatsheetseries.owasp.org/",
+    "final_url": "https://cheatsheetseries.owasp.org/",
+    "status_code": 200,
+    "category": "OK_2XX",
+    "reason": "OK"
+  },
+  "https://docs.python.org/3/tutorial/introduction.html": {
+    "url": "https://docs.python.org/3/tutorial/introduction.html",
+    "final_url": "https://docs.python.org/3/tutorial/introduction.html",
+    "status_code": 200,
+    "category": "OK_2XX",
+    "reason": "OK"
+  },
+  "https://realpython.com/defining-your-own-python-function/": {
+    "url": "https://realpython.com/defining-your-own-python-function/",
+    "final_url": "https://realpython.com/defining-your-own-python-function/",
+    "status_code": 403,
+    "category": "BOT_BLOCKED_403_429",
+    "reason": "OK"
+  },
+  "https://www.postgresql.org/docs/current/": {
+    "url": "https://www.postgresql.org/docs/current/",
+    "final_url": "https://www.postgresql.org/docs/current/",
+    "status_code": 200,
+    "category": "OK_2XX",
+    "reason": "OK"
+  },
+  "https://www.youtube.com/watch?v=R-HLU9Fl5ug": {
+    "url": "https://www.youtube.com/watch?v=R-HLU9Fl5ug",
+    "final_url": "https://www.youtube.com/watch?v=R-HLU9Fl5ug",
+    "status_code": 200,
+    "category": "OK_2XX",
+    "reason": "OK"
+  },
+  "https://docs.python.org/3/tutorial/datastructures.html": {
+    "url": "https://docs.python.org/3/tutorial/datastructures.html",
+    "final_url": "https://docs.python.org/3/tutorial/datastructures.html",
+    "status_code": 200,
+    "category": "OK_2XX",
+    "reason": "OK"
+  },
+  "https://fastapi.tiangolo.com/async/": {
+    "url": "https://fastapi.tiangolo.com/async/",
+    "final_url": "https://fastapi.tiangolo.com/async/",
+    "status_code": 200,
+    "category": "OK_2XX",
+    "reason": "OK"
+  },
+  "https://numpy.org/doc/stable/": {
+    "url": "https://numpy.org/doc/stable/",
+    "final_url": "https://numpy.org/doc/stable/",
+    "status_code": 200,
+    "category": "OK_2XX",
+    "reason": "OK"
+  },
+  "https://developers.google.com/machine-learning/crash-course": {
+    "url": "https://developers.google.com/machine-learning/crash-course",
+    "final_url": "https://developers.google.com/machine-learning/crash-course",
+    "status_code": 200,
+    "category": "OK_2XX",
+    "reason": "OK"
+  },
+  "#knowledge-source-01a25586-635e-731f-8dde-dca844568b6e": {
+    "url": "#knowledge-source-01a25586-635e-731f-8dde-dca844568b6e",
+    "final_url": "#knowledge-source-01a25586-635e-731f-8dde-dca844568b6e",
+    "status_code": null,
+    "category": "SSRF_BLOCKED",
+    "reason": "DISALLOWED_SCHEME:"
+  },
+  "https://docs.python.org/3/library/asyncio.html": {
+    "url": "https://docs.python.org/3/library/asyncio.html",
+    "final_url": "https://docs.python.org/3/library/asyncio.html",
+    "status_code": 200,
+    "category": "OK_2XX",
+    "reason": "OK"
+  },
+  "https://www.oreilly.com/library/view/fluent-python-2nd/9781492056348/": {
+    "url": "https://www.oreilly.com/library/view/fluent-python-2nd/9781492056348/",
+    "final_url": "https://www.oreilly.com/library/view/fluent-python-2nd/9781492056348/",
+    "status_code": 200,
+    "category": "OK_2XX",
+    "reason": "OK"
+  },
+  "#knowledge-source-01a25587-9e5b-7345-828d-dc7a19e3b665": {
+    "url": "#knowledge-source-01a25587-9e5b-7345-828d-dc7a19e3b665",
+    "final_url": "#knowledge-source-01a25587-9e5b-7345-828d-dc7a19e3b665",
+    "status_code": null,
+    "category": "SSRF_BLOCKED",
+    "reason": "DISALLOWED_SCHEME:"
+  },
+  "https://docs.python.org/3/tutorial/controlflow.html": {
+    "url": "https://docs.python.org/3/tutorial/controlflow.html",
+    "final_url": "https://docs.python.org/3/tutorial/controlflow.html",
+    "status_code": 200,
+    "category": "OK_2XX",
+    "reason": "OK"
+  },
+  "#knowledge-source-01a2558a-0ce2-70b4-bca3-a6b4f3e62dbf": {
+    "url": "#knowledge-source-01a2558a-0ce2-70b4-bca3-a6b4f3e62dbf",
+    "final_url": "#knowledge-source-01a2558a-0ce2-70b4-bca3-a6b4f3e62dbf",
+    "status_code": null,
+    "category": "SSRF_BLOCKED",
+    "reason": "DISALLOWED_SCHEME:"
+  },
+  "#knowledge-source-01a2558a-95bc-76a7-a999-02df3873d7de": {
+    "url": "#knowledge-source-01a2558a-95bc-76a7-a999-02df3873d7de",
+    "final_url": "#knowledge-source-01a2558a-95bc-76a7-a999-02df3873d7de",
+    "status_code": null,
+    "category": "SSRF_BLOCKED",
+    "reason": "DISALLOWED_SCHEME:"
+  },
+  "https://learn.microsoft.com/en-us/azure/architecture/patterns/": {
+    "url": "https://learn.microsoft.com/en-us/azure/architecture/patterns/",
+    "final_url": "https://learn.microsoft.com/en-us/azure/architecture/patterns/",
+    "status_code": 200,
+    "category": "OK_2XX",
+    "reason": "OK"
+  },
+  "https://ielts.org/take-a-test/preparation-resources": {
+    "url": "https://ielts.org/take-a-test/preparation-resources",
+    "final_url": "https://ielts.org/take-a-test/preparation-resources",
+    "status_code": 200,
+    "category": "OK_2XX",
+    "reason": "OK"
+  },
+  "https://learnenglish.britishcouncil.org/": {
+    "url": "https://learnenglish.britishcouncil.org/",
+    "final_url": "https://learnenglish.britishcouncil.org/",
+    "status_code": 200,
+    "category": "OK_2XX",
+    "reason": "OK"
+  },
+  "https://www.cambridgeenglish.org/learning-english/": {
+    "url": "https://www.cambridgeenglish.org/learning-english/",
+    "final_url": "https://www.cambridgeenglish.org/learners/",
+    "status_code": 200,
+    "category": "REDIRECT_3XX",
+    "reason": "OK"
+  }
+}

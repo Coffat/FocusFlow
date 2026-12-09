@@ -10,3 +10,30 @@
 | BUG-W4-06 | Dashboard nháy trạng thái trống khi đang tải và khi API trả 503 | `DashboardComponent`, kịch bản đang tải → lỗi → thử lại | Đã kiểm bằng Vitest |
 
 Các thay đổi ở trên thuộc working tree sau baseline `ebe5467`. Bổ sung hash từ PR thực tế sau khi merge. Ghi lỗi UAT khi có ca tái hiện, người xác minh và bằng chứng xác nhận sau sửa.
+
+## Plan Rubric 3 ngày — 04/12/2026
+
+| ID | Mô tả / nguyên nhân | Sửa và kiểm chứng | Commit |
+|---|---|---|---|
+| RUBRIC-WP1-01 | Dockerfile dùng `uv sync --frozen` nhưng không COPY uv.lock; nhánh fallback sync không frozen che lỗi | COPY lockfile, bỏ fallback; đã kiểm diff. Chưa build image do Docker không chạy được trong phiên | Chưa commit |
+| RUBRIC-WP1-02 | Test budget 2 ms đo trung bình dưới instrumentation coverage; số CI 3,594 ms là theo plan, chưa tái hiện CI ở phiên này | Warm-up 20 lần, median 200 lần; marker perf; gate chạy perf riêng không coverage. Test perf local xanh; ngưỡng 2 ms và coverage 95% giữ nguyên | Chưa commit |
+| RUBRIC-WP1-E2E | Workflow 7/9, Apply 500, Quick Drawer và manual proposal theo plan | Chưa tái hiện; Docker không khởi động, frontend chưa có dependencies, mạng bị hạn chế. Không sửa test bằng suy đoán, không skip hay tuyên bố đã vá | Chưa sửa |
+
+## Tiếp tục 04/12/2026
+
+| ID | Nguyên nhân / bằng chứng | Sửa / hồi quy | Trạng thái |
+|---|---|---|---|
+| RUBRIC-FE-01 | 18 test còn kỳ vọng UC/mã kỹ thuật, nhãn cũ hoặc toast đã chuyển sang inline; FE source hiện tại dùng tiếng Việt/inline | Cập nhật assertion đúng contract hiện hữu, giữ kiểm tra state/navigation/error và số test; 955/955 xanh sau thêm 5 test admin | Đã kiểm local, chưa commit |
+| RUBRIC-BUILD-01 | Production build SIGABRT; crash report có native LMDB EnvWrap::openEnv/invalid free. Không chỉ lỗi Node version: đã thử Node 22 | Production build và gate dùng CI=true để áp dụng cùng chính sách disk cache như GitHub. Không thay optimization/budget. Frontend-static gate xanh | Đã kiểm local, chưa CI |
+| RUBRIC-RESTORE-01 | restore direct bỏ qua DATABASE_URL host/port/credential; test tái hiện fail | Parse URI sang libpq env, không in secret/argv; test đi từ fail sang pass | Đã kiểm stub, chưa DB restore thật |
+| RUBRIC-RESTORE-02 | Tên DB chưa ràng buộc khi nội suy vào SQL; test tên bất thường đi qua | Chỉ chấp nhận identifier 1–63 ký tự an toàn trước SQL | Đã kiểm stub |
+| RUBRIC-ADMIN-KEY-01 | Validation FastAPI mặc định có thể echo input api_key khi payload không hợp lệ | Route class lọc lỗi 422; test key vượt giới hạn không nằm trong response | Đã kiểm API mock |
+| RUBRIC-ADMIN-KEY-02 | Blank key lần đầu có thể làm mất key env; đổi host có thể gửi key cũ sang đích khác | Giữ key cùng provider/host; đổi provider/host yêu cầu nhập lại hoặc clear; test riêng | Đã kiểm unit/API mock |
+
+E2E và PostgreSQL/Redis vẫn chờ Docker. Các test tool mới dùng FIXTURE, không tính là minh chứng staging hay người dùng thật.
+
+### WP6.7 — Hydrogen/UNPRICED
+
+- Tái hiện: calculate_cost_accounting(1M,1M,Hydrogen,2026-12-04) trả 4.50 thay vì 9; model lạ bị gán giá 3.8; summary thiếu dấu hiệu chi phí chưa biết. Ba test trước sửa đều fail.
+- Đã sửa registry/model/date, optional quote theo workflow, metadata và summary UNPRICED; checkpoint có known-zero vẫn COMPLETE. API cho lưu model lạ không giá và trả UNPRICED; giá partial bị 422, tier model khác không dùng quote model chính.
+- Migration 0022 SQL offline up/down đã chuẩn bị; chưa chạy PostgreSQL thật, không coi offline SQL là round-trip DB.

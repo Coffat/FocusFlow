@@ -150,7 +150,7 @@ FocusFlow/
 test -e .env || cp .env.example .env
 
 # 2. Khởi động 5 dịch vụ (frontend, backend, PostgreSQL, Redis, Mailpit)
-docker compose up -d --build
+LLM_PROVIDER=mock PAYMENT_PROVIDER=local_mock CALENDAR_PROVIDER=local_mock docker compose up -d --build
 
 # 3. Truy cập các cổng dịch vụ:
 # - Giao diện người dùng (Angular 21+ SPA): http://localhost:3000
@@ -158,4 +158,8 @@ docker compose up -d --build
 # - Kiểm tra Health Check API:              http://localhost:8000/api/health
 ```
 
-Backend chạy API, Taskiq worker và scheduler trong cùng container. Cấu hình mẫu dùng AI giả lập và tắt kết nối Google Calendar, phù hợp để chạy demo cục bộ. Để bật Google Calendar, cấu hình OAuth client và khóa Fernet theo `.env.example`.
+Backend chạy API, Taskiq worker và scheduler trong cùng container. Lệnh Quickstart trên dùng AI giả lập và tắt kết nối Google Calendar, phù hợp để chạy demo cục bộ. Để bật Google Calendar, cấu hình OAuth client và khóa Fernet theo `.env.example`.
+
+## Triển khai staging
+
+Xem [runbook staging](docs/operations/staging-runbook.md), [chuẩn bị Azure](deploy/azure/README.md) và [pipeline](docs/architecture/cicd-pipeline.md). Cấu hình CI/CD đã được chuẩn bị; chưa coi là staging hoạt động cho đến khi có deployment và smoke thực tế. Quickstart ở trên dùng mock; `.env.example` vẫn giữ Hydrogen qua CobHub để người dùng bật LLM thật có chủ đích.

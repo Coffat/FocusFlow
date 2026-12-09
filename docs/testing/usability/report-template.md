@@ -1,0 +1,31 @@
+# Báo cáo thực nghiệm — CHƯA CÓ DỮ LIỆU
+
+## Phương pháp
+
+Điền thời gian, phiên bản/SHA mỗi vòng, thiết bị, điều kiện mạng, cách tuyển và đồng ý tham gia theo protocol.md.
+
+## Người tham gia
+
+Điền số người thật theo vòng, mã ẩn danh, nhóm mục tiêu; số rút lui/thiếu dữ liệu và lý do. Không chép dữ liệu mô phỏng vào đây.
+
+## Kết quả
+
+Chưa tính. Sau khi người điều phối nhập CSV thật theo results-template.csv:
+
+```bash
+python3 scripts/usability/compute_metrics.py path/to/real-observations.csv
+```
+
+TSR theo tác vụ/vòng; thời gian; lỗi; SUS và số bảng hỏi hợp lệ. Kiểm missing_tasks/missing_sus trước khi kết luận. Script chỉ kiểm cấu trúc, không xác nhận nguồn gốc người thật.
+
+## Vấn đề và cải tiến
+
+Điền quan sát → mức độ → issue → PR/SHA sửa → cách kiểm lại. Không bịa phát biểu người tham gia.
+
+## So sánh trước–sau
+
+Chưa có hai vòng. Khi có: so TSR bằng điểm phần trăm, SUS bằng điểm; nêu khác biệt nhóm và tác vụ, không suy diễn nhân quả.
+
+## Hạn chế
+
+Cỡ mẫu nhỏ; bản dịch SUS chưa thẩm định; mức độ hỗ trợ; điều kiện môi trường; dữ liệu thiếu; các vấn đề chưa khắc phục.
