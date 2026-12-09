@@ -12,7 +12,7 @@ import {
   template: `
     <app-blueprint-empty-state
       title="Chưa có lộ trình học tập nào"
-      description="Hãy bắt đầu bằng cách mô tả mục tiêu học tập hoặc tài liệu bạn muốn chinh phục. AI Harness sẽ phân tích, chia nhỏ thành các cột mốc và tự động tối ưu hóa theo quỹ thời gian của bạn."
+      description="Hãy bắt đầu bằng cách mô tả mục tiêu học tập hoặc tài liệu bạn muốn chinh phục. Trợ lý AI sẽ phân tích, chia nhỏ thành các chặng học và tự động sắp xếp theo quỹ thời gian của bạn."
       ctaLabel="Tạo Lộ trình Học tập Đầu tiên với AI"
       ctaRoute="/roadmaps"
       (selectTemplate)="onSelectTemplate($event)"

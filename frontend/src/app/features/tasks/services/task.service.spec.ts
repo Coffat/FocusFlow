@@ -272,7 +272,7 @@ describe('TaskService', () => {
     const parsedCycle = parseTaskApiError(cycleErr);
     expect(parsedCycle.code).toBe('DEPENDENCY_CYCLE_DETECTED');
     expect(parsedCycle.correlationId).toBe('cid-task-cycle');
-    expect(parsedCycle.message).toContain('vòng lặp (cycle)');
+    expect(parsedCycle.message).toContain('vòng lặp thứ tự học trước–sau');
 
     const timeoutErr = new Error('Timeout has occurred');
     timeoutErr.name = 'TimeoutError';

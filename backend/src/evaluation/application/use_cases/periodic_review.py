@@ -51,7 +51,10 @@ from src.evaluation.application.use_cases._eval_support import (
 from src.evaluation.domain.events import WeeklyReviewCompletedEvent
 from src.evaluation.domain.exceptions import EvaluationResourceNotFoundError
 from src.evaluation.domain.models.intelligence import WeeklyReview
-from src.evaluation.domain.services import QuantitativeFaithfulnessValidator
+from src.evaluation.domain.services import (
+    QuantitativeFaithfulnessValidator,
+    sanitize_technical_jargon,
+)
 from src.evaluation.domain.services.review_insights import (
     ReviewInsights,
     build_insights,
@@ -219,18 +222,23 @@ class _PeriodicReviewPipeline(ABC):
                 await self._learner_memory_port.list_concept_masteries(user_id, concept_keys)
             )
         avg: float | None = None
+        avg_pct: float | None = None
         lowest: str | None = None
         level_counts: dict[str, int] = {}
         if masteries:
             avg = round(sum(float(m.mastery_score) for m in masteries) / len(masteries), 4)
+            avg_pct = round(avg * 100.0, 1)
             lowest_item = min(masteries, key=lambda m: float(m.mastery_score))
-            lowest = str(getattr(lowest_item, "concept_id", "") or "") or None
+            lowest_name = str(getattr(lowest_item, "concept_name", "") or "").strip()
+            lowest_id = str(getattr(lowest_item, "concept_id", "") or "").strip()
+            lowest = lowest_name or lowest_id or None
             for m in masteries:
                 level = str(getattr(m, "mastery_level", "") or "UNKNOWN")
                 level_counts[level] = level_counts.get(level, 0) + 1
         return {
             "mastery_count": len(masteries),
             "avg_mastery_score": avg,
+            "avg_mastery_pct": avg_pct,
             "lowest_mastery_concept": lowest,
             "mastery_level_counts": level_counts,
         }
@@ -302,7 +310,7 @@ class _PeriodicReviewPipeline(ABC):
             return (
                 "Hiện chưa có đủ dữ liệu phiên học hoặc nhiệm vụ trong kỳ để đánh giá định lượng.",
                 "Thiếu dữ liệu thời lượng học, độ tuân thủ lịch hoặc kết quả kiểm tra để chỉ ra nút thắt cụ thể.",
-                "Hãy hoàn thành ít nhất một phiên học hoặc nộp một bài Prove Mode để hệ thống tổng hợp số liệu kỳ tới.",
+                "Hãy hoàn thành ít nhất một phiên học hoặc nộp một bài kiểm tra kiến thức để hệ thống tổng hợp số liệu kỳ tới.",
             )
         completed_sessions = int(quantitative_summary.get("completed_sessions_count", 0) or 0)
         completed_minutes = int(quantitative_summary.get("completed_minutes", 0) or 0)
@@ -322,9 +330,9 @@ class _PeriodicReviewPipeline(ABC):
         else:
             bottlenecks = "Cần theo dõi thêm tiến độ hoàn thành các nhiệm vụ tiếp theo."
         actions = (
-            "Ưu tiên xử lý các nhiệm vụ tồn đọng và thực hiện 1 phiên Prove Mode cho khái niệm có mức độ thành thạo thấp nhất."
+            "Ưu tiên xử lý các nhiệm vụ tồn đọng và thực hiện 1 phiên kiểm tra kiến thức cho khái niệm có mức độ thành thạo thấp nhất."
             if overdue > 0
-            else "Duy trì nhịp học hiện tại và thực hiện 1 phiên Prove Mode để củng cố kiến thức trọng tâm."
+            else "Duy trì nhịp học hiện tại và thực hiện 1 phiên kiểm tra kiến thức để củng cố kiến thức trọng tâm."
         )
         return strengths, bottlenecks, actions
 
@@ -332,7 +340,7 @@ class _PeriodicReviewPipeline(ABC):
 
     async def _run(self, user_id: UUID, request: _PeriodRequest) -> WeeklyReviewResponseDTO:
         if request.period_end < request.period_start:
-            raise ValueError("period_end must not precede period_start")
+            raise ValueError("Ngày kết thúc kỳ đánh giá không được trước ngày bắt đầu.")
         if not await self._ownership.roadmap_belongs_to(request.roadmap_id, user_id):
             raise EvaluationResourceNotFoundError
 
@@ -459,12 +467,24 @@ class _PeriodicReviewPipeline(ABC):
                             text, allowed_numbers, defaults[idx]
                         )
                         # Numbers are right but the story must match the measured trend too.
-                        final[idx] = (
+                        final[idx] = sanitize_technical_jargon(
                             defaults[idx] if contradicts_trend(safe, insights.trend) else safe
                         )
                     raw_items = raw.get("action_items") if isinstance(raw, dict) else None
                     if isinstance(raw_items, list) and raw_items:
-                        llm_action_texts = [str(t) for t in raw_items if str(t).strip()]
+                        candidates = [
+                            sanitize_technical_jargon(str(t)) for t in raw_items if str(t).strip()
+                        ]
+                        llm_action_texts = [
+                            item
+                            for item in candidates
+                            if item
+                            and not contradicts_trend(item, insights.trend)
+                            and QuantitativeFaithfulnessValidator.validate_or_sanitize(
+                                item, allowed_numbers, "__REJECT__"
+                            )[0]
+                            != "__REJECT__"
+                        ]
                     else:
                         llm_action_texts = [
                             line
@@ -486,7 +506,14 @@ class _PeriodicReviewPipeline(ABC):
         elif has_sufficient_data and self._llm_provider is None:
             fallback_reason_code = "WEEKLY_REVIEW_NO_PROVIDER"
 
-        action_items = merge_llm_action_items(proposed_items, llm_action_texts)
+        final = [sanitize_technical_jargon(part) for part in final]
+        action_items = [
+            {
+                **item,
+                "text": sanitize_technical_jargon(str(item.get("text") or "")),
+            }
+            for item in merge_llm_action_items(proposed_items, llm_action_texts)
+        ]
 
         # Phase 3: fresh write scope.
         scope_cm: AbstractAsyncContextManager[WeeklyReviewWriteScope] = (
@@ -646,30 +673,28 @@ class GenerateWeeklyReviewUseCase(_PeriodicReviewPipeline):
         proof_metrics: dict[str, Any],
     ) -> tuple[dict[str, Any], bool]:
         """Kept for callers/tests that build a summary from raw parts."""
+        avg_score = (
+            round(
+                sum(float(getattr(m, "mastery_score", 0.0)) for m in masteries) / len(masteries),
+                4,
+            )
+            if masteries
+            else None
+        )
+        lowest_item = (
+            min(masteries, key=lambda m: float(getattr(m, "mastery_score", 0.0)))
+            if masteries
+            else None
+        )
+        lowest_name = (
+            str(getattr(lowest_item, "concept_name", "") or "").strip() if lowest_item else ""
+        )
+        lowest_id = str(getattr(lowest_item, "concept_id", "") or "").strip() if lowest_item else ""
         mastery = {
             "mastery_count": len(masteries),
-            "avg_mastery_score": (
-                round(
-                    sum(float(getattr(m, "mastery_score", 0.0)) for m in masteries)
-                    / len(masteries),
-                    4,
-                )
-                if masteries
-                else None
-            ),
-            "lowest_mastery_concept": (
-                str(
-                    getattr(
-                        min(masteries, key=lambda m: float(getattr(m, "mastery_score", 0.0))),
-                        "concept_id",
-                        "",
-                    )
-                    or ""
-                )
-                or None
-                if masteries
-                else None
-            ),
+            "avg_mastery_score": avg_score,
+            "avg_mastery_pct": round(avg_score * 100.0, 1) if avg_score is not None else None,
+            "lowest_mastery_concept": lowest_name or lowest_id or None,
         }
         proofs_count = int(proof_metrics.get("proofs_count", 0) or 0)
         summary = {

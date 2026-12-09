@@ -389,7 +389,7 @@ async def test_pr1_multi_session_quota_no_double_subtraction_or_limit_shrink(
         f3 = QuotaFacadeAdapter(session=s3)
         with pytest.raises(QuotaExceededException) as exc_info:
             await f3.reserve_quota(user_id=user_id, operation_type="MILESTONE_GEN", cost=1)
-        assert "hiện còn 0 credit" in exc_info.value.message
+        assert "hiện còn 0 lượt" in exc_info.value.message
 
         # Release res_1 and commit res_2 in fresh session -> monthly_limit MUST stay 3
         await f3.release_reservation(res_1, reason="TEST_RELEASE")

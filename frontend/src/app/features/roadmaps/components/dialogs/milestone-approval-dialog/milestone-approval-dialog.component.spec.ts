@@ -212,7 +212,7 @@ describe('MilestoneApprovalDialogComponent', () => {
     expect(compiled.querySelector('[data-testid="fit-capacity-scope-panel"]')).toBeTruthy();
     expect(compiled.querySelector('[data-testid="scope-proposal-version-badge"]')?.textContent).toContain('v2');
     expect(compiled.querySelector('[data-testid="dialog-milestone-scope-badge-0"]')?.textContent).toContain('Giữ lại');
-    expect(compiled.querySelector('[data-testid="dialog-milestone-scope-badge-1"]')?.textContent).toContain('Hoãn lại (PENDING)');
+    expect(compiled.querySelector('[data-testid="dialog-milestone-scope-badge-1"]')?.textContent).toContain('Tạm hoãn sau');
 
     const checkbox = compiled.querySelector('[data-testid="confirm-fit-capacity-checkbox"]') as HTMLInputElement;
     checkbox.click();

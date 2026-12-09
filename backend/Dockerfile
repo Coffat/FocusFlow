@@ -8,20 +8,21 @@ ENV PYTHONUNBUFFERED=1
 ENV UV_PROJECT_ENVIRONMENT="/opt/venv"
 ENV PATH="/opt/venv/bin:$PATH"
 
-# Install supervisor
-RUN apt-get update && apt-get install -y --no-install-recommends supervisor && rm -rf /var/lib/apt/lists/*
+# Install supervisor and apply Debian security patches
+RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends supervisor && rm -rf /var/lib/apt/lists/*
 
 # Copy project specification files
-COPY pyproject.toml README.md ./
+COPY pyproject.toml uv.lock README.md ./
 COPY alembic.ini ./
 COPY alembic/ ./alembic/
 
 # Install dependencies using uv sync
-RUN uv sync --frozen --no-install-project --no-dev || uv sync --no-install-project --no-dev
+RUN uv sync --frozen --no-install-project --no-dev
 
 # Copy application source code, supervisor config, and entrypoint
 COPY src/ ./src/
 COPY supervisord.conf /etc/supervisor/conf.d/supervisord.conf
+COPY supervisord.prod.conf /app/supervisord.prod.conf
 COPY entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN chmod +x /usr/local/bin/entrypoint.sh
 

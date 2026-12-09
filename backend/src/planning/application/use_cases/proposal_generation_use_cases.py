@@ -357,8 +357,8 @@ def build_proposal_completed_sse_data(
     return {
         "stage": "COMPLETED",
         "progress": 100,
-        "delta_text": "Hoàn tất sinh đề xuất lịch học chi tiết (DRAFT)!",
-        "deltaText": "Hoàn tất sinh đề xuất lịch học chi tiết (DRAFT)!",
+        "delta_text": "Hoàn tất tạo đề xuất lịch học chi tiết!",
+        "deltaText": "Hoàn tất tạo đề xuất lịch học chi tiết!",
         "payload": {
             "proposal_id": str(saved_proposal.id),
             "roadmap_id": str(saved_proposal.roadmap_id),
@@ -711,8 +711,8 @@ class ExecuteScheduleProposalGenerationUseCase:
                 data={
                     "stage": "VALIDATING_TIER_1_2_3",
                     "progress": 60,
-                    "delta_text": "Đang phân rã nhiệm vụ bằng AI và chạy cổng kiểm định 3 tầng (Schema, DAG & Sư phạm)...",
-                    "deltaText": "Đang phân rã nhiệm vụ bằng AI và chạy cổng kiểm định 3 tầng (Schema, DAG & Sư phạm)...",
+                    "delta_text": "Đang chia nhỏ bài học và sắp xếp lịch học phù hợp...",
+                    "deltaText": "Đang chia nhỏ bài học và sắp xếp lịch học phù hợp...",
                 },
             )
 
@@ -730,11 +730,11 @@ class ExecuteScheduleProposalGenerationUseCase:
                         "retry_attempt": attempt,
                         "violations": [v.to_dict() for v in violations],
                         "delta_text": (
-                            f"Phát hiện {len(violations)} xung đột ràng buộc ở vòng #{attempt}. "
+                            "Phát hiện một vài điểm chưa khớp với quỹ thời gian. "
                             "Đang tự động điều chỉnh lịch học..."
                         ),
                         "deltaText": (
-                            f"Phát hiện {len(violations)} xung đột ràng buộc ở vòng #{attempt}. "
+                            "Phát hiện một vài điểm chưa khớp với quỹ thời gian. "
                             "Đang tự động điều chỉnh lịch học..."
                         ),
                     },
@@ -791,9 +791,8 @@ class ExecuteScheduleProposalGenerationUseCase:
                     82,
                     60 + round(22 * progress.completed_count / progress.total_count),
                 )
-                source_label = "checkpoint" if progress.from_checkpoint else "AI"
                 message = (
-                    f"Đã hoàn tất cột mốc #{progress.milestone_sequence} từ {source_label} "
+                    f"Đã hoàn tất cột mốc #{progress.milestone_sequence} "
                     f"({progress.completed_count}/{progress.total_count})."
                 )
                 await self._sse.append_event(
@@ -980,8 +979,8 @@ class ExecuteScheduleProposalGenerationUseCase:
                 data={
                     "stage": "VALIDATING_TIER_1_2_3",
                     "progress": 85,
-                    "delta_text": "Đã hoàn tất phân rã, kiểm định 3 tầng và xếp thời gian biểu tất định. Đang lưu bản đề xuất...",
-                    "deltaText": "Đã hoàn tất phân rã, kiểm định 3 tầng và xếp thời gian biểu tất định. Đang lưu bản đề xuất...",
+                    "delta_text": "Đã hoàn tất sắp xếp thời gian biểu học tập. Đang lưu đề xuất lịch học...",
+                    "deltaText": "Đã hoàn tất sắp xếp thời gian biểu học tập. Đang lưu đề xuất lịch học...",
                 },
             )
 
@@ -1034,10 +1033,7 @@ class ExecuteScheduleProposalGenerationUseCase:
                 raise PlanInfeasibleError(feasibility_assessment.schedulable_ratio)
             if completeness_status == "UNDETERMINED":
                 raise ProposalValidationGateError(
-                    message=(
-                        "Đề xuất lịch học chưa hoàn tất kiểm định tất định (UNDETERMINED) "
-                        "nên không thể lưu bản nháp."
-                    ),
+                    message="Đề xuất lịch học chưa hoàn chỉnh nên chưa thể lưu. Vui lòng thử lại.",
                     code="AI_SCHEMA_VALIDATION_ERROR",
                 )
             normalized_data["feasibility_verdict"] = gate_result.feasibility_verdict
@@ -1489,8 +1485,8 @@ class InitiateScheduleProposalGenerationUseCase:
                     data={
                         "stage": "RESERVED",
                         "progress": 10,
-                        "delta_text": "Đã giữ chỗ hạn ngạch AI. Đang khởi tạo đề xuất lịch học Cấp 2...",
-                        "deltaText": "Đã giữ chỗ hạn ngạch AI. Đang khởi tạo đề xuất lịch học Cấp 2...",
+                        "delta_text": "Đã sẵn sàng lượt dùng AI. Đang khởi tạo đề xuất lịch học chi tiết...",
+                        "deltaText": "Đã sẵn sàng lượt dùng AI. Đang khởi tạo đề xuất lịch học chi tiết...",
                     },
                 )
                 await self._uow.commit()

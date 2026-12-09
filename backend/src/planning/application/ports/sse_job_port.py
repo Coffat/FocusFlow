@@ -1,4 +1,5 @@
 import asyncio
+import re
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -15,10 +16,34 @@ from src.shared_kernel.domain.exceptions import DomainError
 # leaving enough buffer to persist and deliver the terminal completed/failed event.
 DEFAULT_SSE_STREAM_TIMEOUT_SECONDS = 330.0
 
-DEFAULT_SSE_TIMEOUT_MESSAGE = (
-    "Quá thời gian xử lý AI. Vui lòng thử lại hoặc tiếp tục từ checkpoint."
-)
+DEFAULT_SSE_TIMEOUT_MESSAGE = "Quá thời gian xử lý AI. Vui lòng thử lại."
 DEFAULT_SSE_FALLBACK_MESSAGE = "Đã xảy ra lỗi trong quá trình xử lý AI. Vui lòng thử lại."
+
+_INTERNAL_SSE_LEAK_RE = re.compile(
+    r"(\b(?:UC|FR|BR|BUSR|OS|ADR)-\d+\b"
+    r"|\bTier\s*[123]\b"
+    r"|\b(?:REVIEW_PENDING|UNDETERMINED|FIT_CAPACITY|PEDAGOGY_ADVISORY|PROPOSAL_VALIDATION_FAILED|AI_SCHEMA_VALIDATION_ERROR|MILESTONE_OUTCOMES_NOT_COVERED|DEADLINE_CAPACITY_EXCEEDED|NO_AVAILABILITY_CONFIGURED)\b"
+    r"|\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+){2,}\b"
+    r"|\b(?:Pedagogical Judge|Fail-Open|Domino Shift|Soft Overflow|OfficialSchedule|checkpoint|tất định)\b)",
+    re.IGNORECASE,
+)
+
+_SSE_CODE_FRIENDLY_MESSAGES: dict[str, str] = {
+    "AI_GATEWAY_TIMEOUT": DEFAULT_SSE_TIMEOUT_MESSAGE,
+    "AI_SCHEMA_VALIDATION_ERROR": (
+        "Hệ thống chưa thể sắp xếp lịch học phù hợp với các ràng buộc hiện tại. "
+        "Vui lòng điều chỉnh quỹ thời gian rảnh hoặc thử tạo lại."
+    ),
+    "PROPOSAL_VALIDATION_FAILED": (
+        "Đề xuất lịch học chưa đáp ứng đủ ràng buộc về thời gian rảnh hoặc thứ tự bài học. "
+        "Vui lòng thử lại hoặc điều chỉnh mục tiêu."
+    ),
+    "SCOPE_APPROVAL_REQUIRED": ("Phạm vi lộ trình cần được bạn xác nhận lại trước khi tiếp tục."),
+    "PLAN_INFEASIBLE": (
+        "Không đủ thời gian rảnh trước ngày mục tiêu để hoàn thành khối lượng học dự kiến. "
+        "Vui lòng mở rộng lịch rảnh, lùi ngày mục tiêu hoặc thu gọn phạm vi."
+    ),
+}
 
 ALLOWED_SSE_ERROR_CATEGORIES: frozenset[str] = frozenset(
     {
@@ -88,6 +113,20 @@ def _extract_sanitized_error_details(exc: BaseException) -> dict[str, Any]:
     return details
 
 
+def _sanitize_sse_error_message(
+    code: str,
+    raw_message: str,
+    default_message: str,
+) -> str:
+    """Ensure SSE user-facing error messages never leak raw rule codes or internal jargon."""
+    cleaned = raw_message.strip()
+    if not cleaned:
+        return _SSE_CODE_FRIENDLY_MESSAGES.get(code, default_message)
+    if _INTERNAL_SSE_LEAK_RE.search(cleaned):
+        return _SSE_CODE_FRIENDLY_MESSAGES.get(code, default_message)
+    return cleaned
+
+
 def sanitize_sse_error_details(
     exc: BaseException,
     *,
@@ -100,7 +139,8 @@ def sanitize_sse_error_details(
         return ("AI_GATEWAY_TIMEOUT", DEFAULT_SSE_TIMEOUT_MESSAGE, details)
     if isinstance(exc, DomainError):
         code = str(getattr(exc, "code", "") or default_code).strip() or default_code
-        message = str(getattr(exc, "message", "") or "").strip() or default_message
+        raw_message = str(getattr(exc, "message", "") or "")
+        message = _sanitize_sse_error_message(code, raw_message, default_message)
         return (code, message, details)
     return (default_code, default_message, details)
 

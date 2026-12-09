@@ -34,6 +34,6 @@ describe('review.presenter', () => {
     expect(followupLabel(f.status)).toBe('Chưa đạt');
     expect(followupTone('DONE')).toBe('success');
     expect(trendLabel('DOWN')).toBe('Thời lượng học giảm');
-    expect(bottleneckLabel('PENDING_REMEDIATION')).toBe('Chưa ôn bù sau Prove Mode');
+    expect(bottleneckLabel('PENDING_REMEDIATION')).toBe('Chưa hoàn thành buổi ôn tập bù');
   });
 });

@@ -127,18 +127,18 @@ import { WebcalStatusResponseDTO } from '../models/schedule.model';
           </div>
         </section>
 
-        <!-- 2. WebCal Subscription (Read-only, One-time Reveal NFR-SEC-004) -->
-        <section class="py-4 space-y-3" aria-label="Đăng ký lịch WebCal">
+        <!-- 2. Calendar Sync Subscription (Read-only, One-time Reveal) -->
+        <section class="py-4 space-y-3" aria-label="Đăng ký liên kết đồng bộ lịch">
           <div class="flex items-start justify-between gap-3">
             <div class="space-y-0.5">
               <div class="flex items-center gap-2">
                 <lucide-icon name="link-2" [size]="15" class="text-[var(--intelligence)]" aria-hidden="true"></lucide-icon>
                 <h3 class="font-sans text-sm font-semibold text-[var(--on-surface)]">
-                  Đăng ký nguồn lịch WebCal (chỉ đọc)
+                  Đăng ký liên kết đồng bộ lịch (chỉ đọc)
                 </h3>
               </div>
               <p class="text-xs text-[var(--on-surface-variant)] leading-relaxed">
-                Dùng liên kết WebCal riêng tư để theo dõi lịch học trên Apple Calendar, Outlook hoặc Google Calendar.
+                Dùng liên kết đồng bộ lịch riêng tư để theo dõi lịch học trên Apple Calendar, Outlook hoặc Google Calendar.
               </p>
             </div>
 
@@ -163,7 +163,7 @@ import { WebcalStatusResponseDTO } from '../models/schedule.model';
             </div>
           }
 
-          <!-- One-time revealed WebCal URL (NFR-SEC-004) -->
+          <!-- One-time revealed Sync URL -->
           @if (revealedWebcalUrl(); as url) {
             <div
               role="status"
@@ -173,7 +173,7 @@ import { WebcalStatusResponseDTO } from '../models/schedule.model';
               <div class="flex items-start gap-2 text-xs text-[var(--warning)] font-semibold">
                 <lucide-icon name="alert-triangle" [size]="14" class="shrink-0 mt-0.5" aria-hidden="true"></lucide-icon>
                 <span>
-                  Liên kết chỉ hiển thị MỘT LẦN DUY NHẤT (NFR-SEC-004). Hãy sao chép ngay trước khi đóng hộp thoại.
+                  Liên kết chỉ hiển thị MỘT LẦN DUY NHẤT. Hãy sao chép ngay trước khi đóng hộp thoại.
                 </span>
               </div>
 
@@ -182,7 +182,7 @@ import { WebcalStatusResponseDTO } from '../models/schedule.model';
                   type="text"
                   readonly
                   [value]="url"
-                  aria-label="Liên kết WebCal riêng tư"
+                  aria-label="Liên kết đồng bộ lịch riêng tư"
                   class="flex-1 min-w-0 h-9 rounded-lg border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] text-[var(--on-surface)] px-3 text-xs ff-tabular"
                 />
                 <button
@@ -208,7 +208,7 @@ import { WebcalStatusResponseDTO } from '../models/schedule.model';
             >
               <lucide-icon name="refresh-cw" [size]="13" [class.animate-spin]="webcalLoading()" aria-hidden="true"></lucide-icon>
               <span>
-                {{ webcalStatus()?.has_active_token ? 'Xoay vòng liên kết mới' : 'Tạo liên kết WebCal' }}
+                {{ webcalStatus()?.has_active_token ? 'Tạo lại liên kết mới' : 'Tạo liên kết đồng bộ lịch' }}
               </span>
             </button>
 
@@ -231,7 +231,7 @@ import { WebcalStatusResponseDTO } from '../models/schedule.model';
         <section class="pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div class="space-y-0.5">
             <h3 class="font-sans text-sm font-semibold text-[var(--on-surface)]">
-              Xuất file lịch chuẩn RFC 5545 (.ics)
+              Xuất tệp lịch chuẩn (.ics)
             </h3>
             <p class="text-xs text-[var(--on-surface-variant)]">
               Tải bản sao lịch học chính thức (<code class="ff-tabular">focusflow-schedule.ics</code>) để nhập nhanh vào mọi ứng dụng lịch.

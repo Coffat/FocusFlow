@@ -117,7 +117,7 @@ export class RoadmapCardComponent {
     if (this.status() === 'COMPLETED') {
       return 'Đã hoàn tất';
     }
-    return 'Lịch rảnh Mode A/B';
+    return 'Quỹ giờ linh hoạt / cố định';
   });
 
   readonly currentMilestone = computed<string>(() => {
@@ -184,7 +184,7 @@ export class RoadmapCardComponent {
   readonly description = computed<string>(() => {
     const rm = this.roadmap();
     if ('description' in rm && rm.description) return rm.description;
-    return 'Lộ trình học tập thích ứng phân rã theo đồ thị DAG và đồng bộ lịch rảnh cá nhân.';
+    return 'Lộ trình học tập cá nhân hóa sắp xếp theo thứ tự bài học hợp lý và đồng bộ với lịch rảnh của bạn.';
   });
 
   toggleMenu(event: MouseEvent): void {

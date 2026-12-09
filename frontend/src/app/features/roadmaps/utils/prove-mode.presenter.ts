@@ -1,10 +1,17 @@
 import type { components } from '../../../core/api/schema';
+import type { AlertBannerSeverity } from '../../../shared/ui/alert-banner/alert-banner.component';
 import { formatLocalDateTime } from '../../../shared/utils/date-time';
 
 export { formatLocalDateTime };
 
 export type ProveQuestionFeedback = components['schemas']['ProveQuestionFeedbackDTO'];
 type ScheduleProposalResponse = components['schemas']['ScheduleProposalResponse'];
+
+export interface ProveBannerState {
+  readonly severity: AlertBannerSeverity;
+  readonly title: string;
+  readonly message: string;
+}
 
 const MISTAKE_LABELS: Record<string, string> = {
   MISSING_FOUNDATION: 'Hổng kiến thức nền tảng',
@@ -22,12 +29,28 @@ const ROLE_LABELS: Record<string, string> = {
 /** Server-side minimum for an answer to be graded (shorter answers score 0). */
 export const PROVE_MIN_ANSWER_CHARS = 15;
 
-const BLOCK_MESSAGES: Record<string, string> = {
-  MILESTONE_HAS_NO_TASKS: 'Cột mốc chưa có nhiệm vụ nào trong lịch học để kiểm chứng.',
-  MILESTONE_TASKS_INCOMPLETE:
-    'Hãy hoàn thành tất cả nhiệm vụ của cột mốc (kể cả buổi ôn tập bù) trước khi làm Prove Mode.',
-  ALREADY_PROVEN: 'Cột mốc này đã được kiểm chứng đạt.',
-  PROVE_COOLDOWN_ACTIVE: 'Bạn cần ôn tập trước khi thử lại.',
+const BLOCK_BANNERS: Record<string, ProveBannerState> = {
+  MILESTONE_HAS_NO_TASKS: {
+    severity: 'warn',
+    title: 'Chưa thể bắt đầu kiểm tra',
+    message: 'Chặng học này chưa có nhiệm vụ nào trong lịch học để kiểm tra kiến thức.',
+  },
+  MILESTONE_TASKS_INCOMPLETE: {
+    severity: 'warn',
+    title: 'Chưa thể bắt đầu kiểm tra',
+    message:
+      'Hãy hoàn thành tất cả nhiệm vụ của chặng học (kể cả buổi ôn tập bù) trước khi làm bài kiểm tra.',
+  },
+  ALREADY_PROVEN: {
+    severity: 'info',
+    title: 'Chặng học này đã đạt chuẩn',
+    message: 'Chặng học này đã được kiểm tra đạt chuẩn trước đó.',
+  },
+  PROVE_COOLDOWN_ACTIVE: {
+    severity: 'warn',
+    title: 'Cần ôn tập thêm trước khi làm lại',
+    message: 'Bạn cần ôn tập thêm trước khi thử lại.',
+  },
 };
 
 export function mistakeLabel(code: string | null | undefined): string {
@@ -48,9 +71,10 @@ export function isRetakeLocked(nextAttemptAllowedAt: string | null | undefined, 
 export function describeProveBlock(
   code: string | undefined,
   details: { retry_at?: string | null; incomplete_task_titles?: readonly string[] } | undefined,
-): string | null {
-  if (!code || !(code in BLOCK_MESSAGES)) return null;
-  let message = BLOCK_MESSAGES[code];
+): ProveBannerState | null {
+  if (!code || !(code in BLOCK_BANNERS)) return null;
+  const base = BLOCK_BANNERS[code];
+  let message = base.message;
   if (code === 'PROVE_COOLDOWN_ACTIVE' && details?.retry_at) {
     message += ` Mở lại lúc ${formatLocalDateTime(details.retry_at)}.`;
   }
@@ -58,7 +82,11 @@ export function describeProveBlock(
   if (code === 'MILESTONE_TASKS_INCOMPLETE' && titles.length > 0) {
     message += ` Còn lại: ${titles.slice(0, 3).join(', ')}${titles.length > 3 ? '…' : ''}.`;
   }
-  return message;
+  return {
+    severity: base.severity,
+    title: base.title,
+    message,
+  };
 }
 
 export interface RevisionSlotView {

@@ -24,6 +24,7 @@ const overview: AdminOperationsDashboardDTO = {
     latency_p50_ms: 120,
     latency_p95_ms: 900,
     estimated_cost_usd: 1.5,
+    unpriced_calls: 0, incomplete_cost_calls: 0, cost_completeness_status: 'COMPLETE',
   },
   payments: {
     pending: 1,
@@ -93,4 +94,15 @@ describe('AdminOperationsPanelComponent', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('[data-testid="admin-ops-error"]')).toBeTruthy();
   });
+  it('labels known costs as incomplete when some calls are UNPRICED', async () => {
+    service.getOverview.mockReturnValue(of({ ...overview, ai_usage: { ...overview.ai_usage,
+      cost_completeness_status: 'INCOMPLETE_LOWER_BOUND', unpriced_calls: 2, incomplete_cost_calls: 3,
+    } }));
+    await create();
+    const card = (fixture.nativeElement as HTMLElement).querySelector('[data-testid="admin-ops-ai-cost"]');
+    expect(card?.textContent).toContain('chưa đầy đủ');
+    expect(card?.textContent).toContain('2 lượt UNPRICED');
+    expect(card?.textContent).toContain('không phải miễn phí');
+  });
+
 });

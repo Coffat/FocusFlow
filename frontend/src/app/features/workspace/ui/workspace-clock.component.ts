@@ -807,7 +807,7 @@ const RULER_TICKS: readonly RulerTick[] = Array.from({ length: 29 }, (_, index) 
       @if (!activeSession() && activeTabMode() !== 'break' && (hasPendingTakeaway() || selectedTaskCount() === 0)) {
         <p class="text-center text-xs text-[var(--ws-text-muted,#707972)]">
           @if (hasPendingTakeaway()) {
-            Hoàn tất Key Takeaway của phiên trước để mở khóa phiên học mới.
+            Hoàn tất ghi chú rút ra của phiên trước để mở khóa phiên học mới.
           } @else {
             Chọn ít nhất 1 nhiệm vụ học tập ở bảng bên để bắt đầu phiên học.
           }
@@ -897,7 +897,7 @@ export class WorkspaceClockComponent {
 
   readonly modeTabs: readonly ModeTabItem[] = [
     { id: 'pomodoro', label: 'Pomodoro', testId: 'mode-standard-btn' },
-    { id: 'mvs', label: 'MVS', testId: 'mode-mvs-btn' },
+    { id: 'mvs', label: 'Phiên ngắn', testId: 'mode-mvs-btn' },
     { id: 'stopwatch', label: 'Đếm xuôi', testId: 'mode-stopwatch-btn' },
     { id: 'break', label: 'Nghỉ ngơi', testId: 'mode-break-btn' },
   ];

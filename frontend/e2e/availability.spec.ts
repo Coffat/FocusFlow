@@ -266,25 +266,26 @@ test.describe('FR-AVAIL v2.0 — Hybrid Availability End-to-End Verification (E2
     });
 
     await page.goto('/schedule');
-    await expect(page.getByRole('heading', { name: /Thời Khóa Biểu Học Tập/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Thời khóa biểu', exact: true })).toBeVisible();
 
-    // Mở Quick Drawer -> nhấn phím Escape -> Quick Drawer đóng lại
-    await page.getByTestId('open-quick-drawer-btn').click();
-    const drawerDialog = page.getByTestId('quick-drawer-dialog');
+    // Mở Adaptation Drawer -> nhấn phím Escape -> Drawer đóng lại
+    await page.getByTestId('open-adaptation-drawer-btn').click();
+    const drawerDialog = page
+      .getByTestId('schedule-adaptation-drawer')
+      .getByRole('complementary');
     await expect(drawerDialog).toBeVisible();
 
     await page.keyboard.press('Escape');
     await expect(drawerDialog).toBeHidden();
 
-    // Mở lại Quick Drawer, chọn Domino Shift, nhập lý do và xác nhận
-    await page.getByTestId('open-quick-drawer-btn').click();
+    // Mở lại Adaptation Drawer, kiểm tra các tab điều phối và đóng bằng Escape (0 gọi PUT /availabilities/me)
+    await page.getByTestId('open-adaptation-drawer-btn').click();
     await expect(drawerDialog).toBeVisible();
 
-    await page.getByTestId('action-move-backlog').check();
-    await page.getByTestId('adjustment-reason-input').fill('Tăng ca đột xuất tại công ty');
-    await page.getByTestId('confirm-today-adjustment-btn').click();
-
-    await expect(page.getByTestId('quick-drawer-error')).toContainText('Backlog');
+    await expect(page.getByTestId('adaptation-batch-backlog-btn')).toBeVisible();
+    await page.getByTestId('adaptation-tab-pause').click();
+    await expect(drawerDialog).toContainText('Không có lộ trình đang hoạt động hoặc tạm dừng.');
+    await page.getByTestId('adaptation-tab-history').click();
     await page.keyboard.press('Escape');
     await expect(drawerDialog).toBeHidden();
     expect(putAvailabilityCount).toBe(0);

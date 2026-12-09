@@ -22,6 +22,7 @@ import {
   ShieldCheck,
   Sparkles,
 } from 'lucide-angular';
+import { AlertBannerComponent } from '../../../../../shared/ui/alert-banner/alert-banner.component';
 import { SoftOverflowWarningSchema } from '../../../models/roadmap.model';
 
 export type AdaptationStrategyType = 'DOMINO_SHIFT' | 'COMPACT_REBALANCE' | 'BACKLOG_PAUSE';
@@ -36,7 +37,7 @@ export interface AdaptationConfirmEvent {
 @Component({
   selector: 'app-adaptation-modal-dialog',
   standalone: true,
-  imports: [Dialog, FormsModule, LucideAngularModule],
+  imports: [Dialog, FormsModule, LucideAngularModule, AlertBannerComponent],
   providers: [
     {
       provide: LUCIDE_ICONS,

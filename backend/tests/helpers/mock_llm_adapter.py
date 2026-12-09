@@ -464,11 +464,8 @@ def _build_stub_tasks_from_prompt(
             {
                 "task_id": task_id,
                 "milestone_id": mid,
-                "title": f"Phiên tự học chuyên sâu #{m_seq} ({t_type})",
-                "description": (
-                    f"Thực hành và ghi chú chủ động cho cột mốc #{m_seq} "
-                    f"theo chu trình Zimmerman SRL ({t_type})."
-                ),
+                "title": f"Phiên tự học chuyên sâu #{m_seq}",
+                "description": (f"Thực hành và ghi chú chủ động cho cột mốc #{m_seq}."),
                 "task_type": t_type,
                 "learning_objective": (
                     f"Nắm vững kiến thức cốt lõi và vận dụng được nội dung cột mốc #{m_seq}"
@@ -568,7 +565,7 @@ def _evaluate_pedagogical_quality_stub(effective_prompt: str) -> dict[str, Any]:
                     and first_adv_idx < last_basic_idx
                 ):
                     msg = (
-                        "Cảnh báo thứ tự tiên quyết (PREREQUISITE_ORDER): Nhiệm vụ nâng cao được xếp trước "
+                        "Thứ tự kiến thức: Nhiệm vụ nâng cao được xếp trước "
                         "nhiệm vụ nền tảng cơ bản; nên hoàn thành kiến thức nền tảng trước."
                     )
                     warnings.append(msg)
@@ -592,8 +589,8 @@ def _evaluate_pedagogical_quality_stub(effective_prompt: str) -> dict[str, Any]:
                     and all(tt == "THEORY" for tt in task_types_seen)
                 ):
                     msg = (
-                        "Cảnh báo cân bằng lý thuyết-thực hành (THEORY_PRACTICE_BALANCE): Tất cả nhiệm vụ đều là "
-                        "lý thuyết (THEORY), thiếu phiên thực hành (PRACTICE) và ôn tập (REVIEW)."
+                        "Cân bằng lý thuyết và thực hành: Tất cả nhiệm vụ hiện tại mới chỉ tập trung vào "
+                        "lý thuyết, thiếu phiên thực hành và ôn tập."
                     )
                     warnings.append(msg)
                     issues.append(
@@ -601,7 +598,7 @@ def _evaluate_pedagogical_quality_stub(effective_prompt: str) -> dict[str, Any]:
                             "category": "THEORY_PRACTICE_BALANCE",
                             "severity": "WARNING",
                             "message": msg,
-                            "evidence": f"{len(task_types_seen)}/{len(tasks)} nhiệm vụ có task_type=THEORY.",
+                            "evidence": f"{len(task_types_seen)}/{len(tasks)} nhiệm vụ hiện chỉ tập trung vào lý thuyết.",
                             "task_ref": None,
                         }
                     )
@@ -609,8 +606,8 @@ def _evaluate_pedagogical_quality_stub(effective_prompt: str) -> dict[str, Any]:
                 for d_iso, total_m in daily_minutes.items():
                     if total_m > 180:
                         msg = (
-                            f"Cảnh báo tải nhận thức (COGNITIVE_LOAD): Ngày {d_iso} có tổng thời lượng {total_m} phút, "
-                            "dễ gây quá tải nhận thức."
+                            f"Khối lượng học trong ngày: Ngày {d_iso} có tổng thời lượng {total_m} phút, "
+                            "dễ gây quá tải khi học."
                         )
                         warnings.append(msg)
                         issues.append(
@@ -910,7 +907,7 @@ class MockLLMAdapter(LLMProviderPort):
                 "description": "Hoàn thiện dự án thực tế và tự đánh giá theo chuẩn SRL.",
                 "learning_outcomes": [
                     "Tích hợp toàn bộ luồng nghiệp vụ và tối ưu hiệu năng",
-                    "Tự đánh giá tiến độ và đúc kết bài học theo mô hình Zimmerman SRL",
+                    "Tự đánh giá tiến độ và đúc kết bài học sau cột mốc",
                 ],
                 "completion_criteria": "Hoàn thành dự án tổng hợp và vượt qua toàn bộ cổng kiểm duyệt",
                 "estimated_effort_minutes": 240,
@@ -1026,8 +1023,8 @@ class MockLLMAdapter(LLMProviderPort):
                             "Nắm chắc lý thuyết chuyên sâu trước khi làm bài tập",
                             "Khác (nêu phong cách học bạn thấy hiệu quả nhất)",
                         ],
-                        "question_purpose": "Cân bằng tỷ lệ nhiệm vụ THEORY, PRACTICE và REVIEW khi phân rã lịch.",
-                        "purpose": "Cân bằng tỷ lệ nhiệm vụ THEORY, PRACTICE và REVIEW khi phân rã lịch.",
+                        "question_purpose": "Cân bằng tỷ lệ bài học lý thuyết, thực hành và ôn tập khi phân bổ lịch.",
+                        "purpose": "Cân bằng tỷ lệ bài học lý thuyết, thực hành và ôn tập khi phân bổ lịch.",
                         "expected_answer_format": "Chọn 1 đáp án phù hợp nhất.",
                         "diagnostic_dimension": "LEARNING_PREFERENCE",
                     },
@@ -1100,8 +1097,8 @@ class MockLLMAdapter(LLMProviderPort):
                             "Đã tự xây dự án hoàn chỉnh hoặc làm việc thực tế",
                             "Khác (mô tả kinh nghiệm thực hành của bạn)",
                         ],
-                        "question_purpose": "Hiệu chỉnh độ khó của bài tập PRACTICE và tiêu chí đánh giá Prove Mode.",
-                        "purpose": "Hiệu chỉnh độ khó của bài tập PRACTICE và tiêu chí đánh giá Prove Mode.",
+                        "question_purpose": "Hiệu chỉnh độ khó của bài thực hành và tiêu chí đánh giá kiểm chứng kiến thức.",
+                        "purpose": "Hiệu chỉnh độ khó của bài thực hành và tiêu chí đánh giá kiểm chứng kiến thức.",
                         "expected_answer_format": "Chọn 1 đáp án phù hợp nhất.",
                         "diagnostic_dimension": "PRACTICAL_EXPERIENCE",
                     },
@@ -1174,7 +1171,7 @@ class MockLLMAdapter(LLMProviderPort):
                 {
                     "strengths_feedback": "Hoàn thành tốt các phiên học tập theo đúng dữ liệu thống kê tuần.",
                     "bottlenecks_feedback": "Cần duy trì nhịp độ ổn định và rà soát các khối học còn tồn đọng.",
-                    "action_recommendations": "Ưu tiên thực hiện Prove Mode cho cột mốc trọng tâm tiếp theo.",
+                    "action_recommendations": "Ưu tiên thực hiện kiểm chứng kiến thức cho cột mốc trọng tâm tiếp theo.",
                 }
             )
 

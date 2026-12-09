@@ -313,5 +313,47 @@
     "status_code": 200,
     "category": "REDIRECT_3XX",
     "reason": "OK"
+  },
+  "#knowledge-source-01a258eb-0da2-7250-9fbb-600e2b55dd9f": {
+    "url": "#knowledge-source-01a258eb-0da2-7250-9fbb-600e2b55dd9f",
+    "final_url": "#knowledge-source-01a258eb-0da2-7250-9fbb-600e2b55dd9f",
+    "status_code": null,
+    "category": "SSRF_BLOCKED",
+    "reason": "DISALLOWED_SCHEME:"
+  },
+  "#knowledge-source-01a258eb-0c3a-7302-a9a3-e48fbce4ad3d": {
+    "url": "#knowledge-source-01a258eb-0c3a-7302-a9a3-e48fbce4ad3d",
+    "final_url": "#knowledge-source-01a258eb-0c3a-7302-a9a3-e48fbce4ad3d",
+    "status_code": null,
+    "category": "SSRF_BLOCKED",
+    "reason": "DISALLOWED_SCHEME:"
+  },
+  "#knowledge-source-01a25907-d23c-79c7-9cbd-6adc35b399d6": {
+    "url": "#knowledge-source-01a25907-d23c-79c7-9cbd-6adc35b399d6",
+    "final_url": "#knowledge-source-01a25907-d23c-79c7-9cbd-6adc35b399d6",
+    "status_code": null,
+    "category": "SSRF_BLOCKED",
+    "reason": "DISALLOWED_SCHEME:"
+  },
+  "https://kubernetes.io/docs/tutorials/kubernetes-basics/": {
+    "url": "https://kubernetes.io/docs/tutorials/kubernetes-basics/",
+    "final_url": "https://kubernetes.io/docs/tutorials/kubernetes-basics/",
+    "status_code": 200,
+    "category": "OK_2XX",
+    "reason": "OK"
+  },
+  "https://kubernetes.io/docs/concepts/overview/": {
+    "url": "https://kubernetes.io/docs/concepts/overview/",
+    "final_url": "https://kubernetes.io/docs/concepts/overview/",
+    "status_code": 200,
+    "category": "OK_2XX",
+    "reason": "OK"
+  },
+  "#knowledge-source-01a25907-d3bc-73ea-a391-c8b6c1be1c0d": {
+    "url": "#knowledge-source-01a25907-d3bc-73ea-a391-c8b6c1be1c0d",
+    "final_url": "#knowledge-source-01a25907-d3bc-73ea-a391-c8b6c1be1c0d",
+    "status_code": null,
+    "category": "SSRF_BLOCKED",
+    "reason": "DISALLOWED_SCHEME:"
   }
 }

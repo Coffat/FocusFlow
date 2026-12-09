@@ -20,9 +20,7 @@ class InvalidRoadmapStateTransitionError(PlanningDomainError):
         target_status: str,
         message: str | None = None,
     ) -> None:
-        msg = message or (
-            f"Không thể chuyển trạng thái Roadmap từ '{current_status}' sang '{target_status}'."
-        )
+        msg = message or "Không thể chuyển trạng thái lộ trình học tập ở thời điểm hiện tại."
         super().__init__(message=msg, code="INVALID_ROADMAP_STATE_TRANSITION")
         self.current_status = current_status
         self.target_status = target_status
@@ -38,8 +36,9 @@ class ActiveRoadmapLimitExceededError(PlanningDomainError):
         max_allowed: int,
         message: str | None = None,
     ) -> None:
+        tier_label = "Miễn phí" if str(tier or "").strip().upper() == "FREE" else str(tier)
         msg = message or (
-            f"Gói '{tier}' chỉ cho phép tối đa {max_allowed} lộ trình đang ACTIVE "
+            f"Gói {tier_label} chỉ cho phép tối đa {max_allowed} lộ trình đang học cùng lúc "
             f"(hiện đang có {current_active_count})."
         )
         super().__init__(message=msg, code="ACTIVE_ROADMAP_LIMIT_EXCEEDED")
@@ -53,7 +52,7 @@ class UnapprovedMilestonesError(PlanningDomainError):
 
     def __init__(
         self,
-        message: str = "Cần phê duyệt (APPROVE) ít nhất một cột mốc (Milestone) trước khi sinh đề xuất lịch học chi tiết.",
+        message: str = "Cần xác nhận ít nhất một cột mốc trước khi lập lịch học chi tiết.",
     ) -> None:
         super().__init__(message=message, code="UNAPPROVED_MILESTONES")
 
@@ -63,7 +62,7 @@ class InvalidMilestoneSequenceError(PlanningDomainError):
 
     def __init__(
         self,
-        message: str = "Danh sách cột mốc (Milestones) không hợp lệ về thứ tự hoặc số lượng.",
+        message: str = "Danh sách cột mốc chưa hợp lệ về thứ tự hoặc số lượng.",
     ) -> None:
         super().__init__(message=message, code="INVALID_MILESTONE_SEQUENCE")
 
@@ -73,7 +72,7 @@ class ProposalValidationGateError(PlanningDomainError):
 
     def __init__(
         self,
-        message: str = "Đề xuất lịch học vi phạm các ràng buộc kiểm định (Validation Gate).",
+        message: str = "Đề xuất lịch học chưa đáp ứng các ràng buộc thời gian và thứ tự học tập.",
         code: str = "AI_SCHEMA_VALIDATION_ERROR",
         violations: list[dict[str, object]] | None = None,
     ) -> None:
@@ -91,8 +90,8 @@ class SoftOverflowConfirmationRequiredError(PlanningDomainError):
         message: str | None = None,
     ) -> None:
         msg = message or (
-            f"Đề xuất lịch học có nhiệm vụ cuối ngày tràn {overflow_minutes} phút (<= 30 phút). "
-            "Cần xác nhận (confirm_soft_overflow=True) trước khi áp dụng."
+            f"Lịch học có buổi cuối ngày vượt nhẹ {overflow_minutes} phút so với khung giờ rảnh. "
+            "Vui lòng xác nhận nếu bạn đồng ý áp dụng lịch này."
         )
         super().__init__(message=msg, code="SOFT_OVERFLOW_CONFIRMATION_REQUIRED")
         self.overflow_minutes = overflow_minutes
@@ -105,7 +104,7 @@ class ActiveStudySessionBlocksPauseError(PlanningDomainError):
     def __init__(
         self,
         message: str = (
-            "Không thể tạm dừng lộ trình khi đang có phiên học (StudySession) diễn ra. "
+            "Không thể tạm dừng lộ trình khi đang có phiên học diễn ra. "
             "Vui lòng hoàn thành hoặc kết thúc phiên học hiện tại trước khi tạm dừng."
         ),
     ) -> None:
@@ -121,8 +120,8 @@ class FreshCalendarConflictDetectedError(PlanningDomainError):
         message: str | None = None,
     ) -> None:
         msg = message or (
-            "Phát hiện xung đột mới với sự kiện bận trên Google Calendar hoặc lộ trình đang học. "
-            "Vui lòng bấm 'Tối ưu lại lịch' (Reoptimize) trước khi áp dụng."
+            "Phát hiện xung đột mới với lịch bận trên Google Calendar hoặc lộ trình khác đang học. "
+            "Vui lòng bấm 'Tối ưu lại lịch' trước khi áp dụng."
         )
         super().__init__(message=msg, code="FRESH_CALENDAR_CONFLICT_DETECTED")
         self.conflicts = conflicts or []
@@ -138,8 +137,7 @@ class JudgeReviewConfirmationRequiredError(PlanningDomainError):
         message: str | None = None,
     ) -> None:
         msg = message or (
-            f"Đề xuất lịch học đang ở trạng thái thẩm định '{judge_status}'. "
-            "Cần xác nhận (confirm_warnings=True hoặc confirm_soft_overflow=True) trước khi áp dụng."
+            "Đề xuất lịch học có một số lưu ý cần bạn xem qua và xác nhận trước khi áp dụng."
         )
         super().__init__(message=msg, code="JUDGE_REVIEW_CONFIRMATION_REQUIRED")
         self.judge_status = judge_status
@@ -150,8 +148,8 @@ class PartialScheduleConfirmationRequiredError(PlanningDomainError):
     def __init__(self) -> None:
         super().__init__(
             message=(
-                "Lịch chỉ xếp được một phần Roadmap trước deadline. "
-                "Hãy xác nhận giữ phần còn lại trong Backlog."
+                "Lịch chỉ xếp được một phần lộ trình trước ngày mục tiêu. "
+                "Hãy xác nhận giữ phần bài học còn lại để học sau."
             ),
             code="PARTIAL_SCHEDULE_CONFIRMATION_REQUIRED",
         )
@@ -161,8 +159,8 @@ class PlanInfeasibleError(PlanningDomainError):
     def __init__(self, schedulable_ratio: float) -> None:
         super().__init__(
             message=(
-                "Mục tiêu hiện không khả thi với deadline và quỹ giờ đã chọn. "
-                "Vui lòng gia hạn deadline, tăng thời gian rảnh hoặc thu hẹp mục tiêu."
+                "Mục tiêu hiện chưa khả thi với ngày đích và quỹ thời gian rảnh đã chọn. "
+                "Vui lòng gia hạn ngày mục tiêu, tăng thời gian rảnh hoặc thu hẹp phạm vi."
             ),
             code="PLAN_INFEASIBLE",
         )
@@ -173,11 +171,7 @@ class GoalNotFoundError(PlanningDomainError):
     """Raised when a goal is not found or does not belong to the current user (IDOR protection)."""
 
     def __init__(self, message: str | UUID = "Không tìm thấy mục tiêu học tập.") -> None:
-        msg = (
-            f"Không tìm thấy mục tiêu học tập ({message})."
-            if isinstance(message, UUID)
-            else message
-        )
+        msg = "Không tìm thấy mục tiêu học tập." if isinstance(message, UUID) else message
         super().__init__(message=msg, code="GOAL_NOT_FOUND")
 
 
@@ -195,11 +189,7 @@ class RoadmapNotFoundError(PlanningDomainError):
     """Raised when a roadmap is not found or does not belong to the current user (IDOR protection)."""
 
     def __init__(self, message: str | UUID = "Không tìm thấy lộ trình học tập.") -> None:
-        msg = (
-            f"Không tìm thấy lộ trình học tập ({message})."
-            if isinstance(message, UUID)
-            else message
-        )
+        msg = "Không tìm thấy lộ trình học tập." if isinstance(message, UUID) else message
         super().__init__(message=msg, code="ROADMAP_NOT_FOUND")
 
 
@@ -207,11 +197,7 @@ class ScheduleProposalNotFoundError(PlanningDomainError):
     """Raised when a schedule proposal is not found or does not belong to the current user."""
 
     def __init__(self, message: str | UUID = "Không tìm thấy bản đề xuất lịch học.") -> None:
-        msg = (
-            f"Không tìm thấy bản đề xuất lịch học ({message})."
-            if isinstance(message, UUID)
-            else message
-        )
+        msg = "Không tìm thấy bản đề xuất lịch học." if isinstance(message, UUID) else message
         super().__init__(message=msg, code="SCHEDULE_PROPOSAL_NOT_FOUND")
 
 
@@ -224,7 +210,7 @@ class UnauthorizedToolCallError(PlanningDomainError):
         stage: str,
         message: str | None = None,
     ) -> None:
-        msg = message or (f"Tool '{tool_name}' không được cấp quyền thực thi tại stage '{stage}'.")
+        msg = message or "Thao tác tra cứu dữ liệu của AI không được phép ở bước này."
         super().__init__(message=msg, code="UNAUTHORIZED_TOOL_CALL")
         self.tool_name = tool_name
         self.stage = stage
@@ -240,7 +226,7 @@ class ToolInputValidationError(PlanningDomainError):
         *,
         reason: str | None = None,
     ) -> None:
-        msg = reason or message or "Tham số đầu vào của tool không hợp lệ."
+        msg = reason or message or "Tham số tra cứu học liệu không hợp lệ."
         super().__init__(message=msg, code="TOOL_INPUT_VALIDATION_ERROR")
         self.tool_name = tool_name
         self.reason = msg
@@ -255,9 +241,7 @@ class ToolCallLimitExceededError(PlanningDomainError):
         max_calls: int = 4,
         message: str | None = None,
     ) -> None:
-        msg = message or (
-            f"Đã vượt quá giới hạn số lần gọi tool tối đa ({max_calls}) tại stage '{stage}'."
-        )
+        msg = message or "AI đã vượt quá số lượt tra cứu học liệu cho phép trong một bước."
         super().__init__(message=msg, code="TOOL_CALL_LIMIT_EXCEEDED")
         self.stage = stage
         self.max_calls = max_calls
@@ -286,7 +270,7 @@ class ScopeApprovalRequiredError(PlanningDomainError):
     ) -> None:
         msg = message or (
             "Lộ trình vượt quá quỹ thời gian hiện tại và cần bạn xác nhận phương án thu gọn phạm vi "
-            "(FIT_CAPACITY) đúng phiên bản trước khi tiếp tục."
+            "phù hợp với quỹ thời gian trước khi tiếp tục."
         )
         super().__init__(message=msg, code="SCOPE_APPROVAL_REQUIRED")
         self.preliminary_feasibility = dict(preliminary_feasibility or {})
@@ -305,8 +289,8 @@ class InsufficientCapacityError(PlanningDomainError):
         message: str | None = None,
     ) -> None:
         msg = message or (
-            "Quỹ thời gian khả dụng hiện tại không đủ để xếp dù chỉ cột mốc nền tảng đầu tiên. "
-            "Vui lòng gia hạn ngày đích hoặc tăng thời gian học hàng tuần."
+            "Quỹ thời gian rảnh hiện tại chưa đủ để xếp dù chỉ cột mốc nền tảng đầu tiên. "
+            "Vui lòng gia hạn ngày mục tiêu hoặc tăng thời gian học hàng tuần."
         )
         super().__init__(message=msg, code="PRELIMINARY_UNSCHEDULABLE")
         self.preliminary_feasibility = dict(preliminary_feasibility or {})
@@ -318,7 +302,7 @@ class IdempotencyInProgressError(PlanningDomainError):
 
     def __init__(
         self,
-        message: str = "Yêu cầu cùng Idempotency-Key đang được xử lý. Vui lòng thử lại sau giây lát.",
+        message: str = "Yêu cầu trước đó của bạn vẫn đang được xử lý. Vui lòng chờ trong giây lát.",
     ) -> None:
         super().__init__(message=message, code="IDEMPOTENCY_REQUEST_IN_PROGRESS")
 
@@ -328,7 +312,7 @@ class ProposalSupersededError(PlanningDomainError):
 
     def __init__(
         self,
-        message: str = "Đề xuất lịch học này đã bị thay thế bởi phiên bản mới hơn hoặc không khớp khóa lũy đẳng.",
+        message: str = "Đề xuất lịch học này đã được thay thế bởi phiên bản mới hơn.",
         code: str = "PROPOSAL_SUPERSEDED",
     ) -> None:
         super().__init__(message=message, code=code)
@@ -339,7 +323,7 @@ class RoadmapReadOnlyError(PlanningDomainError):
 
     def __init__(
         self,
-        message: str = "Lộ trình đã hoàn thành hoặc lưu trữ nên chỉ ở chế độ chỉ đọc.",
+        message: str = "Lộ trình đã hoàn thành hoặc đã lưu trữ nên không thể chỉnh sửa.",
     ) -> None:
         super().__init__(message=message, code="ROADMAP_READ_ONLY")
 
@@ -349,7 +333,10 @@ class RescheduleBudgetExhaustedError(PlanningDomainError):
 
     def __init__(
         self,
-        message: str = "Ngân sách dời lịch quá hạn trong tuần đã hết. Hãy chọn MVS hoặc chia nhỏ bài học.",
+        message: str = (
+            "Số lượt dời lịch quá hạn trong tuần đã hết. "
+            "Bạn có thể chọn bài học tối thiểu hoặc chia nhỏ bài học để tiếp tục."
+        ),
     ) -> None:
         super().__init__(message=message, code="RESCHEDULE_BUDGET_EXHAUSTED")
 

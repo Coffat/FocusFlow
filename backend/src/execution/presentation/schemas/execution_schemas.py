@@ -40,9 +40,7 @@ class TaskLearningResourceSchema(BaseModel):
         parsed = urlsplit(cleaned)
         scheme = (parsed.scheme or "").lower()
         if scheme not in ("http", "https") or not parsed.netloc:
-            raise ValueError(
-                "URL tài liệu học tập phải bắt đầu bằng http://, https:// hoặc #knowledge-source-<uuid>."
-            )
+            raise ValueError("Liên kết tài liệu học tập phải bắt đầu bằng http:// hoặc https://.")
         return cleaned
 
 
@@ -171,7 +169,7 @@ class AvailabilityWindowResponse(BaseModel):
 class ExternalBusyBlockResponse(BaseModel):
     start_at: datetime
     end_at: datetime
-    summary: str = "Busy"
+    summary: str = "Lịch bận"
     source: str = "GOOGLE_CALENDAR"
 
 

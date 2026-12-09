@@ -68,7 +68,7 @@ export const DEFAULT_STARTER_TEMPLATES: StarterTemplate[] = [
 export class BlueprintEmptyStateComponent {
   readonly title = input<string>('Chưa có lộ trình học tập nào');
   readonly description = input<string>(
-    'Hãy bắt đầu hành trình tự học thích ứng bằng cách mô tả mục tiêu của bạn. FocusFlow sẽ phân rã thành các Milestone và đồng bộ thời khóa biểu tự động.'
+    'Hãy bắt đầu hành trình tự học hiệu quả bằng cách mô tả mục tiêu của bạn. FocusFlow sẽ chia nhỏ thành các cột mốc rõ ràng và sắp xếp thời khóa biểu tự động.'
   );
   readonly templates = input<StarterTemplate[]>(DEFAULT_STARTER_TEMPLATES);
   readonly showTemplates = input<boolean>(true);

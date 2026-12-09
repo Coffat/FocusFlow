@@ -150,8 +150,11 @@ export class AdminOperationsPanelComponent implements OnInit {
           },
           {
             id: 'ai-cost',
-            label: 'Chi phí dự toán',
+            label: ai.cost_completeness_status === 'INCOMPLETE_LOWER_BOUND' ? 'Chi phí đã biết (chưa đầy đủ)' : 'Chi phí dự toán',
             value: `$${ai.estimated_cost_usd.toFixed(4)}`,
+            hint: ai.cost_completeness_status === 'INCOMPLETE_LOWER_BOUND'
+              ? `${ai.unpriced_calls ?? 0} lượt UNPRICED · ${ai.incomplete_cost_calls ?? 0} lượt thiếu dữ liệu chi phí; không phải miễn phí.`
+              : 'Ước tính; hóa đơn gateway chưa đối soát.',
           },
         ],
       },

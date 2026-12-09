@@ -321,10 +321,13 @@ async def test_t5_2_t4_4_prove_threshold_70_calibration_and_confidence_pct_forma
     assert "0.8" not in captured_user_prompts[0]
     assert "confidence" not in captured_user_prompts[0].lower()
 
-    # T4.4: Memory summary uses 80%, never /5
+    # T4.4: Memory summary uses 80%, never /5, and natural Vietnamese without raw enum/jargon
     mem_val = memory_port.memories_upserted[0]["value"]
     assert "80%" in mem_val["summary"]
     assert "/5" not in mem_val["summary"]
+    assert "Prove Mode" not in mem_val["summary"]
+    assert "PASSED" not in mem_val["summary"]
+    assert "Kiểm tra kiến thức" in mem_val["summary"]
     assert mem_val["confidence"] == 0.8
 
     res_69 = await uc.execute(

@@ -264,7 +264,7 @@ async def get_webcal_ics_feed(
     except WebcalTokenInvalidError as exc:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Calendar feed not found",
+            detail="Không tìm thấy nguồn cấp lịch.",
         ) from exc
     return Response(
         content=ics_text,

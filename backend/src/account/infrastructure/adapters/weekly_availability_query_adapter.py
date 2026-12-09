@@ -35,7 +35,6 @@ from src.shared_kernel.infrastructure.security.encryption import decrypt_token
 _PROVIDER_SOURCE_MAP: dict[str, str] = {
     "GOOGLE": "GOOGLE_CALENDAR",
     "OUTLOOK": "OUTLOOK_CALENDAR",
-    "LOCAL_MOCK": "LOCAL_MOCK_CALENDAR",
 }
 
 
@@ -134,7 +133,7 @@ class SqlAlchemyWeeklyAvailabilityQueryAdapter(WeeklyAvailabilityQueryPort):
                         ExternalCalendarBusyBlockDTO(
                             start_at=interval.start_time,
                             end_at=interval.end_time,
-                            summary="Busy",
+                            summary="Lịch bận",
                             source=source,
                         )
                     )

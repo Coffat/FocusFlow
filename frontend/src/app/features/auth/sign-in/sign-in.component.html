@@ -17,12 +17,14 @@
   }
 
   <!-- Social Auth Cluster (Google Only) -->
-  <app-social-auth
-    [googleButtonText]="'auth.signIn.googleLogin' | translate"
-    [dividerText]="'auth.signIn.orContinueWithEmail' | translate"
-    [disabled]="isLoading()"
-    (googleClick)="signInWithGoogle()"
-  />
+  @if (authConfigService.googleSsoEnabled()) {
+    <app-social-auth
+      [googleButtonText]="'auth.signIn.googleLogin' | translate"
+      [dividerText]="'auth.signIn.orContinueWithEmail' | translate"
+      [disabled]="isLoading()"
+      (googleClick)="signInWithGoogle()"
+    />
+  }
 
   <!-- Credentials Form -->
   <form [formGroup]="signInForm" (ngSubmit)="signIn()" class="space-y-5">

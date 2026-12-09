@@ -25,7 +25,7 @@ class CalendarConnectionORM(Base):
     __table_args__ = (
         UniqueConstraint("user_id", "provider", name="uq_calendar_connections_user_provider"),
         CheckConstraint(
-            "provider IN ('GOOGLE', 'OUTLOOK', 'LOCAL_MOCK')",
+            "provider IN ('GOOGLE', 'OUTLOOK')",
             name="chk_calendar_connections_provider",
         ),
         CheckConstraint(

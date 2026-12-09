@@ -47,6 +47,7 @@ import { AdminUsersPanelComponent } from './admin-users-panel.component';
             Khu vực dành riêng cho Quản trị viên hệ thống FocusFlow (ADR-008)
           </p>
         </div>
+        <a routerLink="/admin/ai-config" class="underline">Cấu hình AI</a>
         <span appBadge variant="default">RBAC: ADMIN</span>
       </div>
 

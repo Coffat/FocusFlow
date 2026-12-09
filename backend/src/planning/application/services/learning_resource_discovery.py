@@ -161,42 +161,396 @@ _STOPWORDS: frozenset[str] = frozenset(
         "to",
         "using",
         "with",
+        "bản",
+        "bảng",
         "các",
         "cách",
+        "cao",
+        "cấu",
+        "chính",
         "cho",
+        "chứng",
         "chương",
         "cơ",
-        "bản",
+        "cột",
         "của",
         "dạng",
+        "dòng",
+        "dữ",
+        "dụng",
+        "dựng",
+        "đại",
         "để",
         "đến",
+        "dõi",
+        "hành",
         "hệ",
+        "hiện",
+        "hiểu",
         "học",
         "khi",
+        "kiểm",
         "kiến",
         "làm",
+        "liệu",
+        "lý",
+        "mới",
         "một",
         "nắm",
         "nâng",
-        "cao",
         "nền",
-        "tảng",
+        "phân",
         "phần",
         "qua",
+        "quan",
         "sau",
+        "sử",
+        "tái",
+        "tài",
+        "tảng",
         "theo",
         "thực",
-        "hành",
+        "thức",
+        "tích",
+        "tìm",
+        "tối",
         "tổng",
+        "trong",
+        "trúc",
         "từ",
+        "ưu",
         "và",
         "về",
         "với",
         "xây",
-        "dựng",
+        "xử",
     }
 )
+
+KNOWN_CATALOG_DOMAINS: frozenset[str] = frozenset(
+    {
+        "python",
+        "backend",
+        "databases",
+        "frontend",
+        "machine-learning",
+        "dsa",
+        "computer-science",
+        "system-design",
+        "distributed-systems",
+        "devops",
+        "kubernetes",
+        "ebpf",
+        "go",
+        "rust",
+        "java",
+        "security",
+        "cloud",
+        "english",
+        "mobile",
+        "systems",
+    }
+)
+
+_DOMAIN_INFERENCE_KEYWORDS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    (
+        "databases",
+        (
+            "postgresql",
+            "postgres",
+            "mysql",
+            "sqlite",
+            "sql",
+            "database",
+            "databases",
+            "cơ sở dữ liệu",
+            "acid",
+            "deadlock",
+            "mvcc",
+            "wal",
+            "isolation level",
+            "b-tree",
+            "btree",
+            "explain analyze",
+            "pgvector",
+            "3nf",
+            "relational modeling",
+            "db-postgresql",
+            "db-sqlalchemy",
+            "sql-relational",
+            "sqlalchemy",
+            "alembic",
+        ),
+    ),
+    (
+        "python",
+        (
+            "python",
+            "asyncio",
+            "pytest",
+            "pydantic",
+            "fastapi",
+            "django",
+            "drf",
+            "mypy",
+            "pyproject.toml",
+            "dataclasses",
+            "dataclass",
+            "fluent python",
+            "httpx",
+            "beautifulsoup",
+            "py-syntax",
+            "py-control",
+            "py-collections",
+            "py-oop",
+            "py-async",
+            "py-basics",
+            "py-data",
+            "py-typing",
+            "py-testing",
+            "py-packaging",
+            "py-http",
+        ),
+    ),
+    (
+        "machine-learning",
+        (
+            "machine learning",
+            "deep learning",
+            "học máy",
+            "pandas",
+            "dataframe",
+            "numpy",
+            "ndarray",
+            "scikit-learn",
+            "sklearn",
+            "pytorch",
+            "neural network",
+            "huggingface",
+            "hugging face",
+            "transformers",
+            "gemini api",
+            "llm",
+            "rag",
+            "ml-math",
+            "ml-supervised",
+            "ml-deep",
+            "ai-llm",
+        ),
+    ),
+    (
+        "frontend",
+        (
+            "angular",
+            "react",
+            "reactjs",
+            "nextjs",
+            "next.js",
+            "vue",
+            "vuejs",
+            "typescript",
+            "javascript",
+            "tailwind",
+            "tailwindcss",
+            "primeng",
+            "html",
+            "css",
+            "frontend",
+            "rxjs",
+            "zoneless",
+            "fe-angular",
+            "fe-react",
+            "fe-css",
+            "js-es6",
+            "ts-type",
+            "ts-strict",
+            "angular-standalone",
+            "angular-routing",
+        ),
+    ),
+    (
+        "backend",
+        (
+            "backend",
+            "rest api",
+            "restful",
+            "openapi",
+            "swagger",
+            "graphql",
+            "grpc",
+            "nestjs",
+            "express",
+            "expressjs",
+            "nodejs",
+            "node.js",
+            "http",
+            "fastapi",
+            "django",
+            "jwt",
+        ),
+    ),
+    (
+        "ebpf",
+        ("ebpf", "bpf", "xdp", "cilium", "libbpf", "kprobe", "tracepoint"),
+    ),
+    (
+        "kubernetes",
+        ("kubernetes", "k8s", "kubectl", "helm", "ingress", "cni"),
+    ),
+    (
+        "devops",
+        (
+            "docker",
+            "dockerfile",
+            "docker compose",
+            "ci/cd",
+            "cicd",
+            "github actions",
+            "gitlab ci",
+            "terraform",
+            "prometheus",
+            "grafana",
+            "bash",
+            "linux",
+            "git",
+            "devops",
+        ),
+    ),
+    (
+        "cloud",
+        (
+            "aws",
+            "amazon web services",
+            "well-architected",
+            "iam",
+            "vpc",
+            "ec2",
+            "s3",
+            "lambda",
+            "cloud",
+        ),
+    ),
+    (
+        "distributed-systems",
+        (
+            "kafka",
+            "apache kafka",
+            "distributed systems",
+            "consensus",
+            "raft",
+            "paxos",
+            "event streaming",
+            "cqrs",
+            "event sourcing",
+            "saga",
+        ),
+    ),
+    (
+        "system-design",
+        (
+            "system design",
+            "hexagonal",
+            "modular monolith",
+            "clean architecture",
+            "outbox",
+            "transactional outbox",
+            "redis",
+            "caching",
+            "ddd",
+        ),
+    ),
+    (
+        "dsa",
+        (
+            "dsa",
+            "algorithms",
+            "data structures",
+            "thuật toán",
+            "cấu trúc dữ liệu",
+            "leetcode",
+            "neetcode",
+            "cp-algorithms",
+            "dynamic programming",
+            "dijkstra",
+            "topological sort",
+            "two pointers",
+            "sliding window",
+            "binary search",
+        ),
+    ),
+    (
+        "go",
+        ("golang", "goroutine", "goroutines", "go.dev", "tour of go", "effective go", "go modules"),
+    ),
+    (
+        "rust",
+        ("rust", "rustlang", "cargo", "borrow checker", "tokio", "lifetimes"),
+    ),
+    (
+        "java",
+        ("java", "spring boot", "spring security", "hibernate", "jpa", "jvm", "maven", "gradle"),
+    ),
+    (
+        "security",
+        ("owasp", "xss", "sql injection", "csrf", "ssrf", "idor", "appsec", "bảo mật", "security"),
+    ),
+    (
+        "english",
+        (
+            "ielts",
+            "academic english",
+            "british council",
+            "cambridge english",
+            "toefl",
+            "toeic",
+            "tiếng anh",
+            "english",
+        ),
+    ),
+    (
+        "mobile",
+        ("flutter", "dart", "swiftui", "kotlin", "android", "ios"),
+    ),
+    (
+        "systems",
+        ("c++", "cpp", "stl"),
+    ),
+)
+
+_COMPATIBLE_DOMAIN_MAP: dict[str, frozenset[str]] = {
+    "dsa": frozenset({"dsa", "computer-science"}),
+    "computer-science": frozenset({"dsa", "computer-science"}),
+    "distributed-systems": frozenset({"distributed-systems", "system-design"}),
+    "system-design": frozenset({"distributed-systems", "system-design"}),
+    "kubernetes": frozenset({"kubernetes", "devops"}),
+    "devops": frozenset({"kubernetes", "devops", "cloud"}),
+    "cloud": frozenset({"cloud", "devops"}),
+    "ebpf": frozenset({"ebpf", "systems"}),
+    "systems": frozenset({"systems", "ebpf"}),
+}
+
+
+def infer_domain_context(text: str) -> set[str]:
+    """Deterministically infer canonical learning domains mentioned in query/title/concept text."""
+    lowered = (text or "").strip().lower()
+    if not lowered:
+        return set()
+    inferred: set[str] = set()
+    for domain_name, keywords in _DOMAIN_INFERENCE_KEYWORDS:
+        if any(_matches_phrase_boundary(lowered, kw) for kw in keywords):
+            inferred.add(domain_name)
+    return inferred
+
+
+def domains_compatible(target_domains: set[str], resource_domains: set[str]) -> bool:
+    """Return True when resource domains align with target domains (or either is empty)."""
+    if not target_domains or not resource_domains:
+        return True
+    expanded = set(target_domains)
+    for dom in target_domains:
+        expanded.update(_COMPATIBLE_DOMAIN_MAP.get(dom, ()))
+    return bool(expanded & resource_domains)
+
 
 _URL_HEALTH_CACHE_TTL_SECONDS = 3600.0
 _URL_HEALTH_CACHE: dict[str, tuple[float, bool]] = {}
@@ -273,14 +627,13 @@ async def verify_official_url_live(
     *,
     timeout_seconds: float = 3.0,
 ) -> bool:
-    """Verify live HTTP reachability (with 1h cache) outside test/mock environments."""
+    """Verify live HTTP reachability (with 1h cache) outside test environments."""
     if not validate_official_resource_url(url):
         return False
 
     settings = get_settings()
     env_name = str(getattr(settings, "environment", "") or "").strip().lower()
-    llm_provider = str(getattr(settings, "llm_provider", "") or "").strip().lower()
-    if env_name in {"test", "testing"} or llm_provider in {"mock", "local_mock"}:
+    if env_name in {"test", "testing"}:
         return True
 
     now_mono = time.monotonic()
@@ -1881,10 +2234,15 @@ def knowledge_source_to_learning_resource(source: KnowledgeSource) -> LearningRe
     )
 
 
+_FALLBACK_MIN_SCORE = 4.0
+
+
 def match_task_fallback_resources(
     task: dict[str, Any],
     prefetched_resources: Sequence[LearningResource | dict[str, Any]],
     *,
+    goal_title: str = "",
+    milestone_title: str = "",
     limit: int = 3,
 ) -> list[dict[str, Any]]:
     """Deterministically attach matching verified prefetched resources when task resource_ids are empty."""
@@ -1897,7 +2255,20 @@ def match_task_fallback_resources(
     task_concepts = {
         str(c).strip().lower() for c in (task.get("concept_ids") or ()) if str(c).strip()
     }
-    task_tokens = set(tokenize_meaningful_terms(f"{task_title} {task_obj} {task_desc}"))
+    task_full_text = f"{task_title} {task_obj} {task_desc}".strip()
+    context_text = f"{goal_title} {milestone_title}".strip()
+
+    task_tokens = set(tokenize_meaningful_terms(task_full_text))
+    context_tokens = set(tokenize_meaningful_terms(context_text))
+
+    task_inferred_domains = infer_domain_context(task_full_text)
+    context_inferred_domains = infer_domain_context(context_text)
+    text_inferred_domains = task_inferred_domains | context_inferred_domains
+    target_domains = (
+        text_inferred_domains
+        if text_inferred_domains
+        else infer_domain_context(" ".join(sorted(task_concepts)))
+    )
 
     scored: list[tuple[float, dict[str, Any]]] = []
     for item in prefetched_resources:
@@ -1917,24 +2288,50 @@ def match_task_fallback_resources(
         if not rid or not r_title or not r_url:
             continue
 
-        score = 0.0
-        if r_cid and r_cid in task_concepts:
-            score += 5.0
-
-        res_tokens = set(tokenize_meaningful_terms(f"{r_title} {r_desc} {r_domain} {r_cid}"))
-        overlap = len(task_tokens & res_tokens)
-        if overlap > 0:
-            score += float(overlap) * 2.0
-
         is_learner_material = r_domain == "learner-material" or rid.startswith("src-")
-        if is_learner_material:
-            # Grounded learner KnowledgeSources uploaded for this Goal always qualify if matching or as Goal material
-            score += 1.5
-        elif rid.startswith("grounded_"):
-            # Verified Tier 2 grounded resources scoped to this milestone qualify as low-priority fallback
-            score += 0.5
+        is_concept_match = bool(r_cid and r_cid in task_concepts)
 
-        if score > 0.0:
+        r_inferred_domains = infer_domain_context(f"{r_title} {r_cid} {r_url}")
+        r_domains = (
+            {r_domain} if r_domain in KNOWN_CATALOG_DOMAINS else set()
+        ) | r_inferred_domains
+        if not is_learner_material and not is_concept_match and target_domains and r_domains:
+            if not domains_compatible(target_domains, r_domains):
+                continue
+
+        title_tokens = set(tokenize_meaningful_terms(r_title))
+        meta_tokens = set(tokenize_meaningful_terms(f"{r_domain} {r_cid}"))
+        desc_tokens = set(tokenize_meaningful_terms(r_desc))
+
+        task_title_overlap = len(task_tokens & title_tokens)
+        task_meta_overlap = len(task_tokens & meta_tokens)
+        task_desc_overlap = len(task_tokens & desc_tokens)
+        ctx_title_overlap = len(context_tokens & title_tokens)
+        ctx_meta_overlap = len(context_tokens & meta_tokens)
+
+        score = 0.0
+        if is_concept_match:
+            score += 6.0
+
+        score += float(task_title_overlap) * 3.0
+        score += float(task_meta_overlap) * 2.0
+        score += min(1.5, float(task_desc_overlap) * 0.5)
+        score += float(ctx_title_overlap) * 2.5
+        score += float(ctx_meta_overlap) * 1.5
+
+        if target_domains and r_domains and domains_compatible(target_domains, r_domains):
+            score += 2.0 if (target_domains & r_domains) else 1.0
+
+        if is_learner_material:
+            # Grounded learner KnowledgeSources uploaded for this Goal always qualify
+            score += 4.5
+        elif rid.startswith("grounded_") and (
+            task_title_overlap > 0 or ctx_title_overlap > 0 or (target_domains and not r_domains)
+        ):
+            # Verified Tier 2 grounded resources scoped to this milestone qualify
+            score += 2.0
+
+        if is_concept_match or is_learner_material or score >= _FALLBACK_MIN_SCORE:
             scored.append((score, r_dict))
 
     scored.sort(key=lambda pair: (-pair[0], str(pair[1].get("title") or "")))

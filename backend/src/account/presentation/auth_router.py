@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from fastapi.responses import JSONResponse
 
 from src.account.application.dtos.auth import (
+    AuthConfigResponseSchema,
     ConfirmPasswordResetCommand,
     ConfirmPasswordResetSchema,
     GoogleAuthCommand,
@@ -169,6 +170,20 @@ def _session_store_unavailable_response() -> JSONResponse:
     )
 
 
+@router.get(
+    "/config",
+    response_model=AuthConfigResponseSchema,
+    status_code=status.HTTP_200_OK,
+    summary="Get public authentication configuration",
+)
+async def get_auth_config() -> AuthConfigResponseSchema:
+    settings = get_settings()
+    return AuthConfigResponseSchema(
+        google_client_id=settings.google_client_id,
+        google_sso_enabled=bool(settings.google_client_id.strip()),
+    )
+
+
 @router.post(
     "/login",
     response_model=LoginResponseSchema,
@@ -238,7 +253,7 @@ async def google_auth(
     if not token and not payload.access_token:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Google token is required (id_token, credential, or access_token).",
+            detail="Thiếu mã xác thực Google.",
         )
 
     try:
@@ -292,8 +307,8 @@ async def register(
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail=(
-                "REGISTRATION_OTP_REQUIRED: Direct registration without OTP is disabled "
-                "in this environment. Use /api/v1/auth/register/request-otp."
+                "Chức năng đăng ký trực tiếp không qua mã OTP đã bị tắt trong môi trường này. "
+                "Vui lòng sử dụng quy trình xác thực email bằng mã OTP."
             ),
         )
     try:
@@ -535,7 +550,7 @@ async def refresh_token(
     if not token:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Refresh token required in request body or cookie.",
+            detail="Thiếu mã làm mới phiên đăng nhập.",
         )
 
     try:
@@ -610,4 +625,4 @@ async def logout(
             pass
 
     _clear_auth_cookies(response)
-    return {"message": "Logged out successfully."}
+    return {"message": "Đăng xuất thành công."}

@@ -15,7 +15,7 @@ class GetQuotaUseCase:
     async def execute(self, user_id: UUID) -> AIQuotaResponseDTO:
         user = await self.user_repo.find_by_id(user_id)
         if not user:
-            raise ValueError(f"User not found: {user_id}")
+            raise ValueError("Không tìm thấy tài khoản người dùng.")
 
         quota = await self.user_repo.get_quota_by_user_id(user_id)
         if quota is None:

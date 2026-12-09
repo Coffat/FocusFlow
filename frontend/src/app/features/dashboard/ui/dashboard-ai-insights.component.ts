@@ -15,7 +15,7 @@ import { AiInsightBannerComponent } from '../../../shared/components/ai-insight-
           type="insight"
           title="Phân tích Nhận thức & Hiệu suất"
           [message]="ins.summary"
-          complianceBadge="SRL Zimmerman"
+          complianceBadge="Chu kỳ tự học"
           [recommendations]="ins.recommendations"
           actionLabel="Tối ưu hóa lịch"
           actionRoute="/schedule"
@@ -25,11 +25,11 @@ import { AiInsightBannerComponent } from '../../../shared/components/ai-insight-
       @if (adaptation(); as adapt) {
         <app-ai-insight-banner
           type="domino_shift"
-          title="Điều phối Thích ứng: Domino Shift"
+          title="Tự động điều chỉnh lịch học"
           [message]="adapt.alertMessage"
-          [complianceBadge]="adapt.affectedTasksCount + ' task tự dịch chuyển'"
+          [complianceBadge]="adapt.affectedTasksCount + ' bài tự dịch chuyển'"
           [metadata]="{ reason: adapt.rescheduleReason }"
-          actionLabel="Tái cân bằng Domino Shift"
+          actionLabel="Sắp xếp lại lịch học"
           (actionClick)="onOpenAdaptation()"
         />
       }

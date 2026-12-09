@@ -264,7 +264,7 @@ export class AiSseService {
             subscriber.complete();
           }
         } catch {
-          failAndClose('Dữ liệu phản hồi từ luồng SSE không hợp lệ.', 'SSE_PARSE_ERROR');
+          failAndClose('Dữ liệu phản hồi từ kết nối trực tiếp không hợp lệ.', 'SSE_PARSE_ERROR');
         }
       };
 
@@ -326,12 +326,12 @@ export class AiSseService {
                   error: () => {
                     authRefreshInProgress = false;
                     refreshSubscription = null;
-                    failAndClose('Kết nối luồng SSE đã bị đóng đột ngột.', 'SSE_CONNECTION_LOST');
+                    failAndClose('Kết nối trực tiếp đã bị đóng đột ngột.', 'SSE_CONNECTION_LOST');
                   },
                 });
               return;
             }
-            failAndClose('Kết nối luồng SSE đã bị đóng đột ngột.', 'SSE_CONNECTION_LOST');
+            failAndClose('Kết nối trực tiếp đã bị đóng đột ngột.', 'SSE_CONNECTION_LOST');
             return;
           }
           // A transient network interruption moves EventSource to CONNECTING;
@@ -339,7 +339,7 @@ export class AiSseService {
           reconnectAttempts += 1;
           if (reconnectAttempts > maxReconnectAttempts) {
             failAndClose(
-              'Mất kết nối luồng SSE sau nhiều lần thử kết nối lại. Vui lòng thử lại.',
+              'Mất kết nối trực tiếp sau nhiều lần thử kết nối lại. Vui lòng thử lại.',
               'SSE_RECONNECT_EXHAUSTED'
             );
           }

@@ -58,7 +58,7 @@ export class AuthNoticeBannerComponent {
         return 'flex items-start gap-3 rounded-2xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] p-3.5 font-sans text-xs text-[var(--on-surface-variant)]';
       case 'info':
       default:
-        return 'mb-5 flex items-start gap-2.5 rounded-2xl border border-[var(--warning)]/25 bg-[var(--warning-soft)] p-3.5 font-sans text-xs text-[var(--on-surface)]';
+        return 'mb-5 flex items-start gap-2.5 rounded-2xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] p-3.5 font-sans text-xs text-[var(--on-surface)]';
     }
   });
 
@@ -72,7 +72,7 @@ export class AuthNoticeBannerComponent {
         return 'mt-0.5 shrink-0 text-base text-primary text-[var(--primary)]';
       case 'info':
       default:
-        return 'shrink-0 text-[18px] text-[var(--warning)]';
+        return 'shrink-0 text-[18px] text-[var(--primary)]';
     }
   });
 }

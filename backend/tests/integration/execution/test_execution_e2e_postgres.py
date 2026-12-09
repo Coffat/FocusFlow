@@ -408,6 +408,14 @@ async def test_execution_full_lifecycle_analytics_idor_and_concurrency_postgres(
         # Switch back to User A
         app.dependency_overrides[get_current_learner_id] = lambda: user_a
 
+        # Backdate started_at so _SESSION_CLOCK_TOLERANCE_MINUTES (5m) allows 25m heartbeat & 45m finalize
+        async with async_session_factory() as db:
+            sess_orm = (
+                await db.execute(select(StudySessionORM).where(StudySessionORM.id == session_id))
+            ).scalar_one()
+            sess_orm.started_at = datetime.now(UTC) - timedelta(minutes=45)
+            await db.commit()
+
         # 6. Heartbeat + Scratchpad
         hb_res = await client.post(
             f"/api/v1/sessions/{session_id}/heartbeat",
@@ -592,7 +600,7 @@ async def test_execution_full_lifecycle_analytics_idor_and_concurrency_postgres(
                     roadmap_id=roadmap_id,
                     period_start=monday,
                     period_end=sunday,
-                    user_reflection={"energy": "good"},
+                    reflection={"energy": "good"},
                 ),
             )
             assert review_dto.quantitative_summary["completed_sessions_count"] >= 1
@@ -667,6 +675,13 @@ async def test_execution_full_lifecycle_analytics_idor_and_concurrency_postgres(
         )
         assert mvs_start.status_code == 201
         mvs_sid = UUID(mvs_start.json()["id"])
+
+        async with async_session_factory() as db:
+            mvs_orm = (
+                await db.execute(select(StudySessionORM).where(StudySessionORM.id == mvs_sid))
+            ).scalar_one()
+            mvs_orm.started_at = datetime.now(UTC) - timedelta(minutes=12)
+            await db.commit()
 
         mvs_fin = await client.post(
             f"/api/v1/sessions/{mvs_sid}/finalize",

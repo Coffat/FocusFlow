@@ -239,13 +239,8 @@ describe('SchedulePageComponent', () => {
       active_pauses: [],
     });
 
-    expect(addSpy).toHaveBeenCalledWith(
-      expect.objectContaining({
-        severity: 'info',
-        detail: expect.stringContaining('4 nhiệm vụ (không tăng reschedule_count)'),
-      })
-    );
-    // Deadline overrun is no longer a transient toast: it becomes an actionable notice.
+    // Deadline overrun is rendered ONLY via ff-domino-outcome-notice banner (no simultaneous success/warn toasts).
+    expect(addSpy).not.toHaveBeenCalled();
     expect(component.dominoOverrun()).toEqual({
       roadmapId: 'rm-1',
       roadmapTitle: 'Lộ trình Python',
@@ -254,12 +249,6 @@ describe('SchedulePageComponent', () => {
       overrunDays: 8,
       minutesAfterTarget: 240,
     });
-    expect(addSpy).toHaveBeenCalledWith(
-      expect.objectContaining({
-        severity: 'warn',
-        detail: expect.stringContaining('2 buổi học bảo vệ'),
-      })
-    );
 
     addSpy.mockClear();
     component.onResumeRoadmap({
@@ -306,7 +295,7 @@ describe('SchedulePageComponent', () => {
     expect(addSpy).toHaveBeenCalledWith(
       expect.objectContaining({
         severity: 'success',
-        detail: expect.stringContaining('3 nhiệm vụ, không tăng reschedule_count'),
+        detail: expect.stringContaining('3 nhiệm vụ, không tính vào giới hạn dời lịch'),
       })
     );
     expect(component.dominoOverrun()).toBeNull();

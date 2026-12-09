@@ -145,13 +145,20 @@ async def _render_user_schedule_ics(
         if block.roadmap_status == "ACTIVE" and block.official_schedule_id is not None
     ]
 
+    _block_type_labels = {
+        "STUDY": "Buổi học",
+        "REVIEW": "Buổi ôn tập",
+        "PRACTICE": "Buổi thực hành",
+        "REVISION": "Buổi ôn tập",
+        "BREAK": "Nghỉ giải lao",
+    }
     events = [
         IcsEventItem(
             uid=f"{block.id}@focusflow.app",
-            summary=f"[FocusFlow] {block.roadmap_title} - {block.block_type}",
+            summary=f"[FocusFlow] {block.roadmap_title} - {_block_type_labels.get(str(block.block_type).upper(), 'Buổi học')}",
             description=(
                 block.placement_rationale
-                or f"FocusFlow study block ({block.scheduled_duration_minutes} mins)"
+                or f"Buổi học FocusFlow ({block.scheduled_duration_minutes} phút)"
             ),
             start_time=block.start_time,
             end_time=block.end_time,
@@ -205,12 +212,12 @@ class GetWebcalIcsFeedUseCase:
 
     async def execute(self, raw_token: str) -> str:
         if not _TOKEN_HEX_RE.fullmatch(raw_token):
-            raise WebcalTokenInvalidError("Invalid WebCal token")
+            raise WebcalTokenInvalidError("Liên kết lịch không hợp lệ.")
 
         token_hash = _hash_webcal_token(raw_token)
         record = await self._repository.get_active_by_token_hash(token_hash)
         if record is None:
-            raise WebcalTokenInvalidError("WebCal token not found or revoked")
+            raise WebcalTokenInvalidError("Liên kết lịch không tồn tại hoặc đã bị thu hồi.")
 
         now = datetime.now(UTC)
         async with self._uow:

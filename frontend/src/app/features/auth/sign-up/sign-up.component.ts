@@ -5,6 +5,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { parseHttpErrorMessage } from '../../../core/utils/error-parser.util';
 import { AuthService } from '../../../core/services/auth.service';
+import { AuthConfigService } from '../../../core/services/auth-config.service';
 import { AppToastService } from '../../../core/services/app-toast.service';
 import { GoogleSsoService } from '../../../core/services/google-sso.service';
 import { TranslationService, LanguageCode } from '../../../core/services/translation.service';
@@ -54,6 +55,7 @@ import {
 })
 export class SignUpComponent implements OnInit {
   readonly authService = inject(AuthService);
+  readonly authConfigService = inject(AuthConfigService);
   private readonly appToast = inject(AppToastService);
   readonly googleSsoService = inject(GoogleSsoService);
   readonly translationService = inject(TranslationService);
@@ -142,10 +144,16 @@ export class SignUpComponent implements OnInit {
         complete: () => {}
       });
 
-    this.googleSsoService.initialize();
+    if (this.authConfigService.googleSsoEnabled()) {
+      this.googleSsoService.initialize();
+    }
   }
 
   signInWithGoogle() {
+    if (!this.authConfigService.googleSsoEnabled()) {
+      this.errorMessage.set('Đăng nhập Google hiện chưa được kích hoạt trên hệ thống.');
+      return;
+    }
     this.errorMessage.set('');
     this.infoMessage.set('');
     this.isLoading.set(true);

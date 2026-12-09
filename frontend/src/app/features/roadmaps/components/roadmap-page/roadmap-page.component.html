@@ -34,23 +34,19 @@
           <span>Chưa chọn lộ trình</span>
         </span>
       }
-      <span class="system-badge">
-        <span class="material-symbols-outlined">psychology</span>
-        <span>Zimmerman SRL: Forethought Phase</span>
-      </span>
     </div>
 
     <div class="header-main-flex">
       <div class="header-content">
         <h1 class="page-title">
-          {{ selectedDetail()?.title || roadmapService.currentRoadmap()?.title || 'Không Gian Lập Kế Hoạch Lộ Trình AI (SRL)' }}
+          {{ selectedDetail()?.title || roadmapService.currentRoadmap()?.title || 'Không gian lập kế hoạch lộ trình học tập' }}
         </h1>
         <p class="page-subtitle">
           {{
             selectedDetail()?.goal?.raw_description ||
               selectedDetail()?.description ||
               roadmapService.currentRoadmap()?.targetGoal ||
-              'Phân rã mục tiêu, phê duyệt cột mốc Cấp 1 và kiểm định Đề xuất Lịch học Cấp 2 trước khi áp dụng chính thức.'
+              'Chia mục tiêu thành các cột mốc, kiểm tra đề xuất lịch học trước khi áp dụng chính thức.'
           }}
         </p>
       </div>
@@ -68,7 +64,7 @@
           >
             @for (rm of roadmapService.roadmaps(); track rm.id) {
               <option [value]="rm.id">
-                {{ rm.title }} ({{ rm.status }})
+                {{ rm.title }} ({{ getStatusLabel(rm.status) }})
               </option>
             }
           </select>
@@ -120,7 +116,7 @@
         <div class="sse-stage-cluster">
           <span class="material-symbols-outlined animate-spin text-[#246B4A]" aria-hidden="true">progress_activity</span>
           <span class="sse-stage-title">
-            Tiến trình AI 2-Stage SSE ({{ roadmapService.sseProgress().stage }})
+            Tiến trình AI ({{ getSseStageLabel(roadmapService.sseProgress().stage) }})
           </span>
         </div>
 
@@ -130,7 +126,7 @@
               data-testid="sse-retry-badge"
               class="sse-retry-tag"
             >
-              Tự sửa lỗi (Self-Correction): Vòng #{{ roadmapService.sseProgress().retryCount }}
+              Tự điều chỉnh cho phù hợp: Lần #{{ roadmapService.sseProgress().retryCount }}
             </span>
           }
           <span class="sse-percentage">
@@ -139,26 +135,26 @@
         </div>
       </div>
 
-      <!-- Real-time 4-Stage SSE Visual Pipeline -->
+      <!-- Real-time 4-Stage Visual Pipeline -->
       <div class="sse-pipeline-steps flex items-center justify-between text-[11px] font-medium py-1">
         <div class="flex items-center gap-1.5" [class.text-emerald-700]="roadmapService.sseProgress().stage === 'RESERVED' || roadmapService.sseProgress().progress >= 20" [class.text-neutral-400]="roadmapService.sseProgress().progress < 20">
           <span class="w-2 h-2 rounded-full" [class.bg-emerald-600]="roadmapService.sseProgress().progress >= 20" [class.bg-neutral-300]="roadmapService.sseProgress().progress < 20"></span>
-          <span>1. RESERVED</span>
+          <span>1. Chuẩn bị</span>
         </div>
         <div class="hidden sm:block h-0.5 flex-1 mx-2" [class.bg-emerald-500]="roadmapService.sseProgress().progress >= 50" [class.bg-neutral-200]="roadmapService.sseProgress().progress < 50"></div>
         <div class="flex items-center gap-1.5" [class.text-emerald-700]="roadmapService.sseProgress().stage === 'STREAMING' || roadmapService.sseProgress().progress >= 50" [class.text-neutral-400]="roadmapService.sseProgress().progress < 50">
           <span class="w-2 h-2 rounded-full" [class.bg-emerald-600]="roadmapService.sseProgress().progress >= 50" [class.bg-neutral-300]="roadmapService.sseProgress().progress < 50"></span>
-          <span>2. CHUNK STREAM</span>
+          <span>2. Tạo nội dung</span>
         </div>
         <div class="hidden sm:block h-0.5 flex-1 mx-2" [class.bg-emerald-500]="roadmapService.sseProgress().progress >= 80" [class.bg-neutral-200]="roadmapService.sseProgress().progress < 80"></div>
         <div class="flex items-center gap-1.5" [class.text-emerald-700]="roadmapService.sseProgress().stage === 'VALIDATING_TIER_1_2_3' || roadmapService.sseProgress().progress >= 80" [class.text-neutral-400]="roadmapService.sseProgress().progress < 80">
           <span class="w-2 h-2 rounded-full" [class.bg-emerald-600]="roadmapService.sseProgress().progress >= 80" [class.bg-neutral-300]="roadmapService.sseProgress().progress < 80"></span>
-          <span>3. VALIDATING TIERS 1-3</span>
+          <span>3. Kiểm tra chất lượng</span>
         </div>
         <div class="hidden sm:block h-0.5 flex-1 mx-2" [class.bg-emerald-500]="roadmapService.sseProgress().stage === 'COMPLETED' || roadmapService.sseProgress().progress === 100" [class.bg-neutral-200]="roadmapService.sseProgress().progress < 100"></div>
         <div class="flex items-center gap-1.5" [class.text-emerald-700]="roadmapService.sseProgress().stage === 'COMPLETED' || roadmapService.sseProgress().progress === 100" [class.text-neutral-400]="roadmapService.sseProgress().progress < 100">
           <span class="w-2 h-2 rounded-full" [class.bg-emerald-600]="roadmapService.sseProgress().progress === 100" [class.bg-neutral-300]="roadmapService.sseProgress().progress < 100"></span>
-          <span>4. COMPLETED</span>
+          <span>4. Hoàn thành</span>
         </div>
       </div>
 
@@ -176,68 +172,39 @@
   }
 
   <!-- Alert Banners (Error & Success, aria-live="polite") -->
-  @if (roadmapService.errorMessage()) {
-    <div
-      role="alert"
-      aria-live="polite"
-      data-testid="roadmap-error-alert"
-      class="alert-banner error"
-    >
-      <div class="alert-left">
-        <span class="material-symbols-outlined" aria-hidden="true">error</span>
-        <div>
-          <span>{{ roadmapService.errorMessage() }}</span>
-          @if (roadmapService.lastErrorCode()) {
-            <span class="ml-2 font-mono text-[11px] opacity-80">
-              ({{ roadmapService.lastErrorCode() }})
-            </span>
-          }
-        </div>
-      </div>
-      <div class="flex items-center gap-3 shrink-0">
+  @if (roadmapService.errorMessage(); as errMsg) {
+    <div data-testid="roadmap-error-alert" class="mb-6">
+      <ff-alert-banner
+        severity="error"
+        [message]="errMsg"
+        [dismissible]="true"
+        (dismiss)="roadmapService.clearMessages()"
+      >
         @if (roadmapService.lastFailedStage()) {
           <button
+            ffAlertActions
             type="button"
             data-testid="roadmap-retry-ai-btn"
             [disabled]="roadmapService.sseProgress().isStreaming || roadmapService.saving()"
             (click)="onRetryFailedAi()"
-            class="btn-pill-action primary text-xs py-1 px-3"
+            class="inline-flex min-h-8 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[var(--primary)] px-3.5 py-1 text-xs font-medium text-[var(--on-primary)] transition-opacity duration-150 hover:opacity-90 disabled:opacity-50"
           >
             <span class="material-symbols-outlined text-[15px]" aria-hidden="true">refresh</span>
             <span>Thử lại</span>
           </button>
         }
-        <button
-          type="button"
-          (click)="roadmapService.clearMessages()"
-          aria-label="Đóng thông báo lỗi"
-          class="alert-close"
-        >
-          Đóng
-        </button>
-      </div>
+      </ff-alert-banner>
     </div>
   }
 
-  @if (roadmapService.successMessage()) {
-    <div
-      role="status"
-      aria-live="polite"
-      data-testid="roadmap-success-banner"
-      class="alert-banner success"
-    >
-      <div class="alert-left">
-        <span class="material-symbols-outlined" aria-hidden="true">check_circle</span>
-        <span>{{ roadmapService.successMessage() }}</span>
-      </div>
-      <button
-        type="button"
-        (click)="roadmapService.clearMessages()"
-        aria-label="Đóng thông báo thành công"
-        class="alert-close"
-      >
-        Đóng
-      </button>
+  @if (roadmapService.successMessage(); as okMsg) {
+    <div data-testid="roadmap-success-banner" class="mb-6">
+      <ff-alert-banner
+        severity="success"
+        [message]="okMsg"
+        [dismissible]="true"
+        (dismiss)="roadmapService.clearMessages()"
+      />
     </div>
   }
 
@@ -260,12 +227,12 @@
       <div class="step-info-cluster">
         <span class="step-num">01</span>
         <div class="step-texts">
-          <span class="step-code">Bước 1 &bull; FR-GOAL-002</span>
-          <span class="step-title">Mục tiêu & Chẩn đoán AI</span>
+          <span class="step-code">Bước 1</span>
+          <span class="step-title">Mục tiêu &amp; Làm rõ cùng AI</span>
         </div>
       </div>
       @if (selectedDetail()?.goal?.clarification_context || roadmapService.clarificationContext()) {
-        <span class="step-status-badge diagnosed">DIAGNOSED</span>
+        <span class="step-status-badge diagnosed">Đã hiểu mục tiêu</span>
       }
     </button>
 
@@ -282,12 +249,12 @@
       <div class="step-info-cluster">
         <span class="step-num">02</span>
         <div class="step-texts">
-          <span class="step-code">Bước 2 &bull; UC-07 / FR-PLAN-001</span>
-          <span class="step-title">Cột mốc Milestones</span>
+          <span class="step-code">Bước 2</span>
+          <span class="step-title">Cột mốc học tập</span>
         </div>
       </div>
       @if (roadmapService.areMilestonesApproved()) {
-        <span class="step-status-badge approved">APPROVED</span>
+        <span class="step-status-badge approved">Đã duyệt</span>
       }
     </button>
 
@@ -304,12 +271,12 @@
       <div class="step-info-cluster">
         <span class="step-num">03</span>
         <div class="step-texts">
-          <span class="step-code">Bước 3 &bull; FR-PLAN-002</span>
-          <span class="step-title">Đề xuất Lịch AI & Diff</span>
+          <span class="step-code">Bước 3</span>
+          <span class="step-title">Nhiệm vụ &amp; So sánh thay đổi</span>
         </div>
       </div>
       @if (roadmapService.editableTasks().length > 0) {
-        <span class="step-status-badge draft">{{ roadmapService.editableTasks().length }} TASKS</span>
+        <span class="step-status-badge draft">{{ roadmapService.editableTasks().length }} nhiệm vụ</span>
       }
     </button>
 
@@ -326,18 +293,18 @@
       <div class="step-info-cluster">
         <span class="step-num">04</span>
         <div class="step-texts">
-          <span class="step-code">Bước 4 &bull; UC-08 / UC-12</span>
-          <span class="step-title">Lịch chính thức Timeline</span>
+          <span class="step-code">Bước 4</span>
+          <span class="step-title">Lịch học chính thức</span>
         </div>
       </div>
       @if (selectedDetail()?.official_schedule) {
-        <span class="step-status-badge active">ACTIVE</span>
+        <span class="step-status-badge active">Đang học</span>
       }
     </button>
   </nav>
 
   <!-- =================================================================== -->
-  <!-- STEP 1: MỤC TIÊU & PHỎNG VẤN CHẨN ĐOÁN (FR-GOAL-002)                -->
+  <!-- STEP 1: MỤC TIÊU & PHỎNG VẤN CHẨN ĐOÁN                               -->
   <!-- =================================================================== -->
   @switch (roadmapService.activeStep()) {
     @case (1) {
@@ -349,7 +316,7 @@
               <div>
                 <h2 class="card-title">
                   <span class="material-symbols-outlined">flag</span>
-                  <span>Khởi Tạo Mục Tiêu Học Tập Mới (Goal & Roadmap — UC-07)</span>
+                  <span>Khởi tạo mục tiêu học tập mới</span>
                 </h2>
                 <p class="card-desc">
                   Nhập mục tiêu học tập cụ thể và ngày hoàn thành dự kiến để AI phân rã thành các cột mốc thích ứng, đầy đủ và tuần tự.
@@ -398,10 +365,10 @@
                 ></textarea>
               </div>
 
-              <!-- Trình độ hiện tại (prior_knowledge_level - FR-GOAL-002) -->
+              <!-- Trình độ hiện tại -->
               <div class="form-full-span form-field">
                 <label class="form-label">
-                  Trình độ kiến thức hiện tại (prior_knowledge_level) *
+                  Trình độ kiến thức hiện tại *
                 </label>
                 <div class="level-selector-grid" data-testid="knowledge-level-selector">
                   @for (lvl of knowledgeLevels; track lvl.value) {
@@ -430,7 +397,7 @@
 
               <div class="form-field">
                 <label for="new-goal-start-date" class="form-label">
-                  Ngày bắt đầu (start_date)
+                  Ngày bắt đầu
                 </label>
                 <input
                   id="new-goal-start-date"
@@ -444,7 +411,7 @@
 
               <div class="form-field">
                 <label for="new-goal-target-date" class="form-label">
-                  Ngày hoàn thành mục tiêu (target_date)
+                  Ngày hoàn thành mục tiêu
                 </label>
                 <input
                   id="new-goal-target-date"
@@ -488,7 +455,7 @@
               </div>
               <h2 class="text-xl font-semibold font-serif text-[var(--on-surface)]">Chưa có Lộ trình Học tập</h2>
               <p class="text-sm text-[var(--secondary)]">
-                Bắt đầu bằng cách tạo mục tiêu học tập đầu tiên để AI phân rã thành các cột mốc thích ứng theo mô hình Zimmerman SRL.
+                Bắt đầu bằng cách tạo mục tiêu học tập đầu tiên để AI chia thành các cột mốc phù hợp với quỹ thời gian của bạn.
               </p>
               <div>
                 <button
@@ -518,7 +485,7 @@
                     data-testid="detail-knowledge-level-badge"
                     class="text-xs"
                   >
-                    Trình độ: {{ detail.goal?.prior_knowledge_level || 'BEGINNER' }}
+                    Trình độ: {{ getKnowledgeLevelLabel(detail.goal?.prior_knowledge_level) }}
                   </span>
                 </div>
                 <h2 class="card-title text-xl font-semibold">
@@ -555,7 +522,7 @@
                   <div class="flex flex-wrap items-center gap-2 mb-1">
                     <span class="system-badge">
                       <span class="material-symbols-outlined text-xs">quiz</span>
-                      <span>AI Clarification (FR-GOAL-002)</span>
+                      <span>Làm rõ mục tiêu cùng AI</span>
                     </span>
                     @if (roadmapService.clarificationStatus() === 'WAITING_FOLLOW_UP' || roadmapService.clarificationRound() >= 2) {
                       <span
@@ -653,7 +620,7 @@
                   class="btn-pill-action outline"
                 >
                   <span class="material-symbols-outlined">fast_forward</span>
-                  <span>Bỏ qua phỏng vấn (Skip)</span>
+                  <span>Bỏ qua phỏng vấn</span>
                 </button>
 
                 <button
@@ -679,14 +646,13 @@
               <div class="card-header-flex mb-4">
                 <div>
                   <div class="flex items-center gap-2 mb-1">
-                    <span class="step-status-badge approved">ĐÃ CHẨN ĐOÁN</span>
-                    <span class="text-xs text-[var(--secondary)]">FR-GOAL-002</span>
+                    <span class="step-status-badge approved">Đã hiểu mục tiêu</span>
                   </div>
                   <h2 class="card-title text-lg font-semibold font-serif">
-                    Kết Quả Phỏng Vấn Chẩn Đoán (Context)
+                    Tóm tắt bối cảnh học tập
                   </h2>
                   <p class="card-desc">
-                    Bối cảnh này được tự động tích hợp vào các prompt phân rã cột mốc Cấp 1 và sinh lịch Cấp 2.
+                    Bối cảnh này được tự động dùng để AI xây dựng các cột mốc và xếp lịch học phù hợp hơn với bạn.
                   </p>
                 </div>
               </div>
@@ -725,7 +691,7 @@
               <div class="card-header-flex">
                 <div>
                   <h2 class="card-title text-lg font-semibold font-serif">
-                    Phỏng Vấn Chẩn Đoán Mục Tiêu Học Tập (FR-GOAL-002)
+                    Làm rõ mục tiêu học tập
                   </h2>
                   <p class="card-desc">
                     AI có thể đặt 2–3 câu hỏi nhanh về kinh nghiệm thực tế của bạn để tối ưu hóa lộ trình học tập.
@@ -760,7 +726,7 @@
     }
 
     <!-- =================================================================== -->
-    <!-- STEP 2: CỘT MỐC KIẾN THỨC (Milestones Cấp 1 — UC-07 / FR-PLAN-001)   -->
+    <!-- STEP 2: CỘT MỐC KIẾN THỨC                                           -->
     <!-- =================================================================== -->
     @case (2) {
       <div class="space-y-6" data-testid="step-2-panel">
@@ -771,7 +737,7 @@
               <div>
                 <h2 class="card-title">
                   <span class="material-symbols-outlined">timeline</span>
-                  <span>Cột Mốc Học Tập Cấp 1 (Milestones — FR-PLAN-001)</span>
+                  <span>Các cột mốc học tập</span>
                 </h2>
                 <p class="card-desc">
                   Sinh cột mốc thích ứng bằng AI hoặc tự thêm, chỉnh sửa và sắp xếp trước khi bấm Phê duyệt Cột mốc.
@@ -854,7 +820,7 @@
                             [class.approved]="savedMs.status === 'APPROVED'"
                             [class.draft]="savedMs.status !== 'APPROVED'"
                           >
-                            {{ savedMs.status }}
+                            {{ getMilestoneStatusLabel(savedMs.status) }}
                           </span>
                         }
                         @if (scopeStatus === 'KEPT') {
@@ -871,7 +837,7 @@
                             class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border border-amber-600/35 bg-amber-500/10 text-amber-800 dark:text-amber-300"
                           >
                             <span class="material-symbols-outlined text-[13px]" aria-hidden="true">schedule</span>
-                            <span>Hoãn lại (PENDING)</span>
+                            <span>Tạm hoãn sau</span>
                           </span>
                         }
                         @if (ms.estimated_effort_minutes) {
@@ -972,7 +938,7 @@
                   class="btn-pill-action outline"
                 >
                   <span class="material-symbols-outlined">engineering</span>
-                  <span>Lập kế hoạch thủ công (Không tốn Quota AI — UC-09)</span>
+                  <span>Lập kế hoạch thủ công (Không dùng lượt AI)</span>
                 </button>
 
                 <div class="flex flex-wrap items-center gap-2">
@@ -1005,7 +971,7 @@
                     class="btn-pill-action primary"
                   >
                     <span class="material-symbols-outlined">verified</span>
-                    <span>Phê duyệt Cột mốc (Approve Milestones)</span>
+                    <span>Phê duyệt cột mốc</span>
                   </button>
 
                   @if (roadmapService.areMilestonesApproved()) {
@@ -1027,7 +993,7 @@
           <!-- Legacy Fallback View when no backend roadmap is loaded yet -->
           @if (roadmapService.currentRoadmap(); as legacy) {
             <div class="space-y-3" data-testid="legacy-milestones-preview">
-              <h2 class="card-title">Các Chặng Kiến Thức Mẫu (Milestones)</h2>
+              <h2 class="card-title">Các chặng kiến thức mẫu</h2>
               @for (milestone of legacy.milestones; track milestone.id) {
                 <section class="arch-card">
                   <div class="flex items-start justify-between gap-3">
@@ -1066,10 +1032,10 @@
               <div>
                 <h3 class="gate-title">
                   <span class="material-symbols-outlined">warning</span>
-                  <span>Chốt chặn FR-PLAN-001: Cột mốc Cấp 1 chưa được phê duyệt (APPROVED)</span>
+                  <span>Bạn cần phê duyệt danh sách cột mốc trước</span>
                 </h3>
                 <p class="gate-text">
-                  Để sinh Đề xuất Lịch học bằng AI (Cấp 2), bạn cần phê duyệt danh sách Cột mốc ở Bước 2 trước, hoặc chuyển sang chế độ Lập kế hoạch thủ công (UC-09).
+                  Để AI đề xuất lịch học chi tiết, bạn cần phê duyệt danh sách cột mốc ở Bước 2 trước, hoặc chuyển sang chế độ lập kế hoạch thủ công.
                 </p>
               </div>
               <div class="flex flex-wrap items-center gap-2 pt-1">
@@ -1088,22 +1054,22 @@
                   class="btn-pill-action outline"
                 >
                   <span class="material-symbols-outlined">engineering</span>
-                  <span>Lập kế hoạch thủ công (Không tốn Quota AI)</span>
+                  <span>Lập kế hoạch thủ công (Không dùng lượt AI)</span>
                 </button>
               </div>
             </div>
           }
 
-          <!-- Header Toolbar for Step 3 (FR-PLAN-002) -->
+          <!-- Header Toolbar for Step 3 -->
           <section class="arch-card">
             <div class="card-header-flex">
               <div>
                 <h2 class="card-title">
                   <span class="material-symbols-outlined">checklist</span>
-                  <span>Phân Rã Nhiệm Vụ Theo Cột Mốc & Nguồn Học Tập (FR-PLAN-002)</span>
+                  <span>Chia nhiệm vụ theo cột mốc &amp; nguồn học tập</span>
                 </h2>
                 <p class="card-desc">
-                  AI phân rã từng cột mốc đã duyệt thành các nhiệm vụ nguyên tử (30–120 phút), cân bằng Lý thuyết - Thực hành và đính kèm tài liệu học tập chính thống từ Knowledge Base.
+                  AI chia từng cột mốc đã duyệt thành các nhiệm vụ vừa sức (30–120 phút), cân bằng Lý thuyết – Thực hành và gợi ý tài liệu học tập phù hợp.
                 </p>
               </div>
 
@@ -1296,7 +1262,7 @@
 
                             <div class="form-field">
                               <label [attr.for]="'task-type-' + tIdx" class="form-label">
-                                Loại nhiệm vụ (Pedagogical Balance)
+                                Loại nhiệm vụ
                               </label>
                               <select
                                 [id]="'task-type-' + tIdx"
@@ -1306,10 +1272,10 @@
                                 (ngModelChange)="roadmapService.updateEditableTask(tIdx, { task_type: $event })"
                                 class="portfolio-select w-full"
                               >
-                                <option value="THEORY">Lý thuyết (THEORY)</option>
-                                <option value="PRACTICE">Thực hành (PRACTICE)</option>
-                                <option value="REVIEW">Ôn tập (REVIEW)</option>
-                                <option value="PROJECT">Dự án (PROJECT)</option>
+                                <option value="THEORY">Lý thuyết</option>
+                                <option value="PRACTICE">Thực hành</option>
+                                <option value="REVIEW">Ôn tập</option>
+                                <option value="PROJECT">Dự án</option>
                               </select>
                             </div>
 
@@ -1333,7 +1299,7 @@
 
                             <div class="form-field">
                               <label [attr.for]="'task-objective-' + tIdx" class="form-label">
-                                Mục tiêu đầu ra (Learning Objective)
+                                Mục tiêu đầu ra
                               </label>
                               <input
                                 [id]="'task-objective-' + tIdx"
@@ -1349,7 +1315,7 @@
 
                             <div class="form-field">
                               <label [attr.for]="'task-criteria-' + tIdx" class="form-label">
-                                Tiêu chí hoàn thành (Completion Criteria)
+                                Tiêu chí hoàn thành
                               </label>
                               <input
                                 [id]="'task-criteria-' + tIdx"
@@ -1409,7 +1375,7 @@
                   class="btn-pill-action outline"
                 >
                   <span class="material-symbols-outlined">search_check</span>
-                  <span>Kiểm định & Lưu Bản nháp (UC-12)</span>
+                  <span>Kiểm tra &amp; Lưu bản nháp</span>
                 </button>
 
                 <button
@@ -1431,7 +1397,7 @@
     }
 
     <!-- =================================================================== -->
-    <!-- STEP 4: THỜI KHÓA BIỂU & KÍCH HOẠT LỊCH (UC-08 / UC-12)             -->
+    <!-- STEP 4: THỜI KHÓA BIỂU & KÍCH HOẠT LỊCH                             -->
     <!-- =================================================================== -->
     @case (4) {
       <div class="space-y-6" data-testid="step-4-panel">
@@ -1442,10 +1408,10 @@
               <div>
                 <h2 class="card-title">
                   <span class="material-symbols-outlined">calendar_month</span>
-                  <span>Thời Khóa Biểu Chi Tiết (SpatioTemporal Allocation Engine)</span>
+                  <span>Thời khóa biểu chi tiết</span>
                 </h2>
                 <p class="card-desc">
-                  Phân bổ các nhiệm vụ vào lịch rảnh khả dụng theo Mode A (Quỹ giờ) hoặc Mode B (Khung giờ cố định). Người học có thể tinh chỉnh ngày giờ trước khi kích hoạt Lịch Chính thức.
+                  Phân bổ các nhiệm vụ vào lịch rảnh khả dụng theo Quỹ giờ linh hoạt hoặc Khung giờ cố định. Bạn có thể tinh chỉnh ngày giờ trước khi kích hoạt Lịch học chính thức.
                 </p>
               </div>
 
@@ -1485,8 +1451,8 @@
                       <th>#</th>
                       <th>Nhiệm vụ học tập</th>
                       <th>Loại</th>
-                      <th>Ngày học (Date)</th>
-                      <th>Khung giờ (Slot)</th>
+                      <th>Ngày học</th>
+                      <th>Khung giờ</th>
                       <th>Thời lượng</th>
                     </tr>
                   </thead>
@@ -1503,7 +1469,7 @@
                         </td>
                         <td>
                           <span appBadge variant="outline" class="text-xs">
-                            {{ task.task_type || 'PRACTICE' }}
+                            {{ getTaskTypeLabel(task.task_type) }}
                           </span>
                         </td>
                         <td>
@@ -1558,10 +1524,10 @@
                 <div>
                   <h3 class="card-title">
                     <span class="material-symbols-outlined">compare_arrows</span>
-                    <span>Bảng Đối Chiếu Thay Đổi (OS-03 Merge) & Cổng Kiểm Định UC-12</span>
+                    <span>So sánh thay đổi &amp; Kiểm tra lịch học</span>
                   </h3>
                   <p class="card-desc">
-                    Kiểm tra tóm tắt thay đổi lịch học, các vi phạm ràng buộc cứng và xác nhận cảnh báo Tràn mềm trước khi Apply.
+                    Kiểm tra tóm tắt thay đổi lịch học, các xung đột cần lưu ý và xác nhận nới giờ học (nếu có) trước khi Áp dụng.
                   </p>
                 </div>
               </div>
@@ -1594,10 +1560,10 @@
                 </div>
               }
 
-              <!-- OS-03 Diff Summary Metrics -->
+              <!-- Diff Summary Metrics -->
               <div class="diff-metrics-grid">
                 <div class="diff-metric-card">
-                  <span class="metric-label">Phiên hoàn thành giữ nguyên (OS-03)</span>
+                  <span class="metric-label">Buổi học đã hoàn thành được giữ nguyên</span>
                   <div
                     data-testid="diff-preserved-count"
                     class="metric-count preserved"
@@ -1637,16 +1603,15 @@
                 >
                   <div class="violations-title">
                     <span class="material-symbols-outlined">cancel</span>
-                    <span>Phát hiện {{ roadmapService.proposalViolations().length }} vi phạm ràng buộc cứng (Không thể Apply):</span>
+                    <span>Phát hiện {{ roadmapService.proposalViolations().length }} xung đột lịch học (chưa thể Áp dụng):</span>
                   </div>
                   <ul class="violations-list">
                     @for (v of roadmapService.proposalViolations(); track $index) {
                       <li [attr.data-testid]="'violation-item-' + $index">
-                        <span class="font-mono font-semibold">[{{ v.rule_code }}]</span>
                         @if (v.task_index !== null && v.task_index !== undefined) {
-                          <span> (Nhiệm vụ #{{ v.task_index + 1 }}) </span>
+                          <span class="font-semibold">Nhiệm vụ #{{ v.task_index + 1 }}: </span>
                         }
-                        <span>— {{ v.suggested_fix }}</span>
+                        <span>{{ v.suggested_fix }}</span>
                         <span class="opacity-80">
                           (Kỳ vọng: {{ v.expected_bound }}, Thực tế: {{ v.actual_value }})
                         </span>
@@ -1667,13 +1632,13 @@
                   <div>
                     <div class="overflow-title">
                       <span class="material-symbols-outlined">warning</span>
-                      <span>Cảnh báo Tràn mềm (Soft Overflow ≤ 30 phút cuối ngày Mode B — BUSR-04)</span>
+                      <span>Nới thêm tối đa 30 phút cuối ngày (Khung giờ cố định)</span>
                     </div>
                     <ul class="overflow-list">
                       @for (w of roadmapService.softOverflowWarnings(); track $index) {
                         <li>
                           <strong>{{ w.task_title }}</strong> ({{ w.scheduled_date }}):
-                          tràn <strong>+{{ w.overflow_minutes }} phút</strong> — {{ w.message }}
+                          thêm <strong>+{{ w.overflow_minutes }} phút</strong> — {{ w.message }}
                         </li>
                       }
                     </ul>
@@ -1691,7 +1656,7 @@
                       (change)="onToggleSoftOverflow($event)"
                     />
                     <span>
-                      Tôi xác nhận đồng ý học lố thời gian cho phép (≤ 30 phút) cho các nhiệm vụ cuối ngày trên.
+                      Tôi xác nhận đồng ý học thêm tối đa 30 phút cuối ngày cho các nhiệm vụ trên.
                     </span>
                   </label>
                 </div>
@@ -1710,9 +1675,9 @@
                       <span class="material-symbols-outlined" aria-hidden="true">psychology_alt</span>
                       <span>
                         @if (roadmapService.judgeStatus() === 'REVIEW_PENDING') {
-                          Chưa hoàn tất kiểm tra sư phạm tự động (REVIEW_PENDING)
+                          Chưa hoàn tất đánh giá chất lượng tự động
                         } @else {
-                          Lưu ý thẩm định sư phạm trước khi áp dụng (NEEDS_REVIEW)
+                          Lưu ý về nhịp độ học tập trước khi áp dụng
                         }
                       </span>
                     </div>
@@ -1753,7 +1718,7 @@
                 >
                   <div class="violations-title">
                     <span class="material-symbols-outlined" aria-hidden="true">event_busy</span>
-                    <span>Quỹ thời gian khả dụng hiện tại không đủ để xếp lịch trước ngày đích (INFEASIBLE).</span>
+                    <span>Quỹ thời gian rảnh hiện tại không đủ để xếp lịch trước ngày hoàn thành mục tiêu.</span>
                   </div>
                 </div>
               } @else if (roadmapService.isPartialSchedule()) {
@@ -1797,7 +1762,7 @@
                       (change)="onToggleConfirmPartialSchedule($event)"
                     />
                     <span>
-                      Tôi đồng ý giữ lộ trình đầy đủ và đưa phần nhiệm vụ chưa xếp lịch vào Backlog.
+                      Tôi đồng ý giữ lộ trình đầy đủ và đưa phần nhiệm vụ chưa xếp lịch vào Hàng chờ.
                     </span>
                   </label>
                 </div>
@@ -1863,37 +1828,37 @@
                   @if (roadmapService.canApplyProposal()) {
                     <span class="text-[var(--primary)] font-semibold flex items-center gap-1">
                       <span class="material-symbols-outlined text-sm">verified</span>
-                      <span>Bản nháp đã đạt chuẩn kiểm định. Sẵn sàng kích hoạt Lịch học Chính thức.</span>
+                      <span>Bản nháp đã sẵn sàng. Bạn có thể kích hoạt Lịch học chính thức.</span>
                     </span>
                   } @else if (proposal.status !== 'DRAFT') {
                     <span class="text-[var(--error)] font-medium flex items-center gap-1">
                       <span class="material-symbols-outlined text-sm">history</span>
-                      <span>Bản nháp này không còn ở trạng thái DRAFT. Vui lòng tải lại bản nháp hiện hành.</span>
+                      <span>Bản nháp này đã có phiên bản mới. Vui lòng tải lại bản nháp hiện hành.</span>
                     </span>
                   } @else if (roadmapService.hasHardViolations()) {
                     <span class="text-[var(--error)] font-medium flex items-center gap-1">
                       <span class="material-symbols-outlined text-sm">error</span>
-                      <span>Vui lòng sửa các vi phạm ràng buộc cứng và bấm "Kiểm định & Lưu Bản nháp" trước khi Apply.</span>
+                      <span>Vui lòng sửa các xung đột lịch học và bấm "Kiểm tra &amp; Lưu bản nháp" trước khi Áp dụng.</span>
                     </span>
                   } @else if (roadmapService.feasibilityStatus() === 'INFEASIBLE') {
                     <span class="text-[var(--error)] font-medium flex items-center gap-1">
                       <span class="material-symbols-outlined text-sm">event_busy</span>
-                      <span>Quỹ thời gian hiện tại không khả thi. Vui lòng tăng giờ rảnh hoặc điều chỉnh ngày đích.</span>
+                      <span>Quỹ thời gian hiện tại chưa đủ. Vui lòng tăng giờ rảnh hoặc điều chỉnh ngày hoàn thành.</span>
                     </span>
                   } @else if (roadmapService.hasSoftOverflow() && !roadmapService.confirmSoftOverflow()) {
                     <span class="text-amber-700 font-medium flex items-center gap-1">
                       <span class="material-symbols-outlined text-sm">warning</span>
-                      <span>Vui lòng tích chọn xác nhận Cảnh báo Tràn mềm (Soft Overflow) để mở khóa nút Apply.</span>
+                      <span>Vui lòng tích chọn xác nhận nới thêm tối đa 30 phút cuối ngày để mở khóa nút Áp dụng.</span>
                     </span>
                   } @else if (roadmapService.needsJudgeConfirmation() && !roadmapService.confirmWarnings() && !roadmapService.confirmSoftOverflow()) {
                     <span class="text-amber-700 font-medium flex items-center gap-1">
                       <span class="material-symbols-outlined text-sm">psychology_alt</span>
-                      <span>Vui lòng tích chọn xác nhận Lưu ý thẩm định sư phạm để mở khóa nút Apply.</span>
+                      <span>Vui lòng tích chọn xác nhận lưu ý về nhịp độ học tập để mở khóa nút Áp dụng.</span>
                     </span>
                   } @else if (roadmapService.isPartialSchedule() && !roadmapService.confirmPartialSchedule()) {
                     <span class="text-amber-700 font-medium flex items-center gap-1">
                       <span class="material-symbols-outlined text-sm">schedule</span>
-                      <span>Vui lòng tích chọn xác nhận Lịch xếp một phần (giữ phần còn lại trong Backlog) để mở khóa nút Apply.</span>
+                      <span>Vui lòng tích chọn xác nhận lịch xếp một phần (giữ phần còn lại trong Hàng chờ) để mở khóa nút Áp dụng.</span>
                     </span>
                   }
                 </div>
@@ -1906,7 +1871,7 @@
                   class="btn-pill-action primary"
                 >
                   <span class="material-symbols-outlined">rocket_launch</span>
-                  <span>Gắn Lịch vào Hệ thống (Apply)</span>
+                  <span>Áp dụng vào Lịch học chính thức</span>
                 </button>
               </footer>
             </section>
@@ -1919,10 +1884,10 @@
                 <div>
                   <div class="flex items-center gap-2 mb-1">
                     <span class="step-status-badge approved">LỊCH HỌC ĐÃ KÍCH HOẠT</span>
-                    <span class="text-xs text-[var(--secondary)]">OfficialSchedule ACTIVE</span>
+                    <span class="text-xs text-[var(--secondary)]">Lịch học chính thức đang hoạt động</span>
                   </div>
                   <h3 class="card-title text-xl font-semibold">
-                    Thời Khóa Biểu Chính Thức Đã Kích Hoạt
+                    Thời khóa biểu chính thức đã kích hoạt
                   </h3>
                   <p class="card-desc">
                     Lịch học chính thức đã được gắn kết vào hệ thống. Bạn có thể bắt đầu các phiên học tập trung ngay bây giờ.
@@ -1935,7 +1900,7 @@
                   class="btn-pill-action primary"
                 >
                   <span class="material-symbols-outlined">timer</span>
-                  <span>Vào không gian phiên học (/workspace)</span>
+                  <span>Vào phiên học tập trung</span>
                 </a>
               </div>
 
@@ -1947,7 +1912,6 @@
                     data-testid="official-roadmap-status"
                     class="metric-value flex items-center gap-2"
                   >
-                    <span>{{ detail.status }}</span>
                     <span appBadge [variant]="getStatusBadgeVariant(detail.status)">
                       {{ getStatusLabel(detail.status) }}
                     </span>
@@ -2044,9 +2008,9 @@
                                       [variant]="proofSummary.status === 'PASSED' ? 'success' : 'secondary'"
                                     >
                                       @if (proofSummary.score !== null) {
-                                        {{ proofSummary.status }} &bull; {{ proofSummary.score }}/100
+                                        {{ getProofSummaryLabel(proofSummary.status) }} &bull; {{ proofSummary.score }}/100
                                       } @else {
-                                        {{ proofSummary.status }}
+                                        {{ getProofSummaryLabel(proofSummary.status) }}
                                       }
                                     </span>
                                   }
@@ -2056,7 +2020,7 @@
                                     (click)="openProveMode(group.milestone.id, group.milestone.title)"
                                     class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border border-[#246B4A]/30 bg-emerald-50/70 text-[#246B4A] hover:bg-[#246B4A] hover:text-white transition-colors cursor-pointer"
                                   >
-                                    <span>Chứng minh kiến thức</span>
+                                    <span>Kiểm tra kiến thức</span>
                                   </button>
                                   <span class="system-badge">
                                     {{ group.tasks.length }} nhiệm vụ
@@ -2087,7 +2051,7 @@
                                         appBadge
                                         [variant]="t.status === 'COMPLETED' ? 'success' : t.status === 'OVERDUE' ? 'destructive' : 'secondary'"
                                       >
-                                        {{ t.status }}
+                                        {{ getScheduledTaskStatusLabel(t.status) }}
                                       </span>
                                     </div>
 
@@ -2190,7 +2154,7 @@
         <!-- Hairline divider with text -->
         <div class="modal-divider">
           <div class="divider-line"></div>
-          <span class="divider-text">Hoặc chọn nhanh quỹ giờ mẫu (Preset):</span>
+          <span class="divider-text">Hoặc chọn nhanh quỹ giờ mẫu:</span>
           <div class="divider-line"></div>
         </div>
 

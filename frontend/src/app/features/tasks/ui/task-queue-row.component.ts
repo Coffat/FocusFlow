@@ -202,7 +202,7 @@ import { normalizeTaskResources } from '../../../shared/components/task-resource
             [title]="
               task().is_blocked
                 ? 'Cần hoàn thành nhiệm vụ tiền đề trước khi hoàn tất'
-                : 'Đánh dấu hoàn thành kèm Key Takeaway'
+                : 'Đánh dấu hoàn thành kèm ghi chú rút ra'
             "
             (click)="complete.emit(task())"
             class="px-2 py-1 rounded-md text-xs font-medium text-[var(--on-surface-variant)] hover:text-[var(--on-surface)] hover:bg-[var(--surface-container-low)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors whitespace-nowrap"
@@ -224,8 +224,8 @@ import { normalizeTaskResources } from '../../../shared/components/task-resource
               data-testid="row-mvs-btn"
               [disabled]="launchingMvs()"
               (click)="startMvs.emit(task())"
-              title="Bắt đầu phiên học tối thiểu MVS 10–15 phút để vượt lực cản"
-              aria-label="Bắt đầu phiên học tối thiểu MVS 10–15 phút"
+              title="Bắt đầu phiên học ngắn 10–15 phút để vượt lực cản"
+              aria-label="Bắt đầu phiên học ngắn 10–15 phút"
               class="p-1.5 rounded-md text-[var(--on-surface-variant)] hover:text-[var(--primary)] hover:bg-[var(--surface-container-low)] disabled:opacity-45 cursor-pointer transition-colors"
             >
               <lucide-icon name="zap" [size]="13" aria-hidden="true"></lucide-icon>
@@ -253,7 +253,7 @@ import { normalizeTaskResources } from '../../../shared/components/task-resource
                   ? 'Can thiệp nhiệm vụ đình trệ ' + task().title
                   : 'Dời lịch nhiệm vụ ' + task().title
               "
-              [title]="stalled() ? 'Can thiệp Đình trệ (STALLED)' : 'Dời lịch hoặc đưa về Backlog'"
+              [title]="stalled() ? 'Xử lý nhiệm vụ bị trì hoãn nhiều lần' : 'Dời lịch hoặc đưa vào Hàng chờ'"
               class="p-1.5 rounded-md text-[var(--on-surface-variant)] hover:text-[var(--intelligence)] hover:bg-[var(--surface-container-low)] disabled:opacity-45 cursor-pointer transition-colors"
             >
               <lucide-icon name="calendar" [size]="13" aria-hidden="true"></lucide-icon>

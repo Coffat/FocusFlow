@@ -55,7 +55,7 @@ class HandleGoogleCalendarOAuthCallbackUseCase:
     ) -> CalendarConnectionResponseDTO:
         # Fail closed: require valid HMAC-signed, unexpired, user-bound, one-time OAuth state.
         if not request.state:
-            raise CalendarAuthError("Missing OAuth state parameter.")
+            raise CalendarAuthError("Thiếu tham số xác thực liên kết lịch.")
 
         verified_state = verify_signed_oauth_state(
             state=request.state,
@@ -63,11 +63,13 @@ class HandleGoogleCalendarOAuthCallbackUseCase:
             now=datetime.now(UTC),
         )
         if verified_state.user_id != user_id:
-            raise CalendarAuthError("State mismatch: CSRF or user discrepancy detected.")
+            raise CalendarAuthError("Phiên liên kết lịch không hợp lệ hoặc không khớp người dùng.")
 
         stored_user_id = await self._state_store.consume_nonce(verified_state.nonce)
         if stored_user_id is None or stored_user_id != user_id:
-            raise CalendarAuthError("OAuth state nonce is invalid, expired, or already used.")
+            raise CalendarAuthError(
+                "Phiên liên kết lịch không hợp lệ, đã hết hạn hoặc đã được sử dụng."
+            )
 
         sync_type = verified_state.sync_type
         effective_redirect_uri = verified_state.redirect_uri or self._settings.google_redirect_uri
@@ -75,15 +77,13 @@ class HandleGoogleCalendarOAuthCallbackUseCase:
         # Exchange authorization code for refresh token
         provider_name = self._settings.calendar_provider.strip().lower()
         if provider_name not in ("google", "google_calendar"):
-            raise CalendarAuthError(
-                f"CALENDAR_PROVIDER_NOT_CONFIGURED: Unsupported calendar_provider={self._settings.calendar_provider!r}. Only 'google' is supported."
-            )
+            raise CalendarAuthError("Nhà cung cấp lịch được cấu hình hiện chưa được hỗ trợ.")
         if (
             not self._settings.google_client_id.strip()
             or not self._settings.google_client_secret.strip()
         ):
             raise CalendarAuthError(
-                "CALENDAR_OAUTH_NOT_CONFIGURED: Missing GOOGLE_CLIENT_ID or GOOGLE_CLIENT_SECRET."
+                "Tính năng liên kết Google Calendar chưa được cấu hình trên hệ thống."
             )
 
         token_payload = {
@@ -101,7 +101,7 @@ class HandleGoogleCalendarOAuthCallbackUseCase:
                     resp = await client.post(GOOGLE_TOKEN_URL, data=token_payload)
             if resp.is_error:
                 raise CalendarAuthError(
-                    f"OAuth code exchange failed ({resp.status_code}): {resp.text}"
+                    "Không thể hoàn tất xác thực với Google Calendar. Vui lòng thử lại."
                 )
             data = resp.json()
             refresh_token_opt = data.get("refresh_token")
@@ -114,12 +114,14 @@ class HandleGoogleCalendarOAuthCallbackUseCase:
                     )
                 else:
                     raise CalendarAuthError(
-                        "Google OAuth did not return a refresh token. Re-consent required."
+                        "Google chưa cấp quyền đồng bộ dài hạn. Vui lòng kết nối và cấp quyền lại."
                     )
             else:
                 refresh_token = refresh_token_opt
         except httpx.HTTPError as exc:
-            raise CalendarAuthError(f"HTTP network error exchanging OAuth code: {exc}") from exc
+            raise CalendarAuthError(
+                "Lỗi kết nối mạng khi xác thực với Google Calendar. Vui lòng thử lại sau."
+            ) from exc
 
         encrypted_refresh_token = encrypt_token(
             refresh_token,

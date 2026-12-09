@@ -232,7 +232,7 @@ class UpdateLearnerMemoryUseCase:
             updated = item.reject()
         else:
             if request.value is None:
-                raise ValueError("value is required for edit")
+                raise ValueError("Cần cung cấp nội dung cập nhật cho ghi nhớ.")
             updated = item.edit(request.value)
         await self._repository.save(updated)
         await self._uow.commit()
@@ -246,6 +246,6 @@ class ResetLearnerMemoryUseCase:
 
     async def execute(self, user_id: UUID, *, confirmed: bool) -> None:
         if not confirmed:
-            raise ValueError("explicit confirmation is required")
+            raise ValueError("Cần xác nhận rõ ràng trước khi đặt lại hồ sơ ghi nhớ.")
         await self._repository.reset_profile(user_id)
         await self._uow.commit()

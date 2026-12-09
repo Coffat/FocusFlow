@@ -144,7 +144,9 @@ class DagCycleValidator:
         # 1. Check self-dependencies
         for edge in dependencies:
             if edge.predecessor_id == edge.successor_id:
-                msg = f"Phát hiện phụ thuộc tự thân (self-dependency) tại nhiệm vụ '{edge.predecessor_id}'."
+                node = node_map.get(edge.predecessor_id)
+                label = node.title if node and node.title else "nhiệm vụ này"
+                msg = f"Nhiệm vụ '{label}' không thể tự phụ thuộc vào chính nó."
                 return DagValidationResult(
                     is_valid=False,
                     has_self_dependency=True,
@@ -192,7 +194,7 @@ class DagCycleValidator:
                         node_map[nid].title if nid in node_map and node_map[nid].title else str(nid)
                         for nid in found_cycle
                     )
-                    msg = f"Phát hiện chu trình phụ thuộc (DAG cycle): {readable}."
+                    msg = f"Phát hiện vòng lặp phụ thuộc giữa các nhiệm vụ: {readable}."
                     return DagValidationResult(
                         is_valid=False,
                         has_self_dependency=False,
@@ -282,7 +284,8 @@ class DagCycleValidator:
                 else "DEPENDENCY_TEMPORAL_ORDER_VIOLATION"
             )
             raise DagValidationError(
-                message="; ".join(result.error_messages) or "Vi phạm đồ thị phụ thuộc DAG.",
+                message="; ".join(result.error_messages)
+                or "Thứ tự phụ thuộc giữa các nhiệm vụ không hợp lệ.",
                 code=code,
                 cycle_path=list(result.cycle_path),
             )

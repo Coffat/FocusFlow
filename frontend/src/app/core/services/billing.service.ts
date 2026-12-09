@@ -7,7 +7,6 @@ import type { components } from '../api/schema';
 export type BillingConfigResponseDTO = components['schemas']['BillingConfigResponseDTO'];
 export type BillingPlanDTO = components['schemas']['BillingPlanDTO'];
 export type PaymentMethodConfigDTO = components['schemas']['PaymentMethodConfigDTO'];
-export type BillingWebhookResponseDTO = components['schemas']['BillingWebhookResponseDTO'];
 export type CreateCheckoutRequestDTO = components['schemas']['CreateCheckoutRequestDTO'];
 export type CheckoutResponseDTO = components['schemas']['CheckoutResponseDTO'];
 export type PaymentInstructionsDTO = components['schemas']['PaymentInstructionsDTO'];
@@ -68,14 +67,6 @@ export class BillingService {
   cancelTransaction(transactionId: string): Observable<PaymentTransactionDTO> {
     return this.http.post<PaymentTransactionDTO>(
       API_ENDPOINTS.ACCOUNT_BILLING.CANCEL_TRANSACTION(transactionId),
-      {},
-      { withCredentials: true },
-    );
-  }
-
-  confirmMockCheckout(transactionId: string): Observable<BillingWebhookResponseDTO> {
-    return this.http.post<BillingWebhookResponseDTO>(
-      API_ENDPOINTS.ACCOUNT_BILLING.MOCK_CONFIRM(transactionId),
       {},
       { withCredentials: true },
     );

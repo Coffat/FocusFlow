@@ -1698,7 +1698,7 @@ export class RoadmapService {
         catchError((err: HttpErrorResponse) => {
           const handled = this.handlePlanningConflictError(
             err,
-            'Cần xác nhận phạm vi FIT_CAPACITY hoặc điều chỉnh quỹ thời gian trước khi phê duyệt.'
+            'Cần xác nhận thu gọn phạm vi hoặc điều chỉnh quỹ thời gian trước khi phê duyệt.'
           );
           if (!handled) {
             this.errorMessage.set(
@@ -1730,7 +1730,7 @@ export class RoadmapService {
     this.sseProgress.set({
       stage: 'RESERVED',
       progress: 10,
-      message: 'Đang giữ chỗ hạn ngạch AI và khởi tạo đề xuất lịch học Cấp 2...',
+      message: 'Đang giữ chỗ lượt AI và chuẩn bị đề xuất lịch học chi tiết...',
       retryCount: 0,
       isStreaming: true,
     });
@@ -1741,7 +1741,7 @@ export class RoadmapService {
         catchError((err: HttpErrorResponse) => {
           const handled = this.handlePlanningConflictError(
             err,
-            'Cần phê duyệt phạm vi FIT_CAPACITY hoặc điều chỉnh quỹ thời gian trước khi sinh đề xuất lịch học.'
+            'Cần phê duyệt phạm vi thu gọn hoặc điều chỉnh quỹ thời gian trước khi sinh đề xuất lịch học.'
           );
           const msg = handled
             ? (this.errorMessage() ?? 'Không thể sinh đề xuất lịch học do giới hạn quỹ thời gian.')
@@ -1835,8 +1835,8 @@ export class RoadmapService {
           const failMsg = pickNonEmpty(
             err instanceof Error ? err.message : null,
             mode === 'MILESTONES'
-              ? 'Mất kết nối luồng SSE khi đang sinh cột mốc học tập.'
-              : 'Mất kết nối luồng SSE khi đang sinh đề xuất lịch học.'
+              ? 'Mất kết nối trực tiếp khi đang tạo danh sách chặng học.'
+              : 'Mất kết nối trực tiếp khi đang tạo đề xuất lịch học.'
           );
           this._lastErrorCode.set(
             err instanceof SseStreamError ? err.code : 'SSE_STREAM_DISCONNECTED'
@@ -1961,7 +1961,7 @@ export class RoadmapService {
             detail ? { ...detail, current_draft_proposal: updated } : detail
           );
           if (updated.is_valid) {
-            this.successMessage.set('Đã kiểm định (UC-12) và lưu bản nháp đề xuất lịch học!');
+            this.successMessage.set('Đã kiểm tra và lưu bản nháp đề xuất lịch học!');
           } else {
             this.errorMessage.set(
               'Bản nháp đã lưu nhưng còn vi phạm ràng buộc cứng. Vui lòng xem chi tiết bên dưới.'
@@ -2025,7 +2025,7 @@ export class RoadmapService {
           this.loadRoadmapDetail(roadmapId);
           this.activeStep.set(3);
           this.successMessage.set(
-            'Đã lưu kế hoạch học tập thủ công (UC-09) không tốn hạn ngạch AI!'
+            'Đã lưu kế hoạch học tập thủ công không tốn lượt AI!'
           );
         }),
         catchError((err: HttpErrorResponse) => {
@@ -2179,7 +2179,7 @@ export class RoadmapService {
             this.errorMessage.set(
               this.extractErrorMessage(
                 err,
-                'Lịch chỉ xếp được một phần Roadmap trước deadline. Vui lòng tích xác nhận giữ phần còn lại trong Backlog trước khi áp dụng.'
+                'Lịch chỉ xếp được một phần lộ trình trước hạn chót. Vui lòng tích xác nhận giữ phần còn lại trong Hàng chờ trước khi áp dụng.'
               )
             );
             return of(null);
@@ -2423,7 +2423,7 @@ export class RoadmapService {
         this.loadRoadmapDetail(roadmapId);
       } else {
         this.successMessage.set(
-          'AI đã sinh xong Bản nháp Đề xuất Lịch học (DRAFT) qua cổng kiểm định 3 tầng!'
+          'AI đã tạo xong bản nháp đề xuất lịch học và hoàn tất kiểm tra!'
         );
         this.activeStep.set(3);
         this.loadCurrentProposal(roadmapId);

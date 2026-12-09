@@ -512,7 +512,7 @@ async def test_quota_in_memory_compatibility_and_non_negative_error_message() ->
     with pytest.raises(QuotaExceededException) as exc:
         await adapter.reserve_quota(user_id=uid, operation_type="MILESTONE_GEN", cost=1)
     assert "hiện còn -" not in exc.value.message
-    assert "hiện còn 0 credit" in exc.value.message
+    assert "hiện còn 0 lượt" in exc.value.message
     AIQuotaORM._credit_ledger_by_user.pop(uid, None)
 
 

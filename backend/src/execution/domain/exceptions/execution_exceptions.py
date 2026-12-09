@@ -38,7 +38,7 @@ class TaskBlockedError(ExecutionDomainError):
 class TaskStalledInterventionRequiredError(ExecutionDomainError):
     def __init__(
         self,
-        message: str = "Nhiệm vụ đã dời lịch quá hạn từ 3 lần trở lên (STALLED). Cần chọn phương án can thiệp.",
+        message: str = "Nhiệm vụ đã dời lịch quá hạn từ 3 lần trở lên và cần chọn phương án xử lý.",
     ) -> None:
         super().__init__(message=message, code="TASK_STALLED_INTERVENTION_REQUIRED")
 
@@ -76,7 +76,7 @@ class TaskHasActiveSuccessorsError(ExecutionDomainError):
 class TakeawayValidationFailedError(ExecutionDomainError):
     def __init__(
         self,
-        message: str = "Nội dung Key Takeaway chưa đạt chuẩn tối thiểu (tối thiểu 30 ký tự, 6 từ có nghĩa, không lặp/rác và không sao chép đề bài).",
+        message: str = "Nội dung tổng kết bài học chưa đạt chuẩn tối thiểu (tối thiểu 30 ký tự, 6 từ có nghĩa, không lặp ký tự và không sao chép đề bài).",
         *,
         reasons: list[str] | None = None,
     ) -> None:
@@ -90,7 +90,7 @@ class TakeawayValidationFailedError(ExecutionDomainError):
 class ActiveSessionExistsError(ExecutionDomainError):
     def __init__(
         self,
-        message: str = "Bạn đang có một phiên học khác đang diễn ra (IN_PROGRESS).",
+        message: str = "Bạn đang có một phiên học khác đang diễn ra.",
     ) -> None:
         super().__init__(message=message, code="ACTIVE_SESSION_EXISTS")
 
@@ -98,7 +98,7 @@ class ActiveSessionExistsError(ExecutionDomainError):
 class PendingTakeawayRequiredError(ExecutionDomainError):
     def __init__(
         self,
-        message: str = "Vui lòng bổ sung Key Takeaway cho phiên học bị gián đoạn trước đó trước khi mở phiên mới.",
+        message: str = "Vui lòng bổ sung tóm tắt bài học cho phiên bị gián đoạn trước đó trước khi mở phiên mới.",
         *,
         pending_session_id: str | None = None,
     ) -> None:

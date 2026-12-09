@@ -158,7 +158,8 @@ describe('WorkspaceComponent', () => {
     expect(errorBanner).toBeTruthy();
     expect(errorBanner?.tagName.toLowerCase()).toBe('ff-error-state');
     expect(errorBanner?.textContent).toContain('Không thể đồng bộ dữ liệu phiên học.');
-    expect(errorBanner?.textContent).toContain('EXECUTION_UNAVAILABLE');
+    expect(errorBanner?.textContent).not.toContain('EXECUTION_UNAVAILABLE');
+    expect(errorBanner?.querySelector('[data-testid="ff-error-code-tag"]')).toBeNull();
     expect(errorBanner?.querySelector('[data-testid="ff-error-copy-correlation-btn"]')?.textContent).toContain(
       'corr-ws-503'
     );
@@ -887,12 +888,10 @@ describe('WorkspaceComponent', () => {
     expect(successSpy).toHaveBeenCalledWith('Phiên học đã bắt đầu', 'Chúc bạn tập trung hiệu quả.');
     expect(component.hasPendingChanges()).toBe(true);
 
-    // Attempt switch outside task -> toast warn
+    // Attempting to switch now presents an inline warning without a duplicate toast.
     component.onAttemptSwitchOutsideTask(sampleTask);
-    expect(warnSpy).toHaveBeenCalledWith(
-      'Đang trong phiên tập trung',
-      'Vui lòng hoàn thành hoặc kết thúc phiên hiện tại trước khi chuyển sang nhiệm vụ khác ngoài phiên.'
-    );
+    expect(component.switchTaskWarning()).toContain('Cần hoàn tất hoặc dừng sớm phiên hiện tại');
+    expect(warnSpy).not.toHaveBeenCalled();
 
     // Finalize modal dirty close check
     component.openFinalizeModal(false);
@@ -940,7 +939,7 @@ describe('WorkspaceComponent', () => {
 
     expect(successSpy).toHaveBeenCalledWith(
       'Đã hoàn tất phiên học',
-      'Tiến độ và Key Takeaways của bạn đã được lưu.'
+      'Tiến độ và ghi chú rút ra của bạn đã được lưu.'
     );
   });
 });

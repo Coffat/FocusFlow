@@ -148,7 +148,7 @@ async def get_billing_config() -> BillingConfigResponseDTO:
     return BillingConfigResponseDTO(
         release_mode=capabilities.release_mode,
         checkout_enabled=capabilities.checkout_enabled,
-        mock_confirm_enabled=capabilities.mock_confirm_enabled,
+        mock_confirm_enabled=False,
         provider=capabilities.provider,
         status_message=capabilities.status_message,
         plans=list(BILLING_PLANS),
@@ -159,7 +159,7 @@ async def get_billing_config() -> BillingConfigResponseDTO:
                 enabled=m.enabled,
                 display_name=m.display_name,
                 description=m.description,
-                is_mock=m.is_mock,
+                is_mock=False,
                 disabled_reason=m.disabled_reason,
             )
             for m in capabilities.methods
@@ -298,7 +298,7 @@ async def receive_payos_webhook(
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid PayOS webhook JSON payload",
+            detail="Dữ liệu thông báo thanh toán PayOS không hợp lệ.",
         ) from exc
 
     adapter = get_payos_webhook_adapter()
@@ -355,7 +355,7 @@ async def receive_momo_ipn(
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid MoMo IPN JSON payload",
+            detail="Dữ liệu thông báo thanh toán MoMo không hợp lệ.",
         ) from exc
 
     adapter = get_momo_ipn_adapter()
@@ -472,7 +472,7 @@ async def receive_billing_webhook(
     if not webhook_secret:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Payment webhook signing secret is not configured",
+            detail="Khóa xác thực thông báo thanh toán chưa được cấu hình.",
         )
 
     raw_timestamp = request.headers.get("X-Webhook-Timestamp")
@@ -480,12 +480,12 @@ async def receive_billing_webhook(
     if parsed_timestamp is None or raw_timestamp is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid or missing X-Webhook-Timestamp header",
+            detail="Thiếu hoặc sai định dạng thời gian xác thực thông báo thanh toán.",
         )
     if not _is_webhook_timestamp_fresh(parsed_timestamp):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Webhook timestamp outside allowed freshness window",
+            detail="Thời gian xác thực thông báo thanh toán đã quá hạn cho phép.",
         )
 
     raw_body = await request.body()
@@ -493,7 +493,7 @@ async def receive_billing_webhook(
     if not _verify_webhook_hmac_signature(raw_body, raw_timestamp, signature, webhook_secret):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid or missing webhook signature",
+            detail="Chữ ký xác thực thông báo thanh toán không hợp lệ.",
         )
 
     try:
@@ -502,14 +502,14 @@ async def receive_billing_webhook(
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid webhook payload",
+            detail="Dữ liệu thông báo thanh toán không hợp lệ.",
         ) from exc
 
     txn_ref = payload.transaction_ref or payload.provider_txn_id
     if payload.transaction_id is None and not txn_ref:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="transaction_id or provider_txn_id is required",
+            detail="Thiếu mã giao dịch thanh toán.",
         )
 
     try:
@@ -522,44 +522,6 @@ async def receive_billing_webhook(
             currency=payload.currency,
             payload_user_id=payload.user_id,
             webhook_signature_verified=True,
-        )
-    except InvalidWebhookPayloadError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail=exc.message,
-        ) from exc
-    except PaymentTransactionNotFoundError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=exc.message,
-        ) from exc
-
-
-@router.post(
-    "/mock-confirm/{transaction_id}",
-    response_model=BillingWebhookResponseDTO,
-    status_code=status.HTTP_200_OK,
-    summary="Confirm a local_mock payment transaction in dev/test environments only",
-)
-async def mock_confirm_billing_transaction(
-    transaction_id: UUID,
-    user_id: UUID = Depends(get_current_learner_id),
-    use_case: SettlePaymentTransactionUseCase = Depends(get_settle_payment_transaction_use_case),
-) -> BillingWebhookResponseDTO:
-    capabilities = resolve_billing_capabilities(get_settings())
-    if not capabilities.mock_confirm_enabled:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail=(
-                "Mock payment confirmation (local_mock) is forbidden in FREE_BETA, "
-                "staging/production, and non-mock provider environments"
-            ),
-        )
-
-    try:
-        return await use_case.execute_mock_confirm(
-            transaction_id=transaction_id,
-            expected_user_id=user_id,
         )
     except InvalidWebhookPayloadError as exc:
         raise HTTPException(

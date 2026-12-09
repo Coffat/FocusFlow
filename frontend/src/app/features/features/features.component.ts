@@ -50,68 +50,68 @@ export class FeaturesComponent {
   // Active Scenario Tab Signal
   readonly activeDisciplineTab = signal<DisciplineKey>('thesis');
 
-  // Real Study Workspace Studio Timer Modes (Pomodoro 25/45/90p, MVS 10-15p, Stopwatch)
+  // Real Study Workspace Studio Timer Modes
   readonly timerModes: readonly WorkspaceTimerModeInfo[] = [
     { id: 'pomodoro', label: 'Pomodoro', duration: '25:00', active: true },
-    { id: 'mvs', label: 'MVS', duration: '15:00', active: false },
-    { id: 'stopwatch', label: 'Stopwatch', duration: '00:00', active: false },
+    { id: 'mvs', label: 'Phiên nhanh', duration: '15:00', active: false },
+    { id: 'stopwatch', label: 'Bấm giờ', duration: '00:00', active: false },
   ];
 
-  // 3 Real FocusFlow Scenarios (SRS v1.3+ & StudyScenariosComponent aligned)
+  // 3 Real FocusFlow Scenarios
   readonly disciplinesData: Record<DisciplineKey, DisciplineInfo> = {
     thesis: {
       id: 'thesis',
       tabLabel: 'Đồ án & Nghiên cứu CNTT',
-      badge: 'Hybrid RAG • DAG • Prove Mode',
+      badge: 'Tài liệu cá nhân • Thứ tự logic • Kiểm chứng',
       icon: 'account_tree',
-      title: 'Phân rã đồ án phức tạp thành đồ thị DAG khả thi và chứng minh năng lực thực chứng.',
-      desc: 'Nạp đặc tả SRS, tài liệu PDF/DOCX hoặc URL qua bộ chỉ mục lai pgvector + tsvector (đóng gói an toàn <untrusted_knowledge_context>). Hệ thống kiểm tra 0 chu trình DAG, đối chiếu quỹ giờ Mode B và kích hoạt Prove Mode ở cuối mỗi Milestone.',
+      title: 'Chia nhỏ đồ án phức tạp thành lộ trình khả thi và chứng minh năng lực thực chứng.',
+      desc: 'Tải lên tài liệu đặc tả, PDF/DOCX hoặc liên kết bài giảng của bạn. Hệ thống đảm bảo thứ tự bài học hợp lý, đối chiếu quỹ giờ cố định và mở Chế độ Kiểm chứng ở cuối mỗi cột mốc.',
       highlights: [
-        'Phỏng vấn Pedagogy Grill-Me (0–3 câu hỏi) làm rõ trình độ nền tảng và ràng buộc',
-        'Kiểm tra 0 chu trình DAG qua DagCycleValidator và quy tắc khóa bài học tiên quyết',
-        'Prove Mode đối chiếu Key Takeaways phát hiện điểm mù & Confidence Calibration Gap',
+        'Phỏng vấn mục tiêu (0–3 câu hỏi) làm rõ trình độ nền tảng và ràng buộc thời gian',
+        'Kiểm tra thứ tự học tập chặt chẽ, không đảo ngược bài học tiên quyết',
+        'Chế độ Kiểm chứng đối chiếu ghi chú đúc kết để phát hiện điểm mù & độ lệch tự tin',
       ],
-      codeOrDataTitle: 'roadmap_feasibility.json',
-      codeOrDataBadge: '● Tier 2 Verified',
+      codeOrDataTitle: 'Tóm tắt kiểm tra lộ trình',
+      codeOrDataBadge: '● Đã kiểm duyệt',
       previewType: 'thesis',
-      milestoneTitle: 'Phê duyệt 2 Cấp độ & Feasibility Check',
-      milestoneDesc: 'Chỉ ghi OfficialSchedule khi người học bấm Áp dụng (Apply) từ bản nháp DRAFT.',
+      milestoneTitle: 'Phê duyệt 2 bước & Kiểm tra độ khả thi',
+      milestoneDesc: 'Lịch chính thức chỉ thay đổi khi bạn bấm Áp dụng từ bản nháp đề xuất.',
     },
     certificate: {
       id: 'certificate',
       tabLabel: 'Chứng chỉ & Người đi làm',
-      badge: 'BUSY_PRO • FIT_CAPACITY • MVS',
+      badge: 'Lịch người đi làm • Thu gọn phạm vi • Phiên nhanh',
       icon: 'schedule',
       title: 'Giữ vững tiến độ chứng chỉ dài hạn ngay cả trong những tuần tăng ca bận rộn.',
-      desc: 'Cấu hình nhanh với Preset BUSY_PRO và chế độ FIT_CAPACITY tự thu gọn phạm vi theo quỹ giờ thực tế. Ngày bận chỉ cần 10–15 phút Minimum Viable Session (MVS) để bảo toàn chuỗi kỷ luật mà không gãy lịch.',
+      desc: 'Thiết lập nhanh theo mẫu lịch người đi làm và tùy chọn thu gọn phạm vi vừa quỹ giờ thực tế. Ngày bận chỉ cần 10–15 phút Phiên học tối thiểu giữ nhịp mà không gãy lịch.',
       highlights: [
-        'Tái tối ưu lịch khi đổi giờ rảnh (reoptimize-schedule) tốn 0 AI credit',
-        'Heartbeat 60s & Auto-Recovery bảo toàn phiên MVS >= 10 phút thành PARTIAL_COMPLETED',
-        'Domino Shift tịnh tiến lịch khi Pause/Resume mà không tăng reschedule_count',
+        'Tối ưu lại lịch khi đổi giờ rảnh không tiêu tốn lượt AI',
+        'Tự động lưu mỗi 60s & bảo toàn phiên học dở dang từ 10 phút trở lên',
+        'Tạm dừng và tịnh tiến lịch an toàn mà không tính phạt dời lịch',
       ],
-      codeOrDataTitle: 'workspace_session_spec.json',
-      codeOrDataBadge: '● Heartbeat 60s',
+      codeOrDataTitle: 'Thông số phiên học linh hoạt',
+      codeOrDataBadge: '● Lưu tự động 60s',
       previewType: 'certificate',
       milestoneTitle: 'Bảo Toàn Nhịp Học Không Áp Lực',
-      milestoneDesc: 'TakeawayGuard yêu cầu >= 30 ký tự & >= 6 từ phân biệt với 0 AI credit.',
+      milestoneDesc: 'Ghi chú đúc kết yêu cầu tối thiểu 30 ký tự & 6 từ phân biệt (0 lượt AI).',
     },
     language: {
       id: 'language',
       tabLabel: 'Ngoại ngữ & Tự học Dài hạn',
-      badge: 'Focus Shield • Web Audio • Weekly Review',
+      badge: 'Tập trung sâu • Âm thanh nền • Tổng kết tuần',
       icon: 'psychology',
       title: 'Học sâu theo khung năng lượng sinh học và phản tư định kỳ mỗi tuần.',
-      desc: 'Phân bổ các khối học đòi hỏi tập trung cao vào khung giờ năng lượng HIGH trong Mode B. Kết hợp Study Workspace Studio với 5 kênh âm thanh Web Audio API, Focus Shield chống rời tab và báo cáo Weekly AI Review tổng kết tuần.',
+      desc: 'Phân bổ các bài học đòi hỏi tập trung cao vào khung giờ năng lượng tốt nhất trong ngày. Kết hợp không gian học tập với 5 kênh âm thanh nền, cảnh báo rời tab và Báo cáo tổng kết tuần bằng AI.',
       highlights: [
-        '5 kênh âm thanh tổng hợp Web Audio API (Mưa, Cafe, Brown/Pink Noise, Lò sưởi)',
-        'Focus Shield đếm sao nhãng rời tab, tính Focus Score, hỗ trợ Zen Lock & Parking Lot',
-        'Hồ sơ Người học 4x3 (EXPLICIT / OBSERVED / INFERRED) lưu giữ xuyên suốt nhiều lộ trình',
+        '5 kênh âm thanh nền phát trực tiếp (Mưa, Cafe, Tiếng ồn nâu/hồng, Lò sưởi)',
+        'Lá chắn tập trung đếm lần rời tab, tính Điểm tập trung, hỗ trợ Khóa tĩnh lặng',
+        'Hồ sơ năng lực cá nhân lưu giữ điểm mạnh & thói quen xuyên suốt nhiều lộ trình',
       ],
-      codeOrDataTitle: 'weekly_review_summary.json',
-      codeOrDataBadge: '● SRL Reflection',
+      codeOrDataTitle: 'Báo cáo tổng kết tuần',
+      codeOrDataBadge: '● Tự phản tư',
       previewType: 'language',
-      milestoneTitle: 'Khép Kín Chu Trình Zimmerman SRL',
-      milestoneDesc: 'Đo lường 4 chỉ số: Tổng giờ tập trung, Task Completion, Plan Adherence và WRLS.',
+      milestoneTitle: 'Khép Kín Chu Trình Tự Học Hiệu Quả',
+      milestoneDesc: 'Đo lường 4 chỉ số: Tổng giờ tập trung, Hoàn thành bài học, Bám sát lịch và Phục hồi tuần.',
     },
   };
 

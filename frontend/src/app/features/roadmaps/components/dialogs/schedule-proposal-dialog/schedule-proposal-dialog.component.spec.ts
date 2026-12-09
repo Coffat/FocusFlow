@@ -309,7 +309,7 @@ describe('ScheduleProposalDialogComponent', () => {
     const unschedBox = compiled.querySelector('[data-testid="unscheduled-tasks-warning-box"]');
     expect(unschedBox).toBeTruthy();
     expect(unschedBox?.textContent).toContain('Bài tập nâng cao bị tràn deadline');
-    expect(unschedBox?.textContent).toContain('Backlog');
+    expect(unschedBox?.textContent).toContain('Hàng chờ');
 
     const pendingBadge = compiled.querySelector('[data-testid="judge-status-review-pending-badge"]');
     expect(pendingBadge).toBeTruthy();

@@ -55,7 +55,7 @@ class Roadmap(AggregateRoot):
             self.status = RoadmapStatus(self.status)
         if not self.title or not self.title.strip():
             raise PlanningDomainError(
-                message="Tiêu đề lộ trình (Roadmap.title) không được để trống.",
+                message="Tiêu đề lộ trình không được để trống.",
                 code="INVALID_ROADMAP_TITLE",
             )
         self.title = self.title.strip()
@@ -67,7 +67,7 @@ class Roadmap(AggregateRoot):
             and self.target_date < self.start_date
         ):
             raise PlanningDomainError(
-                message="Ngày đích (target_date) phải lớn hơn hoặc bằng ngày bắt đầu (start_date).",
+                message="Ngày mục tiêu phải sau hoặc bằng ngày bắt đầu.",
                 code="INVALID_ROADMAP_DATE_RANGE",
             )
 

@@ -10,7 +10,7 @@ class DuplicateWeeklyReviewConflictError(Exception):
 
     def __init__(
         self,
-        message: str = "Weekly review for this roadmap and period already exists.",
+        message: str = "Bản tổng kết cho lộ trình và kỳ này đã tồn tại.",
         *,
         existing_review: WeeklyReview | None = None,
     ) -> None:

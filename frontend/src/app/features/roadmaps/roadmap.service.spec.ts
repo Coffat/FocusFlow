@@ -432,7 +432,7 @@ describe('RoadmapService (WBS 6.3 AI Planning & Approval Store)', () => {
     });
 
     expect(service.editableTasks()[0].estimated_minutes).toBe(90);
-    expect(service.successMessage()).toContain('UC-12');
+    expect(service.successMessage()).toBe('Đã kiểm tra và lưu bản nháp đề xuất lịch học!');
   });
 
   it('kiểm soát chặt chẽ cổng Soft Overflow (BUSR-04) trước khi cho phép Apply ScheduleProposal', () => {
@@ -657,7 +657,7 @@ describe('RoadmapService (WBS 6.3 AI Planning & Approval Store)', () => {
     });
 
     expect(service.currentProposal()?.id).toBe('prop-manual-1');
-    expect(service.successMessage()).toContain('UC-09');
+    expect(service.successMessage()).toBe('Đã lưu kế hoạch học tập thủ công không tốn lượt AI!');
 
     // Archive roadmap (UC-10)
     service.archiveRoadmap(mockRoadmap.id);

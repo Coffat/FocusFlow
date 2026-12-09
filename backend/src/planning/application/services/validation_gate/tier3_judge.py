@@ -36,7 +36,7 @@ from src.shared_kernel.config import get_settings
 
 logger = structlog.get_logger(__name__)
 
-TIER3_JUDGE_TIMEOUT_SECONDS: float = 5.0
+TIER3_JUDGE_TIMEOUT_SECONDS: float = 10.0
 DEFAULT_MIN_JUDGE_REMAINING_SECONDS: float = 3.0
 PEDAGOGICAL_JUDGE_RESPONSE_SCHEMA: dict[str, Any] = PedagogicalJudgeLLMOutput.model_json_schema()
 
@@ -134,7 +134,7 @@ async def execute_tier3_pedagogical_judge(
             judge_skipped=True,
             pedagogical_score=None,
             advisory_warnings=[
-                "Tier 3 Pedagogical Judge không còn đủ thời gian trong ngân sách pipeline — trạng thái REVIEW_PENDING."
+                "Chưa thể hoàn tất đánh giá chuyên sâu cho lịch học này — bạn vẫn có thể xem trước và tự điều chỉnh nếu cần."
             ],
             judge_status="REVIEW_PENDING",
         )
@@ -155,7 +155,7 @@ async def execute_tier3_pedagogical_judge(
             judge_skipped=True,
             pedagogical_score=None,
             advisory_warnings=[
-                "Tier 3 Pedagogical Judge không còn thời gian trong ngân sách pipeline — trạng thái REVIEW_PENDING."
+                "Chưa thể hoàn tất đánh giá chuyên sâu cho lịch học này — bạn vẫn có thể xem trước và tự điều chỉnh nếu cần."
             ],
             judge_status="REVIEW_PENDING",
         )
@@ -242,7 +242,7 @@ async def execute_tier3_pedagogical_judge(
                 judge_skipped=True,
                 pedagogical_score=None,
                 advisory_warnings=[
-                    f"Tier 3 Pedagogical Judge quá thời gian chờ ({attempt_timeout:.0f}s) — đã bỏ qua theo cơ chế Fail-Open (ADR-009), trạng thái REVIEW_PENDING."
+                    "Hệ thống chưa kịp đánh giá chất lượng lộ trình — bạn có thể xem lại các buổi học trước khi áp dụng."
                 ],
                 judge_status="REVIEW_PENDING",
                 prompt_tokens=prompt_tokens,
@@ -253,7 +253,7 @@ async def execute_tier3_pedagogical_judge(
             judge_skipped=True,
             pedagogical_score=None,
             advisory_warnings=[
-                "Tier 3 Pedagogical Judge tạm thời không phản hồi — đã bỏ qua theo cơ chế Fail-Open (ADR-009), trạng thái REVIEW_PENDING."
+                "Bộ phận đánh giá chất lượng lộ trình tạm thời chưa phản hồi — bạn có thể kiểm tra lại nội dung trước khi áp dụng."
             ],
             judge_status="REVIEW_PENDING",
             prompt_tokens=prompt_tokens,
@@ -269,7 +269,7 @@ async def execute_tier3_pedagogical_judge(
             judge_skipped=True,
             pedagogical_score=None,
             advisory_warnings=[
-                "Tier 3 Pedagogical Judge thiếu điểm số hợp lệ (score) — đã chuyển sang trạng thái REVIEW_PENDING."
+                "Chưa có kết quả đánh giá chất lượng chi tiết cho đề xuất này — bạn có thể rà soát lại các buổi học trước khi áp dụng."
             ],
             judge_status="REVIEW_PENDING",
             prompt_tokens=prompt_tokens,
@@ -313,17 +313,15 @@ async def execute_tier3_pedagogical_judge(
         sev = str(issue.get("severity") or "").strip().upper()
         if sev in {"CRITICAL", "ERROR", "FAIL"}:
             has_critical_issue = True
-        cat = str(issue.get("category") or "").strip()
         msg = str(issue.get("message") or "").strip()
         if msg:
-            formatted_msg = f"[{cat}] {msg}" if cat and cat not in msg else msg
-            if formatted_msg not in collected_warnings:
-                collected_warnings.append(formatted_msg)
+            if msg not in collected_warnings:
+                collected_warnings.append(msg)
 
     if overall_status == "FAIL" or has_critical_issue or score_int < 60:
         if not collected_warnings:
             collected_warnings.append(
-                f"Điểm thẩm định sư phạm đạt {score_int}/100 (< 60) — cần kiểm tra lại trình tự và độ khó của các bài học."
+                f"Mức độ phù hợp sư phạm hiện đạt {score_int}/100 — bạn nên rà soát lại trình tự và độ khó của các bài học."
             )
         return Tier3JudgeOutcome(
             judge_skipped=False,

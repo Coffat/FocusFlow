@@ -1,0 +1,35 @@
+services:
+  e2e-llm-stub:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: focusflow-e2e-llm-stub
+    restart: unless-stopped
+    entrypoint: []
+    command: ["uvicorn", "e2e_stub.server:app", "--host", "0.0.0.0", "--port", "8090"]
+    volumes:
+      - ./backend/tests/e2e_stub:/app/e2e_stub:ro
+    environment:
+      - PYTHONPATH=/app
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8090/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - focusflow-network
+
+  backend:
+    depends_on:
+      e2e-llm-stub:
+        condition: service_healthy
+    environment:
+      - ENVIRONMENT=development
+      - LLM_PROVIDER=gemini
+      - LLM_BASE_URL=http://e2e-llm-stub:8090
+      - LLM_API_KEY=e2e-stub-key
+      - AI_CONFIG_SOURCE=env
+      - AI_ENABLE_GROUNDED_RESOURCE_SEARCH=false
+      - PAYMENT_PROVIDER=multi
+      - BILLING_RELEASE_MODE=FREE_BETA
+      - CALENDAR_PROVIDER=google

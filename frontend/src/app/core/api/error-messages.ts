@@ -29,7 +29,7 @@ export const ERROR_CODE_MESSAGES_VI: Record<string, string> = {
   SOFT_OVERFLOW_CONFIRMATION_REQUIRED:
     'Lịch học vượt nhẹ khung giờ cuối ngày (tối đa 30 phút). Vui lòng xác nhận trước khi áp dụng.',
   STALLED_TASK_REQUIRES_INTERVENTION:
-    'Công việc này đã bị dời lịch nhiều lần và cần được can thiệp (cam kết lại, chia nhỏ hoặc đưa vào Backlog).',
+    'Công việc này đã bị dời lịch nhiều lần và cần được can thiệp (cam kết lại, chia nhỏ hoặc đưa vào Hàng chờ).',
   TASK_BLOCKED_BY_PREDECESSOR:
     'Công việc này đang bị chặn bởi công việc tiền đề chưa hoàn thành.',
   TASK_WEEKLY_RESCHEDULE_BUDGET_EXCEEDED:
@@ -106,6 +106,10 @@ function isHtmlPayload(value: string): boolean {
   return trimmed.startsWith('<!doctype') || trimmed.startsWith('<html');
 }
 
+function isRawMachineCode(value: string): boolean {
+  return /^[A-Z][A-Z0-9_]{2,}$/.test(value.trim());
+}
+
 function extractBodyMessage(
   errorBody: unknown,
   bodyRecord: Record<string, unknown> | null,
@@ -121,13 +125,13 @@ function extractBodyMessage(
           : isRecord(firstError)
             ? readNonEmptyString(firstError['msg'])
             : null;
-      if (msg) {
+      if (msg && !isRawMachineCode(msg)) {
         return msg.replace(/^Value error,\s*/i, '').trim();
       }
     }
 
     const detailStr = readNonEmptyString(rawDetail);
-    if (detailStr && !isRawAngularHttpMessage(detailStr)) {
+    if (detailStr && !isRawAngularHttpMessage(detailStr) && !isRawMachineCode(detailStr)) {
       return detailStr;
     }
 
@@ -135,19 +139,24 @@ function extractBodyMessage(
       const nestedMsg =
         readNonEmptyString(nestedDetail['message']) ??
         readNonEmptyString(nestedDetail['detail']);
-      if (nestedMsg && !isRawAngularHttpMessage(nestedMsg)) {
+      if (nestedMsg && !isRawAngularHttpMessage(nestedMsg) && !isRawMachineCode(nestedMsg)) {
         return nestedMsg;
       }
     }
 
     const bodyMessage = readNonEmptyString(bodyRecord['message']);
-    if (bodyMessage && !isRawAngularHttpMessage(bodyMessage)) {
+    if (bodyMessage && !isRawAngularHttpMessage(bodyMessage) && !isRawMachineCode(bodyMessage)) {
       return bodyMessage;
     }
   }
 
   const rawStringBody = readNonEmptyString(errorBody);
-  if (rawStringBody && !isRawAngularHttpMessage(rawStringBody) && !isHtmlPayload(rawStringBody)) {
+  if (
+    rawStringBody &&
+    !isRawAngularHttpMessage(rawStringBody) &&
+    !isHtmlPayload(rawStringBody) &&
+    !isRawMachineCode(rawStringBody)
+  ) {
     return rawStringBody;
   }
 

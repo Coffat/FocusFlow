@@ -21,6 +21,7 @@ from src.evaluation.application.prompts import build_evaluation_prompt_registry 
 from src.planning.application.services.roadmap_skills import (  # noqa: E402
     build_planning_prompt_registry,
 )
+from src.shared_kernel.application.admin_ai_probe import build_system_prompt_registry  # noqa: E402
 from src.shared_kernel.application.harness.prompt_registry import PromptRegistry  # noqa: E402
 
 DEFAULT_LOCK_PATH = BACKEND_ROOT / "prompts.lock"
@@ -31,6 +32,7 @@ def build_combined_production_registry() -> PromptRegistry:
     return PromptRegistry.merge(
         build_planning_prompt_registry(),
         build_evaluation_prompt_registry(),
+        build_system_prompt_registry(),
     )
 
 

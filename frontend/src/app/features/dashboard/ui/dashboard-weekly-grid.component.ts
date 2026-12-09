@@ -101,7 +101,7 @@ function formatDayMonth(d: Date): string {
           @if (hasDominoShift()) {
             <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200/80">
               <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
-              Domino Shift Active
+              Lịch đã tự động điều chỉnh
             </span>
           }
         </div>
@@ -113,7 +113,7 @@ function formatDayMonth(d: Date): string {
             class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border border-neutral-200 bg-white text-xs font-medium text-neutral-700 hover:bg-neutral-50 transition-colors no-underline"
           >
             <span class="material-symbols-outlined text-[16px] text-emerald-800">sync</span>
-            <span>Đồng bộ WebCal</span>
+            <span>Đồng bộ lịch ngoài</span>
           </a>
 
           <a
@@ -267,7 +267,7 @@ function formatDayMonth(d: Date): string {
                           } @else if (block.type === 'completed') {
                             <lucide-icon name="check" [size]="13" class="text-emerald-600 stroke-[2.5]" aria-hidden="true" title="Đã hoàn thành"></lucide-icon>
                           } @else if (block.type === 'domino_proposal') {
-                            <lucide-icon name="zap" [size]="12" class="text-amber-600" aria-hidden="true" title="Đề xuất Domino Shift"></lucide-icon>
+                            <lucide-icon name="zap" [size]="12" class="text-amber-600" aria-hidden="true" title="Đề xuất điều chỉnh lịch"></lucide-icon>
                           } @else if (block.type === 'university') {
                             <lucide-icon name="graduation-cap" [size]="12" class="text-neutral-500" aria-hidden="true" title="Lịch cố định / Trường"></lucide-icon>
                           } @else {
@@ -328,7 +328,7 @@ function formatDayMonth(d: Date): string {
 
           <div class="flex items-center gap-1.5">
             <lucide-icon name="zap" [size]="12" class="text-amber-600" aria-hidden="true"></lucide-icon>
-            <span>Đề xuất Domino Shift</span>
+            <span>Đề xuất điều chỉnh lịch</span>
           </div>
 
           <div class="flex items-center gap-1.5">

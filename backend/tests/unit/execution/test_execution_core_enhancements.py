@@ -568,8 +568,8 @@ async def test_batch_move_to_backlog_skips_stalled_and_completed_and_enforces_id
     assert t_valid.scheduled_start is None
     assert t_valid.scheduled_end is None
     assert result.skipped_task_ids == (t_stalled.id, t_completed.id)
-    assert "TASK_STALLED_INTERVENTION_REQUIRED" in result.skipped_reasons[str(t_stalled.id)]
-    assert "INVALID_TASK_STATE" in result.skipped_reasons[str(t_completed.id)]
+    assert "3 lần" in result.skipped_reasons[str(t_stalled.id)]
+    assert "đã hoàn thành hoặc đã hủy" in result.skipped_reasons[str(t_completed.id)]
     assert len(bridge.synced_calls) == 1
     assert bridge.synced_calls[0]["task_id"] == t_valid.id
     assert bridge.synced_calls[0]["scheduled_date"] is None

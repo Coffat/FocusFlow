@@ -11,6 +11,7 @@ from starlette.requests import Request
 from src.account.presentation.auth_router import _is_secure_cookie, logout
 from src.evaluation.presentation.deps import get_current_evaluation_learner_id
 from src.shared_kernel.config import Settings, get_settings
+from src.shared_kernel.infrastructure.security.encryption import generate_fernet_key
 
 
 def test_is_secure_cookie_per_environment() -> None:
@@ -28,6 +29,7 @@ def test_is_secure_cookie_per_environment() -> None:
                 environment=env,
                 debug=False,
                 secret_key="a-very-strong-non-default-secret-key-for-prod-testing-12345",
+                calendar_encryption_key=generate_fernet_key(),
             ),
         ):
             assert _is_secure_cookie() is True
@@ -54,6 +56,7 @@ async def test_logout_revokes_refresh_token_and_deletes_cookies() -> None:
             environment="production",
             debug=False,
             secret_key="a-very-strong-non-default-secret-key-for-prod-testing-12345",
+            calendar_encryption_key=generate_fernet_key(),
         ),
     ):
         result = await logout(
@@ -63,7 +66,7 @@ async def test_logout_revokes_refresh_token_and_deletes_cookies() -> None:
             refresh_token_repo=refresh_repo,
         )
 
-    assert result == {"message": "Logged out successfully."}
+    assert result == {"message": "Đăng xuất thành công."}
     token_provider.hash_token.assert_called_once_with(raw_refresh)
     refresh_repo.revoke_refresh_token.assert_awaited_once_with("hashed_refresh_token_abc")
 
@@ -96,7 +99,7 @@ async def test_logout_succeeds_even_when_redis_unavailable() -> None:
         token_provider=token_provider,
         refresh_token_repo=refresh_repo,
     )
-    assert result == {"message": "Logged out successfully."}
+    assert result == {"message": "Đăng xuất thành công."}
     set_cookie_headers = resp.headers.getlist("set-cookie")
     assert len(set_cookie_headers) == 3
     assert any("access_token=" in h and "Path=/" in h for h in set_cookie_headers)

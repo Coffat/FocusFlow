@@ -55,18 +55,18 @@ export class LandingComponent {
   readonly mobileMenuOpen = signal<boolean>(false);
 
   readonly architectureIntegrations: readonly ArchitectureIntegrationItem[] = [
-    { label: 'Chu trình 6 bước SRL', icon: 'autorenew' },
-    { label: '3-Tier Validation Gate', icon: 'verified_user' },
-    { label: 'RAG Grounding (pgvector)', icon: 'manage_search' },
-    { label: '2-Stage SSE Streaming', icon: 'stream' },
-    { label: 'Google Calendar OAuth2', icon: 'event' },
-    { label: 'WebCal (.ics RFC 5545)', icon: 'rss_feed' },
+    { label: 'Chu trình học tập 6 bước', icon: 'autorenew' },
+    { label: 'Kiểm tra lộ trình 3 lớp', icon: 'verified_user' },
+    { label: 'Bám sát tài liệu cá nhân', icon: 'manage_search' },
+    { label: 'Phản hồi AI trực tiếp', icon: 'stream' },
+    { label: 'Đồng bộ Google Calendar', icon: 'event' },
+    { label: 'Đăng ký lịch WebCal (.ics)', icon: 'rss_feed' },
   ];
 
   readonly testimonials: readonly TestimonialItem[] = [
     {
       quote:
-        'Nhờ tách biệt Lộ trình và Lịch học Mode B, tuần nào đi làm về muộn mình chỉ cần chạy lại tối ưu hóa lịch và xem bản nháp trước khi bấm Áp dụng. Không còn cảnh AI tự ý ép giờ hay phá vỡ thứ tự bài học.',
+        'Nhờ tách biệt Lộ trình và Lịch học theo khung giờ cố định, tuần nào đi làm về muộn mình chỉ cần xếp lại lịch và xem bản nháp trước khi bấm Áp dụng. Không còn cảnh AI tự ý ép giờ hay phá vỡ thứ tự bài học.',
       authorName: 'Đăng Nguyên',
       authorRole: 'Học viên Cao học CNTT • TP.HCM',
       avatarInitials: 'ĐN',
@@ -74,7 +74,7 @@ export class LandingComponent {
     },
     {
       quote:
-        'Những hôm tăng ca chỉ còn đúng 15 phút buổi tối, chế độ Minimum Viable Session giúp mình giữ nhịp học mà không bị đứt quãng, kèm ghi chú Key Takeaways tối thiểu 20 ký tự để chốt lại kiến thức cốt lõi.',
+        'Những hôm tăng ca chỉ còn đúng 15 phút buổi tối, chế độ Phiên học nhanh giúp mình giữ nhịp học mà không bị đứt quãng, kèm ghi chú đúc kết tối thiểu 20 ký tự để chốt lại kiến thức cốt lõi.',
       authorName: 'Thanh Loan',
       authorRole: 'Backend Engineer',
       avatarInitials: 'TL',
@@ -82,7 +82,7 @@ export class LandingComponent {
     },
     {
       quote:
-        'Trước khi cam kết ôn chứng chỉ AWS, Feasibility Check báo thẳng tổng thời lượng đang vượt quỹ giờ rảnh Mode A của mình. Nhờ chỉnh lại phạm vi ngay từ bản nháp, mình đi hết lộ trình đúng hạn.',
+        'Trước khi cam kết ôn chứng chỉ AWS, hệ thống kiểm tra độ khả thi báo thẳng tổng thời lượng đang vượt quỹ giờ rảnh linh hoạt của mình. Nhờ chỉnh lại phạm vi ngay từ bản nháp, mình đi hết lộ trình đúng hạn.',
       authorName: 'Minh Huy',
       authorRole: 'Cloud Solutions Architect',
       avatarInitials: 'MH',

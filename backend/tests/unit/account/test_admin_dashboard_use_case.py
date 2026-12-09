@@ -83,3 +83,33 @@ def test_empty_data_has_null_ratios() -> None:
 def test_invalid_window_rejected() -> None:
     with pytest.raises(ValueError):
         _run(_FakeRepo(), window_days=0)
+
+
+@pytest.mark.asyncio
+async def test_unknown_prices_are_visible_as_incomplete_dashboard_costs() -> None:
+    from unittest.mock import AsyncMock
+
+    repo = _FakeRepo(calls=4)
+    repo.aggregate_ai_usage = AsyncMock(
+        return_value=AIUsageAggregateRecord(
+            total_calls=4,
+            success_calls=4,
+            failed_calls=0,
+            timeout_calls=0,
+            rate_limited_calls=0,
+            prompt_tokens=400,
+            completion_tokens=100,
+            latency_p50_ms=10,
+            latency_p95_ms=20,
+            estimated_cost_usd=1.5,
+            unpriced_calls=2,
+            incomplete_cost_calls=3,
+        )
+    )
+    dto = await AdminGetOperationsDashboardUseCase(repo=repo).execute(
+        acting_user_role="ADMIN", now=NOW
+    )
+    assert dto.ai_usage.cost_completeness_status == "INCOMPLETE_LOWER_BOUND"
+    assert dto.ai_usage.unpriced_calls == 2
+    assert dto.ai_usage.incomplete_cost_calls == 3
+    assert dto.ai_usage.estimated_cost_usd == 1.5

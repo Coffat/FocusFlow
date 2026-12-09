@@ -181,9 +181,7 @@ describe('AnalyticsStore', () => {
     });
 
     expect(store.generateReviewSuccess()).toBe(true);
-    expect(successSpy).toHaveBeenCalledWith(
-      'Đã tạo Đánh giá tuần',
-      'Bản tổng kết tuần mới đã sẵn sàng.'
-    );
+    expect(store.latestReview()?.id).toBe('rev-toast-1');
+    expect(successSpy).not.toHaveBeenCalled();
   });
 });

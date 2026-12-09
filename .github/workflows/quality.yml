@@ -1,4 +1,6 @@
 name: FocusFlow quality
+permissions:
+  contents: read
 on:
   pull_request:
   push:
@@ -7,6 +9,12 @@ on:
 
 jobs:
   backend:
+    env:
+      ENVIRONMENT: test
+      LLM_PROVIDER: gemini
+      PAYMENT_PROVIDER: multi
+      CALENDAR_PROVIDER: google
+      RUN_LIVE_AI_EVALS: '0'
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -36,11 +44,9 @@ jobs:
         working-directory: backend
       - run: bash scripts/quality-gates.sh backend-static
       - run: bash scripts/quality-gates.sh backend-tests
-        env:
-          LLM_PROVIDER: mock
-          PAYMENT_PROVIDER: local_mock
-          CALENDAR_PROVIDER: local_mock
-          RUN_LIVE_AI_EVALS: '0'
+      - name: AI configuration persistence (isolated PostgreSQL schema)
+        run: uv run --extra dev pytest tests/integration/shared_kernel/test_ai_provider_config_postgres.py -q
+        working-directory: backend
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -48,6 +54,10 @@ jobs:
           path: artifacts/quality/
 
   frontend:
+    env:
+      LLM_PROVIDER: gemini
+      PAYMENT_PROVIDER: multi
+      CALENDAR_PROVIDER: google
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -85,18 +95,17 @@ jobs:
         working-directory: frontend
       - run: pnpm exec playwright install --with-deps chromium
         working-directory: frontend
-      - run: docker compose up -d --build
-        env:
-          LLM_PROVIDER: mock
-          PAYMENT_PROVIDER: local_mock
-          CALENDAR_PROVIDER: google
+      - name: Start E2E stack
+        run: |
+          export CALENDAR_ENCRYPTION_KEY="$(python3 -c 'import os,base64; print(base64.urlsafe_b64encode(os.urandom(32)).decode())')"
+          docker compose -f docker-compose.yml -f docker-compose.e2e.yml up -d --build
       - name: Wait for backend and frontend
         run: |
           for attempt in $(seq 1 60); do
             if curl --fail --silent http://127.0.0.1:3000/api/health > /dev/null; then exit 0; fi
             sleep 2
           done
-          docker compose logs backend frontend
+          docker compose -f docker-compose.yml -f docker-compose.e2e.yml logs backend e2e-llm-stub frontend
           exit 1
       - name: Run deterministic E2E suite
         run: pnpm exec playwright test e2e/auth.spec.ts e2e/availability.spec.ts e2e/fit_capacity_scope_approval.spec.ts e2e/p2a-data-consistency.spec.ts e2e/p2b1-study-data-integrity.spec.ts e2e/p2b2b-functional-integration.spec.ts e2e/roadmap-dashboard-sync.spec.ts
@@ -110,5 +119,153 @@ jobs:
         with:
           name: playwright-report
           path: frontend/playwright-report/
-      - run: docker compose down
+      - run: docker compose -f docker-compose.yml -f docker-compose.e2e.yml down
         if: always()
+
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Scan full Git history (redacted report)
+        run: |
+          mkdir -p artifacts/security
+          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.24.2 \
+            git /repo --config /repo/.gitleaks.toml --log-opts=--all --redact \
+            --report-format sarif --report-path /repo/artifacts/security/gitleaks.sarif
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: security-secrets
+          path: artifacts/security/
+
+  dependencies:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: '3.12'
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.33.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - run: mkdir -p artifacts/security
+      - name: Python dependency audit
+        working-directory: backend
+        run: |
+          uv export --frozen --no-dev --no-emit-project --no-hashes > ../artifacts/security/requirements.txt
+          uvx pip-audit -r ../artifacts/security/requirements.txt --format json --output ../artifacts/security/pip-audit.json
+      - name: Frontend dependency audit
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: pnpm audit --prod --audit-level=high --json > ../artifacts/security/pnpm-audit.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: security-dependencies
+          path: artifacts/security/
+
+  duplication:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Report duplication (reference target 3%, advisory)
+        run: npx --yes jscpd@4.0.5 frontend/src backend/src --reporters json,html --output artifacts/duplication --exitCode 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: duplication
+          path: artifacts/duplication/
+
+  build-images:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: backend
+            context: backend
+            file: backend/Dockerfile
+          - name: frontend
+            context: frontend
+            file: frontend/Dockerfile.prod
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          load: true
+          tags: focusflow-${{ matrix.name }}:ci
+          labels: |
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+      - name: Scan image before publication
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: focusflow-${{ matrix.name }}:ci
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: '1'
+          format: json
+          output: trivy-${{ matrix.name }}.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: security-image-${{ matrix.name }}
+          path: trivy-${{ matrix.name }}.json
+      - name: Save the scanned image
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: docker save focusflow-${{ matrix.name }}:ci -o /tmp/image.tar
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          name: image-${{ matrix.name }}
+          path: /tmp/image.tar
+          retention-days: 2
+
+  publish-images:
+    needs: [backend, frontend, e2e, secrets, dependencies, duplication, build-images]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        name: [backend, frontend]
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: image-${{ matrix.name }}
+          path: /tmp/scanned-image
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish the exact scanned image with traceable tags
+        env:
+          OWNER: ${{ github.repository_owner }}
+          COMPONENT: ${{ matrix.name }}
+        run: |
+          image="ghcr.io/${OWNER,,}/focusflow-$COMPONENT"
+          tag="sha-${GITHUB_SHA:0:12}"
+          docker load -i /tmp/scanned-image/image.tar
+          docker tag "focusflow-$COMPONENT:ci" "$image:$tag"
+          docker tag "focusflow-$COMPONENT:ci" "$image:staging"
+          docker push "$image:$tag"
+          docker push "$image:staging"
+          echo "Published $image:$tag from $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"

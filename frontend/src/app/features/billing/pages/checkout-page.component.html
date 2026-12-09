@@ -67,7 +67,7 @@
           Thanh Toán Nâng Cấp Gói Premium
         </h1>
         <p class="text-xs sm:text-sm text-[var(--on-surface-variant)] max-w-2xl">
-          Mở khóa 300 lượt AI/tháng, tối đa 15 lộ trình ACTIVE, Prove Mode &amp; Weekly AI Review. Mọi giao dịch được xác thực chữ ký điện tử trực tiếp với cổng thanh toán.
+          Mở khóa 300 lượt AI/tháng, tối đa 15 lộ trình đang học, kiểm tra kiến thức &amp; tổng kết tuần với AI. Mọi giao dịch được xác thực chữ ký điện tử trực tiếp với cổng thanh toán.
         </p>
       </div>
       <div class="flex items-center gap-2 text-xs text-[var(--on-surface-variant)]">
@@ -111,29 +111,30 @@
         <span>Đang tải thông tin gói dịch vụ và cổng thanh toán...</span>
       </div>
     } @else if (store.config() && !store.checkoutEnabled()) {
-      <!-- Honest FREE_BETA / Unavailable Banner -->
-      <section class="p-6 sm:p-8 rounded-2xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] space-y-4">
+      <!-- Honest Unavailable Banner with actions INSIDE ff-alert-banner -->
+      <section class="p-6 sm:p-8 rounded-2xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)]">
         <ff-alert-banner
           data-testid="checkout-unavailable-banner"
           severity="info"
-          [title]="'Cổng thanh toán hiện chưa mở (' + (store.config()?.release_mode ?? '') + ')'"
+          title="Tính năng nâng cấp hiện chưa mở"
           [message]="store.config()?.status_message || 'Cổng thanh toán hiện chưa khả dụng.'"
-        />
-        <div class="flex flex-wrap items-center gap-3 pt-1">
+        >
           <a
+            ffAlertActions
             routerLink="/dashboard"
-            class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-semibold bg-[var(--primary)] text-[var(--on-primary)] hover:bg-[var(--primary-container)] transition-colors no-underline"
+            class="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold bg-[var(--primary)] text-[var(--on-primary)] hover:bg-[var(--primary-container)] transition-colors no-underline"
           >
             <span>Về Bảng điều khiển</span>
           </a>
           <a
+            ffAlertActions
             routerLink="/settings"
             [queryParams]="{ tab: 'ai' }"
-            class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-semibold border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-[var(--on-surface)] hover:border-[var(--primary)] transition-colors no-underline"
+            class="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-[var(--on-surface)] hover:border-[var(--primary)] transition-colors no-underline"
           >
             <span>Xem hạn ngạch &amp; lịch sử</span>
           </a>
-        </div>
+        </ff-alert-banner>
       </section>
     } @else {
       <!-- Error Alert -->
@@ -632,19 +633,6 @@
                     <span class="w-3.5 h-3.5 border-2 border-[var(--outline-variant)] border-t-[var(--primary)] rounded-full animate-spin shrink-0"></span>
                     <span>Đang tự động kiểm tra xác nhận thanh toán từ hệ thống (mỗi 4 giây)...</span>
                   </div>
-
-                  <!-- Mock Dev Confirm Action -->
-                  @if (tx.is_mock_provider && store.mockConfirmEnabled()) {
-                    <button
-                      type="button"
-                      data-testid="checkout-mock-confirm-btn"
-                      [disabled]="store.mockConfirming()"
-                      (click)="store.confirmMockPayment()"
-                      class="w-full py-2.5 px-4 rounded-full text-xs font-semibold bg-[var(--primary-container)] text-[var(--on-primary)] hover:bg-[var(--primary)] transition-colors cursor-pointer disabled:opacity-50"
-                    >
-                      {{ store.mockConfirming() ? 'Đang xác nhận giao dịch...' : 'Xác nhận thanh toán (Mock)' }}
-                    </button>
-                  }
 
                   <!-- Cancel Pending Order -->
                   <button

@@ -63,7 +63,14 @@ def _create_calendar_connection_query(
                 f"CALENDAR_PROVIDER_NOT_CONFIGURED: Unsupported calendar_provider={settings.calendar_provider!r}. Only 'google' is supported.",
                 code="CALENDAR_PROVIDER_NOT_CONFIGURED",
             )
-        calendar_provider = GoogleCalendarAdapter(settings=settings)
+        env_name = settings.environment.strip().lower()
+        if (
+            env_name in {"development", "dev", "test", "local"}
+            and not settings.calendar_encryption_key.strip()
+        ):
+            calendar_provider = None
+        else:
+            calendar_provider = GoogleCalendarAdapter(settings=settings)
     repo = SqlAlchemyCalendarConnectionRepository(session)
     return SqlAlchemyCalendarConnectionQueryAdapter(
         repository=repo,

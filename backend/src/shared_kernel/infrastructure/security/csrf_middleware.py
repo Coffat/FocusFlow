@@ -215,13 +215,13 @@ class CSRFProtectionMiddleware:
         if any(value == "cross-site" for value in sec_fetch_site_values):
             return (
                 "sec_fetch_site_cross_site",
-                "Cross-site state-changing request rejected by CSRF protection.",
+                "Yêu cầu thay đổi dữ liệu từ nguồn ngoài đã bị từ chối bởi cơ chế bảo vệ CSRF.",
             )
 
         if len(origin_values) > 1:
             return (
                 "multiple_origin_headers",
-                "Multiple Origin headers are not permitted.",
+                "Yêu cầu không hợp lệ do chứa nhiều header nguồn (Origin).",
             )
 
         if len(origin_values) == 1:
@@ -229,14 +229,14 @@ class CSRFProtectionMiddleware:
             if normalized_origin is None or normalized_origin not in trusted_origins:
                 return (
                     "untrusted_origin",
-                    "Untrusted or invalid Origin header.",
+                    "Nguồn gửi yêu cầu không hợp lệ hoặc chưa được tin cậy.",
                 )
             return None
 
         if len(referer_values) > 1:
             return (
                 "multiple_referer_headers",
-                "Multiple Referer headers are not permitted.",
+                "Yêu cầu không hợp lệ do chứa nhiều header Referer.",
             )
 
         if len(referer_values) == 1:
@@ -244,11 +244,11 @@ class CSRFProtectionMiddleware:
             if referer_origin is None or referer_origin not in trusted_origins:
                 return (
                     "untrusted_referer",
-                    "Untrusted or invalid Referer header.",
+                    "Trang giới thiệu nguồn không hợp lệ hoặc chưa được tin cậy.",
                 )
             return None
 
         return (
             "missing_origin_and_referer",
-            "Missing Origin or Referer header on cookie-authenticated request.",
+            "Thiếu thông tin xác thực nguồn gửi cho phiên đăng nhập hiện tại.",
         )

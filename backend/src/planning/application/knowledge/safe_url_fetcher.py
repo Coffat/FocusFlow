@@ -91,13 +91,13 @@ class SafeUrlFetcher:
     @classmethod
     def _validate_ip_address(cls, address: str) -> ipaddress.IPv4Address | ipaddress.IPv6Address:
         if "%" in address:
-            raise UnsafeUrlError("URL trỏ đến mạng nội bộ, loopback hoặc link-local")
+            raise UnsafeUrlError("URL trỏ đến địa chỉ mạng nội bộ hoặc riêng tư không được phép")
         try:
             ip = ipaddress.ip_address(address)
         except ValueError as exc:
             raise UnsafeUrlError("Địa chỉ IP nguồn học liệu không hợp lệ") from exc
         if not cls._is_public_ip(ip):
-            raise UnsafeUrlError("URL trỏ đến mạng nội bộ, loopback hoặc link-local")
+            raise UnsafeUrlError("URL trỏ đến địa chỉ mạng nội bộ hoặc riêng tư không được phép")
         return ip
 
     @staticmethod
@@ -132,17 +132,17 @@ class SafeUrlFetcher:
             raise UnsafeUrlError("Cổng URL không hợp lệ")
         host = parsed.hostname
         if "%" in host:
-            raise UnsafeUrlError("URL trỏ đến mạng nội bộ, loopback hoặc link-local")
+            raise UnsafeUrlError("URL trỏ đến địa chỉ mạng nội bộ hoặc riêng tư không được phép")
         normalized_host = host.rstrip(".").lower()
         if (
             not normalized_host
             or normalized_host == "localhost"
             or normalized_host.endswith(".localhost")
         ):
-            raise UnsafeUrlError("URL trỏ đến mạng nội bộ, loopback hoặc link-local")
+            raise UnsafeUrlError("URL trỏ đến địa chỉ mạng nội bộ hoặc riêng tư không được phép")
         literal_ip = cls._parse_ip_literal(host)
         if literal_ip is not None and not cls._is_public_ip(literal_ip):
-            raise UnsafeUrlError("URL trỏ đến mạng nội bộ, loopback hoặc link-local")
+            raise UnsafeUrlError("URL trỏ đến địa chỉ mạng nội bộ hoặc riêng tư không được phép")
         return host, port
 
     @classmethod
@@ -158,7 +158,9 @@ class SafeUrlFetcher:
         literal_ip = cls._parse_ip_literal(host)
         if literal_ip is not None:
             if not cls._is_public_ip(literal_ip):
-                raise UnsafeUrlError("URL trỏ đến mạng nội bộ, loopback hoặc link-local")
+                raise UnsafeUrlError(
+                    "URL trỏ đến địa chỉ mạng nội bộ hoặc riêng tư không được phép"
+                )
             pinned_ip = str(literal_ip)
         else:
             try:
@@ -257,7 +259,7 @@ class SafeUrlFetcher:
                             continue
                         if response.status_code >= 400:
                             raise SafeUrlFetchError(
-                                f"Nguồn URL trả về mã lỗi HTTP {response.status_code}"
+                                "Không thể tải nội dung từ liên kết này (máy chủ từ chối hoặc không tìm thấy trang)."
                             )
                         content_type = self._validate_response_content_type(
                             response.headers.get("content-type", "application/octet-stream")

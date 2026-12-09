@@ -326,7 +326,7 @@ class ArchiveRoadmapUseCase:
 class PauseRoadmapUseCase:
     """Pause an ACTIVE Roadmap (`ACTIVE -> PAUSED`), run Domino Shift, and log event (`UC-22`, `BUSR-07`)."""
 
-    DEFAULT_PAUSE_REASON = "Tạm dừng lộ trình học tập theo yêu cầu người học (UC-22)"
+    DEFAULT_PAUSE_REASON = "Tạm dừng lộ trình học tập theo yêu cầu của bạn"
 
     def __init__(
         self,
@@ -388,17 +388,13 @@ class PauseRoadmapUseCase:
         if effective_start_date < learner_local_today:
             raise PlanningDomainError(
                 message=(
-                    "Ngày bắt đầu tạm dừng (pause_start_date) không được nhỏ hơn "
-                    "ngày hiện tại theo múi giờ người học."
+                    "Ngày bắt đầu tạm dừng không được nhỏ hơn ngày hiện tại theo múi giờ của bạn."
                 ),
                 code="INVALID_PAUSE_DATE_RANGE",
             )
         if effective_end_date < effective_start_date:
             raise PlanningDomainError(
-                message=(
-                    "Ngày kết thúc tạm dừng (pause_end_date) phải lớn hơn hoặc bằng "
-                    "ngày bắt đầu (pause_start_date)."
-                ),
+                message=("Ngày kết thúc tạm dừng phải lớn hơn hoặc bằng ngày bắt đầu tạm dừng."),
                 code="INVALID_PAUSE_DATE_RANGE",
             )
 
@@ -555,7 +551,7 @@ class ListScheduleChangesUseCase:
         if roadmap_id is not None:
             roadmap = await self._roadmap_repo.get_by_id_for_user(roadmap_id, user_id)
             if roadmap is None:
-                raise RoadmapNotFoundError(roadmap_id)
+                raise RoadmapNotFoundError()
             roadmap_titles: dict[UUID, str] = {roadmap.id: roadmap.title}
         else:
             roadmaps = await self._roadmap_repo.list_by_user_id(user_id)
@@ -780,8 +776,8 @@ class ResumeRoadmapUseCase:
                     schedule_id=schedule.id if schedule is not None else None,
                     trigger_type="DOMINO_SHIFT",
                     reason=(
-                        f"Kích hoạt lại lộ trình ({summary.mode}) và điều chỉnh Domino Shift "
-                        f"{summary.affected_tasks_count} nhiệm vụ không tăng reschedule_count (UC-22)"
+                        f"Tiếp tục lộ trình học và tự động dời lịch cho "
+                        f"{summary.affected_tasks_count} nhiệm vụ"
                     ),
                     affected_tasks_count=summary.affected_tasks_count,
                     total_shifted_minutes=summary.total_shifted_minutes,

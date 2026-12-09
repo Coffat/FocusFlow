@@ -82,6 +82,7 @@ from src.shared_kernel.application.harness.workflow_port import WorkflowReposito
 from src.shared_kernel.application.llm_port import LLMProviderPort
 from src.shared_kernel.application.uow import AsyncUnitOfWork
 from src.shared_kernel.config import get_settings
+from src.shared_kernel.domain.model_pricing import ModelPricingOverride
 from src.shared_kernel.infrastructure.database.session import (
     async_session_factory,
     get_async_session,
@@ -91,7 +92,6 @@ from src.shared_kernel.infrastructure.external_ai.circuit_breaker import (
     wrap_with_circuit_breaker,
 )
 from src.shared_kernel.infrastructure.external_ai.litellm_adapter import LiteLLMAdapter
-from src.shared_kernel.infrastructure.external_ai.mock_llm_adapter import MockLLMAdapter
 from src.shared_kernel.infrastructure.outbox.repository import SqlAlchemyOutboxRepository
 from src.shared_kernel.infrastructure.workflow.repository import SqlAlchemyWorkflowRepository
 
@@ -164,11 +164,13 @@ def get_evaluation_planning_bridge(
     return create_planning_execution_bridge(session)
 
 
-def get_evaluation_llm_provider() -> LLMProviderPort:
-    settings = get_settings()
-    if settings.llm_provider.strip().lower() in {"mock", "local_mock"}:
-        return MockLLMAdapter()
-    provider: LLMProviderPort = LiteLLMAdapter()
+async def get_evaluation_llm_provider() -> LLMProviderPort:
+    from src.shared_kernel.infrastructure.external_ai.provider_config_runtime import (
+        resolve_llm_settings,
+    )
+
+    settings = await resolve_llm_settings(get_settings())
+    provider: LLMProviderPort = LiteLLMAdapter(settings=settings)
     if not settings.ai_circuit_breaker_enabled:
         return provider
     return wrap_with_circuit_breaker(provider, provider_name="litellm")
@@ -281,6 +283,7 @@ class _AutonomousEvaluationQuotaFacade(QuotaFacadePort):
         attempt_no: int = 1,
         idempotency_key: str | None = None,
         reservation_id: UUID | None = None,
+        pricing_override: ModelPricingOverride | None = None,
     ) -> Any:
         async with async_session_factory() as session:
             facade = create_quota_facade(session)
@@ -289,6 +292,7 @@ class _AutonomousEvaluationQuotaFacade(QuotaFacadePort):
                 action_type=action_type,
                 requested_model=requested_model,
                 resolved_model=resolved_model,
+                pricing_override=pricing_override,
                 prompt_tokens=prompt_tokens,
                 completion_tokens=completion_tokens,
                 thinking_tokens=thinking_tokens,
@@ -343,21 +347,24 @@ async def get_current_evaluation_learner_id(
     token = bearer.credentials if bearer else request.cookies.get("access_token")
     if not token:
         raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required"
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Vui lòng đăng nhập để tiếp tục.",
         )
     try:
         settings = get_settings()
         payload = jwt.decode(token, settings.secret_key, algorithms=[settings.jwt_algorithm])
         if payload.get("type") != "access":
-            raise HTTPException(status_code=401, detail="Invalid token")
+            raise HTTPException(status_code=401, detail="Phiên đăng nhập không hợp lệ.")
         user_id = UUID(str(payload["sub"]))
     except ExpiredSignatureError as exc:
-        raise HTTPException(status_code=401, detail="Token expired") from exc
+        raise HTTPException(
+            status_code=401, detail="Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại."
+        ) from exc
     except (PyJWTError, KeyError, ValueError) as exc:
-        raise HTTPException(status_code=401, detail="Invalid token") from exc
+        raise HTTPException(status_code=401, detail="Phiên đăng nhập không hợp lệ.") from exc
     user = await users.get_user_by_id(user_id)
     if user is None:
-        raise HTTPException(status_code=401, detail="User not found")
+        raise HTTPException(status_code=401, detail="Không tìm thấy tài khoản người dùng.")
     return user_id
 
 
@@ -371,7 +378,7 @@ async def get_current_evaluation_admin_user(
     if not token:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication required",
+            detail="Vui lòng đăng nhập để tiếp tục.",
         )
     try:
         settings = get_settings()
@@ -379,30 +386,30 @@ async def get_current_evaluation_admin_user(
         if payload.get("type") != "access":
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Invalid token",
+                detail="Phiên đăng nhập không hợp lệ.",
             )
         user_id = UUID(str(payload["sub"]))
     except ExpiredSignatureError as exc:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Token expired",
+            detail="Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.",
         ) from exc
     except (PyJWTError, KeyError, ValueError) as exc:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid token",
+            detail="Phiên đăng nhập không hợp lệ.",
         ) from exc
 
     user = await users.get_user_by_id(user_id)
     if user is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="User not found",
+            detail="Không tìm thấy tài khoản người dùng.",
         )
     if user.is_locked:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Account is locked",
+            detail="Tài khoản đã bị khóa.",
         )
     if user.role.upper() != "ADMIN":
         emit_audit_event(
@@ -415,7 +422,7 @@ async def get_current_evaluation_admin_user(
         )
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Admin privileges required",
+            detail="Bạn cần quyền quản trị viên để truy cập tính năng này.",
         )
     return user
 

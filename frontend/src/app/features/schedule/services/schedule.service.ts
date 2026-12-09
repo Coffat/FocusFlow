@@ -1,8 +1,9 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { API_ENDPOINTS } from '../../../core/constants/api-endpoints';
 import { normalizeApiError } from '../../../core/api/error-messages';
+import { SKIP_GLOBAL_ERROR_TOAST } from '../../../core/interceptors/error.interceptor';
 import {
   BatchBacklogRequest,
   BatchBacklogResponse,
@@ -32,9 +33,9 @@ const SCHEDULE_EXTRA_ENDPOINTS = {
 
 const DOMAIN_ERROR_MESSAGES_VI: Readonly<Record<string, string>> = {
   SOFT_OVERFLOW_CONFIRMATION_REQUIRED:
-    'Phát sinh cảnh báo Soft Overflow (≤ 30 phút ở phiên cuối ngày). Vui lòng xem chi tiết và tích xác nhận để hoàn tất Domino Shift.',
+    'Phát sinh cảnh báo nới thêm ≤ 30 phút ở phiên cuối ngày. Vui lòng xem chi tiết và tích xác nhận để hoàn tất tự động điều chỉnh lịch.',
   ACTIVE_STUDY_SESSION_BLOCKS_PAUSE:
-    'Không thể tạm dừng vì lộ trình đang có phiên học diễn ra (IN_PROGRESS). Hãy kết thúc phiên học hiện tại trước.',
+    'Không thể tạm dừng vì lộ trình đang có phiên học đang diễn ra. Hãy kết thúc phiên học hiện tại trước.',
   ACTIVE_ROADMAP_LIMIT_EXCEEDED:
     'Bạn đã đạt giới hạn số lộ trình đang hoạt động cùng lúc theo gói tài khoản hiện tại.',
   INVALID_ROADMAP_STATE_TRANSITION:
@@ -61,7 +62,7 @@ function parseSoftOverflowWarnings(raw: unknown): SoftOverflowWarningSchema[] {
     const message =
       typeof rec['message'] === 'string' && rec['message'].trim()
         ? rec['message'].trim()
-        : `Tràn khung giờ +${overflowMinutes} phút (Soft Overflow ≤ 30 phút).`;
+        : `Tràn khung giờ +${overflowMinutes} phút (nới thêm ≤ 30 phút cuối ngày).`;
     result.push({
       task_index: taskIndex,
       task_title: taskTitle,
@@ -150,6 +151,10 @@ export function parseScheduleApiError(
 export class ScheduleService {
   private readonly http = inject(HttpClient);
 
+  private skipToastContext(): HttpContext {
+    return new HttpContext().set(SKIP_GLOBAL_ERROR_TOAST, true);
+  }
+
   getWeeklySchedule(
     weekStart?: string | null,
     roadmapId?: string | null
@@ -165,18 +170,21 @@ export class ScheduleService {
     return this.http.get<WeeklyScheduleResponse>(API_ENDPOINTS.TASKS.SCHEDULE_WEEK, {
       params,
       withCredentials: true,
+      context: this.skipToastContext(),
     });
   }
 
   rescheduleTask(taskId: string, payload: RescheduleTaskRequest): Observable<TaskResponse> {
     return this.http.post<TaskResponse>(API_ENDPOINTS.TASKS.RESCHEDULE(taskId), payload, {
       withCredentials: true,
+      context: this.skipToastContext(),
     });
   }
 
   batchMoveToBacklog(payload: BatchBacklogRequest): Observable<BatchBacklogResponse> {
     return this.http.post<BatchBacklogResponse>(SCHEDULE_EXTRA_ENDPOINTS.BATCH_BACKLOG, payload, {
       withCredentials: true,
+      context: this.skipToastContext(),
     });
   }
 
@@ -187,7 +195,7 @@ export class ScheduleService {
     return this.http.post<DominoShiftRoadmapResponse>(
       API_ENDPOINTS.ROADMAPS.PAUSE(roadmapId),
       payload,
-      { withCredentials: true }
+      { withCredentials: true, context: this.skipToastContext() }
     );
   }
 
@@ -198,7 +206,7 @@ export class ScheduleService {
     return this.http.post<DominoShiftRoadmapResponse>(
       API_ENDPOINTS.ROADMAPS.RESUME(roadmapId),
       payload,
-      { withCredentials: true }
+      { withCredentials: true, context: this.skipToastContext() }
     );
   }
 
@@ -206,7 +214,7 @@ export class ScheduleService {
     return this.http.post<ScheduleProposalResponse>(
       API_ENDPOINTS.ROADMAPS.REOPTIMIZE_SCHEDULE(roadmapId),
       {},
-      { withCredentials: true }
+      { withCredentials: true, context: this.skipToastContext() }
     );
   }
 
@@ -214,7 +222,7 @@ export class ScheduleService {
     return this.http.post<SseJobTicketResponse>(
       API_ENDPOINTS.ROADMAPS.OVERDUE_REVISE(roadmapId),
       {},
-      { withCredentials: true }
+      { withCredentials: true, context: this.skipToastContext() }
     );
   }
 
@@ -239,6 +247,7 @@ export class ScheduleService {
     return this.http.get(SCHEDULE_EXTRA_ENDPOINTS.EXPORT_ICS, {
       responseType: 'blob',
       withCredentials: true,
+      context: this.skipToastContext(),
     });
   }
 
@@ -252,13 +261,14 @@ export class ScheduleService {
     return this.http.post<WebcalRotateResponseDTO>(
       API_ENDPOINTS.CALENDAR.WEBCAL_ROTATE,
       {},
-      { withCredentials: true }
+      { withCredentials: true, context: this.skipToastContext() }
     );
   }
 
   revokeWebcalToken(): Observable<WebcalRevokeResponseDTO> {
     return this.http.delete<WebcalRevokeResponseDTO>(API_ENDPOINTS.CALENDAR.WEBCAL_REVOKE, {
       withCredentials: true,
+      context: this.skipToastContext(),
     });
   }
 
@@ -270,6 +280,7 @@ export class ScheduleService {
     };
     return this.http.post<StudySessionResponse>(API_ENDPOINTS.SESSIONS.START, payload, {
       withCredentials: true,
+      context: this.skipToastContext(),
     });
   }
 }

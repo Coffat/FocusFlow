@@ -81,9 +81,6 @@ import {
               <lucide-icon name="alert-triangle" [size]="13" aria-hidden="true"></lucide-icon>
               <span>{{ err.message }}</span>
             </div>
-            @if (err.code) {
-              <div class="ff-tabular text-[11px] opacity-80">Mã lỗi: {{ err.code }}</div>
-            }
           </div>
         }
 
@@ -211,7 +208,7 @@ import {
               @if (!isEditMode()) {
                 <div class="space-y-1">
                   <label for="task-form-date" class="block text-xs font-semibold text-[var(--on-surface)]">
-                    Ngày học (để trống = Backlog)
+                    Ngày học (để trống = Hàng chờ)
                   </label>
                   <input
                     id="task-form-date"
@@ -275,7 +272,7 @@ import {
                   class="mt-0.5 h-4 w-4 accent-[var(--primary)]"
                 />
                 <span class="leading-snug">
-                  Xác nhận cho phép <strong>Soft Overflow (&le; 30 phút)</strong> vượt khung giờ rảnh trong ngày nếu cần (BUSR-04).
+                  Xác nhận cho phép <strong>nới thêm tối đa 30 phút cuối ngày</strong> nếu khung giờ vượt nhẹ quỹ giờ rảnh.
                 </span>
               </label>
             }

@@ -28,7 +28,6 @@ from src.account.infrastructure.adapters.momo_payment_adapter import (
 from src.account.infrastructure.adapters.payment_gateway_registry import (
     ConfiguredPaymentGatewayRegistry,
 )
-from src.account.infrastructure.adapters.payment_provider_adapter import LocalMockPaymentAdapter
 from src.account.infrastructure.adapters.payos_payment_adapter import (
     PayOSPaymentAdapter,
     compute_payos_request_signature,
@@ -39,6 +38,7 @@ from src.account.infrastructure.adapters.vnpay_payment_adapter import (
     compute_vnpay_signature,
 )
 from src.shared_kernel.config import Settings
+from tests.helpers.payment_stubs import FakePaymentGateway, FakePaymentGatewayRegistry
 
 _SAFE_JWT = "unit_test_jwt_secret_key_64_chars_long_1234567890abcdef1234567890"
 _TXN_ID = UUID("0196d1e2-1111-7222-8333-444455556666")
@@ -53,7 +53,8 @@ def _live_multi_settings(**overrides: Any) -> Settings:
         "debug": False,
         "billing_release_mode": "PAID_ENABLED",
         "payment_provider": "multi",
-        "calendar_provider": "local_mock",
+        "calendar_provider": "google",
+        "calendar_encryption_key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
         "secret_key": _SAFE_JWT,
         "app_public_api_url": "https://api.focusflow.vn",
         "payos_base_url": "https://api-merchant.payos.vn",
@@ -419,18 +420,11 @@ async def test_vnpay_create_checkout_timezone_hmac512_and_verify_ipn() -> None:
 
 
 @pytest.mark.asyncio
-async def test_local_mock_adapter_and_gateway_registry() -> None:
-    dev_mock_settings = Settings(
-        _env_file=None,
-        environment="test",
-        billing_release_mode="PAID_ENABLED",
-        payment_provider="local_mock",
-        secret_key=_SAFE_JWT,
-    )
-    mock_registry = ConfiguredPaymentGatewayRegistry(dev_mock_settings)
+async def test_fake_gateway_stub_and_configured_gateway_registry() -> None:
+    stub_registry = FakePaymentGatewayRegistry()
     for method in ("VIETQR", "MOMO", "VNPAY"):
-        gw = mock_registry.get_gateway(method)
-        assert isinstance(gw, LocalMockPaymentAdapter)
+        gw = stub_registry.get_gateway(method)
+        assert isinstance(gw, FakePaymentGateway)
         payload = await gw.create_checkout(
             transaction_id=_TXN_ID,
             transaction_ref=f"FF-PM-{method}",
@@ -443,9 +437,15 @@ async def test_local_mock_adapter_and_gateway_registry() -> None:
             ipn_url="",
             now=_NOW,
         )
-        assert payload.provider == "MOCK"
-        assert payload.is_mock_provider is True
+        assert payload.provider in {"PAYOS", "MOMO", "VNPAY"}
+        assert payload.is_mock_provider is False
         assert payload.checkout_url
+
+    unsupported_registry = ConfiguredPaymentGatewayRegistry(
+        _live_multi_settings(payment_provider="local_mock")
+    )
+    with pytest.raises(BillingUnavailableError):
+        unsupported_registry.get_gateway("VIETQR")
 
     # Live multi registry routes each method to its production adapter and blocks unconfigured ones
     partial_settings = _live_multi_settings(momo_secret_key="")

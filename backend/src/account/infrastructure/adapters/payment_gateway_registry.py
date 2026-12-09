@@ -1,4 +1,4 @@
-"""Configured PaymentGatewayRegistry mapping PaymentMethod -> live or mock PaymentGatewayPort."""
+"""Configured PaymentGatewayRegistry mapping PaymentMethod -> live PaymentGatewayPort."""
 
 from __future__ import annotations
 
@@ -14,14 +14,13 @@ from src.account.domain.exceptions.billing import (
     PaymentMethodUnavailableError,
 )
 from src.account.infrastructure.adapters.momo_payment_adapter import MoMoPaymentAdapter
-from src.account.infrastructure.adapters.payment_provider_adapter import LocalMockPaymentAdapter
 from src.account.infrastructure.adapters.payos_payment_adapter import PayOSPaymentAdapter
 from src.account.infrastructure.adapters.vnpay_payment_adapter import VNPayPaymentAdapter
 from src.shared_kernel.config import Settings, resolve_billing_capabilities
 
 
 class ConfiguredPaymentGatewayRegistry(PaymentGatewayRegistryPort):
-    """Fail-closed registry resolving a payment method to its configured production/mock adapter."""
+    """Fail-closed registry resolving a payment method to its configured production adapter."""
 
     def __init__(
         self,
@@ -47,9 +46,6 @@ class ConfiguredPaymentGatewayRegistry(PaymentGatewayRegistryPort):
                 or f"Phương thức thanh toán {method} hiện chưa khả dụng."
             )
 
-        if method_cap.is_mock:
-            return LocalMockPaymentAdapter(self._settings)
-
         if method == "VIETQR":
             return PayOSPaymentAdapter(self._settings, http_client=self._http_client)
         if method == "MOMO":
@@ -67,6 +63,4 @@ class ConfiguredPaymentGatewayRegistry(PaymentGatewayRegistryPort):
             return MoMoPaymentAdapter(self._settings, http_client=self._http_client)
         if normalized == "VNPAY":
             return VNPayPaymentAdapter(self._settings)
-        if normalized == "MOCK":
-            return LocalMockPaymentAdapter(self._settings)
         return None
