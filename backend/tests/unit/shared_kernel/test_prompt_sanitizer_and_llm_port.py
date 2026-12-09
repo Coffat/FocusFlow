@@ -928,17 +928,30 @@ async def test_live_google_genai_sdk_contract() -> None:
     assert res.model_id
 
 
-def test_settings_ai_timeout_budget_validator_rejects_contradictions() -> None:
+def test_settings_ai_timeout_budget_validator_rejects_contradictions(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """Settings validates ai_hard_timeout_seconds and stage budgets without contradictions."""
     from pydantic import ValidationError as PydanticValidationError
 
     from src.shared_kernel.config import Settings
 
-    default_cfg = Settings()
+    for env_key in (
+        "LLM_THINKING_CONTROL",
+        "LLM_MODEL",
+        "LLM_MODEL_LOW",
+        "LLM_MODEL_MEDIUM",
+        "LLM_MODEL_HIGH",
+        "AI_HARD_TIMEOUT_SECONDS",
+    ):
+        monkeypatch.delenv(env_key, raising=False)
+
+    default_cfg = Settings(_env_file=None)
     assert default_cfg.llm_thinking_control == "model_suffix"
-    assert default_cfg.llm_model_low == "gemini-3.8-flash-low"
-    assert default_cfg.llm_model_medium == "gemini-3.8-flash-medium"
-    assert default_cfg.llm_model_high == "gemini-3.8-flash-high"
+    assert default_cfg.llm_model == "gemini-4-hydrogen-medium"
+    assert default_cfg.llm_model_low == "gemini-4-hydrogen-low"
+    assert default_cfg.llm_model_medium == "gemini-4-hydrogen-medium"
+    assert default_cfg.llm_model_high == "gemini-4-hydrogen-high"
     assert default_cfg.ai_hard_timeout_seconds == 55.0
 
     with pytest.raises(PydanticValidationError, match="ai_hard_timeout_seconds"):

@@ -249,7 +249,7 @@ class InformationGapAnalyzer:
                 provenance=FactProvenance.USER_EXPLICIT,
                 value=goal.title,
                 priority=100,
-                roadmap_decision="Phạm vi và tiêu chí hoàn thành của Roadmap",
+                roadmap_decision="Phạm vi và tiêu chí hoàn thành của lộ trình học",
             ),
             InformationGap(
                 dimension=DiagnosticDimension.PRIOR_KNOWLEDGE.value,
@@ -301,7 +301,7 @@ class InformationGapAnalyzer:
                     else FactProvenance.USER_EXPLICIT
                 ),
                 priority=80,
-                roadmap_decision="Độ sâu kỹ thuật của Milestone và Task",
+                roadmap_decision="Độ sâu nội dung của từng cột mốc và bài học",
             ),
             InformationGap(
                 dimension=DiagnosticDimension.LEARNING_PREFERENCE.value,

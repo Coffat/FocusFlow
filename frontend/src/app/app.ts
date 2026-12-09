@@ -10,9 +10,9 @@ import { Confirmation, ToastMessageOptions } from 'primeng/api';
 import { ConfirmDialog } from 'primeng/confirmdialog';
 import { Toast } from 'primeng/toast';
 import {
-  AlertCircle,
   AlertTriangle,
   Check,
+  CheckCircle2,
   CircleX,
   Copy,
   Crown,
@@ -47,10 +47,10 @@ export type ConfirmDialogTone = 'danger' | 'warn' | 'primary';
       provide: LUCIDE_ICONS,
       multi: true,
       useValue: new LucideIconProvider({
-        AlertCircle,
         Info,
         AlertTriangle,
         CircleX,
+        CheckCircle2,
         Crown,
         ShieldAlert,
         Sparkles,
@@ -91,11 +91,11 @@ export class App {
   getToastIcon(severity: string | undefined): string {
     switch (severity) {
       case 'success':
-        return 'check';
+        return 'check-circle-2';
       case 'warn':
         return 'alert-triangle';
       case 'error':
-        return 'alert-circle';
+        return 'circle-x';
       case 'info':
       default:
         return 'info';

@@ -215,7 +215,7 @@ class GatewayPaymentStatusDTO:
 
 
 class PaymentGatewayPort(Protocol):
-    """Async driven port for external production or local-mock payment gateways."""
+    """Async driven port for external payment gateways."""
 
     @property
     def provider_name(self) -> str: ...

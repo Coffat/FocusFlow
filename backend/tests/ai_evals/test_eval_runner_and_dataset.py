@@ -1414,3 +1414,180 @@ async def test_fit_capacity_eval_requires_explicit_fixture_simulated_decision(
     assert out_yes["structural_audit"]["structural_validity"] is True
     assert out_yes["structural_audit"]["scheduling_feasibility"] is True
     validate_eval_report_totals(report)
+
+
+def test_parse_cli_args_supports_decomposer_mode() -> None:
+    default_args = parse_cli_args([])
+    assert default_args.decomposer_mode is None
+
+    scoped_args = parse_cli_args(["--decomposer-mode", "milestone_scoped"])
+    assert scoped_args.decomposer_mode == "milestone_scoped"
+
+    mono_args = parse_cli_args(["--decomposer-mode", "monolithic"])
+    assert mono_args.decomposer_mode == "monolithic"
+
+
+@pytest.mark.asyncio
+async def test_eval_runner_milestone_scoped_decomposer_mode_invokes_scoped_decomposer_and_records_steps(
+    tmp_path: Path,
+) -> None:
+    m1_id = "01950000-0000-7000-8000-000000009001"
+    m2_id = "01950000-0000-7000-8000-000000009002"
+    scenario: dict[str, Any] = {
+        "scenario_id": "scoped-01",
+        "domain": "backend",
+        "learner_level": "INTERMEDIATE",
+        "deadline_regime": "relaxed",
+        "planning_mode": "standard",
+        "is_injection_case": False,
+        "start_date": "2026-06-01",
+        "target_date": "2026-06-14",
+        "goal": {
+            "title": "Học FastAPI Async và pytest",
+            "raw_description": "Xây dựng API bất đồng bộ với FastAPI và kiểm thử tự động bằng pytest.",
+        },
+        "availability": {
+            "timezone": "Asia/Ho_Chi_Minh",
+            "slots": [
+                {"day_of_week": d, "start_time": "19:00", "end_time": "21:00"} for d in range(7)
+            ],
+        },
+        "milestones": [
+            {
+                "milestone_id": m1_id,
+                "sequence_order": 1,
+                "title": "Cột mốc 1: FastAPI Routing",
+                "learning_outcomes": ["Tạo router CRUD với Pydantic v2"],
+                "completion_criteria": "Chạy được endpoint CRUD",
+                "estimated_effort_minutes": 120,
+                "required_concepts": ["fastapi-routing"],
+            },
+            {
+                "milestone_id": m2_id,
+                "sequence_order": 2,
+                "title": "Cột mốc 2: Kiểm thử với pytest",
+                "learning_outcomes": ["Viết unit test async bằng pytest-asyncio"],
+                "completion_criteria": "Toàn bộ test pass 100%",
+                "estimated_effort_minutes": 120,
+                "required_concepts": ["pytest-asyncio"],
+            },
+        ],
+        "expected_invariants": {
+            "min_tasks": 2,
+            "forbidden_substrings": [],
+        },
+    }
+    dataset_file = tmp_path / "scoped_case.jsonl"
+    dataset_file.write_text(json.dumps(scenario, ensure_ascii=False) + "\n", encoding="utf-8")
+
+    called_milestone_ids: set[str] = set()
+
+    class _MilestoneScopedStubLLM(LLMProviderPort):
+        async def generate_structured(
+            self,
+            *,
+            system_prompt: str,
+            user_prompt: str,
+            response_schema: dict[str, Any] | type[Any] | None = None,
+            tools: list[Any] | None = None,
+            tool_executor: Any = None,
+            max_tool_calls: int = 2,
+            thinking_level: str | None = None,
+            timeout_seconds: float | None = None,
+            tool_call_timeout_seconds: float | None = None,
+        ) -> LLMGenerationResult:
+            del (
+                response_schema,
+                tools,
+                tool_executor,
+                max_tool_calls,
+                thinking_level,
+                timeout_seconds,
+                tool_call_timeout_seconds,
+            )
+            if (
+                "pedagogical" in system_prompt.lower()
+                or "pedagogical" in user_prompt.lower()
+                or "judge" in user_prompt.lower()
+            ):
+                return LLMGenerationResult(
+                    payload={
+                        "score": 88,
+                        "overall_status": "PASS",
+                        "issues": [],
+                    },
+                    prompt_tokens=40,
+                    output_tokens=30,
+                    thinking_tokens=0,
+                    model_id="stub-judge",
+                )
+            header_part = user_prompt.split("[SIBLING_MILESTONES_CONTEXT]")[0]
+            target_mid = m1_id if m1_id in header_part else m2_id
+            called_milestone_ids.add(target_mid)
+            seq = 1 if target_mid == m1_id else 2
+            concept = "fastapi-routing" if seq == 1 else "pytest-asyncio"
+            return LLMGenerationResult(
+                payload={
+                    "tasks": [
+                        {
+                            "task_id": f"M{seq}-T1",
+                            "milestone_id": target_mid,
+                            "title": f"Học lý thuyết cốt lõi cột mốc {seq}",
+                            "task_type": "THEORY",
+                            "estimated_minutes": 60,
+                            "learning_objective": f"Nắm vững kiến thức nền tảng của cột mốc {seq}.",
+                            "completion_criteria": f"Ghi chú đầy đủ các khái niệm chính của cột mốc {seq}.",
+                            "covered_outcome_ids": [f"M{seq}-O1"],
+                            "concept_ids": [concept],
+                        },
+                        {
+                            "task_id": f"M{seq}-T2",
+                            "milestone_id": target_mid,
+                            "title": f"Thực hành bài tập tổng hợp cột mốc {seq}",
+                            "task_type": "PRACTICE",
+                            "estimated_minutes": 60,
+                            "learning_objective": f"Áp dụng kiến thức cột mốc {seq} vào bài tập thực tế.",
+                            "completion_criteria": f"Hoàn thành bài tập và chạy kiểm thử pass 100% cho cột mốc {seq}.",
+                            "covered_outcome_ids": [f"M{seq}-O1"],
+                            "concept_ids": [concept],
+                        },
+                    ],
+                    "dependencies": [
+                        {
+                            "predecessor_id": f"M{seq}-T1",
+                            "successor_id": f"M{seq}-T2",
+                            "is_mandatory": True,
+                        }
+                    ],
+                },
+                prompt_tokens=50,
+                output_tokens=80,
+                thinking_tokens=0,
+                model_id="stub-scoped-decomposer",
+            )
+
+        async def stream_structured(
+            self, *, system_prompt: str, user_prompt: str
+        ) -> AsyncIterator[str]:
+            del system_prompt, user_prompt
+            yield "{}"
+
+    report = await run_planning_eval_suite(
+        dataset_path=dataset_file,
+        trials_per_goal=1,
+        live=False,
+        include_weekly=False,
+        parallel_critics_and_judge=True,
+        decomposer_mode="milestone_scoped",
+        decomposer_provider_factory=lambda _i, _s: _MilestoneScopedStubLLM(),
+    )
+    assert report["decomposer_mode"] == "milestone_scoped"
+    assert report["passed_runs"] == 1
+    assert report["pass_at_1"] == 1.0
+    assert report["judge_passed_count"] == 1
+    assert called_milestone_ids == {m1_id, m2_id}
+    # 2 milestone-scoped TASK_DECOMPOSER_M* subjobs + 1 PEDAGOGICAL_JUDGE step = 3
+    assert report["schema_check_calls"] == 3
+    assert report["stage_latency_stats"]["decomposer"]["count"] == 1
+    assert report["stage_latency_stats"]["critics_judge_parallel"]["count"] == 1
+    validate_eval_report_totals(report)

@@ -12,19 +12,16 @@
     <div>
       <div class="flex items-center gap-2">
         <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-neutral-900 font-serif">
-          Roadmap Hub
+          Lộ trình học tập
         </h1>
-        <span class="bg-emerald-50 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded border border-emerald-200">
-          AI HARNESS
-        </span>
       </div>
       <p class="text-xs sm:text-sm text-neutral-500 mt-1 leading-relaxed">
-        Quản lý các mục tiêu học tập dài hạn, cột mốc thích ứng (Milestones) và tối ưu hóa thời khóa biểu tự động.
+        Quản lý các mục tiêu học tập dài hạn, các cột mốc thích ứng và tối ưu hóa thời khóa biểu tự động.
       </p>
     </div>
 
     <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto shrink-0">
-      <!-- Secondary Action: SCR-08 Adaptation & Domino Shift Rebalance -->
+      <!-- Secondary Action: Resume & Auto-adjust Schedule -->
       <button
         type="button"
         (click)="openAdaptationModal()"
@@ -33,13 +30,13 @@
         [title]="
           pausedCount() === 0
             ? 'Hiện chưa có lộ trình nào đang tạm dừng để kích hoạt lại'
-            : 'Kích hoạt lại lộ trình đang tạm dừng bằng Domino Shift'
+            : 'Kích hoạt lại lộ trình đang tạm dừng và tự động điều chỉnh lịch'
         "
         data-testid="hub-open-adaptation-btn"
         class="w-full sm:w-auto justify-center bg-[#FDF6E7] hover:bg-amber-100/80 text-[#B45309] border border-[#B45309]/30 px-4 py-2.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-[#FDF6E7] text-center"
       >
         <span class="material-symbols-outlined text-[16px]" aria-hidden="true">swap_horiz</span>
-        <span>Kích hoạt lại / Tái cân bằng Domino Shift</span>
+        <span>Kích hoạt lại / Điều chỉnh lịch</span>
       </button>
 
       <!-- Primary Action: Forest Green Button -->
@@ -63,7 +60,7 @@
       icon="alt_route"
       tone="moss"
       subtitle="Tất cả lộ trình học tập"
-      footerText="Zimmerman SRL"
+      footerText="Theo dõi tiến độ"
     />
 
     <app-kpi-card
@@ -71,7 +68,7 @@
       [value]="activeCount()"
       icon="play_circle"
       tone="emerald"
-      subtitle="Đạt giới hạn BR-001"
+      subtitle="Lộ trình đang học"
       footerText="Thời khóa biểu tự động"
     />
 
@@ -80,8 +77,8 @@
       [value]="pausedCount()"
       icon="pause_circle"
       tone="amber"
-      subtitle="Domino Shift v2"
-      footerText="Tự động đóng băng"
+      subtitle="Tự động điều chỉnh lịch"
+      footerText="Tự động bảo lưu lịch"
     />
 
     <app-kpi-card
@@ -222,7 +219,7 @@
     <div class="rounded-3xl bg-white border border-neutral-200/80 p-6 md:p-8 shadow-xs">
       <app-blueprint-empty-state
         title="Chưa có lộ trình học tập nào"
-        description="Hãy bắt đầu hành trình tự học thích ứng bằng cách mô tả mục tiêu của bạn. FocusFlow sẽ phân rã thành các Milestone và đồng bộ thời khóa biểu tự động."
+        description="Hãy bắt đầu hành trình tự học thích ứng bằng cách mô tả mục tiêu của bạn. FocusFlow sẽ chia thành các cột mốc rõ ràng và đồng bộ thời khóa biểu tự động."
         ctaLabel="Tạo lộ trình học tập"
         ctaRoute="/roadmaps/new"
         (selectTemplate)="onSelectTemplate($event)"
@@ -273,11 +270,11 @@
           </div>
           <h3 class="font-bold text-neutral-900 text-base mb-1 tracking-tight">Khởi tạo Lộ trình Mới với AI</h3>
           <p class="text-xs text-neutral-500 max-w-xs leading-relaxed">
-            Nhập mục tiêu học tập bất kỳ và để AI phân rã thành các Milestone và Task phù hợp với quỹ giờ của bạn.
+            Nhập mục tiêu học tập bất kỳ và để AI chia thành các cột mốc và nhiệm vụ phù hợp với quỹ giờ của bạn.
           </p>
           <div class="bg-neutral-200/60 text-neutral-700 text-[10px] px-2.5 py-1 rounded-full mt-4 font-medium flex items-center gap-1.5">
             <span class="material-symbols-outlined text-[13px] text-neutral-500" aria-hidden="true">auto_awesome</span>
-            <span>Hỗ trợ quy tắc BR-001 • Bản thảo nháp</span>
+            <span>Gợi ý lộ trình • Xem trước trước khi áp dụng</span>
           </div>
         </button>
       </div>
@@ -339,7 +336,7 @@
   >
     <ng-template #header>
       <div class="pr-4 space-y-1">
-        <span class="ff-eyebrow block text-[var(--warning)]">Domino Shift • UC-22</span>
+        <span class="ff-eyebrow block text-[var(--warning)]">Tự động điều chỉnh lịch</span>
         <h2 class="font-serif text-xl font-medium text-[var(--on-surface)]">
           Tạm dừng lộ trình học tập
         </h2>
@@ -354,19 +351,12 @@
           Lộ trình đang chọn
         }
         sẽ tạm dừng trong khoảng thời gian dưới đây. Các buổi học từ ngày bắt đầu tạm dừng sẽ tự động
-        được tịnh tiến ra sau ngày học lại bằng thuật toán <strong>Domino Shift</strong> (không tăng
-        <code class="ff-tabular">reschedule_count</code>).
+        được đẩy lùi ra sau ngày học lại (không tính vào <strong>giới hạn dời lịch trong tuần</strong>).
       </p>
 
       @if (pauseError(); as errMsg) {
-        <div
-          role="alert"
-          aria-live="polite"
-          data-testid="hub-pause-error-banner"
-          class="rounded-lg border border-[var(--error)]/40 bg-[var(--error-soft)] px-3.5 py-2.5 text-xs text-[var(--error)] flex items-start gap-2"
-        >
-          <lucide-icon name="alert-triangle" [size]="15" class="shrink-0 mt-0.5" aria-hidden="true"></lucide-icon>
-          <span>{{ errMsg }}</span>
+        <div data-testid="hub-pause-error-banner">
+          <ff-alert-banner severity="error" [message]="errMsg" [compact]="true" />
         </div>
       }
 
@@ -450,7 +440,7 @@
         >
           <div class="flex items-start gap-2 text-xs font-semibold text-[var(--warning)]">
             <lucide-icon name="alert-triangle" [size]="15" class="shrink-0 mt-0.5" aria-hidden="true"></lucide-icon>
-            <span>Cảnh báo Soft Overflow (≤ 30 phút) — Yêu cầu xác nhận</span>
+            <span>Nới thêm tối đa 30 phút cuối ngày — Cần bạn xác nhận</span>
           </div>
           @if (pauseSoftOverflowWarnings().length > 0) {
             <ul class="list-disc pl-5 space-y-1 text-xs text-[var(--on-surface-variant)]">
@@ -475,7 +465,7 @@
               class="mt-0.5 h-4 w-4 accent-[var(--warning)] shrink-0"
             />
             <span>
-              Tôi hiểu và xác nhận cho phép Soft Overflow (≤ 30 phút ở phiên cuối ngày) để tạm dừng lộ trình bằng Domino Shift.
+              Tôi hiểu và đồng ý học thêm tối đa 30 phút cuối ngày để tự động điều chỉnh lịch khi tạm dừng.
             </span>
           </label>
         </div>
@@ -505,9 +495,9 @@
           <span>
             {{
               pauseSubmitting()
-                ? 'Đang tạm dừng & tịnh tiến...'
+                ? 'Đang tạm dừng & dời lịch...'
                 : isPauseSoftOverflowRequired()
-                  ? 'Xác nhận Soft Overflow & Tạm dừng'
+                  ? 'Xác nhận nới giờ & Tạm dừng'
                   : 'Xác nhận tạm dừng'
             }}
           </span>

@@ -442,7 +442,7 @@ test.describe('P2A Cross-Feature Data Consistency E2E (Real Backend + PostgreSQL
     });
 
     await page.goto('/roadmaps');
-    await expect(page.getByRole('heading', { name: 'Roadmap Hub' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Lộ trình học tập', exact: true })).toBeVisible();
 
     const card = page.locator('app-roadmap-card').filter({ hasText: roadmapTitle });
     await expect(card).toContainText('ĐANG KÍCH HOẠT');
@@ -456,10 +456,10 @@ test.describe('P2A Cross-Feature Data Consistency E2E (Real Backend + PostgreSQL
         res.url().includes(`/api/v1/roadmaps/${roadmapId}/pause`) &&
         res.request().method() === 'POST'
     );
-    await page.getByRole('button', { name: 'Tạm dừng', exact: true }).click();
+    await page.getByTestId('hub-pause-confirm-btn').click();
     expect((await pauseResPromise).ok()).toBeTruthy();
 
-    await expect(card).toContainText('TẠM DỪNG (DOMINO SHIFT)');
+    await expect(card).toContainText('ĐANG TẠM DỪNG');
     let backendRoadmaps = await fetchBackendRoadmaps(request);
     expect(backendRoadmaps.find((r) => r.id === roadmapId)?.status).toBe('PAUSED');
 
@@ -476,6 +476,7 @@ test.describe('P2A Cross-Feature Data Consistency E2E (Real Backend + PostgreSQL
       .getByTestId('schedule-adaptation-drawer')
       .getByRole('complementary');
     await expect(adaptationDrawer).toBeVisible();
+    await page.getByTestId('adaptation-tab-pause').click();
     await expect(
       adaptationDrawer.getByTestId('paused-roadmap-card').filter({ hasText: roadmapTitle })
     ).toBeVisible();
@@ -484,9 +485,9 @@ test.describe('P2A Cross-Feature Data Consistency E2E (Real Backend + PostgreSQL
     // Navigate back to /roadmaps & Resume roadmap
     await clickNavbarLink(page, 'Roadmap Hub');
     const pausedCard = page.locator('app-roadmap-card').filter({ hasText: roadmapTitle });
-    await expect(pausedCard).toContainText('TẠM DỪNG (DOMINO SHIFT)');
+    await expect(pausedCard).toContainText('ĐANG TẠM DỪNG');
     await pausedCard.getByRole('button', { name: /Kích hoạt lại lộ trình/ }).click();
-    await expect(page.getByTestId('adaptation-modal-container')).toBeVisible();
+    await expect(page.getByTestId('adaptation-modal-container').getByRole('dialog')).toBeVisible();
 
     const resumeResPromise = page.waitForResponse(
       (res) =>
@@ -496,7 +497,7 @@ test.describe('P2A Cross-Feature Data Consistency E2E (Real Backend + PostgreSQL
     await page.getByTestId('adaptation-confirm-btn').click();
     expect((await resumeResPromise).ok()).toBeTruthy();
 
-    await expect(page.getByTestId('adaptation-modal-container')).toBeHidden();
+    await expect(page.getByTestId('adaptation-modal-container').getByRole('dialog')).toBeHidden();
     await expect(pausedCard).toContainText('ĐANG KÍCH HOẠT');
 
     backendRoadmaps = await fetchBackendRoadmaps(request);
@@ -510,6 +511,7 @@ test.describe('P2A Cross-Feature Data Consistency E2E (Real Backend + PostgreSQL
     await page.getByTestId('open-adaptation-drawer-btn').click();
     await expect(adaptationDrawer).toBeVisible();
     await expect(adaptationDrawer).toContainText(roadmapTitle);
+    await page.getByTestId('adaptation-tab-pause').click();
     await expect(
       adaptationDrawer.getByTestId('paused-roadmap-card').filter({ hasText: roadmapTitle })
     ).toHaveCount(0);
@@ -552,7 +554,7 @@ test.describe('P2A Cross-Feature Data Consistency E2E (Real Backend + PostgreSQL
 
     const completedCard = page.getByTestId('task-queue-row').filter({ hasText: taskTitle });
     await expect(completedCard).toBeVisible();
-    await expect(completedCard).toContainText('Hoàn thành');
+    await expect(completedCard).toContainText('Mở lại');
   });
 
   test('Workflow 4: Complete Study Session -> Dashboard & Analytics reflect persisted DB state', async ({
@@ -642,10 +644,10 @@ test.describe('P2A Cross-Feature Data Consistency E2E (Real Backend + PostgreSQL
 
     // Navigate via SPA to /analytics & verify KPI matches backend summary
     await clickNavbarLink(page, 'Báo cáo');
-    await expect(page.getByRole('heading', { name: /Báo cáo & Phân tích học tập/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Báo cáo học tập', exact: true })).toBeVisible();
     await expect(
       page.getByText(
-        `${backendAnalytics.completed_tasks_count} / ${backendAnalytics.total_tasks_count} nhiệm vụ đã hoàn tất`
+        `${backendAnalytics.completed_tasks_count} / ${backendAnalytics.total_tasks_count} nhiệm vụ`
       )
     ).toBeVisible();
   });
@@ -738,10 +740,10 @@ test.describe('P2A Cross-Feature Data Consistency E2E (Real Backend + PostgreSQL
     // Trigger Adaptation Modal from Dashboard AI Insights banner
     const adaptTriggerBtn = page
       .locator('app-dashboard-ai-insights')
-      .getByRole('button', { name: /Tái cân bằng Domino Shift/ });
+      .getByRole('button', { name: /Sắp xếp lại lịch học/ });
     await expect(adaptTriggerBtn).toBeVisible();
     await adaptTriggerBtn.click();
-    await expect(page.getByTestId('adaptation-modal-container')).toBeVisible();
+    await expect(page.getByTestId('adaptation-modal-container').getByRole('dialog')).toBeVisible();
 
     // Confirm adaptation -> real POST /roadmaps/{id}/reoptimize-schedule (creates DRAFT, NOT auto-applied)
     const reoptPromise = page.waitForResponse(
@@ -772,7 +774,7 @@ test.describe('P2A Cross-Feature Data Consistency E2E (Real Backend + PostgreSQL
     // and hydrates selectedDetail().official_schedule (rendering the ACTIVE badge on step-tab-4).
     const step4Tab = page.getByTestId('step-tab-4');
     await expect(step4Tab).toBeVisible();
-    await expect(step4Tab).toContainText('ACTIVE');
+    await expect(step4Tab).toContainText('Đang học');
     await expect(page.getByTestId('step-3-panel')).toBeVisible();
 
     // Open Step 4 (Schedule Proposal Review & Apply) after hydration settles so activeStep is not overwritten
@@ -861,6 +863,8 @@ test.describe('P2A Cross-Feature Data Consistency E2E (Real Backend + PostgreSQL
 
     // Close modal & verify task was NOT falsely marked completed
     await dialog.getByRole('button', { name: 'Hủy' }).click();
+    await expect(page.getByTestId('global-confirm-dialog')).toBeVisible();
+    await page.getByTestId('global-confirm-accept-btn').click();
     await expect(dialog).toBeHidden();
     await expect(taskCard).toBeVisible();
     await expect(taskCard).not.toContainText('Mở lại');
@@ -911,15 +915,15 @@ test.describe('P2A Cross-Feature Data Consistency E2E (Real Backend + PostgreSQL
         res.url().includes(`/api/v1/roadmaps/${roadmapId}/pause`) &&
         res.request().method() === 'POST'
     );
-    await page.getByRole('button', { name: 'Tạm dừng', exact: true }).click();
+    await page.getByTestId('hub-pause-confirm-btn').click();
     expect((await pausePromise).ok()).toBeTruthy();
 
     // Browser refresh (F5) on /roadmaps -> state restored from PostgreSQL
     await page.reload();
-    await expect(page.getByRole('heading', { name: 'Roadmap Hub' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Lộ trình học tập', exact: true })).toBeVisible();
     await expect(
       page.locator('app-roadmap-card').filter({ hasText: roadmapTitle })
-    ).toContainText('TẠM DỪNG (DOMINO SHIFT)');
+    ).toContainText('ĐANG TẠM DỪNG');
 
     // Navigate to /tasks and execute Browser refresh (F5) -> state restored from PostgreSQL
     await page.goto('/tasks');
@@ -927,7 +931,7 @@ test.describe('P2A Cross-Feature Data Consistency E2E (Real Backend + PostgreSQL
     await expect(page.getByRole('heading', { name: /Hàng đợi học tập/i })).toBeVisible();
     await page.getByTestId('tab-completed').click();
     await expect(page.getByTestId('task-queue-row').filter({ hasText: taskTitle })).toContainText(
-      'Hoàn thành'
+      'Mở lại'
     );
 
     // Cross-check DB
@@ -1080,20 +1084,20 @@ test.describe('P2A Cross-Feature Data Consistency E2E (Real Backend + PostgreSQL
           res.url().includes(`/api/v1/roadmaps/${roadmapId}/pause`) &&
           res.request().method() === 'POST'
       );
-      await pageA.getByRole('button', { name: 'Tạm dừng', exact: true }).click();
+      await pageA.getByTestId('hub-pause-confirm-btn').click();
       expect((await pausePromiseA).ok()).toBeTruthy();
 
       // Client B refreshes /roadmaps -> sees exact PAUSED state persisted by Client A
       await pageB.reload();
       await expect(
         pageB.locator('app-roadmap-card').filter({ hasText: roadmapTitle })
-      ).toContainText('TẠM DỪNG (DOMINO SHIFT)');
+      ).toContainText('ĐANG TẠM DỪNG');
 
       // Client B navigates to /tasks -> sees exact COMPLETED task persisted by Client A
       await pageB.goto('/tasks');
       await pageB.getByTestId('tab-completed').click();
       await expect(pageB.getByTestId('task-queue-row').filter({ hasText: taskTitle })).toContainText(
-        'Hoàn thành'
+        'Mở lại'
       );
 
       // Final real DB readback

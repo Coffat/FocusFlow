@@ -245,7 +245,7 @@ class PayOSPaymentAdapter(PaymentGatewayPort):
                 status_code=resp.status_code,
             )
             raise PaymentGatewayError(
-                f"Cổng thanh toán PayOS từ chối yêu cầu (HTTP {resp.status_code})."
+                "Cổng thanh toán PayOS tạm thời từ chối yêu cầu. Vui lòng thử lại sau."
             )
 
         try:
@@ -273,7 +273,7 @@ class PayOSPaymentAdapter(PaymentGatewayPort):
 
         checkout_url = str(data.get("checkoutUrl") or "")
         if not checkout_url:
-            raise PaymentGatewayError("PayOS không trả về checkoutUrl.")
+            raise PaymentGatewayError("PayOS không trả về liên kết thanh toán hợp lệ.")
 
         bank_bin = str(data.get("bin") or "").strip()
         account_number = str(data.get("accountNumber") or "").strip()
@@ -384,9 +384,7 @@ class PayOSPaymentAdapter(PaymentGatewayPort):
                 "Không thể kết nối tới cổng thanh toán PayOS. Vui lòng thử lại sau."
             ) from exc
         if resp.status_code >= 400:
-            raise PaymentGatewayError(
-                f"Cổng thanh toán PayOS từ chối yêu cầu tra cứu (HTTP {resp.status_code})."
-            )
+            raise PaymentGatewayError("Cổng thanh toán PayOS từ chối yêu cầu tra cứu giao dịch.")
         try:
             body = resp.json()
         except ValueError as exc:
@@ -428,16 +426,16 @@ class PayOSPaymentAdapter(PaymentGatewayPort):
         """Verify PayOS v2 webhook HMAC-SHA256 signature and normalize into VerifiedGatewayEventDTO."""
         checksum_key = (self._settings.payos_checksum_key or "").strip()
         if not checksum_key:
-            raise BillingUnavailableError("PAYOS_CHECKSUM_KEY chưa được cấu hình.")
+            raise BillingUnavailableError("Khóa xác thực cổng thanh toán PayOS chưa được cấu hình.")
 
         if not isinstance(payload, dict):
-            raise InvalidWebhookPayloadError("Payload webhook PayOS không hợp lệ.")
+            raise InvalidWebhookPayloadError("Dữ liệu thông báo PayOS không hợp lệ.")
 
         data = payload.get("data")
         provided_signature = payload.get("signature")
         if not isinstance(data, dict) or not isinstance(provided_signature, str):
             raise InvalidWebhookPayloadError(
-                "Thiếu trường data hoặc signature trong webhook PayOS."
+                "Thiếu dữ liệu hoặc chữ ký xác thực trong thông báo PayOS."
             )
 
         cleaned_sig = provided_signature.strip().lower()

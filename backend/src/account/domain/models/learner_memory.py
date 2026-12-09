@@ -50,25 +50,29 @@ class LearnerMemoryItem:
 
     def __post_init__(self) -> None:
         if not self.memory_key.strip():
-            raise InvalidLearnerMemoryError("memory_key is required")
+            raise InvalidLearnerMemoryError("Mã ghi nhớ không được để trống.")
         if not 0 <= self.confidence <= 1:
-            raise InvalidLearnerMemoryError("confidence must be between 0 and 1")
+            raise InvalidLearnerMemoryError("Độ tin cậy phải nằm trong khoảng từ 0 đến 1.")
         if self.sample_size < 0:
-            raise InvalidLearnerMemoryError("sample_size cannot be negative")
+            raise InvalidLearnerMemoryError("Số lượng mẫu quan sát không được âm.")
         if self.epistemic_level is MemoryEpistemicLevel.EXPLICIT:
             if self.status is not MemoryStatus.CONFIRMED or self.confidence != 1:
                 raise InvalidLearnerMemoryError(
-                    "explicit memory must be confirmed with confidence 1"
+                    "Ghi nhớ trực tiếp phải ở trạng thái đã xác nhận với độ tin cậy bằng 1."
                 )
         if self.epistemic_level is MemoryEpistemicLevel.INFERRED:
             if self.sample_size < 3 or self.confidence < 0.7:
                 raise InvalidLearnerMemoryError(
-                    "inferred memory requires sample_size >= 3 and confidence >= 0.7"
+                    "Ghi nhớ suy luận yêu cầu ít nhất 3 mẫu quan sát và độ tin cậy từ 0.7 trở lên."
                 )
             if self.observation_started_at is None or self.observation_ended_at is None:
-                raise InvalidLearnerMemoryError("inferred memory requires an observation window")
+                raise InvalidLearnerMemoryError(
+                    "Ghi nhớ suy luận cần có khoảng thời gian quan sát."
+                )
             if len(self.evidence) < 7:
-                raise InvalidLearnerMemoryError("inferred memory requires seven evidence records")
+                raise InvalidLearnerMemoryError(
+                    "Ghi nhớ suy luận cần có ít nhất 7 bằng chứng quan sát."
+                )
 
     def confirm(self) -> "LearnerMemoryItem":
         return replace(self, status=MemoryStatus.CONFIRMED, updated_at=utc_now())
@@ -78,7 +82,7 @@ class LearnerMemoryItem:
 
     def edit(self, value: dict[str, Any]) -> "LearnerMemoryItem":
         if not value:
-            raise InvalidLearnerMemoryError("memory value cannot be empty")
+            raise InvalidLearnerMemoryError("Giá trị ghi nhớ không được để trống.")
         return replace(
             self,
             value=value,
@@ -106,13 +110,15 @@ class LearnerConceptMastery:
 
     def __post_init__(self) -> None:
         if not 0 <= self.mastery_score <= 1:
-            raise ValueError("mastery_score must be between 0 and 1")
+            raise ValueError("Điểm mức độ thành thạo phải nằm trong khoảng từ 0 đến 1.")
         if self.evidence_count < 1:
-            raise ValueError("mastery requires evidence")
+            raise ValueError("Mức độ thành thạo cần có ít nhất một bằng chứng.")
         if self.last_evidence_type not in EvidenceType.__members__:
-            raise ValueError("task completion is not mastery evidence")
+            raise ValueError(
+                "Hoàn thành nhiệm vụ không phải là bằng chứng đánh giá mức độ thành thạo."
+            )
         if self.mastery_level not in MasteryLevel.__members__:
-            raise ValueError("unknown mastery level")
+            raise ValueError("Mức độ thành thạo không hợp lệ.")
 
     def is_due_for_review(self, now: datetime) -> bool:
         return self.next_review_at is not None and self.next_review_at <= now

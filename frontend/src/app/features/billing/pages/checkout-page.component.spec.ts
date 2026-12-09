@@ -18,7 +18,6 @@ describe('CheckoutPageComponent', () => {
     createCheckout: ReturnType<typeof vi.fn>;
     getTransaction: ReturnType<typeof vi.fn>;
     cancelTransaction: ReturnType<typeof vi.fn>;
-    confirmMockCheckout: ReturnType<typeof vi.fn>;
   };
   let authServiceMock: {
     refreshSession: ReturnType<typeof vi.fn>;
@@ -28,8 +27,8 @@ describe('CheckoutPageComponent', () => {
   const paidConfig: BillingConfigResponseDTO = {
     release_mode: 'PAID_ENABLED',
     checkout_enabled: true,
-    mock_confirm_enabled: true,
-    provider: 'local_mock',
+    mock_confirm_enabled: false,
+    provider: 'PAYOS',
     status_message: 'Cổng thanh toán sẵn sàng',
     available_methods: [
       {
@@ -38,7 +37,7 @@ describe('CheckoutPageComponent', () => {
         enabled: true,
         display_name: 'VietQR — Chuyển khoản ngân hàng 24/7',
         description: 'Quét mã QR ngân hàng tự động',
-        is_mock: true,
+        is_mock: false,
         disabled_reason: null,
       },
       {
@@ -47,7 +46,7 @@ describe('CheckoutPageComponent', () => {
         enabled: true,
         display_name: 'Ví MoMo',
         description: 'Thanh toán qua ví điện tử MoMo',
-        is_mock: true,
+        is_mock: false,
         disabled_reason: null,
       },
       {
@@ -92,8 +91,8 @@ describe('CheckoutPageComponent', () => {
     amount_vnd: 99000,
     currency: 'VND',
     status: 'PENDING',
-    provider: 'MOCK',
-    gateway_provider: 'MOCK',
+    provider: 'PAYOS',
+    gateway_provider: 'PAYOS',
     checkout_url: 'https://pay.payos.vn/web/vqr1',
     qr_code_url: 'https://img.vietqr.io/image/970422-11223344-compact2.png',
     qr_code_data: '000201010212',
@@ -106,7 +105,7 @@ describe('CheckoutPageComponent', () => {
       deeplink: null,
     },
     expires_at: new Date(Date.now() + 900_000).toISOString(),
-    is_mock_provider: true,
+    is_mock_provider: false,
     reused_pending: false,
   };
 
@@ -119,9 +118,6 @@ describe('CheckoutPageComponent', () => {
       createCheckout: vi.fn().mockReturnValue(of(vietqrCheckout)),
       getTransaction: vi.fn(),
       cancelTransaction: vi.fn(),
-      confirmMockCheckout: vi
-        .fn()
-        .mockReturnValue(of({ status: 'PAID', transaction_id: 'tx-vqr-1', already_processed: false })),
     };
     authServiceMock = {
       refreshSession: vi.fn().mockReturnValue(of(true)),
@@ -166,7 +162,7 @@ describe('CheckoutPageComponent', () => {
     expect(el.querySelector('[data-testid="create-checkout-btn"]')).toBeNull();
   });
 
-  it('render ảnh VietQR thật, thông tin chuyển khoản, disable phương thức chưa bật và hỗ trợ mock confirm -> PAID', async () => {
+  it('render ảnh VietQR thật, thông tin chuyển khoản, disable phương thức chưa bật và không hiển thị nút mock confirm', async () => {
     await setup(paidConfig, { plan: 'PREMIUM_MONTHLY', cancelled: '1' });
 
     const el = fixture.nativeElement as HTMLElement;
@@ -191,15 +187,7 @@ describe('CheckoutPageComponent', () => {
       'FF PM VQR1',
     );
 
-    const mockConfirmBtn = el.querySelector(
-      '[data-testid="checkout-mock-confirm-btn"]',
-    ) as HTMLButtonElement;
-    expect(mockConfirmBtn).toBeTruthy();
-    mockConfirmBtn.click();
-    fixture.detectChanges();
-
-    expect(el.querySelector('[data-testid="checkout-paid-card"]')).toBeTruthy();
-    expect(authServiceMock.refreshSession).toHaveBeenCalledTimes(1);
+    expect(el.querySelector('[data-testid="checkout-mock-confirm-btn"]')).toBeNull();
   });
 
   it('render CTA chuyển hướng và deeplink khi tạo đơn MoMo', async () => {

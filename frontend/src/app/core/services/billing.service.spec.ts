@@ -5,7 +5,6 @@ import { firstValueFrom } from 'rxjs';
 import {
   BillingService,
   type BillingConfigResponseDTO,
-  type BillingWebhookResponseDTO,
   type CheckoutResponseDTO,
   type PaymentTransactionDTO,
 } from './billing.service';
@@ -30,8 +29,8 @@ describe('BillingService (Multi-Gateway Billing)', () => {
     const mockConfig: BillingConfigResponseDTO = {
       release_mode: 'PAID_ENABLED',
       checkout_enabled: true,
-      mock_confirm_enabled: true,
-      provider: 'local_mock',
+      mock_confirm_enabled: false,
+      provider: 'PAYOS',
       status_message: 'Cổng thanh toán đang hoạt động.',
       available_methods: [
         {
@@ -40,7 +39,7 @@ describe('BillingService (Multi-Gateway Billing)', () => {
           enabled: true,
           display_name: 'VietQR',
           description: 'Chuyển khoản ngân hàng 24/7',
-          is_mock: true,
+          is_mock: false,
           disabled_reason: null,
         },
       ],
@@ -77,9 +76,9 @@ describe('BillingService (Multi-Gateway Billing)', () => {
       amount_vnd: 99000,
       currency: 'VND',
       status: 'PENDING',
-      provider: 'local_mock',
-      gateway_provider: 'MOCK',
-      checkout_url: 'http://localhost:8000/mock/checkout/tx-1',
+      provider: 'PAYOS',
+      gateway_provider: 'PAYOS',
+      checkout_url: 'https://pay.payos.vn/web/tx-1',
       qr_code_url: 'https://img.vietqr.io/image/970422-123456-compact2.png',
       qr_code_data: '000201010212',
       payment_instructions: {
@@ -91,7 +90,7 @@ describe('BillingService (Multi-Gateway Billing)', () => {
         deeplink: null,
       },
       expires_at: '2026-11-27T16:00:00Z',
-      is_mock_provider: true,
+      is_mock_provider: false,
       reused_pending: false,
     };
 
@@ -126,8 +125,8 @@ describe('BillingService (Multi-Gateway Billing)', () => {
       amount_vnd: 99000,
       currency: 'VND',
       status: 'PENDING',
-      provider: 'MOCK',
-      checkout_url: 'http://localhost:8000/mock/checkout/tx-1',
+      provider: 'PAYOS',
+      checkout_url: 'https://pay.payos.vn/web/tx-1',
       qr_code_url: null,
       qr_code_data: null,
       payment_instructions: null,
@@ -168,22 +167,5 @@ describe('BillingService (Multi-Gateway Billing)', () => {
     expect(cancelReq.request.withCredentials).toBe(true);
     cancelReq.flush({ ...sampleTx, status: 'CANCELLED' });
     expect((await cancelPromise).status).toBe('CANCELLED');
-  });
-
-  it('confirmMockCheckout gửi POST /api/v1/account/billing/mock-confirm/{id} với withCredentials', async () => {
-    const settled: BillingWebhookResponseDTO = {
-      status: 'PAID',
-      transaction_id: 'tx-1',
-      already_processed: false,
-    };
-
-    const promise = firstValueFrom(service.confirmMockCheckout('tx-1'));
-    const req = httpMock.expectOne('/api/v1/account/billing/mock-confirm/tx-1');
-    expect(req.request.method).toBe('POST');
-    expect(req.request.withCredentials).toBe(true);
-    req.flush(settled);
-
-    const res = await promise;
-    expect(res).toEqual(settled);
   });
 });

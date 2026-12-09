@@ -485,7 +485,7 @@ class PaymentTransactionORM(Base):
     __table_args__ = (
         UniqueConstraint("transaction_ref", name="uq_payment_transactions_ref"),
         CheckConstraint(
-            "gateway_provider IN ('PAYOS', 'MOMO', 'VNPAY', 'MOCK')",
+            "gateway_provider IN ('PAYOS', 'MOMO', 'VNPAY')",
             name="chk_payment_transactions_provider",
         ),
         CheckConstraint("amount_vnd > 0", name="chk_payment_transactions_amount"),

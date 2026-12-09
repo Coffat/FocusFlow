@@ -1,6 +1,6 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { Subject } from 'rxjs';
-import { GOOGLE_CLIENT_ID } from '../../constant/api.constant';
+import { AuthConfigService } from './auth-config.service';
 
 export interface GoogleCredentialResponse {
   credential: string;
@@ -46,6 +46,8 @@ declare global {
   providedIn: 'root'
 })
 export class GoogleSsoService {
+  private readonly authConfig = inject(AuthConfigService);
+
   credentialSubject = new Subject<string>();
   credential$ = this.credentialSubject.asObservable();
 
@@ -70,6 +72,13 @@ export class GoogleSsoService {
   }
 
   initialize() {
+    const clientId = this.authConfig.googleClientId();
+    if (!this.authConfig.googleSsoEnabled() || !clientId) {
+      this.hasTokenClient = false;
+      this.isInitialized = false;
+      return;
+    }
+
     if (!this.hasGoogleSdk()) {
       return;
     }
@@ -78,7 +87,7 @@ export class GoogleSsoService {
       const google = this.getGoogle();
 
       google.accounts.id.initialize({
-        client_id: GOOGLE_CLIENT_ID,
+        client_id: clientId,
         callback: (response: GoogleCredentialResponse) => {
           if (response.credential.length > 0) {
             this.credentialSubject.next(response.credential);
@@ -87,7 +96,7 @@ export class GoogleSsoService {
       });
 
       this.tokenClient = google.accounts.oauth2.initTokenClient({
-        client_id: GOOGLE_CLIENT_ID,
+        client_id: clientId,
         scope: 'email profile openid',
         callback: (response: GoogleTokenResponse) => {
           if (response.access_token.length > 0) {
@@ -107,6 +116,11 @@ export class GoogleSsoService {
   }
 
   requestGoogleSignIn() {
+    if (!this.authConfig.googleSsoEnabled() || !this.authConfig.googleClientId()) {
+      this.errorSubject.next('Đăng nhập Google hiện chưa được kích hoạt trên hệ thống.');
+      return;
+    }
+
     if (!this.isInitialized) {
       this.initialize();
     }

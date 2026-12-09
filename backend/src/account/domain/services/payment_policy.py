@@ -66,7 +66,7 @@ def validate_settlement_transition(
         if allow_late_expired:
             return (False, True)
         raise InvalidPaymentStateTransitionError(
-            "Giao dịch đã hết hạn (EXPIRED) và không được phép ghi nhận thanh toán trễ."
+            "Giao dịch đã hết hạn và không được phép ghi nhận thanh toán trễ."
         )
     raise InvalidPaymentStateTransitionError(
         f"Không thể hoàn tất giao dịch ở trạng thái '{current_status}'."

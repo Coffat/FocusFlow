@@ -194,3 +194,8 @@ class LoginResponseSchema(BaseModel):
     token_type: str = "bearer"
     expires_in: int = 900
     user: UserProfileSchema
+
+
+class AuthConfigResponseSchema(BaseModel):
+    google_client_id: str
+    google_sso_enabled: bool

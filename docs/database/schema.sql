@@ -1,14 +1,8 @@
--- ============================================================================
--- FocusFlow — PostgreSQL 16 Physical Database DDL
--- GENERATED from Alembic head via backend/scripts/dump_schema.sh
--- DO NOT EDIT BY HAND. All schema changes must go through Alembic migrations.
--- ============================================================================
-
 --
 -- PostgreSQL database dump
 --
 
-\restrict SGHXU69MC4cciZ1mDD8ZHVjHAhsJ4OMSkuHCpK43nPC1OLgCZsSwDPBVgbqRZw1
+\restrict HeowI13cLLTFQDBxSthi6r18RaIzaqcOHQZ1mVw3XTvtZ9iAnE5lLvbkhfJVJvn
 
 -- Dumped from database version 16.15 (Debian 16.15-1.pgdg12+2)
 -- Dumped by pg_dump version 16.15 (Debian 16.15-1.pgdg12+2)
@@ -55,6 +49,36 @@ CREATE FUNCTION public.fn_set_updated_at() RETURNS trigger
 SET default_tablespace = '';
 
 SET default_table_access_method = heap;
+
+--
+-- Name: ai_provider_configs; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.ai_provider_configs (
+    id uuid NOT NULL,
+    provider character varying(30) NOT NULL,
+    base_url character varying(2048),
+    api_key_encrypted text,
+    api_key_last4 character varying(4),
+    model character varying(200) NOT NULL,
+    model_low character varying(200),
+    model_medium character varying(200),
+    model_high character varying(200),
+    thinking_control character varying(30) NOT NULL,
+    is_active boolean NOT NULL,
+    version integer NOT NULL,
+    updated_by_user_id uuid NOT NULL,
+    created_at timestamp with time zone NOT NULL,
+    updated_at timestamp with time zone NOT NULL,
+    input_price_per_million numeric(18,8),
+    cached_input_price_per_million numeric(18,8),
+    output_price_per_million numeric(18,8),
+    CONSTRAINT chk_ai_config_prices CHECK ((((input_price_per_million IS NULL) AND (cached_input_price_per_million IS NULL) AND (output_price_per_million IS NULL)) OR ((input_price_per_million IS NOT NULL) AND (input_price_per_million >= (0)::numeric) AND (input_price_per_million <= (1000000)::numeric) AND (cached_input_price_per_million IS NOT NULL) AND (cached_input_price_per_million >= (0)::numeric) AND (cached_input_price_per_million <= (1000000)::numeric) AND (output_price_per_million IS NOT NULL) AND (output_price_per_million >= (0)::numeric) AND (output_price_per_million <= (1000000)::numeric)))),
+    CONSTRAINT chk_ai_config_provider CHECK (((provider)::text = ANY ((ARRAY['gemini'::character varying, 'openai'::character varying, 'anthropic'::character varying])::text[]))),
+    CONSTRAINT chk_ai_config_thinking CHECK (((thinking_control)::text = ANY ((ARRAY['model_suffix'::character varying, 'param'::character varying])::text[]))),
+    CONSTRAINT chk_ai_config_version CHECK ((version > 0))
+);
+
 
 --
 -- Name: ai_quota_reservations; Type: TABLE; Schema: public; Owner: -
@@ -233,7 +257,7 @@ CREATE TABLE public.calendar_connections (
     error_detail text,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT chk_calendar_connections_provider CHECK (((provider)::text = ANY ((ARRAY['GOOGLE'::character varying, 'OUTLOOK'::character varying, 'LOCAL_MOCK'::character varying])::text[]))),
+    CONSTRAINT chk_calendar_connections_provider CHECK (((provider)::text = ANY ((ARRAY['GOOGLE'::character varying, 'OUTLOOK'::character varying])::text[]))),
     CONSTRAINT chk_calendar_connections_status CHECK (((sync_status)::text = ANY ((ARRAY['ACTIVE'::character varying, 'REVOKED'::character varying, 'ERROR'::character varying])::text[])))
 );
 
@@ -605,7 +629,7 @@ CREATE TABLE public.payment_transactions (
     CONSTRAINT chk_payment_transactions_method CHECK (((payment_method)::text = ANY ((ARRAY['VIETQR'::character varying, 'MOMO'::character varying, 'VNPAY'::character varying])::text[]))),
     CONSTRAINT chk_payment_transactions_paid_at CHECK (((((status)::text = ANY ((ARRAY['PAID'::character varying, 'REFUNDED'::character varying])::text[])) AND (paid_at IS NOT NULL)) OR (((status)::text <> ALL ((ARRAY['PAID'::character varying, 'REFUNDED'::character varying])::text[])) AND (paid_at IS NULL)))),
     CONSTRAINT chk_payment_transactions_plan_code CHECK (((plan_code)::text = ANY ((ARRAY['PREMIUM_MONTHLY'::character varying, 'PREMIUM_YEARLY'::character varying])::text[]))),
-    CONSTRAINT chk_payment_transactions_provider CHECK (((gateway_provider)::text = ANY ((ARRAY['PAYOS'::character varying, 'MOMO'::character varying, 'VNPAY'::character varying, 'MOCK'::character varying])::text[]))),
+    CONSTRAINT chk_payment_transactions_provider CHECK (((gateway_provider)::text = ANY ((ARRAY['PAYOS'::character varying, 'MOMO'::character varying, 'VNPAY'::character varying])::text[]))),
     CONSTRAINT chk_payment_transactions_status CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'PAID'::character varying, 'FAILED'::character varying, 'CANCELLED'::character varying, 'EXPIRED'::character varying, 'REFUNDED'::character varying])::text[])))
 );
 
@@ -945,6 +969,14 @@ CREATE TABLE public.workflow_step_executions (
     CONSTRAINT chk_workflow_steps_retry CHECK ((retry_count >= 0)),
     CONSTRAINT chk_workflow_steps_status CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'RUNNING'::character varying, 'WAITING_USER'::character varying, 'COMPLETED'::character varying, 'FAILED'::character varying, 'SKIPPED'::character varying])::text[])))
 );
+
+
+--
+-- Name: ai_provider_configs ai_provider_configs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ai_provider_configs
+    ADD CONSTRAINT ai_provider_configs_pkey PRIMARY KEY (id);
 
 
 --
@@ -1821,6 +1853,13 @@ CREATE INDEX idx_workflow_step_executions_run_order ON public.workflow_step_exec
 
 
 --
+-- Name: uq_ai_provider_config_active; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX uq_ai_provider_config_active ON public.ai_provider_configs USING btree (is_active) WHERE is_active;
+
+
+--
 -- Name: uq_ai_reviews_milestone; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -2556,5 +2595,5 @@ ALTER TABLE ONLY public.workflow_step_executions
 -- PostgreSQL database dump complete
 --
 
-\unrestrict SGHXU69MC4cciZ1mDD8ZHVjHAhsJ4OMSkuHCpK43nPC1OLgCZsSwDPBVgbqRZw1
+\unrestrict HeowI13cLLTFQDBxSthi6r18RaIzaqcOHQZ1mVw3XTvtZ9iAnE5lLvbkhfJVJvn
 

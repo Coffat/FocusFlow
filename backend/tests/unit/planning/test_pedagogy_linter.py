@@ -5,6 +5,7 @@ from __future__ import annotations
 import time
 import unicodedata
 from datetime import UTC, date, datetime
+from statistics import median
 from typing import Any
 from uuid import UUID
 
@@ -136,7 +137,8 @@ def test_milestone_pacing_skew_soft_advisory_at_55_percent_and_hard_at_70_percen
     soft_res = lint_milestone_pedagogy(soft_milestones)
     assert soft_res.hard_violations == ()
     assert len(soft_res.advisory_warnings) == 1
-    assert "PEDAGOGY_ADVISORY[MILESTONE_PACING_SKEW]" in soft_res.advisory_warnings[0]
+    assert "chiếm" in soft_res.advisory_warnings[0]
+    assert "PEDAGOGY_ADVISORY" not in soft_res.advisory_warnings[0]
 
     # 70% skew -> hard violation, 0 advisory
     hard_milestones = [
@@ -389,7 +391,8 @@ def test_theory_heavy_law_subject_emits_soft_advisory_only_without_hands_on_pref
     res = lint_task_pedagogy(tasks, [ms])
     assert res.hard_violations == ()
     assert len(res.advisory_warnings) == 1
-    assert "PEDAGOGY_ADVISORY[THEORY_HEAVY_BALANCE]" in res.advisory_warnings[0]
+    assert "lý thuyết" in res.advisory_warnings[0].lower()
+    assert "PEDAGOGY_ADVISORY" not in res.advisory_warnings[0]
 
 
 def test_explicit_hands_on_preference_mismatch_triggers_hard_violation() -> None:
@@ -446,7 +449,7 @@ def test_explicit_hands_on_preference_mismatch_triggers_hard_violation() -> None
     )
     res_theory_pref = lint_task_pedagogy(theory_only_tasks, [ms], memory_items=[theory_pref])
     assert res_theory_pref.hard_violations == ()
-    assert any("THEORY_HEAVY_BALANCE" in w for w in res_theory_pref.advisory_warnings)
+    assert any("lý thuyết" in w.lower() for w in res_theory_pref.advisory_warnings)
 
 
 # =====================================================================
@@ -643,9 +646,9 @@ async def test_milestone_scoped_decomposer_retries_on_hard_pedagogy_and_surfaces
         for entry in result.retry_history
         for v in entry["violations"]
     )
-    assert any("PEDAGOGY_ADVISORY[THEORY_HEAVY_BALANCE]" in w for w in result.advisory_warnings)
+    assert any("lý thuyết" in w.lower() for w in result.advisory_warnings)
     assert any(
-        "PEDAGOGY_ADVISORY[THEORY_HEAVY_BALANCE]" in w
+        "lý thuyết" in w.lower()
         for w in result.validated_proposal_data.get("advisory_warnings", [])
     )
 
@@ -662,7 +665,7 @@ async def test_milestone_scoped_decomposer_retries_on_hard_pedagogy_and_surfaces
     )
     assert llm.calls == 2
     assert any(
-        "PEDAGOGY_ADVISORY[THEORY_HEAVY_BALANCE]" in w
+        "lý thuyết" in w.lower()
         for w in result_cached.validated_proposal_data.get("advisory_warnings", [])
     )
 
@@ -934,7 +937,8 @@ async def test_milestone_generation_retries_hard_skew_and_saves_soft_skew_adviso
 
     assert saved_roadmap
     advisories = saved_roadmap[-1].planning_metadata.get("advisory_warnings", [])
-    assert any("PEDAGOGY_ADVISORY[MILESTONE_PACING_SKEW]" in w for w in advisories)
+    assert any("chiếm" in w for w in advisories)
+    assert all("PEDAGOGY_ADVISORY" not in w for w in advisories)
 
 
 @pytest.mark.asyncio
@@ -1187,7 +1191,7 @@ def test_pedagogy_linter_empty_inputs_and_dict_masteries_and_rejected_memory() -
         theory_tasks, [ms], memory_items=[rejected_pref, candidate_pref]
     )
     assert res_rejected.hard_violations == ()
-    assert any("THEORY_HEAVY_BALANCE" in w for w in res_rejected.advisory_warnings)
+    assert any("lý thuyết" in w.lower() for w in res_rejected.advisory_warnings)
 
     # Separate CONFIRMED theory-exclusion item overrides a CONFIRMED hands-on item
     confirmed_hands_on = {
@@ -1245,6 +1249,7 @@ def test_vague_criteria_nfd_vietnamese_and_concise_measurable_criteria() -> None
     assert vague_indices == [4, 5]
 
 
+@pytest.mark.perf
 def test_pedagogy_linter_performance_under_two_milliseconds() -> None:
     milestones = [
         _make_milestone(
@@ -1279,14 +1284,16 @@ def test_pedagogy_linter_performance_under_two_milliseconds() -> None:
         }
     ]
 
-    # Warm up regex/cache, then measure average over 50 iterations
-    lint_task_pedagogy(tasks, milestones, memory_items=memories, concept_masteries=masteries)
-    start = time.perf_counter()
-    iterations = 50
-    for _ in range(iterations):
+    # Coverage instrumentation changes the measurement; the gate runs perf separately.
+    for _ in range(20):
         lint_task_pedagogy(tasks, milestones, memory_items=memories, concept_masteries=masteries)
-    avg_ms = ((time.perf_counter() - start) * 1000.0) / iterations
-    assert avg_ms < 2.0, f"Expected <2ms per lint call, got {avg_ms:.3f}ms"
+    samples_ms = []
+    for _ in range(200):
+        start = time.perf_counter_ns()
+        lint_task_pedagogy(tasks, milestones, memory_items=memories, concept_masteries=masteries)
+        samples_ms.append((time.perf_counter_ns() - start) / 1_000_000)
+    median_ms = median(samples_ms)
+    assert median_ms < 2.0, f"Expected median <2ms per lint call, got {median_ms:.3f}ms"
 
 
 @pytest.mark.asyncio
@@ -1426,7 +1433,7 @@ def test_theory_first_phrase_with_sample_exercises_does_not_trigger_preference_m
     ]
     result = lint_task_pedagogy(tasks, [ms], memory_items=memories)
     assert [v.rule_code for v in result.hard_violations] == []
-    assert any("THEORY_HEAVY_BALANCE" in w for w in result.advisory_warnings)
+    assert any("lý thuyết" in w.lower() for w in result.advisory_warnings)
 
 
 def test_milestone_commitment_under_utilized_is_soft_advisory_only_never_hard_retry() -> None:
@@ -1451,7 +1458,8 @@ def test_milestone_commitment_under_utilized_is_soft_advisory_only_never_hard_re
     )
     assert res.hard_violations == ()
     assert len(res.advisory_warnings) == 1
-    assert "PEDAGOGY_ADVISORY[MILESTONE_COMMITMENT_UNDER_UTILIZED]" in res.advisory_warnings[0]
+    assert "quỹ thời gian cam kết ban đầu" in res.advisory_warnings[0]
+    assert "PEDAGOGY_ADVISORY" not in res.advisory_warnings[0]
 
     # FIT_CAPACITY must NOT emit commitment under-utilization advisory
     fit_res = lint_milestone_pedagogy(

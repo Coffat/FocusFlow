@@ -200,10 +200,10 @@ import {
                       class="btn-pill-action outline !min-h-8 !px-2.5 !text-xs"
                       [disabled]="submitting()"
                       (click)="startMvs.emit(item)"
-                      title="Bắt đầu phiên tối thiểu MVS 15 phút"
+                      title="Bắt đầu phiên học ngắn 15 phút"
                     >
                       <lucide-icon name="zap" [size]="12" class="text-[var(--intelligence)]" aria-hidden="true"></lucide-icon>
-                      <span>MVS</span>
+                      <span>Phiên ngắn 15p</span>
                     </button>
                   }
 
@@ -272,7 +272,7 @@ export class ScheduleListViewComponent {
       };
     }
     if (item.block_type?.toUpperCase() === 'MVS') {
-      return { label: 'MVS', color: 'var(--intelligence)' };
+      return { label: 'Phiên ngắn 15p', color: 'var(--intelligence)' };
     }
     return null;
   }

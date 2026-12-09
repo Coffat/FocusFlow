@@ -851,8 +851,8 @@ class MilestoneEffortAllocator:
                     "llm_estimated_total_minutes": sum_llm,
                     "estimated_total_minutes": sum_est,
                     "message": (
-                        f"Tổng thời lượng tối thiểu khả thi ({sum_min} phút) và ước tính AI ({sum_llm} phút) "
-                        f"đều vượt quá quỹ thời gian đóng gói cứng ({p_hard} phút). Cần xác nhận thu gọn phạm vi."
+                        f"Tổng thời lượng tối thiểu ({sum_min} phút) và thời lượng dự kiến ({sum_llm} phút) "
+                        f"đều vượt quá quỹ thời gian khả dụng ({p_hard} phút). Bạn cần xác nhận thu gọn phạm vi."
                     ),
                 }
             )

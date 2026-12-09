@@ -6,6 +6,7 @@ from uuid import UUID
 
 from src.shared_kernel.domain.events import DomainEvent
 from src.shared_kernel.domain.exceptions import DomainError
+from src.shared_kernel.domain.model_pricing import ModelPricingOverride
 
 __all__ = [
     "GOAL_SCOPED_MEMORY_KEY_BASES",
@@ -238,6 +239,7 @@ class QuotaFacadePort(Protocol):
         attempt_no: int = 1,
         idempotency_key: str | None = None,
         reservation_id: UUID | None = None,
+        pricing_override: ModelPricingOverride | None = None,
     ) -> Any: ...
 
 
@@ -464,7 +466,7 @@ class ExternalCalendarBusyBlockDTO:
 
     start_at: datetime
     end_at: datetime
-    summary: str = "Busy"
+    summary: str = "Lịch bận"
     source: str = "GOOGLE_CALENDAR"
 
 

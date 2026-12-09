@@ -181,7 +181,7 @@ describe('SettingsService', () => {
     req.flush('Error', { status: 500, statusText: 'Server Error' });
 
     await promise;
-    expect(service.webcalError()).toBe('Không thể tải trạng thái liên kết WebCal. Vui lòng thử lại.');
+    expect(service.webcalError()).toBe('Không thể tải trạng thái liên kết đồng bộ lịch. Vui lòng thử lại.');
   });
 
   it('FE-MOCK-03: exportAccountData gọi GET /api/v1/account/export với withCredentials và trả về snapshot thật', async () => {

@@ -80,11 +80,11 @@ def build_revision_content(
             lines.append(f"- {advice}")
     if spaced_review and not lines:
         lines.append(
-            "- Tự nhớ lại (không xem tài liệu) các ý chính, sau đó đối chiếu và ghi Key Takeaway."
+            "- Tự nhớ lại (không xem tài liệu) các ý chính, sau đó đối chiếu và ghi lại tóm tắt kiến thức."
         )
     if corrective_action:
-        lines.append(f"Gợi ý của giám khảo: {corrective_action.strip()}")
-    lines.append("Kết thúc buổi ôn bằng một Key Takeaway nêu điều bạn đã hiểu lại.")
+        lines.append(f"Gợi ý ôn tập: {corrective_action.strip()}")
+    lines.append("Kết thúc buổi ôn bằng một ghi chú ngắn tóm tắt điều bạn đã hiểu lại.")
     return RevisionContent(title=title, description="\n".join(lines))
 
 

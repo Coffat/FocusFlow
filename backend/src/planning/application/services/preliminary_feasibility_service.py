@@ -198,8 +198,8 @@ def resolve_effective_milestones_for_proposal(
                         scope_proposal_version=proposal_ver,
                         scope_proposal_hash=proposal_hash,
                         message=(
-                            "Đề xuất phạm vi FIT_CAPACITY đã thay đổi (hash không khớp). "
-                            "Vui lòng xác nhận lại phiên bản mới nhất."
+                            "Phương án điều chỉnh phạm vi lộ trình đã thay đổi. "
+                            "Vui lòng xác nhận lại phương án mới nhất."
                         ),
                     )
 
@@ -340,11 +340,15 @@ def _apply_preliminary_result_to_roadmap(
             str(item.get("title", "")) for item in deferred_list if isinstance(item, dict)
         ]
         base_summary = str(updated_meta.get("scope_summary") or "")
-        if base_summary.startswith("FIT_CAPACITY") and ":" in base_summary:
+        if (
+            base_summary.startswith("FIT_CAPACITY")
+            or base_summary.startswith("Đề xuất thu gọn phạm vi")
+        ) and ":" in base_summary:
             base_summary = base_summary.split(":", 1)[1].strip()
-        ver = prelim_dict.get("scope_proposal_version")
         updated_meta["scope_summary"] = (
-            f"FIT_CAPACITY (chờ xác nhận v{ver}): {base_summary}"
+            f"Đề xuất thu gọn phạm vi cho phù hợp quỹ thời gian (chờ bạn xác nhận): {base_summary}"
+            if base_summary
+            else "Đề xuất thu gọn phạm vi cho phù hợp quỹ thời gian (chờ bạn xác nhận)."
         ).strip()
     else:
         updated_meta.pop("deferred_scope", None)
@@ -765,8 +769,8 @@ async def verify_or_refresh_preliminary_feasibility_for_gate(
             scope_proposal_version=new_ver,
             scope_proposal_hash=new_hash,
             message=(
-                "Ngữ cảnh lộ trình hoặc quỹ thời gian rảnh đã thay đổi. "
-                "Vui lòng xác nhận lại phạm vi FIT_CAPACITY phiên bản mới nhất."
+                "Mục tiêu hoặc quỹ thời gian rảnh đã thay đổi. "
+                "Vui lòng xác nhận lại phạm vi lộ trình mới nhất."
             ),
         )
 
@@ -779,7 +783,7 @@ async def verify_or_refresh_preliminary_feasibility_for_gate(
     ):
         if any(m.status == MilestoneStatus.PENDING for m in milestones):
             raise UnapprovedMilestonesError(
-                message="Phạm vi lộ trình đã thay đổi sau khi phê duyệt. Vui lòng phê duyệt lại các cột mốc."
+                message="Phạm vi lộ trình đã thay đổi. Vui lòng xác nhận lại các cột mốc."
             )
 
     return refresh_res

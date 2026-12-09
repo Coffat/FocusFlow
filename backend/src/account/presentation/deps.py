@@ -205,6 +205,7 @@ from src.planning.public_api import (
     create_planning_execution_bridge,
     create_schedule_block_sync_port,
 )
+from src.shared_kernel.application.ai_provider_config import UpdateAIProviderConfig
 from src.shared_kernel.application.audit import emit_audit_event
 from src.shared_kernel.application.event_bus import OutboxRepositoryPort
 from src.shared_kernel.application.uow import AsyncUnitOfWork
@@ -212,6 +213,9 @@ from src.shared_kernel.config import get_settings
 from src.shared_kernel.infrastructure.database.session import get_async_session
 from src.shared_kernel.infrastructure.database.sqlalchemy_uow import (
     SqlAlchemyUnitOfWork,
+)
+from src.shared_kernel.infrastructure.external_ai.provider_config_repository import (
+    SqlAlchemyAIConfigRepository,
 )
 from src.shared_kernel.infrastructure.outbox.repository import SqlAlchemyOutboxRepository
 
@@ -253,6 +257,19 @@ def get_account_uow(
 
 
 # --- Port Adapter Providers ---
+def get_ai_config_repository(
+    session: AsyncSession = Depends(get_account_db_session),
+) -> SqlAlchemyAIConfigRepository:
+    return SqlAlchemyAIConfigRepository(session, get_settings().fernet_key)
+
+
+def get_update_ai_config_use_case(
+    repository: SqlAlchemyAIConfigRepository = Depends(get_ai_config_repository),
+    uow: AsyncUnitOfWork = Depends(get_account_uow),
+) -> UpdateAIProviderConfig:
+    return UpdateAIProviderConfig(repository, uow)
+
+
 def get_user_repository(
     session: AsyncSession = Depends(get_account_db_session),
 ) -> UserRepositoryPort:
@@ -298,7 +315,7 @@ async def get_current_user(
     if not token:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication token required.",
+            detail="Vui lòng đăng nhập để tiếp tục.",
             headers={"WWW-Authenticate": "Bearer"},
         )
 
@@ -306,18 +323,18 @@ async def get_current_user(
         payload = JwtTokenProvider.decode_access_token(token)
         user_id_str = payload.get("sub")
         if not user_id_str:
-            raise InvalidTokenError("Missing subject in token.")
+            raise InvalidTokenError("Phiên đăng nhập thiếu thông tin định danh.")
         user_id = UUID(user_id_str)
     except TokenExpiredError as exc:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Token has expired. Please refresh your session.",
+            detail="Phiên đăng nhập đã hết hạn. Vui lòng làm mới phiên hoặc đăng nhập lại.",
             headers={"WWW-Authenticate": "Bearer"},
         ) from exc
     except (InvalidTokenError, ValueError) as exc:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid authentication token.",
+            detail="Phiên đăng nhập không hợp lệ.",
             headers={"WWW-Authenticate": "Bearer"},
         ) from exc
 
@@ -327,13 +344,13 @@ async def get_current_user(
     if not user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="User associated with this token no longer exists.",
+            detail="Tài khoản gắn với phiên đăng nhập này không còn tồn tại.",
         )
 
     if user.role == "LOCKED" or user.is_locked:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Your account has been locked or suspended.",
+            detail="Tài khoản của bạn đã bị khóa hoặc tạm ngừng.",
         )
 
     return user
@@ -362,7 +379,7 @@ async def get_current_admin_user(
         )
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Admin privileges required",
+            detail="Yêu cầu quyền quản trị viên để truy cập tính năng này.",
         )
     return current_user
 
@@ -575,12 +592,12 @@ def get_calendar_provider() -> CalendarProviderPort:
     provider_name = settings.calendar_provider.strip().lower()
     if provider_name not in ("google", "google_calendar"):
         raise CalendarProviderError(
-            f"CALENDAR_PROVIDER_NOT_CONFIGURED: Unsupported calendar_provider={settings.calendar_provider!r}. Only 'google' is supported.",
+            "Nhà cung cấp lịch được cấu hình hiện chưa được hỗ trợ.",
             code="CALENDAR_PROVIDER_NOT_CONFIGURED",
         )
     if not settings.google_client_id.strip() or not settings.google_client_secret.strip():
         raise CalendarProviderError(
-            "CALENDAR_OAUTH_NOT_CONFIGURED: Missing GOOGLE_CLIENT_ID or GOOGLE_CLIENT_SECRET.",
+            "Tính năng đồng bộ Google Calendar chưa được cấu hình trên hệ thống.",
             code="CALENDAR_OAUTH_NOT_CONFIGURED",
         )
     return GoogleCalendarAdapter(settings=settings)

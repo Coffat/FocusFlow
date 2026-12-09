@@ -127,7 +127,7 @@ describe('ProveModeDialogComponent (FE-FUNC-01)', () => {
     expect(el.querySelector('[data-testid="prove-result-panel"]')).toBeTruthy();
     expect(el.querySelector('[data-testid="prove-result-score"]')?.textContent).toContain('90');
     expect(el.querySelector('[data-testid="prove-result-status"]')?.textContent).toContain(
-      'PROVEN'
+      'Đã đạt chuẩn'
     );
     // A proven milestone cannot be retaken.
     expect(el.querySelector('[data-testid="prove-retake-btn"]')).toBeNull();

@@ -43,7 +43,7 @@ class RequestRegisterOtpUseCase:
         # 1. Verify email uniqueness
         existing_user = await self.user_repo.find_by_email(clean_email)
         if existing_user is not None:
-            raise UserAlreadyExistsError("An account with this email address already exists.")
+            raise UserAlreadyExistsError("Email này đã được đăng ký tài khoản.")
 
         # 2. Check rate limit cooldown (60s)
         cooldown = await self.otp_repo.get_cooldown_remaining("register", clean_email)
@@ -89,7 +89,7 @@ class ResendRegisterOtpUseCase:
         # 1. Verify email uniqueness
         existing_user = await self.user_repo.find_by_email(clean_email)
         if existing_user is not None:
-            raise UserAlreadyExistsError("An account with this email address already exists.")
+            raise UserAlreadyExistsError("Email này đã được đăng ký tài khoản.")
 
         # 2. Check rate limit cooldown (60s)
         cooldown = await self.otp_repo.get_cooldown_remaining("register", clean_email)
@@ -145,7 +145,7 @@ class VerifyRegisterOtpUseCase:
         # 2. Check duplicate again
         existing_user = await self.user_repo.find_by_email(clean_email)
         if existing_user is not None:
-            raise UserAlreadyExistsError("An account with this email address already exists.")
+            raise UserAlreadyExistsError("Email này đã được đăng ký tài khoản.")
 
         # 3. Create persistent User in PostgreSQL
         new_user = User(

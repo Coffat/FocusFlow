@@ -994,7 +994,7 @@ export class WorkspaceComponent implements OnInit, HasPendingChanges {
           this.switchTaskWarning.set(null);
           this.appToast.success(
             'Đã hoàn tất phiên học',
-            'Tiến độ và Key Takeaways của bạn đã được lưu.'
+            'Tiến độ và ghi chú rút ra của bạn đã được lưu.'
           );
           this.refreshWorkspace();
         },
@@ -1004,10 +1004,6 @@ export class WorkspaceComponent implements OnInit, HasPendingChanges {
   onAttemptSwitchOutsideTask(_task: TaskResponse): void {
     this.switchTaskWarning.set(
       'Cần hoàn tất hoặc dừng sớm phiên hiện tại trước khi chuyển sang nhiệm vụ khác'
-    );
-    this.appToast.warn(
-      'Đang trong phiên tập trung',
-      'Vui lòng hoàn thành hoặc kết thúc phiên hiện tại trước khi chuyển sang nhiệm vụ khác ngoài phiên.'
     );
   }
 
@@ -1051,7 +1047,7 @@ export class WorkspaceComponent implements OnInit, HasPendingChanges {
       .subscribe({
         next: () => {
           this.appToast.success(
-            'Đã hoàn tất Key Takeaway',
+            'Đã hoàn tất ghi chú rút ra',
             'Lịch sử phiên học đã được cập nhật.'
           );
           this.refreshWorkspace();

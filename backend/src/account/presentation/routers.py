@@ -116,8 +116,8 @@ async def get_admin_status(
             "user_quota_management": True,
         },
         "message": (
-            "Cổng quản trị đã kích hoạt Đối soát thanh toán (UC-27) và Giám sát chất lượng AI "
-            "(UC-28). Quản lý tài khoản & hạn ngạch (UC-26) đã được kích hoạt."
+            "Cổng quản trị đã kích hoạt Đối soát thanh toán, Giám sát chất lượng AI "
+            "và Quản lý tài khoản & hạn ngạch."
         ),
     }
 
@@ -150,11 +150,10 @@ async def update_profile(
     try:
         return await use_case.execute(user_id, request)
     except ValueError as exc:
-        if "not found" in str(exc).lower():
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)
-        ) from exc
+        msg = str(exc)
+        if "không tìm thấy" in msg.lower() or "not found" in msg.lower():
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=msg) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=msg) from exc
 
 
 @router.get(
@@ -205,7 +204,7 @@ async def change_password(
         return await use_case.execute(user_id, request)
     except ValueError as exc:
         msg = str(exc)
-        if "not found" in msg.lower():
+        if "không tìm thấy" in msg.lower() or "not found" in msg.lower():
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=msg) from exc
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=msg) from exc
 
@@ -259,7 +258,7 @@ async def update_learner_memory(
         return await use_case.execute(user_id, memory_id, request)
     except LearnerMemoryNotFoundError as exc:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Memory not found"
+            status_code=status.HTTP_404_NOT_FOUND, detail="Không tìm thấy mục ghi nhớ."
         ) from exc
     except ValueError as exc:
         raise HTTPException(

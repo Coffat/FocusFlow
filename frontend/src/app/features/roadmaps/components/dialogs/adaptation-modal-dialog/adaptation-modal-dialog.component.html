@@ -22,13 +22,13 @@
             class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--warning-soft)] text-[var(--warning)] border border-[var(--warning)]/30 ff-tabular text-[11px] font-semibold uppercase tracking-wider"
           >
             <lucide-icon name="play-circle" [size]="12" aria-hidden="true"></lucide-icon>
-            <span>Domino Shift • UC-22</span>
+            <span>Tự động điều chỉnh lịch</span>
           </span>
           <span
             class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[var(--primary-soft)] text-[var(--primary)] border border-[var(--primary)]/20 text-[11px] font-medium"
           >
             <lucide-icon name="shield-check" [size]="12" aria-hidden="true"></lucide-icon>
-            <span>Không tăng reschedule_count</span>
+            <span>Không tính vào giới hạn dời lịch trong tuần</span>
           </span>
         } @else {
           <span
@@ -41,7 +41,7 @@
             class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[var(--primary-soft)] text-[var(--primary)] border border-[var(--primary)]/20 text-[11px] font-medium"
           >
             <lucide-icon name="check" [size]="12" aria-hidden="true"></lucide-icon>
-            <span>Chuỗi học tập (Streak) của bạn vẫn được bảo toàn</span>
+            <span>Chuỗi học tập của bạn vẫn được bảo toàn</span>
           </span>
         }
       </div>
@@ -52,7 +52,7 @@
       >
         {{
           mode() === 'resume_domino'
-            ? 'Tiếp tục lộ trình (Domino Shift)'
+            ? 'Tiếp tục lộ trình học'
             : 'Tái cân bằng lộ trình học tập'
         }}
       </h2>
@@ -67,20 +67,14 @@
         } @else {
           Lộ trình đang tạm dừng
         }
-        sẽ được kích hoạt trở lại ngay lập tức. Hệ thống áp dụng thuật toán
-        <strong class="text-[var(--on-surface)]">Domino Shift</strong> để tự động điều chỉnh các buổi
+        sẽ được kích hoạt trở lại ngay lập tức. Hệ thống sẽ
+        <strong class="text-[var(--on-surface)]">tự động điều chỉnh lịch</strong> cho các buổi
         học chưa hoàn thành từ hôm nay theo khung giờ rảnh thực tế.
       </p>
 
       @if (errorMessage(); as errMsg) {
-        <div
-          role="alert"
-          aria-live="polite"
-          data-testid="adaptation-error-banner"
-          class="rounded-lg border border-[var(--error)]/40 bg-[var(--error-soft)] px-4 py-3 text-xs sm:text-sm text-[var(--error)] flex items-start gap-2"
-        >
-          <lucide-icon name="alert-triangle" [size]="16" class="shrink-0 mt-0.5" aria-hidden="true"></lucide-icon>
-          <span>{{ errMsg }}</span>
+        <div data-testid="adaptation-error-banner">
+          <ff-alert-banner severity="error" [message]="errMsg" [compact]="true" />
         </div>
       }
 
@@ -90,14 +84,14 @@
       >
         <div class="flex items-center gap-2 text-xs font-semibold text-[var(--on-surface)]">
           <lucide-icon name="calendar-clock" [size]="15" class="text-[var(--primary)]" aria-hidden="true"></lucide-icon>
-          <span>Điều chỉnh trực tiếp lịch học chính thức (không tạo bản nháp DRAFT)</span>
+          <span>Điều chỉnh trực tiếp lịch học chính thức (không cần tạo bản nháp mới)</span>
         </div>
         <ul class="list-disc pl-5 space-y-1 text-xs text-[var(--on-surface-variant)] leading-relaxed">
           <li>
             Tự động kéo lịch về từ hôm nay (nếu học lại sớm), giữ nguyên hoặc dịch cục bộ nếu phát sinh xung đột lịch ngoài (Google Calendar).
           </li>
           <li>
-            Giữ nguyên <code class="ff-tabular text-[11px] text-[var(--on-surface)]">reschedule_count</code>, ngân sách dời lịch tuần và <code class="ff-tabular text-[11px] text-[var(--on-surface)]">target_date</code> của lộ trình.
+            Giữ nguyên giới hạn dời lịch trong tuần và ngày hoàn thành mục tiêu của lộ trình.
           </li>
           <li>
             Các nhiệm vụ quá hạn trước thời điểm tạm dừng vẫn được tách bạch, không tự động che giấu.
@@ -114,7 +108,7 @@
         >
           <div class="flex items-start gap-2 text-xs font-semibold text-[var(--warning)]">
             <lucide-icon name="alert-triangle" [size]="15" class="shrink-0 mt-0.5" aria-hidden="true"></lucide-icon>
-            <span>Cảnh báo Soft Overflow (≤ 30 phút) — Yêu cầu xác nhận trước khi áp dụng</span>
+            <span>Nới thêm tối đa 30 phút cuối ngày — Cần bạn xác nhận trước khi áp dụng</span>
           </div>
 
           @if (hasSoftOverflowWarnings()) {
@@ -141,7 +135,7 @@
               class="mt-0.5 h-4 w-4 accent-[var(--warning)] shrink-0"
             />
             <span>
-              Tôi hiểu và xác nhận cho phép Soft Overflow (≤ 30 phút ở phiên cuối ngày) để tiếp tục lộ trình bằng Domino Shift.
+              Tôi hiểu và đồng ý học thêm tối đa 30 phút cuối ngày để tiếp tục lộ trình.
             </span>
           </label>
         </div>
@@ -161,20 +155,14 @@
           }
           cần tái phân bổ.
         } @else {
-          đã sẵn sàng tạo bản nháp tái tối ưu lịch học (DRAFT) để bạn xem Diff trước khi áp dụng.
+          đã sẵn sàng tạo bản nháp tối ưu lại lịch học để bạn so sánh thay đổi trước khi áp dụng.
         }
         Hãy chọn phương án phục hồi phù hợp với nhịp học của bạn.
       </p>
 
       @if (errorMessage(); as errMsg) {
-        <div
-          role="alert"
-          aria-live="polite"
-          data-testid="adaptation-error-banner"
-          class="rounded-lg border border-[var(--error)]/40 bg-[var(--error-soft)] px-4 py-3 text-xs sm:text-sm text-[var(--error)] flex items-start gap-2"
-        >
-          <lucide-icon name="alert-triangle" [size]="16" class="shrink-0 mt-0.5" aria-hidden="true"></lucide-icon>
-          <span>{{ errMsg }}</span>
+        <div data-testid="adaptation-error-banner">
+          <ff-alert-banner severity="error" [message]="errMsg" [compact]="true" />
         </div>
       }
 
@@ -211,7 +199,7 @@
             <div class="flex-1 space-y-2">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <span class="text-sm font-bold text-[var(--on-surface)]">
-                  Phương án 1: Đề xuất dời lịch theo nhịp rảnh (Bản nháp DRAFT)
+                  Phương án 1: Đề xuất dời lịch theo nhịp rảnh (Bản nháp)
                 </span>
                 <span
                   class="px-2.5 py-0.5 rounded-full bg-[var(--primary-soft)] text-[var(--primary)] border border-[var(--primary)]/30 text-[10px] ff-tabular font-bold uppercase"
@@ -221,7 +209,7 @@
               </div>
 
               <p class="text-xs text-[var(--on-surface-variant)] leading-relaxed">
-                AI tạo bản nháp <strong class="ff-tabular text-[var(--on-surface)]">DRAFT</strong> tái phân bổ các phiên học quá hạn theo khung giờ rảnh thực tế để bạn xem Diff và bấm Áp dụng (BUSR-02).
+                AI tạo bản nháp sắp xếp lại các buổi học quá hạn theo khung giờ rảnh thực tế để bạn so sánh thay đổi và bấm Áp dụng.
               </p>
 
               @if (currentDeadline() && shiftedDeadline()) {
@@ -231,7 +219,7 @@
                   <span class="text-[var(--on-surface-variant)]">
                     Hạn cũ: <span class="line-through">{{ currentDeadline() }}</span>
                   </span>
-                  <span class="text-[var(--primary)] font-semibold">── tịnh tiến theo lịch rảnh ──→</span>
+                  <span class="text-[var(--primary)] font-semibold">── đẩy lùi theo lịch rảnh ──→</span>
                   <span class="font-bold text-[var(--primary)]">
                     Hạn mới: {{ shiftedDeadline() }}
                   </span>
@@ -243,7 +231,7 @@
                   <span class="text-[var(--on-surface-variant)]">
                     Hạn hiện tại: <strong class="text-[var(--on-surface)]">{{ currentDeadline() }}</strong>
                   </span>
-                  <span class="text-[var(--primary)] font-medium">Bản nháp DRAFT sẽ tính lại mốc phù hợp</span>
+                  <span class="text-[var(--primary)] font-medium">Bản nháp sẽ tính lại mốc phù hợp</span>
                 </div>
               }
             </div>
@@ -281,9 +269,9 @@
             <div class="flex-1 space-y-1">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <span class="text-sm font-bold text-[var(--on-surface)]">
-                  Phương án 2: Nén &amp; Phân bổ vào cuối tuần (Bản nháp DRAFT)
+                  Phương án 2: Nén &amp; Phân bổ vào cuối tuần (Bản nháp)
                 </span>
-                <span class="text-[10px] ff-tabular text-[var(--on-surface-variant)]">Giữ nguyên Deadline</span>
+                <span class="text-[10px] ff-tabular text-[var(--on-surface-variant)]">Giữ nguyên hạn chót</span>
               </div>
               <p class="text-xs text-[var(--on-surface-variant)] leading-relaxed">
                 @if (currentDeadline()) {
@@ -327,12 +315,12 @@
             <div class="flex-1 space-y-1">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <span class="text-sm font-bold text-[var(--on-surface)]">
-                  Phương án 3: Đưa vào Hàng chờ (Backlog) / Tạm dừng tại Thời khóa biểu
+                  Phương án 3: Đưa vào Hàng chờ / Tạm dừng tại Thời khóa biểu
                 </span>
                 <span class="text-[10px] ff-tabular text-[var(--on-surface-variant)]">Mở trang Lịch</span>
               </div>
               <p class="text-xs text-[var(--on-surface-variant)] leading-relaxed">
-                Đi tới trang Thời khóa biểu để chuyển các phiên học hôm nay về Backlog hoặc thiết lập lịch Tạm dừng lộ trình (Domino Shift).
+                Đi tới trang Thời khóa biểu để chuyển các buổi học hôm nay vào Hàng chờ hoặc thiết lập lịch Tạm dừng lộ trình.
               </p>
             </div>
           </div>
@@ -365,7 +353,7 @@
             <span>Đang kích hoạt &amp; dịch lịch...</span>
           } @else if (requiresSoftOverflowConfirmation()) {
             <lucide-icon name="alert-triangle" [size]="14" aria-hidden="true"></lucide-icon>
-            <span>Xác nhận Soft Overflow &amp; Tiếp tục</span>
+            <span>Xác nhận nới giờ &amp; Tiếp tục</span>
           } @else {
             <lucide-icon name="play-circle" [size]="14" aria-hidden="true"></lucide-icon>
             <span>Xác nhận tiếp tục lộ trình</span>

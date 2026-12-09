@@ -37,7 +37,8 @@ class OverlappingTimeSlotsException(AvailabilityDomainException):  # noqa: N818
         message: str | None = None,
     ) -> None:
         conflicting_list = list(conflicting_slots)
-        msg = message or f"Khung giờ vào {day} bị xung đột: {conflicting_list} chồng lấn nhau."
+        joined_slots = ", ".join(conflicting_list)
+        msg = message or f"Khung giờ vào {day} bị xung đột: {joined_slots} chồng lấn nhau."
         super().__init__(
             msg,
             code="OVERLAPPING_TIME_SLOTS",
@@ -57,7 +58,7 @@ class InvalidQuotaBoundException(AvailabilityDomainException):  # noqa: N818
         message: str | None = None,
     ) -> None:
         msg = message or (
-            f"Số giờ rảnh cho {day} ({quota_hours}h) không hợp lệ theo OS-06. "
+            f"Số giờ rảnh cho {day} ({quota_hours} giờ) không hợp lệ. "
             f"Phải nằm trong khoảng từ {min_allowed} giờ (30 phút) đến {max_allowed} giờ."
         )
         super().__init__(
@@ -77,7 +78,7 @@ class InvalidAllowedWindowException(AvailabilityDomainException):  # noqa: N818
 
     def __init__(
         self,
-        message: str = "Khung giờ cho phép (allowed_window) không hợp lệ hoặc dưới 30 phút.",
+        message: str = "Khung giờ cho phép không hợp lệ hoặc có thời lượng dưới 30 phút.",
         details: dict[str, Any] | None = None,
     ) -> None:
         super().__init__(message, code="INVALID_ALLOWED_WINDOW", details=details)
@@ -126,10 +127,7 @@ class InvalidAvailabilityModeException(AvailabilityDomainException):  # noqa: N8
         mode: str,
         message: str | None = None,
     ) -> None:
-        msg = (
-            message
-            or f"Chế độ thời gian rảnh '{mode}' không hợp lệ. Chỉ chấp nhận MODE_A hoặc MODE_B."
-        )
+        msg = message or "Chế độ thời gian rảnh không hợp lệ."
         super().__init__(
             msg,
             code="INVALID_AVAILABILITY_MODE",
@@ -145,10 +143,7 @@ class InvalidCalendarModeException(AvailabilityDomainException):  # noqa: N818
         calendar_mode: str,
         message: str | None = None,
     ) -> None:
-        msg = (
-            message
-            or f"Chế độ tích hợp lịch '{calendar_mode}' không hợp lệ. Chỉ chấp nhận NONE, EXPORT_ICS, CONNECTED."
-        )
+        msg = message or "Chế độ tích hợp lịch không hợp lệ."
         super().__init__(
             msg,
             code="INVALID_CALENDAR_MODE",
@@ -168,10 +163,7 @@ class InvalidPreferredPeriodException(AvailabilityDomainException):  # noqa: N81
         day: str | None = None,
         message: str | None = None,
     ) -> None:
-        msg = (
-            message
-            or f"Buổi học ưu tiên '{preferred_period}' không hợp lệ. Chỉ chấp nhận MORNING, AFTERNOON, EVENING, ANY."
-        )
+        msg = message or "Buổi học ưu tiên không hợp lệ."
         details: dict[str, Any] = {
             "preferred_period": preferred_period,
             "allowed": ["MORNING", "AFTERNOON", "EVENING", "ANY"],

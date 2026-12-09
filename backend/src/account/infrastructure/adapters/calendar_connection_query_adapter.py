@@ -20,7 +20,7 @@ class SqlAlchemyCalendarConnectionQueryAdapter(CalendarConnectionQueryPort):
     def __init__(
         self,
         repository: CalendarConnectionRepositoryPort,
-        calendar_provider: CalendarProviderPort,
+        calendar_provider: CalendarProviderPort | None,
     ) -> None:
         self._repository = repository
         self._calendar_provider = calendar_provider
@@ -52,7 +52,12 @@ class SqlAlchemyCalendarConnectionQueryAdapter(CalendarConnectionQueryPort):
         provider: str = "GOOGLE",
     ) -> list[CalendarBusyIntervalDTO]:
         conn = await self._repository.get_by_user_id_and_provider(user_id, provider)
-        if conn is None or not conn.is_active or not conn.oauth_refresh_token_encrypted:
+        if (
+            self._calendar_provider is None
+            or conn is None
+            or not conn.is_active
+            or not conn.oauth_refresh_token_encrypted
+        ):
             return []
 
         try:

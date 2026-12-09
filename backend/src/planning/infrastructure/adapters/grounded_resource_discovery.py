@@ -991,7 +991,7 @@ def build_grounded_resource_discovery_from_settings(
     llm_provider = str(getattr(settings, "llm_provider", "") or "").strip().lower()
     enabled = bool(getattr(settings, "ai_enable_grounded_resource_search", True))
 
-    if env_name in {"test", "testing"} or llm_provider in {"mock", "local_mock"} or not enabled:
+    if env_name in {"test", "testing"} or not enabled:
         return NoOpGroundedResourceDiscoveryAdapter()
 
     gemini_key = str(getattr(settings, "gemini_api_key", "") or "").strip()

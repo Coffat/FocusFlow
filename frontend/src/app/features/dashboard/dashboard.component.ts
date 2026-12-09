@@ -224,7 +224,7 @@ export class DashboardComponent implements OnInit {
       this.adaptationError.set(null);
       this.appToast.info(
         'Mở trang Thời khóa biểu',
-        'Bạn có thể đưa nhiệm vụ về Backlog hoặc thiết lập lịch Tạm dừng lộ trình (Domino Shift) tại màn hình Thời khóa biểu.'
+        'Bạn có thể đưa nhiệm vụ vào Hàng chờ hoặc thiết lập lịch Tạm dừng lộ trình tại màn hình Thời khóa biểu.'
       );
       this.router.navigate(['/schedule']);
       return;
@@ -233,7 +233,7 @@ export class DashboardComponent implements OnInit {
     const roadmapId = event.roadmapId ?? this.adaptationContext().roadmapId;
     if (!roadmapId) {
       this.adaptationError.set(
-        'Chưa tìm thấy lộ trình học tập đang hoạt động để tạo bản nháp tái tối ưu lịch trình.'
+        'Chưa tìm thấy lộ trình học tập đang hoạt động để tạo bản nháp tối ưu lại lịch trình.'
       );
       return;
     }
@@ -243,8 +243,8 @@ export class DashboardComponent implements OnInit {
 
     const strategyDetail =
       event.strategy === 'COMPACT_REBALANCE'
-        ? 'Bản nháp nén lịch bù vào cuối tuần (DRAFT) đã sẵn sàng để bạn xem Diff và bấm Áp dụng trước khi đổi lịch chính thức.'
-        : 'Bản nháp AI tái tối ưu lịch học theo khung giờ rảnh (DRAFT) đã sẵn sàng để bạn xem Diff và bấm Áp dụng (khác với Domino Shift tự động khi Tạm dừng/Tiếp tục).';
+        ? 'Bản nháp nén lịch bù vào cuối tuần đã sẵn sàng để bạn so sánh thay đổi và bấm Áp dụng trước khi đổi lịch chính thức.'
+        : 'Bản nháp AI tối ưu lại lịch học theo khung giờ rảnh đã sẵn sàng để bạn so sánh thay đổi và bấm Áp dụng.';
 
     this.roadmapService
       .reoptimizeSchedule(roadmapId)
@@ -259,7 +259,7 @@ export class DashboardComponent implements OnInit {
           this.adaptationModalOpen.set(false);
           this.adaptationError.set(null);
           this.appToast.info(
-            'Đã tạo bản nháp tái tối ưu (DRAFT)',
+            'Đã tạo bản nháp tối ưu lại lịch',
             strategyDetail
           );
           this.router.navigate(['/roadmaps', roadmapId]);

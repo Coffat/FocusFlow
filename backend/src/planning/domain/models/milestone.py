@@ -53,13 +53,9 @@ class Milestone(Entity):
         if isinstance(self.proof_status, str):
             self.proof_status = MilestoneProofStatus(self.proof_status)
         if self.sequence_order < 1:
-            raise InvalidMilestoneSequenceError(
-                message=f"Thứ tự cột mốc (sequence_order={self.sequence_order}) phải >= 1."
-            )
+            raise InvalidMilestoneSequenceError(message="Thứ tự cột mốc phải lớn hơn hoặc bằng 1.")
         if not self.title or not self.title.strip():
-            raise InvalidMilestoneSequenceError(
-                message="Tiêu đề cột mốc (Milestone.title) không được để trống."
-            )
+            raise InvalidMilestoneSequenceError(message="Tiêu đề cột mốc không được để trống.")
         self.title = self.title.strip()
         if self.phase_name is not None:
             cleaned_phase = self.phase_name.strip()
@@ -67,7 +63,7 @@ class Milestone(Entity):
         if self.phase_order is not None:
             if int(self.phase_order) < 1:
                 raise InvalidMilestoneSequenceError(
-                    message=f"Thứ tự giai đoạn (phase_order={self.phase_order}) phải >= 1."
+                    message="Thứ tự giai đoạn phải lớn hơn hoặc bằng 1."
                 )
             self.phase_order = int(self.phase_order)
         self.learning_outcomes = tuple(
@@ -81,7 +77,7 @@ class Milestone(Entity):
         )
         if self.estimated_effort_minutes <= 0:
             raise InvalidMilestoneSequenceError(
-                message="Nỗ lực ước tính của Milestone phải lớn hơn 0 phút."
+                message="Thời lượng ước tính của cột mốc phải lớn hơn 0 phút."
             )
 
     def approve(self, now: datetime) -> None:
@@ -137,5 +133,5 @@ def validate_milestone_sequence(
     expected = list(range(1, count + 1))
     if orders != expected:
         raise InvalidMilestoneSequenceError(
-            message=f"Thứ tự sequence_order của các cột mốc phải liên tục từ 1..{count}, nhận được {orders}."
+            message=f"Thứ tự các cột mốc phải liên tục từ 1 đến {count}."
         )

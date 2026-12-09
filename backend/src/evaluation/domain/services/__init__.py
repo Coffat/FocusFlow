@@ -8,9 +8,66 @@ _ORDINAL_PREFIX_RE = re.compile(
 )
 _STRUCTURAL_NUMBERS: frozenset[float] = frozenset({0.0, 1.0, 2.0, 3.0, 7.0, 100.0})
 
+_JARGON_ENUM_REPLACEMENTS: tuple[tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"(?<![A-Za-z0-9_])NO_PRACTICE(?![A-Za-z0-9_])"), "chưa có phiên học thực hành"),
+    (re.compile(r"(?<![A-Za-z0-9_])OVERDUE(?![A-Za-z0-9_])"), "nhiệm vụ quá hạn"),
+    (re.compile(r"(?<![A-Za-z0-9_])LOW_ADHERENCE(?![A-Za-z0-9_])"), "tỷ lệ bám sát lịch còn thấp"),
+    (re.compile(r"(?<![A-Za-z0-9_])PENDING_REMEDIATION(?![A-Za-z0-9_])"), "cần ôn tập củng cố"),
+    (re.compile(r"(?<![A-Za-z0-9_])LOW_MASTERY(?![A-Za-z0-9_])"), "mức độ thành thạo còn thấp"),
+    (re.compile(r"(?<![A-Za-z0-9_])NOVICE(?![A-Za-z0-9_])"), "Mới bắt đầu"),
+    (re.compile(r"(?<![A-Za-z0-9_])DEVELOPING(?![A-Za-z0-9_])"), "Đang hình thành"),
+    (re.compile(r"(?<![A-Za-z0-9_])PROFICIENT(?![A-Za-z0-9_])"), "Thành thạo"),
+    (re.compile(r"(?<![A-Za-z0-9_])MASTERED(?![A-Za-z0-9_])"), "Làm chủ"),
+    (re.compile(r"(?<![A-Za-z0-9_])AUTO_MET(?![A-Za-z0-9_])"), "đã đạt"),
+    (re.compile(r"(?<![A-Za-z0-9_])AUTO_MISSED(?![A-Za-z0-9_])"), "chưa đạt"),
+    (re.compile(r"(?<![A-Za-z0-9_])NEEDS_REVIEW(?![A-Za-z0-9_])"), "cần ôn tập thêm"),
+    (re.compile(r"\bProve\s+Mode\b", re.IGNORECASE), "kiểm tra kiến thức"),
+    (re.compile(r"\bDomino\s+Shift\b", re.IGNORECASE), "tự động dời lịch"),
+    (re.compile(r"\s*\(\s*UC-\d+\s*\)", re.IGNORECASE), ""),
+    (re.compile(r"\bUC-\d+\b", re.IGNORECASE), ""),
+    (re.compile(r"\s*\(\s*(?:H-)?SRL\s*\)", re.IGNORECASE), ""),
+    (re.compile(r"(?<=học tập)\s+\b(?:H-)?SRL\b", re.IGNORECASE), ""),
+    (re.compile(r"\b(?:H-)?SRL\b", re.IGNORECASE), "tự điều chỉnh học tập"),
+)
+_UNIT_INTERVAL_FLOAT_RE = re.compile(r"(?<![A-Za-z0-9_.-])(0\.\d{3,4})(?:\s*%)?(?![A-Za-z0-9_])")
+
+
+def _expand_allowed_numbers(allowed_numbers: Iterable[int | float]) -> set[float]:
+    """Include both raw [0..1] ratios and their percentage equivalents (1 decimal & rounded int)."""
+    allowed: set[float] = set(_STRUCTURAL_NUMBERS)
+    for raw in allowed_numbers:
+        val = float(raw)
+        allowed.add(val)
+        if 0.0 <= val <= 1.0:
+            allowed.add(round(val * 100.0, 1))
+            allowed.add(float(round(val * 100.0)))
+    return allowed
+
+
+def sanitize_technical_jargon(text: str) -> str:
+    """Strip/translate accidental internal enum tokens, system jargon, and raw [0..1] floats."""
+    if not text or not text.strip():
+        return text
+    cleaned = text
+    for pattern, replacement in _JARGON_ENUM_REPLACEMENTS:
+        cleaned = pattern.sub(replacement, cleaned)
+    cleaned = _UNIT_INTERVAL_FLOAT_RE.sub(
+        lambda m: f"{round(float(m.group(1)) * 100.0, 1)}%",
+        cleaned,
+    )
+    cleaned = re.sub(r"\(\s*\)", "", cleaned)
+    cleaned = re.sub(r"[ \t]{2,}", " ", cleaned)
+    cleaned = re.sub(r"\s+([.,;:!?])", r"\1", cleaned)
+    return cleaned.strip()
+
 
 class QuantitativeFaithfulnessValidator:
     """Pure-Python validator ensuring Weekly Review / Prove Mode prose cites only computed numbers."""
+
+    @staticmethod
+    def sanitize_technical_jargon(text: str) -> str:
+        """Strip/translate accidental internal enum tokens, system jargon, and raw [0..1] floats."""
+        return sanitize_technical_jargon(text)
 
     @staticmethod
     def extract_claim_numbers(narrative: str) -> list[float]:
@@ -35,7 +92,7 @@ class QuantitativeFaithfulnessValidator:
         allowed_numbers: Iterable[int | float],
     ) -> tuple[int, int]:
         """Return `(matched_claims, total_claims)` for numeric claims inside `narrative`."""
-        allowed = {float(v) for v in allowed_numbers} | _STRUCTURAL_NUMBERS
+        allowed = _expand_allowed_numbers(allowed_numbers)
         claims = cls.extract_claim_numbers(narrative)
         if not claims:
             return 0, 0
@@ -74,4 +131,4 @@ class QuantitativeFaithfulnessValidator:
         return fallback_narrative, 1.0
 
 
-__all__ = ["QuantitativeFaithfulnessValidator"]
+__all__ = ["QuantitativeFaithfulnessValidator", "sanitize_technical_jargon"]

@@ -399,7 +399,7 @@ async def test_dashboard_summary_overdue_tasks_adaptation() -> None:
             assert summary.adaptation_status.is_balanced is False
             assert summary.adaptation_status.domino_shift_ready is True
             assert "2 nhiệm vụ trễ hạn" in summary.adaptation_status.message
-            assert "Domino Shift" in summary.adaptation_status.message
+            assert "điều chỉnh lịch học tự động" in summary.adaptation_status.message
     finally:
         async with async_session_factory() as session:
             await session.execute(delete(UserORM).where(UserORM.id == user_id))

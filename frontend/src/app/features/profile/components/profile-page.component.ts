@@ -88,7 +88,7 @@ interface TimezoneOption {
                 Hồ Sơ Người Học
               </h1>
               <p class="text-sm text-[#656464] mt-1.5 max-w-2xl font-sans">
-                Định danh tài khoản, quy chuẩn múi giờ IANA và hệ thống nhận thức Zimmerman SRL giúp mô hình AI thấu hiểu phong cách học tập của bạn.
+                Thông tin tài khoản, múi giờ học tập và hồ sơ thói quen tự học giúp AI hiểu rõ nhịp độ của bạn.
               </p>
             </div>
             <div
@@ -99,7 +99,7 @@ interface TimezoneOption {
                 class="w-2 h-2 rounded-full"
                 [ngClass]="isSrlColdStart() ? 'bg-amber-500' : 'bg-[#246B4A] animate-pulse'"
               ></span>
-              <span>{{ isSrlColdStart() ? 'SRL: Chưa đủ dữ liệu' : 'SRL: Đang thích ứng' }}</span>
+              <span>{{ isSrlColdStart() ? 'Thói quen: Chưa đủ dữ liệu' : 'Thói quen: Đang cá nhân hóa' }}</span>
             </div>
           </div>
         </header>
@@ -182,7 +182,7 @@ interface TimezoneOption {
                     class="flex items-center gap-2 px-3 py-2 rounded-lg text-[#1B1C1C] hover:bg-[#FBF9F8] hover:text-[#246B4A] transition-colors"
                   >
                     <span class="font-mono text-xs text-[#246B4A]">02</span>
-                    <span>Thói quen học tập Zimmerman SRL</span>
+                    <span>Thói quen học tập</span>
                   </a>
                 </li>
                 <li>
@@ -192,7 +192,7 @@ interface TimezoneOption {
                     class="flex items-center gap-2 px-3 py-2 rounded-lg text-[#1B1C1C] hover:bg-[#FBF9F8] hover:text-[#246B4A] transition-colors"
                   >
                     <span class="font-mono text-xs text-[#246B4A]">03</span>
-                    <span>Bộ nhớ Learner Memory (4×3)</span>
+                    <span>Ghi nhớ thói quen AI</span>
                   </a>
                 </li>
                 <li>
@@ -202,7 +202,7 @@ interface TimezoneOption {
                     class="flex items-center gap-2 px-3 py-2 rounded-lg text-[#BA1A1A] hover:bg-rose-50 transition-colors"
                   >
                     <span class="font-mono text-xs text-[#BA1A1A]">04</span>
-                    <span>Đặt lại Cold Start</span>
+                    <span>Đặt lại dữ liệu học tập</span>
                   </a>
                 </li>
               </ul>
@@ -221,7 +221,7 @@ interface TimezoneOption {
                   Thông tin cơ bản & Quy chuẩn thời gian
                 </h3>
                 <p class="text-xs sm:text-sm text-[#656464] mt-1">
-                  Múi giờ IANA được dùng làm mốc quy chiếu tính toán khung giờ học tập và quét nhiệm vụ quá hạn (FR-AUTH-003).
+                  Múi giờ được dùng làm mốc để tính chính xác khung giờ học và nhắc nhiệm vụ quá hạn.
                 </p>
               </div>
 
@@ -249,7 +249,7 @@ interface TimezoneOption {
                 <!-- Timezone Field -->
                 <div>
                   <label for="timezone" class="block text-xs font-semibold uppercase tracking-wider text-[#1B1C1C] font-mono mb-1.5">
-                    Múi giờ IANA (Chuẩn quốc tế)
+                    Múi giờ địa phương
                   </label>
                   <div class="relative">
                     <select
@@ -289,7 +289,7 @@ interface TimezoneOption {
                     </div>
                   </div>
                   <span class="text-[11px] text-[#656464] mt-1 block">
-                    Không thể thay đổi vì lý do an toàn phiên làm việc và xác thực JWT.
+                    Không thể thay đổi vì lý do an toàn đăng nhập và bảo mật tài khoản.
                   </span>
                 </div>
 
@@ -319,10 +319,10 @@ interface TimezoneOption {
                   Mục 02 / Mô hình học tập tự điều chỉnh
                 </span>
                 <h3 class="text-xl sm:text-2xl font-serif font-bold text-[#1B1C1C] tracking-tight mt-1">
-                  Hồ sơ Thói quen Học tập Zimmerman SRL
+                  Hồ sơ Thói quen Học tập
                 </h3>
                 <p class="text-xs sm:text-sm text-[#656464] mt-1">
-                  Các chỉ số thực chứng theo mô hình 3 pha Zimmerman được tổng hợp qua lịch sử phiên Pomodoro (FR-PROFILE-001).
+                  Các chỉ số thói quen học được tổng hợp liên tục qua lịch sử phiên học Pomodoro của bạn.
                 </p>
               </div>
 
@@ -396,9 +396,9 @@ interface TimezoneOption {
               </div>
 
               <div class="p-4 rounded-xl bg-emerald-50/60 border border-emerald-200/70 text-xs text-neutral-700 space-y-1">
-                <span class="font-semibold text-[#246B4A] block">Ghi chú về vòng lặp SRL 3 Pha:</span>
+                <span class="font-semibold text-[#246B4A] block">Ghi chú về chu trình tự học 3 bước:</span>
                 <p class="text-[11px] leading-relaxed text-neutral-600">
-                  Chu trình <strong>Forethought (Đặt mục tiêu)</strong> &rarr; <strong>Performance (Tập trung với Pomodoro)</strong> &rarr; <strong>Self-Reflection (Đánh giá sau phiên)</strong> được tự động tích lũy và cập nhật liên tục vào hồ sơ học viên.
+                  Chu trình <strong>Đặt mục tiêu</strong> &rarr; <strong>Tập trung học với Pomodoro</strong> &rarr; <strong>Tự đánh giá sau phiên</strong> được tự động tích lũy và cập nhật liên tục vào hồ sơ học viên.
                 </p>
               </div>
             </section>
@@ -552,20 +552,20 @@ interface TimezoneOption {
                   Mục 04 / Quản trị dữ liệu nhận thức
                 </span>
                 <h3 class="text-xl sm:text-2xl font-serif font-bold text-[#1B1C1C] tracking-tight mt-1">
-                  Đặt Lại Hồ Sơ (Cold Start)
+                  Đặt Lại Dữ Liệu Thói Quen Học Tập
                 </h3>
                 <p class="text-xs sm:text-sm text-[#656464] mt-1">
-                  Đưa Learner Profile về trạng thái Cold Start (xóa toàn bộ memory & mastery, giữ nguyên lịch sử phiên học Pomodoro).
+                  Đưa hồ sơ thói quen về trạng thái ban đầu (xóa toàn bộ ghi nhớ và mức độ nắm vững kiến thức, giữ nguyên lịch sử phiên học Pomodoro).
                 </p>
               </div>
 
               <div class="rounded-xl border border-amber-200 bg-amber-50/70 p-4 text-xs text-amber-900 space-y-1">
                 <div class="flex items-center gap-2 font-semibold">
                   <lucide-icon name="alert-triangle" [size]="14" class="text-amber-700"></lucide-icon>
-                  <span>Lưu ý về cơ chế Cold Start:</span>
+                  <span>Lưu ý khi đặt lại hồ sơ:</span>
                 </div>
                 <p class="leading-relaxed">
-                  Hành động này sẽ xóa sạch các mô hình thói quen đã huấn luyện. Trợ lý AI sẽ thu thập lại dữ liệu từ đầu như một học viên mới, nhưng dữ liệu Roadmap và Task của bạn hoàn toàn không bị ảnh hưởng.
+                  Hành động này sẽ xóa sạch các nhận định thói quen đã thu thập. Trợ lý AI sẽ học lại nhịp độ của bạn từ đầu như người mới, nhưng dữ liệu lộ trình và nhiệm vụ của bạn hoàn toàn không bị ảnh hưởng.
                 </p>
               </div>
 
@@ -576,7 +576,7 @@ interface TimezoneOption {
                   class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-semibold text-rose-700 border border-rose-300 bg-rose-50 hover:bg-rose-100 transition-colors shadow-2xs cursor-pointer"
                 >
                   <lucide-icon name="rotate-ccw" [size]="13"></lucide-icon>
-                  <span>Đặt lại hồ sơ về Cold Start</span>
+                  <span>Đặt lại hồ sơ về ban đầu</span>
                 </button>
               </div>
             </section>
@@ -714,11 +714,11 @@ export class ProfilePageComponent implements OnInit, HasPendingChanges {
       await this.profileService.updateMemory(id, { action: 'confirm', value: null });
       this.appToast.success(
         'Đã xác nhận',
-        'Nhận định học tập đã được đánh dấu tường minh (EXPLICIT).',
+        'Nhận định học tập đã được xác nhận chính thức.',
         { life: 3000 },
       );
     } catch {
-      this.appToast.error('Lỗi', 'Không thể xác nhận memory item.', { life: 4000 });
+      this.appToast.error('Lỗi', 'Không thể xác nhận nhận định học tập.', { life: 4000 });
     }
   }
 
@@ -727,11 +727,11 @@ export class ProfilePageComponent implements OnInit, HasPendingChanges {
       await this.profileService.updateMemory(id, { action: 'reject', value: null });
       this.appToast.info(
         'Đã từ chối',
-        'Suy luận AI này sẽ không được đưa vào việc lập lịch học.',
+        'Nhận định này sẽ không được dùng để sắp xếp lịch học.',
         { life: 3000 },
       );
     } catch {
-      this.appToast.error('Lỗi', 'Không thể từ chối inference.', { life: 4000 });
+      this.appToast.error('Lỗi', 'Không thể từ chối nhận định học tập.', { life: 4000 });
     }
   }
 
@@ -742,8 +742,8 @@ export class ProfilePageComponent implements OnInit, HasPendingChanges {
 
     if (this.confirmationService) {
       this.confirmationService.confirm({
-        message: 'Bạn có chắc chắn muốn đưa hồ sơ về Cold Start? Tất cả memory và mastery sẽ bị xóa bỏ.',
-        header: 'Xác nhận Đặt lại Cold Start',
+        message: 'Bạn có chắc chắn muốn đặt lại hồ sơ về trạng thái ban đầu? Toàn bộ ghi nhớ thói quen và mức độ nắm vững kiến thức sẽ bị xóa bỏ.',
+        header: 'Xác nhận đặt lại hồ sơ',
         icon: 'pi pi-exclamation-triangle',
         acceptLabel: 'Xác nhận xóa',
         rejectLabel: 'Hủy',
@@ -761,7 +761,7 @@ export class ProfilePageComponent implements OnInit, HasPendingChanges {
       await this.profileService.resetLearnerMemory();
       this.appToast.success(
         'Đã hoàn tất',
-        'Hồ sơ nhận thức đã được đưa về trạng thái Cold Start.',
+        'Hồ sơ học tập đã được đưa về trạng thái ban đầu.',
         { life: 4000 },
       );
     } catch {

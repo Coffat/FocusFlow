@@ -486,7 +486,7 @@ async def _handle_user_downgraded_to_free_notification(
         title="Gói Premium đã hết hạn",
         content=(
             f"Gói Premium của bạn đã hết hạn và tài khoản đã chuyển về gói Miễn phí "
-            f"(30 lượt AI/tháng, giữ tối đa {max_active} lộ trình hoạt động theo quy tắc EDF). "
+            f"(30 lượt AI/tháng, ưu tiên các lộ trình có hạn hoàn thành gần nhất, tối đa {max_active} lộ trình hoạt động). "
             "Bạn có thể gia hạn bất cứ lúc nào để mở khóa lại toàn bộ lộ trình."
         ),
         resource_url="/settings",

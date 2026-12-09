@@ -198,6 +198,7 @@ interface ReflectionDisplayItem {
           @if (generateReviewError(); as err) {
             <ff-error-state
               data-testid="weekly-review-error"
+              [tone]="err.status === 409 ? 'info' : 'error'"
               [title]="
                 err.status === 409
                   ? 'Đánh giá tuần đã tồn tại'

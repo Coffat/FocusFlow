@@ -27,6 +27,7 @@ import {
 } from 'lucide-angular';
 import { AppConfirmService } from '../../../../../core/services/app-confirm.service';
 import { AppToastService } from '../../../../../core/services/app-toast.service';
+import { AlertBannerComponent } from '../../../../../shared/ui/alert-banner/alert-banner.component';
 import {
   ProveModeService,
   LatestMilestoneProofResponseDTO,
@@ -34,6 +35,7 @@ import {
 } from '../../../services/prove-mode.service';
 import {
   PROVE_MIN_ANSWER_CHARS,
+  ProveBannerState,
   ProveQuestionFeedback,
   RevisionSlotView,
   describeProveBlock,
@@ -82,7 +84,7 @@ type RetryAction = 'loadLatest' | 'generate' | 'submit' | null;
   selector: 'app-prove-mode-dialog',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, DecimalPipe, LucideAngularModule],
+  imports: [CommonModule, DecimalPipe, LucideAngularModule, AlertBannerComponent],
   providers: [
     {
       provide: LUCIDE_ICONS,
@@ -124,7 +126,7 @@ type RetryAction = 'loadLatest' | 'generate' | 'submit' | null;
             <div class="space-y-1 min-w-0">
               <div class="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-widest text-[#246B4A] font-semibold">
                 <lucide-icon name="shield-check" [size]="14"></lucide-icon>
-                <span>Chế độ Chứng minh Kiến thức (Prove Mode)</span>
+                <span>Kiểm tra kiến thức</span>
               </div>
               <h2
                 id="prove-mode-dialog-title"
@@ -147,35 +149,27 @@ type RetryAction = 'loadLatest' | 'generate' | 'submit' | null;
 
           <!-- Body -->
           <div class="p-6 space-y-5 flex-1">
-            <!-- Error Banner -->
-            @if (errorMessage(); as errMsg) {
-              <div
-                role="alert"
-                data-testid="prove-error-banner"
-                class="p-4 rounded-xl border border-rose-200 bg-rose-50/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-              >
-                <div class="flex items-start gap-2.5">
-                  <lucide-icon
-                    name="alert-triangle"
-                    [size]="18"
-                    class="text-[#BA1A1A] shrink-0 mt-0.5"
-                  ></lucide-icon>
-                  <div class="space-y-0.5">
-                    <p class="text-xs font-bold text-[#1B1C1C]">Đã xảy ra lỗi khi xử lý</p>
-                    <p class="text-xs text-[#656464]">{{ errMsg }}</p>
-                  </div>
-                </div>
-                @if (lastFailedAction()) {
-                  <button
-                    type="button"
-                    data-testid="prove-retry-btn"
-                    (click)="onRetry()"
-                    class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold text-white bg-[#246B4A] hover:bg-[#1B5338] transition-colors cursor-pointer shrink-0 self-start sm:self-auto"
-                  >
-                    <lucide-icon name="refresh-cw" [size]="13"></lucide-icon>
-                    <span>{{ lastFailedAction() === 'submit' ? 'Thử chấm lại' : 'Thử lại' }}</span>
-                  </button>
-                }
+            <!-- Status / Guardrail / Error Banner -->
+            @if (noticeBanner(); as banner) {
+              <div data-testid="prove-error-banner">
+                <ff-alert-banner
+                  [severity]="banner.severity"
+                  [title]="banner.title"
+                  [message]="banner.message"
+                >
+                  @if (lastFailedAction()) {
+                    <button
+                      ffAlertActions
+                      type="button"
+                      data-testid="prove-retry-btn"
+                      (click)="onRetry()"
+                      class="inline-flex min-h-8 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[var(--primary)] px-3.5 py-1 text-xs font-medium text-[var(--on-primary)] transition-opacity duration-150 hover:opacity-90"
+                    >
+                      <lucide-icon name="refresh-cw" [size]="13" aria-hidden="true"></lucide-icon>
+                      <span>{{ lastFailedAction() === 'submit' ? 'Thử chấm lại' : 'Thử lại' }}</span>
+                    </button>
+                  }
+                </ff-alert-banner>
               </div>
             }
 
@@ -358,7 +352,7 @@ type RetryAction = 'loadLatest' | 'generate' | 'submit' | null;
                           [size]="13"
                         ></lucide-icon>
                         <span>
-                          {{ r.status === 'PASSED' ? 'Đã kiểm chứng (PROVEN)' : 'Cần ôn tập thêm' }}
+                          {{ r.status === 'PASSED' ? 'Đã đạt chuẩn' : 'Cần ôn tập thêm' }}
                         </span>
                       </span>
                       <p class="text-xs text-[#656464] pt-1">
@@ -391,7 +385,7 @@ type RetryAction = 'loadLatest' | 'generate' | 'submit' | null;
                     </div>
                     <div class="p-3 rounded-xl bg-[#FBF9F8] border border-[#EAE8E7]">
                       <span class="text-[10px] font-mono uppercase tracking-wider text-[#656464] block">
-                        Sai số hiệu chuẩn (Calibration Error)
+                        Độ lệch tự đánh giá
                       </span>
                       <span class="text-sm font-mono font-bold text-[#1B1C1C]">
                         @if (r.calibration_error !== null && r.calibration_error !== undefined) {
@@ -461,7 +455,7 @@ type RetryAction = 'loadLatest' | 'generate' | 'submit' | null;
                       }
                       @case ('applied') {
                         <p data-testid="prove-revision-applied" class="text-xs sm:text-sm text-[#246B4A] font-semibold">
-                          Đã thêm buổi ôn tập vào lịch. Hoàn thành buổi ôn trước khi làm lại Prove Mode.
+                          Đã thêm buổi ôn tập vào lịch. Hoàn thành buổi ôn trước khi làm lại bài kiểm tra.
                         </p>
                       }
                       @case ('proposed') {
@@ -532,7 +526,7 @@ type RetryAction = 'loadLatest' | 'generate' | 'submit' | null;
                         <div class="p-3.5 rounded-xl border border-[#EAE8E7] bg-white flex items-start justify-between gap-3">
                           <div class="space-y-1 min-w-0">
                             <div class="text-xs font-mono font-semibold text-[#1B1C1C]">
-                              Câu {{ idx + 1 }} ({{ ev.question_id }})
+                              Câu {{ idx + 1 }}
                             </div>
                             <p class="text-xs text-[#656464] leading-relaxed">
                               {{ ev.evidence }}
@@ -610,7 +604,7 @@ export class ProveModeDialogComponent {
   readonly answersByQuestionId = signal<Record<string, string>>({});
   readonly confidencePercent = signal<number>(70);
   readonly result = signal<ProofResultView | null>(null);
-  readonly errorMessage = signal<string | null>(null);
+  readonly noticeBanner = signal<ProveBannerState | null>(null);
   readonly lastFailedAction = signal<RetryAction>(null);
   readonly revisionState = signal<RevisionState>('none');
   readonly revisionSlot = signal<RevisionSlotView | null>(null);
@@ -694,7 +688,7 @@ export class ProveModeDialogComponent {
     }
 
     this.cancelActiveRequest();
-    this.errorMessage.set(null);
+    this.noticeBanner.set(null);
     this.lastFailedAction.set(null);
     this.phase.set('generating');
 
@@ -703,7 +697,11 @@ export class ProveModeDialogComponent {
         const parsed = this.parseQuestions(res.questions);
         if (parsed.length === 0) {
           this.phase.set('idle');
-          this.errorMessage.set('Máy chủ không trả về câu hỏi hợp lệ. Vui lòng thử lại.');
+          this.noticeBanner.set({
+            severity: 'error',
+            title: 'Không thể tải bài kiểm tra',
+            message: 'Máy chủ không trả về câu hỏi hợp lệ. Vui lòng thử lại.',
+          });
           this.lastFailedAction.set('generate');
           return;
         }
@@ -719,14 +717,16 @@ export class ProveModeDialogComponent {
         const { code, details } = this.extractErrorPayload(err);
         const blocked = describeProveBlock(code, details);
         if (blocked) {
-          // Governance block (incomplete tasks / cooldown / already proven): not retryable now.
-          this.errorMessage.set(blocked);
+          // Business guardrail (incomplete tasks / cooldown / already proven): not a system error.
+          this.noticeBanner.set(blocked);
           this.lastFailedAction.set(null);
           return;
         }
-        this.errorMessage.set(
-          'Không thể tạo bộ câu hỏi kiểm tra kiến thức lúc này. Vui lòng thử lại sau.'
-        );
+        this.noticeBanner.set({
+          severity: 'error',
+          title: 'Không thể tải bài kiểm tra',
+          message: 'Không thể tạo bộ câu hỏi kiểm tra kiến thức lúc này. Vui lòng thử lại sau.',
+        });
         this.lastFailedAction.set('generate');
       },
     });
@@ -740,7 +740,7 @@ export class ProveModeDialogComponent {
     }
 
     this.cancelActiveRequest();
-    this.errorMessage.set(null);
+    this.noticeBanner.set(null);
     this.lastFailedAction.set(null);
     this.phase.set('submitting');
 
@@ -776,12 +776,12 @@ export class ProveModeDialogComponent {
           this.phase.set('result');
           if (res.status === 'PASSED') {
             this.appToast.success(
-              'Chứng minh kiến thức đạt chuẩn',
+              'Kiểm tra kiến thức đạt chuẩn',
               `Bạn đạt ${res.score}/100 điểm và đã mở khóa xác thực cho chặng này.`
             );
           } else {
             this.appToast.info(
-              'Đã hoàn thành chấm điểm Prove Mode',
+              'Đã hoàn thành chấm điểm kiểm tra kiến thức',
               `Điểm của bạn là ${res.score}/100. Hãy xem gợi ý ôn tập chi tiết bên dưới.`
             );
           }
@@ -795,20 +795,29 @@ export class ProveModeDialogComponent {
           }
           this.phase.set('answering');
           if (status === 503 || code === 'AI_GRADING_UNAVAILABLE') {
-            this.errorMessage.set(
-              detail ??
-                'Hệ thống chấm điểm AI tạm thời gián đoạn. Câu trả lời của bạn vẫn được giữ nguyên, vui lòng bấm thử chấm lại.'
-            );
+            this.noticeBanner.set({
+              severity: 'error',
+              title: 'Không thể tải bài kiểm tra',
+              message:
+                detail ??
+                'Hệ thống chấm điểm AI tạm thời gián đoạn. Câu trả lời của bạn vẫn được giữ nguyên, vui lòng bấm thử chấm lại.',
+            });
           } else if (status === 429 || code === 'QUOTA_EXHAUSTED') {
-            this.errorMessage.set(
-              detail ??
-                'Bạn đã hết hạn mức lượt gọi AI trong tháng. Câu trả lời của bạn vẫn được giữ nguyên.'
-            );
+            this.noticeBanner.set({
+              severity: 'warn',
+              title: 'Đã hết lượt AI trong tháng',
+              message:
+                detail ??
+                'Bạn đã hết hạn mức lượt gọi AI trong tháng. Câu trả lời của bạn vẫn được giữ nguyên.',
+            });
           } else {
-            this.errorMessage.set(
-              detail ??
-                'Không thể nộp bài kiểm tra kiến thức. Câu trả lời của bạn vẫn được giữ nguyên, vui lòng bấm thử chấm lại.'
-            );
+            this.noticeBanner.set({
+              severity: 'error',
+              title: 'Không thể tải bài kiểm tra',
+              message:
+                detail ??
+                'Không thể nộp bài kiểm tra kiến thức. Câu trả lời của bạn vẫn được giữ nguyên, vui lòng bấm thử chấm lại.',
+            });
           }
           this.lastFailedAction.set('submit');
         },
@@ -839,7 +848,7 @@ export class ProveModeDialogComponent {
       return;
     }
     this.cancelActiveRequest();
-    this.errorMessage.set(null);
+    this.noticeBanner.set(null);
     this.revisionState.set('proposing');
     this.activeSub = this.proveModeService.proposeRevision(roadmapId, proof.id).subscribe({
       next: (proposal) => {
@@ -850,7 +859,11 @@ export class ProveModeDialogComponent {
       error: (err: unknown) => {
         const { detail } = this.extractErrorPayload(err);
         this.revisionState.set('none');
-        this.errorMessage.set(detail ?? 'Không thể đề xuất buổi ôn tập lúc này. Vui lòng thử lại.');
+        this.noticeBanner.set({
+          severity: 'error',
+          title: 'Không thể tải bài kiểm tra',
+          message: detail ?? 'Không thể đề xuất buổi ôn tập lúc này. Vui lòng thử lại.',
+        });
       },
     });
   }
@@ -862,7 +875,7 @@ export class ProveModeDialogComponent {
       return;
     }
     this.cancelActiveRequest();
-    this.errorMessage.set(null);
+    this.noticeBanner.set(null);
     this.revisionState.set('applying');
     this.activeSub = this.proveModeService.applyRevision(roadmapId, slot.proposalId).subscribe({
       next: () => {
@@ -876,16 +889,19 @@ export class ProveModeDialogComponent {
         const { detail } = this.extractErrorPayload(err);
         this.revisionState.set('none');
         this.revisionSlot.set(null);
-        this.errorMessage.set(
-          detail ?? 'Không thể thêm buổi ôn vào lịch. Hãy đề xuất lại khung giờ khác.'
-        );
+        this.noticeBanner.set({
+          severity: 'error',
+          title: 'Không thể tải bài kiểm tra',
+          message:
+            detail ?? 'Không thể thêm buổi ôn vào lịch. Hãy đề xuất lại khung giờ khác.',
+        });
       },
     });
   }
 
   private loadLatestProof(milestoneId: string): void {
     this.cancelActiveRequest();
-    this.errorMessage.set(null);
+    this.noticeBanner.set(null);
     this.lastFailedAction.set(null);
     this.phase.set('loading');
 
@@ -895,9 +911,12 @@ export class ProveModeDialogComponent {
       },
       error: () => {
         this.phase.set('idle');
-        this.errorMessage.set(
-          'Không thể tải lịch sử kiểm tra kiến thức của chặng học này. Vui lòng thử lại.'
-        );
+        this.noticeBanner.set({
+          severity: 'error',
+          title: 'Không thể tải bài kiểm tra',
+          message:
+            'Không thể tải lịch sử kiểm tra kiến thức của chặng học này. Vui lòng thử lại.',
+        });
         this.lastFailedAction.set('loadLatest');
       },
     });

@@ -1,5 +1,9 @@
 from __future__ import annotations
 
+from src.evaluation.domain.services import (
+    QuantitativeFaithfulnessValidator,
+    sanitize_technical_jargon,
+)
 from src.evaluation.domain.services.review_insights import (
     Bottleneck,
     Trend,
@@ -85,3 +89,34 @@ def test_praise_rejected_only_when_trend_is_down() -> None:
     assert contradicts_trend("Bạn đã tiến bộ rõ rệt tuần này!", Trend.DOWN)
     assert not contradicts_trend("Bạn đã tiến bộ rõ rệt tuần này!", Trend.UP)
     assert not contradicts_trend("Thời lượng học giảm, hãy sắp lại lịch.", Trend.DOWN)
+
+
+def test_faithfulness_allows_percentage_equivalents_and_sanitizes_jargon() -> None:
+    # avg_mastery_score = 0.5554 -> 55.5% and 56% are both faithful
+    matched_dec, total_dec = QuantitativeFaithfulnessValidator.score_faithfulness(
+        "Mức độ thành thạo trung bình đạt 55.5% (làm tròn 56%).",
+        [0.5554],
+    )
+    assert (matched_dec, total_dec) == (2, 2)
+
+    raw = (
+        "Trạng thái NO_PRACTICE, mức NOVICE đến PROFICIENT (0.5554), "
+        "cam kết AUTO_MET và AUTO_MISSED, thực hiện Prove Mode (UC-20) cùng Domino Shift (UC-21) theo SRL."
+    )
+    cleaned = sanitize_technical_jargon(raw)
+    for forbidden in (
+        "NO_PRACTICE",
+        "NOVICE",
+        "PROFICIENT",
+        "0.5554",
+        "AUTO_MET",
+        "AUTO_MISSED",
+        "Prove Mode",
+        "Domino Shift",
+        "UC-20",
+        "UC-21",
+        "SRL",
+    ):
+        assert forbidden not in cleaned
+    assert "55.5%" in cleaned
+    assert "kiểm tra kiến thức" in cleaned

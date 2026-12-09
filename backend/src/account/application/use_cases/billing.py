@@ -162,7 +162,7 @@ class CreateBillingCheckoutUseCase:
         plan_code = request.plan_code
         amount_vnd = PLAN_PRICING_VND.get(plan_code)
         if amount_vnd is None:
-            raise InvalidPaymentPlanError(f"Unsupported plan_code: {plan_code}")
+            raise InvalidPaymentPlanError("Gói đăng ký không hợp lệ hoặc chưa được hỗ trợ.")
 
         capabilities = resolve_billing_capabilities(self._settings)
         if not capabilities.checkout_enabled:
@@ -257,7 +257,7 @@ class CreateBillingCheckoutUseCase:
                 qr_code_data=reusable.qr_code_data,
                 payment_instructions=parse_payment_instructions(reusable.payment_instructions),
                 expires_at=reusable_expires,
-                is_mock_provider=reusable.gateway_provider == "MOCK",
+                is_mock_provider=False,
                 reused_pending=True,
             )
 
@@ -398,7 +398,7 @@ class CancelBillingTransactionUseCase:
 
             if record.status != "PENDING":
                 raise InvalidPaymentStateTransitionError(
-                    f"Chỉ có thể hủy giao dịch ở trạng thái PENDING (hiện tại: {record.status})."
+                    "Chỉ có thể hủy giao dịch đang chờ thanh toán."
                 )
 
             updated = await self._payment_repo.mark_cancelled(
@@ -501,26 +501,26 @@ class SettlePaymentTransactionUseCase:
         now: datetime | None = None,
     ) -> BillingWebhookResponseDTO:
         if not webhook_signature_verified:
-            raise InvalidWebhookPayloadError("Webhook signature verification is required.")
+            raise InvalidWebhookPayloadError("Yêu cầu xác thực chữ ký webhook thanh toán.")
 
         normalized_event = event_type.strip().lower()
         if normalized_event not in ALLOWED_SETTLEMENT_EVENT_TYPES:
             raise InvalidWebhookPayloadError(
-                f"Unsupported webhook event_type for settlement: '{event_type}'."
+                "Loại sự kiện thanh toán trong webhook không được hỗ trợ."
             )
 
         normalized_status = payment_status.strip().upper()
         if normalized_status != "PAID":
             raise InvalidWebhookPayloadError(
-                f"Webhook payment status '{payment_status}' is not eligible for settlement."
+                "Trạng thái thanh toán trong webhook chưa hợp lệ để hoàn tất."
             )
 
         if amount_vnd <= 0:
-            raise InvalidWebhookPayloadError("Webhook amount_vnd must be positive.")
+            raise InvalidWebhookPayloadError("Số tiền thanh toán phải lớn hơn 0.")
 
         normalized_currency = currency.strip().upper()
         if not normalized_currency:
-            raise InvalidWebhookPayloadError("Webhook currency is required.")
+            raise InvalidWebhookPayloadError("Thiếu đơn vị tiền tệ trong thông báo thanh toán.")
 
         effective_now = now or datetime.now(UTC)
         async with self._uow:
@@ -539,24 +539,22 @@ class SettlePaymentTransactionUseCase:
                 and record.transaction_ref != transaction_ref
             ):
                 raise InvalidWebhookPayloadError(
-                    "Webhook transaction_ref does not match transaction_id."
+                    "Mã tham chiếu giao dịch trong webhook không khớp."
                 )
 
             if payload_user_id is not None and record.user_id != payload_user_id:
                 raise InvalidWebhookPayloadError(
-                    "Webhook user_id does not match payment transaction owner."
+                    "Thông tin người dùng không khớp với chủ sở hữu giao dịch."
                 )
 
             if amount_vnd != record.amount_vnd:
                 raise InvalidWebhookPayloadError(
-                    f"Webhook amount_vnd ({amount_vnd}) does not match expected "
-                    f"transaction amount ({record.amount_vnd})."
+                    f"Số tiền nhận được ({amount_vnd} VND) không khớp với số tiền đơn hàng ({record.amount_vnd} VND)."
                 )
 
             if normalized_currency != record.currency.strip().upper():
                 raise InvalidWebhookPayloadError(
-                    f"Webhook currency ({normalized_currency}) does not match expected "
-                    f"currency ({record.currency})."
+                    "Đơn vị tiền tệ trong webhook không khớp với đơn hàng."
                 )
 
             # Idempotency guard under FOR UPDATE lock: already PAID -> no-op
@@ -569,7 +567,7 @@ class SettlePaymentTransactionUseCase:
 
             if record.status != "PENDING":
                 raise InvalidWebhookPayloadError(
-                    f"Cannot settle payment transaction in status '{record.status}'."
+                    "Không thể hoàn tất giao dịch ở trạng thái hiện tại."
                 )
 
             updated = await self._payment_repo.mark_paid(
@@ -682,50 +680,3 @@ class SettlePaymentTransactionUseCase:
                 transaction_id=record.id,
                 already_processed=False,
             )
-
-    async def execute_mock_confirm(
-        self,
-        *,
-        transaction_id: UUID,
-        expected_user_id: UUID,
-        now: datetime | None = None,
-    ) -> BillingWebhookResponseDTO:
-        """Confirm a local_mock PENDING transaction in dev/test environments only."""
-        effective_now = now or datetime.now(UTC)
-        async with self._uow:
-            record = await self._payment_repo.find_by_id_for_update(transaction_id)
-            if record is None or record.user_id != expected_user_id:
-                raise PaymentTransactionNotFoundError("Không tìm thấy giao dịch thanh toán.")
-
-            if record.status == "PAID":
-                return BillingWebhookResponseDTO(
-                    status="PAID",
-                    transaction_id=record.id,
-                    already_processed=True,
-                )
-
-            if record.status != "PENDING":
-                raise InvalidWebhookPayloadError(
-                    f"Cannot settle payment transaction in status '{record.status}'."
-                )
-
-            updated = await self._payment_repo.mark_paid(
-                record.id,
-                paid_at=effective_now,
-                webhook_signature_verified=True,
-            )
-            if updated is None:
-                return BillingWebhookResponseDTO(
-                    status="PAID",
-                    transaction_id=record.id,
-                    already_processed=True,
-                )
-
-            await self._upgrade_user_and_emit_outbox(updated, effective_now)
-            await self._uow.commit()
-
-        return BillingWebhookResponseDTO(
-            status="PAID",
-            transaction_id=updated.id,
-            already_processed=False,
-        )

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel
 
@@ -29,6 +30,9 @@ class AdminDashboardAIUsageDTO(BaseModel):
     latency_p50_ms: float | None = None
     latency_p95_ms: float | None = None
     estimated_cost_usd: float
+    unpriced_calls: int = 0
+    incomplete_cost_calls: int = 0
+    cost_completeness_status: Literal["COMPLETE", "INCOMPLETE_LOWER_BOUND"] = "COMPLETE"
 
 
 class AdminDashboardPaymentsDTO(BaseModel):

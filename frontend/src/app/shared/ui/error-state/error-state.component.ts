@@ -13,12 +13,15 @@ import {
   AlertTriangle,
   Check,
   Copy,
+  Info,
   LUCIDE_ICONS,
   LucideAngularModule,
   LucideIconProvider,
   RefreshCw,
   X,
 } from 'lucide-angular';
+
+export type ErrorStateTone = 'error' | 'warn' | 'info';
 
 @Component({
   selector: 'ff-error-state',
@@ -30,6 +33,7 @@ import {
       multi: true,
       useValue: new LucideIconProvider({
         AlertTriangle,
+        Info,
         RefreshCw,
         Copy,
         Check,
@@ -40,9 +44,10 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section
-      role="alert"
-      aria-live="assertive"
-      class="relative min-w-0 max-w-full rounded-2xl border border-[var(--outline-variant)]/80 bg-[var(--surface-container-lowest)] shadow-xs transition-colors duration-150"
+      [attr.role]="ariaRole()"
+      [attr.aria-live]="ariaLive()"
+      class="relative min-w-0 max-w-full rounded-2xl border bg-[var(--surface-container-lowest)] shadow-xs transition-colors duration-150"
+      [style.border-color]="accentTokens().border"
       [class]="compact() ? 'p-4' : 'px-6 py-8 sm:px-8 sm:py-10'"
     >
       @if (dismissible()) {
@@ -60,10 +65,12 @@ import {
       @if (compact()) {
         <div class="flex items-start gap-3.5" [class.pr-9]="dismissible()">
           <div
-            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--error-soft)] text-[var(--error)]"
+            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full"
+            [style.background-color]="accentTokens().bg"
+            [style.color]="accentTokens().fg"
             aria-hidden="true"
           >
-            <lucide-icon name="alert-triangle" [size]="18" [strokeWidth]="1.75" />
+            <lucide-icon [name]="iconName()" [size]="18" [strokeWidth]="1.75" />
           </div>
 
           <div class="min-w-0 flex-1">
@@ -74,7 +81,7 @@ import {
                 {{ title() }}
               </h3>
 
-              @if (code(); as errorCode) {
+              @if (showTechnicalCode() && code(); as errorCode) {
                 <span
                   data-testid="ff-error-code-tag"
                   class="inline-flex items-center rounded-full border border-[var(--outline-variant)]/70 bg-[var(--surface-container-low)] px-2 py-0.5 font-[var(--font-mono)] text-[11px] font-medium tracking-wide text-[var(--on-surface-variant)]"
@@ -170,10 +177,12 @@ import {
       } @else {
         <div class="mx-auto flex max-w-md flex-col items-center text-center">
           <div
-            class="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--error-soft)] text-[var(--error)]"
+            class="flex h-12 w-12 items-center justify-center rounded-full"
+            [style.background-color]="accentTokens().bg"
+            [style.color]="accentTokens().fg"
             aria-hidden="true"
           >
-            <lucide-icon name="alert-triangle" [size]="22" [strokeWidth]="1.75" />
+            <lucide-icon [name]="iconName()" [size]="22" [strokeWidth]="1.75" />
           </div>
 
           <div class="mt-4 flex flex-wrap items-center justify-center gap-2">
@@ -183,7 +192,7 @@ import {
               {{ title() }}
             </h3>
 
-            @if (code(); as errorCode) {
+            @if (showTechnicalCode() && code(); as errorCode) {
               <span
                 data-testid="ff-error-code-tag"
                 class="inline-flex items-center rounded-full border border-[var(--outline-variant)]/70 bg-[var(--surface-container-low)] px-2.5 py-0.5 font-[var(--font-mono)] text-[11px] font-medium tracking-wide text-[var(--on-surface-variant)]"
@@ -285,6 +294,8 @@ export class ErrorStateComponent {
   readonly title = input<string>('Không thể tải dữ liệu');
   readonly message = input.required<string>();
   readonly code = input<string | null>(null);
+  readonly showTechnicalCode = input<boolean>(false);
+  readonly tone = input<ErrorStateTone>('error');
   readonly correlationId = input<string | null>(null);
   readonly retryLabel = input<string>('Thử lại');
   readonly showRetry = input<boolean>(true);
@@ -299,6 +310,42 @@ export class ErrorStateComponent {
 
   readonly copied = signal<boolean>(false);
   private copyTimerId: ReturnType<typeof setTimeout> | null = null;
+
+  readonly ariaRole = computed<'alert' | 'status'>(() =>
+    this.tone() === 'error' ? 'alert' : 'status',
+  );
+
+  readonly ariaLive = computed<'assertive' | 'polite'>(() =>
+    this.tone() === 'error' ? 'assertive' : 'polite',
+  );
+
+  readonly iconName = computed<string>(() =>
+    this.tone() === 'info' ? 'info' : 'alert-triangle',
+  );
+
+  readonly accentTokens = computed<{ bg: string; border: string; fg: string }>(() => {
+    switch (this.tone()) {
+      case 'warn':
+        return {
+          bg: 'var(--warning-soft)',
+          border: 'color-mix(in srgb, var(--warning) 35%, transparent)',
+          fg: 'var(--warning)',
+        };
+      case 'info':
+        return {
+          bg: 'var(--primary-soft)',
+          border: 'color-mix(in srgb, var(--primary) 30%, transparent)',
+          fg: 'var(--primary)',
+        };
+      case 'error':
+      default:
+        return {
+          bg: 'var(--error-soft)',
+          border: 'color-mix(in srgb, var(--error) 30%, transparent)',
+          fg: 'var(--error)',
+        };
+    }
+  });
 
   readonly hasActions = computed<boolean>(
     () => this.showRetry() || Boolean(this.secondaryActionLabel()),

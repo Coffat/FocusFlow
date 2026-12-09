@@ -22,12 +22,14 @@
   }
 
   <!-- Social Auth Cluster (Google Only) -->
-  <app-social-auth
-    [googleButtonText]="'auth.signUp.googleRegister' | translate"
-    [dividerText]="'auth.signUp.orRegisterWithEmail' | translate"
-    [disabled]="isLoading()"
-    (googleClick)="signInWithGoogle()"
-  />
+  @if (authConfigService.googleSsoEnabled()) {
+    <app-social-auth
+      [googleButtonText]="'auth.signUp.googleRegister' | translate"
+      [dividerText]="'auth.signUp.orRegisterWithEmail' | translate"
+      [disabled]="isLoading()"
+      (googleClick)="signInWithGoogle()"
+    />
+  }
 
   <!-- Registration Form -->
   <form [formGroup]="signUpForm" (ngSubmit)="requestOtp()" class="space-y-5">

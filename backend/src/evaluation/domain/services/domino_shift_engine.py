@@ -320,7 +320,7 @@ def _detect_dag_cycle(
             return DominoViolationDTO(
                 rule_code="DAG_CYCLE_DETECTED",
                 field="dependencies",
-                expected_bound="Acyclic directed graph (DAG)",
+                expected_bound="Thứ tự phụ thuộc không tạo vòng lặp",
                 actual_value=f"{tid_str} -> {tid_str}",
                 suggested_fix=f"Loại bỏ cạnh phụ thuộc tự thân tại nhiệm vụ '{tid_str}'.",
                 task_index=task_index_by_id.get(dep.predecessor_id),
@@ -365,7 +365,7 @@ def _detect_dag_cycle(
                 return DominoViolationDTO(
                     rule_code="DAG_CYCLE_DETECTED",
                     field="dependencies",
-                    expected_bound="Acyclic directed graph (DAG)",
+                    expected_bound="Thứ tự phụ thuộc không tạo vòng lặp",
                     actual_value=cycle_str,
                     suggested_fix=(
                         f"Phá vỡ chu trình phụ thuộc bằng cách gỡ ít nhất một cạnh trong: {cycle_str}."
@@ -871,7 +871,7 @@ class DominoShiftEngine(DominoShiftEnginePort):
                             f"đến {horizon_end.isoformat()}"
                         ),
                         suggested_fix=(
-                            "Mở rộng khung giờ học/hạn mức ngày trong Availability hoặc giảm thời lượng nhiệm vụ."
+                            "Mở rộng khung giờ học hoặc hạn mức ngày trong Lịch rảnh, hoặc giảm thời lượng nhiệm vụ."
                         ),
                         task_index=u.task_index,
                     )
@@ -898,7 +898,7 @@ class DominoShiftEngine(DominoShiftEnginePort):
                             message=(
                                 f"Nhiệm vụ cuối ngày '{u.title}' ({allocated.new_date.isoformat()}) "
                                 f"tràn {allocated.overflow_minutes} phút sau mốc kết thúc khung giờ rảnh "
-                                "(<= 30 phút). Cần xác nhận Soft Overflow trước khi áp dụng."
+                                "(<= 30 phút). Cần xác nhận tràn giờ nhẹ trước khi áp dụng."
                             ),
                         )
                     )

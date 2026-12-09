@@ -8,7 +8,7 @@ PlanCode = Literal["PREMIUM_MONTHLY", "PREMIUM_YEARLY"]
 BillingReleaseMode = Literal["FREE_BETA", "PAID_ENABLED"]
 PaymentMethod = Literal["VIETQR", "MOMO", "VNPAY"]
 PaymentOutcome = Literal["PAID", "FAILED", "CANCELLED"]
-GatewayProviderCode = Literal["PAYOS", "MOMO", "VNPAY", "MOCK"]
+GatewayProviderCode = Literal["PAYOS", "MOMO", "VNPAY"]
 
 
 class BillingPlanDTO(BaseModel):
@@ -32,7 +32,7 @@ class PaymentMethodConfigDTO(BaseModel):
     enabled: bool
     display_name: str
     description: str
-    is_mock: bool
+    is_mock: bool = False
     disabled_reason: str | None = None
 
 
@@ -52,7 +52,7 @@ class BillingConfigResponseDTO(BaseModel):
 
     release_mode: BillingReleaseMode
     checkout_enabled: bool
-    mock_confirm_enabled: bool
+    mock_confirm_enabled: bool = False
     provider: str
     status_message: str
     plans: list[BillingPlanDTO]
@@ -83,7 +83,7 @@ class CheckoutResponseDTO(BaseModel):
     qr_code_data: str | None = None
     payment_instructions: PaymentInstructionsDTO | None = None
     expires_at: datetime
-    is_mock_provider: bool
+    is_mock_provider: bool = False
     reused_pending: bool = False
 
 

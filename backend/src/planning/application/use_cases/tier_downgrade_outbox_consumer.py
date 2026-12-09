@@ -24,9 +24,7 @@ class HandleUserDowngradedToFreeEventUseCase:
 
     EVENT_TYPE: str = "UserDowngradedToFreeEvent"
     CONSUMER_NAME: str = "planning.user_downgraded_edf_consumer"
-    DEFAULT_CHANGE_LOG_REASON: str = (
-        "Tự động tạm dừng lộ trình theo quy tắc EDF khi gói Premium hết hạn (UC-ACC-10)"
-    )
+    DEFAULT_CHANGE_LOG_REASON: str = "Tự động tạm dừng bớt lộ trình để ưu tiên mục tiêu gần hạn hơn khi gói dịch vụ chuyển về miễn phí"
 
     def __init__(
         self,

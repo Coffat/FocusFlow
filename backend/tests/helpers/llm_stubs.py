@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from src.shared_kernel.infrastructure.external_ai.mock_llm_adapter import MockLLMAdapter
+from tests.helpers.mock_llm_adapter import MockLLMAdapter
 
 
 class StubLLMAdapter(MockLLMAdapter):

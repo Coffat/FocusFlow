@@ -25,105 +25,16 @@ __all__ = [
     "summarize_cost_accounting_logs",
 ]
 
-_MODEL_SUFFIXES: tuple[str, ...] = (
-    "-low",
-    "-medium",
-    "-high",
-    "-thinking",
-    "-preview",
-    "-latest",
+from src.shared_kernel.domain.model_pricing import (
+    GEMINI_3_8_FLASH_STANDARD_SCHEDULE,
+    LEGACY_SCHEDULE,
+    ONE_MILLION_TOKENS,
+    ModelPricingOverride,
+    PricingSchedule,
+    UnknownModelPricingError,
+    get_pricing_schedule,
+    resolve_canonical_gateway_model,
 )
-
-ONE_MILLION_TOKENS: Decimal = Decimal("1000000")
-
-
-def resolve_canonical_gateway_model(model_name: str | None) -> str:
-    """Resolve a raw or suffixed gateway model name into its canonical identifier.
-
-    Strips provider prefixes (e.g., 'models/') and suffixes like
-    -low, -medium, -high, -thinking, -preview, -latest.
-    Maps gemini-3.8-flash-low, gemini-3.8-flash-medium, gemini-3.8-flash-high to gemini-3.8-flash.
-    """
-    if not model_name:
-        return "gemini-3.8-flash"
-
-    cleaned = model_name.strip().lower()
-    if not cleaned:
-        return "gemini-3.8-flash"
-
-    if cleaned.startswith("models/"):
-        cleaned = cleaned[len("models/") :]
-
-    changed = True
-    while changed:
-        changed = False
-        for suffix in _MODEL_SUFFIXES:
-            if cleaned.endswith(suffix):
-                cleaned = cleaned[: -len(suffix)]
-                changed = True
-                break
-
-    return cleaned or "gemini-3.8-flash"
-
-
-@dataclass(frozen=True)
-class PricingSchedule:
-    """Pricing schedule descriptor for model token consumption."""
-
-    version: str
-    effective_start_date: date
-    effective_end_date: date
-    input_price_per_million: Decimal
-    output_price_per_million: Decimal
-    gateway_cost_status: Literal["VERIFIED", "UNVERIFIED"] = "UNVERIFIED"
-    verification_notes: str = ""
-
-
-# Pricing Schedule Registry
-LEGACY_SCHEDULE = PricingSchedule(
-    version="2025-LEGACY",
-    effective_start_date=date(2025, 1, 1),
-    effective_end_date=date(2025, 12, 31),
-    input_price_per_million=Decimal("0.075"),
-    output_price_per_million=Decimal("0.300"),
-    gateway_cost_status="UNVERIFIED",
-    verification_notes="Legacy reference schedule (effective through 2025-12-31).",
-)
-
-GEMINI_3_8_FLASH_STANDARD_SCHEDULE = PricingSchedule(
-    version="2026-Q1-STANDARD",
-    effective_start_date=date(2026, 1, 1),
-    effective_end_date=date(2026, 12, 31),
-    input_price_per_million=Decimal("0.75"),
-    output_price_per_million=Decimal("3.75"),
-    gateway_cost_status="UNVERIFIED",
-    verification_notes="CofHub does not expose automated verified pricing; provider list rates applied.",
-)
-
-_LEGACY_MODELS: frozenset[str] = frozenset(
-    {
-        "gemini-2.5-flash",
-        "gemini-1.5-flash",
-        "gemini-1.5-pro",
-        "gemini-2.0-flash",
-    }
-)
-
-
-def get_pricing_schedule(canonical_model: str, as_of_date: date) -> PricingSchedule:
-    """Resolve active pricing schedule based on model and effective date."""
-    # Legacy schedule fallback when as_of_date <= 2025-12-31 or model is legacy
-    if (
-        as_of_date <= date(2025, 12, 31)
-        or canonical_model in _LEGACY_MODELS
-        or canonical_model.startswith(("gemini-2.5", "gemini-1.5"))
-    ):
-        return LEGACY_SCHEDULE
-
-    if canonical_model == "gemini-3.8-flash" or canonical_model.startswith("gemini-3.8"):
-        return GEMINI_3_8_FLASH_STANDARD_SCHEDULE
-
-    return GEMINI_3_8_FLASH_STANDARD_SCHEDULE
 
 
 @dataclass(frozen=True)
@@ -141,6 +52,7 @@ class CostAccountingResult:
     actual_gateway_cost_usd: Decimal | None
     gateway_cost_status: Literal["VERIFIED", "UNVERIFIED"]
     verification_notes: str
+    cost_status: Literal["ESTIMATED", "UNPRICED", "UNKNOWN", "CACHED"] = "ESTIMATED"
     thinking_tokens: int = 0
     resolved_model: str | None = None
     usage_completeness: Literal["COMPLETE", "PARTIAL", "UNKNOWN"] = "COMPLETE"
@@ -160,6 +72,8 @@ def calculate_cost_accounting(
     usage_source: Literal["GATEWAY_TELEMETRY", "CACHE", "ESTIMATED", "UNKNOWN"] = (
         "GATEWAY_TELEMETRY"
     ),
+    pricing_override: ModelPricingOverride | None = None,
+    cached_input_tokens: int = 0,
 ) -> CostAccountingResult:
     """Calculate detailed AI cost accounting result for given tokens and model.
 
@@ -167,28 +81,44 @@ def calculate_cost_accounting(
     If usage_completeness is UNKNOWN, estimated cost is $0.00 but marked UNKNOWN so it is
     never misrepresented as free/zero compute.
     """
-    raw_model = (model_name or "gemini-3.8-flash").strip()
+    raw_model = (model_name or "").strip()
     effective_model = resolved_model if resolved_model else raw_model
     canonical = resolve_canonical_gateway_model(effective_model)
     target_date = as_of_date if as_of_date is not None else utc_now().date()
 
-    schedule = get_pricing_schedule(canonical, target_date)
+    schedule = pricing_override.schedule_for(canonical, target_date) if pricing_override else None
+    if schedule is None:
+        try:
+            schedule = get_pricing_schedule(canonical, target_date)
+        except UnknownModelPricingError:
+            pass
 
     p_tok = max(0, int(prompt_tokens))
     c_tok = max(0, int(completion_tokens))
     t_tok = max(0, int(thinking_tokens))
     tot_tok = p_tok + c_tok
 
+    cost_status: Literal["ESTIMATED", "UNPRICED", "UNKNOWN", "CACHED"] = "ESTIMATED"
     if usage_completeness == "UNKNOWN":
+        cost_status = "UNKNOWN"
         estimated_cost = Decimal("0.000000")
         notes = "MISSING_TELEMETRY: Telemetry was not returned (e.g. timeout before headers)."
     elif usage_source == "CACHE":
+        cost_status = "CACHED"
         estimated_cost = Decimal("0.000000")
         notes = "CACHED_CHECKPOINT: Sourced from deterministic checkpoint; 0 provider cost."
+    elif schedule is None:
+        estimated_cost = Decimal("0")  # Storage placeholder; excluded from cost totals.
+        cost_status = "UNPRICED"
+        notes = "UNPRICED: no model price; zero is a storage placeholder, not free compute."
     else:
+        cached = min(p_tok, max(0, int(cached_input_tokens)))
+        if cached and schedule.cached_input_price_per_million is None:
+            cached = 0  # Conservative upper estimate when no cached-input rate is known.
         # Provider semantics: output price applies to billable completion tokens (including thinking)
         estimated_cost = (
-            Decimal(p_tok) * schedule.input_price_per_million
+            Decimal(p_tok - cached) * schedule.input_price_per_million
+            + Decimal(cached) * (schedule.cached_input_price_per_million or Decimal("0"))
             + Decimal(c_tok) * schedule.output_price_per_million
         ) / ONE_MILLION_TOKENS
         notes = schedule.verification_notes
@@ -196,14 +126,15 @@ def calculate_cost_accounting(
     return CostAccountingResult(
         model_name=raw_model,
         canonical_model=canonical,
-        pricing_version=schedule.version,
+        pricing_version=schedule.version if schedule else "UNPRICED",
         effective_date=target_date,
         prompt_tokens=p_tok,
         completion_tokens=c_tok,
         total_tokens=tot_tok,
         estimated_provider_cost_usd=estimated_cost,
         actual_gateway_cost_usd=None,
-        gateway_cost_status=schedule.gateway_cost_status,
+        gateway_cost_status=schedule.gateway_cost_status if schedule else "UNVERIFIED",
+        cost_status=cost_status,
         verification_notes=notes,
         thinking_tokens=t_tok,
         resolved_model=resolved_model,
@@ -229,6 +160,8 @@ def calculate_estimated_cost_usd(
         thinking_tokens=thinking_tokens,
         resolved_model=resolved_model,
     )
+    if result.cost_status == "UNPRICED":
+        raise UnknownModelPricingError(f"UNPRICED: {result.canonical_model}")
     return result.estimated_provider_cost_usd
 
 
@@ -240,6 +173,7 @@ def build_usage_log_metadata_dict(
     usage_source: str = "GATEWAY_TELEMETRY",
     usage_completeness: str = "COMPLETE",
     cost_verification_status: str = "UNVERIFIED",
+    cost_status: str = "ESTIMATED",
     thinking_tokens: int = 0,
     attempt_no: int = 1,
     idempotency_key: str | None = None,
@@ -254,6 +188,7 @@ def build_usage_log_metadata_dict(
         "usage_source": usage_source,
         "usage_completeness": usage_completeness,
         "cost_verification_status": cost_verification_status,
+        "cost_status": cost_status,
         "thinking_tokens": thinking_tokens,
         "attempt_no": attempt_no,
         "idempotency_key": idempotency_key,
@@ -272,6 +207,7 @@ def build_usage_log_metadata(
     usage_source: str = "GATEWAY_TELEMETRY",
     usage_completeness: str = "COMPLETE",
     cost_verification_status: str = "UNVERIFIED",
+    cost_status: str = "ESTIMATED",
     thinking_tokens: int = 0,
     attempt_no: int = 1,
     idempotency_key: str | None = None,
@@ -286,6 +222,7 @@ def build_usage_log_metadata(
         usage_source=usage_source,
         usage_completeness=usage_completeness,
         cost_verification_status=cost_verification_status,
+        cost_status=cost_status,
         thinking_tokens=thinking_tokens,
         attempt_no=attempt_no,
         idempotency_key=idempotency_key,
@@ -329,6 +266,7 @@ class CostSummaryReport:
     actual_gateway_cost_usd: Decimal | None
     gateway_cost_status: Literal["VERIFIED", "UNVERIFIED"]
     cost_completeness_status: Literal["COMPLETE", "INCOMPLETE_LOWER_BOUND"]
+    unpriced_attempts: int = 0
     cost_per_successful_run_usd: Decimal | None = None
     successful_runs_count: int = 0
 
@@ -349,6 +287,7 @@ def summarize_cost_accounting_logs(
     partial_attempts = 0
     unknown_attempts = 0
     cached_attempts = 0
+    unpriced_attempts = 0
     obs_prompt = 0
     obs_completion = 0
     obs_thinking = 0
@@ -415,6 +354,12 @@ def summarize_cost_accounting_logs(
         obs_completion += max(0, c_tok)
         obs_thinking += max(0, t_tok)
 
+        if meta.get("cost_status") == "UNPRICED" or (
+            meta.get("pricing_version") == "UNPRICED" and usage_source != "CACHE"
+        ):
+            unpriced_attempts += 1
+            continue
+
         raw_cost = (
             rec.get("estimated_cost_usd")
             if isinstance(rec, dict)
@@ -423,7 +368,7 @@ def summarize_cost_accounting_logs(
         if raw_cost is not None:
             obs_cost += Decimal(str(raw_cost))
         else:
-            obs_cost += calculate_estimated_cost_usd(
+            computed = calculate_cost_accounting(
                 prompt_tokens=p_tok,
                 completion_tokens=c_tok,
                 model_name=str(
@@ -433,12 +378,18 @@ def summarize_cost_accounting_logs(
                 ),
                 resolved_model=meta.get("resolved_model"),
             )
+            if computed.cost_status == "UNPRICED":
+                unpriced_attempts += 1
+            else:
+                obs_cost += computed.estimated_provider_cost_usd
 
     completeness_status: Literal["COMPLETE", "INCOMPLETE_LOWER_BOUND"] = (
-        "INCOMPLETE_LOWER_BOUND" if unknown_attempts > 0 else "COMPLETE"
+        "INCOMPLETE_LOWER_BOUND"
+        if unknown_attempts > 0 or partial_attempts > 0 or unpriced_attempts > 0
+        else "COMPLETE"
     )
     per_success: Decimal | None = None
-    if successful_runs_count > 0:
+    if successful_runs_count > 0 and completeness_status == "COMPLETE":
         per_success = (obs_cost / Decimal(successful_runs_count)).quantize(Decimal("0.000001"))
 
     return CostSummaryReport(
@@ -447,6 +398,7 @@ def summarize_cost_accounting_logs(
         partial_attempts=partial_attempts,
         unknown_usage_attempts=unknown_attempts,
         cached_attempts=cached_attempts,
+        unpriced_attempts=unpriced_attempts,
         observed_prompt_tokens=obs_prompt,
         observed_completion_tokens=obs_completion,
         observed_thinking_tokens=obs_thinking,

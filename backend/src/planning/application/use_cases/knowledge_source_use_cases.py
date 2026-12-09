@@ -108,7 +108,7 @@ class CreateKnowledgeSourceUseCase:
     ) -> KnowledgeSource:
         goal = await self._goals.get_by_id_for_user(goal_id, user_id)
         if goal is None:
-            raise KnowledgeSourceNotFoundError("Goal not found")
+            raise KnowledgeSourceNotFoundError("Không tìm thấy mục tiêu học tập.")
         if not content or len(content) > self._max_file_bytes:
             raise InvalidKnowledgeSourceError("Tệp học liệu phải có dung lượng từ 1 byte đến 20 MB")
 
@@ -171,7 +171,7 @@ class CreateKnowledgeSourceUseCase:
     ) -> KnowledgeSource:
         goal = await self._goals.get_by_id_for_user(goal_id, user_id)
         if goal is None:
-            raise KnowledgeSourceNotFoundError("Goal not found")
+            raise KnowledgeSourceNotFoundError("Không tìm thấy mục tiêu học tập.")
         normalized_url = url.strip()
         SafeUrlFetcher.validate_url(normalized_url)
         now = datetime.now(UTC)
@@ -219,7 +219,7 @@ class IngestKnowledgeSourceUseCase:
     async def execute(self, *, source_id: UUID, user_id: UUID) -> KnowledgeSource:
         source = await self._sources.get_source_for_user(source_id, user_id)
         if source is None:
-            raise KnowledgeSourceNotFoundError("Knowledge source not found")
+            raise KnowledgeSourceNotFoundError("Không tìm thấy tài liệu học tập.")
 
         temp_file_uri = (
             source.source_uri

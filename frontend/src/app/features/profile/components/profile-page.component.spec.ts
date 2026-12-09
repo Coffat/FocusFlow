@@ -192,7 +192,7 @@ describe('ProfilePageComponent', () => {
     component.onRequestReset();
     expect(mockConfirmationService.confirm).toHaveBeenCalledWith(
       expect.objectContaining({
-        header: 'Xác nhận Đặt lại Cold Start',
+        header: 'Xác nhận đặt lại hồ sơ',
       })
     );
   });
@@ -207,7 +207,7 @@ describe('ProfilePageComponent', () => {
 
     expect(banner).toBeTruthy();
     expect(banner?.textContent).toContain('Chưa đủ dữ liệu học tập (1/3 phiên hoàn thành)');
-    expect(badge?.textContent).toContain('SRL: Chưa đủ dữ liệu');
+    expect(badge?.textContent).toContain('Thói quen: Chưa đủ dữ liệu');
     expect(optimalFocus?.textContent?.trim()).toBe('—');
     expect(estimationBias?.textContent?.trim()).toBe('—');
     expect(peakSlots?.textContent?.trim()).toBe('—');
@@ -233,7 +233,7 @@ describe('ProfilePageComponent', () => {
     const peakSlots = el.querySelector('[data-testid="srl-peak-slots"]');
 
     expect(banner).toBeNull();
-    expect(badge?.textContent).toContain('SRL: Đang thích ứng');
+    expect(badge?.textContent).toContain('Thói quen: Đang cá nhân hóa');
     expect(optimalFocus?.textContent).toContain('32');
     expect(optimalFocus?.textContent).toContain('phút / phiên');
     expect(estimationBias?.textContent?.trim()).toBe('1.18x');

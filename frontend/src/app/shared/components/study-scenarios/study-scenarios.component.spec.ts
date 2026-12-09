@@ -21,14 +21,14 @@ describe('StudyScenariosComponent', () => {
 
     const el = fixture.nativeElement as HTMLElement;
     expect(el.textContent).toContain('Khóa luận Tốt nghiệp CNTT');
-    expect(el.textContent).toContain('Mode B: T2–T6 (19:30–21:30) • T7 (09:00–11:30)');
+    expect(el.textContent).toContain('Khung giờ cố định: T2–T6 (19:30–21:30) • T7 (09:00–11:30)');
     expect(el.textContent).toContain('72 giờ');
     expect(el.textContent).toContain('Khả thi • Tải 78% quỹ giờ rảnh');
-    expect(el.textContent).toContain('SRS & ADR Specs');
-    expect(el.textContent).toContain('SRS & Đặc tả Kiến trúc');
-    expect(el.textContent).toContain('24 giờ • 16 blocks');
-    expect(el.textContent).toContain('Prove Mode: Phản biện đặc tả SRS & ERD');
-    expect(el.textContent).toContain('Phân rã Use Case & Ràng buộc nghiệp vụ');
+    expect(el.textContent).toContain('Tài liệu đặc tả chuẩn');
+    expect(el.textContent).toContain('Phân tích Yêu cầu & Kiến trúc Hệ thống');
+    expect(el.textContent).toContain('24 giờ • 16 buổi học');
+    expect(el.textContent).toContain('Kiểm chứng: Phản biện đặc tả & Thiết kế dữ liệu');
+    expect(el.textContent).toContain('Phân tích ca sử dụng & Ràng buộc nghiệp vụ');
   });
 
   it('should switch to aws and ai scenarios when setScenario is called', async () => {
@@ -42,7 +42,7 @@ describe('StudyScenariosComponent', () => {
     expect(el.textContent).toContain('40 giờ');
     expect(el.textContent).toContain('AWS SAA-C03 Exam Guide');
     expect(el.textContent).toContain('IAM, VPC & Mạng Đám Mây Toàn Diện');
-    expect(el.textContent).toContain('Prove Mode: Lab thiết kế VPC Multi-AZ');
+    expect(el.textContent).toContain('Kiểm chứng: Lab thiết kế VPC Multi-AZ');
 
     component.setScenario('ai');
     fixture.detectChanges();
@@ -52,8 +52,8 @@ describe('StudyScenariosComponent', () => {
     expect(component.activeScenario()).toBe('ai');
     expect(el.textContent).toContain('Chuyển dịch năng lực AI Engineer');
     expect(el.textContent).toContain('96 giờ');
-    expect(el.textContent).toContain('arXiv RAG Surveys');
-    expect(el.textContent).toContain('Fine-tuning Llama/Qwen & Production Serving');
-    expect(el.textContent).toContain('Prove Mode: Golden Eval 0 Regression');
+    expect(el.textContent).toContain('Tài liệu nghiên cứu RAG');
+    expect(el.textContent).toContain('Tinh chỉnh mô hình & Triển khai Production');
+    expect(el.textContent).toContain('Kiểm chứng: Dịch vụ hỏi đáp tài liệu hoàn chỉnh');
   });
 });

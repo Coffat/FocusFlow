@@ -59,7 +59,7 @@ class TimeSlot(ValueObject):
 
     def __post_init__(self) -> None:
         if self.end_day_offset not in (0, 1):
-            raise InvalidTimeSlotException("end_day_offset chỉ được phép là 0 hoặc 1.")
+            raise InvalidTimeSlotException("Độ lệch ngày kết thúc chỉ được phép là 0 hoặc 1.")
 
         start_m = self.start_time.hour * 60 + self.start_time.minute
         end_m = self.end_time.hour * 60 + self.end_time.minute + (self.end_day_offset * 1440)
@@ -125,14 +125,14 @@ class AllowedWindow(ValueObject):
             e_t = parse_time_str(self.end)
         except Exception as exc:
             raise InvalidAllowedWindowException(
-                f"Định dạng giờ allowed_window không hợp lệ: {exc}"
+                f"Định dạng khung giờ cho phép không hợp lệ: {exc}"
             ) from exc
 
         s_m = s_t.hour * 60 + s_t.minute
         e_m = e_t.hour * 60 + e_t.minute
         if e_m <= s_m:
             raise InvalidAllowedWindowException(
-                f"Khung giờ cho phép không hợp lệ: start ({self.start}) phải trước end ({self.end})."
+                f"Khung giờ cho phép không hợp lệ: giờ bắt đầu ({self.start}) phải trước giờ kết thúc ({self.end})."
             )
         if (e_m - s_m) < 30:
             raise InvalidAllowedWindowException(
@@ -168,7 +168,7 @@ class DaySchedule(ValueObject):
         elif active_mode == AvailabilityMode.MODE_B:
             if len(self.time_slots) == 0:
                 raise InvalidTimeSlotException(
-                    f"Ngày {day_name} đang bật (enabled=True) nhưng chưa có khung giờ rảnh nào."
+                    f"Ngày {day_name} đang bật nhưng chưa có khung giờ rảnh nào."
                 )
             sorted_slots = sorted(self.time_slots, key=lambda s: s.minute_range()[0])
             for i in range(len(sorted_slots) - 1):

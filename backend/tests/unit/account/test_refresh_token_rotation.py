@@ -235,7 +235,7 @@ async def test_reuse_of_rotated_token_revokes_entire_family_and_invalidates_new_
     t2_raw = res.refresh_token
 
     # Replay t1 -> reuse detected, entire family revoked!
-    with pytest.raises(InvalidTokenError, match="reuse"):
+    with pytest.raises(InvalidTokenError, match="thu hồi"):
         await uc.execute(RefreshTokenCommand(raw_refresh_token=t1_raw))
 
     # Subsequent use of legitimate t2 MUST also fail with InvalidTokenError (401)

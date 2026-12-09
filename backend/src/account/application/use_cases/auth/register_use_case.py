@@ -31,7 +31,7 @@ class RegisterUseCase:
         clean_email = cmd.email.lower().strip()
         existing = await self.user_repo.find_by_email(clean_email)
         if existing is not None:
-            raise UserAlreadyExistsError("An account with this email address already exists.")
+            raise UserAlreadyExistsError("Email này đã được đăng ký tài khoản.")
 
         # Hash password with Argon2id
         hashed_password = PasswordHasher.hash_password(cmd.password)

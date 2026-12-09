@@ -13,6 +13,8 @@ from cryptography.fernet import Fernet
 from pydantic import AliasChoices, Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from src.shared_kernel.domain.model_pricing import ModelPricingOverride
+
 _logger = logging.getLogger(__name__)
 
 _DEFAULT_SECRET_KEY = "change_this_to_a_super_secret_64_character_hex_key_for_jwt_signing"
@@ -164,10 +166,13 @@ class Settings(BaseSettings):
     # Provider-Agnostic LLM (ADR-006: gemini | openai | anthropic | ollama)
     llm_provider: str = "gemini"
     llm_thinking_control: Literal["model_suffix", "param"] = "model_suffix"
-    llm_model: str = "gemini-3.8-flash-medium"
-    llm_model_low: str = "gemini-3.8-flash-low"
-    llm_model_medium: str = "gemini-3.8-flash-medium"
-    llm_model_high: str = "gemini-3.8-flash-high"
+    llm_pricing_override: ModelPricingOverride | None = Field(default=None, exclude=True)
+    ai_config_source: str = "auto"
+    ai_config_cache_ttl_seconds: float = Field(default=15.0, gt=0, le=15)
+    llm_model: str = "gemini-4-hydrogen-medium"
+    llm_model_low: str = "gemini-4-hydrogen-low"
+    llm_model_medium: str = "gemini-4-hydrogen-medium"
+    llm_model_high: str = "gemini-4-hydrogen-high"
     llm_embedding_model: str = "gemini/gemini-embedding-2"
     llm_api_key: str = Field(
         default="",
@@ -198,7 +203,7 @@ class Settings(BaseSettings):
     ai_milestone_planner_timeout_seconds: float = 50.0
     ai_task_decomposer_timeout_seconds: float = 36.0
     ai_tool_call_timeout_seconds: float = 40.0
-    tier3_judge_timeout_seconds: float = 5.0
+    tier3_judge_timeout_seconds: float = 10.0
     ai_weekly_review_timeout_seconds: float = 10.5
     ai_prove_question_timeout_seconds: float = 20.0
     ai_prove_grader_timeout_seconds: float = 25.0
@@ -524,9 +529,6 @@ FREE_BETA_STATUS_MESSAGE = "FocusFlow đang trong giai đoạn Free Beta — gó
 PAID_UNAVAILABLE_STATUS_MESSAGE = (
     "Cổng thanh toán trực tuyến chưa sẵn sàng trong môi trường hiện tại."
 )
-LOCAL_MOCK_STATUS_MESSAGE = (
-    "Chế độ thanh toán giả lập (local_mock) đang bật cho môi trường thử nghiệm cô lập."
-)
 
 
 @dataclass(frozen=True, slots=True)
@@ -617,17 +619,13 @@ def _has_live_method_credentials(settings: Settings, method: PaymentMethodKey) -
 def resolve_billing_capabilities(settings: Settings) -> BillingCapabilities:
     """Resolve billing release mode and per-gateway payment capabilities fail-closed.
 
-    - FREE_BETA: Disables all payment methods, checkout, and mock-confirm across all environments.
-    - PAID_ENABLED + local_mock:
-      * In dev/test/local: enables configured methods in mock mode (`provider="MOCK"`).
-      * Outside dev/test/local: fails closed (`BILLING_MOCK_FORBIDDEN`).
+    - FREE_BETA: Disables all payment methods and checkout across all environments.
     - PAID_ENABLED + live provider (`multi`, `payos`, `momo`, `vnpay`):
       * Evaluates each payment method's production credentials independently.
-      * If zero methods are enabled (or provider is unimplemented like `sepay`), fails closed
+      * If zero methods are enabled (or provider is unconfigured/unimplemented), fails closed
         with `BILLING_PROVIDER_UNCONFIGURED`.
     """
     release_mode = settings.billing_release_mode
-    env = (settings.environment or "").strip().lower()
     provider = (settings.payment_provider or "").strip().lower()
     configured_methods = _parse_enabled_billing_methods(settings.billing_enabled_methods)
     ordered_methods: tuple[PaymentMethodKey, ...] = ("VIETQR", "MOMO", "VNPAY")
@@ -640,66 +638,11 @@ def resolve_billing_capabilities(settings: Settings) -> BillingCapabilities:
             provider="none",
             status_message=FREE_BETA_STATUS_MESSAGE,
             unavailable_code="BILLING_FREE_BETA_DISABLED",
-            unavailable_reason=f"BILLING_FREE_BETA_DISABLED: {FREE_BETA_STATUS_MESSAGE}",
+            unavailable_reason=FREE_BETA_STATUS_MESSAGE,
             methods=_disabled_methods(FREE_BETA_STATUS_MESSAGE),
         )
 
     # MODE B: PAID_ENABLED
-    if provider == "local_mock":
-        if env in DEV_TEST_ENVIRONMENTS:
-            mock_methods = tuple(
-                PaymentMethodCapability(
-                    method=method,
-                    provider="MOCK",
-                    enabled=method in configured_methods,
-                    display_name=_PAYMENT_METHOD_METADATA[method][1],
-                    description=_PAYMENT_METHOD_METADATA[method][2],
-                    is_mock=True,
-                    disabled_reason=(
-                        None
-                        if method in configured_methods
-                        else "Phương thức thanh toán này đang tạm tắt trong cấu hình hệ thống."
-                    ),
-                )
-                for method in ordered_methods
-            )
-            if not any(m.enabled for m in mock_methods):
-                return BillingCapabilities(
-                    release_mode="PAID_ENABLED",
-                    checkout_enabled=False,
-                    mock_confirm_enabled=False,
-                    provider="none",
-                    status_message=PAID_UNAVAILABLE_STATUS_MESSAGE,
-                    unavailable_code="BILLING_PROVIDER_UNCONFIGURED",
-                    unavailable_reason=(
-                        "No billing payment methods are enabled in BILLING_ENABLED_METHODS."
-                    ),
-                    methods=mock_methods,
-                )
-            return BillingCapabilities(
-                release_mode="PAID_ENABLED",
-                checkout_enabled=True,
-                mock_confirm_enabled=True,
-                provider="local_mock",
-                status_message=LOCAL_MOCK_STATUS_MESSAGE,
-                methods=mock_methods,
-            )
-        return BillingCapabilities(
-            release_mode="PAID_ENABLED",
-            checkout_enabled=False,
-            mock_confirm_enabled=False,
-            provider="none",
-            status_message=PAID_UNAVAILABLE_STATUS_MESSAGE,
-            unavailable_code="BILLING_MOCK_FORBIDDEN",
-            unavailable_reason=(
-                f"Mock payment provider (local_mock) is disabled in '{env}' environment; "
-                f"a live payment gateway adapter is not configured."
-            ),
-            methods=_disabled_methods(
-                "Chế độ thanh toán giả lập (local_mock) bị vô hiệu hóa ngoài môi trường phát triển."
-            ),
-        )
-
     if provider in IMPLEMENTED_LIVE_PAYMENT_PROVIDERS:
         allowed_for_provider = _PROVIDER_ALLOWED_METHODS[provider]
         live_methods: list[PaymentMethodCapability] = []
@@ -761,8 +704,8 @@ def resolve_billing_capabilities(settings: Settings) -> BillingCapabilities:
             status_message=PAID_UNAVAILABLE_STATUS_MESSAGE,
             unavailable_code="BILLING_PROVIDER_UNCONFIGURED",
             unavailable_reason=(
-                f"Live payment provider '{provider}' has no configured gateway credentials; "
-                f"checkout is disabled (fail-closed)."
+                "Cổng thanh toán trực tuyến chưa được cấu hình đầy đủ thông tin kết nối; "
+                "chức năng thanh toán tạm thời chưa khả dụng."
             ),
             methods=methods_tuple,
         )
@@ -775,8 +718,7 @@ def resolve_billing_capabilities(settings: Settings) -> BillingCapabilities:
         status_message=PAID_UNAVAILABLE_STATUS_MESSAGE,
         unavailable_code="BILLING_PROVIDER_UNCONFIGURED",
         unavailable_reason=(
-            f"Live payment provider '{provider or 'none'}' is not configured; "
-            f"checkout is disabled (fail-closed)."
+            "Cổng thanh toán trực tuyến chưa được cấu hình; chức năng thanh toán tạm thời chưa khả dụng."
         ),
         methods=_disabled_methods(PAID_UNAVAILABLE_STATUS_MESSAGE),
     )

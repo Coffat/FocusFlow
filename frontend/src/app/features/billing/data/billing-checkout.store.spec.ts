@@ -17,7 +17,6 @@ describe('BillingCheckoutStore', () => {
     createCheckout: ReturnType<typeof vi.fn>;
     getTransaction: ReturnType<typeof vi.fn>;
     cancelTransaction: ReturnType<typeof vi.fn>;
-    confirmMockCheckout: ReturnType<typeof vi.fn>;
   };
   let authServiceMock: {
     refreshSession: ReturnType<typeof vi.fn>;
@@ -27,8 +26,8 @@ describe('BillingCheckoutStore', () => {
   const configWithMomoFirst: BillingConfigResponseDTO = {
     release_mode: 'PAID_ENABLED',
     checkout_enabled: true,
-    mock_confirm_enabled: true,
-    provider: 'local_mock',
+    mock_confirm_enabled: false,
+    provider: 'MOMO',
     status_message: 'Cổng thanh toán sẵn sàng',
     available_methods: [
       {
@@ -46,7 +45,7 @@ describe('BillingCheckoutStore', () => {
         enabled: true,
         display_name: 'Ví MoMo',
         description: 'Thanh toán MoMo',
-        is_mock: true,
+        is_mock: false,
         disabled_reason: null,
       },
       {
@@ -55,7 +54,7 @@ describe('BillingCheckoutStore', () => {
         enabled: true,
         display_name: 'VNPay',
         description: 'Thanh toán VNPay',
-        is_mock: true,
+        is_mock: false,
         disabled_reason: null,
       },
     ],
@@ -92,14 +91,14 @@ describe('BillingCheckoutStore', () => {
       amount_vnd: 99000,
       currency: 'VND',
       status: 'PENDING',
-      provider: 'MOCK',
-      gateway_provider: 'MOCK',
-      checkout_url: 'https://payment.momo.vn/mock/100',
+      provider: 'MOMO',
+      gateway_provider: 'MOMO',
+      checkout_url: 'https://payment.momo.vn/pay/100',
       qr_code_url: null,
       qr_code_data: null,
       payment_instructions: { deeplink: 'momo://app?order=100' },
       expires_at: new Date(Date.now() + expiresInSec * 1000).toISOString(),
-      is_mock_provider: true,
+      is_mock_provider: false,
       reused_pending: false,
     };
   }
@@ -113,7 +112,6 @@ describe('BillingCheckoutStore', () => {
       createCheckout: vi.fn(),
       getTransaction: vi.fn(),
       cancelTransaction: vi.fn(),
-      confirmMockCheckout: vi.fn(),
     };
 
     authServiceMock = {
@@ -162,8 +160,8 @@ describe('BillingCheckoutStore', () => {
       amount_vnd: 99000,
       currency: 'VND',
       status: 'PAID',
-      provider: 'MOCK',
-      checkout_url: 'https://payment.momo.vn/mock/100',
+      provider: 'MOMO',
+      checkout_url: 'https://payment.momo.vn/pay/100',
       qr_code_url: null,
       qr_code_data: null,
       payment_instructions: null,
@@ -224,7 +222,7 @@ describe('BillingCheckoutStore', () => {
         amount_vnd: 99000,
         currency: 'VND',
         status: 'CANCELLED',
-        provider: 'MOCK',
+        provider: 'MOMO',
         checkout_url: pendingTx.checkout_url,
         qr_code_url: null,
         qr_code_data: null,
@@ -249,22 +247,6 @@ describe('BillingCheckoutStore', () => {
 
     vi.advanceTimersByTime(8000);
     expect(billingServiceMock.getTransaction).not.toHaveBeenCalled();
-  });
-
-  it('confirms mock payment and refreshes auth session', () => {
-    store.loadConfig();
-    const pendingTx = makePendingCheckout(900);
-    billingServiceMock.createCheckout.mockReturnValue(of(pendingTx));
-    billingServiceMock.confirmMockCheckout.mockReturnValue(
-      of({ status: 'PAID', transaction_id: 'tx-100', already_processed: false }),
-    );
-
-    store.createOrRefreshCheckout();
-    store.confirmMockPayment();
-
-    expect(billingServiceMock.confirmMockCheckout).toHaveBeenCalledWith('tx-100');
-    expect(store.isPaid()).toBe(true);
-    expect(authServiceMock.refreshSession).toHaveBeenCalledTimes(1);
   });
 
   it('normalizes API errors (X-Correlation-ID header, 422 detail[], offline, TimeoutError) and retries last action', () => {
@@ -303,8 +285,8 @@ describe('BillingCheckoutStore', () => {
     // TimeoutError
     const timeoutErr = new Error('Timeout');
     timeoutErr.name = 'TimeoutError';
-    billingServiceMock.confirmMockCheckout.mockReturnValueOnce(throwError(() => timeoutErr));
-    store.confirmMockPayment();
+    billingServiceMock.cancelTransaction.mockReturnValueOnce(throwError(() => timeoutErr));
+    store.cancelActiveTransaction();
     expect(store.errorState()?.isTimeout).toBe(true);
     expect(store.errorCode()).toBe('REQUEST_TIMEOUT');
 

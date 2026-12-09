@@ -1,6 +1,20 @@
+import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { AlertBannerComponent } from './alert-banner.component';
+
+@Component({
+  standalone: true,
+  imports: [AlertBannerComponent],
+  template: `
+    <ff-alert-banner severity="warn" message="Cảnh báo lịch học">
+      <button ffAlertActions type="button" data-testid="projected-action-btn">
+        Tối ưu lại lịch
+      </button>
+    </ff-alert-banner>
+  `,
+})
+class ProjectedActionsHostComponent {}
 
 describe('AlertBannerComponent', () => {
   let fixture: ComponentFixture<AlertBannerComponent>;
@@ -30,23 +44,41 @@ describe('AlertBannerComponent', () => {
     expect(el.textContent).toContain('Hạn mức AI còn lại 2 lượt trong ngày.');
   });
 
-  it('should map severity to role and Lucide icon correctly', () => {
+  it('should map severity to role, aria-live and Lucide icon correctly', () => {
     const el = fixture.nativeElement as HTMLElement;
+
+    expect(el.querySelector('[role="status"]')?.getAttribute('aria-live')).toBe('polite');
 
     fixture.componentRef.setInput('severity', 'warn');
     fixture.detectChanges();
-    expect(el.querySelector('[role="alert"]')).toBeTruthy();
+    const warnBanner = el.querySelector('[role="alert"]');
+    expect(warnBanner).toBeTruthy();
+    expect(warnBanner?.getAttribute('aria-live')).toBe('polite');
     expect(component.iconName()).toBe('alert-triangle');
 
     fixture.componentRef.setInput('severity', 'error');
     fixture.detectChanges();
-    expect(el.querySelector('[role="alert"]')).toBeTruthy();
+    const errorBanner = el.querySelector('[role="alert"]');
+    expect(errorBanner).toBeTruthy();
+    expect(errorBanner?.getAttribute('aria-live')).toBe('assertive');
     expect(component.iconName()).toBe('circle-x');
 
     fixture.componentRef.setInput('severity', 'success');
     fixture.detectChanges();
-    expect(el.querySelector('[role="status"]')).toBeTruthy();
+    const successBanner = el.querySelector('[role="status"]');
+    expect(successBanner).toBeTruthy();
+    expect(successBanner?.getAttribute('aria-live')).toBe('polite');
     expect(component.iconName()).toBe('check-circle-2');
+  });
+
+  it('should render projected ffAlertActions inside the banner container', () => {
+    const hostFixture = TestBed.createComponent(ProjectedActionsHostComponent);
+    hostFixture.detectChanges();
+    const hostEl = hostFixture.nativeElement as HTMLElement;
+    const bannerEl = hostEl.querySelector('ff-alert-banner [role="alert"]');
+    const projectedBtn = bannerEl?.querySelector('[data-testid="projected-action-btn"]');
+    expect(projectedBtn).toBeTruthy();
+    expect(projectedBtn?.textContent?.trim()).toBe('Tối ưu lại lịch');
   });
 
   it('should render optional title, emit actionClick and dismiss', () => {

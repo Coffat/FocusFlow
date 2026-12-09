@@ -24,7 +24,7 @@ describe('AdaptationModalDialogComponent', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('[role="dialog"]')).toBeTruthy();
     expect(compiled.textContent).toContain('Tái cân bằng lộ trình học tập');
-    expect(compiled.textContent).toContain('Chuỗi học tập (Streak) của bạn vẫn được bảo toàn');
+    expect(compiled.textContent).toContain('Chuỗi học tập của bạn vẫn được bảo toàn');
     expect(component.selectedStrategy()).toBe('DOMINO_SHIFT');
   });
 
@@ -102,7 +102,7 @@ describe('AdaptationModalDialogComponent', () => {
     fixture.detectChanges();
 
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('Tiếp tục lộ trình (Domino Shift)');
+    expect(compiled.textContent).toContain('Tiếp tục lộ trình học');
     expect(compiled.querySelector('[data-testid="resume-domino-summary-box"]')).toBeTruthy();
     const softPanel = compiled.querySelector('[data-testid="adaptation-soft-overflow-panel"]');
     expect(softPanel?.textContent).toContain('Thực hành IAM Policy');

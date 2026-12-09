@@ -489,7 +489,7 @@ async def test_handle_google_calendar_oauth_callback_use_case() -> None:
             calendar_encryption_key=key,
         ),
     )
-    with pytest.raises(CalendarAuthError, match="CALENDAR_PROVIDER_NOT_CONFIGURED"):
+    with pytest.raises(CalendarAuthError, match="chưa được hỗ trợ"):
         await mock_provider_uc.execute(
             user_id,
             CalendarOAuthCallbackRequestDTO(code="oauth_auth_code", state=init_resp_2.state),
@@ -510,7 +510,7 @@ async def test_handle_google_calendar_oauth_callback_use_case() -> None:
             calendar_encryption_key=key,
         ),
     )
-    with pytest.raises(CalendarAuthError, match="CALENDAR_OAUTH_NOT_CONFIGURED"):
+    with pytest.raises(CalendarAuthError, match="chưa được cấu hình"):
         await missing_secret_uc.execute(
             user_id,
             CalendarOAuthCallbackRequestDTO(code="oauth_auth_code", state=init_resp_3.state),

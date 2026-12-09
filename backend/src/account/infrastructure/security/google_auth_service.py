@@ -29,7 +29,7 @@ class GoogleAuthService:
     def _require_client_id(self) -> str:
         cid = self.client_id
         if not cid:
-            raise InvalidCredentialsError("Google OAuth client_id is not configured.")
+            raise InvalidCredentialsError("Đăng nhập Google hiện chưa được cấu hình trên hệ thống.")
         return cid
 
     def verify_id_token(self, token_str: str) -> dict[str, Any]:
@@ -49,46 +49,52 @@ class GoogleAuthService:
             # Ensure issuer is trusted Google authority
             issuer = payload.get("iss", "")
             if issuer not in _TRUSTED_GOOGLE_ISSUERS:
-                raise InvalidCredentialsError(f"Invalid Google token issuer: {issuer}")
+                raise InvalidCredentialsError("Nhà phát hành mã xác thực Google không hợp lệ.")
 
             # Defense-in-depth: explicitly verify audience and authorized party (azp)
             aud = payload.get("aud")
             azp = payload.get("azp")
             if isinstance(aud, list):
                 if client_id not in aud:
-                    raise InvalidCredentialsError("Google ID token audience mismatch.")
+                    raise InvalidCredentialsError("Mã xác thực Google không khớp ứng dụng.")
                 if azp != client_id:
-                    raise InvalidCredentialsError("Invalid Google token authorized party (azp).")
+                    raise InvalidCredentialsError(
+                        "Bên được ủy quyền trong mã xác thực Google không hợp lệ."
+                    )
             elif aud != client_id:
-                raise InvalidCredentialsError("Google ID token audience mismatch.")
+                raise InvalidCredentialsError("Mã xác thực Google không khớp ứng dụng.")
 
             if azp is not None and azp != client_id:
-                raise InvalidCredentialsError("Invalid Google token authorized party (azp).")
+                raise InvalidCredentialsError(
+                    "Bên được ủy quyền trong mã xác thực Google không hợp lệ."
+                )
 
             # Defense-in-depth: explicitly verify expiry claim
             exp = payload.get("exp")
             if exp is None:
-                raise InvalidCredentialsError("Google ID token is missing expiration (exp).")
+                raise InvalidCredentialsError("Mã xác thực Google thiếu thông tin thời hạn.")
             try:
                 exp_ts = int(exp)
             except (TypeError, ValueError) as exc:
-                raise InvalidCredentialsError("Google ID token has invalid expiration.") from exc
+                raise InvalidCredentialsError(
+                    "Mã xác thực Google có thời hạn không hợp lệ."
+                ) from exc
             if exp_ts <= int(time.time()):
-                raise InvalidCredentialsError("Google ID token has expired.")
+                raise InvalidCredentialsError("Mã xác thực Google đã hết hạn.")
 
             # Never default email_verified to True; require strict boolean True
             if payload.get("email_verified") is not True:
-                raise InvalidCredentialsError("Google email has not been verified.")
+                raise InvalidCredentialsError("Email Google của bạn chưa được xác minh.")
 
             return payload
         except InvalidCredentialsError:
             raise
         except ValueError as exc:
             logger.warning("Failed to verify Google ID token: %s", exc)
-            raise InvalidCredentialsError(f"Google token verification failed: {str(exc)}") from exc
+            raise InvalidCredentialsError("Xác thực tài khoản Google thất bại.") from exc
         except Exception as exc:
             logger.error("Unexpected error during Google ID token verification: %s", exc)
-            raise InvalidCredentialsError("Unable to verify Google credentials.") from exc
+            raise InvalidCredentialsError("Không thể xác minh thông tin đăng nhập Google.") from exc
 
     async def verify_access_token(self, access_token_str: str) -> dict[str, Any]:
         """Validates Google Access Token strictly via tokeninfo (audience/azp/exp/email_verified)
@@ -110,18 +116,20 @@ class GoogleAuthService:
                 )
                 if ti_response.status_code != 200:
                     logger.warning("Google tokeninfo returned status %s", ti_response.status_code)
-                    raise InvalidCredentialsError("Invalid or expired Google access token.")
+                    raise InvalidCredentialsError(
+                        "Phiên xác thực Google không hợp lệ hoặc đã hết hạn."
+                    )
 
                 tokeninfo: dict[str, Any] = dict(ti_response.json())
 
                 aud = tokeninfo.get("aud")
                 if aud != client_id:
-                    raise InvalidCredentialsError("Google access token audience mismatch.")
+                    raise InvalidCredentialsError("Mã xác thực Google không khớp ứng dụng.")
 
                 azp = tokeninfo.get("azp")
                 if azp is not None and azp != client_id:
                     raise InvalidCredentialsError(
-                        "Invalid Google access token authorized party (azp)."
+                        "Bên được ủy quyền trong mã xác thực Google không hợp lệ."
                     )
 
                 exp = tokeninfo.get("exp")
@@ -131,31 +139,33 @@ class GoogleAuthService:
                         exp_ts = int(exp)
                     except (TypeError, ValueError) as exc:
                         raise InvalidCredentialsError(
-                            "Google access token has invalid expiration."
+                            "Mã xác thực Google có thời hạn không hợp lệ."
                         ) from exc
                     if exp_ts <= int(time.time()):
-                        raise InvalidCredentialsError("Google access token has expired.")
+                        raise InvalidCredentialsError("Mã xác thực Google đã hết hạn.")
                 elif expires_in is not None:
                     try:
                         ttl = int(expires_in)
                     except (TypeError, ValueError) as exc:
                         raise InvalidCredentialsError(
-                            "Google access token has invalid expires_in."
+                            "Mã xác thực Google có thời hạn không hợp lệ."
                         ) from exc
                     if ttl <= 0:
-                        raise InvalidCredentialsError("Google access token has expired.")
+                        raise InvalidCredentialsError("Mã xác thực Google đã hết hạn.")
                 else:
-                    raise InvalidCredentialsError("Google access token is missing expiration.")
+                    raise InvalidCredentialsError("Mã xác thực Google thiếu thông tin thời hạn.")
 
                 ti_verified = tokeninfo.get("email_verified")
                 if ti_verified is not True and ti_verified != "true":
-                    raise InvalidCredentialsError("Google email has not been verified.")
+                    raise InvalidCredentialsError("Email Google của bạn chưa được xác minh.")
 
                 # Step 2: Fetch userinfo to enrich name/picture and cross-check sub/email
                 ui_response = await client.get(userinfo_url, headers=headers)
                 if ui_response.status_code != 200:
                     logger.warning("Google userinfo returned status %s", ui_response.status_code)
-                    raise InvalidCredentialsError("Invalid or expired Google access token.")
+                    raise InvalidCredentialsError(
+                        "Phiên xác thực Google không hợp lệ hoặc đã hết hạn."
+                    )
 
                 userinfo: dict[str, Any] = dict(ui_response.json())
                 ui_verified = (
@@ -164,17 +174,19 @@ class GoogleAuthService:
                     else userinfo.get("verified_email")
                 )
                 if ui_verified is not True:
-                    raise InvalidCredentialsError("Google email has not been verified.")
+                    raise InvalidCredentialsError("Email Google của bạn chưa được xác minh.")
 
                 ti_sub = tokeninfo.get("sub")
                 ui_sub = userinfo.get("sub")
                 if ti_sub and ui_sub and ti_sub != ui_sub:
-                    raise InvalidCredentialsError("Google token subject mismatch.")
+                    raise InvalidCredentialsError(
+                        "Thông tin định danh tài khoản Google không khớp."
+                    )
 
                 ti_email = str(tokeninfo.get("email") or "").strip().lower()
                 ui_email = str(userinfo.get("email") or "").strip().lower()
                 if ti_email and ui_email and ti_email != ui_email:
-                    raise InvalidCredentialsError("Google token email mismatch.")
+                    raise InvalidCredentialsError("Địa chỉ email tài khoản Google không khớp.")
 
                 merged: dict[str, Any] = {
                     **tokeninfo,
@@ -188,7 +200,7 @@ class GoogleAuthService:
         except httpx.HTTPError as exc:
             logger.error("HTTP error verifying Google access token: %s", exc)
             raise InvalidCredentialsError(
-                "Failed to communicate with Google authentication server."
+                "Không thể kết nối tới máy chủ xác thực Google. Vui lòng thử lại sau."
             ) from exc
 
 

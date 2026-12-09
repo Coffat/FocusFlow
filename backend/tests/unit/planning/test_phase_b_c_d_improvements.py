@@ -335,7 +335,13 @@ async def test_phase_c2_partial_schedule_triggers_one_condense_retry_then_return
     assert res.scheduled_tasks_count == 1
     assert res.unscheduled_tasks_count == 1
     assert len(res.unscheduled_tasks) == 1
-    assert "DEADLINE_CAPACITY_EXCEEDED" in str(res.unscheduled_tasks[0].get("unscheduled_reason"))
+    assert (
+        res.unscheduled_tasks[0].get("unscheduled_diagnostic", {}).get("reason_code")
+        == "TOTAL_EFFORT_EXCEEDS_HARD_CAPACITY"
+    )
+    reason_str = str(res.unscheduled_tasks[0].get("unscheduled_reason") or "")
+    assert "Không đủ thời gian rảnh" in reason_str
+    assert "DEADLINE_CAPACITY_EXCEEDED" not in reason_str
 
 
 @pytest.mark.asyncio
@@ -414,7 +420,8 @@ async def test_phase_c2_tier3_judge_fail_is_advisory_only_without_planner_retry(
     assert skipped is True
     assert score is None
     assert j_status == "REVIEW_PENDING"
-    assert any("REVIEW_PENDING" in w for w in advisories)
+    assert len(advisories) >= 1
+    assert all("REVIEW_PENDING" not in w and "Fail-Open" not in w for w in advisories)
 
 
 # =============================================================================

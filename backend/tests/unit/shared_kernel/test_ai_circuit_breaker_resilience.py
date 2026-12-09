@@ -35,7 +35,7 @@ from src.shared_kernel.infrastructure.external_ai.circuit_breaker import (
     reset_shared_circuit_breakers,
     wrap_with_circuit_breaker,
 )
-from src.shared_kernel.infrastructure.external_ai.mock_llm_adapter import MockLLMAdapter
+from tests.helpers.mock_llm_adapter import MockLLMAdapter
 
 
 class _DummyOutput(BaseModel):
@@ -460,7 +460,8 @@ async def test_execution_manager_propagates_cancellation_during_retry_backoff() 
     assert quota.released[0][1] == "CANCELLED"
 
 
-def test_shared_circuit_breaker_wiring_and_config_defaults(
+@pytest.mark.asyncio
+async def test_shared_circuit_breaker_wiring_and_config_defaults(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     reset_shared_circuit_breakers()
@@ -484,27 +485,29 @@ def test_shared_circuit_breaker_wiring_and_config_defaults(
     monkeypatch.setattr("src.planning.presentation.deps.get_settings", lambda: settings)
     monkeypatch.setattr("src.evaluation.presentation.deps.get_settings", lambda: settings)
     settings.llm_provider = "gemini"
-    planning_provider = get_llm_provider()
-    evaluation_provider = get_evaluation_llm_provider()
+    settings.ai_config_source = "env"
+    planning_provider = await get_llm_provider()
+    evaluation_provider = await get_evaluation_llm_provider()
     assert isinstance(planning_provider, CircuitBreakingLLMProvider)
     assert isinstance(evaluation_provider, CircuitBreakingLLMProvider)
     assert planning_provider._state is evaluation_provider._state
     assert wrap_with_circuit_breaker(planning_provider) is planning_provider
 
 
-@pytest.mark.parametrize("provider_name", ["mock", "local_mock"])
 @pytest.mark.asyncio
-async def test_offline_provider_wiring_uses_deterministic_adapter(
-    monkeypatch: pytest.MonkeyPatch, provider_name: str
+async def test_provider_wiring_always_uses_litellm_and_test_stub_works_directly(
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    settings = Settings(llm_provider=provider_name)
+    settings = Settings(llm_provider="gemini", ai_circuit_breaker_enabled=False)
     monkeypatch.setattr("src.planning.presentation.deps.get_settings", lambda: settings)
     monkeypatch.setattr("src.evaluation.presentation.deps.get_settings", lambda: settings)
-    for provider in (get_llm_provider(), get_evaluation_llm_provider()):
-        assert isinstance(provider, MockLLMAdapter)
-        result = await provider.generate_structured()
-        assert result.model_id == "mock-deterministic"
-        assert result.payload["status"] == "stub_generated"
+    for provider in (await get_llm_provider(), await get_evaluation_llm_provider()):
+        assert not isinstance(provider, MockLLMAdapter)
+
+    stub = MockLLMAdapter()
+    result = await stub.generate_structured()
+    assert result.model_id == "mock-deterministic"
+    assert result.payload["status"] == "stub_generated"
 
 
 @pytest.mark.asyncio

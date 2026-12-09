@@ -20,11 +20,11 @@ def mask_email(email: str) -> str:
 
 
 class EmailService:
-    """Asynchronous Email Delivery Service supporting SMTP (Mailpit / Gmail) and Console fallback."""
+    """Asynchronous Email Delivery Service via SMTP (Mailpit / Gmail / production SMTP)."""
 
     @staticmethod
     async def send_otp_email(to_email: str, otp_code: str, purpose: str) -> None:
-        """Send verification OTP email via configured backend."""
+        """Send verification OTP email via SMTP."""
         settings = get_settings()
 
         subject_title = (
@@ -36,27 +36,7 @@ class EmailService:
             "đăng ký tài khoản học tập" if purpose == "register" else "đặt lại mật khẩu tài khoản"
         )
 
-        # 1. Console / Defense Demo Mode
-        if settings.email_backend.lower() == "console":
-            if settings.environment.lower() in ("development", "dev", "local", "test"):
-                print("\n" + "=" * 60)
-                print(f" [MOCK EMAIL DISPATCH] To: {to_email}")
-                print(f" Subject: {subject_title}")
-                print(f" Purpose: {purpose_label}")
-                print(
-                    f" >>> OTP CODE: [ {otp_code} ] (Valid for {settings.otp_ttl_seconds // 60} minutes) <<<"
-                )
-                print("=" * 60 + "\n")
-            else:
-                logger.warning(
-                    "Console email backend configured in non-development environment (%s); "
-                    "suppressing plaintext OTP output for %s",
-                    settings.environment,
-                    mask_email(to_email),
-                )
-            return
-
-        # 2. SMTP Real Email Dispatch (Supports Mailpit on localhost:1025 and production SMTP)
+        # SMTP Email Dispatch (Supports Mailpit on localhost:1025 and production SMTP)
         msg = EmailMessage()
         msg["From"] = settings.email_from
         msg["To"] = to_email
@@ -107,7 +87,7 @@ Trân trọng,
       Vì lý do an toàn, tuyệt đối không chia sẻ mã này với bất kỳ ai. Nếu bạn không gửi yêu cầu này, vui lòng bỏ qua email.
     </p>
     <div class="footer">
-      &copy; 2026 FocusFlow &bull; Adaptive Self-Directed Learning OS
+      &copy; 2026 FocusFlow &bull; Nền tảng học tập cá nhân hóa thông minh
     </div>
   </div>
 </body>
@@ -148,19 +128,10 @@ Trân trọng,
         remaining_reschedule_budget: int,
         raise_on_error: bool = False,
     ) -> None:
-        """Send overdue tasks warning email via configured backend (UC-25, BUSR-23)."""
+        """Send overdue tasks warning email via SMTP (UC-25, BUSR-23)."""
         settings = get_settings()
         subject_title = "FocusFlow — Cảnh báo nhiệm vụ học tập quá hạn"
         tasks_list_str = "\n".join(f"- {t}" for t in overdue_task_titles)
-
-        if settings.email_backend.lower() == "console":
-            print("\n" + "=" * 60)
-            print(f" [MOCK EMAIL DISPATCH] To: {to_email}")
-            print(f" Subject: {subject_title}")
-            print(f" Overdue tasks:\n{tasks_list_str}")
-            print(f" Remaining weekly reschedule budget: {remaining_reschedule_budget}")
-            print("=" * 60 + "\n")
-            return
 
         msg = EmailMessage()
         msg["From"] = settings.email_from
@@ -173,7 +144,7 @@ Hệ thống ghi nhận bạn có {len(overdue_task_titles)} nhiệm vụ học 
 {tasks_list_str}
 
 Số lượt dời lịch bằng AI còn lại trong tuần của bạn: {remaining_reschedule_budget}.
-Vui lòng truy cập FocusFlow Dashboard (mục Needs Attention) để thực hiện AI Reschedule hoặc điều chỉnh kế hoạch học tập.
+Vui lòng truy cập Trang Tổng quan FocusFlow (mục Cần chú ý) để sắp xếp lại lịch học bằng AI hoặc điều chỉnh kế hoạch học tập.
 
 Trân trọng,
 Đội ngũ FocusFlow

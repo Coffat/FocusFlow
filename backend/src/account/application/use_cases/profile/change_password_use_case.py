@@ -23,7 +23,7 @@ class ChangePasswordUseCase:
     async def execute(self, user_id: UUID, dto: ChangePasswordRequestDTO) -> dict[str, str]:
         user = await self.user_repo.find_by_id(user_id)
         if not user:
-            raise ValueError(f"User not found: {user_id}")
+            raise ValueError("Không tìm thấy tài khoản người dùng.")
 
         # 1. Verify current password
         is_valid = PasswordHasher.verify_password(dto.current_password, user.password_hash)

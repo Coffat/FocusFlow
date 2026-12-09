@@ -260,12 +260,12 @@ export function formatChangeActionVi(actionType: string): string {
       return 'Dời lịch thủ công';
     case 'MOVE_TO_BACKLOG':
     case 'BATCH_BACKLOG':
-      return 'Đưa về Backlog';
+      return 'Đưa về Hàng chờ';
     case 'PAUSE_ROADMAP':
       return 'Tạm dừng lộ trình';
     case 'RESUME_DOMINO_SHIFT':
     case 'DOMINO_SHIFT':
-      return 'Tiếp tục (Domino Shift)';
+      return 'Tiếp tục (Tự động điều chỉnh lịch)';
     case 'REOPTIMIZE_SCHEDULE':
       return 'Tối ưu lại lịch';
     case 'OVERDUE_RECOVERY':
@@ -284,7 +284,7 @@ export function formatBlockTypeVi(blockType: string): string {
     case 'REVIEW':
       return 'Ôn tập';
     case 'MVS':
-      return 'Phiên tối thiểu (MVS)';
+      return 'Phiên học ngắn 15 phút';
     case 'BUFFER':
       return 'Khung đệm';
     default:

@@ -418,7 +418,7 @@ class DominoShiftOrchestrator:
     async def _is_external_calendar_connected(self, user_id: UUID) -> bool:
         if self._calendar_connection_port is None:
             return False
-        for provider in ("GOOGLE", "OUTLOOK", "LOCAL_MOCK"):
+        for provider in ("GOOGLE", "OUTLOOK"):
             try:
                 snap = await self._calendar_connection_port.get_connection_snapshot(
                     user_id=user_id,
@@ -586,7 +586,7 @@ class DominoShiftOrchestrator:
         # 6. Reject hard violations from DominoShiftEngine
         if result.status == "INVALID":
             raise ProposalValidationGateError(
-                message="Không thể thực hiện Domino Shift do vi phạm ràng buộc lịch học.",
+                message="Không thể dời lịch sang khung giờ mới do xung đột với thời gian rảnh hoặc thứ tự bài học.",
                 code="PROPOSAL_VALIDATION_FAILED",
                 violations=[v.to_dict() for v in result.violations],
             )
@@ -615,10 +615,7 @@ class DominoShiftOrchestrator:
             )
             if tier2_violations:
                 raise ProposalValidationGateError(
-                    message=(
-                        "Không thể áp dụng Domino Shift: lịch sau dịch chuyển vi phạm "
-                        "cổng kiểm định UC-12."
-                    ),
+                    message="Không thể dời lịch sang khung giờ mới vì lịch học sau điều chỉnh còn xung đột với lịch rảnh hoặc thứ tự bài học.",
                     code="PROPOSAL_VALIDATION_FAILED",
                     violations=[v.to_dict() for v in tier2_violations],
                 )

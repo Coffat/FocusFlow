@@ -123,7 +123,7 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                 Cài Đặt FocusFlow
               </h1>
               <p class="text-sm text-[#656464] mt-1.5 max-w-2xl font-sans leading-relaxed">
-                Tùy chỉnh không gian học Pomodoro, giám sát hạn ngạch AI Credits, đồng bộ Google Calendar và quản trị an toàn tài khoản.
+                Tùy chỉnh không gian học Pomodoro, theo dõi lượt dùng AI, đồng bộ Google Calendar và quản trị an toàn tài khoản.
               </p>
             </div>
             <div class="flex items-center gap-2">
@@ -856,11 +856,11 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                       Cấu hình quỹ giờ
                     </span>
                     <h3 class="text-sm font-bold font-serif text-[#1B1C1C]">
-                      Quản Lý Thời Gian Rảnh Lai (Mode A & Mode B)
+                      Quản Lý Thời Gian Rảnh (Linh hoạt &amp; Cố định)
                     </h3>
                   </div>
                   <p class="text-xs text-[#656464] max-w-xl">
-                    Chuyển đổi giữa Mode A (phân bổ linh hoạt theo mục tiêu tuần) và Mode B (chọn nhanh các ca Sáng, Chiều, Tối). FocusFlow lập lịch học tự động theo cấu hình này.
+                    Chuyển đổi giữa Quỹ giờ linh hoạt theo tuần và Khung giờ cố định theo buổi (Sáng, Chiều, Tối). FocusFlow tự động xếp lịch học theo cấu hình này.
                   </p>
                 </div>
                 <a
@@ -957,13 +957,13 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
               <section class="bg-white rounded-2xl border border-[#EAE8E7] p-6 sm:p-8 shadow-xs space-y-4">
                 <div class="border-b border-[#EAE8E7] pb-4">
                   <span class="text-[11px] font-mono uppercase tracking-widest text-[#246B4A] font-semibold">
-                    Đồng Bộ Qua URL (iCalendar / WebCal)
+                    Đồng Bộ Lịch Ngoài Qua Liên Kết
                   </span>
                   <h2 class="text-xl sm:text-2xl font-serif font-bold text-[#1B1C1C] tracking-tight mt-1">
-                    Liên Kết Nguồn Cấp Lịch (WebCal Feed)
+                    Liên Kết Đồng Bộ Lịch Cá Nhân (.ics)
                   </h2>
                   <p class="text-xs sm:text-sm text-[#656464] mt-1">
-                    Dành cho Apple Calendar, Microsoft Outlook hoặc các ứng dụng hỗ trợ chuẩn URL .ics.
+                    Dành cho Apple Calendar, Microsoft Outlook hoặc các ứng dụng hỗ trợ đăng ký lịch theo liên kết .ics.
                   </p>
                 </div>
 
@@ -996,7 +996,7 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                         type="text"
                         [value]="oneTimeUrl"
                         readonly
-                        aria-label="Địa chỉ nguồn cấp lịch WebCal"
+                        aria-label="Địa chỉ liên kết đồng bộ lịch"
                         data-testid="webcal-url-input"
                         class="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200 bg-emerald-50/30 text-xs font-mono text-[#1B1C1C] focus:outline-none"
                       />
@@ -1050,7 +1050,7 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                       <div class="space-y-1">
                         <div class="flex items-center gap-2 text-sm font-semibold text-[#1B1C1C]">
                           <lucide-icon name="check-circle-2" [size]="16" class="text-[#246B4A]"></lucide-icon>
-                          <span>Liên kết WebCal đang hoạt động — token đã được băm SHA-256</span>
+                          <span>Liên kết đồng bộ lịch đang hoạt động và được mã hóa bảo mật</span>
                         </div>
                         <p class="text-xs text-[#656464]">
                           Vì lý do bảo mật, hệ thống không lưu trữ hay hiển thị lại URL gốc sau khi rời trang. Bạn có thể tạo lại liên kết mới bất cứ lúc nào.
@@ -1085,9 +1085,9 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                       class="p-4 rounded-xl border border-dashed border-[#EAE8E7] bg-[#FBF9F8] flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                     >
                       <div class="space-y-0.5">
-                        <div class="text-sm font-semibold text-[#1B1C1C]">Chưa tạo liên kết WebCal</div>
+                        <div class="text-sm font-semibold text-[#1B1C1C]">Chưa tạo liên kết đồng bộ lịch</div>
                         <p class="text-xs text-[#656464]">
-                          Tạo một URL bảo mật riêng để đăng ký lịch học FocusFlow trên Apple Calendar hoặc Outlook.
+                          Tạo một liên kết bảo mật riêng để đăng ký lịch học FocusFlow trên Apple Calendar hoặc Outlook.
                         </p>
                       </div>
                       <button
@@ -1098,7 +1098,7 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                         class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-xs font-semibold text-white bg-[#246B4A] hover:bg-[#1B5338] transition-colors shadow-2xs cursor-pointer shrink-0 self-start sm:self-auto disabled:opacity-50"
                       >
                         <lucide-icon name="sparkles" [size]="13"></lucide-icon>
-                        <span>{{ webcalLoading() ? 'Đang tạo...' : 'Tạo liên kết WebCal' }}</span>
+                        <span>{{ webcalLoading() ? 'Đang tạo...' : 'Tạo liên kết đồng bộ lịch' }}</span>
                       </button>
                     </div>
                   }
@@ -1231,7 +1231,7 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                     Xuất Dữ Liệu Cá Nhân (GDPR Điều 20)
                   </h2>
                   <p class="text-xs sm:text-sm text-[#656464] mt-1">
-                    Tải về toàn bộ hồ sơ người học, lịch sử phiên tập trung Pomodoro và cấu hình thời gian rảnh dưới định dạng tệp JSON mở.
+                    Tải về toàn bộ hồ sơ người học, lịch sử phiên tập trung Pomodoro và cấu hình thời gian rảnh dưới dạng tệp dữ liệu sao lưu.
                   </p>
                 </div>
 
@@ -1248,7 +1248,7 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
 
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl border border-[#EAE8E7] bg-[#FBF9F8]">
                   <div class="space-y-0.5">
-                    <div class="text-xs font-semibold text-[#1B1C1C]">Gói dữ liệu hoàn chỉnh (JSON format)</div>
+                    <div class="text-xs font-semibold text-[#1B1C1C]">Gói dữ liệu hoàn chỉnh</div>
                     <p class="text-[11px] text-[#656464]">Bao gồm thông tin hồ sơ, lộ trình học tập, phiên học và thống kê từ máy chủ.</p>
                   </div>
                   <button
@@ -1263,7 +1263,7 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                       <span>Đang xuất dữ liệu...</span>
                     } @else {
                       <lucide-icon name="download" [size]="13"></lucide-icon>
-                      <span>Tải xuống dữ liệu (JSON)</span>
+                      <span>Tải xuống dữ liệu cá nhân</span>
                     }
                   </button>
                 </div>
@@ -1279,7 +1279,7 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                     Đóng & Xóa Vĩnh Viễn Tài Khoản (GDPR Điều 17)
                   </h2>
                   <p class="text-xs sm:text-sm text-[#656464] mt-1">
-                    Thực thi quyền được lãng quên. Toàn bộ thông tin định danh (PII), tiến trình học tập và liên kết WebCal sẽ bị hủy vĩnh viễn.
+                    Thực thi quyền được lãng quên. Toàn bộ thông tin cá nhân, tiến trình học tập và liên kết đồng bộ lịch sẽ bị hủy vĩnh viễn.
                   </p>
                 </div>
 
@@ -1808,7 +1808,7 @@ export class SettingsPageComponent implements OnInit, OnDestroy {
       await navigator.clipboard.writeText(url);
       this.appToast.success(
         'Đã sao chép liên kết',
-        'Địa chỉ WebCal feed đã được lưu vào bộ nhớ tạm.',
+        'Liên kết đồng bộ lịch đã được lưu vào bộ nhớ tạm.',
         { life: 3000 },
       );
     } catch {
@@ -1831,8 +1831,8 @@ export class SettingsPageComponent implements OnInit, OnDestroy {
 
     if (this.confirmationService) {
       this.confirmationService.confirm({
-        message: 'Đặt lại token sẽ vô hiệu hóa tất cả các ứng dụng lịch đang đồng bộ. Bạn có chắc chắn muốn tiếp tục?',
-        header: 'Đặt lại WebCal Token',
+        message: 'Đặt lại liên kết sẽ ngắt kết nối tất cả ứng dụng lịch đang đồng bộ. Bạn có chắc chắn muốn tiếp tục?',
+        header: 'Đặt lại liên kết đồng bộ lịch',
         icon: 'pi pi-refresh',
         acceptLabel: 'Xác nhận tạo mới',
         rejectLabel: 'Hủy',
@@ -1851,8 +1851,8 @@ export class SettingsPageComponent implements OnInit, OnDestroy {
 
     if (this.confirmationService) {
       this.confirmationService.confirm({
-        message: 'Thu hồi liên kết sẽ ngắt đồng bộ tất cả ứng dụng lịch đang dùng URL WebCal hiện tại. Bạn có chắc chắn?',
-        header: 'Thu hồi liên kết WebCal',
+        message: 'Thu hồi liên kết sẽ ngắt đồng bộ tất cả ứng dụng lịch đang dùng liên kết hiện tại. Bạn có chắc chắn?',
+        header: 'Thu hồi liên kết đồng bộ lịch',
         icon: 'pi pi-exclamation-triangle',
         acceptLabel: 'Thu hồi liên kết',
         rejectLabel: 'Hủy',
@@ -1868,14 +1868,10 @@ export class SettingsPageComponent implements OnInit, OnDestroy {
   private async executeRotateWebcal(): Promise<void> {
     const res = await this.settingsService.rotateWebcalToken();
     if (!res) {
-      const err = this.webcalError();
-      if (err) {
-        this.appToast.error('Không thể tạo liên kết WebCal', err, { life: 4500 });
-      }
       return;
     }
     this.appToast.success(
-      'Đã tạo liên kết WebCal mới',
+      'Đã tạo liên kết đồng bộ lịch mới',
       'Liên kết chỉ hiển thị một lần. Hãy sao chép và cập nhật vào ứng dụng lịch của bạn.',
       { life: 4500 },
     );
@@ -1884,15 +1880,11 @@ export class SettingsPageComponent implements OnInit, OnDestroy {
   private async executeRevokeWebcal(): Promise<void> {
     const ok = await this.settingsService.revokeWebcalToken();
     if (!ok) {
-      const err = this.webcalError();
-      if (err) {
-        this.appToast.error('Không thể thu hồi liên kết WebCal', err, { life: 4500 });
-      }
       return;
     }
     this.appToast.info(
-      'Đã thu hồi liên kết WebCal',
-      'Liên kết WebCal cũ đã bị vô hiệu hóa hoàn toàn.',
+      'Đã thu hồi liên kết đồng bộ lịch',
+      'Liên kết cũ đã bị vô hiệu hóa hoàn toàn.',
       { life: 4000 },
     );
   }
@@ -1900,12 +1892,6 @@ export class SettingsPageComponent implements OnInit, OnDestroy {
   async onExportData(): Promise<void> {
     const snapshot = await this.settingsService.exportAccountData();
     if (!snapshot) {
-      this.appToast.error(
-        'Lỗi xuất dữ liệu',
-        this.exportError() ||
-          'Không thể xuất dữ liệu cá nhân lúc này. Vui lòng thử lại sau.',
-        { life: 5000 },
-      );
       return;
     }
 

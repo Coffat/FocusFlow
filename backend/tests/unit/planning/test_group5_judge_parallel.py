@@ -90,12 +90,12 @@ class _ConcurrencySafeWorkflowRepo:
 
 
 def test_group5_default_judge_timeout_and_min_remaining_settings() -> None:
-    """Tier 3 Judge defaults to disabled on hot path with <= 5.0s timeout ceiling and 3.0s min remaining."""
+    """Tier 3 Judge defaults to disabled on hot path with <= 10.0s timeout ceiling and 3.0s min remaining."""
     settings = Settings(_env_file=None)
     assert settings.enable_tier3_judge is False
-    assert settings.tier3_judge_timeout_seconds == 5.0
+    assert settings.tier3_judge_timeout_seconds == 10.0
     assert settings.ai_min_judge_remaining_seconds == 3.0
-    assert TIER3_JUDGE_TIMEOUT_SECONDS == 5.0
+    assert TIER3_JUDGE_TIMEOUT_SECONDS == 10.0
 
 
 @pytest.mark.asyncio
@@ -439,7 +439,7 @@ async def test_judge_dynamic_timeout_capped_by_remaining_budget(
     assert recorded_judge_timeouts[0] is not None
     assert 3.0 < recorded_judge_timeouts[0] <= 4.0
 
-    # Case 2: remaining_budget ~ 40.0s (> 5.0s default cap) -> Judge receives 5.0s
+    # Case 2: remaining_budget ~ 40.0s (> 10.0s default cap) -> Judge receives 10.0s
     monkeypatch.setattr(
         orch_mod,
         "get_settings",
@@ -459,9 +459,9 @@ async def test_judge_dynamic_timeout_capped_by_remaining_budget(
     assert res_40s.judge_status == "PASSED"
     assert len(recorded_judge_call_args) == 2
     cap_40s, rem_40s = recorded_judge_call_args[1]
-    assert cap_40s == pytest.approx(5.0, abs=0.01)
+    assert cap_40s == pytest.approx(10.0, abs=0.01)
     assert rem_40s is not None and rem_40s > 35.0
-    assert recorded_judge_timeouts[1] == pytest.approx(5.0, abs=0.01)
+    assert recorded_judge_timeouts[1] == pytest.approx(10.0, abs=0.01)
 
 
 def test_build_compact_judge_payload_strips_noise_but_preserves_deps_objectives_criteria() -> None:

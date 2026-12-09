@@ -405,7 +405,7 @@ export class ScheduleStore {
         });
       }),
       catchError((err: unknown) => {
-        this._error.set(parseScheduleApiError(err, 'Không thể tạo liên kết WebCal.'));
+        this._error.set(parseScheduleApiError(err, 'Không thể tạo liên kết đồng bộ lịch.'));
         return throwError(() => err);
       }),
       finalize(() => {
@@ -427,7 +427,7 @@ export class ScheduleStore {
         });
       }),
       catchError((err: unknown) => {
-        this._error.set(parseScheduleApiError(err, 'Không thể thu hồi liên kết WebCal.'));
+        this._error.set(parseScheduleApiError(err, 'Không thể thu hồi liên kết đồng bộ lịch.'));
         return throwError(() => err);
       }),
       finalize(() => {
@@ -495,7 +495,7 @@ export class ScheduleStore {
         }),
         catchError((err: unknown) => {
           this._error.set(
-            parseScheduleApiError(err, 'Không thể đưa các nhiệm vụ hôm nay về Backlog.')
+            parseScheduleApiError(err, 'Không thể đưa các nhiệm vụ hôm nay về Hàng chờ.')
           );
           return throwError(() => err);
         }),
@@ -592,7 +592,7 @@ export class ScheduleStore {
         this.entityInvalidation.invalidate('workspace', 'dashboard');
       }),
       catchError((err: unknown) => {
-        this._error.set(parseScheduleApiError(err, 'Không thể bắt đầu phiên MVS.'));
+        this._error.set(parseScheduleApiError(err, 'Không thể bắt đầu phiên học ngắn 15 phút.'));
         return throwError(() => err);
       }),
       finalize(() => {

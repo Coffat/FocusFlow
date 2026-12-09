@@ -13,7 +13,7 @@ class UpdateProfileRequestDTO(BaseModel):
     @classmethod
     def validate_timezone(cls, v: str) -> str:
         if v not in zoneinfo.available_timezones():
-            raise ValueError(f"'{v}' is not a valid IANA timezone.")
+            raise ValueError(f"Múi giờ '{v}' không hợp lệ.")
         return v
 
 

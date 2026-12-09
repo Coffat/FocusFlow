@@ -161,7 +161,7 @@ def run_tier2_gate(
                         task_index=index_by_id.get(first_node),
                         field="dependencies",
                         rule_code="DEPENDENCY_CYCLE_DETECTED",
-                        expected_bound="Acyclic directed graph (DAG)",
+                        expected_bound="Thứ tự phụ thuộc không lặp vòng",
                         actual_value=cycle_str,
                         suggested_fix=f"Phá vỡ chu trình phụ thuộc bằng cách gỡ ít nhất một cạnh trong: {cycle_str}.",
                     )

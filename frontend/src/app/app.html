@@ -51,15 +51,18 @@
               type="button"
               data-testid="global-toast-copy-correlation-btn"
               (click)="copyCorrelationId(cid)"
-              [title]="'Sao chép mã ' + cid"
-              [attr.aria-label]="'Sao chép mã tra cứu ' + cid"
+              [title]="'Sao chép mã hỗ trợ ' + cid"
+              [attr.aria-label]="'Sao chép mã hỗ trợ ' + cid"
               class="inline-flex min-h-7 max-w-full cursor-pointer items-center gap-1.5 rounded-full border border-[var(--outline-variant)]/80 bg-[var(--surface-container-low)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--on-surface)] transition-[color,background-color,border-color] duration-150 hover:border-[var(--primary)] hover:text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
             >
-              <span class="shrink-0">Sao chép mã</span>
-              <span aria-hidden="true" class="text-[var(--outline)]">·</span>
+              <span class="shrink-0">Mã hỗ trợ:</span>
               <code class="truncate font-[var(--font-mono)] text-[10.5px] text-[var(--on-surface-variant)]">
                 {{ cid }}
               </code>
+              <span aria-hidden="true" class="text-[var(--outline)]">·</span>
+              <span class="shrink-0 underline decoration-[var(--outline-variant)] underline-offset-2">
+                Sao chép
+              </span>
               <lucide-icon
                 [name]="copiedCorrelationId() === cid ? 'check' : 'copy'"
                 [size]="12"

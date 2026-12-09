@@ -172,14 +172,14 @@ def propose_action_items(
         case Bottleneck.PENDING_REMEDIATION:
             add(
                 "a_revision",
-                "Hoàn thành buổi ôn tập bù cho cột mốc Prove Mode chưa đạt.",
+                "Hoàn thành buổi ôn tập bù cho cột mốc kiểm tra kiến thức chưa đạt.",
                 "revision_tasks_completed_count",
                 1,
             )
         case Bottleneck.LOW_MASTERY:
             add(
                 "a_prove",
-                "Làm lại Prove Mode cho cột mốc yếu nhất sau khi ôn.",
+                "Làm lại bài kiểm tra kiến thức cho cột mốc yếu nhất sau khi ôn.",
                 "proofs_passed_count",
                 1,
             )

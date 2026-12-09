@@ -43,12 +43,12 @@ class OfficialSchedule(AggregateRoot):
     def __post_init__(self) -> None:
         if self.total_sessions < 0:
             raise PlanningDomainError(
-                message="Tổng số phiên học (total_sessions) phải >= 0.",
+                message="Tổng số buổi học phải lớn hơn hoặc bằng 0.",
                 code="INVALID_OFFICIAL_SCHEDULE_SESSIONS",
             )
         if self.total_planned_minutes < 0:
             raise PlanningDomainError(
-                message="Tổng số phút dự kiến (total_planned_minutes) phải >= 0.",
+                message="Tổng thời lượng dự kiến phải lớn hơn hoặc bằng 0 phút.",
                 code="INVALID_OFFICIAL_SCHEDULE_MINUTES",
             )
         if self.created_at == datetime.min and self.activated_at != datetime.min:
@@ -65,7 +65,7 @@ class OfficialSchedule(AggregateRoot):
     ) -> None:
         if total_sessions < 0 or total_planned_minutes < 0:
             raise PlanningDomainError(
-                message="Thông số lịch chính thức không hợp lệ (âm).",
+                message="Thông số lịch học không hợp lệ.",
                 code="INVALID_OFFICIAL_SCHEDULE_METRICS",
             )
         self.total_sessions = total_sessions
@@ -109,7 +109,7 @@ class ScheduleProposal(AggregateRoot):
             self.proposal_type = ScheduleProposalType(self.proposal_type)
         if not isinstance(self.proposal_data, dict):
             raise PlanningDomainError(
-                message="proposal_data phải là một dict JSON hợp lệ.",
+                message="Dữ liệu đề xuất lịch học không hợp lệ.",
                 code="INVALID_PROPOSAL_DATA",
             )
         if self.user_edit_count < 0:
@@ -123,7 +123,7 @@ class ScheduleProposal(AggregateRoot):
     def mark_applied(self, now: datetime) -> None:
         if self.status != ScheduleProposalStatus.DRAFT:
             raise PlanningDomainError(
-                message=f"Chỉ có thể áp dụng đề xuất ở trạng thái DRAFT (hiện tại: {self.status.value}).",
+                message="Chỉ có thể áp dụng đề xuất lịch học đang ở trạng thái bản nháp.",
                 code="INVALID_PROPOSAL_STATE_TRANSITION",
             )
         self.status = ScheduleProposalStatus.APPLIED
@@ -133,7 +133,7 @@ class ScheduleProposal(AggregateRoot):
     def mark_discarded(self, now: datetime) -> None:
         if self.status != ScheduleProposalStatus.DRAFT:
             raise PlanningDomainError(
-                message=f"Chỉ có thể hủy đề xuất ở trạng thái DRAFT (hiện tại: {self.status.value}).",
+                message="Chỉ có thể hủy đề xuất lịch học đang ở trạng thái bản nháp.",
                 code="INVALID_PROPOSAL_STATE_TRANSITION",
             )
         self.status = ScheduleProposalStatus.DISCARDED

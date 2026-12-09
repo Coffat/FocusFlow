@@ -47,9 +47,7 @@ class GoogleAuthUseCase:
     async def execute(self, cmd: GoogleAuthCommand) -> AuthResultDTO:
         """Verifies Google credential, provisions new account if absent, and returns JWT tokens."""
         if not cmd.id_token and not cmd.access_token:
-            raise InvalidCredentialsError(
-                "Either Google id_token or access_token must be provided."
-            )
+            raise InvalidCredentialsError("Vui lòng cung cấp thông tin xác thực Google.")
 
         # Step 1: Validate Google token
         if cmd.id_token:
@@ -59,10 +57,10 @@ class GoogleAuthUseCase:
 
         email = payload.get("email", "").strip().lower()
         if not email:
-            raise InvalidCredentialsError("Google account does not provide an email address.")
+            raise InvalidCredentialsError("Tài khoản Google chưa cung cấp địa chỉ email.")
 
         if payload.get("email_verified") is not True:
-            raise InvalidCredentialsError("Google email has not been verified.")
+            raise InvalidCredentialsError("Email Google của bạn chưa được xác minh.")
 
         name = payload.get("name", "").strip() or email.split("@")[0]
 
@@ -73,7 +71,7 @@ class GoogleAuthUseCase:
             # Check account status
             is_locked = getattr(user_record, "is_locked", False)
             if user_record.role == "LOCKED" or is_locked is True:
-                raise AccountLockedError("Your account has been locked or suspended.")
+                raise AccountLockedError("Tài khoản của bạn hiện đang bị khóa hoặc tạm ngừng.")
         else:
             # Step 3: Auto-provision new learner entity and default AI quota allocation
             random_secret = secrets.token_urlsafe(32)

@@ -179,7 +179,7 @@ async def test_real_redis_reuse_detection_revokes_entire_family_and_blocks_new_t
     )
 
     # Attacker replays old t1 -> triggers atomic family revocation
-    with pytest.raises(InvalidTokenError, match="reuse"):
+    with pytest.raises(InvalidTokenError, match="thu hồi"):
         await uc.execute(RefreshTokenCommand(raw_refresh_token=t1_raw))
 
     # Entire family is revoked in Redis

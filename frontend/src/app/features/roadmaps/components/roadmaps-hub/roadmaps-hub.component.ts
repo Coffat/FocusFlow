@@ -41,6 +41,7 @@ import {
 } from '../../models/roadmap.model';
 import { KpiCardComponent } from '../../../../shared/components/kpi-card/kpi-card.component';
 import { RoadmapCardComponent } from '../../../../shared/components/roadmap-card/roadmap-card.component';
+import { AlertBannerComponent } from '../../../../shared/ui/alert-banner/alert-banner.component';
 import {
   BlueprintEmptyStateComponent,
   DEFAULT_STARTER_TEMPLATES,
@@ -58,9 +59,9 @@ export type ViewMode = 'grid' | 'list';
 
 const HUB_DOMAIN_ERROR_MESSAGES_VI: Readonly<Record<string, string>> = {
   SOFT_OVERFLOW_CONFIRMATION_REQUIRED:
-    'Phát sinh cảnh báo Soft Overflow (≤ 30 phút ở phiên cuối ngày). Vui lòng xem chi tiết và tích xác nhận để hoàn tất Domino Shift.',
+    'Lịch mới có buổi học cần nới thêm tối đa 30 phút cuối ngày. Vui lòng xem chi tiết và tích xác nhận để hoàn tất việc điều chỉnh lịch.',
   ACTIVE_STUDY_SESSION_BLOCKS_PAUSE:
-    'Không thể tạm dừng vì lộ trình đang có phiên học diễn ra (IN_PROGRESS). Hãy kết thúc phiên học hiện tại trước.',
+    'Không thể tạm dừng vì lộ trình đang có phiên học diễn ra. Hãy kết thúc phiên học hiện tại trước.',
   ACTIVE_ROADMAP_LIMIT_EXCEEDED:
     'Bạn đã đạt giới hạn số lộ trình đang hoạt động cùng lúc theo gói tài khoản hiện tại.',
   INVALID_ROADMAP_STATE_TRANSITION:
@@ -108,7 +109,7 @@ function extractSoftOverflowWarnings(err: unknown): SoftOverflowWarningSchema[] 
     const message =
       typeof rec['message'] === 'string' && rec['message'].trim()
         ? rec['message'].trim()
-        : `Tràn khung giờ +${overflowMinutes} phút (Soft Overflow ≤ 30 phút).`;
+        : `Tràn khung giờ +${overflowMinutes} phút (nới thêm tối đa 30 phút cuối ngày).`;
     warnings.push({
       task_index: taskIndex,
       task_title: taskTitle,
@@ -143,6 +144,7 @@ function extractErrorCode(err: unknown): string | null {
     AdaptationModalDialogComponent,
     PrerequisiteAvailabilityDialogComponent,
     DominoOutcomeNoticeComponent,
+    AlertBannerComponent,
   ],
   providers: [
     {
@@ -506,12 +508,18 @@ export class RoadmapsHubComponent implements OnInit {
           this.pauseSoftOverflowWarnings.set([]);
           this.pauseSoftOverflowConfirmed.set(false);
 
-          const shiftedCount = res.domino_shift_summary?.affected_tasks_count ?? 0;
-          this.appToast.info(
-            'Đã tạm dừng lộ trình (Domino Shift)',
-            `Lộ trình "${res.title || this.pauseRoadmapTitle()}" đã tạm dừng và tịnh tiến ${shiftedCount} nhiệm vụ (không tăng reschedule_count).`
-          );
-          this.showDominoShiftWarnings(res);
+          const outcome = buildDominoShiftOutcome(res);
+          this.dominoOverrun.set(outcome.overrun);
+          if (outcome.overrun === null) {
+            const shiftedCount = res.domino_shift_summary?.affected_tasks_count ?? 0;
+            const title = res.title || this.pauseRoadmapTitle();
+            const baseDetail = `Lộ trình "${title}" đã tạm dừng và đẩy lùi ${shiftedCount} buổi học (không tính vào giới hạn dời lịch trong tuần).`;
+            if (outcome.notes.length > 0) {
+              this.appToast.warn('Đã tạm dừng lộ trình', `${baseDetail} ${outcome.notes.join(' ')}`);
+            } else {
+              this.appToast.info('Đã tạm dừng lộ trình', baseDetail);
+            }
+          }
           this.roadmapService.loadRoadmaps();
         },
         error: (err: unknown) => {
@@ -534,7 +542,6 @@ export class RoadmapsHubComponent implements OnInit {
           this.pauseSoftOverflowWarnings.set([]);
           this.pauseSoftOverflowConfirmed.set(false);
           this.pauseError.set(detail);
-          this.appToast.error('Tạm dừng thất bại', detail);
         },
       });
   }
@@ -600,12 +607,18 @@ export class RoadmapsHubComponent implements OnInit {
           this.adaptationSoftOverflowRequired.set(false);
           this.adaptationSoftOverflowWarnings.set([]);
 
-          const shiftedCount = res.domino_shift_summary?.affected_tasks_count ?? 0;
-          this.appToast.success(
-            'Đã kích hoạt lại lộ trình (Domino Shift)',
-            `Lịch học của "${res.title || this.adaptationRoadmapTitle()}" đã được điều chỉnh (${shiftedCount} nhiệm vụ, không tăng reschedule_count).`
-          );
-          this.showDominoShiftWarnings(res);
+          const outcome = buildDominoShiftOutcome(res);
+          this.dominoOverrun.set(outcome.overrun);
+          if (outcome.overrun === null) {
+            const shiftedCount = res.domino_shift_summary?.affected_tasks_count ?? 0;
+            const title = res.title || this.adaptationRoadmapTitle();
+            const baseDetail = `Lịch học của "${title}" đã được điều chỉnh (${shiftedCount} buổi học, không tính vào giới hạn dời lịch trong tuần).`;
+            if (outcome.notes.length > 0) {
+              this.appToast.warn('Đã kích hoạt lại lộ trình', `${baseDetail} ${outcome.notes.join(' ')}`);
+            } else {
+              this.appToast.success('Đã kích hoạt lại lộ trình', baseDetail);
+            }
+          }
           this.roadmapService.loadRoadmaps();
         },
         error: (err: unknown) => {
@@ -626,17 +639,8 @@ export class RoadmapsHubComponent implements OnInit {
           this.adaptationSoftOverflowRequired.set(false);
           this.adaptationSoftOverflowWarnings.set([]);
           this.adaptationError.set(detail);
-          this.appToast.error('Kích hoạt lại thất bại', detail);
         },
       });
-  }
-
-  private showDominoShiftWarnings(res: DominoShiftRoadmapResponse): void {
-    const outcome = buildDominoShiftOutcome(res);
-    this.dominoOverrun.set(outcome.overrun);
-    if (outcome.notes.length > 0) {
-      this.appToast.warn('Lưu ý sau Domino Shift', outcome.notes.join(' '));
-    }
   }
 
   /** Opens the Schedule adaptation drawer where the learner creates a re-optimized DRAFT. */
@@ -650,7 +654,7 @@ export class RoadmapsHubComponent implements OnInit {
       this.confirmationService.confirm({
         header: 'Xác nhận Lưu trữ Lộ trình',
         message:
-          'Lưu trữ lộ trình này? Lộ trình sẽ chuyển sang trạng thái chỉ đọc (ARCHIVED) và không nhận thêm lịch học mới.',
+          'Lưu trữ lộ trình này? Lộ trình sẽ chuyển sang chế độ chỉ đọc và không nhận thêm lịch học mới.',
         icon: 'pi pi-exclamation-circle',
         acceptLabel: 'Lưu trữ',
         rejectLabel: 'Hủy bỏ',

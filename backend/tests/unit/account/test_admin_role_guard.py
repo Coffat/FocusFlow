@@ -42,7 +42,7 @@ async def test_admin_status_learner_returns_403() -> None:
         ) as client:
             resp = await client.get("/api/v1/account/admin/status")
             assert resp.status_code == 403
-            assert resp.json()["detail"] == "Admin privileges required"
+            assert resp.json()["detail"] == "Yêu cầu quyền quản trị viên để truy cập tính năng này."
     finally:
         app.dependency_overrides.pop(get_current_user, None)
 
@@ -66,8 +66,8 @@ async def test_admin_status_admin_returns_200() -> None:
                     "user_quota_management": True,
                 },
                 "message": (
-                    "Cổng quản trị đã kích hoạt Đối soát thanh toán (UC-27) và Giám sát chất lượng AI "
-                    "(UC-28). Quản lý tài khoản & hạn ngạch (UC-26) đã được kích hoạt."
+                    "Cổng quản trị đã kích hoạt Đối soát thanh toán, Giám sát chất lượng AI "
+                    "và Quản lý tài khoản & hạn ngạch."
                 ),
             }
     finally:

@@ -276,12 +276,12 @@ class DailyCheckin:
     def __post_init__(self) -> None:
         if self.perceived_difficulty is not None and not (1 <= self.perceived_difficulty <= 5):
             raise ExecutionDomainError(
-                message="Độ khó cảm nhận (perceived_difficulty) phải từ 1 đến 5.",
+                message="Độ khó cảm nhận phải từ 1 đến 5.",
                 code="INVALID_CHECKIN_VALUE",
             )
         if self.focus_level is not None and not (1 <= self.focus_level <= 5):
             raise ExecutionDomainError(
-                message="Mức độ tập trung (focus_level) phải từ 1 đến 5.",
+                message="Mức độ tập trung phải từ 1 đến 5.",
                 code="INVALID_CHECKIN_VALUE",
             )
 
@@ -327,12 +327,12 @@ class StudyNote:
             self.verification_status = VerificationStatus(self.verification_status)
         if self.self_confidence is not None and not (1 <= self.self_confidence <= 5):
             raise ExecutionDomainError(
-                message="Mức tự tin (self_confidence) phải từ 1 đến 5.",
+                message="Mức độ tự tin phải từ 1 đến 5.",
                 code="INVALID_SELF_CONFIDENCE",
             )
         if self.note_type == NoteType.SCRATCHPAD and len(self.content) > SCRATCHPAD_MAX_CHARS:
             raise ExecutionDomainError(
-                message=f"Nội dung Scratchpad tối đa {SCRATCHPAD_MAX_CHARS} ký tự.",
+                message=f"Nội dung ghi chú nháp tối đa {SCRATCHPAD_MAX_CHARS} ký tự.",
                 code="SCRATCHPAD_TOO_LONG",
             )
 
@@ -406,9 +406,7 @@ class StudySession(AggregateRoot):
         actual_minutes: int | None = None,
     ) -> None:
         if self.status != SessionStatus.IN_PROGRESS:
-            raise InvalidSessionStateError(
-                f"Không thể ghi nhận heartbeat cho phiên ở trạng thái '{self.status.value}'."
-            )
+            raise InvalidSessionStateError("Không thể cập nhật tiến độ cho phiên học đã kết thúc.")
         candidate = self._resolve_actual_minutes(now, actual_minutes)
         # Monotonic progression of actual_minutes & last_heartbeat_at
         self.actual_minutes = max(self.actual_minutes, candidate)
@@ -460,9 +458,7 @@ class StudySession(AggregateRoot):
     ) -> SessionStatus:
         """Close an IN_PROGRESS session, evaluate OS-01, and emit domain event."""
         if self.status != SessionStatus.IN_PROGRESS:
-            raise InvalidSessionStateError(
-                f"Phiên học đã kết thúc ({self.status.value}) và là bất biến."
-            )
+            raise InvalidSessionStateError("Phiên học đã kết thúc và không thể thay đổi.")
 
         candidate_minutes = self._resolve_actual_minutes(now, actual_minutes_override)
         self.actual_minutes = max(self.actual_minutes, candidate_minutes)
@@ -509,7 +505,7 @@ class StudySession(AggregateRoot):
 
     def resolve_pending_takeaway(self, *, now: datetime) -> None:
         if not self.pending_takeaway:
-            raise InvalidSessionStateError("Phiên học này không có nghĩa vụ nợ Key Takeaway.")
+            raise InvalidSessionStateError("Phiên học này không có ghi chú tổng kết cần bổ sung.")
         if self.status == SessionStatus.CANCELLED:
             qualifies_mvs = (
                 self.session_mode == SessionMode.MVS
