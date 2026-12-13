@@ -1,5 +1,5 @@
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 import structlog
@@ -35,7 +35,7 @@ from src.account.domain.services.payment_policy import (
     validate_payment_amount,
     validate_settlement_transition,
 )
-from src.account.public_api import UserUpgradedToPremiumEvent
+from src.account.public_api import PaymentFailedEvent, UserUpgradedToPremiumEvent
 from src.shared_kernel.application.event_bus import OutboxRepositoryPort
 from src.shared_kernel.application.uow import AsyncUnitOfWork
 from src.shared_kernel.config import Settings, resolve_billing_capabilities
@@ -107,6 +107,26 @@ def parse_payment_instructions(raw: dict[str, Any] | None) -> PaymentInstruction
     if not any(v is not None and v != "" for v in raw.values()):
         return None
     return PaymentInstructionsDTO.model_validate(raw)
+
+
+def build_payment_failed_event(
+    record: PaymentTransactionRecordDTO,
+    *,
+    status: Literal["FAILED", "CANCELLED", "EXPIRED"],
+    failure_reason: str | None = None,
+) -> PaymentFailedEvent:
+    plan_code = record.plan_code or infer_plan_code(record.transaction_ref, record.amount_vnd)
+    return PaymentFailedEvent(
+        aggregate_type="PaymentTransaction",
+        aggregate_id=record.id,
+        user_id=record.user_id,
+        transaction_id=record.id,
+        transaction_ref=record.transaction_ref,
+        plan_code=plan_code,
+        amount_vnd=record.amount_vnd,
+        status=status,
+        failure_reason=failure_reason if failure_reason is not None else record.failure_reason,
+    )
 
 
 def to_transaction_dto(rec: PaymentTransactionRecordDTO) -> PaymentTransactionDTO:
@@ -375,10 +395,12 @@ class CancelBillingTransactionUseCase:
         payment_repo: PaymentTransactionRepositoryPort,
         gateway_registry: PaymentGatewayRegistryPort,
         uow: AsyncUnitOfWork,
+        outbox_repo: OutboxRepositoryPort | None = None,
     ) -> None:
         self._payment_repo = payment_repo
         self._gateway_registry = gateway_registry
         self._uow = uow
+        self._outbox_repo = outbox_repo
 
     async def execute(
         self,
@@ -409,6 +431,17 @@ class CancelBillingTransactionUseCase:
             if updated is None:
                 raise InvalidPaymentStateTransitionError(
                     "Không thể hủy giao dịch thanh toán ở trạng thái hiện tại."
+                )
+
+            if self._outbox_repo is not None:
+                await self._outbox_repo.add_events(
+                    [
+                        build_payment_failed_event(
+                            updated,
+                            status="CANCELLED",
+                            failure_reason="Cancelled by learner",
+                        )
+                    ]
                 )
 
             provider_to_cancel = record.gateway_provider
@@ -665,12 +698,25 @@ class SettlePaymentTransactionUseCase:
                     reason=event.failure_reason,
                     now=effective_now,
                 )
+                failed_status: Literal["FAILED", "CANCELLED", "EXPIRED"] = "CANCELLED"
             else:
                 updated = await self._payment_repo.mark_failed(
                     record.id,
                     failure_reason=event.failure_reason,
                     provider_txn_id=event.provider_txn_id,
                     now=effective_now,
+                )
+                failed_status = "FAILED"
+
+            if updated is not None and self._outbox_repo is not None:
+                await self._outbox_repo.add_events(
+                    [
+                        build_payment_failed_event(
+                            updated,
+                            status=failed_status,
+                            failure_reason=event.failure_reason,
+                        )
+                    ]
                 )
 
             await self._uow.commit()

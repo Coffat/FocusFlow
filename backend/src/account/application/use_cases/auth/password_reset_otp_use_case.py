@@ -1,4 +1,7 @@
+import logging
 import secrets
+from datetime import UTC, datetime
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from src.account.application.dtos.auth import (
     ConfirmPasswordResetCommand,
@@ -19,9 +22,22 @@ from src.account.domain.exceptions.auth_exceptions import (
 from src.account.domain.services.password_hasher import PasswordHasher
 from src.shared_kernel.application.uow import AsyncUnitOfWork
 
+logger = logging.getLogger("focusflow.account.auth")
+
 _PASSWORD_RESET_GENERIC_MESSAGE = (
     "Nếu email tồn tại trong hệ thống, mã xác thực OTP đã được gửi đến hòm thư của bạn."
 )
+
+
+def _format_changed_at(timezone_name: str | None) -> str:
+    tz_key = (timezone_name or "Asia/Ho_Chi_Minh").strip() or "Asia/Ho_Chi_Minh"
+    try:
+        tz = ZoneInfo(tz_key)
+    except ZoneInfoNotFoundError:
+        tz_key = "Asia/Ho_Chi_Minh"
+        tz = ZoneInfo(tz_key)
+    now_local = datetime.now(UTC).astimezone(tz)
+    return f"{now_local.strftime('%d/%m/%Y %H:%M')} ({tz_key})"
 
 
 class RequestPasswordResetOtpUseCase:
@@ -111,11 +127,13 @@ class ConfirmPasswordResetUseCase:
         otp_repo: OtpRepositoryPort,
         uow: AsyncUnitOfWork,
         refresh_token_repo: RefreshTokenRepositoryPort | None = None,
+        email_service: EmailServicePort | None = None,
     ) -> None:
         self.user_repo = user_repo
         self.otp_repo = otp_repo
         self.uow = uow
         self.refresh_token_repo = refresh_token_repo
+        self.email_service = email_service
 
     async def execute(self, cmd: ConfirmPasswordResetCommand) -> str:
         clean_email = cmd.email.lower().strip()
@@ -159,5 +177,19 @@ class ConfirmPasswordResetUseCase:
             except Exception:
                 # Non-blocking if Redis is unreachable in disconnected test mode
                 pass
+
+        if self.email_service is not None:
+            try:
+                await self.email_service.send_password_changed_email(
+                    to_email=user.email,
+                    full_name=user.full_name,
+                    changed_at_display=_format_changed_at(getattr(user, "timezone", None)),
+                )
+            except Exception as exc:
+                logger.warning(
+                    "Password changed email dispatch failed after reset (user_id=%s, error=%s)",
+                    user.id,
+                    type(exc).__name__,
+                )
 
         return "Mật khẩu đã được cập nhật thành công. Vui lòng đăng nhập lại."

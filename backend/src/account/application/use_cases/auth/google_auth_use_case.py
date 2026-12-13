@@ -1,3 +1,4 @@
+import logging
 import secrets
 import uuid
 from datetime import timedelta
@@ -8,6 +9,7 @@ from src.account.application.dtos.auth import (
     UserDTO,
 )
 from src.account.application.ports.auth_ports import (
+    EmailServicePort,
     GoogleAuthPort,
     RefreshTokenRepositoryPort,
     TokenProviderPort,
@@ -26,6 +28,8 @@ from src.account.domain.services.session_policy import (
 from src.shared_kernel.application.uow import AsyncUnitOfWork
 from src.shared_kernel.config import get_settings
 
+logger = logging.getLogger("focusflow.account.auth")
+
 
 class GoogleAuthUseCase:
     """Realizes Google OAuth SSO authentication (Sign In / Auto-registration)."""
@@ -37,12 +41,14 @@ class GoogleAuthUseCase:
         token_provider: TokenProviderPort,
         refresh_token_repo: RefreshTokenRepositoryPort,
         uow: AsyncUnitOfWork,
+        email_service: EmailServicePort | None = None,
     ) -> None:
         self.user_repo = user_repo
         self.auth_service = auth_service
         self.token_provider = token_provider
         self.refresh_token_repo = refresh_token_repo
         self.uow = uow
+        self.email_service = email_service
 
     async def execute(self, cmd: GoogleAuthCommand) -> AuthResultDTO:
         """Verifies Google credential, provisions new account if absent, and returns JWT tokens."""
@@ -90,6 +96,20 @@ class GoogleAuthUseCase:
             async with self.uow:
                 user_record = await self.user_repo.create_user_with_quota(new_user)
                 await self.uow.commit()
+
+            if self.email_service is not None:
+                try:
+                    await self.email_service.send_welcome_email(
+                        to_email=user_record.email,
+                        full_name=user_record.full_name,
+                    )
+                except Exception as exc:
+                    logger.warning(
+                        "Welcome email dispatch failed after Google SSO registration "
+                        "(user_id=%s, error=%s)",
+                        user_record.id,
+                        type(exc).__name__,
+                    )
 
         # Step 4: Issue FocusFlow JWT Access Token (15m) & Refresh Token (7d)
         settings = get_settings()

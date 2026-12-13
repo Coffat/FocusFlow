@@ -1,127 +1,285 @@
-<div class="blueprint-empty-state-container w-full max-w-5xl mx-auto py-10 px-4 sm:px-6 flex flex-col items-center text-center">
-  <!-- Architectural Drafting Blueprint SVG Illustration -->
-  <div class="relative w-72 h-52 sm:w-84 sm:h-60 mb-6 flex items-center justify-center">
-    <svg class="w-full h-full text-emerald-900" viewBox="0 0 320 220" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <!-- Blueprint Grid Background Pattern -->
-      <defs>
-        <pattern id="blueprint-shared-grid" width="20" height="20" patternUnits="userSpaceOnUse">
-          <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#246B4A" stroke-opacity="0.12" stroke-width="0.8" />
-        </pattern>
-      </defs>
-      <rect width="320" height="220" rx="12" fill="#F7FBF9" />
-      <rect width="320" height="220" rx="12" fill="url(#blueprint-shared-grid)" />
-      <rect x="8" y="8" width="304" height="204" rx="8" stroke="#246B4A" stroke-opacity="0.3" stroke-dasharray="4 4" stroke-width="1.2" />
+<section
+  class="blueprint-empty-state-container w-full max-w-6xl mx-auto py-4 sm:py-6 flex flex-col gap-8"
+>
+  <!-- Split Editorial Hero Card -->
+  <div
+    data-testid="empty-state-hero"
+    class="rounded-3xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-6 sm:p-8 lg:p-10 shadow-xs"
+  >
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+      <!-- Left Editorial Copy & CTA -->
+      <div class="lg:col-span-6 flex flex-col items-start text-left min-w-0">
+        <span
+          class="inline-flex items-center gap-1.5 rounded-full bg-[var(--primary-soft)] px-3 py-1 text-xs font-semibold text-[var(--primary)] mb-4"
+        >
+          <lucide-icon name="sparkles" [size]="14" [strokeWidth]="1.85" aria-hidden="true" />
+          <span>Trợ lý Học tập Thích ứng AI</span>
+        </span>
 
-      <!-- Concentric Drafting Circles -->
-      <circle cx="160" cy="110" r="70" stroke="#246B4A" stroke-width="1" stroke-dasharray="4 4" stroke-opacity="0.25" />
-      <circle cx="160" cy="110" r="45" stroke="#10B981" stroke-width="1.2" stroke-opacity="0.35" />
-      <circle cx="160" cy="110" r="22" fill="#ECFDF5" stroke="#059669" stroke-width="1.5" />
+        <h2
+          class="m-0 font-serif text-2xl sm:text-3xl font-bold text-[var(--on-surface)] tracking-tight leading-tight [text-wrap:balance]"
+        >
+          {{ title() }}
+        </h2>
 
-      <!-- Crosshairs -->
-      <line x1="40" y1="110" x2="280" y2="110" stroke="#246B4A" stroke-width="0.8" stroke-opacity="0.25" stroke-dasharray="6 3" />
-      <line x1="160" y1="20" x2="160" y2="200" stroke="#246B4A" stroke-width="0.8" stroke-opacity="0.25" stroke-dasharray="6 3" />
+        <p
+          class="mt-3 mb-0 text-sm text-[var(--on-surface-variant)] leading-relaxed max-w-xl [text-wrap:pretty]"
+        >
+          {{ description() }}
+        </p>
 
-      <!-- Milestone Nodes connected along an adaptive bezier curve -->
-      <path d="M 60 150 Q 110 70 160 110 T 260 70" fill="none" stroke="#246B4A" stroke-width="2.5" stroke-linecap="round" />
+        <!-- Primary CTA + Optional Keyboard Shortcut -->
+        <div class="mt-6 flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            data-testid="empty-state-cta-btn"
+            (click)="onCreateCustom()"
+            class="hero-cta-btn inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-container)] text-[var(--on-primary)] px-6 py-2.5 text-sm font-semibold shadow-xs transition-[background-color,color,transform] duration-150 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] cursor-pointer"
+          >
+            <lucide-icon name="plus" [size]="16" [strokeWidth]="2" aria-hidden="true" />
+            <span>{{ ctaLabel() }}</span>
+          </button>
 
-      <!-- Node 1: Origin -->
-      <circle cx="60" cy="150" r="6" fill="#FFFFFF" stroke="#246B4A" stroke-width="2.5" />
-      <circle cx="60" cy="150" r="2.5" fill="#246B4A" />
+          @if (shortcutKey()) {
+            <span class="inline-flex items-center gap-1.5 text-xs text-[var(--on-surface-variant)] font-mono">
+              <span>hoặc nhấn</span>
+              <kbd
+                class="px-2 py-0.5 rounded-md bg-[var(--surface-container-low)] border border-[var(--outline-variant)] font-semibold text-[var(--on-surface)]"
+              >
+                {{ shortcutKey() }}
+              </kbd>
+            </span>
+          }
+        </div>
 
-      <!-- Node 2: Adaptive Center Compass -->
-      <circle cx="160" cy="110" r="7" fill="#10B981" stroke="#FFFFFF" stroke-width="2" />
-      <path d="M160 104L163 110L160 116L157 110Z" fill="#FFFFFF" />
+        <!-- Compact 3-Pillar Value Strip -->
+        <ul
+          class="mt-7 pt-5 w-full border-t border-[var(--hairline)] grid grid-cols-1 sm:grid-cols-3 gap-3 list-none p-0 m-0"
+        >
+          @for (pillar of valuePillars; track pillar.id) {
+            <li class="flex items-center gap-2 text-xs font-medium text-[var(--on-surface-variant)] min-w-0">
+              <span
+                class="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[var(--surface-container-low)] border border-[var(--outline-variant)] text-[var(--primary)]"
+                aria-hidden="true"
+              >
+                <lucide-icon [name]="pillar.icon" [size]="13" [strokeWidth]="1.85" />
+              </span>
+              <span class="leading-snug">{{ pillar.label }}</span>
+            </li>
+          }
+        </ul>
+      </div>
 
-      <!-- Node 3: Target Finish -->
-      <circle cx="260" cy="70" r="6" fill="#FFFFFF" stroke="#059669" stroke-width="2.5" />
-      <path d="M 256 70 L 259 73 L 265 67" stroke="#059669" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+      <!-- Right Mini Product Preview (Decorative) -->
+      <div class="lg:col-span-6 min-w-0" aria-hidden="true" data-testid="empty-state-preview">
+        <div
+          class="rounded-2xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] p-4 sm:p-5 flex flex-col gap-4"
+        >
+          <!-- Preview Header -->
+          <div class="flex items-center justify-between gap-2 pb-3 border-b border-[var(--hairline)]">
+            <div class="flex items-center gap-2 min-w-0">
+              <span
+                class="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[var(--primary-soft)] text-[var(--primary)]"
+              >
+                <lucide-icon name="target" [size]="13" [strokeWidth]="2" />
+              </span>
+              <span class="text-xs font-semibold text-[var(--on-surface)] truncate">
+                Bản xem trước lộ trình
+              </span>
+            </div>
 
-      <!-- Clean Learner-Friendly Annotations -->
-      <text x="18" y="26" font-family="monospace" font-size="8.5" fill="#047857" letter-spacing="1">BẢN PHÁC THẢO LỘ TRÌNH HỌC TẬP</text>
-      <text x="18" y="38" font-family="monospace" font-size="7.5" fill="#718096">PHÂN TÍCH MỤC TIÊU &amp; CỘT MỐC</text>
-      <text x="302" y="206" font-family="monospace" font-size="7.5" fill="#718096" text-anchor="end">LỊCH HỌC PHÙ HỢP GIỜ RẢNH</text>
-    </svg>
-  </div>
+            <span
+              class="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--intelligence-soft)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--intelligence)]"
+            >
+              <lucide-icon name="sparkles" [size]="11" [strokeWidth]="2" />
+              <span>AI Lập lịch</span>
+            </span>
+          </div>
 
-  <!-- Headline & Subtitle -->
-  <h2 class="text-2xl sm:text-3xl font-bold text-neutral-900 tracking-tight font-serif mb-2.5">
-    {{ title() }}
-  </h2>
-  <p class="text-xs sm:text-sm text-neutral-500 max-w-xl mx-auto mb-6 leading-relaxed">
-    {{ description() }}
-  </p>
+          <!-- Milestones Preview -->
+          <div class="flex flex-col gap-2">
+            <div
+              class="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[var(--on-surface-variant)]"
+            >
+              <span>Cột mốc học tập</span>
+              <span class="ff-tabular">3 chặng</span>
+            </div>
 
-  <!-- Primary CTA button + Keyboard shortcut -->
-  <div class="flex flex-col sm:flex-row items-center justify-center gap-3 mb-10">
-    <button
-      type="button"
-      data-testid="empty-state-cta-btn"
-      (click)="onCreateCustom()"
-      class="bg-[#246B4A] hover:bg-[#1B5338] text-white px-6 py-2.5 rounded-full text-xs sm:text-sm font-semibold shadow-xs inline-flex items-center gap-2 transition active:scale-95 no-underline cursor-pointer"
-    >
-      <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
-      <span>{{ ctaLabel() }}</span>
-    </button>
+            @for (milestone of previewMilestones; track milestone.id) {
+              <div
+                class="rounded-xl border px-3 py-2.5"
+                [class]="
+                  milestone.status === 'active'
+                    ? 'border-[var(--primary)]/40 bg-[var(--surface-container-lowest)]'
+                    : 'border-[var(--outline-variant)] bg-[var(--surface-container-lowest)]/80'
+                "
+              >
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    @if (milestone.status === 'done') {
+                      <span
+                        class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--primary-soft)] text-[var(--primary)]"
+                      >
+                        <lucide-icon name="check-circle-2" [size]="13" [strokeWidth]="2" />
+                      </span>
+                    } @else if (milestone.status === 'active') {
+                      <span
+                        class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--primary)] text-[var(--on-primary)]"
+                      >
+                        <lucide-icon name="clock" [size]="11" [strokeWidth]="2.2" />
+                      </span>
+                    } @else {
+                      <span
+                        class="h-5 w-5 shrink-0 rounded-full border border-dashed border-[var(--outline)] bg-[var(--surface-container-low)]"
+                      ></span>
+                    }
 
-    @if (shortcutKey()) {
-      <span class="text-xs text-neutral-400 flex items-center gap-1.5 font-mono">
-        <span>hoặc nhấn</span>
-        <kbd class="px-2 py-0.5 rounded bg-neutral-100 border border-neutral-300 font-semibold text-neutral-700 shadow-2xs">{{ shortcutKey() }}</kbd>
-      </span>
-    }
+                    <div class="min-w-0">
+                      <div
+                        class="text-[10px] font-semibold uppercase tracking-wider text-[var(--on-surface-variant)]"
+                      >
+                        {{ milestone.stage }}
+                      </div>
+                      <div
+                        class="text-xs font-medium truncate"
+                        [class]="
+                          milestone.status === 'upcoming'
+                            ? 'text-[var(--on-surface-variant)]'
+                            : 'text-[var(--on-surface)]'
+                        "
+                      >
+                        {{ milestone.title }}
+                      </div>
+                    </div>
+                  </div>
+
+                  <span
+                    class="ff-tabular shrink-0 text-[11px] font-semibold"
+                    [class]="
+                      milestone.status === 'upcoming'
+                        ? 'text-[var(--on-surface-variant)]'
+                        : 'text-[var(--primary)]'
+                    "
+                  >
+                    {{ milestone.meta }}
+                  </span>
+                </div>
+
+                @if (milestone.status === 'active' && milestone.progress !== undefined) {
+                  <div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface-container)]">
+                    <div
+                      class="h-full rounded-full bg-[var(--primary)]"
+                      [style.width.%]="milestone.progress"
+                    ></div>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+
+          <!-- Smart Schedule Strip -->
+          <div class="pt-3 border-t border-[var(--hairline)] flex flex-col gap-2">
+            <div class="flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
+              <span class="inline-flex items-center gap-1 font-semibold text-[var(--on-surface)]">
+                <lucide-icon name="calendar" [size]="12" [strokeWidth]="1.85" class="text-[var(--primary)]" />
+                <span>Lịch học gợi ý</span>
+              </span>
+              <span class="text-[var(--on-surface-variant)]">
+                Tự động khớp khung giờ rảnh thực tế
+              </span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              @for (slot of previewScheduleBlocks; track slot.id) {
+                <div
+                  class="rounded-lg border-l-2 border-[var(--primary)] bg-[var(--primary-soft)] px-2.5 py-2 min-w-0"
+                >
+                  <div class="ff-tabular text-[11px] font-semibold text-[var(--primary)] truncate">
+                    {{ slot.day }} {{ slot.time }} • {{ slot.duration }}
+                  </div>
+                  <div class="text-[11px] text-[var(--on-surface-variant)] truncate mt-0.5">
+                    {{ slot.topic }}
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- Starter Templates Grid -->
   @if (showTemplates() && templates().length > 0) {
-    <div class="w-full border-t border-neutral-200/60 pt-8">
-      <div class="text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-4 text-center">
-        Hoặc khởi động nhanh từ các bộ lộ trình mẫu chuẩn hóa
+    <div class="w-full flex flex-col gap-4">
+      <div class="flex items-center justify-between gap-3">
+        <p class="m-0 text-xs font-semibold uppercase tracking-wider text-[var(--on-surface-variant)]">
+          Hoặc khởi động nhanh từ các bộ lộ trình mẫu chuẩn hóa
+        </p>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-left">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
         @for (tpl of templates(); track tpl.id) {
-          <div
+          <button
+            type="button"
             [attr.data-testid]="'starter-template-card-' + tpl.id"
             (click)="onSelectTemplate(tpl)"
-            class="bg-white hover:bg-neutral-50/80 rounded-2xl border border-neutral-200/80 p-5 flex flex-col justify-between hover:border-emerald-500/50 hover:shadow-md transition group cursor-pointer"
+            class="starter-template-card w-full min-w-0 rounded-2xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] hover:bg-[var(--surface-container-low)] hover:border-[var(--primary)]/50 p-5 text-left flex flex-col justify-between gap-5 shadow-2xs hover:shadow-sm transition-[background-color,border-color,box-shadow,transform] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] group cursor-pointer"
           >
-            <div>
-              <div class="flex items-center justify-between gap-2 mb-2.5">
-                <span class="bg-emerald-50 text-emerald-800 border border-emerald-200/80 text-[10px] font-bold px-2 py-0.5 rounded-md">
+            <span class="block w-full min-w-0">
+              <span class="flex items-center justify-between gap-2 mb-3">
+                <span
+                  class="ff-tabular inline-flex items-center rounded-md bg-[var(--primary-soft)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--primary)]"
+                >
                   {{ tpl.categoryTag }} • {{ tpl.weeksCount }} tuần • {{ tpl.tasksCount }} bài học
                 </span>
-                <span class="material-symbols-outlined text-[16px] text-neutral-400 group-hover:text-emerald-600 transition" aria-hidden="true">auto_stories</span>
-              </div>
+                <lucide-icon
+                  name="book-open"
+                  [size]="16"
+                  [strokeWidth]="1.75"
+                  class="shrink-0 text-[var(--on-surface-variant)] group-hover:text-[var(--primary)] transition-colors"
+                  aria-hidden="true"
+                />
+              </span>
 
-              <h3 class="font-bold text-sm sm:text-base text-neutral-900 tracking-tight group-hover:text-emerald-900 transition">
+              <span
+                class="block font-serif text-base font-bold text-[var(--on-surface)] tracking-tight leading-snug group-hover:text-[var(--primary)] transition-colors"
+              >
                 {{ tpl.title }}
-              </h3>
-              <p class="text-xs text-neutral-500 mt-1.5 leading-relaxed line-clamp-3">
-                {{ tpl.subtitle }}
-              </p>
+              </span>
 
-              <div class="flex flex-wrap gap-1.5 mt-3">
+              <span
+                class="block text-xs text-[var(--on-surface-variant)] mt-1.5 leading-relaxed line-clamp-3"
+              >
+                {{ tpl.subtitle }}
+              </span>
+
+              <span class="flex flex-wrap gap-1.5 mt-3.5">
                 @for (tag of tpl.tags; track tag) {
-                  <span class="bg-neutral-50 border border-neutral-200 text-neutral-600 text-[10px] px-2 py-0.5 rounded">
+                  <span
+                    class="rounded-md bg-[var(--surface-container-low)] border border-[var(--outline-variant)] px-2 py-0.5 text-[11px] text-[var(--on-surface-variant)]"
+                  >
                     {{ tag }}
                   </span>
                 }
-              </div>
-            </div>
+              </span>
+            </span>
 
-            <div class="mt-5 pt-3 border-t border-neutral-100">
-              <button
-                type="button"
-                (click)="$event.stopPropagation(); onSelectTemplate(tpl)"
-                class="w-full bg-white hover:bg-neutral-900 text-neutral-800 hover:text-white border border-neutral-300 hover:border-neutral-900 rounded-full py-1.5 text-xs font-semibold text-center flex items-center justify-center gap-1.5 transition no-underline cursor-pointer"
-              >
-                <span>Dùng mẫu này</span>
-                <span class="material-symbols-outlined text-[13px]" aria-hidden="true">arrow_forward</span>
-              </button>
-            </div>
-          </div>
+            <span
+              class="w-full pt-3.5 border-t border-[var(--hairline)] flex items-center justify-between text-xs font-semibold text-[var(--on-surface)] group-hover:text-[var(--primary)] transition-colors"
+            >
+              <span>Dùng mẫu này</span>
+              <lucide-icon
+                name="arrow-right"
+                [size]="14"
+                [strokeWidth]="2"
+                class="transition-transform duration-150 group-hover:translate-x-0.5"
+                aria-hidden="true"
+              />
+            </span>
+          </button>
         }
       </div>
     </div>
   }
-</div>
+</section>

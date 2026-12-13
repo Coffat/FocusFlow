@@ -29,6 +29,7 @@ __all__ = [
     "LearnerMemoryQueryPort",
     "LearnerProfileDTO",
     "LearnerProfileQueryPort",
+    "PaymentFailedEvent",
     "ProposedTaskBlockDTO",
     "QuotaExceededError",
     "QuotaExceededException",
@@ -74,6 +75,20 @@ class UserUpgradedToPremiumEvent(DomainEvent):
     premium_expires_at: datetime | None = None
     transaction_id: UUID | None = None
     aggregate_type: str = "User"
+
+
+@dataclass(frozen=True, kw_only=True)
+class PaymentFailedEvent(DomainEvent):
+    """Published when a PENDING payment transaction transitions to FAILED, CANCELLED, or EXPIRED."""
+
+    user_id: UUID
+    transaction_id: UUID
+    transaction_ref: str
+    plan_code: str = "PREMIUM_MONTHLY"
+    amount_vnd: int = 0
+    status: Literal["FAILED", "CANCELLED", "EXPIRED"] = "FAILED"
+    failure_reason: str | None = None
+    aggregate_type: str = "PaymentTransaction"
 
 
 @dataclass(frozen=True, kw_only=True)

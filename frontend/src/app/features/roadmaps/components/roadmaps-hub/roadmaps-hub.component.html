@@ -216,16 +216,14 @@
 
   <!-- CONTENT SECTION -->
   @if (totalCount() === 0 && !roadmapService.loading()) {
-    <div class="rounded-3xl bg-white border border-neutral-200/80 p-6 md:p-8 shadow-xs">
-      <app-blueprint-empty-state
-        title="Chưa có lộ trình học tập nào"
-        description="Hãy bắt đầu hành trình tự học thích ứng bằng cách mô tả mục tiêu của bạn. FocusFlow sẽ chia thành các cột mốc rõ ràng và đồng bộ thời khóa biểu tự động."
-        ctaLabel="Tạo lộ trình học tập"
-        ctaRoute="/roadmaps/new"
-        (selectTemplate)="onSelectTemplate($event)"
-        (createCustomRoadmap)="onCreateCustomRoadmap()"
-      />
-    </div>
+    <app-blueprint-empty-state
+      title="Chưa có lộ trình học tập nào"
+      description="Hãy bắt đầu hành trình tự học thích ứng bằng cách mô tả mục tiêu của bạn. FocusFlow sẽ chia thành các cột mốc rõ ràng và đồng bộ thời khóa biểu tự động."
+      ctaLabel="Tạo lộ trình học tập"
+      ctaRoute="/roadmaps/new"
+      (selectTemplate)="onSelectTemplate($event)"
+      (createCustomRoadmap)="onCreateCustomRoadmap()"
+    />
   }
 
   @if (totalCount() > 0) {

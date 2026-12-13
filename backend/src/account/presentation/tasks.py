@@ -1,13 +1,52 @@
 import logging
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from src.shared_kernel.infrastructure.database.session import async_session_factory
 from src.shared_kernel.infrastructure.outbox.relay import register_outbox_handler
 from src.shared_kernel.infrastructure.worker.broker import broker
 
 logger = logging.getLogger("focusflow.account.tasks")
+
+_PAYMENT_STATUS_LABELS: dict[str, str] = {
+    "FAILED": "thất bại",
+    "CANCELLED": "đã bị hủy",
+    "EXPIRED": "đã hết hạn",
+}
+
+
+def _plan_label_from_code(plan_code: str | None) -> str:
+    return (
+        "Premium Hàng Năm"
+        if (plan_code or "").upper() == "PREMIUM_YEARLY"
+        else "Premium Hàng Tháng"
+    )
+
+
+def _payment_status_label(status: str | None) -> str:
+    return _PAYMENT_STATUS_LABELS.get((status or "").strip().upper(), "chưa hoàn tất")
+
+
+def _format_datetime_for_user(raw_iso: str | None, timezone_name: str | None) -> str:
+    tz_key = (timezone_name or "Asia/Ho_Chi_Minh").strip() or "Asia/Ho_Chi_Minh"
+    try:
+        tz = ZoneInfo(tz_key)
+    except ZoneInfoNotFoundError:
+        tz_key = "Asia/Ho_Chi_Minh"
+        tz = ZoneInfo(tz_key)
+
+    if not raw_iso:
+        return f"{datetime.now(UTC).astimezone(tz).strftime('%d/%m/%Y %H:%M')} ({tz_key})"
+
+    try:
+        parsed = datetime.fromisoformat(raw_iso.replace("Z", "+00:00"))
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=UTC)
+        return f"{parsed.astimezone(tz).strftime('%d/%m/%Y %H:%M')} ({tz_key})"
+    except ValueError:
+        return raw_iso
 
 
 @broker.task(schedule=[{"cron": "* * * * *"}])
@@ -100,6 +139,385 @@ async def dispatch_otp_email(to_email: str, otp_code: str, purpose: str) -> None
             "Taskiq worker dispatch failed (%s); falling back to direct email delivery", exc
         )
         await EmailService.send_otp_email(to_email=to_email, otp_code=otp_code, purpose=purpose)
+
+
+@broker.task
+async def send_welcome_email_task(to_email: str, full_name: str) -> None:
+    """Dispatches branded welcome email asynchronously via Taskiq worker."""
+    from src.account.infrastructure.email.email_service import EmailService
+
+    await EmailService.send_welcome_email(
+        to_email=to_email,
+        full_name=full_name,
+        raise_on_error=True,
+    )
+
+
+async def dispatch_welcome_email(to_email: str, full_name: str) -> None:
+    """Dispatches welcome email via Taskiq with non-blocking direct fallback."""
+    from src.account.infrastructure.email.email_service import EmailService
+
+    try:
+        await send_welcome_email_task.kiq(to_email=to_email, full_name=full_name)
+    except Exception as exc:
+        logger.warning(
+            "Taskiq welcome email dispatch failed (%s); falling back to direct email delivery",
+            type(exc).__name__,
+        )
+        await EmailService.send_welcome_email(
+            to_email=to_email,
+            full_name=full_name,
+            raise_on_error=False,
+        )
+
+
+@broker.task
+async def send_password_changed_email_task(
+    to_email: str,
+    full_name: str,
+    changed_at_display: str,
+) -> None:
+    """Dispatches security confirmation email after password change/reset via Taskiq worker."""
+    from src.account.infrastructure.email.email_service import EmailService
+
+    await EmailService.send_password_changed_email(
+        to_email=to_email,
+        full_name=full_name,
+        changed_at_display=changed_at_display,
+        raise_on_error=True,
+    )
+
+
+async def dispatch_password_changed_email(
+    to_email: str,
+    full_name: str,
+    changed_at_display: str,
+) -> None:
+    """Dispatches password-changed email via Taskiq with non-blocking direct fallback."""
+    from src.account.infrastructure.email.email_service import EmailService
+
+    try:
+        await send_password_changed_email_task.kiq(
+            to_email=to_email,
+            full_name=full_name,
+            changed_at_display=changed_at_display,
+        )
+    except Exception as exc:
+        logger.warning(
+            "Taskiq password-changed email dispatch failed (%s); falling back to direct delivery",
+            type(exc).__name__,
+        )
+        await EmailService.send_password_changed_email(
+            to_email=to_email,
+            full_name=full_name,
+            changed_at_display=changed_at_display,
+            raise_on_error=False,
+        )
+
+
+@broker.task
+async def send_payment_success_email_task(
+    user_id: str,
+    plan_code: str = "PREMIUM_MONTHLY",
+    transaction_id: str | None = None,
+    premium_expires_at: str | None = None,
+    event_id: str | None = None,
+    session_factory: Any = None,
+    raise_on_error: bool = True,
+) -> bool:
+    """Idempotently dispatches Premium payment receipt email via Taskiq worker."""
+    from src.account.application.use_cases.billing import PLAN_PRICING_VND
+    from src.account.infrastructure.email.email_service import EmailService
+    from src.account.infrastructure.repositories.payment_transaction_repository import (
+        SqlAlchemyPaymentTransactionRepository,
+    )
+    from src.account.infrastructure.repositories.user_repository import (
+        SqlAlchemyUserRepository,
+    )
+    from src.shared_kernel.infrastructure.outbox.repository import SqlAlchemyOutboxRepository
+
+    handler_name = "account.user_upgraded_email_worker"
+    parsed_user_id = UUID(user_id)
+    parsed_event_id = UUID(event_id) if event_id else None
+    session_maker = session_factory or async_session_factory
+
+    if parsed_event_id is not None:
+        async with session_maker() as session:
+            outbox_repo = SqlAlchemyOutboxRepository(session)
+            if await outbox_repo.is_event_processed(parsed_event_id, handler_name):
+                logger.info(
+                    "Payment success email already processed for event_id=%s; skipping duplicate",
+                    parsed_event_id,
+                )
+                return False
+
+    async with session_maker() as session:
+        user = await SqlAlchemyUserRepository(session).find_by_id(parsed_user_id)
+        if user is None:
+            logger.info(
+                "Skipping payment success email for non-existent user_id=%s",
+                parsed_user_id,
+            )
+            return False
+
+        amount_vnd = PLAN_PRICING_VND.get(plan_code, 99_000)
+        transaction_ref = transaction_id or "N/A"
+        if transaction_id:
+            try:
+                txn = await SqlAlchemyPaymentTransactionRepository(session).find_by_id(
+                    UUID(transaction_id)
+                )
+                if txn is not None:
+                    amount_vnd = txn.amount_vnd
+                    transaction_ref = txn.transaction_ref
+            except ValueError:
+                pass
+
+        to_email = user.email
+        full_name = user.full_name
+        user_timezone = getattr(user, "timezone", None)
+
+    await EmailService.send_payment_success_email(
+        to_email=to_email,
+        full_name=full_name,
+        plan_label=_plan_label_from_code(plan_code),
+        amount_vnd=amount_vnd,
+        transaction_ref=transaction_ref,
+        expires_at_display=_format_datetime_for_user(premium_expires_at, user_timezone),
+        raise_on_error=raise_on_error,
+    )
+
+    if parsed_event_id is not None:
+        async with session_maker() as session:
+            outbox_repo = SqlAlchemyOutboxRepository(session)
+            await outbox_repo.mark_event_processed(parsed_event_id, handler_name)
+            await session.commit()
+
+    return True
+
+
+async def dispatch_payment_success_email(
+    *,
+    user_id: str,
+    plan_code: str,
+    transaction_id: str | None = None,
+    premium_expires_at: str | None = None,
+    event_id: str | None = None,
+) -> None:
+    """Dispatches payment success email via Taskiq with direct fallback if worker unavailable."""
+    try:
+        await send_payment_success_email_task.kiq(
+            user_id=user_id,
+            plan_code=plan_code,
+            transaction_id=transaction_id,
+            premium_expires_at=premium_expires_at,
+            event_id=event_id,
+        )
+    except Exception as exc:
+        logger.warning(
+            "Taskiq payment success email dispatch failed (%s); falling back to direct delivery",
+            type(exc).__name__,
+        )
+        await send_payment_success_email_task(
+            user_id=user_id,
+            plan_code=plan_code,
+            transaction_id=transaction_id,
+            premium_expires_at=premium_expires_at,
+            event_id=event_id,
+            raise_on_error=False,
+        )
+
+
+@broker.task
+async def send_payment_failed_email_task(
+    user_id: str,
+    transaction_ref: str,
+    plan_code: str = "PREMIUM_MONTHLY",
+    amount_vnd: int = 99_000,
+    status: str = "FAILED",
+    failure_reason: str | None = None,
+    event_id: str | None = None,
+    session_factory: Any = None,
+    raise_on_error: bool = True,
+) -> bool:
+    """Idempotently dispatches payment failed/cancelled/expired email via Taskiq worker."""
+    from src.account.infrastructure.email.email_service import EmailService
+    from src.account.infrastructure.repositories.user_repository import (
+        SqlAlchemyUserRepository,
+    )
+    from src.shared_kernel.infrastructure.outbox.repository import SqlAlchemyOutboxRepository
+
+    handler_name = "account.payment_failed_email_worker"
+    parsed_user_id = UUID(user_id)
+    parsed_event_id = UUID(event_id) if event_id else None
+    session_maker = session_factory or async_session_factory
+
+    if parsed_event_id is not None:
+        async with session_maker() as session:
+            outbox_repo = SqlAlchemyOutboxRepository(session)
+            if await outbox_repo.is_event_processed(parsed_event_id, handler_name):
+                logger.info(
+                    "Payment failed email already processed for event_id=%s; skipping duplicate",
+                    parsed_event_id,
+                )
+                return False
+
+    async with session_maker() as session:
+        user = await SqlAlchemyUserRepository(session).find_by_id(parsed_user_id)
+        if user is None:
+            logger.info(
+                "Skipping payment failed email for non-existent user_id=%s",
+                parsed_user_id,
+            )
+            return False
+        to_email = user.email
+        full_name = user.full_name
+
+    await EmailService.send_payment_failed_email(
+        to_email=to_email,
+        full_name=full_name,
+        plan_label=_plan_label_from_code(plan_code),
+        amount_vnd=amount_vnd,
+        transaction_ref=transaction_ref,
+        failure_reason=failure_reason,
+        status_label=_payment_status_label(status),
+        raise_on_error=raise_on_error,
+    )
+
+    if parsed_event_id is not None:
+        async with session_maker() as session:
+            outbox_repo = SqlAlchemyOutboxRepository(session)
+            await outbox_repo.mark_event_processed(parsed_event_id, handler_name)
+            await session.commit()
+
+    return True
+
+
+async def dispatch_payment_failed_email(
+    *,
+    user_id: str,
+    transaction_ref: str,
+    plan_code: str,
+    amount_vnd: int,
+    status: str,
+    failure_reason: str | None = None,
+    event_id: str | None = None,
+) -> None:
+    """Dispatches payment failed email via Taskiq with direct fallback if worker unavailable."""
+    try:
+        await send_payment_failed_email_task.kiq(
+            user_id=user_id,
+            transaction_ref=transaction_ref,
+            plan_code=plan_code,
+            amount_vnd=amount_vnd,
+            status=status,
+            failure_reason=failure_reason,
+            event_id=event_id,
+        )
+    except Exception as exc:
+        logger.warning(
+            "Taskiq payment failed email dispatch failed (%s); falling back to direct delivery",
+            type(exc).__name__,
+        )
+        await send_payment_failed_email_task(
+            user_id=user_id,
+            transaction_ref=transaction_ref,
+            plan_code=plan_code,
+            amount_vnd=amount_vnd,
+            status=status,
+            failure_reason=failure_reason,
+            event_id=event_id,
+            raise_on_error=False,
+        )
+
+
+@broker.task
+async def send_subscription_downgraded_email_task(
+    user_id: str,
+    expired_at: str | None = None,
+    max_active_roadmaps: int = 3,
+    event_id: str | None = None,
+    session_factory: Any = None,
+    raise_on_error: bool = True,
+) -> bool:
+    """Idempotently dispatches subscription downgraded email via Taskiq worker."""
+    from src.account.infrastructure.email.email_service import EmailService
+    from src.account.infrastructure.repositories.user_repository import (
+        SqlAlchemyUserRepository,
+    )
+    from src.shared_kernel.infrastructure.outbox.repository import SqlAlchemyOutboxRepository
+
+    handler_name = "account.user_downgraded_email_worker"
+    parsed_user_id = UUID(user_id)
+    parsed_event_id = UUID(event_id) if event_id else None
+    session_maker = session_factory or async_session_factory
+
+    if parsed_event_id is not None:
+        async with session_maker() as session:
+            outbox_repo = SqlAlchemyOutboxRepository(session)
+            if await outbox_repo.is_event_processed(parsed_event_id, handler_name):
+                logger.info(
+                    "Subscription downgraded email already processed for event_id=%s; skipping duplicate",
+                    parsed_event_id,
+                )
+                return False
+
+    async with session_maker() as session:
+        user = await SqlAlchemyUserRepository(session).find_by_id(parsed_user_id)
+        if user is None:
+            logger.info(
+                "Skipping subscription downgraded email for non-existent user_id=%s",
+                parsed_user_id,
+            )
+            return False
+        to_email = user.email
+        full_name = user.full_name
+        user_timezone = getattr(user, "timezone", None)
+
+    await EmailService.send_subscription_downgraded_email(
+        to_email=to_email,
+        full_name=full_name,
+        expired_at_display=_format_datetime_for_user(expired_at, user_timezone),
+        max_active_roadmaps=max_active_roadmaps,
+        raise_on_error=raise_on_error,
+    )
+
+    if parsed_event_id is not None:
+        async with session_maker() as session:
+            outbox_repo = SqlAlchemyOutboxRepository(session)
+            await outbox_repo.mark_event_processed(parsed_event_id, handler_name)
+            await session.commit()
+
+    return True
+
+
+async def dispatch_subscription_downgraded_email(
+    *,
+    user_id: str,
+    expired_at: str | None = None,
+    max_active_roadmaps: int = 3,
+    event_id: str | None = None,
+) -> None:
+    """Dispatches subscription downgraded email via Taskiq with direct fallback."""
+    try:
+        await send_subscription_downgraded_email_task.kiq(
+            user_id=user_id,
+            expired_at=expired_at,
+            max_active_roadmaps=max_active_roadmaps,
+            event_id=event_id,
+        )
+    except Exception as exc:
+        logger.warning(
+            "Taskiq subscription downgraded email dispatch failed (%s); falling back to direct delivery",
+            type(exc).__name__,
+        )
+        await send_subscription_downgraded_email_task(
+            user_id=user_id,
+            expired_at=expired_at,
+            max_active_roadmaps=max_active_roadmaps,
+            event_id=event_id,
+            raise_on_error=False,
+        )
 
 
 @broker.task
@@ -382,11 +800,13 @@ async def sweep_expired_pending_payments(
         SqlAlchemyPaymentTransactionRepository,
     )
     from src.shared_kernel.infrastructure.database.sqlalchemy_uow import SqlAlchemyUnitOfWork
+    from src.shared_kernel.infrastructure.outbox.repository import SqlAlchemyOutboxRepository
 
     session_maker = session_factory or async_session_factory
     async with session_maker() as session:
         use_case = ExpirePendingPaymentsUseCase(
             payment_repo=SqlAlchemyPaymentTransactionRepository(session),
+            outbox_repo=SqlAlchemyOutboxRepository(session),
             uow=SqlAlchemyUnitOfWork(session),
         )
         expired_count = await use_case.execute(now=now, limit=limit)
@@ -493,6 +913,58 @@ async def _handle_user_downgraded_to_free_notification(
     )
 
 
+async def _handle_user_upgraded_email_event(event_id: UUID, payload: dict[str, Any]) -> None:
+    raw_user_id = payload.get("user_id")
+    if not raw_user_id:
+        return
+    plan_code = str(payload.get("plan_code") or "PREMIUM_MONTHLY")
+    raw_txn_id = payload.get("transaction_id")
+    raw_expires = payload.get("premium_expires_at")
+    await dispatch_payment_success_email(
+        user_id=str(raw_user_id),
+        plan_code=plan_code,
+        transaction_id=str(raw_txn_id) if raw_txn_id else None,
+        premium_expires_at=str(raw_expires) if raw_expires else None,
+        event_id=str(event_id),
+    )
+
+
+async def _handle_payment_failed_email_event(event_id: UUID, payload: dict[str, Any]) -> None:
+    raw_user_id = payload.get("user_id")
+    if not raw_user_id:
+        return
+    transaction_ref = str(payload.get("transaction_ref") or "N/A")
+    plan_code = str(payload.get("plan_code") or "PREMIUM_MONTHLY")
+    raw_amount = payload.get("amount_vnd")
+    amount_vnd = int(raw_amount) if isinstance(raw_amount, (int, float)) else 99_000
+    status = str(payload.get("status") or "FAILED")
+    raw_reason = payload.get("failure_reason")
+    failure_reason = str(raw_reason) if raw_reason else None
+    await dispatch_payment_failed_email(
+        user_id=str(raw_user_id),
+        transaction_ref=transaction_ref,
+        plan_code=plan_code,
+        amount_vnd=amount_vnd,
+        status=status,
+        failure_reason=failure_reason,
+        event_id=str(event_id),
+    )
+
+
+async def _handle_user_downgraded_email_event(event_id: UUID, payload: dict[str, Any]) -> None:
+    raw_user_id = payload.get("user_id")
+    if not raw_user_id:
+        return
+    raw_expired = payload.get("expired_at")
+    max_active = int(payload.get("max_active_roadmaps") or 3)
+    await dispatch_subscription_downgraded_email(
+        user_id=str(raw_user_id),
+        expired_at=str(raw_expired) if raw_expired else None,
+        max_active_roadmaps=max_active,
+        event_id=str(event_id),
+    )
+
+
 register_outbox_handler(
     "OverdueTaskAlertEvent",
     "account.overdue_task_alert_email",
@@ -529,7 +1001,22 @@ register_outbox_handler(
     _handle_user_upgraded_to_premium_notification,
 )
 register_outbox_handler(
+    "UserUpgradedToPremiumEvent",
+    "account.user_upgraded_email",
+    _handle_user_upgraded_email_event,
+)
+register_outbox_handler(
+    "PaymentFailedEvent",
+    "account.payment_failed_email",
+    _handle_payment_failed_email_event,
+)
+register_outbox_handler(
     "UserDowngradedToFreeEvent",
     "account.user_downgraded_notification",
     _handle_user_downgraded_to_free_notification,
+)
+register_outbox_handler(
+    "UserDowngradedToFreeEvent",
+    "account.user_downgraded_email",
+    _handle_user_downgraded_email_event,
 )
