@@ -189,9 +189,11 @@ class RefreshTokenRequestSchema(BaseModel):
     refresh_token: str | None = None
 
 
+# DEF-T02: access_token/token_type were removed from the body so page JavaScript
+# (including injected XSS code) can never read the bearer token (SRS UC-02, ADR-008).
 class LoginResponseSchema(BaseModel):
-    access_token: str
-    token_type: str = "bearer"
+    """Authenticated session; tokens are delivered only as HttpOnly cookies."""
+
     expires_in: int = 900
     user: UserProfileSchema
 

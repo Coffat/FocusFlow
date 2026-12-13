@@ -27,11 +27,12 @@ async def test_auth_workflow() -> None:
         )
         assert reg_response.status_code == 201, reg_response.text
         reg_data = reg_response.json()
-        assert "access_token" in reg_data
+        # DEF-T02: the JWT travels only in the HttpOnly cookie, never in the JSON body.
+        assert "access_token" not in reg_data
+        assert "token_type" not in reg_data
         assert reg_data["user"]["email"] == email
         assert reg_data["user"]["full_name"] == full_name
-        assert reg_data["token_type"] == "bearer"
-        assert len(reg_data["access_token"]) > 0
+        assert len(reg_response.cookies.get("access_token") or "") > 0
 
         # 3. Duplicate registration should return 409 Conflict
         dup_response = await client.post(
@@ -53,9 +54,11 @@ async def test_auth_workflow() -> None:
         )
         assert login_response.status_code == 200
         login_data = login_response.json()
-        assert "access_token" in login_data
+        assert "access_token" not in login_data
         assert login_data["user"]["email"] == email
-        auth_header = {"Authorization": f"Bearer {login_data['access_token']}"}
+        login_access_cookie = login_response.cookies.get("access_token")
+        assert login_access_cookie
+        auth_header = {"Authorization": f"Bearer {login_access_cookie}"}
 
         # 6. Access protected route /me with Bearer token
         me_response = await client.get("/api/v1/auth/me", headers=auth_header)
@@ -72,11 +75,13 @@ async def test_auth_workflow() -> None:
         refresh_resp = await client.post("/api/v1/auth/refresh")
         assert refresh_resp.status_code == 200, refresh_resp.text
         refresh_data = refresh_resp.json()
-        assert "access_token" in refresh_data
+        assert "access_token" not in refresh_data
         assert refresh_data["user"]["email"] == email
+        rotated_access_cookie = refresh_resp.cookies.get("access_token")
+        assert rotated_access_cookie
 
         # 7b. Access /me with rotated access token
-        new_header = {"Authorization": f"Bearer {refresh_data['access_token']}"}
+        new_header = {"Authorization": f"Bearer {rotated_access_cookie}"}
         me_rotated_resp = await client.get("/api/v1/auth/me", headers=new_header)
         assert me_rotated_resp.status_code == 200
 

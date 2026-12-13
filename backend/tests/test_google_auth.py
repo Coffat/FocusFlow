@@ -38,8 +38,8 @@ async def test_google_auth_new_user_provisioning() -> None:
             assert response.status_code == 200, response.text
             data = response.json()
 
-            assert "access_token" in data
-            assert data["token_type"] == "bearer"
+            assert "access_token" not in data  # DEF-T02: cookie only
+            assert "token_type" not in data
             assert data["user"]["email"] == test_email
             assert data["user"]["full_name"] == "Google User Test"
             assert data["user"]["role"] == "LEARNER"

@@ -29,7 +29,7 @@ NEWLY_TRIGGERED_TABLES = (
 
 
 @pytest.mark.asyncio
-async def test_all_26_updated_at_tables_have_before_update_triggers() -> None:
+async def test_all_27_updated_at_tables_have_before_update_triggers() -> None:
     """Every public table with an `updated_at` column must have a BEFORE UPDATE trigger."""
     async with async_session_factory() as session:
         cols_res = await session.execute(
@@ -59,7 +59,7 @@ async def test_all_26_updated_at_tables_have_before_update_triggers() -> None:
         )
         triggered_tables = {str(r[0]) for r in trig_res.fetchall()}
 
-    assert len(tables_with_updated_at) == 26
+    assert len(tables_with_updated_at) == 27  # 26 + ai_provider_configs (0021)
     assert "notifications" in triggered_tables
     missing = tables_with_updated_at - triggered_tables
     assert not missing, f"Tables missing BEFORE UPDATE updated_at trigger: {sorted(missing)}"
