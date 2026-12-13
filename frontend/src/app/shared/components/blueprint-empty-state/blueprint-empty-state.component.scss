@@ -1,3 +1,26 @@
+:host {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+}
+
 .blueprint-empty-state-container {
-  /* Architectural drafting container */
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Preserve WCAG AA contrast on dark-mode CTA hover (--primary-container + --on-primary-container) */
+:host-context(.dark) .hero-cta-btn:hover,
+:host-context(.dark-mode) .hero-cta-btn:hover {
+  color: var(--on-primary-container);
+}
+
+.starter-template-card:hover {
+  transform: translateY(-1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .starter-template-card:hover {
+    transform: none;
+  }
 }
