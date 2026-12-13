@@ -1,0 +1,45 @@
+@startuml seq-UC-EXEC-06
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-EXEC-06 — Chia nhỏ công việc bằng AI
+actor "Người học" as A
+boundary "Hộp thoại can thiệp" as UI
+control "MicroStepUseCase" as UC
+entity "Task" as T
+control "AI Harness Runtime" as H
+participant "Nhà cung cấp LLM\n<<system>>" as L
+A -> UI : "Chia nhỏ bằng AI"
+UI -> UC : requestMicroSteps(taskId)
+UC -> T : load; ≥ 60' hoặc STALLED?
+alt không đủ điều kiện
+  UC --> UI : 409
+else
+  UC -> H : run(micro-step, task)
+  H -> H : RESERVE
+  alt hết hạn ngạch
+    H --> UC : QUOTA_EXCEEDED
+    UC --> UI : 402 đề nghị chia thủ công
+  else
+    H -> L : prompt
+    L --> H : 2–3 bước
+    H -> H : kiểm tra mỗi bước ≤ 30'
+    alt không hợp lệ sau 2 lần / timeout
+      H -> H : RELEASE
+      UC --> UI : 503
+    else
+      UC --> UI : bước con đề xuất
+      A -> UI : sửa và xác nhận (hoặc hủy)
+      alt hủy
+        H -> H : RELEASE
+      else xác nhận
+        UI -> UC : confirm(steps)
+        UC -> T : tạo Task con (parent_task_id), kế thừa phụ thuộc
+        H -> H : COMMIT
+        UC -> UC : commit
+        UC --> UI : 201
+      end
+    end
+  end
+end
+@enduml

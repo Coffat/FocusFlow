@@ -1,0 +1,24 @@
+@startuml seq-UC-ACC-05
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-ACC-05 — Cập nhật hồ sơ cá nhân
+actor "Người học" as A
+boundary "Trang hồ sơ" as UI
+control "UpdateProfileUseCase" as UC
+entity "User" as U
+A -> UI : mở hồ sơ
+UI -> UC : getProfile()
+UC -> U : load(userId)
+UC --> UI : hồ sơ hiện tại
+A -> UI : sửa họ tên, múi giờ, tùy chọn thông báo
+UI -> UC : updateProfile(dto)
+alt họ tên ngoài 2–100 ký tự / múi giờ không thuộc IANA
+  UC --> UI : 422 lỗi cụ thể
+else hợp lệ
+  UC -> U : updateProfile(fullName, timezone, prefs)
+  UC -> UC : commit
+  UC --> UI : 200 hồ sơ mới
+  UI --> A : xác nhận
+end
+@enduml

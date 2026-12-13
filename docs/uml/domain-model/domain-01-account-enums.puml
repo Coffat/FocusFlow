@@ -1,0 +1,90 @@
+@startuml domain-01-account-enums
+!include ../_style/focusflow.iuml
+title Kiểu liệt kê — Context «account»
+enum Role <<enumeration>> {
+  LEARNER
+  ADMIN
+}
+enum Tier <<enumeration>> {
+  FREE
+  PREMIUM
+}
+enum AvailabilityMode <<enumeration>> {
+  MODE_A
+  MODE_B
+}
+enum EnergyLevel <<enumeration>> {
+  LOW
+  MEDIUM
+  HIGH
+}
+enum SlotType <<enumeration>> {
+  ALLOWED
+  FIXED
+}
+enum CalendarIntegrationMode <<enumeration>> {
+  NONE
+  EXPORT_ICS
+  CONNECTED
+}
+enum MemoryCategory <<enumeration>> {
+  PROFILE
+  BEHAVIORAL
+  KNOWLEDGE
+  INTERACTION
+}
+enum EpistemicLevel <<enumeration>> {
+  EXPLICIT
+  OBSERVED
+  INFERRED
+}
+enum MemoryStatus <<enumeration>> {
+  PENDING
+  CONFIRMED
+  REJECTED
+}
+enum MasteryLevel <<enumeration>> {
+  NOVICE
+  DEVELOPING
+  PROFICIENT
+  MASTERED
+}
+enum ReservationStatus <<enumeration>> {
+  RESERVED
+  COMMITTED
+  RELEASED
+  EXPIRED
+}
+enum AICallStatus <<enumeration>> {
+  SUCCESS
+  FAILED
+  RATE_LIMITED
+  TIMEOUT
+}
+enum PaymentStatus <<enumeration>> {
+  PENDING
+  PAID
+  FAILED
+  CANCELLED
+  EXPIRED
+  REFUNDED
+}
+enum GatewayProvider <<enumeration>> {
+  PAYOS
+  VNPAY
+  MOMO
+}
+enum PlanCode <<enumeration>> {
+  PREMIUM_MONTHLY
+  PREMIUM_YEARLY
+}
+enum CalendarProvider <<enumeration>> {
+  GOOGLE
+  OUTLOOK
+}
+enum SyncStatus <<enumeration>> {
+  ACTIVE
+  REVOKED
+  ERROR
+}
+@enduml

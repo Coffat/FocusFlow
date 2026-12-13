@@ -1,0 +1,108 @@
+' =====================================================================
+' FocusFlow — Style dùng chung cho toàn bộ sơ đồ UML
+' Mục tiêu: dễ đọc, in trắng-đen vẫn rõ, màu trung tính, không đổ bóng.
+' Cách dùng: !include ../../_style/focusflow.iuml (đường dẫn tương đối)
+' =====================================================================
+skinparam dpi 120
+skinparam shadowing false
+skinparam roundCorner 8
+skinparam defaultFontName "Helvetica"
+skinparam defaultFontSize 13
+skinparam defaultTextAlignment center
+skinparam titleFontSize 16
+skinparam titleFontStyle bold
+skinparam ArrowColor #475569
+skinparam ArrowThickness 1.1
+skinparam LineColor #475569
+skinparam BackgroundColor #FFFFFF
+skinparam noteBackgroundColor #FFFBEB
+skinparam noteBorderColor #D97706
+skinparam noteFontSize 11
+skinparam legendBackgroundColor #F8FAFC
+skinparam legendBorderColor #CBD5E1
+skinparam legendFontSize 11
+
+' ---------- Use case ----------
+skinparam actorStyle awesome
+skinparam actor {
+  BackgroundColor #FFFFFF
+  BorderColor #1E3A8A
+  FontStyle bold
+}
+skinparam usecase {
+  BackgroundColor #EFF6FF
+  BorderColor #1E40AF
+  FontColor #0F172A
+}
+skinparam usecase<<subfunction>> {
+  BackgroundColor #F1F5F9
+  BorderColor #64748B
+}
+skinparam rectangle {
+  BackgroundColor #FFFFFF
+  BorderColor #334155
+  FontStyle bold
+}
+skinparam package {
+  BackgroundColor #F8FAFC
+  BorderColor #94A3B8
+  FontStyle bold
+}
+
+' ---------- Class ----------
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #1E3A8A
+  HeaderBackgroundColor #DBEAFE
+  AttributeFontSize 12
+}
+skinparam class<<AggregateRoot>> {
+  HeaderBackgroundColor #BFDBFE
+  BorderThickness 2
+}
+skinparam class<<ValueObject>> {
+  HeaderBackgroundColor #DCFCE7
+  BorderColor #166534
+}
+skinparam class<<enumeration>> {
+  HeaderBackgroundColor #FEF3C7
+  BorderColor #92400E
+}
+skinparam stereotypeCBackgroundColor #93C5FD
+hide empty methods
+hide circle
+
+' ---------- Activity ----------
+skinparam activity {
+  BackgroundColor #EFF6FF
+  BorderColor #1E40AF
+  DiamondBackgroundColor #FEF9C3
+  DiamondBorderColor #A16207
+  StartColor #0F172A
+  EndColor #0F172A
+}
+skinparam swimlane {
+  BorderColor #94A3B8
+  TitleFontStyle bold
+  TitleFontSize 13
+}
+skinparam partition {
+  BackgroundColor #F8FAFC
+  BorderColor #94A3B8
+}
+
+' ---------- Sequence ----------
+skinparam sequence {
+  ParticipantBackgroundColor #EFF6FF
+  ParticipantBorderColor #1E40AF
+  ActorBackgroundColor #FFFFFF
+  ActorBorderColor #1E3A8A
+  LifeLineBorderColor #94A3B8
+  LifeLineBackgroundColor #DBEAFE
+  GroupBackgroundColor #F1F5F9
+  GroupBorderColor #64748B
+  GroupHeaderFontStyle bold
+  DividerBackgroundColor #F1F5F9
+  ReferenceBackgroundColor #F8FAFC
+  MessageAlignment left
+}

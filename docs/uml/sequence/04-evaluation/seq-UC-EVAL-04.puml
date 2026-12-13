@@ -1,0 +1,36 @@
+@startuml seq-UC-EVAL-04
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-EVAL-04 — Thực hiện đánh giá cuối tuần
+actor "Người học" as A
+boundary "Đánh giá tuần" as UI
+control "WeeklyReviewUseCase" as UC
+control "LearnerFeature\nAggregator" as F
+control "AI Harness Runtime" as H
+participant "Nhà cung cấp LLM\n<<system>>" as L
+entity "LearningReview" as R
+A -> UI : mở đánh giá tuần
+UI -> UC : GET weekly-reviews/latest
+UC -> F : số liệu tuần, xu hướng ±10%, điểm nghẽn
+UC -> UC : chấm cam kết tuần trước (AUTO_MET / AUTO_MISSED)
+UC --> UI : số liệu + câu hỏi phản tư
+A -> UI : trả lời phản tư
+UI -> UC : POST weekly-reviews/generate-jobs(reflection)
+UC -> H : run(weekly-review, số liệu đã tính)
+alt hết hạn ngạch / lỗi / timeout
+  H -> H : RELEASE (nếu đã giữ chỗ)
+  UC -> UC : văn bản tất định
+else
+  H -> L : prompt
+  L --> H : nhận xét
+  UC -> UC : kiểm tra không mâu thuẫn số liệu
+  H -> H : COMMIT
+end
+UC -->> UI : SSE completed → nhận xét
+A -> UI : chọn ≤ 2 cam kết đo được
+UI -> UC : lưu cam kết
+UC -> R ** : WEEKLY (số liệu, phản tư, nhận xét, cam kết)
+UC -> UC : commit + outbox WeeklyReviewCompleted
+UC --> UI : 200
+@enduml

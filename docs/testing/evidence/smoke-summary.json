@@ -1,0 +1,257 @@
+{
+    "metrics": {
+        "vus": {
+            "max": 1,
+            "value": 1,
+            "min": 0
+        },
+        "http_req_tls_handshaking": {
+            "med": 0,
+            "p(90)": 0,
+            "p(95)": 0,
+            "p(99)": 0,
+            "max": 0,
+            "avg": 0,
+            "min": 0
+        },
+        "http_req_duration{expected_response:true}": {
+            "max": 84.212,
+            "avg": 7.338899999999999,
+            "min": 0.994,
+            "med": 5.8629999999999995,
+            "p(90)": 10.2178,
+            "p(95)": 14.209999999999999,
+            "p(99)": 22.386489999999945
+        },
+        "data_received": {
+            "count": 157756,
+            "rate": 4754.389015684516
+        },
+        "http_req_connecting": {
+            "med": 0.221,
+            "p(90)": 0.4812,
+            "p(95)": 0.6025999999999997,
+            "p(99)": 0.8252399999999994,
+            "max": 1.396,
+            "avg": 0.26011999999999985,
+            "min": 0
+        },
+        "iteration_duration": {
+            "p(90)": 2046.4786417999999,
+            "p(95)": 2058.3154756,
+            "p(99)": 2058.88259512,
+            "max": 2059.024375,
+            "avg": 1682.7180154736843,
+            "min": 1124.5235,
+            "med": 1729.431292
+        },
+        "http_req_failed{type:daily}": {
+            "passes": 0,
+            "fails": 190,
+            "thresholds": {
+                "rate<0.01": false
+            },
+            "value": 0
+        },
+        "http_req_sending": {
+            "p(99)": 0.11114999999999997,
+            "max": 0.225,
+            "avg": 0.03860999999999999,
+            "min": 0.015,
+            "med": 0.032,
+            "p(90)": 0.0671,
+            "p(95)": 0.08219999999999997
+        },
+        "iterations": {
+            "count": 19,
+            "rate": 0.5726146155962741
+        },
+        "http_req_duration": {
+            "max": 84.212,
+            "avg": 7.338899999999999,
+            "min": 0.994,
+            "med": 5.8629999999999995,
+            "p(90)": 10.2178,
+            "p(95)": 14.209999999999999,
+            "p(99)": 22.386489999999945
+        },
+        "http_req_failed": {
+            "passes": 0,
+            "fails": 200,
+            "value": 0
+        },
+        "http_req_receiving": {
+            "p(95)": 0.18644999999999992,
+            "p(99)": 0.23720999999999995,
+            "max": 0.278,
+            "avg": 0.08586500000000002,
+            "min": 0.029,
+            "med": 0.074,
+            "p(90)": 0.1511
+        },
+        "data_sent": {
+            "count": 82519,
+            "rate": 2486.9255507573125
+        },
+        "http_req_blocked": {
+            "p(99)": 1.0476399999999995,
+            "max": 1.493,
+            "avg": 0.33152000000000015,
+            "min": 0.006,
+            "med": 0.285,
+            "p(90)": 0.5778000000000001,
+            "p(95)": 0.7932499999999998
+        },
+        "checks": {
+            "fails": 0,
+            "passes": 194,
+            "thresholds": {
+                "rate>0.99": false
+            },
+            "value": 1
+        },
+        "http_reqs": {
+            "count": 200,
+            "rate": 6.027522269434464
+        },
+        "http_req_waiting": {
+            "max": 84.004,
+            "avg": 7.214424999999997,
+            "min": 0.934,
+            "med": 5.757,
+            "p(90)": 10.087600000000002,
+            "p(95)": 13.9872,
+            "p(99)": 22.102579999999946
+        },
+        "http_req_duration{type:daily}": {
+            "min": 3.508,
+            "med": 5.88,
+            "p(90)": 9.5961,
+            "p(95)": 13.9476,
+            "p(99)": 14.92343,
+            "max": 14.994,
+            "avg": 6.678721052631576,
+            "thresholds": {
+                "p(95)<200": false
+            }
+        },
+        "vus_max": {
+            "value": 1,
+            "min": 1,
+            "max": 1
+        }
+    },
+    "setup_data": {
+        "users": [
+            {
+                "email": "k6.1796935668048.0@focusflow.vn",
+                "token": "<redacted-dev-test-jwt>"
+            },
+            {
+                "email": "k6.1796935668048.1@focusflow.vn",
+                "token": "<redacted-dev-test-jwt>"
+            }
+        ]
+    },
+    "root_group": {
+        "name": "",
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e",
+        "groups": {
+            "setup": {
+                "name": "setup",
+                "path": "::setup",
+                "id": "5c0f8025f7e0b6654089e5b00e950f1a",
+                "groups": {},
+                "checks": {
+                    "request-otp 2xx": {
+                        "name": "request-otp 2xx",
+                        "path": "::setup::request-otp 2xx",
+                        "id": "f373afdbead9fdf59116a6c11de75fbf",
+                        "passes": 2,
+                        "fails": 0
+                    },
+                    "verify-otp 2xx": {
+                        "name": "verify-otp 2xx",
+                        "path": "::setup::verify-otp 2xx",
+                        "id": "245973639e9466c509cd11b9939d93a8",
+                        "passes": 2,
+                        "fails": 0
+                    }
+                }
+            }
+        },
+        "checks": {
+            "GET /auth/me 200": {
+                "name": "GET /auth/me 200",
+                "path": "::GET /auth/me 200",
+                "id": "debf55439350183f1b3108b245486ba6",
+                "passes": 19,
+                "fails": 0
+            },
+            "GET /account/profile 200": {
+                "name": "GET /account/profile 200",
+                "path": "::GET /account/profile 200",
+                "id": "7f0a35f6171d65d5c8339bed62d7aa9a",
+                "passes": 19,
+                "fails": 0
+            },
+            "GET /account/quota 200": {
+                "name": "GET /account/quota 200",
+                "path": "::GET /account/quota 200",
+                "id": "d3e9ce87447ac5092e4538335ffebedc",
+                "passes": 19,
+                "fails": 0
+            },
+            "GET /account/notifications 200": {
+                "id": "219b9b839ca27fa4bbeec3c8bb720082",
+                "passes": 19,
+                "fails": 0,
+                "name": "GET /account/notifications 200",
+                "path": "::GET /account/notifications 200"
+            },
+            "GET /availabilities/me 200": {
+                "name": "GET /availabilities/me 200",
+                "path": "::GET /availabilities/me 200",
+                "id": "41f830456bffffd55ebc68ee1abd9141",
+                "passes": 19,
+                "fails": 0
+            },
+            "GET /roadmaps 200": {
+                "path": "::GET /roadmaps 200",
+                "id": "f9c141aeaadcc1c62bf1e8e6abe89376",
+                "passes": 19,
+                "fails": 0,
+                "name": "GET /roadmaps 200"
+            },
+            "GET /tasks/schedule/week 200": {
+                "name": "GET /tasks/schedule/week 200",
+                "path": "::GET /tasks/schedule/week 200",
+                "id": "348d40fe7088ea1ef177d4e52d13a111",
+                "passes": 19,
+                "fails": 0
+            },
+            "GET /sessions/today-focus 200": {
+                "name": "GET /sessions/today-focus 200",
+                "path": "::GET /sessions/today-focus 200",
+                "id": "4972a1bb4f8e0d21df1bd1b9d73cafc9",
+                "passes": 19,
+                "fails": 0
+            },
+            "GET /evaluation/dashboard-summary 200": {
+                "fails": 0,
+                "name": "GET /evaluation/dashboard-summary 200",
+                "path": "::GET /evaluation/dashboard-summary 200",
+                "id": "8cb9c3c8cf0e279467469b50d162d70d",
+                "passes": 19
+            },
+            "GET /analytics/summary 200": {
+                "name": "GET /analytics/summary 200",
+                "path": "::GET /analytics/summary 200",
+                "id": "36e7128b12a4395ec9f66106484c0bae",
+                "passes": 19,
+                "fails": 0
+            }
+        }
+    }
+}

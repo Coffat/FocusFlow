@@ -1,0 +1,37 @@
+@startuml uc-04-evaluation
+!include ../../_style/focusflow.iuml
+title P4 — Đánh giá học tập
+left to right direction
+
+actor "Người học" as Learner
+actor "Nhà cung cấp LLM\n<<system>>" as LLM
+
+rectangle "Hệ thống FocusFlow — Đánh giá học tập" {
+  usecase "UC-EVAL-01\nXem báo cáo tiến độ học tập" as V01
+  usecase "UC-EVAL-02\nLàm bài kiểm tra cột mốc\n--\nextension points:\nKết quả cần ôn" as V02
+  usecase "UC-EVAL-03\nLên lịch ôn tập khái niệm" as V03
+  usecase "UC-EVAL-04\nThực hiện đánh giá cuối tuần" as V04
+  usecase "UC-EVAL-05\nXem đánh giá học tập tháng" as V05
+}
+usecase "UC-PLAN-05\nÁp dụng đề xuất lịch học\n(P2)" as P05
+
+Learner -- V01
+Learner -- V02
+Learner -- V03
+Learner -- V04
+Learner -- V05
+Learner -- P05
+
+V02 -- LLM
+V04 -- LLM
+V05 -- LLM
+
+V03 .> V02 : <<extend>>
+
+note right of V03
+  Điều kiện: kết quả KHÔNG ĐẠT
+  hoặc khái niệm đến hạn ôn.
+  Kết quả là bản nháp REVISION_INSERT,
+  áp dụng qua UC-PLAN-05.
+end note
+@enduml

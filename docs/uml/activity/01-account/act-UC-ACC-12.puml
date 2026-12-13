@@ -1,0 +1,26 @@
+@startuml act-UC-ACC-12
+!include ../../_style/focusflow.iuml
+title UC-ACC-12 — Làm mới hạn ngạch và hạ cấp gói hết hạn ⏱
+|Hệ thống FocusFlow|
+start
+:Nhận TimeEvent;
+if (Loại sự kiện?) then (Đầu tháng)
+  :Chọn tài khoản cần làm mới;
+  :Đặt used_calls = 0,\nhạn mức theo gói (30 / 300);
+elseif () then (Hằng ngày)
+  :Tìm tài khoản Premium quá hạn;
+  while (Còn tài khoản?) is (có)
+    :Hạ cấp về FREE;
+    if (Số lộ trình ACTIVE > 3?) then (có)
+      :Giữ 3 lộ trình target_date sớm nhất (EDF);
+      :Chuyển phần còn lại sang PAUSED\n(qua outbox event);
+    else (không)
+    endif
+    :Tạo thông báo cho Người học;
+  endwhile (hết)
+else (Quét dọn định kỳ)
+  :Đơn PENDING quá 15 phút → EXPIRED;
+  :Giữ chỗ quota quá hạn → EXPIRED\n(không tính vào lượt đã dùng);
+endif
+stop
+@enduml

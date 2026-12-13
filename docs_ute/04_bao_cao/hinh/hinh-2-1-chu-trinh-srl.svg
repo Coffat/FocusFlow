@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" font-family="Times New Roman, serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1F3864"/>
+    </marker>
+  </defs>
+  <rect width="1600" height="900" fill="#FFFFFF"/>
+
+  <!-- Phase 1 -->
+  <rect x="40" y="40" width="480" height="640" rx="18" fill="#EAF1FB" stroke="#1F3864" stroke-width="3"/>
+  <text x="280" y="92" text-anchor="middle" font-size="38" font-weight="bold" fill="#1F3864">Pha 1 – Forethought</text>
+  <text x="280" y="134" text-anchor="middle" font-size="30" font-style="italic" fill="#1F3864">Hoạch định</text>
+
+  <!-- Phase 2 -->
+  <rect x="560" y="40" width="480" height="640" rx="18" fill="#FDF2E6" stroke="#B35C00" stroke-width="3"/>
+  <text x="800" y="92" text-anchor="middle" font-size="38" font-weight="bold" fill="#B35C00">Pha 2 – Performance</text>
+  <text x="800" y="134" text-anchor="middle" font-size="30" font-style="italic" fill="#B35C00">Thực hiện</text>
+
+  <!-- Phase 3 -->
+  <rect x="1080" y="40" width="480" height="640" rx="18" fill="#EAF6EC" stroke="#2E7D32" stroke-width="3"/>
+  <text x="1320" y="92" text-anchor="middle" font-size="38" font-weight="bold" fill="#2E7D32">Pha 3 – Self-Reflection</text>
+  <text x="1320" y="134" text-anchor="middle" font-size="30" font-style="italic" fill="#2E7D32">Tự phản tư</text>
+
+  <!-- Steps phase 1 -->
+  <g font-size="30" fill="#000000">
+    <rect x="80" y="170" width="400" height="140" rx="12" fill="#FFFFFF" stroke="#1F3864" stroke-width="2"/>
+    <text x="280" y="225" text-anchor="middle" font-weight="bold">1. Understand</text>
+    <text x="280" y="270" text-anchor="middle" font-size="25">Làm rõ mục tiêu, giờ rảnh, học liệu</text>
+
+    <rect x="80" y="340" width="400" height="140" rx="12" fill="#FFFFFF" stroke="#1F3864" stroke-width="2"/>
+    <text x="280" y="395" text-anchor="middle" font-weight="bold">2. Plan</text>
+    <text x="280" y="440" text-anchor="middle" font-size="25">Lộ trình hai cấp, DAG tiên quyết</text>
+
+    <rect x="80" y="510" width="400" height="140" rx="12" fill="#FFFFFF" stroke="#1F3864" stroke-width="2"/>
+    <text x="280" y="565" text-anchor="middle" font-weight="bold">3. Schedule</text>
+    <text x="280" y="610" text-anchor="middle" font-size="25">Lập lịch tất định, người học Apply</text>
+  </g>
+
+  <!-- Steps phase 2 -->
+  <g font-size="30" fill="#000000">
+    <rect x="600" y="170" width="400" height="140" rx="12" fill="#FFFFFF" stroke="#B35C00" stroke-width="2"/>
+    <text x="800" y="225" text-anchor="middle" font-weight="bold">Execute</text>
+    <text x="800" y="270" text-anchor="middle" font-size="25">Phiên học tập trung, phiên MVS</text>
+
+    <rect x="600" y="340" width="400" height="140" rx="12" fill="#FFFFFF" stroke="#B35C00" stroke-width="2"/>
+    <text x="800" y="395" text-anchor="middle" font-weight="bold">Check-in</text>
+    <text x="800" y="440" text-anchor="middle" font-size="25">Key Takeaway, tự đánh giá cuối phiên</text>
+
+    <rect x="600" y="510" width="400" height="140" rx="12" fill="#FFFFFF" stroke="#B35C00" stroke-width="2"/>
+    <text x="800" y="565" text-anchor="middle" font-weight="bold">Prove</text>
+    <text x="800" y="610" text-anchor="middle" font-size="25">Kiểm chứng kiến thức cuối cột mốc</text>
+  </g>
+
+  <!-- Steps phase 3 -->
+  <g font-size="30" fill="#000000">
+    <rect x="1120" y="170" width="400" height="140" rx="12" fill="#FFFFFF" stroke="#2E7D32" stroke-width="2"/>
+    <text x="1320" y="225" text-anchor="middle" font-weight="bold">4. Adapt</text>
+    <text x="1320" y="270" text-anchor="middle" font-size="25">Phục hồi quá hạn, Domino Shift</text>
+
+    <rect x="1120" y="340" width="400" height="140" rx="12" fill="#FFFFFF" stroke="#2E7D32" stroke-width="2"/>
+    <text x="1320" y="395" text-anchor="middle" font-weight="bold">5. Learn</text>
+    <text x="1320" y="440" text-anchor="middle" font-size="25">Learner Memory, mức thành thạo</text>
+
+    <rect x="1120" y="510" width="400" height="140" rx="12" fill="#FFFFFF" stroke="#2E7D32" stroke-width="2"/>
+    <text x="1320" y="565" text-anchor="middle" font-weight="bold">6. Improve</text>
+    <text x="1320" y="610" text-anchor="middle" font-size="25">Đánh giá tuần/tháng, chỉnh kế hoạch</text>
+  </g>
+
+  <!-- Arrows within phases (downward) -->
+  <g stroke="#1F3864" stroke-width="3" marker-end="url(#arr)">
+    <line x1="280" y1="310" x2="280" y2="338"/>
+    <line x1="280" y1="480" x2="280" y2="508"/>
+    <line x1="800" y1="310" x2="800" y2="338"/>
+    <line x1="800" y1="480" x2="800" y2="508"/>
+    <line x1="1320" y1="310" x2="1320" y2="338"/>
+    <line x1="1320" y1="480" x2="1320" y2="508"/>
+  </g>
+
+  <!-- Between phases -->
+  <g stroke="#1F3864" stroke-width="5" fill="none" marker-end="url(#arr)">
+    <line x1="522" y1="360" x2="556" y2="360"/>
+    <line x1="1042" y1="360" x2="1076" y2="360"/>
+  </g>
+
+  <!-- Feedback loop -->
+  <path d="M1320,682 L1320,730 L280,730 L280,688" stroke="#1F3864" stroke-width="4" fill="none" marker-end="url(#arr)"/>
+  <text x="800" y="775" text-anchor="middle" font-size="28" font-style="italic" fill="#1F3864">Kết quả phản tư trở thành đầu vào cho chu kỳ hoạch định tiếp theo</text>
+
+  <text x="800" y="850" text-anchor="middle" font-size="26" fill="#404040">Roadmap (học gì) · Schedule (học khi nào) · Learner Model (học như thế nào)</text>
+</svg>

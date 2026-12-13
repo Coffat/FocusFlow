@@ -1,0 +1,37 @@
+@startuml act-UC-ADM-01
+!include ../../_style/focusflow.iuml
+title UC-ADM-01 — Khóa / mở khóa tài khoản người dùng
+|Quản trị viên|
+start
+:Tra cứu người dùng (email, trạng thái, gói);
+|Hệ thống FocusFlow|
+if (Phiên có role = ADMIN?) then (không)
+  :Từ chối 403, ghi audit;
+  stop
+else (có)
+endif
+:Hiển thị danh sách người dùng;
+|Quản trị viên|
+:Chọn "Khóa" / "Mở khóa", nhập lý do;
+|Hệ thống FocusFlow|
+if (Là chính mình hoặc tài khoản đã xóa?) then (có)
+  :Từ chối;
+  stop
+else (không)
+endif
+:Yêu cầu xác nhận;
+|Quản trị viên|
+if (Xác nhận?) then (không)
+  stop
+else (có)
+endif
+|Hệ thống FocusFlow|
+:Cập nhật is_locked;
+if (Khóa?) then (có)
+  :Thu hồi mọi phiên của tài khoản;
+else (không)
+endif
+:Ghi audit (Admin, đối tượng, trước/sau, lý do, IP);
+:Hiển thị kết quả;
+stop
+@enduml

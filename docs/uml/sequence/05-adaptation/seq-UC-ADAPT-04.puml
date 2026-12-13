@@ -1,0 +1,38 @@
+@startuml seq-UC-ADAPT-04
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-ADAPT-04 — Khôi phục lộ trình gián đoạn (Reset Ritual)
+actor "Người học" as A
+boundary "Reset Ritual" as UI
+control "ResetRitualUseCase" as UC
+entity "Roadmap" as R
+control "AI Harness Runtime" as H
+participant "Nhà cung cấp LLM\n<<system>>" as L
+control "Scheduling Engine\n+ Validator" as E
+entity "ScheduleProposal" as P
+UI -> UC : GET today-focus
+UC -> R : /isDormant = true
+UC --> UI : thông điệp giải tỏa (ẩn thẻ quá hạn)
+A -> UI : nguyên nhân + hướng tái thiết
+alt Lưu trữ có chủ đích
+  ref over A, R : UC-PLAN-08 Lưu trữ lộ trình
+else Khởi động nhẹ 7 ngày / Thu hẹp phạm vi
+  UI -> UC : tạo kế hoạch tái thiết
+  UC -> H : run(reset-plan, hướng đã chọn)
+  H -> H : RESERVE
+  H -> L : prompt
+  L --> H : kế hoạch
+  UC -> E : xếp lịch + ref UC-PLAN-09
+  alt FAIL / lỗi
+    H -> H : RELEASE
+    UC --> UI : thử lại / dời thủ công
+  else PASS
+    H -> H : COMMIT
+    UC -> P ** : DRAFT, POST_FAILURE_RESET
+    UC --> UI : bản nháp
+    ref over A, P : UC-PLAN-05 Áp dụng
+    UC -> R : lastStudyActivityAt = now, resetRitualCount + 1
+  end
+end
+@enduml

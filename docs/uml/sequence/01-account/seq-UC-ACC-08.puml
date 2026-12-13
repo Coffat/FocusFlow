@@ -1,0 +1,26 @@
+@startuml seq-UC-ACC-08
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-ACC-08 — Xem thông báo
+actor "Người học" as A
+boundary "Trung tâm thông báo" as UI
+control "NotificationUseCase" as UC
+entity "Notification" as N
+A -> UI : mở thông báo
+UI -> UC : list(page)
+UC -> N : findByUser(userId, mới nhất trước)
+UC --> UI : danh sách + số chưa đọc
+alt chọn một thông báo
+  A -> UI : chọn
+  UI -> UC : markRead(id)
+  UC -> N : markRead()
+  UC --> UI : 200
+  UI --> A : điều hướng tới resourceUrl
+else đánh dấu tất cả
+  A -> UI : "Đánh dấu tất cả đã đọc"
+  UI -> UC : markAllRead()
+  UC -> N : markAllRead(userId)
+  UC --> UI : 200
+end
+@enduml

@@ -1,0 +1,100 @@
+@startuml domain-05-shared-kernel
+!include ../_style/focusflow.iuml
+title Domain Model — «shared_kernel» (Outbox, Workflow bền vững, Cấu hình AI)
+
+class OutboxEvent {
+  aggregateType : String
+  aggregateId : UUID
+  eventType : String
+  payload : Json
+  status : OutboxStatus
+  retryCount : Integer
+  correlationId : UUID
+  publishedAt : DateTime [0..1]
+}
+class ProcessedEvent {
+  eventId : UUID {key}
+  handlerName : String {key}
+  processedAt : DateTime
+}
+class WorkflowRun <<AggregateRoot>> {
+  userId : UserId «ref account»
+  goalId : GoalId [0..1] «ref planning»
+  roadmapId : RoadmapId [0..1] «ref planning»
+  workflowType : WorkflowType
+  currentStep : String
+  status : WorkflowStatus
+  contextSnapshot : Json
+  startedAt : DateTime
+  completedAt : DateTime [0..1]
+}
+class WorkflowStepExecution {
+  stepName : String
+  stepOrder : Integer
+  status : StepStatus
+  inputSummary : Json
+  outputPayload : Json
+  retryCount : Integer
+  aiUsageLogId : UUID [0..1] «ref account»
+}
+class AIProviderConfig <<AggregateRoot>> {
+  provider : LLMProvider
+  baseUrl : Url [0..1]
+  apiKeyEncrypted : Secret
+  model : String
+  modelLow / modelMedium / modelHigh : String
+  thinkingControl : ThinkingControl
+  isActive : Boolean
+  version : Integer
+  inputPricePerMillion : Decimal [0..1]
+  outputPricePerMillion : Decimal [0..1]
+  updatedByUserId : UUID «ref account»
+}
+
+WorkflowRun "1" *-- "1..*" WorkflowStepExecution
+OutboxEvent "1" .. "0..*" ProcessedEvent : được tiêu thụ bởi >
+
+enum OutboxStatus <<enumeration>> {
+  PENDING
+  PUBLISHED
+  FAILED
+}
+enum WorkflowType <<enumeration>> {
+  PLAN_CREATION
+  SCHEDULE_GENERATION
+  OVERDUE_RECOVERY
+  WEEKLY_REVIEW
+  CONTINUOUS_LEARNING
+}
+enum WorkflowStatus <<enumeration>> {
+  RUNNING
+  PAUSED_WAITING_USER
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+enum StepStatus <<enumeration>> {
+  PENDING
+  RUNNING
+  WAITING_USER
+  COMPLETED
+  FAILED
+  SKIPPED
+}
+enum LLMProvider <<enumeration>> {
+  gemini
+  openai
+  anthropic
+}
+enum ThinkingControl <<enumeration>> {
+  model_suffix
+  param
+}
+
+legend right
+  • OutboxEvent ghi cùng giao dịch với dữ liệu nghiệp vụ (at-least-once).
+  • Consumer lũy đẳng: (eventId, handlerName) duy nhất trong ProcessedEvent.
+  • AIProviderConfig: tối đa 1 bản isActive; lịch sử append-only;
+    khóa lạc quan theo version; API chỉ trả 4 ký tự cuối của khóa.
+endlegend
+@enduml
