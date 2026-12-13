@@ -137,6 +137,15 @@ class EmailServicePort(Protocol):
         remaining_reschedule_budget: int,
     ) -> None: ...
 
+    async def send_welcome_email(self, to_email: str, full_name: str) -> None: ...
+
+    async def send_password_changed_email(
+        self,
+        to_email: str,
+        full_name: str,
+        changed_at_display: str,
+    ) -> None: ...
+
 
 class GoogleAuthPort(Protocol):
     """Protocol for verifying Google OAuth identity tokens."""
