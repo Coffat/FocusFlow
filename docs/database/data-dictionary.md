@@ -11,7 +11,7 @@
   * Thiết kế CSDL Chi tiết: [`docs/database/database-schema-design.md`](database-schema-design.md)
   * Quyết định Kiến trúc CSDL: [`docs/decisions/ADR-007-database-schema-and-persistence.md`](../decisions/ADR-007-database-schema-and-persistence.md)
   * Đặc tả Yêu cầu SRS v1.3: [`docs/srs/srs-v1.3.md`](../srs/srs-v1.3.md)
-  * Sơ đồ Lớp UML: [`docs/uml/class-diagrams/class-diagram.puml`](../uml/class-diagrams/class-diagram.puml) \| [`docs/uml/class-diagrams.md`](../uml/class-diagrams.md)
+  * Sơ đồ Lớp UML: [`docs/uml/domain-model/domain-class-diagram.puml`](../uml/domain-model/domain-class-diagram.puml) \| [`docs/uml/domain-model/domain-model.md`](../uml/domain-model/domain-model.md)
   * Sơ đồ CSDL DBML: [`docs/database/schema.dbml`](schema.dbml)
 
 ---
@@ -40,7 +40,7 @@
 > 13. **Điều phối Workflow Bền vững (Durable Workflow Orchestration):** Hai bảng `workflow_runs` và `workflow_step_executions` trong `shared_kernel` lưu vết trạng thái thực thi và điểm dừng Human-in-the-Loop cho 5 Workflow cốt lõi.
 > 14. **Tách biệt Nghiêm ngặt `AI Execution Run` và `Learning Event`:** Nhật ký vận hành AI (`workflow_runs`, `workflow_step_executions`, `ai_usage_logs`) tách biệt hoàn toàn khỏi sự kiện học tập của người học (`study_sessions`, `study_notes`, `milestone_proofs`, `schedule_change_logs`).
 > 15. **Transactional Outbox & Idempotent Consumer:** Bảng `outbox_events` và `processed_events` đảm bảo 0% mất sự kiện và 0% xử lý trùng lặp trên **Taskiq Worker (Redis Streams)**.
-> 16. **Quản lý Thời gian, Trigger & Chỉ mục:** `TIMESTAMPTZ` (UTC) cho mọi mốc thời gian; hàm trigger `fn_set_updated_at()` tự động cập nhật `updated_at` trên tất cả **26 bảng** có cột `updated_at`; **74 chỉ mục chuyên biệt** (B-Tree, Partial Unique, GIN, HNSW).
+> 16. **Quản lý Thời gian, Trigger & Chỉ mục:** `TIMESTAMPTZ` (UTC) cho mọi mốc thời gian; hàm trigger `fn_set_updated_at()` tự động cập nhật `updated_at` trên tất cả **27 bảng** có cột `updated_at` (26 bảng baseline + `ai_provider_configs` từ migration 0024); **74 chỉ mục chuyên biệt** (B-Tree, Partial Unique, GIN, HNSW).
 
 ### 1.1. Bảng Ánh xạ 11 Khái niệm Logic của FocusFlow Learning Intelligence Harness sang 35 Bảng Vật lý
 
@@ -983,6 +983,6 @@
 | is_active | BOOLEAN | NOT NULL; unique partial index uq_ai_provider_config_active WHERE is_active |
 | version | INTEGER | NOT NULL, >0; tăng qua use case với lock/version check |
 | updated_by_user_id | UUID | NOT NULL; không FK sang account |
-| created_at / updated_at | TIMESTAMPTZ | NOT NULL; lưu UTC |
+| created_at / updated_at | TIMESTAMPTZ | NOT NULL; lưu UTC; `updated_at` do trigger `trg_ai_provider_configs_updated_at` (migration 0024) tự cập nhật |
 
 Lịch sử append-only ở mức use case: bản cũ chỉ đổi is_active=false, bản mới có ID/version riêng. Bảng khởi tạo rỗng, không seed cấu hình. Migration 0022 thêm input_price_per_million, cached_input_price_per_million, output_price_per_million NUMERIC(18,8) NULL. CHECK cả ba NULL hoặc đủ ba giá 0..1000000; không có giá vẫn cho lưu UNPRICED theo quyết định 04/12/2026. Không thêm bảng; chưa chạy migration/dump thật.
