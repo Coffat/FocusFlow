@@ -1,0 +1,31 @@
+@startuml act-UC-EXEC-09
+!include ../../_style/focusflow.iuml
+title UC-EXEC-09 — Đồng bộ thời gian bận từ lịch ngoại vi ⏱
+|Hệ thống FocusFlow|
+start
+:Nhận trigger (TimeEvent định kỳ\nhoặc push từ Google);
+|Dịch vụ lịch ngoại vi|
+:Trả thay đổi từ syncToken gần nhất;
+|Hệ thống FocusFlow|
+if (Kết quả?) then (Quyền bị thu hồi)
+  :Kết nối → REVOKED, thông báo Người học;
+  stop
+elseif () then (syncToken hết hiệu lực)
+  |Dịch vụ lịch ngoại vi|
+  :Trả toàn bộ sự kiện (đồng bộ toàn phần);
+  |Hệ thống FocusFlow|
+else (Thành công)
+endif
+:Cập nhật khoảng bận và syncToken;
+if (Khoảng bận mới trùng lịch chính thức?) then (có)
+  :Phát sự kiện năng lực rảnh thay đổi;
+  :Đánh dấu xung đột, đề nghị tối ưu lại\n(bản nháp — không sửa lịch chính thức);
+else (không)
+endif
+:Lấy ScheduleBlock chính thức đã thay đổi;
+|Dịch vụ lịch ngoại vi|
+:Ghi / cập nhật sự kiện lịch học;
+|Hệ thống FocusFlow|
+:Lưu external_calendar_event_id, last_synced_at;
+stop
+@enduml

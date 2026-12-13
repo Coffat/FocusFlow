@@ -1,0 +1,43 @@
+@startuml act-UC-ADAPT-03
+!include ../../_style/focusflow.iuml
+title UC-ADAPT-03 — Phục hồi công việc quá hạn bằng AI
+|Người học|
+start
+:Chọn "Dời lịch hợp lý bằng AI" cho lộ trình;
+|Hệ thống FocusFlow|
+if (Còn ngân sách dời lịch tuần (3 lượt)?) then (không)
+  :Bật chế độ chống trì hoãn\n(chỉ dời thủ công có lý do / phiên MVS);
+  stop
+else (có)
+endif
+:Xác định Task OVERDUE và chuỗi hậu kế\ntrong cửa sổ trượt 7–14 ngày;
+if (Có Task STALLED?) then (có)
+  :Tách riêng, đề nghị can thiệp 3 nhánh\n(UC-EXEC-02);
+else (không)
+endif
+|Người học|
+:Tùy chọn chọn nguyên nhân trễ;
+|Hệ thống FocusFlow|
+:Giữ chỗ hạn ngạch;
+|Nhà cung cấp LLM|
+:Đề xuất chiến lược phục hồi\n(Adaptive Workload, chia nhỏ…);
+|Hệ thống FocusFlow|
+:Bộ lập lịch tất định xếp lại\n(ưu tiên Recovery Window, ổn định 48 giờ tới);
+:<<include>> UC-PLAN-09 Kiểm định lịch học;
+if (PASS trong 55s (≤ 2 lần tự sửa)?) then (không)
+  :Giải phóng giữ chỗ, không lưu bản nháp;
+  stop
+else (có)
+endif
+:Chốt hạn ngạch;
+:Lưu ScheduleProposal (DRAFT, AI_RECOVERY);
+:Hiển thị so sánh cũ / mới, chiến lược,\nđộ trượt hạn chót, ngân sách còn lại;
+|Người học|
+if (Quyết định?) then (Áp dụng)
+  :UC-PLAN-05 (trừ 1 lượt ngân sách,\ntăng reschedule_count);
+else (Hủy)
+  |Hệ thống FocusFlow|
+  :Proposal → DISCARDED\n(không trừ ngân sách, lịch giữ nguyên);
+endif
+stop
+@enduml

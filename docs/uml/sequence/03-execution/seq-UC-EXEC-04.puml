@@ -1,0 +1,50 @@
+@startuml seq-UC-EXEC-04
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-EXEC-04 — Thực hiện phiên học tập trung
+actor "Người học" as A
+boundary "Không gian học" as UI
+control "StudySessionUseCase" as UC
+entity "StudySession" as S
+entity "Task" as T
+entity "StudyNote" as N
+control "TakeawayGuard\n(tất định)" as G
+A -> UI : "Bắt đầu phiên học chuẩn"
+UI -> UC : POST sessions/start(taskIds, STANDARD)
+UC -> T : tiền đề đều COMPLETED?
+alt có Task BLOCKED
+  UC --> UI : 409 nêu Task tiền đề
+else
+  UC -> S ** : create(IN_PROGRESS, STANDARD)
+  UC -> T : → IN_PROGRESS
+  UC -> UC : commit
+  UC --> UI : 201 sessionId, startedAt
+  loop mỗi 60 giây
+    UI -> UC : heartbeat(sessionId)
+    UC -> S : lastHeartbeatAt = now
+  end
+  opt ghi chú nháp (debounce 3s)
+    UI -> UC : PUT notes(SCRATCHPAD)
+  end
+  A -> UI : tick Task xong, "Kết thúc"
+  alt dừng sớm
+    UI -> UC : finalize(early = true)
+    UC -> S : PARTIAL_COMPLETED | CANCELLED (OS-01)
+    UC -> T : Task chưa xong → Backlog
+  else kết thúc bình thường
+    A -> UI : đúc kết + tự tin 1–5 + check-in
+    UI -> UC : finalize(takeaway, confidence, checkin)
+    UC -> G : check(takeaway, task title/description)
+    alt không đạt
+      UC --> UI : 422 lý do
+    else đạt
+      UC -> N ** : TAKEAWAY (PENDING_PROVE)
+      UC -> S : COMPLETED, actualMinutes, checkin
+      UC -> T : Task chưa xong → Backlog
+    end
+  end
+  UC -> UC : commit + outbox SessionFinalized
+  UC --> UI : 200 tóm tắt phiên
+end
+@enduml

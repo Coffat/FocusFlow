@@ -1,0 +1,33 @@
+@startuml seq-UC-EXEC-01
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-EXEC-01 — Xem lịch học và Tiêu điểm hôm nay
+actor "Người học" as A
+boundary "Trang chủ" as UI
+control "TodayFocusQuery" as Q
+entity "Task / StudySession" as T
+control "Planning\nQuery Port" as PP
+A -> UI : mở trang chủ
+UI -> Q : GET today-focus
+Q -> Q : "hôm nay" theo múi giờ Người học
+Q -> T : phiên còn pending_takeaway?
+Q -> PP : lộ trình ACTIVE, /isDormant, ngân sách tuần
+Q -> T : Task hôm nay, OVERDUE, Backlog
+Q -> Q : tính /isBlocked, /isStalled;\nchọn Task tiếp theo + lý do
+Q --> UI : focus view
+alt có pending_takeaway
+  UI --> A : yêu cầu bổ sung đúc kết (UC-EXEC-07)
+else lộ trình DORMANT
+  UI --> A : ẩn cảnh báo đỏ, mời Reset Ritual (UC-ADAPT-04)
+else có Task hôm nay
+  UI --> A : Task tiếp theo + "Bắt đầu chuẩn" / "MVS 10 phút"
+else không có Task
+  UI --> A : trạng thái trống + gợi ý Backlog
+end
+opt xem lịch tuần
+  A -> UI : chuyển tab Lịch
+  UI -> Q : GET schedule/week
+  Q --> UI : Task chính thức theo ngày / khung giờ
+end
+@enduml

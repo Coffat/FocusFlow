@@ -1,0 +1,53 @@
+@startuml act-UC-PLAN-05
+!include ../../_style/focusflow.iuml
+title UC-PLAN-05 — Áp dụng đề xuất lịch học
+|Người học|
+start
+:Xem bản nháp và bảng so sánh với lịch hiện tại;
+if (Quyết định?) then (Hủy đề xuất)
+  |Hệ thống FocusFlow|
+  :Proposal → DISCARDED, lịch chính thức giữ nguyên;
+  stop
+else (khác)
+endif
+|Người học|
+repeat
+  :Tùy chọn chỉnh Task\n(ngày, 15–240 phút, thứ tự, xóa);
+  :Chọn "Áp dụng";
+  |Hệ thống FocusFlow|
+  if (Proposal còn hiệu lực (DRAFT, phiên bản mới nhất)?) then (không)
+    :Báo xung đột;
+    stop
+  else (có)
+  endif
+  :<<include>> UC-PLAN-09 Kiểm định lịch học (lần cuối);
+  backward:Hiển thị danh sách vi phạm;
+repeat while (Kết quả FAIL?) is (có) not (không)
+if (Soft Overflow hoặc khả thi PARTIAL?) then (có)
+  |Người học|
+  if (Xác nhận cảnh báo?) then (không)
+    stop
+  else (có)
+  endif
+else (không)
+endif
+|Hệ thống FocusFlow|
+partition "Một giao dịch (AsyncUnitOfWork)" {
+  if (Loại đề xuất?) then (REVISION_INSERT)
+    :Chỉ thêm Task REVISION\n+ block được bảo vệ;
+  else (khác)
+    :Tạo / cập nhật OfficialSchedule\n(Merge / Future Shift — OS-03);
+    if (AI_RECOVERY?) then (có)
+      :Trừ 1 lượt ngân sách tuần,\ntăng reschedule_count;
+    else (không)
+    endif
+  endif
+  :Ghi ScheduleChangeLog;
+  :Proposal → APPLIED;
+  :Roadmap INITIALIZED → ACTIVE (nếu lần đầu);
+  :Ghi outbox event;
+}
+|Người học|
+:Mở Lịch học chính thức;
+stop
+@enduml

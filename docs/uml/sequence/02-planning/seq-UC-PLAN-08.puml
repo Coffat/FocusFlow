@@ -1,0 +1,35 @@
+@startuml seq-UC-PLAN-08
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-PLAN-08 — Quản lý lộ trình
+actor "Người học" as A
+boundary "Danh mục lộ trình" as UI
+control "RoadmapPortfolioUseCase" as UC
+entity "Roadmap" as R
+entity "OutboxEvent" as Ob
+A -> UI : mở danh mục
+UI -> UC : GET roadmaps
+UC -> R : findByUser(userId)
+UC --> UI : danh sách, tiến độ, trạng thái, ACTIVE/trần
+alt sửa thông tin
+  A -> UI : tên / ngày mục tiêu mới
+  UI -> UC : PATCH roadmaps/{id}
+  UC -> R : load(id, userId)
+  alt COMPLETED / ARCHIVED hoặc ngày quá khứ
+    UC --> UI : 409 / 422
+  else
+    UC -> R : rename() / changeTargetDate()
+    UC -> UC : commit
+    UC --> UI : 200
+  end
+else lưu trữ
+  A -> UI : xác nhận "Lưu trữ"
+  UI -> UC : POST roadmaps/{id}/archive
+  UC -> R : archive() (ACTIVE | PAUSED → ARCHIVED)
+  UC -> Ob ** : RoadmapArchived
+  UC -> UC : commit
+  note right of Ob : execution consumer: Task chưa xong\n→ CANCELLED, scheduled_date = NULL
+  UC --> UI : 200
+end
+@enduml

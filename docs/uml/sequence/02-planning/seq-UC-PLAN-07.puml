@@ -1,0 +1,31 @@
+@startuml seq-UC-PLAN-07
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-PLAN-07 — Tạo lộ trình thủ công
+actor "Người học" as A
+boundary "Trình tạo lộ trình" as UI
+control "CreateManualRoadmapUseCase" as UC
+control "ScheduleValidator\n(UC-PLAN-09)" as V
+entity "Roadmap / Milestone" as R
+entity "Task\n(execution — command port)" as T
+entity "OfficialSchedule" as O
+A -> UI : mục tiêu, Milestone, Task (15–240')
+A -> UI : "Lưu và kích hoạt"
+UI -> UC : POST proposals/manual(dto)
+UC -> UC : kiểm tra trần lộ trình ACTIVE
+UC -> V : validate(plan)
+alt FAIL
+  UC --> UI : 422 vi phạm theo ngày / Task
+  UI --> A : sửa lại
+else PASS
+  group Một giao dịch
+    UC -> R ** : Roadmap + Milestones
+    UC -> O ** : OfficialSchedule + ScheduleBlocks
+    UC -> T : tạo Task (qua outbox / command port)
+    UC -> R : status → ACTIVE
+    UC -> UC : commit
+  end
+  UC --> UI : 201 (không dùng hạn ngạch AI)
+end
+@enduml

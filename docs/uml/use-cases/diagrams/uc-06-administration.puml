@@ -1,0 +1,31 @@
+@startuml uc-06-administration
+!include ../../_style/focusflow.iuml
+title P6 — Quản trị hệ thống
+left to right direction
+
+actor "Quản trị viên" as Admin
+actor "Cổng thanh toán\n<<system>>" as Pay
+actor "Nhà cung cấp LLM\n<<system>>" as LLM
+
+rectangle "Hệ thống FocusFlow — Admin Portal (RBAC: role = ADMIN)" {
+  usecase "UC-ADM-01\nKhóa / mở khóa\ntài khoản người dùng" as M01
+  usecase "UC-ADM-02\nĐiều chỉnh gói và\nhạn ngạch người dùng" as M02
+  usecase "UC-ADM-03\nĐối soát giao dịch thanh toán" as M03
+  usecase "UC-ADM-04\nGiám sát vận hành\nvà chất lượng AI" as M04
+  usecase "UC-ADM-05\nCấu hình nhà cung cấp AI" as M05
+}
+
+Admin -- M01
+Admin -- M02
+Admin -- M03
+Admin -- M04
+Admin -- M05
+
+M03 -- Pay
+M05 -- LLM
+
+note bottom of M02
+  Mọi thao tác thay đổi dữ liệu ghi
+  sự kiện kiểm toán (BUSR-11).
+end note
+@enduml

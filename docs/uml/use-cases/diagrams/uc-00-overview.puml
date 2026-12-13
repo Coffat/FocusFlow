@@ -1,0 +1,59 @@
+@startuml uc-00-overview
+!include ../../_style/focusflow.iuml
+title FocusFlow — Sơ đồ Use Case tổng quan (6 phân hệ, 48 UC)
+left to right direction
+skinparam nodesep 40
+skinparam ranksep 110
+
+actor "Khách" as Guest
+actor "Người dùng\nđã đăng ký" as RegUser
+actor "Người học" as Learner
+actor "Quản trị viên" as Admin
+Learner -|> RegUser
+Admin -|> RegUser
+
+rectangle "Hệ thống FocusFlow" {
+  package "P1. Tài khoản & Gói dịch vụ\n(12 UC)" as P1
+  package "P2. Lập kế hoạch lộ trình\n(10 UC)" as P2
+  package "P3. Thực thi học tập & Lịch ngoại vi\n(10 UC)" as P3
+  package "P4. Đánh giá học tập\n(5 UC)" as P4
+  package "P5. Thích ứng lịch trình\n(6 UC)" as P5
+  package "P6. Quản trị hệ thống\n(5 UC)" as P6
+}
+
+actor "Cổng thanh toán\n<<system>>" as Pay
+actor "Dịch vụ email\n<<system>>" as Mail
+actor "Nhà cung cấp LLM\n<<system>>" as LLM
+actor "Dịch vụ lịch ngoại vi\n<<system>>" as Cal
+
+Guest -- P1
+RegUser -- P1
+Learner -- P1
+Learner -- P2
+Learner -- P3
+Learner -- P4
+Learner -- P5
+Admin -- P6
+
+P1 -- Pay
+P1 -- Mail
+P2 -- LLM
+P3 -- LLM
+P3 -- Cal
+P4 -- LLM
+P5 -- LLM
+P5 -- Mail
+P6 -- Pay
+P6 -- LLM
+
+legend right
+  | Ký hiệu | Ý nghĩa |
+  | Actor trái | Actor chính (khởi xướng) |
+  | Actor phải | Actor phụ (hệ thống ngoài) |
+  | Đường nối | Actor tham gia ít nhất một UC của phân hệ |
+  Người học kế thừa mọi UC của "Người dùng đã đăng ký" (P1).
+  P3, P4, P5 dùng UC-PLAN-09 Kiểm định lịch học và
+  UC-PLAN-05 Áp dụng đề xuất lịch học của P2.
+  CSDL, Redis, Taskiq, AI Harness nằm trong hệ thống.
+endlegend
+@enduml

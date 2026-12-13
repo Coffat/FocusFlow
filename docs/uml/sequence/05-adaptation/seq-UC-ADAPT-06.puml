@@ -1,0 +1,22 @@
+@startuml seq-UC-ADAPT-06
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-ADAPT-06 — Tổng hợp hồ sơ thói quen học tập ⏱
+control "Taskiq Scheduler / Consumer\n(TimeEvent, SessionFinalized,\nWeeklyReviewCompleted, ProofGraded)" as T
+control "AggregateLearnerProfile\nUseCase" as UC
+control "Execution / Evaluation\nQuery Port" as Q
+entity "LearnerProfile" as P
+entity "LearnerMemoryItem" as M
+T -> UC : aggregate(userId)
+UC -> UC : khóa theo user (advisory lock)
+UC -> Q : phiên, check-in, Prove, đánh giá tuần
+alt chưa đủ cỡ mẫu
+  UC -> P : giữ Cold Start
+else đủ
+  UC -> UC : D_opt, khung năng suất, β_bias,\ntỷ lệ hoàn thành tuần
+  UC -> M : chấm bằng chứng, cập nhật OBSERVED / INFERRED\n(không ghi đè EXPLICIT, bỏ REJECTED)
+  UC -> P : cập nhật chỉ số
+end
+UC -> UC : commit
+@enduml

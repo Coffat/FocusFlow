@@ -1,0 +1,26 @@
+@startuml seq-UC-ADAPT-05
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-ADAPT-05 — Cảnh báo công việc quá hạn ⏱
+control "Taskiq Scheduler\n(TimeEvent)" as T
+control "OverdueAlertUseCase" as UC
+entity "Task" as Tk
+control "Planning / Account\nQuery Port" as Q
+entity "Notification" as N
+participant "Dịch vụ email\n<<system>>" as Mail
+T -> UC : sweepOverdue()
+UC -> Q : Người học vừa qua 00:05 theo múi giờ
+loop mỗi Người học
+  UC -> Tk : status ≠ COMPLETED ∧ scheduledDate < hôm nay\n(lộ trình ACTIVE, bỏ PAUSED)
+  UC -> Q : lộ trình DORMANT
+  opt có Task quá hạn / lộ trình gián đoạn
+    note right of Tk : Không thay đổi scheduledDate
+    UC -> N ** : thông báo trong ứng dụng
+    opt bật email và hôm nay chưa gửi
+      UC ->> Mail : gửi danh sách quá hạn
+    end
+    UC -> UC : ghi nhận đã gửi (lũy đẳng theo ngày)
+  end
+end
+@enduml

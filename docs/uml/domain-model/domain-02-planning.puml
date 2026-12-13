@@ -1,0 +1,138 @@
+@startuml domain-02-planning
+!include ../_style/focusflow.iuml
+title Domain Model — Context «planning» (Mục tiêu, Roadmap, Schedule, Kho tri thức)
+
+package "Mục tiêu & Tri thức" {
+  class Goal <<AggregateRoot>> {
+    userId : UserId «ref account»
+    title : String
+    rawDescription : String [10..500]
+    targetDate : Date
+    priorKnowledgeLevel : String
+    status : GoalStatus
+    clarificationContext : ClarificationContext
+  }
+  class ClarificationContext <<ValueObject>> {
+    facts : Fact [*]
+    gaps : Gap [*]
+    assumptions : String [*]
+    completion : ClarificationStatus
+  }
+  class KnowledgeSource <<AggregateRoot>> {
+    sourceType : SourceType
+    title : String
+    sourceUri : String [0..1]
+    contentHash : Sha256
+    ingestionStatus : IngestionStatus
+    chunkCount : Integer
+  }
+  class KnowledgeChunk {
+    chunkIndex : Integer
+    sectionTitle : String [0..1]
+    pageNumber : Integer [0..1]
+    content : Text
+    tokenCount : Integer
+    embedding : Vector768
+  }
+  class LearningConcept <<AggregateRoot>> {
+    title : String
+    summary : String
+    domain : String
+    difficultyLevel : Integer
+    learningOutcomes : String [*]
+    verificationStatus : ConceptVerification
+  }
+  class ConceptPrerequisite {
+    relationType : ConceptRelation
+    rationale : String
+  }
+}
+
+package "Roadmap — học gì" {
+  class Roadmap <<AggregateRoot>> {
+    userId : UserId «ref account»
+    title : String
+    status : RoadmapStatus
+    startDate : Date
+    targetDate : Date
+    weeklyRescheduleBudget : Integer = 3
+    weeklyRescheduleUsed : Integer
+    budgetWeekStart : Date
+    lastStudyActivityAt : DateTime [0..1]
+    resetRitualCount : Integer
+    /isDormant : Boolean
+  }
+  class Milestone {
+    sequenceOrder : Integer
+    title : String
+    learningOutcomes : String [*]
+    completionCriteria : String [*]
+    estimatedEffortMinutes : Integer
+    requiredConcepts : String [*]
+    status : MilestoneStatus
+    proofStatus : ProofStatus
+  }
+}
+
+package "Schedule — học khi nào" {
+  class ScheduleProposal <<AggregateRoot>> {
+    proposalType : ProposalType
+    status : ProposalStatus
+    proposalData : Json
+    originalProposalData : Json
+    userEditCount : Integer
+    pedagogicalWarnings : String [*]
+    appliedAt : DateTime [0..1]
+  }
+  class OfficialSchedule <<AggregateRoot>> {
+    activatedAt : DateTime
+    totalSessions : Integer
+    totalPlannedMinutes : Integer
+    resilience : ResiliencePolicy
+  }
+  class ResiliencePolicy <<ValueObject>> {
+    bufferMinutesPerWeek : Integer = 60
+    recoveryWindowDays : Integer = 7
+    dailyWorkloadCapMinutes : Integer = 180
+    stabilityWeight : Decimal = 0.80
+  }
+  class ScheduleBlock {
+    taskId : TaskId «ref execution»
+    sequenceInTask : Integer
+    blockType : BlockType
+    blockDate : Date
+    startTime : Time [0..1]
+    endTime : Time [0..1]
+    scheduledDurationMinutes : Integer
+    isProtected : Boolean
+    status : BlockStatus
+    externalCalendarEventId : String [0..1]
+    placementRationale : String [0..1]
+  }
+}
+
+Goal "1" *-- "1" ClarificationContext
+Goal "1" o-- "0..*" KnowledgeSource
+KnowledgeSource "1" *-- "0..*" KnowledgeChunk
+LearningConcept "1" -- "0..*" ConceptPrerequisite : nguồn >
+ConceptPrerequisite "0..*" -- "1" LearningConcept : tiên quyết >
+Goal "1" -- "1..*" Roadmap
+Roadmap "1" *-- "1..*" Milestone
+Milestone "0..*" -- "0..*" LearningConcept : yêu cầu >
+Roadmap "1" -- "0..*" ScheduleProposal
+Roadmap "1" -- "0..1" OfficialSchedule
+OfficialSchedule "1" *-- "1" ResiliencePolicy
+OfficialSchedule "1" *-- "0..*" ScheduleBlock
+
+legend right
+  **Bất biến chính**
+  • Roadmap (estimatedEffort) tách khỏi Schedule (scheduledDuration):
+    đổi thời gian rảnh chỉ tạo SCHEDULE_ONLY_REOPTIMIZE, không tạo lại Roadmap.
+  • AI chỉ tạo ScheduleProposal(DRAFT); chỉ Apply của Người học ghi OfficialSchedule (BUSR-02).
+  • Mỗi Roadmap tối đa 1 DRAFT thông thường (REVISION_INSERT không tính).
+  • COMPLETED / ARCHIVED là trạng thái cuối, chỉ đọc.
+  • /isDormant: ACTIVE và ≥ 7 ngày không có phiên hợp lệ (dẫn xuất).
+  • KnowledgeChunk luôn là dữ liệu không tin cậy khi đưa vào prompt.
+  Kiểu liệt kê: domain-02-planning-enums.puml
+endlegend
+@enduml

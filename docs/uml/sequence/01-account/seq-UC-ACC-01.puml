@@ -1,0 +1,35 @@
+@startuml seq-UC-ACC-01
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-ACC-01 — Đăng ký tài khoản
+actor "Khách" as A
+boundary "Trang đăng ký" as UI
+control "RegisterUseCase" as UC
+entity "User" as U
+entity "AIQuota" as Q
+participant "Dịch vụ email\n<<system>>" as Mail
+A -> UI : nhập họ tên, email, mật khẩu, múi giờ
+UI -> UC : requestRegistrationOtp(dto)
+UC -> UC : kiểm tra định dạng, độ mạnh mật khẩu
+UC -> U : tồn tại email?
+alt email đã tồn tại
+  UC --> UI : 400 "Email đã được sử dụng"
+  UI --> A : hiển thị lỗi
+else email mới
+  UC -> UC : sinh OTP (hạn, giới hạn tần suất)
+  UC ->> Mail : gửi OTP
+  UC --> UI : 202 đã gửi mã
+  A -> UI : nhập OTP
+  UI -> UC : verifyOtpAndRegister(email, otp)
+  alt OTP sai / hết hạn
+    UC --> UI : 400 mã không hợp lệ
+  else OTP hợp lệ
+    UC -> U ** : create(LEARNER, FREE, hash Argon2id)
+    UC -> Q ** : create(monthlyLimit = 30)
+    UC -> UC : commit (AsyncUnitOfWork)
+    UC --> UI : 201 + Set-Cookie HttpOnly (access 15', refresh 7d)
+    UI --> A : chuyển tới tạo mục tiêu
+  end
+end
+@enduml

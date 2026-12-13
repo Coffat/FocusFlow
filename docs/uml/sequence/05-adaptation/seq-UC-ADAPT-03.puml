@@ -1,0 +1,42 @@
+@startuml seq-UC-ADAPT-03
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-ADAPT-03 — Phục hồi công việc quá hạn bằng AI
+actor "Người học" as A
+boundary "Mục Cần chú ý" as UI
+control "OverdueRecoveryUseCase\n(Taskiq worker)" as UC
+entity "Roadmap" as R
+control "AI Harness Runtime" as H
+participant "Nhà cung cấp LLM\n<<system>>" as L
+control "DeterministicScheduling\nEngine + Validator" as E
+entity "ScheduleProposal" as P
+A -> UI : "Dời lịch hợp lý bằng AI" (+ nguyên nhân)
+UI -> UC : POST roadmaps/{id}/overdue-revise-jobs
+UC -> R : còn ngân sách tuần?
+alt hết ngân sách
+  UC --> UI : 409 bật chế độ chống trì hoãn
+else
+  UC --> UI : 202 jobId
+  UC -> UC : Task OVERDUE + hậu kế trong cửa sổ 7–14 ngày\n(tách Task STALLED)
+  UC -> H : run(recovery-strategy, nguyên nhân, check-in)
+  H -> H : RESERVE
+  H -> L : prompt
+  L --> H : chiến lược (Adaptive Workload…)
+  UC -> E : xếp lại + ref UC-PLAN-09
+  alt FAIL / timeout 55s
+    H -> H : RELEASE
+    UC -->> UI : SSE failed
+  else PASS
+    H -> H : COMMIT
+    UC -> P ** : DRAFT, AI_RECOVERY (+ snapshot gốc)
+    UC -> UC : commit
+    UC -->> UI : SSE completed → so sánh cũ / mới
+    alt Áp dụng
+      ref over A, P : UC-PLAN-05 (trừ 1 lượt ngân sách, tăng rescheduleCount)
+    else Hủy
+      UI -> UC : discard → DISCARDED (không trừ ngân sách)
+    end
+  end
+end
+@enduml

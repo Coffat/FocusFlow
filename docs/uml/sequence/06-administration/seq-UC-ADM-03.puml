@@ -1,0 +1,37 @@
+@startuml seq-UC-ADM-03
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-ADM-03 — Đối soát giao dịch thanh toán
+actor "Quản trị viên" as A
+boundary "Admin Portal" as UI
+control "ReconcilePaymentUseCase" as UC
+entity "PaymentTransaction" as T
+participant "Cổng thanh toán\n<<system>>" as G
+control "Audit stream" as Au
+A -> UI : tra cứu giao dịch
+UI -> UC : GET admin/transactions?...
+UC --> UI : danh sách, chi tiết
+alt hủy đơn PENDING
+  A -> UI : "Hủy đơn"
+  UI -> UC : POST transactions/{id}/cancel
+  UC -> T : cancel()
+  UC ->> Au : PAYMENT_CANCELLED
+else đối soát với cổng
+  A -> UI : "Đối soát"
+  UI -> UC : POST transactions/{id}/reconcile-gateway
+  UC -> G : truy vấn trạng thái đơn
+  alt lỗi / timeout
+    UC --> UI : 502 giữ nguyên
+  else đã thanh toán
+    G --> UC : PAID
+    UC -> T : áp dụng logic UC-ACC-11 (lũy đẳng),\nmanualReconciled = true
+    UC ->> Au : PAYMENT_RECONCILED
+    UC --> UI : 200
+  else chưa thanh toán
+    G --> UC : chưa thanh toán
+    UC -> T : giữ / EXPIRED
+    UC --> UI : 200
+  end
+end
+@enduml

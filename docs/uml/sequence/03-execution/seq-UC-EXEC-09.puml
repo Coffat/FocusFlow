@@ -1,0 +1,37 @@
+@startuml seq-UC-EXEC-09
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-EXEC-09 — Đồng bộ thời gian bận từ lịch ngoại vi ⏱
+participant "Google Calendar\n<<system>>" as G
+control "Taskiq Scheduler / Webhook" as T
+control "CalendarSyncUseCase" as UC
+entity "CalendarConnection" as C
+entity "OutboxEvent" as Ob
+entity "ScheduleBlock\n(planning — port)" as B
+alt định kỳ
+  T -> UC : reconcile()
+else push thay đổi
+  G -> T : thông báo kênh watch
+  T -> UC : processWebhook(channel)
+end
+UC -> C : load ACTIVE connection
+UC -> G : events.list(syncToken)
+alt 410 syncToken hết hiệu lực
+  UC -> G : đồng bộ toàn phần
+else 401 quyền bị thu hồi
+  UC -> C : REVOKED
+  UC -> UC : thông báo Người học, commit
+end
+G --> UC : khoảng bận thay đổi
+UC -> C : lưu khoảng bận + syncToken mới
+UC -> Ob ** : AvailabilityUpdated (nếu trùng lịch)
+UC -> UC : commit
+note right of Ob : planning tạo DRAFT tối ưu lại,\nkhông sửa lịch chính thức
+== Đẩy lịch học ra ngoài (outbound) ==
+T -> UC : syncBlocksToGoogle()
+UC -> B : block chính thức đã thay đổi
+UC -> G : insert / patch sự kiện
+G --> UC : eventId, etag
+UC -> B : lưu externalCalendarEventId, lastSyncedAt
+@enduml

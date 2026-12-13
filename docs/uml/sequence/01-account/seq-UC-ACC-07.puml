@@ -1,0 +1,34 @@
+@startuml seq-UC-ACC-07
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-ACC-07 — Quản lý bộ nhớ người học
+actor "Người học" as A
+boundary "Bộ nhớ học tập" as UI
+control "LearnerMemoryUseCase" as UC
+entity "LearnerMemoryItem" as M
+entity "LearnerProfile" as P
+A -> UI : mở bộ nhớ
+UI -> UC : listMemory()
+UC -> M : findByUser(userId)
+UC --> UI : mục theo 4 nhóm + bằng chứng
+alt xử lý một mục
+  A -> UI : xác nhận / từ chối / sửa
+  UI -> UC : patchMemory(id, action, value?)
+  UC -> M : load(id, userId)
+  alt không thuộc user
+    UC --> UI : 404
+  else
+    UC -> M : confirm() | reject() | setExplicit(value)
+    UC -> UC : commit
+    UC --> UI : 200
+  end
+else đặt lại toàn bộ
+  A -> UI : xác nhận đặt lại
+  UI -> UC : resetMemory()
+  UC -> M : xóa mục suy luận
+  UC -> P : resetToColdStart()
+  UC -> UC : commit
+  UC --> UI : 200
+end
+@enduml
