@@ -30,6 +30,10 @@ OPTIONAL = (
     "EMAIL_USER",
     "EMAIL_PASS",
     "EMBEDDING_API_KEY",
+    "EMBEDDING_PROVIDER",
+    "EMBEDDING_BASE_URL",
+    "EMBEDDING_MODEL",
+    "EMBEDDING_DIMENSIONS",
     "BILLING_ENABLED_METHODS",
     "PAYMENT_WEBHOOK_SECRET",
     "APP_PUBLIC_API_URL",
@@ -46,6 +50,27 @@ OPTIONAL = (
     "VNPAY_HASH_SECRET",
 )
 BILLING_RELEASE_MODES = frozenset({"FREE_BETA", "PAID_ENABLED"})
+EMBEDDING_PROVIDERS = frozenset({"google_ai_studio", "local", "embeddinggemma"})
+
+
+def _validate_https_endpoint(name: str, raw: str, local_error: str) -> None:
+    """Validate that a staging external endpoint uses HTTPS and is non-local."""
+    url = urlsplit(raw)
+    if (
+        url.scheme != "https"
+        or not url.hostname
+        or url.username
+        or url.password
+        or url.query
+        or url.fragment
+    ):
+        raise ValueError(f"{name} must be an HTTPS endpoint without credentials/query")
+    if url.hostname in ("localhost", "host.docker.internal") or url.hostname.startswith(
+        "127."
+    ):
+        raise ValueError(local_error)
+
+
 CLOUDFLARE_TRUSTED_PROXIES = (
     "127.0.0.1/32,::1/128,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,"
     "173.245.48.0/20,103.21.244.0/22,103.22.200.0/22,103.31.4.0/22,"
@@ -72,22 +97,33 @@ def render(values: dict[str, str]) -> tuple[str, dict[str, str]]:
             raise ValueError(
                 f"{key} must be URL-safe (letters, digits, underscore, hyphen)"
             )
-    url = urlsplit(values["LLM_BASE_URL"])
-    if (
-        url.scheme != "https"
-        or not url.hostname
-        or url.username
-        or url.password
-        or url.query
-        or url.fragment
-    ):
-        raise ValueError(
-            "LLM_BASE_URL must be an HTTPS endpoint without credentials/query"
+    _validate_https_endpoint(
+        "LLM_BASE_URL",
+        values["LLM_BASE_URL"],
+        "Staging needs a CobHub endpoint reachable from the VM",
+    )
+    embedding_provider = values.get("EMBEDDING_PROVIDER") or ""
+    if embedding_provider and embedding_provider not in EMBEDDING_PROVIDERS:
+        raise ValueError("Invalid EMBEDDING_PROVIDER")
+    embedding_base_url = values.get("EMBEDDING_BASE_URL") or ""
+    if embedding_base_url:
+        _validate_https_endpoint(
+            "EMBEDDING_BASE_URL",
+            embedding_base_url,
+            "Staging needs an embedding endpoint reachable from the VM",
         )
-    if url.hostname in ("localhost", "host.docker.internal") or url.hostname.startswith(
-        "127."
+    elif embedding_provider in ("local", "embeddinggemma"):
+        raise ValueError(
+            "EMBEDDING_BASE_URL is required for local/embeddinggemma provider"
+        )
+    embedding_dimensions = values.get("EMBEDDING_DIMENSIONS") or ""
+    if embedding_dimensions and (
+        not isinstance(embedding_dimensions, str)
+        or not embedding_dimensions.isascii()
+        or not embedding_dimensions.isdigit()
+        or int(embedding_dimensions) <= 0
     ):
-        raise ValueError("Staging needs a CobHub endpoint reachable from the VM")
+        raise ValueError("EMBEDDING_DIMENSIONS must be a positive integer")
     billing_release_mode = values.get("BILLING_RELEASE_MODE") or "FREE_BETA"
     if billing_release_mode not in BILLING_RELEASE_MODES:
         raise ValueError("Invalid BILLING_RELEASE_MODE")

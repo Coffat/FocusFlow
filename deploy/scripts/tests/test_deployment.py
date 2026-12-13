@@ -221,5 +221,48 @@ if name=='curl' and os.environ.get('FAIL_TAG') in (os.environ.get('BACKEND_IMAGE
         self.assertEqual(self.calls(), [])
 
 
+class EmbeddingRendererTests(unittest.TestCase):
+    def test_local_embedding_renders_https_tunnel_config(self):
+        values = {
+            **fixture_settings(),
+            "EMBEDDING_PROVIDER": "local",
+            "EMBEDDING_BASE_URL": "https://embed-staging.coftech.dev",
+            "EMBEDDING_MODEL": "google/embeddinggemma-300m",
+            "EMBEDDING_DIMENSIONS": "768",
+        }
+        text, _ = renderer.render(values)
+        self.assertIn('EMBEDDING_PROVIDER="local"\n', text)
+        self.assertIn('EMBEDDING_BASE_URL="https://embed-staging.coftech.dev"\n', text)
+        self.assertIn('EMBEDDING_MODEL="google/embeddinggemma-300m"\n', text)
+        self.assertIn('EMBEDDING_DIMENSIONS="768"\n', text)
+
+    def test_invalid_embedding_config_rejected(self):
+        invalid_cases = (
+            {"EMBEDDING_PROVIDER": "mock"},
+            {"EMBEDDING_PROVIDER": "local"},
+            {
+                "EMBEDDING_PROVIDER": "local",
+                "EMBEDDING_BASE_URL": "http://embed-staging.coftech.dev",
+            },
+            {
+                "EMBEDDING_PROVIDER": "local",
+                "EMBEDDING_BASE_URL": "https://127.0.0.1:8090",
+            },
+            {
+                "EMBEDDING_PROVIDER": "local",
+                "EMBEDDING_BASE_URL": "https://embed-staging.coftech.dev",
+                "EMBEDDING_DIMENSIONS": "0",
+            },
+            {
+                "EMBEDDING_PROVIDER": "local",
+                "EMBEDDING_BASE_URL": "https://embed-staging.coftech.dev",
+                "EMBEDDING_DIMENSIONS": "abc",
+            },
+        )
+        for overrides in invalid_cases:
+            with self.assertRaises(ValueError):
+                renderer.render({**fixture_settings(), **overrides})
+
+
 if __name__ == "__main__":
     unittest.main()
