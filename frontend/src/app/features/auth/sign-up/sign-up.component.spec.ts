@@ -52,7 +52,6 @@ describe('SignUpComponent', () => {
   };
 
   const mockLoginResponse: LoginResponse = {
-    tokenType: 'Bearer',
     expiresIn: 3600,
     user: {
       id: 'usr-123',

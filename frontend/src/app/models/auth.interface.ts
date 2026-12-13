@@ -20,7 +20,6 @@ export interface LoginRequest {
 }
 
 export interface LoginResponse {
-  tokenType: string;
   expiresIn: number;
   user: UserProfile;
 }

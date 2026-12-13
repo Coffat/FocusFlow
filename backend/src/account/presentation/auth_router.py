@@ -214,8 +214,6 @@ async def login(
         )
 
         return LoginResponseSchema(
-            access_token=result.access_token,
-            token_type=result.token_type,
             expires_in=result.expires_in,
             user=UserProfileSchema(
                 id=result.user.id,
@@ -269,8 +267,6 @@ async def google_auth(
         )
 
         return LoginResponseSchema(
-            access_token=result.access_token,
-            token_type=result.token_type,
             expires_in=result.expires_in,
             user=UserProfileSchema(
                 id=result.user.id,
@@ -326,8 +322,6 @@ async def register(
         )
 
         return LoginResponseSchema(
-            access_token=result.access_token,
-            token_type=result.token_type,
             expires_in=result.expires_in,
             user=UserProfileSchema(
                 id=result.user.id,
@@ -427,8 +421,6 @@ async def verify_register_otp(
         )
 
         return LoginResponseSchema(
-            access_token=result.access_token,
-            token_type=result.token_type,
             expires_in=result.expires_in,
             user=UserProfileSchema(
                 id=result.user.id,
@@ -566,8 +558,6 @@ async def refresh_token(
         )
 
         return LoginResponseSchema(
-            access_token=result.access_token,
-            token_type=result.token_type,
             expires_in=result.expires_in,
             user=UserProfileSchema(
                 id=result.user.id,
