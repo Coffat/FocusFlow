@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict HeowI13cLLTFQDBxSthi6r18RaIzaqcOHQZ1mVw3XTvtZ9iAnE5lLvbkhfJVJvn
+\restrict tIyrFwp0CCpB4yRZFSW1ktbvtWMvw2ed9D7n51ck9fqqMC70sRpPepNLGqAdk2k
 
 -- Dumped from database version 16.15 (Debian 16.15-1.pgdg12+2)
 -- Dumped by pg_dump version 16.15 (Debian 16.15-1.pgdg12+2)
@@ -1930,6 +1930,13 @@ CREATE UNIQUE INDEX uq_users_lower_email ON public.users USING btree (lower((ema
 
 
 --
+-- Name: ai_provider_configs trg_ai_provider_configs_updated_at; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER trg_ai_provider_configs_updated_at BEFORE UPDATE ON public.ai_provider_configs FOR EACH ROW EXECUTE FUNCTION public.fn_set_updated_at();
+
+
+--
 -- Name: ai_quotas trg_ai_quotas_updated_at; Type: TRIGGER; Schema: public; Owner: -
 --
 
@@ -2595,5 +2602,5 @@ ALTER TABLE ONLY public.workflow_step_executions
 -- PostgreSQL database dump complete
 --
 
-\unrestrict HeowI13cLLTFQDBxSthi6r18RaIzaqcOHQZ1mVw3XTvtZ9iAnE5lLvbkhfJVJvn
+\unrestrict tIyrFwp0CCpB4yRZFSW1ktbvtWMvw2ed9D7n51ck9fqqMC70sRpPepNLGqAdk2k
 

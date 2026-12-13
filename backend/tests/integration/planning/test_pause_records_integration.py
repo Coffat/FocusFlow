@@ -12,6 +12,7 @@ import src.account.infrastructure.orm  # noqa: F401
 import src.evaluation.infrastructure.orm  # noqa: F401
 import src.execution.infrastructure.orm  # noqa: F401
 import src.planning.infrastructure.orm  # noqa: F401
+import src.shared_kernel.infrastructure.external_ai.provider_config_repository  # noqa: F401
 import src.shared_kernel.infrastructure.outbox.models  # noqa: F401
 import src.shared_kernel.infrastructure.workflow.models  # noqa: F401
 from src.account.infrastructure.orm.availability_orm import AvailabilityORM
@@ -113,12 +114,12 @@ async def _cleanup_user(user_id: UUID) -> None:
         await session.commit()
 
 
-def test_base_metadata_registers_all_36_application_tables() -> None:
-    """Base.metadata must contain pause_records, notifications, and all 36 FocusFlow application tables."""
+def test_base_metadata_registers_all_37_application_tables() -> None:
+    """Base.metadata must contain pause_records, notifications, and all 37 FocusFlow application tables (incl. ai_provider_configs)."""
     tables = set(Base.metadata.tables.keys())
     assert "pause_records" in tables
     assert "notifications" in tables
-    assert len(tables) == 36, f"Expected 36 application tables in Base.metadata, got {len(tables)}"
+    assert len(tables) == 37, f"Expected 37 application tables in Base.metadata, got {len(tables)}"
 
 
 @pytest.mark.asyncio
