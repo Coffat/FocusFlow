@@ -1,0 +1,329 @@
+{
+    "root_group": {
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e",
+        "groups": {
+            "setup": {
+                "groups": {},
+                "checks": {
+                    "request-otp 2xx": {
+                        "name": "request-otp 2xx",
+                        "path": "::setup::request-otp 2xx",
+                        "id": "f373afdbead9fdf59116a6c11de75fbf",
+                        "passes": 20,
+                        "fails": 0
+                    },
+                    "verify-otp 2xx": {
+                        "passes": 20,
+                        "fails": 0,
+                        "name": "verify-otp 2xx",
+                        "path": "::setup::verify-otp 2xx",
+                        "id": "245973639e9466c509cd11b9939d93a8"
+                    }
+                },
+                "name": "setup",
+                "path": "::setup",
+                "id": "5c0f8025f7e0b6654089e5b00e950f1a"
+            }
+        },
+        "checks": {
+            "GET /auth/me 200": {
+                "path": "::GET /auth/me 200",
+                "id": "debf55439350183f1b3108b245486ba6",
+                "passes": 2578,
+                "fails": 0,
+                "name": "GET /auth/me 200"
+            },
+            "GET /account/profile 200": {
+                "name": "GET /account/profile 200",
+                "path": "::GET /account/profile 200",
+                "id": "7f0a35f6171d65d5c8339bed62d7aa9a",
+                "passes": 2578,
+                "fails": 0
+            },
+            "GET /account/quota 200": {
+                "id": "d3e9ce87447ac5092e4538335ffebedc",
+                "passes": 2578,
+                "fails": 0,
+                "name": "GET /account/quota 200",
+                "path": "::GET /account/quota 200"
+            },
+            "GET /account/notifications 200": {
+                "name": "GET /account/notifications 200",
+                "path": "::GET /account/notifications 200",
+                "id": "219b9b839ca27fa4bbeec3c8bb720082",
+                "passes": 2578,
+                "fails": 0
+            },
+            "GET /availabilities/me 200": {
+                "name": "GET /availabilities/me 200",
+                "path": "::GET /availabilities/me 200",
+                "id": "41f830456bffffd55ebc68ee1abd9141",
+                "passes": 2578,
+                "fails": 0
+            },
+            "GET /roadmaps 200": {
+                "id": "f9c141aeaadcc1c62bf1e8e6abe89376",
+                "passes": 2578,
+                "fails": 0,
+                "name": "GET /roadmaps 200",
+                "path": "::GET /roadmaps 200"
+            },
+            "GET /tasks/schedule/week 200": {
+                "path": "::GET /tasks/schedule/week 200",
+                "id": "348d40fe7088ea1ef177d4e52d13a111",
+                "passes": 2578,
+                "fails": 0,
+                "name": "GET /tasks/schedule/week 200"
+            },
+            "GET /sessions/today-focus 200": {
+                "name": "GET /sessions/today-focus 200",
+                "path": "::GET /sessions/today-focus 200",
+                "id": "4972a1bb4f8e0d21df1bd1b9d73cafc9",
+                "passes": 2578,
+                "fails": 0
+            },
+            "GET /evaluation/dashboard-summary 200": {
+                "passes": 2578,
+                "fails": 0,
+                "name": "GET /evaluation/dashboard-summary 200",
+                "path": "::GET /evaluation/dashboard-summary 200",
+                "id": "8cb9c3c8cf0e279467469b50d162d70d"
+            },
+            "GET /analytics/summary 200": {
+                "name": "GET /analytics/summary 200",
+                "path": "::GET /analytics/summary 200",
+                "id": "36e7128b12a4395ec9f66106484c0bae",
+                "passes": 2578,
+                "fails": 0
+            }
+        },
+        "name": ""
+    },
+    "metrics": {
+        "http_req_tls_handshaking": {
+            "p(99)": 0,
+            "max": 0,
+            "avg": 0,
+            "min": 0,
+            "med": 0,
+            "p(90)": 0,
+            "p(95)": 0
+        },
+        "checks": {
+            "passes": 25820,
+            "fails": 0,
+            "thresholds": {
+                "rate>0.99": false
+            },
+            "value": 1
+        },
+        "data_received": {
+            "count": 18903972,
+            "rate": 79483.58232514773
+        },
+        "http_req_waiting": {
+            "min": 1.04,
+            "med": 5.095,
+            "p(90)": 12.8571,
+            "p(95)": 16.80005,
+            "p(99)": 25.528599999999987,
+            "max": 131.236,
+            "avg": 6.804355139103619
+        },
+        "data_sent": {
+            "count": 10978320,
+            "rate": 46159.41038802934
+        },
+        "http_req_sending": {
+            "p(90)": 0.023,
+            "p(95)": 0.028,
+            "p(99)": 0.048,
+            "max": 4.739,
+            "avg": 0.015203902627510512,
+            "min": 0.002,
+            "med": 0.012
+        },
+        "http_req_failed": {
+            "passes": 0,
+            "fails": 25880,
+            "value": 0
+        },
+        "http_reqs": {
+            "count": 25880,
+            "rate": 108.81496812282748
+        },
+        "http_req_connecting": {
+            "p(90)": 0,
+            "p(95)": 0,
+            "p(99)": 0,
+            "max": 0.731,
+            "avg": 0.00037175425038639886,
+            "min": 0,
+            "med": 0
+        },
+        "http_req_receiving": {
+            "p(99)": 0.67,
+            "max": 5.376,
+            "avg": 0.09738265069551749,
+            "min": 0.012,
+            "med": 0.061,
+            "p(90)": 0.174,
+            "p(95)": 0.276
+        },
+        "vus": {
+            "value": 2,
+            "min": 0,
+            "max": 20
+        },
+        "http_req_duration{type:daily}": {
+            "p(90)": 12.9601,
+            "p(95)": 16.89034999999999,
+            "p(99)": 25.40742999999998,
+            "max": 131.371,
+            "avg": 6.8696474786657,
+            "min": 1.589,
+            "med": 5.191,
+            "thresholds": {
+                "p(95)<200": false
+            }
+        },
+        "http_req_blocked": {
+            "avg": 0.004402897990726178,
+            "min": 0,
+            "med": 0.003,
+            "p(90)": 0.006,
+            "p(95)": 0.008,
+            "p(99)": 0.015,
+            "max": 0.914
+        },
+        "iterations": {
+            "count": 2578,
+            "rate": 10.839450843147189
+        },
+        "vus_max": {
+            "value": 20,
+            "min": 20,
+            "max": 20
+        },
+        "http_req_duration": {
+            "avg": 6.916941692426643,
+            "min": 1.093,
+            "med": 5.189,
+            "p(90)": 12.997400000000003,
+            "p(95)": 16.961,
+            "p(99)": 25.87702999999999,
+            "max": 131.371
+        },
+        "http_req_failed{type:daily}": {
+            "passes": 0,
+            "fails": 25780,
+            "thresholds": {
+                "rate<0.01": false
+            },
+            "value": 0
+        },
+        "http_req_duration{expected_response:true}": {
+            "med": 5.189,
+            "p(90)": 12.997400000000003,
+            "p(95)": 16.961,
+            "p(99)": 25.87702999999999,
+            "max": 131.371,
+            "avg": 6.916941692426643,
+            "min": 1.093
+        },
+        "iteration_duration": {
+            "avg": 1574.1560556795962,
+            "min": 1040.836125,
+            "med": 1582.831833,
+            "p(90)": 1963.9412207,
+            "p(95)": 2019.06178755,
+            "p(99)": 2089.72258393,
+            "max": 2198.586792
+        }
+    },
+    "setup_data": {
+        "users": [
+            {
+                "email": "k6.1796936434402.0@focusflow.vn",
+                "token": "<redacted-dev-test-jwt>"
+            },
+            {
+                "email": "k6.1796936434402.1@focusflow.vn",
+                "token": "<redacted-dev-test-jwt>"
+            },
+            {
+                "token": "<redacted-dev-test-jwt>",
+                "email": "k6.1796936434402.2@focusflow.vn"
+            },
+            {
+                "email": "k6.1796936434402.3@focusflow.vn",
+                "token": "<redacted-dev-test-jwt>"
+            },
+            {
+                "email": "k6.1796936434402.4@focusflow.vn",
+                "token": "<redacted-dev-test-jwt>"
+            },
+            {
+                "token": "<redacted-dev-test-jwt>",
+                "email": "k6.1796936434402.5@focusflow.vn"
+            },
+            {
+                "email": "k6.1796936434402.6@focusflow.vn",
+                "token": "<redacted-dev-test-jwt>"
+            },
+            {
+                "email": "k6.1796936434402.7@focusflow.vn",
+                "token": "<redacted-dev-test-jwt>"
+            },
+            {
+                "email": "k6.1796936434402.8@focusflow.vn",
+                "token": "<redacted-dev-test-jwt>"
+            },
+            {
+                "email": "k6.1796936434402.9@focusflow.vn",
+                "token": "<redacted-dev-test-jwt>"
+            },
+            {
+                "email": "k6.1796936434402.10@focusflow.vn",
+                "token": "<redacted-dev-test-jwt>"
+            },
+            {
+                "email": "k6.1796936434402.11@focusflow.vn",
+                "token": "<redacted-dev-test-jwt>"
+            },
+            {
+                "email": "k6.1796936434402.12@focusflow.vn",
+                "token": "<redacted-dev-test-jwt>"
+            },
+            {
+                "email": "k6.1796936434402.13@focusflow.vn",
+                "token": "<redacted-dev-test-jwt>"
+            },
+            {
+                "email": "k6.1796936434402.14@focusflow.vn",
+                "token": "<redacted-dev-test-jwt>"
+            },
+            {
+                "email": "k6.1796936434402.15@focusflow.vn",
+                "token": "<redacted-dev-test-jwt>"
+            },
+            {
+                "email": "k6.1796936434402.16@focusflow.vn",
+                "token": "<redacted-dev-test-jwt>"
+            },
+            {
+                "email": "k6.1796936434402.17@focusflow.vn",
+                "token": "<redacted-dev-test-jwt>"
+            },
+            {
+                "email": "k6.1796936434402.18@focusflow.vn",
+                "token": "<redacted-dev-test-jwt>"
+            },
+            {
+                "email": "k6.1796936434402.19@focusflow.vn",
+                "token": "<redacted-dev-test-jwt>"
+            }
+        ]
+    }
+}
