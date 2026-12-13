@@ -110,6 +110,10 @@ jobs:
           EMAIL_USER: ${{ secrets.EMAIL_USER }}
           EMAIL_PASS: ${{ secrets.EMAIL_PASS }}
           EMBEDDING_API_KEY: ${{ secrets.EMBEDDING_API_KEY }}
+          EMBEDDING_PROVIDER: ${{ vars.EMBEDDING_PROVIDER }}
+          EMBEDDING_BASE_URL: ${{ vars.EMBEDDING_BASE_URL }}
+          EMBEDDING_MODEL: ${{ vars.EMBEDDING_MODEL }}
+          EMBEDDING_DIMENSIONS: ${{ vars.EMBEDDING_DIMENSIONS }}
           BILLING_RELEASE_MODE: ${{ vars.BILLING_RELEASE_MODE || 'FREE_BETA' }}
           BILLING_ENABLED_METHODS: ${{ vars.BILLING_ENABLED_METHODS }}
           APP_PUBLIC_API_URL: ${{ vars.APP_PUBLIC_API_URL }}
@@ -148,6 +152,10 @@ jobs:
               'EMAIL_USER',
               'EMAIL_PASS',
               'EMBEDDING_API_KEY',
+              'EMBEDDING_PROVIDER',
+              'EMBEDDING_BASE_URL',
+              'EMBEDDING_MODEL',
+              'EMBEDDING_DIMENSIONS',
               'BILLING_RELEASE_MODE',
               'BILLING_ENABLED_METHODS',
               'APP_PUBLIC_API_URL',
