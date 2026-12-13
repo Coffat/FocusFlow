@@ -21,8 +21,6 @@ describe('AuthService (Angular 21 Signals & HttpOnly Cookie Auth)', () => {
   };
 
   const mockBackendAuthResponse = {
-    access_token: 'server-issued-jwt',
-    token_type: 'bearer',
     expires_in: 900,
     user: {
       id: 'user-login-1',

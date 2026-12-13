@@ -86,7 +86,6 @@ export class AuthService {
 
   private mapLoginResponse(response: BackendAuthResponse): LoginResponse {
     return {
-      tokenType: response.token_type,
       expiresIn: response.expires_in,
       user: this.mapBackendUser(response.user),
     };

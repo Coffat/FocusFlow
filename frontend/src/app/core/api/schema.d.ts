@@ -4705,15 +4705,11 @@ export interface components {
              */
             remember_me: boolean;
         };
-        /** LoginResponseSchema */
+        /**
+         * LoginResponseSchema
+         * @description Authenticated session; tokens are delivered only as HttpOnly cookies.
+         */
         LoginResponseSchema: {
-            /** Access Token */
-            access_token: string;
-            /**
-             * Token Type
-             * @default bearer
-             */
-            token_type: string;
             /**
              * Expires In
              * @default 900

@@ -64,7 +64,8 @@ async def test_otp_registration_and_password_reset_workflow() -> None:
         )
         assert good_verify.status_code == 201, good_verify.text
         verify_data = good_verify.json()
-        assert "access_token" in verify_data
+        assert "access_token" not in verify_data  # DEF-T02: cookie only
+        assert good_verify.cookies.get("access_token")
         assert verify_data["user"]["email"] == email
         pre_reset_refresh_token = good_verify.cookies.get("refresh_token")
         assert pre_reset_refresh_token is not None
@@ -122,4 +123,5 @@ async def test_otp_registration_and_password_reset_workflow() -> None:
             json={"email": email, "password": new_password, "remember_me": True},
         )
         assert new_login.status_code == 200
-        assert "access_token" in new_login.json()
+        assert "access_token" not in new_login.json()
+        assert new_login.cookies.get("access_token")
