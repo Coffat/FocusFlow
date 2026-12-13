@@ -1,6 +1,6 @@
 # Vận hành staging Azure
 
-Trạng thái: tài liệu cho cấu hình trong repo; **chưa có staging được nghiệm thu**. Người thứ hai chưa thử dựng lại. Ghi ngày, người thử, SHA, domain, run ID và kết quả vào cuối file sau khi thực hiện thật.
+Trạng thái: **đã triển khai và nghiệm thu đợt 1** trên Azure VM `65.52.181.197` (`focusflow.coftech.dev`, ngày `2026-12-13`, SHA `6be66004fce3`). Còn chờ bật lại Cloudflare Proxied, kiểm thử UI đăng ký OTP / Google Calendar trên trình duyệt và cài UptimeRobot (H6). Ghi thêm nhật ký khi người thứ hai diễn tập độc lập.
 
 ## Topology và chuẩn bị
 
@@ -100,4 +100,8 @@ Deallocate vẫn có thể tính phí disk/public IP. Không xóa volumes. Theo 
 
 ## Nhật ký diễn tập
 
-Chưa diễn tập độc lập. Chờ thành viên thứ hai ghi người thử, SHA, domain, ngày, kết quả deploy/rollback/restore, run ID và vấn đề phát hiện.
+| Ngày (UTC) | Người thực hiện | Domain | SHA / Tag | Run ID (Quality / Deploy) | Kết quả |
+|---|---|---|---|---|---|
+| 2026-12-13 | Agent + Owner | `focusflow.coftech.dev` | `6be66004fce3` (`sha-6be66004fce3`) | `49086272395` / `49086786423` | **Deploy CD**: pass (`1m39s`, 4 container healthy, `/api/health` + `/api/v1/auth/config` + `/` trả HTTP 200, TLS Let's Encrypt hợp lệ). **AI/Embedding**: CobHub `gemini-4-hydrogen-low` HTTP 200 và local `google/embeddinggemma-300m` (`768` dims) qua Cloudflare Tunnel đạt từ container backend. **Backup/Restore**: dump `161637 B`, SHA-256 verified, restore vào `focusflow_restore_check` RTO `1424 ms` (`38` bảng public, `26` triggers, Alembic `0023_remove_mock_constraints`). **Rollback drill**: `deploy.sh sha-51aecf250579` → `rollback.sh` về `sha-6be66004fce3` thành công, `/api/health` healthy. Lưu ý còn cần: bật Cloudflare Proxied + `Full (strict)` + WAF IP allowlist cho 2 tunnel, test UI OTP/Google Calendar thật, setup UptimeRobot và duyệt `DROP DATABASE focusflow_restore_check`. |
+
+Chờ thành viên thứ hai diễn tập độc lập (dựng lại / verify từ đầu) để bổ sung bản ghi tiếp theo.
