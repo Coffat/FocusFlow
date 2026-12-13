@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
+from typing import Literal
 from uuid import UUID
 
 import structlog
@@ -26,6 +27,7 @@ from src.account.application.use_cases.billing import (
     FREE_MAX_ACTIVE_ROADMAPS,
     FREE_MONTHLY_AI_QUOTA,
     PREMIUM_MONTHLY_AI_QUOTA,
+    build_payment_failed_event,
     infer_plan_code,
     to_transaction_dto,
 )
@@ -79,9 +81,11 @@ class ExpirePendingPaymentsUseCase:
         *,
         payment_repo: PaymentTransactionRepositoryPort,
         uow: AsyncUnitOfWork,
+        outbox_repo: OutboxRepositoryPort | None = None,
     ) -> None:
         self._payment_repo = payment_repo
         self._uow = uow
+        self._outbox_repo = outbox_repo
 
     async def execute(self, *, now: datetime | None = None, limit: int = 200) -> int:
         effective_now = now or datetime.now(UTC)
@@ -90,6 +94,17 @@ class ExpirePendingPaymentsUseCase:
                 now=effective_now,
                 limit=limit,
             )
+            if expired and self._outbox_repo is not None:
+                await self._outbox_repo.add_events(
+                    [
+                        build_payment_failed_event(
+                            rec,
+                            status="EXPIRED",
+                            failure_reason="Giao dịch đã hết hạn thanh toán sau 15 phút.",
+                        )
+                        for rec in expired
+                    ]
+                )
             await self._uow.commit()
         return len(expired)
 
@@ -334,11 +349,13 @@ class AdminGatewayReconcileUseCase:
         gateway_registry: PaymentGatewayRegistryPort,
         settle_use_case: AdminReconcilePaymentUseCase,
         uow: AsyncUnitOfWork,
+        outbox_repo: OutboxRepositoryPort | None = None,
     ) -> None:
         self._payment_repo = payment_repo
         self._gateway_registry = gateway_registry
         self._settle = settle_use_case
         self._uow = uow
+        self._outbox_repo = outbox_repo
 
     async def execute(
         self,
@@ -395,17 +412,35 @@ class AdminGatewayReconcileUseCase:
             async with self._uow:
                 locked = await self._payment_repo.find_by_id_for_update(transaction_id)
                 if locked is not None and locked.status == "PENDING":
+                    failed_status: Literal["FAILED", "CANCELLED", "EXPIRED"]
+                    failure_reason: str | None
                     if gw.status == "FAILED":
                         updated = await self._payment_repo.mark_failed(
                             locked.id, failure_reason=gw.message, now=effective_now
                         )
+                        failed_status = "FAILED"
+                        failure_reason = gw.message
                     elif gw.status == "CANCELLED":
                         updated = await self._payment_repo.mark_cancelled(
                             locked.id, reason=request.reason, now=effective_now
                         )
+                        failed_status = "CANCELLED"
+                        failure_reason = request.reason
                     else:
                         updated = await self._payment_repo.mark_expired(
                             locked.id, now=effective_now
+                        )
+                        failed_status = "EXPIRED"
+                        failure_reason = gw.message or "Giao dịch đã hết hạn thanh toán."
+                    if updated is not None and self._outbox_repo is not None:
+                        await self._outbox_repo.add_events(
+                            [
+                                build_payment_failed_event(
+                                    updated,
+                                    status=failed_status,
+                                    failure_reason=failure_reason,
+                                )
+                            ]
                         )
                     await self._uow.commit()
             if updated is not None:

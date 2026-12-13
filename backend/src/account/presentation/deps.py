@@ -192,7 +192,11 @@ from src.account.infrastructure.security.google_auth_service import (
 from src.account.infrastructure.security.jwt_token_provider import (
     JwtTokenProvider,
 )
-from src.account.presentation.tasks import dispatch_otp_email
+from src.account.presentation.tasks import (
+    dispatch_otp_email,
+    dispatch_password_changed_email,
+    dispatch_welcome_email,
+)
 from src.account.public_api import LearnerProfileQueryPort, QuotaFacadePort
 from src.execution.public_api import (
     ExecutionDashboardQueryPort,
@@ -240,6 +244,21 @@ class TaskiqEmailServiceAdapter:
             to_email=to_email,
             overdue_task_titles=overdue_task_titles,
             remaining_reschedule_budget=remaining_reschedule_budget,
+        )
+
+    async def send_welcome_email(self, to_email: str, full_name: str) -> None:
+        await dispatch_welcome_email(to_email=to_email, full_name=full_name)
+
+    async def send_password_changed_email(
+        self,
+        to_email: str,
+        full_name: str,
+        changed_at_display: str,
+    ) -> None:
+        await dispatch_password_changed_email(
+            to_email=to_email,
+            full_name=full_name,
+            changed_at_display=changed_at_display,
         )
 
 
@@ -403,6 +422,7 @@ def get_google_auth_use_case(
     token_provider: TokenProviderPort = Depends(get_token_provider),
     refresh_token_repo: RefreshTokenRepositoryPort = Depends(get_refresh_token_repository),
     uow: AsyncUnitOfWork = Depends(get_account_uow),
+    email_service: EmailServicePort = Depends(get_email_service),
 ) -> GoogleAuthUseCase:
     return GoogleAuthUseCase(
         user_repo=user_repo,
@@ -410,6 +430,7 @@ def get_google_auth_use_case(
         token_provider=token_provider,
         refresh_token_repo=refresh_token_repo,
         uow=uow,
+        email_service=email_service,
     )
 
 
@@ -418,12 +439,14 @@ def get_register_use_case(
     token_provider: TokenProviderPort = Depends(get_token_provider),
     refresh_token_repo: RefreshTokenRepositoryPort = Depends(get_refresh_token_repository),
     uow: AsyncUnitOfWork = Depends(get_account_uow),
+    email_service: EmailServicePort = Depends(get_email_service),
 ) -> RegisterUseCase:
     return RegisterUseCase(
         user_repo=user_repo,
         token_provider=token_provider,
         refresh_token_repo=refresh_token_repo,
         uow=uow,
+        email_service=email_service,
     )
 
 
@@ -457,6 +480,7 @@ def get_verify_register_otp_use_case(
     token_provider: TokenProviderPort = Depends(get_token_provider),
     refresh_token_repo: RefreshTokenRepositoryPort = Depends(get_refresh_token_repository),
     uow: AsyncUnitOfWork = Depends(get_account_uow),
+    email_service: EmailServicePort = Depends(get_email_service),
 ) -> VerifyRegisterOtpUseCase:
     return VerifyRegisterOtpUseCase(
         user_repo=user_repo,
@@ -464,6 +488,7 @@ def get_verify_register_otp_use_case(
         token_provider=token_provider,
         refresh_token_repo=refresh_token_repo,
         uow=uow,
+        email_service=email_service,
     )
 
 
@@ -494,12 +519,14 @@ def get_confirm_password_reset_use_case(
     otp_repo: OtpRepositoryPort = Depends(get_otp_repository),
     uow: AsyncUnitOfWork = Depends(get_account_uow),
     refresh_token_repo: RefreshTokenRepositoryPort = Depends(get_refresh_token_repository),
+    email_service: EmailServicePort = Depends(get_email_service),
 ) -> ConfirmPasswordResetUseCase:
     return ConfirmPasswordResetUseCase(
         user_repo=user_repo,
         otp_repo=otp_repo,
         uow=uow,
         refresh_token_repo=refresh_token_repo,
+        email_service=email_service,
     )
 
 
@@ -757,11 +784,13 @@ def get_change_password_use_case(
     user_repo: UserRepositoryPort = Depends(get_user_repository),
     uow: AsyncUnitOfWork = Depends(get_account_uow),
     refresh_token_repo: RefreshTokenRepositoryPort = Depends(get_refresh_token_repository),
+    email_service: EmailServicePort = Depends(get_email_service),
 ) -> ChangePasswordUseCase:
     return ChangePasswordUseCase(
         user_repo=user_repo,
         uow=uow,
         refresh_token_repo=refresh_token_repo,
+        email_service=email_service,
     )
 
 
@@ -947,12 +976,14 @@ def get_get_billing_transaction_use_case(
 def get_cancel_billing_transaction_use_case(
     payment_repo: PaymentTransactionRepositoryPort = Depends(get_payment_transaction_repository),
     gateway_registry: PaymentGatewayRegistryPort = Depends(get_payment_gateway_registry),
+    outbox_repo: OutboxRepositoryPort = Depends(get_account_outbox_repository),
     uow: AsyncUnitOfWork = Depends(get_account_uow),
 ) -> CancelBillingTransactionUseCase:
     return CancelBillingTransactionUseCase(
         payment_repo=payment_repo,
         gateway_registry=gateway_registry,
         uow=uow,
+        outbox_repo=outbox_repo,
     )
 
 
@@ -972,9 +1003,14 @@ def get_settle_payment_transaction_use_case(
 
 def get_expire_pending_payments_use_case(
     payment_repo: PaymentTransactionRepositoryPort = Depends(get_payment_transaction_repository),
+    outbox_repo: OutboxRepositoryPort = Depends(get_account_outbox_repository),
     uow: AsyncUnitOfWork = Depends(get_account_uow),
 ) -> ExpirePendingPaymentsUseCase:
-    return ExpirePendingPaymentsUseCase(payment_repo=payment_repo, uow=uow)
+    return ExpirePendingPaymentsUseCase(
+        payment_repo=payment_repo,
+        outbox_repo=outbox_repo,
+        uow=uow,
+    )
 
 
 def get_reset_monthly_ai_quota_use_case(
@@ -1015,6 +1051,7 @@ def get_admin_gateway_reconcile_use_case(
         settle_use_case=AdminReconcilePaymentUseCase(
             payment_repo=payment_repo, user_repo=user_repo, outbox_repo=outbox_repo, uow=uow
         ),
+        outbox_repo=outbox_repo,
         uow=uow,
     )
 
