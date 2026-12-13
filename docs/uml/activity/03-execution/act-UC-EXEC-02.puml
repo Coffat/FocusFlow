@@ -1,0 +1,52 @@
+@startuml act-UC-EXEC-02
+!include ../../_style/focusflow.iuml
+title UC-EXEC-02 — Dời lịch công việc thủ công
+|Người học|
+start
+:Chọn Task (hoặc Task trong Backlog);
+|Hệ thống FocusFlow|
+if (Task STALLED (reschedule_count ≥ 3)?) then (có)
+  :Khóa dời tự do, đưa ra 3 lựa chọn;
+  |Người học|
+  if (Chọn?) then (Chia nhỏ bằng AI)
+    :<<extend>> UC-EXEC-06;
+    stop
+  elseif () then (Đưa về Backlog)
+    |Hệ thống FocusFlow|
+    :scheduled_date = NULL, xếp hạng hàng đợi;
+    stop
+  else (Cam kết ngày mới)
+    |Người học|
+    :Chọn ngày + khung giờ, cam kết phiên ≥ 15 phút;
+  endif
+else (không)
+  |Người học|
+  if (Hành động?) then (Đưa về Backlog)
+    |Hệ thống FocusFlow|
+    :scheduled_date = NULL, xếp hạng hàng đợi;
+    stop
+  else (Chọn ngày mới)
+    |Người học|
+    :Chọn ngày mới, tùy chọn ghi nguyên nhân;
+  endif
+endif
+|Hệ thống FocusFlow|
+:<<include>> UC-PLAN-09 Kiểm định lịch học;
+if (Kết quả?) then (FAIL)
+  :Giữ ngày cũ, hiển thị lý do vi phạm;
+  stop
+elseif () then (Soft Overflow)
+  |Người học|
+  if (Xác nhận tràn giờ?) then (không)
+    stop
+  else (có)
+  endif
+else (PASS)
+endif
+|Hệ thống FocusFlow|
+:Cập nhật scheduled_date;
+:Ghi ScheduleChangeLog (MANUAL_EDIT, nguyên nhân);
+|Người học|
+:Xem lịch đã cập nhật;
+stop
+@enduml

@@ -1,0 +1,34 @@
+@startuml seq-UC-ADAPT-02
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-ADAPT-02 — Tiếp tục lộ trình
+actor "Người học" as A
+boundary "Chi tiết lộ trình" as UI
+control "Taskiq Scheduler\n(TimeEvent)" as T
+control "ResumeRoadmapUseCase" as UC
+entity "Roadmap" as R
+control "DominoShift\nEngine" as D
+control "ScheduleValidator\n(UC-PLAN-09)" as V
+alt Người học chủ động
+  A -> UI : "Tiếp tục"
+  UI -> UC : POST roadmaps/{id}/resume
+else hết ngày B
+  T -> UC : autoResumeExpired()
+end
+UC -> R : load — PAUSED; đếm ACTIVE so trần gói
+alt đạt trần
+  UC --> UI : 409 giữ PAUSED
+else
+  UC -> UC : xác định EARLY / ON_TIME / LATE_RESUME
+  UC -> D : shift theo chế độ (giữ thứ tự)
+  UC -> V : validate
+  alt FAIL
+    UC --> UI : 422 giữ PAUSED
+  else PASS
+    UC -> R : resume() → ACTIVE, đóng PauseRecord,\ncập nhật ngày Task, ScheduleChange
+    UC -> UC : commit + thông báo
+    UC --> UI : 200 lịch đã căn chỉnh
+  end
+end
+@enduml

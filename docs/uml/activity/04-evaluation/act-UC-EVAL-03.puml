@@ -1,0 +1,24 @@
+@startuml act-UC-EVAL-03
+!include ../../_style/focusflow.iuml
+title UC-EVAL-03 — Lên lịch ôn tập khái niệm (<<extend>> UC-EVAL-02)
+|Người học|
+start
+:Chọn "Lên lịch ôn" cho một khái niệm;
+|Hệ thống FocusFlow|
+if (Khái niệm NEEDS_REVIEW hoặc đến hạn ôn,\nlộ trình ACTIVE?) then (không)
+  :Từ chối;
+  stop
+else (có)
+endif
+:Bộ lập lịch tất định tìm khung giờ trống\nsớm nhất cho buổi ôn 20 phút;
+if (Tìm được khung giờ?) then (không)
+  :Đề nghị tăng thời gian rảnh\nhoặc chọn ngày thủ công;
+  stop
+else (có)
+endif
+:Tạo ScheduleProposal (DRAFT, REVISION_INSERT)\n— không chiếm chỗ bản nháp thông thường;
+|Người học|
+:Xem bản nháp;
+:Áp dụng qua UC-PLAN-05 (chế độ INCREMENTAL);
+stop
+@enduml

@@ -1,0 +1,38 @@
+@startuml seq-UC-EXEC-10
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-EXEC-10 — Xuất lịch học sang ứng dụng lịch
+actor "Người học" as A
+boundary "Trang đồng bộ lịch" as UI
+control "CalendarExportUseCase" as UC
+entity "WebCalToken" as W
+control "Planning Query Port\n(Official Schedule)" as PP
+participant "Ứng dụng lịch\n<<system>>" as Cal
+alt tải tệp .ics
+  A -> UI : "Tải .ics"
+  UI -> UC : GET export.ics
+  UC -> PP : block chính thức (không Proposal / Backlog)
+  UC --> UI : text/calendar (RFC 5545)
+else tạo / đặt lại WebCal
+  A -> UI : "Tạo liên kết" / "Đặt lại" (đã xác nhận)
+  UI -> UC : POST webcal/rotate
+  UC -> W : thu hồi token cũ (nếu có)
+  UC -> UC : sinh 32 byte CSPRNG
+  UC -> W : lưu SHA-256, isActive
+  UC -> UC : commit
+  UC --> UI : URL đầy đủ (hiển thị một lần)
+  A -> Cal : thêm URL
+end
+loop định kỳ
+  Cal -> UC : GET feeds/{token}.ics
+  UC -> W : tìm theo sha256(token)
+  alt không tồn tại / đã thu hồi
+    UC --> Cal : 404
+  else hợp lệ
+    UC -> PP : block chính thức
+    UC --> Cal : .ics
+  end
+end
+note over UC : Token không ghi vào access log
+@enduml

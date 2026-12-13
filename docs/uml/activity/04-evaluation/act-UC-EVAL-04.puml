@@ -1,0 +1,35 @@
+@startuml act-UC-EVAL-04
+!include ../../_style/focusflow.iuml
+title UC-EVAL-04 — Thực hiện đánh giá cuối tuần
+|Người học|
+start
+:Mở "Đánh giá tuần";
+|Hệ thống FocusFlow|
+:Tính số liệu tuần (tất định, theo múi giờ\nvà phạm vi lộ trình), xu hướng ±10%, điểm nghẽn;
+:Chấm cam kết tuần trước (AUTO_MET / AUTO_MISSED);
+:Hiển thị số liệu và 2–3 câu hỏi phản tư;
+|Người học|
+:Trả lời phản tư;
+|Hệ thống FocusFlow|
+if (Còn hạn ngạch?) then (có)
+  :Giữ chỗ hạn ngạch;
+  |Nhà cung cấp LLM|
+  :Diễn đạt nhận xét từ số liệu đã tính;
+  |Hệ thống FocusFlow|
+  if (Phản hồi hợp lệ và không mâu thuẫn số liệu?) then (có)
+    :Dùng nhận xét AI, chốt hạn ngạch;
+  else (không)
+    :Giải phóng giữ chỗ nếu lỗi;\nthay bằng văn bản tất định;
+  endif
+else (không)
+  :Dùng văn bản tất định;
+endif
+:Hiển thị nhận xét, điểm nghẽn;
+|Người học|
+:Chọn tối đa 2 cam kết đo được cho tuần mới;
+|Hệ thống FocusFlow|
+:Lưu AIReview (WEEKLY);
+:Ghi outbox WeeklyReviewCompleted\n(cập nhật bộ nhớ người học);
+note right: Không thay đổi lịch / lộ trình (BUSR-12)
+stop
+@enduml
