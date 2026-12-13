@@ -1,0 +1,43 @@
+@startuml seq-UC-PLAN-10
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-PLAN-10 — Quản lý công việc học tập
+actor "Người học" as A
+boundary "Danh sách Task" as UI
+control "ManageTaskUseCase" as UC
+entity "Task / TaskDependency" as T
+control "ScheduleValidator\n(UC-PLAN-09)" as V
+entity "ScheduleChangeLog" as Lg
+alt thêm / sửa Task
+  A -> UI : tên, mô tả, 15–240', ngày, khái niệm
+  UI -> UC : POST | PATCH tasks/{id}
+  UC -> V : validate(Task thay đổi)
+  alt FAIL
+    UC --> UI : 422 vi phạm
+  else PASS
+    UC -> T : create() | update()
+    opt đổi ngày
+      UC -> Lg ** : MANUAL_EDIT
+    end
+    UC -> UC : commit
+    UC --> UI : 200
+  end
+else thêm tiên quyết A → B
+  A -> UI : chọn Task tiền đề
+  UI -> UC : POST tasks/{B}/dependencies(A)
+  UC -> T : kiểm tra chu trình, ngày B ≥ ngày A
+  alt vi phạm
+    UC --> UI : 422 ERR_CYCLIC_DEPENDENCY | ERR_DAG_VIOLATION
+  else
+    UC -> T : addDependency(A, B)
+    UC -> UC : commit
+    UC --> UI : 201
+  end
+else xóa tiên quyết / hủy Task
+  UI -> UC : DELETE dependencies/{A} | DELETE tasks/{id}
+  UC -> T : removeDependency() | cancel() (scheduled_date = NULL)
+  UC -> UC : commit
+  UC --> UI : 200
+end
+@enduml

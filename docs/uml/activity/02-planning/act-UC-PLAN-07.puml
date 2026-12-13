@@ -1,0 +1,27 @@
+@startuml act-UC-PLAN-07
+!include ../../_style/focusflow.iuml
+title UC-PLAN-07 — Tạo lộ trình thủ công
+|Người học|
+start
+:Nhập tên mục tiêu, ngày mục tiêu;
+|Hệ thống FocusFlow|
+if (Đã đạt trần lộ trình ACTIVE?) then (có)
+  :Từ chối, gợi ý lưu trữ hoặc nâng cấp;
+  stop
+else (không)
+endif
+|Người học|
+repeat
+  :Tạo Milestone;
+  :Thêm Task (15–240 phút, ngày học\nhoặc Backlog, phụ thuộc);
+  :Chọn "Lưu và kích hoạt";
+  |Hệ thống FocusFlow|
+  :<<include>> UC-PLAN-09 Kiểm định lịch học;
+  backward:Hiển thị vi phạm theo ngày / Task;
+repeat while (Kết quả FAIL?) is (có) not (không)
+:Lưu Roadmap, Milestones, Tasks,\nOfficialSchedule (một giao dịch);
+:Roadmap → ACTIVE (không dùng hạn ngạch AI);
+|Người học|
+:Xem lịch học chính thức;
+stop
+@enduml

@@ -1,0 +1,20 @@
+@startuml act-UC-ACC-05
+!include ../../_style/focusflow.iuml
+title UC-ACC-05 — Cập nhật hồ sơ cá nhân
+|Người học|
+start
+:Mở trang Hồ sơ;
+|Hệ thống FocusFlow|
+:Hiển thị họ tên, múi giờ,\ntùy chọn thông báo, cấu hình đồng hồ học;
+|Người học|
+repeat
+  :Chỉnh sửa và chọn "Lưu";
+  |Hệ thống FocusFlow|
+  backward:Hiển thị lỗi cụ thể;
+repeat while (Họ tên 2–100 ký tự và múi giờ IANA hợp lệ?) is (không) not (có)
+:Lưu hồ sơ;
+:Áp dụng múi giờ mới cho ranh giới ngày\n(hiển thị lịch, quét quá hạn 00:05);
+|Người học|
+:Nhận xác nhận;
+stop
+@enduml

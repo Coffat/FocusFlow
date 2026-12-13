@@ -1,0 +1,23 @@
+@startuml act-UC-ACC-04
+!include ../../_style/focusflow.iuml
+title UC-ACC-04 — Đổi mật khẩu
+|Người dùng đã đăng ký|
+start
+:Nhập mật khẩu hiện tại và mật khẩu mới;
+|Hệ thống FocusFlow|
+if (Mật khẩu hiện tại đúng?) then (không)
+  :Từ chối;
+  stop
+else (có)
+endif
+if (Mật khẩu mới đạt chuẩn và khác mật khẩu cũ?) then (không)
+  :Hiển thị tiêu chí chưa đạt;
+  stop
+else (có)
+endif
+:Lưu mật khẩu mới (Argon2id);
+:Thu hồi các phiên khác, ghi audit;
+|Người dùng đã đăng ký|
+:Nhận xác nhận thành công;
+stop
+@enduml

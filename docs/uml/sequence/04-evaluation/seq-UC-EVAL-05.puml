@@ -1,0 +1,32 @@
+@startuml seq-UC-EVAL-05
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-EVAL-05 — Xem đánh giá học tập tháng
+actor "Người học" as A
+boundary "Đánh giá tháng" as UI
+control "MonthlyReviewUseCase" as UC
+entity "LearningReview" as R
+control "AI Harness Runtime" as H
+participant "Nhà cung cấp LLM\n<<system>>" as L
+A -> UI : mở đánh giá tháng
+UI -> UC : GET monthly-reviews
+UC -> R : tìm MONTHLY của kỳ
+alt đã tồn tại
+  UC --> UI : bản đã lưu
+else chưa có
+  A -> UI : "Tạo đánh giá"
+  UI -> UC : POST monthly-reviews/generate-jobs
+  UC -> UC : số liệu tháng (so tháng trước, giữ cam kết,\nProve đạt/tổng, khái niệm PROFICIENT/MASTERED)
+  UC -> H : run(monthly-review)
+  H -> L : prompt
+  alt lỗi
+    H -> H : RELEASE, dùng văn bản tất định
+  else
+    L --> H : nhận xét
+    H -> H : COMMIT
+  end
+  UC -> R ** : MONTHLY
+  UC -->> UI : SSE completed
+end
+@enduml

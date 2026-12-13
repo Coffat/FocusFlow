@@ -1,0 +1,33 @@
+@startuml seq-UC-EXEC-08
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-EXEC-08 — Kết nối Google Calendar
+actor "Người học" as A
+boundary "Trang đồng bộ lịch" as UI
+control "CalendarConnectionUseCase" as UC
+entity "CalendarConnection" as C
+participant "Google Calendar\n<<system>>" as G
+A -> UI : "Kết nối Google Calendar"
+UI -> UC : GET calendar/google/authorize
+UC --> UI : URL OAuth (state chống CSRF)
+UI -> G : chuyển hướng tới màn hình cấp quyền
+A -> G : đồng ý / từ chối
+G -> UC : GET google/callback(code, state)
+alt từ chối / state không khớp
+  UC --> UI : không kết nối được
+else hợp lệ
+  UC -> G : đổi code lấy token
+  G --> UC : access + refresh token
+  UC -> C ** : ACTIVE, refresh token mã hóa Fernet
+  UC -> G : đăng ký kênh watch (push)
+  UC -> UC : commit + enqueue đồng bộ lần đầu
+  UC --> UI : chuyển về "Đã kết nối"
+end
+== Ngắt kết nối ==
+A -> UI : "Ngắt kết nối"
+UI -> UC : POST calendar/disconnect
+UC -> G : thu hồi token, dừng kênh
+UC -> C : delete
+UC --> UI : 200
+@enduml

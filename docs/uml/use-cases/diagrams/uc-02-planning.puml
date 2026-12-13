@@ -1,0 +1,54 @@
+@startuml uc-02-planning
+!include ../../_style/focusflow.iuml
+title P2 — Lập kế hoạch lộ trình
+left to right direction
+
+actor "Người học" as Learner
+actor "Nhà cung cấp LLM\n<<system>>" as LLM
+
+rectangle "Hệ thống FocusFlow — Lập kế hoạch lộ trình" {
+  usecase "UC-PLAN-01\nTạo mục tiêu học tập" as P01
+  usecase "UC-PLAN-02\nNạp tài liệu học tập" as P02
+  usecase "UC-PLAN-03\nSinh cột mốc lộ trình bằng AI" as P03
+  usecase "UC-PLAN-04\nTạo đề xuất lịch học bằng AI\n--\nextension points:\nCấu hình kịch bản" as P04
+  usecase "UC-PLAN-06\nMô phỏng kịch bản What-if" as P06
+  usecase "UC-PLAN-05\nÁp dụng đề xuất lịch học" as P05
+  usecase "UC-PLAN-07\nTạo lộ trình thủ công" as P07
+  usecase "UC-PLAN-08\nQuản lý lộ trình" as P08
+  usecase "UC-PLAN-10\nQuản lý công việc học tập" as P10
+  usecase "UC-PLAN-09\nKiểm định lịch học" as P09 <<subfunction>>
+}
+
+Learner -- P01
+Learner -- P02
+Learner -- P03
+Learner -- P04
+Learner -- P06
+Learner -- P05
+Learner -- P07
+Learner -- P08
+Learner -- P10
+
+P01 -- LLM
+P02 -- LLM
+P03 -- LLM
+P04 -- LLM
+P06 -- LLM
+
+P06 .> P04 : <<extend>>
+P04 ..> P09 : <<include>>
+P05 ..> P09 : <<include>>
+P07 ..> P09 : <<include>>
+P10 ..> P09 : <<include>>
+
+note right of P06
+  Điều kiện: Người học chọn
+  "Mô phỏng What-if"
+end note
+note bottom of P09
+  Subfunction dùng chung, logic tất định:
+  thời gian rảnh, Soft Overflow, trùng lịch,
+  DAG, trần lộ trình. Cũng được include bởi
+  UC-EXEC-02, UC-ADAPT-01..04.
+end note
+@enduml

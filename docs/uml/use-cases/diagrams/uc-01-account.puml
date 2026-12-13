@@ -1,0 +1,53 @@
+@startuml uc-01-account
+!include ../../_style/focusflow.iuml
+title P1 — Tài khoản & Gói dịch vụ
+left to right direction
+
+actor "Khách" as Guest
+actor "Người dùng\nđã đăng ký" as RegUser
+actor "Người học" as Learner
+Learner -|> RegUser
+
+actor "Dịch vụ email\n<<system>>" as Mail
+actor "Cổng thanh toán\n<<system>>" as Pay
+
+rectangle "Hệ thống FocusFlow — Tài khoản & Gói dịch vụ" {
+  usecase "UC-ACC-01\nĐăng ký tài khoản" as ACC01
+  usecase "UC-ACC-02\nĐăng nhập" as ACC02
+  usecase "UC-ACC-03\nĐặt lại mật khẩu" as ACC03
+  usecase "UC-ACC-04\nĐổi mật khẩu" as ACC04
+  usecase "UC-ACC-05\nCập nhật hồ sơ cá nhân" as ACC05
+  usecase "UC-ACC-06\nCấu hình thời gian rảnh" as ACC06
+  usecase "UC-ACC-07\nQuản lý bộ nhớ người học" as ACC07
+  usecase "UC-ACC-08\nXem thông báo" as ACC08
+  usecase "UC-ACC-09\nXóa tài khoản" as ACC09
+  usecase "UC-ACC-10\nNâng cấp gói Premium" as ACC10
+  usecase "UC-ACC-11\nXử lý kết quả thanh toán" as ACC11
+  usecase "UC-ACC-12 ⏱\nLàm mới hạn ngạch và\nhạ cấp gói hết hạn" as ACC12
+}
+
+Guest -- ACC01
+RegUser -- ACC02
+RegUser -- ACC03
+RegUser -- ACC04
+Learner -- ACC05
+Learner -- ACC06
+Learner -- ACC07
+Learner -- ACC08
+Learner -- ACC09
+Learner -- ACC10
+Learner -- ACC12
+
+ACC01 -- Mail
+ACC03 -- Mail
+ACC10 -- Pay
+Pay -- ACC11 : <<initiates>>\nwebhook
+
+legend right
+  ⏱ = Trigger TimeEvent (không dùng actor "Time").
+  UC-ACC-12: ngày 01 hằng tháng + quét hằng ngày;
+  Người học là actor thụ hưởng.
+  Cổng thanh toán là actor chính của UC-ACC-11 (webhook)
+  và actor phụ của UC-ACC-10.
+endlegend
+@enduml

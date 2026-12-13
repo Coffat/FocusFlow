@@ -1,0 +1,23 @@
+@startuml act-UC-ADM-04
+!include ../../_style/focusflow.iuml
+title UC-ADM-04 — Giám sát vận hành và chất lượng AI
+|Quản trị viên|
+start
+:Mở Dashboard, chọn khoảng thời gian;
+|Hệ thống FocusFlow|
+fork
+  :Tổng hợp người dùng & chuyển đổi FREE/PREMIUM;
+fork again
+  :Tổng hợp tiêu thụ AI (lượt, token,\nđộ trễ, chi phí đã biết / chưa định giá);
+fork again
+  :Tổng hợp giao dịch & doanh thu;
+fork again
+  :Kiểm tra sức khỏe CSDL, hàng đợi,\nnhà cung cấp AI; telemetry chất lượng AI;
+end fork
+if (Có lượt gọi chưa định giá?) then (có)
+  :Gắn nhãn "tổng chi phí chưa đầy đủ";
+else (không)
+endif
+:Hiển thị thẻ chỉ số và biểu đồ (≤ 500 ms);
+stop
+@enduml

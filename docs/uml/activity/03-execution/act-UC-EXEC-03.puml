@@ -1,0 +1,30 @@
+@startuml act-UC-EXEC-03
+!include ../../_style/focusflow.iuml
+title UC-EXEC-03 — Đánh dấu hoàn thành công việc
+|Người học|
+start
+:Tick / bỏ tick một Task;
+|Hệ thống FocusFlow|
+if (Task thuộc Người học và lộ trình chưa kết thúc?) then (không)
+  :Từ chối (404 / chỉ đọc);
+  stop
+else (có)
+endif
+if (Hành động?) then (Tick hoàn thành)
+  :Task → COMPLETED, ghi completed_at,\nreschedule_count = 0;
+  :Cập nhật tiến độ lộ trình;
+  if (100% Task không hủy đã COMPLETED?) then (có)
+    :Roadmap → COMPLETED,\ngiải phóng 1 suất lộ trình;
+    |Người học|
+    :Nhận lời chúc mừng;
+    stop
+  else (không)
+  endif
+else (Bỏ tick)
+  :Task → TODO, xóa completed_at;
+  :Tính lại tiến độ;
+endif
+|Người học|
+:Thấy tiến độ cập nhật;
+stop
+@enduml

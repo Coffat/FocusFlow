@@ -1,0 +1,126 @@
+@startuml domain-03-execution
+!include ../_style/focusflow.iuml
+title Domain Model — Context «execution» (Task, Phiên học, Ghi chú)
+
+class Task <<AggregateRoot>> {
+  roadmapId : RoadmapId «ref planning»
+  milestoneId : MilestoneId «ref planning»
+  conceptId : ConceptId [0..1] «ref planning»
+  title : String
+  description : String
+  estimatedMinutes : Integer
+  scheduledDate : Date [0..1]
+  scheduledStart : Time [0..1]
+  scheduledEnd : Time [0..1]
+  status : TaskStatus
+  taskKind : TaskKind
+  completedAt : DateTime [0..1]
+  rescheduleCount : Integer
+  learningResources : Citation [*]
+  /isOverdue : Boolean
+  /isBlocked : Boolean
+  /isStalled : Boolean
+  /isInBacklog : Boolean
+}
+class TaskDependency {
+  isMandatory : Boolean
+}
+class StudySession <<AggregateRoot>> {
+  userId : UserId «ref account»
+  roadmapId : RoadmapId «ref planning»
+  sessionMode : SessionMode
+  status : SessionStatus
+  startedAt : DateTime
+  lastHeartbeatAt : DateTime
+  endedAt : DateTime [0..1]
+  plannedMinutes : Integer
+  actualMinutes : Integer [0..1]
+  pendingTakeaway : Boolean
+  checkin : DailyCheckin [0..1]
+}
+class DailyCheckin <<ValueObject>> {
+  timeSufficiency : TimeSufficiency
+  perceivedDifficulty : Integer [1..5]
+  focusLevel : Integer [1..5]
+}
+class SessionTask {
+  allocatedMinutes : Integer
+  actualMinutes : Integer [0..1]
+  statusAfterSession : TaskStatus
+}
+class StudyNote {
+  noteType : NoteType
+  content : Text
+  selfConfidence : Integer [1..5] [0..1]
+  aiEvidenceScore : Decimal [1..5] [0..1]
+  alignmentFlag : AlignmentFlag
+  verificationStatus : VerificationStatus
+}
+
+Task "0..1" -- "0..*" Task : parent / micro-step >
+Task "1" -- "0..*" TaskDependency : tiền đề >
+TaskDependency "0..*" -- "1" Task : hậu kế >
+StudySession "1" *-- "1..*" SessionTask
+SessionTask "0..*" -- "1" Task
+StudySession "1" *-- "0..1" DailyCheckin
+StudySession "1" *-- "0..*" StudyNote
+StudyNote "0..*" -- "0..1" Task
+
+enum TaskStatus <<enumeration>> {
+  TODO
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+enum TaskKind <<enumeration>> {
+  LEARNING
+  REVISION
+}
+enum SessionMode <<enumeration>> {
+  STANDARD
+  MVS
+}
+enum SessionStatus <<enumeration>> {
+  IN_PROGRESS
+  COMPLETED
+  PARTIAL_COMPLETED
+  CANCELLED
+}
+enum NoteType <<enumeration>> {
+  SCRATCHPAD
+  TAKEAWAY
+  GENERAL
+}
+enum AlignmentFlag <<enumeration>> {
+  UNCHECKED
+  ALIGNED
+  SUPERFICIAL
+  OFF_TOPIC
+  CONTRADICTORY
+}
+enum VerificationStatus <<enumeration>> {
+  PENDING_PROVE
+  VERIFIED
+  FLAGGED_SHALLOW
+  NEEDS_REVIEW
+}
+enum TimeSufficiency <<enumeration>> {
+  TOO_SHORT
+  JUST_RIGHT
+  TOO_LONG
+}
+
+legend right
+  **Thuộc tính dẫn xuất (tính khi truy vấn, không lưu)**
+  • /isOverdue = status ≠ COMPLETED ∧ scheduledDate < hôm nay (múi giờ Người học)
+  • /isBlocked = ∃ tiền đề chưa COMPLETED
+  • /isStalled = rescheduleCount ≥ 3
+  • /isInBacklog = scheduledDate = NULL ∧ status = TODO
+  **Bất biến**
+  • TaskDependency tạo thành DAG trong cùng Roadmap.
+  • estimatedMinutes: AI 30–120, thủ công 15–240; micro-step ≤ 30.
+  • Phiên kết thúc là bất biến; trạng thái theo OS-01.
+  • TAKEAWAY ≥ 30 ký tự, ≥ 6 từ, trùng đề bài < 85%.
+  • Domino Shift không tăng rescheduleCount.
+endlegend
+@enduml

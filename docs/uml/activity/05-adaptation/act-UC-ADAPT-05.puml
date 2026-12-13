@@ -1,0 +1,24 @@
+@startuml act-UC-ADAPT-05
+!include ../../_style/focusflow.iuml
+title UC-ADAPT-05 — Cảnh báo công việc quá hạn ⏱
+|Hệ thống FocusFlow|
+start
+:TimeEvent: chọn Người học vừa qua 00:05\ntheo múi giờ của họ;
+while (Còn Người học?) is (có)
+  :Tìm Task status ≠ COMPLETED ∧ scheduled_date < hôm nay\nthuộc lộ trình ACTIVE (bỏ qua PAUSED);
+  :Xác định lộ trình DORMANT;
+  if (Có Task quá hạn hoặc lộ trình gián đoạn?) then (có)
+    :Giữ nguyên scheduled_date\n(cờ OVERDUE là dẫn xuất);
+    :Tạo thông báo trong ứng dụng;
+    if (Người học bật email nhắc nhở\nvà hôm nay chưa gửi?) then (có)
+      |Dịch vụ email|
+      :Gửi danh sách Task quá hạn /\ncảnh báo gián đoạn;
+      |Hệ thống FocusFlow|
+      :Ghi nhận đã gửi (lũy đẳng theo ngày);
+    else (không)
+    endif
+  else (không)
+  endif
+endwhile (hết)
+stop
+@enduml

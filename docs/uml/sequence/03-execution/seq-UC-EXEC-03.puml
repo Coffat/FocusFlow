@@ -1,0 +1,29 @@
+@startuml seq-UC-EXEC-03
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-EXEC-03 — Đánh dấu hoàn thành công việc
+actor "Người học" as A
+boundary "Lịch / Tiêu điểm" as UI
+control "CompleteTaskUseCase" as UC
+entity "Task" as T
+entity "OutboxEvent" as Ob
+A -> UI : tick / bỏ tick
+alt tick
+  UI -> UC : POST tasks/{id}/complete
+  UC -> T : load(id, userId)
+  UC -> T : complete() (completed_at, rescheduleCount = 0)
+  UC -> Ob ** : TaskCompleted
+  UC -> UC : commit
+  UC --> UI : 200 tiến độ mới
+  note right of Ob : planning consumer: 100% Task xong\n→ Roadmap COMPLETED
+else bỏ tick
+  UI -> UC : POST tasks/{id}/reopen
+  UC -> T : reopen() → TODO
+  UC -> UC : commit
+  UC --> UI : 200
+end
+alt lộ trình đã kết thúc / không thuộc user
+  UC --> UI : 409 / 404
+end
+@enduml
