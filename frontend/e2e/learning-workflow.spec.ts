@@ -4,7 +4,7 @@ import * as fs from 'fs';
 import { registerUserWithOtp } from './helpers/otp-auth.helper';
 
 const BACKEND_API_URL = process.env['BACKEND_API_URL'] || 'http://127.0.0.1:3000/api/v1';
-const EVIDENCE_DIR = path.resolve(__dirname, '../../docs/evidence/e2e_screenshots');
+const EVIDENCE_DIR = path.resolve(process.env['E2E_EVIDENCE_DIR'] || path.join(__dirname, '../../artifacts/quality/e2e-screenshots'));
 
 test.describe('FocusFlow End-to-End Visual Evidence Suite', () => {
   test.beforeAll(() => {
@@ -215,7 +215,7 @@ test.describe('FocusFlow End-to-End Visual Evidence Suite', () => {
     await approveMilestonesBtn.click();
 
     // Verify approval badge appears
-    await page.waitForSelector('text=APPROVED', { state: 'visible', timeout: 10000 });
+    await expect(page.getByRole('tab', { name: /Cột mốc học tập Đã duyệt/ })).toBeVisible();
     await page.screenshot({ path: path.join(EVIDENCE_DIR, '12_milestones_approved.png'), fullPage: true });
 
     // Click "Sang Bước 3: Sinh Nhiệm vụ chi tiết & Nguồn học" button

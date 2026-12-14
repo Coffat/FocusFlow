@@ -1,0 +1,19 @@
+@startuml
+!include _style.iuml
+hide empty description
+[*] --> TODO : Apply đề xuất\nhoặc tạo thủ công
+TODO --> IN_PROGRESS : Bắt đầu phiên học\n(tiên quyết đã xong)
+IN_PROGRESS --> TODO : Phiên kết thúc khi chưa xong\n(về Backlog, scheduled_date = NULL)
+TODO --> COMPLETED : Đánh dấu hoàn thành
+IN_PROGRESS --> COMPLETED : Đánh dấu hoàn thành
+COMPLETED --> TODO : Bỏ đánh dấu hoàn thành
+TODO --> CANCELLED : Hủy hoặc lưu trữ lộ trình
+IN_PROGRESS --> CANCELLED : Hủy hoặc lưu trữ lộ trình
+CANCELLED --> [*]
+note right of TODO
+  Cờ dẫn xuất, không lưu thành trạng thái:
+  OVERDUE: scheduled_date < hôm nay
+  STALLED: reschedule_count ≥ 3
+  BLOCKED: tiên quyết chưa hoàn thành
+end note
+@enduml

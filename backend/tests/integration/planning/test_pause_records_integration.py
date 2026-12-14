@@ -115,10 +115,11 @@ async def _cleanup_user(user_id: UUID) -> None:
 
 
 def test_base_metadata_registers_all_37_application_tables() -> None:
-    """Base.metadata must contain pause_records, notifications, and all 37 FocusFlow application tables (incl. ai_provider_configs)."""
+    """Migration 0021 added ai_provider_configs, the 37th application table."""
     tables = set(Base.metadata.tables.keys())
     assert "pause_records" in tables
     assert "notifications" in tables
+    assert "ai_provider_configs" in tables
     assert len(tables) == 37, f"Expected 37 application tables in Base.metadata, got {len(tables)}"
 
 

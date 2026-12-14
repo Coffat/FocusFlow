@@ -699,7 +699,7 @@ export class SchedulePageComponent implements OnInit {
             'Chuyển sang trang Lộ trình để xem So sánh thay đổi và bấm Áp dụng (0 lượt AI).',
             { life: 4500 }
           );
-          this.router.navigate(['/roadmaps', roadmapId]);
+          this.router.navigate(['/roadmaps', roadmapId], { queryParams: { view: 'draft' } });
         },
         error: () => {
           // Shown in drawer error banner

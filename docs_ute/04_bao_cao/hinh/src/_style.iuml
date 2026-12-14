@@ -1,0 +1,28 @@
+skinparam dpi 200
+skinparam shadowing false
+skinparam roundCorner 8
+skinparam defaultFontName "Times New Roman"
+skinparam defaultFontSize 14
+skinparam ArrowColor #1F3864
+skinparam ArrowThickness 1.2
+skinparam BackgroundColor #FFFFFF
+skinparam noteBackgroundColor #FFFBEB
+skinparam noteBorderColor #B35C00
+skinparam state {
+  BackgroundColor #EAF1FB
+  BorderColor #1F3864
+  FontStyle bold
+  StartColor #1F3864
+  EndColor #1F3864
+}
+skinparam activity {
+  BackgroundColor #EAF1FB
+  BorderColor #1F3864
+  DiamondBackgroundColor #FDF2E6
+  DiamondBorderColor #B35C00
+}
+skinparam swimlane {
+  BorderColor #1F3864
+  TitleFontStyle bold
+  TitleFontSize 15
+}
