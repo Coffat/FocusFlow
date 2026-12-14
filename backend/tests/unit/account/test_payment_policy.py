@@ -92,7 +92,11 @@ def test_validate_settlement_transition_matrix() -> None:
             )
 
 
-def test_settings_default_payment_provider_is_payos() -> None:
+def test_settings_default_payment_provider_is_payos(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("PAYMENT_PROVIDER", raising=False)
+    monkeypatch.delenv("BILLING_ENABLED_METHODS", raising=False)
     default_settings = Settings(_env_file=None)
     assert default_settings.payment_provider == "payos"
     assert default_settings.billing_enabled_methods == "vietqr"
