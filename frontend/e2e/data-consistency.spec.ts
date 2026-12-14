@@ -1,3 +1,4 @@
+import { buildUniformEveningWeeklySchedule } from './helpers/availability.helper';
 import { test, expect, Page, APIRequestContext, Cookie } from '@playwright/test';
 import { E2E_CSRF_HEADERS, registerUserWithOtp } from './helpers/otp-auth.helper';
 
@@ -101,25 +102,6 @@ function buildLocalIsoDateTime(dateStr: string, timeStr: string): string {
   return new Date(y, (m || 1) - 1, d || 1, hh || 0, mm || 0, 0).toISOString();
 }
 
-function buildUniformEveningWeeklySchedule() {
-  const dayConfig = {
-    enabled: true,
-    quota_hours: 3.0,
-    time_slots: [{ start: '19:00', end: '22:00', end_day_offset: 0 }],
-    allowed_window: { start: '07:00', end: '23:00' },
-    preferred_period: 'EVENING',
-    min_session_minutes: 30,
-  };
-  return {
-    monday: structuredClone(dayConfig),
-    tuesday: structuredClone(dayConfig),
-    wednesday: structuredClone(dayConfig),
-    thursday: structuredClone(dayConfig),
-    friday: structuredClone(dayConfig),
-    saturday: structuredClone(dayConfig),
-    sunday: structuredClone(dayConfig),
-  };
-}
 
 /**
  * Registers a fresh isolated learner via the real backend API, configures valid
@@ -769,18 +751,10 @@ test.describe('P2A Cross-Feature Data Consistency E2E (Real Backend + PostgreSQL
     const draftProposal = (await currentPropRes.json()) as ApiProposalRecord;
     expect(draftProposal.status).toBe('DRAFT');
 
-    // Wait explicitly for roadmap detail hydration to settle before switching to Step 4.
-    // RoadmapService.loadRoadmapDetail() sets activeStep(3) when current_draft_proposal exists
-    // and hydrates selectedDetail().official_schedule (rendering the ACTIVE badge on step-tab-4).
-    const step4Tab = page.getByTestId('step-tab-4');
-    await expect(step4Tab).toBeVisible();
-    await expect(step4Tab).toContainText('Đang học');
-    await expect(page.getByTestId('step-3-panel')).toBeVisible();
-
-    // Open Step 4 (Schedule Proposal Review & Apply) after hydration settles so activeStep is not overwritten
-    await step4Tab.click();
-    await expect(step4Tab).toHaveAttribute('aria-selected', 'true');
-    await expect(page.getByTestId('step-4-panel')).toBeVisible();
+    // The dashboard adaptation link opens the draft directly in the schedule tab.
+    await expect(page.getByTestId('step-tab-4')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('button', { name: 'Bản nháp', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('validation-and-diff-panel')).toBeVisible();
 
     // Confirm any optional warning checkboxes if present
     for (const checkboxId of [

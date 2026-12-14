@@ -145,7 +145,7 @@ describe('SchedulePageComponent', () => {
     });
 
     expect(component.isAdaptationDrawerOpen()).toBe(false);
-    expect(navSpy).toHaveBeenCalledWith(['/roadmaps', 'rm-1']);
+    expect(navSpy).toHaveBeenCalledWith(['/roadmaps', 'rm-1'], { queryParams: { view: 'draft' } });
   });
 
   it('mở Sync Dialog tải trạng thái WebCal và xóa URL WebCal một lần khi đóng dialog (NFR-SEC-004)', () => {

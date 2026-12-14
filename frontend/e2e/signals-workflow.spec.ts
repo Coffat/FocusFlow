@@ -4,7 +4,7 @@ import * as fs from 'fs';
 import { E2E_CSRF_HEADERS, registerUserWithOtp } from './helpers/otp-auth.helper';
 
 const BACKEND_API_URL = process.env['BACKEND_API_URL'] || 'http://127.0.0.1:3000/api/v1';
-const EVIDENCE_DIR = path.resolve(__dirname, '../../docs/evidence/e2e_screenshots');
+const EVIDENCE_DIR = path.resolve(process.env['E2E_EVIDENCE_DIR'] || path.join(__dirname, '../../artifacts/quality/e2e-screenshots'));
 
 test.describe('Angular 21 Signals & OnPush Multi-Level Verification Suite', () => {
   test.beforeAll(() => {
@@ -323,7 +323,7 @@ test.describe('Angular 21 Signals & OnPush Multi-Level Verification Suite', () =
     // Phê duyệt cột mốc (FR-PLAN-001 Approval Gate)
     const approveMilestonesBtn = page.locator('[data-testid="approve-milestones-btn"]');
     await approveMilestonesBtn.click();
-    await page.waitForSelector('text=APPROVED', { state: 'visible', timeout: 10000 });
+    await expect(page.getByRole('tab', { name: /Cột mốc học tập Đã duyệt/ })).toBeVisible();
 
     // Chuyển sang Step 3: Đề xuất lịch học chi tiết (Proposal — UC-08)
     const goToStep3Btn = page.locator('[data-testid="go-to-step-3-btn"]');
@@ -374,7 +374,7 @@ test.describe('Angular 21 Signals & OnPush Multi-Level Verification Suite', () =
     await page.goto('/tasks');
     await page.waitForURL('**/tasks');
     await page.waitForLoadState('networkidle');
-    await expect(page.locator('h1')).toContainText('Hàng Đợi Công Việc');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hàng đợi học tập');
 
     // Chụp ảnh minh chứng Bước 7a: 09_tasks_page_onpush.png
     await page.screenshot({ path: path.join(EVIDENCE_DIR, '09_tasks_page_onpush.png'), fullPage: true });
@@ -383,7 +383,7 @@ test.describe('Angular 21 Signals & OnPush Multi-Level Verification Suite', () =
     await page.goto('/analytics');
     await page.waitForURL('**/analytics');
     await page.waitForLoadState('networkidle');
-    await expect(page.locator('h1')).toContainText('Báo Cáo & Phân Tích Hiệu Suất');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Báo cáo học tập');
 
     // Chụp ảnh minh chứng Bước 7b: 10_analytics_page_onpush.png
     await page.screenshot({ path: path.join(EVIDENCE_DIR, '10_analytics_page_onpush.png'), fullPage: true });
