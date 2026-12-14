@@ -8,7 +8,6 @@ import { AuthService } from '../../../core/services/auth.service';
 import { AuthConfigService } from '../../../core/services/auth-config.service';
 import { AppToastService } from '../../../core/services/app-toast.service';
 import { GoogleSsoService } from '../../../core/services/google-sso.service';
-import { TranslationService } from '../../../core/services/translation.service';
 import { MessageResponse, LoginResponse } from '../../../models/auth.interface';
 
 describe('SignUpComponent', () => {
@@ -43,12 +42,6 @@ describe('SignUpComponent', () => {
     error$: of(''),
     initialize: vi.fn(),
     requestGoogleSignIn: vi.fn()
-  };
-
-  const mockTranslationService = {
-    get: vi.fn((key: string) => key),
-    setLanguage: vi.fn(),
-    currentLanguage: () => 'vi'
   };
 
   const mockLoginResponse: LoginResponse = {
@@ -86,8 +79,7 @@ describe('SignUpComponent', () => {
         provideRouter([]),
         { provide: AuthService, useValue: mockAuthService },
         { provide: AuthConfigService, useValue: mockAuthConfigService },
-        { provide: GoogleSsoService, useValue: mockGoogleSsoService },
-        { provide: TranslationService, useValue: mockTranslationService }
+        { provide: GoogleSsoService, useValue: mockGoogleSsoService }
       ]
     }).compileComponents();
 
@@ -135,7 +127,7 @@ describe('SignUpComponent', () => {
       passCtrl?.setValue('weak');
       expect(passCtrl?.valid).toBe(false);
       expect(component.passwordStrength()).toBeLessThanOrEqual(1);
-      expect(component.strengthLabelKey()).toBe('auth.signUp.weakSecurity');
+      expect(component.strengthLabelKey()).toBe('Yếu');
 
       passCtrl?.setValue('P@ssword123!');
       expect(passCtrl?.valid).toBe(true);
@@ -197,7 +189,7 @@ describe('SignUpComponent', () => {
       });
 
       component.requestOtp();
-      expect(component.errorMessage()).toBe('auth.signUp.passwordMismatchError');
+      expect(component.errorMessage()).toBe('Mật khẩu xác nhận không khớp');
       expect(mockAuthService.requestRegisterOtp).not.toHaveBeenCalled();
     });
 
@@ -291,8 +283,7 @@ describe('SignUpComponent', () => {
           provideRouter([]),
           { provide: AuthService, useValue: mockAuthService },
           { provide: AuthConfigService, useValue: mockAuthConfigService },
-          { provide: GoogleSsoService, useValue: mockGoogleSsoService },
-          { provide: TranslationService, useValue: mockTranslationService }
+          { provide: GoogleSsoService, useValue: mockGoogleSsoService }
         ]
       }).compileComponents();
 

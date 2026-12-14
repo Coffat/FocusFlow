@@ -10,8 +10,6 @@ import { AuthService } from '../../../core/services/auth.service';
 import { AuthConfigService } from '../../../core/services/auth-config.service';
 import { AppToastService } from '../../../core/services/app-toast.service';
 import { GoogleSsoService } from '../../../core/services/google-sso.service';
-import { TranslationService, LanguageCode } from '../../../core/services/translation.service';
-import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { GoogleAuthRequest, LoginRequest, LoginResponse } from '../../../models/auth.interface';
 import {
   AuthCardComponent,
@@ -28,7 +26,6 @@ import {
   imports: [
     ReactiveFormsModule,
     RouterLink,
-    TranslatePipe,
     AuthCardComponent,
     AuthHeaderComponent,
     SocialAuthComponent,
@@ -43,7 +40,6 @@ export class SignInComponent implements OnInit {
   readonly authConfigService = inject(AuthConfigService);
   private readonly appToast = inject(AppToastService);
   readonly googleSsoService = inject(GoogleSsoService);
-  readonly translationService = inject(TranslationService);
   readonly formBuilder = inject(FormBuilder);
   readonly route = inject(ActivatedRoute);
   readonly router = inject(Router);
@@ -79,7 +75,7 @@ export class SignInComponent implements OnInit {
           this.handleGoogleAuth({ idToken: credential, accessToken: '' });
         },
         error: (_err: Error) => {
-          this.errorMessage.set(this.translationService.get('auth.signIn.googleAuthFailed'));
+          this.errorMessage.set('Xác thực tài khoản Google không thành công. Vui lòng thử lại.');
         },
         complete: () => {}
       });
@@ -91,7 +87,7 @@ export class SignInComponent implements OnInit {
           this.handleGoogleAuth({ idToken: '', accessToken: token });
         },
         error: (_err: Error) => {
-          this.errorMessage.set(this.translationService.get('auth.signIn.googleAuthFailed'));
+          this.errorMessage.set('Xác thực tài khoản Google không thành công. Vui lòng thử lại.');
         },
         complete: () => {}
       });
@@ -101,7 +97,7 @@ export class SignInComponent implements OnInit {
       .subscribe({
         next: (_errorMsg: string) => {
           this.isLoading.set(false);
-          this.errorMessage.set(this.translationService.get('auth.signIn.googleAuthFailed'));
+          this.errorMessage.set('Xác thực tài khoản Google không thành công. Vui lòng thử lại.');
         },
         error: (_err: Error) => {},
         complete: () => {}
@@ -137,7 +133,7 @@ export class SignInComponent implements OnInit {
         },
         error: (err: HttpErrorResponse) => {
           this.isLoading.set(false);
-          this.errorMessage.set(parseHttpErrorMessage(err, this.translationService.get('auth.signIn.googleAuthFailed')));
+          this.errorMessage.set(parseHttpErrorMessage(err, 'Xác thực tài khoản Google không thành công. Vui lòng thử lại.'));
         },
         complete: () => {
           this.isLoading.set(false);
@@ -147,10 +143,6 @@ export class SignInComponent implements OnInit {
 
   togglePasswordVisibility() {
     this.isPasswordVisible.update(v => !v);
-  }
-
-  switchLanguage(lang: LanguageCode) {
-    this.translationService.setLanguage(lang);
   }
 
   signIn() {
@@ -179,7 +171,7 @@ export class SignInComponent implements OnInit {
         },
         error: (err: HttpErrorResponse) => {
           this.isLoading.set(false);
-          this.errorMessage.set(parseHttpErrorMessage(err, this.translationService.get('auth.signIn.authFailedError')));
+          this.errorMessage.set(parseHttpErrorMessage(err, 'Xác thực thất bại. Vui lòng kiểm tra lại thông tin đăng nhập.'));
         },
         complete: () => {
           this.isLoading.set(false);

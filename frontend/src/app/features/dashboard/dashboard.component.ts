@@ -19,7 +19,6 @@ import {
 } from 'lucide-angular';
 import { AuthService } from '../../core/services/auth.service';
 import { AvailabilityService } from '../../core/services/availability.service';
-import { TranslationService } from '../../core/services/translation.service';
 import { AppToastService } from '../../core/services/app-toast.service';
 import { parseHttpErrorMessage } from '../../core/utils/error-parser.util';
 import { ErrorStateComponent } from '../../shared/ui/error-state/error-state.component';
@@ -77,7 +76,6 @@ export class DashboardComponent implements OnInit {
   readonly dashboardService = inject(DashboardService);
   readonly availabilityService = inject(AvailabilityService);
   readonly roadmapService = inject(RoadmapService);
-  readonly translationService = inject(TranslationService);
   readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
@@ -262,7 +260,7 @@ export class DashboardComponent implements OnInit {
             'Đã tạo bản nháp tối ưu lại lịch',
             strategyDetail
           );
-          this.router.navigate(['/roadmaps', roadmapId]);
+          this.router.navigate(['/roadmaps', roadmapId], { queryParams: { view: 'draft' } });
         },
         error: (err: unknown) => {
           this.adaptationError.set(

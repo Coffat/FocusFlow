@@ -10,12 +10,11 @@ import {
   OnInit
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { TranslatePipe } from '../../../../shared/pipes/translate.pipe';
 
 @Component({
   selector: 'app-otp-input',
   standalone: true,
-  imports: [CommonModule, TranslatePipe],
+  imports: [CommonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="space-y-5">
@@ -24,7 +23,7 @@ import { TranslatePipe } from '../../../../shared/pipes/translate.pipe';
           {{ label() }}
         </label>
         @if (isAutoFilled()) {
-          <span class="font-mono text-xs text-primary font-medium">{{ 'auth.otp.autoFillDetected' | translate }}</span>
+          <span class="font-mono text-xs text-primary font-medium">ĐÃ NHẬN DIỆN MÃ</span>
         }
       </div>
 
@@ -43,9 +42,9 @@ import { TranslatePipe } from '../../../../shared/pipes/translate.pipe';
             (keydown)="onKeyDown($event, $index)"
             (paste)="onPaste($event)"
             [placeholder]="placeholder()"
-            class="w-full h-14 sm:h-16 text-center font-mono text-2xl sm:text-3xl font-semibold bg-surface-container-lowest border border-outline-variant/80 rounded-xl text-on-surface focus:border-on-surface focus:ring-1 focus:ring-on-surface focus:bg-white dark:focus:bg-surface transition-all outline-none disabled:opacity-50 disabled:cursor-not-allowed shadow-2xs"
+            class="w-full h-14 sm:h-16 text-center font-mono text-2xl sm:text-3xl font-semibold bg-surface-container-lowest border border-outline-variant/80 rounded-xl text-on-surface focus:border-on-surface focus:ring-1 focus:ring-on-surface focus:bg-white transition-all outline-none disabled:opacity-50 disabled:cursor-not-allowed shadow-2xs"
             [class.border-on-surface]="item !== ''"
-            [attr.aria-label]="('auth.otp.digitAriaLabel' | translate) + ' ' + ($index + 1)"
+            [attr.aria-label]="'Chữ số OTP ' + ($index + 1)"
           />
         }
       </div>
@@ -54,12 +53,12 @@ import { TranslatePipe } from '../../../../shared/pipes/translate.pipe';
       <div class="flex items-center justify-between py-1.5 font-sans text-[13px] sm:text-sm">
         <span class="text-secondary flex items-center gap-1.5">
           <span class="material-symbols-outlined text-[15px] text-secondary">schedule</span>
-          {{ 'auth.otp.didntReceiveCode' | translate }}
+          Chưa nhận được mã?
         </span>
         <div>
           @if (timerSeconds() > 0) {
             <span class="font-mono text-secondary font-medium">
-              {{ 'auth.otp.resendIn' | translate }} {{ formattedTimer() }}
+              Gửi lại sau {{ formattedTimer() }}
             </span>
           } @else {
             <button
@@ -68,7 +67,7 @@ import { TranslatePipe } from '../../../../shared/pipes/translate.pipe';
               [disabled]="disabled()"
               class="text-primary hover:underline font-semibold cursor-pointer disabled:opacity-50"
             >
-              {{ 'auth.otp.resendCodeNow' | translate }}
+              Gửi lại mã ngay
             </button>
           }
         </div>
@@ -77,7 +76,7 @@ import { TranslatePipe } from '../../../../shared/pipes/translate.pipe';
   `
 })
 export class OtpInputComponent implements OnInit, OnDestroy {
-  readonly label = input<string>('TEMPORAL AUTHENTICATION CODE');
+  readonly label = input<string>('MÃ XÁC THỰC BẢO MẬT');
   readonly placeholder = input<string>('·');
   readonly disabled = input<boolean>(false);
   readonly initialSeconds = input<number>(60);

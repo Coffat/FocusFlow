@@ -94,7 +94,7 @@ import {
 
           <!-- Early stop confirmation -->
           @if (earlyStop()) {
-            <div class="p-3 rounded-[4px] border border-amber-500/40 bg-amber-500/10 text-xs text-amber-900 dark:text-amber-200 space-y-2">
+            <div class="p-3 rounded-[4px] border border-amber-500/40 bg-amber-500/10 text-xs text-amber-900 space-y-2">
               <div class="font-semibold flex items-center gap-1.5">
                 <lucide-icon name="alert-triangle" [size]="14" aria-hidden="true"></lucide-icon>
                 <span>Bạn đang dừng sớm phiên học trước thời lượng dự kiến.</span>

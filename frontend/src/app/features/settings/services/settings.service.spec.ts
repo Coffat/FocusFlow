@@ -58,7 +58,6 @@ describe('SettingsService', () => {
     expect(service.preferences().shortBreakDuration).toBe(5);
     expect(service.preferences().longBreakDuration).toBe(15);
     expect(service.preferences().soundEnabled).toBe(true);
-    expect(service.preferences().theme).toBe('light');
     expect(service.quota()).toBeNull();
   });
 
