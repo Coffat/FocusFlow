@@ -59,7 +59,9 @@ async def test_all_27_updated_at_tables_have_before_update_triggers() -> None:
         )
         triggered_tables = {str(r[0]) for r in trig_res.fetchall()}
 
-    assert len(tables_with_updated_at) == 27  # 26 + ai_provider_configs (0021)
+    # Migration 0021 added ai_provider_configs.updated_at. Keep the trigger invariant:
+    # a missing trigger is a product defect, not a reason to exclude the new table.
+    assert len(tables_with_updated_at) == 27
     assert "notifications" in triggered_tables
     missing = tables_with_updated_at - triggered_tables
     assert not missing, f"Tables missing BEFORE UPDATE updated_at trigger: {sorted(missing)}"

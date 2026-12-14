@@ -1,0 +1,19 @@
+@startuml
+!include _style.iuml
+hide empty description
+[*] --> INITIALIZED : Tạo mục tiêu
+INITIALIZED --> ACTIVE : Apply lịch chính thức\nhoặc lưu lịch thủ công
+ACTIVE --> PAUSED : Tạm dừng\nhoặc hạ gói vượt trần
+PAUSED --> ACTIVE : Hết hạn tạm dừng\nhoặc tiếp tục sớm
+ACTIVE --> COMPLETED : 100% nhiệm vụ\nhoàn thành
+INITIALIZED --> ARCHIVED : Lưu trữ
+ACTIVE --> ARCHIVED : Lưu trữ
+PAUSED --> ARCHIVED : Lưu trữ
+COMPLETED --> [*]
+ARCHIVED --> [*]
+note right of ACTIVE
+  Cờ dẫn xuất DORMANT:
+  không có phiên học hợp lệ
+  ≥ 7 ngày (ngoài thời gian PAUSED)
+end note
+@enduml
