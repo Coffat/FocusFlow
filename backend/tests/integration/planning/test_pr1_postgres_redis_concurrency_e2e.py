@@ -57,13 +57,14 @@ from src.planning.infrastructure.repositories.planning_repositories import (
 )
 from src.planning.presentation.deps import get_llm_provider, get_sse_job_store
 from src.planning.public_api import create_milestone_ownership_port
+from src.shared_kernel.config import get_settings
 from src.shared_kernel.infrastructure.database.session import async_session_factory
 from src.shared_kernel.infrastructure.database.sqlalchemy_uow import SqlAlchemyUnitOfWork
 from src.shared_kernel.infrastructure.outbox.models import OutboxEventORM
 from src.shared_kernel.infrastructure.sse.job_store import InMemorySseJobStore, RedisSseJobStore
 from tests.helpers.llm_stubs import StubLLMAdapter
 
-_REDIS_URL = "redis://localhost:6379/0"
+_REDIS_URL = get_settings().redis_url
 
 
 @pytest.fixture
