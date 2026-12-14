@@ -1151,7 +1151,7 @@ export class RoadmapService {
       .subscribe();
   }
 
-  loadRoadmapDetail(roadmapId: string): void {
+  loadRoadmapDetail(roadmapId: string, scheduleView?: 'official' | 'draft'): void {
     const seq = ++this.detailRequestSeq;
     this.loading.set(true);
     this.errorMessage.set(null);
@@ -1175,7 +1175,10 @@ export class RoadmapService {
             this.clarificationContext.set(detail.goal.clarification_context);
           }
 
-          if (detail.official_schedule && !detail.current_draft_proposal) {
+          if (
+            (detail.official_schedule && (scheduleView === 'official' || !detail.current_draft_proposal)) ||
+            (scheduleView === 'draft' && detail.current_draft_proposal)
+          ) {
             this.activeStep.set(4);
           } else if (detail.current_draft_proposal || this.areMilestonesApproved()) {
             this.activeStep.set(3);

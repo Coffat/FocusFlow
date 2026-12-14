@@ -1,4 +1,6 @@
+import { buildUniformEveningWeeklySchedule } from './helpers/availability.helper';
 import { test, expect, Page, APIRequestContext } from '@playwright/test';
+import type { components } from '../src/app/core/api/schema';
 import { E2E_CSRF_HEADERS, registerUserWithOtp } from './helpers/otp-auth.helper';
 
 const BACKEND_API_URL = process.env['BACKEND_API_URL'] || 'http://127.0.0.1:3000/api/v1';
@@ -20,25 +22,6 @@ function buildLocalIsoDateTime(dateStr: string, timeStr: string): string {
   return new Date(y, (m || 1) - 1, d || 1, hh || 0, mm || 0, 0).toISOString();
 }
 
-function buildUniformEveningWeeklySchedule() {
-  const dayConfig = {
-    enabled: true,
-    quota_hours: 3.0,
-    time_slots: [{ start: '19:00', end: '22:00', end_day_offset: 0 }],
-    allowed_window: { start: '07:00', end: '23:00' },
-    preferred_period: 'EVENING',
-    min_session_minutes: 30,
-  };
-  return {
-    monday: structuredClone(dayConfig),
-    tuesday: structuredClone(dayConfig),
-    wednesday: structuredClone(dayConfig),
-    thursday: structuredClone(dayConfig),
-    friday: structuredClone(dayConfig),
-    saturday: structuredClone(dayConfig),
-    sunday: structuredClone(dayConfig),
-  };
-}
 
 async function registerAndSetupLearner(
   page: Page,
@@ -163,6 +146,19 @@ test.describe('P2B2A Functional Completeness (Real Backend + PostgreSQL)', () =>
   }) => {
     await registerAndSetupLearner(page, request, 'prove');
     const { roadmapId } = await seedAppliedRoadmap(request, 'prove');
+    // Prove Mode requires all non-cancelled milestone tasks to be completed (FR-REPORT-003).
+    const tasksResponse = await request.get(`${BACKEND_API_URL}/tasks`);
+    expect(tasksResponse.ok()).toBeTruthy();
+    const tasks = (await tasksResponse.json()) as components['schemas']['TaskResponse'][];
+    const milestoneTasks = tasks.filter(task => task.roadmap_id === roadmapId);
+    expect(milestoneTasks.length).toBeGreaterThan(0);
+    for (const task of milestoneTasks) {
+      const completed = await request.post(`${BACKEND_API_URL}/tasks/${task.id}/complete`, {
+        headers: E2E_CSRF_HEADERS
+      });
+      expect(completed.ok()).toBeTruthy();
+    }
+
 
     await page.goto(`/roadmaps/${roadmapId}`, { waitUntil: 'domcontentloaded' });
 
@@ -205,7 +201,7 @@ test.describe('P2B2A Functional Completeness (Real Backend + PostgreSQL)', () =>
     const scoreText = (await page.getByTestId('prove-result-score').textContent())?.trim() ?? '';
     const statusText = (await page.getByTestId('prove-result-status').textContent())?.trim() ?? '';
     expect(scoreText).toMatch(/\d+\s*\/\s*100/);
-    expect(statusText).toMatch(/PASSED|NEEDS_REVIEW/);
+    expect(statusText).toMatch(/Đạt|Cần ôn tập thêm/);
 
     // Reload browser (F5) and reopen dialog -> verify persisted proof restored from PostgreSQL
     await page.reload({ waitUntil: 'domcontentloaded' });
@@ -255,10 +251,14 @@ test.describe('P2B2A Functional Completeness (Real Backend + PostgreSQL)', () =>
 
     // 4. Rotate token -> confirm dialog -> old token 404, new token 200
     await page.getByTestId('webcal-rotate-btn').click();
-    await page
-      .getByRole('alertdialog', { name: 'Đặt lại WebCal Token' })
-      .getByRole('button', { name: 'Xác nhận tạo mới' })
-      .click();
+    const rotateDialog = page.getByRole('alertdialog').filter({
+      has: page.getByRole('heading', { name: 'Đặt lại liên kết đồng bộ lịch' })
+    });
+    await expect(rotateDialog).toBeVisible();
+    const namedRotateDialogCount = await page.getByRole('alertdialog', {
+      name: 'Đặt lại liên kết đồng bộ lịch'
+    }).count();
+    await rotateDialog.getByRole('button', { name: 'Xác nhận tạo mới' }).click();
 
     const urlInput2 = page.getByTestId('webcal-url-input');
     await expect(urlInput2).toBeVisible({ timeout: 10_000 });
@@ -275,10 +275,9 @@ test.describe('P2B2A Functional Completeness (Real Backend + PostgreSQL)', () =>
 
     // 5. Revoke token -> confirm dialog -> token2 returns 404
     await page.getByTestId('webcal-revoke-btn').click();
-    await page
-      .getByRole('alertdialog', { name: 'Thu hồi liên kết WebCal' })
-      .getByRole('button', { name: 'Thu hồi liên kết' })
-      .click();
+    await page.getByRole('alertdialog').filter({
+      has: page.getByRole('heading', { name: 'Thu hồi liên kết đồng bộ lịch' })
+    }).getByRole('button', { name: 'Thu hồi liên kết' }).click();
 
     await expect(page.getByTestId('webcal-inactive-status')).toBeVisible({ timeout: 10_000 });
     const revokedFeedRes = await request.get(`${BACKEND_API_URL}/feeds/${token2}.ics`);
@@ -289,16 +288,18 @@ test.describe('P2B2A Functional Completeness (Real Backend + PostgreSQL)', () =>
       `${BACKEND_API_URL}/feeds/nonexistent_random_token_${Date.now()}.ics`
     );
     expect(randomFeedRes.status()).toBe(404);
+    // DEF-QA-002: functional rotation must not hide an unnamed confirmation dialog.
+    expect(namedRotateDialogCount, 'WebCal confirmation alertdialog must expose its visible heading as accessible name').toBe(1);
   });
 
-  test('FE-MOCK-06: Người học (LEARNER) bị chặn khỏi /admin -> chuyển về /dashboard và API trả 403', async ({
+  test('FE-MOCK-06: Người học (LEARNER) bị chặn khỏi /admin -> chuyển về /403 và API trả 403', async ({
     page,
     request,
   }) => {
     await registerAndSetupLearner(page, request, 'admin-gate');
 
     await page.goto('/admin', { waitUntil: 'domcontentloaded' });
-    await expect(page).toHaveURL(/\/dashboard/, { timeout: 15_000 });
+    await expect(page).toHaveURL(/\/403(?:\?|$)/, { timeout: 15_000 });
 
     const adminStatusRes = await request.get(`${BACKEND_API_URL}/account/admin/status`);
     expect(adminStatusRes.status()).toBe(403);

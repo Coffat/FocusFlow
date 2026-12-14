@@ -35,6 +35,7 @@
         <span class="truncate">{{ taskRatio() }} &bull; Hạn: {{ formattedDate() }}</span>
         <a
           [routerLink]="['/roadmaps', roadmap().id]"
+          [queryParams]="{ view: 'official' }"
           class="font-semibold text-emerald-800 hover:underline inline-flex items-center gap-0.5 text-xs no-underline shrink-0"
         >
           Chi tiết &rarr;
@@ -91,6 +92,7 @@
             <div class="absolute right-0 top-full mt-1 w-44 bg-white border border-neutral-200 rounded-xl shadow-lg py-1.5 z-20 text-xs font-medium">
               <a
                 [routerLink]="['/roadmaps', roadmap().id]"
+                [queryParams]="{ view: 'official' }"
                 class="flex items-center gap-2 px-3.5 py-2 text-neutral-700 hover:bg-neutral-50 transition no-underline"
               >
                 <span class="material-symbols-outlined text-[15px] text-neutral-400">visibility</span>
@@ -256,6 +258,7 @@
 
       <a
         [routerLink]="['/roadmaps', roadmap().id]"
+        [queryParams]="{ view: 'official' }"
         class="text-xs text-neutral-500 hover:text-neutral-900 text-center block mt-2.5 transition no-underline"
       >
         Xem Timeline & Milestones

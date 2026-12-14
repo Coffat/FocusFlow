@@ -5,14 +5,17 @@ import {
   OnInit,
   computed,
   inject,
+  linkedSignal,
   signal,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ConfirmationService } from 'primeng/api';
 import { RoadmapService } from '../../services/roadmap.service';
 import { AvailabilityService } from '../../../../core/services/availability.service';
+import { AppConfirmService } from '../../../../core/services/app-confirm.service';
 import { AppToastService } from '../../../../core/services/app-toast.service';
 import { HasPendingChanges } from '../../../../core/guards/pending-changes.guard';
 import { AlertBannerComponent } from '../../../../shared/ui/alert-banner/alert-banner.component';
@@ -25,6 +28,7 @@ import {
 import {
   ClarificationAnswerItem,
   MilestoneResponse,
+  PlanningStep,
   PriorKnowledgeLevel,
   ProposedTaskItemSchema,
   RoadmapDetailResponse,
@@ -63,7 +67,7 @@ interface OfficialDisplayPhaseGroup {
     TaskResourceListComponent,
   ],
   templateUrl: './roadmap-page.component.html',
-  styleUrl: './roadmap-page.component.scss',
+  styleUrls: ['./roadmap-page.component.scss', './roadmap-detail.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RoadmapPageComponent implements OnInit, HasPendingChanges {
@@ -74,6 +78,7 @@ export class RoadmapPageComponent implements OnInit, HasPendingChanges {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly appToast = inject(AppToastService);
+  private readonly appConfirm = inject(AppConfirmService);
   private readonly confirmationService = inject(ConfirmationService, { optional: true });
 
   readonly Number = Number;
@@ -93,6 +98,14 @@ export class RoadmapPageComponent implements OnInit, HasPendingChanges {
   readonly newStartDate = signal<string>('');
   readonly newTargetDate = signal<string>('');
   readonly collapsedOfficialPhases = signal<Record<string, boolean>>({});
+  readonly detailRouteId = signal<string | null>(null);
+  private readonly requestedScheduleView = signal<'official' | 'draft' | undefined>(undefined);
+  readonly planningTabs: ReadonlyArray<{ step: PlanningStep; label: string }> = [
+    { step: 1, label: 'Mục tiêu' },
+    { step: 2, label: 'Cột mốc' },
+    { step: 3, label: 'Nhiệm vụ' },
+    { step: 4, label: 'Lịch học' },
+  ];
 
   // AI Diagnostic Clarification Questionnaire State
   readonly userAnswers = signal<Record<string, string>>({});
@@ -104,6 +117,18 @@ export class RoadmapPageComponent implements OnInit, HasPendingChanges {
   ];
 
   readonly selectedDetail = computed(() => this.roadmapService.selectedRoadmapDetail());
+  readonly detailIsReady = computed(() => this.selectedDetail()?.id === this.detailRouteId());
+  readonly hasOfficialSchedule = computed(() => {
+    const detail = this.selectedDetail();
+    return Boolean(detail?.official_schedule || detail?.status === 'ACTIVE' || detail?.scheduled_tasks?.length);
+  });
+  readonly hasScheduleDraft = computed(() => !this.roadmapService.isReadOnlyRoadmap() &&
+    Boolean(this.roadmapService.currentProposal() || this.roadmapService.editableTasks().length));
+  readonly scheduleView = linkedSignal<'official' | 'draft'>(() => {
+    if (!this.hasOfficialSchedule()) return 'draft';
+    if (!this.hasScheduleDraft() || this.requestedScheduleView() === 'official') return 'official';
+    return 'draft';
+  });
 
   readonly totalOfficialMinutes = computed<number>(() => {
     const tasks = this.selectedDetail()?.scheduled_tasks ?? [];
@@ -201,6 +226,45 @@ export class RoadmapPageComponent implements OnInit, HasPendingChanges {
       .sort((a, b) => a.phaseOrder - b.phaseOrder);
   });
 
+  readonly officialMilestones = computed(() =>
+    this.officialDisplayGroups().flatMap(phase => phase.milestones)
+  );
+  readonly officialMilestoneId = linkedSignal({
+    source: () => ({ roadmapId: this.selectedDetail()?.id, groups: this.officialMilestones() }),
+    computation: ({ roadmapId, groups }, previous): string => {
+      if (previous?.source.roadmapId === roadmapId && groups.some(group => group.milestone.id === previous?.value)) {
+        return previous?.value ?? '';
+      }
+      const next = groups.find(group => group.tasks.some(task =>
+        task.status !== 'COMPLETED' && task.status !== 'CANCELLED' && task.status !== 'SKIPPED'
+      ));
+      return next?.milestone.id ?? groups[0]?.milestone.id ?? '';
+    },
+  });
+  readonly selectedOfficialMilestone = computed(() =>
+    this.officialMilestones().find(group => group.milestone.id === this.officialMilestoneId())
+  );
+  readonly officialPageSize = 10;
+  readonly officialPageCount = computed(() =>
+    Math.max(1, Math.ceil((this.selectedOfficialMilestone()?.tasks.length ?? 0) / this.officialPageSize))
+  );
+  readonly officialPage = linkedSignal({
+    source: () => ({
+      roadmapId: this.selectedDetail()?.id,
+      milestoneId: this.officialMilestoneId(),
+      pageCount: this.officialPageCount(),
+    }),
+    computation: (source, previous): number => previous
+      && previous.source.roadmapId === source.roadmapId
+      && previous.source.milestoneId === source.milestoneId
+      ? Math.min(previous.value, source.pageCount - 1)
+      : 0,
+  });
+  readonly officialPageTasks = computed(() => {
+    const offset = this.officialPage() * this.officialPageSize;
+    return this.selectedOfficialMilestone()?.tasks.slice(offset, offset + this.officialPageSize) ?? [];
+  });
+
   constructor() {
     this.destroyRef.onDestroy(() => {
       this.roadmapService.closeActiveStream();
@@ -222,11 +286,8 @@ export class RoadmapPageComponent implements OnInit, HasPendingChanges {
   ngOnInit(): void {
     this.availabilityService.loadMyAvailability();
 
-    // 1. Check Route Param (:id)
     const routeId = this.route.snapshot.paramMap.get('id');
-    if (routeId && routeId !== 'new') {
-      this.roadmapService.loadRoadmapDetail(routeId);
-    } else {
+    if (!routeId || routeId === 'new') {
       this.roadmapService.loadRoadmaps();
     }
 
@@ -278,13 +339,51 @@ export class RoadmapPageComponent implements OnInit, HasPendingChanges {
       this.roadmapService.setActiveStep(1);
     }
 
-    // React to route parameter changes if navigation happens within component
-    this.route.paramMap.subscribe(params => {
+    this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
       const id = params.get('id');
-      if (id && id !== 'new' && id !== this.roadmapService.selectedRoadmapDetail()?.id) {
-        this.roadmapService.loadRoadmapDetail(id);
+      if (id && id !== 'new') {
+        if (this.detailRouteId() && this.detailRouteId() !== id) {
+          this.roadmapService.closeActiveStream();
+          this.userAnswers.set({});
+        }
+        this.detailRouteId.set(id);
+        const view = this.route.snapshot.queryParamMap.get('view');
+        this.requestedScheduleView.set(view === 'official' || view === 'draft' ? view : undefined);
+        if (this.detailIsReady() && view === 'official' && this.hasOfficialSchedule()) {
+          this.roadmapService.setActiveStep(4);
+          this.scheduleView.set('official');
+        }
+        this.loadDetailPage();
       }
     });
+  }
+
+  loadDetailPage(): void {
+    const id = this.detailRouteId();
+    if (id) {
+      this.roadmapService.loadRoadmapDetail(id, this.requestedScheduleView());
+    }
+  }
+
+  onPlanningTabKey(event: KeyboardEvent, step: PlanningStep): void {
+    const count = this.planningTabs.length;
+    let index: number;
+    switch (event.key) {
+      case 'ArrowLeft': index = (step + count - 2) % count; break;
+      case 'ArrowRight': index = step % count; break;
+      case 'Home': index = 0; break;
+      case 'End': index = count - 1; break;
+      default: return;
+    }
+    event.preventDefault();
+    const target = this.planningTabs[index].step;
+    this.roadmapService.setActiveStep(target);
+    const currentTab = event.currentTarget as HTMLButtonElement;
+    currentTab.parentElement?.querySelector<HTMLButtonElement>(`#roadmap-tab-${target}`)?.focus();
+  }
+
+  changeOfficialPage(direction: -1 | 1): void {
+    this.officialPage.update(page => Math.max(0, Math.min(page + direction, this.officialPageCount() - 1)));
   }
 
   toggleCreateForm(): void {
@@ -336,11 +435,23 @@ export class RoadmapPageComponent implements OnInit, HasPendingChanges {
     }
   }
 
-  onSelectRoadmap(event: Event): void {
-    const id = (event.target as HTMLSelectElement).value;
+  async onSelectRoadmap(event: Event): Promise<void> {
+    const select = event.target as HTMLSelectElement;
+    const id = select.value;
     if (id) {
-      this.roadmapService.loadRoadmapDetail(id);
+      if (this.detailRouteId()) {
+        select.value = this.selectedDetail()?.id ?? '';
+        if (!this.hasPendingChanges() || await this.appConfirm.confirmDiscardUnsaved(this.getPendingChangesMessage())) {
+          this.openRoadmapDetail(id);
+        }
+      } else {
+        this.roadmapService.loadRoadmapDetail(id);
+      }
     }
+  }
+
+  private openRoadmapDetail(id: string): void {
+    void this.router.navigate(['/roadmaps', id], { queryParams: { view: 'official' } });
   }
 
   onCreateRoadmap(): void {
@@ -474,6 +585,7 @@ export class RoadmapPageComponent implements OnInit, HasPendingChanges {
   }
 
   onConfirmTasksToStep4(roadmapId: string): void {
+    this.scheduleView.set('draft');
     this.roadmapService.setActiveStep(4);
     const prop = this.roadmapService.currentProposal();
     if (prop && this.roadmapService.proposalDirty()) {
@@ -652,6 +764,8 @@ export class RoadmapPageComponent implements OnInit, HasPendingChanges {
         return 'Quá hạn';
       case 'SKIPPED':
         return 'Đã bỏ qua';
+      case 'CANCELLED':
+        return 'Đã hủy';
       case 'PENDING':
       default:
         return 'Chưa học';
