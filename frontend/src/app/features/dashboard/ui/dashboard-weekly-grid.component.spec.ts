@@ -75,4 +75,35 @@ describe('DashboardWeeklyGridComponent', () => {
     expect(el.textContent).toContain('RD-IELTS-75');
     expect(el.textContent).toContain('4 phiên');
   });
+
+  it('khung giờ co giãn theo dữ liệu để buổi tối không bị cắt', () => {
+    const evening: DashboardScheduleBlock = {
+      id: 'blk-eve', title: 'Ôn tập', dayOfWeek: 3, dayLabel: 'T4',
+      startTime: '19:00', endTime: '21:30', type: 'upcoming',
+    };
+    fixture.componentRef.setInput('weekOffset', 1);
+    fixture.componentRef.setInput('scheduleBlocks', [evening]);
+    fixture.detectChanges();
+
+    const range = component.visibleRange();
+    expect(range.startHour).toBeLessThanOrEqual(18);
+    expect(range.endHour).toBeGreaterThanOrEqual(22);
+    expect(range.endHour - range.startHour).toBeGreaterThanOrEqual(6);
+  });
+
+  it('các buổi trùng giờ được chia làn song song, không đè lên nhau', () => {
+    const a: DashboardScheduleBlock = {
+      id: 'a', title: 'A', dayOfWeek: 2, dayLabel: 'T3', startTime: '09:00', endTime: '10:00', type: 'upcoming',
+    };
+    const b: DashboardScheduleBlock = { ...a, id: 'b', title: 'B', startTime: '09:30', endTime: '10:30' };
+    const c: DashboardScheduleBlock = { ...a, id: 'c', title: 'C', startTime: '11:00', endTime: '12:00' };
+    fixture.componentRef.setInput('scheduleBlocks', [a, b, c]);
+    fixture.detectChanges();
+
+    const placed = component.positionedForDay(2);
+    const byId = new Map(placed.map((p) => [p.block.id, p]));
+    expect(byId.get('a')?.widthPct).toBe(50);
+    expect(byId.get('b')?.leftPct).toBe(50);
+    expect(byId.get('c')?.widthPct).toBe(100);
+  });
 });
