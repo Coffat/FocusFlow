@@ -13,6 +13,7 @@ from sqlalchemy import delete, select, text
 from taskiq_redis import RedisStreamBroker
 from uuid6 import uuid7
 
+from src.shared_kernel.config import get_settings
 from src.shared_kernel.infrastructure.database.session import async_session_factory
 from src.shared_kernel.infrastructure.outbox.models import OutboxEventORM, ProcessedEventORM
 from src.shared_kernel.infrastructure.outbox.relay import (
@@ -26,7 +27,7 @@ from src.shared_kernel.infrastructure.outbox.relay import (
 )
 from src.shared_kernel.infrastructure.outbox.repository import SqlAlchemyOutboxRepository
 
-REDIS_URL = "redis://localhost:6379"
+REDIS_URL = get_settings().redis_url
 
 
 @pytest.fixture
