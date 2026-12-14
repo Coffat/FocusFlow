@@ -1,0 +1,14 @@
+@startuml
+!include _style.iuml
+hide empty description
+[*] --> DRAFT : AI sinh đề xuất,\nqua cổng kiểm duyệt 3 tầng
+DRAFT --> APPLIED : Người học bấm Apply\nvà vượt Backend Validation Gate
+DRAFT --> DISCARDED : Người học hủy\nhoặc sinh bản mới thay thế
+APPLIED --> [*]
+DISCARDED --> [*]
+note right of DRAFT
+  Mỗi lộ trình có tối đa 1 bản nháp
+  thông thường; Apply trên bản đã bị
+  thay thế trả HTTP 409
+end note
+@enduml

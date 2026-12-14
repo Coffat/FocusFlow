@@ -1,3 +1,5 @@
+> Cập nhật QA 13/12/2026: bộ testcase, manifest dọn test và kết quả thực thi hiện hành ở [README kiểm thử](README.md). Các số liệu trong hướng dẫn cũ không thay thế bằng chứng của lần chạy mới.
+
 # Kế hoạch kiểm thử FocusFlow
 
 Phạm vi chấm theo [Rubric CNPM v2](../Rubric_Do_An_Mon_Hoc_CNPM_v2.docx.md). Nguồn yêu cầu nghiệp vụ là [SRS v1.3](../srs/srs-v1.3.md). Các ca dưới đây áp dụng cho từng PR trong đợt cải tiến. Ghi kết quả thực thi cùng SHA của PR vào hồ sơ kiểm thử.
