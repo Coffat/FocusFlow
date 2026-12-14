@@ -2,21 +2,26 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   OnInit,
   computed,
+  effect,
   inject,
+  linkedSignal,
   signal,
+  viewChild,
 } from '@angular/core';
-import { DecimalPipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   AlertTriangle,
   ArrowLeft,
+  Calendar,
   Check,
   CheckCircle2,
   Clock,
   Copy,
-  CreditCard,
+  Crown,
+  Download,
   ExternalLink,
   Info,
   LUCIDE_ICONS,
@@ -25,22 +30,29 @@ import {
   QrCode,
   RefreshCw,
   ShieldCheck,
-  Smartphone,
   Sparkles,
-  Wallet,
   XCircle,
 } from 'lucide-angular';
 import { ConfirmationService } from 'primeng/api';
 import { ConfirmPopupModule } from 'primeng/confirmpopup';
 import { TagModule } from 'primeng/tag';
 import { AppToastService } from '../../../core/services/app-toast.service';
+import { AuthService } from '../../../core/services/auth.service';
 import {
   BillingPaymentMethod,
   BillingPlanCode,
+  BillingPlanDTO,
 } from '../../../core/services/billing.service';
 import { AlertBannerComponent } from '../../../shared/ui/alert-banner/alert-banner.component';
 import { ErrorStateComponent } from '../../../shared/ui/error-state/error-state.component';
+import { formatVnd } from '../../../shared/utils/currency.util';
 import { BillingCheckoutStore } from '../data/billing-checkout.store';
+
+interface PaymentMethodVisualMeta {
+  readonly badge: string;
+  readonly flowHint: string;
+  readonly badgeClasses: string;
+}
 
 @Component({
   selector: 'app-checkout-page',
@@ -54,25 +66,24 @@ import { BillingCheckoutStore } from '../data/billing-checkout.store';
       useValue: new LucideIconProvider({
         AlertTriangle,
         ArrowLeft,
+        Calendar,
         Check,
         CheckCircle2,
         Clock,
         Copy,
-        CreditCard,
+        Crown,
+        Download,
         ExternalLink,
         Info,
         QrCode,
         RefreshCw,
         ShieldCheck,
-        Smartphone,
         Sparkles,
-        Wallet,
         XCircle,
       }),
     },
   ],
   imports: [
-    DecimalPipe,
     RouterLink,
     LucideAngularModule,
     ConfirmPopupModule,
@@ -81,33 +92,79 @@ import { BillingCheckoutStore } from '../data/billing-checkout.store';
     AlertBannerComponent,
   ],
   templateUrl: './checkout-page.component.html',
+  styleUrl: './checkout-page.component.scss',
 })
 export class CheckoutPageComponent implements OnInit {
   readonly store = inject(BillingCheckoutStore);
+  private readonly authService = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
   private readonly confirmationService = inject(ConfirmationService, { optional: true });
   private readonly toast = inject(AppToastService);
 
+  readonly formatVnd = formatVnd;
+  readonly pendingPanelRef = viewChild<ElementRef<HTMLElement>>('pendingPanelRef');
+
   readonly cancelledReturnNotice = signal<boolean>(false);
   readonly copiedField = signal<string | null>(null);
   readonly copyLiveMessage = signal<string>('');
-  private copyResetTimerId: ReturnType<typeof setTimeout> | null = null;
+  readonly downloadingQr = signal<boolean>(false);
+  readonly qrImageError = linkedSignal<string | null, boolean>({
+    source: () => this.store.activeTransaction()?.qr_code_url ?? null,
+    computation: () => false,
+  });
 
-  constructor() {
-    this.destroyRef.onDestroy(() => {
-      if (this.copyResetTimerId !== null) {
-        clearTimeout(this.copyResetTimerId);
-        this.copyResetTimerId = null;
-      }
-    });
-  }
+  private copyResetTimerId: ReturnType<typeof setTimeout> | null = null;
+  private lastScrolledTxId: string | null = null;
 
   readonly methodLabelMap: Record<BillingPaymentMethod, string> = {
-    VIETQR: 'VietQR — Chuyển khoản ngân hàng 24/7',
-    MOMO: 'Ví MoMo',
-    VNPAY: 'VNPay — ATM / QR / Thẻ quốc tế',
+    VIETQR: 'VietQR (PayOS) — Chuyển khoản ngân hàng 24/7',
   };
+
+  readonly currentUser = computed(() =>
+    typeof this.authService.currentUser === 'function' ? this.authService.currentUser() : null,
+  );
+
+  readonly isPremiumUser = computed<boolean>(() => {
+    const tier = (this.currentUser()?.tier || '').toUpperCase();
+    return tier === 'PRO' || tier === 'PREMIUM';
+  });
+
+  readonly currentPremiumExpiryLabel = computed<string | null>(() => {
+    const iso = this.currentUser()?.premiumExpiresAt;
+    return iso ? this.formatDateVi(iso) : null;
+  });
+
+  readonly projectedExpiryLabel = computed<string | null>(() => {
+    if (!this.isPremiumUser()) {
+      return null;
+    }
+    const plan = this.store.selectedPlanInfo();
+    const durationDays = plan?.duration_days ?? (this.store.selectedPlan() === 'PREMIUM_YEARLY' ? 365 : 30);
+    const existingIso = this.currentUser()?.premiumExpiresAt;
+    const existingMs = existingIso ? Date.parse(existingIso) : Number.NaN;
+    const baseMs = !Number.isNaN(existingMs) && existingMs > Date.now() ? existingMs : Date.now();
+    const extendedIso = new Date(baseMs + durationDays * 86_400_000).toISOString();
+    return this.formatDateVi(extendedIso);
+  });
+
+  readonly allMethodsDisabled = computed<boolean>(() => {
+    const methods = this.store.availableMethods();
+    return methods.length > 0 && methods.every((m) => !m.enabled);
+  });
+
+  readonly stepStatus = computed<{
+    step1: 'done' | 'active';
+    step2: 'done' | 'active' | 'pending';
+  }>(() => {
+    if (this.store.isPaid()) {
+      return { step1: 'done', step2: 'done' };
+    }
+    if (this.store.activeTransaction()) {
+      return { step1: 'done', step2: 'active' };
+    }
+    return { step1: 'active', step2: 'pending' };
+  });
 
   readonly activeStatusLabel = computed<string>(() => {
     const status = this.store.activeTransaction()?.status;
@@ -125,6 +182,34 @@ export class CheckoutPageComponent implements OnInit {
         return 'Đang chờ thanh toán';
     }
   });
+
+  constructor() {
+    effect(() => {
+      const tx = this.store.activeTransaction();
+      const panelEl = this.pendingPanelRef()?.nativeElement;
+      if (!tx || tx.status !== 'PENDING' || !panelEl) {
+        return;
+      }
+      if (tx.transaction_id === this.lastScrolledTxId) {
+        return;
+      }
+      this.lastScrolledTxId = tx.transaction_id;
+      if (
+        typeof window !== 'undefined' &&
+        window.innerWidth < 1024 &&
+        typeof panelEl.scrollIntoView === 'function'
+      ) {
+        panelEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+
+    this.destroyRef.onDestroy(() => {
+      if (this.copyResetTimerId !== null) {
+        clearTimeout(this.copyResetTimerId);
+        this.copyResetTimerId = null;
+      }
+    });
+  }
 
   ngOnInit(): void {
     const params = this.route.snapshot.queryParamMap;
@@ -145,15 +230,12 @@ export class CheckoutPageComponent implements OnInit {
     }
   }
 
-  methodIcon(method: BillingPaymentMethod): string {
-    switch (method) {
-      case 'VIETQR':
-        return 'qr-code';
-      case 'MOMO':
-        return 'wallet';
-      case 'VNPAY':
-        return 'credit-card';
-    }
+  methodVisualMeta(): PaymentMethodVisualMeta {
+    return {
+      badge: 'VietQR · PayOS',
+      flowHint: 'Quét mã QR ngân hàng · Xác nhận tự động 24/7',
+      badgeClasses: 'bg-[var(--primary-soft)] text-[var(--primary)] border-[var(--primary)]/25',
+    };
   }
 
   planDisplayName(planCode: string): string {
@@ -163,9 +245,83 @@ export class CheckoutPageComponent implements OnInit {
     return 'Premium Hàng Tháng (30 ngày)';
   }
 
+  annualMonthlyEquivalent(plan: BillingPlanDTO): string {
+    return formatVnd(Math.round(plan.amount_vnd / 12));
+  }
+
+  annualSavingsAmount(plan: BillingPlanDTO): number {
+    const monthlyAmount =
+      this.store.plans().find((p) => p.plan_code === 'PREMIUM_MONTHLY')?.amount_vnd ?? 99000;
+    return Math.max(0, monthlyAmount * 12 - plan.amount_vnd);
+  }
+
+  onPlanKeydown(event: KeyboardEvent, currentIndex: number): void {
+    const plans = this.store.plans();
+    if (plans.length < 2) {
+      return;
+    }
+    let nextIndex: number | null = null;
+    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+      nextIndex = (currentIndex + 1) % plans.length;
+    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+      nextIndex = (currentIndex - 1 + plans.length) % plans.length;
+    } else if (event.key === 'Home') {
+      nextIndex = 0;
+    } else if (event.key === 'End') {
+      nextIndex = plans.length - 1;
+    }
+    if (nextIndex === null) {
+      return;
+    }
+    event.preventDefault();
+    const targetPlan = plans[nextIndex];
+    this.store.selectPlan(targetPlan.plan_code);
+    document
+      .querySelector<HTMLButtonElement>(`[data-testid="plan-card-${targetPlan.plan_code}"]`)
+      ?.focus();
+  }
+
   onCreateCheckout(): void {
     this.cancelledReturnNotice.set(false);
+    this.qrImageError.set(false);
+    this.lastScrolledTxId = null;
     this.store.createOrRefreshCheckout();
+  }
+
+  onQrImageError(): void {
+    this.qrImageError.set(true);
+  }
+
+  async downloadQrImage(qrUrl: string, transactionRef: string): Promise<void> {
+    if (!qrUrl || this.downloadingQr()) {
+      return;
+    }
+    this.downloadingQr.set(true);
+    try {
+      const response = await fetch(qrUrl);
+      if (!response.ok) {
+        throw new Error('QR fetch failed');
+      }
+      const blob = await response.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = objectUrl;
+      link.download = `focusflow-vietqr-${transactionRef}.png`;
+      link.click();
+      URL.revokeObjectURL(objectUrl);
+      this.toast.success('Đã tải ảnh mã QR', 'Bạn có thể mở ảnh trong ứng dụng ngân hàng để quét.', {
+        life: 3000,
+      });
+    } catch {
+      window.open(qrUrl, '_blank', 'noopener,noreferrer');
+      this.toast.info(
+        'Đã mở ảnh mã QR',
+        'Nhấn giữ hoặc lưu ảnh mã QR để tải lên ứng dụng ngân hàng.',
+        { life: 3500 },
+      );
+    } finally {
+      this.downloadingQr.set(false);
+    }
   }
 
   onConfirmCancel(event: Event): void {
@@ -188,7 +344,11 @@ export class CheckoutPageComponent implements OnInit {
     this.store.cancelActiveTransaction();
   }
 
-  async copyText(fieldKey: string, label: string, value: string | number | null | undefined): Promise<void> {
+  async copyText(
+    fieldKey: string,
+    label: string,
+    value: string | number | null | undefined,
+  ): Promise<void> {
     if (value === null || value === undefined || String(value).trim() === '') {
       return;
     }
@@ -210,10 +370,33 @@ export class CheckoutPageComponent implements OnInit {
         }
       }, 2000);
     } catch {
-      this.copyLiveMessage.set(`Không thể sao chép tự động ${label}. Vui lòng chọn và sao chép thủ công.`);
+      this.copyLiveMessage.set(
+        `Không thể sao chép tự động ${label}. Vui lòng chọn và sao chép thủ công.`,
+      );
       this.toast.warn('Sao chép thủ công', `Vui lòng chọn và sao chép thủ công ${label}.`, {
         life: 3000,
       });
+    }
+  }
+
+  private formatDateVi(isoDate: string): string | null {
+    const parsed = new Date(isoDate);
+    if (Number.isNaN(parsed.getTime())) {
+      return null;
+    }
+    try {
+      return new Intl.DateTimeFormat('vi-VN', {
+        timeZone: 'Asia/Ho_Chi_Minh',
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+      }).format(parsed);
+    } catch {
+      return new Intl.DateTimeFormat('vi-VN', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+      }).format(parsed);
     }
   }
 }

@@ -4,6 +4,7 @@ import { signal } from '@angular/core';
 import { of } from 'rxjs';
 import { PricingComponent } from './pricing.component';
 import { AuthService } from '../../core/services/auth.service';
+import type { UserProfile } from '../../models/auth.interface';
 import {
   BillingService,
   type BillingConfigResponseDTO,
@@ -16,6 +17,7 @@ describe('PricingComponent', () => {
   let router: Router;
   let authServiceMock: {
     isAuthenticated: ReturnType<typeof signal<boolean>>;
+    currentUser: ReturnType<typeof signal<UserProfile | null>>;
     checkSession: ReturnType<typeof vi.fn>;
   };
   let billingServiceMock: {
@@ -93,6 +95,7 @@ describe('PricingComponent', () => {
   beforeEach(async () => {
     authServiceMock = {
       isAuthenticated: signal<boolean>(false),
+      currentUser: signal<UserProfile | null>(null),
       checkSession: vi.fn().mockReturnValue(of(true)),
     };
     billingServiceMock = {
@@ -218,5 +221,29 @@ describe('PricingComponent', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.textContent).toContain('Không gian Học tập cốt lõi (Core Experience)');
     expect(el.textContent).toContain('Lưu trữ, Đo lường & Hỗ trợ Chuyên biệt');
+    expect(el.textContent).toContain('TakeawayGuard (≥ 20 ký tự)');
+  });
+
+  it('should highlight current active tier badge for logged-in users and never render legacy checkout modal', () => {
+    authServiceMock.isAuthenticated.set(true);
+    authServiceMock.currentUser.set({
+      id: 'u-1',
+      email: 'learner@focusflow.edu.vn',
+      fullName: 'Minh',
+      role: 'learner',
+      tier: 'PREMIUM',
+      createdAt: '2026-01-01T00:00:00Z',
+    });
+    createComponent(paidEnabledConfig);
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-testid="billing-checkout-modal"]')).toBeNull();
+    expect(el.querySelector('[data-testid="pricing-current-tier-premium"]')).toBeTruthy();
+    expect(
+      el.querySelector('[data-testid="pricing-select-premium-btn"]')?.textContent,
+    ).toContain('Gia hạn Premium ngay');
+
+    const faqBtn = el.querySelector('#pricing-faq-btn-0') as HTMLButtonElement;
+    expect(faqBtn?.getAttribute('aria-controls')).toBe('pricing-faq-panel-0');
   });
 });

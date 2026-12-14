@@ -23,37 +23,19 @@ describe('BillingCheckoutStore', () => {
     checkSession: ReturnType<typeof vi.fn>;
   };
 
-  const configWithMomoFirst: BillingConfigResponseDTO = {
+  const payosConfig: BillingConfigResponseDTO = {
     release_mode: 'PAID_ENABLED',
     checkout_enabled: true,
     mock_confirm_enabled: false,
-    provider: 'MOMO',
-    status_message: 'Cổng thanh toán sẵn sàng',
+    provider: 'PAYOS',
+    status_message: 'Cổng thanh toán PayOS sẵn sàng',
     available_methods: [
       {
         method: 'VIETQR',
         provider: 'PAYOS',
-        enabled: false,
-        display_name: 'VietQR',
-        description: 'Chuyển khoản',
-        is_mock: false,
-        disabled_reason: 'Chưa cấu hình PayOS',
-      },
-      {
-        method: 'MOMO',
-        provider: 'MOMO',
         enabled: true,
-        display_name: 'Ví MoMo',
-        description: 'Thanh toán MoMo',
-        is_mock: false,
-        disabled_reason: null,
-      },
-      {
-        method: 'VNPAY',
-        provider: 'VNPAY',
-        enabled: true,
-        display_name: 'VNPay',
-        description: 'Thanh toán VNPay',
+        display_name: 'VietQR (PayOS)',
+        description: 'Chuyển khoản ngân hàng 24/7',
         is_mock: false,
         disabled_reason: null,
       },
@@ -87,16 +69,23 @@ describe('BillingCheckoutStore', () => {
       transaction_id: 'tx-100',
       transaction_ref: 'FF-PM-100',
       plan_code: 'PREMIUM_MONTHLY',
-      payment_method: 'MOMO',
+      payment_method: 'VIETQR',
       amount_vnd: 99000,
       currency: 'VND',
       status: 'PENDING',
-      provider: 'MOMO',
-      gateway_provider: 'MOMO',
-      checkout_url: 'https://payment.momo.vn/pay/100',
-      qr_code_url: null,
-      qr_code_data: null,
-      payment_instructions: { deeplink: 'momo://app?order=100' },
+      provider: 'PAYOS',
+      gateway_provider: 'PAYOS',
+      checkout_url: 'https://pay.payos.vn/web/100',
+      qr_code_url: 'https://img.vietqr.io/image/970422-11223344-compact2.png',
+      qr_code_data: '000201010212',
+      payment_instructions: {
+        bank_bin: '970422',
+        bank_name: 'MB Bank',
+        bank_account_number: '11223344',
+        bank_account_name: 'FOCUSFLOW EDU',
+        transfer_content: 'FF PM 100',
+        deeplink: null,
+      },
       expires_at: new Date(Date.now() + expiresInSec * 1000).toISOString(),
       is_mock_provider: false,
       reused_pending: false,
@@ -108,7 +97,7 @@ describe('BillingCheckoutStore', () => {
     vi.setSystemTime(new Date('2026-11-27T10:00:00Z'));
 
     billingServiceMock = {
-      getBillingConfig: vi.fn().mockReturnValue(of(configWithMomoFirst)),
+      getBillingConfig: vi.fn().mockReturnValue(of(payosConfig)),
       createCheckout: vi.fn(),
       getTransaction: vi.fn(),
       cancelTransaction: vi.fn(),
@@ -134,17 +123,15 @@ describe('BillingCheckoutStore', () => {
     vi.useRealTimers();
   });
 
-  it('auto-selects first enabled payment method on loadConfig and ignores disabled method clicks', () => {
+  it('loads PayOS VietQR config, selects preferred plan, and marks selection changed when plan changes', () => {
     store.loadConfig('PREMIUM_YEARLY');
 
     expect(store.selectedPlan()).toBe('PREMIUM_YEARLY');
-    expect(store.selectedMethod()).toBe('MOMO');
+    expect(store.selectedMethod()).toBe('VIETQR');
+    expect(store.selectedMethodInfo()?.enabled).toBe(true);
 
-    store.selectMethod('VIETQR'); // disabled
-    expect(store.selectedMethod()).toBe('MOMO');
-
-    store.selectMethod('VNPAY'); // enabled
-    expect(store.selectedMethod()).toBe('VNPAY');
+    store.selectPlan('PREMIUM_MONTHLY');
+    expect(store.selectedPlan()).toBe('PREMIUM_MONTHLY');
   });
 
   it('computes remainingSeconds from timestamp, polls every 4s, and refreshes session when status becomes PAID', () => {
@@ -156,12 +143,12 @@ describe('BillingCheckoutStore', () => {
       id: 'tx-100',
       transaction_ref: 'FF-PM-100',
       plan_code: 'PREMIUM_MONTHLY',
-      payment_method: 'MOMO',
+      payment_method: 'VIETQR',
       amount_vnd: 99000,
       currency: 'VND',
       status: 'PAID',
-      provider: 'MOMO',
-      checkout_url: 'https://payment.momo.vn/pay/100',
+      provider: 'PAYOS',
+      checkout_url: 'https://pay.payos.vn/web/100',
       qr_code_url: null,
       qr_code_data: null,
       payment_instructions: null,
@@ -170,7 +157,7 @@ describe('BillingCheckoutStore', () => {
       late_payment_reconciled: false,
       manual_reconciled: false,
       failure_reason: null,
-      provider_txn_id: 'MOMO-999',
+      provider_txn_id: 'PAYOS-999',
       paid_at: '2026-11-27T10:00:04Z',
       created_at: '2026-11-27T10:00:00Z',
     };
@@ -218,11 +205,11 @@ describe('BillingCheckoutStore', () => {
         id: 'tx-100',
         transaction_ref: 'FF-PM-100',
         plan_code: 'PREMIUM_MONTHLY',
-        payment_method: 'MOMO',
+        payment_method: 'VIETQR',
         amount_vnd: 99000,
         currency: 'VND',
         status: 'CANCELLED',
-        provider: 'MOMO',
+        provider: 'PAYOS',
         checkout_url: pendingTx.checkout_url,
         qr_code_url: null,
         qr_code_data: null,
