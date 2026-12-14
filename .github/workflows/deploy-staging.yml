@@ -122,13 +122,6 @@ jobs:
           PAYOS_CLIENT_ID: ${{ secrets.PAYOS_CLIENT_ID }}
           PAYOS_API_KEY: ${{ secrets.PAYOS_API_KEY }}
           PAYOS_CHECKSUM_KEY: ${{ secrets.PAYOS_CHECKSUM_KEY }}
-          MOMO_BASE_URL: ${{ vars.MOMO_BASE_URL }}
-          MOMO_PARTNER_CODE: ${{ secrets.MOMO_PARTNER_CODE }}
-          MOMO_ACCESS_KEY: ${{ secrets.MOMO_ACCESS_KEY }}
-          MOMO_SECRET_KEY: ${{ secrets.MOMO_SECRET_KEY }}
-          VNPAY_PAYMENT_URL: ${{ vars.VNPAY_PAYMENT_URL }}
-          VNPAY_TMN_CODE: ${{ secrets.VNPAY_TMN_CODE }}
-          VNPAY_HASH_SECRET: ${{ secrets.VNPAY_HASH_SECRET }}
         run: |
           python3 - <<'PY' | ssh -i "$RUNNER_TEMP/staging-key" -o BatchMode=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$RUNNER_TEMP/staging-known-hosts" "$SSH_USER@$SSH_HOST" 'python3 /opt/focusflow/deploy/scripts/render_env.py /opt/focusflow'
           import json, os
@@ -164,13 +157,6 @@ jobs:
               'PAYOS_CLIENT_ID',
               'PAYOS_API_KEY',
               'PAYOS_CHECKSUM_KEY',
-              'MOMO_BASE_URL',
-              'MOMO_PARTNER_CODE',
-              'MOMO_ACCESS_KEY',
-              'MOMO_SECRET_KEY',
-              'VNPAY_PAYMENT_URL',
-              'VNPAY_TMN_CODE',
-              'VNPAY_HASH_SECRET',
           )
           values = {key: os.environ.get(key, '') for key in keys}
           values['IMAGE_NAMESPACE'] = 'ghcr.io/' + os.environ['GITHUB_REPOSITORY_OWNER'].lower()

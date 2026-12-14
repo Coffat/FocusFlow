@@ -271,21 +271,14 @@ class Settings(BaseSettings):
 
     # External Providers & Billing Release Gating
     billing_release_mode: Literal["FREE_BETA", "PAID_ENABLED"] = "FREE_BETA"
-    payment_provider: str = "sepay"
+    payment_provider: str = "payos"
     payment_webhook_secret: str = ""
     app_public_api_url: str = ""
     payos_base_url: str = "https://api-merchant.payos.vn"
     payos_client_id: str = ""
     payos_api_key: str = ""
     payos_checksum_key: str = ""
-    momo_base_url: str = "https://payment.momo.vn"
-    momo_partner_code: str = ""
-    momo_access_key: str = ""
-    momo_secret_key: str = ""
-    vnpay_payment_url: str = "https://pay.vnpay.vn/vpcpay.html"
-    vnpay_tmn_code: str = ""
-    vnpay_hash_secret: str = ""
-    billing_enabled_methods: str = "vietqr,momo,vnpay"
+    billing_enabled_methods: str = "vietqr"
     calendar_provider: str = "google"
     calendar_encryption_key: str = ""
     google_client_secret: str = ""
@@ -496,9 +489,9 @@ class Settings(BaseSettings):
 
 
 DEV_TEST_ENVIRONMENTS: frozenset[str] = frozenset({"development", "dev", "test", "local"})
-IMPLEMENTED_LIVE_PAYMENT_PROVIDERS: frozenset[str] = frozenset({"payos", "momo", "vnpay", "multi"})
+IMPLEMENTED_LIVE_PAYMENT_PROVIDERS: frozenset[str] = frozenset({"payos", "multi"})
 
-PaymentMethodKey = Literal["VIETQR", "MOMO", "VNPAY"]
+PaymentMethodKey = Literal["VIETQR"]
 
 _PAYMENT_METHOD_METADATA: dict[PaymentMethodKey, tuple[str, str, str]] = {
     "VIETQR": (
@@ -506,23 +499,11 @@ _PAYMENT_METHOD_METADATA: dict[PaymentMethodKey, tuple[str, str, str]] = {
         "VietQR (Chuyển khoản ngân hàng 24/7)",
         "Quét mã QR bằng ứng dụng ngân hàng hoặc sao chép thông tin chuyển khoản. Tự động xác nhận qua PayOS.",
     ),
-    "MOMO": (
-        "MOMO",
-        "Ví MoMo",
-        "Thanh toán nhanh qua ứng dụng ví điện tử MoMo hoặc quét mã QR MoMo.",
-    ),
-    "VNPAY": (
-        "VNPAY",
-        "VNPay (ATM / VNPAY-QR / Thẻ quốc tế)",
-        "Chuyển hướng an toàn đến cổng VNPay hỗ trợ thẻ nội địa, VNPAY-QR và Visa/Mastercard.",
-    ),
 }
 
 _PROVIDER_ALLOWED_METHODS: dict[str, frozenset[PaymentMethodKey]] = {
-    "multi": frozenset({"VIETQR", "MOMO", "VNPAY"}),
     "payos": frozenset({"VIETQR"}),
-    "momo": frozenset({"MOMO"}),
-    "vnpay": frozenset({"VNPAY"}),
+    "multi": frozenset({"VIETQR"}),
 }
 
 FREE_BETA_STATUS_MESSAGE = "FocusFlow đang trong giai đoạn Free Beta — gói Premium sẽ sớm mở bán."
@@ -572,15 +553,11 @@ def _parse_enabled_billing_methods(raw: str) -> frozenset[PaymentMethodKey]:
         normalized = token.strip().upper()
         if normalized == "VIETQR":
             parsed.add("VIETQR")
-        elif normalized == "MOMO":
-            parsed.add("MOMO")
-        elif normalized == "VNPAY":
-            parsed.add("VNPAY")
     return frozenset(parsed)
 
 
 def _disabled_methods(reason: str) -> tuple[PaymentMethodCapability, ...]:
-    ordered: tuple[PaymentMethodKey, ...] = ("VIETQR", "MOMO", "VNPAY")
+    ordered: tuple[PaymentMethodKey, ...] = ("VIETQR",)
     return tuple(
         PaymentMethodCapability(
             method=method,
@@ -602,33 +579,22 @@ def _has_live_method_credentials(settings: Settings, method: PaymentMethodKey) -
             and (settings.payos_api_key or "").strip()
             and (settings.payos_checksum_key or "").strip()
         )
-    if method == "MOMO":
-        return bool(
-            (settings.momo_partner_code or "").strip()
-            and (settings.momo_access_key or "").strip()
-            and (settings.momo_secret_key or "").strip()
-            and (settings.app_public_api_url or "").strip()
-        )
-    if method == "VNPAY":
-        return bool(
-            (settings.vnpay_tmn_code or "").strip() and (settings.vnpay_hash_secret or "").strip()
-        )
     return False
 
 
 def resolve_billing_capabilities(settings: Settings) -> BillingCapabilities:
-    """Resolve billing release mode and per-gateway payment capabilities fail-closed.
+    """Resolve billing release mode and PayOS (VietQR) payment capability fail-closed.
 
-    - FREE_BETA: Disables all payment methods and checkout across all environments.
-    - PAID_ENABLED + live provider (`multi`, `payos`, `momo`, `vnpay`):
-      * Evaluates each payment method's production credentials independently.
-      * If zero methods are enabled (or provider is unconfigured/unimplemented), fails closed
-        with `BILLING_PROVIDER_UNCONFIGURED`.
+    - FREE_BETA: Disables payment checkout across all environments.
+    - PAID_ENABLED + live provider (`payos`, or legacy alias `multi`):
+      * Evaluates PayOS production credentials for `VIETQR`.
+      * If unconfigured or provider is unimplemented, fails closed with
+        `BILLING_PROVIDER_UNCONFIGURED`.
     """
     release_mode = settings.billing_release_mode
     provider = (settings.payment_provider or "").strip().lower()
     configured_methods = _parse_enabled_billing_methods(settings.billing_enabled_methods)
-    ordered_methods: tuple[PaymentMethodKey, ...] = ("VIETQR", "MOMO", "VNPAY")
+    ordered_methods: tuple[PaymentMethodKey, ...] = ("VIETQR",)
 
     if release_mode == "FREE_BETA":
         return BillingCapabilities(
@@ -691,7 +657,7 @@ def resolve_billing_capabilities(settings: Settings) -> BillingCapabilities:
                 release_mode="PAID_ENABLED",
                 checkout_enabled=True,
                 mock_confirm_enabled=False,
-                provider=provider,
+                provider="payos",
                 status_message="Thanh toán Premium trực tuyến đã sẵn sàng.",
                 methods=methods_tuple,
             )

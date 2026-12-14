@@ -226,6 +226,7 @@ class SqlAlchemyPaymentTransactionRepository(PaymentTransactionRepositoryPort):
         webhook_signature_verified: bool,
         provider_txn_id: str | None = None,
         allow_expired: bool = False,
+        allow_terminal_recovery: bool = False,
         late_payment_reconciled: bool = False,
         manual_reconciled: bool = False,
         bank_ref_code: str | None = None,
@@ -239,7 +240,11 @@ class SqlAlchemyPaymentTransactionRepository(PaymentTransactionRepositoryPort):
             .with_for_update()
         )
         row = (await self._session.execute(stmt)).scalar_one_or_none()
-        allowed_statuses = ("PENDING", "EXPIRED") if allow_expired else ("PENDING",)
+        allowed_statuses: set[str] = {"PENDING"}
+        if allow_expired:
+            allowed_statuses.add("EXPIRED")
+        if allow_terminal_recovery:
+            allowed_statuses.update({"CANCELLED", "FAILED"})
         if row is None or row.status not in allowed_statuses:
             return None
 

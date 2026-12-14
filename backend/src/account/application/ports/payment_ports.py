@@ -146,6 +146,7 @@ class PaymentTransactionRepositoryPort(Protocol):
         webhook_signature_verified: bool,
         provider_txn_id: str | None = None,
         allow_expired: bool = False,
+        allow_terminal_recovery: bool = False,
         late_payment_reconciled: bool = False,
         manual_reconciled: bool = False,
         bank_ref_code: str | None = None,

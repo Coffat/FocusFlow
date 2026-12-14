@@ -30,6 +30,6 @@ services:
       - LLM_API_KEY=e2e-stub-key
       - AI_CONFIG_SOURCE=env
       - AI_ENABLE_GROUNDED_RESOURCE_SEARCH=false
-      - PAYMENT_PROVIDER=multi
+      - PAYMENT_PROVIDER=payos
       - BILLING_RELEASE_MODE=FREE_BETA
       - CALENDAR_PROVIDER=google

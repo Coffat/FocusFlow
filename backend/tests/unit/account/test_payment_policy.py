@@ -67,6 +67,36 @@ def test_validate_settlement_transition_matrix() -> None:
         with pytest.raises(InvalidPaymentStateTransitionError):
             validate_settlement_transition(terminal, allow_late_expired=True, manual_reconcile=True)
 
+    # Explicit terminal recovery allows CANCELLED/FAILED for verified late webhook & admin reconcile
+    for recoverable in ("CANCELLED", "FAILED"):
+        assert validate_settlement_transition(
+            recoverable,
+            allow_late_expired=True,
+            manual_reconcile=False,
+            allow_terminal_recovery=True,
+        ) == (False, True)
+        assert validate_settlement_transition(
+            recoverable,
+            allow_late_expired=True,
+            manual_reconcile=True,
+            allow_terminal_recovery=True,
+        ) == (False, False)
+
+    for unrecoverable in ("REFUNDED", "BOGUS"):
+        with pytest.raises(InvalidPaymentStateTransitionError):
+            validate_settlement_transition(
+                unrecoverable,
+                allow_late_expired=True,
+                manual_reconcile=True,
+                allow_terminal_recovery=True,
+            )
+
+
+def test_settings_default_payment_provider_is_payos() -> None:
+    default_settings = Settings(_env_file=None)
+    assert default_settings.payment_provider == "payos"
+    assert default_settings.billing_enabled_methods == "vietqr"
+
 
 def test_validate_payment_amount_and_currency() -> None:
     validate_payment_amount(99_000, 99_000, "VND")
@@ -87,7 +117,7 @@ def test_resolve_billing_capabilities_free_beta_and_unconfigured_boundaries() ->
         _env_file=None,
         environment="development",
         billing_release_mode="FREE_BETA",
-        payment_provider="multi",
+        payment_provider="payos",
         secret_key=_SAFE_JWT,
     )
     cap_fb = resolve_billing_capabilities(free_beta)
@@ -95,7 +125,9 @@ def test_resolve_billing_capabilities_free_beta_and_unconfigured_boundaries() ->
     assert cap_fb.mock_confirm_enabled is False
     assert cap_fb.unavailable_code == "BILLING_FREE_BETA_DISABLED"
     assert cap_fb.disabled_code == "BILLING_FREE_BETA_DISABLED"
-    assert len(cap_fb.methods) == 3
+    assert len(cap_fb.methods) == 1
+    assert cap_fb.methods[0].method == "VIETQR"
+    assert cap_fb.methods[0].provider == "PAYOS"
     assert all(not m.enabled for m in cap_fb.methods)
 
     unknown_provider = Settings(
@@ -103,7 +135,7 @@ def test_resolve_billing_capabilities_free_beta_and_unconfigured_boundaries() ->
         environment="test",
         billing_release_mode="PAID_ENABLED",
         payment_provider="local_mock",
-        billing_enabled_methods="vietqr,vnpay",
+        billing_enabled_methods="vietqr",
         secret_key=_SAFE_JWT,
     )
     cap_unknown = resolve_billing_capabilities(unknown_provider)
@@ -130,9 +162,31 @@ def test_resolve_billing_capabilities_free_beta_and_unconfigured_boundaries() ->
     assert all(not m.enabled for m in cap_prod.methods)
 
 
-def test_resolve_billing_capabilities_multi_gateway_independent_activation() -> None:
-    # Only PayOS + VNPay configured; MoMo missing APP_PUBLIC_API_URL -> MoMo disabled
-    partial_live = Settings(
+def test_resolve_billing_capabilities_payos_activation_and_fail_closed() -> None:
+    configured_live = Settings(
+        _env_file=None,
+        environment="production",
+        debug=False,
+        billing_release_mode="PAID_ENABLED",
+        payment_provider="payos",
+        calendar_provider="google",
+        calendar_encryption_key="AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+        secret_key=_SAFE_JWT,
+        payos_client_id="cid",
+        payos_api_key="akey",
+        payos_checksum_key="ckey",
+    )
+    cap = resolve_billing_capabilities(configured_live)
+    assert cap.checkout_enabled is True
+    assert cap.mock_confirm_enabled is False
+    assert cap.provider == "payos"
+    assert len(cap.methods) == 1
+    assert cap.methods[0].method == "VIETQR"
+    assert cap.methods[0].provider == "PAYOS"
+    assert cap.methods[0].enabled is True
+
+    # Legacy `multi` alias resolves cleanly to PayOS VietQR only
+    legacy_multi = Settings(
         _env_file=None,
         environment="production",
         debug=False,
@@ -144,29 +198,21 @@ def test_resolve_billing_capabilities_multi_gateway_independent_activation() -> 
         payos_client_id="cid",
         payos_api_key="akey",
         payos_checksum_key="ckey",
-        momo_partner_code="MOMO1",
-        momo_access_key="mak",
-        momo_secret_key="msk",
-        app_public_api_url="",  # missing required public IPN base URL for MoMo
-        vnpay_tmn_code="TMN01",
-        vnpay_hash_secret="VNPSECRET",
     )
-    cap = resolve_billing_capabilities(partial_live)
-    assert cap.checkout_enabled is True
-    assert cap.mock_confirm_enabled is False
-    assert cap.provider == "multi"
-    by_method = {m.method: m for m in cap.methods}
-    assert by_method["VIETQR"].enabled is True and by_method["VIETQR"].provider == "PAYOS"
-    assert by_method["MOMO"].enabled is False and by_method["MOMO"].provider == "MOMO"
-    assert by_method["VNPAY"].enabled is True and by_method["VNPAY"].provider == "VNPAY"
+    cap_legacy = resolve_billing_capabilities(legacy_multi)
+    assert cap_legacy.checkout_enabled is True
+    assert cap_legacy.provider == "payos"
+    assert len(cap_legacy.methods) == 1
+    assert cap_legacy.methods[0].method == "VIETQR"
+    assert cap_legacy.methods[0].enabled is True
 
-    # Unconfigured multi fails closed
+    # Unconfigured PayOS fails closed
     empty_live = Settings(
         _env_file=None,
         environment="production",
         debug=False,
         billing_release_mode="PAID_ENABLED",
-        payment_provider="multi",
+        payment_provider="payos",
         calendar_provider="google",
         calendar_encryption_key="AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
         secret_key=_SAFE_JWT,
@@ -175,6 +221,8 @@ def test_resolve_billing_capabilities_multi_gateway_independent_activation() -> 
     assert cap_empty.checkout_enabled is False
     assert cap_empty.provider == "none"
     assert cap_empty.unavailable_code == "BILLING_PROVIDER_UNCONFIGURED"
+    assert len(cap_empty.methods) == 1
+    assert cap_empty.methods[0].enabled is False
 
 
 def test_logging_redacts_payment_gateway_secrets() -> None:
@@ -182,21 +230,21 @@ def test_logging_redacts_payment_gateway_secrets() -> None:
         "event": "billing_debug",
         "payos_api_key": "secret1",
         "payos_checksum_key": "secret2",
-        "momo_secret_key": "secret3",
-        "vnpay_hash_secret": "secret4",
+        "payment_webhook_secret": "secret3",
         "nested": {
-            "vnp_SecureHash": "abcd1234",
             "signature": "sig_value",
             "x-api-key": "hdr_key",
+            "x-client-id": "hdr_client",
+            "x-webhook-signature": "hdr_sig",
             "safe_field": "visible",
         },
     }
     redacted = redact_pii_processor(None, "info", dict(event))
     assert redacted["payos_api_key"] == "[REDACTED]"
     assert redacted["payos_checksum_key"] == "[REDACTED]"
-    assert redacted["momo_secret_key"] == "[REDACTED]"
-    assert redacted["vnpay_hash_secret"] == "[REDACTED]"
-    assert redacted["nested"]["vnp_SecureHash"] == "[REDACTED]"
+    assert redacted["payment_webhook_secret"] == "[REDACTED]"
     assert redacted["nested"]["signature"] == "[REDACTED]"
     assert redacted["nested"]["x-api-key"] == "[REDACTED]"
+    assert redacted["nested"]["x-client-id"] == "[REDACTED]"
+    assert redacted["nested"]["x-webhook-signature"] == "[REDACTED]"
     assert redacted["nested"]["safe_field"] == "visible"

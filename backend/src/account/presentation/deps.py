@@ -146,7 +146,6 @@ from src.account.infrastructure.adapters.google_calendar_adapter import (
 from src.account.infrastructure.adapters.learner_profile_query_adapter import (
     LearnerProfileQueryAdapter,
 )
-from src.account.infrastructure.adapters.momo_payment_adapter import MoMoPaymentAdapter
 from src.account.infrastructure.adapters.payment_gateway_registry import (
     ConfiguredPaymentGatewayRegistry,
 )
@@ -154,7 +153,6 @@ from src.account.infrastructure.adapters.payos_payment_adapter import PayOSPayme
 from src.account.infrastructure.adapters.quota_facade_adapter import (
     QuotaFacadeAdapter,
 )
-from src.account.infrastructure.adapters.vnpay_payment_adapter import VNPayPaymentAdapter
 from src.account.infrastructure.caching.oauth_state_store import RedisOAuthStateStore
 from src.account.infrastructure.caching.otp_repository import OtpRepository
 from src.account.infrastructure.caching.redis_client import RefreshTokenRepository
@@ -934,14 +932,6 @@ def get_payment_transaction_repository(
 
 def get_payos_webhook_adapter() -> PayOSPaymentAdapter:
     return PayOSPaymentAdapter(get_settings())
-
-
-def get_momo_ipn_adapter() -> MoMoPaymentAdapter:
-    return MoMoPaymentAdapter(get_settings())
-
-
-def get_vnpay_ipn_adapter() -> VNPayPaymentAdapter:
-    return VNPayPaymentAdapter(get_settings())
 
 
 def get_payment_gateway_registry() -> PaymentGatewayRegistryPort:
