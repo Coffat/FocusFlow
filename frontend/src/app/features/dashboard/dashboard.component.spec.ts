@@ -345,7 +345,7 @@ describe('DashboardComponent', () => {
 
       expect(component.adaptationModalOpen()).toBe(false);
       expect(component.adaptationError()).toBeNull();
-      expect(router.navigate).toHaveBeenCalledWith(['/roadmaps', 'rm-adapt-1']);
+      expect(router.navigate).toHaveBeenCalledWith(['/roadmaps', 'rm-adapt-1'], { queryParams: { view: 'draft' } });
       httpMock.verify();
     });
 

@@ -51,9 +51,9 @@ describe('correlationInterceptor', () => {
   });
 
   it('does not attach X-Correlation-ID header to non-API asset requests', () => {
-    http.get('/assets/i18n/vi.json').subscribe();
+    http.get('/assets/color/palette.json').subscribe();
 
-    const req = httpTesting.expectOne('/assets/i18n/vi.json');
+    const req = httpTesting.expectOne('/assets/color/palette.json');
     expect(req.request.headers.has(CORRELATION_ID_HEADER)).toBe(false);
     req.flush({});
   });

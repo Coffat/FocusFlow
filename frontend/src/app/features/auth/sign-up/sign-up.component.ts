@@ -8,8 +8,6 @@ import { AuthService } from '../../../core/services/auth.service';
 import { AuthConfigService } from '../../../core/services/auth-config.service';
 import { AppToastService } from '../../../core/services/app-toast.service';
 import { GoogleSsoService } from '../../../core/services/google-sso.service';
-import { TranslationService, LanguageCode } from '../../../core/services/translation.service';
-import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import {
   passwordComplexityValidator,
   evaluatePasswordStrength,
@@ -42,7 +40,6 @@ import {
   imports: [
     ReactiveFormsModule,
     RouterLink,
-    TranslatePipe,
     AuthCardComponent,
     AuthHeaderComponent,
     SocialAuthComponent,
@@ -58,7 +55,6 @@ export class SignUpComponent implements OnInit {
   readonly authConfigService = inject(AuthConfigService);
   private readonly appToast = inject(AppToastService);
   readonly googleSsoService = inject(GoogleSsoService);
-  readonly translationService = inject(TranslationService);
   readonly formBuilder = inject(FormBuilder);
   readonly router = inject(Router);
   readonly destroyRef = inject(DestroyRef);
@@ -82,12 +78,12 @@ export class SignUpComponent implements OnInit {
   readonly strengthLabelKey = computed<string>(() => {
     const strength = this.passwordStrength();
     if (strength <= 1) {
-      return 'auth.signUp.weakSecurity';
+      return 'Yếu';
     }
     if (strength <= 3) {
-      return 'auth.signUp.mediumSecurity';
+      return 'Trung bình';
     }
-    return 'auth.signUp.strongSecurity';
+    return 'Mạnh';
   });
 
   ngOnInit() {
@@ -116,7 +112,7 @@ export class SignUpComponent implements OnInit {
           this.handleGoogleAuth({ idToken: credential, accessToken: '' });
         },
         error: (_err: Error) => {
-          this.errorMessage.set(this.translationService.get('auth.signIn.googleAuthFailed'));
+          this.errorMessage.set('Xác thực tài khoản Google không thành công. Vui lòng thử lại.');
         },
         complete: () => {}
       });
@@ -128,7 +124,7 @@ export class SignUpComponent implements OnInit {
           this.handleGoogleAuth({ idToken: '', accessToken: token });
         },
         error: (_err: Error) => {
-          this.errorMessage.set(this.translationService.get('auth.signIn.googleAuthFailed'));
+          this.errorMessage.set('Xác thực tài khoản Google không thành công. Vui lòng thử lại.');
         },
         complete: () => {}
       });
@@ -138,7 +134,7 @@ export class SignUpComponent implements OnInit {
       .subscribe({
         next: (_errorMsg: string) => {
           this.isLoading.set(false);
-          this.errorMessage.set(this.translationService.get('auth.signIn.googleAuthFailed'));
+          this.errorMessage.set('Xác thực tài khoản Google không thành công. Vui lòng thử lại.');
         },
         error: (_err: Error) => {},
         complete: () => {}
@@ -174,7 +170,7 @@ export class SignUpComponent implements OnInit {
         },
         error: (err: HttpErrorResponse) => {
           this.isLoading.set(false);
-          this.errorMessage.set(parseHttpErrorMessage(err, this.translationService.get('auth.signIn.googleAuthFailed')));
+          this.errorMessage.set(parseHttpErrorMessage(err, 'Xác thực tài khoản Google không thành công. Vui lòng thử lại.'));
         },
         complete: () => {
           this.isLoading.set(false);
@@ -221,10 +217,6 @@ export class SignUpComponent implements OnInit {
     );
   }
 
-  switchLanguage(lang: LanguageCode) {
-    this.translationService.setLanguage(lang);
-  }
-
   requestOtp() {
     if (this.signUpForm.invalid || !this.isPasswordValid) {
       this.signUpForm.markAllAsTouched();
@@ -232,7 +224,7 @@ export class SignUpComponent implements OnInit {
     }
 
     if (this.isPasswordMismatch) {
-      this.errorMessage.set(this.translationService.get('auth.signUp.passwordMismatchError'));
+      this.errorMessage.set('Mật khẩu xác nhận không khớp');
       return;
     }
 
@@ -263,7 +255,7 @@ export class SignUpComponent implements OnInit {
         },
         error: (err: HttpErrorResponse) => {
           this.isLoading.set(false);
-          this.errorMessage.set(parseHttpErrorMessage(err, this.translationService.get('auth.signUp.registrationFailedError')));
+          this.errorMessage.set(parseHttpErrorMessage(err, 'Đăng ký không thành công. Vui lòng kiểm tra lại thông tin.'));
         },
         complete: () => {
           this.isLoading.set(false);

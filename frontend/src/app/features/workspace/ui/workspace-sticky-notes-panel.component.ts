@@ -77,7 +77,7 @@ import {
       @if (isOverLimit()) {
         <div
           role="alert"
-          class="flex items-start gap-2 rounded-xl border border-amber-500/50 bg-amber-50/90 px-3.5 py-2.5 text-xs text-amber-950 dark:bg-amber-950/75 dark:text-amber-100"
+          class="flex items-start gap-2 rounded-xl border border-amber-500/50 bg-amber-50/90 px-3.5 py-2.5 text-xs text-amber-950"
         >
           <lucide-icon name="alert-triangle" [size]="15" class="mt-0.5 shrink-0" aria-hidden="true"></lucide-icon>
           <div class="min-w-0 flex-1 leading-relaxed">

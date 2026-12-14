@@ -12,7 +12,6 @@ import { Component, ChangeDetectionStrategy, input } from '@angular/core';
             class="flex-1 h-full rounded-full transition-colors duration-200"
             [class.bg-primary]="strength() >= i"
             [class.bg-neutral-200]="strength() < i"
-            [class.dark:bg-outline-variant]="strength() < i"
           ></div>
         }
       </div>

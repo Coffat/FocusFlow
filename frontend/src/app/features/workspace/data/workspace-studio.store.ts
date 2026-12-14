@@ -4,7 +4,6 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, catchError, debounceTime, forkJoin, of, switchMap } from 'rxjs';
 import { API_ENDPOINTS } from '../../../core/constants/api-endpoints';
 import { AppToastService } from '../../../core/services/app-toast.service';
-import { ThemeSignalService } from '../../../core/services/theme-signal.service';
 import {
   ClockSize,
   ClockStyleId,
@@ -304,7 +303,6 @@ type UndoActionMeta =
 @Injectable({ providedIn: 'root' })
 export class WorkspaceStudioStore {
   private readonly http = inject(HttpClient, { optional: true });
-  private readonly themeSignal = inject(ThemeSignalService);
   private readonly appToast = inject(AppToastService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -436,7 +434,7 @@ export class WorkspaceStudioStore {
   );
 
   readonly isDarkSurface = computed<boolean>(
-    () => this.activeSceneMeta().isDark || this.themeSignal.isDark()
+    () => this.activeSceneMeta().isDark
   );
 
   readonly serializedNotesLength = computed<number>(() => {

@@ -6,8 +6,6 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { parseHttpErrorMessage } from '../../../core/utils/error-parser.util';
 import { AuthService } from '../../../core/services/auth.service';
 import { AppToastService } from '../../../core/services/app-toast.service';
-import { TranslationService, LanguageCode } from '../../../core/services/translation.service';
-import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import {
   RequestPasswordResetOtpRequest,
   VerifyPasswordResetOtpRequest,
@@ -38,7 +36,6 @@ import {
   imports: [
     ReactiveFormsModule,
     RouterLink,
-    TranslatePipe,
     AuthCardComponent,
     AuthHeaderComponent,
     AuthFormFieldComponent,
@@ -52,7 +49,6 @@ import {
 export class ForgotPasswordComponent implements OnInit {
   readonly authService = inject(AuthService);
   private readonly appToast = inject(AppToastService);
-  readonly translationService = inject(TranslationService);
   readonly formBuilder = inject(FormBuilder);
   readonly router = inject(Router);
   readonly destroyRef = inject(DestroyRef);
@@ -81,12 +77,12 @@ export class ForgotPasswordComponent implements OnInit {
   readonly strengthLabelKey = computed<string>(() => {
     const strength = this.passwordStrength();
     if (strength <= 1) {
-      return 'auth.signUp.weakSecurity';
+      return 'Yếu';
     }
     if (strength <= 3) {
-      return 'auth.signUp.mediumSecurity';
+      return 'Trung bình';
     }
-    return 'auth.signUp.strongSecurity';
+    return 'Mạnh';
   });
 
   ngOnInit() {
@@ -124,10 +120,6 @@ export class ForgotPasswordComponent implements OnInit {
     this.isConfirmPasswordVisible.update(v => !v);
   }
 
-  switchLanguage(lang: LanguageCode) {
-    this.translationService.setLanguage(lang);
-  }
-
   // --- Step 1: Request OTP via Email ---
   requestReset() {
     if (this.forgotForm.invalid) {
@@ -152,7 +144,7 @@ export class ForgotPasswordComponent implements OnInit {
           this.step.set('otp');
           this.currentOtpCode.set('');
           this.successMessage.set(
-            response.message || this.translationService.get('auth.forgotPassword.codeSentSuccess')
+            response.message || 'Mã xác thực 6 số đã được gửi đến hòm thư của bạn. Vui lòng kiểm tra hộp thư.'
           );
           this.appToast.info(
             'Đã gửi mã khôi phục',
@@ -162,7 +154,7 @@ export class ForgotPasswordComponent implements OnInit {
         error: (err: HttpErrorResponse) => {
           this.isLoading.set(false);
           this.errorMessage.set(
-            parseHttpErrorMessage(err, this.translationService.get('auth.forgotPassword.dispatchError'))
+            parseHttpErrorMessage(err, 'Không thể gửi mã xác thực. Vui lòng thử lại.')
           );
         },
         complete: () => {
@@ -184,7 +176,7 @@ export class ForgotPasswordComponent implements OnInit {
   verifyOtp() {
     const code = this.currentOtpCode();
     if (code.length !== 6) {
-      this.errorMessage.set(this.translationService.get('auth.otp.otpRequiredError'));
+      this.errorMessage.set('Vui lòng nhập đủ 6 chữ số mã xác thực OTP.');
       return;
     }
 
@@ -209,14 +201,14 @@ export class ForgotPasswordComponent implements OnInit {
           this.passwordForm.reset();
           this.passwordStrength.set(0);
           this.successMessage.set(
-            response.message || this.translationService.get('auth.forgotPassword.otpVerifiedSuccess')
+            response.message || 'Xác thực OTP thành công. Vui lòng thiết lập mật khẩu mới.'
           );
           this.appToast.success('Mã xác thực hợp lệ', 'Hãy thiết lập mật khẩu mới.');
         },
         error: (err: HttpErrorResponse) => {
           this.isLoading.set(false);
           this.errorMessage.set(
-            parseHttpErrorMessage(err, this.translationService.get('auth.otp.verificationFailed'))
+            parseHttpErrorMessage(err, 'Xác thực thất bại. Vui lòng kiểm tra lại mã OTP.')
           );
         },
         complete: () => {
@@ -236,7 +228,7 @@ export class ForgotPasswordComponent implements OnInit {
     const confirmPass = String(this.passwordForm.get('confirmPassword')?.value || '');
 
     if (newPass !== confirmPass) {
-      this.errorMessage.set(this.translationService.get('auth.forgotPassword.passwordMismatchError'));
+      this.errorMessage.set('Mật khẩu xác nhận không khớp');
       return;
     }
 
@@ -259,7 +251,7 @@ export class ForgotPasswordComponent implements OnInit {
           this.isLoading.set(false);
           this.isSuccess.set(true);
           this.successMessage.set(
-            response.message || this.translationService.get('auth.forgotPassword.resetSuccess')
+            response.message || 'Đặt lại mật khẩu thành công! Vui lòng đăng nhập lại.'
           );
           this.appToast.success(
             'Đặt lại mật khẩu thành công',
@@ -269,7 +261,7 @@ export class ForgotPasswordComponent implements OnInit {
         error: (err: HttpErrorResponse) => {
           this.isLoading.set(false);
           this.errorMessage.set(
-            parseHttpErrorMessage(err, this.translationService.get('auth.forgotPassword.updateFailedError'))
+            parseHttpErrorMessage(err, 'Cập nhật mật khẩu không thành công. Vui lòng thử lại.')
           );
         },
         complete: () => {
