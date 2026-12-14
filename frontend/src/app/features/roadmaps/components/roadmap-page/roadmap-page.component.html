@@ -394,7 +394,7 @@
   <!-- =================================================================== -->
   @switch (roadmapService.activeStep()) {
     @case (1) {
-      <div class="space-y-6" role="tabpanel" id="roadmap-panel-1" [attr.aria-labelledby]="detailRouteId() ? 'roadmap-tab-1' : null" tabindex="0" data-testid="step-1-panel">
+      <div class="space-y-6" [attr.role]="detailRouteId() ? 'tabpanel' : null" id="roadmap-panel-1" [attr.aria-labelledby]="detailRouteId() ? 'roadmap-tab-1' : null" [attr.tabindex]="detailRouteId() ? 0 : null" data-testid="step-1-panel">
         <!-- Create New Goal & Roadmap Card -->
         @if (showCreateForm()) {
           <section class="arch-card">
@@ -815,7 +815,7 @@
     <!-- STEP 2: CỘT MỐC KIẾN THỨC                                           -->
     <!-- =================================================================== -->
     @case (2) {
-      <div class="space-y-6" role="tabpanel" id="roadmap-panel-2" [attr.aria-labelledby]="detailRouteId() ? 'roadmap-tab-2' : null" tabindex="0" data-testid="step-2-panel">
+      <div class="space-y-6" [attr.role]="detailRouteId() ? 'tabpanel' : null" id="roadmap-panel-2" [attr.aria-labelledby]="detailRouteId() ? 'roadmap-tab-2' : null" [attr.tabindex]="detailRouteId() ? 0 : null" data-testid="step-2-panel">
         <!-- Level-1 Milestone Generation & Interactive Editor -->
         @if (selectedDetail(); as detail) {
           <section class="arch-card">
@@ -1124,7 +1124,7 @@
     <!-- STEP 3: ĐỀ XUẤT LỊCH HỌC & KIỂM ĐỊNH (UC-08, UC-09, UC-12)          -->
     <!-- =================================================================== -->
     @case (3) {
-      <div class="space-y-6" role="tabpanel" id="roadmap-panel-3" [attr.aria-labelledby]="detailRouteId() ? 'roadmap-tab-3' : null" tabindex="0" data-testid="step-3-panel">
+      <div class="space-y-6" [attr.role]="detailRouteId() ? 'tabpanel' : null" id="roadmap-panel-3" [attr.aria-labelledby]="detailRouteId() ? 'roadmap-tab-3' : null" [attr.tabindex]="detailRouteId() ? 0 : null" data-testid="step-3-panel">
         @if (selectedDetail(); as detail) {
           <!-- FR-PLAN-001 Gate Warning if Milestones not yet APPROVED -->
           @if (!roadmapService.areMilestonesApproved() && !roadmapService.manualPlanningMode()) {
@@ -1353,12 +1353,12 @@
                           class="task-card"
                         >
                           <details class="detail-editor" [open]="!detailRouteId()">
-                      <summary class="detail-disclosure">
-                        <span>{{ task.title || 'Chưa đặt tên' }}</span>
-                                <span class="detail-task-status">{{ task.estimated_minutes }} phút</span>
-                        <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
-                      </summary>
-                      <div class="item-top-row">
+                            <summary class="detail-disclosure">
+                              <span>{{ task.title || 'Chưa đặt tên' }}</span>
+                              <span class="detail-task-status">{{ task.estimated_minutes }} phút</span>
+                              <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
+                            </summary>
+                            <div class="item-top-row">
                             <div class="flex items-center gap-2">
                               <span class="item-index-badge">
                                 Nhiệm vụ #{{ tIdx + 1 }}
@@ -1522,7 +1522,7 @@
     <!-- STEP 4: THỜI KHÓA BIỂU & KÍCH HOẠT LỊCH                             -->
     <!-- =================================================================== -->
     @case (4) {
-      <div class="space-y-6" role="tabpanel" id="roadmap-panel-4" [attr.aria-labelledby]="detailRouteId() ? 'roadmap-tab-4' : null" tabindex="0" data-testid="step-4-panel">
+      <div class="space-y-6" [attr.role]="detailRouteId() ? 'tabpanel' : null" id="roadmap-panel-4" [attr.aria-labelledby]="detailRouteId() ? 'roadmap-tab-4' : null" [attr.tabindex]="detailRouteId() ? 0 : null" data-testid="step-4-panel">
         @if (selectedDetail(); as detail) {
           @if (detailRouteId() && hasOfficialSchedule() && hasScheduleDraft()) {
             <div class="detail-schedule-switch" role="group" aria-label="Loại lịch học">
