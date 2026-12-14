@@ -1,0 +1,158 @@
+[
+  {
+    "old": "backend/tests/test_auth.py",
+    "new": "backend/tests/integration/account/test_auth_workflow.py",
+    "action": "MOVE",
+    "reason": "Phân loại đúng tầng/ownership hoặc tên theo nghiệp vụ; giữ nguyên nội dung test."
+  },
+  {
+    "old": "backend/tests/test_otp_auth.py",
+    "new": "backend/tests/integration/account/test_otp_auth_workflow.py",
+    "action": "MOVE",
+    "reason": "Phân loại đúng tầng/ownership hoặc tên theo nghiệp vụ; giữ nguyên nội dung test."
+  },
+  {
+    "old": "backend/tests/test_google_auth.py",
+    "new": "backend/tests/integration/account/test_google_auth_api.py",
+    "action": "MOVE",
+    "reason": "Phân loại đúng tầng/ownership hoặc tên theo nghiệp vụ; giữ nguyên nội dung test."
+  },
+  {
+    "old": "backend/tests/test_health.py",
+    "new": "backend/tests/unit/shared_kernel/test_health.py",
+    "action": "MOVE",
+    "reason": "Phân loại đúng tầng/ownership hoặc tên theo nghiệp vụ; giữ nguyên nội dung test."
+  },
+  {
+    "old": "backend/tests/evaluation/test_dashboard_summary_real_data.py",
+    "new": "backend/tests/integration/evaluation/test_dashboard_summary_real_data.py",
+    "action": "MOVE",
+    "reason": "Phân loại đúng tầng/ownership hoặc tên theo nghiệp vụ; giữ nguyên nội dung test."
+  },
+  {
+    "old": "backend/tests/evaluation/test_weekly_execution_metrics_adapter.py",
+    "new": "backend/tests/integration/execution/test_weekly_execution_metrics_adapter.py",
+    "action": "MOVE",
+    "reason": "Phân loại đúng tầng/ownership hoặc tên theo nghiệp vụ; giữ nguyên nội dung test."
+  },
+  {
+    "old": "frontend/e2e/p2a-data-consistency.spec.ts",
+    "new": "frontend/e2e/data-consistency.spec.ts",
+    "action": "MOVE",
+    "reason": "Phân loại đúng tầng/ownership hoặc tên theo nghiệp vụ; giữ nguyên nội dung test."
+  },
+  {
+    "old": "frontend/e2e/p2b1-study-data-integrity.spec.ts",
+    "new": "frontend/e2e/study-session-integrity.spec.ts",
+    "action": "MOVE",
+    "reason": "Phân loại đúng tầng/ownership hoặc tên theo nghiệp vụ; giữ nguyên nội dung test."
+  },
+  {
+    "old": "frontend/e2e/p2b2a-functional-completeness.spec.ts",
+    "new": "frontend/e2e/prove-webcal-admin.spec.ts",
+    "action": "MOVE",
+    "reason": "Phân loại đúng tầng/ownership hoặc tên theo nghiệp vụ; giữ nguyên nội dung test."
+  },
+  {
+    "old": "frontend/e2e/e2e_full_workflow.spec.ts",
+    "new": "frontend/e2e/learning-workflow.spec.ts",
+    "action": "MOVE",
+    "reason": "Phân loại đúng tầng/ownership hoặc tên theo nghiệp vụ; giữ nguyên nội dung test."
+  },
+  {
+    "old": "frontend/e2e/signal_e2e_evidence.spec.ts",
+    "new": "frontend/e2e/signals-workflow.spec.ts",
+    "action": "MOVE",
+    "reason": "Phân loại đúng tầng/ownership hoặc tên theo nghiệp vụ; giữ nguyên nội dung test."
+  },
+  {
+    "old": "frontend/e2e/fit_capacity_scope_approval.spec.ts",
+    "new": "frontend/e2e/fit-capacity-scope-approval.spec.ts",
+    "action": "MOVE",
+    "reason": "Phân loại đúng tầng/ownership hoặc tên theo nghiệp vụ; giữ nguyên nội dung test."
+  },
+  {
+    "old": "backend/tests/unit/account/test_register_otp_enforcement.py::test_direct_register_allowed_in_dev_and_test",
+    "new": "backend/tests/integration/account/test_registration_environment_policy.py::test_direct_register_allowed_in_dev_and_test",
+    "action": "SPLIT",
+    "reason": "Nhánh allowed gọi DB/Redis thật; tách khỏi unit offline, không đổi assertion."
+  },
+  {
+    "old": "frontend/e2e/data-consistency.spec.ts::buildUniformEveningWeeklySchedule",
+    "new": "frontend/e2e/helpers/availability.helper.ts",
+    "action": "DEDUP",
+    "reason": "Thân helper giống hệt; dùng chung fixture, giữ tất cả testcase/assertion."
+  },
+  {
+    "old": "frontend/e2e/study-session-integrity.spec.ts::buildUniformEveningWeeklySchedule",
+    "new": "frontend/e2e/helpers/availability.helper.ts",
+    "action": "DEDUP",
+    "reason": "Thân helper giống hệt; dùng chung fixture, giữ tất cả testcase/assertion."
+  },
+  {
+    "old": "frontend/e2e/prove-webcal-admin.spec.ts::buildUniformEveningWeeklySchedule",
+    "new": "frontend/e2e/helpers/availability.helper.ts",
+    "action": "DEDUP",
+    "reason": "Thân helper giống hệt; dùng chung fixture, giữ tất cả testcase/assertion."
+  },
+  {
+    "old": "frontend/e2e/roadmap-dashboard-sync.spec.ts::buildUniformEveningWeeklySchedule",
+    "new": "frontend/e2e/helpers/availability.helper.ts",
+    "action": "DEDUP",
+    "reason": "Thân helper giống hệt; dùng chung fixture, giữ tất cả testcase/assertion."
+  },
+  {
+    "old": "backend/tests/unit/account/test_quota_cost_accounting.py::test_commit_reservation_cost_with_database_session",
+    "new": "backend/tests/integration/account/test_quota_cost_recording.py::test_commit_reservation_cost_with_database_session",
+    "action": "SPLIT",
+    "reason": "Tách ca truy cập DB/provider config thật khỏi unit; giữ nguyên thân hàm và assertions."
+  },
+  {
+    "old": "backend/tests/unit/evaluation/test_dashboard_summary.py::test_dashboard_summary_endpoint_authenticated",
+    "new": "backend/tests/integration/evaluation/test_dashboard_summary_api.py::test_dashboard_summary_endpoint_authenticated",
+    "action": "SPLIT",
+    "reason": "Tách ca truy cập DB/provider config thật khỏi unit; giữ nguyên thân hàm và assertions."
+  },
+  {
+    "old": "backend/tests/unit/planning/test_outer_quota_cancellation.py::test_quota_facade_release_reservation_is_idempotent_on_double_committed_and_missing",
+    "new": "backend/tests/integration/account/test_quota_release_idempotency.py::test_quota_facade_release_reservation_is_idempotent_on_double_committed_and_missing",
+    "action": "SPLIT",
+    "reason": "Tách ca truy cập DB/provider config thật khỏi unit; giữ nguyên thân hàm và assertions."
+  },
+  {
+    "old": "backend/tests/unit/shared_kernel/test_ai_circuit_breaker_resilience.py::test_provider_wiring_always_uses_litellm_and_test_stub_works_directly",
+    "new": "backend/tests/integration/shared_kernel/test_provider_wiring.py::test_provider_wiring_always_uses_litellm_and_test_stub_works_directly",
+    "action": "SPLIT",
+    "reason": "Tách ca truy cập DB/provider config thật khỏi unit; giữ nguyên thân hàm và assertions."
+  },
+  {
+    "old": "backend/tests/unit/account/test_register_otp_enforcement.py",
+    "new": "backend/tests/integration/account/test_registration_otp_policy.py",
+    "action": "MOVE",
+    "reason": "ASGI app middleware dùng Redis thật; thuộc integration dù use case đã stub."
+  },
+  {
+    "old": "backend/tests/evaluation/__init__.py",
+    "new": "",
+    "action": "DELETE",
+    "reason": "Package rỗng sau khi chuyển toàn bộ test; không chứa testcase."
+  },
+  {
+    "old": "backend/tests/unit/planning/test_grounded_resource_discovery.py::test_h1_taskiq_schedule_proposal_wires_real_grounded_resource_discovery",
+    "new": "backend/tests/integration/planning/test_grounded_discovery_worker_wiring.py::test_h1_taskiq_schedule_proposal_wires_real_grounded_resource_discovery",
+    "action": "SPLIT",
+    "reason": "Composition root đọc provider config DB; giữ nguyên test và assertion, chuyển integration."
+  },
+  {
+    "old": "frontend/e2e/learning-workflow.spec.ts; frontend/e2e/signals-workflow.spec.ts",
+    "new": "Cùng file",
+    "action": "UPDATE",
+    "reason": "Selector theo nhãn UI tiếng Việt thay APPROVED; tên heading hiện hành; screenshot vào artifacts. Không giảm assertions nghiệp vụ."
+  },
+  {
+    "old": "frontend/e2e/prove-webcal-admin.spec.ts",
+    "new": "Cùng file",
+    "action": "UPDATE",
+    "reason": "Seed task COMPLETED trước Prove theo FR-REPORT-003; nhãn Việt; Learner vào /403; bảo toàn kiểm WebCal và thêm regression accessible name."
+  }
+]

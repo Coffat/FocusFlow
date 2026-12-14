@@ -1,7 +1,7 @@
-# ADR-007: Kiến trúc Cơ sở Dữ liệu PostgreSQL 16 + pgvector (35 Bảng 3NF/BCNF), Khóa Ngoại Đơn (Single Surrogate FK), Cấm ORM JOIN Chéo Context & Ánh xạ FocusFlow Learning Intelligence Harness
+# ADR-007: Kiến trúc Cơ sở Dữ liệu PostgreSQL 16 + pgvector (37 Bảng 3NF/BCNF), Khóa Ngoại Đơn (Single Surrogate FK), Cấm ORM JOIN Chéo Context & Ánh xạ FocusFlow Learning Intelligence Harness
 
-* **Trạng thái:** Được chấp thuận (Approved — Cập nhật & Đồng bộ Kiến trúc v3.2: Chuẩn 35 Bảng Vật lý 3NF/BCNF + `pgvector`)
-* **Ngày quyết định:** 30/09/2026 (Cập nhật v2.0: 25/10/2026; Cập nhật v3.1: 03/11/2026; Cập nhật v3.2: 05/11/2026)
+* **Trạng thái:** Được chấp thuận (Approved — Cập nhật v3.3: 37 bảng vật lý 3NF/BCNF + `pgvector`, đồng bộ với migration head `0023_remove_mock_constraints`)
+* **Ngày quyết định:** 30/09/2026 (Cập nhật v2.0: 25/10/2026; Cập nhật v3.1: 03/11/2026; Cập nhật v3.2: 05/11/2026; Cập nhật v3.3: 14/12/2026)
 * **Người quyết định:** Vũ Toàn Thắng, Phan Đình Duẩn
 * **Căn cứ đánh giá:** Khung Rubric Đồ án Tốt nghiệp CNTT — Tiêu chí TC2.1 & TC2.3 (Mức 5)
 * **Yêu cầu liên quan:** `ASR-01`, `ASR-02`, `FR-AUTH-001`, `FR-PLAN-001..005`, `FR-SESSION-001..003`, `FR-TASK-001`, `FR-ADAPT-001..003`, `FR-REPORT-001`, `FR-EVAL-004`, `UC-01` đến `UC-28`, `BUSR-01` đến `BUSR-12`, `OS-01` đến `OS-07`
@@ -43,16 +43,16 @@ Trong quá trình nâng cấp toàn diện hệ thống lên kiến trúc **Focu
 
 **Chấp thuận Phương án C với các trụ cột kiến trúc CSDL v3.2:**
 
-### 3.1. Phân bổ Chính thức 35 Bảng Chuẩn 3NF/BCNF theo 4 Bounded Contexts + `shared_kernel`
+### 3.1. Phân bổ Chính thức 37 Bảng Chuẩn 3NF/BCNF theo 4 Bounded Contexts + `shared_kernel` (v3.3)
 
 | Phân vùng (Bounded Context) | Số lượng | Danh sách các Bảng PostgreSQL 16 Sở hữu |
 | :--- | :---: | :--- |
-| **1. `account`** | **12 bảng** | `users`, `learner_profiles`, `webcal_tokens`, `calendar_connections`, `availabilities`, `availability_slots`, `ai_quotas`, `ai_quota_reservations`, `ai_usage_logs`, `payment_transactions`, `learner_memory_items` *(Mới v3.2)*, `learner_concept_masteries` *(Mới v3.2)* |
+| **1. `account`** | **13 bảng** | `users`, `learner_profiles`, `webcal_tokens`, `calendar_connections`, `availabilities`, `availability_slots`, `ai_quotas`, `ai_quota_reservations`, `ai_usage_logs`, `payment_transactions`, `learner_memory_items` *(Mới v3.2)*, `learner_concept_masteries` *(Mới v3.2)*, `notifications` *(Mới v3.3 — migration 0015)* |
 | **2. `planning`** | **10 bảng** | `goals`, `roadmaps`, `milestones`, `official_schedules`, `schedule_proposals`, `learning_concepts`, `concept_prerequisites`, `knowledge_sources` *(Mới v3.2)*, `knowledge_chunks` *(Mới v3.2)*, `schedule_blocks` *(Mới v3.2)* |
 | **3. `execution`** | **5 bảng** | `tasks`, `task_dependencies`, `study_sessions`, `session_tasks`, `study_notes` |
 | **4. `evaluation`** | **4 bảng** | `pause_records`, `ai_reviews`, `schedule_change_logs`, `milestone_proofs` |
-| **5. `shared_kernel`** | **4 bảng** | `outbox_events`, `processed_events`, `workflow_runs` *(Mới v3.2)*, `workflow_step_executions` *(Mới v3.2)* |
-| **Tổng cộng toàn hệ thống** | **35 bảng** | **Đạt chuẩn 3NF / BCNF 100% với Khóa chính `UUIDv7` tuần tự thời gian & `pgvector`** |
+| **5. `shared_kernel`** | **5 bảng** | `outbox_events`, `processed_events`, `workflow_runs` *(Mới v3.2)*, `workflow_step_executions` *(Mới v3.2)*, `ai_provider_configs` *(Mới v3.3 — migration 0021)* |
+| **Tổng cộng toàn hệ thống** | **37 bảng** | **Đạt chuẩn 3NF / BCNF 100% với Khóa chính `UUIDv7` tuần tự thời gian & `pgvector`** |
 
 ### 3.2. Bảng Ánh xạ 11 Khái niệm Logic của FocusFlow Learning Intelligence Harness sang 35 Bảng Vật lý
 
@@ -99,7 +99,7 @@ Trong quá trình nâng cấp toàn diện hệ thống lên kiến trúc **Focu
 | **Chuẩn hóa 3NF/BCNF trên 35 Bảng** | Bổ sung 7 bảng chuyên biệt (`learner_memory_items`, `learner_concept_masteries`, `knowledge_sources`, `knowledge_chunks`, `schedule_blocks`, `workflow_runs`, `workflow_step_executions`). | Mọi thuộc tính không khóa phụ thuộc hàm toàn phần và trực tiếp vào khóa ứng viên; loại bỏ hoàn toàn nhồi nhét mảng lồng nhau vào JSONB. |
 | **Hybrid RAG trong PostgreSQL 16** | Dùng `pgvector` (`vector(768)`) + `tsvector` ngay trên bảng `knowledge_chunks`. | Giữ nguyên kiến trúc 4 container Docker Compose tối giản, đảm bảo giao dịch ACID đồng nhất giữa tài liệu nguồn, phân đoạn vector và lộ trình học. |
 | **Tách `tasks.estimated_minutes` và `schedule_blocks.scheduled_duration_minutes`** | `tasks` lưu nỗ lực ước tính tổng; `schedule_blocks` lưu từng khối lịch cụ thể kèm `block_type` và `external_calendar_event_id`. | Cho phép chia 1 Task lớn thành nhiều buổi học, chèn Buffer/Revision/Recovery blocks, và đồng bộ chính xác từng khối với Google Calendar. |
-| **Đồng bộ Nguồn Chân lý 100%** | Thống nhất con số **35 bảng (`12 / 10 / 5 / 4 / 4`)** và mô hình mặc định `'gemini-2.5-flash'` trên toàn bộ tài liệu CSDL. | Loại bỏ triệt để mọi mâu thuẫn số lượng bảng và cấu trúc thuộc tính giữa các tài liệu kiến trúc. |
+| **Đồng bộ Nguồn Chân lý 100%** | Thống nhất con số **37 bảng (`13 / 10 / 5 / 4 / 5`)** trên toàn bộ tài liệu CSDL (v3.3). Mô hình AI mặc định không còn cố định trong lược đồ mà được cấu hình qua `ai_provider_configs` (ADR-005). | Loại bỏ triệt để mọi mâu thuẫn số lượng bảng và cấu trúc thuộc tính giữa các tài liệu kiến trúc. |
 
 ---
 
@@ -107,17 +107,26 @@ Trong quá trình nâng cấp toàn diện hệ thống lên kiến trúc **Focu
 
 * **Alembic là Nguồn Chân lý khi chạy (Runtime Source of Truth):**
   - Mọi thay đổi cấu trúc CSDL vật lý đều được hiện thực hóa thông qua các phiên bản di chuyển dữ liệu (migrations) được quản lý chặt chẽ bởi **Alembic Async** (`alembic/versions/`).
-  - Khi triển khai môi trường Docker Compose hoặc Cloud Production, tiến trình khởi động của dịch vụ `backend` sẽ tự động thực thi lệnh `alembic upgrade head` trước khi khởi chạy máy chủ ASGI `uvicorn`.
+  - Ở staging/production, migration chạy bằng dịch vụ một lần `migrate` (`alembic upgrade head`) trong `docker-compose.prod.yml` trước khi thay container `backend` (ADR-006 v3.0); migration phải tương thích ngược với image cũ để rollback không cần hạ schema.
 * **Vai trò của `docs/database/schema.sql`:**
-  - `schema.sql` (v3.2 — 35 bảng 3NF/BCNF + `pgvector`) đóng vai trò là **tài liệu thiết kế kiến trúc chuẩn mực (Design Specification Target)** và là bản DDL phục vụ cho Hội đồng chấm đồ án tốt nghiệp.
+  - `schema.sql` (bản dump từ migration head, 37 bảng 3NF/BCNF + `pgvector`) đóng vai trò là **tài liệu thiết kế kiến trúc chuẩn mực (Design Specification Target)** và là bản DDL phục vụ cho Hội đồng chấm đồ án tốt nghiệp.
   - Kiểm thử CI (CI Pipeline) sẽ tự động kiểm tra tính tương đồng (diff check) giữa kết quả xuất từ `alembic upgrade head` trên CSDL mới với tệp `docs/database/schema.sql` để đảm bảo không xảy ra hiện tượng trôi dạt lược đồ (schema drift).
 
 ---
 
 ## 6. Hệ quả & Kiểm chứng (Consequences & Verification)
 
-* **Tích cực:** Lược đồ CSDL 35 bảng đạt độ chuẩn xác học thuật và kỹ thuật cao nhất (Rubric TC2.1 & TC2.3 Mức 5), đáp ứng trọn vẹn cả 28 Use Cases của SRS v1.3 lẫn toàn bộ năng lực của **FocusFlow Learning Intelligence Harness**.
+* **Tích cực:** Lược đồ CSDL 37 bảng đạt độ chuẩn xác học thuật và kỹ thuật cao nhất (Rubric TC2.1 & TC2.3 Mức 5), đáp ứng trọn vẹn cả 28 Use Cases của SRS v1.3 lẫn toàn bộ năng lực của **FocusFlow Learning Intelligence Harness**.
 * **Kiểm chứng Tự động:**
-  - Tập lệnh `schema.sql` v3.2 kích hoạt `CREATE EXTENSION IF NOT EXISTS vector;` và định nghĩa chính xác 35 câu lệnh `CREATE TABLE` (`12 account, 10 planning, 5 execution, 4 evaluation, 4 shared_kernel`).
+  - Tập lệnh `schema.sql` kích hoạt extension `vector` và định nghĩa 37 bảng nghiệp vụ (`13 account, 10 planning, 5 execution, 4 evaluation, 5 shared_kernel`), cộng bảng kỹ thuật `alembic_version` của Alembic.
   - Đầy đủ 26 triggers `fn_set_updated_at()`, 67 chỉ mục chuyên biệt (B-Tree, Partial Unique, GIN, HNSW), tất cả các ràng buộc `CHECK`, `UNIQUE`, và `FOREIGN KEY`.
   - Không có bất kỳ mâu thuẫn hay trôi dạt nào giữa các tài liệu CSDL cốt lõi.
+
+---
+
+## 7. Lịch sử thay đổi số lượng bảng
+| Phiên bản | Ngày | Số bảng | Thay đổi |
+| :--- | :--- | :---: | :--- |
+| v2.0 | 25/10/2026 | 28 | Lược đồ ban đầu theo SRS. |
+| v3.2 | 05/11/2026 | 35 | Thêm `learner_memory_items`, `learner_concept_masteries`, `knowledge_sources`, `knowledge_chunks`, `schedule_blocks`, `workflow_runs`, `workflow_step_executions`. |
+| v3.3 | 14/12/2026 | 37 | Ghi nhận hai bảng đã có trong migration: `notifications` (account, migration 0015 — Trung tâm thông báo) và `ai_provider_configs` (shared_kernel, migration 0021 — quản trị viên cấu hình nhà cung cấp, base URL, khóa API mã hóa Fernet và mô hình AI; được duyệt ngày 04/12/2026). Thiết kế đích trong SRS v1.3 vẫn mô tả 35 bảng; đề xuất cập nhật SRS nằm ở `docs/srs/proposals/2026-12-srs-v1.4-outcome-loop.md`. |
