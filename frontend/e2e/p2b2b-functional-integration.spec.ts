@@ -337,6 +337,8 @@ test.describe('P2B2B Functional Integration (Real Backend + PostgreSQL)', () => 
     ]);
     await expect(page).toHaveURL(/\/checkout\?plan=PREMIUM_MONTHLY/);
 
+    await expect(page.getByTestId('method-card-VIETQR')).toBeVisible({ timeout: 15_000 });
+
     const createCheckoutBtn = page.getByTestId('create-checkout-btn');
     await expect(createCheckoutBtn).toBeVisible({ timeout: 15_000 });
     await expect(createCheckoutBtn).toBeEnabled({ timeout: 15_000 });
@@ -352,8 +354,8 @@ test.describe('P2B2B Functional Integration (Real Backend + PostgreSQL)', () => 
 
     if (checkoutRes.status() === 200) {
       await expect(page.getByTestId('checkout-pending-panel')).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByTestId('checkout-vietqr-panel')).toBeVisible();
       await expect(page.getByTestId('checkout-countdown')).toBeVisible();
-      await expect(page.getByTestId('checkout-mock-confirm-btn')).toHaveCount(0);
     } else {
       expect([502, 503]).toContain(checkoutRes.status());
       await expect(page.getByTestId('checkout-error-alert')).toBeVisible();

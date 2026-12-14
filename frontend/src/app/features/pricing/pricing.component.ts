@@ -6,18 +6,16 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { DatePipe, DecimalPipe } from '@angular/common';
-import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '../../core/services/auth.service';
 import {
   BillingConfigResponseDTO,
   BillingService,
-  CheckoutResponseDTO,
 } from '../../core/services/billing.service';
 import { FloatingNavbarComponent } from '../../shared/components/floating-navbar/floating-navbar.component';
 import { LandingFooterComponent } from '../../shared/components/landing-footer/landing-footer.component';
+import { formatVnd } from '../../shared/utils/currency.util';
 
 export type BillingCycle = 'monthly' | 'annual';
 
@@ -74,7 +72,7 @@ const DEFAULT_BILLING_CONFIG: BillingConfigResponseDTO = {
 @Component({
   selector: 'app-pricing',
   standalone: true,
-  imports: [DatePipe, DecimalPipe, FloatingNavbarComponent, LandingFooterComponent],
+  imports: [FloatingNavbarComponent, LandingFooterComponent],
   templateUrl: './pricing.component.html',
   styleUrl: './pricing.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -104,14 +102,22 @@ export class PricingComponent {
     () => this.monthlyPlan()?.max_active_roadmaps ?? this.yearlyPlan()?.max_active_roadmaps ?? 15,
   );
 
+  // Logged-in user's active tier (null when unauthenticated)
+  readonly currentUserTier = computed<'FREE' | 'PREMIUM' | null>(() => {
+    if (!this.authService.isAuthenticated()) {
+      return null;
+    }
+    const user =
+      typeof this.authService.currentUser === 'function' ? this.authService.currentUser() : null;
+    const rawTier = (user?.tier || 'FREE').toUpperCase();
+    return rawTier === 'PREMIUM' || rawTier === 'PRO' ? 'PREMIUM' : 'FREE';
+  });
+
   // Billing Cycle Signal
   readonly billingCycle = signal<BillingCycle>('monthly');
 
-  // Checkout Modal State (FE-API-05)
-  readonly checkoutModalOpen = signal<boolean>(false);
-  readonly checkoutLoading = signal<boolean>(false);
-  readonly checkoutError = signal<string | null>(null);
-  readonly checkoutData = signal<CheckoutResponseDTO | null>(null);
+  // Mini-FAQ accordion state
+  readonly faqOpenIndex = signal<number | null>(null);
 
   constructor() {
     if (!this.authService.isAuthenticated()) {
@@ -133,20 +139,34 @@ export class PricingComponent {
     const monthlyAmount = this.monthlyPlan()?.amount_vnd ?? 99000;
     const yearlyAmount = this.yearlyPlan()?.amount_vnd ?? 990000;
     if (this.billingCycle() === 'monthly') {
-      return this.formatVnd(monthlyAmount);
+      return formatVnd(monthlyAmount);
     }
-    return this.formatVnd(Math.round(yearlyAmount / 12));
+    return formatVnd(Math.round(yearlyAmount / 12));
   });
 
   readonly premiumBillingNote = computed(() => {
     const yearlyAmount = this.yearlyPlan()?.amount_vnd ?? 990000;
     return this.billingCycle() === 'monthly'
       ? '/ tháng (thanh toán từng tháng)'
-      : `/ tháng (thanh toán ${this.formatVnd(yearlyAmount)} / năm)`;
+      : `/ tháng (thanh toán ${formatVnd(yearlyAmount)} / năm)`;
   });
 
-  // Mini-FAQ accordion state
-  readonly faqOpenIndex = signal<number | null>(null);
+  readonly premiumCtaLabel = computed(() => {
+    if (!this.checkoutEnabled()) {
+      return 'Sắp ra mắt (Free Beta)';
+    }
+    if (this.currentUserTier() === 'PREMIUM') {
+      return 'Gia hạn Premium ngay';
+    }
+    return 'Nâng cấp Premium ngay';
+  });
+
+  readonly transparencyNote = computed(() => {
+    if (this.checkoutEnabled()) {
+      return 'Hỗ trợ thanh toán an toàn qua VietQR (PayOS — chuyển khoản ngân hàng 24/7); không tự động gia hạn ẩn và bạn luôn có thể xuất toàn bộ dữ liệu JSON (GDPR Điều 17) bất kỳ lúc nào.';
+    }
+    return 'Không yêu cầu thẻ thanh toán trong giai đoạn Free Beta; bạn luôn có thể xuất toàn bộ dữ liệu JSON (GDPR Điều 17) bất kỳ lúc nào.';
+  });
 
   // 4 Feature Categories in Capability Matrix (SRS v1.3 / OS-02)
   readonly capabilityMatrix = computed<readonly MatrixCategory[]>(() => [
@@ -204,7 +224,7 @@ export class PricingComponent {
       title: 'Môi trường Kỷ luật & Đo lường SRL (Self-Regulated Learning)',
       rows: [
         {
-          name: 'Cổng nghiệm thu TakeawayGuard (≥ 30 ký tự)',
+          name: 'Cổng nghiệm thu TakeawayGuard (≥ 20 ký tự)',
           freeValue: 'Bắt buộc',
           premiumValue: 'Bắt buộc',
         },
@@ -248,29 +268,40 @@ export class PricingComponent {
     },
   ]);
 
-  // Mini-FAQ Data
-  readonly miniFaqItems: readonly PricingFaqItem[] = [
-    {
-      question: 'FocusFlow hiện đang ở giai đoạn Free Beta nghĩa là gì?',
-      answer:
-        'Trong giai đoạn Free Beta, toàn bộ tính năng cốt lõi của gói Miễn Phí (3 lộ trình ACTIVE, 30 lượt AI / tháng, Study Workspace, Domino Shift và xuất dữ liệu JSON) hoạt động hoàn toàn miễn phí. Cổng thanh toán gói Premium sẽ được mở khi hoàn tất giai đoạn thử nghiệm.',
-    },
-    {
-      question: 'Tôi có thể chuyển đổi giữa gói tháng và gói năm khi Premium mở bán không?',
-      answer:
-        'Có. Khi cổng thanh toán gói Premium được kích hoạt, bạn có thể lựa chọn thanh toán linh hoạt theo tháng (99.000đ / tháng) hoặc theo năm (990.000đ / năm — tiết kiệm 2 tháng) và không bị ràng buộc gia hạn ẩn.',
-    },
-    {
-      question: 'Dữ liệu học tập của tôi có bị mất khi thay đổi gói sử dụng không?',
-      answer:
-        'Không. Mọi lộ trình, ghi chú phiên học, lịch sử Pomodoro và dữ liệu tiến độ luôn thuộc quyền sở hữu của bạn. Bạn cũng có thể tải về toàn bộ bản sao lưu JSON bất kỳ lúc nào trong mục Cài đặt → Tài khoản & Bảo mật.',
-    },
-    {
-      question: 'Hạn ngạch AI hàng tháng và giới hạn lộ trình ACTIVE được tính như thế nào?',
-      answer:
-        'Gói Miễn Phí cung cấp 30 lượt gọi AI / tháng và tối đa 3 lộ trình ACTIVE đồng thời. Gói Premium nâng lên 300 lượt gọi AI / tháng và tối đa 15 lộ trình ACTIVE (theo chuẩn SRS v1.3). Các thao tác dời lịch tất định Domino Shift không tiêu tốn hạn ngạch AI.',
-    },
-  ];
+  // Mini-FAQ Data (dynamically aligned with Free Beta vs Paid Enabled & SRS v1.3)
+  readonly miniFaqItems = computed<readonly PricingFaqItem[]>(() => {
+    const monthlyLabel = formatVnd(this.monthlyPlan()?.amount_vnd ?? 99000);
+    const yearlyLabel = formatVnd(this.yearlyPlan()?.amount_vnd ?? 990000);
+    const isPaid = this.checkoutEnabled();
+
+    return [
+      {
+        question: isPaid
+          ? 'Tôi có thể thanh toán gói Premium bằng những phương thức nào?'
+          : 'FocusFlow hiện đang ở giai đoạn Free Beta nghĩa là gì?',
+        answer: isPaid
+          ? 'FocusFlow hỗ trợ thanh toán trực tuyến bảo mật qua VietQR (PayOS — chuyển khoản ngân hàng 24/7 từ mọi ứng dụng ngân hàng Việt Nam). Gói Premium được kích hoạt tự động ngay sau khi PayOS xác nhận.'
+          : 'Trong giai đoạn Free Beta, toàn bộ tính năng cốt lõi của gói Miễn Phí (3 lộ trình ACTIVE, 30 lượt AI / tháng, Study Workspace, Domino Shift và xuất dữ liệu JSON) hoạt động hoàn toàn miễn phí. Cổng thanh toán gói Premium sẽ được mở khi hoàn tất giai đoạn thử nghiệm.',
+      },
+      {
+        question: isPaid
+          ? 'Tôi có thể gia hạn hoặc chuyển đổi giữa gói tháng và gói năm không?'
+          : 'Tôi có thể chuyển đổi giữa gói tháng và gói năm khi Premium mở bán không?',
+        answer: isPaid
+          ? `Có. Bạn có thể chọn thanh toán linh hoạt theo tháng (${monthlyLabel} / 30 ngày) hoặc theo năm (${yearlyLabel} / 365 ngày — tiết kiệm 17%) mà không bị tự động trừ tiền ẩn. Nếu tài khoản đang là Premium, thời hạn mới sẽ được cộng dồn tự động vào ngày hết hạn hiện tại.`
+          : `Có. Khi cổng thanh toán gói Premium được kích hoạt, bạn có thể lựa chọn thanh toán linh hoạt theo tháng (${monthlyLabel} / tháng) hoặc theo năm (${yearlyLabel} / năm — tiết kiệm 2 tháng) và không bị ràng buộc gia hạn ẩn.`,
+      },
+      {
+        question: 'Dữ liệu học tập của tôi có bị mất khi thay đổi gói sử dụng không?',
+        answer:
+          'Không. Mọi lộ trình, ghi chú phiên học (TakeawayGuard ≥ 20 ký tự), lịch sử Pomodoro và dữ liệu tiến độ luôn thuộc quyền sở hữu của bạn. Bạn cũng có thể tải về toàn bộ bản sao lưu JSON bất kỳ lúc nào trong mục Cài đặt → Tài khoản & Bảo mật.',
+      },
+      {
+        question: 'Hạn ngạch AI hàng tháng và giới hạn lộ trình ACTIVE được tính như thế nào?',
+        answer: `Gói Miễn Phí cung cấp 30 lượt gọi AI / tháng và tối đa 3 lộ trình ACTIVE đồng thời. Gói Premium nâng lên ${this.premiumAiMonthlyLimit()} lượt gọi AI / tháng và tối đa ${this.premiumMaxActiveRoadmaps()} lộ trình ACTIVE (theo chuẩn SRS v1.3). Các thao tác dời lịch tất định Domino Shift không tiêu tốn hạn ngạch AI.`,
+      },
+    ];
+  });
 
   setBillingCycle(cycle: BillingCycle): void {
     this.billingCycle.set(cycle);
@@ -308,55 +339,5 @@ export class PricingComponent {
         queryParams: { returnUrl: `/checkout?plan=${planCode}` },
       });
     }
-  }
-
-  openPremiumCheckout(): void {
-    if (!this.checkoutEnabled()) {
-      return;
-    }
-
-    const planCode = this.billingCycle() === 'annual' ? 'PREMIUM_YEARLY' : 'PREMIUM_MONTHLY';
-    this.checkoutModalOpen.set(true);
-    this.checkoutLoading.set(true);
-    this.checkoutError.set(null);
-    this.checkoutData.set(null);
-
-    this.billingService
-      .createCheckout(planCode)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (res) => {
-          this.checkoutData.set(res);
-          this.checkoutLoading.set(false);
-        },
-        error: (err: unknown) => {
-          this.checkoutLoading.set(false);
-          this.checkoutData.set(null);
-          this.checkoutError.set(this.extractCheckoutError(err));
-        },
-      });
-  }
-
-  closeCheckoutModal(): void {
-    this.checkoutModalOpen.set(false);
-  }
-
-  private formatVnd(amount: number): string {
-    return `${Math.round(amount)
-      .toString()
-      .replace(/\B(?=(\d{3})+(?!\d))/g, '.')}đ`;
-  }
-
-  private extractCheckoutError(err: unknown): string {
-    if (err instanceof HttpErrorResponse) {
-      const payload = err.error as { detail?: unknown; message?: unknown } | null;
-      if (typeof payload?.detail === 'string' && payload.detail.trim()) {
-        return payload.detail;
-      }
-      if (typeof payload?.message === 'string' && payload.message.trim()) {
-        return payload.message;
-      }
-    }
-    return 'Cổng thanh toán trực tuyến hiện chưa sẵn sàng. Vui lòng thử lại sau.';
   }
 }
