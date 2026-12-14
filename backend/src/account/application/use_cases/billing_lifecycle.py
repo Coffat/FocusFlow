@@ -228,7 +228,7 @@ class AdminListBillingTransactionsUseCase:
 
 
 class AdminReconcilePaymentUseCase:
-    """Manually reconcile PENDING or EXPIRED payment transactions -> PAID with audit trail (UC-27)."""
+    """Manually reconcile PENDING/EXPIRED/CANCELLED/FAILED payment transactions -> PAID with audit trail (UC-27)."""
 
     def __init__(
         self,
@@ -266,6 +266,7 @@ class AdminReconcilePaymentUseCase:
                 record.status,
                 allow_late_expired=True,
                 manual_reconcile=True,
+                allow_terminal_recovery=True,
             )
             if is_already_paid:
                 raise InvalidPaymentStateTransitionError(
@@ -277,6 +278,7 @@ class AdminReconcilePaymentUseCase:
                 paid_at=effective_now,
                 webhook_signature_verified=record.webhook_signature_verified,
                 allow_expired=True,
+                allow_terminal_recovery=True,
                 late_payment_reconciled=False,
                 manual_reconciled=True,
                 bank_ref_code=bank_ref_code,

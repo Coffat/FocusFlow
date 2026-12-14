@@ -13,14 +13,12 @@ from src.account.domain.exceptions.billing import (
     BillingUnavailableError,
     PaymentMethodUnavailableError,
 )
-from src.account.infrastructure.adapters.momo_payment_adapter import MoMoPaymentAdapter
 from src.account.infrastructure.adapters.payos_payment_adapter import PayOSPaymentAdapter
-from src.account.infrastructure.adapters.vnpay_payment_adapter import VNPayPaymentAdapter
 from src.shared_kernel.config import Settings, resolve_billing_capabilities
 
 
 class ConfiguredPaymentGatewayRegistry(PaymentGatewayRegistryPort):
-    """Fail-closed registry resolving a payment method to its configured production adapter."""
+    """Fail-closed registry resolving VietQR checkout requests to PayOSPaymentAdapter."""
 
     def __init__(
         self,
@@ -48,10 +46,6 @@ class ConfiguredPaymentGatewayRegistry(PaymentGatewayRegistryPort):
 
         if method == "VIETQR":
             return PayOSPaymentAdapter(self._settings, http_client=self._http_client)
-        if method == "MOMO":
-            return MoMoPaymentAdapter(self._settings, http_client=self._http_client)
-        if method == "VNPAY":
-            return VNPayPaymentAdapter(self._settings)
 
         raise PaymentMethodUnavailableError(f"Phương thức thanh toán không được hỗ trợ: {method}")
 
@@ -59,8 +53,4 @@ class ConfiguredPaymentGatewayRegistry(PaymentGatewayRegistryPort):
         normalized = (gateway_provider or "").strip().upper()
         if normalized == "PAYOS":
             return PayOSPaymentAdapter(self._settings, http_client=self._http_client)
-        if normalized == "MOMO":
-            return MoMoPaymentAdapter(self._settings, http_client=self._http_client)
-        if normalized == "VNPAY":
-            return VNPayPaymentAdapter(self._settings)
         return None

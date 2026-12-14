@@ -55,13 +55,50 @@ _VIETQR_BANK_NAMES_BY_BIN: dict[str, str] = {
     "970426": "MSB",
     "970443": "SHB",
     "970431": "Eximbank",
+    "970452": "KienlongBank",
+    "963388": "Timo by BVBank",
+    "970454": "BVBank",
+    "546034": "Cake by VPBank",
+    "546035": "Ubank by VPBank",
+    "970428": "Nam A Bank",
+    "970440": "SeABank",
+    "970409": "Bac A Bank",
+    "970449": "LPBank",
+    "970412": "PVcomBank",
+    "970419": "NCB",
+    "970425": "ABBank",
+    "970427": "VietABank",
+    "970433": "VietBank",
+    "970429": "SCB",
+    "970438": "BaoViet Bank",
+    "970430": "PGBank",
+    "970414": "OceanBank",
+    "970406": "DongA Bank",
+    "970400": "SaigonBank",
+    "970424": "Shinhan Bank",
+    "970439": "Public Bank",
+    "970442": "Hong Leong Bank",
+    "970458": "UOB",
+    "970457": "Woori Bank",
+    "422589": "CIMB Bank",
 }
 
 
+def _resolve_vietqr_bank_name(bank_bin: str) -> str | None:
+    """Resolve VietQR BIN to a readable bank name, preserving unknown BINs as fallback."""
+    if not bank_bin:
+        return None
+    return _VIETQR_BANK_NAMES_BY_BIN.get(bank_bin) or f"Ngân hàng (BIN {bank_bin})"
+
+
 def _sanitize_payos_description(transaction_ref: str) -> str:
-    """PayOS caps description at 25 ASCII characters for interbank VietQR compatibility."""
-    cleaned = "".join(ch for ch in transaction_ref.upper() if ch.isalnum() or ch in (" ", "-"))
-    return f"FF {cleaned}"[:25].strip()
+    """PayOS caps description at 25 ASCII alphanumeric chars for interbank VietQR compatibility."""
+    compact = "".join(ch for ch in transaction_ref.upper() if ch.isalnum())
+    if not compact:
+        return "FFPAY"
+    if compact.startswith("FF"):
+        return compact[:25]
+    return f"FF{compact}"[:25]
 
 
 def _generate_payos_order_code(now: datetime) -> int:
@@ -294,7 +331,7 @@ class PayOSPaymentAdapter(PaymentGatewayPort):
 
         instructions: dict[str, Any] = {
             "bank_bin": bank_bin or None,
-            "bank_name": _VIETQR_BANK_NAMES_BY_BIN.get(bank_bin),
+            "bank_name": _resolve_vietqr_bank_name(bank_bin),
             "bank_account_number": account_number or None,
             "bank_account_name": account_name or None,
             "transfer_content": transfer_desc or None,

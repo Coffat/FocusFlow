@@ -46,6 +46,7 @@ def validate_settlement_transition(
     *,
     allow_late_expired: bool = True,
     manual_reconcile: bool = False,
+    allow_terminal_recovery: bool = False,
 ) -> tuple[bool, bool]:
     """Validate whether a transaction can transition to PAID.
 
@@ -68,6 +69,10 @@ def validate_settlement_transition(
         raise InvalidPaymentStateTransitionError(
             "Giao dịch đã hết hạn và không được phép ghi nhận thanh toán trễ."
         )
+    if normalized in ("CANCELLED", "FAILED") and allow_terminal_recovery:
+        if manual_reconcile:
+            return (False, False)
+        return (False, True)
     raise InvalidPaymentStateTransitionError(
         f"Không thể hoàn tất giao dịch ở trạng thái '{current_status}'."
     )

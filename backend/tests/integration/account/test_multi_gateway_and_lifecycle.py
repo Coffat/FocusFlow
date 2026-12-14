@@ -1,15 +1,12 @@
-"""End-to-end integration tests for Multi-Gateway Billing (Phase B), Lifecycle Jobs, and Admin Reconciliation.
+"""End-to-end integration tests for PayOS (VietQR) Billing, Lifecycle Jobs, and Admin Reconciliation.
 
 Covers:
-1. Multi-method checkout (`VIETQR`, `MOMO`, `VNPAY`), BR-PAY-02 reuse same `(plan, method)`,
-   auto-cancel on switch, manual cancel, and strict learner IDOR -> 404.
-2. Per-method capability gating (`GET /config` and `POST /checkout`): only PayOS configured vs none configured.
-3. Live gateway webhooks/IPN:
-   - PayOS (`POST /webhooks/payos`): real HMAC-SHA256, merchant ping, late payment `EXPIRED -> PAID` (`BR-PAY-05`),
-     `UserUpgradedToPremiumEvent` outbox + notification persistence + `premium_expires_at` on `/profile` & `/auth/me`.
-   - MoMo (`POST /webhooks/momo`): HTTP `204`, `resultCode=0` settlement + cumulative expiry extension (`BR-PAY-03`),
-     `resultCode=1006` cancel, `resultCode=41` fail, invalid sig -> 401.
-   - VNPay (`GET /webhooks/vnpay`): exact JSON `RspCode` `97`, `01`, `04`, `00`, `02`.
+1. VietQR (PayOS) checkout, BR-PAY-02 reuse same `(plan, method)`,
+   auto-cancel on plan switch, manual cancel, and strict learner IDOR -> 404.
+2. PayOS capability gating (`GET /config` and `POST /checkout`): PayOS configured vs unconfigured.
+3. Live PayOS webhook (`POST /webhooks/payos`): real HMAC-SHA256, merchant ping, late payment
+   `EXPIRED -> PAID` (`BR-PAY-05`), cumulative expiry extension (`BR-PAY-03`),
+   `UserUpgradedToPremiumEvent` outbox + notification persistence + `premium_expires_at` on `/profile` & `/auth/me`.
 4. Lifecycle jobs (`UC-ACC-08`, `UC-ACC-09`, `UC-ACC-10`) + cross-context Planning EDF consumer
    pausing excess active roadmaps while keeping top 3 without touching `weekly_reschedule_used`.
 5. Admin Billing API (`UC-27`, `/api/v1/admin/billing/transactions` & `/reconcile`):
@@ -20,7 +17,6 @@ Covers:
 from __future__ import annotations
 
 import json
-import urllib.parse
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from unittest.mock import patch
@@ -38,11 +34,9 @@ from src.account.application.use_cases.billing_lifecycle import (
     AdminReconcilePaymentUseCase,
 )
 from src.account.domain.exceptions.billing import BillingForbiddenError
-from src.account.infrastructure.adapters.momo_payment_adapter import compute_momo_ipn_signature
 from src.account.infrastructure.adapters.payos_payment_adapter import (
     compute_payos_webhook_signature,
 )
-from src.account.infrastructure.adapters.vnpay_payment_adapter import compute_vnpay_signature
 from src.account.infrastructure.orm.notification_orm import NotificationORM
 from src.account.infrastructure.orm.user_orm import (
     AIQuotaORM,
@@ -74,11 +68,6 @@ from tests.helpers.payment_stubs import FakePaymentGatewayRegistry
 
 _JWT_SECRET = "test_jwt_secret_key_64_chars_long_1234567890abcdef1234567890abcd"
 _PAYOS_CHECKSUM_KEY = "payos_test_checksum_key_32_bytes_secret"
-_MOMO_PARTNER_CODE = "MOMOPROD"
-_MOMO_ACCESS_KEY = "momo_prod_access_key"
-_MOMO_SECRET_KEY = "momo_prod_secret_key_32_bytes_00"
-_VNPAY_TMN_CODE = "VNPAYPROD"
-_VNPAY_HASH_SECRET = "vnpay_prod_hash_secret_32_bytes_00"
 
 
 async def _seed_user(
@@ -165,31 +154,24 @@ async def _cleanup_users(*user_ids: UUID) -> None:
 def _live_gateway_settings(
     *,
     enable_payos: bool = True,
-    enable_momo: bool = True,
-    enable_vnpay: bool = True,
 ) -> Settings:
     return Settings(
         _env_file=None,
         environment="test",
         debug=True,
         billing_release_mode="PAID_ENABLED",
-        payment_provider="multi",
+        payment_provider="payos",
         secret_key=_JWT_SECRET,
         frontend_url="https://app.focusflow.vn",
         app_public_api_url="https://api.focusflow.vn",
         payos_client_id="payos-client-id" if enable_payos else "",
         payos_api_key="payos-api-key" if enable_payos else "",
         payos_checksum_key=_PAYOS_CHECKSUM_KEY if enable_payos else "",
-        momo_partner_code=_MOMO_PARTNER_CODE if enable_momo else "",
-        momo_access_key=_MOMO_ACCESS_KEY if enable_momo else "",
-        momo_secret_key=_MOMO_SECRET_KEY if enable_momo else "",
-        vnpay_tmn_code=_VNPAY_TMN_CODE if enable_vnpay else "",
-        vnpay_hash_secret=_VNPAY_HASH_SECRET if enable_vnpay else "",
     )
 
 
 @pytest.mark.asyncio
-async def test_multi_method_checkout_reuse_switch_cancel_and_idor() -> None:
+async def test_payos_checkout_reuse_switch_cancel_and_idor() -> None:
     owner_id, owner_token = await _seed_user()
     other_id, other_token = await _seed_user()
     owner_headers = {"Authorization": f"Bearer {owner_token}"}
@@ -232,18 +214,19 @@ async def test_multi_method_checkout_reuse_switch_cancel_and_idor() -> None:
                 assert tx2["transaction_id"] == tx1["transaction_id"]
                 assert tx2["reused_pending"] is True
 
-                # 3. Switch method to MOMO -> auto-cancels tx1 and creates new MOMO PENDING tx
-                r3 = await client.post(
+                # 3. Switch plan to PREMIUM_YEARLY -> auto-cancels tx1 and creates new VIETQR PENDING tx
+                r4 = await client.post(
                     "/api/v1/account/billing/checkout",
-                    json={"plan_code": "PREMIUM_MONTHLY", "payment_method": "MOMO"},
+                    json={"plan_code": "PREMIUM_YEARLY", "payment_method": "VIETQR"},
                     headers=owner_headers,
                 )
-                assert r3.status_code == 200
-                tx3 = r3.json()
-                assert tx3["transaction_id"] != tx1["transaction_id"]
-                assert tx3["payment_method"] == "MOMO"
-                assert tx3["reused_pending"] is False
-                assert tx3["payment_instructions"]["deeplink"].startswith("momo://")
+                assert r4.status_code == 200
+                tx4 = r4.json()
+                assert tx4["transaction_id"] != tx1["transaction_id"]
+                assert tx4["payment_method"] == "VIETQR"
+                assert tx4["plan_code"] == "PREMIUM_YEARLY"
+                assert tx4["amount_vnd"] == 990_000
+                assert tx4["reused_pending"] is False
 
                 tx1_after = await client.get(
                     f"/api/v1/account/billing/transactions/{tx1['transaction_id']}",
@@ -252,20 +235,7 @@ async def test_multi_method_checkout_reuse_switch_cancel_and_idor() -> None:
                 assert tx1_after.status_code == 200
                 assert tx1_after.json()["status"] == "CANCELLED"
 
-                # 4. Switch plan & method to VNPAY + PREMIUM_YEARLY -> auto-cancels tx3
-                r4 = await client.post(
-                    "/api/v1/account/billing/checkout",
-                    json={"plan_code": "PREMIUM_YEARLY", "payment_method": "VNPAY"},
-                    headers=owner_headers,
-                )
-                assert r4.status_code == 200
-                tx4 = r4.json()
-                assert tx4["payment_method"] == "VNPAY"
-                assert tx4["plan_code"] == "PREMIUM_YEARLY"
-                assert tx4["amount_vnd"] == 990_000
-                assert tx4["reused_pending"] is False
-
-                # 5. Get by ID and by ref succeed for owner, return 404 (IDOR) for another user
+                # 4. Get by ID and by ref succeed for owner, return 404 (IDOR) for another user
                 by_ref_ok = await client.get(
                     f"/api/v1/account/billing/transactions/by-ref/{tx4['transaction_ref']}",
                     headers=owner_headers,
@@ -291,7 +261,7 @@ async def test_multi_method_checkout_reuse_switch_cancel_and_idor() -> None:
                 )
                 assert idor_cancel.status_code == 404
 
-                # 6. Manual cancel succeeds once, second cancel returns 409
+                # 5. Manual cancel succeeds once, second cancel returns 409
                 cancel_ok = await client.post(
                     f"/api/v1/account/billing/transactions/{tx4['transaction_id']}/cancel",
                     headers=owner_headers,
@@ -310,20 +280,18 @@ async def test_multi_method_checkout_reuse_switch_cancel_and_idor() -> None:
 
 
 @pytest.mark.asyncio
-async def test_per_method_capability_gating_only_payos_vs_none_configured() -> None:
+async def test_payos_capability_gating_configured_vs_unconfigured() -> None:
     user_id, token = await _seed_user()
     headers = {"Authorization": f"Bearer {token}"}
 
-    payos_only = _live_gateway_settings(enable_payos=True, enable_momo=False, enable_vnpay=False)
-    none_configured = _live_gateway_settings(
-        enable_payos=False, enable_momo=False, enable_vnpay=False
-    )
+    payos_only = _live_gateway_settings(enable_payos=True)
+    none_configured = _live_gateway_settings(enable_payos=False)
 
     try:
         async with httpx.AsyncClient(
             transport=ASGITransport(app=app), base_url="http://test"
         ) as client:
-            # Only PayOS configured -> VIETQR enabled, MOMO & VNPAY disabled
+            # PayOS configured -> VIETQR enabled as the sole method
             with (
                 patch("src.account.presentation.deps.get_settings", return_value=payos_only),
                 patch(
@@ -333,21 +301,22 @@ async def test_per_method_capability_gating_only_payos_vs_none_configured() -> N
                 cfg = (await client.get("/api/v1/account/billing/config")).json()
                 assert cfg["checkout_enabled"] is True
                 assert cfg["mock_confirm_enabled"] is False
-                methods = {m["method"]: m for m in cfg["available_methods"]}
-                assert methods["VIETQR"]["enabled"] is True
-                assert methods["MOMO"]["enabled"] is False
-                assert methods["VNPAY"]["enabled"] is False
+                assert cfg["provider"] == "payos"
+                assert len(cfg["available_methods"]) == 1
+                assert cfg["available_methods"][0]["method"] == "VIETQR"
+                assert cfg["available_methods"][0]["provider"] == "PAYOS"
+                assert cfg["available_methods"][0]["enabled"] is True
                 plans = {p["plan_code"]: p for p in cfg["plans"]}
                 assert plans["PREMIUM_MONTHLY"]["duration_days"] == 30
                 assert plans["PREMIUM_YEARLY"]["duration_days"] == 365
 
-                # Attempting MOMO checkout fails closed with 503
-                momo_attempt = await client.post(
+                # Attempting unsupported method fails schema validation with 422
+                bad_method = await client.post(
                     "/api/v1/account/billing/checkout",
-                    json={"plan_code": "PREMIUM_MONTHLY", "payment_method": "MOMO"},
+                    json={"plan_code": "PREMIUM_MONTHLY", "payment_method": "CARD"},
                     headers=headers,
                 )
-                assert momo_attempt.status_code == 503
+                assert bad_method.status_code == 422
 
             # Zero gateways configured -> global fail closed
             with (
@@ -372,7 +341,7 @@ async def test_per_method_capability_gating_only_payos_vs_none_configured() -> N
 
 
 @pytest.mark.asyncio
-async def test_payos_momo_vnpay_webhooks_late_payment_and_profile_expiry() -> None:
+async def test_payos_webhooks_late_payment_cumulative_expiry_and_profile() -> None:
     user_id, token = await _seed_user()
     headers = {"Authorization": f"Bearer {token}"}
     live_settings = _live_gateway_settings()
@@ -380,14 +349,10 @@ async def test_payos_momo_vnpay_webhooks_late_payment_and_profile_expiry() -> No
 
     payos_tx_id = uuid7()
     payos_order_code = str(int(now.timestamp() * 1000) % 900_000_000 + 100_000)
-    momo_paid_id = uuid7()
-    momo_paid_ref = f"FF-PM-{momo_paid_id.hex[:16].upper()}"
-    momo_cancel_id = uuid7()
-    momo_cancel_ref = f"FF-PM-{momo_cancel_id.hex[:16].upper()}"
-    momo_fail_id = uuid7()
-    momo_fail_ref = f"FF-PM-{momo_fail_id.hex[:16].upper()}"
-    vnpay_tx_id = uuid7()
-    vnpay_tx_ref = f"FF-PY-{vnpay_tx_id.hex[:16].upper()}"
+    payos_second_id = uuid7()
+    payos_second_order_code = str(int(payos_order_code) + 1)
+    payos_fail_id = uuid7()
+    payos_fail_order_code = str(int(payos_order_code) + 2)
 
     try:
         async with async_session_factory() as session:
@@ -409,43 +374,38 @@ async def test_payos_momo_vnpay_webhooks_late_payment_and_profile_expiry() -> No
                     updated_at=now - timedelta(minutes=5),
                 )
             )
-            # Seed 3 MoMo PENDING transactions (paid, cancelled, failed)
-            for tx_id, tx_ref in (
-                (momo_paid_id, momo_paid_ref),
-                (momo_cancel_id, momo_cancel_ref),
-                (momo_fail_id, momo_fail_ref),
-            ):
-                session.add(
-                    PaymentTransactionORM(
-                        id=tx_id,
-                        user_id=user_id,
-                        transaction_ref=tx_ref,
-                        gateway_provider="MOMO",
-                        payment_method="MOMO",
-                        plan_code="PREMIUM_MONTHLY",
-                        amount_vnd=99_000,
-                        currency="VND",
-                        status="PENDING",
-                        expires_at=now + timedelta(minutes=15),
-                        provider_order_id=str(tx_id),
-                        created_at=now,
-                        updated_at=now,
-                    )
-                )
-            # Seed 1 VNPay PENDING yearly transaction
+            # Seed a second PENDING PayOS transaction to test cumulative expiry stacking (BR-PAY-03)
             session.add(
                 PaymentTransactionORM(
-                    id=vnpay_tx_id,
+                    id=payos_second_id,
                     user_id=user_id,
-                    transaction_ref=vnpay_tx_ref,
-                    gateway_provider="VNPAY",
-                    payment_method="VNPAY",
-                    plan_code="PREMIUM_YEARLY",
-                    amount_vnd=990_000,
+                    transaction_ref=f"FF-PM-{payos_second_id.hex[:16].upper()}",
+                    gateway_provider="PAYOS",
+                    payment_method="VIETQR",
+                    plan_code="PREMIUM_MONTHLY",
+                    amount_vnd=99_000,
                     currency="VND",
                     status="PENDING",
                     expires_at=now + timedelta(minutes=15),
-                    provider_order_id=vnpay_tx_ref,
+                    provider_order_id=payos_second_order_code,
+                    created_at=now,
+                    updated_at=now,
+                )
+            )
+            # Seed a PENDING PayOS transaction to verify failed outcome handling
+            session.add(
+                PaymentTransactionORM(
+                    id=payos_fail_id,
+                    user_id=user_id,
+                    transaction_ref=f"FF-PM-{payos_fail_id.hex[:16].upper()}",
+                    gateway_provider="PAYOS",
+                    payment_method="VIETQR",
+                    plan_code="PREMIUM_MONTHLY",
+                    amount_vnd=99_000,
+                    currency="VND",
+                    status="PENDING",
+                    expires_at=now + timedelta(minutes=15),
+                    provider_order_id=payos_fail_order_code,
                     created_at=now,
                     updated_at=now,
                 )
@@ -462,7 +422,6 @@ async def test_payos_momo_vnpay_webhooks_late_payment_and_profile_expiry() -> No
                     return_value=live_settings,
                 ),
             ):
-                # --- A. PayOS Webhook ---
                 # 1. Invalid signature -> 401
                 bad_payos = await client.post(
                     "/api/v1/account/billing/webhooks/payos",
@@ -585,175 +544,67 @@ async def test_payos_momo_vnpay_webhooks_late_payment_and_profile_expiry() -> No
                 assert me_resp.status_code == 200
                 assert me_resp.json()["premium_expires_at"] is not None
 
-                # --- B. MoMo IPN ---
-                def _momo_body(
-                    *, order_id: str, request_id: str, result_code: int, trans_id: int
-                ) -> dict[str, Any]:
-                    body: dict[str, Any] = {
-                        "partnerCode": _MOMO_PARTNER_CODE,
-                        "orderId": order_id,
-                        "requestId": request_id,
-                        "amount": 99_000,
-                        "orderInfo": f"FocusFlow {order_id}",
-                        "orderType": "momo_wallet",
-                        "transId": trans_id,
-                        "resultCode": result_code,
-                        "message": "Successful" if result_code == 0 else "Failed",
-                        "payType": "qr",
-                        "responseTime": int(now.timestamp() * 1000),
-                        "extraData": "",
-                    }
-                    body["signature"] = compute_momo_ipn_signature(
-                        access_key=_MOMO_ACCESS_KEY,
-                        payload=body,
-                        secret_key=_MOMO_SECRET_KEY,
-                    )
-                    return body
-
-                # Bad signature -> 401
-                bad_momo = _momo_body(
-                    order_id=momo_paid_ref,
-                    request_id=str(momo_paid_id),
-                    result_code=0,
-                    trans_id=1001,
+                # 4. Second PayOS PAID webhook extends expiry cumulatively (+30d, BR-PAY-03)
+                second_data: dict[str, Any] = {
+                    "orderCode": int(payos_second_order_code),
+                    "amount": 99_000,
+                    "description": "FF EXTEND PAY",
+                    "reference": "FT2611270002",
+                    "code": "00",
+                    "currency": "VND",
+                }
+                second_ok = await client.post(
+                    "/api/v1/account/billing/webhooks/payos",
+                    json={
+                        "code": "00",
+                        "desc": "success",
+                        "success": True,
+                        "data": second_data,
+                        "signature": compute_payos_webhook_signature(
+                            second_data, _PAYOS_CHECKSUM_KEY
+                        ),
+                    },
                 )
-                bad_momo["signature"] = "00" * 32
-                assert (
-                    await client.post("/api/v1/account/billing/webhooks/momo", json=bad_momo)
-                ).status_code == 401
+                assert second_ok.status_code == 200
 
-                # Valid PAID -> 204 and cumulative +30d expiry extension (BR-PAY-03)
-                momo_ok = await client.post(
-                    "/api/v1/account/billing/webhooks/momo",
-                    json=_momo_body(
-                        order_id=momo_paid_ref,
-                        request_id=str(momo_paid_id),
-                        result_code=0,
-                        trans_id=1002,
-                    ),
+                # 5. PayOS failed payment webhook marks PENDING -> FAILED
+                fail_data: dict[str, Any] = {
+                    "orderCode": int(payos_fail_order_code),
+                    "amount": 99_000,
+                    "description": "FF FAIL PAY",
+                    "reference": "FT2611270003",
+                    "code": "01",
+                    "desc": "failed",
+                    "currency": "VND",
+                }
+                fail_resp = await client.post(
+                    "/api/v1/account/billing/webhooks/payos",
+                    json={
+                        "code": "01",
+                        "desc": "failed",
+                        "success": False,
+                        "data": fail_data,
+                        "signature": compute_payos_webhook_signature(
+                            fail_data, _PAYOS_CHECKSUM_KEY
+                        ),
+                    },
                 )
-                assert momo_ok.status_code == 204
-
-                # Cancelled (1006) & Failed (41) -> 204 and status updated cleanly
-                momo_cancel_resp = await client.post(
-                    "/api/v1/account/billing/webhooks/momo",
-                    json=_momo_body(
-                        order_id=momo_cancel_ref,
-                        request_id=str(momo_cancel_id),
-                        result_code=1006,
-                        trans_id=1003,
-                    ),
-                )
-                assert momo_cancel_resp.status_code == 204
-
-                momo_fail_resp = await client.post(
-                    "/api/v1/account/billing/webhooks/momo",
-                    json=_momo_body(
-                        order_id=momo_fail_ref,
-                        request_id=str(momo_fail_id),
-                        result_code=41,
-                        trans_id=1004,
-                    ),
-                )
-                assert momo_fail_resp.status_code == 204
+                assert fail_resp.status_code == 200
 
                 async with async_session_factory() as session:
-                    user_after_momo = (
+                    user_after_second = (
                         await session.execute(select(UserORM).where(UserORM.id == user_id))
                     ).scalar_one()
-                    assert user_after_momo.premium_expires_at is not None
-                    assert user_after_momo.premium_expires_at > first_expiry + timedelta(days=29)
-                    cancel_row = (
-                        await session.execute(
-                            select(PaymentTransactionORM).where(
-                                PaymentTransactionORM.id == momo_cancel_id
-                            )
-                        )
-                    ).scalar_one()
+                    assert user_after_second.premium_expires_at is not None
+                    assert user_after_second.premium_expires_at > first_expiry + timedelta(days=29)
                     fail_row = (
                         await session.execute(
                             select(PaymentTransactionORM).where(
-                                PaymentTransactionORM.id == momo_fail_id
+                                PaymentTransactionORM.id == payos_fail_id
                             )
                         )
                     ).scalar_one()
-                    assert cancel_row.status == "CANCELLED"
                     assert fail_row.status == "FAILED"
-
-                # --- C. VNPay IPN (GET) ---
-                def _vnpay_qs(
-                    *,
-                    txn_ref: str,
-                    amount_vnd: int,
-                    resp_code: str = "00",
-                    txn_status: str = "00",
-                    tamper_sig: bool = False,
-                ) -> str:
-                    params = {
-                        "vnp_TmnCode": _VNPAY_TMN_CODE,
-                        "vnp_Amount": str(amount_vnd * 100),
-                        "vnp_TxnRef": txn_ref,
-                        "vnp_TransactionNo": "14455667",
-                        "vnp_ResponseCode": resp_code,
-                        "vnp_TransactionStatus": txn_status,
-                        "vnp_OrderInfo": f"Thanh toan {txn_ref}",
-                    }
-                    sig = (
-                        "bad" * 32
-                        if tamper_sig
-                        else compute_vnpay_signature(params, _VNPAY_HASH_SECRET)
-                    )
-                    params["vnp_SecureHash"] = sig
-                    return urllib.parse.urlencode(params)
-
-                # Invalid sig -> RspCode 97
-                r97 = await client.get(
-                    f"/api/v1/account/billing/webhooks/vnpay?{_vnpay_qs(txn_ref=vnpay_tx_ref, amount_vnd=990_000, tamper_sig=True)}"
-                )
-                assert r97.status_code == 200
-                assert r97.json()["RspCode"] == "97"
-
-                # Order not found -> RspCode 01
-                r01 = await client.get(
-                    f"/api/v1/account/billing/webhooks/vnpay?{_vnpay_qs(txn_ref='FF-PY-UNKNOWN0000000', amount_vnd=990_000)}"
-                )
-                assert r01.status_code == 200
-                assert r01.json()["RspCode"] == "01"
-
-                # Cross-provider confusion guard: VNPay IPN referencing a MoMo txn -> RspCode 01
-                r_cross = await client.get(
-                    f"/api/v1/account/billing/webhooks/vnpay?{_vnpay_qs(txn_ref=momo_paid_ref, amount_vnd=99_000)}"
-                )
-                assert r_cross.status_code == 200
-                assert r_cross.json()["RspCode"] == "01"
-
-                # Amount mismatch on non-00 outcome -> RspCode 04
-                r04_cancel = await client.get(
-                    f"/api/v1/account/billing/webhooks/vnpay?{_vnpay_qs(txn_ref=vnpay_tx_ref, amount_vnd=99_000, resp_code='24', txn_status='02')}"
-                )
-                assert r04_cancel.status_code == 200
-                assert r04_cancel.json()["RspCode"] == "04"
-
-                # Amount mismatch -> RspCode 04
-                r04 = await client.get(
-                    f"/api/v1/account/billing/webhooks/vnpay?{_vnpay_qs(txn_ref=vnpay_tx_ref, amount_vnd=99_000)}"
-                )
-                assert r04.status_code == 200
-                assert r04.json()["RspCode"] == "04"
-
-                # Valid payment -> RspCode 00
-                r00 = await client.get(
-                    f"/api/v1/account/billing/webhooks/vnpay?{_vnpay_qs(txn_ref=vnpay_tx_ref, amount_vnd=990_000)}"
-                )
-                assert r00.status_code == 200
-                assert r00.json() == {"RspCode": "00", "Message": "Confirm Success"}
-
-                # Replay -> RspCode 02 (already confirmed)
-                r02 = await client.get(
-                    f"/api/v1/account/billing/webhooks/vnpay?{_vnpay_qs(txn_ref=vnpay_tx_ref, amount_vnd=990_000)}"
-                )
-                assert r02.status_code == 200
-                assert r02.json()["RspCode"] == "02"
     finally:
         await _cleanup_users(user_id)
 

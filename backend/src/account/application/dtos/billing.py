@@ -6,9 +6,9 @@ from pydantic import BaseModel, Field
 
 PlanCode = Literal["PREMIUM_MONTHLY", "PREMIUM_YEARLY"]
 BillingReleaseMode = Literal["FREE_BETA", "PAID_ENABLED"]
-PaymentMethod = Literal["VIETQR", "MOMO", "VNPAY"]
-PaymentOutcome = Literal["PAID", "FAILED", "CANCELLED"]
-GatewayProviderCode = Literal["PAYOS", "MOMO", "VNPAY"]
+PaymentMethod = Literal["VIETQR"]
+PaymentOutcome = Literal["PAID", "PENDING", "FAILED", "CANCELLED", "EXPIRED"]
+GatewayProviderCode = Literal["PAYOS"]
 
 
 class BillingPlanDTO(BaseModel):

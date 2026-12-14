@@ -90,7 +90,7 @@ async def test_billing_checkout_reuse_hmac_webhook_idempotency_and_prod_guard() 
         environment="test",
         debug=True,
         billing_release_mode="PAID_ENABLED",
-        payment_provider="multi",
+        payment_provider="payos",
         payos_client_id="test-payos-cid",
         payos_api_key="test-payos-key",
         payos_checksum_key="test-payos-checksum",
@@ -330,7 +330,7 @@ async def test_billing_config_public_endpoint_and_free_beta_gating() -> None:
         environment="test",
         debug=True,
         billing_release_mode="FREE_BETA",
-        payment_provider="multi",
+        payment_provider="payos",
         secret_key="test_jwt_secret_key_64_chars_long_1234567890abcdef1234567890abcd",
     )
     paid_live_dev_settings = Settings(
