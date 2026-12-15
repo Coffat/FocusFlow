@@ -252,15 +252,15 @@ const TARGET_POMODOROS_PER_DAY = 4;
           <div
             aria-labelledby="left-panel-debt-heading"
             data-testid="pending-takeaway-card"
-            class="space-y-2.5 rounded-lg border border-amber-500/40 bg-amber-50/75 p-3 dark:bg-amber-950/25"
+            class="space-y-2.5 rounded-lg border border-amber-500/40 bg-amber-50/75 p-3"
           >
             <div class="flex items-start gap-2">
-              <div class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded border border-amber-500/40 bg-amber-500/15 text-amber-800 dark:text-amber-300">
+              <div class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded border border-amber-500/40 bg-amber-500/15 text-amber-800">
                 <lucide-icon name="alert-triangle" [size]="14" aria-hidden="true"></lucide-icon>
               </div>
               <div class="min-w-0 space-y-0.5">
                 <div class="flex flex-wrap items-center gap-1.5">
-                  <span class="text-[10px] font-semibold uppercase tracking-[0.06em] text-amber-800 dark:text-amber-300">
+                  <span class="text-[10px] font-semibold uppercase tracking-[0.06em] text-amber-800">
                     Cần bổ sung ghi chú rút ra
                   </span>
                 </div>
@@ -290,7 +290,6 @@ const TARGET_POMODOROS_PER_DAY = 4;
                 <div class="flex flex-wrap items-center justify-between gap-1 text-[10px]">
                   <span
                     [class.text-[#246B4A]]="debtTakeawayCheck().isValid"
-                    [class.dark:text-[var(--primary)]]="debtTakeawayCheck().isValid"
                     [class.text-[var(--on-surface-variant)]]="!debtTakeawayCheck().isValid"
                   >
                     {{ debtTakeawayCheck().charCount }}/30 ký tự &bull; {{ debtTakeawayCheck().distinctWordCount }}/6 từ riêng biệt
@@ -589,7 +588,7 @@ const TARGET_POMODOROS_PER_DAY = 4;
                                 </span>
                               }
                               @if (task.is_blocked) {
-                                <span appBadge variant="outline" class="rounded-[2px] border-amber-500/60 px-1.5 py-0 text-[10px] text-amber-700 dark:text-amber-300">
+                                <span appBadge variant="outline" class="rounded-[2px] border-amber-500/60 px-1.5 py-0 text-[10px] text-amber-700">
                                   Bị chặn
                                 </span>
                               }

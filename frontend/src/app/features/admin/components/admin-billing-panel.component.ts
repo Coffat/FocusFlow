@@ -91,7 +91,7 @@ interface FilterOption {
             Quản Lý Giao Dịch &amp; Đối Soát Thủ Công
           </h2>
           <p class="text-xs text-[var(--on-surface-variant)] mt-1">
-            Theo dõi doanh thu đa cổng (VietQR / MoMo / VNPay) và đối soát thủ công các giao dịch PENDING hoặc EXPIRED từ sao kê ngân hàng.
+            Theo dõi doanh thu qua VietQR (PayOS) và đối soát thủ công các giao dịch PENDING hoặc EXPIRED từ sao kê ngân hàng.
           </p>
         </div>
 
@@ -519,8 +519,6 @@ export class AdminBillingPanelComponent implements OnInit {
   readonly methodOptions: FilterOption[] = [
     { label: 'Tất cả phương thức', value: 'ALL' },
     { label: 'VietQR (PayOS)', value: 'VIETQR' },
-    { label: 'Ví MoMo', value: 'MOMO' },
-    { label: 'VNPay', value: 'VNPAY' },
   ];
 
   readonly reconcileForm = this.fb.nonNullable.group({

@@ -23,7 +23,7 @@
     </div>
 
     <!-- Center: Primary Navigation Links (Desktop) -->
-    <nav class="hidden md:flex items-center gap-0.5 lg:gap-1 xl:gap-1.5 text-xs font-medium shrink-0" aria-label="Điều hướng chính">
+    <nav class="hidden lg:flex items-center gap-0.5 lg:gap-1 xl:gap-1.5 text-xs font-medium shrink-0" aria-label="Điều hướng chính">
       @for (item of navItems; track item.path) {
         <a
           [routerLink]="item.path"
@@ -435,7 +435,7 @@
       <button
         type="button"
         (click)="toggleMobileMenu()"
-        class="md:hidden p-2 text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100/80 rounded-full transition cursor-pointer flex items-center justify-center shrink-0"
+        class="lg:hidden p-2 text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100/80 rounded-full transition cursor-pointer flex items-center justify-center shrink-0"
         [attr.aria-expanded]="isMobileMenuOpen()"
         aria-label="Mở menu điều hướng"
       >
@@ -450,7 +450,7 @@
 
   <!-- Mobile Slide-Down Menu (screens < 768px) -->
   @if (isMobileMenuOpen()) {
-    <div class="md:hidden mt-2 bg-white/95 backdrop-blur-md border border-neutral-200/80 rounded-2xl shadow-[0_10px_25px_-5px_rgba(0,0,0,0.08)] p-3 flex flex-col gap-1">
+    <div class="lg:hidden mt-2 bg-white/95 backdrop-blur-md border border-neutral-200/80 rounded-2xl shadow-[0_10px_25px_-5px_rgba(0,0,0,0.08)] p-3 flex flex-col gap-1">
       @for (item of navItems; track item.path) {
         <a
           [routerLink]="item.path"

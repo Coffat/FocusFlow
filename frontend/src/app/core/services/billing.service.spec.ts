@@ -9,7 +9,7 @@ import {
   type PaymentTransactionDTO,
 } from './billing.service';
 
-describe('BillingService (Multi-Gateway Billing)', () => {
+describe('BillingService (PayOS VietQR Billing)', () => {
   let service: BillingService;
   let httpMock: HttpTestingController;
 
@@ -67,7 +67,7 @@ describe('BillingService (Multi-Gateway Billing)', () => {
     expect(res).toEqual(mockConfig);
   });
 
-  it('createCheckout mặc định payment_method=VIETQR và hỗ trợ MOMO/VNPAY với withCredentials', async () => {
+  it('createCheckout mặc định payment_method=VIETQR cho cả gói tháng và gói năm với withCredentials', async () => {
     const mockRes: CheckoutResponseDTO = {
       transaction_id: 'tx-1',
       transaction_ref: 'FF-2026-001',
@@ -105,15 +105,16 @@ describe('BillingService (Multi-Gateway Billing)', () => {
     defaultReq.flush(mockRes);
     expect(await defaultPromise).toEqual(mockRes);
 
-    const momoPromise = firstValueFrom(service.createCheckout('PREMIUM_YEARLY', 'MOMO'));
-    const momoReq = httpMock.expectOne('/api/v1/account/billing/checkout');
-    expect(momoReq.request.body).toEqual({
+    const yearlyPromise = firstValueFrom(service.createCheckout('PREMIUM_YEARLY', 'VIETQR'));
+    const yearlyReq = httpMock.expectOne('/api/v1/account/billing/checkout');
+    expect(yearlyReq.request.body).toEqual({
       plan_code: 'PREMIUM_YEARLY',
-      payment_method: 'MOMO',
+      payment_method: 'VIETQR',
     });
-    momoReq.flush({ ...mockRes, plan_code: 'PREMIUM_YEARLY', payment_method: 'MOMO' });
-    const momoRes = await momoPromise;
-    expect(momoRes.payment_method).toBe('MOMO');
+    yearlyReq.flush({ ...mockRes, plan_code: 'PREMIUM_YEARLY', payment_method: 'VIETQR' });
+    const yearlyRes = await yearlyPromise;
+    expect(yearlyRes.payment_method).toBe('VIETQR');
+    expect(yearlyRes.plan_code).toBe('PREMIUM_YEARLY');
   });
 
   it('listTransactions, getTransaction, getTransactionByRef, cancelTransaction gọi đúng endpoint với withCredentials', async () => {

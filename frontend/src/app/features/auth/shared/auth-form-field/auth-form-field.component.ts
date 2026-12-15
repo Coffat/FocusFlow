@@ -11,7 +11,7 @@ import { RouterLink } from '@angular/router';
       <div class="flex items-center justify-between">
         <label
           [for]="forId() || null"
-          class="block font-sans text-[13px] sm:text-sm font-medium text-neutral-800 dark:text-on-surface"
+          class="block font-sans text-[13px] sm:text-sm font-medium text-neutral-800"
         >
           {{ label() }}
         </label>
@@ -42,7 +42,7 @@ import { RouterLink } from '@angular/router';
           <button
             type="button"
             (click)="suffixClick.emit()"
-            [attr.aria-label]="suffixAriaLabel() || suffixIcon() || 'toggle action'"
+            [attr.aria-label]="suffixAriaLabel() || suffixIcon() || 'Chuyển đổi thao tác'"
             class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-secondary hover:text-on-surface transition-colors cursor-pointer"
           >
             @if (suffixIcon()) {

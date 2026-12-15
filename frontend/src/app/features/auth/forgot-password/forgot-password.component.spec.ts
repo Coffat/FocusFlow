@@ -5,7 +5,6 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ForgotPasswordComponent } from './forgot-password.component';
 import { AuthService } from '../../../core/services/auth.service';
 import { AppToastService } from '../../../core/services/app-toast.service';
-import { TranslationService } from '../../../core/services/translation.service';
 import {
   MessageResponse,
   VerifyPasswordResetOtpResponse
@@ -19,12 +18,6 @@ describe('ForgotPasswordComponent', () => {
     requestPasswordResetOtp: vi.fn(),
     verifyPasswordResetOtp: vi.fn(),
     confirmPasswordReset: vi.fn()
-  };
-
-  const mockTranslationService = {
-    get: vi.fn((key: string) => key),
-    setLanguage: vi.fn(),
-    currentLanguage: () => 'vi'
   };
 
   const mockMessageResponse: MessageResponse = {
@@ -43,8 +36,7 @@ describe('ForgotPasswordComponent', () => {
       imports: [ForgotPasswordComponent],
       providers: [
         provideRouter([]),
-        { provide: AuthService, useValue: mockAuthService },
-        { provide: TranslationService, useValue: mockTranslationService }
+        { provide: AuthService, useValue: mockAuthService }
       ]
     }).compileComponents();
 
@@ -130,7 +122,7 @@ describe('ForgotPasswordComponent', () => {
       component.currentOtpCode.set('123');
       component.verifyOtp();
 
-      expect(component.errorMessage()).toBe('auth.otp.otpRequiredError');
+      expect(component.errorMessage()).toBe('Vui lòng nhập đủ 6 chữ số mã xác thực OTP.');
       expect(mockAuthService.verifyPasswordResetOtp).not.toHaveBeenCalled();
     });
 
@@ -210,7 +202,7 @@ describe('ForgotPasswordComponent', () => {
 
       component.confirmReset();
       expect(component.isPasswordMismatch).toBe(true);
-      expect(component.errorMessage()).toBe('auth.forgotPassword.passwordMismatchError');
+      expect(component.errorMessage()).toBe('Mật khẩu xác nhận không khớp');
       expect(mockAuthService.confirmPasswordReset).not.toHaveBeenCalled();
     });
 

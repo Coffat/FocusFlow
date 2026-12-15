@@ -1,4 +1,62 @@
-<div class="roadmap-workspace">
+<div class="roadmap-workspace" [class.roadmap-detail]="detailRouteId()">
+  @if (detailRouteId()) {
+    <header class="detail-header">
+      <a routerLink="/roadmaps" data-testid="back-to-roadmaps-hub" class="detail-back">
+        <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
+        Danh mục lộ trình
+      </a>
+
+      @if (detailIsReady()) {
+        @if (selectedDetail(); as detail) {
+          <div class="detail-heading-row">
+            <div class="detail-heading">
+              <h1>{{ detail.title }}</h1>
+              <div class="detail-metadata">
+                <span appBadge [variant]="getStatusBadgeVariant(detail.status)" data-testid="roadmap-status-badge">
+                  {{ getStatusLabel(detail.status) }}
+                </span>
+                @if (detail.target_date) {
+                  <span>Hạn hoàn thành <time [attr.datetime]="detail.target_date">{{ detail.target_date | date:'dd/MM/yyyy':'UTC' }}</time></span>
+                }
+              </div>
+            </div>
+            <div class="detail-header-actions">
+              @if (detail.status === 'ACTIVE') {
+                <a routerLink="/workspace" data-testid="go-to-workspace-btn" class="btn-pill-action primary">
+                  Vào phiên học
+                  <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+                </a>
+              }
+              @if (roadmapService.roadmaps().length > 1 || detail.status === 'ACTIVE' || detail.status === 'PAUSED') {
+                <details class="detail-menu">
+                  <summary class="detail-icon-button" aria-label="Tùy chọn lộ trình">
+                    <span class="material-symbols-outlined" aria-hidden="true">more_horiz</span>
+                  </summary>
+                  <div class="detail-menu-content">
+                    @if (roadmapService.roadmaps().length > 1) {
+                      <label for="detail-portfolio-select">Chuyển lộ trình</label>
+                      <select id="detail-portfolio-select" class="detail-select" data-testid="roadmap-portfolio-select"
+                        [value]="detail.id" (change)="onSelectRoadmap($event)">
+                        @for (roadmap of roadmapService.roadmaps(); track roadmap.id) {
+                          <option [value]="roadmap.id">{{ roadmap.title }}</option>
+                        }
+                      </select>
+                    }
+                    @if (detail.status === 'ACTIVE' || detail.status === 'PAUSED') {
+                      <button type="button" class="detail-menu-action" data-testid="archive-roadmap-btn"
+                        [disabled]="roadmapService.saving()" (click)="onArchiveRoadmap(detail.id)">
+                        Lưu trữ lộ trình
+                      </button>
+                    }
+                  </div>
+                </details>
+              }
+            </div>
+          </div>
+        }
+      }
+    </header>
+  } @else {
   <!-- Page Header & Portfolio Selector (UC-10) -->
   <header class="page-header">
     <div class="header-meta-row">
@@ -102,6 +160,8 @@
       </div>
     </div>
   </header>
+
+  }
 
   <!-- Global Live SSE Progress Banner (ADR-005, aria-live="polite") -->
   @if (roadmapService.sseProgress().isStreaming || roadmapService.sseProgress().stage === 'VALIDATING_TIER_1_2_3' || roadmapService.sseProgress().stage === 'RESERVED') {
@@ -208,6 +268,30 @@
     </div>
   }
 
+  @if (detailRouteId() && !detailIsReady()) {
+    @if (roadmapService.loading()) {
+      <p class="detail-state" role="status">Đang tải lộ trình…</p>
+    } @else {
+      <button type="button" class="btn-pill-action outline" (click)="loadDetailPage()">Thử lại</button>
+    }
+  } @else {
+  @if (detailRouteId()) {
+    <nav role="tablist" aria-label="Chi tiết lộ trình" class="detail-tabs">
+      @for (tab of planningTabs; track tab.step) {
+        <button
+          type="button"
+          role="tab"
+          [id]="'roadmap-tab-' + tab.step"
+          [attr.data-testid]="'step-tab-' + tab.step"
+          [attr.aria-controls]="'roadmap-panel-' + tab.step"
+          [attr.aria-selected]="roadmapService.activeStep() === tab.step"
+          [attr.tabindex]="roadmapService.activeStep() === tab.step ? 0 : -1"
+          (click)="roadmapService.setActiveStep(tab.step)"
+          (keydown)="onPlanningTabKey($event, tab.step)"
+        >{{ tab.label }}</button>
+      }
+    </nav>
+  } @else {
   <!-- Continuous 4-Step Planning Stepper Ribbon -->
   <nav
     role="tablist"
@@ -303,12 +387,14 @@
     </button>
   </nav>
 
+  }
+
   <!-- =================================================================== -->
   <!-- STEP 1: MỤC TIÊU & PHỎNG VẤN CHẨN ĐOÁN                               -->
   <!-- =================================================================== -->
   @switch (roadmapService.activeStep()) {
     @case (1) {
-      <div class="space-y-6" data-testid="step-1-panel">
+      <div class="space-y-6" [attr.role]="detailRouteId() ? 'tabpanel' : null" id="roadmap-panel-1" [attr.aria-labelledby]="detailRouteId() ? 'roadmap-tab-1' : null" [attr.tabindex]="detailRouteId() ? 0 : null" data-testid="step-1-panel">
         <!-- Create New Goal & Roadmap Card -->
         @if (showCreateForm()) {
           <section class="arch-card">
@@ -527,7 +613,7 @@
                     @if (roadmapService.clarificationStatus() === 'WAITING_FOLLOW_UP' || roadmapService.clarificationRound() >= 2) {
                       <span
                         data-testid="clarification-round-2-badge"
-                        class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/40"
+                        class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-800 border border-amber-500/40"
                       >
                         <span class="material-symbols-outlined text-[13px]" aria-hidden="true">forum</span>
                         <span>Vòng {{ roadmapService.clarificationRound() >= 2 ? roadmapService.clarificationRound() : 2 }}: Làm rõ bổ sung</span>
@@ -556,9 +642,9 @@
                   role="status"
                   aria-live="polite"
                   data-testid="clarification-round-2-banner"
-                  class="mb-4 p-3 rounded-lg border border-amber-500/40 bg-amber-500/10 text-amber-900 dark:text-amber-200 text-xs flex items-start gap-2"
+                  class="mb-4 p-3 rounded-lg border border-amber-500/40 bg-amber-500/10 text-amber-900 text-xs flex items-start gap-2"
                 >
-                  <span class="material-symbols-outlined text-[18px] shrink-0 text-amber-700 dark:text-amber-300" aria-hidden="true">info</span>
+                  <span class="material-symbols-outlined text-[18px] shrink-0 text-amber-700" aria-hidden="true">info</span>
                   <span>
                     Đã ghi nhận vòng 1. Vui lòng trả lời câu hỏi làm rõ bổ sung (Vòng {{ roadmapService.clarificationRound() >= 2 ? roadmapService.clarificationRound() : 2 }}) bên dưới để hoàn tất chẩn đoán mục tiêu.
                   </span>
@@ -729,7 +815,7 @@
     <!-- STEP 2: CỘT MỐC KIẾN THỨC                                           -->
     <!-- =================================================================== -->
     @case (2) {
-      <div class="space-y-6" data-testid="step-2-panel">
+      <div class="space-y-6" [attr.role]="detailRouteId() ? 'tabpanel' : null" id="roadmap-panel-2" [attr.aria-labelledby]="detailRouteId() ? 'roadmap-tab-2' : null" [attr.tabindex]="detailRouteId() ? 0 : null" data-testid="step-2-panel">
         <!-- Level-1 Milestone Generation & Interactive Editor -->
         @if (selectedDetail(); as detail) {
           <section class="arch-card">
@@ -786,6 +872,70 @@
               />
             </div>
 
+            <ng-template #detailStep2Actions>
+              <!-- Milestone Action Footer -->
+              <footer class="card-action-footer detail-editor-actions">
+                <button
+                  type="button"
+                  data-testid="manual-planning-fallback-btn"
+                  [disabled]="roadmapService.isReadOnlyRoadmap()"
+                  (click)="roadmapService.enableManualPlanningMode()"
+                  class="btn-pill-action outline"
+                >
+                  <span class="material-symbols-outlined">engineering</span>
+                  <span>Lập kế hoạch thủ công (Không dùng lượt AI)</span>
+                </button>
+
+                <div class="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    data-testid="save-milestones-btn"
+                    [disabled]="
+                      roadmapService.isReadOnlyRoadmap() ||
+                      roadmapService.saving() ||
+                      roadmapService.editableMilestones().length === 0
+                    "
+                    (click)="roadmapService.saveMilestones(detail.id)"
+                    class="btn-pill-action outline"
+                  >
+                    <span class="material-symbols-outlined">save</span>
+                    <span>Lưu chỉnh sửa cột mốc</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    data-testid="approve-milestones-btn"
+                    [disabled]="
+                      roadmapService.isReadOnlyRoadmap() ||
+                      roadmapService.saving() ||
+                      roadmapService.isApprovingMilestones() ||
+                      roadmapService.isPreliminaryUnschedulable() ||
+                      roadmapService.editableMilestones().length === 0
+                    "
+                    (click)="roadmapService.approveMilestones(detail.id)"
+                    class="btn-pill-action primary"
+                  >
+                    <span class="material-symbols-outlined">verified</span>
+                    <span>Phê duyệt cột mốc</span>
+                  </button>
+
+                  @if (roadmapService.areMilestonesApproved()) {
+                    <button
+                      type="button"
+                      data-testid="go-to-step-3-btn"
+                      (click)="roadmapService.setActiveStep(3)"
+                      class="btn-pill-action primary"
+                    >
+                      <span>{{ detailRouteId() ? 'Sang Nhiệm vụ' : 'Sang Bước 3: Sinh Nhiệm vụ chi tiết & Nguồn học' }}</span>
+                      <span class="material-symbols-outlined">arrow_forward</span>
+                    </button>
+                  }
+                </div>
+              </footer>
+            </ng-template>
+            @if (detailRouteId() && roadmapService.editableMilestones().length > 0) {
+              <ng-container *ngTemplateOutlet="detailStep2Actions" />
+            }
             <!-- Editable Milestones List -->
             @if (roadmapService.editableMilestones().length === 0) {
               <div
@@ -809,7 +959,15 @@
                     [attr.data-testid]="'milestone-item-' + idx"
                     class="milestone-card"
                   >
-                    <div class="item-top-row">
+                    <details class="detail-editor" [open]="!detailRouteId()">
+                      <summary class="detail-disclosure">
+                        <span>{{ ms.title || 'Chưa đặt tên' }}</span>
+                        @if (savedMs) {
+                          <span class="detail-task-status">{{ getMilestoneStatusLabel(savedMs.status) }}</span>
+                        }
+                        <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
+                      </summary>
+                      <div class="item-top-row">
                       <div class="item-badge-cluster">
                         <span class="item-index-badge">
                           Chặng #{{ ms.sequence_order }}
@@ -834,7 +992,7 @@
                         } @else if (scopeStatus === 'DEFERRED') {
                           <span
                             [attr.data-testid]="'milestone-scope-badge-' + idx"
-                            class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border border-amber-600/35 bg-amber-500/10 text-amber-800 dark:text-amber-300"
+                            class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border border-amber-600/35 bg-amber-500/10 text-amber-800"
                           >
                             <span class="material-symbols-outlined text-[13px]" aria-hidden="true">schedule</span>
                             <span>Tạm hoãn sau</span>
@@ -887,7 +1045,8 @@
                       </div>
                     </div>
 
-                    <div class="form-grid">
+
+                      <div class="form-grid">
                       <div class="form-field">
                         <label
                           [attr.for]="'ms-title-' + idx"
@@ -924,69 +1083,14 @@
                         />
                       </div>
                     </div>
+                    </details>
                   </div>
                 }
               </div>
 
-              <!-- Milestone Action Footer -->
-              <footer class="card-action-footer">
-                <button
-                  type="button"
-                  data-testid="manual-planning-fallback-btn"
-                  [disabled]="roadmapService.isReadOnlyRoadmap()"
-                  (click)="roadmapService.enableManualPlanningMode()"
-                  class="btn-pill-action outline"
-                >
-                  <span class="material-symbols-outlined">engineering</span>
-                  <span>Lập kế hoạch thủ công (Không dùng lượt AI)</span>
-                </button>
-
-                <div class="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    data-testid="save-milestones-btn"
-                    [disabled]="
-                      roadmapService.isReadOnlyRoadmap() ||
-                      roadmapService.saving() ||
-                      roadmapService.editableMilestones().length === 0
-                    "
-                    (click)="roadmapService.saveMilestones(detail.id)"
-                    class="btn-pill-action outline"
-                  >
-                    <span class="material-symbols-outlined">save</span>
-                    <span>Lưu chỉnh sửa cột mốc</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    data-testid="approve-milestones-btn"
-                    [disabled]="
-                      roadmapService.isReadOnlyRoadmap() ||
-                      roadmapService.saving() ||
-                      roadmapService.isApprovingMilestones() ||
-                      roadmapService.isPreliminaryUnschedulable() ||
-                      roadmapService.editableMilestones().length === 0
-                    "
-                    (click)="roadmapService.approveMilestones(detail.id)"
-                    class="btn-pill-action primary"
-                  >
-                    <span class="material-symbols-outlined">verified</span>
-                    <span>Phê duyệt cột mốc</span>
-                  </button>
-
-                  @if (roadmapService.areMilestonesApproved()) {
-                    <button
-                      type="button"
-                      data-testid="go-to-step-3-btn"
-                      (click)="roadmapService.setActiveStep(3)"
-                      class="btn-pill-action primary"
-                    >
-                      <span>Sang Bước 3: Sinh Nhiệm vụ chi tiết & Nguồn học</span>
-                      <span class="material-symbols-outlined">arrow_forward</span>
-                    </button>
-                  }
-                </div>
-              </footer>
+              @if (!detailRouteId()) {
+                <ng-container *ngTemplateOutlet="detailStep2Actions" />
+              }
             }
           </section>
         } @else {
@@ -1020,7 +1124,7 @@
     <!-- STEP 3: ĐỀ XUẤT LỊCH HỌC & KIỂM ĐỊNH (UC-08, UC-09, UC-12)          -->
     <!-- =================================================================== -->
     @case (3) {
-      <div class="space-y-6" data-testid="step-3-panel">
+      <div class="space-y-6" [attr.role]="detailRouteId() ? 'tabpanel' : null" id="roadmap-panel-3" [attr.aria-labelledby]="detailRouteId() ? 'roadmap-tab-3' : null" [attr.tabindex]="detailRouteId() ? 0 : null" data-testid="step-3-panel">
         @if (selectedDetail(); as detail) {
           <!-- FR-PLAN-001 Gate Warning if Milestones not yet APPROVED -->
           @if (!roadmapService.areMilestonesApproved() && !roadmapService.manualPlanningMode()) {
@@ -1130,6 +1234,7 @@
                   <span>Thêm nhiệm vụ</span>
                 </button>
 
+                @if (!detailRouteId() || !roadmapService.editableTasks().length) {
                 <button
                   type="button"
                   data-testid="confirm-tasks-to-step-4-btn"
@@ -1137,12 +1242,42 @@
                   (click)="onConfirmTasksToStep4(detail.id)"
                   class="btn-pill-action primary"
                 >
-                  <span>Chốt Nhiệm vụ & Sang Bước 4: Xếp Lịch</span>
+                  <span>{{ detailRouteId() ? 'Xem lịch đề xuất' : 'Chốt Nhiệm vụ & Sang Bước 4: Xếp Lịch' }}</span>
                   <span class="material-symbols-outlined">arrow_forward</span>
                 </button>
+                }
               </div>
             </div>
 
+            <ng-template #detailStep3Actions>
+              <!-- Footer Actions for Step 3 -->
+              <footer class="card-action-footer detail-editor-actions mt-6 pt-4 border-t border-[var(--outline-variant)]">
+                <button
+                  type="button"
+                  data-testid="validate-and-save-draft-btn"
+                  [disabled]="roadmapService.isReadOnlyRoadmap() || roadmapService.saving()"
+                  (click)="onSaveAndValidateDraft(detail.id)"
+                  class="btn-pill-action outline"
+                >
+                  <span class="material-symbols-outlined">search_check</span>
+                  <span>Kiểm tra &amp; Lưu bản nháp</span>
+                </button>
+
+                <button
+                  type="button"
+                  data-testid="confirm-tasks-to-step-4-btn"
+                  [disabled]="roadmapService.editableTasks().length === 0"
+                  (click)="onConfirmTasksToStep4(detail.id)"
+                  class="btn-pill-action primary"
+                >
+                  <span>{{ detailRouteId() ? 'Xem lịch đề xuất' : 'Chốt Nhiệm vụ & Sang Bước 4: Xếp Lịch' }}</span>
+                  <span class="material-symbols-outlined">arrow_forward</span>
+                </button>
+              </footer>
+            </ng-template>
+            @if (detailRouteId() && roadmapService.editableTasks().length > 0) {
+              <ng-container *ngTemplateOutlet="detailStep3Actions" />
+            }
             <!-- Empty Tasks State -->
             @if (roadmapService.editableTasks().length === 0) {
               <div
@@ -1217,7 +1352,13 @@
                           [attr.data-testid]="'proposal-task-row-' + tIdx"
                           class="task-card"
                         >
-                          <div class="item-top-row">
+                          <details class="detail-editor" [open]="!detailRouteId()">
+                            <summary class="detail-disclosure">
+                              <span>{{ task.title || 'Chưa đặt tên' }}</span>
+                              <span class="detail-task-status">{{ task.estimated_minutes }} phút</span>
+                              <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
+                            </summary>
+                            <div class="item-top-row">
                             <div class="flex items-center gap-2">
                               <span class="item-index-badge">
                                 Nhiệm vụ #{{ tIdx + 1 }}
@@ -1244,7 +1385,8 @@
                             </button>
                           </div>
 
-                          <div class="form-grid">
+
+                      <div class="form-grid">
                             <div class="form-field form-full-span">
                               <label [attr.for]="'task-title-' + tIdx" class="form-label">
                                 Tiêu đề nhiệm vụ *
@@ -1358,6 +1500,7 @@
                               (resourcesChange)="onTaskResourcesChange(tIdx, $event)"
                             />
                           </div>
+                    </details>
                         </div>
                       }
                     </div>
@@ -1365,30 +1508,9 @@
                 }
               </div>
 
-              <!-- Footer Actions for Step 3 -->
-              <footer class="card-action-footer mt-6 pt-4 border-t border-[var(--outline-variant)]">
-                <button
-                  type="button"
-                  data-testid="validate-and-save-draft-btn"
-                  [disabled]="roadmapService.isReadOnlyRoadmap() || roadmapService.saving()"
-                  (click)="onSaveAndValidateDraft(detail.id)"
-                  class="btn-pill-action outline"
-                >
-                  <span class="material-symbols-outlined">search_check</span>
-                  <span>Kiểm tra &amp; Lưu bản nháp</span>
-                </button>
-
-                <button
-                  type="button"
-                  data-testid="confirm-tasks-to-step-4-btn"
-                  [disabled]="roadmapService.editableTasks().length === 0"
-                  (click)="onConfirmTasksToStep4(detail.id)"
-                  class="btn-pill-action primary"
-                >
-                  <span>Chốt Nhiệm vụ & Sang Bước 4: Xếp Lịch</span>
-                  <span class="material-symbols-outlined">arrow_forward</span>
-                </button>
-              </footer>
+              @if (!detailRouteId()) {
+                <ng-container *ngTemplateOutlet="detailStep3Actions" />
+              }
             }
           </section>
 
@@ -1400,9 +1522,24 @@
     <!-- STEP 4: THỜI KHÓA BIỂU & KÍCH HOẠT LỊCH                             -->
     <!-- =================================================================== -->
     @case (4) {
-      <div class="space-y-6" data-testid="step-4-panel">
+      <div class="space-y-6" [attr.role]="detailRouteId() ? 'tabpanel' : null" id="roadmap-panel-4" [attr.aria-labelledby]="detailRouteId() ? 'roadmap-tab-4' : null" [attr.tabindex]="detailRouteId() ? 0 : null" data-testid="step-4-panel">
         @if (selectedDetail(); as detail) {
+          @if (detailRouteId() && hasOfficialSchedule() && hasScheduleDraft()) {
+            <div class="detail-schedule-switch" role="group" aria-label="Loại lịch học">
+              <button type="button" [attr.aria-pressed]="scheduleView() === 'official'" (click)="scheduleView.set('official')">
+                Lịch chính thức
+              </button>
+              <button type="button" [attr.aria-pressed]="scheduleView() === 'draft'" (click)="scheduleView.set('draft')">
+                Bản nháp
+              </button>
+            </div>
+          }
+
+          @if (!detailRouteId() || scheduleView() === 'draft') {
+            <ng-template #scheduleTimetable>
           <!-- Section 1: SpatioTemporal Allocation Timetable -->
+          <details class="detail-preview detail-timetable" [open]="!detailRouteId() || !roadmapService.currentProposal()">
+            <summary class="detail-disclosure">Chỉnh lịch theo nhiệm vụ</summary>
           <section class="arch-card" data-testid="spatiotemporal-schedule-panel">
             <div class="card-header-flex">
               <div>
@@ -1416,13 +1553,18 @@
               </div>
 
               <div class="flex items-center gap-2">
+                @if (detailRouteId() && roadmapService.currentProposal()) {
+                  <button type="button" class="btn-pill-action outline" data-testid="save-schedule-draft-btn"
+                    [disabled]="roadmapService.isReadOnlyRoadmap() || roadmapService.saving()"
+                    (click)="onSaveAndValidateDraft(detail.id)">Kiểm tra và lưu</button>
+                }
                 <button
                   type="button"
                   (click)="roadmapService.setActiveStep(3)"
                   class="btn-pill-action outline"
                 >
                   <span class="material-symbols-outlined">arrow_back</span>
-                  <span>Quay lại Bước 3 để Sửa Nhiệm vụ</span>
+                  <span>{{ detailRouteId() ? 'Sửa nhiệm vụ' : 'Quay lại Bước 3 để Sửa Nhiệm vụ' }}</span>
                 </button>
               </div>
             </div>
@@ -1516,7 +1658,11 @@
               </div>
             }
           </section>
-
+          </details>
+            </ng-template>
+            @if (!detailRouteId()) {
+              <ng-container *ngTemplateOutlet="scheduleTimetable" />
+            }
           <!-- Section 2: Validation, Diff Summary & Soft Overflow Gate Panel -->
           @if (roadmapService.currentProposal(); as proposal) {
             <section class="arch-card" data-testid="validation-and-diff-panel">
@@ -1524,41 +1670,13 @@
                 <div>
                   <h3 class="card-title">
                     <span class="material-symbols-outlined">compare_arrows</span>
-                    <span>So sánh thay đổi &amp; Kiểm tra lịch học</span>
+                    <span>Bản nháp lịch học</span>
                   </h3>
                   <p class="card-desc">
                     Kiểm tra tóm tắt thay đổi lịch học, các xung đột cần lưu ý và xác nhận nới giờ học (nếu có) trước khi Áp dụng.
                   </p>
                 </div>
               </div>
-
-              @if ((proposal.schedule_blocks?.length ?? 0) > 0) {
-                <div class="mt-5 overflow-x-auto" data-testid="proposal-schedule-blocks">
-                  <h4 class="font-semibold mb-2">Các phiên học được xếp lịch</h4>
-                  <table class="w-full text-sm text-left">
-                    <thead>
-                      <tr>
-                        <th scope="col" class="p-2">Nhiệm vụ</th>
-                        <th scope="col" class="p-2">Ngày</th>
-                        <th scope="col" class="p-2">Bắt đầu</th>
-                        <th scope="col" class="p-2">Kết thúc</th>
-                        <th scope="col" class="p-2">Thời lượng</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      @for (block of proposal.schedule_blocks ?? []; track block.task_id + '-' + block.sequence_in_task) {
-                        <tr>
-                          <td class="p-2">{{ getBlockTaskTitle(block.task_id) }} · Phiên {{ block.sequence_in_task }}</td>
-                          <td class="p-2">{{ block.block_date }}</td>
-                          <td class="p-2">{{ block.scheduled_start | date:'HH:mm' }}</td>
-                          <td class="p-2">{{ block.scheduled_end | date:'HH:mm' }}</td>
-                          <td class="p-2">{{ block.scheduled_duration_minutes }} phút</td>
-                        </tr>
-                      }
-                    </tbody>
-                  </table>
-                </div>
-              }
 
               <!-- Diff Summary Metrics -->
               <div class="diff-metrics-grid">
@@ -1870,13 +1988,148 @@
                   (click)="roadmapService.applyProposal(detail.id, proposal.id)"
                   class="btn-pill-action primary"
                 >
-                  <span class="material-symbols-outlined">rocket_launch</span>
-                  <span>Áp dụng vào Lịch học chính thức</span>
+                  <span class="material-symbols-outlined" aria-hidden="true">rocket_launch</span>
+                  <span>{{ detailRouteId() ? 'Áp dụng lịch' : 'Áp dụng vào Lịch học chính thức' }}</span>
                 </button>
               </footer>
+              @if ((proposal.schedule_blocks?.length ?? 0) > 0) {
+                <details class="detail-preview" [open]="!detailRouteId() || (proposal.schedule_blocks?.length ?? 0) <= 10">
+                  <summary class="detail-disclosure">Các phiên học được xếp lịch</summary>
+                  <div class="overflow-x-auto" data-testid="proposal-schedule-blocks">
+                  <table class="w-full text-sm text-left">
+                    <thead>
+                      <tr>
+                        <th scope="col" class="p-2">Nhiệm vụ</th>
+                        <th scope="col" class="p-2">Ngày</th>
+                        <th scope="col" class="p-2">Bắt đầu</th>
+                        <th scope="col" class="p-2">Kết thúc</th>
+                        <th scope="col" class="p-2">Thời lượng</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (block of proposal.schedule_blocks ?? []; track block.task_id + '-' + block.sequence_in_task) {
+                        <tr>
+                          <td class="p-2">{{ getBlockTaskTitle(block.task_id) }} · Phiên {{ block.sequence_in_task }}</td>
+                          <td class="p-2">{{ block.block_date }}</td>
+                          <td class="p-2">{{ block.scheduled_start | date:'HH:mm' }}</td>
+                          <td class="p-2">{{ block.scheduled_end | date:'HH:mm' }}</td>
+                          <td class="p-2">{{ block.scheduled_duration_minutes }} phút</td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                  </div>
+                </details>
+              }
             </section>
           }
 
+            @if (detailRouteId()) {
+              <ng-container *ngTemplateOutlet="scheduleTimetable" />
+            }
+          }
+
+          @if (detailRouteId() && scheduleView() === 'official') {
+            <section class="detail-schedule" data-testid="official-schedule-card">
+              <div class="detail-schedule-header">
+                <h2>Lịch học chính thức</h2>
+                <div class="detail-schedule-stats">
+                  <span data-testid="official-total-sessions">{{ detail.official_schedule?.total_sessions ?? detail.scheduled_tasks?.length ?? 0 }} phiên</span>
+                  <span data-testid="official-total-minutes">{{ formatEffort(detail.official_schedule?.total_planned_minutes ?? totalOfficialMinutes()) }}</span>
+                </div>
+              </div>
+              @if (selectedOfficialMilestone(); as group) {
+                <div class="detail-milestone-toolbar">
+                  <div class="detail-milestone-picker">
+                    <label for="official-milestone">Cột mốc</label>
+                    <select id="official-milestone" class="detail-select" data-testid="official-milestone-select"
+                      [ngModel]="officialMilestoneId()" (ngModelChange)="officialMilestoneId.set($event)">
+                      @for (phase of officialDisplayGroups(); track phase.key) {
+                        @if (phase.showPhaseHeader) {
+                          <optgroup [label]="phase.phaseName">
+                            @for (item of phase.milestones; track item.milestone.id) {
+                              <option [value]="item.milestone.id">{{ item.milestone.title }}</option>
+                            }
+                          </optgroup>
+                        } @else {
+                          @for (item of phase.milestones; track item.milestone.id) {
+                            <option [value]="item.milestone.id">{{ item.milestone.title }}</option>
+                          }
+                        }
+                      }
+                    </select>
+                  </div>
+                  <div class="detail-proof-actions">
+                    @if (proveModeService.proofByMilestone()[group.milestone.id]; as proof) {
+                      <span appBadge [variant]="proof.status === 'PASSED' ? 'success' : 'secondary'"
+                        [attr.data-testid]="'milestone-proof-badge-' + group.milestone.id">
+                        {{ getProofSummaryLabel(proof.status) }} @if (proof.score !== null) { · {{ proof.score }}/100 }
+                      </span>
+                    }
+                    @if (!roadmapService.isReadOnlyRoadmap()) {
+                      <button type="button" class="btn-pill-action outline" data-testid="open-prove-mode-btn"
+                        (click)="openProveMode(group.milestone.id, group.milestone.title)">Kiểm tra kiến thức</button>
+                    }
+                  </div>
+                </div>
+                <div class="detail-task-list" [attr.data-testid]="'official-milestone-group-' + group.milestone.sequence_order">
+                  @for (task of officialPageTasks(); track task.task_id) {
+                    @let hasResources = hasOfficialTaskResources(task.learning_resources);
+                    @let status = getScheduledTaskStatusLabel(task.status);
+                    <ng-template #taskHeading>
+                      <span class="detail-task-main">
+                        <span class="detail-task-title">{{ task.title }}</span>
+                        <span class="detail-task-meta">
+                          @if (task.scheduled_date) {
+                            <time [attr.datetime]="task.scheduled_date">{{ task.scheduled_date | date:'dd/MM/yyyy':'UTC' }}</time>
+                          } @else {
+                            Chưa xếp lịch
+                          }
+                          · {{ task.estimated_minutes }} phút
+                        </span>
+                      </span>
+                      <span class="detail-task-status" [class.task-status-complete]="task.status === 'COMPLETED'"
+                        [class.task-status-overdue]="task.status === 'OVERDUE'">{{ status }}</span>
+                    </ng-template>
+                    @if (task.description || hasResources) {
+                      <details class="detail-task" [attr.data-testid]="'official-task-item-' + task.task_id">
+                        <summary class="detail-task-line detail-disclosure">
+                          <ng-container *ngTemplateOutlet="taskHeading" />
+                          <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
+                        </summary>
+                        <div class="detail-task-content">
+                          @if (task.description) { <p>{{ task.description }}</p> }
+                          @if (hasResources) {
+                            <div [attr.data-testid]="'official-task-resources-' + task.task_id">
+                              <ff-task-resource-list [resources]="task.learning_resources" mode="chips" [maxVisible]="3" />
+                            </div>
+                          }
+                        </div>
+                      </details>
+                    } @else {
+                      <div class="detail-task detail-task-line" [attr.data-testid]="'official-task-item-' + task.task_id">
+                        <ng-container *ngTemplateOutlet="taskHeading" />
+                      </div>
+                    }
+                  } @empty {
+                    <p class="detail-state">Cột mốc này chưa có nhiệm vụ trong lịch.</p>
+                  }
+                </div>
+                @if (officialPageCount() > 1) {
+                  <nav class="detail-pagination" aria-label="Trang nhiệm vụ">
+                    <button type="button" class="btn-pill-action outline" [disabled]="officialPage() === 0"
+                      (click)="changeOfficialPage(-1)">Trước</button>
+                    <span role="status">Trang {{ officialPage() + 1 }} / {{ officialPageCount() }}</span>
+                    <button type="button" class="btn-pill-action outline" [disabled]="officialPage() + 1 >= officialPageCount()"
+                      (click)="changeOfficialPage(1)">Sau</button>
+                  </nav>
+                }
+              } @else {
+                <p class="detail-state" data-testid="empty-official-schedule">Chưa có nhiệm vụ trong lịch.</p>
+              }
+            </section>
+          }
+          @if (!detailRouteId()) {
           <!-- Section 3: Official Schedule after Activation (OS-03 Active State) -->
           @if (detail.official_schedule || detail.status === 'ACTIVE') {
             <section class="arch-card" data-testid="official-schedule-card">
@@ -2080,9 +2333,12 @@
               }
             </section>
           }
+          }
         }
       </div>
     }
+  }
+
   }
 
   <!-- Availability Onboarding Modal (FR-PLAN-001 Hybrid Preset & Google Calendar) -->

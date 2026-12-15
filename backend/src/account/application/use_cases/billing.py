@@ -77,8 +77,6 @@ _PLAN_REF_PREFIX: dict[str, str] = {
 }
 _METHOD_WEBHOOK_SLUG: dict[PaymentMethod, str] = {
     "VIETQR": "payos",
-    "MOMO": "momo",
-    "VNPAY": "vnpay",
 }
 PENDING_CHECKOUT_TTL = timedelta(minutes=15)
 ALLOWED_SETTLEMENT_EVENT_TYPES: frozenset[str] = frozenset(
@@ -93,11 +91,7 @@ def infer_plan_code(transaction_ref: str, amount_vnd: int) -> str:
 
 
 def normalize_payment_method(raw: str | None) -> PaymentMethod:
-    cleaned = (raw or "").strip().upper()
-    if cleaned == "MOMO":
-        return "MOMO"
-    if cleaned == "VNPAY":
-        return "VNPAY"
+    del raw
     return "VIETQR"
 
 
@@ -156,7 +150,7 @@ def to_transaction_dto(rec: PaymentTransactionRecordDTO) -> PaymentTransactionDT
 
 
 class CreateBillingCheckoutUseCase:
-    """Create or reuse a 15-minute PENDING checkout transaction across VietQR/MoMo/VNPay (UC-04/05, BR-PAY-02)."""
+    """Create or reuse a 15-minute PENDING VietQR (PayOS) checkout transaction (UC-04/05, BR-PAY-02)."""
 
     def __init__(
         self,
@@ -630,7 +624,7 @@ class SettlePaymentTransactionUseCase:
         event: VerifiedGatewayEventDTO,
         now: datetime | None = None,
     ) -> BillingWebhookResponseDTO:
-        """Settle a cryptographically verified live gateway event (PayOS / MoMo / VNPay)."""
+        """Settle a cryptographically verified live gateway event (PayOS)."""
         effective_now = now or datetime.now(UTC)
 
         async with self._uow:
@@ -648,11 +642,19 @@ class SettlePaymentTransactionUseCase:
 
             validate_payment_amount(record.amount_vnd, event.amount_vnd, event.currency)
 
+            if event.outcome == "PENDING":
+                return BillingWebhookResponseDTO(
+                    status=record.status,
+                    transaction_id=record.id,
+                    already_processed=False,
+                )
+
             if event.outcome == "PAID":
                 is_already_paid, is_late_reconciled = validate_settlement_transition(
                     record.status,
                     allow_late_expired=True,
                     manual_reconcile=False,
+                    allow_terminal_recovery=True,
                 )
                 if is_already_paid:
                     return BillingWebhookResponseDTO(
@@ -661,12 +663,22 @@ class SettlePaymentTransactionUseCase:
                         already_processed=True,
                     )
 
+                if record.status in ("CANCELLED", "FAILED"):
+                    _logger.warning(
+                        "billing_late_payment_reconciled_from_terminal_status",
+                        transaction_id=str(record.id),
+                        transaction_ref=record.transaction_ref,
+                        gateway_provider=event.provider,
+                        previous_status=record.status,
+                    )
+
                 updated = await self._payment_repo.mark_paid(
                     record.id,
                     paid_at=effective_now,
                     webhook_signature_verified=True,
                     provider_txn_id=event.provider_txn_id,
                     allow_expired=is_late_reconciled,
+                    allow_terminal_recovery=is_late_reconciled,
                     late_payment_reconciled=is_late_reconciled,
                 )
                 if updated is None:
@@ -684,7 +696,7 @@ class SettlePaymentTransactionUseCase:
                     already_processed=False,
                 )
 
-            # FAILED / CANCELLED outcomes only transition PENDING transactions
+            # FAILED / CANCELLED / EXPIRED outcomes only transition PENDING transactions
             if record.status != "PENDING":
                 return BillingWebhookResponseDTO(
                     status=record.status,
@@ -699,6 +711,12 @@ class SettlePaymentTransactionUseCase:
                     now=effective_now,
                 )
                 failed_status: Literal["FAILED", "CANCELLED", "EXPIRED"] = "CANCELLED"
+            elif event.outcome == "EXPIRED":
+                updated = await self._payment_repo.mark_expired(
+                    record.id,
+                    now=effective_now,
+                )
+                failed_status = "EXPIRED"
             else:
                 updated = await self._payment_repo.mark_failed(
                     record.id,

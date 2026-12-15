@@ -1076,7 +1076,7 @@ export class WorkspaceClockComponent {
     }
     return this.isRunning()
       ? 'text-[var(--ws-accent,#246B4A)]'
-      : 'text-amber-700 dark:text-amber-300';
+      : 'text-amber-700';
   });
 
   readonly ringSubtitle = computed<string>(() => {
@@ -1130,7 +1130,7 @@ export class WorkspaceClockComponent {
   readonly heartbeatInlineClass = computed<string>(() => {
     switch (this.heartbeatStatus()) {
       case 'offline':
-        return 'text-amber-700 dark:text-amber-300';
+        return 'text-amber-700';
       case 'error':
         return 'text-[var(--ws-danger,#ba1a1a)]';
       default:

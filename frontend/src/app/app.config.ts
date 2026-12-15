@@ -14,7 +14,6 @@ import Aura from '@primeng/themes/aura';
 
 import { routes } from './app.routes';
 import { ColorService } from './core/services/color.service';
-import { TranslationService } from './core/services/translation.service';
 import { AuthConfigService } from './core/services/auth-config.service';
 import { correlationInterceptor } from './core/interceptors/correlation.interceptor';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
@@ -47,17 +46,15 @@ export const appConfig: ApplicationConfig = {
       theme: {
         preset: Aura,
         options: {
-          darkModeSelector: '.dark-mode'
+          darkModeSelector: false
         }
       }
     }),
     provideAppInitializer(async () => {
       const colorService = inject(ColorService);
-      const translationService = inject(TranslationService);
       const authConfigService = inject(AuthConfigService);
       await Promise.all([
         colorService.loadColors(),
-        translationService.loadTranslations('vi'),
         authConfigService.loadConfig(),
       ]);
     })

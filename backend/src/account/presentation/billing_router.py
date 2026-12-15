@@ -6,9 +6,7 @@ import math
 from datetime import UTC, datetime
 from uuid import UUID
 
-import structlog
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
-from fastapi.responses import JSONResponse
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 
 from src.account.application.dtos.billing import (
     BillingConfigResponseDTO,
@@ -42,15 +40,14 @@ from src.account.presentation.deps import (
     get_current_learner_id,
     get_get_billing_transaction_use_case,
     get_list_billing_transactions_use_case,
-    get_momo_ipn_adapter,
     get_payos_webhook_adapter,
     get_settle_payment_transaction_use_case,
-    get_vnpay_ipn_adapter,
 )
 from src.shared_kernel.config import get_settings, resolve_billing_capabilities
-from src.shared_kernel.infrastructure.security.rate_limiter import enforce_rate_limit
-
-_logger = structlog.get_logger(__name__)
+from src.shared_kernel.infrastructure.security.rate_limiter import (
+    enforce_rate_limit,
+    extract_client_ip,
+)
 
 WEBHOOK_MAX_CLOCK_SKEW_SECONDS = 300
 
@@ -61,20 +58,20 @@ router = APIRouter(
 
 
 def _extract_checkout_client_ip(request: Request) -> str:
-    """Safely extract client IP from X-Forwarded-For first IP or peer host, defaulting to 127.0.0.1."""
-    xff = request.headers.get("x-forwarded-for") or request.headers.get("X-Forwarded-For")
-    if xff:
-        first_hop = xff.split(",")[0].strip()
-        try:
-            return str(ipaddress.ip_address(first_hop))
-        except ValueError:
-            pass
-    if request.client is not None and request.client.host:
-        try:
-            return str(ipaddress.ip_address(request.client.host.strip()))
-        except ValueError:
-            pass
-    return "127.0.0.1"
+    """Extract trusted-proxy-aware client IPv4 address for checkout requests."""
+    raw_ip = extract_client_ip(
+        request,
+        trusted_proxies=get_settings().rate_limit_trusted_proxies,
+    )
+    try:
+        parsed = ipaddress.ip_address(raw_ip)
+    except ValueError:
+        return "127.0.0.1"
+    if isinstance(parsed, ipaddress.IPv6Address):
+        if parsed.ipv4_mapped is not None:
+            return str(parsed.ipv4_mapped)
+        return "127.0.0.1"
+    return str(parsed)
 
 
 def _parse_webhook_timestamp(raw_timestamp: str | None) -> datetime | None:
@@ -171,7 +168,7 @@ async def get_billing_config() -> BillingConfigResponseDTO:
     "/checkout",
     response_model=CheckoutResponseDTO,
     status_code=status.HTTP_200_OK,
-    summary="Create or reuse a PENDING subscription checkout session across VietQR/MoMo/VNPay",
+    summary="Create or reuse a PENDING VietQR (PayOS) subscription checkout session",
 )
 async def create_billing_checkout(
     request: CreateCheckoutRequestDTO,
@@ -337,124 +334,6 @@ async def receive_payos_webhook(
         ) from exc
 
     return {"success": True}
-
-
-@router.post(
-    "/webhooks/momo",
-    status_code=status.HTTP_204_NO_CONTENT,
-    summary="Receive MoMo API v2 HMAC-SHA256 verified IPN callback",
-)
-async def receive_momo_ipn(
-    request: Request,
-    use_case: SettlePaymentTransactionUseCase = Depends(get_settle_payment_transaction_use_case),
-) -> Response:
-    await enforce_rate_limit(request, "billing_webhook_ip")
-    try:
-        raw_body = await request.body()
-        parsed_json = json.loads(raw_body.decode("utf-8"))
-    except Exception as exc:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Dữ liệu thông báo thanh toán MoMo không hợp lệ.",
-        ) from exc
-
-    adapter = get_momo_ipn_adapter()
-    try:
-        event = adapter.verify_ipn(parsed_json)
-    except BillingUnavailableError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=exc.message,
-        ) from exc
-    except InvalidWebhookPayloadError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail=exc.message,
-        ) from exc
-
-    try:
-        await use_case.execute_gateway_event(event=event)
-    except PaymentTransactionNotFoundError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=exc.message,
-        ) from exc
-    except PaymentAmountMismatchError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail=exc.message,
-        ) from exc
-    except InvalidPaymentStateTransitionError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail=exc.message,
-        ) from exc
-
-    return Response(status_code=status.HTTP_204_NO_CONTENT)
-
-
-@router.get(
-    "/webhooks/vnpay",
-    status_code=status.HTTP_200_OK,
-    summary="Receive VNPay v2.1.0 HMAC-SHA512 verified IPN callback",
-)
-async def receive_vnpay_ipn(
-    request: Request,
-    use_case: SettlePaymentTransactionUseCase = Depends(get_settle_payment_transaction_use_case),
-) -> JSONResponse:
-    await enforce_rate_limit(request, "billing_webhook_ip")
-    adapter = get_vnpay_ipn_adapter()
-    try:
-        event = adapter.verify_ipn(dict(request.query_params))
-    except BillingUnavailableError:
-        return JSONResponse(
-            status_code=status.HTTP_200_OK,
-            content={"RspCode": "99", "Message": "Unknown error"},
-        )
-    except InvalidWebhookPayloadError as exc:
-        if "INVALID_AMOUNT" in exc.message:
-            return JSONResponse(
-                status_code=status.HTTP_200_OK,
-                content={"RspCode": "04", "Message": "Invalid amount"},
-            )
-        return JSONResponse(
-            status_code=status.HTTP_200_OK,
-            content={"RspCode": "97", "Message": "Invalid signature"},
-        )
-
-    try:
-        result = await use_case.execute_gateway_event(event=event)
-    except PaymentTransactionNotFoundError:
-        return JSONResponse(
-            status_code=status.HTTP_200_OK,
-            content={"RspCode": "01", "Message": "Order not found"},
-        )
-    except PaymentAmountMismatchError:
-        return JSONResponse(
-            status_code=status.HTTP_200_OK,
-            content={"RspCode": "04", "Message": "Invalid amount"},
-        )
-    except InvalidPaymentStateTransitionError:
-        return JSONResponse(
-            status_code=status.HTTP_200_OK,
-            content={"RspCode": "02", "Message": "Order already confirmed"},
-        )
-    except Exception as exc:
-        _logger.warning("vnpay_ipn_unexpected_error", error_type=type(exc).__name__)
-        return JSONResponse(
-            status_code=status.HTTP_200_OK,
-            content={"RspCode": "99", "Message": "Unknown error"},
-        )
-
-    if result.already_processed:
-        return JSONResponse(
-            status_code=status.HTTP_200_OK,
-            content={"RspCode": "02", "Message": "Order already confirmed"},
-        )
-    return JSONResponse(
-        status_code=status.HTTP_200_OK,
-        content={"RspCode": "00", "Message": "Confirm Success"},
-    )
 
 
 @router.post(

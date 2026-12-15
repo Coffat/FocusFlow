@@ -37,7 +37,6 @@ describe('SettingsPageComponent', () => {
   };
 
   const mockPreferences: UserPreferences = {
-    theme: 'light',
     soundEnabled: true,
     defaultPomodoroDuration: 25,
     shortBreakDuration: 5,
@@ -715,9 +714,42 @@ describe('SettingsPageComponent', () => {
 
       const el = fixture.nativeElement as HTMLElement;
       expect(el.querySelector('[data-testid="settings-billing-history"]')).toBeTruthy();
-      expect(el.querySelector('[data-testid="settings-tx-row-tx-pending-1"]')).toBeTruthy();
-      expect(el.querySelector('[data-testid="settings-resume-tx-tx-pending-1"]')).toBeTruthy();
-      expect(el.querySelector('[data-testid="settings-cancel-tx-tx-pending-1"]')).toBeTruthy();
+      expect(el.querySelectorAll('[data-testid="settings-tx-row-tx-pending-1"]').length).toBe(1);
+      expect(el.querySelectorAll('[data-testid="settings-resume-tx-tx-pending-1"]').length).toBe(1);
+      expect(el.querySelectorAll('[data-testid="settings-cancel-tx-tx-pending-1"]').length).toBe(1);
+      expect(el.querySelector('[data-testid="settings-tx-row-tx-pending-1"]')?.textContent).toContain(
+        '99.000đ',
+      );
+      expect(el.querySelector('[data-testid="settings-tx-expired-badge-tx-pending-1"]')).toBeTruthy();
+    });
+
+    it('hiển thị nhãn Free Beta tinh tế ở thẻ gói dịch vụ khi release_mode === FREE_BETA', () => {
+      component.setTab('ai');
+      component.billingConfig.set({
+        release_mode: 'FREE_BETA',
+        checkout_enabled: false,
+        mock_confirm_enabled: false,
+        provider: 'none',
+        status_message: 'Đang ở chế độ Free Beta.',
+        plans: [],
+        available_methods: [],
+      });
+      fixture.detectChanges();
+
+      const el = fixture.nativeElement as HTMLElement;
+      expect(el.querySelector('[data-testid="settings-free-beta-pill"]')).toBeTruthy();
+
+      component.billingConfig.set({
+        release_mode: 'PAID_ENABLED',
+        checkout_enabled: true,
+        mock_confirm_enabled: false,
+        provider: 'PAYOS',
+        status_message: 'Mở bán Premium',
+        plans: [],
+        available_methods: [],
+      });
+      fixture.detectChanges();
+      expect(el.querySelector('[data-testid="settings-free-beta-pill"]')).toBeNull();
     });
   });
 

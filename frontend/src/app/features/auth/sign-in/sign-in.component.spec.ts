@@ -8,7 +8,6 @@ import { AuthService } from '../../../core/services/auth.service';
 import { AuthConfigService } from '../../../core/services/auth-config.service';
 import { AppToastService } from '../../../core/services/app-toast.service';
 import { GoogleSsoService } from '../../../core/services/google-sso.service';
-import { TranslationService } from '../../../core/services/translation.service';
 import { LoginResponse } from '../../../models/auth.interface';
 
 describe('SignInComponent', () => {
@@ -45,12 +44,6 @@ describe('SignInComponent', () => {
     requestGoogleSignIn: vi.fn()
   };
 
-  const mockTranslationService = {
-    get: vi.fn((key: string) => key),
-    setLanguage: vi.fn(),
-    currentLanguage: () => 'vi'
-  };
-
   const mockLoginResponse: LoginResponse = {
     expiresIn: 3600,
     user: {
@@ -81,8 +74,7 @@ describe('SignInComponent', () => {
         provideRouter([]),
         { provide: AuthService, useValue: mockAuthService },
         { provide: AuthConfigService, useValue: mockAuthConfigService },
-        { provide: GoogleSsoService, useValue: mockGoogleSsoService },
-        { provide: TranslationService, useValue: mockTranslationService }
+        { provide: GoogleSsoService, useValue: mockGoogleSsoService }
       ]
     }).compileComponents();
 
@@ -246,7 +238,7 @@ describe('SignInComponent', () => {
       errorSubject.next('popup_closed');
 
       expect(component.isLoading()).toBe(false);
-      expect(component.errorMessage()).toBe('auth.signIn.googleAuthFailed');
+      expect(component.errorMessage()).toBe('Xác thực tài khoản Google không thành công. Vui lòng thử lại.');
     });
 
     it('should handle error when authService.signInWithGoogle fails', () => {
@@ -274,8 +266,7 @@ describe('SignInComponent', () => {
           provideRouter([]),
           { provide: AuthService, useValue: mockAuthService },
           { provide: AuthConfigService, useValue: mockAuthConfigService },
-          { provide: GoogleSsoService, useValue: mockGoogleSsoService },
-          { provide: TranslationService, useValue: mockTranslationService }
+          { provide: GoogleSsoService, useValue: mockGoogleSsoService }
         ]
       }).compileComponents();
 
@@ -301,7 +292,6 @@ describe('SignInComponent', () => {
           { provide: AuthService, useValue: mockAuthService },
           { provide: AuthConfigService, useValue: mockAuthConfigService },
           { provide: GoogleSsoService, useValue: mockGoogleSsoService },
-          { provide: TranslationService, useValue: mockTranslationService },
         ],
       }).compileComponents();
 
@@ -328,7 +318,6 @@ describe('SignInComponent', () => {
           { provide: AuthService, useValue: mockAuthService },
           { provide: AuthConfigService, useValue: mockAuthConfigService },
           { provide: GoogleSsoService, useValue: mockGoogleSsoService },
-          { provide: TranslationService, useValue: mockTranslationService },
         ],
       }).compileComponents();
 
@@ -367,7 +356,6 @@ describe('SignInComponent', () => {
           { provide: AuthService, useValue: mockAuthService },
           { provide: AuthConfigService, useValue: mockAuthConfigService },
           { provide: GoogleSsoService, useValue: mockGoogleSsoService },
-          { provide: TranslationService, useValue: mockTranslationService },
         ],
       }).compileComponents();
 
@@ -406,7 +394,6 @@ describe('SignInComponent', () => {
           { provide: AuthService, useValue: mockAuthService },
           { provide: AuthConfigService, useValue: mockAuthConfigService },
           { provide: GoogleSsoService, useValue: mockGoogleSsoService },
-          { provide: TranslationService, useValue: mockTranslationService },
         ],
       }).compileComponents();
 

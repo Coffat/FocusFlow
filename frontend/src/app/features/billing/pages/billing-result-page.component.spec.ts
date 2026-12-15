@@ -1,8 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse, HttpHeaders } from '@angular/common/http';
+import { signal } from '@angular/core';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
+import type { UserProfile } from '../../../models/auth.interface';
 import {
   BillingService,
   type PaymentTransactionDTO,
@@ -15,6 +17,7 @@ describe('BillingResultPageComponent', () => {
     getTransactionByRef: ReturnType<typeof vi.fn>;
   };
   let authServiceMock: {
+    currentUser: ReturnType<typeof signal<UserProfile | null>>;
     refreshSession: ReturnType<typeof vi.fn>;
     checkSession: ReturnType<typeof vi.fn>;
   };
@@ -24,21 +27,21 @@ describe('BillingResultPageComponent', () => {
       id: 'tx-res-1',
       transaction_ref: 'FF-PM-RESULT1',
       plan_code: 'PREMIUM_MONTHLY',
-      payment_method: 'VNPAY',
+      payment_method: 'VIETQR',
       amount_vnd: 99000,
       currency: 'VND',
       status,
-      provider: 'VNPAY',
-      checkout_url: 'https://pay.vnpay.vn/vpcpay.html',
-      qr_code_url: null,
-      qr_code_data: null,
+      provider: 'PAYOS',
+      checkout_url: 'https://pay.payos.vn/web/result1',
+      qr_code_url: 'https://img.vietqr.io/image/970422-11223344-compact2.png',
+      qr_code_data: '000201010212',
       payment_instructions: null,
       expires_at: '2026-11-27T11:00:00Z',
       webhook_signature_verified: status === 'PAID',
       late_payment_reconciled: false,
       manual_reconciled: false,
-      failure_reason: status === 'FAILED' ? 'Mã lỗi ngân hàng 51' : null,
-      provider_txn_id: status === 'PAID' ? 'VNP-888' : null,
+      failure_reason: status === 'FAILED' ? 'Giao dịch bị từ chối bởi ngân hàng' : null,
+      provider_txn_id: status === 'PAID' ? 'PAYOS-888' : null,
       paid_at: status === 'PAID' ? '2026-11-27T10:05:00Z' : null,
       created_at: '2026-11-27T10:00:00Z',
     };
@@ -69,6 +72,7 @@ describe('BillingResultPageComponent', () => {
       getTransactionByRef: vi.fn(),
     };
     authServiceMock = {
+      currentUser: signal<UserProfile | null>(null),
       refreshSession: vi.fn().mockReturnValue(of(true)),
       checkSession: vi.fn().mockReturnValue(of(true)),
     };
@@ -79,10 +83,10 @@ describe('BillingResultPageComponent', () => {
     vi.useRealTimers();
   });
 
-  it('KHÔNG tin vnp_ResponseCode=00 trên URL: nếu backend trả FAILED vẫn hiển thị thất bại', async () => {
+  it('KHÔNG tin status=PAID và code=00 trên URL từ PayOS: nếu backend trả FAILED vẫn hiển thị thất bại', async () => {
     billingServiceMock.getTransactionByRef.mockReturnValue(of(makeTx('FAILED')));
 
-    await setup({ vnp_TxnRef: 'FF-PM-RESULT1', vnp_ResponseCode: '00' });
+    await setup({ ref: 'FF-PM-RESULT1', code: '00', status: 'PAID', cancel: 'false' });
 
     expect(billingServiceMock.getTransactionByRef).toHaveBeenCalledWith('FF-PM-RESULT1');
     const el = fixture.nativeElement as HTMLElement;
@@ -91,14 +95,15 @@ describe('BillingResultPageComponent', () => {
     expect(authServiceMock.refreshSession).not.toHaveBeenCalled();
   });
 
-  it('poll mỗi 2.5s khi PENDING cho tới khi backend xác nhận PAID và refresh session', async () => {
+  it('poll mỗi 2.5s khi PENDING cho tới khi backend xác nhận PAID và refresh session (hỗ trợ orderCode PayOS)', async () => {
     billingServiceMock.getTransactionByRef
       .mockReturnValueOnce(of(makeTx('PENDING')))
       .mockReturnValueOnce(of(makeTx('PAID')));
 
-    await setup({ orderId: 'FF-PM-RESULT1', resultCode: '0' });
+    await setup({ orderCode: '123456789', code: '00', status: 'PAID' });
 
     const el = fixture.nativeElement as HTMLElement;
+    expect(billingServiceMock.getTransactionByRef).toHaveBeenCalledWith('123456789');
     expect(el.querySelector('[data-testid="billing-result-polling"]')).toBeTruthy();
 
     vi.advanceTimersByTime(2500);
@@ -121,7 +126,7 @@ describe('BillingResultPageComponent', () => {
     expect(fixture.nativeElement.querySelector('[data-testid="billing-result-timeout"]')).toBeTruthy();
   });
 
-  it('hiển thị missing_ref khi URL không có ref/vnp_TxnRef/orderId', async () => {
+  it('hiển thị missing_ref khi URL không có ref hoặc orderCode', async () => {
     await setup({});
     expect(billingServiceMock.getTransactionByRef).not.toHaveBeenCalled();
     expect(
@@ -139,7 +144,7 @@ describe('BillingResultPageComponent', () => {
       .mockReturnValueOnce(throwError(() => err))
       .mockReturnValueOnce(of(makeTx('PAID')));
 
-    await setup({ ref: 'FF-PM-RESULT1', vnp_ResponseCode: '00' });
+    await setup({ ref: 'FF-PM-RESULT1', code: '00', status: 'PAID' });
 
     const el = fixture.nativeElement as HTMLElement;
     const panel = el.querySelector('[data-testid="billing-result-unsuccessful"]');
@@ -160,5 +165,74 @@ describe('BillingResultPageComponent', () => {
     expect(billingServiceMock.getTransactionByRef).toHaveBeenCalledTimes(2);
     expect(el.querySelector('[data-testid="billing-result-paid"]')).toBeTruthy();
     expect(authServiceMock.refreshSession).toHaveBeenCalledTimes(1);
+  });
+
+  it('làm sạch ref phòng thủ khi URL chứa dấu ? nối thêm từ cổng PayOS', async () => {
+    billingServiceMock.getTransactionByRef.mockReturnValue(of(makeTx('PAID')));
+
+    await setup({ ref: 'FF-PM-RESULT1?code=00&status=PAID' });
+
+    expect(billingServiceMock.getTransactionByRef).toHaveBeenCalledWith('FF-PM-RESULT1');
+    expect(fixture.componentInstance.transactionRef()).toBe('FF-PM-RESULT1');
+  });
+
+  it('cho phép kiểm tra thủ công trong lúc polling và hiển thị đếm ngược 30 giây', async () => {
+    billingServiceMock.getTransactionByRef
+      .mockReturnValueOnce(of(makeTx('PENDING')))
+      .mockReturnValueOnce(of(makeTx('PAID')));
+
+    await setup({ ref: 'FF-PM-RESULT1' });
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-testid="billing-result-polling-countdown"]')?.textContent).toContain(
+      '30',
+    );
+    const checkNowBtn = el.querySelector(
+      '[data-testid="billing-result-check-now-btn"]',
+    ) as HTMLButtonElement;
+    expect(checkNowBtn).toBeTruthy();
+
+    checkNowBtn.click();
+    fixture.detectChanges();
+
+    expect(billingServiceMock.getTransactionByRef).toHaveBeenCalledTimes(2);
+    expect(el.querySelector('[data-testid="billing-result-paid"]')).toBeTruthy();
+  });
+
+  it('dùng role="status" trung tính cho CANCELLED và giữ plan query param khi Thử thanh toán lại', async () => {
+    billingServiceMock.getTransactionByRef.mockReturnValue(of(makeTx('CANCELLED')));
+
+    await setup({ ref: 'FF-PM-RESULT1' });
+
+    const el = fixture.nativeElement as HTMLElement;
+    const panel = el.querySelector('[data-testid="billing-result-unsuccessful"]');
+    expect(panel?.getAttribute('role')).toBe('status');
+    const recheckout = el.querySelector(
+      '[data-testid="billing-result-recheckout-link"]',
+    ) as HTMLAnchorElement;
+    expect(recheckout?.getAttribute('href')).toContain('/checkout?plan=PREMIUM_MONTHLY');
+  });
+
+  it('hiển thị số tiền formatVnd, hạn dùng Premium mới và nút sao chép mã đơn khi PAID', async () => {
+    authServiceMock.currentUser.set({
+      id: 'u-1',
+      email: 'a@b.c',
+      fullName: 'A',
+      role: 'learner',
+      tier: 'PREMIUM',
+      premiumExpiresAt: '2026-12-27T10:05:00Z',
+      createdAt: '2026-01-01T00:00:00Z',
+    });
+    billingServiceMock.getTransactionByRef.mockReturnValue(of(makeTx('PAID')));
+
+    await setup({ ref: 'FF-PM-RESULT1' });
+
+    const el = fixture.nativeElement as HTMLElement;
+    const paidCard = el.querySelector('[data-testid="billing-result-paid"]');
+    expect(paidCard?.textContent).toContain('99.000đ');
+    expect(el.querySelector('[data-testid="billing-result-premium-expiry"]')?.textContent).toContain(
+      '27/12/2026',
+    );
+    expect(el.querySelector('[data-testid="billing-result-copy-ref-btn"]')).toBeTruthy();
   });
 });

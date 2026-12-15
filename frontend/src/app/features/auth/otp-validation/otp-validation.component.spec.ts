@@ -5,7 +5,6 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { OtpValidationComponent } from './otp-validation.component';
 import { AuthService } from '../../../core/services/auth.service';
 import { AppToastService } from '../../../core/services/app-toast.service';
-import { TranslationService } from '../../../core/services/translation.service';
 import { LoginResponse, MessageResponse } from '../../../models/auth.interface';
 
 describe('OtpValidationComponent', () => {
@@ -18,12 +17,6 @@ describe('OtpValidationComponent', () => {
     verifyRegisterOtp: vi.fn(),
     resendRegisterOtp: vi.fn(),
     requestPasswordResetOtp: vi.fn()
-  };
-
-  const mockTranslationService = {
-    get: vi.fn((key: string) => key),
-    setLanguage: vi.fn(),
-    currentLanguage: () => 'vi'
   };
 
   const mockLoginResponse: LoginResponse = {
@@ -60,8 +53,7 @@ describe('OtpValidationComponent', () => {
             queryParams: queryParamsSubject.asObservable()
           }
         },
-        { provide: AuthService, useValue: mockAuthService },
-        { provide: TranslationService, useValue: mockTranslationService }
+        { provide: AuthService, useValue: mockAuthService }
       ]
     }).compileComponents();
 
@@ -115,7 +107,7 @@ describe('OtpValidationComponent', () => {
       component.currentOtp.set('12345');
       component.verifyOtp();
 
-      expect(component.errorMessage()).toBe('auth.otp.otpRequiredError');
+      expect(component.errorMessage()).toBe('Vui lòng nhập đủ 6 chữ số mã xác thực OTP.');
       expect(mockAuthService.verifyRegisterOtp).not.toHaveBeenCalled();
     });
 
@@ -124,7 +116,7 @@ describe('OtpValidationComponent', () => {
       component.currentOtp.set('123456');
       component.verifyOtp();
 
-      expect(component.errorMessage()).toBe('auth.otp.sessionExpiredError');
+      expect(component.errorMessage()).toBe('Phiên xác thực đã hết hạn. Vui lòng quay lại trang đăng ký.');
       expect(mockAuthService.verifyRegisterOtp).not.toHaveBeenCalled();
     });
 
@@ -141,7 +133,7 @@ describe('OtpValidationComponent', () => {
         email: 'student@mit.edu',
         otpCode: '123456'
       });
-      expect(component.successMessage()).toBe('auth.otp.verifySuccessRedirect');
+      expect(component.successMessage()).toBe('Xác thực OTP thành công! Đang chuyển hướng vào hệ thống...');
       expect(successSpy).toHaveBeenCalledWith(
         'Xác thực thành công',
         'Tài khoản của bạn đã sẵn sàng.',
@@ -175,7 +167,7 @@ describe('OtpValidationComponent', () => {
       component.email.set('');
       component.resendOtp();
 
-      expect(component.errorMessage()).toBe('auth.otp.sessionExpiredError');
+      expect(component.errorMessage()).toBe('Phiên xác thực đã hết hạn. Vui lòng quay lại trang đăng ký.');
       expect(mockAuthService.resendRegisterOtp).not.toHaveBeenCalled();
     });
 
@@ -228,7 +220,7 @@ describe('OtpValidationComponent', () => {
       component.onUseBackupKey();
 
       expect(component.errorMessage()).toBe('');
-      expect(component.successMessage()).toBe('auth.otp.backupKeyNotice');
+      expect(component.successMessage()).toBe('Tính năng khóa dự phòng đang ở chế độ bảo vệ cục bộ.');
     });
   });
 });

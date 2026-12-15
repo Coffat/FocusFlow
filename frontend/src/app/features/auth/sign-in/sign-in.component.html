@@ -1,8 +1,8 @@
 <app-auth-card>
   <!-- Brand Header -->
   <app-auth-header
-    [title]="'auth.signIn.welcomeBack' | translate"
-    [subtitle]="'auth.signIn.subtitle' | translate"
+    title="Chào mừng trở lại"
+    subtitle="Nhập thông tin xác thực để truy cập không gian học tập trung của bạn."
     [showLogo]="false"
   />
 
@@ -19,8 +19,8 @@
   <!-- Social Auth Cluster (Google Only) -->
   @if (authConfigService.googleSsoEnabled()) {
     <app-social-auth
-      [googleButtonText]="'auth.signIn.googleLogin' | translate"
-      [dividerText]="'auth.signIn.orContinueWithEmail' | translate"
+      googleButtonText="Google"
+      dividerText="hoặc tiếp tục với email"
       [disabled]="isLoading()"
       (googleClick)="signInWithGoogle()"
     />
@@ -30,17 +30,17 @@
   <form [formGroup]="signInForm" (ngSubmit)="signIn()" class="space-y-5">
     <!-- Email Input Group -->
     <app-auth-form-field
-      [label]="'auth.signIn.workEmailLabel' | translate"
+      label="Email học tập / làm việc"
       forId="work-email"
-      [hint]="'auth.signIn.institutionalPreferred' | translate"
+      hint="Khuyến nghị email trường / tổ chức"
       prefixIcon="alternate_email"
-      [errorMessage]="signInForm.get('email')?.touched && signInForm.get('email')?.errors ? (signInForm.get('email')?.errors?.['required'] ? ('auth.signIn.emailRequiredError' | translate) : ('auth.signIn.emailInvalidError' | translate)) : ''"
+      [errorMessage]="signInForm.get('email')?.touched && signInForm.get('email')?.errors ? (signInForm.get('email')?.errors?.['required'] ? 'Email không được để trống' : 'Vui lòng nhập định dạng email hợp lệ') : ''"
     >
       <input
         id="work-email"
         type="email"
         formControlName="email"
-        [placeholder]="'auth.signIn.emailPlaceholder' | translate"
+        placeholder="elena@institute.ac.uk"
         autocomplete="email"
         class="w-full h-12 pl-11 pr-4 rounded-xl border border-outline-variant/80 bg-surface-container-lowest text-on-surface placeholder:text-secondary focus:border-on-surface focus:outline-none transition-colors font-sans text-base"
       />
@@ -48,22 +48,22 @@
 
     <!-- Password Input Group -->
     <app-auth-form-field
-      [label]="'auth.signIn.passwordLabel' | translate"
+      label="Mật khẩu"
       forId="password"
-      [linkText]="'auth.signIn.forgotPasswordLink' | translate"
+      linkText="Quên mật khẩu?"
       linkRoute="/forgot-password"
       prefixIcon="lock_open"
       [suffixIcon]="isPasswordVisible() ? 'visibility_off' : 'visibility'"
       [showSuffix]="true"
-      [suffixAriaLabel]="'auth.signIn.togglePasswordVisibility' | translate"
+      suffixAriaLabel="Ẩn/Hiện mật khẩu"
       (suffixClick)="togglePasswordVisibility()"
-      [errorMessage]="signInForm.get('password')?.touched && signInForm.get('password')?.errors?.['required'] ? ('auth.signIn.passwordRequiredError' | translate) : ''"
+      [errorMessage]="signInForm.get('password')?.touched && signInForm.get('password')?.errors?.['required'] ? 'Mật khẩu không được để trống' : ''"
     >
       <input
         id="password"
         [type]="isPasswordVisible() ? 'text' : 'password'"
         formControlName="password"
-        [placeholder]="'auth.signIn.passwordPlaceholder' | translate"
+        placeholder="••••••••••••"
         autocomplete="current-password"
         class="w-full h-12 pl-11 pr-11 rounded-xl border border-outline-variant/80 bg-surface-container-lowest text-on-surface placeholder:text-secondary focus:border-on-surface focus:outline-none transition-colors font-sans text-base"
       />
@@ -75,10 +75,10 @@
         <input
           type="checkbox"
           formControlName="rememberMe"
-          class="w-4 h-4 rounded border-outline-variant text-on-surface bg-surface-container-lowest accent-[#111111] dark:accent-primary cursor-pointer focus:ring-0 focus:ring-offset-0 transition-colors"
+          class="w-4 h-4 rounded border-outline-variant text-on-surface bg-surface-container-lowest accent-[#111111] cursor-pointer focus:ring-0 focus:ring-offset-0 transition-colors"
         />
         <span class="font-sans text-[13px] sm:text-sm text-secondary hover:text-on-surface transition-colors">
-          {{ 'auth.signIn.rememberCredentials' | translate }}
+          Ghi nhớ phiên đăng nhập trong 30 ngày
         </span>
       </label>
     </div>
@@ -90,7 +90,7 @@
         [disabled]="isLoading()"
         class="w-full h-12 sm:h-[50px] rounded-full bg-[#111111] hover:bg-primary-container text-surface-container-lowest font-sans text-base font-medium flex items-center justify-center gap-2.5 transition-all duration-150 active:scale-[0.99] cursor-pointer shadow-none disabled:opacity-50 group"
       >
-        <span>{{ isLoading() ? ('auth.signIn.signingIn' | translate) : ('auth.signIn.signInToWorkspace' | translate) }}</span>
+        <span>{{ isLoading() ? 'Đang xác thực...' : 'Đăng nhập vào không gian học' }}</span>
         <span class="transition-transform duration-150 group-hover:translate-x-0.5">→</span>
       </button>
     </div>
@@ -99,9 +99,9 @@
   <!-- Alternate Flow Link -->
   <div class="text-center pt-6 border-t border-outline-variant/80 mt-8">
     <p class="font-sans text-[13px] sm:text-sm text-secondary">
-      {{ 'auth.signIn.noAccountPrompt' | translate }}
+      Chưa có tài khoản?
       <a routerLink="/sign-up" class="font-medium text-on-surface hover:text-primary transition-colors underline-offset-4 hover:underline ml-1">
-        {{ 'auth.signIn.signUpFree' | translate }}
+        Đăng ký miễn phí
       </a>
     </p>
   </div>

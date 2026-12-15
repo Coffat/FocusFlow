@@ -1,0 +1,41 @@
+@startuml
+!include _style.iuml
+|Người học|
+start
+:Đăng ký, đăng nhập;
+:Khai báo giờ rảnh\n(Mode A hoặc Mode B);
+:Nhập mục tiêu học tập;
+|FocusFlow (AI Harness)|
+:Giữ chỗ hạn ngạch AI (RESERVE);
+:Hỏi làm rõ mục tiêu;
+|Người học|
+:Trả lời hoặc bỏ qua câu hỏi;
+|FocusFlow (AI Harness)|
+:Sinh cột mốc (Milestone)\nvà kiểm tra lược đồ;
+|Người học|
+:Xem, chỉnh sửa, duyệt cột mốc;
+|FocusFlow (AI Harness)|
+:Phân rã nhiệm vụ, ước lượng công sức;
+|Bộ lập lịch tất định|
+:Kiểm tra NC-1..NC-3, DAG tiên quyết;
+if (Khả thi?) then (có)
+  :Xếp khối lịch (schedule_blocks);
+else (không)
+  :Đề xuất cắt phạm vi\n(FIT_CAPACITY);
+endif
+:Cổng kiểm duyệt 3 tầng;
+|FocusFlow (AI Harness)|
+:Tạo ScheduleProposal (DRAFT);\nghi nhận hạn ngạch (COMMIT);
+|Người học|
+:Xem khác biệt, chỉnh sửa;
+if (Apply?) then (có)
+  |FocusFlow (AI Harness)|
+  :Ghi lịch chính thức;\nRoadmap chuyển ACTIVE;
+  |Người học|
+  :Học theo lịch, ghi Key Takeaway;
+else (không)
+  |FocusFlow (AI Harness)|
+  :Hủy bản nháp (DISCARDED);
+endif
+stop
+@enduml

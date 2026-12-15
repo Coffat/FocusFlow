@@ -12,6 +12,17 @@ if not os.path.exists("/.dockerenv") and (
     os.environ["REDIS_URL"] = "redis://localhost:6379/0"
 
 
+@pytest.hookimpl(tryfirst=True)
+def pytest_configure() -> None:
+    """Disable real dotenv lookup before test modules import app/database/broker."""
+    from src.shared_kernel.config import Settings, get_settings
+
+    # Environment overrides and explicit Settings(_env_file=...) remain supported.
+    # Per-test fixtures alone are too late: app imports can create DB engines.
+    Settings.model_config["env_file"] = None
+    get_settings.cache_clear()
+
+
 @pytest.fixture(scope="session", autouse=True)
 def _verify_test_environment_isolation() -> None:
     """Fail fast if test suite is misconfigured against a non-test environment or real broker."""

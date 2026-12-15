@@ -1,8 +1,8 @@
 <app-auth-card>
   <!-- Brand Header -->
   <app-auth-header
-    [title]="'auth.signUp.beginJourney' | translate"
-    [subtitle]="'auth.signUp.subtitle' | translate"
+    title="Khởi đầu lộ trình"
+    subtitle="Nhập thông tin để thiết lập không gian học tập trung của bạn."
     [showLogo]="false"
   />
 
@@ -24,8 +24,8 @@
   <!-- Social Auth Cluster (Google Only) -->
   @if (authConfigService.googleSsoEnabled()) {
     <app-social-auth
-      [googleButtonText]="'auth.signUp.googleRegister' | translate"
-      [dividerText]="'auth.signUp.orRegisterWithEmail' | translate"
+      googleButtonText="Google"
+      dividerText="hoặc đăng ký bằng email"
       [disabled]="isLoading()"
       (googleClick)="signInWithGoogle()"
     />
@@ -35,16 +35,16 @@
   <form [formGroup]="signUpForm" (ngSubmit)="requestOtp()" class="space-y-5">
     <!-- Full Name Input Group -->
     <app-auth-form-field
-      [label]="'auth.signUp.fullNameLabel' | translate"
+      label="Họ và tên"
       forId="fullname"
       prefixIcon="person"
-      [errorMessage]="signUpForm.get('fullName')?.touched && signUpForm.get('fullName')?.errors?.['required'] ? ('auth.signUp.fullNameRequiredError' | translate) : ''"
+      [errorMessage]="signUpForm.get('fullName')?.touched && signUpForm.get('fullName')?.errors?.['required'] ? 'Họ và tên không được để trống' : ''"
     >
       <input
         id="fullname"
         type="text"
         formControlName="fullName"
-        [placeholder]="'auth.signUp.fullNamePlaceholder' | translate"
+        placeholder="Elena Rostova"
         autocomplete="name"
         class="w-full h-12 pl-11 pr-4 rounded-xl border border-outline-variant/80 bg-surface-container-lowest text-on-surface placeholder:text-secondary focus:border-on-surface focus:outline-none transition-colors font-sans text-base"
       />
@@ -52,17 +52,17 @@
 
     <!-- Work Email Input Group -->
     <app-auth-form-field
-      [label]="'auth.signUp.workEmailLabel' | translate"
+      label="Email học tập / làm việc"
       forId="email"
-      [hint]="'auth.signUp.institutionalPreferred' | translate"
+      hint="Khuyến nghị email trường / tổ chức"
       prefixIcon="alternate_email"
-      [errorMessage]="signUpForm.get('email')?.touched && signUpForm.get('email')?.errors ? (signUpForm.get('email')?.errors?.['required'] ? ('auth.signUp.emailRequiredError' | translate) : ('auth.signUp.emailInvalidError' | translate)) : ''"
+      [errorMessage]="signUpForm.get('email')?.touched && signUpForm.get('email')?.errors ? (signUpForm.get('email')?.errors?.['required'] ? 'Email không được để trống' : 'Vui lòng nhập định dạng email hợp lệ') : ''"
     >
       <input
         id="email"
         type="email"
         formControlName="email"
-        [placeholder]="'auth.signUp.emailPlaceholder' | translate"
+        placeholder="elena@institute.ac.uk"
         autocomplete="email"
         class="w-full h-12 pl-11 pr-4 rounded-xl border border-outline-variant/80 bg-surface-container-lowest text-on-surface placeholder:text-secondary focus:border-on-surface focus:outline-none transition-colors font-sans text-base"
       />
@@ -70,21 +70,21 @@
 
     <!-- Password Input Group -->
     <app-auth-form-field
-      [label]="'auth.signUp.passwordLabel' | translate"
+      label="Mật khẩu"
       forId="password"
-      [hint]="'auth.signUp.ruleMinLength' | translate"
+      hint="Tối thiểu 8 ký tự"
       prefixIcon="lock_open"
       [suffixIcon]="isPasswordVisible() ? 'visibility_off' : 'visibility'"
       [showSuffix]="true"
-      [suffixAriaLabel]="'auth.signUp.togglePasswordVisibility' | translate"
+      suffixAriaLabel="Ẩn/Hiện mật khẩu"
       (suffixClick)="togglePasswordVisibility()"
-      [errorMessage]="signUpForm.get('password')?.touched && signUpForm.get('password')?.errors ? (signUpForm.get('password')?.errors?.['required'] ? ('auth.signUp.passwordRequiredError' | translate) : ('auth.signUp.passwordComplexityError' | translate)) : ''"
+      [errorMessage]="signUpForm.get('password')?.touched && signUpForm.get('password')?.errors ? (signUpForm.get('password')?.errors?.['required'] ? 'Mật khẩu không được để trống' : 'Mật khẩu phải có tối thiểu 8 ký tự, bao gồm chữ thường, chữ hoa, số và ký tự đặc biệt') : ''"
     >
       <input
         id="password"
         [type]="isPasswordVisible() ? 'text' : 'password'"
         formControlName="password"
-        [placeholder]="'auth.signUp.passwordPlaceholder' | translate"
+        placeholder="••••••••••••"
         autocomplete="new-password"
         class="w-full h-12 pl-11 pr-11 rounded-xl border border-outline-variant/80 bg-surface-container-lowest text-on-surface placeholder:text-secondary focus:border-on-surface focus:outline-none transition-colors font-sans text-base"
       />
@@ -93,26 +93,26 @@
     <!-- Password Strength Meter -->
     <app-password-strength-meter
       [strength]="passwordStrength()"
-      [securityLabel]="'auth.signUp.securityLevel' | translate"
-      [strengthText]="strengthLabelKey() | translate"
+      securityLabel="Mức độ bảo mật lưu trữ"
+      [strengthText]="strengthLabelKey()"
     />
 
     <!-- Confirm Password Input Group -->
     <app-auth-form-field
-      [label]="'auth.signUp.confirmPasswordLabel' | translate"
+      label="Xác nhận mật khẩu"
       forId="confirm-password"
       prefixIcon="lock_open"
       [suffixIcon]="isConfirmPasswordVisible() ? 'visibility_off' : 'visibility'"
       [showSuffix]="true"
-      [suffixAriaLabel]="'auth.signUp.toggleConfirmPasswordVisibility' | translate"
+      suffixAriaLabel="Ẩn/Hiện mật khẩu xác nhận"
       (suffixClick)="toggleConfirmPasswordVisibility()"
-      [errorMessage]="signUpForm.get('confirmPassword')?.touched ? (signUpForm.get('confirmPassword')?.errors?.['required'] ? ('auth.signUp.confirmPasswordRequiredError' | translate) : (isPasswordMismatch ? ('auth.signUp.passwordMismatchError' | translate) : '')) : ''"
+      [errorMessage]="signUpForm.get('confirmPassword')?.touched ? (signUpForm.get('confirmPassword')?.errors?.['required'] ? 'Mật khẩu xác nhận không được để trống' : (isPasswordMismatch ? 'Mật khẩu xác nhận không khớp' : '')) : ''"
     >
       <input
         id="confirm-password"
         [type]="isConfirmPasswordVisible() ? 'text' : 'password'"
         formControlName="confirmPassword"
-        [placeholder]="'auth.signUp.confirmPasswordPlaceholder' | translate"
+        placeholder="••••••••••••"
         autocomplete="new-password"
         class="w-full h-12 pl-11 pr-11 rounded-xl border border-outline-variant/80 bg-surface-container-lowest text-on-surface placeholder:text-secondary focus:border-on-surface focus:outline-none transition-colors font-sans text-base"
       />
@@ -124,10 +124,10 @@
         <input
           type="checkbox"
           formControlName="termsAccepted"
-          class="w-4 h-4 mt-0.5 rounded border-outline-variant text-on-surface focus:ring-0 focus:ring-offset-0 bg-surface-container-lowest transition-colors cursor-pointer shrink-0 accent-[#111111] dark:accent-primary"
+          class="w-4 h-4 mt-0.5 rounded border-outline-variant text-on-surface focus:ring-0 focus:ring-offset-0 bg-surface-container-lowest transition-colors cursor-pointer shrink-0 accent-[#111111]"
         />
         <span class="font-sans text-[13px] sm:text-sm text-secondary hover:text-on-surface transition-colors leading-snug">
-          {{ 'auth.signUp.termsAgreement' | translate }}
+          Tôi đồng ý với Điều khoản dịch vụ và Chính sách quyền riêng tư, đồng thuận phân tích tập trung có chủ đích.
         </span>
       </label>
     </div>
@@ -139,7 +139,7 @@
         [disabled]="isLoading() || signUpForm.invalid || !isPasswordValid || isPasswordMismatch"
         class="w-full h-12 sm:h-[50px] rounded-full bg-[#111111] hover:bg-primary-container text-surface-container-lowest font-sans text-base font-medium flex items-center justify-center gap-2.5 transition-all duration-150 active:scale-[0.99] cursor-pointer shadow-none disabled:opacity-50 group"
       >
-        <span>{{ isLoading() ? ('auth.signUp.sendingCode' | translate) : ('auth.signUp.createFreeAccount' | translate) }}</span>
+        <span>{{ isLoading() ? 'Đang gửi mã...' : 'Tiếp tục xác thực OTP' }}</span>
         <span class="transition-transform duration-150 group-hover:translate-x-0.5">→</span>
       </button>
     </div>
@@ -148,9 +148,9 @@
   <!-- Alternate Flow Link -->
   <div class="text-center pt-6 border-t border-outline-variant/80 mt-8">
     <p class="font-sans text-[13px] sm:text-sm text-secondary">
-      {{ 'auth.signUp.alreadyHaveAccount' | translate }}
+      Đã có tài khoản?
       <a routerLink="/sign-in" class="font-medium text-on-surface hover:text-primary transition-colors underline-offset-4 hover:underline ml-1">
-        {{ 'auth.signUp.signIn' | translate }}
+        Đăng nhập
       </a>
     </p>
   </div>

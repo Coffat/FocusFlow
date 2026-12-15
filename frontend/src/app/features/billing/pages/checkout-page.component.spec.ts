@@ -1,9 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse, HttpHeaders } from '@angular/common/http';
+import { signal } from '@angular/core';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { AuthService } from '../../../core/services/auth.service';
+import type { UserProfile } from '../../../models/auth.interface';
 import {
   BillingService,
   type BillingConfigResponseDTO,
@@ -20,6 +22,7 @@ describe('CheckoutPageComponent', () => {
     cancelTransaction: ReturnType<typeof vi.fn>;
   };
   let authServiceMock: {
+    currentUser: ReturnType<typeof signal<UserProfile | null>>;
     refreshSession: ReturnType<typeof vi.fn>;
     checkSession: ReturnType<typeof vi.fn>;
   };
@@ -35,28 +38,10 @@ describe('CheckoutPageComponent', () => {
         method: 'VIETQR',
         provider: 'PAYOS',
         enabled: true,
-        display_name: 'VietQR — Chuyển khoản ngân hàng 24/7',
+        display_name: 'VietQR (PayOS) — Chuyển khoản ngân hàng 24/7',
         description: 'Quét mã QR ngân hàng tự động',
         is_mock: false,
         disabled_reason: null,
-      },
-      {
-        method: 'MOMO',
-        provider: 'MOMO',
-        enabled: true,
-        display_name: 'Ví MoMo',
-        description: 'Thanh toán qua ví điện tử MoMo',
-        is_mock: false,
-        disabled_reason: null,
-      },
-      {
-        method: 'VNPAY',
-        provider: 'VNPAY',
-        enabled: false,
-        display_name: 'VNPay',
-        description: 'ATM / QR / Thẻ quốc tế',
-        is_mock: false,
-        disabled_reason: 'Chưa cấu hình VNPay trên máy chủ',
       },
     ],
     plans: [
@@ -110,16 +95,30 @@ describe('CheckoutPageComponent', () => {
   };
 
   async function setup(
-    config: BillingConfigResponseDTO = paidConfig,
+    config: BillingConfigResponseDTO | null = paidConfig,
     queryParams: Record<string, string> = {},
+    user: UserProfile | null = null,
   ): Promise<void> {
     billingServiceMock = {
-      getBillingConfig: vi.fn().mockReturnValue(of(config)),
+      getBillingConfig: vi
+        .fn()
+        .mockReturnValue(
+          config
+            ? of(config)
+            : throwError(
+                () =>
+                  new HttpErrorResponse({
+                    status: 503,
+                    error: { detail: 'Không thể tải cấu hình cổng thanh toán.' },
+                  }),
+              ),
+        ),
       createCheckout: vi.fn().mockReturnValue(of(vietqrCheckout)),
       getTransaction: vi.fn(),
       cancelTransaction: vi.fn(),
     };
     authServiceMock = {
+      currentUser: signal<UserProfile | null>(user),
       refreshSession: vi.fn().mockReturnValue(of(true)),
       checkSession: vi.fn().mockReturnValue(of(true)),
     };
@@ -162,15 +161,15 @@ describe('CheckoutPageComponent', () => {
     expect(el.querySelector('[data-testid="create-checkout-btn"]')).toBeNull();
   });
 
-  it('render ảnh VietQR thật, thông tin chuyển khoản, disable phương thức chưa bật và không hiển thị nút mock confirm', async () => {
+  it('render ảnh VietQR PayOS thật, thông tin chuyển khoản, link PayOS và tiến trình 2 bước', async () => {
     await setup(paidConfig, { plan: 'PREMIUM_MONTHLY', cancelled: '1' });
 
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('[data-testid="checkout-cancelled-return-notice"]')).toBeTruthy();
 
-    const vnpayCard = el.querySelector('[data-testid="method-card-VNPAY"]') as HTMLButtonElement;
-    expect(vnpayCard.disabled).toBe(true);
-    expect(vnpayCard.textContent).toContain('Chưa cấu hình VNPay');
+    const stepperItems = el.querySelectorAll('[data-testid="checkout-stepper"] li');
+    expect(stepperItems.length).toBe(2);
+    expect(el.querySelector('[data-testid="method-card-VIETQR"]')).toBeTruthy();
 
     const createBtn = el.querySelector('[data-testid="create-checkout-btn"]') as HTMLButtonElement;
     createBtn.click();
@@ -186,33 +185,34 @@ describe('CheckoutPageComponent', () => {
     expect(el.querySelector('[data-testid="vietqr-transfer-content"]')?.textContent).toContain(
       'FF PM VQR1',
     );
-
-    expect(el.querySelector('[data-testid="checkout-mock-confirm-btn"]')).toBeNull();
+    const payosLink = el.querySelector('[data-testid="payos-checkout-link"]') as HTMLAnchorElement;
+    expect(payosLink).toBeTruthy();
+    expect(payosLink.getAttribute('href')).toBe('https://pay.payos.vn/web/vqr1');
   });
 
-  it('render CTA chuyển hướng và deeplink khi tạo đơn MoMo', async () => {
-    await setup(paidConfig);
-    const momoCheckout: CheckoutResponseDTO = {
-      ...vietqrCheckout,
-      payment_method: 'MOMO',
-      qr_code_url: null,
-      checkout_url: 'https://payment.momo.vn/pay/123',
-      payment_instructions: { deeplink: 'momo://pay/123' },
-    };
-    billingServiceMock.createCheckout.mockReturnValue(of(momoCheckout));
+  it('hiển thị cảnh báo và khóa nút tạo mã khi PayOS VietQR chưa khả dụng', async () => {
+    await setup({
+      ...paidConfig,
+      available_methods: [
+        {
+          method: 'VIETQR',
+          provider: 'PAYOS',
+          enabled: false,
+          display_name: 'VietQR (PayOS)',
+          description: 'Chuyển khoản 24/7',
+          is_mock: false,
+          disabled_reason: 'Chưa cấu hình PayOS trên máy chủ',
+        },
+      ],
+    });
 
     const el = fixture.nativeElement as HTMLElement;
-    (el.querySelector('[data-testid="method-card-MOMO"]') as HTMLButtonElement).click();
-    fixture.detectChanges();
-    (el.querySelector('[data-testid="create-checkout-btn"]') as HTMLButtonElement).click();
-    fixture.detectChanges();
-
-    expect(billingServiceMock.createCheckout).toHaveBeenCalledWith('PREMIUM_MONTHLY', 'MOMO');
-    const cta = el.querySelector('[data-testid="gateway-redirect-cta"]') as HTMLAnchorElement;
-    expect(cta).toBeTruthy();
-    expect(cta.textContent).toContain('Thanh toán qua MoMo');
-    expect(cta.getAttribute('href')).toBe('https://payment.momo.vn/pay/123');
-    expect(el.querySelector('[data-testid="momo-deeplink-btn"]')).toBeTruthy();
+    expect(el.querySelector('[data-testid="checkout-all-methods-disabled"]')).toBeTruthy();
+    expect(el.querySelector('[data-testid="method-card-VIETQR"]')?.textContent).toContain(
+      'Chưa cấu hình PayOS trên máy chủ',
+    );
+    const createBtn = el.querySelector('[data-testid="create-checkout-btn"]') as HTMLButtonElement;
+    expect(createBtn.disabled).toBe(true);
   });
 
   it('hiển thị ff-error-state với mã tra cứu, nút Thử lại và Đóng khi tạo đơn lỗi', async () => {
@@ -305,5 +305,74 @@ describe('CheckoutPageComponent', () => {
     fixture.detectChanges();
 
     expect(billingServiceMock.cancelTransaction).toHaveBeenCalledWith('tx-vqr-1');
+  });
+
+  it('không render vỏ 2 cột rỗng khi loadConfig() thất bại mà chỉ hiển thị ff-error-state', async () => {
+    await setup(null);
+
+    const el = fixture.nativeElement as HTMLElement;
+    const errorAlert = el.querySelector('[data-testid="checkout-error-alert"]');
+    expect(errorAlert).toBeTruthy();
+    expect(errorAlert?.tagName.toLowerCase()).toBe('ff-error-state');
+    expect(el.querySelector('[data-testid="create-checkout-btn"]')).toBeNull();
+    expect(el.querySelector('[data-testid="plan-card-PREMIUM_MONTHLY"]')).toBeNull();
+  });
+
+  it('hiển thị tiêu đề gia hạn và ngày hết hạn cộng dồn cho người dùng đã ở gói Premium', async () => {
+    await setup(
+      paidConfig,
+      {},
+      {
+        id: 'u-pro-1',
+        email: 'pro@focusflow.edu.vn',
+        fullName: 'Lan Anh',
+        role: 'learner',
+        tier: 'PREMIUM',
+        premiumExpiresAt: '2027-01-15T00:00:00Z',
+        createdAt: '2026-01-01T00:00:00Z',
+      },
+    );
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('h1')?.textContent).toContain('Gia hạn gói FocusFlow Premium');
+    expect(el.querySelector('[data-testid="checkout-renewal-pill"]')).toBeTruthy();
+    expect(el.querySelector('[data-testid="checkout-premium-renewal-banner"]')?.textContent).toContain(
+      '15/01/2027',
+    );
+    expect(el.querySelector('[data-testid="checkout-summary-amount"]')?.textContent?.trim()).toBe(
+      '99.000đ',
+    );
+  });
+
+  it('hiển thị nút tải ảnh QR và fallback an toàn khi ảnh VietQR bị lỗi', async () => {
+    await setup(paidConfig);
+    const el = fixture.nativeElement as HTMLElement;
+    (el.querySelector('[data-testid="create-checkout-btn"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(el.querySelector('[data-testid="download-vietqr-btn"]')).toBeTruthy();
+    expect(el.querySelector('[data-testid="checkout-vietqr-img-fallback"]')).toBeNull();
+
+    fixture.componentInstance.onQrImageError();
+    fixture.detectChanges();
+
+    expect(el.querySelector('[data-testid="checkout-vietqr-img"]')).toBeNull();
+    expect(el.querySelector('[data-testid="checkout-vietqr-img-fallback"]')).toBeTruthy();
+  });
+
+  it('hỗ trợ điều hướng bàn phím mũi tên cho danh sách gói dịch vụ', async () => {
+    await setup(paidConfig);
+
+    fixture.componentInstance.onPlanKeydown(
+      new KeyboardEvent('keydown', { key: 'ArrowRight' }),
+      0,
+    );
+    expect(fixture.componentInstance.store.selectedPlan()).toBe('PREMIUM_YEARLY');
+
+    fixture.componentInstance.onPlanKeydown(
+      new KeyboardEvent('keydown', { key: 'ArrowLeft' }),
+      1,
+    );
+    expect(fixture.componentInstance.store.selectedPlan()).toBe('PREMIUM_MONTHLY');
   });
 });

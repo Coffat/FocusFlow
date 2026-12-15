@@ -25,7 +25,7 @@ describe('SocialAuthComponent', () => {
   it('should render default button text and divider text', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('button')?.textContent).toContain('Google');
-    expect(compiled.textContent).toContain('or continue with email');
+    expect(compiled.textContent).toContain('hoặc tiếp tục với email');
   });
 
   it('should render custom button text and divider text when provided', () => {

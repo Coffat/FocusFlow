@@ -60,7 +60,7 @@ export function validateEmail(
     return {
       valid: false,
       errorKey: 'validation.emailRequired',
-      message: resolveMessage(translator, 'validation.emailRequired', 'Email address is required.')
+      message: resolveMessage(translator, 'validation.emailRequired', 'Địa chỉ email không được để trống.')
     };
   }
 
@@ -69,7 +69,7 @@ export function validateEmail(
     return {
       valid: false,
       errorKey: 'validation.emailMaxLength',
-      message: resolveMessage(translator, 'validation.emailMaxLength', 'Email address cannot exceed 254 characters.')
+      message: resolveMessage(translator, 'validation.emailMaxLength', 'Địa chỉ email không được vượt quá 254 ký tự.')
     };
   }
 
@@ -78,7 +78,7 @@ export function validateEmail(
     return {
       valid: false,
       errorKey: 'validation.emailOneAt',
-      message: resolveMessage(translator, 'validation.emailOneAt', 'Email must contain exactly one @ symbol.')
+      message: resolveMessage(translator, 'validation.emailOneAt', 'Email phải chứa đúng một ký tự @.')
     };
   }
 
@@ -89,7 +89,7 @@ export function validateEmail(
     return {
       valid: false,
       errorKey: 'validation.emailUsernameLength',
-      message: resolveMessage(translator, 'validation.emailUsernameLength', 'Email username must be between 2 and 64 characters.')
+      message: resolveMessage(translator, 'validation.emailUsernameLength', 'Tên người dùng email phải từ 2 đến 64 ký tự.')
     };
   }
 
@@ -100,7 +100,7 @@ export function validateEmail(
       message: resolveMessage(
         translator,
         'validation.emailUsernameStartAlphanumeric',
-        'Email username must start with a letter or number.'
+        'Tên người dùng email phải bắt đầu bằng chữ cái hoặc chữ số.'
       )
     };
   }
@@ -109,7 +109,7 @@ export function validateEmail(
     return {
       valid: false,
       errorKey: 'validation.emailUsernameInvalidChars',
-      message: resolveMessage(translator, 'validation.emailUsernameInvalidChars', 'Email username contains invalid characters.')
+      message: resolveMessage(translator, 'validation.emailUsernameInvalidChars', 'Tên người dùng email chứa ký tự không hợp lệ.')
     };
   }
 
@@ -117,7 +117,7 @@ export function validateEmail(
     return {
       valid: false,
       errorKey: 'validation.emailUsernameNoEndSpecial',
-      message: resolveMessage(translator, 'validation.emailUsernameNoEndSpecial', 'The part before @ cannot end with a special character.')
+      message: resolveMessage(translator, 'validation.emailUsernameNoEndSpecial', 'Phần trước ký tự @ không được kết thúc bằng ký tự đặc biệt.')
     };
   }
 
@@ -125,7 +125,7 @@ export function validateEmail(
     return {
       valid: false,
       errorKey: 'validation.emailConsecutiveSpecial',
-      message: resolveMessage(translator, 'validation.emailConsecutiveSpecial', 'Email cannot contain consecutive special characters.')
+      message: resolveMessage(translator, 'validation.emailConsecutiveSpecial', 'Email không được chứa các ký tự đặc biệt liên tiếp.')
     };
   }
 
@@ -133,7 +133,7 @@ export function validateEmail(
     return {
       valid: false,
       errorKey: 'validation.emailDomainLength',
-      message: resolveMessage(translator, 'validation.emailDomainLength', 'Invalid email domain length.')
+      message: resolveMessage(translator, 'validation.emailDomainLength', 'Độ dài tên miền email không hợp lệ.')
     };
   }
 
@@ -141,7 +141,7 @@ export function validateEmail(
     return {
       valid: false,
       errorKey: 'validation.emailDomainHyphenDot',
-      message: resolveMessage(translator, 'validation.emailDomainHyphenDot', 'Domain cannot start or end with a dot or hyphen.')
+      message: resolveMessage(translator, 'validation.emailDomainHyphenDot', 'Tên miền không được bắt đầu hoặc kết thúc bằng dấu chấm hoặc gạch ngang.')
     };
   }
 
@@ -149,7 +149,7 @@ export function validateEmail(
     return {
       valid: false,
       errorKey: 'validation.emailDomainConsecutiveDots',
-      message: resolveMessage(translator, 'validation.emailDomainConsecutiveDots', 'Domain cannot contain consecutive dots.')
+      message: resolveMessage(translator, 'validation.emailDomainConsecutiveDots', 'Tên miền không được chứa các dấu chấm liên tiếp.')
     };
   }
 
@@ -158,7 +158,7 @@ export function validateEmail(
     return {
       valid: false,
       errorKey: 'validation.emailDomainFormat',
-      message: resolveMessage(translator, 'validation.emailDomainFormat', 'Invalid email domain format (e.g. name@example.com).')
+      message: resolveMessage(translator, 'validation.emailDomainFormat', 'Định dạng tên miền email không hợp lệ (ví dụ: name@example.com).')
     };
   }
 
@@ -167,14 +167,14 @@ export function validateEmail(
       return {
         valid: false,
         errorKey: 'validation.emailDomainSegmentLength',
-        message: resolveMessage(translator, 'validation.emailDomainSegmentLength', 'Each domain segment must be between 2 and 63 characters (e.g. name@example.com).')
+        message: resolveMessage(translator, 'validation.emailDomainSegmentLength', 'Mỗi phân đoạn tên miền phải từ 2 đến 63 ký tự.')
       };
     }
     if (!/^[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?$/.test(label)) {
       return {
         valid: false,
         errorKey: 'validation.emailDomainFormatting',
-        message: resolveMessage(translator, 'validation.emailDomainFormatting', 'Domain contains invalid characters or formatting.')
+        message: resolveMessage(translator, 'validation.emailDomainFormatting', 'Tên miền chứa ký tự hoặc định dạng không hợp lệ.')
       };
     }
   }
@@ -187,7 +187,7 @@ export function validateEmail(
       message: resolveMessage(
         translator,
         'validation.emailInvalidTld',
-        `Invalid domain extension (.${tld}). Please use a valid domain (e.g. .com, .vn, .net, .org, .edu).`,
+        `Phần mở rộng tên miền (.${tld}) không hợp lệ. Vui lòng sử dụng tên miền hợp lệ (ví dụ: .com, .vn, .edu, .org).`,
         { tld }
       )
     };
@@ -217,7 +217,7 @@ export function strictEmailValidator(
 }
 
 /**
- * Validator factory enabling injection of FocusFlow's TranslationService.
+ * Validator factory for strict email validation.
  */
 export function createStrictEmailValidator(translator?: ValidationTranslator): ValidatorFn {
   return (control: AbstractControl): ValidationErrors | null => {

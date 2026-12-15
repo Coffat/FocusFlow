@@ -3,7 +3,6 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { vi } from 'vitest';
 import { AppToastService } from '../../../core/services/app-toast.service';
-import { ThemeSignalService } from '../../../core/services/theme-signal.service';
 import { StickyNoteResponse, WorkspaceStudioConfigResponse } from '../models/workspace.model';
 import { WORKSPACE_SCENES, WorkspaceStudioStore } from './workspace-studio.store';
 
@@ -371,8 +370,7 @@ describe('WorkspaceStudioStore', () => {
     store2.setScene('architectural');
     expect(store2.isDarkSurface()).toBe(false);
 
-    const themeSignal = TestBed.inject(ThemeSignalService);
-    themeSignal.setTheme('dark');
+    store2.setScene('rain');
     expect(store2.isDarkSurface()).toBe(true);
 
     expect(store2.focusMode()).toBe(false);

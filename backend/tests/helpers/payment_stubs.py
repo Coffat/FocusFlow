@@ -17,8 +17,6 @@ from src.account.application.ports.payment_ports import (
 
 _METHOD_TO_PROVIDER: dict[PaymentMethod, str] = {
     "VIETQR": "PAYOS",
-    "MOMO": "MOMO",
-    "VNPAY": "VNPAY",
 }
 
 
@@ -52,31 +50,6 @@ class FakePaymentGateway(PaymentGatewayPort):
         del plan_code, expires_at, return_url, cancel_url, ipn_url, client_ip, now
         safe_ref = urllib.parse.quote(transaction_ref, safe="")
         provider = _METHOD_TO_PROVIDER[payment_method]
-
-        if payment_method == "MOMO":
-            return PaymentCheckoutPayloadDTO(
-                provider=provider,
-                checkout_url=f"https://payment.test/momo?ref={safe_ref}&tx={transaction_id}",
-                qr_code_url=f"https://qr.test/momo.png?amount={amount_vnd}&ref={safe_ref}",
-                is_mock_provider=False,
-                qr_code_data=f"STUB-MOMO-{transaction_ref}",
-                provider_order_id=f"STUB-MOMO-{transaction_id.hex[:12].upper()}",
-                payment_instructions={
-                    "deeplink": f"momo://app?action=payWithApp&tx={transaction_id}",
-                    "transfer_content": transaction_ref,
-                },
-            )
-
-        if payment_method == "VNPAY":
-            return PaymentCheckoutPayloadDTO(
-                provider=provider,
-                checkout_url=f"https://payment.test/vnpay?ref={safe_ref}&tx={transaction_id}",
-                qr_code_url=None,
-                is_mock_provider=False,
-                qr_code_data=None,
-                provider_order_id=transaction_ref,
-                payment_instructions={"transfer_content": transaction_ref},
-            )
 
         vietqr_instructions: dict[str, Any] = {
             "bank_bin": "970422",
@@ -119,8 +92,6 @@ class FakePaymentGatewayRegistry(PaymentGatewayRegistryPort):
     def __init__(self) -> None:
         self._by_method: dict[PaymentMethod, FakePaymentGateway] = {
             "VIETQR": FakePaymentGateway(payment_method="VIETQR"),
-            "MOMO": FakePaymentGateway(payment_method="MOMO"),
-            "VNPAY": FakePaymentGateway(payment_method="VNPAY"),
         }
 
     def get_gateway(self, method: PaymentMethod) -> PaymentGatewayPort:
