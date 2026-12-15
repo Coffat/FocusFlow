@@ -545,7 +545,7 @@ async def test_mock_provider_unconfigured_and_endpoint_removed(
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("env_name", ["staging", "production"])
-@pytest.mark.parametrize("provider_name", ["sepay", "payos", "vnpay"])
+@pytest.mark.parametrize("provider_name", ["sepay", "payos", "stripe"])
 async def test_paid_enabled_with_unimplemented_live_providers_fails_closed(
     env_name: str,
     provider_name: str,

@@ -1,0 +1,35 @@
+@startuml
+!include _style.iuml
+|Tác vụ định kỳ|
+start
+:Quét nhiệm vụ theo múi giờ người học;
+if (scheduled_date < hôm nay\nvà chưa hoàn thành?) then (có)
+  :Gắn cờ OVERDUE (dẫn xuất),\ngiữ nguyên scheduled_date;
+  :Gửi email nhắc;
+else (không)
+  stop
+endif
+|Người học|
+if (Chọn cách xử lý) then (Dời lịch bằng AI)
+  |FocusFlow|
+  if (Còn ngân sách dời lịch tuần\nvà reschedule_count < 3?) then (có)
+    :AI đề xuất chiến lược phục hồi;
+    :Bộ lập lịch tất định xếp lại\ntrong phạm vi 1 lộ trình;
+    :Cổng kiểm duyệt 3 tầng;\ntạo ScheduleProposal (DRAFT);
+    |Người học|
+    :Xem bảng khác biệt (diff);
+    if (Apply?) then (có)
+      |FocusFlow|
+      :Ghi lịch chính thức,\ntăng reschedule_count;
+    else (không)
+      :DISCARDED, lịch giữ nguyên;
+    endif
+  else (không)
+    :Gắn cờ STALLED;\nmở can thiệp: chia nhỏ,\ncam kết lại hoặc bỏ;
+  endif
+else (Tạm dừng lộ trình)
+  |FocusFlow|
+  :Roadmap PAUSED;\nDomino Shift tịnh tiến lịch\n(không tăng reschedule_count);
+endif
+stop
+@enduml

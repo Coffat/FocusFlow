@@ -550,7 +550,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Create or reuse a PENDING subscription checkout session across VietQR/MoMo/VNPay */
+        /** Create or reuse a PENDING VietQR (PayOS) subscription checkout session */
         post: operations["create_billing_checkout_api_v1_account_billing_checkout_post"];
         delete?: never;
         options?: never;
@@ -637,40 +637,6 @@ export interface paths {
         put?: never;
         /** Receive PayOS v2 HMAC-SHA256 verified webhook (VietQR) */
         post: operations["receive_payos_webhook_api_v1_account_billing_webhooks_payos_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/account/billing/webhooks/momo": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Receive MoMo API v2 HMAC-SHA256 verified IPN callback */
-        post: operations["receive_momo_ipn_api_v1_account_billing_webhooks_momo_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/account/billing/webhooks/vnpay": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Receive VNPay v2.1.0 HMAC-SHA512 verified IPN callback */
-        get: operations["receive_vnpay_ipn_api_v1_account_billing_webhooks_vnpay_get"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2447,9 +2413,9 @@ export interface components {
             /**
              * Payment Method
              * @default VIETQR
-             * @enum {string}
+             * @constant
              */
-            payment_method: "VIETQR" | "MOMO" | "VNPAY";
+            payment_method: "VIETQR";
             /** Amount Vnd */
             amount_vnd: number;
             /** Currency */
@@ -3134,9 +3100,9 @@ export interface components {
             /**
              * Payment Method
              * @default VIETQR
-             * @enum {string}
+             * @constant
              */
-            payment_method: "VIETQR" | "MOMO" | "VNPAY";
+            payment_method: "VIETQR";
             /** Amount Vnd */
             amount_vnd: number;
             /**
@@ -3405,9 +3371,9 @@ export interface components {
             /**
              * Payment Method
              * @default VIETQR
-             * @enum {string}
+             * @constant
              */
-            payment_method: "VIETQR" | "MOMO" | "VNPAY";
+            payment_method: "VIETQR";
         };
         /** CreateKnowledgeUrlRequest */
         CreateKnowledgeUrlRequest: {
@@ -5101,9 +5067,9 @@ export interface components {
         PaymentMethodConfigDTO: {
             /**
              * Method
-             * @enum {string}
+             * @constant
              */
-            method: "VIETQR" | "MOMO" | "VNPAY";
+            method: "VIETQR";
             /** Provider */
             provider: string;
             /** Enabled */
@@ -5137,9 +5103,9 @@ export interface components {
             /**
              * Payment Method
              * @default VIETQR
-             * @enum {string}
+             * @constant
              */
-            payment_method: "VIETQR" | "MOMO" | "VNPAY";
+            payment_method: "VIETQR";
             /** Amount Vnd */
             amount_vnd: number;
             /** Currency */
@@ -7756,44 +7722,6 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
-                };
-            };
-        };
-    };
-    receive_momo_ipn_api_v1_account_billing_webhooks_momo_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    receive_vnpay_ipn_api_v1_account_billing_webhooks_vnpay_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
                 };
             };
         };

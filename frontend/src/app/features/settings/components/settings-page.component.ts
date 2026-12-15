@@ -30,9 +30,6 @@ import {
   ArrowRight,
   Volume2,
   VolumeX,
-  Sun,
-  Moon,
-  Monitor,
   RefreshCw,
   Zap,
   Download,
@@ -57,6 +54,7 @@ import {
   PaymentTransactionDTO,
 } from '../../../core/services/billing.service';
 import { CalendarIntegrationService } from '../../../core/services/calendar-integration.service';
+import { formatVnd } from '../../../shared/utils/currency.util';
 
 export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
 
@@ -91,9 +89,6 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
         ArrowRight,
         Volume2,
         VolumeX,
-        Sun,
-        Moon,
-        Monitor,
         RefreshCw,
         Zap,
         Download,
@@ -109,38 +104,38 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
     },
   ],
   template: `
-    <div class="min-h-screen bg-[#FBF9F8] text-[#1B1C1C] py-8 px-4 sm:px-6 lg:px-8">
+    <div class="min-h-screen bg-[var(--surface)] text-[var(--on-surface)] py-8 px-4 sm:px-6 lg:px-8">
       <div class="max-w-6xl mx-auto space-y-8">
 
         <!-- Top Editorial Header -->
-        <header class="border-b border-[#EAE8E7] pb-6">
+        <header class="border-b border-[var(--outline-variant)] pb-6">
           <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div>
-              <span class="text-[11px] font-semibold tracking-widest uppercase text-[#246B4A] font-mono">
-                Cài Đặt & Quản Trị Hệ Thống
+              <span class="ff-eyebrow text-[var(--primary)]">
+                Cài Đặt &amp; Quản Trị Hệ Thống
               </span>
-              <h1 class="text-3xl sm:text-4xl font-serif font-bold text-[#1B1C1C] tracking-tight mt-1">
+              <h1 class="text-3xl sm:text-4xl font-serif font-bold text-[var(--on-surface)] tracking-tight mt-1">
                 Cài Đặt FocusFlow
               </h1>
-              <p class="text-sm text-[#656464] mt-1.5 max-w-2xl font-sans leading-relaxed">
+              <p class="text-sm text-[var(--on-surface-variant)] mt-1.5 max-w-2xl font-sans leading-relaxed">
                 Tùy chỉnh không gian học Pomodoro, theo dõi lượt dùng AI, đồng bộ Google Calendar và quản trị an toàn tài khoản.
               </p>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex items-center flex-wrap gap-2">
               @if (returnUrl()) {
                 <a
                   [routerLink]="returnUrl()"
                   data-testid="header-back-to-roadmap-link"
-                  class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-white border border-[#EAE8E7] text-[#246B4A] hover:bg-emerald-50/50 hover:border-[#246B4A]/40 transition-colors shadow-2xs no-underline"
+                  class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-[var(--surface-container-lowest)] border border-[var(--outline-variant)] text-[var(--primary)] hover:bg-[var(--primary-soft)] hover:border-[var(--primary)]/40 transition-colors shadow-2xs no-underline"
                 >
                   <span>&larr; Quay lại Lộ trình</span>
                 </a>
               }
               <a
                 routerLink="/availability"
-                class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-white border border-[#EAE8E7] text-[#1B1C1C] hover:text-[#246B4A] hover:border-[#246B4A]/40 hover:bg-[#FBF9F8] transition-colors shadow-2xs no-underline"
+                class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-[var(--surface-container-lowest)] border border-[var(--outline-variant)] text-[var(--on-surface)] hover:text-[var(--primary)] hover:border-[var(--primary)]/40 hover:bg-[var(--surface-container-low)] transition-colors shadow-2xs no-underline"
               >
-                <lucide-icon name="calendar-clock" [size]="13" class="text-[#246B4A]"></lucide-icon>
+                <lucide-icon name="calendar-clock" [size]="13" class="text-[var(--primary)]" aria-hidden="true"></lucide-icon>
                 <span>Cấu hình Thời Gian Rảnh &rarr;</span>
               </a>
             </div>
@@ -151,7 +146,7 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
         <nav
           role="tablist"
           aria-label="Cài đặt FocusFlow"
-          class="flex items-center gap-2 p-1.5 bg-white border border-[#EAE8E7] rounded-2xl shadow-xs overflow-x-auto"
+          class="flex items-center gap-2 p-1.5 bg-[var(--surface-container-lowest)] border border-[var(--outline-variant)] rounded-2xl shadow-xs overflow-x-auto"
         >
           <!-- Tab 1: General -->
           <button
@@ -166,12 +161,12 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
             (click)="setTab('general')"
             class="flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer shrink-0"
             [ngClass]="{
-              'bg-[#246B4A] text-white shadow-xs': activeTab() === 'general',
-              'text-[#656464] hover:text-[#1B1C1C] hover:bg-[#FBF9F8]': activeTab() !== 'general'
+              'bg-[var(--primary)] text-[var(--on-primary)] shadow-xs': activeTab() === 'general',
+              'text-[var(--on-surface-variant)] hover:text-[var(--on-surface)] hover:bg-[var(--surface-container-low)]': activeTab() !== 'general'
             }"
           >
-            <lucide-icon name="clock" [size]="15"></lucide-icon>
-            <span>Chung & Không gian học</span>
+            <lucide-icon name="clock" [size]="15" aria-hidden="true"></lucide-icon>
+            <span>Chung &amp; Không gian học</span>
           </button>
 
           <!-- Tab 2: AI -->
@@ -187,11 +182,11 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
             (click)="setTab('ai')"
             class="flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer shrink-0"
             [ngClass]="{
-              'bg-[#246B4A] text-white shadow-xs': activeTab() === 'ai',
-              'text-[#656464] hover:text-[#1B1C1C] hover:bg-[#FBF9F8]': activeTab() !== 'ai'
+              'bg-[var(--primary)] text-[var(--on-primary)] shadow-xs': activeTab() === 'ai',
+              'text-[var(--on-surface-variant)] hover:text-[var(--on-surface)] hover:bg-[var(--surface-container-low)]': activeTab() !== 'ai'
             }"
           >
-            <lucide-icon name="sparkles" [size]="15"></lucide-icon>
+            <lucide-icon name="sparkles" [size]="15" aria-hidden="true"></lucide-icon>
             <span>Gói, AI &amp; Thanh toán</span>
           </button>
 
@@ -208,12 +203,12 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
             (click)="setTab('calendar')"
             class="flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer shrink-0"
             [ngClass]="{
-              'bg-[#246B4A] text-white shadow-xs': activeTab() === 'calendar',
-              'text-[#656464] hover:text-[#1B1C1C] hover:bg-[#FBF9F8]': activeTab() !== 'calendar'
+              'bg-[var(--primary)] text-[var(--on-primary)] shadow-xs': activeTab() === 'calendar',
+              'text-[var(--on-surface-variant)] hover:text-[var(--on-surface)] hover:bg-[var(--surface-container-low)]': activeTab() !== 'calendar'
             }"
           >
-            <lucide-icon name="calendar" [size]="15"></lucide-icon>
-            <span>Lịch & Tích hợp</span>
+            <lucide-icon name="calendar" [size]="15" aria-hidden="true"></lucide-icon>
+            <span>Lịch &amp; Tích hợp</span>
           </button>
 
           <!-- Tab 4: Security -->
@@ -229,12 +224,12 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
             (click)="setTab('security')"
             class="flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer shrink-0"
             [ngClass]="{
-              'bg-[#246B4A] text-white shadow-xs': activeTab() === 'security',
-              'text-[#656464] hover:text-[#1B1C1C] hover:bg-[#FBF9F8]': activeTab() !== 'security'
+              'bg-[var(--primary)] text-[var(--on-primary)] shadow-xs': activeTab() === 'security',
+              'text-[var(--on-surface-variant)] hover:text-[var(--on-surface)] hover:bg-[var(--surface-container-low)]': activeTab() !== 'security'
             }"
           >
-            <lucide-icon name="shield" [size]="15"></lucide-icon>
-            <span>Tài khoản & Bảo mật</span>
+            <lucide-icon name="shield" [size]="15" aria-hidden="true"></lucide-icon>
+            <span>Tài khoản &amp; Bảo mật</span>
           </button>
         </nav>
 
@@ -366,59 +361,6 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                       ></span>
                     </button>
                   </div>
-
-                  <!-- Theme Selection (No Black #111111 Buttons) -->
-                  <div>
-                    <label class="block text-xs font-semibold uppercase tracking-wider text-[#1B1C1C] font-mono mb-2">
-                      Giao diện hiển thị (Theme)
-                    </label>
-                    <div class="grid grid-cols-3 gap-3">
-                      <button
-                        type="button"
-                        data-testid="theme-light"
-                        [attr.aria-pressed]="preferences().theme === 'light'"
-                        (click)="updatePreference('theme', 'light')"
-                        class="flex items-center justify-center gap-2 p-3 rounded-xl border text-xs font-medium transition-all cursor-pointer"
-                        [ngClass]="{
-                          'border-[#246B4A] bg-emerald-50/50 text-[#246B4A] font-bold ring-1 ring-[#246B4A]': preferences().theme === 'light',
-                          'border-[#EAE8E7] bg-white text-[#1B1C1C] hover:border-neutral-400': preferences().theme !== 'light'
-                        }"
-                      >
-                        <lucide-icon name="sun" [size]="14"></lucide-icon>
-                        <span>Sáng (Light)</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        data-testid="theme-dark"
-                        [attr.aria-pressed]="preferences().theme === 'dark'"
-                        (click)="updatePreference('theme', 'dark')"
-                        class="flex items-center justify-center gap-2 p-3 rounded-xl border text-xs font-medium transition-all cursor-pointer"
-                        [ngClass]="{
-                          'border-[#246B4A] bg-emerald-50/50 text-[#246B4A] font-bold ring-1 ring-[#246B4A]': preferences().theme === 'dark',
-                          'border-[#EAE8E7] bg-white text-[#1B1C1C] hover:border-neutral-400': preferences().theme !== 'dark'
-                        }"
-                      >
-                        <lucide-icon name="moon" [size]="14"></lucide-icon>
-                        <span>Tối (Dark)</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        data-testid="theme-system"
-                        [attr.aria-pressed]="preferences().theme === 'system'"
-                        (click)="updatePreference('theme', 'system')"
-                        class="flex items-center justify-center gap-2 p-3 rounded-xl border text-xs font-medium transition-all cursor-pointer"
-                        [ngClass]="{
-                          'border-[#246B4A] bg-emerald-50/50 text-[#246B4A] font-bold ring-1 ring-[#246B4A]': preferences().theme === 'system',
-                          'border-[#EAE8E7] bg-white text-[#1B1C1C] hover:border-neutral-400': preferences().theme !== 'system'
-                        }"
-                      >
-                        <lucide-icon name="monitor" [size]="14"></lucide-icon>
-                        <span>Hệ thống</span>
-                      </button>
-                    </div>
-                  </div>
                 </div>
               </section>
 
@@ -437,7 +379,7 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div class="space-y-1.5 min-w-0">
                     <div class="flex items-center flex-wrap gap-2">
-                      <span class="text-[11px] font-mono uppercase tracking-widest text-[var(--primary)] font-semibold">
+                      <span class="ff-eyebrow text-[var(--primary)]">
                         Gói Dịch Vụ Hiện Tại
                       </span>
                       <span
@@ -456,6 +398,14 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                         ></lucide-icon>
                         <span>Gói {{ userTier() }}</span>
                       </span>
+                      @if (billingConfig()?.release_mode === 'FREE_BETA') {
+                        <span
+                          data-testid="settings-free-beta-pill"
+                          class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-[var(--warning-soft)] text-[var(--warning)] border border-[var(--warning)]/25"
+                        >
+                          Free Beta
+                        </span>
+                      }
                     </div>
 
                     <h2 class="text-xl sm:text-2xl font-serif font-bold text-[var(--on-surface)] tracking-tight">
@@ -473,7 +423,7 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                     @if (isPremiumUser() && formattedPremiumExpiry(); as expiryLabel) {
                       <div
                         data-testid="settings-premium-expires-at"
-                        class="text-xs font-mono text-[var(--primary)] font-semibold pt-1"
+                        class="text-xs ff-tabular text-[var(--primary)] font-semibold pt-1"
                       >
                         <span>Hạn gói Premium ({{ userTimezone() }}): </span>
                         <strong>{{ expiryLabel }}</strong>
@@ -485,7 +435,7 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                     type="button"
                     data-testid="settings-upgrade-btn"
                     (click)="onUpgradePlan()"
-                    class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full text-xs font-semibold bg-[var(--primary)] hover:bg-[var(--primary-container)] text-[var(--on-primary)] transition-colors shadow-2xs cursor-pointer self-start sm:self-auto shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+                    class="inline-flex min-h-10 items-center justify-center gap-2 px-5 py-2.5 rounded-full text-xs font-semibold bg-[var(--primary)] hover:bg-[var(--primary-container)] text-[var(--on-primary)] transition-colors shadow-2xs cursor-pointer self-start sm:self-auto shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
                   >
                     <lucide-icon name="sparkles" [size]="13" class="text-[var(--on-primary-container)]" aria-hidden="true"></lucide-icon>
                     <span>{{ isPremiumUser() ? 'Gia hạn gói Premium' : 'Nâng cấp gói PRO / PREMIUM' }}</span>
@@ -493,28 +443,28 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                 </div>
               </section>
 
-              <section class="bg-white rounded-2xl border border-[#EAE8E7] p-6 sm:p-8 shadow-xs space-y-6">
+              <section class="bg-[var(--surface-container-lowest)] rounded-2xl border border-[var(--outline-variant)] p-6 sm:p-8 shadow-xs space-y-6">
                 <!-- Header with Tier Badge and Refresh Button -->
-                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#EAE8E7] pb-4">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[var(--outline-variant)] pb-4">
                   <div>
                     <div class="flex items-center gap-2.5">
-                      <span class="text-[11px] font-mono uppercase tracking-widest text-[#246B4A] font-semibold">
-                        Tài Nguyên & Định Mức
+                      <span class="ff-eyebrow text-[var(--primary)]">
+                        Tài Nguyên &amp; Định Mức
                       </span>
                       <span
                         class="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold tracking-wide uppercase border"
                         [ngClass]="{
-                          'bg-emerald-50 text-[#246B4A] border-emerald-200': userTier() === 'PRO' || userTier() === 'PREMIUM',
-                          'bg-neutral-100 text-[#555555] border-neutral-200': userTier() !== 'PRO' && userTier() !== 'PREMIUM'
+                          'bg-[var(--primary-soft)] text-[var(--primary)] border-[var(--primary)]/30': userTier() === 'PRO' || userTier() === 'PREMIUM',
+                          'bg-[var(--surface-container-low)] text-[var(--on-surface-variant)] border-[var(--outline-variant)]': userTier() !== 'PRO' && userTier() !== 'PREMIUM'
                         }"
                       >
                         Gói {{ userTier() }}
                       </span>
                     </div>
-                    <h2 class="text-xl sm:text-2xl font-serif font-bold text-[#1B1C1C] tracking-tight mt-1">
+                    <h2 class="text-xl sm:text-2xl font-serif font-bold text-[var(--on-surface)] tracking-tight mt-1">
                       Hạn Ngạch Trí Tuệ Nhân Tạo (AI Credits)
                     </h2>
-                    <p class="text-xs sm:text-sm text-[#656464] mt-1">
+                    <p class="text-xs sm:text-sm text-[var(--on-surface-variant)] mt-1">
                       Bảo toàn hạn ngạch 2 pha (Reserve/Commit) đảm bảo tác vụ phân rã lộ trình và gợi ý học tập luôn minh bạch.
                     </p>
                   </div>
@@ -523,10 +473,10 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                     type="button"
                     (click)="reloadQuota()"
                     [disabled]="quotaLoading()"
-                    class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-mono font-medium border border-[#EAE8E7] bg-[#FBF9F8] hover:bg-neutral-100 text-[#1B1C1C] transition-colors self-start sm:self-auto cursor-pointer disabled:opacity-50"
+                    class="inline-flex min-h-9 items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-mono font-medium border border-[var(--outline-variant)] bg-[var(--surface-container-low)] hover:border-[var(--primary)] text-[var(--on-surface)] transition-colors self-start sm:self-auto cursor-pointer disabled:opacity-50"
                     title="Làm mới số liệu hạn ngạch"
                   >
-                    <lucide-icon name="refresh-cw" [size]="13"></lucide-icon>
+                    <lucide-icon name="refresh-cw" [size]="13" aria-hidden="true"></lucide-icon>
                     <span>Cập nhật</span>
                   </button>
                 </div>
@@ -537,9 +487,12 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                     data-testid="quota-loading-state"
                     role="status"
                     aria-live="polite"
-                    class="p-6 rounded-xl border border-[#EAE8E7] bg-[#FBF9F8] flex items-center gap-3 text-xs font-mono text-[#656464]"
+                    class="p-6 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] flex items-center gap-3 text-xs font-mono text-[var(--on-surface-variant)]"
                   >
-                    <div class="w-4 h-4 border-2 border-[#246B4A]/30 border-t-[#246B4A] rounded-full animate-spin shrink-0"></div>
+                    <div
+                      class="w-4 h-4 border-2 border-[var(--outline-variant)] border-t-[var(--primary)] rounded-full animate-spin shrink-0"
+                      aria-hidden="true"
+                    ></div>
                     <span>Đang tải thông tin hạn ngạch AI...</span>
                   </div>
                 } @else if (quotaError(); as errMsg) {
@@ -547,22 +500,22 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                   <div
                     data-testid="quota-error-state"
                     role="alert"
-                    class="p-5 rounded-xl border border-rose-200 bg-rose-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                    class="p-5 rounded-xl border border-[var(--error)]/40 bg-[var(--error-soft)] flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                   >
                     <div class="flex items-start gap-3">
-                      <lucide-icon name="alert-triangle" [size]="18" class="text-[#BA1A1A] shrink-0 mt-0.5"></lucide-icon>
+                      <lucide-icon name="alert-triangle" [size]="18" class="text-[var(--error)] shrink-0 mt-0.5" aria-hidden="true"></lucide-icon>
                       <div class="space-y-1">
-                        <p class="text-sm font-semibold text-[#1B1C1C]">Không tải được hạn ngạch AI</p>
-                        <p class="text-xs text-[#656464]">{{ errMsg }}</p>
+                        <p class="text-sm font-semibold text-[var(--on-surface)]">Không tải được hạn ngạch AI</p>
+                        <p class="text-xs text-[var(--on-surface-variant)]">{{ errMsg }}</p>
                       </div>
                     </div>
                     <button
                       type="button"
                       data-testid="quota-retry-btn"
                       (click)="reloadQuota()"
-                      class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold text-white bg-[#246B4A] hover:bg-[#1B5338] transition-colors cursor-pointer shrink-0 self-start sm:self-auto"
+                      class="inline-flex min-h-9 items-center justify-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold text-[var(--on-primary)] bg-[var(--primary)] hover:bg-[var(--primary-container)] transition-colors cursor-pointer shrink-0 self-start sm:self-auto"
                     >
-                      <lucide-icon name="refresh-cw" [size]="13"></lucide-icon>
+                      <lucide-icon name="refresh-cw" [size]="13" aria-hidden="true"></lucide-icon>
                       <span>Thử lại</span>
                     </button>
                   </div>
@@ -571,17 +524,17 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                   <div data-testid="quota-success-state" class="space-y-6">
                     <!-- Progress Bar -->
                     <div class="space-y-2">
-                      <div class="flex justify-between items-center text-xs font-mono">
-                        <span class="text-[#656464]">
+                      <div class="flex justify-between items-center text-xs ff-tabular">
+                        <span class="text-[var(--on-surface-variant)]">
                           Tiến độ sử dụng chu kỳ hiện tại ({{ q.used_calls }} / {{ q.monthly_limit }} lượt)
                         </span>
-                        <span class="font-bold text-[#1B1C1C]">
+                        <span class="font-bold text-[var(--on-surface)]">
                           {{ quotaUsagePercent() | number: '1.0-0' }}% đã sử dụng
                         </span>
                       </div>
-                      <div class="w-full h-3 rounded-full bg-neutral-100 border border-[#EAE8E7] overflow-hidden p-0.5">
+                      <div class="w-full h-3 rounded-full bg-[var(--surface-container-low)] border border-[var(--outline-variant)] overflow-hidden p-0.5">
                         <div
-                          class="h-full rounded-full bg-[#246B4A] transition-all duration-500"
+                          class="h-full rounded-full bg-[var(--primary)] transition-all duration-500"
                           [style.width.%]="quotaUsagePercent()"
                         ></div>
                       </div>
@@ -589,49 +542,49 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
 
                     <!-- 4-Box Telemetry Grid -->
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                      <div class="p-4 rounded-xl border border-[#EAE8E7] bg-[#FBF9F8] space-y-1">
-                        <span class="text-[10px] font-mono font-semibold uppercase tracking-wider text-[#656464] block">Đã cam kết</span>
-                        <div class="text-2xl font-bold font-serif text-[#1B1C1C]" data-testid="quota-used-calls">
+                      <div class="p-4 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] space-y-1">
+                        <span class="text-[10px] font-mono font-semibold uppercase tracking-wider text-[var(--on-surface-variant)] block">Đã cam kết</span>
+                        <div class="text-2xl font-bold ff-tabular text-[var(--on-surface)]" data-testid="quota-used-calls">
                           {{ q.used_calls }}
                         </div>
-                        <span class="text-[11px] text-[#656464] block font-mono">/ {{ q.monthly_limit }} lượt gọi AI</span>
+                        <span class="text-[11px] text-[var(--on-surface-variant)] block font-mono">/ {{ q.monthly_limit }} lượt gọi AI</span>
                       </div>
 
-                      <div class="p-4 rounded-xl border border-[#EAE8E7] bg-[#FBF9F8] space-y-1">
-                        <span class="text-[10px] font-mono font-semibold uppercase tracking-wider text-[#656464] block">Đang giữ chỗ</span>
-                        <div class="text-2xl font-bold font-serif text-amber-600" data-testid="quota-reserved-calls">
+                      <div class="p-4 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] space-y-1">
+                        <span class="text-[10px] font-mono font-semibold uppercase tracking-wider text-[var(--on-surface-variant)] block">Đang giữ chỗ</span>
+                        <div class="text-2xl font-bold ff-tabular text-[var(--warning)]" data-testid="quota-reserved-calls">
                           {{ q.reserved_calls }}
                         </div>
-                        <span class="text-[11px] text-[#656464] block font-mono">đang xử lý</span>
+                        <span class="text-[11px] text-[var(--on-surface-variant)] block font-mono">đang xử lý</span>
                       </div>
 
-                      <div class="p-4 rounded-xl border border-[#EAE8E7] bg-[#FBF9F8] space-y-1">
-                        <span class="text-[10px] font-mono font-semibold uppercase tracking-wider text-[#656464] block">Còn khả dụng</span>
-                        <div class="text-2xl font-bold font-serif text-[#246B4A]" data-testid="quota-remaining-calls">
+                      <div class="p-4 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] space-y-1">
+                        <span class="text-[10px] font-mono font-semibold uppercase tracking-wider text-[var(--on-surface-variant)] block">Còn khả dụng</span>
+                        <div class="text-2xl font-bold ff-tabular text-[var(--primary)]" data-testid="quota-remaining-calls">
                           {{ q.remaining_calls }}
                         </div>
-                        <span class="text-[11px] text-[#656464] block font-mono">lượt khả dụng</span>
+                        <span class="text-[11px] text-[var(--on-surface-variant)] block font-mono">lượt khả dụng</span>
                       </div>
 
-                      <div class="p-4 rounded-xl border border-[#EAE8E7] bg-[#FBF9F8] space-y-1">
-                        <span class="text-[10px] font-mono font-semibold uppercase tracking-wider text-[#656464] block">Tokens tiêu thụ</span>
-                        <div class="text-2xl font-bold font-serif text-[#1B1C1C]" data-testid="quota-tokens-consumed">
+                      <div class="p-4 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] space-y-1">
+                        <span class="text-[10px] font-mono font-semibold uppercase tracking-wider text-[var(--on-surface-variant)] block">Tokens tiêu thụ</span>
+                        <div class="text-2xl font-bold ff-tabular text-[var(--on-surface)]" data-testid="quota-tokens-consumed">
                           {{ q.tokens_consumed | number }}
                         </div>
-                        <span class="text-[11px] text-[#656464] block font-mono">LLM tokens</span>
+                        <span class="text-[11px] text-[var(--on-surface-variant)] block font-mono">LLM tokens</span>
                       </div>
                     </div>
 
                     <!-- Cycle Details -->
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-[#EAE8E7]">
-                      <div class="text-xs text-[#656464] font-mono space-y-1">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-[var(--outline-variant)]">
+                      <div class="text-xs text-[var(--on-surface-variant)] font-mono space-y-1">
                         <div>
                           <span>Ngày làm mới hạn ngạch chu kỳ: </span>
-                          <strong class="text-[#1B1C1C]" data-testid="quota-cycle-end">
+                          <strong class="text-[var(--on-surface)] ff-tabular" data-testid="quota-cycle-end">
                             {{ q.cycle_end | date: 'dd/MM/yyyy' }}
                           </strong>
                         </div>
-                        <span class="block text-[11px] text-neutral-400">
+                        <span class="block text-[11px] text-[var(--outline)]">
                           Định mức sẽ tự động được phục hồi đầy đủ vào đầu chu kỳ tiếp theo.
                         </span>
                       </div>
@@ -641,20 +594,20 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                   <!-- Empty State -->
                   <div
                     data-testid="quota-empty-state"
-                    class="p-6 rounded-xl border border-dashed border-[#EAE8E7] bg-[#FBF9F8] flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                    class="p-6 rounded-xl border border-dashed border-[var(--outline-variant)] bg-[var(--surface-container-low)] flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                   >
                     <div class="space-y-1">
-                      <p class="text-sm font-semibold text-[#1B1C1C]">Chưa có dữ liệu hạn ngạch AI</p>
-                      <p class="text-xs text-[#656464]">
+                      <p class="text-sm font-semibold text-[var(--on-surface)]">Chưa có dữ liệu hạn ngạch AI</p>
+                      <p class="text-xs text-[var(--on-surface-variant)]">
                         Hệ thống chưa ghi nhận thông tin hạn ngạch cho chu kỳ hiện tại.
                       </p>
                     </div>
                     <button
                       type="button"
                       (click)="reloadQuota()"
-                      class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold border border-[#EAE8E7] bg-white hover:bg-neutral-100 text-[#1B1C1C] transition-colors cursor-pointer self-start sm:self-auto"
+                      class="inline-flex min-h-9 items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] hover:border-[var(--primary)] text-[var(--on-surface)] transition-colors cursor-pointer self-start sm:self-auto"
                     >
-                      <lucide-icon name="refresh-cw" [size]="13"></lucide-icon>
+                      <lucide-icon name="refresh-cw" [size]="13" aria-hidden="true"></lucide-icon>
                       <span>Tải lại</span>
                     </button>
                   </div>
@@ -673,7 +626,7 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                       Lịch Sử Thanh Toán
                     </h2>
                     <p class="text-xs sm:text-sm text-[var(--on-surface-variant)] mt-1">
-                      Theo dõi toàn bộ giao dịch nâng cấp Premium qua VietQR, MoMo và VNPay. Thời gian hiển thị theo múi giờ {{ userTimezone() }}.
+                      Theo dõi toàn bộ giao dịch nâng cấp Premium qua VietQR (PayOS). Thời gian hiển thị theo múi giờ {{ userTimezone() }}.
                     </p>
                   </div>
 
@@ -682,7 +635,7 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                     data-testid="settings-billing-refresh-btn"
                     [disabled]="transactionsLoading()"
                     (click)="loadBillingTransactions()"
-                    class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-mono font-medium border border-[var(--outline-variant)] bg-[var(--surface-container-low)] hover:border-[var(--primary)] text-[var(--on-surface)] transition-colors self-start sm:self-auto cursor-pointer disabled:opacity-50"
+                    class="inline-flex min-h-9 items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-mono font-medium border border-[var(--outline-variant)] bg-[var(--surface-container-low)] hover:border-[var(--primary)] text-[var(--on-surface)] transition-colors self-start sm:self-auto cursor-pointer disabled:opacity-50"
                   >
                     <lucide-icon name="refresh-cw" [size]="13" aria-hidden="true"></lucide-icon>
                     <span>Làm mới</span>
@@ -696,14 +649,17 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                     data-testid="settings-billing-loading"
                     class="p-5 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] flex items-center gap-3 text-xs text-[var(--on-surface-variant)]"
                   >
-                    <span class="w-4 h-4 border-2 border-[var(--outline-variant)] border-t-[var(--primary)] rounded-full animate-spin shrink-0"></span>
+                    <span
+                      class="w-4 h-4 border-2 border-[var(--outline-variant)] border-t-[var(--primary)] rounded-full animate-spin shrink-0"
+                      aria-hidden="true"
+                    ></span>
                     <span>Đang tải lịch sử giao dịch...</span>
                   </div>
                 } @else if (transactionsError(); as txErr) {
                   <div
                     role="alert"
                     data-testid="settings-billing-error"
-                    class="p-4 rounded-xl border border-[var(--error)] bg-[var(--error-soft)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+                    class="p-4 rounded-xl border border-[var(--error)]/40 bg-[var(--error-soft)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
                   >
                     <div class="flex items-start gap-2">
                       <lucide-icon name="alert-triangle" [size]="16" class="text-[var(--error)] shrink-0 mt-0.5" aria-hidden="true"></lucide-icon>
@@ -729,73 +685,119 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                     </p>
                   </div>
                 } @else {
-                  <div class="overflow-x-auto rounded-xl border border-[var(--outline-variant)]">
-                    <table class="w-full text-left border-collapse min-w-[640px] text-xs">
-                      <thead>
-                        <tr class="bg-[var(--surface-container-low)] border-b border-[var(--outline-variant)] text-[var(--on-surface-variant)] uppercase font-mono text-[11px]">
-                          <th class="py-3 px-4">Mã giao dịch</th>
-                          <th class="py-3 px-4">Gói dịch vụ</th>
-                          <th class="py-3 px-4">Phương thức</th>
-                          <th class="py-3 px-4">Số tiền</th>
-                          <th class="py-3 px-4">Trạng thái</th>
-                          <th class="py-3 px-4">Ngày tạo</th>
-                          <th class="py-3 px-4 text-right">Thao tác</th>
-                        </tr>
-                      </thead>
-                      <tbody class="divide-y divide-[var(--outline-variant)]/60">
-                        @for (tx of billingTransactions(); track tx.id) {
-                          <tr [attr.data-testid]="'settings-tx-row-' + tx.id" class="bg-[var(--surface-container-lowest)]">
-                            <td class="py-3 px-4 font-mono font-semibold text-[var(--on-surface)]">
+                  <!-- Unified Responsive Card (< md) to Table Row (>= md) Layout (no duplicate testids) -->
+                  <div class="rounded-xl border border-[var(--outline-variant)] overflow-hidden">
+                    <!-- Desktop Table Header -->
+                    <div
+                      aria-hidden="true"
+                      class="hidden md:grid md:grid-cols-[minmax(0,1.4fr)_minmax(0,1.15fr)_minmax(0,0.85fr)_minmax(0,0.9fr)_minmax(0,1.1fr)_minmax(0,1.15fr)_minmax(0,1.55fr)] items-center gap-3 px-4 py-3 bg-[var(--surface-container-low)] border-b border-[var(--outline-variant)] text-[var(--on-surface-variant)] uppercase font-mono text-[11px] font-semibold"
+                    >
+                      <span>Mã giao dịch</span>
+                      <span>Gói dịch vụ</span>
+                      <span>Phương thức</span>
+                      <span>Số tiền</span>
+                      <span>Trạng thái</span>
+                      <span>Ngày tạo</span>
+                      <span class="text-right">Thao tác</span>
+                    </div>
+
+                    <!-- Transaction Rows / Cards -->
+                    <div class="divide-y divide-[var(--outline-variant)]/70">
+                      @for (tx of billingTransactions(); track tx.id) {
+                        @let pendingExpired = isPendingExpired(tx);
+                        <article
+                          [attr.data-testid]="'settings-tx-row-' + tx.id"
+                          class="bg-[var(--surface-container-lowest)] p-4 md:py-3.5 md:px-4 flex flex-col gap-3 md:grid md:grid-cols-[minmax(0,1.4fr)_minmax(0,1.15fr)_minmax(0,0.85fr)_minmax(0,0.9fr)_minmax(0,1.1fr)_minmax(0,1.15fr)_minmax(0,1.55fr)] md:items-center md:gap-3 text-xs"
+                        >
+                          <!-- Transaction Ref -->
+                          <div class="flex items-center justify-between gap-2 md:block min-w-0">
+                            <span class="md:hidden text-[11px] text-[var(--on-surface-variant)]">Mã giao dịch</span>
+                            <code class="ff-tabular font-semibold text-[var(--on-surface)] break-all">
                               {{ tx.transaction_ref }}
-                            </td>
-                            <td class="py-3 px-4 text-[var(--on-surface)]">
+                            </code>
+                          </div>
+
+                          <!-- Plan -->
+                          <div class="flex items-center justify-between gap-2 md:block min-w-0">
+                            <span class="md:hidden text-[11px] text-[var(--on-surface-variant)]">Gói dịch vụ</span>
+                            <span class="text-[var(--on-surface)] font-medium md:font-normal">
                               {{ billingPlanLabel(tx.plan_code) }}
-                            </td>
-                            <td class="py-3 px-4 text-[var(--on-surface-variant)]">
+                            </span>
+                          </div>
+
+                          <!-- Method -->
+                          <div class="flex items-center justify-between gap-2 md:block min-w-0">
+                            <span class="md:hidden text-[11px] text-[var(--on-surface-variant)]">Phương thức</span>
+                            <span class="text-[var(--on-surface-variant)]">
                               {{ billingMethodLabel(tx.payment_method) }}
-                            </td>
-                            <td class="py-3 px-4 font-mono font-semibold text-[var(--on-surface)]">
-                              {{ tx.amount_vnd | number }}đ
-                            </td>
-                            <td class="py-3 px-4">
+                            </span>
+                          </div>
+
+                          <!-- Amount -->
+                          <div class="flex items-center justify-between gap-2 md:block min-w-0">
+                            <span class="md:hidden text-[11px] text-[var(--on-surface-variant)]">Số tiền</span>
+                            <strong class="ff-tabular font-semibold text-[var(--on-surface)]">
+                              {{ formatVnd(tx.amount_vnd) }}
+                            </strong>
+                          </div>
+
+                          <!-- Status -->
+                          <div class="flex items-center justify-between gap-2 md:block min-w-0">
+                            <span class="md:hidden text-[11px] text-[var(--on-surface-variant)]">Trạng thái</span>
+                            <div class="flex flex-wrap items-center gap-1.5">
                               <p-tag
                                 [value]="txStatusLabel(tx.status)"
                                 [severity]="txStatusSeverity(tx.status)"
                                 [icon]="txStatusIcon(tx.status)"
                               />
-                            </td>
-                            <td class="py-3 px-4 font-mono text-[var(--on-surface-variant)]">
-                              {{ formatDateInUserTimezone(tx.created_at) }}
-                            </td>
-                            <td class="py-3 px-4 text-right">
-                              @if (tx.status === 'PENDING') {
-                                <div class="inline-flex items-center justify-end gap-2">
-                                  <a
-                                    routerLink="/checkout"
-                                    [queryParams]="{ tx: tx.id }"
-                                    [attr.data-testid]="'settings-resume-tx-' + tx.id"
-                                    class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[11px] font-semibold bg-[var(--primary)] text-[var(--on-primary)] hover:bg-[var(--primary-container)] no-underline whitespace-nowrap"
-                                  >
-                                    <span>Tiếp tục thanh toán</span>
-                                  </a>
-                                  <button
-                                    type="button"
-                                    [attr.data-testid]="'settings-cancel-tx-' + tx.id"
-                                    [disabled]="cancellingTxId() === tx.id"
-                                    (click)="onCancelPendingTransaction(tx)"
-                                    class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[11px] font-semibold border border-[var(--error)] text-[var(--error)] bg-transparent hover:bg-[var(--error-soft)] cursor-pointer disabled:opacity-50 whitespace-nowrap"
-                                  >
-                                    <span>{{ cancellingTxId() === tx.id ? 'Đang hủy...' : 'Hủy đơn' }}</span>
-                                  </button>
-                                </div>
-                              } @else {
-                                <span class="text-[var(--on-surface-variant)]">—</span>
+                              @if (pendingExpired) {
+                                <span
+                                  [attr.data-testid]="'settings-tx-expired-badge-' + tx.id"
+                                  class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[var(--error-soft)] text-[var(--error)]"
+                                >
+                                  Đã quá hạn
+                                </span>
                               }
-                            </td>
-                          </tr>
-                        }
-                      </tbody>
-                    </table>
+                            </div>
+                          </div>
+
+                          <!-- Created At -->
+                          <div class="flex items-center justify-between gap-2 md:block min-w-0">
+                            <span class="md:hidden text-[11px] text-[var(--on-surface-variant)]">Ngày tạo</span>
+                            <span class="ff-tabular text-[var(--on-surface-variant)]">
+                              {{ formatDateInUserTimezone(tx.created_at) }}
+                            </span>
+                          </div>
+
+                          <!-- Actions -->
+                          <div class="pt-1 border-t border-[var(--outline-variant)]/50 md:border-t-0 md:pt-0 md:text-right">
+                            @if (tx.status === 'PENDING') {
+                              <div class="flex flex-wrap sm:flex-nowrap items-center md:justify-end gap-2">
+                                <a
+                                  routerLink="/checkout"
+                                  [queryParams]="{ tx: tx.id }"
+                                  [attr.data-testid]="'settings-resume-tx-' + tx.id"
+                                  class="flex-1 md:flex-initial min-h-10 md:min-h-8 inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-full text-[11px] font-semibold bg-[var(--primary)] text-[var(--on-primary)] hover:bg-[var(--primary-container)] transition-colors no-underline whitespace-nowrap"
+                                >
+                                  <span>Tiếp tục thanh toán</span>
+                                </a>
+                                <button
+                                  type="button"
+                                  [attr.data-testid]="'settings-cancel-tx-' + tx.id"
+                                  [disabled]="cancellingTxId() === tx.id"
+                                  (click)="onCancelPendingTransaction(tx)"
+                                  class="flex-1 md:flex-initial min-h-10 md:min-h-8 inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-full text-[11px] font-semibold border border-[var(--error)] text-[var(--error)] bg-transparent hover:bg-[var(--error-soft)] transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                                >
+                                  <span>{{ cancellingTxId() === tx.id ? 'Đang hủy...' : 'Hủy đơn' }}</span>
+                                </button>
+                              </div>
+                            } @else {
+                              <span class="hidden md:inline text-[var(--on-surface-variant)]">—</span>
+                            }
+                          </div>
+                        </article>
+                      }
+                    </div>
                   </div>
                 }
               </section>
@@ -1358,6 +1360,7 @@ export class SettingsPageComponent implements OnInit, OnDestroy {
   private readonly appToast = inject(AppToastService);
   private readonly confirmationService = inject(ConfirmationService, { optional: true });
 
+  readonly formatVnd = formatVnd;
   readonly preferences = this.settingsService.preferences;
   readonly quota = this.settingsService.quota;
   readonly quotaLoading = this.settingsService.quotaLoading;
@@ -1734,14 +1737,18 @@ export class SettingsPageComponent implements OnInit, OnDestroy {
     return planCode === 'PREMIUM_YEARLY' ? 'Premium Hàng Năm' : 'Premium Hàng Tháng';
   }
 
+  isPendingExpired(tx: PaymentTransactionDTO): boolean {
+    if ((tx.status || '').toUpperCase() !== 'PENDING' || !tx.expires_at) {
+      return false;
+    }
+    const expiresMs = Date.parse(tx.expires_at);
+    return !Number.isNaN(expiresMs) && expiresMs <= Date.now();
+  }
+
   billingMethodLabel(method: BillingPaymentMethod): string {
     switch (method) {
       case 'VIETQR':
-        return 'VietQR';
-      case 'MOMO':
-        return 'Ví MoMo';
-      case 'VNPAY':
-        return 'VNPay';
+        return 'VietQR (PayOS)';
     }
   }
 

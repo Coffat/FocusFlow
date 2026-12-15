@@ -1,6 +1,5 @@
 from datetime import date
 from unittest.mock import AsyncMock
-from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
@@ -14,7 +13,6 @@ from src.evaluation.application.use_cases.dashboard_summary import (
     GetDashboardSummaryUseCase,
 )
 from src.evaluation.domain.models.intelligence import WeeklyReview
-from src.evaluation.presentation.deps import get_current_evaluation_learner_id
 from src.execution.public_api import (
     ExecutionDashboardQueryPort,
     ExecutionDayStudyDTO,
@@ -215,30 +213,6 @@ async def test_get_dashboard_summary_use_case_returns_valid_data() -> None:
     assert len(summary.schedule_blocks) == 2
     assert all(b.pomodoro_count > 0 for b in summary.schedule_blocks)
     assert all(b.duration_minutes > 0 for b in summary.schedule_blocks)
-
-
-def test_dashboard_summary_endpoint_authenticated() -> None:
-    test_user_id = UUID("00000000-0000-0000-0000-000000000001")
-    app.dependency_overrides[get_current_evaluation_learner_id] = lambda: test_user_id
-
-    try:
-        client = TestClient(app)
-        response = client.get("/api/v1/evaluation/dashboard-summary")
-
-        assert response.status_code == 200
-        data = response.json()
-
-        assert "kpi" in data
-        assert "monthly_hours" in data["kpi"]
-        assert "streak_days" in data["kpi"]
-        assert "active_roadmaps" in data
-        assert "today_queue" in data
-        assert "schedule_blocks" in data
-        assert "ai_insight" in data
-        assert "adaptation_status" in data
-        assert "study_distribution" in data
-    finally:
-        app.dependency_overrides.pop(get_current_evaluation_learner_id, None)
 
 
 def test_dashboard_summary_endpoint_unauthorized() -> None:

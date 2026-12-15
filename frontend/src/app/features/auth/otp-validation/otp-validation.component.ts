@@ -12,8 +12,6 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { parseHttpErrorMessage } from '../../../core/utils/error-parser.util';
 import { AuthService } from '../../../core/services/auth.service';
 import { AppToastService } from '../../../core/services/app-toast.service';
-import { TranslationService } from '../../../core/services/translation.service';
-import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { LoginResponse, MessageResponse } from '../../../models/auth.interface';
 import {
   AuthCardComponent,
@@ -28,7 +26,6 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     RouterLink,
-    TranslatePipe,
     AuthCardComponent,
     AuthHeaderComponent,
     OtpInputComponent,
@@ -40,7 +37,6 @@ import {
 export class OtpValidationComponent implements OnInit {
   readonly authService = inject(AuthService);
   private readonly appToast = inject(AppToastService);
-  readonly translationService = inject(TranslationService);
   readonly router = inject(Router);
   readonly activatedRoute = inject(ActivatedRoute);
   readonly destroyRef = inject(DestroyRef);
@@ -94,13 +90,13 @@ export class OtpValidationComponent implements OnInit {
   verifyOtp() {
     const code = this.currentOtp();
     if (code.length !== 6) {
-      this.errorMessage.set(this.translationService.get('auth.otp.otpRequiredError'));
+      this.errorMessage.set('Vui lòng nhập đủ 6 chữ số mã xác thực OTP.');
       return;
     }
 
     const emailVal = this.email();
     if (!emailVal) {
-      this.errorMessage.set(this.translationService.get('auth.otp.sessionExpiredError'));
+      this.errorMessage.set('Phiên xác thực đã hết hạn. Vui lòng quay lại trang đăng ký.');
       return;
     }
 
@@ -117,7 +113,7 @@ export class OtpValidationComponent implements OnInit {
       .subscribe({
         next: (_response: LoginResponse) => {
           this.isLoading.set(false);
-          this.successMessage.set(this.translationService.get('auth.otp.verifySuccessRedirect'));
+          this.successMessage.set('Xác thực OTP thành công! Đang chuyển hướng vào hệ thống...');
           this.appToast.success('Xác thực thành công', 'Tài khoản của bạn đã sẵn sàng.');
           sessionStorage.removeItem('pending_register_email');
           setTimeout(() => {
@@ -128,7 +124,7 @@ export class OtpValidationComponent implements OnInit {
           this.isLoading.set(false);
           this.errorMessage.set(parseHttpErrorMessage(
             err,
-            this.translationService.get('auth.otp.verificationFailed')
+            'Xác thực thất bại. Vui lòng kiểm tra lại mã OTP.'
           ));
         },
         complete: () => {
@@ -140,7 +136,7 @@ export class OtpValidationComponent implements OnInit {
   resendOtp() {
     const emailVal = this.email();
     if (!emailVal) {
-      this.errorMessage.set(this.translationService.get('auth.otp.sessionExpiredError'));
+      this.errorMessage.set('Phiên xác thực đã hết hạn. Vui lòng quay lại trang đăng ký.');
       return;
     }
 
@@ -159,14 +155,14 @@ export class OtpValidationComponent implements OnInit {
         next: (response: MessageResponse) => {
           this.isLoading.set(false);
           this.successMessage.set(
-            response.message || this.translationService.get('auth.otp.codeSentSuccess')
+            response.message || 'Mã xác thực mới đã được gửi đến email của bạn.'
           );
           this.appToast.info('Đã gửi lại mã OTP', 'Vui lòng kiểm tra email để lấy mã mới.');
         },
         error: (err: HttpErrorResponse) => {
           this.isLoading.set(false);
           this.errorMessage.set(
-            parseHttpErrorMessage(err, this.translationService.get('auth.otp.resendFailedError'))
+            parseHttpErrorMessage(err, 'Không thể gửi lại mã. Vui lòng thử lại sau.')
           );
         },
         complete: () => {
@@ -177,6 +173,6 @@ export class OtpValidationComponent implements OnInit {
 
   onUseBackupKey() {
     this.errorMessage.set('');
-    this.successMessage.set(this.translationService.get('auth.otp.backupKeyNotice'));
+    this.successMessage.set('Tính năng khóa dự phòng đang ở chế độ bảo vệ cục bộ.');
   }
 }

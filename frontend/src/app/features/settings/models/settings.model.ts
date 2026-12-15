@@ -1,7 +1,6 @@
 import type { components } from '../../../core/api/schema';
 
 export interface UserPreferences {
-  theme: 'light' | 'dark' | 'system';
   soundEnabled: boolean;
   defaultPomodoroDuration: number;
   shortBreakDuration: number;

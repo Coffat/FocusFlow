@@ -49,7 +49,6 @@ export class ColorService {
         }
       }
 
-      // Scope light semantic overrides to non-dark mode so `.dark` / `.dark-mode` variables take precedence cleanly.
       const styleId = 'ff-theme-tokens';
       let styleEl = document.getElementById(styleId) as HTMLStyleElement | null;
       if (!styleEl) {
@@ -59,7 +58,7 @@ export class ColorService {
       }
       styleEl.textContent = [
         `:root {\n${paletteLines.join('\n')}\n}`,
-        `:root:not(.dark):not(.dark-mode) {\n${lightLines.join('\n')}\n}`,
+        `:root {\n${lightLines.join('\n')}\n}`,
       ].join('\n');
     } catch (_error) {
       // Stylesheet fallback already defined in styles.scss

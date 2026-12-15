@@ -1,6 +1,6 @@
-<div class="min-h-screen bg-[var(--surface)] text-[var(--on-surface)] py-10 px-4 sm:px-6 lg:px-8">
+<div class="min-h-screen bg-[var(--surface)] text-[var(--on-surface)] py-8 sm:py-12 px-4 sm:px-6 lg:px-8">
   <div class="max-w-xl mx-auto">
-    <section class="p-6 sm:p-8 rounded-2xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] space-y-6">
+    <section class="p-6 sm:p-8 rounded-2xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] shadow-xs space-y-6">
       @switch (state()) {
         @case ('loading') {
           <div
@@ -9,11 +9,14 @@
             data-testid="billing-result-loading"
             class="py-8 flex flex-col items-center text-center gap-3"
           >
-            <span class="w-8 h-8 border-2 border-[var(--outline-variant)] border-t-[var(--primary)] rounded-full animate-spin"></span>
+            <span
+              class="w-8 h-8 border-2 border-[var(--outline-variant)] border-t-[var(--primary)] rounded-full animate-spin"
+              aria-hidden="true"
+            ></span>
             <h1 class="text-xl font-serif font-bold text-[var(--on-surface)]">
               Đang xác minh giao dịch
             </h1>
-            <p class="text-xs sm:text-sm text-[var(--on-surface-variant)]">
+            <p class="text-xs sm:text-sm text-[var(--on-surface-variant)] max-w-md leading-relaxed">
               Hệ thống đang đối chiếu trực tiếp trạng thái giao dịch từ máy chủ FocusFlow...
             </p>
           </div>
@@ -24,55 +27,114 @@
             role="status"
             aria-live="polite"
             data-testid="billing-result-polling"
-            class="py-6 flex flex-col items-center text-center gap-3"
+            class="py-6 flex flex-col items-center text-center gap-4"
           >
-            <span class="w-8 h-8 border-2 border-[var(--outline-variant)] border-t-[var(--primary)] rounded-full animate-spin"></span>
-            <h1 class="text-xl font-serif font-bold text-[var(--on-surface)]">
-              Đang chờ xác nhận từ cổng thanh toán
-            </h1>
-            <p class="text-xs sm:text-sm text-[var(--on-surface-variant)] leading-relaxed">
-              Giao dịch <code class="ff-tabular font-semibold">{{ transactionRef() }}</code> đang được xác nhận từ cổng thanh toán. Vui lòng giữ nguyên trang trong giây lát (tối đa 30 giây)...
-            </p>
+            <span
+              class="w-9 h-9 border-2 border-[var(--outline-variant)] border-t-[var(--primary)] rounded-full animate-spin"
+              aria-hidden="true"
+            ></span>
+            <div class="space-y-1.5">
+              <h1 class="text-xl font-serif font-bold text-[var(--on-surface)]">
+                Đang chờ xác nhận từ cổng thanh toán
+              </h1>
+              <p class="text-xs sm:text-sm text-[var(--on-surface-variant)] leading-relaxed max-w-md">
+                Giao dịch <code class="ff-tabular font-semibold text-[var(--on-surface)]">{{ transactionRef() }}</code> đang được xác nhận từ cổng thanh toán. Vui lòng giữ nguyên trang trong giây lát...
+              </p>
+            </div>
+
+            <!-- 30s Countdown Progress Bar -->
+            <div class="w-full max-w-sm space-y-2 pt-1">
+              <div class="flex items-center justify-between text-xs text-[var(--on-surface-variant)]">
+                <span>Tự động đối soát mỗi 2,5 giây</span>
+                <span class="ff-tabular font-semibold text-[var(--primary)]" data-testid="billing-result-polling-countdown">
+                  Còn {{ pollingRemainingSeconds() }} giây
+                </span>
+              </div>
+              <div
+                role="progressbar"
+                aria-label="Tiến độ chờ xác nhận thanh toán"
+                [attr.aria-valuemin]="0"
+                [attr.aria-valuemax]="pollTimeoutSeconds"
+                [attr.aria-valuenow]="pollTimeoutSeconds - pollingRemainingSeconds()"
+                class="w-full h-2 rounded-full bg-[var(--surface-container-low)] border border-[var(--outline-variant)] overflow-hidden"
+              >
+                <div
+                  class="h-full rounded-full bg-[var(--primary)] transition-all duration-500"
+                  [style.width.%]="pollingProgressPercent()"
+                ></div>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              data-testid="billing-result-check-now-btn"
+              [disabled]="checkingNow()"
+              (click)="checkNow()"
+              class="inline-flex min-h-10 items-center justify-center gap-2 px-5 py-2 rounded-full text-xs font-semibold border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-[var(--on-surface)] hover:border-[var(--primary)] hover:text-[var(--primary)] transition-colors cursor-pointer disabled:opacity-50"
+            >
+              <lucide-icon name="refresh-cw" [size]="14" aria-hidden="true"></lucide-icon>
+              <span>{{ checkingNow() ? 'Đang kiểm tra...' : 'Kiểm tra lại ngay' }}</span>
+            </button>
           </div>
         }
 
         @case ('paid') {
           @if (transaction(); as tx) {
             <div data-testid="billing-result-paid" class="space-y-5">
-              <div class="flex flex-col items-center text-center gap-2">
-                <div class="w-14 h-14 rounded-2xl bg-[var(--primary-soft)] text-[var(--primary)] flex items-center justify-center">
+              <div class="flex flex-col items-center text-center gap-2.5">
+                <div class="w-14 h-14 rounded-2xl bg-[var(--primary-soft)] text-[var(--primary)] flex items-center justify-center border border-[var(--primary)]/20">
                   <lucide-icon name="check-circle-2" [size]="30" aria-hidden="true"></lucide-icon>
                 </div>
                 <p-tag value="PREMIUM ĐÃ KÍCH HOẠT" severity="success" />
                 <h1 class="text-2xl font-serif font-bold text-[var(--on-surface)]">
                   Thanh toán thành công
                 </h1>
-                <p class="text-xs sm:text-sm text-[var(--on-surface-variant)]">
+                <p class="text-xs sm:text-sm text-[var(--on-surface-variant)] leading-relaxed max-w-md">
                   Cảm ơn bạn đã nâng cấp FocusFlow Premium. Quyền lợi và hạn ngạch AI mới đã được cập nhật cho tài khoản.
                 </p>
               </div>
 
-              <div class="p-4 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] space-y-2.5 text-xs sm:text-sm">
-                <div class="flex justify-between gap-2">
+              <div class="p-4 sm:p-5 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] space-y-3 text-xs sm:text-sm">
+                <div class="flex items-center justify-between gap-3">
                   <span class="text-[var(--on-surface-variant)]">Gói dịch vụ</span>
-                  <strong class="text-[var(--on-surface)]">{{ planDisplay() }}</strong>
+                  <strong class="text-[var(--on-surface)] text-right">{{ planDisplay() }}</strong>
                 </div>
-                <div class="flex justify-between gap-2">
+                <div class="flex items-center justify-between gap-3">
                   <span class="text-[var(--on-surface-variant)]">Số tiền</span>
-                  <strong class="text-[var(--primary)] ff-tabular">{{ tx.amount_vnd | number }}đ</strong>
+                  <strong class="text-[var(--primary)] ff-tabular text-base">{{ formatVnd(tx.amount_vnd) }}</strong>
                 </div>
-                <div class="flex justify-between gap-2">
+                <div class="flex items-center justify-between gap-3">
                   <span class="text-[var(--on-surface-variant)]">Phương thức</span>
-                  <span class="text-[var(--on-surface)]">{{ methodDisplay() }}</span>
+                  <span class="text-[var(--on-surface)] text-right">{{ methodDisplay() }}</span>
                 </div>
-                <div class="flex justify-between gap-2">
+                <div class="flex items-center justify-between gap-3">
                   <span class="text-[var(--on-surface-variant)]">Mã đơn hàng</span>
-                  <code class="ff-tabular font-semibold text-[var(--on-surface)]">{{ tx.transaction_ref }}</code>
+                  <div class="inline-flex items-center gap-2 min-w-0">
+                    <code class="ff-tabular font-semibold text-[var(--on-surface)] truncate">{{ tx.transaction_ref }}</code>
+                    <button
+                      type="button"
+                      data-testid="billing-result-copy-ref-btn"
+                      (click)="copyTransactionRef()"
+                      aria-label="Sao chép mã đơn hàng"
+                      class="inline-flex min-h-8 items-center gap-1 px-2.5 py-1 rounded-lg border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] text-[11px] font-medium text-[var(--on-surface)] hover:border-[var(--primary)] hover:text-[var(--primary)] transition-colors cursor-pointer shrink-0"
+                    >
+                      <lucide-icon [name]="copiedRef() ? 'check' : 'copy'" [size]="12" aria-hidden="true"></lucide-icon>
+                      <span>{{ copiedRef() ? 'Đã chép' : 'Sao chép' }}</span>
+                    </button>
+                  </div>
                 </div>
-                @if (tx.paid_at) {
-                  <div class="flex justify-between gap-2">
+                @if (formattedPaidAt(); as paidAtLabel) {
+                  <div class="flex items-center justify-between gap-3">
                     <span class="text-[var(--on-surface-variant)]">Thời điểm xác nhận</span>
-                    <span class="ff-tabular text-[var(--on-surface)]">{{ tx.paid_at | date: 'HH:mm dd/MM/yyyy' }}</span>
+                    <span class="ff-tabular text-[var(--on-surface)]">{{ paidAtLabel }}</span>
+                  </div>
+                }
+                @if (updatedPremiumExpiryLabel(); as expiryLabel) {
+                  <div class="flex items-center justify-between gap-3 pt-2 border-t border-[var(--outline-variant)]">
+                    <span class="text-[var(--on-surface-variant)]">Hạn dùng Premium mới</span>
+                    <strong class="ff-tabular text-[var(--primary)]" data-testid="billing-result-premium-expiry">
+                      {{ expiryLabel }}
+                    </strong>
                   </div>
                 }
               </div>
@@ -80,14 +142,14 @@
               <div class="flex flex-col sm:flex-row gap-3">
                 <a
                   routerLink="/dashboard"
-                  class="flex-1 text-center py-3 px-5 rounded-full text-xs sm:text-sm font-semibold bg-[var(--primary)] text-[var(--on-primary)] hover:bg-[var(--primary-container)] no-underline"
+                  class="flex-1 text-center py-3 px-5 rounded-full text-xs sm:text-sm font-semibold bg-[var(--primary)] text-[var(--on-primary)] hover:bg-[var(--primary-container)] transition-colors no-underline"
                 >
                   Vào Bảng điều khiển
                 </a>
                 <a
                   routerLink="/settings"
-                  [queryParams]="{ tab: 'ai' }"
-                  class="flex-1 text-center py-3 px-5 rounded-full text-xs sm:text-sm font-semibold border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-[var(--on-surface)] no-underline"
+                  [queryParams]="{ tab: 'billing' }"
+                  class="flex-1 text-center py-3 px-5 rounded-full text-xs sm:text-sm font-semibold border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-[var(--on-surface)] hover:border-[var(--primary)] transition-colors no-underline"
                 >
                   Xem Cài đặt &amp; Lịch sử
                 </a>
@@ -110,22 +172,22 @@
               Giao dịch vẫn đang chờ xác nhận
             </h1>
             <p class="text-xs sm:text-sm text-[var(--on-surface-variant)] leading-relaxed">
-              Cổng thanh toán chưa phản hồi IPN cho mã đơn <code class="ff-tabular font-semibold">{{ transactionRef() }}</code>. Nếu bạn đã chuyển khoản/thanh toán thành công, tài khoản sẽ tự động cập nhật ngay khi ngân hàng xác nhận hoặc bạn có thể kiểm tra lại sau ít phút.
+              Cổng thanh toán chưa phản hồi IPN cho mã đơn <code class="ff-tabular font-semibold text-[var(--on-surface)]">{{ transactionRef() }}</code>. Nếu bạn đã chuyển khoản/thanh toán thành công, tài khoản sẽ tự động cập nhật ngay khi ngân hàng xác nhận hoặc bạn có thể kiểm tra lại sau ít phút.
             </p>
             <div class="flex flex-col sm:flex-row gap-3 pt-2">
               <button
                 type="button"
                 data-testid="billing-result-retry-btn"
                 (click)="retryVerify()"
-                class="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-5 rounded-full text-xs font-semibold bg-[var(--primary)] text-[var(--on-primary)] hover:bg-[var(--primary-container)] cursor-pointer"
+                class="flex-1 min-h-10 inline-flex items-center justify-center gap-2 py-2.5 px-5 rounded-full text-xs font-semibold bg-[var(--primary)] text-[var(--on-primary)] hover:bg-[var(--primary-container)] transition-colors cursor-pointer"
               >
                 <lucide-icon name="refresh-cw" [size]="14" aria-hidden="true"></lucide-icon>
                 <span>Kiểm tra lại ngay</span>
               </button>
               <a
                 routerLink="/settings"
-                [queryParams]="{ tab: 'ai' }"
-                class="flex-1 text-center py-2.5 px-5 rounded-full text-xs font-semibold border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-[var(--on-surface)] no-underline"
+                [queryParams]="{ tab: 'billing' }"
+                class="flex-1 min-h-10 inline-flex items-center justify-center py-2.5 px-5 rounded-full text-xs font-semibold border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-[var(--on-surface)] hover:border-[var(--primary)] transition-colors no-underline"
               >
                 Xem lịch sử thanh toán
               </a>
@@ -141,20 +203,20 @@
             <h1 class="text-xl font-serif font-bold text-[var(--on-surface)]">
               Thiếu mã tham chiếu giao dịch
             </h1>
-            <p class="text-xs sm:text-sm text-[var(--on-surface-variant)]">
+            <p class="text-xs sm:text-sm text-[var(--on-surface-variant)] leading-relaxed">
               Liên kết kết quả thanh toán không có mã đơn hàng hợp lệ để xác minh với máy chủ.
             </p>
             <div class="flex flex-col sm:flex-row gap-3 pt-2">
               <a
                 routerLink="/checkout"
-                class="flex-1 text-center py-2.5 px-5 rounded-full text-xs font-semibold bg-[var(--primary)] text-[var(--on-primary)] no-underline"
+                class="flex-1 min-h-10 inline-flex items-center justify-center py-2.5 px-5 rounded-full text-xs font-semibold bg-[var(--primary)] text-[var(--on-primary)] hover:bg-[var(--primary-container)] transition-colors no-underline"
               >
                 Quay lại trang Thanh toán
               </a>
               <a
                 routerLink="/settings"
-                [queryParams]="{ tab: 'ai' }"
-                class="flex-1 text-center py-2.5 px-5 rounded-full text-xs font-semibold border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-[var(--on-surface)] no-underline"
+                [queryParams]="{ tab: 'billing' }"
+                class="flex-1 min-h-10 inline-flex items-center justify-center py-2.5 px-5 rounded-full text-xs font-semibold border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-[var(--on-surface)] hover:border-[var(--primary)] transition-colors no-underline"
               >
                 Về Cài đặt
               </a>
@@ -187,58 +249,101 @@
                   type="button"
                   data-testid="billing-result-retry-btn"
                   (click)="retryVerify()"
-                  class="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-5 rounded-full text-xs font-semibold bg-[var(--primary)] text-[var(--on-primary)] hover:bg-[var(--primary-container)] cursor-pointer"
+                  class="flex-1 min-h-10 inline-flex items-center justify-center gap-2 py-2.5 px-5 rounded-full text-xs font-semibold bg-[var(--primary)] text-[var(--on-primary)] hover:bg-[var(--primary-container)] transition-colors cursor-pointer"
                 >
                   <lucide-icon name="refresh-cw" [size]="14" aria-hidden="true"></lucide-icon>
                   <span>Thử kiểm tra lại</span>
                 </button>
                 <a
                   routerLink="/checkout"
-                  class="flex-1 text-center py-2.5 px-5 rounded-full text-xs font-semibold border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-[var(--on-surface)] no-underline"
+                  [queryParams]="retryCheckoutQueryParams()"
+                  class="flex-1 min-h-10 inline-flex items-center justify-center py-2.5 px-5 rounded-full text-xs font-semibold border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-[var(--on-surface)] hover:border-[var(--primary)] transition-colors no-underline"
                 >
                   Thử thanh toán lại
                 </a>
                 <a
                   routerLink="/settings"
-                  [queryParams]="{ tab: 'ai' }"
-                  class="flex-1 text-center py-2.5 px-5 rounded-full text-xs font-semibold border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-[var(--on-surface)] no-underline"
+                  [queryParams]="{ tab: 'billing' }"
+                  class="flex-1 min-h-10 inline-flex items-center justify-center py-2.5 px-5 rounded-full text-xs font-semibold border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-[var(--on-surface)] hover:border-[var(--primary)] transition-colors no-underline"
                 >
                   Xem lịch sử giao dịch
                 </a>
               </div>
             </div>
           } @else {
-            <div role="alert" data-testid="billing-result-unsuccessful" class="space-y-4 text-center">
-              <div class="w-12 h-12 mx-auto rounded-2xl bg-[var(--error-soft)] text-[var(--error)] flex items-center justify-center">
-                <lucide-icon name="x-circle" [size]="26" aria-hidden="true"></lucide-icon>
+            <div
+              [attr.role]="state() === 'cancelled' ? 'status' : 'alert'"
+              data-testid="billing-result-unsuccessful"
+              class="space-y-5"
+            >
+              <div class="space-y-3 text-center">
+                <div
+                  class="w-12 h-12 mx-auto rounded-2xl flex items-center justify-center"
+                  [class.bg-[var(--surface-container-low)]]="state() === 'cancelled'"
+                  [class.text-[var(--on-surface-variant)]]="state() === 'cancelled'"
+                  [class.border]="state() === 'cancelled'"
+                  [class.border-[var(--outline-variant)]]="state() === 'cancelled'"
+                  [class.bg-[var(--error-soft)]]="state() !== 'cancelled'"
+                  [class.text-[var(--error)]]="state() !== 'cancelled'"
+                >
+                  <lucide-icon
+                    [name]="state() === 'cancelled' ? 'info' : 'x-circle'"
+                    [size]="26"
+                    aria-hidden="true"
+                  ></lucide-icon>
+                </div>
+                <h1 class="text-xl font-serif font-bold text-[var(--on-surface)]">
+                  @if (state() === 'cancelled') {
+                    Giao dịch đã bị hủy
+                  } @else if (state() === 'expired') {
+                    Giao dịch đã hết hạn thanh toán
+                  } @else {
+                    Thanh toán chưa thành công
+                  }
+                </h1>
+                <p class="text-xs sm:text-sm text-[var(--on-surface-variant)] leading-relaxed">
+                  @if (transaction()?.failure_reason; as reason) {
+                    Lý do từ cổng thanh toán: {{ reason }}
+                  } @else {
+                    Giao dịch <code class="ff-tabular font-semibold text-[var(--on-surface)]">{{ transactionRef() }}</code> chưa được hoàn tất. Tài khoản của bạn chưa bị trừ phí nâng cấp.
+                  }
+                </p>
               </div>
-              <h1 class="text-xl font-serif font-bold text-[var(--on-surface)]">
-                @if (state() === 'cancelled') {
-                  Giao dịch đã bị hủy
-                } @else if (state() === 'expired') {
-                  Giao dịch đã hết hạn thanh toán
-                } @else {
-                  Thanh toán chưa thành công
-                }
-              </h1>
-              <p class="text-xs sm:text-sm text-[var(--on-surface-variant)] leading-relaxed">
-                @if (transaction()?.failure_reason; as reason) {
-                  Lý do từ cổng thanh toán: {{ reason }}
-                } @else {
-                  Giao dịch <code class="ff-tabular font-semibold">{{ transactionRef() }}</code> chưa được hoàn tất. Tài khoản của bạn chưa bị trừ phí nâng cấp.
-                }
-              </p>
-              <div class="flex flex-col sm:flex-row gap-3 pt-2">
+
+              @if (transaction(); as tx) {
+                <div class="p-4 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] space-y-2 text-xs">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-[var(--on-surface-variant)]">Mã đơn hàng</span>
+                    <code class="ff-tabular font-semibold text-[var(--on-surface)]">{{ tx.transaction_ref }}</code>
+                  </div>
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-[var(--on-surface-variant)]">Gói dịch vụ</span>
+                    <strong class="text-[var(--on-surface)]">{{ planDisplay() }}</strong>
+                  </div>
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-[var(--on-surface-variant)]">Phương thức</span>
+                    <span class="text-[var(--on-surface)]">{{ methodDisplay() }}</span>
+                  </div>
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-[var(--on-surface-variant)]">Số tiền</span>
+                    <strong class="ff-tabular text-[var(--on-surface)]">{{ formatVnd(tx.amount_vnd) }}</strong>
+                  </div>
+                </div>
+              }
+
+              <div class="flex flex-col sm:flex-row gap-3 pt-1">
                 <a
                   routerLink="/checkout"
-                  class="flex-1 text-center py-2.5 px-5 rounded-full text-xs font-semibold bg-[var(--primary)] text-[var(--on-primary)] hover:bg-[var(--primary-container)] no-underline"
+                  [queryParams]="retryCheckoutQueryParams()"
+                  data-testid="billing-result-recheckout-link"
+                  class="flex-1 min-h-10 inline-flex items-center justify-center py-2.5 px-5 rounded-full text-xs font-semibold bg-[var(--primary)] text-[var(--on-primary)] hover:bg-[var(--primary-container)] transition-colors no-underline"
                 >
                   Thử thanh toán lại
                 </a>
                 <a
                   routerLink="/settings"
-                  [queryParams]="{ tab: 'ai' }"
-                  class="flex-1 text-center py-2.5 px-5 rounded-full text-xs font-semibold border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-[var(--on-surface)] no-underline"
+                  [queryParams]="{ tab: 'billing' }"
+                  class="flex-1 min-h-10 inline-flex items-center justify-center py-2.5 px-5 rounded-full text-xs font-semibold border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-[var(--on-surface)] hover:border-[var(--primary)] transition-colors no-underline"
                 >
                   Xem lịch sử giao dịch
                 </a>

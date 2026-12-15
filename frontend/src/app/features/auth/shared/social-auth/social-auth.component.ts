@@ -40,7 +40,7 @@ import { Component, ChangeDetectionStrategy, input, output } from '@angular/core
     <!-- Hairline Divider -->
     <div class="relative flex items-center justify-center my-6">
       <div class="w-full border-t border-outline-variant"></div>
-      <span class="absolute bg-surface dark:bg-surface-container-lowest px-3 font-sans text-xs uppercase tracking-wider text-secondary">
+      <span class="absolute bg-surface px-3 font-sans text-xs uppercase tracking-wider text-secondary">
         {{ dividerText() }}
       </span>
     </div>
@@ -48,7 +48,7 @@ import { Component, ChangeDetectionStrategy, input, output } from '@angular/core
 })
 export class SocialAuthComponent {
   readonly googleButtonText = input<string>('Google');
-  readonly dividerText = input<string>('or continue with email');
+  readonly dividerText = input<string>('hoặc tiếp tục với email');
   readonly disabled = input<boolean>(false);
 
   readonly googleClick = output<void>();

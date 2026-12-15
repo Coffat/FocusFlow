@@ -16,7 +16,6 @@ import type {
 const PREFERENCES_STORAGE_KEY = 'focusflow_user_preferences';
 
 const DEFAULT_PREFERENCES: UserPreferences = {
-  theme: 'light',
   soundEnabled: true,
   defaultPomodoroDuration: 25,
   shortBreakDuration: 5,

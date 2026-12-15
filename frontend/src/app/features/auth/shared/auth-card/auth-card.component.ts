@@ -18,7 +18,7 @@ import { Component, ChangeDetectionStrategy, input } from '@angular/core';
         </div>
       }
       <div
-        class="w-full bg-white dark:bg-surface-container-lowest rounded-xl border border-neutral-200/80 dark:border-outline-variant/40 p-7 sm:p-11 shadow-[0_4px_24px_rgba(0,0,0,0.03)]"
+        class="w-full bg-white rounded-xl border border-neutral-200/80 p-7 sm:p-11 shadow-[0_4px_24px_rgba(0,0,0,0.03)]"
         [class]="cardClass()"
       >
         <ng-content />

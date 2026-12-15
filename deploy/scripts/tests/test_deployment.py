@@ -40,7 +40,7 @@ class RendererTests(unittest.TestCase):
         self.assertIn('AI_CONFIG_SOURCE="auto"', text)
         self.assertIn('LLM_MODEL="gemini-4-hydrogen-medium"', text)
 
-    def test_google_calendar_multi_payment_and_cloudflare_proxies(self):
+    def test_google_calendar_payos_payment_and_cloudflare_proxies(self):
         values = fixture_settings()
         values.update(
             BILLING_RELEASE_MODE="PAID_ENABLED",
@@ -50,7 +50,8 @@ class RendererTests(unittest.TestCase):
         text, _ = renderer.render(values)
         self.assertNotIn("local_mock", text)
         self.assertIn('CALENDAR_PROVIDER="google"', text)
-        self.assertIn('PAYMENT_PROVIDER="multi"', text)
+        self.assertIn('PAYMENT_PROVIDER="payos"', text)
+        self.assertIn('BILLING_ENABLED_METHODS="vietqr"', text)
         self.assertIn('BILLING_RELEASE_MODE="PAID_ENABLED"', text)
         self.assertIn(
             'GOOGLE_REDIRECT_URI="https://staging.example.invalid/api/v1/account/calendar/google/callback"',
@@ -59,10 +60,43 @@ class RendererTests(unittest.TestCase):
         self.assertIn(
             'CALENDAR_WEBHOOK_BASE_URL="https://staging.example.invalid"', text
         )
+        self.assertIn('APP_PUBLIC_API_URL="https://staging.example.invalid"', text)
         self.assertIn('PAYMENT_WEBHOOK_SECRET="whsec_fixture"', text)
         self.assertIn('PAYOS_CLIENT_ID="payos_fixture"', text)
         self.assertIn("173.245.48.0/20", text)
         self.assertIn("2400:cb00::/32", text)
+
+    def test_app_public_api_url_defaults_and_validation(self):
+        text_default, _ = renderer.render(fixture_settings())
+        self.assertIn(
+            'APP_PUBLIC_API_URL="https://staging.example.invalid"\n', text_default
+        )
+
+        text_explicit, _ = renderer.render(
+            {
+                **fixture_settings(),
+                "APP_PUBLIC_API_URL": "https://api.staging.example.invalid/",
+            }
+        )
+        self.assertIn(
+            'APP_PUBLIC_API_URL="https://api.staging.example.invalid"\n', text_explicit
+        )
+
+        invalid_urls = (
+            "http://staging.example.invalid",
+            "https://localhost:8000",
+            "https://127.0.0.1:8000",
+            "https://staging.example.invalid/api",
+            "https://staging.example.invalid/api/",
+            "https://staging.example.invalid/API/",
+            "https://staging.example.invalid?foo=1",
+        )
+        for bad_url in invalid_urls:
+            with (
+                self.subTest(app_public_api_url=bad_url),
+                self.assertRaises(ValueError),
+            ):
+                renderer.render({**fixture_settings(), "APP_PUBLIC_API_URL": bad_url})
 
     def test_required_google_oauth_and_billing_mode_validation(self):
         for key in ("GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"):

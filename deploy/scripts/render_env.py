@@ -41,13 +41,6 @@ OPTIONAL = (
     "PAYOS_CLIENT_ID",
     "PAYOS_API_KEY",
     "PAYOS_CHECKSUM_KEY",
-    "MOMO_BASE_URL",
-    "MOMO_PARTNER_CODE",
-    "MOMO_ACCESS_KEY",
-    "MOMO_SECRET_KEY",
-    "VNPAY_PAYMENT_URL",
-    "VNPAY_TMN_CODE",
-    "VNPAY_HASH_SECRET",
 )
 BILLING_RELEASE_MODES = frozenset({"FREE_BETA", "PAID_ENABLED"})
 EMBEDDING_PROVIDERS = frozenset({"google_ai_studio", "local", "embeddinggemma"})
@@ -127,13 +120,29 @@ def render(values: dict[str, str]) -> tuple[str, dict[str, str]]:
     billing_release_mode = values.get("BILLING_RELEASE_MODE") or "FREE_BETA"
     if billing_release_mode not in BILLING_RELEASE_MODES:
         raise ValueError("Invalid BILLING_RELEASE_MODE")
+    app_public_api_url = values.get("APP_PUBLIC_API_URL") or ""
+    if app_public_api_url:
+        _validate_https_endpoint(
+            "APP_PUBLIC_API_URL",
+            app_public_api_url,
+            "Staging needs a public HTTPS APP_PUBLIC_API_URL reachable from payment gateways",
+        )
+        if urlsplit(app_public_api_url).path.rstrip("/").lower().endswith("/api"):
+            raise ValueError(
+                "APP_PUBLIC_API_URL must be the public API origin without a trailing /api path"
+            )
+        app_public_api_url = app_public_api_url.rstrip("/")
+    else:
+        app_public_api_url = f"https://{domain}"
     settings = {key: values[key] for key in REQUIRED}
     settings.update({key: values[key] for key in OPTIONAL if values.get(key)})
     settings.update(
         ENVIRONMENT="production",
         DEBUG="false",
         BILLING_RELEASE_MODE=billing_release_mode,
-        PAYMENT_PROVIDER="multi",
+        BILLING_ENABLED_METHODS=values.get("BILLING_ENABLED_METHODS") or "vietqr",
+        PAYMENT_PROVIDER="payos",
+        APP_PUBLIC_API_URL=app_public_api_url,
         CALENDAR_PROVIDER="google",
         GOOGLE_REDIRECT_URI=f"https://{domain}/api/v1/account/calendar/google/callback",
         CALENDAR_WEBHOOK_BASE_URL=f"https://{domain}",

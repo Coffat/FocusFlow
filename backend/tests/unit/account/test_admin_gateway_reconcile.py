@@ -25,9 +25,7 @@ from src.account.domain.exceptions.billing import (
     PaymentAmountMismatchError,
     PaymentGatewayError,
 )
-from src.account.infrastructure.adapters.momo_payment_adapter import MoMoPaymentAdapter
 from src.account.infrastructure.adapters.payos_payment_adapter import PayOSPaymentAdapter
-from src.account.infrastructure.adapters.vnpay_payment_adapter import VNPayPaymentAdapter
 from src.shared_kernel.config import Settings
 
 _KEY = "unit_test_jwt_secret_key_64_chars_long_1234567890abcdef1234567890"
@@ -40,7 +38,7 @@ def _settings() -> Settings:
         environment="production",
         debug=False,
         billing_release_mode="PAID_ENABLED",
-        payment_provider="multi",
+        payment_provider="payos",
         calendar_provider="google",
         calendar_encryption_key="AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
         secret_key=_KEY,
@@ -48,11 +46,6 @@ def _settings() -> Settings:
         payos_client_id="c",
         payos_api_key="k",
         payos_checksum_key="s",
-        momo_partner_code="P",
-        momo_access_key="A",
-        momo_secret_key="S",
-        vnpay_tmn_code="T",
-        vnpay_hash_secret="H" * 20,
     )
 
 
@@ -105,31 +98,6 @@ async def test_payos_query_errors_are_gateway_errors() -> None:
         await PayOSPaymentAdapter(_settings()).query_payment_status(
             transaction_ref="R", provider_order_id=None
         )
-
-
-@pytest.mark.asyncio
-@pytest.mark.parametrize(
-    ("code", "expected"),
-    [(0, "PAID"), (7000, "PENDING"), (1005, "EXPIRED"), (1006, "CANCELLED"), (99, "FAILED")],
-)
-async def test_momo_query_maps_status(code: int, expected: str) -> None:
-    def handler(req: httpx.Request) -> httpx.Response:
-        assert req.url.path == "/v2/gateway/api/query"
-        return httpx.Response(200, json={"resultCode": code, "transId": 777, "amount": 99000})
-
-    async with _client(handler) as client:
-        res = await MoMoPaymentAdapter(_settings(), http_client=client).query_payment_status(
-            transaction_ref="REF", provider_order_id="rid"
-        )
-    assert res.status == expected
-
-
-@pytest.mark.asyncio
-async def test_vnpay_query_is_unsupported() -> None:
-    res = await VNPayPaymentAdapter(_settings()).query_payment_status(
-        transaction_ref="R", provider_order_id=None
-    )
-    assert res.status == "UNSUPPORTED"
 
 
 def _record(status: str = "PENDING", amount: int = 99000) -> PaymentTransactionRecordDTO:

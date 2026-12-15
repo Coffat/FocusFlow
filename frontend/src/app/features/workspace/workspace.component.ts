@@ -158,7 +158,7 @@ import { WorkspaceToolPanelComponent } from './ui/workspace-tool-panel.component
                   [class]="
                     isDarkScene()
                       ? 'bg-amber-500/20 text-amber-200 border-amber-400/40'
-                      : 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/30'
+                      : 'bg-amber-500/15 text-amber-800 border-amber-500/30'
                   "
                 >
                   <lucide-icon name="alert-triangle" [size]="13" aria-hidden="true"></lucide-icon>
@@ -196,7 +196,7 @@ import { WorkspaceToolPanelComponent } from './ui/workspace-tool-panel.component
             <div
               role="status"
               data-testid="session-finalized-banner"
-              class="p-3.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-900 dark:text-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              class="p-3.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-900 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
               [class.bg-emerald-950/75]="isDarkScene()"
               [class.text-emerald-100]="isDarkScene()"
             >
@@ -223,7 +223,7 @@ import { WorkspaceToolPanelComponent } from './ui/workspace-tool-panel.component
             <div
               role="status"
               data-testid="focus-return-banner"
-              class="p-3 rounded-xl border border-amber-500/40 bg-amber-500/15 text-amber-950 dark:text-amber-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+              class="p-3 rounded-xl border border-amber-500/40 bg-amber-500/15 text-amber-950 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
               [class.bg-amber-950/80]="isDarkScene()"
               [class.text-amber-100]="isDarkScene()"
             >
@@ -251,7 +251,7 @@ import { WorkspaceToolPanelComponent } from './ui/workspace-tool-panel.component
             <div
               role="status"
               data-testid="switch-task-warning-banner"
-              class="p-3 rounded-xl border border-amber-500/40 bg-amber-500/15 text-amber-950 dark:text-amber-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+              class="p-3 rounded-xl border border-amber-500/40 bg-amber-500/15 text-amber-950 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
               [class.bg-amber-950/80]="isDarkScene()"
               [class.text-amber-100]="isDarkScene()"
             >
