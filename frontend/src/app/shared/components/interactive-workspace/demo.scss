@@ -1,0 +1,43 @@
+:host { display:block; font-size:14px; line-height:1.5; }
+button, .row {
+  display:flex; align-items:center; justify-content:center; gap:8px;
+}
+button {
+  cursor:pointer; font-weight:600; font-size:14px; padding:10px 16px; border-radius:24px;
+  transition:background-color .2s, box-shadow .2s, transform .2s;
+}
+button:hover:not(:disabled) { background-color:var(--wash); }
+button:active:not(:disabled) { transform:scale(.98); }
+:focus-visible { outline:2px solid var(--green); outline-offset:2px; }
+button:disabled { cursor:not-allowed; opacity:.55; }
+.primary, .primary:hover:not(:disabled) {
+  background:var(--primary-container); color:var(--on-primary); min-height:44px;
+}
+.primary:hover:not(:disabled) { box-shadow:0 5px 14px var(--shadow); transform:translateY(-2px); }
+.scene {
+  display:grid; grid-template-columns:minmax(0, 1.9fr) minmax(330px, 1fr);
+  min-height:530px; animation: arrive .3s ease-out;
+}
+@keyframes arrive { from { transform: translateY(6px); } }
+.canvas { padding:26px; background:var(--base); }
+.detail { padding:32px; display:flex; flex-direction:column; gap:18px; border-left:1px solid var(--line); }
+h3, h4 { font-size:clamp(23px,2.3vw,31px); font-weight:600; letter-spacing:-.025em; line-height:1.2; }
+h4 { font-size:26px; }
+p, small { color:var(--muted-ink); }
+small { font-size:12px; }
+.eyebrow { font-size:11px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--green); }
+.segment { display:flex; background:var(--base); padding:4px; border-radius:24px; border:1px solid var(--line); }
+.segment button { padding:7px 12px; font-size:13px; flex:1; white-space:nowrap; }
+.segment [aria-pressed=true] { background:var(--paper); color:var(--green); box-shadow:0 1px 5px var(--shadow); }
+@media(max-width:1050px) {
+  .scene { grid-template-columns:minmax(0,1fr) 300px; }
+  .canvas,.detail { padding:20px; }
+}
+@media(max-width:900px) {
+  .scene { grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(500px,auto) minmax(440px,auto); }
+  .detail { border-left:none; border-top:1px solid var(--line); gap:14px; }
+}
+@media(max-width:520px) { .canvas,.detail { padding:18px 14px; } }
+@media(prefers-reduced-motion:reduce) {
+  *, *::after, *::before { animation:none !important; transition:none !important; }
+}

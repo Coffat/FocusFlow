@@ -1,0 +1,17 @@
+.canvas { background:radial-gradient(circle at center,var(--wash),var(--base) 68%); }
+.dial {
+  width:min(100%,252px); aspect-ratio:1; position:relative; display:flex; flex-direction:column;
+  justify-content:center; align-items:center; border-radius:50%; background:var(--paper); box-shadow:0 10px 30px var(--shadow);
+}
+.dial strong { font-size:58px; font-weight:500; letter-spacing:-.055em; font-variant-numeric:tabular-nums; }
+svg { position:absolute; width:100%; inset:0; transform:rotate(-90deg); fill:none; stroke-width:7; stroke:var(--line); }
+circle + circle { stroke:var(--green); stroke-linecap:round; transition:stroke-dashoffset 1s linear; }
+label { font-weight:600; }
+textarea,select { width:100%; display:block; border:1px solid var(--line); border-radius:12px; padding:10px; background:var(--base); font-weight:400; margin-top:6px; }
+textarea { resize:vertical; }
+textarea::placeholder { color:var(--muted-ink); }
+.ratings { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.success { border-radius:50%; padding:20px; color:var(--green); background:var(--wash); animation:arrive .4s ease-out; }
+progress { accent-color:var(--green); }
+.primary { padding-inline:26px; }
+@media(max-width:460px) { .segment button { padding:7px; font-size:12px; } }
