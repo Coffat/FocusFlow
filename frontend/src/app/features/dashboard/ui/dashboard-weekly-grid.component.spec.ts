@@ -102,8 +102,9 @@ describe('DashboardWeeklyGridComponent', () => {
 
     const placed = component.positionedForDay(2);
     const byId = new Map(placed.map((p) => [p.block.id, p]));
-    expect(byId.get('a')?.widthPct).toBe(50);
+    expect(byId.get('a')?.leftPct).toBe(0);
     expect(byId.get('b')?.leftPct).toBe(50);
+    expect(byId.get('b')?.widthPct).toBe(50);
     expect(byId.get('c')?.widthPct).toBe(100);
   });
 });
