@@ -1171,9 +1171,7 @@ export class RoadmapService {
           this.scopeApprovalConflict.set(null);
           this.syncProposalState(detail.current_draft_proposal ?? null);
 
-          if (detail.goal?.clarification_context) {
-            this.clarificationContext.set(detail.goal.clarification_context);
-          }
+          this.clarificationContext.set(detail.goal?.clarification_context ?? null);
 
           if (
             (detail.official_schedule && (scheduleView === 'official' || !detail.current_draft_proposal)) ||

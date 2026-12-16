@@ -276,7 +276,17 @@
     }
   } @else {
   @if (detailRouteId()) {
-    <nav role="tablist" aria-label="Chi tiết lộ trình" class="detail-tabs">
+    <ff-milestone-tree [milestones]="roadmapService.milestones()" [(selectedId)]="officialMilestoneId">
+      @if (selectedOfficialMilestone(); as group) {
+        @if (hasOfficialSchedule()) {
+          <button type="button" class="btn-pill-action primary mt-4"
+            (click)="scheduleView.set('official'); roadmapService.setActiveStep(4); planningTabsNav.scrollIntoView({ block: 'start' })">
+            Xem lịch học · {{ group.tasks.length }} nhiệm vụ
+          </button>
+        }
+      }
+    </ff-milestone-tree>
+    <nav #planningTabsNav style="scroll-margin-top: 96px" role="tablist" aria-label="Chi tiết lộ trình" class="detail-tabs">
       @for (tab of planningTabs; track tab.step) {
         <button
           type="button"
@@ -316,7 +326,7 @@
         </div>
       </div>
       @if (selectedDetail()?.goal?.clarification_context || roadmapService.clarificationContext()) {
-        <span class="step-status-badge diagnosed">Đã hiểu mục tiêu</span>
+        <span class="step-status-badge diagnosed">{{ contextSummary().label }}</span>
       }
     </button>
 
@@ -560,6 +570,29 @@
 
         <!-- Goal Overview & AI Diagnostic Clarification (FR-GOAL-002) -->
         @if (selectedDetail(); as detail) {
+          @if (detailRouteId() && !roadmapService.milestones().length) {
+            <section class="roadmap-start" data-testid="goal-overview-card">
+              <div class="goal-node">
+                <span class="material-symbols-outlined" aria-hidden="true">flag</span>
+                <div>
+                  <small>Mục tiêu · {{ getKnowledgeLevelLabel(detail.goal?.prior_knowledge_level) }}</small>
+                  <strong>{{ detail.goal?.title || detail.title }}</strong>
+                </div>
+              </div>
+              <div>
+                <h2>Chưa có cột mốc học tập</h2>
+                @if (!roadmapService.isReadOnlyRoadmap()) {
+                  <p>Thêm cột mốc thủ công hoặc nhờ AI đề xuất để xem sơ đồ lộ trình.</p>
+                  <button type="button" class="btn-pill-action primary mt-3" (click)="roadmapService.setActiveStep(2)">
+                    Thiết lập cột mốc <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+                  </button>
+                }
+              </div>
+            </section>
+            @if (detail.goal?.raw_description && detail.goal?.raw_description !== detail.goal?.title) {
+              <p class="text-sm wrap-anywhere">{{ detail.goal?.raw_description }}</p>
+            }
+          } @else {
           <section class="arch-card" data-testid="goal-overview-card">
             <div class="card-header-flex">
               <div>
@@ -586,6 +619,7 @@
             </div>
           </section>
 
+          }
           <!-- AI Diagnostic Clarification Section -->
           @if (roadmapService.isGeneratingQuestions()) {
             <section class="arch-card text-center py-10" data-testid="clarification-loading-card">
@@ -732,22 +766,29 @@
               <div class="card-header-flex mb-4">
                 <div>
                   <div class="flex items-center gap-2 mb-1">
-                    <span class="step-status-badge approved">Đã hiểu mục tiêu</span>
+                    <span class="step-status-badge approved">{{ contextSummary().label }}</span>
                   </div>
                   <h2 class="card-title text-lg font-semibold font-serif">
                     Tóm tắt bối cảnh học tập
                   </h2>
-                  <p class="card-desc">
-                    Bối cảnh này được tự động dùng để AI xây dựng các cột mốc và xếp lịch học phù hợp hơn với bạn.
-                  </p>
                 </div>
               </div>
 
-              <div class="diagnosed-context-box">
-                <p class="text-sm whitespace-pre-wrap leading-relaxed text-[var(--on-surface)]">
-                  {{ roadmapService.clarificationContext() || detail.goal?.clarification_context }}
-                </p>
-              </div>
+              @if (contextSummary().summary; as summary) {
+                <p class="diagnosed-context-box whitespace-pre-wrap wrap-anywhere">{{ summary }}</p>
+              }
+              @if (contextSummary().answers.length) {
+                <dl class="grid gap-3 sm:grid-cols-2 mt-3">
+                  @for (item of contextSummary().answers; track $index) {
+                    <div class="rounded-xl bg-[var(--surface)] p-4 wrap-anywhere">
+                      <dt class="text-sm text-[var(--on-surface-variant)]">{{ item.question }}</dt>
+                      <dd class="mt-2 text-sm font-semibold whitespace-pre-wrap">{{ item.answer }}</dd>
+                    </div>
+                  }
+                </dl>
+              } @else if (!contextSummary().summary) {
+                <p class="card-desc">Chưa có câu trả lời để hiển thị.</p>
+              }
 
               <footer class="card-action-footer mt-4">
                 <button
