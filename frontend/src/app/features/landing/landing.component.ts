@@ -50,7 +50,7 @@ export interface TestimonialItem {
 export class LandingComponent {
   protected readonly authService = inject(AuthService);
 
-  readonly activeWorkspaceTab = signal<WorkspaceTab>('dag');
+  readonly activeWorkspaceTab = signal<WorkspaceTab>('create');
   readonly activeScenario = signal<ScenarioId>('thesis');
   readonly mobileMenuOpen = signal<boolean>(false);
 

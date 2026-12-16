@@ -331,3 +331,35 @@
   border-bottom: 1px solid var(--detail-border);
   background: var(--detail-panel);
 }
+
+.roadmap-start {
+  display: grid;
+  grid-template-columns: 42% 1fr;
+  align-items: center;
+  overflow: hidden;
+  border: 1px solid var(--outline-variant);
+  border-radius: 18px;
+  background: var(--surface-container-lowest);
+  font-size: 14px;
+
+  > div { padding: 24px; }
+  h2 { font-size: 22px; font-weight: 600; }
+  p { color: var(--on-surface-variant); margin-top: 6px; }
+  .goal-node {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    height: 100%;
+    background: radial-gradient(circle, color-mix(in srgb, var(--primary) 14%, transparent) 1px, transparent 1px) 0 0 / 18px 18px, var(--surface);
+    color: var(--primary);
+    overflow-wrap: anywhere;
+  }
+  .goal-node span { background: var(--primary-container); color: var(--on-primary); padding: 12px; border-radius: 14px; }
+  strong { display: block; font-size: 18px; }
+  @media (max-width: 640px) {
+    grid-template-columns: minmax(0, 1fr);
+    > div { padding: 16px; }
+    .goal-node { justify-content: start; }
+  }
+}

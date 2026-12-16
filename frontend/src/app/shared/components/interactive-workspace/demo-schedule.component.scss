@@ -1,0 +1,34 @@
+.week { border-radius:16px; padding:0 10px 22px 53px; background:var(--paper); border:1px solid var(--line); }
+.days { display:grid; grid-template-columns:repeat(5,1fr); padding:14px 0; text-align:center; font-size:13px; }
+.days button, .gridTime p { display:none; }
+.gridTime { position:relative; height:288px; background:linear-gradient(to right,var(--line) 1px,transparent 1px) 0 0 / 20% 100%; }
+.hour { position:absolute; width:100%; border-top:1px solid var(--line); }
+.hour small { position:absolute; left:-45px; top:-10px; font-variant-numeric:tabular-nums; }
+.free, i { background:color-mix(in srgb,var(--green) 6%,transparent); border-bottom:1px dashed var(--green); }
+.free { position:absolute; width:100%; height:240px; }
+.block, .solid {
+  color:var(--green); background:var(--wash); border:1px solid currentColor; border-left-width:3px;
+}
+.block {
+  position:absolute; width:calc(20% - 6px); margin-left:3px; border-radius:9px; padding:8px;
+  display:flex; flex-direction:column; justify-content:center; gap:5px; font-size:13px; line-height:1.25;
+  transition:transform .45s cubic-bezier(.2,.8,.2,1),background .3s;
+}
+.block span { font-size:11px; font-variant-numeric:tabular-nums; }
+.draft { color:var(--purple); background:color-mix(in srgb, var(--purple) 10%,var(--paper)); border:1.5px dashed currentColor; }
+i { width:14px; height:14px; border-radius:3px; }
+.stats { padding-bottom:16px; border-bottom:1px solid var(--line); }
+.stats b { color:var(--green); font-size:24px; }
+.notice { color:var(--amber); background:var(--warning-soft); padding:16px; border-radius:14px; }
+label { color:var(--ink); }
+input { accent-color:var(--green); width:16px; height:16px; }
+@media(max-width:1100px) { .block { padding:4px; font-size:12px; } .block span { font-size:10px; } }
+@media(max-width:680px) {
+  .days b, .block { display:none; }
+  .days button { display:flex; padding:8px 4px; }
+  .days button[aria-pressed=true] { color:var(--green); background:var(--wash); }
+  .gridTime { background:none; }
+  .gridTime p { display:block; text-align:center; padding-top:90px; }
+  .block.mobile { display:flex; width:calc(100% - 6px); left:0 !important; padding:12px; font-size:14px; }
+  .block span { font-size:12px; }
+}

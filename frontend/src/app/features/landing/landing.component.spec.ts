@@ -57,7 +57,7 @@ describe('LandingComponent', () => {
 
   it('should initialize component with default state', () => {
     expect(component).toBeTruthy();
-    expect(component.activeWorkspaceTab()).toBe('dag');
+    expect(component.activeWorkspaceTab()).toBe('create');
     expect(component.activeScenario()).toBe('thesis');
     expect(component.mobileMenuOpen()).toBe(false);
   });
