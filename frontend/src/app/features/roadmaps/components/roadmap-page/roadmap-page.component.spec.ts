@@ -129,6 +129,38 @@ describe('RoadmapPageComponent (WBS 6.3 3-Step AI Planning & Approval Workspace)
   afterEach(() => {
     httpTesting.verify();
   });
+  it('nối đúng các nhánh cột mốc và đồng bộ lựa chọn với lịch chính thức', () => {
+    const root = mockDetail.milestones![0];
+    const milestones = [
+      root,
+      { ...root, id: 'sql', title: 'SQL', sequence_order: 2, prerequisite_milestone_ids: [root.id] },
+      { ...root, id: 'api', title: 'API', sequence_order: 3, prerequisite_milestone_ids: [root.id] },
+      { ...root, id: 'final', title: 'Dự án', sequence_order: 4, prerequisite_milestone_ids: ['sql', 'api'] },
+    ];
+    component.detailRouteId.set(mockDetail.id);
+    service.milestones.set(milestones);
+    service.selectedRoadmapDetail.set({ ...mockDetail, status: 'ACTIVE', milestones });
+    service.setActiveStep(4);
+    component.scheduleView.set('official');
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelectorAll('ff-milestone-tree path')).toHaveLength(4);
+    el.querySelector<HTMLButtonElement>('[data-testid="milestone-node-final"]')?.click();
+    fixture.detectChanges();
+    expect(component.officialMilestoneId()).toBe('final');
+    expect(el.querySelector('ff-milestone-tree aside')?.textContent).toContain('SQL');
+    expect(el.querySelector('ff-milestone-tree aside')?.textContent).toContain('API');
+    expect(el.querySelector('[data-testid="official-milestone-group-4"]')).toBeTruthy();
+
+    service.milestones.set([{ ...root, prerequisite_milestone_ids: [root.id] }]);
+    fixture.detectChanges();
+    expect(el.querySelector('ff-milestone-tree aside')?.textContent).toContain('Liên kết chưa hợp lệ');
+    expect(el.querySelectorAll('ff-milestone-tree path')).toHaveLength(0);
+    service.milestones.set([]);
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="milestone-tree"]')).toBeNull();
+  });
+
 
   it('hiển thị đầy đủ 4 tab bước lập kế hoạch với thuộc tính A11y chuẩn', () => {
     service.setActiveStep(1);

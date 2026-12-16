@@ -1,3 +1,5 @@
+import { presentClarification } from '../../utils/clarification.presenter';
+import { MilestoneTreeComponent } from './milestone-tree.component';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -65,6 +67,7 @@ interface OfficialDisplayPhaseGroup {
     FitCapacityScopePanelComponent,
     ProveModeDialogComponent,
     TaskResourceListComponent,
+    MilestoneTreeComponent,
   ],
   templateUrl: './roadmap-page.component.html',
   styleUrls: ['./roadmap-page.component.scss', './roadmap-detail.component.scss'],
@@ -117,6 +120,9 @@ export class RoadmapPageComponent implements OnInit, HasPendingChanges {
   ];
 
   readonly selectedDetail = computed(() => this.roadmapService.selectedRoadmapDetail());
+  readonly contextSummary = computed(() => presentClarification(
+    this.roadmapService.clarificationContext() ?? this.selectedDetail()?.goal?.clarification_context
+  ));
   readonly detailIsReady = computed(() => this.selectedDetail()?.id === this.detailRouteId());
   readonly hasOfficialSchedule = computed(() => {
     const detail = this.selectedDetail();
