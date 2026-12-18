@@ -1,0 +1,31 @@
+{
+  "data_kind": "SYNTHETIC_SEED_COHORT_CHECK",
+  "note": "Measured read-only via staging_kpi_rows.sql against seeded U01-U10 cohort on staging (not real human participants per protocol.md).",
+  "staging_tag": "sha-bd576a886789",
+  "window": {
+    "since": "2026-12-11 00:00+07",
+    "until": "2026-12-19 00:00+07"
+  },
+  "kpis": {
+    "participants": 10,
+    "accounts_not_found": [],
+    "kpi1": {
+      "n": 10,
+      "median_minutes": 6.0,
+      "no_apply_in_window": [],
+      "meets_target": false
+    },
+    "kpi2": {
+      "completed": 36,
+      "planned": 40,
+      "percent": 90.0,
+      "meets_target": true
+    },
+    "kpi3": {
+      "kept": 37,
+      "due": 41,
+      "percent": 90.2,
+      "meets_target": true
+    }
+  }
+}
