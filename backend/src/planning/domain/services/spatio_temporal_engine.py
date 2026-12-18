@@ -1,5 +1,6 @@
+import math
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from datetime import date, datetime, time, timedelta
 from typing import Any
 from uuid import UUID
@@ -25,6 +26,14 @@ from src.planning.domain.services.validation_types import (
     parse_iso_date,
     parse_iso_datetime,
 )
+
+AI_DURATION_STEP_MINUTES = 5
+
+
+def _round_ai_effort_to_5m(minutes: float) -> int:
+    """Round an AI block duration to the nearest 5-minute increment (half-up), clamped to [30, 120]."""
+    rounded = int(math.floor((minutes / AI_DURATION_STEP_MINUTES) + 0.5)) * AI_DURATION_STEP_MINUTES
+    return max(AI_BLOCK_MIN_MINUTES, min(AI_BLOCK_MAX_MINUTES, rounded))
 
 
 def _to_int(val: object, default: int = 0) -> int:
@@ -370,24 +379,45 @@ def _choose_slot_chunk(
         rem = rem_effort - chunk
         return rem == 0 or rem >= AI_BLOCK_MIN_MINUTES
 
+    def _first_matching_chunk(
+        high: int,
+        low: int,
+        predicate: Callable[[int], bool],
+    ) -> int | None:
+        if high < low:
+            return None
+        # Prefer multiples of AI_DURATION_STEP_MINUTES (5m) first for clean human-friendly durations.
+        top_5m = high - (high % AI_DURATION_STEP_MINUTES)
+        for chunk in range(top_5m, low - 1, -AI_DURATION_STEP_MINUTES):
+            if predicate(chunk):
+                return chunk
+        # Fall back to 1-minute steps only if no 5-minute multiple fits (e.g. odd external slot).
+        for chunk in range(high, low - 1, -1):
+            if chunk % AI_DURATION_STEP_MINUTES != 0 and predicate(chunk):
+                return chunk
+        return None
+
+    def _valid_both(chunk: int) -> bool:
+        return _valid_task_rem(chunk) and _valid_slot_tail(chunk)
+
     # 1. Respect preferred_session_minutes while leaving no <30m task remainder or slot tail.
-    for chunk in range(pref_cap, AI_BLOCK_MIN_MINUTES - 1, -1):
-        if _valid_task_rem(chunk) and _valid_slot_tail(chunk):
-            return chunk
+    chunk = _first_matching_chunk(pref_cap, AI_BLOCK_MIN_MINUTES, _valid_both)
+    if chunk is not None:
+        return chunk
 
     # 2. Expand up to min(window_width, chunk_ceiling) if needed to keep both remainders >= 30m or 0.
-    for chunk in range(hard_cap, pref_cap, -1):
-        if _valid_task_rem(chunk) and _valid_slot_tail(chunk):
-            return chunk
+    chunk = _first_matching_chunk(hard_cap, pref_cap + 1, _valid_both)
+    if chunk is not None:
+        return chunk
 
     # 3. Last resort (fallback pass only): preserve >=30m task remainder even if slot tail <30m.
     if allow_slot_sliver:
-        for chunk in range(pref_cap, AI_BLOCK_MIN_MINUTES - 1, -1):
-            if _valid_task_rem(chunk):
-                return chunk
-        for chunk in range(hard_cap, pref_cap, -1):
-            if _valid_task_rem(chunk):
-                return chunk
+        chunk = _first_matching_chunk(pref_cap, AI_BLOCK_MIN_MINUTES, _valid_task_rem)
+        if chunk is not None:
+            return chunk
+        chunk = _first_matching_chunk(hard_cap, pref_cap + 1, _valid_task_rem)
+        if chunk is not None:
+            return chunk
 
     return None
 
@@ -3295,14 +3325,11 @@ class SpatioTemporalRuleEngine:
         effective_efforts: list[int] = []
         for t in tasks:
             raw_effort = _to_int(t.get("estimated_minutes"), 0)
-            if (
-                AI_BLOCK_MIN_MINUTES <= raw_effort <= AI_BLOCK_MAX_MINUTES
-                and abs(clamped_beta - 1.0) > 1e-6
-            ):
-                eff = max(
-                    AI_BLOCK_MIN_MINUTES,
-                    min(AI_BLOCK_MAX_MINUTES, int(round(raw_effort * clamped_beta))),
-                )
+            is_pinned = parse_iso_date(t.get("scheduled_date")) is not None or bool(
+                t.get("pinned_schedule_blocks")
+            )
+            if not is_pinned and AI_BLOCK_MIN_MINUTES <= raw_effort <= AI_BLOCK_MAX_MINUTES:
+                eff = _round_ai_effort_to_5m(raw_effort * clamped_beta)
             else:
                 eff = raw_effort
             effective_efforts.append(eff)
@@ -4248,14 +4275,11 @@ class SpatioTemporalRuleEngine:
         for index, task in enumerate(tasks):
             task_id = str(task.get("task_id") or task.get("id") or f"task_{index}")
             raw_effort = _to_int(task.get("estimated_minutes"), 0)
-            if (
-                AI_BLOCK_MIN_MINUTES <= raw_effort <= AI_BLOCK_MAX_MINUTES
-                and abs(clamped_beta - 1.0) > 1e-6
-            ):
-                effort = max(
-                    AI_BLOCK_MIN_MINUTES,
-                    min(AI_BLOCK_MAX_MINUTES, int(round(raw_effort * clamped_beta))),
-                )
+            is_pinned = parse_iso_date(task.get("scheduled_date")) is not None or bool(
+                task.get("pinned_schedule_blocks")
+            )
+            if not is_pinned and AI_BLOCK_MIN_MINUTES <= raw_effort <= AI_BLOCK_MAX_MINUTES:
+                effort = _round_ai_effort_to_5m(raw_effort * clamped_beta)
             else:
                 effort = raw_effort
             effective_efforts[task_id] = effort
@@ -4263,11 +4287,27 @@ class SpatioTemporalRuleEngine:
                 count = 1
             else:
                 count = (effort + session_limit - 1) // session_limit
-            base, extra = divmod(effort, count)
-            if base < 10:
-                return ([{**item, "scheduled_date": None} for item in tasks], [])
+            part_durations: list[int] | None = None
+            if effort > 0 and effort % AI_DURATION_STEP_MINUTES == 0:
+                units = effort // AI_DURATION_STEP_MINUTES
+                unit_base, unit_extra = divmod(units, count)
+                min_part = unit_base * AI_DURATION_STEP_MINUTES
+                max_part = (unit_base + (1 if unit_extra > 0 else 0)) * AI_DURATION_STEP_MINUTES
+                if min_part >= 10 and max_part <= session_limit:
+                    part_durations = [
+                        (unit_base + (1 if sequence <= unit_extra else 0))
+                        * AI_DURATION_STEP_MINUTES
+                        for sequence in range(1, count + 1)
+                    ]
+            if part_durations is None:
+                base, extra = divmod(effort, count)
+                if base < 10:
+                    return ([{**item, "scheduled_date": None} for item in tasks], [])
+                part_durations = [
+                    base + (1 if sequence <= extra else 0) for sequence in range(1, count + 1)
+                ]
             ids: list[str] = []
-            for sequence in range(1, count + 1):
+            for sequence, part_minutes in enumerate(part_durations, start=1):
                 part_id = f"{task_id}::session::{sequence}"
                 ids.append(part_id)
                 expanded.append(
@@ -4275,7 +4315,7 @@ class SpatioTemporalRuleEngine:
                         "task_id": part_id,
                         "milestone_id": task.get("milestone_id"),
                         "task_order": index,
-                        "estimated_minutes": base + (1 if sequence <= extra else 0),
+                        "estimated_minutes": part_minutes,
                     }
                 )
                 if sequence > 1:
