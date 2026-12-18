@@ -129,6 +129,45 @@ OFFICIAL_DOC_ALLOWLIST_DOMAINS: frozenset[str] = frozenset(
         "www.cambridgeenglish.org",
         "cambridgeenglish.org",
         "owl.purdue.edu",
+        # Accounting & Finance (International + Vietnam Official)
+        "accountingcoach.com",
+        "www.accountingcoach.com",
+        "ifrs.org",
+        "www.ifrs.org",
+        "corporatefinanceinstitute.com",
+        "www.corporatefinanceinstitute.com",
+        "investopedia.com",
+        "www.investopedia.com",
+        "mof.gov.vn",
+        "www.mof.gov.vn",
+        "gdt.gov.vn",
+        "www.gdt.gov.vn",
+        "vbpl.vn",
+        "www.vbpl.vn",
+        # Digital Marketing & Branding (International + Vietnam Official)
+        "skillshop.withgoogle.com",
+        "academy.hubspot.com",
+        "thinkwithgoogle.com",
+        "www.thinkwithgoogle.com",
+        "idea.gov.vn",
+        "www.idea.gov.vn",
+        # UI/UX & Graphic Design
+        "help.figma.com",
+        "nngroup.com",
+        "www.nngroup.com",
+        "m3.material.io",
+        "developer.apple.com",
+        # Business, Management & Project Management (International + Vietnam Official)
+        "pmi.org",
+        "www.pmi.org",
+        "atlassian.com",
+        "www.atlassian.com",
+        "scrumguides.org",
+        "www.scrumguides.org",
+        "hbr.org",
+        "www.hbr.org",
+        "dangkykinhdoanh.gov.vn",
+        "www.dangkykinhdoanh.gov.vn",
         # General reputable reference
         "youtube.com",
         "www.youtube.com",
@@ -139,89 +178,162 @@ OFFICIAL_DOC_ALLOWLIST_DOMAINS: frozenset[str] = frozenset(
 
 _STOPWORDS: frozenset[str] = frozenset(
     {
+        # English function & generic doc boilerplate words
         "a",
         "an",
         "and",
         "are",
         "as",
         "at",
+        "basics",
         "be",
         "by",
+        "complete",
+        "docs",
+        "documentation",
         "for",
         "from",
+        "fundamentals",
+        "getting",
+        "guide",
+        "handbook",
         "how",
         "in",
         "into",
+        "introduction",
         "is",
         "it",
+        "manual",
+        "modern",
         "of",
+        "official",
         "on",
         "or",
+        "overview",
+        "practical",
+        "reference",
+        "started",
         "the",
         "to",
+        "tutorial",
         "using",
         "with",
+        # Vietnamese function & generic academic/work unigrams
+        "bài",
         "bản",
         "bảng",
+        "báo",
+        "bằng",
         "các",
         "cách",
+        "cáo",
         "cao",
+        "cẩm",
         "cấu",
+        "chi",
         "chính",
         "cho",
+        "chuẩn",
+        "chuyên",
         "chứng",
         "chương",
         "cơ",
+        "công",
         "cột",
         "của",
+        "dẫn",
         "dạng",
         "dòng",
         "dữ",
         "dụng",
         "dựng",
+        "dưới",
         "đại",
         "để",
         "đến",
         "dõi",
+        "được",
+        "dung",
+        "giữa",
+        "giúp",
+        "hàm",
         "hành",
         "hệ",
         "hiện",
         "hiểu",
+        "hình",
+        "hóa",
         "học",
+        "hướng",
+        "kết",
+        "khảo",
         "khi",
+        "không",
         "kiểm",
         "kiến",
         "làm",
+        "lập",
         "liệu",
+        "luyện",
         "lý",
+        "mô",
         "mới",
         "một",
+        "mục",
         "nắm",
+        "nang",
         "nâng",
         "nền",
+        "người",
+        "nguyên",
+        "nhiệm",
+        "nội",
+        "ôn",
         "phân",
         "phần",
+        "pháp",
+        "phương",
         "qua",
+        "quả",
+        "quản",
         "quan",
+        "quy",
+        "sâu",
         "sau",
+        "sở",
         "sử",
+        "tắc",
         "tái",
         "tài",
         "tảng",
+        "tập",
+        "tham",
+        "thành",
+        "thạo",
         "theo",
+        "thi",
+        "thống",
         "thực",
         "thức",
         "tích",
+        "tiết",
+        "tiêu",
         "tìm",
         "tối",
         "tổng",
+        "trên",
+        "trình",
         "trong",
         "trúc",
         "từ",
+        "ứng",
         "ưu",
         "và",
         "về",
+        "việc",
         "với",
+        "vụ",
+        "vững",
         "xây",
         "xử",
     }
@@ -249,6 +361,11 @@ KNOWN_CATALOG_DOMAINS: frozenset[str] = frozenset(
         "english",
         "mobile",
         "systems",
+        # Core non-IT domains
+        "accounting-finance",
+        "marketing",
+        "design",
+        "business-management",
     }
 )
 
@@ -293,6 +410,10 @@ _DOMAIN_INFERENCE_KEYWORDS: tuple[tuple[str, tuple[str, ...]], ...] = (
             "django",
             "drf",
             "mypy",
+            "type hints",
+            "unittest",
+            "virtualenv",
+            "venv",
             "pyproject.toml",
             "dataclasses",
             "dataclass",
@@ -386,6 +507,7 @@ _DOMAIN_INFERENCE_KEYWORDS: tuple[tuple[str, tuple[str, ...]], ...] = (
             "http",
             "fastapi",
             "django",
+            "drf",
             "jwt",
         ),
     ),
@@ -515,6 +637,166 @@ _DOMAIN_INFERENCE_KEYWORDS: tuple[tuple[str, tuple[str, ...]], ...] = (
         "systems",
         ("c++", "cpp", "stl"),
     ),
+    (
+        "accounting-finance",
+        (
+            "kế toán",
+            "kế toán quản trị",
+            "kế toán tài chính",
+            "kế toán thuế",
+            "phương trình kế toán",
+            "bảng cân đối kế toán",
+            "báo cáo tài chính",
+            "phân tích báo cáo tài chính",
+            "phân tích tài chính",
+            "báo cáo kết quả kinh doanh",
+            "báo cáo lưu chuyển tiền tệ",
+            "lưu chuyển tiền tệ",
+            "định khoản",
+            "bút toán",
+            "hạch toán",
+            "chuẩn mực kế toán",
+            "tài sản và nguồn vốn",
+            "thông tư 200",
+            "thông tư 133",
+            "luật kế toán",
+            "sổ cái",
+            "nhật ký chung",
+            "kiểm toán",
+            "tài chính doanh nghiệp",
+            "thuế gtgt",
+            "thuế tndn",
+            "thuế tncn",
+            "khấu hao",
+            "chi phí giá thành",
+            "accounting",
+            "financial accounting",
+            "managerial accounting",
+            "bookkeeping",
+            "balance sheet",
+            "income statement",
+            "cash flow",
+            "financial statements",
+            "financial analysis",
+            "corporate finance",
+            "ifrs",
+            "gaap",
+            "vas",
+            "acc-fundamentals",
+            "acc-financial-statements",
+            "acc-managerial-analysis",
+            "acc-vn-standards-tax",
+        ),
+    ),
+    (
+        "marketing",
+        (
+            "marketing",
+            "digital marketing",
+            "tiếp thị",
+            "tiếp thị số",
+            "branding",
+            "thương hiệu",
+            "xây dựng thương hiệu",
+            "seo",
+            "sem",
+            "google ads",
+            "facebook ads",
+            "meta ads",
+            "content marketing",
+            "email marketing",
+            "social media marketing",
+            "performance marketing",
+            "inbound marketing",
+            "growth marketing",
+            "phễu marketing",
+            "marketing funnel",
+            "chuyển đổi khách hàng",
+            "khách hàng mục tiêu",
+            "chân dung khách hàng",
+            "thương mại điện tử",
+            "ecommerce",
+            "e-commerce",
+            "mkt-digital-fundamentals",
+            "mkt-seo-content",
+            "mkt-branding-analytics",
+        ),
+    ),
+    (
+        "design",
+        (
+            "ui/ux",
+            "ui ux",
+            "ux design",
+            "ui design",
+            "ux research",
+            "thiết kế giao diện",
+            "thiết kế trải nghiệm",
+            "thiết kế đồ họa",
+            "graphic design",
+            "visual design",
+            "product design",
+            "interaction design",
+            "design system",
+            "hệ thống thiết kế",
+            "figma",
+            "wireframe",
+            "wireframing",
+            "prototyping",
+            "ui prototype",
+            "ux prototype",
+            "figma prototype",
+            "interactive prototype",
+            "usability testing",
+            "kiểm thử khả dụng",
+            "material design",
+            "human interface guidelines",
+            "typography",
+            "color theory",
+            "bố cục thiết kế",
+            "des-uiux-fundamentals",
+            "des-figma-prototyping",
+            "des-usability-systems",
+        ),
+    ),
+    (
+        "business-management",
+        (
+            "quản trị kinh doanh",
+            "quản trị dự án",
+            "quản lý dự án",
+            "quản trị nhân sự",
+            "quản trị vận hành",
+            "quản trị chiến lược",
+            "chiến lược kinh doanh",
+            "khởi nghiệp",
+            "lập kế hoạch kinh doanh",
+            "mô hình kinh doanh",
+            "business model",
+            "project management",
+            "pmbok",
+            "pmp",
+            "pmi",
+            "agile",
+            "scrum",
+            "scrum master",
+            "product management",
+            "product owner",
+            "kanban",
+            "okr",
+            "kpi",
+            "stakeholder management",
+            "quản lý rủi ro dự án",
+            "đăng ký doanh nghiệp",
+            "doanh nghiệp khởi nghiệp",
+            "business administration",
+            "leadership",
+            "kỹ năng lãnh đạo",
+            "biz-project-management",
+            "biz-agile-scrum",
+            "biz-strategy-operations",
+        ),
+    ),
 )
 
 _COMPATIBLE_DOMAIN_MAP: dict[str, frozenset[str]] = {
@@ -527,12 +809,39 @@ _COMPATIBLE_DOMAIN_MAP: dict[str, frozenset[str]] = {
     "cloud": frozenset({"cloud", "devops"}),
     "ebpf": frozenset({"ebpf", "systems"}),
     "systems": frozenset({"systems", "ebpf"}),
+    "accounting-finance": frozenset({"accounting-finance", "accounting", "finance"}),
+    "accounting": frozenset({"accounting-finance", "accounting", "finance"}),
+    "finance": frozenset({"accounting-finance", "accounting", "finance"}),
+    "marketing": frozenset({"marketing", "digital-marketing", "branding", "seo"}),
+    "digital-marketing": frozenset({"marketing", "digital-marketing", "branding", "seo"}),
+    "design": frozenset({"design", "ui-ux", "ux", "graphic-design"}),
+    "ui-ux": frozenset({"design", "ui-ux", "ux", "graphic-design"}),
+    "graphic-design": frozenset({"design", "ui-ux", "ux", "graphic-design"}),
+    "business-management": frozenset(
+        {"business-management", "business", "management", "project-management"}
+    ),
+    "business": frozenset({"business-management", "business", "management"}),
+    "management": frozenset(
+        {"business-management", "business", "management", "project-management"}
+    ),
+    "project-management": frozenset({"business-management", "management", "project-management"}),
 }
+
+
+_WEB_FILE_EXTENSION_RE = re.compile(
+    r"(?<=[a-z0-9_\-/])\.(?:html?|shtml|php|aspx?)(?![a-z0-9à-ỹ])",
+    re.IGNORECASE,
+)
+
+
+def _strip_web_file_extensions(text: str) -> str:
+    """Strip common web document extensions (e.g. .html, .php) so URLs do not spuriously infer frontend/backend."""
+    return _WEB_FILE_EXTENSION_RE.sub("", text)
 
 
 def infer_domain_context(text: str) -> set[str]:
     """Deterministically infer canonical learning domains mentioned in query/title/concept text."""
-    lowered = (text or "").strip().lower()
+    lowered = _strip_web_file_extensions((text or "").strip().lower())
     if not lowered:
         return set()
     inferred: set[str] = set()
@@ -542,9 +851,53 @@ def infer_domain_context(text: str) -> set[str]:
     return inferred
 
 
+def resolve_resource_domains(
+    *,
+    domain: str = "",
+    title: str = "",
+    concept_id: str = "",
+    url: str = "",
+) -> set[str]:
+    """Resolve canonical domain set for a resource, trusting explicit catalog domains.
+
+    When a resource already carries an explicit domain in ``KNOWN_CATALOG_DOMAINS``,
+    trust it directly rather than letting incidental title/URL substrings widen it
+    into an unrelated specialized domain. Otherwise infer from title, concept_id,
+    and URL (with web file extensions stripped).
+    """
+    r_dom = (domain or "").strip().lower()
+    if r_dom in KNOWN_CATALOG_DOMAINS:
+        return {r_dom}
+    return infer_domain_context(f"{title} {concept_id} {url}")
+
+
+def matched_domain_phrases(
+    text: str,
+    *,
+    domains: set[str] | frozenset[str] | None = None,
+) -> set[str]:
+    """Return canonical domain keywords/phrases from `_DOMAIN_INFERENCE_KEYWORDS` matched in `text`."""
+    lowered = _strip_web_file_extensions((text or "").strip().lower())
+    if not lowered:
+        return set()
+    matched: set[str] = set()
+    for domain_name, keywords in _DOMAIN_INFERENCE_KEYWORDS:
+        if domains is not None and domain_name not in domains:
+            continue
+        for kw in keywords:
+            if _matches_phrase_boundary(lowered, kw):
+                matched.add(kw)
+    return matched
+
+
 def domains_compatible(target_domains: set[str], resource_domains: set[str]) -> bool:
-    """Return True when resource domains align with target domains (or either is empty)."""
-    if not target_domains or not resource_domains:
+    """Return True when resource domains align with target domains (fail-closed for specialized catalog domains)."""
+    if not resource_domains:
+        return True
+    specialized_resource_domains = resource_domains & KNOWN_CATALOG_DOMAINS
+    if specialized_resource_domains and not target_domains:
+        return False
+    if not target_domains:
         return True
     expanded = set(target_domains)
     for dom in target_domains:
@@ -2128,7 +2481,566 @@ _CURATED_TOPIC_ENTRIES: tuple[tuple[tuple[str, ...], LearningResource], ...] = (
             concept_id="eng-ielts-academic-skills",
         ),
     ),
+    # --- Accounting & Finance (Kế toán – Tài chính: International + Vietnam Official) ---
+    (
+        (
+            "kế toán",
+            "phương trình kế toán",
+            "định khoản",
+            "bút toán",
+            "hạch toán",
+            "tài sản và nguồn vốn",
+            "bảng cân đối kế toán",
+            "sổ cái",
+            "nhật ký chung",
+            "accounting",
+            "bookkeeping",
+            "financial accounting",
+            "managerial accounting",
+            "balance sheet",
+        ),
+        LearningResource(
+            title="AccountingCoach: Nguyên lý Kế toán, Phương trình Kế toán & Định khoản",
+            url="https://www.accountingcoach.com/",
+            type="TUTORIAL",
+            description=(
+                "Tài liệu thực hành chuẩn quốc tế về phương trình kế toán, định khoản Nợ/Có, "
+                "bảng cân đối kế toán, sổ cái và các nghiệp vụ kế toán cơ bản."
+            ),
+            domain="accounting-finance",
+            concept_id="acc-fundamentals",
+        ),
+    ),
+    (
+        (
+            "kế toán quản trị",
+            "kế toán tài chính",
+            "báo cáo tài chính",
+            "phân tích báo cáo tài chính",
+            "phân tích tài chính",
+            "bảng cân đối kế toán",
+            "báo cáo kết quả kinh doanh",
+            "lưu chuyển tiền tệ",
+            "tài chính doanh nghiệp",
+            "chi phí giá thành",
+            "accounting",
+            "corporate finance",
+            "financial analysis",
+            "financial statements",
+            "managerial accounting",
+            "income statement",
+            "cash flow",
+        ),
+        LearningResource(
+            title="Corporate Finance Institute (CFI): Kế toán Quản trị & Phân tích Báo cáo Tài chính",
+            url="https://corporatefinanceinstitute.com/resources/accounting/",
+            type="DOCS",
+            description=(
+                "Hệ thống bài học chuyên sâu về kế toán quản trị, đọc hiểu và phân tích "
+                "3 báo cáo tài chính, chi phí, dòng tiền và tài chính doanh nghiệp."
+            ),
+            domain="accounting-finance",
+            concept_id="acc-managerial-analysis",
+        ),
+    ),
+    (
+        (
+            "chuẩn mực kế toán",
+            "báo cáo tài chính",
+            "ifrs",
+            "ias",
+            "vas",
+            "gaap",
+            "bảng cân đối kế toán",
+            "lưu chuyển tiền tệ",
+            "financial statements",
+            "accounting",
+            "kế toán",
+        ),
+        LearningResource(
+            title="IFRS Foundation: Danh mục Chuẩn mực Báo cáo Tài chính Quốc tế (IFRS/IAS)",
+            url="https://www.ifrs.org/issued-standards/list-of-standards/",
+            type="DOCS",
+            description=(
+                "Nguồn tra cứu chính thức các chuẩn mực kế toán quốc tế IFRS/IAS về ghi nhận "
+                "doanh thu, tài sản, nợ phải trả và trình bày báo cáo tài chính."
+            ),
+            domain="accounting-finance",
+            concept_id="acc-financial-statements",
+        ),
+    ),
+    (
+        (
+            "phân tích tài chính",
+            "phân tích báo cáo tài chính",
+            "tài chính doanh nghiệp",
+            "báo cáo tài chính",
+            "tài sản và nguồn vốn",
+            "khấu hao",
+            "financial analysis",
+            "corporate finance",
+            "balance sheet",
+            "cash flow",
+            "income statement",
+            "accounting",
+        ),
+        LearningResource(
+            title="Investopedia Financial Dictionary: Từ điển Tài chính & Chỉ số Phân tích",
+            url="https://www.investopedia.com/financial-term-dictionary-4769738",
+            type="DOCS",
+            description=(
+                "Từ điển và tài liệu tham chiếu chuẩn về các chỉ số tài chính (ROE, ROA, EBITDA, "
+                "dòng tiền tự do), định giá và thuật ngữ kế toán doanh nghiệp."
+            ),
+            domain="accounting-finance",
+            concept_id="acc-managerial-analysis",
+        ),
+    ),
+    (
+        (
+            "kế toán",
+            "chuẩn mực kế toán",
+            "thông tư 200",
+            "thông tư 133",
+            "luật kế toán",
+            "báo cáo tài chính",
+            "kế toán quản trị",
+            "kế toán thuế",
+            "tài chính doanh nghiệp",
+            "vas",
+        ),
+        LearningResource(
+            title="Bộ Tài chính Việt Nam (MOF): Chính sách Tài chính & Chế độ Kế toán",
+            url="https://mof.gov.vn/",
+            type="DOCS",
+            description=(
+                "Cổng thông tin chính thức của Bộ Tài chính Việt Nam công bố chuẩn mực kế toán "
+                "Việt Nam (VAS), chế độ kế toán doanh nghiệp và văn bản hướng dẫn."
+            ),
+            domain="accounting-finance",
+            concept_id="acc-vn-standards-tax",
+        ),
+    ),
+    (
+        (
+            "kế toán thuế",
+            "thuế gtgt",
+            "thuế tndn",
+            "thuế tncn",
+            "kế toán",
+            "báo cáo tài chính",
+            "thông tư 200",
+            "thông tư 133",
+        ),
+        LearningResource(
+            title="Tổng cục Thuế Việt Nam (GDT): Chính sách & Hướng dẫn Kê khai Thuế",
+            url="https://www.gdt.gov.vn/",
+            type="DOCS",
+            description=(
+                "Cổng thông tin chính thức của Tổng cục Thuế về luật thuế GTGT, TNDN, TNCN, "
+                "hóa đơn điện tử và quyết toán thuế doanh nghiệp."
+            ),
+            domain="accounting-finance",
+            concept_id="acc-vn-standards-tax",
+        ),
+    ),
+    (
+        (
+            "thông tư 200",
+            "thông tư 133",
+            "luật kế toán",
+            "chuẩn mực kế toán",
+            "kế toán",
+            "định khoản",
+            "báo cáo tài chính",
+            "kế toán thuế",
+            "vas",
+        ),
+        LearningResource(
+            title="Cổng Văn bản Pháp luật Quốc gia (VBPL): Luật Kế toán, Thông tư 200 & 133",
+            url="https://vbpl.vn/",
+            type="DOCS",
+            description=(
+                "Tra cứu chính thức văn bản hợp nhất Luật Kế toán, Thông tư 200/2014/TT-BTC và "
+                "Thông tư 133/2016/TT-BTC về hệ thống tài khoản và lập báo cáo tài chính."
+            ),
+            domain="accounting-finance",
+            concept_id="acc-vn-standards-tax",
+        ),
+    ),
+    # --- Digital Marketing & Branding (Marketing: International + Vietnam Official) ---
+    (
+        (
+            "marketing",
+            "digital marketing",
+            "tiếp thị",
+            "tiếp thị số",
+            "google ads",
+            "sem",
+            "performance marketing",
+            "growth marketing",
+        ),
+        LearningResource(
+            title="Google Skillshop: Khóa học Chính thức Google Ads, Analytics & Digital Marketing",
+            url="https://skillshop.withgoogle.com/",
+            type="TUTORIAL",
+            description=(
+                "Nền tảng đào tạo chính thức từ Google về Google Ads, Google Analytics 4, "
+                "đo lường chuyển đổi và tối ưu chiến dịch tiếp thị số."
+            ),
+            domain="marketing",
+            concept_id="mkt-digital-fundamentals",
+        ),
+    ),
+    (
+        (
+            "marketing",
+            "digital marketing",
+            "inbound marketing",
+            "content marketing",
+            "email marketing",
+            "social media marketing",
+            "phễu marketing",
+            "marketing funnel",
+            "chân dung khách hàng",
+            "tiếp thị",
+        ),
+        LearningResource(
+            title="HubSpot Academy: Inbound Marketing, Content & Email Marketing",
+            url="https://academy.hubspot.com/",
+            type="TUTORIAL",
+            description=(
+                "Thư viện khóa học thực hành về Inbound Marketing, chiến lược nội dung, "
+                "xây dựng phễu chuyển đổi và chăm sóc khách hàng qua email."
+            ),
+            domain="marketing",
+            concept_id="mkt-seo-content",
+        ),
+    ),
+    (
+        (
+            "seo",
+            "sem",
+            "content marketing",
+            "digital marketing",
+            "marketing",
+            "tiếp thị số",
+        ),
+        LearningResource(
+            title="Google Search Central: Hướng dẫn SEO Nền tảng Chính thức (SEO Starter Guide)",
+            url="https://developers.google.com/search/docs/fundamentals/seo-starter-guide",
+            type="DOCS",
+            description=(
+                "Tài liệu chính thức từ Google Search về tối ưu hóa công cụ tìm kiếm (SEO), "
+                "cấu trúc trang web, nội dung hữu ích và lập chỉ mục."
+            ),
+            domain="marketing",
+            concept_id="mkt-seo-content",
+        ),
+    ),
+    (
+        (
+            "marketing",
+            "digital marketing",
+            "branding",
+            "thương hiệu",
+            "xây dựng thương hiệu",
+            "khách hàng mục tiêu",
+            "tiếp thị",
+        ),
+        LearningResource(
+            title="Think with Google: Nghiên cứu Hành vi Người tiêu dùng & Chiến lược Thương hiệu",
+            url="https://www.thinkwithgoogle.com/",
+            type="DOCS",
+            description=(
+                "Nghiên cứu thị trường, hành trình khách hàng đa kênh và case study xây dựng "
+                "thương hiệu chuẩn dữ liệu từ Google."
+            ),
+            domain="marketing",
+            concept_id="mkt-branding-analytics",
+        ),
+    ),
+    (
+        (
+            "marketing",
+            "digital marketing",
+            "tiếp thị",
+            "tiếp thị số",
+            "thương hiệu",
+            "xây dựng thương hiệu",
+            "khách hàng mục tiêu",
+            "thương mại điện tử",
+        ),
+        LearningResource(
+            title="Think with Google Việt Nam: Dữ liệu Thị trường & Xu hướng Digital Marketing",
+            url="https://www.thinkwithgoogle.com/intl/vi-vn/",
+            type="DOCS",
+            description=(
+                "Phân tích hành vi người tiêu dùng Việt Nam, xu hướng tìm kiếm và chiến lược "
+                "tiếp thị số cho thị trường nội địa."
+            ),
+            domain="marketing",
+            concept_id="mkt-branding-analytics",
+        ),
+    ),
+    (
+        (
+            "thương mại điện tử",
+            "ecommerce",
+            "e-commerce",
+            "tiếp thị số",
+            "digital marketing",
+            "marketing",
+        ),
+        LearningResource(
+            title="Cục Thương mại điện tử và Kinh tế số (Bộ Công Thương): Báo cáo & Chính sách TMĐT",
+            url="https://idea.gov.vn/",
+            type="DOCS",
+            description=(
+                "Cổng thông tin chính thức của Bộ Công Thương về quy định thương mại điện tử, "
+                "báo cáo thị trường số và kinh doanh trực tuyến tại Việt Nam."
+            ),
+            domain="marketing",
+            concept_id="mkt-branding-analytics",
+        ),
+    ),
+    # --- UI/UX & Graphic Design (Thiết kế) ---
+    (
+        (
+            "figma",
+            "ui/ux",
+            "ui ux",
+            "ui design",
+            "ux design",
+            "thiết kế giao diện",
+            "wireframe",
+            "wireframing",
+            "ui prototype",
+            "ux prototype",
+            "figma prototype",
+            "interactive prototype",
+            "prototyping",
+            "design system",
+            "hệ thống thiết kế",
+        ),
+        LearningResource(
+            title="Figma Official Help Center: Thiết kế Giao diện, Auto Layout & Prototyping",
+            url="https://help.figma.com/hc/en-us",
+            type="DOCS",
+            description=(
+                "Tài liệu chính thức của Figma hướng dẫn wireframe, Auto Layout, Components, "
+                "Design Tokens và tạo prototype tương tác."
+            ),
+            domain="design",
+            concept_id="des-figma-prototyping",
+        ),
+    ),
+    (
+        (
+            "ui/ux",
+            "ui ux",
+            "ux design",
+            "ux research",
+            "thiết kế trải nghiệm",
+            "usability testing",
+            "kiểm thử khả dụng",
+            "interaction design",
+            "product design",
+            "wireframe",
+        ),
+        LearningResource(
+            title="Nielsen Norman Group (NN/g): Nghiên cứu UX, Kiến trúc Thông tin & Usability Testing",
+            url="https://www.nngroup.com/articles/",
+            type="DOCS",
+            description=(
+                "Kho bài nghiên cứu chuẩn ngành UX về 10 nguyên lý Heuristic, nghiên cứu người dùng, "
+                "kiến trúc thông tin và kiểm thử khả dụng."
+            ),
+            domain="design",
+            concept_id="des-uiux-fundamentals",
+        ),
+    ),
+    (
+        (
+            "material design",
+            "design system",
+            "hệ thống thiết kế",
+            "ui/ux",
+            "ui ux",
+            "ui design",
+            "thiết kế giao diện",
+            "typography",
+            "color theory",
+            "visual design",
+            "thiết kế đồ họa",
+            "graphic design",
+        ),
+        LearningResource(
+            title="Material Design 3 (Google): Hệ thống Thiết kế, Màu sắc, Typography & Component UI",
+            url="https://m3.material.io/",
+            type="DOCS",
+            description=(
+                "Chuẩn hệ thống thiết kế Material 3 về lưới bố cục, hệ màu tương phản, "
+                "typography, accessibility và thư viện thành phần giao diện."
+            ),
+            domain="design",
+            concept_id="des-usability-systems",
+        ),
+    ),
+    (
+        (
+            "human interface guidelines",
+            "ui/ux",
+            "ui ux",
+            "ui design",
+            "ux design",
+            "thiết kế giao diện",
+            "thiết kế trải nghiệm",
+            "design system",
+            "interaction design",
+            "typography",
+            "visual design",
+            "graphic design",
+            "thiết kế đồ họa",
+        ),
+        LearningResource(
+            title="Apple Human Interface Guidelines: Chuẩn Thiết kế Giao diện & Trải nghiệm Người dùng",
+            url="https://developer.apple.com/design/human-interface-guidelines",
+            type="DOCS",
+            description=(
+                "Tài liệu hướng dẫn thiết kế giao diện đa nền tảng của Apple về bố cục, điều hướng, "
+                "phản hồi tương tác và thiết kế thị giác nhất quán."
+            ),
+            domain="design",
+            concept_id="des-usability-systems",
+        ),
+    ),
+    # --- Business, Management & Project Management (Quản trị & Kinh doanh) ---
+    (
+        (
+            "quản trị dự án",
+            "quản lý dự án",
+            "project management",
+            "pmbok",
+            "pmp",
+            "pmi",
+            "stakeholder management",
+            "quản lý rủi ro dự án",
+            "quản trị kinh doanh",
+        ),
+        LearningResource(
+            title="Project Management Institute (PMI): Bộ Tiêu chuẩn Quản trị Dự án (PMBOK)",
+            url="https://www.pmi.org/standards",
+            type="DOCS",
+            description=(
+                "Hệ thống tiêu chuẩn quốc tế PMBOK về lập kế hoạch phạm vi, tiến độ, chi phí, "
+                "quản lý rủi ro và các bên liên quan trong dự án."
+            ),
+            domain="business-management",
+            concept_id="biz-project-management",
+        ),
+    ),
+    (
+        (
+            "agile",
+            "scrum",
+            "kanban",
+            "scrum master",
+            "product owner",
+            "product management",
+            "quản trị dự án",
+            "quản lý dự án",
+            "project management",
+        ),
+        LearningResource(
+            title="Atlassian Agile Coach: Hướng dẫn Agile, Scrum, Kanban & Quản lý Sản phẩm",
+            url="https://www.atlassian.com/agile",
+            type="TUTORIAL",
+            description=(
+                "Cẩm nang thực hành Agile, Scrum, Kanban, lập backlog, ước lượng sprint và "
+                "điều phối nhóm phát triển sản phẩm."
+            ),
+            domain="business-management",
+            concept_id="biz-agile-scrum",
+        ),
+    ),
+    (
+        (
+            "scrum",
+            "scrum master",
+            "product owner",
+            "agile",
+            "quản trị dự án",
+            "quản lý dự án",
+            "project management",
+        ),
+        LearningResource(
+            title="The Scrum Guide (Official): Khung làm việc Scrum Chuẩn cho Quản trị Dự án",
+            url="https://www.scrumguides.org/scrum-guide.html",
+            type="DOCS",
+            description=(
+                "Tài liệu chính thức định nghĩa các vai trò, sự kiện Sprint, Product Backlog "
+                "và quy tắc vận hành khung quản trị dự án Scrum."
+            ),
+            domain="business-management",
+            concept_id="biz-agile-scrum",
+        ),
+    ),
+    (
+        (
+            "quản trị kinh doanh",
+            "quản trị chiến lược",
+            "chiến lược kinh doanh",
+            "quản trị nhân sự",
+            "quản trị vận hành",
+            "khởi nghiệp",
+            "mô hình kinh doanh",
+            "business model",
+            "business administration",
+            "leadership",
+            "kỹ năng lãnh đạo",
+            "okr",
+            "kpi",
+            "lập kế hoạch kinh doanh",
+        ),
+        LearningResource(
+            title="Harvard Business Review (HBR): Chiến lược Kinh doanh, Lãnh đạo & Quản trị Vận hành",
+            url="https://hbr.org/",
+            type="DOCS",
+            description=(
+                "Kho bài phân tích và khung tư duy quản trị kinh doanh, chiến lược cạnh tranh, "
+                "lãnh đạo đội ngũ, OKR/KPI và quản trị tổ chức."
+            ),
+            domain="business-management",
+            concept_id="biz-strategy-operations",
+        ),
+    ),
+    (
+        (
+            "đăng ký doanh nghiệp",
+            "khởi nghiệp",
+            "doanh nghiệp khởi nghiệp",
+            "quản trị kinh doanh",
+            "lập kế hoạch kinh doanh",
+            "mô hình kinh doanh",
+            "quản trị vận hành",
+        ),
+        LearningResource(
+            title="Cổng Thông tin Quốc gia về Đăng ký Doanh nghiệp: Thủ tục & Pháp lý Kinh doanh Việt Nam",
+            url="https://dangkykinhdoanh.gov.vn/",
+            type="DOCS",
+            description=(
+                "Cổng thông tin chính thức của Bộ Kế hoạch và Đầu tư về thành lập doanh nghiệp, "
+                "quy định pháp lý và quản trị đăng ký kinh doanh tại Việt Nam."
+            ),
+            domain="business-management",
+            concept_id="biz-strategy-operations",
+        ),
+    ),
 )
+
+
+_CURATED_MIN_TOKEN_SCORE = 3.0
 
 
 def discover_curated_official_resources(
@@ -2136,9 +3048,10 @@ def discover_curated_official_resources(
     query: str | None = None,
     concept_ids: Sequence[str] = (),
     unverified_concepts: Sequence[str] = (),
+    target_domains: set[str] | frozenset[str] | None = None,
     limit: int = 6,
 ) -> list[LearningResource]:
-    """Deterministically discover allowlisted official-doc resources for out-of-seed topics."""
+    """Deterministically discover allowlisted official-doc resources with fail-closed domain filtering."""
     clamped_limit = max(1, min(12, int(limit)))
     search_parts = [
         str(query or "").strip(),
@@ -2151,6 +3064,10 @@ def discover_curated_official_resources(
 
     query_tokens = set(tokenize_meaningful_terms(corpus))
     concept_id_set = {str(c).strip().lower() for c in concept_ids if str(c).strip()}
+    inferred_domains = infer_domain_context(corpus)
+    effective_target_domains = (
+        set(target_domains) | inferred_domains if target_domains is not None else inferred_domains
+    )
 
     scored: list[tuple[float, LearningResource]] = []
     seen_urls: set[str] = set()
@@ -2160,12 +3077,27 @@ def discover_curated_official_resources(
         if resource.url in seen_urls:
             continue
 
+        is_concept_match = bool(
+            resource.concept_id and resource.concept_id.lower() in concept_id_set
+        )
+        r_domains = resolve_resource_domains(
+            domain=resource.domain,
+            title=resource.title,
+            concept_id=resource.concept_id,
+            url=resource.url,
+        )
+
+        if not is_concept_match and not domains_compatible(effective_target_domains, r_domains):
+            continue
+
         score = 0.0
-        if resource.concept_id and resource.concept_id.lower() in concept_id_set:
+        trigger_hits = 0
+        if is_concept_match:
             score += 6.0
 
         for trig in triggers:
             if _matches_phrase_boundary(corpus, trig):
+                trigger_hits += 1
                 score += 4.0 if " " in trig else 3.0
 
         if query_tokens:
@@ -2178,7 +3110,7 @@ def discover_curated_official_resources(
             if overlap > 0:
                 score += float(overlap) * 1.5
 
-        if score > 0.0:
+        if is_concept_match or trigger_hits > 0 or score >= _CURATED_MIN_TOKEN_SCORE:
             seen_urls.add(resource.url)
             scored.append((score, resource))
 
@@ -2269,6 +3201,8 @@ def match_task_fallback_resources(
         if text_inferred_domains
         else infer_domain_context(" ".join(sorted(task_concepts)))
     )
+    task_domain_phrases = matched_domain_phrases(task_full_text, domains=target_domains or None)
+    ctx_domain_phrases = matched_domain_phrases(context_text, domains=target_domains or None)
 
     scored: list[tuple[float, dict[str, Any]]] = []
     for item in prefetched_resources:
@@ -2289,14 +3223,24 @@ def match_task_fallback_resources(
             continue
 
         is_learner_material = r_domain == "learner-material" or rid.startswith("src-")
+        is_grounded = rid.startswith("grounded_")
         is_concept_match = bool(r_cid and r_cid in task_concepts)
 
-        r_inferred_domains = infer_domain_context(f"{r_title} {r_cid} {r_url}")
-        r_domains = (
-            {r_domain} if r_domain in KNOWN_CATALOG_DOMAINS else set()
-        ) | r_inferred_domains
-        if not is_learner_material and not is_concept_match and target_domains and r_domains:
-            if not domains_compatible(target_domains, r_domains):
+        r_domains = resolve_resource_domains(
+            domain=r_domain,
+            title=r_title,
+            concept_id=r_cid,
+            url=r_url,
+        )
+        if not is_learner_material and not is_concept_match:
+            if is_grounded and r_domain not in KNOWN_CATALOG_DOMAINS:
+                if (
+                    target_domains
+                    and r_domains
+                    and not domains_compatible(target_domains, r_domains)
+                ):
+                    continue
+            elif r_domains and not domains_compatible(target_domains, r_domains):
                 continue
 
         title_tokens = set(tokenize_meaningful_terms(r_title))
@@ -2309,6 +3253,14 @@ def match_task_fallback_resources(
         ctx_title_overlap = len(context_tokens & title_tokens)
         ctx_meta_overlap = len(context_tokens & meta_tokens)
 
+        res_domain_phrases = (
+            matched_domain_phrases(f"{r_title} {r_desc}", domains=r_domains)
+            if r_domains and (task_domain_phrases or ctx_domain_phrases)
+            else set()
+        )
+        task_phrase_overlap = len(task_domain_phrases & res_domain_phrases)
+        ctx_phrase_overlap = len(ctx_domain_phrases & res_domain_phrases)
+
         score = 0.0
         if is_concept_match:
             score += 6.0
@@ -2318,6 +3270,8 @@ def match_task_fallback_resources(
         score += min(1.5, float(task_desc_overlap) * 0.5)
         score += float(ctx_title_overlap) * 2.5
         score += float(ctx_meta_overlap) * 1.5
+        score += float(task_phrase_overlap) * 3.5
+        score += float(ctx_phrase_overlap) * 2.5
 
         if target_domains and r_domains and domains_compatible(target_domains, r_domains):
             score += 2.0 if (target_domains & r_domains) else 1.0
@@ -2325,13 +3279,30 @@ def match_task_fallback_resources(
         if is_learner_material:
             # Grounded learner KnowledgeSources uploaded for this Goal always qualify
             score += 4.5
-        elif rid.startswith("grounded_") and (
+        elif is_grounded and (
             task_title_overlap > 0 or ctx_title_overlap > 0 or (target_domains and not r_domains)
         ):
             # Verified Tier 2 grounded resources scoped to this milestone qualify
             score += 2.0
 
-        if is_concept_match or is_learner_material or score >= _FALLBACK_MIN_SCORE:
+        # Prevent single weak generic token collisions without domain/concept/grounded backing
+        has_substantive_match = (
+            is_concept_match
+            or is_learner_material
+            or (
+                score >= _FALLBACK_MIN_SCORE
+                and (
+                    task_title_overlap > 0
+                    or ctx_title_overlap > 0
+                    or task_meta_overlap > 0
+                    or ctx_meta_overlap > 0
+                    or task_phrase_overlap > 0
+                    or ctx_phrase_overlap > 0
+                    or (is_grounded and score >= _FALLBACK_MIN_SCORE)
+                )
+            )
+        )
+        if has_substantive_match:
             scored.append((score, r_dict))
 
     scored.sort(key=lambda pair: (-pair[0], str(pair[1].get("title") or "")))
