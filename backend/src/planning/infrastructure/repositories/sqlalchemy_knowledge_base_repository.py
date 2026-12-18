@@ -11,6 +11,8 @@ from src.planning.application.services.learning_resource_discovery import (
     KNOWN_CATALOG_DOMAINS,
     domains_compatible,
     infer_domain_context,
+    matched_domain_phrases,
+    resolve_resource_domains,
     tokenize_meaningful_terms,
 )
 from src.planning.domain.models.knowledge_concept import (
@@ -567,6 +569,292 @@ VERIFIED_SEED_CONCEPTS: tuple[LearningConcept, ...] = (
         ),
         verification_status=ConceptVerificationStatus.VERIFIED,
     ),
+    # 8. Accounting & Finance (Kế toán – Tài chính)
+    LearningConcept(
+        concept_id="acc-fundamentals",
+        title="Nguyên lý Kế toán, Phương trình Kế toán & Định khoản Nợ/Có",
+        summary="Phương trình Tài sản = Nợ phải trả + Vốn chủ sở hữu, hệ thống tài khoản, định khoản bút toán và sổ cái.",
+        domain="accounting-finance",
+        difficulty_level="BEGINNER",
+        estimated_effort_minutes=120,
+        keywords=(
+            "kế toán",
+            "phương trình kế toán",
+            "định khoản",
+            "bút toán",
+            "tài sản và nguồn vốn",
+            "accounting",
+            "bookkeeping",
+        ),
+        learning_outcomes=(
+            "Giải thích bản chất phương trình kế toán và phân loại Tài sản, Nợ phải trả, Vốn chủ sở hữu",
+            "Định khoản chính xác các nghiệp vụ kinh tế phát sinh cơ bản vào sổ nhật ký và sổ cái",
+        ),
+        verification_status=ConceptVerificationStatus.VERIFIED,
+    ),
+    LearningConcept(
+        concept_id="acc-financial-statements",
+        title="Lập & Đọc hiểu 3 Báo cáo Tài chính (BCĐKT, KQKD, Lưu chuyển tiền tệ)",
+        summary="Cấu trúc Bảng cân đối kế toán, Báo cáo kết quả kinh doanh, Báo cáo lưu chuyển tiền tệ và mối liên hệ giữa 3 báo cáo.",
+        domain="accounting-finance",
+        difficulty_level="INTERMEDIATE",
+        estimated_effort_minutes=150,
+        keywords=(
+            "báo cáo tài chính",
+            "bảng cân đối kế toán",
+            "báo cáo kết quả kinh doanh",
+            "lưu chuyển tiền tệ",
+            "ifrs",
+            "balance sheet",
+            "cash flow",
+        ),
+        learning_outcomes=(
+            "Lập và đối chiếu số liệu trên Bảng cân đối kế toán, Kết quả kinh doanh và Lưu chuyển tiền tệ",
+            "Hiểu các nguyên tắc trình bày báo cáo tài chính theo chuẩn mực kế toán VAS/IFRS",
+        ),
+        verification_status=ConceptVerificationStatus.VERIFIED,
+    ),
+    LearningConcept(
+        concept_id="acc-managerial-analysis",
+        title="Kế toán Quản trị, Chi phí & Phân tích Báo cáo Tài chính",
+        summary="Phân loại chi phí, điểm hòa vốn, lập ngân sách và phân tích các nhóm chỉ số thanh khoản, sinh lời, đòn bẩy.",
+        domain="accounting-finance",
+        difficulty_level="INTERMEDIATE",
+        estimated_effort_minutes=150,
+        keywords=(
+            "kế toán quản trị",
+            "phân tích báo cáo tài chính",
+            "phân tích tài chính",
+            "tài chính doanh nghiệp",
+            "managerial accounting",
+            "financial analysis",
+            "corporate finance",
+        ),
+        learning_outcomes=(
+            "Tính toán và diễn giải các chỉ số ROE, ROA, biên lợi nhuận, vòng quay vốn và hệ số thanh toán",
+            "Phân tích chi phí cố định/biến đổi và xác định điểm hòa vốn phục vụ ra quyết định quản trị",
+        ),
+        verification_status=ConceptVerificationStatus.VERIFIED,
+    ),
+    LearningConcept(
+        concept_id="acc-vn-standards-tax",
+        title="Chế độ Kế toán Việt Nam (Thông tư 200/133) & Nền tảng Thuế Doanh nghiệp",
+        summary="Khung pháp lý Luật Kế toán, hệ thống tài khoản Thông tư 200/133 và nguyên tắc kê khai thuế GTGT, TNDN, TNCN.",
+        domain="accounting-finance",
+        difficulty_level="INTERMEDIATE",
+        estimated_effort_minutes=150,
+        keywords=(
+            "thông tư 200",
+            "thông tư 133",
+            "luật kế toán",
+            "chuẩn mực kế toán",
+            "kế toán thuế",
+            "vas",
+            "thuế gtgt",
+            "thuế tndn",
+        ),
+        learning_outcomes=(
+            "Tra cứu và áp dụng đúng hệ thống tài khoản kế toán theo Thông tư 200 và Thông tư 133",
+            "Hiểu quy trình lập hóa đơn, kê khai thuế GTGT/TNDN và tuân thủ pháp lý kế toán Việt Nam",
+        ),
+        verification_status=ConceptVerificationStatus.VERIFIED,
+    ),
+    # 9. Digital Marketing & Branding
+    LearningConcept(
+        concept_id="mkt-digital-fundamentals",
+        title="Nền tảng Digital Marketing, Phễu Chuyển đổi & Quảng cáo Tìm kiếm",
+        summary="Hành trình khách hàng, phễu AIDA/AARRR, thiết lập chiến dịch Google Ads và đo lường chuyển đổi.",
+        domain="marketing",
+        difficulty_level="BEGINNER",
+        estimated_effort_minutes=120,
+        keywords=(
+            "marketing",
+            "digital marketing",
+            "tiếp thị số",
+            "google ads",
+            "phễu marketing",
+            "performance marketing",
+        ),
+        learning_outcomes=(
+            "Xây dựng phễu marketing và chân dung khách hàng mục tiêu cho sản phẩm cụ thể",
+            "Thiết lập cấu trúc chiến dịch quảng cáo số và theo dõi chỉ số CTR, CPC, CPA, ROAS",
+        ),
+        verification_status=ConceptVerificationStatus.VERIFIED,
+    ),
+    LearningConcept(
+        concept_id="mkt-seo-content",
+        title="SEO Nền tảng, Content Marketing & Inbound Marketing",
+        summary="Nghiên cứu từ khóa, tối ưu on-page/kỹ thuật theo chuẩn Google Search và lập kế hoạch nội dung chuyển đổi.",
+        domain="marketing",
+        difficulty_level="INTERMEDIATE",
+        estimated_effort_minutes=150,
+        keywords=(
+            "seo",
+            "content marketing",
+            "inbound marketing",
+            "email marketing",
+            "marketing",
+            "tiếp thị",
+        ),
+        learning_outcomes=(
+            "Thực hiện nghiên cứu từ khóa và tối ưu cấu trúc nội dung chuẩn SEO theo hướng dẫn Google",
+            "Thiết kế lịch nội dung đa kênh và chuỗi email nuôi dưỡng khách hàng tiềm năng",
+        ),
+        verification_status=ConceptVerificationStatus.VERIFIED,
+    ),
+    LearningConcept(
+        concept_id="mkt-branding-analytics",
+        title="Chiến lược Thương hiệu, Nghiên cứu Thị trường & Thương mại điện tử",
+        summary="Định vị thương hiệu, phân tích hành vi người tiêu dùng đa kênh và tối ưu vận hành thương mại điện tử.",
+        domain="marketing",
+        difficulty_level="INTERMEDIATE",
+        estimated_effort_minutes=150,
+        keywords=(
+            "branding",
+            "thương hiệu",
+            "xây dựng thương hiệu",
+            "thương mại điện tử",
+            "khách hàng mục tiêu",
+            "marketing",
+        ),
+        learning_outcomes=(
+            "Xây dựng tuyên ngôn định vị thương hiệu và thông điệp nhất quán theo phân khúc thị trường",
+            "Đọc hiểu báo cáo xu hướng tiêu dùng để hoạch định chiến dịch tiếp thị và TMĐT",
+        ),
+        verification_status=ConceptVerificationStatus.VERIFIED,
+    ),
+    # 10. UI/UX & Graphic Design
+    LearningConcept(
+        concept_id="des-uiux-fundamentals",
+        title="Nền tảng UX Research, Kiến trúc Thông tin & 10 Nguyên lý Heuristic",
+        summary="Quy trình Design Thinking, phỏng vấn người dùng, user flow, wireframe và đánh giá khả dụng Nielsen.",
+        domain="design",
+        difficulty_level="BEGINNER",
+        estimated_effort_minutes=120,
+        keywords=(
+            "ui/ux",
+            "ux design",
+            "ux research",
+            "thiết kế trải nghiệm",
+            "wireframe",
+            "usability testing",
+        ),
+        learning_outcomes=(
+            "Thiết kế user flow và wireframe low-fidelity giải quyết bài toán người dùng thực tế",
+            "Thực hiện kiểm thử khả dụng (usability testing) và rà soát lỗi theo 10 nguyên lý Heuristic",
+        ),
+        verification_status=ConceptVerificationStatus.VERIFIED,
+    ),
+    LearningConcept(
+        concept_id="des-figma-prototyping",
+        title="Thiết kế Giao diện UI, Auto Layout & Interactive Prototyping với Figma",
+        summary="Hệ thống lưới, Auto Layout, Components/Variants và tạo nguyên mẫu tương tác hoàn chỉnh trên Figma.",
+        domain="design",
+        difficulty_level="INTERMEDIATE",
+        estimated_effort_minutes=150,
+        keywords=(
+            "figma",
+            "ui design",
+            "thiết kế giao diện",
+            "ui prototype",
+            "figma prototype",
+            "interactive prototype",
+            "prototyping",
+            "ui/ux",
+        ),
+        learning_outcomes=(
+            "Tổ chức màn hình responsive bằng Auto Layout, Constraints và thư viện Component Variants",
+            "Xây dựng prototype có thể click kiểm thử và bàn giao spec cho đội phát triển",
+        ),
+        verification_status=ConceptVerificationStatus.VERIFIED,
+    ),
+    LearningConcept(
+        concept_id="des-usability-systems",
+        title="Design System, Typography, Lý thuyết Màu sắc & Chuẩn Giao diện Đa nền tảng",
+        summary="Xây dựng Design System (Material 3, Apple HIG), phân cấp chữ, độ tương phản màu và thiết kế đồ họa nhất quán.",
+        domain="design",
+        difficulty_level="INTERMEDIATE",
+        estimated_effort_minutes=150,
+        keywords=(
+            "design system",
+            "hệ thống thiết kế",
+            "material design",
+            "human interface guidelines",
+            "typography",
+            "graphic design",
+            "thiết kế đồ họa",
+        ),
+        learning_outcomes=(
+            "Thiết lập bộ Design Tokens cho màu sắc, typography, spacing và trạng thái tương tác",
+            "Áp dụng chuẩn Material Design 3 và Apple HIG để đảm bảo tính nhất quán và khả năng tiếp cận",
+        ),
+        verification_status=ConceptVerificationStatus.VERIFIED,
+    ),
+    # 11. Business, Management & Project Management
+    LearningConcept(
+        concept_id="biz-project-management",
+        title="Quản trị Dự án Chuẩn PMBOK: Phạm vi, Tiến độ, Chi phí & Rủi ro",
+        summary="Vòng đời dự án, phân rã công việc WBS, quản lý rủi ro, ngân sách và giao tiếp các bên liên quan theo PMI.",
+        domain="business-management",
+        difficulty_level="BEGINNER",
+        estimated_effort_minutes=150,
+        keywords=(
+            "quản trị dự án",
+            "quản lý dự án",
+            "project management",
+            "pmbok",
+            "pmi",
+            "stakeholder management",
+        ),
+        learning_outcomes=(
+            "Lập Project Charter, sơ đồ WBS và kế hoạch quản lý rủi ro cho một dự án cụ thể",
+            "Theo dõi tiến độ, phạm vi và điều phối kỳ vọng của các bên liên quan hiệu quả",
+        ),
+        verification_status=ConceptVerificationStatus.VERIFIED,
+    ),
+    LearningConcept(
+        concept_id="biz-agile-scrum",
+        title="Quản trị Dự án Linh hoạt với Agile, Scrum & Kanban",
+        summary="Tư duy Agile, các vai trò và sự kiện Scrum, quản lý Product Backlog, Sprint Planning và luồng Kanban.",
+        domain="business-management",
+        difficulty_level="INTERMEDIATE",
+        estimated_effort_minutes=120,
+        keywords=(
+            "agile",
+            "scrum",
+            "kanban",
+            "product owner",
+            "scrum master",
+            "product management",
+        ),
+        learning_outcomes=(
+            "Vận hành đầy đủ các sự kiện Scrum (Sprint Planning, Daily, Review, Retrospective)",
+            "Sắp xếp ưu tiên Product Backlog theo giá trị kinh doanh và tối ưu lưu lượng Kanban",
+        ),
+        verification_status=ConceptVerificationStatus.VERIFIED,
+    ),
+    LearningConcept(
+        concept_id="biz-strategy-operations",
+        title="Quản trị Kinh doanh, Mô hình Kinh doanh, OKR/KPI & Pháp lý Doanh nghiệp",
+        summary="Phân tích mô hình kinh doanh, hoạch định chiến lược, thiết lập mục tiêu OKR/KPI và khung pháp lý khởi nghiệp.",
+        domain="business-management",
+        difficulty_level="INTERMEDIATE",
+        estimated_effort_minutes=150,
+        keywords=(
+            "quản trị kinh doanh",
+            "chiến lược kinh doanh",
+            "mô hình kinh doanh",
+            "khởi nghiệp",
+            "okr",
+            "kpi",
+            "đăng ký doanh nghiệp",
+        ),
+        learning_outcomes=(
+            "Phân tích chuỗi giá trị và xây dựng Business Model Canvas cho sản phẩm/dịch vụ",
+            "Thiết lập hệ thống OKR/KPI đo lường hiệu suất vận hành và nắm quy trình pháp lý doanh nghiệp",
+        ),
+        verification_status=ConceptVerificationStatus.VERIFIED,
+    ),
 )
 
 VERIFIED_SEED_EDGES: tuple[ConceptPrerequisiteEdge, ...] = (
@@ -726,6 +1014,58 @@ VERIFIED_SEED_EDGES: tuple[ConceptPrerequisiteEdge, ...] = (
         relation_type=PrerequisiteRelationType.RECOMMENDED_BEFORE,
         rationale="Structured output và tool schema của LLM gắn chặt với Pydantic schema và API.",
     ),
+    # Accounting & Finance chain
+    ConceptPrerequisiteEdge(
+        source_concept_id="acc-financial-statements",
+        prerequisite_concept_id="acc-fundamentals",
+        relation_type=PrerequisiteRelationType.REQUIRES,
+        rationale="Lập và đọc hiểu 3 báo cáo tài chính đòi hỏi nắm chắc phương trình kế toán và định khoản.",
+    ),
+    ConceptPrerequisiteEdge(
+        source_concept_id="acc-managerial-analysis",
+        prerequisite_concept_id="acc-financial-statements",
+        relation_type=PrerequisiteRelationType.REQUIRES,
+        rationale="Phân tích chỉ số tài chính và ra quyết định quản trị dựa trực tiếp trên số liệu 3 báo cáo tài chính.",
+    ),
+    ConceptPrerequisiteEdge(
+        source_concept_id="acc-vn-standards-tax",
+        prerequisite_concept_id="acc-fundamentals",
+        relation_type=PrerequisiteRelationType.REQUIRES,
+        rationale="Áp dụng hệ thống tài khoản Thông tư 200/133 và kế toán thuế cần nền tảng hạch toán Nợ/Có.",
+    ),
+    # Marketing chain
+    ConceptPrerequisiteEdge(
+        source_concept_id="mkt-seo-content",
+        prerequisite_concept_id="mkt-digital-fundamentals",
+        relation_type=PrerequisiteRelationType.RECOMMENDED_BEFORE,
+        rationale="Hoạch định nội dung SEO và Inbound hiệu quả hơn khi đã hiểu phễu chuyển đổi và chân dung khách hàng.",
+    ),
+    ConceptPrerequisiteEdge(
+        source_concept_id="mkt-branding-analytics",
+        prerequisite_concept_id="mkt-digital-fundamentals",
+        relation_type=PrerequisiteRelationType.RECOMMENDED_BEFORE,
+        rationale="Định vị thương hiệu và chiến lược đa kênh gắn với mục tiêu đo lường tiếp thị số.",
+    ),
+    # Design chain
+    ConceptPrerequisiteEdge(
+        source_concept_id="des-figma-prototyping",
+        prerequisite_concept_id="des-uiux-fundamentals",
+        relation_type=PrerequisiteRelationType.REQUIRES,
+        rationale="Thiết kế UI và prototype trên Figma bắt đầu từ user flow, wireframe và nguyên lý UX.",
+    ),
+    ConceptPrerequisiteEdge(
+        source_concept_id="des-usability-systems",
+        prerequisite_concept_id="des-figma-prototyping",
+        relation_type=PrerequisiteRelationType.RECOMMENDED_BEFORE,
+        rationale="Xây dựng Design System cần thực hành thành thạo Component và Auto Layout trên Figma.",
+    ),
+    # Business & Management chain
+    ConceptPrerequisiteEdge(
+        source_concept_id="biz-agile-scrum",
+        prerequisite_concept_id="biz-project-management",
+        relation_type=PrerequisiteRelationType.RECOMMENDED_BEFORE,
+        rationale="Nắm khái niệm phạm vi, tiến độ và rủi ro dự án giúp áp dụng Agile/Scrum sát thực tế.",
+    ),
 )
 
 
@@ -785,7 +1125,7 @@ VERIFIED_SEED_RESOURCES: tuple[LearningResource, ...] = (
         url="https://www.postgresqltutorial.com/",
         type="TUTORIAL",
         description="Thực hành thiết kế bảng, khóa chính/ngoại, index và chuẩn hóa cơ sở dữ liệu.",
-        domain="backend",
+        domain="databases",
         concept_id="sql-relational-modeling",
     ),
     LearningResource(
@@ -801,7 +1141,7 @@ VERIFIED_SEED_RESOURCES: tuple[LearningResource, ...] = (
         url="https://docs.sqlalchemy.org/en/20/orm/extensions/asyncio.html",
         type="DOCS",
         description="Tài liệu chính thức về AsyncSession, AsyncEngine, Unit of Work và di chuyển lược đồ với Alembic.",
-        domain="backend",
+        domain="databases",
         concept_id="sqlalchemy-async-alembic",
     ),
     LearningResource(
@@ -1122,6 +1462,178 @@ VERIFIED_SEED_RESOURCES: tuple[LearningResource, ...] = (
         domain="english",
         concept_id="eng-ielts-academic-skills",
     ),
+    # 9. Accounting & Finance (Kế toán – Tài chính)
+    LearningResource(
+        title="AccountingCoach: Nguyên lý Kế toán, Phương trình Kế toán & Định khoản",
+        url="https://www.accountingcoach.com/",
+        type="TUTORIAL",
+        description="Tài liệu thực hành chuẩn quốc tế về phương trình kế toán, định khoản Nợ/Có và bảng cân đối kế toán.",
+        domain="accounting-finance",
+        concept_id="acc-fundamentals",
+    ),
+    LearningResource(
+        title="Corporate Finance Institute (CFI): Kế toán Quản trị & Phân tích Báo cáo Tài chính",
+        url="https://corporatefinanceinstitute.com/resources/accounting/",
+        type="DOCS",
+        description="Hệ thống bài học chuyên sâu về kế toán quản trị, đọc hiểu 3 báo cáo tài chính và phân tích chi phí.",
+        domain="accounting-finance",
+        concept_id="acc-managerial-analysis",
+    ),
+    LearningResource(
+        title="IFRS Foundation: Danh mục Chuẩn mực Báo cáo Tài chính Quốc tế (IFRS/IAS)",
+        url="https://www.ifrs.org/issued-standards/list-of-standards/",
+        type="DOCS",
+        description="Nguồn tra cứu chính thức các chuẩn mực kế toán quốc tế IFRS/IAS về lập và trình bày báo cáo tài chính.",
+        domain="accounting-finance",
+        concept_id="acc-financial-statements",
+    ),
+    LearningResource(
+        title="Investopedia Financial Dictionary: Từ điển Tài chính & Chỉ số Phân tích",
+        url="https://www.investopedia.com/financial-term-dictionary-4769738",
+        type="DOCS",
+        description="Từ điển và tài liệu tham chiếu chuẩn về các chỉ số tài chính, dòng tiền và định giá doanh nghiệp.",
+        domain="accounting-finance",
+        concept_id="acc-managerial-analysis",
+    ),
+    LearningResource(
+        title="Bộ Tài chính Việt Nam (MOF): Chính sách Tài chính & Chế độ Kế toán",
+        url="https://mof.gov.vn/",
+        type="DOCS",
+        description="Cổng thông tin chính thức của Bộ Tài chính về chuẩn mực kế toán Việt Nam (VAS) và chế độ kế toán.",
+        domain="accounting-finance",
+        concept_id="acc-vn-standards-tax",
+    ),
+    LearningResource(
+        title="Tổng cục Thuế Việt Nam (GDT): Chính sách & Hướng dẫn Kê khai Thuế",
+        url="https://www.gdt.gov.vn/",
+        type="DOCS",
+        description="Cổng thông tin chính thức của Tổng cục Thuế về chính sách thuế GTGT, TNDN, TNCN và hóa đơn điện tử.",
+        domain="accounting-finance",
+        concept_id="acc-vn-standards-tax",
+    ),
+    LearningResource(
+        title="Cổng Văn bản Pháp luật Quốc gia (VBPL): Luật Kế toán, Thông tư 200 & 133",
+        url="https://vbpl.vn/",
+        type="DOCS",
+        description="Tra cứu chính thức Luật Kế toán, Thông tư 200/2014/TT-BTC và Thông tư 133/2016/TT-BTC.",
+        domain="accounting-finance",
+        concept_id="acc-vn-standards-tax",
+    ),
+    # 10. Digital Marketing & Branding
+    LearningResource(
+        title="Google Skillshop: Khóa học Chính thức Google Ads, Analytics & Digital Marketing",
+        url="https://skillshop.withgoogle.com/",
+        type="TUTORIAL",
+        description="Nền tảng đào tạo chính thức từ Google về Google Ads, GA4 và đo lường chuyển đổi tiếp thị số.",
+        domain="marketing",
+        concept_id="mkt-digital-fundamentals",
+    ),
+    LearningResource(
+        title="HubSpot Academy: Inbound Marketing, Content & Email Marketing",
+        url="https://academy.hubspot.com/",
+        type="TUTORIAL",
+        description="Thư viện khóa học thực hành về Inbound Marketing, chiến lược nội dung và phễu chuyển đổi khách hàng.",
+        domain="marketing",
+        concept_id="mkt-seo-content",
+    ),
+    LearningResource(
+        title="Google Search Central: Hướng dẫn SEO Nền tảng Chính thức (SEO Starter Guide)",
+        url="https://developers.google.com/search/docs/fundamentals/seo-starter-guide",
+        type="DOCS",
+        description="Tài liệu chính thức từ Google Search về tối ưu hóa công cụ tìm kiếm (SEO) và cấu trúc nội dung.",
+        domain="marketing",
+        concept_id="mkt-seo-content",
+    ),
+    LearningResource(
+        title="Think with Google Việt Nam: Dữ liệu Thị trường & Xu hướng Digital Marketing",
+        url="https://www.thinkwithgoogle.com/intl/vi-vn/",
+        type="DOCS",
+        description="Phân tích hành vi người tiêu dùng Việt Nam, xu hướng tìm kiếm và chiến lược xây dựng thương hiệu.",
+        domain="marketing",
+        concept_id="mkt-branding-analytics",
+    ),
+    LearningResource(
+        title="Cục Thương mại điện tử và Kinh tế số (Bộ Công Thương): Báo cáo & Chính sách TMĐT",
+        url="https://idea.gov.vn/",
+        type="DOCS",
+        description="Cổng thông tin chính thức của Bộ Công Thương về thương mại điện tử và kinh tế số tại Việt Nam.",
+        domain="marketing",
+        concept_id="mkt-branding-analytics",
+    ),
+    # 11. UI/UX & Graphic Design
+    LearningResource(
+        title="Figma Official Help Center: Thiết kế Giao diện, Auto Layout & Prototyping",
+        url="https://help.figma.com/hc/en-us",
+        type="DOCS",
+        description="Tài liệu chính thức của Figma về wireframe, Auto Layout, Components và tạo prototype tương tác.",
+        domain="design",
+        concept_id="des-figma-prototyping",
+    ),
+    LearningResource(
+        title="Nielsen Norman Group (NN/g): Nghiên cứu UX, Kiến trúc Thông tin & Usability Testing",
+        url="https://www.nngroup.com/articles/",
+        type="DOCS",
+        description="Kho bài nghiên cứu chuẩn ngành UX về 10 nguyên lý Heuristic, nghiên cứu người dùng và kiểm thử khả dụng.",
+        domain="design",
+        concept_id="des-uiux-fundamentals",
+    ),
+    LearningResource(
+        title="Material Design 3 (Google): Hệ thống Thiết kế, Màu sắc, Typography & Component UI",
+        url="https://m3.material.io/",
+        type="DOCS",
+        description="Chuẩn hệ thống thiết kế Material 3 về màu sắc, typography, accessibility và thành phần giao diện.",
+        domain="design",
+        concept_id="des-usability-systems",
+    ),
+    LearningResource(
+        title="Apple Human Interface Guidelines: Chuẩn Thiết kế Giao diện & Trải nghiệm Người dùng",
+        url="https://developer.apple.com/design/human-interface-guidelines",
+        type="DOCS",
+        description="Hướng dẫn thiết kế giao diện đa nền tảng của Apple về bố cục, điều hướng và tương tác trực quan.",
+        domain="design",
+        concept_id="des-usability-systems",
+    ),
+    # 12. Business, Management & Project Management
+    LearningResource(
+        title="Project Management Institute (PMI): Bộ Tiêu chuẩn Quản trị Dự án (PMBOK)",
+        url="https://www.pmi.org/standards",
+        type="DOCS",
+        description="Hệ thống tiêu chuẩn quốc tế PMBOK về quản trị phạm vi, tiến độ, chi phí và rủi ro dự án.",
+        domain="business-management",
+        concept_id="biz-project-management",
+    ),
+    LearningResource(
+        title="Atlassian Agile Coach: Hướng dẫn Agile, Scrum, Kanban & Quản lý Sản phẩm",
+        url="https://www.atlassian.com/agile",
+        type="TUTORIAL",
+        description="Cẩm nang thực hành Agile, Scrum, Kanban, quản lý backlog và điều phối đội ngũ sản phẩm.",
+        domain="business-management",
+        concept_id="biz-agile-scrum",
+    ),
+    LearningResource(
+        title="The Scrum Guide (Official): Khung làm việc Scrum Chuẩn cho Quản trị Dự án",
+        url="https://www.scrumguides.org/scrum-guide.html",
+        type="DOCS",
+        description="Tài liệu chính thức định nghĩa các vai trò, sự kiện Sprint và quy tắc vận hành Scrum.",
+        domain="business-management",
+        concept_id="biz-agile-scrum",
+    ),
+    LearningResource(
+        title="Harvard Business Review (HBR): Chiến lược Kinh doanh, Lãnh đạo & Quản trị Vận hành",
+        url="https://hbr.org/",
+        type="DOCS",
+        description="Kho bài phân tích và khung tư duy quản trị kinh doanh, chiến lược cạnh tranh và lãnh đạo.",
+        domain="business-management",
+        concept_id="biz-strategy-operations",
+    ),
+    LearningResource(
+        title="Cổng Thông tin Quốc gia về Đăng ký Doanh nghiệp: Thủ tục & Pháp lý Kinh doanh Việt Nam",
+        url="https://dangkykinhdoanh.gov.vn/",
+        type="DOCS",
+        description="Cổng thông tin chính thức về thành lập doanh nghiệp và quy định pháp lý kinh doanh tại Việt Nam.",
+        domain="business-management",
+        concept_id="biz-strategy-operations",
+    ),
 )
 
 
@@ -1150,6 +1662,11 @@ def _filter_learning_resources(
     query_tokens = tokenize_meaningful_terms(q_norm or "") if q_norm else []
     query_token_set = set(query_tokens)
     inferred_query_domains = infer_domain_context(q_norm or "") if q_norm else set()
+    query_domain_phrases = (
+        matched_domain_phrases(q_norm or "", domains=inferred_query_domains)
+        if q_norm and inferred_query_domains
+        else set()
+    )
     has_filter = bool(concept_id_set or dom_norm or query_tokens or q_norm)
 
     results: list[tuple[float, LearningResource]] = []
@@ -1164,16 +1681,34 @@ def _filter_learning_resources(
             continue
 
         is_concept_match = bool(concept_id_set and r_cid in concept_id_set)
-        r_inferred = infer_domain_context(f"{r.title} {r.concept_id} {r.url}")
-        r_domains = ({r_dom} if r_dom in KNOWN_CATALOG_DOMAINS else set()) | r_inferred
+        is_learner_material = r_dom == "learner-material" or (r.resource_id or "").startswith(
+            "src-"
+        )
+        is_grounded = (r.resource_id or "").startswith("grounded_")
+        r_domains = resolve_resource_domains(
+            domain=r_dom,
+            title=r.title,
+            concept_id=r.concept_id,
+            url=r.url,
+        )
 
         if dom_norm:
-            explicit_match = dom_norm in r_dom or r_dom in dom_norm
+            explicit_match = dom_norm == r_dom
             compat_match = domains_compatible({dom_norm}, r_domains)
-            if not explicit_match and not compat_match and not is_concept_match:
+            if (
+                not explicit_match
+                and not compat_match
+                and not is_concept_match
+                and not is_learner_material
+            ):
                 continue
-        elif inferred_query_domains and r_domains and not is_concept_match:
-            if not domains_compatible(inferred_query_domains, r_domains):
+        elif not is_concept_match and not is_learner_material and r_domains:
+            if is_grounded and r_dom not in KNOWN_CATALOG_DOMAINS:
+                if inferred_query_domains and not domains_compatible(
+                    inferred_query_domains, r_domains
+                ):
+                    continue
+            elif not domains_compatible(inferred_query_domains, r_domains):
                 continue
 
         relevance_score = 0.0
@@ -1181,14 +1716,14 @@ def _filter_learning_resources(
             relevance_score += 6.0
 
         if dom_norm:
-            if dom_norm in r_dom or r_dom in dom_norm or dom_norm in r_domains:
+            if dom_norm == r_dom or dom_norm in r_domains:
                 relevance_score += 3.0
             elif domains_compatible({dom_norm}, r_domains):
                 relevance_score += 1.5
         elif inferred_query_domains and (inferred_query_domains & r_domains):
             relevance_score += 1.5
 
-        if query_token_set:
+        if query_token_set or query_domain_phrases:
             title_terms = set(tokenize_meaningful_terms(r.title))
             meta_terms = set(tokenize_meaningful_terms(f"{r.domain} {r.concept_id}"))
             desc_terms = set(tokenize_meaningful_terms(r.description))
@@ -1196,24 +1731,33 @@ def _filter_learning_resources(
             title_hits = len(query_token_set & title_terms)
             meta_hits = len(query_token_set & meta_terms)
             desc_hits = len(query_token_set & desc_terms)
+            res_phrases = (
+                matched_domain_phrases(f"{r.title} {r.description}", domains=r_domains)
+                if query_domain_phrases and r_domains
+                else set()
+            )
+            phrase_hits = len(query_domain_phrases & res_phrases)
 
             weighted_hits = (
-                float(title_hits) * 3.0 + float(meta_hits) * 2.0 + min(1.5, float(desc_hits) * 0.5)
+                float(title_hits) * 3.0
+                + float(meta_hits) * 2.0
+                + min(1.5, float(desc_hits) * 0.5)
+                + float(phrase_hits) * 3.5
             )
-            # Require real title/meta/concept alignment (or >=2 meaningful description terms)
-            if title_hits > 0 or meta_hits > 0 or desc_hits >= 2:
+            # Require real title/meta/phrase/concept alignment (or >=2 meaningful description terms)
+            if title_hits > 0 or meta_hits > 0 or phrase_hits > 0 or desc_hits >= 2:
                 relevance_score += weighted_hits
-            elif not is_concept_match and not dom_norm:
+            elif not is_concept_match and not dom_norm and not is_learner_material:
                 continue
 
         # Never return unrelated fallback resources when query/domain/concept_ids had 0 meaningful overlap
-        if relevance_score <= 0.0:
+        if relevance_score <= 0.0 and not is_learner_material:
             continue
-        if q_norm and not is_concept_match and not dom_norm:
-            # Guard against domain-only bonus without actual token overlap on query
-            if query_token_set and relevance_score < 2.0:
+        if q_norm and not is_concept_match and not dom_norm and not is_learner_material:
+            # Guard against domain-only bonus or weak single-token noise without actual overlap on query
+            if (query_token_set or query_domain_phrases) and relevance_score < 2.5:
                 continue
-            if not query_token_set:
+            if not query_token_set and not query_domain_phrases:
                 continue
 
         if preferred_types and r_type in preferred_types:
@@ -1231,6 +1775,19 @@ def _tokenize_search_text(raw: str) -> list[str]:
         return []
     tokens = [tok for tok in re.split(r"[^a-z0-9à-ỹ\-\+#]+", normalized) if len(tok) >= 2]
     return tokens
+
+
+def _concept_matches_domain(concept: LearningConcept, dom_norm: str) -> bool:
+    """Match a concept against an explicit domain filter using exact/compatible catalog domain rules."""
+    c_dom = concept.domain.strip().lower()
+    if dom_norm == c_dom:
+        return True
+    if c_dom in KNOWN_CATALOG_DOMAINS:
+        if domains_compatible({dom_norm}, {c_dom}):
+            return True
+    elif dom_norm in c_dom:
+        return True
+    return any(dom_norm == k.strip().lower() for k in concept.keywords)
 
 
 def _compute_concept_relevance_score(
@@ -1282,7 +1839,7 @@ def _compute_concept_relevance_score(
 
     if domain and domain.strip():
         dom_norm = domain.strip().lower()
-        if dom_norm == domain_lower or dom_norm in domain_lower:
+        if _concept_matches_domain(concept, dom_norm):
             raw_score += 0.2
         elif raw_score > 0.0:
             raw_score *= 0.6
@@ -1409,9 +1966,7 @@ class InMemoryKnowledgeBaseRepository(KnowledgeBasePort):
                 continue
             if domain and domain.strip():
                 dom_norm = domain.strip().lower()
-                if dom_norm not in concept.domain.lower() and dom_norm not in [
-                    k.lower() for k in concept.keywords
-                ]:
+                if not _concept_matches_domain(concept, dom_norm):
                     continue
             score = _compute_concept_relevance_score(
                 concept,
@@ -1571,9 +2126,7 @@ class SqlAlchemyKnowledgeBaseRepository(KnowledgeBasePort):
                 continue
             if domain and domain.strip():
                 dom_norm = domain.strip().lower()
-                if dom_norm not in concept.domain.lower() and dom_norm not in [
-                    k.lower() for k in concept.keywords
-                ]:
+                if not _concept_matches_domain(concept, dom_norm):
                     continue
             score = _compute_concept_relevance_score(
                 concept,

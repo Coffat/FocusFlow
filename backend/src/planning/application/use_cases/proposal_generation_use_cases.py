@@ -966,6 +966,7 @@ class ExecuteScheduleProposalGenerationUseCase:
                         raw_prop,
                         dispatcher.collected_resources if dispatcher is not None else (),
                         strict=dispatcher is not None,
+                        goal_title=goal.title if goal is not None else roadmap.title,
                     ),
                     prompt_template=decomposer_tpl,
                     memory_items=harness_inputs.memory_items,

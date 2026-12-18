@@ -5,7 +5,11 @@ from enum import StrEnum
 from typing import Any
 
 from src.planning.application.services.learning_resource_discovery import (
+    KNOWN_CATALOG_DOMAINS,
+    domains_compatible,
+    infer_domain_context,
     match_task_fallback_resources,
+    resolve_resource_domains,
 )
 from src.planning.domain.models.knowledge_concept import LearningResource
 from src.planning.domain.models.milestone import Milestone
@@ -400,9 +404,63 @@ def resolve_task_resources_from_tool_results(
             if not resource_lookup:
                 t_copy["learning_resources"] = []
             else:
-                t_copy["learning_resources"] = [
-                    dict(resource_lookup[rid]) for rid in clean_rids if rid in resource_lookup
-                ]
+                has_domain_context = bool(
+                    (goal_title or "").strip() or (milestone_title or "").strip()
+                )
+                task_concepts = {
+                    str(c).strip().lower()
+                    for c in (t_copy.get("concept_ids") or ())
+                    if str(c).strip()
+                }
+                if has_domain_context:
+                    task_text = " ".join(
+                        str(t_copy.get(k) or "").strip()
+                        for k in ("title", "learning_objective", "description")
+                    )
+                    ctx_domains = infer_domain_context(
+                        f"{goal_title} {milestone_title} {task_text}"
+                    )
+                    target_domains = (
+                        ctx_domains
+                        if ctx_domains
+                        else infer_domain_context(" ".join(sorted(task_concepts)))
+                    )
+                else:
+                    target_domains = set()
+
+                kept_resources: list[dict[str, str]] = []
+                kept_ids: list[str] = []
+                for rid in clean_rids:
+                    res_item = resource_lookup.get(rid)
+                    if res_item is None:
+                        continue
+                    if has_domain_context:
+                        r_dom = res_item.get("domain", "").strip().lower()
+                        r_cid = res_item.get("concept_id", "").strip().lower()
+                        is_learner_material = r_dom == "learner-material" or rid.startswith("src-")
+                        is_grounded = rid.startswith("grounded_")
+                        is_concept_match = bool(r_cid and r_cid in task_concepts)
+                        if not is_learner_material and not is_concept_match:
+                            r_domains = resolve_resource_domains(
+                                domain=r_dom,
+                                title=res_item.get("title", ""),
+                                concept_id=r_cid,
+                                url=res_item.get("url", ""),
+                            )
+                            if is_grounded and r_dom not in KNOWN_CATALOG_DOMAINS:
+                                if (
+                                    target_domains
+                                    and r_domains
+                                    and not domains_compatible(target_domains, r_domains)
+                                ):
+                                    continue
+                            elif r_domains and not domains_compatible(target_domains, r_domains):
+                                continue
+                    kept_resources.append(dict(res_item))
+                    kept_ids.append(rid)
+                t_copy["learning_resources"] = kept_resources
+                if has_domain_context:
+                    t_copy["resource_ids"] = kept_ids
         elif strict or has_resource_ids_field:
             t_copy["resource_ids"] = []
             t_copy["learning_resources"] = []
