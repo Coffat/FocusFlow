@@ -18,3 +18,25 @@ Mỗi phiên online 30–40 phút: đồng ý tham gia (3 phút), 5 tác vụ th
 Vòng 1: thu dữ liệu, phân loại 3–5 vấn đề lớn nhất, liên kết issue/PR sửa. Vòng 2: người mới, cùng tác vụ và thiết bị tương đương; ghi SHA/version triển khai mỗi vòng. So sánh mô tả TSR (điểm phần trăm), SUS (điểm), thời gian và lỗi; cỡ mẫu nhỏ và nhóm khác nhau không cho phép khẳng định quan hệ nhân quả.
 
 Người tham gia dùng mã P01..Pnn, không tái sử dụng mã cho người khác. Lưu đồng ý tách khỏi dữ liệu quan sát; người điều phối giữ quyền truy cập và xóa ghi hình sau khi đối soát nếu có. Cho phép rút lui; ghi số quan sát bị rút, không điền thay. Mọi dữ liệu mô phỏng thuộc FIXTURE và không được gộp vào báo cáo thật.
+
+## Đo KPI-1..KPI-3 từ staging
+
+Biểu mẫu SUS cho người tham gia: `google-form-uat.md`. KPI-1 (thời gian khởi tạo lộ trình, trung vị), KPI-2 (tỷ lệ hoàn thành nhiệm vụ trong phiên) và KPI-3 (tỷ lệ duy trì kế hoạch) tính từ CSDL staging, chỉ cho tài khoản thử của người tham gia thật, bằng truy vấn chỉ đọc (`BEGIN TRANSACTION READ ONLY … ROLLBACK`). Đầu ra chỉ có mã P01.., không có email.
+
+1. Lập bản đồ mã → email tài khoản thử, giữ ngoài repo: `P01=email1;P02=email2;...`.
+2. Trên máy ảo staging (sao chép `scripts/usability/staging_kpi_rows.sql` vào `/opt/focusflow` trước, ví dụ bằng `scp`):
+
+   ```bash
+   cd /opt/focusflow
+   read -r UAT_MAP && export UAT_MAP
+   docker compose --env-file .env -f docker-compose.prod.yml exec -T -e UAT_MAP postgres \
+     sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -q --csv -v map="$UAT_MAP" \
+            -v since="2026-12-19 00:00+07" -v until="" -f -' \
+     < staging_kpi_rows.sql > kpi-round1.csv
+   unset UAT_MAP
+   ```
+
+   Dán bản đồ khi `read` chờ nhập (không gõ thẳng vào lệnh để tránh lưu email vào lịch sử shell; `unset UAT_MAP` sau khi xuất xong). `since`/`until` là cửa sổ nửa mở `[since, until)` của từng vòng.
+3. Tải `kpi-round1.csv` về và chạy `python3 scripts/usability/compute_staging_kpis.py kpi-round1.csv`.
+
+Quy ước: KPI-1 lấy mục tiêu **đầu tiên** người tham gia tạo trong cửa sổ và lần Apply đầu tiên cho lộ trình của mục tiêu đó; người chưa Apply được liệt kê riêng, không bù giá trị. KPI-2 tính trên phiên đã kết thúc. KPI-3 tính khối lịch STUDY/REVISION/RECOVERY đã đến hạn (PLANNED/COMPLETED/MISSED; bỏ RESCHEDULED/CANCELLED), giữ được khi khối COMPLETED hoặc task có phiên COMPLETED/PARTIAL_COMPLETED (kể cả MVS). Tài khoản seed (U01–U10) không được đưa vào bản đồ.
