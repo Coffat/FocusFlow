@@ -1,0 +1,35 @@
+# FocusFlow local SearXNG configuration.
+# server.secret_key is intentionally omitted here and injected at runtime
+# via the SEARXNG_SECRET environment variable (never commit secrets).
+
+use_default_settings: true
+
+server:
+  # Access is restricted to 127.0.0.1 (+ Cloudflare WAF IP allowlist on staging),
+  # so disable SearXNG's built-in limiter to avoid 429s during backend bursts.
+  limiter: false
+  image_proxy: false
+
+search:
+  safe_search: 0
+  autocomplete: ""
+  # Enable JSON output required by SearXNGGroundedResourceDiscoveryAdapter.
+  formats:
+    - html
+    - json
+
+engines:
+  # Reliable, low-CAPTCHA engines for multi-language (VI/EN/JA) educational content.
+  - name: duckduckgo
+    disabled: false
+  - name: bing
+    disabled: false
+  - name: brave
+    disabled: false
+  - name: wikipedia
+    disabled: false
+  - name: startpage
+    disabled: false
+  # Google frequently triggers CAPTCHAs from automated/proxied queries.
+  - name: google
+    disabled: true

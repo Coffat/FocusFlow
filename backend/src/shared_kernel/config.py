@@ -18,6 +18,7 @@ from src.shared_kernel.domain.model_pricing import ModelPricingOverride
 _logger = logging.getLogger(__name__)
 
 _DEFAULT_SECRET_KEY = "change_this_to_a_super_secret_64_character_hex_key_for_jwt_signing"
+_REPO_ROOT = Path(__file__).resolve().parents[3]
 
 
 def _is_valid_fernet_key(key: str) -> bool:
@@ -105,7 +106,12 @@ class Settings(BaseSettings):
     """Application settings loaded from environment variables (.env)."""
 
     model_config = SettingsConfigDict(
-        env_file=(".env", "backend/.env"),
+        env_file=(
+            _REPO_ROOT / ".env",
+            _REPO_ROOT / "backend" / ".env",
+            ".env",
+            "backend/.env",
+        ),
         env_file_encoding="utf-8",
         case_sensitive=False,
         extra="ignore",
@@ -194,6 +200,16 @@ class Settings(BaseSettings):
     embedding_model: str = "gemini/gemini-embedding-2"
     embedding_base_url: str = ""
     embedding_dimensions: int = 768
+
+    # Optional direct Google AI Studio key for Tier 2 Native Google Search Grounding
+    gemini_api_key: str = Field(
+        default="",
+        validation_alias=AliasChoices("gemini_api_key", "google_api_key"),
+    )
+    # Optional free multi-provider Tier 2 Grounded Resource Discovery (Tavily -> Exa -> SearXNG -> Gemini)
+    tavily_api_key: str = ""
+    exa_api_key: str = ""
+    searxng_base_url: str = ""
 
     # AI Hard Timeout & Stage Budgets (SRS v1.3 hard cap 55s; measured p95 * 1.3..1.5)
     ai_hard_timeout_seconds: float = 55.0

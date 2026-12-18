@@ -40,6 +40,55 @@ class RendererTests(unittest.TestCase):
         self.assertIn('AI_CONFIG_SOURCE="auto"', text)
         self.assertIn('LLM_MODEL="gemini-4-hydrogen-medium"', text)
 
+    def test_optional_gemini_api_key_rendered_when_present_and_omitted_when_empty(self):
+        text_omitted, public_omitted = renderer.render(fixture_settings())
+        self.assertNotIn("GEMINI_API_KEY=", text_omitted)
+        self.assertNotIn("GEMINI_API_KEY", public_omitted)
+
+        text_empty, _ = renderer.render({**fixture_settings(), "GEMINI_API_KEY": ""})
+        self.assertNotIn("GEMINI_API_KEY=", text_empty)
+
+        text_present, public_present = renderer.render(
+            {**fixture_settings(), "GEMINI_API_KEY": 'FIXTURE$gemini"key'}
+        )
+        self.assertIn('GEMINI_API_KEY="FIXTURE$$gemini\\"key"\n', text_present)
+        self.assertNotIn("GEMINI_API_KEY", public_present)
+
+    def test_optional_tier2_search_providers_rendering_and_searxng_validation(self):
+        text_omitted, public_omitted = renderer.render(fixture_settings())
+        for key in ("TAVILY_API_KEY", "EXA_API_KEY", "SEARXNG_BASE_URL"):
+            self.assertNotIn(f"{key}=", text_omitted)
+            self.assertNotIn(key, public_omitted)
+
+        text_present, public_present = renderer.render(
+            {
+                **fixture_settings(),
+                "TAVILY_API_KEY": 'tvly$secret"key',
+                "EXA_API_KEY": "exa-secret-key",
+                "SEARXNG_BASE_URL": "https://search.example.invalid",
+            }
+        )
+        self.assertIn('TAVILY_API_KEY="tvly$$secret\\"key"\n', text_present)
+        self.assertIn('EXA_API_KEY="exa-secret-key"\n', text_present)
+        self.assertIn('SEARXNG_BASE_URL="https://search.example.invalid"\n', text_present)
+        for key in ("TAVILY_API_KEY", "EXA_API_KEY", "SEARXNG_BASE_URL"):
+            self.assertNotIn(key, public_present)
+
+        invalid_searxng_urls = (
+            "http://search.example.invalid",
+            "https://localhost:8888",
+            "https://127.0.0.1:8888",
+            "https://host.docker.internal:8888",
+            "https://user:pass@search.example.invalid",
+            "https://search.example.invalid?q=test",
+        )
+        for bad_url in invalid_searxng_urls:
+            with (
+                self.subTest(searxng_base_url=bad_url),
+                self.assertRaises(ValueError),
+            ):
+                renderer.render({**fixture_settings(), "SEARXNG_BASE_URL": bad_url})
+
     def test_google_calendar_payos_payment_and_cloudflare_proxies(self):
         values = fixture_settings()
         values.update(
