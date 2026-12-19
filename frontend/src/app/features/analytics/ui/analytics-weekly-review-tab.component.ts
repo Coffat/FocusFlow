@@ -96,7 +96,7 @@ interface ReflectionDisplayItem {
               </select>
               <span aria-hidden="true">/</span>
             }
-            <span class="tabular-nums">{{ periodStart() }} – {{ periodEnd() }}</span>
+            <span class="tabular-nums">{{ formatViDate(periodStart()) }} – {{ formatViDate(periodEnd()) }}</span>
           </div>
         </div>
 
@@ -776,6 +776,11 @@ export class AnalyticsWeeklyReviewTabComponent {
 
   protected formatNum(val: number): string {
     return Number.isInteger(val) ? String(val) : val.toFixed(1);
+  }
+
+  protected formatViDate(iso: string): string {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso.trim());
+    return match ? `${match[3]}/${match[2]}/${match[1]}` : iso;
   }
 
   protected formatDateTime(iso: string): string {

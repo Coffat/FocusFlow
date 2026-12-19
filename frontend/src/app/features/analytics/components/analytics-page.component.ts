@@ -76,7 +76,7 @@ interface AnalyticsTabDefinition {
             Báo cáo học tập
           </h1>
           <p class="font-sans text-[13px] text-[var(--on-surface-variant)] leading-relaxed">
-            Phân tích nhịp độ học tập, hiệu suất nhận thức và lịch sử phiên tập trung
+            Thời gian học, tiến độ hoàn thành và lịch sử các phiên tập trung
           </p>
         </div>
 
