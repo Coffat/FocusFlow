@@ -104,7 +104,7 @@ interface TimezoneOption {
         <!-- 2-Column Master-Detail Layout -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <!-- Left Column (lg:col-span-4): Identity Card & Sticky Index -->
-          <aside class="lg:col-span-4 space-y-4 lg:sticky lg:top-[72px]">
+          <aside class="lg:col-span-4 space-y-4 lg:sticky lg:top-24">
             <!-- Identity Hero Card -->
             <div class="bg-white rounded-2xl border border-[#EAE8E7] p-5 shadow-xs space-y-5">
               <div class="flex flex-col items-center text-center">
