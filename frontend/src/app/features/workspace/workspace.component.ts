@@ -15,6 +15,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs';
 import {
   AlertTriangle,
+  ArrowLeft,
   CheckCircle2,
   LUCIDE_ICONS,
   LucideAngularModule,
@@ -71,6 +72,7 @@ import { WorkspaceToolPanelComponent } from './ui/workspace-tool-panel.component
       multi: true,
       useValue: new LucideIconProvider({
         AlertTriangle,
+        ArrowLeft,
         CheckCircle2,
         PanelLeftOpen,
         RefreshCw,
@@ -81,7 +83,7 @@ import { WorkspaceToolPanelComponent } from './ui/workspace-tool-panel.component
   ],
   template: `
     <div
-      class="workspace-studio relative min-h-[calc(100vh-115px)] w-full overflow-x-clip flex flex-col justify-center transition-colors duration-300"
+      class="workspace-studio relative min-h-dvh w-full overflow-x-clip flex flex-col justify-center transition-colors duration-300"
       [attr.data-ws-contrast]="studioStore.isDarkSurface() ? 'dark' : 'light'"
       [class.text-white]="isDarkScene()"
     >
@@ -90,37 +92,60 @@ import { WorkspaceToolPanelComponent } from './ui/workspace-tool-panel.component
         [zenDimmed]="studioStore.shieldConfig().zenLockEnabled && sessionService.isRunning()"
       />
 
-      <!-- Top-Left Pill to Reopen Left Panel on Desktop (when collapsed & not in Focus Mode) -->
+      <!-- Minimal Distraction-Free Top-Left Return Control (Desktop & Collapsed Panel) -->
       @if (!studioStore.focusMode()) {
-        @if (studioStore.leftPanelCollapsed()) {
-          <button
-            type="button"
-            data-testid="open-left-panel-btn"
-            (click)="openLeftPanel()"
-            aria-label="Mở bảng điều khiển"
-            class="hidden lg:inline-flex absolute top-4 left-4 z-20 items-center gap-1.5 h-8 px-3 rounded-full border text-xs font-medium transition-colors cursor-pointer backdrop-blur-sm"
+        <div class="hidden lg:flex items-center gap-2 absolute top-4 left-6 z-20">
+          <a
+            routerLink="/dashboard"
+            data-testid="workspace-back-dashboard-btn"
+            aria-label="Quay lại Tổng quan"
+            class="inline-flex items-center gap-1.5 h-8 px-3 rounded-full border text-xs font-medium no-underline transition-colors backdrop-blur-sm"
             [class]="studioBarBtnClass(false)"
           >
-            <lucide-icon name="panel-left-open" [size]="14" aria-hidden="true"></lucide-icon>
-            <span>Mở bảng điều khiển</span>
-          </button>
-        }
+            <lucide-icon name="arrow-left" [size]="14" aria-hidden="true"></lucide-icon>
+            <span>Tổng quan</span>
+          </a>
+          @if (studioStore.leftPanelCollapsed()) {
+            <button
+              type="button"
+              data-testid="open-left-panel-btn"
+              (click)="openLeftPanel()"
+              aria-label="Mở bảng điều khiển"
+              class="inline-flex items-center gap-1.5 h-8 px-3 rounded-full border text-xs font-medium transition-colors cursor-pointer backdrop-blur-sm"
+              [class]="studioBarBtnClass(false)"
+            >
+              <lucide-icon name="panel-left-open" [size]="14" aria-hidden="true"></lucide-icon>
+              <span>Mở bảng điều khiển</span>
+            </button>
+          }
+        </div>
 
         <!-- Mobile/Tablet (< lg) Compact Top Bar -->
         <div
           class="relative z-20 flex lg:hidden items-center justify-between gap-2 px-3 pt-3 w-full"
         >
-          <button
-            type="button"
-            data-testid="mobile-open-left-panel-btn"
-            (click)="openLeftPanel()"
-            aria-label="Mở bảng nhiệm vụ"
-            class="inline-flex items-center gap-1.5 h-9 px-3 rounded-full border text-xs font-medium transition-colors cursor-pointer backdrop-blur-sm"
-            [class]="studioBarBtnClass(mobileLeftOpen())"
-          >
-            <lucide-icon name="panel-left-open" [size]="14" aria-hidden="true"></lucide-icon>
-            <span>Bảng nhiệm vụ</span>
-          </button>
+          <div class="flex items-center gap-1.5">
+            <a
+              routerLink="/dashboard"
+              data-testid="mobile-back-dashboard-btn"
+              aria-label="Quay lại Tổng quan"
+              class="inline-flex items-center justify-center h-9 w-9 rounded-full border text-xs font-medium no-underline transition-colors backdrop-blur-sm"
+              [class]="studioBarBtnClass(false)"
+            >
+              <lucide-icon name="arrow-left" [size]="15" aria-hidden="true"></lucide-icon>
+            </a>
+            <button
+              type="button"
+              data-testid="mobile-open-left-panel-btn"
+              (click)="openLeftPanel()"
+              aria-label="Mở bảng nhiệm vụ"
+              class="inline-flex items-center gap-1.5 h-9 px-3 rounded-full border text-xs font-medium transition-colors cursor-pointer backdrop-blur-sm"
+              [class]="studioBarBtnClass(mobileLeftOpen())"
+            >
+              <lucide-icon name="panel-left-open" [size]="14" aria-hidden="true"></lucide-icon>
+              <span>Nhiệm vụ</span>
+            </button>
+          </div>
 
           <button
             type="button"
@@ -295,7 +320,7 @@ import { WorkspaceToolPanelComponent } from './ui/workspace-tool-panel.component
         </div>
       } @else if (studioStore.focusMode()) {
         <!-- Focus Mode: ONLY Ring Timer + Active Task Context + Exit Button -->
-        <main
+        <section
           data-testid="workspace-focus-mode-region"
           class="relative z-10 flex-1 flex items-center justify-center px-4 py-8"
         >
@@ -339,10 +364,10 @@ import { WorkspaceToolPanelComponent } from './ui/workspace-tool-panel.component
               (exitFocusMode)="studioStore.setFocusMode(false)"
             />
           </div>
-        </main>
+        </section>
       } @else if (studioStore.leftPanelCollapsed()) {
         <!-- Collapsed Layout: Centered Clock + Optional Right Notes Region -->
-        <main class="relative z-10 flex-1 flex items-center justify-center px-4 py-8">
+        <section class="relative z-10 flex-1 flex items-center justify-center px-4 py-8">
           <div class="w-full max-w-2xl">
             <ff-workspace-clock
               [activeTabMode]="activeTabMode()"
@@ -383,7 +408,7 @@ import { WorkspaceToolPanelComponent } from './ui/workspace-tool-panel.component
               (exitFocusMode)="studioStore.setFocusMode(false)"
             />
           </div>
-        </main>
+        </section>
 
         @if (showNotesRegion()) {
           @if (studioStore.notesPanelOpen()) {
@@ -424,7 +449,7 @@ import { WorkspaceToolPanelComponent } from './ui/workspace-tool-panel.component
       } @else {
         <!-- Symmetric 3-Column Desktop Grid -->
         <div
-          class="relative z-10 w-full max-w-[1520px] mx-auto px-3 sm:px-6 py-4 grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)_320px] items-center gap-6 min-h-[calc(100vh-115px)]"
+          class="relative z-10 w-full max-w-[1520px] mx-auto px-3 sm:px-6 pt-14 pb-4 lg:py-14 grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)_320px] items-center gap-6 min-h-dvh"
         >
           <!-- Left Column: Consolidated Left Panel + Inline Tool Panel -->
           @if (mobileLeftOpen()) {
@@ -523,7 +548,7 @@ import { WorkspaceToolPanelComponent } from './ui/workspace-tool-panel.component
           </div>
 
           <!-- Center Column: Dead-Center Minimalist Clock -->
-          <main class="flex flex-col items-center justify-center min-w-0">
+          <section class="flex flex-col items-center justify-center min-w-0">
             <div class="w-full max-w-2xl">
               <ff-workspace-clock
                 [activeTabMode]="activeTabMode()"
@@ -564,7 +589,7 @@ import { WorkspaceToolPanelComponent } from './ui/workspace-tool-panel.component
                 (exitFocusMode)="studioStore.setFocusMode(false)"
               />
             </div>
-          </main>
+          </section>
 
           <!-- Right Column: Sticky Notes Panel or Symmetric Spacer -->
           @if (showNotesRegion()) {
