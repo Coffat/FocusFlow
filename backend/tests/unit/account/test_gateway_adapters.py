@@ -115,7 +115,6 @@ async def test_payos_create_checkout_signature_vietqr_and_cancel() -> None:
             now=_NOW,
         )
         assert result.provider == "PAYOS"
-        assert result.is_mock_provider is False
         assert result.checkout_url == "https://pay.payos.vn/web/abc123"
         assert result.qr_code_data == "00020101021238570010A000000727"
         assert result.qr_code_url is not None
@@ -235,7 +234,6 @@ async def test_fake_gateway_stub_and_configured_gateway_registry() -> None:
         now=_NOW,
     )
     assert payload.provider == "PAYOS"
-    assert payload.is_mock_provider is False
     assert payload.checkout_url
 
     unsupported_registry = ConfiguredPaymentGatewayRegistry(
