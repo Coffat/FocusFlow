@@ -12,9 +12,11 @@ import { providePrimeNG } from 'primeng/config';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import Aura from '@primeng/themes/aura';
 
+import { firstValueFrom } from 'rxjs';
 import { routes } from './app.routes';
 import { ColorService } from './core/services/color.service';
 import { AuthConfigService } from './core/services/auth-config.service';
+import { AuthService } from './core/services/auth.service';
 import { correlationInterceptor } from './core/interceptors/correlation.interceptor';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
 import { timeoutInterceptor } from './core/interceptors/timeout.interceptor';
@@ -53,9 +55,11 @@ export const appConfig: ApplicationConfig = {
     provideAppInitializer(async () => {
       const colorService = inject(ColorService);
       const authConfigService = inject(AuthConfigService);
+      const authService = inject(AuthService);
       await Promise.all([
         colorService.loadColors(),
         authConfigService.loadConfig(),
+        firstValueFrom(authService.checkSession()).catch(() => false),
       ]);
     })
   ]
