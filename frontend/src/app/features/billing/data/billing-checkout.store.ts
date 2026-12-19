@@ -121,6 +121,9 @@ export class BillingCheckoutStore {
 
         const methods = config.available_methods ?? [];
         if (!this._activeTransaction()) {
+          if (!config.plans.some(plan => plan.plan_code === this._selectedPlan()) && config.plans[0]) {
+            this._selectedPlan.set(config.plans[0].plan_code);
+          }
           if (preferredMethod && methods.some((m) => m.method === preferredMethod && m.enabled)) {
             this._selectedMethod.set(preferredMethod);
           } else {
@@ -156,7 +159,7 @@ export class BillingCheckoutStore {
   }
 
   createOrRefreshCheckout(): void {
-    if (!this.checkoutEnabled() || this._submitting()) {
+    if (!this.checkoutEnabled() || !this.selectedPlanInfo() || this._submitting()) {
       return;
     }
 
