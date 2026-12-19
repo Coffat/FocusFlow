@@ -168,7 +168,7 @@ describe('TaskService', () => {
     expect(service.tasks()[0].status).toBe('CANCELLED');
   });
 
-  it('addDependency(), removeDependency(), triggerOverdueRecovery(), startMvsSession() gửi đúng endpoint và payload', () => {
+  it('addDependency(), removeDependency(), startMvsSession() gửi đúng endpoint và payload', () => {
     service
       .addDependency('task-2', { predecessor_id: 'task-1', is_mandatory: true })
       .subscribe();
@@ -188,21 +188,6 @@ describe('TaskService', () => {
     const delDepReq = httpMock.expectOne('/api/v1/tasks/task-2/dependencies/task-1');
     expect(delDepReq.request.method).toBe('DELETE');
     delDepReq.flush(null);
-
-    service.triggerOverdueRecovery('rm-1').subscribe();
-    const recoveryReq = httpMock.expectOne('/api/v1/roadmaps/rm-1/overdue-revise-jobs');
-    expect(recoveryReq.request.method).toBe('POST');
-    recoveryReq.flush({
-      job_id: 'job-1',
-      reservation_id: 'res-1',
-      roadmap_id: 'rm-1',
-      job_type: 'OVERDUE_RECOVERY',
-      status: 'PENDING',
-      stream_url: '/api/v1/roadmaps/jobs/job-1/stream',
-      jobId: 'job-1',
-      reservationId: 'res-1',
-      streamUrl: '/api/v1/roadmaps/jobs/job-1/stream',
-    });
 
     service.startMvsSession('task-1', 15).subscribe();
     const mvsReq = httpMock.expectOne('/api/v1/sessions/start');

@@ -5,13 +5,11 @@ import {
   CompleteTaskRequest,
   CreateTaskRequest,
   MilestoneResponse,
-  OverdueRoadmapAttention,
+  RoadmapRescheduleBudget,
   ResolvedPredecessorTask,
   RescheduleTaskRequest,
-  SseJobTicketResponse,
   StudySessionResponse,
   TaskApiError,
-  TaskAttentionSummary,
   TaskDependencyResponse,
   TaskFilterTab,
   TaskListQuery,
@@ -51,8 +49,6 @@ export class TasksStore {
   private readonly _tabServerTotal = signal<number | null>(null);
 
   // Action-specific busy/error states
-  private readonly _recoveringRoadmapId = signal<string | null>(null);
-  readonly recoveringRoadmapId = this._recoveringRoadmapId.asReadonly();
 
   private readonly _launchingMvsTaskId = signal<string | null>(null);
   readonly launchingMvsTaskId = this._launchingMvsTaskId.asReadonly();
@@ -219,32 +215,8 @@ export class TasksStore {
       .sort((a, b) => a.title.localeCompare(b.title, 'vi'));
   });
 
-  readonly attentionSummary = computed<TaskAttentionSummary>(() => {
-    const allIncomplete = this.tasks().filter(
-      (t) => t.status !== 'CANCELLED' && t.status !== 'COMPLETED'
-    );
-    const overdueByRoadmap = new Map<string, number>();
-    const stalledByRoadmap = new Map<string, number>();
-
-    let overdueCount = 0;
-    let stalledCount = 0;
-    let blockedCount = 0;
-
-    for (const task of allIncomplete) {
-      if (task.is_overdue) {
-        overdueCount += 1;
-        overdueByRoadmap.set(task.roadmap_id, (overdueByRoadmap.get(task.roadmap_id) ?? 0) + 1);
-      }
-      if (isTaskStalled(task)) {
-        stalledCount += 1;
-        stalledByRoadmap.set(task.roadmap_id, (stalledByRoadmap.get(task.roadmap_id) ?? 0) + 1);
-      }
-      if (task.is_blocked) {
-        blockedCount += 1;
-      }
-    }
-
-    const activeBudgetRoadmaps: OverdueRoadmapAttention[] = this.roadmaps()
+  readonly activeBudgetRoadmaps = computed<RoadmapRescheduleBudget[]>(() =>
+    this.roadmaps()
       .filter((rm) => rm.status === 'ACTIVE')
       .map((rm) => {
         const weeklyBudget = Math.max(0, rm.weekly_reschedule_budget);
@@ -256,50 +228,13 @@ export class TasksStore {
         return {
           roadmapId: rm.id,
           roadmapTitle: rm.title,
-          status: rm.status,
-          overdueCount: overdueByRoadmap.get(rm.id) ?? 0,
-          stalledCount: stalledByRoadmap.get(rm.id) ?? 0,
           weeklyBudget,
           weeklyUsed,
           weeklyRemaining,
           budgetPct,
         };
-      });
-
-    // Keep overdue task groups visible when roadmap metadata has not loaded.
-    const knownIds = new Set(activeBudgetRoadmaps.map((r) => r.roadmapId));
-    const roadmapsWithOverdue: OverdueRoadmapAttention[] = activeBudgetRoadmaps.filter(
-      (r) => r.overdueCount > 0
-    );
-
-    for (const [roadmapId, count] of overdueByRoadmap.entries()) {
-      if (!knownIds.has(roadmapId) && count > 0) {
-        const roadmapTitle =
-          this.roadmaps().find((r) => r.id === roadmapId)?.title ??
-          allIncomplete.find((t) => t.roadmap_id === roadmapId)?.roadmap_title ??
-          'Lộ trình chưa tải thông tin';
-        roadmapsWithOverdue.push({
-          roadmapId,
-          roadmapTitle,
-          status: 'UNKNOWN',
-          overdueCount: count,
-          stalledCount: stalledByRoadmap.get(roadmapId) ?? 0,
-          weeklyBudget: null,
-          weeklyUsed: null,
-          weeklyRemaining: null,
-          budgetPct: null,
-        });
-      }
-    }
-
-    return {
-      overdueCount,
-      stalledCount,
-      blockedCount,
-      roadmapsWithOverdue,
-      activeBudgetRoadmaps,
-    };
-  });
+      })
+  );
 
   initialize(): Observable<void> {
     return this.refreshAll(false);
@@ -420,20 +355,6 @@ export class TasksStore {
     );
   }
 
-  clearFilters(): Observable<void> {
-    this._activeTab.set('all');
-    this._selectedRoadmapId.set('');
-    this._selectedMilestoneId.set('');
-    this._searchQuery.set('');
-    this._tabServerTasks.set(null);
-    this._tabServerTotal.set(null);
-
-    return forkJoin([
-      this.taskService.loadTasks(this.buildScopeQuery()),
-      this.taskService.loadBacklogTasks(null),
-    ]).pipe(map(() => undefined));
-  }
-
   selectTask(taskId: string | null): void {
     this._selectedTaskId.set(taskId);
     this._dependencyError.set(null);
@@ -546,17 +467,6 @@ export class TasksStore {
       }),
       finalize(() => {
         this._dependencyMutating.set(false);
-      })
-    );
-  }
-
-  triggerOverdueRecovery(roadmapId: string): Observable<SseJobTicketResponse> {
-    this._recoveringRoadmapId.set(roadmapId);
-    return this.taskService.triggerOverdueRecovery(roadmapId).pipe(
-      finalize(() => {
-        if (this._recoveringRoadmapId() === roadmapId) {
-          this._recoveringRoadmapId.set(null);
-        }
       })
     );
   }

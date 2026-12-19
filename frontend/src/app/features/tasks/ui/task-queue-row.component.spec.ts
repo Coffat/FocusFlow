@@ -65,4 +65,32 @@ describe('TaskQueueRowComponent', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('[data-testid="task-row-resources-pill"]')).toBeNull();
   });
+
+  it('thu lại thao tác nhanh khi mở chi tiết và chỉ hiện lại khi có di chuyển chuột mới', () => {
+    fixture.componentRef.setInput('task', makeTask());
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const row = root.querySelector('[data-testid="task-queue-row"]');
+    const title = root.querySelector<HTMLButtonElement>('[data-testid="task-row-select-btn"]');
+    const actions = root.querySelector('[data-testid="task-row-quick-actions"]');
+    const movePointer = () => row?.dispatchEvent(new PointerEvent('pointermove', { pointerType: 'mouse' }));
+
+    movePointer();
+    fixture.detectChanges();
+    expect(actions?.classList.contains('opacity-100')).toBe(true);
+
+    title?.click();
+    fixture.componentRef.setInput('selected', true);
+    fixture.detectChanges();
+    movePointer();
+    fixture.componentRef.setInput('selected', false);
+    title?.focus();
+    fixture.detectChanges();
+    expect(actions?.classList.contains('sm:opacity-0')).toBe(true);
+
+    movePointer();
+    fixture.detectChanges();
+    expect(actions?.classList.contains('opacity-100')).toBe(true);
+  });
 });
