@@ -1,35 +1,31 @@
-<header class="app-navbar sticky top-3 sm:top-4 z-40 max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 w-full select-none">
-  <!-- Floating Rounded Card Container -->
-  <div class="bg-white/95 backdrop-blur-md border border-neutral-200/80 rounded-2xl sm:rounded-3xl shadow-[0_4px_20px_-4px_rgba(0,0,0,0.06)] px-3 sm:px-4 lg:px-6 py-2.5 sm:py-3 flex items-center justify-between gap-2">
+<header class="app-navbar sticky top-0 z-40 w-full bg-[var(--surface-container-lowest)]/95 backdrop-blur-md border-b border-[var(--outline-variant)]/70 select-none">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-3">
     <!-- Left: Brand Logo & Title -->
-    <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
-      <a routerLink="/dashboard" class="flex items-center gap-2 sm:gap-2.5 no-underline group shrink-0" aria-label="FocusFlow Home">
-        <div class="bg-neutral-50/80 border border-neutral-200/60 rounded-xl p-1.5 flex items-center justify-center shrink-0 shadow-2xs group-hover:border-neutral-300 transition-colors">
+    <div class="flex items-center gap-2 shrink-0">
+      <a routerLink="/dashboard" class="flex items-center gap-2.5 no-underline group shrink-0" aria-label="FocusFlow Home">
+        <div class="bg-neutral-50/80 border border-neutral-200/70 rounded-lg p-1 flex items-center justify-center shrink-0 group-hover:border-neutral-300 transition-colors">
           <img
             src="assets/logo.svg"
             alt=""
-            width="28"
-            height="28"
-            class="w-6 h-6 sm:w-7 sm:h-7 shrink-0 transition-transform group-hover:scale-105"
+            width="24"
+            height="24"
+            class="w-6 h-6 shrink-0"
           />
         </div>
-        <div class="shrink-0">
-          <div class="flex items-center text-sm sm:text-base lg:text-lg font-bold tracking-tight leading-none brand-title whitespace-nowrap">
-            <span class="text-neutral-900">Focus</span><span class="text-[#205C43]">Flow</span>
-          </div>
-          <span class="hidden sm:block md:hidden xl:block text-[9px] text-neutral-400 font-medium tracking-widest uppercase leading-tight mt-0.5 whitespace-nowrap">Plan Smarter • Do Better</span>
+        <div class="flex items-center text-base lg:text-[17px] font-semibold tracking-tight leading-none brand-title whitespace-nowrap">
+          <span class="text-neutral-900">Focus</span><span class="text-[#205C43]">Flow</span>
         </div>
       </a>
     </div>
 
     <!-- Center: Primary Navigation Links (Desktop) -->
-    <nav class="hidden lg:flex items-center gap-0.5 lg:gap-1 xl:gap-1.5 text-xs font-medium shrink-0" aria-label="Điều hướng chính">
+    <nav class="hidden lg:flex items-center gap-1 text-[13px] font-medium shrink-0" aria-label="Điều hướng chính">
       @for (item of navItems; track item.path) {
         <a
           [routerLink]="item.path"
-          routerLinkActive="text-[#246B4A] font-semibold bg-[#246B4A]/10 shadow-2xs"
+          routerLinkActive="text-[#246B4A] font-semibold bg-[#246B4A]/10"
           [routerLinkActiveOptions]="{ exact: item.path === '/dashboard' }"
-          class="text-neutral-600 hover:text-[#246B4A] hover:bg-neutral-100/70 px-2 lg:px-2.5 xl:px-3 py-1.5 rounded-full transition-colors no-underline text-center whitespace-nowrap"
+          class="text-neutral-600 hover:text-[#246B4A] hover:bg-neutral-100/70 px-3 py-1.5 rounded-lg transition-colors no-underline text-center whitespace-nowrap"
         >
           {{ item.label }}
         </a>
@@ -38,17 +34,16 @@
 
     <!-- Right: Utility Cluster -->
     <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-      <!-- Compact Upgrade CTA (Free users) / Premium Status Pill (Premium users) -->
+      <!-- Free Beta Status / Premium Status Pill -->
       @if (!isPremium()) {
         <a
           routerLink="/checkout"
           data-testid="navbar-upgrade-btn"
-          aria-label="Nâng cấp gói Premium"
-          title="Nâng cấp gói Premium"
-          class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-semibold bg-[var(--warning-soft)] text-[var(--warning)] border border-[var(--warning)]/35 hover:bg-[var(--warning)] hover:text-[var(--on-primary)] transition active:scale-95 no-underline whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+          aria-label="Xem thông tin gói Premium (Free Beta)"
+          title="Đang trong giai đoạn Free Beta — xem thông tin gói Premium"
+          class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium bg-[var(--surface-container-low)] text-[var(--on-surface-variant)] border border-[var(--outline-variant)]/80 hover:border-[var(--primary)]/50 hover:text-[var(--on-surface)] transition-colors no-underline whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
         >
-          <lucide-icon name="crown" [size]="13" class="shrink-0" aria-hidden="true"></lucide-icon>
-          <span>Pro</span>
+          <span>Free Beta</span>
         </a>
       } @else {
         <a
@@ -57,18 +52,18 @@
           data-testid="navbar-premium-badge"
           aria-label="Xem gói Premium và lịch sử thanh toán"
           title="Xem gói Premium và lịch sử thanh toán"
-          class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-semibold bg-[var(--primary-soft)] text-[var(--primary)] border border-[var(--primary)]/25 hover:border-[var(--primary)] transition active:scale-95 no-underline whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+          class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-[var(--primary-soft)] text-[var(--primary)] border border-[var(--primary)]/25 hover:border-[var(--primary)] transition-colors no-underline whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
         >
           <lucide-icon name="crown" [size]="13" class="text-[var(--warning)] shrink-0" aria-hidden="true"></lucide-icon>
-          <span>Pro</span>
+          <span>Premium</span>
         </a>
       }
 
-      <!-- Quick Action "Vào học" (Deep Moss Green Pill) -->
+      <!-- Quick Action "Vào học" -->
       <a
         routerLink="/workspace"
-        class="hidden sm:inline-flex items-center gap-1.5 bg-[#246B4A] hover:bg-[#1B5338] text-white px-3 lg:px-3.5 py-1.5 lg:py-2 rounded-full text-xs font-semibold shadow-xs transition active:scale-95 no-underline whitespace-nowrap shrink-0"
-        title="Bắt đầu phiên học với Pomodoro Timer"
+        class="hidden sm:inline-flex items-center gap-1.5 bg-[#246B4A] hover:bg-[#1B5338] text-white px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors active:scale-[0.98] no-underline whitespace-nowrap shrink-0"
+        title="Mở phòng học tập trung"
       >
         <lucide-icon name="play" [size]="13" class="shrink-0 fill-current" aria-hidden="true"></lucide-icon>
         <span>Vào học</span>
@@ -349,15 +344,15 @@
                     [queryParams]="isPremium() ? { tab: 'billing' } : null"
                     (click)="closeUserMenu()"
                     data-testid="user-menu-tier-badge"
-                    [attr.aria-label]="isPremium() ? 'Xem gói Premium và lịch sử thanh toán' : 'Nâng cấp từ gói Free lên Premium'"
-                    class="px-1.5 py-0.5 rounded text-[10px] font-bold tracking-wide uppercase shrink-0 no-underline transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+                    [attr.aria-label]="isPremium() ? 'Xem gói Premium và lịch sử thanh toán' : 'Xem thông tin gói dịch vụ'"
+                    class="px-1.5 py-0.5 rounded text-[11px] font-medium shrink-0 no-underline transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
                     [ngClass]="{
                       'bg-[var(--intelligence-soft)] text-[var(--tertiary)]': userRole() === 'admin',
                       'bg-[var(--warning-soft)] text-[var(--warning)]': userRole() !== 'admin' && isPremium(),
                       'bg-[var(--surface-container-high)] text-[var(--on-surface-variant)]': userRole() !== 'admin' && !isPremium()
                     }"
                   >
-                    {{ userRole() === 'admin' ? 'Admin' : (isPremium() ? 'Pro' : 'Free') }}
+                    {{ userRole() === 'admin' ? 'Admin' : (isPremium() ? 'Premium' : 'Miễn phí') }}
                   </a>
                 </div>
                 <div class="text-[11px] text-neutral-400 truncate mt-0.5">
@@ -409,8 +404,8 @@
                 <span class="truncate">Gói dịch vụ &amp; Thanh toán</span>
               </span>
               @if (!isPremium()) {
-                <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-[var(--warning-soft)] text-[var(--warning)] shrink-0">
-                  Nâng cấp
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-[var(--surface-container-high)] text-[var(--on-surface-variant)] shrink-0">
+                  Free Beta
                 </span>
               }
             </a>
@@ -448,16 +443,16 @@
     </div>
   </div>
 
-  <!-- Mobile Slide-Down Menu (screens < 768px) -->
+  <!-- Mobile Slide-Down Menu (screens < 1024px) -->
   @if (isMobileMenuOpen()) {
-    <div class="lg:hidden mt-2 bg-white/95 backdrop-blur-md border border-neutral-200/80 rounded-2xl shadow-[0_10px_25px_-5px_rgba(0,0,0,0.08)] p-3 flex flex-col gap-1">
+    <div class="lg:hidden border-t border-[var(--outline-variant)]/70 bg-[var(--surface-container-lowest)] px-4 py-3 flex flex-col gap-1 shadow-md">
       @for (item of navItems; track item.path) {
         <a
           [routerLink]="item.path"
           (click)="closeMobileMenu()"
-          routerLinkActive="text-[#246B4A] font-semibold bg-[#246B4A]/10 shadow-2xs"
+          routerLinkActive="text-[#246B4A] font-semibold bg-[#246B4A]/10"
           [routerLinkActiveOptions]="{ exact: item.path === '/dashboard' }"
-          class="text-neutral-700 hover:text-[#246B4A] hover:bg-neutral-100/80 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium transition-colors no-underline flex items-center justify-between"
+          class="text-neutral-700 hover:text-[#246B4A] hover:bg-neutral-100/80 px-3 py-2 rounded-lg text-sm font-medium transition-colors no-underline flex items-center justify-between"
         >
           <span>{{ item.label }}</span>
         </a>
@@ -467,18 +462,17 @@
           routerLink="/checkout"
           (click)="closeMobileMenu()"
           data-testid="mobile-menu-billing-link"
-          class="w-full px-4 py-2.5 rounded-full text-xs font-semibold bg-[var(--warning-soft)] text-[var(--warning)] border border-[var(--warning)]/35 hover:bg-[var(--warning)] hover:text-[var(--on-primary)] transition active:scale-95 inline-flex items-center justify-center gap-2 no-underline"
+          class="w-full px-4 py-2 rounded-lg text-xs font-medium bg-[var(--surface-container-low)] text-[var(--on-surface)] border border-[var(--outline-variant)]/80 hover:border-[var(--primary)]/50 transition-colors inline-flex items-center justify-center gap-2 no-underline"
         >
-          <lucide-icon name="crown" [size]="14" class="shrink-0" aria-hidden="true"></lucide-icon>
-          <span>{{ isPremium() ? 'Gói dịch vụ & Thanh toán' : 'Nâng cấp Premium' }}</span>
+          <span>{{ isPremium() ? 'Gói dịch vụ & Thanh toán' : 'Gói Premium (Free Beta)' }}</span>
         </a>
         <a
           routerLink="/workspace"
           (click)="closeMobileMenu()"
-          class="w-full bg-[var(--primary)] hover:bg-[var(--primary-container)] text-[var(--on-primary)] px-4 py-2.5 rounded-full text-xs font-semibold shadow-xs transition active:scale-95 inline-flex items-center justify-center gap-2 no-underline"
+          class="w-full bg-[var(--primary)] hover:bg-[var(--primary-container)] text-[var(--on-primary)] px-4 py-2 rounded-lg text-xs font-semibold transition-colors active:scale-[0.98] inline-flex items-center justify-center gap-2 no-underline"
         >
           <lucide-icon name="play" [size]="14" class="shrink-0 fill-current" aria-hidden="true"></lucide-icon>
-          <span>Vào học (Pomodoro Timer)</span>
+          <span>Vào học</span>
         </a>
       </div>
     </div>
