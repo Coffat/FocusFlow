@@ -118,7 +118,7 @@ describe('WorkspaceComponent', () => {
     const emptyState = el.querySelector('[data-testid="workspace-empty-state"]');
     expect(emptyState).toBeTruthy();
     expect(emptyState?.tagName.toLowerCase()).toBe('ff-empty-state');
-    expect(el.textContent).toContain('Chưa có nhiệm vụ nào cho hôm nay');
+    expect(el.textContent).toContain('Chưa có nhiệm vụ hôm nay');
     const hrefs = Array.from(emptyState?.querySelectorAll('a') ?? []).map((a) =>
       a.getAttribute('href')
     );
