@@ -124,7 +124,7 @@ describe('AvailabilityConfigComponent', () => {
 
     const compiled = fixture.nativeElement as HTMLElement;
     const buttons = compiled.querySelectorAll('button');
-    const saveButton = Array.from(buttons).find(b => b.textContent?.includes('Lưu cấu hình thời gian rảnh'));
+    const saveButton = Array.from(buttons).find(b => b.textContent?.includes('Lưu lịch rảnh'));
 
     expect(saveButton).toBeTruthy();
     saveButton?.click();
