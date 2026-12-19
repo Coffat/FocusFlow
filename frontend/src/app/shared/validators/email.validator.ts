@@ -43,20 +43,11 @@ function resolveMessage(
   return out;
 }
 
-export const ALLOWED_TLDS = new Set([
-  // Generic & Traditional TLDs
-  'com', 'net', 'org', 'edu', 'gov', 'mil', 'info', 'biz', 'int', 'pro', 'name',
-  // Technology & Modern gTLDs
-  'io', 'ai', 'dev', 'app', 'tech', 'store', 'online', 'site', 'xyz', 'me', 'co', 'cloud', 'digital', 'space', 'club', 'design',
-  // Top ccTLDs (Vietnam, UK, US, EU, Asia-Pacific)
-  'vn', 'us', 'uk', 'ca', 'au', 'de', 'fr', 'jp', 'kr', 'sg', 'in', 'ch', 'nl', 'se', 'no', 'fi', 'nz', 'ru', 'cn', 'tw', 'hk', 'eu'
-]);
-
 export function validateEmail(
   email: string | null | undefined,
   translator?: ValidationTranslator
 ): EmailValidationResult {
-  if (!email || typeof email !== 'string') {
+  if (typeof email !== 'string' || !email.trim()) {
     return {
       valid: false,
       errorKey: 'validation.emailRequired',
@@ -85,27 +76,15 @@ export function validateEmail(
   const localPart = cleanEmail.substring(0, atIndex);
   const domainPart = cleanEmail.substring(atIndex + 1);
 
-  if (localPart.length < 2 || localPart.length > 64) {
+  if (localPart.length < 1 || localPart.length > 64) {
     return {
       valid: false,
       errorKey: 'validation.emailUsernameLength',
-      message: resolveMessage(translator, 'validation.emailUsernameLength', 'Tên người dùng email phải từ 2 đến 64 ký tự.')
+      message: resolveMessage(translator, 'validation.emailUsernameLength', 'Phần trước ký tự @ phải có từ 1 đến 64 ký tự.')
     };
   }
 
-  if (!/^[a-zA-Z0-9]/.test(localPart)) {
-    return {
-      valid: false,
-      errorKey: 'validation.emailUsernameStartAlphanumeric',
-      message: resolveMessage(
-        translator,
-        'validation.emailUsernameStartAlphanumeric',
-        'Tên người dùng email phải bắt đầu bằng chữ cái hoặc chữ số.'
-      )
-    };
-  }
-
-  if (!/^[a-zA-Z0-9._%+-]+$/.test(localPart)) {
+  if (!/^[\p{L}\p{M}\p{N}.!#$%&'*+\/=?^_\x60{|}~-]+$/u.test(localPart)) {
     return {
       valid: false,
       errorKey: 'validation.emailUsernameInvalidChars',
@@ -113,23 +92,15 @@ export function validateEmail(
     };
   }
 
-  if (/[._%+\-]$/.test(localPart)) {
+  if (localPart.startsWith('.') || localPart.endsWith('.') || localPart.includes('..')) {
     return {
       valid: false,
-      errorKey: 'validation.emailUsernameNoEndSpecial',
-      message: resolveMessage(translator, 'validation.emailUsernameNoEndSpecial', 'Phần trước ký tự @ không được kết thúc bằng ký tự đặc biệt.')
+      errorKey: 'validation.emailUsernameDots',
+      message: resolveMessage(translator, 'validation.emailUsernameDots', 'Phần trước ký tự @ không được bắt đầu, kết thúc bằng dấu chấm hoặc chứa hai dấu chấm liên tiếp.')
     };
   }
 
-  if (/[._%+\-]{2,}/.test(localPart)) {
-    return {
-      valid: false,
-      errorKey: 'validation.emailConsecutiveSpecial',
-      message: resolveMessage(translator, 'validation.emailConsecutiveSpecial', 'Email không được chứa các ký tự đặc biệt liên tiếp.')
-    };
-  }
-
-  if (!domainPart || domainPart.length < 4 || domainPart.length > 253) {
+  if (!domainPart || domainPart.length > 253) {
     return {
       valid: false,
       errorKey: 'validation.emailDomainLength',
@@ -163,14 +134,14 @@ export function validateEmail(
   }
 
   for (const label of labels) {
-    if (label.length < 2 || label.length > 63) {
+    if (label.length > 63) {
       return {
         valid: false,
         errorKey: 'validation.emailDomainSegmentLength',
-        message: resolveMessage(translator, 'validation.emailDomainSegmentLength', 'Mỗi phân đoạn tên miền phải từ 2 đến 63 ký tự.')
+        message: resolveMessage(translator, 'validation.emailDomainSegmentLength', 'Mỗi phần của tên miền email được có tối đa 63 ký tự.')
       };
     }
-    if (!/^[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?$/.test(label)) {
+    if (!/^[\p{L}\p{N}](?:[\p{L}\p{M}\p{N}-]*[\p{L}\p{M}\p{N}])?$/u.test(label)) {
       return {
         valid: false,
         errorKey: 'validation.emailDomainFormatting',
@@ -180,7 +151,7 @@ export function validateEmail(
   }
 
   const tld = labels[labels.length - 1];
-  if (!/^[a-zA-Z]{2,24}$/.test(tld) || !ALLOWED_TLDS.has(tld)) {
+  if (!/\p{L}/u.test(tld)) {
     return {
       valid: false,
       errorKey: 'validation.emailInvalidTld',
@@ -197,7 +168,7 @@ export function validateEmail(
 }
 
 /**
- * Angular ValidatorFn enforcing strict, RFC-compliant email formatting.
+ * Angular ValidatorFn checking email syntax before backend validation.
  * Compatible directly with FormBuilder and ReactiveFormsModule.
  */
 export function strictEmailValidator(
@@ -207,6 +178,7 @@ export function strictEmailValidator(
   const value = control.value;
   if (!value) return null; // Let Validators.required handle empty values
   const result = validateEmail(value, translator);
+  if (result.errorKey === 'validation.emailRequired') return { required: true };
   return result.valid
     ? null
     : {
