@@ -1,6 +1,9 @@
 from typing import Any
 
 from src.account.domain.ports.calendar_provider_port import CalendarProviderError
+from src.account.infrastructure.adapters.ai_usage_query_adapter import (
+    SqlAlchemyAIUsageQueryAdapter,
+)
 from src.account.infrastructure.adapters.availability_query_adapter import (
     SqlAlchemyAvailabilityQueryAdapter,
 )
@@ -85,12 +88,14 @@ register_account_port_factories(
     user_query_factory=SqlAlchemyUserQueryAdapter,
     calendar_connection_query_factory=_create_calendar_connection_query,
     weekly_availability_factory=_create_weekly_availability_query,
+    ai_usage_query_factory=SqlAlchemyAIUsageQueryAdapter,
 )
 
 __all__ = [
     "GoogleCalendarAdapter",
     "LearnerProfileQueryAdapter",
     "QuotaFacadeAdapter",
+    "SqlAlchemyAIUsageQueryAdapter",
     "SqlAlchemyAvailabilityQueryAdapter",
     "SqlAlchemyCalendarConnectionQueryAdapter",
     "SqlAlchemyLearnerProfileQueryAdapter",

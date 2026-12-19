@@ -46,6 +46,7 @@ from src.account.application.use_cases.admin_dashboard import (
 )
 from src.account.application.use_cases.admin_users import (
     AdminChangeUserTierUseCase,
+    AdminGetUserDetailUseCase,
     AdminListUsersUseCase,
     AdminSetUserLockUseCase,
     AdminUpdateUserQuotaUseCase,
@@ -207,11 +208,14 @@ from src.planning.public_api import (
     create_planning_execution_bridge,
     create_schedule_block_sync_port,
 )
-from src.shared_kernel.application.ai_provider_config import UpdateAIProviderConfig
+from src.shared_kernel.application.ai_provider_config import (
+    RollbackAIProviderConfig,
+    UpdateAIProviderConfig,
+)
 from src.shared_kernel.application.audit import emit_audit_event
 from src.shared_kernel.application.event_bus import OutboxRepositoryPort
 from src.shared_kernel.application.uow import AsyncUnitOfWork
-from src.shared_kernel.config import get_settings
+from src.shared_kernel.config import get_settings, resolve_billing_capabilities
 from src.shared_kernel.infrastructure.database.session import get_async_session
 from src.shared_kernel.infrastructure.database.sqlalchemy_uow import (
     SqlAlchemyUnitOfWork,
@@ -285,6 +289,13 @@ def get_update_ai_config_use_case(
     uow: AsyncUnitOfWork = Depends(get_account_uow),
 ) -> UpdateAIProviderConfig:
     return UpdateAIProviderConfig(repository, uow)
+
+
+def get_rollback_ai_config_use_case(
+    repository: SqlAlchemyAIConfigRepository = Depends(get_ai_config_repository),
+    uow: AsyncUnitOfWork = Depends(get_account_uow),
+) -> RollbackAIProviderConfig:
+    return RollbackAIProviderConfig(repository, uow)
 
 
 def get_user_repository(
@@ -1025,7 +1036,11 @@ def get_downgrade_expired_premium_users_use_case(
 def get_admin_list_billing_transactions_use_case(
     payment_repo: PaymentTransactionRepositoryPort = Depends(get_payment_transaction_repository),
 ) -> AdminListBillingTransactionsUseCase:
-    return AdminListBillingTransactionsUseCase(payment_repo=payment_repo)
+    capabilities = resolve_billing_capabilities(get_settings())
+    return AdminListBillingTransactionsUseCase(
+        payment_repo=payment_repo,
+        supported_methods=[m.method for m in capabilities.methods],
+    )
 
 
 def get_admin_gateway_reconcile_use_case(
@@ -1084,13 +1099,27 @@ def get_admin_list_users_use_case(
     )
 
 
+def get_admin_get_user_detail_use_case(
+    user_repo: UserRepositoryPort = Depends(get_user_repository),
+    session: AsyncSession = Depends(get_account_db_session),
+) -> AdminGetUserDetailUseCase:
+    return AdminGetUserDetailUseCase(
+        user_repo=user_repo,
+        roadmap_counts=create_active_roadmap_count_query_port(session),
+    )
+
+
 def get_admin_set_user_lock_use_case(
     user_repo: UserRepositoryPort = Depends(get_user_repository),
     refresh_token_repo: RefreshTokenRepositoryPort = Depends(get_refresh_token_repository),
     uow: AsyncUnitOfWork = Depends(get_account_uow),
+    session: AsyncSession = Depends(get_account_db_session),
 ) -> AdminSetUserLockUseCase:
     return AdminSetUserLockUseCase(
-        user_repo=user_repo, refresh_token_repo=refresh_token_repo, uow=uow
+        user_repo=user_repo,
+        refresh_token_repo=refresh_token_repo,
+        uow=uow,
+        roadmap_counts=create_active_roadmap_count_query_port(session),
     )
 
 
@@ -1098,15 +1127,26 @@ def get_admin_change_user_tier_use_case(
     user_repo: UserRepositoryPort = Depends(get_user_repository),
     outbox_repo: OutboxRepositoryPort = Depends(get_account_outbox_repository),
     uow: AsyncUnitOfWork = Depends(get_account_uow),
+    session: AsyncSession = Depends(get_account_db_session),
 ) -> AdminChangeUserTierUseCase:
-    return AdminChangeUserTierUseCase(user_repo=user_repo, outbox_repo=outbox_repo, uow=uow)
+    return AdminChangeUserTierUseCase(
+        user_repo=user_repo,
+        outbox_repo=outbox_repo,
+        uow=uow,
+        roadmap_counts=create_active_roadmap_count_query_port(session),
+    )
 
 
 def get_admin_update_user_quota_use_case(
     user_repo: UserRepositoryPort = Depends(get_user_repository),
     uow: AsyncUnitOfWork = Depends(get_account_uow),
+    session: AsyncSession = Depends(get_account_db_session),
 ) -> AdminUpdateUserQuotaUseCase:
-    return AdminUpdateUserQuotaUseCase(user_repo=user_repo, uow=uow)
+    return AdminUpdateUserQuotaUseCase(
+        user_repo=user_repo,
+        uow=uow,
+        roadmap_counts=create_active_roadmap_count_query_port(session),
+    )
 
 
 def get_delete_account_use_case(

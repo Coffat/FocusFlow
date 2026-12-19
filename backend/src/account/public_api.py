@@ -13,6 +13,8 @@ __all__ = [
     "LearnerMemoryScope",
     "goal_scoped_memory_key",
     "is_goal_scoped_memory_key",
+    "AICallSummarySnapshotDTO",
+    "AIUsageQueryPort",
     "AccountDeletedEvent",
     "AvailabilityGateResultDTO",
     "AvailabilityQueryPort",
@@ -43,6 +45,7 @@ __all__ = [
     "WeeklyAvailabilityQueryPort",
     "WeeklyAvailabilitySnapshotDTO",
     "WeeklyAvailabilityWindowDTO",
+    "create_ai_usage_query_port",
     "create_availability_query_port",
     "create_calendar_connection_query_port",
     "create_calendar_sync_facade",
@@ -512,6 +515,35 @@ class WeeklyAvailabilityQueryPort(Protocol):
     ) -> WeeklyAvailabilitySnapshotDTO: ...
 
 
+@dataclass(frozen=True, slots=True)
+class AICallSummarySnapshotDTO:
+    """Read-only AI usage & cost summary snapshot exposed across bounded contexts."""
+
+    total_calls: int = 0
+    success_calls: int = 0
+    failed_calls: int = 0
+    timeout_calls: int = 0
+    rate_limited_calls: int = 0
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
+    estimated_cost_usd: float = 0.0
+    unpriced_calls: int = 0
+    incomplete_cost_calls: int = 0
+    cost_completeness_status: Literal["COMPLETE", "INCOMPLETE_LOWER_BOUND"] = "COMPLETE"
+
+
+class AIUsageQueryPort(Protocol):
+    """Cross-context read-only query port for `ai_usage_logs` aggregates (UC-28)."""
+
+    async def get_ai_call_summary(
+        self,
+        *,
+        user_id: UUID | None = None,
+        roadmap_id: UUID | None = None,
+        since: datetime | None = None,
+    ) -> AICallSummarySnapshotDTO: ...
+
+
 _quota_factory: Any = None
 _availability_factory: Any = None
 _learner_profile_factory: Any = None
@@ -519,6 +551,7 @@ _user_query_factory: Any = None
 _calendar_connection_query_factory: Any = None
 _calendar_sync_facade_factory: Any = None
 _weekly_availability_factory: Any = None
+_ai_usage_query_factory: Any = None
 
 
 def register_account_port_factories(
@@ -530,6 +563,7 @@ def register_account_port_factories(
     calendar_connection_query_factory: Any = None,
     calendar_sync_facade_factory: Any = None,
     weekly_availability_factory: Any = None,
+    ai_usage_query_factory: Any = None,
 ) -> None:
     global \
         _quota_factory, \
@@ -538,7 +572,8 @@ def register_account_port_factories(
         _user_query_factory, \
         _calendar_connection_query_factory, \
         _calendar_sync_facade_factory, \
-        _weekly_availability_factory
+        _weekly_availability_factory, \
+        _ai_usage_query_factory
     if quota_factory is not None:
         _quota_factory = quota_factory
     if availability_factory is not None:
@@ -553,6 +588,8 @@ def register_account_port_factories(
         _calendar_sync_facade_factory = calendar_sync_facade_factory
     if weekly_availability_factory is not None:
         _weekly_availability_factory = weekly_availability_factory
+    if ai_usage_query_factory is not None:
+        _ai_usage_query_factory = ai_usage_query_factory
 
 
 def _ensure_account_factories_loaded() -> None:
@@ -560,6 +597,13 @@ def _ensure_account_factories_loaded() -> None:
         import importlib
 
         importlib.import_module("src.account.infrastructure.adapters")
+
+
+def create_ai_usage_query_port(session: Any) -> AIUsageQueryPort:
+    _ensure_account_factories_loaded()
+    assert callable(_ai_usage_query_factory)
+    res: AIUsageQueryPort = _ai_usage_query_factory(session)
+    return res
 
 
 def create_quota_facade(session: Any) -> QuotaFacadePort:

@@ -156,7 +156,7 @@ async def test_billing_checkout_reuse_hmac_webhook_idempotency_and_prod_guard() 
                 assert c1_data["status"] == "PENDING"
                 assert c1_data["amount_vnd"] == 99000
                 assert c1_data["provider"] == "PAYOS"
-                assert c1_data["is_mock_provider"] is False
+                assert "is_mock_provider" not in c1_data
                 txn_id = c1_data["transaction_id"]
                 assert c1_data["checkout_url"] == f"https://payment.test/payos?tx={txn_id}"
                 assert c1_data["payment_method"] == "VIETQR"
@@ -366,7 +366,7 @@ async def test_billing_config_public_endpoint_and_free_beta_gating() -> None:
                 cfg = cfg_resp.json()
                 assert cfg["release_mode"] == "FREE_BETA"
                 assert cfg["checkout_enabled"] is False
-                assert cfg["mock_confirm_enabled"] is False
+                assert "mock_confirm_enabled" not in cfg
                 assert cfg["provider"] == "none"
                 assert "Free Beta" in cfg["status_message"]
 
@@ -390,7 +390,7 @@ async def test_billing_config_public_endpoint_and_free_beta_gating() -> None:
                 assert checkout_resp.status_code == 503
                 assert "Free Beta" in checkout_resp.json()["detail"]
 
-            # 2. PAID_ENABLED + payos exposes live capability with mock_confirm_enabled=False
+            # 2. PAID_ENABLED + payos exposes live capability without mock fields
             with patch(
                 "src.account.presentation.billing_router.get_settings",
                 return_value=paid_live_dev_settings,
@@ -400,7 +400,7 @@ async def test_billing_config_public_endpoint_and_free_beta_gating() -> None:
                 paid_cfg = paid_cfg_resp.json()
                 assert paid_cfg["release_mode"] == "PAID_ENABLED"
                 assert paid_cfg["checkout_enabled"] is True
-                assert paid_cfg["mock_confirm_enabled"] is False
+                assert "mock_confirm_enabled" not in paid_cfg
                 assert paid_cfg["provider"] == "payos"
     finally:
         app.dependency_overrides.pop(get_payment_gateway_registry, None)

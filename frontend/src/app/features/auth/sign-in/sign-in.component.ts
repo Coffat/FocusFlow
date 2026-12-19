@@ -6,7 +6,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { sanitizeReturnUrl } from '../../../core/guards/auth.guard';
 import { parseHttpErrorMessage } from '../../../core/utils/error-parser.util';
 import { strictEmailValidator } from '../../../shared/validators/email.validator';
-import { AuthService } from '../../../core/services/auth.service';
+import { AuthService, resolveDefaultHomeRoute } from '../../../core/services/auth.service';
 import { AuthConfigService } from '../../../core/services/auth-config.service';
 import { AppToastService } from '../../../core/services/app-toast.service';
 import { GoogleSsoService } from '../../../core/services/google-sso.service';
@@ -126,10 +126,10 @@ export class SignInComponent implements OnInit {
     this.authService.signInWithGoogle(request)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (_response: LoginResponse) => {
+        next: (response: LoginResponse) => {
           this.isLoading.set(false);
           this.appToast.success('Đăng nhập thành công', 'Chào mừng bạn trở lại FocusFlow.');
-          this.navigateAfterSignIn();
+          this.navigateAfterSignIn(response.user?.role);
         },
         error: (err: HttpErrorResponse) => {
           this.isLoading.set(false);
@@ -164,10 +164,10 @@ export class SignInComponent implements OnInit {
     this.authService.signIn(credentials)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (_response: LoginResponse) => {
+        next: (response: LoginResponse) => {
           this.isLoading.set(false);
           this.appToast.success('Đăng nhập thành công', 'Chào mừng bạn trở lại FocusFlow.');
-          this.navigateAfterSignIn();
+          this.navigateAfterSignIn(response.user?.role);
         },
         error: (err: HttpErrorResponse) => {
           this.isLoading.set(false);
@@ -179,15 +179,18 @@ export class SignInComponent implements OnInit {
       });
   }
 
-  private navigateAfterSignIn(): void {
+  private navigateAfterSignIn(role?: string): void {
     const rawReturnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
+    const home = resolveDefaultHomeRoute(role);
     if (rawReturnUrl) {
       const safeReturnUrl = sanitizeReturnUrl(rawReturnUrl, '');
-      if (safeReturnUrl && safeReturnUrl !== '/dashboard') {
+      const path = safeReturnUrl.split(/[?#]/, 1)[0];
+      const isAdminPath = path === '/admin' || path.startsWith('/admin/');
+      if (safeReturnUrl && safeReturnUrl !== '/dashboard' && (home !== '/admin' || isAdminPath)) {
         void this.router.navigateByUrl(safeReturnUrl);
         return;
       }
     }
-    void this.router.navigate(['/dashboard']);
+    void this.router.navigate([home]);
   }
 }

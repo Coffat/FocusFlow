@@ -1,7 +1,7 @@
 # ADR-006: Chiến lược Triển khai 4-Container Docker Compose (Supervisord), Runtime Không Mock & Staging trên Máy ảo Azure
 
-* **Trạng thái:** Được chấp thuận (Approved — Cập nhật v3.0, thay thế topology 6 container và Offline Defense Mode của v2.0)
-* **Ngày quyết định:** 29/09/2026 (Cập nhật v2.0: 25/10/2026; Cập nhật v3.0: 14/12/2026)
+* **Trạng thái:** Được chấp thuận (Approved — Cập nhật v3.1: staging đã triển khai và nghiệm thu đợt 1; v3.0 thay thế topology 6 container và Offline Defense Mode của v2.0)
+* **Ngày quyết định:** 29/09/2026 (Cập nhật v2.0: 25/10/2026; Cập nhật v3.0: 14/12/2026; Cập nhật v3.1: 18/12/2026)
 * **Người quyết định:** Vũ Toàn Thắng, Phan Đình Duẩn
 * **Căn cứ đánh giá:** Rubric CNPM v2 — Tiêu chí TC2.2, TC2.6, TC2.7
 * **Yêu cầu liên quan:** `ASR-05`, `ASR-06`, `NFR-AVAIL-001`, `NFR-SEC-001`, `EVAL-04`, `EVAL-05`, Ràng buộc Kiến trúc `CON-04`
@@ -62,10 +62,12 @@ Ngoài ra có dịch vụ một lần `migrate` (profile `migrate`) chạy `alem
 * Demo khi mất mạng không còn được hỗ trợ bằng adapter giả lập. Phương án dự phòng cho buổi bảo vệ là chạy trên staging hoặc dùng video demo đã quay trước.
 
 ### 3.3. Staging trên máy ảo Azure
-* Máy ảo Ubuntu Server 24.04 (`Standard_B2als_v2`, 2 vCPU, 4 GiB) dựng bằng `deploy/azure/cloud-init.yaml`; Caddy nhận cổng 80/443 và cấp chứng chỉ HTTPS cho domain mặc định `staging-focusflow.coftech.dev` (Cloudflare DNS).
-* CI build và quét image, đẩy lên GHCR với tag `sha-<12 ký tự>`; `deploy/scripts/deploy.sh` kéo image, đợi PostgreSQL/Redis healthy, chạy `migrate`, thay `backend`/`frontend`, kiểm `/api/health` và chỉ ghi `.current_tag` khi thành công; `rollback.sh` quay về tag trước đó, không tự hạ schema.
+* Máy ảo Ubuntu Server 24.04 (`Standard_B2als_v2`, 2 vCPU, 4 GiB) dựng bằng `deploy/azure/cloud-init.yaml`; Caddy nhận cổng 80/443 và tự cấp, gia hạn chứng chỉ Let's Encrypt. Domain lấy từ biến `FOCUSFLOW_DOMAIN` (mẫu cấu hình dùng `staging-focusflow.coftech.dev`); staging đang chạy dùng `focusflow.coftech.dev`, DNS trên Cloudflare.
+* CI build và quét image, đẩy lên GHCR với tag `sha-<12 ký tự>`; workflow `deploy-staging.yml` chạy sau khi workflow Quality trên `main` thành công (hoặc chạy tay bằng `workflow_dispatch`) và kết nối SSH để gọi script triển khai; `deploy/scripts/deploy.sh` kéo image, đợi PostgreSQL/Redis healthy, chạy `migrate`, thay `backend`/`frontend`, kiểm `/api/health` và chỉ ghi `.current_tag` khi thành công; `rollback.sh` quay về tag trước đó, không tự hạ schema.
 * `backup.sh` sao lưu PostgreSQL hằng ngày (cron 02:00 ICT), giữ 7 ngày.
-* Tại thời điểm cập nhật (14/12/2026), cấu hình đã có trong repository nhưng **staging chưa được nghiệm thu** (xem `docs/operations/staging-runbook.md`).
+* Vector nhúng trên staging dùng EmbeddingGemma-300m tự host (768 chiều), backend truy cập qua Cloudflare Tunnel; LLM qua gateway CobHub.
+* **Staging đã triển khai và nghiệm thu đợt 1 ngày 13/12/2026** tại `https://focusflow.coftech.dev`, commit `6be66004fce3`, run `49086272395`: 4 container healthy, `/api/health` trả 200, TLS hợp lệ; đã diễn tập sao lưu – khôi phục và rollback (chi tiết trong `docs/operations/staging-runbook.md`).
+* Việc còn lại: bật lại chế độ Cloudflare Proxied, cài giám sát uptime, kiểm thử trên trình duyệt luồng đăng ký OTP và Google Calendar, và để người thứ hai tự dựng lại môi trường.
 
 ---
 
@@ -93,4 +95,5 @@ Ngoài ra có dịch vụ một lần `migrate` (profile `migrate`) chạy `alem
 | :--- | :--- | :--- |
 | v1.0 | 29/09/2026 | Quyết định ban đầu đóng gói bằng Docker Compose. |
 | v2.0 | 25/10/2026 | 6 container (`worker`, `scheduler` tách riêng), Offline Defense Mode bằng adapter giả lập, Cloud PaaS cho UAT trên domain `.focusflow.vn`. |
+| v3.1 | 18/12/2026 | Ghi nhận staging đã triển khai và nghiệm thu đợt 1 (13/12/2026) tại `focusflow.coftech.dev`; CD tự động sau Quality trên `main`; embedding tự host qua Cloudflare Tunnel. Hợp nhất nội dung đề xuất `proposals/ADR-006-addendum-azure-vm-staging.md`. |
 | v3.0 | 14/12/2026 | Đồng bộ với mã nguồn: 4 container, backend chạy API/worker/scheduler bằng Supervisord; bỏ adapter giả lập khỏi runtime (PR #30), stub chỉ trong `backend/tests/`; staging trên máy ảo Azure với Caddy, domain `staging-focusflow.coftech.dev`; CSDL 37 bảng. |

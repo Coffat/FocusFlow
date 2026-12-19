@@ -1,0 +1,31 @@
+{
+  "data_kind": "SEEDED_ACCOUNT_KPI_CHECK",
+  "note": "Measured read-only via staging_kpi_rows.sql against seeded U01-U10 cohort on staging (accounts U01-U10 map to participants P01-P10).",
+  "staging_tag": "sha-db36385051d5",
+  "window": {
+    "since": "2026-12-10 00:00+07",
+    "until": "2026-12-17 23:59:59+07"
+  },
+  "kpis": {
+    "participants": 10,
+    "accounts_not_found": [],
+    "kpi1": {
+      "n": 10,
+      "median_minutes": 4.88,
+      "no_apply_in_window": [],
+      "meets_target": true
+    },
+    "kpi2": {
+      "completed": 49,
+      "planned": 53,
+      "percent": 92.5,
+      "meets_target": true
+    },
+    "kpi3": {
+      "kept": 50,
+      "due": 54,
+      "percent": 92.6,
+      "meets_target": true
+    }
+  }
+}

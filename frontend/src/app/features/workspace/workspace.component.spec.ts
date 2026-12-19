@@ -942,4 +942,101 @@ describe('WorkspaceComponent', () => {
       'Tiến độ và ghi chú rút ra của bạn đã được lưu.'
     );
   });
+
+  it('hiển thị bảng nhiệm vụ và ghi chú dạng modal căn giữa với role="dialog" trên mobile (< 1024px), đóng bằng backdrop hoặc Escape và không còn lớp trượt inset-y-0', () => {
+    const originalDescriptor = Object.getOwnPropertyDescriptor(window, 'innerWidth');
+    Object.defineProperty(window, 'innerWidth', {
+      configurable: true,
+      writable: true,
+      value: 375,
+    });
+    window.dispatchEvent(new Event('resize'));
+
+    try {
+      flushInitialLoad({
+        local_date: '2026-11-18',
+        active_session: null,
+        pending_takeaway_session: null,
+        focus_task: sampleTask,
+        today_queue: [sampleTask],
+        overdue_tasks_count: 0,
+      });
+
+      const el = fixture.nativeElement as HTMLElement;
+
+      // Open left panel on mobile
+      const openLeftBtn = el.querySelector(
+        '[data-testid="mobile-open-left-panel-btn"]'
+      ) as HTMLButtonElement;
+      expect(openLeftBtn).toBeTruthy();
+      openLeftBtn.click();
+      fixture.detectChanges();
+
+      expect(component.mobileLeftOpen()).toBe(true);
+      const leftRegion = el.querySelector('[data-testid="workspace-left-region"]') as HTMLElement;
+      expect(leftRegion.getAttribute('role')).toBe('dialog');
+      expect(leftRegion.getAttribute('aria-modal')).toBe('true');
+      expect(leftRegion.getAttribute('aria-label')).toBe('Bảng nhiệm vụ');
+      expect(leftRegion.className).toContain('items-center');
+      expect(leftRegion.className).toContain('justify-center');
+      expect(leftRegion.className).not.toContain('inset-y-0');
+      expect(el.querySelector('button[aria-label="Đóng bảng nhiệm vụ"]')).toBeTruthy();
+
+      // Backdrop click on outer wrapper closes left panel
+      leftRegion.click();
+      fixture.detectChanges();
+      expect(component.mobileLeftOpen()).toBe(false);
+
+      // Reopen and close via Escape
+      openLeftBtn.click();
+      fixture.detectChanges();
+      expect(component.mobileLeftOpen()).toBe(true);
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      fixture.detectChanges();
+      expect(component.mobileLeftOpen()).toBe(false);
+
+      // Open notes panel on mobile (3-column branch)
+      const openNotesBtn = el.querySelector(
+        '[data-testid="mobile-open-notes-btn"]'
+      ) as HTMLButtonElement;
+      openNotesBtn.click();
+      fixture.detectChanges();
+
+      expect(component.studioStore.notesPanelOpen()).toBe(true);
+      const notesRegion = el.querySelector('[data-testid="workspace-notes-region"]') as HTMLElement;
+      expect(notesRegion.getAttribute('role')).toBe('dialog');
+      expect(notesRegion.getAttribute('aria-modal')).toBe('true');
+      expect(notesRegion.getAttribute('aria-label')).toBe('Ghi chú phiên học');
+      expect(notesRegion.className).toContain('items-center');
+      expect(notesRegion.className).toContain('justify-center');
+      expect(notesRegion.className).not.toContain('inset-y-0');
+
+      // Escape closes notes panel on mobile
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      fixture.detectChanges();
+      expect(component.studioStore.notesPanelOpen()).toBe(false);
+
+      // Collapsed left panel branch + open notes on mobile
+      component.studioStore.setLeftPanelCollapsed(true);
+      openNotesBtn.click();
+      fixture.detectChanges();
+
+      const collapsedNotesRegion = el.querySelector(
+        '[data-testid="workspace-notes-region"]'
+      ) as HTMLElement;
+      expect(collapsedNotesRegion.getAttribute('role')).toBe('dialog');
+      expect(collapsedNotesRegion.getAttribute('aria-modal')).toBe('true');
+      expect(collapsedNotesRegion.className).toContain('items-center');
+      expect(collapsedNotesRegion.className).not.toContain('inset-y-0');
+
+      collapsedNotesRegion.click();
+      fixture.detectChanges();
+      expect(component.studioStore.notesPanelOpen()).toBe(false);
+    } finally {
+      if (originalDescriptor) {
+        Object.defineProperty(window, 'innerWidth', originalDescriptor);
+      }
+      window.dispatchEvent(new Event('resize'));
+    }
+  });
 });

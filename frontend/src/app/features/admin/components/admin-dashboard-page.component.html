@@ -1,0 +1,193 @@
+<a href="#admin-content" (click)="$event.preventDefault(); content.focus()" class="skip">Đến nội dung chính</a>
+
+<div class="admin-shell">
+  <header class="mobile-bar">
+    <a class="mobile-brand" routerLink="/admin" (click)="closeMenu()">
+      <img src="assets/logo.svg" alt="" width="28" height="28" />
+      <span>FocusFlow</span>
+    </a>
+    <div class="mobile-bar__actions">
+      <button
+        type="button"
+        class="menu-toggle"
+        (click)="toggleMenu()"
+        [attr.aria-expanded]="menuOpen()"
+        aria-controls="admin-nav"
+      >
+        <lucide-icon [img]="menuOpen() ? icons.X : icons.Menu" [size]="18" aria-hidden="true" />
+        <span>Danh mục quản trị</span>
+      </button>
+      <button
+        type="button"
+        class="icon-button"
+        aria-label="Đăng xuất"
+        title="Đăng xuất"
+        (click)="logout()"
+      >
+        <lucide-icon [img]="icons.LogOut" [size]="18" aria-hidden="true" />
+      </button>
+    </div>
+  </header>
+
+  <aside class="admin-sidebar">
+    <div class="sidebar-top">
+      <a class="sidebar-brand" routerLink="/admin" (click)="closeMenu()">
+        <img src="assets/logo.svg" alt="" width="30" height="30" />
+        <span>FocusFlow</span>
+      </a>
+
+      <div class="sidebar-context" aria-label="Không gian quản trị">
+        <span class="sidebar-context__main">
+          <lucide-icon [img]="icons.ShieldCheck" [size]="16" aria-hidden="true" />
+          <span>Quản trị</span>
+        </span>
+        <span class="sidebar-context__dot" aria-hidden="true"></span>
+      </div>
+    </div>
+
+    <nav id="admin-nav" aria-label="Điều hướng quản trị" [class.open]="menuOpen()">
+      <a
+        class="nav-link"
+        [routerLink]="overviewLink.path"
+        routerLinkActive="selected"
+        ariaCurrentWhenActive="page"
+        [routerLinkActiveOptions]="{ exact: true }"
+        (click)="closeMenu()"
+      >
+        <lucide-icon class="nav-link__icon" [img]="overviewLink.icon" [size]="17" aria-hidden="true" />
+        <span>{{ overviewLink.label }}</span>
+      </a>
+
+      <div class="nav-group">
+        <button
+          type="button"
+          class="nav-group__trigger"
+          (click)="toggleOperations()"
+          [attr.aria-expanded]="operationsOpen()"
+          aria-controls="admin-nav-operations"
+        >
+          <span>Vận hành</span>
+          <lucide-icon
+            class="nav-group__chevron"
+            [class.is-open]="operationsOpen()"
+            [img]="icons.ChevronDown"
+            [size]="15"
+            aria-hidden="true"
+          />
+        </button>
+
+        @if (operationsOpen()) {
+          <div id="admin-nav-operations" class="nav-group__list">
+            @for (link of operationLinks; track link.path) {
+              <a
+                class="nav-link nav-link--sub"
+                [routerLink]="link.path"
+                routerLinkActive="selected"
+                ariaCurrentWhenActive="page"
+                [routerLinkActiveOptions]="{ exact: true }"
+                (click)="closeMenu()"
+              >
+                <lucide-icon class="nav-link__icon" [img]="link.icon" [size]="17" aria-hidden="true" />
+                <span>{{ link.label }}</span>
+              </a>
+            }
+          </div>
+        }
+      </div>
+
+      <div class="nav-group">
+        <button
+          type="button"
+          class="nav-group__trigger"
+          (click)="toggleAiSystem()"
+          [attr.aria-expanded]="aiSystemOpen()"
+          aria-controls="admin-nav-ai"
+        >
+          <span>Hệ thống AI</span>
+          <lucide-icon
+            class="nav-group__chevron"
+            [class.is-open]="aiSystemOpen()"
+            [img]="icons.ChevronDown"
+            [size]="15"
+            aria-hidden="true"
+          />
+        </button>
+
+        @if (aiSystemOpen()) {
+          <div id="admin-nav-ai" class="nav-group__list">
+            @for (link of aiSystemLinks; track link.path) {
+              <a
+                class="nav-link nav-link--sub"
+                [routerLink]="link.path"
+                routerLinkActive="selected"
+                ariaCurrentWhenActive="page"
+                [routerLinkActiveOptions]="{ exact: true }"
+                (click)="closeMenu()"
+              >
+                <lucide-icon class="nav-link__icon" [img]="link.icon" [size]="17" aria-hidden="true" />
+                <span>{{ link.label }}</span>
+              </a>
+            }
+          </div>
+        }
+      </div>
+
+      <div class="nav-divider" role="separator"></div>
+
+      <a class="nav-link nav-link--utility" routerLink="/dashboard" (click)="closeMenu()">
+        <lucide-icon class="nav-link__icon" [img]="icons.ArrowUpRight" [size]="17" aria-hidden="true" />
+        <span>Về trang học tập</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="sidebar-account">
+        <span class="sidebar-avatar" aria-hidden="true">{{ accountInitials() }}</span>
+        <div class="sidebar-account__meta">
+          <span class="sidebar-account__name">{{ accountName() }}</span>
+          <span class="sidebar-account__role">Quản trị viên</span>
+        </div>
+      </div>
+      <button
+        type="button"
+        class="icon-button"
+        aria-label="Đăng xuất"
+        title="Đăng xuất"
+        (click)="logout()"
+      >
+        <lucide-icon [img]="icons.LogOut" [size]="17" aria-hidden="true" />
+      </button>
+    </div>
+  </aside>
+
+  <div class="admin-canvas-wrap">
+    <main #content id="admin-content" tabindex="-1" class="admin-canvas">
+      @if (loading()) {
+        <div class="feedback feedback--loading" role="status" data-testid="admin-status-loading">
+          <span class="feedback__spinner" aria-hidden="true"></span>
+          <p>Đang mở khu vực quản trị…</p>
+        </div>
+      } @else if (forbidden()) {
+        <div class="feedback feedback--alert" role="alert" data-testid="admin-status-forbidden">
+          <h1>Quyền truy cập bị từ chối</h1>
+          <p>Tài khoản này cần quyền quản trị để mở trang (403 Forbidden).</p>
+          <a class="feedback__action" routerLink="/dashboard">Về bảng điều khiển</a>
+        </div>
+      } @else if (errorMessage(); as err) {
+        <div class="feedback feedback--alert" role="alert" data-testid="admin-status-error">
+          <p>{{ err }}</p>
+          <button
+            type="button"
+            class="feedback__action"
+            (click)="loadStatus()"
+            data-testid="admin-status-retry-btn"
+          >
+            Thử lại
+          </button>
+        </div>
+      } @else {
+        <router-outlet />
+      }
+    </main>
+  </div>
+</div>

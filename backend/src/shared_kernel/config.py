@@ -18,6 +18,7 @@ from src.shared_kernel.domain.model_pricing import ModelPricingOverride
 _logger = logging.getLogger(__name__)
 
 _DEFAULT_SECRET_KEY = "change_this_to_a_super_secret_64_character_hex_key_for_jwt_signing"
+_REPO_ROOT = Path(__file__).resolve().parents[3]
 
 
 def _is_valid_fernet_key(key: str) -> bool:
@@ -105,7 +106,12 @@ class Settings(BaseSettings):
     """Application settings loaded from environment variables (.env)."""
 
     model_config = SettingsConfigDict(
-        env_file=(".env", "backend/.env"),
+        env_file=(
+            _REPO_ROOT / ".env",
+            _REPO_ROOT / "backend" / ".env",
+            ".env",
+            "backend/.env",
+        ),
         env_file_encoding="utf-8",
         case_sensitive=False,
         extra="ignore",
@@ -194,6 +200,16 @@ class Settings(BaseSettings):
     embedding_model: str = "gemini/gemini-embedding-2"
     embedding_base_url: str = ""
     embedding_dimensions: int = 768
+
+    # Optional direct Google AI Studio key for Tier 2 Native Google Search Grounding
+    gemini_api_key: str = Field(
+        default="",
+        validation_alias=AliasChoices("gemini_api_key", "google_api_key"),
+    )
+    # Optional free multi-provider Tier 2 Grounded Resource Discovery (Tavily -> Exa -> SearXNG -> Gemini)
+    tavily_api_key: str = ""
+    exa_api_key: str = ""
+    searxng_base_url: str = ""
 
     # AI Hard Timeout & Stage Budgets (SRS v1.3 hard cap 55s; measured p95 * 1.3..1.5)
     ai_hard_timeout_seconds: float = 55.0
@@ -521,7 +537,6 @@ class PaymentMethodCapability:
     enabled: bool
     display_name: str
     description: str
-    is_mock: bool
     disabled_reason: str | None = None
 
 
@@ -531,7 +546,6 @@ class BillingCapabilities:
 
     release_mode: Literal["FREE_BETA", "PAID_ENABLED"]
     checkout_enabled: bool
-    mock_confirm_enabled: bool
     provider: str
     status_message: str
     unavailable_code: str | None = None
@@ -565,7 +579,6 @@ def _disabled_methods(reason: str) -> tuple[PaymentMethodCapability, ...]:
             enabled=False,
             display_name=_PAYMENT_METHOD_METADATA[method][1],
             description=_PAYMENT_METHOD_METADATA[method][2],
-            is_mock=False,
             disabled_reason=reason,
         )
         for method in ordered
@@ -600,7 +613,6 @@ def resolve_billing_capabilities(settings: Settings) -> BillingCapabilities:
         return BillingCapabilities(
             release_mode="FREE_BETA",
             checkout_enabled=False,
-            mock_confirm_enabled=False,
             provider="none",
             status_message=FREE_BETA_STATUS_MESSAGE,
             unavailable_code="BILLING_FREE_BETA_DISABLED",
@@ -622,7 +634,6 @@ def resolve_billing_capabilities(settings: Settings) -> BillingCapabilities:
                         enabled=False,
                         display_name=display_name,
                         description=description,
-                        is_mock=False,
                         disabled_reason="Phương thức thanh toán này đang tắt trong cấu hình hệ thống.",
                     )
                 )
@@ -634,7 +645,6 @@ def resolve_billing_capabilities(settings: Settings) -> BillingCapabilities:
                         enabled=False,
                         display_name=display_name,
                         description=description,
-                        is_mock=False,
                         disabled_reason="Cổng thanh toán chưa được cấu hình đầy đủ thông tin kết nối.",
                     )
                 )
@@ -646,7 +656,6 @@ def resolve_billing_capabilities(settings: Settings) -> BillingCapabilities:
                         enabled=True,
                         display_name=display_name,
                         description=description,
-                        is_mock=False,
                         disabled_reason=None,
                     )
                 )
@@ -656,7 +665,6 @@ def resolve_billing_capabilities(settings: Settings) -> BillingCapabilities:
             return BillingCapabilities(
                 release_mode="PAID_ENABLED",
                 checkout_enabled=True,
-                mock_confirm_enabled=False,
                 provider="payos",
                 status_message="Thanh toán Premium trực tuyến đã sẵn sàng.",
                 methods=methods_tuple,
@@ -665,7 +673,6 @@ def resolve_billing_capabilities(settings: Settings) -> BillingCapabilities:
         return BillingCapabilities(
             release_mode="PAID_ENABLED",
             checkout_enabled=False,
-            mock_confirm_enabled=False,
             provider="none",
             status_message=PAID_UNAVAILABLE_STATUS_MESSAGE,
             unavailable_code="BILLING_PROVIDER_UNCONFIGURED",
@@ -679,7 +686,6 @@ def resolve_billing_capabilities(settings: Settings) -> BillingCapabilities:
     return BillingCapabilities(
         release_mode="PAID_ENABLED",
         checkout_enabled=False,
-        mock_confirm_enabled=False,
         provider="none",
         status_message=PAID_UNAVAILABLE_STATUS_MESSAGE,
         unavailable_code="BILLING_PROVIDER_UNCONFIGURED",

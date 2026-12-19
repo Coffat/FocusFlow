@@ -122,7 +122,7 @@ import { WorkspaceToolPanelComponent } from './ui/workspace-tool-panel.component
 
         <!-- Mobile/Tablet (< lg) Compact Top Bar -->
         <div
-          class="relative z-20 flex lg:hidden items-center justify-between gap-2 px-3 pt-3 w-full"
+          class="relative z-10 flex lg:hidden items-center justify-between gap-2 px-3 pt-3 w-full"
         >
           <div class="flex items-center gap-1.5">
             <a
@@ -150,7 +150,7 @@ import { WorkspaceToolPanelComponent } from './ui/workspace-tool-panel.component
           <button
             type="button"
             data-testid="mobile-open-notes-btn"
-            (click)="studioStore.toggleNotesPanel()"
+            (click)="onMobileToggleNotes()"
             aria-label="Mở ghi chú"
             [attr.aria-pressed]="studioStore.notesPanelOpen()"
             class="inline-flex items-center gap-1.5 h-9 px-3 rounded-full border text-xs font-medium transition-colors cursor-pointer backdrop-blur-sm"
@@ -413,138 +413,164 @@ import { WorkspaceToolPanelComponent } from './ui/workspace-tool-panel.component
         @if (showNotesRegion()) {
           @if (studioStore.notesPanelOpen()) {
             <div
-              class="fixed inset-0 z-30 bg-black/35 lg:hidden"
+              class="fixed inset-0 z-30 bg-black/45 backdrop-blur-[2px] lg:hidden"
               (click)="studioStore.setNotesPanelOpen(false)"
               aria-hidden="true"
             ></div>
           }
           <div
+            data-testid="workspace-notes-region"
+            [attr.role]="isMobileDialogViewport() && studioStore.notesPanelOpen() ? 'dialog' : null"
+            [attr.aria-modal]="isMobileDialogViewport() && studioStore.notesPanelOpen() ? 'true' : null"
+            [attr.aria-label]="isMobileDialogViewport() && studioStore.notesPanelOpen() ? 'Ghi chú phiên học' : null"
+            (click)="onNotesWrapperClick($event)"
             [class]="
               studioStore.notesPanelOpen()
-                ? 'fixed inset-y-0 right-0 z-40 w-[330px] max-w-[92vw] p-3 bg-[var(--surface)] shadow-xl overflow-y-auto lg:fixed lg:inset-y-auto lg:top-16 lg:right-6 lg:z-30 lg:w-[320px] lg:max-w-none lg:p-0 lg:bg-transparent lg:shadow-none'
+                ? 'fixed inset-0 z-40 flex items-center justify-center p-3 lg:fixed lg:top-16 lg:right-6 lg:bottom-auto lg:left-auto lg:z-30 lg:block lg:w-[320px] lg:p-0'
                 : 'hidden lg:block lg:fixed lg:top-16 lg:right-6 lg:z-20 lg:w-[320px]'
             "
           >
-            <ff-workspace-sticky-notes-panel
-              [composerOpen]="studioStore.notesPanelOpen()"
-              [visiblePinnedNotes]="studioStore.visiblePinnedNotes()"
-              [collectionNotes]="studioStore.collectionNotes()"
-              [hasActiveSession]="sessionService.activeSession() !== null"
-              [heartbeatStatus]="sessionService.heartbeatStatus()"
-              [serializedLength]="studioStore.serializedNotesLength()"
-              [isOverLimit]="studioStore.isScratchpadOverLimit()"
-              [undoNotice]="studioStore.undoNotice()"
-              (closeComposer)="studioStore.setNotesPanelOpen(false)"
-              (pinNewNote)="onPinNewNote($event)"
-              (updateNote)="studioStore.updateNote($event.id, { title: $event.title, content: $event.content })"
-              (unpinNote)="studioStore.unpinNote($event)"
-              (pinNote)="studioStore.togglePin($event)"
-              (changeColor)="studioStore.updateNote($event.id, { color: $event.color })"
-              (deleteNote)="studioStore.deleteNote($event)"
-              (copyToTakeaway)="openFinalizeModal(false)"
-              (undoAction)="studioStore.undoLastNoteAction()"
-            />
+            <div
+              [class]="
+                studioStore.notesPanelOpen()
+                  ? mobileNotesModalCardClass()
+                  : ''
+              "
+            >
+              <ff-workspace-sticky-notes-panel
+                [composerOpen]="studioStore.notesPanelOpen()"
+                [visiblePinnedNotes]="studioStore.visiblePinnedNotes()"
+                [collectionNotes]="studioStore.collectionNotes()"
+                [hasActiveSession]="sessionService.activeSession() !== null"
+                [heartbeatStatus]="sessionService.heartbeatStatus()"
+                [serializedLength]="studioStore.serializedNotesLength()"
+                [isOverLimit]="studioStore.isScratchpadOverLimit()"
+                [undoNotice]="studioStore.undoNotice()"
+                (closeComposer)="studioStore.setNotesPanelOpen(false)"
+                (pinNewNote)="onPinNewNote($event)"
+                (updateNote)="studioStore.updateNote($event.id, { title: $event.title, content: $event.content })"
+                (unpinNote)="studioStore.unpinNote($event)"
+                (pinNote)="studioStore.togglePin($event)"
+                (changeColor)="studioStore.updateNote($event.id, { color: $event.color })"
+                (deleteNote)="studioStore.deleteNote($event)"
+                (copyToTakeaway)="openFinalizeModal(false)"
+                (undoAction)="studioStore.undoLastNoteAction()"
+              />
+            </div>
           </div>
         }
       } @else {
         <!-- Symmetric 3-Column Desktop Grid -->
         <div
           class="relative z-10 w-full max-w-[1520px] mx-auto px-3 sm:px-6 pt-14 pb-4 lg:py-14 grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)_320px] items-center gap-6 min-h-dvh"
+          [class.z-30]="isMobileDialogViewport() && (mobileLeftOpen() || studioStore.notesPanelOpen())"
         >
           <!-- Left Column: Consolidated Left Panel + Inline Tool Panel -->
           @if (mobileLeftOpen()) {
             <div
-              class="fixed inset-0 z-30 bg-black/40 lg:hidden"
+              class="fixed inset-0 z-30 bg-black/45 backdrop-blur-[2px] lg:hidden"
               (click)="mobileLeftOpen.set(false)"
               aria-hidden="true"
             ></div>
           }
           <div
             data-testid="workspace-left-region"
+            [attr.role]="isMobileDialogViewport() && mobileLeftOpen() ? 'dialog' : null"
+            [attr.aria-modal]="isMobileDialogViewport() && mobileLeftOpen() ? 'true' : null"
+            [attr.aria-label]="isMobileDialogViewport() && mobileLeftOpen() ? 'Bảng nhiệm vụ' : null"
+            (click)="onLeftWrapperClick($event)"
             [class]="
               mobileLeftOpen()
-                ? 'fixed inset-y-0 left-0 z-40 w-[320px] max-w-[88vw] p-3 bg-[var(--surface)] shadow-xl overflow-y-auto lg:static lg:z-auto lg:w-full lg:max-w-none lg:p-0 lg:bg-transparent lg:shadow-none lg:overflow-visible lg:self-center'
+                ? 'fixed inset-0 z-40 flex items-center justify-center p-3 lg:static lg:inset-auto lg:z-auto lg:block lg:p-0 lg:self-center'
                 : 'hidden lg:block lg:self-center'
             "
           >
-            <ff-workspace-left-panel
-              [progress]="sessionService.todayProgress()"
-              [completedPomodorosToday]="sessionService.completedPomodorosToday()"
-              [localDate]="sessionService.todayFocus()?.local_date ?? ''"
-              [tasks]="sessionService.availableTasks()"
-              [activeSession]="sessionService.activeSession()"
-              [activeSessionTasks]="sessionService.activeSessionTasks()"
-              [pendingTakeawaySession]="sessionService.pendingTakeawaySession()"
-              [selectedTaskIds]="selectedTaskIds()"
-              [isSubmitting]="sessionService.isSubmitting()"
-              [togglingTaskId]="togglingTaskId()"
-              [isLoading]="sessionService.isLoading()"
-              [isFullscreen]="studioStore.isFullscreen()"
-              [focusMode]="studioStore.focusMode()"
-              [activeFocusTaskId]="sessionService.activeFocusTaskId()"
-              [activeTool]="studioStore.activeToolPopover()"
-              [isAnySoundPlaying]="audioService.isAnySoundPlaying()"
-              [isMuted]="audioService.isMuted()"
-              [tabGuardEnabled]="studioStore.shieldConfig().tabGuardEnabled"
-              [focusScore]="studioStore.focusScore()"
-              [notesPanelOpen]="studioStore.notesPanelOpen()"
-              [notesCount]="studioStore.notes().length"
-              (toggleSelectTask)="toggleTaskSelection($event)"
-              (toggleTaskComplete)="onToggleTaskComplete($event)"
-              (resolveDebt)="onResolveDebt($event)"
-              (collapsePanel)="onLeftPanelCollapse()"
-              (refreshWorkspace)="refreshWorkspace()"
-              (toggleFullscreen)="toggleFullscreen()"
-              (toggleFocusMode)="studioStore.toggleFocusMode()"
-              (selectFocusTask)="sessionService.setActiveFocusTask($event)"
-              (attemptSwitchOutsideTask)="onAttemptSwitchOutsideTask($event)"
-              (toggleTool)="studioStore.toggleToolPopover($event)"
-              (toggleNotesPanel)="studioStore.toggleNotesPanel()"
+            <div
+              [class]="
+                mobileLeftOpen()
+                  ? mobileLeftModalCardClass()
+                  : ''
+              "
             >
-              <ff-workspace-tool-panel
-                left-tool-panel
-                [activeTool]="studioStore.activeToolPopover()"
-                [scene]="studioStore.scene()"
-                [clockStyle]="studioStore.clockStyle()"
-                [clockSize]="studioStore.clockSize()"
-                [showSeconds]="studioStore.showSeconds()"
-                [showInTabTitle]="studioStore.showInTabTitle()"
-                [masterVolume]="audioService.masterVolume()"
-                [isMuted]="audioService.isMuted()"
-                [chimeEnabled]="audioService.chimeEnabled()"
-                [channels]="audioService.channels()"
-                [embedProvider]="audioService.embedProvider()"
-                [safeEmbedUrl]="audioService.safeEmbedResourceUrl()"
-                [embedRawInput]="audioService.embedRawInput()"
-                [embedError]="audioService.embedError()"
-                [shieldConfig]="studioStore.shieldConfig()"
-                [distractionCount]="studioStore.distractionCount()"
-                [focusScore]="studioStore.focusScore()"
+              <ff-workspace-left-panel
+                [progress]="sessionService.todayProgress()"
+                [completedPomodorosToday]="sessionService.completedPomodorosToday()"
+                [localDate]="sessionService.todayFocus()?.local_date ?? ''"
+                [tasks]="sessionService.availableTasks()"
+                [activeSession]="sessionService.activeSession()"
+                [activeSessionTasks]="sessionService.activeSessionTasks()"
+                [pendingTakeawaySession]="sessionService.pendingTakeawaySession()"
+                [selectedTaskIds]="selectedTaskIds()"
+                [isSubmitting]="sessionService.isSubmitting()"
+                [togglingTaskId]="togglingTaskId()"
+                [isLoading]="sessionService.isLoading()"
                 [isFullscreen]="studioStore.isFullscreen()"
-                (closePanel)="studioStore.closeToolPopover()"
-                (selectScene)="studioStore.setScene($event)"
-                (selectClockStyle)="studioStore.setClockStyle($event)"
-                (selectClockSize)="studioStore.setClockSize($event)"
-                (toggleShowSeconds)="studioStore.toggleShowSeconds()"
-                (toggleShowInTabTitle)="studioStore.toggleShowInTabTitle()"
-                (toggleChannel)="audioService.toggleChannel($event)"
-                (changeChannelVolume)="audioService.setChannelVolume($event.id, $event.volume)"
-                (changeMasterVolume)="audioService.setMasterVolume($event)"
-                (toggleMute)="audioService.toggleMute()"
-                (toggleChime)="audioService.toggleChime()"
-                (applySceneAudio)="audioService.applyScenePreset(studioStore.scene())"
-                (applyMediaEmbed)="audioService.setMediaEmbed($event)"
-                (clearMediaEmbed)="audioService.clearMediaEmbed()"
-                (toggleTabGuard)="studioStore.setTabGuardEnabled($event)"
-                (toggleZenLock)="studioStore.setZenLockEnabled($event)"
+                [focusMode]="studioStore.focusMode()"
+                [activeFocusTaskId]="sessionService.activeFocusTaskId()"
+                [activeTool]="studioStore.activeToolPopover()"
+                [isAnySoundPlaying]="audioService.isAnySoundPlaying()"
+                [isMuted]="audioService.isMuted()"
+                [tabGuardEnabled]="studioStore.shieldConfig().tabGuardEnabled"
+                [focusScore]="studioStore.focusScore()"
+                [notesPanelOpen]="studioStore.notesPanelOpen()"
+                [notesCount]="studioStore.notes().length"
+                (toggleSelectTask)="toggleTaskSelection($event)"
+                (toggleTaskComplete)="onToggleTaskComplete($event)"
+                (resolveDebt)="onResolveDebt($event)"
+                (collapsePanel)="onLeftPanelCollapse()"
+                (refreshWorkspace)="refreshWorkspace()"
                 (toggleFullscreen)="toggleFullscreen()"
-                (addBlockedSite)="studioStore.addBlockedSite($event)"
-                (removeBlockedSite)="studioStore.removeBlockedSite($event)"
-                (addParkingThought)="studioStore.addThought($event)"
-                (toggleParkingThought)="studioStore.toggleThought($event)"
-                (removeParkingThought)="studioStore.removeThought($event)"
-              />
-            </ff-workspace-left-panel>
+                (toggleFocusMode)="studioStore.toggleFocusMode()"
+                (selectFocusTask)="sessionService.setActiveFocusTask($event)"
+                (attemptSwitchOutsideTask)="onAttemptSwitchOutsideTask($event)"
+                (toggleTool)="studioStore.toggleToolPopover($event)"
+                (toggleNotesPanel)="onToggleNotesFromLeftPanel()"
+              >
+                <ff-workspace-tool-panel
+                  left-tool-panel
+                  [activeTool]="studioStore.activeToolPopover()"
+                  [scene]="studioStore.scene()"
+                  [clockStyle]="studioStore.clockStyle()"
+                  [clockSize]="studioStore.clockSize()"
+                  [showSeconds]="studioStore.showSeconds()"
+                  [showInTabTitle]="studioStore.showInTabTitle()"
+                  [masterVolume]="audioService.masterVolume()"
+                  [isMuted]="audioService.isMuted()"
+                  [chimeEnabled]="audioService.chimeEnabled()"
+                  [channels]="audioService.channels()"
+                  [embedProvider]="audioService.embedProvider()"
+                  [safeEmbedUrl]="audioService.safeEmbedResourceUrl()"
+                  [embedRawInput]="audioService.embedRawInput()"
+                  [embedError]="audioService.embedError()"
+                  [shieldConfig]="studioStore.shieldConfig()"
+                  [distractionCount]="studioStore.distractionCount()"
+                  [focusScore]="studioStore.focusScore()"
+                  [isFullscreen]="studioStore.isFullscreen()"
+                  (closePanel)="studioStore.closeToolPopover()"
+                  (selectScene)="studioStore.setScene($event)"
+                  (selectClockStyle)="studioStore.setClockStyle($event)"
+                  (selectClockSize)="studioStore.setClockSize($event)"
+                  (toggleShowSeconds)="studioStore.toggleShowSeconds()"
+                  (toggleShowInTabTitle)="studioStore.toggleShowInTabTitle()"
+                  (toggleChannel)="audioService.toggleChannel($event)"
+                  (changeChannelVolume)="audioService.setChannelVolume($event.id, $event.volume)"
+                  (changeMasterVolume)="audioService.setMasterVolume($event)"
+                  (toggleMute)="audioService.toggleMute()"
+                  (toggleChime)="audioService.toggleChime()"
+                  (applySceneAudio)="audioService.applyScenePreset(studioStore.scene())"
+                  (applyMediaEmbed)="audioService.setMediaEmbed($event)"
+                  (clearMediaEmbed)="audioService.clearMediaEmbed()"
+                  (toggleTabGuard)="studioStore.setTabGuardEnabled($event)"
+                  (toggleZenLock)="studioStore.setZenLockEnabled($event)"
+                  (toggleFullscreen)="toggleFullscreen()"
+                  (addBlockedSite)="studioStore.addBlockedSite($event)"
+                  (removeBlockedSite)="studioStore.removeBlockedSite($event)"
+                  (addParkingThought)="studioStore.addThought($event)"
+                  (toggleParkingThought)="studioStore.toggleThought($event)"
+                  (removeParkingThought)="studioStore.removeThought($event)"
+                />
+              </ff-workspace-left-panel>
+            </div>
           </div>
 
           <!-- Center Column: Dead-Center Minimalist Clock -->
@@ -595,37 +621,50 @@ import { WorkspaceToolPanelComponent } from './ui/workspace-tool-panel.component
           @if (showNotesRegion()) {
             @if (studioStore.notesPanelOpen()) {
               <div
-                class="fixed inset-0 z-30 bg-black/35 lg:hidden"
+                class="fixed inset-0 z-30 bg-black/45 backdrop-blur-[2px] lg:hidden"
                 (click)="studioStore.setNotesPanelOpen(false)"
                 aria-hidden="true"
               ></div>
             }
             <div
+              data-testid="workspace-notes-region"
+              [attr.role]="isMobileDialogViewport() && studioStore.notesPanelOpen() ? 'dialog' : null"
+              [attr.aria-modal]="isMobileDialogViewport() && studioStore.notesPanelOpen() ? 'true' : null"
+              [attr.aria-label]="isMobileDialogViewport() && studioStore.notesPanelOpen() ? 'Ghi chú phiên học' : null"
+              (click)="onNotesWrapperClick($event)"
               [class]="
                 studioStore.notesPanelOpen()
-                  ? 'fixed inset-y-0 right-0 z-40 w-[330px] max-w-[92vw] p-3 bg-[var(--surface)] shadow-xl overflow-y-auto lg:static lg:z-30 lg:w-[320px] lg:max-w-none lg:p-0 lg:bg-transparent lg:shadow-none lg:overflow-visible lg:self-center shrink-0'
+                  ? 'fixed inset-0 z-40 flex items-center justify-center p-3 lg:static lg:inset-auto lg:z-30 lg:block lg:w-[320px] lg:p-0 lg:self-center shrink-0'
                   : 'hidden lg:block lg:w-[320px] lg:self-center shrink-0'
               "
             >
-              <ff-workspace-sticky-notes-panel
-                [composerOpen]="studioStore.notesPanelOpen()"
-                [visiblePinnedNotes]="studioStore.visiblePinnedNotes()"
-                [collectionNotes]="studioStore.collectionNotes()"
-                [hasActiveSession]="sessionService.activeSession() !== null"
-                [heartbeatStatus]="sessionService.heartbeatStatus()"
-                [serializedLength]="studioStore.serializedNotesLength()"
-                [isOverLimit]="studioStore.isScratchpadOverLimit()"
-                [undoNotice]="studioStore.undoNotice()"
-                (closeComposer)="studioStore.setNotesPanelOpen(false)"
-                (pinNewNote)="onPinNewNote($event)"
-                (updateNote)="studioStore.updateNote($event.id, { title: $event.title, content: $event.content })"
-                (unpinNote)="studioStore.unpinNote($event)"
-                (pinNote)="studioStore.togglePin($event)"
-                (changeColor)="studioStore.updateNote($event.id, { color: $event.color })"
-                (deleteNote)="studioStore.deleteNote($event)"
-                (copyToTakeaway)="openFinalizeModal(false)"
-                (undoAction)="studioStore.undoLastNoteAction()"
-              />
+              <div
+                [class]="
+                  studioStore.notesPanelOpen()
+                    ? mobileNotesModalCardClass()
+                    : ''
+                "
+              >
+                <ff-workspace-sticky-notes-panel
+                  [composerOpen]="studioStore.notesPanelOpen()"
+                  [visiblePinnedNotes]="studioStore.visiblePinnedNotes()"
+                  [collectionNotes]="studioStore.collectionNotes()"
+                  [hasActiveSession]="sessionService.activeSession() !== null"
+                  [heartbeatStatus]="sessionService.heartbeatStatus()"
+                  [serializedLength]="studioStore.serializedNotesLength()"
+                  [isOverLimit]="studioStore.isScratchpadOverLimit()"
+                  [undoNotice]="studioStore.undoNotice()"
+                  (closeComposer)="studioStore.setNotesPanelOpen(false)"
+                  (pinNewNote)="onPinNewNote($event)"
+                  (updateNote)="studioStore.updateNote($event.id, { title: $event.title, content: $event.content })"
+                  (unpinNote)="studioStore.unpinNote($event)"
+                  (pinNote)="studioStore.togglePin($event)"
+                  (changeColor)="studioStore.updateNote($event.id, { color: $event.color })"
+                  (deleteNote)="studioStore.deleteNote($event)"
+                  (copyToTakeaway)="openFinalizeModal(false)"
+                  (undoAction)="studioStore.undoLastNoteAction()"
+                />
+              </div>
             </div>
           } @else {
             <div class="hidden lg:block" aria-hidden="true"></div>
@@ -697,6 +736,9 @@ export class WorkspaceComponent implements OnInit, HasPendingChanges {
   readonly activeTabMode = signal<TimerTabMode>('pomodoro');
   readonly plannedMinutes = signal<number>(this.studioStore.defaultPomodoroMinutes() || 25);
   readonly mobileLeftOpen = signal<boolean>(false);
+  readonly isMobileDialogViewport = signal<boolean>(
+    typeof window !== 'undefined' && window.innerWidth < 1024
+  );
   readonly togglingTaskId = signal<string | null>(null);
   readonly switchTaskWarning = signal<string | null>(null);
   readonly floatingEditingNoteId = signal<string | null>(null);
@@ -863,6 +905,8 @@ export class WorkspaceComponent implements OnInit, HasPendingChanges {
           return;
         } else if (this.studioStore.activeToolPopover() !== null) {
           this.studioStore.closeToolPopover();
+        } else if (this.isMobileDialogViewport() && this.studioStore.notesPanelOpen()) {
+          this.studioStore.setNotesPanelOpen(false);
         } else if (this.mobileLeftOpen()) {
           this.mobileLeftOpen.set(false);
         } else if (this.studioStore.focusMode()) {
@@ -881,6 +925,16 @@ export class WorkspaceComponent implements OnInit, HasPendingChanges {
       }
     };
 
+    const onResize = (): void => {
+      if (typeof window !== 'undefined') {
+        const mobile = window.innerWidth < 1024;
+        this.isMobileDialogViewport.set(mobile);
+        if (!mobile && this.mobileLeftOpen()) {
+          this.mobileLeftOpen.set(false);
+        }
+      }
+    };
+
     if (typeof document !== 'undefined') {
       document.addEventListener('visibilitychange', onVisibilityChange);
       document.addEventListener('fullscreenchange', onFullscreenChange);
@@ -888,6 +942,7 @@ export class WorkspaceComponent implements OnInit, HasPendingChanges {
     }
     if (typeof window !== 'undefined') {
       window.addEventListener('beforeunload', onBeforeUnload);
+      window.addEventListener('resize', onResize);
     }
 
     this.destroyRef.onDestroy(() => {
@@ -899,6 +954,7 @@ export class WorkspaceComponent implements OnInit, HasPendingChanges {
       }
       if (typeof window !== 'undefined') {
         window.removeEventListener('beforeunload', onBeforeUnload);
+        window.removeEventListener('resize', onResize);
       }
     });
   }
@@ -1086,8 +1142,46 @@ export class WorkspaceComponent implements OnInit, HasPendingChanges {
 
   openLeftPanel(): void {
     this.studioStore.setLeftPanelCollapsed(false);
-    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
-      this.mobileLeftOpen.set(true);
+    if (typeof window !== 'undefined') {
+      const mobile = window.innerWidth < 1024;
+      this.isMobileDialogViewport.set(mobile);
+      if (mobile) {
+        this.mobileLeftOpen.set(true);
+      }
+    }
+  }
+
+  onMobileToggleNotes(): void {
+    if (typeof window !== 'undefined') {
+      this.isMobileDialogViewport.set(window.innerWidth < 1024);
+    }
+    this.studioStore.toggleNotesPanel();
+  }
+
+  onToggleNotesFromLeftPanel(): void {
+    if (this.isMobileDialogViewport() && this.mobileLeftOpen()) {
+      this.mobileLeftOpen.set(false);
+    }
+    this.studioStore.toggleNotesPanel();
+  }
+
+  onLeftWrapperClick(event: MouseEvent): void {
+    if (
+      this.isMobileDialogViewport() &&
+      this.mobileLeftOpen() &&
+      event.target === event.currentTarget
+    ) {
+      this.mobileLeftOpen.set(false);
+    }
+  }
+
+  onNotesWrapperClick(event: MouseEvent): void {
+    if (
+      this.isMobileDialogViewport() &&
+      this.studioStore.notesPanelOpen() &&
+      event.target === event.currentTarget
+    ) {
+      this.studioStore.setNotesPanelOpen(false);
     }
   }
 
@@ -1106,6 +1200,17 @@ export class WorkspaceComponent implements OnInit, HasPendingChanges {
     } else {
       void document.documentElement.requestFullscreen?.();
     }
+  }
+
+  protected mobileLeftModalCardClass(): string {
+    const surface = this.isDarkScene()
+      ? 'border-white/15 bg-slate-950/90'
+      : 'border-[var(--outline-variant)] bg-[var(--surface-container-lowest)]';
+    return `w-full max-w-[min(94vw,440px)] max-h-[85vh] overflow-y-auto rounded-2xl border ${surface} p-3 shadow-2xl lg:w-full lg:max-w-none lg:max-h-none lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none`;
+  }
+
+  protected mobileNotesModalCardClass(): string {
+    return 'w-full max-w-[min(94vw,440px)] max-h-[85vh] overflow-y-auto rounded-2xl shadow-2xl lg:w-full lg:max-w-none lg:max-h-none lg:overflow-visible lg:rounded-none lg:shadow-none';
   }
 
   protected studioBarBtnClass(active: boolean): string {

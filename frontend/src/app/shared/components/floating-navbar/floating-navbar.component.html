@@ -67,7 +67,7 @@
           [routerLink]="dashboardUrl()"
           class="whitespace-nowrap shrink-0 inline-flex items-center justify-center gap-1.5 bg-primary text-white hover:bg-primary-container px-4 py-1.5 rounded-full text-xs font-semibold font-sans transition-colors duration-150 shadow-sm hover:shadow-[0_4px_20px_rgba(36,107,74,0.3)]"
         >
-          <span>Vào Dashboard</span>
+          <span>{{ dashboardLabel() }}</span>
           <span class="material-symbols-outlined text-[15px]" aria-hidden="true">arrow_forward</span>
         </a>
       } @else {
@@ -134,7 +134,7 @@
             (click)="closeMobileMenu()"
             class="w-full text-center py-2 rounded-full bg-primary text-white text-xs font-semibold"
           >
-            Vào Dashboard
+            {{ dashboardLabel() }}
           </a>
         } @else {
           <a

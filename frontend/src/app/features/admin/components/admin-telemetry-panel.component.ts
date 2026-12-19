@@ -7,6 +7,8 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
@@ -24,6 +26,7 @@ import {
   LucideAngularModule,
   LucideIconProvider,
   RefreshCw,
+  Search,
   X,
 } from 'lucide-angular';
 import { InputTextModule } from 'primeng/inputtext';
@@ -34,6 +37,7 @@ import {
   AdminTelemetryQueryParams,
   AdminTelemetryService,
 } from '../services/admin-telemetry.service';
+import { AdminUserDTO, AdminUsersService } from '../services/admin-users.service';
 
 export type TelemetryWindowOption = '7' | '30' | '90' | 'ALL';
 
@@ -54,7 +58,6 @@ interface TelemetryMetricView {
 interface TelemetrySignalGroupView {
   id: string;
   testId: string;
-  eyebrow: string;
   title: string;
   icon: string;
   metrics: TelemetryMetricView[];
@@ -81,32 +84,25 @@ const INSUFFICIENT_DATA_LABEL = 'Chưa đủ dữ liệu';
         GraduationCap,
         Info,
         RefreshCw,
+        Search,
         X,
       }),
     },
   ],
   imports: [DatePipe, FormsModule, LucideAngularModule, InputTextModule, SelectModule, TagModule],
+  styleUrl: './admin-page.scss',
   template: `
     <section
       data-testid="admin-telemetry-panel"
       aria-labelledby="admin-telemetry-heading"
-      class="rounded-2xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-4 sm:p-6 space-y-6"
+      class="admin-page"
     >
-      <!-- Header -->
-      <div
-        class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--outline-variant)] pb-4"
-      >
+      <!-- Integrated Canvas Header -->
+      <header class="admin-head">
         <div class="min-w-0">
-          <span class="ff-eyebrow text-[var(--primary)]">UC-28 • Giám Sát Chất Lượng AI</span>
-          <h2
-            id="admin-telemetry-heading"
-            class="text-xl font-serif font-bold text-[var(--on-surface)] mt-0.5"
-          >
-            Bảng Điều Khiển AI Quality Telemetry
-          </h2>
-          <p class="text-xs text-[var(--on-surface-variant)] mt-1 leading-relaxed">
-            Tổng hợp 4 nhóm tín hiệu hành vi thực tế của người học từ Planning, Execution và
-            Evaluation. Mọi chỉ số thiếu mẫu hiển thị trung thực là &ldquo;Chưa đủ dữ liệu&rdquo;.
+          <h1 id="admin-telemetry-heading">Giám sát</h1>
+          <p>
+            Đánh giá đề xuất của AI qua cách người học lập kế hoạch, thực hiện và ôn tập.
           </p>
         </div>
 
@@ -116,312 +112,469 @@ const INSUFFICIENT_DATA_LABEL = 'Chưa đủ dữ liệu';
           aria-label="Làm mới dữ liệu giám sát chất lượng AI"
           [disabled]="loading()"
           (click)="loadTelemetry()"
-          class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-[var(--on-surface)] hover:border-[var(--primary)] transition-colors cursor-pointer self-start sm:self-auto disabled:opacity-50 shrink-0"
+          class="admin-action admin-action--secondary shrink-0"
         >
-          <lucide-icon name="refresh-cw" [size]="14" aria-hidden="true"></lucide-icon>
+          <lucide-icon name="refresh-cw" [size]="15" aria-hidden="true"></lucide-icon>
           <span>Làm mới</span>
         </button>
-      </div>
+      </header>
 
-      <!-- Filters Bar -->
-      <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
-        <div class="space-y-1 md:col-span-4">
-          <label
-            for="admin-telemetry-window-filter"
-            class="block text-xs font-semibold text-[var(--on-surface)]"
-          >
-            Cửa sổ thời gian
-          </label>
-          <p-select
-            inputId="admin-telemetry-window-filter"
-            data-testid="admin-telemetry-window-filter"
-            [options]="windowOptions"
-            optionLabel="label"
-            optionValue="value"
-            [ngModel]="windowOption()"
-            (ngModelChange)="onWindowOptionChange($event)"
-            styleClass="w-full"
-          />
-        </div>
+      <div class="admin-body">
+        <div class="admin-workbench">
+          <!-- Left Sticky Filter Workbench Rail -->
+          <aside class="admin-workbench__rail" aria-label="Bộ lọc giám sát">
+            <div class="admin-card--muted space-y-5">
+              <div class="flex items-center gap-2 pb-3 border-b border-[var(--outline-variant)]">
+                <lucide-icon
+                  name="filter"
+                  [size]="16"
+                  class="text-[var(--primary)] shrink-0"
+                  aria-hidden="true"
+                ></lucide-icon>
+                <h2 class="text-sm font-semibold text-[var(--on-surface)] m-0">
+                  Bộ lọc giám sát
+                </h2>
+              </div>
 
-        <div class="space-y-1 md:col-span-8">
-          <label
-            for="admin-telemetry-user-id-input"
-            class="block text-xs font-semibold text-[var(--on-surface)]"
-          >
-            Lọc theo User ID (UUID — tùy chọn)
-          </label>
-          <div class="flex flex-col sm:flex-row gap-2">
-            <input
-              id="admin-telemetry-user-id-input"
-              data-testid="admin-telemetry-user-id-input"
-              pInputText
-              type="text"
-              class="w-full min-w-0 font-mono text-xs"
-              placeholder="Ví dụ: 550e8400-e29b-41d4-a716-446655440000"
-              [attr.aria-invalid]="userIdValidationError() ? 'true' : null"
-              [ngModel]="userIdInput()"
-              (ngModelChange)="onUserIdInputChange($event)"
-              (keyup.enter)="applyUserFilter()"
-            />
-            <div class="flex gap-2 shrink-0">
-              <button
-                type="button"
-                data-testid="admin-telemetry-apply-filter-btn"
-                aria-label="Áp dụng bộ lọc theo User ID"
-                [disabled]="loading()"
-                (click)="applyUserFilter()"
-                class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--on-primary)] hover:bg-[var(--primary-container)] transition-colors cursor-pointer disabled:opacity-50"
-              >
-                <lucide-icon name="filter" [size]="14" aria-hidden="true"></lucide-icon>
-                <span>Lọc</span>
-              </button>
-              @if (appliedUserId() || userIdInput().trim().length > 0) {
+              <div class="space-y-4">
+                <div>
+                  <label
+                    for="admin-telemetry-window-filter"
+                    class="block text-xs font-medium text-[var(--on-surface-variant)] mb-1.5"
+                  >
+                    Khoảng thời gian
+                  </label>
+                  <p-select
+                    inputId="admin-telemetry-window-filter"
+                    data-testid="admin-telemetry-window-filter"
+                    [options]="windowOptions"
+                    optionLabel="label"
+                    optionValue="value"
+                    [ngModel]="windowOption()"
+                    (ngModelChange)="onWindowOptionChange($event)"
+                    styleClass="w-full"
+                  />
+                </div>
+
+                <div class="relative">
+                  <label
+                    for="admin-telemetry-user-search-input"
+                    class="block text-xs font-medium text-[var(--on-surface-variant)] mb-1.5"
+                  >
+                    Tìm người học theo email / tên
+                  </label>
+                  <div class="flex gap-2">
+                    <input
+                      id="admin-telemetry-user-search-input"
+                      data-testid="admin-telemetry-user-search-input"
+                      pInputText
+                      type="text"
+                      class="w-full min-w-0 px-3 py-2 text-xs"
+                      placeholder="Nhập email hoặc tên để tìm…"
+                      [ngModel]="userSearchQuery()"
+                      (ngModelChange)="userSearchQuery.set($event)"
+                      (keyup.enter)="searchUsers()"
+                    />
+                    <button
+                      type="button"
+                      data-testid="admin-telemetry-user-search-btn"
+                      aria-label="Tìm người học"
+                      [disabled]="userSearching() || !userSearchQuery().trim()"
+                      (click)="searchUsers()"
+                      class="admin-action admin-action--secondary !px-3.5 !min-h-[38px] text-xs shrink-0"
+                    >
+                      <lucide-icon name="search" [size]="14" aria-hidden="true"></lucide-icon>
+                      <span>{{ userSearching() ? 'Đang tìm…' : 'Tìm' }}</span>
+                    </button>
+                  </div>
+
+                  @if (selectedUserLabel(); as label) {
+                    <div
+                      class="mt-2 inline-flex items-center gap-1.5 max-w-full px-2.5 py-1 rounded-full text-[11px] font-medium bg-[var(--primary-soft)] text-[var(--primary)] border border-[var(--primary)]/20"
+                      data-testid="admin-telemetry-selected-user"
+                    >
+                      <span class="truncate">Đang chọn: {{ label }}</span>
+                    </div>
+                  }
+
+                  @if (userSearchError(); as serr) {
+                    <p class="mt-1.5 text-xs text-[var(--error)]" role="alert">{{ serr }}</p>
+                  }
+
+                  @if (userSearchResults().length > 0) {
+                    <ul
+                      data-testid="admin-telemetry-user-results"
+                      class="mt-2 max-h-48 overflow-y-auto rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] divide-y divide-[var(--outline-variant)] text-xs shadow-sm"
+                    >
+                      @for (u of userSearchResults(); track u.id) {
+                        <li>
+                          <button
+                            type="button"
+                            [attr.data-testid]="'telemetry-pick-user-' + u.id"
+                            (click)="selectUserFromPicker(u)"
+                            class="w-full text-left px-3 py-2.5 hover:bg-[var(--surface-container-low)] transition-colors cursor-pointer flex items-center justify-between gap-2"
+                          >
+                            <span class="min-w-0 truncate">
+                              <strong class="font-medium text-[var(--on-surface)]">{{ u.full_name || u.email }}</strong>
+                              <span class="text-[var(--on-surface-variant)] ml-1.5">{{ u.email }}</span>
+                            </span>
+                            <span class="text-[10px] font-mono text-[var(--on-surface-variant)] shrink-0">{{ u.tier }}</span>
+                          </button>
+                        </li>
+                      }
+                    </ul>
+                  }
+                </div>
+
+                <div>
+                  <label
+                    for="admin-telemetry-roadmap-id-input"
+                    class="block text-xs font-medium text-[var(--on-surface-variant)] mb-1.5"
+                  >
+                    Lọc theo Roadmap ID (UUID — tùy chọn)
+                  </label>
+                  <input
+                    id="admin-telemetry-roadmap-id-input"
+                    data-testid="admin-telemetry-roadmap-id-input"
+                    pInputText
+                    type="text"
+                    class="w-full min-w-0 px-3 py-2 font-mono text-xs"
+                    placeholder="UUID lộ trình (tùy chọn)"
+                    [attr.aria-invalid]="roadmapIdValidationError() ? 'true' : null"
+                    [ngModel]="roadmapIdInput()"
+                    (ngModelChange)="onRoadmapIdInputChange($event)"
+                    (keyup.enter)="applyUserFilter()"
+                  />
+                  @if (roadmapIdValidationError(); as rErr) {
+                    <p
+                      role="alert"
+                      data-testid="admin-telemetry-roadmapid-validation-error"
+                      class="mt-1.5 text-xs text-[var(--error)]"
+                    >
+                      {{ rErr }}
+                    </p>
+                  }
+                </div>
+
+                <div>
+                  <label
+                    for="admin-telemetry-user-id-input"
+                    class="block text-xs font-medium text-[var(--on-surface-variant)] mb-1.5"
+                  >
+                    Lọc theo User ID (UUID — tùy chọn)
+                  </label>
+                  <input
+                    id="admin-telemetry-user-id-input"
+                    data-testid="admin-telemetry-user-id-input"
+                    pInputText
+                    type="text"
+                    class="w-full min-w-0 px-3 py-2 font-mono text-xs"
+                    placeholder="Ví dụ: 550e8400-e29b-41d4-a716-446655440000"
+                    [attr.aria-invalid]="userIdValidationError() ? 'true' : null"
+                    [ngModel]="userIdInput()"
+                    (ngModelChange)="onUserIdInputChange($event)"
+                    (keyup.enter)="applyUserFilter()"
+                  />
+                  @if (userIdValidationError(); as validationErr) {
+                    <p
+                      role="alert"
+                      data-testid="admin-telemetry-userid-validation-error"
+                      class="mt-1.5 text-xs text-[var(--error)]"
+                    >
+                      {{ validationErr }}
+                    </p>
+                  }
+                </div>
+              </div>
+
+              <div class="pt-4 border-t border-[var(--outline-variant)] space-y-2.5">
+                <button
+                  type="button"
+                  data-testid="admin-telemetry-apply-filter-btn"
+                  aria-label="Áp dụng bộ lọc"
+                  [disabled]="loading()"
+                  (click)="applyUserFilter()"
+                  class="admin-action admin-action--full"
+                >
+                  <lucide-icon name="filter" [size]="15" aria-hidden="true"></lucide-icon>
+                  <span>Áp dụng bộ lọc</span>
+                </button>
                 <button
                   type="button"
                   data-testid="admin-telemetry-clear-filter-btn"
-                  aria-label="Xóa bộ lọc User ID"
-                  [disabled]="loading()"
+                  aria-label="Xóa bộ lọc"
+                  [disabled]="loading() || !hasActiveFilters()"
                   (click)="clearUserFilter()"
-                  class="inline-flex items-center gap-1 px-3 py-2 rounded-lg text-xs font-semibold border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-[var(--on-surface)] hover:border-[var(--primary)] transition-colors cursor-pointer disabled:opacity-50"
+                  class="admin-action admin-action--secondary admin-action--full"
                 >
-                  <lucide-icon name="x" [size]="14" aria-hidden="true"></lucide-icon>
-                  <span>Xóa</span>
+                  <lucide-icon name="x" [size]="15" aria-hidden="true"></lucide-icon>
+                  <span>Xóa bộ lọc</span>
                 </button>
-              }
+              </div>
             </div>
-          </div>
-          @if (userIdValidationError(); as validationErr) {
-            <p
-              role="alert"
-              data-testid="admin-telemetry-userid-validation-error"
-              class="text-xs text-[var(--error)] pt-0.5"
-            >
-              {{ validationErr }}
-            </p>
-          }
-        </div>
-      </div>
+          </aside>
 
-      <!-- Loading State -->
-      @if (loading()) {
-        <div
-          role="status"
-          aria-live="polite"
-          data-testid="admin-telemetry-loading"
-          class="p-5 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] flex items-center gap-3 text-xs sm:text-sm text-[var(--on-surface-variant)]"
-        >
-          <lucide-icon
-            name="activity"
-            [size]="18"
-            class="text-[var(--primary)] shrink-0 animate-pulse"
-            aria-hidden="true"
-          ></lucide-icon>
-          <span>Đang tổng hợp tín hiệu chất lượng AI từ máy chủ...</span>
-        </div>
-      } @else if (errorMessage(); as errMsg) {
-        <!-- Error State -->
-        <div
-          role="alert"
-          data-testid="admin-telemetry-error"
-          class="p-4 rounded-xl border border-[var(--error)] bg-[var(--error-soft)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs sm:text-sm"
-        >
-          <div class="flex items-start gap-2 min-w-0">
-            <lucide-icon
-              name="alert-triangle"
-              [size]="16"
-              class="text-[var(--error)] shrink-0 mt-0.5"
-              aria-hidden="true"
-            ></lucide-icon>
-            <span class="text-[var(--on-surface)] break-words">{{ errMsg }}</span>
-          </div>
-          <button
-            type="button"
-            data-testid="admin-telemetry-retry-btn"
-            (click)="loadTelemetry()"
-            class="px-4 py-1.5 rounded-full text-xs font-semibold bg-[var(--primary)] text-[var(--on-primary)] hover:bg-[var(--primary-container)] transition-colors cursor-pointer self-start sm:self-auto shrink-0"
-          >
-            Thử lại
-          </button>
-        </div>
-      } @else if (report(); as r) {
-        <!-- Scope & Volume Overview Strip -->
-        <div
-          data-testid="admin-telemetry-overview"
-          class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"
-        >
-          <div
-            class="p-3.5 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] space-y-1.5 min-w-0"
-          >
-            <span
-              class="text-[10px] font-mono uppercase tracking-wider text-[var(--on-surface-variant)] block"
-            >
-              Phạm vi thống kê
-            </span>
-            <div class="flex flex-wrap items-center gap-2">
-              <p-tag
-                data-testid="telemetry-scope-badge"
-                [value]="scopeLabel()"
-                [severity]="r.scope === 'USER' ? 'info' : 'success'"
-              />
-              <span class="text-xs text-[var(--on-surface-variant)]">{{ windowLabel() }}</span>
-            </div>
-          </div>
-
-          <div
-            class="p-3.5 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] space-y-1 min-w-0"
-          >
-            <span
-              class="text-[10px] font-mono uppercase tracking-wider text-[var(--on-surface-variant)] block"
-            >
-              Người học hoạt động
-            </span>
-            <div
-              class="text-lg font-serif font-bold text-[var(--on-surface)] ff-tabular"
-              data-testid="telemetry-active-users-count"
-            >
-              {{ r.active_users_count }}
-            </div>
-          </div>
-
-          <div
-            class="p-3.5 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] space-y-1 min-w-0"
-          >
-            <span
-              class="text-[10px] font-mono uppercase tracking-wider text-[var(--on-surface-variant)] block"
-            >
-              Tổng số lộ trình
-            </span>
-            <div
-              class="text-lg font-serif font-bold text-[var(--primary)] ff-tabular"
-              data-testid="telemetry-total-roadmaps-count"
-            >
-              {{ r.total_roadmaps_count }}
-            </div>
-          </div>
-
-          <div
-            class="p-3.5 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] space-y-1 min-w-0"
-          >
-            <span
-              class="text-[10px] font-mono uppercase tracking-wider text-[var(--on-surface-variant)] block"
-            >
-              Thời điểm tổng hợp
-            </span>
-            <div
-              class="text-xs sm:text-sm font-semibold text-[var(--on-surface)] ff-tabular"
-              data-testid="telemetry-generated-at"
-            >
-              {{ r.generated_at | date: 'HH:mm dd/MM/yyyy' }}
-            </div>
-          </div>
-        </div>
-
-        <!-- Empty / Insufficient Sample Banner -->
-        @if (hasNoBehavioralSamples()) {
-          <div
-            role="status"
-            data-testid="admin-telemetry-empty-banner"
-            class="p-4 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] flex items-start gap-2.5 text-xs sm:text-sm text-[var(--on-surface-variant)]"
-          >
-            <lucide-icon
-              name="info"
-              [size]="16"
-              class="text-[var(--primary)] shrink-0 mt-0.5"
-              aria-hidden="true"
-            ></lucide-icon>
-            <span>
-              Chưa có đủ dữ liệu hành vi thực tế trong cửa sổ thời gian đã chọn. Toàn bộ các chỉ số
-              chưa có mẫu được hiển thị là <strong>Chưa đủ dữ liệu</strong> thay vì 0%.
-            </span>
-          </div>
-        } @else if (insufficientSignalsCount() > 0) {
-          <div
-            role="status"
-            data-testid="admin-telemetry-partial-banner"
-            class="px-4 py-3 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] flex items-start gap-2 text-xs text-[var(--on-surface-variant)]"
-          >
-            <lucide-icon
-              name="info"
-              [size]="15"
-              class="text-[var(--primary)] shrink-0 mt-0.5"
-              aria-hidden="true"
-            ></lucide-icon>
-            <span>
-              Hiện có <strong>{{ insufficientSignalsCount() }}</strong> chỉ số chưa đủ mẫu để tính
-              toán trong khoảng thời gian này và được gắn nhãn &ldquo;Chưa đủ dữ liệu&rdquo;.
-            </span>
-          </div>
-        }
-
-        <!-- 4 Behavioral KPI Signal Groups -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4" data-testid="admin-telemetry-groups">
-          @for (group of signalGroups(); track group.id) {
-            <article
-              [attr.data-testid]="group.testId"
-              class="rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] p-4 space-y-3 min-w-0"
-            >
-              <div class="flex items-start justify-between gap-2">
-                <div class="min-w-0">
-                  <span
-                    class="text-[10px] font-mono uppercase tracking-wider text-[var(--primary)] block"
-                  >
-                    {{ group.eyebrow }}
-                  </span>
-                  <h3 class="text-sm sm:text-base font-bold text-[var(--on-surface)] mt-0.5">
-                    {{ group.title }}
-                  </h3>
-                </div>
+          <!-- Right Results Workbench Column -->
+          <div class="admin-workbench__main">
+            <!-- Loading State -->
+            @if (loading()) {
+              <div
+                role="status"
+                aria-live="polite"
+                data-testid="admin-telemetry-loading"
+                class="admin-card flex items-center gap-3 text-sm text-[var(--on-surface-variant)]"
+              >
                 <lucide-icon
-                  [name]="group.icon"
+                  name="activity"
                   [size]="18"
-                  class="text-[var(--primary)] shrink-0 mt-0.5"
+                  class="text-[var(--primary)] shrink-0 animate-pulse"
                   aria-hidden="true"
                 ></lucide-icon>
+                <span>Đang tổng hợp tín hiệu chất lượng AI từ máy chủ...</span>
+              </div>
+            } @else if (errorMessage(); as errMsg) {
+              <!-- Error State -->
+              <div
+                role="alert"
+                data-testid="admin-telemetry-error"
+                class="admin-card !border-[var(--error)]/40 !bg-[var(--error-soft)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm"
+              >
+                <div class="flex items-start gap-2.5 min-w-0">
+                  <lucide-icon
+                    name="alert-triangle"
+                    [size]="18"
+                    class="text-[var(--error)] shrink-0 mt-0.5"
+                    aria-hidden="true"
+                  ></lucide-icon>
+                  <span class="text-[var(--on-surface)] break-words">{{ errMsg }}</span>
+                </div>
+                <button
+                  type="button"
+                  data-testid="admin-telemetry-retry-btn"
+                  (click)="loadTelemetry()"
+                  class="admin-action shrink-0 self-start sm:self-auto"
+                >
+                  Thử lại
+                </button>
+              </div>
+            } @else if (report(); as r) {
+              <!-- AI Call Summary -->
+              @if (r.ai_call_summary; as ai) {
+                <section
+                  aria-labelledby="ai-usage-title"
+                  data-testid="admin-telemetry-ai-call-summary"
+                  class="admin-card space-y-4"
+                >
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 id="ai-usage-title" class="text-sm font-semibold text-[var(--on-surface)] m-0">
+                      Hoạt động gọi AI
+                    </h2>
+                    <span class="admin-badge-pill">{{ windowLabel() }}</span>
+                  </div>
+
+                  <dl class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 m-0">
+                    <div class="p-3.5 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] min-w-0">
+                      <dt class="text-xs text-[var(--on-surface-variant)]">Lượt gọi AI</dt>
+                      <dd class="text-lg font-semibold font-mono ff-tabular text-[var(--on-surface)] mt-1 m-0" data-testid="ai-summary-total-calls">
+                        {{ ai.total_calls }}
+                      </dd>
+                      <div class="text-[11px] text-[var(--on-surface-variant)] mt-1">
+                        Thành công: <span class="font-mono ff-tabular">{{ ai.success_calls }}</span>
+                      </div>
+                    </div>
+
+                    <div class="p-3.5 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] min-w-0">
+                      <dt class="text-xs text-[var(--on-surface-variant)]">Thất bại / Timeout</dt>
+                      <dd class="text-lg font-semibold font-mono ff-tabular text-[var(--on-surface)] mt-1 m-0" data-testid="ai-summary-failed-calls">
+                        {{ ai.failed_calls }} / {{ ai.timeout_calls }}
+                      </dd>
+                      <div class="text-[11px] text-[var(--on-surface-variant)] mt-1">
+                        Giới hạn quota: <span class="font-mono ff-tabular">{{ ai.rate_limited_calls }}</span>
+                      </div>
+                    </div>
+
+                    <div class="p-3.5 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] min-w-0">
+                      <dt class="text-xs text-[var(--on-surface-variant)]">Tokens (in / out)</dt>
+                      <dd class="text-sm font-semibold font-mono ff-tabular text-[var(--on-surface)] mt-1.5 m-0 break-all" data-testid="ai-summary-tokens">
+                        {{ ai.prompt_tokens.toLocaleString('vi-VN') }} / {{ ai.completion_tokens.toLocaleString('vi-VN') }}
+                      </dd>
+                    </div>
+
+                    <div class="p-3.5 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] min-w-0">
+                      <dt class="text-xs text-[var(--on-surface-variant)]">Chi phí dự toán</dt>
+                      <dd class="text-lg font-semibold font-mono ff-tabular text-[var(--primary)] mt-1 m-0" data-testid="ai-summary-cost">
+                        \${{ ai.estimated_cost_usd.toFixed(4) }}
+                      </dd>
+                      @if (ai.cost_completeness_status === 'INCOMPLETE_LOWER_BOUND') {
+                        <div class="text-[11px] text-[var(--warning)] mt-1">
+                          Chưa đầy đủ ({{ ai.unpriced_calls }} UNPRICED)
+                        </div>
+                      }
+                    </div>
+                  </dl>
+                </section>
+              }
+
+              <!-- Scope & Volume Overview -->
+              <div data-testid="admin-telemetry-overview" class="admin-card space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex flex-wrap items-center gap-2 min-w-0">
+                    <span class="text-sm font-semibold text-[var(--on-surface)]">Phạm vi thống kê</span>
+                    <p-tag
+                      data-testid="telemetry-scope-badge"
+                      [value]="scopeLabel()"
+                      [severity]="r.scope === 'USER' ? 'info' : 'success'"
+                    />
+                  </div>
+                  <span class="text-xs text-[var(--on-surface-variant)]">{{ windowLabel() }}</span>
+                </div>
+
+                <dl class="grid grid-cols-1 sm:grid-cols-3 gap-3 m-0">
+                  <div class="p-3.5 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] min-w-0">
+                    <dt class="text-xs font-medium text-[var(--on-surface-variant)]">
+                      Người học hoạt động
+                    </dt>
+                    <dd
+                      class="text-lg font-semibold font-mono ff-tabular text-[var(--on-surface)] mt-1 m-0"
+                      data-testid="telemetry-active-users-count"
+                    >
+                      {{ r.active_users_count }}
+                    </dd>
+                  </div>
+
+                  <div class="p-3.5 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] min-w-0">
+                    <dt class="text-xs font-medium text-[var(--on-surface-variant)]">
+                      Tổng số lộ trình
+                    </dt>
+                    <dd
+                      class="text-lg font-semibold font-mono ff-tabular text-[var(--primary)] mt-1 m-0"
+                      data-testid="telemetry-total-roadmaps-count"
+                    >
+                      {{ r.total_roadmaps_count }}
+                    </dd>
+                  </div>
+
+                  <div class="p-3.5 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] min-w-0">
+                    <dt class="text-xs font-medium text-[var(--on-surface-variant)]">
+                      Thời điểm tổng hợp
+                    </dt>
+                    <dd
+                      class="text-sm font-semibold font-mono ff-tabular text-[var(--on-surface)] mt-1.5 m-0"
+                      data-testid="telemetry-generated-at"
+                    >
+                      {{ r.generated_at | date: 'HH:mm dd/MM/yyyy' }}
+                    </dd>
+                  </div>
+                </dl>
               </div>
 
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                @for (metric of group.metrics; track metric.key) {
-                  <div
-                    [attr.data-testid]="metric.testId"
-                    class="p-3 rounded-lg border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] space-y-1 min-w-0"
+              <!-- Empty / Insufficient Sample Banner -->
+              @if (hasNoBehavioralSamples()) {
+                <div
+                  role="status"
+                  data-testid="admin-telemetry-empty-banner"
+                  class="px-4 py-3.5 rounded-2xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] flex items-start gap-2.5 text-xs sm:text-sm text-[var(--on-surface-variant)]"
+                >
+                  <lucide-icon
+                    name="info"
+                    [size]="16"
+                    class="text-[var(--primary)] shrink-0 mt-0.5"
+                    aria-hidden="true"
+                  ></lucide-icon>
+                  <span>
+                    Chưa có đủ dữ liệu hành vi thực tế trong cửa sổ thời gian đã chọn. Toàn bộ các chỉ số
+                    chưa có mẫu được hiển thị là <strong>Chưa đủ dữ liệu</strong> thay vì 0%.
+                  </span>
+                </div>
+              } @else if (insufficientSignalsCount() > 0) {
+                <div
+                  role="status"
+                  data-testid="admin-telemetry-partial-banner"
+                  class="px-4 py-3 rounded-2xl border border-[var(--warning)]/25 bg-[var(--warning-soft)] flex items-start gap-2.5 text-xs text-[var(--on-surface)]"
+                >
+                  <lucide-icon
+                    name="info"
+                    [size]="15"
+                    class="text-[var(--warning)] shrink-0 mt-0.5"
+                    aria-hidden="true"
+                  ></lucide-icon>
+                  <span>
+                    Hiện có <strong>{{ insufficientSignalsCount() }}</strong> chỉ số chưa đủ mẫu để tính
+                    toán trong khoảng thời gian này và được gắn nhãn &ldquo;Chưa đủ dữ liệu&rdquo;.
+                  </span>
+                </div>
+              }
+
+              <!-- 4 Behavioral KPI Signal Groups -->
+              <div class="grid grid-cols-1 xl:grid-cols-2 gap-4" data-testid="admin-telemetry-groups">
+                @for (group of signalGroups(); track group.id) {
+                  <article
+                    [attr.data-testid]="group.testId"
+                    class="admin-card flex flex-col gap-3 min-w-0"
                   >
-                    <div class="text-[11px] font-medium text-[var(--on-surface-variant)]">
-                      {{ metric.label }}
+                    <div class="flex items-center justify-between gap-2.5 pb-3 border-b border-[var(--outline-variant)]">
+                      <h2 class="text-sm font-semibold text-[var(--on-surface)] m-0 truncate">
+                        {{ group.title }}
+                      </h2>
+                      <span class="w-8 h-8 rounded-lg bg-[var(--primary-soft)] text-[var(--primary)] inline-flex items-center justify-center shrink-0">
+                        <lucide-icon
+                          [name]="group.icon"
+                          [size]="16"
+                          aria-hidden="true"
+                        ></lucide-icon>
+                      </span>
                     </div>
-                    @if (metric.insufficient) {
-                      <div class="pt-0.5">
-                        <p-tag
-                          [attr.data-testid]="metric.testId + '-insufficient'"
-                          value="Chưa đủ dữ liệu"
-                          severity="secondary"
-                        />
-                      </div>
-                    } @else {
-                      <div
-                        [attr.data-testid]="metric.testId + '-value'"
-                        class="text-base sm:text-lg font-serif font-bold text-[var(--on-surface)] ff-tabular"
-                      >
-                        {{ metric.valueText }}
-                      </div>
-                    }
-                    @if (metric.detailText) {
-                      <div class="text-[11px] text-[var(--on-surface-variant)] leading-snug">
-                        {{ metric.detailText }}
-                      </div>
-                    }
-                  </div>
+
+                    <div class="divide-y divide-[var(--outline-variant)]">
+                      @for (metric of group.metrics; track metric.key) {
+                        <div
+                          [attr.data-testid]="metric.testId"
+                          class="py-3 first:pt-1 last:pb-0 flex items-start justify-between gap-3 min-w-0"
+                        >
+                          <div class="min-w-0 space-y-0.5">
+                            <div class="text-xs font-medium text-[var(--on-surface)]">
+                              {{ metric.label }}
+                            </div>
+                            @if (metric.detailText) {
+                              <div class="text-[11px] text-[var(--on-surface-variant)] leading-snug">
+                                {{ metric.detailText }}
+                              </div>
+                            }
+                          </div>
+
+                          <div class="shrink-0 text-right">
+                            @if (metric.insufficient) {
+                              <p-tag
+                                [attr.data-testid]="metric.testId + '-insufficient'"
+                                value="Chưa đủ dữ liệu"
+                                severity="secondary"
+                              />
+                            } @else {
+                              <span
+                                [attr.data-testid]="metric.testId + '-value'"
+                                class="text-sm sm:text-base font-semibold font-mono ff-tabular text-[var(--on-surface)]"
+                              >
+                                {{ metric.valueText }}
+                              </span>
+                            }
+                          </div>
+                        </div>
+                      }
+                    </div>
+                  </article>
                 }
               </div>
-            </article>
-          }
+            }
+          </div>
         </div>
-      }
+      </div>
     </section>
   `,
 })
 export class AdminTelemetryPanelComponent implements OnInit {
   private readonly adminTelemetryService = inject(AdminTelemetryService);
+  private readonly adminUsersService = inject(AdminUsersService);
+  private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly windowOptions: WindowSelectOption[] = [
@@ -436,9 +589,27 @@ export class AdminTelemetryPanelComponent implements OnInit {
   readonly appliedUserId = signal<string | null>(null);
   readonly userIdValidationError = signal<string | null>(null);
 
+  readonly roadmapIdInput = signal<string>('');
+  readonly appliedRoadmapId = signal<string | null>(null);
+  readonly roadmapIdValidationError = signal<string | null>(null);
+
+  readonly userSearchQuery = signal<string>('');
+  readonly userSearching = signal<boolean>(false);
+  readonly userSearchError = signal<string | null>(null);
+  readonly userSearchResults = signal<AdminUserDTO[]>([]);
+  readonly selectedUserLabel = signal<string | null>(null);
+
   readonly loading = signal<boolean>(false);
   readonly errorMessage = signal<string | null>(null);
   readonly report = signal<AdminAIQualityTelemetryResponse | null>(null);
+
+  readonly hasActiveFilters = computed<boolean>(
+    () =>
+      Boolean(this.appliedUserId()) ||
+      Boolean(this.appliedRoadmapId()) ||
+      this.userIdInput().trim().length > 0 ||
+      this.roadmapIdInput().trim().length > 0,
+  );
 
   readonly insufficientSet = computed<Set<string>>(
     () => new Set(this.report()?.insufficient_data_signals ?? []),
@@ -483,7 +654,6 @@ export class AdminTelemetryPanelComponent implements OnInit {
       {
         id: 'apply-rate',
         testId: 'telemetry-group-apply-rate',
-        eyebrow: 'Nhóm 1 • Apply Rate',
         title: 'Tỉ lệ áp dụng lịch',
         icon: 'check-circle-2',
         metrics: [
@@ -517,7 +687,6 @@ export class AdminTelemetryPanelComponent implements OnInit {
       {
         id: 'edit-cancel',
         testId: 'telemetry-group-edit-cancel',
-        eyebrow: 'Nhóm 2 • Edit & Cancel',
         title: 'Chỉnh sửa & hủy',
         icon: 'edit-3',
         metrics: [
@@ -562,7 +731,6 @@ export class AdminTelemetryPanelComponent implements OnInit {
       {
         id: 'completion-adherence',
         testId: 'telemetry-group-completion-adherence',
-        eyebrow: 'Nhóm 3 • Completion & Adherence',
         title: 'Hoàn thành & bám lịch',
         icon: 'bar-chart-3',
         metrics: [
@@ -607,7 +775,6 @@ export class AdminTelemetryPanelComponent implements OnInit {
       {
         id: 'mastery-calibration',
         testId: 'telemetry-group-mastery-calibration',
-        eyebrow: 'Nhóm 4 • Mastery & Calibration',
         title: 'Năng lực & hiệu chuẩn',
         icon: 'graduation-cap',
         metrics: [
@@ -652,7 +819,12 @@ export class AdminTelemetryPanelComponent implements OnInit {
     ];
   });
 
+  private reportRequest?: Subscription;
+  private userSearchRequest?: Subscription;
+
   ngOnInit(): void {
+    const days = this.route.snapshot.queryParamMap.get('days');
+    if (days === '7' || days === '30' || days === '90') this.windowOption.set(days);
     this.loadTelemetry();
   }
 
@@ -663,48 +835,111 @@ export class AdminTelemetryPanelComponent implements OnInit {
 
   onUserIdInputChange(value: string): void {
     this.userIdInput.set(value);
+    this.selectedUserLabel.set(null);
     if (this.userIdValidationError()) {
       this.userIdValidationError.set(null);
     }
   }
 
-  applyUserFilter(): void {
-    const trimmed = this.userIdInput().trim();
-    if (trimmed.length === 0) {
-      this.userIdValidationError.set(null);
-      this.appliedUserId.set(null);
-      this.loadTelemetry();
+  onRoadmapIdInputChange(value: string): void {
+    this.roadmapIdInput.set(value);
+    if (this.roadmapIdValidationError()) {
+      this.roadmapIdValidationError.set(null);
+    }
+  }
+
+  searchUsers(): void {
+    const q = this.userSearchQuery().trim();
+    if (!q) {
+      this.userSearchResults.set([]);
       return;
     }
+    this.userSearchRequest?.unsubscribe();
+    this.userSearching.set(true);
+    this.userSearchError.set(null);
+    this.userSearchRequest = this.adminUsersService
+      .listUsers({ search: q, limit: 8 })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => {
+          this.userSearchResults.set(res.items);
+          this.userSearching.set(false);
+          if (res.items.length === 0) {
+            this.userSearchError.set('Không tìm thấy người học phù hợp.');
+          }
+        },
+        error: () => {
+          this.userSearching.set(false);
+          this.userSearchError.set('Không thể tìm kiếm người học. Vui lòng thử lại.');
+        },
+      });
+  }
 
-    if (!UUID_PATTERN.test(trimmed)) {
+  selectUserFromPicker(user: AdminUserDTO): void {
+    this.userIdInput.set(user.id);
+    this.selectedUserLabel.set(`${user.full_name || user.email} (${user.email})`);
+    this.userSearchResults.set([]);
+    this.userSearchError.set(null);
+    this.applyUserFilter();
+  }
+
+  applyUserFilter(): void {
+    const trimmedUser = this.userIdInput().trim();
+    const trimmedRoadmap = this.roadmapIdInput().trim();
+
+    let hasError = false;
+    if (trimmedUser.length > 0 && !UUID_PATTERN.test(trimmedUser)) {
       this.userIdValidationError.set(
         'User ID phải đúng định dạng UUID (ví dụ: 550e8400-e29b-41d4-a716-446655440000).',
       );
+      hasError = true;
+    } else {
+      this.userIdValidationError.set(null);
+    }
+
+    if (trimmedRoadmap.length > 0 && !UUID_PATTERN.test(trimmedRoadmap)) {
+      this.roadmapIdValidationError.set(
+        'Roadmap ID phải đúng định dạng UUID (ví dụ: 550e8400-e29b-41d4-a716-446655440000).',
+      );
+      hasError = true;
+    } else {
+      this.roadmapIdValidationError.set(null);
+    }
+
+    if (hasError) {
       return;
     }
 
-    this.userIdValidationError.set(null);
-    this.appliedUserId.set(trimmed);
+    this.appliedUserId.set(trimmedUser.length > 0 ? trimmedUser : null);
+    this.appliedRoadmapId.set(trimmedRoadmap.length > 0 ? trimmedRoadmap : null);
     this.loadTelemetry();
   }
 
   clearUserFilter(): void {
+    const hadApplied = this.appliedUserId() !== null || this.appliedRoadmapId() !== null;
     this.userIdInput.set('');
+    this.roadmapIdInput.set('');
+    this.userSearchQuery.set('');
+    this.userSearchResults.set([]);
+    this.selectedUserLabel.set(null);
     this.userIdValidationError.set(null);
-    if (this.appliedUserId() !== null) {
+    this.roadmapIdValidationError.set(null);
+    this.userSearchError.set(null);
+    if (hadApplied) {
       this.appliedUserId.set(null);
+      this.appliedRoadmapId.set(null);
       this.loadTelemetry();
     }
   }
 
   loadTelemetry(): void {
+    this.reportRequest?.unsubscribe();
     this.loading.set(true);
     this.errorMessage.set(null);
 
     const queryParams = this.buildQueryParams();
 
-    this.adminTelemetryService
+    this.reportRequest = this.adminTelemetryService
       .getAiQualityTelemetry(queryParams)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
@@ -722,11 +957,13 @@ export class AdminTelemetryPanelComponent implements OnInit {
   private buildQueryParams(): AdminTelemetryQueryParams {
     const option = this.windowOption();
     const userId = this.appliedUserId();
+    const roadmapId = this.appliedRoadmapId();
 
     if (option === 'ALL') {
       return {
         allTime: true,
         userId,
+        roadmapId,
       };
     }
 
@@ -734,6 +971,7 @@ export class AdminTelemetryPanelComponent implements OnInit {
       windowDays: Number(option),
       allTime: false,
       userId,
+      roadmapId,
     };
   }
 
@@ -775,15 +1013,22 @@ export class AdminTelemetryPanelComponent implements OnInit {
   private mapErrorMessage(err: unknown): string {
     if (err instanceof HttpErrorResponse) {
       if (err.status === 403) {
-        return 'Bạn không có quyền ADMIN để xem dữ liệu giám sát chất lượng AI (403 Forbidden).';
+        return 'Bạn không có quyền ADMIN để xem dữ liệu giám sát chất lượng AI.';
       }
-      if (err.status === 400 || err.status === 422) {
-        return 'Tham số bộ lọc không hợp lệ. Vui lòng kiểm tra lại User ID (UUID) hoặc cửa sổ thời gian.';
+      if (err.status === 422) {
+        return 'Tham số lọc không hợp lệ. Vui lòng kiểm tra lại User ID hoặc Roadmap ID.';
       }
       if (err.status >= 500) {
-        return 'Máy chủ gặp lỗi khi tổng hợp tín hiệu chất lượng AI (500). Vui lòng thử lại sau.';
+        return `Máy chủ gặp lỗi (${err.status}) khi tổng hợp dữ liệu giám sát chất lượng AI. Vui lòng thử lại.`;
+      }
+      const payload = err.error as { detail?: unknown; message?: unknown } | null;
+      if (typeof payload?.detail === 'string' && payload.detail.trim().length > 0) {
+        return payload.detail;
+      }
+      if (typeof payload?.message === 'string' && payload.message.trim().length > 0) {
+        return payload.message;
       }
     }
-    return 'Không thể tải dữ liệu giám sát chất lượng AI. Vui lòng kiểm tra kết nối và thử lại.';
+    return 'Không thể tải dữ liệu giám sát chất lượng AI. Vui lòng thử lại.';
   }
 }

@@ -367,18 +367,15 @@ class SqlAlchemyPaymentTransactionRepository(PaymentTransactionRepositoryPort):
             await self._session.flush()
         return expired
 
-    async def list_all_for_admin(
-        self,
+    @staticmethod
+    def _build_admin_filters(
         *,
         status: str | None = None,
         payment_method: str | None = None,
         search: str | None = None,
         created_from: datetime | None = None,
         created_to: datetime | None = None,
-        limit: int = 50,
-        offset: int = 0,
-    ) -> tuple[list[AdminPaymentTransactionRowDTO], int]:
-        """Query paginated transactions joined with UserORM (same Account context) for Admin UC-27."""
+    ) -> list[Any]:
         filters: list[Any] = []
         if status and status.strip().upper() != "ALL":
             filters.append(PaymentTransactionORM.status == status.strip().upper())
@@ -400,6 +397,27 @@ class SqlAlchemyPaymentTransactionRepository(PaymentTransactionRepositoryPort):
                     UserORM.full_name.ilike(pattern),
                 )
             )
+        return filters
+
+    async def list_all_for_admin(
+        self,
+        *,
+        status: str | None = None,
+        payment_method: str | None = None,
+        search: str | None = None,
+        created_from: datetime | None = None,
+        created_to: datetime | None = None,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> tuple[list[AdminPaymentTransactionRowDTO], int]:
+        """Query paginated transactions joined with UserORM (same Account context) for Admin UC-27."""
+        filters = self._build_admin_filters(
+            status=status,
+            payment_method=payment_method,
+            search=search,
+            created_from=created_from,
+            created_to=created_to,
+        )
 
         count_stmt = (
             select(func.count(PaymentTransactionORM.id))
@@ -433,42 +451,68 @@ class SqlAlchemyPaymentTransactionRepository(PaymentTransactionRepositoryPort):
         ]
         return items, total
 
-    async def get_admin_billing_summary(self) -> AdminBillingSummaryRecordDTO:
-        """Compute aggregate billing KPIs across all payment transactions."""
-        stmt = select(
-            func.coalesce(
-                func.sum(
-                    case(
-                        (PaymentTransactionORM.status == "PAID", PaymentTransactionORM.amount_vnd),
-                        else_=0,
-                    )
-                ),
-                0,
-            ),
-            func.coalesce(func.sum(case((PaymentTransactionORM.status == "PAID", 1), else_=0)), 0),
-            func.coalesce(
-                func.sum(case((PaymentTransactionORM.status == "PENDING", 1), else_=0)), 0
-            ),
-            func.coalesce(
-                func.sum(case((PaymentTransactionORM.status == "EXPIRED", 1), else_=0)), 0
-            ),
-            func.coalesce(
-                func.sum(case((PaymentTransactionORM.status == "FAILED", 1), else_=0)), 0
-            ),
-            func.coalesce(
-                func.sum(case((PaymentTransactionORM.status == "CANCELLED", 1), else_=0)), 0
-            ),
-            func.coalesce(
-                func.sum(
-                    case((PaymentTransactionORM.late_payment_reconciled.is_(True), 1), else_=0)
-                ),
-                0,
-            ),
-            func.coalesce(
-                func.sum(case((PaymentTransactionORM.manual_reconciled.is_(True), 1), else_=0)),
-                0,
-            ),
+    async def get_admin_billing_summary(
+        self,
+        *,
+        status: str | None = None,
+        payment_method: str | None = None,
+        search: str | None = None,
+        created_from: datetime | None = None,
+        created_to: datetime | None = None,
+    ) -> AdminBillingSummaryRecordDTO:
+        """Compute aggregate billing KPIs respecting active admin filters."""
+        filters = self._build_admin_filters(
+            status=status,
+            payment_method=payment_method,
+            search=search,
+            created_from=created_from,
+            created_to=created_to,
         )
+        stmt = (
+            select(
+                func.coalesce(
+                    func.sum(
+                        case(
+                            (
+                                PaymentTransactionORM.status == "PAID",
+                                PaymentTransactionORM.amount_vnd,
+                            ),
+                            else_=0,
+                        )
+                    ),
+                    0,
+                ),
+                func.coalesce(
+                    func.sum(case((PaymentTransactionORM.status == "PAID", 1), else_=0)), 0
+                ),
+                func.coalesce(
+                    func.sum(case((PaymentTransactionORM.status == "PENDING", 1), else_=0)), 0
+                ),
+                func.coalesce(
+                    func.sum(case((PaymentTransactionORM.status == "EXPIRED", 1), else_=0)), 0
+                ),
+                func.coalesce(
+                    func.sum(case((PaymentTransactionORM.status == "FAILED", 1), else_=0)), 0
+                ),
+                func.coalesce(
+                    func.sum(case((PaymentTransactionORM.status == "CANCELLED", 1), else_=0)), 0
+                ),
+                func.coalesce(
+                    func.sum(
+                        case((PaymentTransactionORM.late_payment_reconciled.is_(True), 1), else_=0)
+                    ),
+                    0,
+                ),
+                func.coalesce(
+                    func.sum(case((PaymentTransactionORM.manual_reconciled.is_(True), 1), else_=0)),
+                    0,
+                ),
+            )
+            .select_from(PaymentTransactionORM)
+            .join(UserORM, UserORM.id == PaymentTransactionORM.user_id)
+        )
+        if filters:
+            stmt = stmt.where(*filters)
         row = (await self._session.execute(stmt)).one()
         return AdminBillingSummaryRecordDTO(
             total_paid_vnd=int(row[0] or 0),

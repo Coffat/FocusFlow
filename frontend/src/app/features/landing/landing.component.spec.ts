@@ -3,7 +3,7 @@ import { signal, WritableSignal } from '@angular/core';
 import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { LandingComponent } from './landing.component';
-import { AuthService } from '../../core/services/auth.service';
+import { AuthService, DefaultHomeRoute } from '../../core/services/auth.service';
 import { InteractiveWorkspaceComponent } from '../../shared/components/interactive-workspace/interactive-workspace.component';
 import { StudyScenariosComponent } from '../../shared/components/study-scenarios/study-scenarios.component';
 
@@ -39,6 +39,8 @@ describe('LandingComponent', () => {
           provide: AuthService,
           useValue: {
             isAuthenticated: mockIsAuthenticated,
+            isAdmin: signal<boolean>(false),
+            defaultHomeRoute: signal<DefaultHomeRoute>('/dashboard'),
           },
         },
       ],

@@ -686,7 +686,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Manually reconcile a PENDING or EXPIRED transaction to PAID (UC-27) */
+        /** Manually reconcile a PENDING, EXPIRED, FAILED, or CANCELLED transaction to PAID (UC-27) */
         post: operations["reconcile_admin_billing_transaction_api_v1_admin_billing_transactions__transaction_id__reconcile_post"];
         delete?: never;
         options?: never;
@@ -746,6 +746,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/ai-provider-config/rollback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rollback Config */
+        post: operations["rollback_config_api_v1_admin_ai_provider_config_rollback_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/ai-provider-config/test": {
         parameters: {
             query?: never;
@@ -772,6 +789,23 @@ export interface paths {
         };
         /** List users (UC-26) */
         get: operations["list_users_api_v1_admin_users_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a single user's detail (UC-26) */
+        get: operations["get_user_detail_api_v1_admin_users__user_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2196,6 +2230,8 @@ export interface components {
             source: "DATABASE" | "ENV";
             /** Updated At */
             updated_at: string | null;
+            /** Updated By User Id */
+            updated_by_user_id?: string | null;
             /** Input Price Per Million */
             input_price_per_million?: string | null;
             /** Cached Input Price Per Million */
@@ -2204,6 +2240,20 @@ export interface components {
             output_price_per_million?: string | null;
             /** Pricing */
             pricing?: components["schemas"]["ModelPriceResponse"][];
+            /** Supported Providers */
+            supported_providers?: components["schemas"]["SupportedAIProviderResponse"][];
+        };
+        /** AIProviderConfigRollbackRequest */
+        AIProviderConfigRollbackRequest: {
+            /** Target Version */
+            target_version: number;
+            /** Expected Version */
+            expected_version: number;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
         };
         /** AIQuotaResponseDTO */
         AIQuotaResponseDTO: {
@@ -2309,6 +2359,68 @@ export interface components {
             is_mandatory: boolean;
         };
         /**
+         * AdminAICallSummaryResponse
+         * @description Aggregated AI call volume, token usage, and cost summary from `ai_usage_logs`.
+         */
+        AdminAICallSummaryResponse: {
+            /**
+             * Total Calls
+             * @default 0
+             */
+            total_calls: number;
+            /**
+             * Success Calls
+             * @default 0
+             */
+            success_calls: number;
+            /**
+             * Failed Calls
+             * @default 0
+             */
+            failed_calls: number;
+            /**
+             * Timeout Calls
+             * @default 0
+             */
+            timeout_calls: number;
+            /**
+             * Rate Limited Calls
+             * @default 0
+             */
+            rate_limited_calls: number;
+            /**
+             * Prompt Tokens
+             * @default 0
+             */
+            prompt_tokens: number;
+            /**
+             * Completion Tokens
+             * @default 0
+             */
+            completion_tokens: number;
+            /**
+             * Estimated Cost Usd
+             * @default 0
+             */
+            estimated_cost_usd: number;
+            /**
+             * Unpriced Calls
+             * @default 0
+             */
+            unpriced_calls: number;
+            /**
+             * Incomplete Cost Calls
+             * @default 0
+             */
+            incomplete_cost_calls: number;
+            /**
+             * Cost Completeness Status
+             * @default COMPLETE
+             * @enum {string}
+             */
+            cost_completeness_status: "COMPLETE" | "INCOMPLETE_LOWER_BOUND";
+        };
+        /**
          * AdminAIQualityTelemetryResponse
          * @description Pydantic v2 response schema for Admin AI Quality Telemetry (UC-28).
          */
@@ -2373,6 +2485,7 @@ export interface components {
             concept_masteries_count: number;
             /** Insufficient Data Signals */
             insufficient_data_signals?: string[];
+            ai_call_summary?: components["schemas"]["AdminAICallSummaryResponse"];
         };
         /**
          * AdminBillingSummaryDTO
@@ -2486,6 +2599,8 @@ export interface components {
             /** Total */
             total: number;
             summary: components["schemas"]["AdminBillingSummaryDTO"];
+            /** Supported Methods */
+            supported_methods?: string[];
         };
         /** AdminChangeTierRequestDTO */
         AdminChangeTierRequestDTO: {
@@ -2501,6 +2616,33 @@ export interface components {
             duration_days: number;
             /** Reason */
             reason: string;
+        };
+        /** AdminDailyAIUsageDTO */
+        AdminDailyAIUsageDTO: {
+            /** Date */
+            date: string;
+            /** Total Calls */
+            total_calls: number;
+            /** Error Calls */
+            error_calls: number;
+            /** Estimated Cost Usd */
+            estimated_cost_usd: number;
+        };
+        /** AdminDailyRevenueDTO */
+        AdminDailyRevenueDTO: {
+            /** Date */
+            date: string;
+            /** Paid Count */
+            paid_count: number;
+            /** Revenue Vnd */
+            revenue_vnd: number;
+        };
+        /** AdminDailyUsersDTO */
+        AdminDailyUsersDTO: {
+            /** Date */
+            date: string;
+            /** New Users */
+            new_users: number;
         };
         /** AdminDashboardAIUsageDTO */
         AdminDashboardAIUsageDTO: {
@@ -2549,11 +2691,14 @@ export interface components {
         };
         /**
          * AdminDashboardHealthDTO
-         * @description Process-level uptime since API start (not a platform SLA figure).
+         * @description Live dependency health & process-level uptime since API start.
          */
         AdminDashboardHealthDTO: {
             /** Process Uptime Seconds */
             process_uptime_seconds: number;
+            database: components["schemas"]["AdminServiceCheckDTO"];
+            redis: components["schemas"]["AdminServiceCheckDTO"];
+            outbox: components["schemas"]["AdminOutboxHealthDTO"];
         };
         /** AdminDashboardPaymentsDTO */
         AdminDashboardPaymentsDTO: {
@@ -2571,6 +2716,15 @@ export interface components {
             revenue_week_vnd: number;
             /** Revenue Month Vnd */
             revenue_month_vnd: number;
+        };
+        /** AdminDashboardSeriesDTO */
+        AdminDashboardSeriesDTO: {
+            /** Ai Daily */
+            ai_daily: components["schemas"]["AdminDailyAIUsageDTO"][];
+            /** Revenue Daily */
+            revenue_daily: components["schemas"]["AdminDailyRevenueDTO"][];
+            /** Users Daily */
+            users_daily: components["schemas"]["AdminDailyUsersDTO"][];
         };
         /** AdminDashboardUsersDTO */
         AdminDashboardUsersDTO: {
@@ -2627,16 +2781,36 @@ export interface components {
             ai_usage: components["schemas"]["AdminDashboardAIUsageDTO"];
             payments: components["schemas"]["AdminDashboardPaymentsDTO"];
             health: components["schemas"]["AdminDashboardHealthDTO"];
+            series: components["schemas"]["AdminDashboardSeriesDTO"];
+        };
+        /** AdminOutboxHealthDTO */
+        AdminOutboxHealthDTO: {
+            /** Pending Count */
+            pending_count: number;
+            /** Failed Count */
+            failed_count: number;
+            /** Oldest Pending Age Seconds */
+            oldest_pending_age_seconds?: number | null;
         };
         /**
          * AdminReconcileRequestDTO
-         * @description Request payload for manual admin reconciliation of PENDING/EXPIRED payments (UC-27).
+         * @description Request payload for manual admin reconciliation of PENDING/EXPIRED/FAILED/CANCELLED payments (UC-27).
          */
         AdminReconcileRequestDTO: {
             /** Bank Ref Code */
             bank_ref_code: string;
             /** Reason */
             reason: string;
+        };
+        /** AdminServiceCheckDTO */
+        AdminServiceCheckDTO: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "error";
+            /** Latency Ms */
+            latency_ms?: number | null;
         };
         /** AdminUpdateQuotaRequestDTO */
         AdminUpdateQuotaRequestDTO: {
@@ -2970,11 +3144,6 @@ export interface components {
             release_mode: "FREE_BETA" | "PAID_ENABLED";
             /** Checkout Enabled */
             checkout_enabled: boolean;
-            /**
-             * Mock Confirm Enabled
-             * @default false
-             */
-            mock_confirm_enabled: boolean;
             /** Provider */
             provider: string;
             /** Status Message */
@@ -3128,11 +3297,6 @@ export interface components {
              * Format: date-time
              */
             expires_at: string;
-            /**
-             * Is Mock Provider
-             * @default false
-             */
-            is_mock_provider: boolean;
             /**
              * Reused Pending
              * @default false
@@ -5078,11 +5242,6 @@ export interface components {
             display_name: string;
             /** Description */
             description: string;
-            /**
-             * Is Mock
-             * @default false
-             */
-            is_mock: boolean;
             /** Disabled Reason */
             disabled_reason?: string | null;
         };
@@ -6065,6 +6224,17 @@ export interface components {
             }[];
             /** Confidence */
             confidence: number;
+        };
+        /** SupportedAIProviderResponse */
+        SupportedAIProviderResponse: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Default Base Url */
+            default_base_url?: string | null;
+            /** Suggested Models */
+            suggested_models?: string[];
         };
         /** TaskDependencyResponse */
         TaskDependencyResponse: {
@@ -7937,6 +8107,39 @@ export interface operations {
             };
         };
     };
+    rollback_config_api_v1_admin_ai_provider_config_rollback_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AIProviderConfigRollbackRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AIProviderConfigResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     test_connection_api_v1_admin_ai_provider_config_test_post: {
         parameters: {
             query?: never;
@@ -7992,6 +8195,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminUserListDTO"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_user_detail_api_v1_admin_users__user_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUserDTO"];
                 };
             };
             /** @description Validation Error */

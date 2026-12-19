@@ -1,0 +1,27 @@
+@startuml
+!include _style.iuml
+skinparam rectangle {
+  BackgroundColor #EAF1FB
+  BorderColor #1F3864
+}
+skinparam actorStyle awesome
+left to right direction
+actor "Người học" as L
+actor "Quản trị viên" as A
+rectangle "<b>FocusFlow</b>\nỨng dụng web lập kế hoạch\nvà thực thi lộ trình tự học" as FF #DCE6F2
+rectangle "Gateway LLM\ntương thích OpenAI\n(mặc định CobHub)" as LLM #FFFFFF
+rectangle "Dịch vụ vector nhúng 768 chiều\n(EmbeddingGemma tự host\nhoặc Google AI Studio)" as EMB #FFFFFF
+rectangle "Google Calendar API\nvà Google OAuth" as GC #FFFFFF
+rectangle "Cổng thanh toán PayOS\n(sandbox)" as PAY #FFFFFF
+rectangle "Máy chủ SMTP\n(email)" as MAIL #FFFFFF
+rectangle "Ứng dụng lịch\n(Google, Apple, Outlook)" as CAL #FFFFFF
+L --> FF : Lập kế hoạch, học,\nđánh giá, thích ứng (HTTPS)
+A --> FF : Quản trị tài khoản,\nhạn ngạch, cấu hình AI
+FF --> LLM : Sinh nội dung có cấu trúc\n(JSON Schema)
+FF --> EMB : Tạo vector nhúng\ncho RAG
+FF --> GC : Đăng nhập Google, đọc giờ bận,\nghi sự kiện lịch
+FF --> PAY : Tạo đơn thanh toán
+PAY --> FF : Webhook kết quả\n(HMAC-SHA256)
+FF --> MAIL : Mã OTP, nhắc quá hạn,\nthông báo
+CAL --> FF : Đọc lịch qua WebCal/.ics
+@enduml

@@ -464,4 +464,68 @@ describe('AppNavbarComponent', () => {
       expect(component.isMobileMenuOpen()).toBe(false);
     });
   });
+
+  describe('Admin role navigation, badge & Admin Portal entry points', () => {
+    it('nhận diện role ADMIN (uppercase), hiển thị badge Admin, logo trỏ /admin và hiển thị liên kết Admin Portal', () => {
+      mockAuthService.currentUser.set({
+        ...mockUser,
+        role: 'ADMIN',
+        tier: 'FREE',
+      });
+      component.toggleUserMenu();
+      fixture.detectChanges();
+
+      expect(component.isAdmin()).toBe(true);
+      expect(component.userRole()).toBe('admin');
+      expect(component.homeRoute()).toBe('/admin');
+
+      const el = fixture.nativeElement as HTMLElement;
+      const homeLogoLink = el.querySelector<HTMLAnchorElement>('a[aria-label="FocusFlow Home"]');
+      expect(homeLogoLink?.getAttribute('href')).toBe('/admin');
+
+      const tierBadge = el.querySelector<HTMLAnchorElement>('[data-testid="user-menu-tier-badge"]');
+      expect(tierBadge?.textContent?.trim()).toBe('Admin');
+      expect(tierBadge?.getAttribute('href')).toBe('/admin');
+
+      const adminPortalLink = el.querySelector<HTMLAnchorElement>(
+        '[data-testid="user-menu-admin-portal-link"]',
+      );
+      expect(adminPortalLink).toBeTruthy();
+      expect(adminPortalLink?.textContent).toContain('Admin Portal');
+      expect(adminPortalLink?.getAttribute('href')).toBe('/admin');
+
+      adminPortalLink?.click();
+      fixture.detectChanges();
+      expect(component.isUserMenuOpen()).toBe(false);
+
+      component.toggleMobileMenu();
+      fixture.detectChanges();
+      const mobileAdminLink = el.querySelector<HTMLAnchorElement>(
+        '[data-testid="mobile-menu-admin-portal-link"]',
+      );
+      expect(mobileAdminLink).toBeTruthy();
+      expect(mobileAdminLink?.getAttribute('href')).toBe('/admin');
+    });
+
+    it('ẩn liên kết Admin Portal và trỏ logo về /dashboard đối với LEARNER', () => {
+      mockAuthService.currentUser.set({
+        ...mockUser,
+        role: 'LEARNER',
+      });
+      component.toggleUserMenu();
+      fixture.detectChanges();
+
+      expect(component.isAdmin()).toBe(false);
+      expect(component.homeRoute()).toBe('/dashboard');
+
+      const el = fixture.nativeElement as HTMLElement;
+      const homeLogoLink = el.querySelector<HTMLAnchorElement>('a[aria-label="FocusFlow Home"]');
+      expect(homeLogoLink?.getAttribute('href')).toBe('/dashboard');
+      expect(el.querySelector('[data-testid="user-menu-admin-portal-link"]')).toBeNull();
+
+      component.toggleMobileMenu();
+      fixture.detectChanges();
+      expect(el.querySelector('[data-testid="mobile-menu-admin-portal-link"]')).toBeNull();
+    });
+  });
 });

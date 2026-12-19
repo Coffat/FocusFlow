@@ -12,10 +12,12 @@ from jwt.exceptions import ExpiredSignatureError, PyJWTError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.account.public_api import (
+    AIUsageQueryPort,
     LearnerMemoryQueryPort,
     QuotaFacadePort,
     UserQueryPort,
     UserSnapshotDTO,
+    create_ai_usage_query_port,
     create_learner_memory_query_port,
     create_quota_facade,
     create_user_query_port,
@@ -132,6 +134,12 @@ def get_evaluation_learner_memory_port(
     session: AsyncSession = Depends(get_evaluation_db_session),
 ) -> LearnerMemoryQueryPort:
     return create_learner_memory_query_port(session)
+
+
+def get_evaluation_ai_usage_port(
+    session: AsyncSession = Depends(get_evaluation_db_session),
+) -> AIUsageQueryPort:
+    return create_ai_usage_query_port(session)
 
 
 def get_weekly_execution_metrics_port(
@@ -699,10 +707,12 @@ def get_admin_ai_quality_telemetry_use_case(
         get_evaluation_quality_telemetry_repository
     ),
     learner_memory_port: LearnerMemoryQueryPort = Depends(get_evaluation_learner_memory_port),
+    ai_usage_port: AIUsageQueryPort = Depends(get_evaluation_ai_usage_port),
 ) -> ComputeAdminAIQualityTelemetryUseCase:
     return ComputeAdminAIQualityTelemetryUseCase(
         planning_telemetry_port=planning_telemetry_port,
         execution_telemetry_port=execution_telemetry_port,
         evaluation_telemetry_repo=evaluation_telemetry_repo,
         learner_memory_port=learner_memory_port,
+        ai_usage_port=ai_usage_port,
     )

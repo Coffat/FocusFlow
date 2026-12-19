@@ -14,4 +14,7 @@ regexes = [
   '''^prod_non_default_secret_key_64_chars_long_1234567890abcdef123456$''',
   '''^momo_prod_secret_key_32_bytes_00$''',
   '''^REPLACE_WITH_64_HEX_CHAR_SECRET_KEY$''',
+  '''^tvly-secret-123$''',
+  '''^exa-secret-456$''',
+  '''^FIXTURE_KEY_V2$''',
 ]

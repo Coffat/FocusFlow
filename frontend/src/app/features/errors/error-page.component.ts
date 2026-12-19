@@ -203,11 +203,16 @@ export class ErrorPageComponent {
   private countdownIntervalId: ReturnType<typeof setInterval> | null = null;
   private copyTimerId: ReturnType<typeof setTimeout> | null = null;
 
-  readonly primaryCta = computed<{ label: string; link: string; icon: string }>(() =>
-    this.isAuthenticated()
-      ? { label: 'Về Tổng quan', link: '/dashboard', icon: 'layout-dashboard' }
-      : { label: 'Về Trang chủ', link: '/', icon: 'home' },
-  );
+  readonly primaryCta = computed<{ label: string; link: string; icon: string }>(() => {
+    if (!this.isAuthenticated()) {
+      return { label: 'Về Trang chủ', link: '/', icon: 'home' };
+    }
+    return {
+      label: this.authService.isAdmin() ? 'Về Admin Portal' : 'Về Tổng quan',
+      link: this.authService.defaultHomeRoute(),
+      icon: 'layout-dashboard',
+    };
+  });
 
   readonly quickLinks = computed<readonly QuickLinkItem[]>(() =>
     this.isAuthenticated() ? AUTHENTICATED_QUICK_LINKS : GUEST_QUICK_LINKS,

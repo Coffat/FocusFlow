@@ -7,6 +7,40 @@ from src.shared_kernel.domain.model_pricing import ModelPricingOverride
 
 
 @dataclass(frozen=True, slots=True)
+class SupportedAIProvider:
+    id: str
+    label: str
+    default_base_url: str | None
+    suggested_models: tuple[str, ...]
+
+
+SUPPORTED_AI_PROVIDERS: tuple[SupportedAIProvider, ...] = (
+    SupportedAIProvider(
+        id="gemini",
+        label="Google Gemini / CobHub",
+        default_base_url=None,
+        suggested_models=("gemini-3.8-flash", "gemini-4-hydrogen", "gemini-2.5-flash"),
+    ),
+    SupportedAIProvider(
+        id="openai",
+        label="OpenAI",
+        default_base_url="https://api.openai.com/v1",
+        suggested_models=("gpt-4o-mini", "gpt-4o", "o3-mini"),
+    ),
+    SupportedAIProvider(
+        id="anthropic",
+        label="Anthropic Claude",
+        default_base_url="https://api.anthropic.com",
+        suggested_models=(
+            "claude-sonnet-4-20250514",
+            "claude-3-7-sonnet-latest",
+            "claude-3-5-haiku-latest",
+        ),
+    ),
+)
+
+
+@dataclass(frozen=True, slots=True)
 class AIProviderConfig:
     provider: str
     model: str
