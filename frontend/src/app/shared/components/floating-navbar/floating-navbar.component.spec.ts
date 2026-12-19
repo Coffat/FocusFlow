@@ -52,6 +52,18 @@ describe('FloatingNavbarComponent', () => {
     expect(el.textContent).toContain('Vào Dashboard');
   });
 
+  it('should render Vào Admin Portal on desktop and mobile when dashboardUrl is /admin', () => {
+    fixture.componentRef.setInput('isAuthenticated', true);
+    fixture.componentRef.setInput('dashboardUrl', '/admin');
+    component.toggleMobileMenu();
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    const matches = el.textContent?.match(/Vào Admin Portal/g) ?? [];
+    expect(matches.length).toBe(2);
+    expect(el.textContent).not.toContain('Vào Dashboard');
+  });
+
   it('should toggle and close mobile menu', () => {
     expect(component.mobileMenuOpen()).toBe(false);
 

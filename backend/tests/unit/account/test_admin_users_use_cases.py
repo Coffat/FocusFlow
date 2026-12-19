@@ -16,6 +16,7 @@ from src.account.application.dtos.admin_users import (
 )
 from src.account.application.use_cases.admin_users import (
     AdminChangeUserTierUseCase,
+    AdminGetUserDetailUseCase,
     AdminListUsersUseCase,
     AdminSetUserLockUseCase,
     AdminUpdateUserQuotaUseCase,
@@ -220,3 +221,75 @@ def test_quota_guards() -> None:
         )
     )
     assert dto.quota is not None and dto.quota.monthly_limit == 12 and dto.quota.used_calls == 0
+
+
+class FakeRoadmapCounts:
+    def __init__(self, counts: dict[object, int]) -> None:
+        self._counts = counts
+
+    async def count_active_roadmaps_by_user(self, user_ids):  # noqa: ANN001
+        return {uid: self._counts.get(uid, 0) for uid in user_ids}
+
+
+def test_get_user_detail_and_mutations_preserve_active_roadmaps() -> None:
+    admin, target = _user("ADMIN"), _user()
+    quota = SimpleNamespace(monthly_limit=30, used_calls=5, reserved_calls=0)
+    repo = FakeRepo(admin, target, quota=quota)
+    roadmap_counts = FakeRoadmapCounts({target.id: 4})
+
+    detail_uc = AdminGetUserDetailUseCase(user_repo=repo, roadmap_counts=roadmap_counts)  # type: ignore[arg-type]
+    with pytest.raises(AdminUserForbiddenError):
+        _run(detail_uc.execute(acting_user_role="LEARNER", target_user_id=target.id))
+    with pytest.raises(AdminUserNotFoundError):
+        _run(detail_uc.execute(acting_user_role="ADMIN", target_user_id=uuid4()))
+    detail = _run(detail_uc.execute(acting_user_role="ADMIN", target_user_id=target.id))
+    assert detail.id == target.id
+    assert detail.active_roadmaps == 4
+
+    lock_uc = AdminSetUserLockUseCase(
+        user_repo=repo,
+        refresh_token_repo=FakeTokens(),
+        uow=FakeUow(),
+        roadmap_counts=roadmap_counts,
+    )  # type: ignore[arg-type]
+    locked = _run(
+        lock_uc.execute(
+            acting_user_id=admin.id,
+            acting_user_role="ADMIN",
+            target_user_id=target.id,
+            request=AdminLockUserRequestDTO(is_locked=True, reason="check"),
+        )
+    )
+    assert locked.active_roadmaps == 4
+
+    tier_uc = AdminChangeUserTierUseCase(
+        user_repo=repo,
+        outbox_repo=FakeOutbox(),
+        uow=FakeUow(),
+        roadmap_counts=roadmap_counts,
+    )  # type: ignore[arg-type]
+    upgraded = _run(
+        tier_uc.execute(
+            acting_user_id=admin.id,
+            acting_user_role="ADMIN",
+            target_user_id=target.id,
+            request=AdminChangeTierRequestDTO(tier="PREMIUM", duration_days=30, reason="promo"),
+            now=NOW,
+        )
+    )
+    assert upgraded.active_roadmaps == 4
+
+    quota_uc = AdminUpdateUserQuotaUseCase(
+        user_repo=repo,
+        uow=FakeUow(),
+        roadmap_counts=roadmap_counts,
+    )  # type: ignore[arg-type]
+    updated_quota = _run(
+        quota_uc.execute(
+            acting_user_id=admin.id,
+            acting_user_role="ADMIN",
+            target_user_id=target.id,
+            request=AdminUpdateQuotaRequestDTO(monthly_limit=100, reason="boost"),
+        )
+    )
+    assert updated_quota.active_roadmaps == 4

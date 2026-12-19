@@ -393,9 +393,6 @@ export class BillingCheckoutStore {
     tx: PaymentTransactionDTO,
     previous?: CheckoutResponseDTO,
   ): CheckoutResponseDTO {
-    const isMock =
-      previous?.is_mock_provider ?? Boolean(this.selectedMethodInfo()?.is_mock);
-
     return {
       transaction_id: tx.id,
       transaction_ref: tx.transaction_ref,
@@ -411,7 +408,6 @@ export class BillingCheckoutStore {
       qr_code_data: tx.qr_code_data ?? previous?.qr_code_data ?? null,
       payment_instructions: tx.payment_instructions ?? previous?.payment_instructions ?? null,
       expires_at: tx.expires_at ?? previous?.expires_at ?? new Date().toISOString(),
-      is_mock_provider: isMock,
       reused_pending: previous?.reused_pending ?? false,
     };
   }

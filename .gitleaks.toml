@@ -16,4 +16,5 @@ regexes = [
   '''^REPLACE_WITH_64_HEX_CHAR_SECRET_KEY$''',
   '''^tvly-secret-123$''',
   '''^exa-secret-456$''',
+  '''^FIXTURE_KEY_V2$''',
 ]

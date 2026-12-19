@@ -3,7 +3,7 @@ import { provideRouter, Router } from '@angular/router';
 import { signal } from '@angular/core';
 import { of } from 'rxjs';
 import { PricingComponent } from './pricing.component';
-import { AuthService } from '../../core/services/auth.service';
+import { AuthService, DefaultHomeRoute } from '../../core/services/auth.service';
 import type { UserProfile } from '../../models/auth.interface';
 import {
   BillingService,
@@ -18,6 +18,7 @@ describe('PricingComponent', () => {
   let authServiceMock: {
     isAuthenticated: ReturnType<typeof signal<boolean>>;
     currentUser: ReturnType<typeof signal<UserProfile | null>>;
+    defaultHomeRoute: ReturnType<typeof signal<DefaultHomeRoute>>;
     checkSession: ReturnType<typeof vi.fn>;
   };
   let billingServiceMock: {
@@ -29,7 +30,6 @@ describe('PricingComponent', () => {
   const freeBetaConfig: BillingConfigResponseDTO = {
     release_mode: 'FREE_BETA',
     checkout_enabled: false,
-    mock_confirm_enabled: false,
     provider: 'none',
     status_message: 'FocusFlow đang trong giai đoạn Free Beta — gói Premium sẽ sớm mở bán.',
     available_methods: [],
@@ -61,7 +61,6 @@ describe('PricingComponent', () => {
     ...freeBetaConfig,
     release_mode: 'PAID_ENABLED',
     checkout_enabled: true,
-    mock_confirm_enabled: false,
     provider: 'PAYOS',
     status_message: 'Thanh toán Premium đang hoạt động.',
   };
@@ -81,7 +80,6 @@ describe('PricingComponent', () => {
     qr_code_data: null,
     payment_instructions: null,
     expires_at: '2026-11-27T10:30:00Z',
-    is_mock_provider: false,
     reused_pending: false,
   };
 
@@ -96,6 +94,7 @@ describe('PricingComponent', () => {
     authServiceMock = {
       isAuthenticated: signal<boolean>(false),
       currentUser: signal<UserProfile | null>(null),
+      defaultHomeRoute: signal<DefaultHomeRoute>('/dashboard'),
       checkSession: vi.fn().mockReturnValue(of(true)),
     };
     billingServiceMock = {

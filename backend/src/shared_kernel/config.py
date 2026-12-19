@@ -537,7 +537,6 @@ class PaymentMethodCapability:
     enabled: bool
     display_name: str
     description: str
-    is_mock: bool
     disabled_reason: str | None = None
 
 
@@ -547,7 +546,6 @@ class BillingCapabilities:
 
     release_mode: Literal["FREE_BETA", "PAID_ENABLED"]
     checkout_enabled: bool
-    mock_confirm_enabled: bool
     provider: str
     status_message: str
     unavailable_code: str | None = None
@@ -581,7 +579,6 @@ def _disabled_methods(reason: str) -> tuple[PaymentMethodCapability, ...]:
             enabled=False,
             display_name=_PAYMENT_METHOD_METADATA[method][1],
             description=_PAYMENT_METHOD_METADATA[method][2],
-            is_mock=False,
             disabled_reason=reason,
         )
         for method in ordered
@@ -616,7 +613,6 @@ def resolve_billing_capabilities(settings: Settings) -> BillingCapabilities:
         return BillingCapabilities(
             release_mode="FREE_BETA",
             checkout_enabled=False,
-            mock_confirm_enabled=False,
             provider="none",
             status_message=FREE_BETA_STATUS_MESSAGE,
             unavailable_code="BILLING_FREE_BETA_DISABLED",
@@ -638,7 +634,6 @@ def resolve_billing_capabilities(settings: Settings) -> BillingCapabilities:
                         enabled=False,
                         display_name=display_name,
                         description=description,
-                        is_mock=False,
                         disabled_reason="Phương thức thanh toán này đang tắt trong cấu hình hệ thống.",
                     )
                 )
@@ -650,7 +645,6 @@ def resolve_billing_capabilities(settings: Settings) -> BillingCapabilities:
                         enabled=False,
                         display_name=display_name,
                         description=description,
-                        is_mock=False,
                         disabled_reason="Cổng thanh toán chưa được cấu hình đầy đủ thông tin kết nối.",
                     )
                 )
@@ -662,7 +656,6 @@ def resolve_billing_capabilities(settings: Settings) -> BillingCapabilities:
                         enabled=True,
                         display_name=display_name,
                         description=description,
-                        is_mock=False,
                         disabled_reason=None,
                     )
                 )
@@ -672,7 +665,6 @@ def resolve_billing_capabilities(settings: Settings) -> BillingCapabilities:
             return BillingCapabilities(
                 release_mode="PAID_ENABLED",
                 checkout_enabled=True,
-                mock_confirm_enabled=False,
                 provider="payos",
                 status_message="Thanh toán Premium trực tuyến đã sẵn sàng.",
                 methods=methods_tuple,
@@ -681,7 +673,6 @@ def resolve_billing_capabilities(settings: Settings) -> BillingCapabilities:
         return BillingCapabilities(
             release_mode="PAID_ENABLED",
             checkout_enabled=False,
-            mock_confirm_enabled=False,
             provider="none",
             status_message=PAID_UNAVAILABLE_STATUS_MESSAGE,
             unavailable_code="BILLING_PROVIDER_UNCONFIGURED",
@@ -695,7 +686,6 @@ def resolve_billing_capabilities(settings: Settings) -> BillingCapabilities:
     return BillingCapabilities(
         release_mode="PAID_ENABLED",
         checkout_enabled=False,
-        mock_confirm_enabled=False,
         provider="none",
         status_message=PAID_UNAVAILABLE_STATUS_MESSAGE,
         unavailable_code="BILLING_PROVIDER_UNCONFIGURED",

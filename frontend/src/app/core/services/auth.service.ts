@@ -1,5 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Observable, catchError, finalize, map, of, shareReplay, tap } from 'rxjs';
 import {
@@ -23,6 +23,16 @@ import {
 import { AUTH_ENDPOINTS } from '../../constant/api.constant';
 
 export type User = UserProfile;
+
+export type DefaultHomeRoute = '/admin' | '/dashboard';
+
+export function isAdminRole(role: string | null | undefined): boolean {
+  return role?.toLowerCase() === 'admin';
+}
+
+export function resolveDefaultHomeRoute(role: string | null | undefined): DefaultHomeRoute {
+  return isAdminRole(role) ? '/admin' : '/dashboard';
+}
 
 @Injectable({
   providedIn: 'root'
@@ -48,6 +58,10 @@ export class AuthService {
   private readonly _currentUser = signal<User | null>(null);
   readonly currentUser = this._currentUser.asReadonly();
   readonly isAuthenticated = computed(() => this._currentUser() !== null);
+  readonly isAdmin = computed(() => isAdminRole(this._currentUser()?.role));
+  readonly defaultHomeRoute = computed<DefaultHomeRoute>(() =>
+    resolveDefaultHomeRoute(this._currentUser()?.role)
+  );
   private readonly _isLoading = signal<boolean>(false);
   readonly isLoading = this._isLoading.asReadonly();
 
@@ -106,7 +120,21 @@ export class AuthService {
           this.setUser(this.mapBackendUser(user));
           return true;
         }),
-        catchError(() => {
+        catchError((error: unknown) => {
+          if (error instanceof HttpErrorResponse && error.status === 401) {
+            return this.http
+              .post<BackendAuthResponse>(AUTH_ENDPOINTS.REFRESH_TOKEN, {}, { withCredentials: true })
+              .pipe(
+                map((response: BackendAuthResponse) => {
+                  this.setUser(this.mapBackendUser(response.user));
+                  return true;
+                }),
+                catchError(() => {
+                  this.clearSession();
+                  return of(false);
+                })
+              );
+          }
           this.clearSession();
           return of(false);
         }),

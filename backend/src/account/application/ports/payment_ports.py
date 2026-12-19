@@ -69,7 +69,6 @@ class PaymentCheckoutPayloadDTO:
     provider: str
     checkout_url: str
     qr_code_url: str | None = None
-    is_mock_provider: bool = False
     qr_code_data: str | None = None
     provider_order_id: str | None = None
     payment_instructions: dict[str, Any] | None = None
@@ -198,7 +197,15 @@ class PaymentTransactionRepositoryPort(Protocol):
         offset: int = 0,
     ) -> tuple[list[AdminPaymentTransactionRowDTO], int]: ...
 
-    async def get_admin_billing_summary(self) -> AdminBillingSummaryRecordDTO: ...
+    async def get_admin_billing_summary(
+        self,
+        *,
+        status: str | None = None,
+        payment_method: str | None = None,
+        search: str | None = None,
+        created_from: datetime | None = None,
+        created_to: datetime | None = None,
+    ) -> AdminBillingSummaryRecordDTO: ...
 
 
 GatewayPaymentStatus = Literal["PAID", "PENDING", "FAILED", "CANCELLED", "EXPIRED", "UNSUPPORTED"]

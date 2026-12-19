@@ -85,7 +85,7 @@ async def list_admin_billing_transactions(
     "/transactions/{transaction_id}/reconcile",
     response_model=PaymentTransactionDTO,
     status_code=status.HTTP_200_OK,
-    summary="Manually reconcile a PENDING or EXPIRED transaction to PAID (UC-27)",
+    summary="Manually reconcile a PENDING, EXPIRED, FAILED, or CANCELLED transaction to PAID (UC-27)",
 )
 async def reconcile_admin_billing_transaction(
     transaction_id: UUID,
