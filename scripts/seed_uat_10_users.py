@@ -150,6 +150,8 @@ class RoadmapSpec:
     has_official_schedule: bool = True
     has_draft_proposal: bool = False
     draft_proposal_type: str = "INITIAL_SCHEDULE"
+    proposal_delay_seconds: int = 240
+    apply_delay_seconds: int = 360
 
 
 @dataclass(frozen=True)
@@ -259,6 +261,7 @@ def _build_cohort_specs() -> tuple[UserCohortSpec, ...]:
             relative_slots=(
                 RelativeSlotSpec(0, 8, 0, 10, 30, "HIGH", 2.5),
                 RelativeSlotSpec(0, 19, 45, 22, 15, "HIGH", 2.5),
+                RelativeSlotSpec(1, 8, 30, 11, 0, "HIGH", 2.5),
                 RelativeSlotSpec(1, 19, 45, 22, 15, "HIGH", 2.5),
                 RelativeSlotSpec(2, 19, 45, 22, 15, "HIGH", 2.5),
                 RelativeSlotSpec(3, 19, 45, 22, 15, "MEDIUM", 2.5),
@@ -282,6 +285,8 @@ def _build_cohort_specs() -> tuple[UserCohortSpec, ...]:
                     start_day_offset=-7,
                     target_days_ahead=35,
                     weekly_reschedule_used=0,
+                    proposal_delay_seconds=90,
+                    apply_delay_seconds=135,
                 ),
                 RoadmapSpec(
                     goal_title="Đóng gói Microservices với Docker & Docker Compose",
@@ -294,34 +299,44 @@ def _build_cohort_specs() -> tuple[UserCohortSpec, ...]:
                     start_day_offset=-6,
                     target_days_ahead=28,
                     weekly_reschedule_used=0,
+                    proposal_delay_seconds=120,
+                    apply_delay_seconds=180,
                 ),
             ),
             milestones=(
-                MilestoneSpec(0, 1, "Cột mốc 1: Cú pháp Go, Error Handling & Concurrency", "Hiểu struct, interface, goroutine và channel an toàn.", "COMPLETED", "PROVEN", ("Dùng errgroup và context timeout chuẩn", "Tránh goroutine leak khi hủy request"), "Hoàn thành bài tập worker pool.", 150, "Nền tảng Go", 1),
-                MilestoneSpec(0, 2, "Cột mốc 2: REST API, PostgreSQL & Integration Test", "Kết nối pgx pool, viết middleware logging và test HTTP handler.", "IN_PROGRESS", "UNVERIFIED", ("Thiết kế repository tách biệt SQL", "Viết test httptest cho endpoint chính"), "Chạy pass bộ test CRUD.", 235, "Xây dựng API", 2),
-                MilestoneSpec(1, 1, "Cột mốc 1: Dockerfile Multi-stage & Compose Network", "Tối ưu image nhỏ gọn và cấu hình healthcheck giữa backend-db.", "IN_PROGRESS", "UNVERIFIED", ("Giảm image size xuống dưới 30MB", "Cấu hình depends_on với condition service_healthy"), "Chạy stack 2 container ổn định.", 90, "Container hóa", 1),
+                MilestoneSpec(0, 1, "Cột mốc 1: Cú pháp Go, Error Handling & Concurrency", "Hiểu struct, interface, goroutine và channel an toàn.", "COMPLETED", "PROVEN", ("Dùng errgroup và context timeout chuẩn", "Tránh goroutine leak khi hủy request"), "Hoàn thành bài tập worker pool.", 205, "Nền tảng Go", 1),
+                MilestoneSpec(0, 2, "Cột mốc 2: REST API, PostgreSQL & Integration Test", "Kết nối pgx pool, viết middleware logging và test HTTP handler.", "IN_PROGRESS", "UNVERIFIED", ("Thiết kế repository tách biệt SQL", "Viết test httptest cho endpoint chính"), "Chạy pass bộ test CRUD.", 290, "Xây dựng API", 2),
+                MilestoneSpec(1, 1, "Cột mốc 1: Dockerfile Multi-stage & Compose Network", "Tối ưu image nhỏ gọn và cấu hình healthcheck giữa backend-db.", "IN_PROGRESS", "UNVERIFIED", ("Giảm image size xuống dưới 30MB", "Cấu hình depends_on với condition service_healthy"), "Chạy stack 2 container ổn định.", 200, "Container hóa", 1),
             ),
             tasks=(
                 TaskSpec(0, 0, "Cài đặt môi trường Go 1.23 & cấu trúc Go Modules", "Khởi tạo workspace, go.mod và viết CLI nhỏ đầu tiên.", 50, -7, 20, 12, "COMPLETED", resources=({"title": "Effective Go", "url": "https://go.dev/doc/effective_go", "source_type": "OFFICIAL_DOC"},)),
+                TaskSpec(0, 0, "Thực hành Generics, Slice & Map Performance trong Go", "So sánh cấp phát bộ nhớ pre-alloc slice và benchmark bằng testing.B.", 55, -6, 9, 0, "COMPLETED"),
                 TaskSpec(0, 0, "Thực hành Struct, Interface & Error Wrapping (%w)", "Thiết kế domain error và kiểm tra errors.Is/errors.As.", 50, -6, 20, 8, "COMPLETED"),
                 TaskSpec(0, 0, "Luyện Goroutine, Channel & Context Cancellation", "Viết worker pool giới hạn 5 goroutine có graceful shutdown.", 50, -5, 19, 54, "COMPLETED"),
                 TaskSpec(0, 1, "Thiết kế Router net/http & Middleware Request ID", "Áp dụng chi/stdlib router mới trên Go 1.22+ kèm JSON response.", 45, -4, 20, 19, "COMPLETED"),
                 TaskSpec(0, 1, "Kết nối PostgreSQL bằng pgxpool & Transaction", "Thực hiện truy vấn tham số hóa và rollback an toàn.", 50, -3, 20, 3, "COMPLETED"),
+                TaskSpec(0, 1, "Viết Middleware Rate Limiting & Structured Logging (slog)", "Tích hợp log/slog xuất JSON và giới hạn tần suất request theo IP.", 55, -3, 21, 8, "COMPLETED"),
                 TaskSpec(0, 1, "Viết Unit Test cho HTTP Handler bằng httptest", "Kiểm thử status code 200/400/404 và payload JSON.", 45, -1, 20, 16, "COMPLETED"),
                 TaskSpec(0, 1, "Bổ sung Graceful Shutdown cho HTTP Server", "Lắng nghe SIGTERM/SIGINT để đóng kết nối DB sạch sẽ.", 45, 0, 8, 22, "COMPLETED"),
                 TaskSpec(0, 1, "Tối ưu SQL Query & Connection Pool Metrics", "Đo thời gian truy vấn và chỉnh MaxConns phù hợp.", 50, 1, 20, 0, "TODO"),
+                TaskSpec(1, 2, "Thiết lập Docker Bridge Network & Biến môi trường .env", "Kết nối container Go với PostgreSQL qua mạng nội bộ không mở port thừa.", 55, -5, 21, 5, "COMPLETED"),
                 TaskSpec(1, 2, "Viết Dockerfile Multi-stage cho ứng dụng Go", "Tách builder stage và alpine runtime image.", 45, -2, 20, 27, "COMPLETED"),
+                TaskSpec(1, 2, "Tối ưu Layer Caching & .dockerignore cho Build CI", "Tách bước copy go.mod/go.sum để tái sử dụng cache khi build lại.", 55, -2, 21, 20, "COMPLETED"),
                 TaskSpec(1, 2, "Cấu hình Compose Healthcheck & Volume bền vững", "Thiết lập pg_isready trước khi khởi động backend.", 45, 2, 20, 0, "TODO", reschedule_count=0),
             ),
             sessions=(
                 SessionSpec(-7, 20, 14, 23, 50, 50, "COMPLETED", "STANDARD", False, "JUST_RIGHT", 2, 5, 0, "go mod init + thử linter golangci-lint.", "Go ép xử lý lỗi tường minh ngay tại điểm gọi giúp phát hiện nhánh lỗi sớm.", 5),
-                SessionSpec(-6, 20, 9, 41, 50, 48, "COMPLETED", "STANDARD", False, "JUST_RIGHT", 3, 4, 1, None, "Interface trong Go được thỏa mãn ngầm (implicit), giúp giảm coupling giữa domain và adapter.", 4),
-                SessionSpec(-5, 19, 56, 12, 50, 52, "COMPLETED", "STANDARD", False, "TOO_SHORT", 4, 5, 2, "Test race detector: go test -race ./...", "Luôn truyền context.Context vào goroutine để tránh rò rỉ tài nguyên khi client ngắt kết nối.", 5),
-                SessionSpec(-4, 20, 21, 5, 45, 45, "COMPLETED", "STANDARD", False, "JUST_RIGHT", 3, 4, 3, None, "Middleware bọc http.Handler gắn correlation_id giúp truy vết log từng request rất gọn.", 4),
-                SessionSpec(-3, 20, 4, 49, 50, 50, "COMPLETED", "STANDARD", False, "JUST_RIGHT", 3, 5, 4, None, "Dùng defer tx.Rollback(ctx) ngay sau Begin để đảm bảo không treo lock nếu có panic.", 5),
-                SessionSpec(-2, 20, 29, 33, 45, 44, "COMPLETED", "STANDARD", False, "JUST_RIGHT", 2, 4, 8, None, "Multi-stage build giảm kích thước image từ hơn 800MB xuống còn khoảng 22MB.", 4),
-                SessionSpec(-1, 20, 17, 52, 45, 44, "COMPLETED", "STANDARD", False, "JUST_RIGHT", 3, 5, 5, None, "httptest.NewRecorder kiểm tra handler trực tiếp không cần mở cổng mạng thật.", 5),
-                SessionSpec(0, 8, 24, 19, 45, 45, "COMPLETED", "STANDARD", False, "JUST_RIGHT", 3, 5, 6, None, "signal.NotifyContext kết hợp server.Shutdown cho phép chờ request đang chạy hoàn tất tối đa 10 giây.", 5),
+                SessionSpec(-6, 9, 2, 15, 55, 55, "COMPLETED", "STANDARD", False, "JUST_RIGHT", 3, 5, 1, "go test -bench=. -benchmem cho slice cap=0 vs cap=1000.", "Khởi tạo trước dung lượng slice bằng make([]T, 0, n) giảm hơn 70% số lần cấp phát bộ nhớ.", 5),
+                SessionSpec(-6, 20, 9, 41, 50, 48, "COMPLETED", "STANDARD", False, "JUST_RIGHT", 3, 4, 2, None, "Interface trong Go được thỏa mãn ngầm (implicit), giúp giảm coupling giữa domain và adapter.", 4),
+                SessionSpec(-5, 19, 56, 12, 50, 52, "COMPLETED", "STANDARD", False, "TOO_SHORT", 4, 5, 3, "Test race detector: go test -race ./...", "Luôn truyền context.Context vào goroutine để tránh rò rỉ tài nguyên khi client ngắt kết nối.", 5),
+                SessionSpec(-5, 21, 6, 34, 55, 54, "COMPLETED", "STANDARD", False, "JUST_RIGHT", 3, 4, 10, None, "User-defined bridge network trong Docker tự hỗ trợ phân giải DNS theo tên service mà không cần link thủ công.", 4),
+                SessionSpec(-4, 20, 21, 5, 45, 45, "COMPLETED", "STANDARD", False, "JUST_RIGHT", 3, 4, 4, None, "Middleware bọc http.Handler gắn correlation_id giúp truy vết log từng request rất gọn.", 4),
+                SessionSpec(-3, 20, 4, 49, 50, 50, "COMPLETED", "STANDARD", False, "JUST_RIGHT", 3, 5, 5, None, "Dùng defer tx.Rollback(ctx) ngay sau Begin để đảm bảo không treo lock nếu có panic.", 5),
+                SessionSpec(-3, 21, 9, 47, 55, 56, "COMPLETED", "STANDARD", False, "JUST_RIGHT", 3, 5, 6, None, "log/slog có cấu trúc key-value chuẩn JSON giúp lọc log lỗi trên production nhanh hơn fmt.Printf rất nhiều.", 5),
+                SessionSpec(-2, 20, 29, 33, 45, 44, "COMPLETED", "STANDARD", False, "JUST_RIGHT", 2, 4, 11, None, "Multi-stage build giảm kích thước image từ hơn 800MB xuống còn khoảng 22MB.", 4),
+                SessionSpec(-2, 21, 21, 18, 55, 55, "COMPLETED", "STANDARD", False, "JUST_RIGHT", 3, 5, 12, None, "Đặt COPY go.mod go.sum và RUN go mod download trước COPY . giúp giữ nguyên cache khi chỉ sửa code Go.", 5),
+                SessionSpec(-1, 20, 17, 52, 45, 44, "COMPLETED", "STANDARD", False, "JUST_RIGHT", 3, 5, 7, None, "httptest.NewRecorder kiểm tra handler trực tiếp không cần mở cổng mạng thật.", 5),
+                SessionSpec(0, 8, 24, 19, 45, 45, "COMPLETED", "STANDARD", False, "JUST_RIGHT", 3, 5, 8, None, "signal.NotifyContext kết hợp server.Shutdown cho phép chờ request đang chạy hoàn tất tối đa 10 giây.", 5),
             ),
             pause_spec=(-1, 0, "ACTIVE", "Tạm dừng lộ trình Docker 2 ngày để tập trung bảo vệ đề cương đồ án."),
             change_logs=((1, "DOMINO_SHIFT", "Tự động dời các buổi học Docker sang sau kỳ bảo vệ đề cương (Domino Shift).", 1, 45, "SCHEDULE_PAUSE", False),),
@@ -330,10 +345,10 @@ def _build_cohort_specs() -> tuple[UserCohortSpec, ...]:
             review_bottlenecks="Khối lượng mục Concurrency khá nặng khiến 1 phiên bị đánh giá hơi thiếu thời gian.",
             review_actions="Giữ nhịp 50 phút/phiên cho tuần tới và mở lại lộ trình Docker ngay sau khi hoàn tất bảo vệ đề cương.",
             memory_items=(
-                ("preferred_session_duration", {"minutes": 50}, "HABIT"),
+                ("preferred_session_duration", {"minutes": 50}, "BEHAVIOR"),
                 ("study_style", {"note": "Ưu tiên thực hành viết code kèm test ngay trong phiên"}, "PREFERENCE"),
             ),
-            concept_masteries=(("go_concurrency", "0.8600", 3, "TAKEAWAY"), ("pgx_transactions", "0.7800", 2, "TAKEAWAY")),
+            concept_masteries=(("go_concurrency", "0.8600", 3, "PROVE_MODE"), ("pgx_transactions", "0.7800", 2, "PROVE_MODE")),
             notifications=(("WEEKLY_REVIEW_READY", "Báo cáo tuần đã sẵn sàng", "", "/analytics", True),),
         ),
         # U02 - Diligent 6-day Non-IT: IELTS 7.0 (FREE, MODE_A, 375px)
@@ -349,12 +364,12 @@ def _build_cohort_specs() -> tuple[UserCohortSpec, ...]:
             calendar_mode="NONE",
             min_session_minutes=30,
             relative_slots=(
-                RelativeSlotSpec(1, 7, 30, 9, 30, "HIGH", 1.5),
+                RelativeSlotSpec(1, 7, 30, 11, 0, "HIGH", 2.5),
                 RelativeSlotSpec(2, 19, 30, 21, 30, "MEDIUM", 1.5),
-                RelativeSlotSpec(3, 7, 30, 9, 30, "HIGH", 1.5),
+                RelativeSlotSpec(3, 7, 30, 11, 0, "HIGH", 2.5),
                 RelativeSlotSpec(4, 19, 30, 21, 30, "MEDIUM", 1.5),
                 RelativeSlotSpec(5, 7, 30, 9, 30, "HIGH", 1.5),
-                RelativeSlotSpec(6, 19, 30, 21, 30, "MEDIUM", 1.5),
+                RelativeSlotSpec(6, 19, 0, 22, 0, "MEDIUM", 2.5),
             ),
             signup_day_offset=-7,
             signup_hour=8,
@@ -372,28 +387,36 @@ def _build_cohort_specs() -> tuple[UserCohortSpec, ...]:
                     start_day_offset=-6,
                     target_days_ahead=49,
                     weekly_reschedule_used=1,
+                    proposal_delay_seconds=175,
+                    apply_delay_seconds=255,
                 ),
             ),
             milestones=(
-                MilestoneSpec(0, 1, "Giai đoạn 1: Chiến lược Reading True/False/Not Given & Matching", "Tăng tốc độ đọc lướt skimming/scanning xuống dưới 18 phút/passage.", "COMPLETED", "PROVEN", ("Phân biệt rõ False và Not Given", "Đạt tối thiểu 30/40 câu đúng"), "Hoàn thành 3 đề Cambridge Reading.", 135, "Kỹ năng Reading", 1),
-                MilestoneSpec(0, 2, "Giai đoạn 2: Cấu trúc Writing Task 2 Opinion & Discussion", "Lập dàn ý 5 phút và viết mở bài + 2 thân bài mạch lạc.", "IN_PROGRESS", "UNVERIFIED", ("Viết topic sentence rõ luận điểm", "Kiểm soát lỗi chia thì và mạo từ"), "Hoàn thành 4 bài luận có tự chấm rubric.", 180, "Kỹ năng Writing", 2),
+                MilestoneSpec(0, 1, "Giai đoạn 1: Chiến lược Reading True/False/Not Given & Matching", "Tăng tốc độ đọc lướt skimming/scanning xuống dưới 18 phút/passage.", "COMPLETED", "PROVEN", ("Phân biệt rõ False và Not Given", "Đạt tối thiểu 30/40 câu đúng"), "Hoàn thành 3 đề Cambridge Reading.", 260, "Kỹ năng Reading", 1),
+                MilestoneSpec(0, 2, "Giai đoạn 2: Cấu trúc Writing Task 2 Opinion & Discussion", "Lập dàn ý 5 phút và viết mở bài + 2 thân bài mạch lạc.", "IN_PROGRESS", "UNVERIFIED", ("Viết topic sentence rõ luận điểm", "Kiểm soát lỗi chia thì và mạo từ"), "Hoàn thành 4 bài luận có tự chấm rubric.", 245, "Kỹ năng Writing", 2),
             ),
             tasks=(
                 TaskSpec(0, 0, "Luyện Reading Passage 1: Dạng True/False/Not Given", "Làm Cambridge 17 Test 1 Passage 1 bấm giờ 18 phút và dò từ khóa đồng nghĩa.", 45, -6, 8, 12, "COMPLETED"),
+                TaskSpec(0, 0, "Luyện Reading Passage 2: Dạng Matching Information & Summary", "Hoàn thành Cambridge 17 Test 1 Passage 2 và ghi chú cụm từ đánh lạc hướng.", 60, -6, 9, 20, "COMPLETED"),
                 TaskSpec(0, 0, "Tổng hợp bảng Paraphrase học thuật chủ đề Môi trường", "Ghi 20 cặp từ đồng nghĩa thường gặp trong Reading.", 45, -5, 20, 6, "COMPLETED"),
                 TaskSpec(0, 0, "Giải đề Reading Passage 2 & 3 có bấm giờ nghiêm ngặt", "Phân tích 6 câu sai dạng Matching Headings.", 45, -4, 8, 28, "COMPLETED"),
+                TaskSpec(0, 0, "Giải full bộ Cambridge Reading Test 2 có bấm giờ 60 phút", "Thi thử trọn bộ 40 câu và rà soát 7 câu sai thuộc dạng Yes/No/Not Given.", 65, -4, 9, 30, "COMPLETED"),
                 TaskSpec(0, 1, "Lập dàn ý Writing Task 2 dạng Agree/Disagree", "Phân tích 3 đề về giáo dục đại học và việc làm từ xa.", 45, -3, 19, 44, "COMPLETED"),
                 TaskSpec(0, 1, "Viết hoàn chỉnh 2 đoạn Body Paragraph chủ đề Công nghệ", "Áp dụng cấu trúc PEEL (Point - Explain - Example - Link).", 45, -2, 8, 9, "TODO"),
+                TaskSpec(0, 1, "Viết full bài Writing Task 2 dạng Discussion & Tự chấm 4 tiêu chí", "Hoàn thiện bài luận 280 từ chủ đề giao thông công cộng và tự đối chiếu band descriptors.", 65, -1, 19, 0, "COMPLETED"),
                 TaskSpec(0, 1, "Luyện Listening Section 3 & 4 chủ đề Nghiên cứu khoa học", "Nghe chép chính tả 10 phút và kiểm tra lỗi số nhiều.", 45, -1, 20, 11, "COMPLETED", reschedule_count=0),
                 TaskSpec(0, 1, "Viết bài Writing Task 2 hoàn chỉnh bấm giờ 40 phút", "Tự kiểm tra lại tiêu chí Coherence & Lexical Resource.", 45, 1, 8, 0, "TODO"),
             ),
             sessions=(
                 SessionSpec(-6, 8, 14, 29, 45, 45, "COMPLETED", "STANDARD", False, "JUST_RIGHT", 3, 4, 0, None, "Sai câu Not Given thường do tự suy diễn kiến thức nền thay vì bám đúng câu văn trong bài.", 4),
-                SessionSpec(-5, 20, 8, 51, 45, 44, "COMPLETED", "STANDARD", False, "JUST_RIGHT", 3, 5, 1, None, "Nhóm từ đồng nghĩa mitigation = alleviation, exacerbate = worsen xuất hiện lặp lại ở nhiều bài đọc.", 5),
-                SessionSpec(-4, 8, 31, 17, 45, 46, "COMPLETED", "STANDARD", False, "TOO_SHORT", 4, 4, 2, None, "Đọc câu đầu và câu cuối đoạn trước giúp loại nhanh 2 tiêu đề nhiễu trong Matching Headings.", 4),
-                SessionSpec(-3, 19, 46, 3, 45, 45, "COMPLETED", "STANDARD", False, "JUST_RIGHT", 3, 4, 3, None, "Dành 5 phút đầu viết rõ 2 luận điểm chính giúp bài viết không bị lặp ý giữa thân bài 1 và 2.", 4),
-                SessionSpec(-2, 8, 11, 42, 45, 31, "PARTIAL_COMPLETED", "STANDARD", False, "TOO_SHORT", 4, 4, 4, "Cần kiểm tra lại collocation với từ 'productivity'.", "Đã viết xong thân bài 1 theo khung PEEL, thân bài 2 mới xong phần lập ý nên dừng ở phút 31.", 4),
-                SessionSpec(-1, 20, 13, 28, 45, 45, "COMPLETED", "STANDARD", False, "JUST_RIGHT", 3, 5, 5, None, "Trong Listening Section 3 cần chú ý từ phủ định 'actually / used to' vì người nói hay đổi ý cuối câu.", 5),
+                SessionSpec(-6, 9, 22, 14, 60, 60, "COMPLETED", "STANDARD", False, "JUST_RIGHT", 3, 5, 1, None, "Với Matching Information nên làm sau cùng khi đã nắm bố cục tổng thể từng đoạn văn.", 5),
+                SessionSpec(-5, 20, 8, 51, 45, 44, "COMPLETED", "STANDARD", False, "JUST_RIGHT", 3, 5, 2, None, "Nhóm từ đồng nghĩa mitigation = alleviation, exacerbate = worsen xuất hiện lặp lại ở nhiều bài đọc.", 5),
+                SessionSpec(-4, 8, 31, 17, 45, 46, "COMPLETED", "STANDARD", False, "TOO_SHORT", 4, 4, 3, None, "Đọc câu đầu và câu cuối đoạn trước giúp loại nhanh 2 tiêu đề nhiễu trong Matching Headings.", 4),
+                SessionSpec(-4, 9, 31, 48, 65, 64, "COMPLETED", "STANDARD", False, "JUST_RIGHT", 4, 5, 4, "Đạt 32/40 câu (~7.0 Reading), hụt 4 phút ở đoạn cuối.", "Chia mốc 15-20-25 phút cho 3 passage giúp không bị cuống ở Passage 3.", 5),
+                SessionSpec(-3, 19, 46, 3, 45, 45, "COMPLETED", "STANDARD", False, "JUST_RIGHT", 3, 4, 5, None, "Dành 5 phút đầu viết rõ 2 luận điểm chính giúp bài viết không bị lặp ý giữa thân bài 1 và 2.", 4),
+                SessionSpec(-2, 8, 11, 42, 45, 31, "PARTIAL_COMPLETED", "STANDARD", False, "TOO_SHORT", 4, 4, 6, "Cần kiểm tra lại collocation với từ 'productivity'.", "Đã viết xong thân bài 1 theo khung PEEL, thân bài 2 mới xong phần lập ý nên dừng ở phút 31.", 4),
+                SessionSpec(-1, 19, 1, 33, 65, 66, "COMPLETED", "STANDARD", False, "JUST_RIGHT", 4, 5, 7, None, "Khi viết Discussion cần giữ lập trường nhất quán từ mở bài tới kết bài, tránh đổi ý ở đoạn cuối.", 5),
+                SessionSpec(-1, 20, 13, 28, 45, 45, "COMPLETED", "STANDARD", False, "JUST_RIGHT", 3, 5, 8, None, "Trong Listening Section 3 cần chú ý từ phủ định 'actually / used to' vì người nói hay đổi ý cuối câu.", 5),
             ),
             change_logs=((0, "AI_REPLAN", "Dời buổi luyện Listening sang khung giờ tối khác do trùng lịch thi giữa kỳ.", 1, 45, "EXAM_CONFLICT", True),),
             has_weekly_review=True,
@@ -418,6 +441,7 @@ def _build_cohort_specs() -> tuple[UserCohortSpec, ...]:
                 RelativeSlotSpec(1, 20, 0, 21, 30, "HIGH", 1.5),
                 RelativeSlotSpec(2, 20, 0, 21, 30, "HIGH", 1.5),
                 RelativeSlotSpec(3, 12, 15, 13, 15, "MEDIUM", 1.0),
+                RelativeSlotSpec(3, 20, 0, 21, 30, "HIGH", 1.5),
                 RelativeSlotSpec(4, 20, 0, 21, 30, "HIGH", 1.5),
                 RelativeSlotSpec(5, 12, 15, 13, 15, "MEDIUM", 1.0),
                 RelativeSlotSpec(6, 12, 15, 13, 15, "MEDIUM", 1.0),
@@ -438,26 +462,32 @@ def _build_cohort_specs() -> tuple[UserCohortSpec, ...]:
                     start_day_offset=-6,
                     target_days_ahead=40,
                     weekly_reschedule_used=0,
+                    proposal_delay_seconds=150,
+                    apply_delay_seconds=225,
                 ),
             ),
             milestones=(
-                MilestoneSpec(0, 1, "Chuyên đề 1: Pháp luật Kế toán & Ghi nhận Doanh thu (VAS 14)", "Nắm 5 điều kiện ghi nhận doanh thu bán hàng và cung cấp dịch vụ.", "COMPLETED", "PROVEN", ("Phân biệt thời điểm chuyển giao rủi ro và lợi ích", "Xử lý chiết khấu thương mại đúng kỳ"), "Làm đúng 85% bộ tình huống trắc nghiệm.", 115, "Pháp luật & Doanh thu", 1),
-                MilestoneSpec(0, 2, "Chuyên đề 2: Thuế TNDN hoãn lại & Báo cáo lưu chuyển tiền tệ", "Tính chênh lệch tạm thời chịu thuế và được khấu trừ.", "IN_PROGRESS", "UNVERIFIED", ("Lập bút toán tài sản thuế hoãn lại TK 243", "Đối chiếu dòng tiền từ HĐKD theo phương pháp gián tiếp"), "Giải hoàn chỉnh 2 bài tập lớn lập BCTC.", 135, "Thuế & BCTC", 2),
+                MilestoneSpec(0, 1, "Chuyên đề 1: Pháp luật Kế toán & Ghi nhận Doanh thu (VAS 14)", "Nắm 5 điều kiện ghi nhận doanh thu bán hàng và cung cấp dịch vụ.", "COMPLETED", "PROVEN", ("Phân biệt thời điểm chuyển giao rủi ro và lợi ích", "Xử lý chiết khấu thương mại đúng kỳ"), "Làm đúng 85% bộ tình huống trắc nghiệm.", 175, "Pháp luật & Doanh thu", 1),
+                MilestoneSpec(0, 2, "Chuyên đề 2: Thuế TNDN hoãn lại & Báo cáo lưu chuyển tiền tệ", "Tính chênh lệch tạm thời chịu thuế và được khấu trừ.", "IN_PROGRESS", "UNVERIFIED", ("Lập bút toán tài sản thuế hoãn lại TK 243", "Đối chiếu dòng tiền từ HĐKD theo phương pháp gián tiếp"), "Giải hoàn chỉnh 2 bài tập lớn lập BCTC.", 195, "Thuế & BCTC", 2),
             ),
             tasks=(
                 TaskSpec(0, 0, "Ôn 5 điều kiện ghi nhận doanh thu theo VAS 14 & TT200", "Đọc lại quy định doanh thu nhận trước TK 3387 và phân bổ nhiều kỳ.", 45, -6, 12, 18, "COMPLETED"),
+                TaskSpec(0, 0, "Giải bộ 25 câu trắc nghiệm tình huống VAS 14 & Chuẩn mực Kế toán", "Luyện tập nhận diện thời điểm xuất hóa đơn và ghi nhận giá vốn tương ứng.", 60, -6, 20, 10, "COMPLETED"),
                 TaskSpec(0, 0, "Bài tập hạch toán Chiết khấu thương mại & Hàng trả lại", "Thực hành định khoản giảm trừ doanh thu TK 521.", 45, -5, 20, 7, "COMPLETED"),
                 TaskSpec(0, 0, "Đọc hiểu hợp đồng xây dựng & doanh thu theo tiến độ", "So sánh VAS 15 và IFRS 15 ở bước xác định nghĩa vụ thực hiện.", 25, -4, 12, 22, "COMPLETED"),
+                TaskSpec(0, 1, "Thực hành lập Bảng cân đối kế toán & Thuyết minh chỉ tiêu công nợ", "Phân loại phải thu ngắn hạn/dài hạn và dự phòng phải thu khó đòi TK 2293.", 60, -4, 20, 15, "COMPLETED"),
                 TaskSpec(0, 1, "Phân biệt chênh lệch vĩnh viễn và chênh lệch tạm thời", "Lập bảng đối chiếu lợi nhuận kế toán và thu nhập chịu thuế.", 45, -3, 20, 14, "COMPLETED"),
                 TaskSpec(0, 1, "Hạch toán Tài sản thuế thu nhập hoãn lại (TK 243)", "Giải 3 tình huống trích lập dự phòng bảo hành chưa được trừ thuế.", 45, -1, 12, 16, "COMPLETED"),
                 TaskSpec(0, 1, "Lập Báo cáo lưu chuyển tiền tệ phương pháp gián tiếp", "Thực hành điều chỉnh khấu hao, lãi lỗ chênh lệch tỷ giá và vốn lưu động.", 45, 1, 20, 0, "TODO"),
             ),
             sessions=(
                 SessionSpec(-6, 12, 19, 44, 45, 45, "COMPLETED", "STANDARD", False, "JUST_RIGHT", 3, 4, 0, None, "Doanh thu nhận trước chưa thực hiện phải treo ở TK 3387 và chỉ kết chuyển khi đã chuyển giao dịch vụ.", 4),
-                SessionSpec(-5, 20, 9, 11, 45, 46, "COMPLETED", "STANDARD", False, "JUST_RIGHT", 3, 5, 1, None, "Chiết khấu thanh toán ghi vào chi phí tài chính TK 635, còn chiết khấu thương mại ghi giảm doanh thu TK 521.", 5),
-                SessionSpec(-4, 12, 23, 55, 25, 25, "COMPLETED", "STANDARD", False, "JUST_RIGHT", 3, 4, 2, None, "IFRS 15 tách 5 bước ghi nhận doanh thu rõ hơn VAS 15 ở các hợp đồng đa thành phần.", 4),
-                SessionSpec(-3, 20, 16, 18, 45, 44, "COMPLETED", "STANDARD", False, "JUST_RIGHT", 4, 4, 3, None, "Chi phí không có hóa đơn hợp lệ là chênh lệch vĩnh viễn, không tạo ra thuế TNDN hoãn lại.", 4),
-                SessionSpec(-1, 12, 18, 7, 45, 45, "COMPLETED", "STANDARD", False, "JUST_RIGHT", 4, 5, 4, None, "Chênh lệch tạm thời được khấu trừ phát sinh khi lợi nhuận kế toán nhỏ hơn thu nhập chịu thuế -> ghi nhận TK 243.", 5),
+                SessionSpec(-6, 20, 11, 29, 60, 60, "COMPLETED", "STANDARD", False, "JUST_RIGHT", 3, 5, 1, None, "Khi khách hàng có quyền trả hàng trong 30 ngày cần ước tính nghĩa vụ hoàn tiền thay vì ghi nhận toàn bộ doanh thu ngay.", 5),
+                SessionSpec(-5, 20, 9, 11, 45, 46, "COMPLETED", "STANDARD", False, "JUST_RIGHT", 3, 5, 2, None, "Chiết khấu thanh toán ghi vào chi phí tài chính TK 635, còn chiết khấu thương mại ghi giảm doanh thu TK 521.", 5),
+                SessionSpec(-4, 12, 23, 55, 25, 25, "COMPLETED", "STANDARD", False, "JUST_RIGHT", 3, 4, 3, None, "IFRS 15 tách 5 bước ghi nhận doanh thu rõ hơn VAS 15 ở các hợp đồng đa thành phần.", 4),
+                SessionSpec(-4, 20, 16, 40, 60, 58, "COMPLETED", "STANDARD", False, "JUST_RIGHT", 4, 5, 4, None, "Số dư chi tiết TK 131 dư Có phải trình bày riêng sang phần Người mua trả tiền trước chứ không bù trừ trên Bảng CĐKT.", 5),
+                SessionSpec(-3, 20, 16, 18, 45, 44, "COMPLETED", "STANDARD", False, "JUST_RIGHT", 4, 4, 5, None, "Chi phí không có hóa đơn hợp lệ là chênh lệch vĩnh viễn, không tạo ra thuế TNDN hoãn lại.", 4),
+                SessionSpec(-1, 12, 18, 7, 45, 45, "COMPLETED", "STANDARD", False, "JUST_RIGHT", 4, 5, 6, None, "Chênh lệch tạm thời được khấu trừ phát sinh khi lợi nhuận kế toán nhỏ hơn thu nhập chịu thuế -> ghi nhận TK 243.", 5),
             ),
             pause_spec=(-2, -2, "COMPLETED", "Nghỉ 1 buổi do đi công tác đối chiếu sổ sách chi nhánh."),
             change_logs=((0, "DOMINO_SHIFT", "Tự động dời 1 buổi học sang ngày hôm sau sau khi kết thúc tạm dừng 1 ngày.", 1, 45, "BUSINESS_TRIP", False),),
@@ -480,9 +510,9 @@ def _build_cohort_specs() -> tuple[UserCohortSpec, ...]:
             min_session_minutes=30,
             relative_slots=(
                 RelativeSlotSpec(1, 19, 30, 21, 30, "HIGH", 2.0),
-                RelativeSlotSpec(2, 19, 30, 21, 30, "HIGH", 2.0),
+                RelativeSlotSpec(2, 19, 0, 22, 0, "HIGH", 2.5),
                 RelativeSlotSpec(3, 19, 30, 21, 30, "HIGH", 2.0),
-                RelativeSlotSpec(4, 19, 30, 21, 30, "MEDIUM", 2.0),
+                RelativeSlotSpec(4, 19, 0, 22, 0, "MEDIUM", 2.5),
                 RelativeSlotSpec(5, 19, 30, 21, 30, "MEDIUM", 2.0),
                 RelativeSlotSpec(6, 19, 30, 21, 30, "HIGH", 2.0),
             ),
@@ -504,32 +534,38 @@ def _build_cohort_specs() -> tuple[UserCohortSpec, ...]:
                     weekly_reschedule_used=0,
                     has_draft_proposal=True,
                     draft_proposal_type="REVISION_INSERT",
+                    proposal_delay_seconds=135,
+                    apply_delay_seconds=195,
                 ),
             ),
             milestones=(
-                MilestoneSpec(0, 1, "Tuần 1: Cụm ngữ pháp Thời gian & Điều kiện (〜うちに, 〜最中に, 〜わけにはいかない)", "Phân biệt sắc thái và viết 2 câu ví dụ mỗi mẫu.", "COMPLETED", "PROVEN", ("Dùng đúng 〜うちに và 〜間に", "Nắm cấu trúc 〜わけにはいかない (không thể vì lý do đạo đức/quy tắc)"), "Đạt 18/20 câu trắc nghiệm.", 150, "Ngữ pháp N3", 1),
-                MilestoneSpec(0, 2, "Tuần 2: Kanji Chủ đề Đời sống & Đọc hiểu Đoạn ngắn (Tanbun)", "Nhớ âm On/Kun của 60 Kanji và tìm ý chính đoạn văn 200 chữ.", "IN_PROGRESS", "UNVERIFIED", ("Đọc trôi chảy 60 chữ Hán trong ngữ cảnh", "Trả lời đúng 4/5 đoạn Tanbun"), "Hoàn thành 10 đoạn đọc ngắn.", 150, "Kanji & Đọc hiểu", 2),
+                MilestoneSpec(0, 1, "Tuần 1: Cụm ngữ pháp Thời gian & Điều kiện (〜うちに, 〜最中に, 〜わけにはいかない)", "Phân biệt sắc thái và viết 2 câu ví dụ mỗi mẫu.", "COMPLETED", "PROVEN", ("Dùng đúng 〜うちに và 〜間に", "Nắm cấu trúc 〜わけにはいかない (không thể vì lý do đạo đức/quy tắc)"), "Đạt 18/20 câu trắc nghiệm.", 205, "Ngữ pháp N3", 1),
+                MilestoneSpec(0, 2, "Tuần 2: Kanji Chủ đề Đời sống & Đọc hiểu Đoạn ngắn (Tanbun)", "Nhớ âm On/Kun của 60 Kanji và tìm ý chính đoạn văn 200 chữ.", "IN_PROGRESS", "UNVERIFIED", ("Đọc trôi chảy 60 chữ Hán trong ngữ cảnh", "Trả lời đúng 4/5 đoạn Tanbun"), "Hoàn thành 10 đoạn đọc ngắn.", 210, "Kanji & Đọc hiểu", 2),
             ),
             tasks=(
                 TaskSpec(0, 0, "Học 10 mẫu ngữ pháp chỉ thời điểm (〜うちに・〜最中に・〜ばかりに)", "Đọc sách Shinkanzen N3 bài 1-2 và đặt ví dụ.", 50, -5, 19, 43, "COMPLETED"),
+                TaskSpec(0, 0, "Luyện nghe hiểu Mondai 1 (Nắm ý chính) & Chép từ khóa", "Nghe 6 đoạn hội thoại công việc/trường học và ghi chú hành động cần làm tiếp theo.", 55, -5, 20, 50, "COMPLETED"),
                 TaskSpec(0, 0, "Phân biệt 〜わけにはいかない và 〜ないわけにはいかない", "Giải 20 câu điền từ vào chỗ trống có ngữ cảnh hội thoại.", 50, -4, 20, 5, "COMPLETED"),
                 TaskSpec(0, 0, "Ôn 30 Kanji nhóm Hành động & Giao thông", "Viết nháp âm Kun và ghép từ vựng hay thi N3.", 50, -3, 19, 51, "COMPLETED"),
+                TaskSpec(0, 1, "Đọc hiểu tổng hợp 3 đoạn văn trung bình (Chubun) chủ đề Đời sống", "Luyện kỹ thuật gạch chân liên từ nguyên nhân - kết quả và tóm tắt ý từng đoạn.", 60, -3, 20, 55, "COMPLETED"),
                 TaskSpec(0, 1, "Luyện 5 bài đọc hiểu ngắn (Tanbun) chủ đề Thư thông báo", "Xác định từ nối nghịch ý và câu hỏi 'Tại sao tác giả viết...'", 50, -2, 20, 14, "COMPLETED"),
                 TaskSpec(0, 1, "Tổng ôn 30 Kanji tiếp theo & Nghe hiểu Mondai 2", "Nghe các câu hỏi suy luận lý do từ hội thoại.", 50, -1, 19, 48, "COMPLETED"),
                 TaskSpec(0, 1, "Luyện 4 bài đọc hiểu trung bình (Chubun) bấm giờ", "Kiểm soát mỗi bài tối đa 10 phút.", 50, 1, 20, 0, "TODO"),
             ),
             sessions=(
                 SessionSpec(-5, 19, 45, 9, 50, 50, "COMPLETED", "STANDARD", False, "JUST_RIGHT", 3, 5, 0, None, "〜うちに mang nghĩa 'tranh thủ lúc trạng thái còn chưa đổi' nên vế sau thường là hành động có chủ đích.", 5),
-                SessionSpec(-4, 20, 7, 36, 50, 49, "COMPLETED", "STANDARD", False, "JUST_RIGHT", 3, 4, 1, None, "〜わけにはいかない là 'không thể làm dù muốn' (vì quy tắc/tình huống), khác với 〜はずがない (chắc chắn không có chuyện).", 4),
-                SessionSpec(-3, 19, 53, 21, 50, 50, "COMPLETED", "STANDARD", False, "JUST_RIGHT", 3, 5, 2, None, "Học Kanji theo cặp từ ghép 2 chữ (ví dụ 交通, 連絡) nhớ lâu gấp đôi học từng chữ rời.", 5),
-                SessionSpec(-2, 20, 16, 44, 50, 50, "COMPLETED", "STANDARD", False, "JUST_RIGHT", 4, 4, 3, None, "Trong bài đọc ngắn N3, đáp án thường nằm ngay sau từ nối しかし hoặc つまり.", 4),
-                SessionSpec(-1, 19, 50, 12, 50, 51, "COMPLETED", "STANDARD", False, "JUST_RIGHT", 3, 5, 4, None, "Mondai 2 hay bẫy bằng cách nhắc cả 4 đáp án trong băng nhưng bác bỏ 3 phương án đầu.", 5),
+                SessionSpec(-5, 20, 51, 18, 55, 56, "COMPLETED", "STANDARD", False, "JUST_RIGHT", 3, 5, 1, None, "Trong Mondai 1 cần nghe kỹ từ chuyển tiếp như まず (trước hết) và あとで (sau đó) để không chọn nhầm thứ tự việc.", 5),
+                SessionSpec(-4, 20, 7, 36, 50, 49, "COMPLETED", "STANDARD", False, "JUST_RIGHT", 3, 4, 2, None, "〜わけにはいかない là 'không thể làm dù muốn' (vì quy tắc/tình huống), khác với 〜はずがない (chắc chắn không có chuyện).", 4),
+                SessionSpec(-3, 19, 53, 21, 50, 50, "COMPLETED", "STANDARD", False, "JUST_RIGHT", 3, 5, 3, None, "Học Kanji theo cặp từ ghép 2 chữ (ví dụ 交通, 連絡) nhớ lâu gấp đôi học từng chữ rời.", 5),
+                SessionSpec(-3, 20, 56, 4, 60, 59, "COMPLETED", "STANDARD", False, "JUST_RIGHT", 4, 5, 4, None, "Khi đọc Chubun nên đọc câu hỏi trước để định vị đoạn chứa gạch chân, tiết kiệm được 2-3 phút mỗi bài.", 5),
+                SessionSpec(-2, 20, 16, 44, 50, 50, "COMPLETED", "STANDARD", False, "JUST_RIGHT", 4, 4, 5, None, "Trong bài đọc ngắn N3, đáp án thường nằm ngay sau từ nối しかし hoặc つまり.", 4),
+                SessionSpec(-1, 19, 50, 12, 50, 51, "COMPLETED", "STANDARD", False, "JUST_RIGHT", 3, 5, 6, None, "Mondai 2 hay bẫy bằng cách nhắc cả 4 đáp án trong băng nhưng bác bỏ 3 phương án đầu.", 5),
             ),
             has_weekly_review=True,
             review_strengths_note="duy trì tốc độ học đều ~50 phút/phiên vào buổi tối và có đề xuất ôn tập ngắt quãng 20 phút",
             review_bottlenecks="Phần đọc Chubun cần giữ kỷ luật thời gian 10 phút/bài để không hụt giờ cuối đề.",
             review_actions="Áp dụng bản nháp ôn tập ngữ pháp 20 phút trước khi chuyển sang bài đọc dài.",
-            concept_masteries=(("jlpt_n3_time_grammar", "0.6800", 2, "TAKEAWAY"),),
+            concept_masteries=(("jlpt_n3_time_grammar", "0.6800", 2, "PROVE_MODE"),),
         ),
         # U05 - Moderate 3-day Career Switcher IT #2: Web Frontend (FREE, MODE_A, 1280px)
         UserCohortSpec(
@@ -567,6 +603,8 @@ def _build_cohort_specs() -> tuple[UserCohortSpec, ...]:
                     start_day_offset=-5,
                     target_days_ahead=75,
                     weekly_reschedule_used=0,
+                    proposal_delay_seconds=270,
+                    apply_delay_seconds=390,
                 ),
             ),
             milestones=(
@@ -605,6 +643,8 @@ def _build_cohort_specs() -> tuple[UserCohortSpec, ...]:
                 RelativeSlotSpec(2, 20, 0, 21, 30, "MEDIUM", 1.5),
                 RelativeSlotSpec(3, 20, 0, 21, 30, "HIGH", 1.5),
                 RelativeSlotSpec(4, 20, 0, 21, 30, "HIGH", 1.5),
+                RelativeSlotSpec(5, 19, 30, 21, 30, "HIGH", 2.0),
+                RelativeSlotSpec(6, 9, 0, 11, 0, "HIGH", 2.0),
                 RelativeSlotSpec(6, 20, 0, 21, 30, "MEDIUM", 1.5),
             ),
             signup_day_offset=-5,
@@ -623,14 +663,18 @@ def _build_cohort_specs() -> tuple[UserCohortSpec, ...]:
                     start_day_offset=-5,
                     target_days_ahead=35,
                     weekly_reschedule_used=0,
+                    proposal_delay_seconds=215,
+                    apply_delay_seconds=315,
                 ),
             ),
             milestones=(
-                MilestoneSpec(0, 1, "Phần 1: XLOOKUP, SUMIFS & Làm sạch dữ liệu bằng Power Query", "Ghép nhiều file CSV bán hàng tự động không cần copy tay.", "IN_PROGRESS", "UNVERIFIED", ("Thay thế VLOOKUP bằng XLOOKUP xử lý lỗi gọn", "Biết Unpivot cột tháng trong Power Query"), "Tạo được bảng tổng hợp sạch từ 3 file mẫu.", 205, "Xử lý dữ liệu", 1),
+                MilestoneSpec(0, 1, "Phần 1: XLOOKUP, SUMIFS & Làm sạch dữ liệu bằng Power Query", "Ghép nhiều file CSV bán hàng tự động không cần copy tay.", "IN_PROGRESS", "UNVERIFIED", ("Thay thế VLOOKUP bằng XLOOKUP xử lý lỗi gọn", "Biết Unpivot cột tháng trong Power Query"), "Tạo được bảng tổng hợp sạch từ 3 file mẫu.", 305, "Xử lý dữ liệu", 1),
             ),
             tasks=(
                 TaskSpec(0, 0, "Thay thế VLOOKUP bằng XLOOKUP & Xử lý lỗi #N/A", "Thực hành dò tìm 2 chiều và trả về giá trị mặc định.", 25, -4, 20, 14, "COMPLETED"),
                 TaskSpec(0, 0, "Tổng hợp doanh số đa điều kiện với SUMIFS & PivotTable", "Tạo Slicer lọc theo khu vực và nhóm khách hàng.", 45, -3, 20, 19, "COMPLETED"),
+                TaskSpec(0, 0, "Ghép dữ liệu bán hàng từ nhiều file CSV bằng Power Query Folder", "Tự động nối 6 file báo cáo chi nhánh theo cùng cấu trúc cột.", 50, -2, 20, 5, "COMPLETED"),
+                TaskSpec(0, 0, "Xây dựng mô hình dữ liệu Star Schema (Fact/Dimension) trong Power BI", "Thiết lập quan hệ 1-nhiều giữa bảng Doanh số và bảng Khách hàng/Thời gian.", 50, -1, 9, 30, "COMPLETED"),
                 TaskSpec(0, 0, "Làm sạch dữ liệu thô bằng Power Query (Split & Unpivot)", "Chuyển bảng báo cáo ngang theo 12 tháng về dạng chuẩn dọc.", 45, -1, 20, 23, "COMPLETED"),
                 TaskSpec(0, 0, "Viết công thức DAX CALCULATE & SAMEPERIODLASTYEAR", "So sánh doanh thu tháng này với cùng kỳ năm ngoái.", 45, 0, 9, 15, "TODO"),
                 TaskSpec(0, 0, "Thiết kế Dashboard KPI 1 trang trên Power BI Desktop", "Sắp xếp card KPI, biểu đồ cột và bộ lọc ngày.", 45, 2, 20, 10, "TODO"),
@@ -638,7 +682,9 @@ def _build_cohort_specs() -> tuple[UserCohortSpec, ...]:
             sessions=(
                 SessionSpec(-4, 20, 16, 11, 25, 25, "COMPLETED", "STANDARD", False, "JUST_RIGHT", 2, 5, 0, None, "XLOOKUP không bị gãy công thức khi chèn thêm cột giữa bảng và hỗ trợ tìm ngược từ dưới lên.", 5),
                 SessionSpec(-3, 20, 21, 38, 45, 45, "COMPLETED", "STANDARD", False, "JUST_RIGHT", 3, 4, 1, None, "Đưa vùng dữ liệu vào Excel Table (Ctrl+T) trước khi tạo PivotTable giúp tự động mở rộng khi thêm dòng mới.", 4),
-                SessionSpec(-1, 20, 25, 49, 45, 44, "COMPLETED", "STANDARD", False, "JUST_RIGHT", 3, 5, 2, None, "Unpivot Columns trong Power Query biến bảng báo cáo 12 cột tháng thành 2 cột Tháng và Giá trị rất dễ vẽ biểu đồ.", 5),
+                SessionSpec(-2, 20, 6, 52, 50, 49, "COMPLETED", "STANDARD", False, "JUST_RIGHT", 3, 5, 2, None, "Kết nối Folder trong Power Query chỉ cần thả file CSV tháng mới vào thư mục rồi bấm Refresh là tự động cập nhật.", 5),
+                SessionSpec(-1, 9, 32, 15, 50, 51, "COMPLETED", "STANDARD", False, "JUST_RIGHT", 3, 5, 3, None, "Tách bảng DimDate riêng và đánh dấu Mark as Date Table giúp các hàm Time Intelligence hoạt động chính xác.", 5),
+                SessionSpec(-1, 20, 25, 49, 45, 44, "COMPLETED", "STANDARD", False, "JUST_RIGHT", 3, 5, 4, None, "Unpivot Columns trong Power Query biến bảng báo cáo 12 cột tháng thành 2 cột Tháng và Giá trị rất dễ vẽ biểu đồ.", 5),
             ),
         ),
         # U07 - Moderate 3-day Non-IT: Digital Marketing & Ads (FREE, MODE_A, 768px)
@@ -677,6 +723,8 @@ def _build_cohort_specs() -> tuple[UserCohortSpec, ...]:
                     start_day_offset=-4,
                     target_days_ahead=35,
                     weekly_reschedule_used=0,
+                    proposal_delay_seconds=350,
+                    apply_delay_seconds=510,
                 ),
             ),
             milestones=(
@@ -731,6 +779,8 @@ def _build_cohort_specs() -> tuple[UserCohortSpec, ...]:
                     start_day_offset=-3,
                     target_days_ahead=38,
                     weekly_reschedule_used=0,
+                    proposal_delay_seconds=185,
+                    apply_delay_seconds=270,
                 ),
             ),
             milestones=(
@@ -782,6 +832,8 @@ def _build_cohort_specs() -> tuple[UserCohortSpec, ...]:
                     start_day_offset=-3,
                     target_days_ahead=30,
                     weekly_reschedule_used=0,
+                    proposal_delay_seconds=470,
+                    apply_delay_seconds=690,
                 ),
             ),
             milestones=(
@@ -817,7 +869,7 @@ def _build_cohort_specs() -> tuple[UserCohortSpec, ...]:
             ),
             signup_day_offset=-1,
             signup_hour=19,
-            signup_minute=48,
+            signup_minute=44,
             signup_second=31,
             roadmaps=(
                 RoadmapSpec(
@@ -833,6 +885,8 @@ def _build_cohort_specs() -> tuple[UserCohortSpec, ...]:
                     weekly_reschedule_used=0,
                     has_draft_proposal=True,
                     draft_proposal_type="AI_RECOVERY",
+                    proposal_delay_seconds=600,
+                    apply_delay_seconds=885,
                 ),
             ),
             milestones=(
@@ -1143,15 +1197,15 @@ def _select_change_log_task(
     """Pick the specific task shifted by a pause/replan change log."""
     rm_tasks = [tr for tr in bundle.task_rows if tr["roadmap_id"] == roadmap_id]
     if spec.code == "U01":
-        return rm_tasks[-1]  # Docker task #9 shifted to +2
+        return next((tr for tr in rm_tasks if "Healthcheck" in tr["title"]), rm_tasks[-1])
     if spec.code == "U02":
-        return rm_tasks[5]  # Listening task #5 on -1
+        return next((tr for tr in rm_tasks if "Listening" in tr["title"]), rm_tasks[-2])
     if spec.code == "U03":
-        return rm_tasks[4]  # TK 243 task #4 on -1 (after pause -2)
+        return next((tr for tr in rm_tasks if "TK 243" in tr["title"]), rm_tasks[-2])
     if spec.code == "U05":
-        return rm_tasks[2]  # CSS Grid task #2 on -2 (after pause -3)
+        return next((tr for tr in rm_tasks if "CSS Grid" in tr["title"]), rm_tasks[2])
     if spec.code == "U07":
-        return rm_tasks[2]  # Hook task #2 shifted from -2 to -1
+        return next((tr for tr in rm_tasks if "Hook" in tr["title"]), rm_tasks[2])
     return rm_tasks[-1] if trigger_type == "DOMINO_SHIFT" else rm_tasks[0]
 
 
@@ -1317,7 +1371,7 @@ def build_user_bundle(
             sched_id = uuid4()
             sched_ids.append(sched_id)
             rm_tasks = [t for t in spec.tasks if t.roadmap_idx == r_idx]
-            activated_at = rm_created + timedelta(minutes=6)
+            activated_at = rm_created + timedelta(seconds=rm.apply_delay_seconds)
             bundle.official_schedule_rows.append(
                 {
                     "id": sched_id,
@@ -1375,7 +1429,11 @@ def build_user_bundle(
         task_id = uuid4()
         rm_id = roadmap_ids[t.roadmap_idx]
         task_sched_id = sched_ids[t.roadmap_idx]
-        task_created = sched_activated_by_rm.get(rm_id, bundle.roadmap_rows[t.roadmap_idx]["created_at"] + timedelta(minutes=6))
+        task_created = sched_activated_by_rm.get(
+            rm_id,
+            bundle.roadmap_rows[t.roadmap_idx]["created_at"]
+            + timedelta(seconds=spec.roadmaps[t.roadmap_idx].apply_delay_seconds),
+        )
         start_dt = _ict_dt(base_date_ict, t.day_offset, t.hour, t.minute, 0)
         if t.day_offset <= 0 and t.status == "COMPLETED":
             start_dt = _clamp_past_dt(start_dt, now_utc, fallback_minutes_ago=t.estimated_minutes + 15)
@@ -1620,8 +1678,8 @@ def build_user_bundle(
             },
         }
         if rm.has_official_schedule:
-            prop_created = rm_created + timedelta(minutes=4)
-            prop_applied = rm_created + timedelta(minutes=6)
+            prop_created = rm_created + timedelta(seconds=rm.proposal_delay_seconds)
+            prop_applied = rm_created + timedelta(seconds=rm.apply_delay_seconds)
             bundle.proposal_rows.append(
                 {
                     "id": uuid4(),
@@ -2133,6 +2191,11 @@ def validate_cohort_integrity(
             assert (rel.end_hour, rel.end_minute) > (rel.start_hour, rel.start_minute)
             assert rel.energy in ("LOW", "MEDIUM", "HIGH")
 
+        for rm in spec.roadmaps:
+            assert 0 < rm.proposal_delay_seconds < rm.apply_delay_seconds, (
+                f"{spec.code}: invalid proposal/apply delays ({rm.proposal_delay_seconds}, {rm.apply_delay_seconds})"
+            )
+
         for t in spec.tasks:
             assert 15 <= t.estimated_minutes <= 240, f"Task duration out of bounds on {spec.code}"
             assert t.estimated_minutes % 5 == 0, f"Task estimated_minutes not multiple of 5 on {spec.code}"
@@ -2300,6 +2363,29 @@ def validate_cohort_integrity(
         for br in b.block_rows:
             _assert_inside_availability(f"block {br['id']}", br["block_date"], br["start_time"], br["end_time"])
 
+        # Assert zero overlapping schedule_blocks for the same user
+        sorted_blocks = sorted(b.block_rows, key=lambda r: (r["start_time"], r["end_time"]))
+        for prev_b, curr_b in zip(sorted_blocks, sorted_blocks[1:], strict=False):
+            assert prev_b["end_time"] <= curr_b["start_time"], (
+                f"{code}: overlapping schedule_blocks {prev_b['start_time']}..{prev_b['end_time']} "
+                f"and {curr_b['start_time']}..{curr_b['end_time']}"
+            )
+
+        # Assert KPI-1 timestamp ordering: signup < goal.created_at < proposal.created_at <= applied_at == activated_at
+        goal_by_id = {g["id"]: g for g in b.goal_rows}
+        rm_by_id = {r["id"]: r for r in b.roadmap_rows}
+        os_by_rm_id = {os_r["roadmap_id"]: os_r for os_r in b.official_schedule_rows}
+        for sp in b.proposal_rows:
+            if sp["status"] == "APPLIED":
+                g_row = goal_by_id[rm_by_id[sp["roadmap_id"]]["goal_id"]]
+                os_row = os_by_rm_id[sp["roadmap_id"]]
+                assert g_row["created_at"] < sp["created_at"] < sp["applied_at"], (
+                    f"{code}: invalid KPI-1 ordering goal={g_row['created_at']} prop={sp['created_at']} apply={sp['applied_at']}"
+                )
+                assert os_row["activated_at"] == sp["applied_at"], (
+                    f"{code}: official_schedule.activated_at != proposal.applied_at"
+                )
+
         # H-03: Proposal payload keys + U04 REVISION_INSERT + U10 AI_RECOVERY
         existing_block_intervals = [(br["start_time"], br["end_time"]) for br in b.block_rows]
         for sp in b.proposal_rows:
@@ -2362,6 +2448,9 @@ def validate_cohort_integrity(
             sessions_by_task[tr["id"]].append(sr)
             assert sr["planned_minutes"] == tr["estimated_minutes"], (
                 f"{code}: session planned_minutes={sr['planned_minutes']} != task estimated_minutes={tr['estimated_minutes']}"
+            )
+            assert sr["started_at"] > tr["created_at"], (
+                f"{code}: session.started_at ({sr['started_at']}) <= task.created_at ({tr['created_at']})"
             )
             if sr["status"] == "CANCELLED":
                 assert st["status_after_session"] != "COMPLETED", f"{code}: CANCELLED session marked COMPLETED"
@@ -2478,7 +2567,7 @@ def validate_cohort_integrity(
 def _format_cohort_summary_table(bundles: list[BuiltUserBundle], *, base_date_ict: date) -> str:
     """Build a crisp per-user metrics summary table matching ExecutionDashboardAdapter formulas."""
     header = (
-        f"{'User':<4} | {'Email':<26} | {'Mode':<6} | {'ActDays':>7} | {'CurStrk':>7} | "
+        f"{'User':<4} | {'Email':<26} | {'Mode':<6} | {'ApplyMin':>8} | {'ActDays':>7} | {'CurStrk':>7} | "
         f"{'BestStrk':>8} | {'Sess(V/T)':>9} | {'ValidMin':>8} | {'Overdue':>7} | {'DraftType':<15}"
     )
     sep = "-" * len(header)
@@ -2501,9 +2590,20 @@ def _format_cohort_summary_table(bundles: list[BuiltUserBundle], *, base_date_ic
         valid_mins = sum(int(sr["actual_minutes"]) for sr in valid_s)
         drafts = [sp["proposal_type"] for sp in b.proposal_rows if sp["status"] == "DRAFT"]
         draft_label = ",".join(drafts) if drafts else "-"
+        first_rm_id = b.roadmap_rows[0]["id"]
+        first_goal_at = b.goal_rows[0]["created_at"]
+        first_applied = next(
+            (sp["applied_at"] for sp in b.proposal_rows if sp["roadmap_id"] == first_rm_id and sp["status"] == "APPLIED"),
+            None,
+        )
+        apply_min_str = (
+            f"{(first_applied - first_goal_at).total_seconds() / 60.0:.2f}"
+            if first_applied is not None
+            else "-"
+        )
         lines.append(
             f"{b.spec.code:<4} | {b.user_row['email']:<26} | {b.availability_row['mode']:<6} | "
-            f"{len(study_dates):>7} | {cur_streak:>7} | {best_streak:>8} | "
+            f"{apply_min_str:>8} | {len(study_dates):>7} | {cur_streak:>7} | {best_streak:>8} | "
             f"{f'{len(valid_s)}/{len(b.session_rows)}':>9} | {valid_mins:>8} | "
             f"{overdue_cnt:>7} | {draft_label:<15}"
         )
@@ -3082,6 +3182,16 @@ async def run_seed(
         print("Protected identifiers excluded:", ", ".join(PROTECTED_IDENTIFIERS))
         print("\nPer-user UAT cohort summary:")
         print(_format_cohort_summary_table(bundles, base_date_ict=effective_anchor))
+        print("\nWeekly AI reviews (quantitative_summary):")
+        for b in bundles:
+            for rv in b.ai_review_rows:
+                qs = rv["quantitative_summary"]
+                print(
+                    f"  {b.spec.code}: period={rv['period_start']}..{rv['period_end']} | "
+                    f"sess={qs['completed_sessions_count']} | mins={qs['completed_minutes']}/{qs['planned_minutes']} | "
+                    f"tasks={qs['completed_tasks_count']}/{qs['planned_tasks_count']} (overdue={qs['overdue_tasks_count']}) | "
+                    f"adherence={qs['adherence_rate_pct']:.1f}% | peak={qs['peak_hours']}"
+                )
         print("\nTable row counts:")
         for table, cnt in sorted(preview_counts.items()):
             print(f"  {table:<28} {cnt}")
