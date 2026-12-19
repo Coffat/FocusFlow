@@ -10,7 +10,7 @@ import { Router, RouterLink, ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { parseHttpErrorMessage } from '../../../core/utils/error-parser.util';
-import { AuthService } from '../../../core/services/auth.service';
+import { AuthService, resolveDefaultHomeRoute } from '../../../core/services/auth.service';
 import { AppToastService } from '../../../core/services/app-toast.service';
 import { LoginResponse, MessageResponse } from '../../../models/auth.interface';
 import {
@@ -111,13 +111,13 @@ export class OtpValidationComponent implements OnInit {
       })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (_response: LoginResponse) => {
+        next: (response: LoginResponse) => {
           this.isLoading.set(false);
           this.successMessage.set('Xác thực OTP thành công! Đang chuyển hướng vào hệ thống...');
           this.appToast.success('Xác thực thành công', 'Tài khoản của bạn đã sẵn sàng.');
           sessionStorage.removeItem('pending_register_email');
           setTimeout(() => {
-            this.router.navigate(['/dashboard']);
+            this.router.navigate([resolveDefaultHomeRoute(response.user?.role)]);
           }, 350);
         },
         error: (err: HttpErrorResponse) => {

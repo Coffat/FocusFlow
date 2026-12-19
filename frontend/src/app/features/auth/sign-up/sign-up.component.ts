@@ -4,7 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { parseHttpErrorMessage } from '../../../core/utils/error-parser.util';
-import { AuthService } from '../../../core/services/auth.service';
+import { AuthService, resolveDefaultHomeRoute } from '../../../core/services/auth.service';
 import { AuthConfigService } from '../../../core/services/auth-config.service';
 import { AppToastService } from '../../../core/services/app-toast.service';
 import { GoogleSsoService } from '../../../core/services/google-sso.service';
@@ -163,10 +163,10 @@ export class SignUpComponent implements OnInit {
     this.authService.signInWithGoogle(request)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (_response: LoginResponse) => {
+        next: (response: LoginResponse) => {
           this.isLoading.set(false);
           this.appToast.success('Đăng nhập thành công', 'Chào mừng bạn đến với FocusFlow.');
-          this.router.navigate(['/dashboard']);
+          void this.router.navigate([resolveDefaultHomeRoute(response.user?.role)]);
         },
         error: (err: HttpErrorResponse) => {
           this.isLoading.set(false);

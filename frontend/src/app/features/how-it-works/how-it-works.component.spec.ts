@@ -4,7 +4,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { HowItWorksComponent } from './how-it-works.component';
-import { AuthService } from '../../core/services/auth.service';
+import { AuthService, DefaultHomeRoute } from '../../core/services/auth.service';
 import { AmbientAudioService } from '../workspace/data/ambient-audio.service';
 
 describe('HowItWorksComponent', () => {
@@ -16,6 +16,7 @@ describe('HowItWorksComponent', () => {
   const mockIsAuthenticated = signal<boolean>(false);
   const mockAuthService = {
     isAuthenticated: mockIsAuthenticated,
+    defaultHomeRoute: signal<DefaultHomeRoute>('/dashboard'),
   };
 
   beforeEach(async () => {
