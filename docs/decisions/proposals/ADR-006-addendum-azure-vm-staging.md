@@ -1,6 +1,8 @@
 # Đề xuất addendum ADR-006 — Azure VM staging
 
-Trạng thái: **Đề xuất, chưa ghi đè ADR-006 gốc**, chưa có VM được nghiệm thu trong đợt này. Phạm vi chỉ staging đồ án; không chốt hạ tầng production lâu dài.
+Trạng thái: **Đã hợp nhất vào ADR-006 v3.0/v3.1 (18/12/2026)**; giữ lại làm lịch sử. Staging đã được nghiệm thu đợt 1 ngày 13/12/2026 (xem runbook).
+
+Nội dung gốc của đề xuất: chưa ghi đè ADR-006 gốc, chưa có VM được nghiệm thu trong đợt này. Phạm vi chỉ staging đồ án; không chốt hạ tầng production lâu dài.
 
 ADR-006 gốc mô tả Cloud PaaS UAT và 6 container. Code hiện dùng 4 container thường trực: postgres/pgvector, redis, backend (gộp API, worker, scheduler bằng Supervisord), frontend; migrate là job một lần. Chọn mô tả theo compose hiện hữu để triển khai; đề xuất cập nhật ADR ở lần review, không âm thầm coi worker/scheduler là service riêng.
 

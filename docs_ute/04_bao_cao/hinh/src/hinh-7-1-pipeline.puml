@@ -1,0 +1,36 @@
+@startuml
+!include _style.iuml
+start
+:Push lên main hoặc mở Pull Request;
+note right
+  Workflow Quality (.github/workflows/quality.yml)
+end note
+fork
+  :secrets\ngitleaks quét toàn bộ lịch sử Git;
+fork again
+  :dependencies\npip-audit, pnpm audit (≥ high);
+fork again
+  :duplication\njscpd (tham chiếu ≤ 3%);
+fork again
+  :backend\nmigration trên PostgreSQL CI;\nruff, mypy --strict, import-linter;\npytest + coverage ≥ 95% module lõi;
+fork again
+  :frontend\nkiểm tra hợp đồng OpenAPI;\nESLint, Vitest, build production;
+fork again
+  :e2e\nDocker Compose + stub LLM;\nPlaywright;
+fork again
+  :build-images\nbuild image backend, frontend;\nTrivy chặn CRITICAL/HIGH;
+end fork
+if (Tất cả job đạt\nvà là push lên main?) then (có)
+  :publish-images\nđẩy đúng image đã quét lên GHCR\n(tag sha-<12 ký tự>);
+  :Workflow Deploy staging\n(chạy khi Quality thành công);
+  :SSH vào máy ảo Azure;\ndeploy.sh: pull image, migrate,\nthay container, kiểm /api/health;
+  if (Health check đạt?) then (có)
+    :Ghi .current_tag;
+  else (không)
+    :deploy.sh tự khôi phục image tag trước\n(rollback.sh dùng khi quay lui thủ công);
+  endif
+else (không)
+  :Dừng, không phát hành;
+endif
+stop
+@enduml
