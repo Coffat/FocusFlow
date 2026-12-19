@@ -650,7 +650,6 @@ describe('SettingsPageComponent', () => {
       component.billingConfig.set({
         release_mode: 'FREE_BETA',
         checkout_enabled: false,
-        mock_confirm_enabled: false,
         provider: 'none',
         status_message: 'Đang ở chế độ Free Beta.',
         plans: [],
@@ -672,7 +671,6 @@ describe('SettingsPageComponent', () => {
       component.billingConfig.set({
         release_mode: 'PAID_ENABLED',
         checkout_enabled: true,
-        mock_confirm_enabled: false,
         provider: 'PAYOS',
         status_message: 'Mở bán Premium',
         plans: [],
@@ -728,7 +726,6 @@ describe('SettingsPageComponent', () => {
       component.billingConfig.set({
         release_mode: 'FREE_BETA',
         checkout_enabled: false,
-        mock_confirm_enabled: false,
         provider: 'none',
         status_message: 'Đang ở chế độ Free Beta.',
         plans: [],
@@ -742,7 +739,6 @@ describe('SettingsPageComponent', () => {
       component.billingConfig.set({
         release_mode: 'PAID_ENABLED',
         checkout_enabled: true,
-        mock_confirm_enabled: false,
         provider: 'PAYOS',
         status_message: 'Mở bán Premium',
         plans: [],

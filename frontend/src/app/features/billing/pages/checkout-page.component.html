@@ -624,16 +624,6 @@
               } @else {
                 <!-- PENDING STATE -->
                 <div #pendingPanelRef data-testid="checkout-pending-panel" class="space-y-4">
-                  @if (tx.is_mock_provider) {
-                    <div
-                      data-testid="checkout-mock-badge"
-                      class="p-3 rounded-xl border border-[var(--warning)] bg-[var(--warning-soft)] text-xs flex items-center justify-between gap-2"
-                    >
-                      <span class="font-semibold text-[var(--on-surface)]">Chế độ Mock Dev</span>
-                      <p-tag value="LOCAL MOCK" severity="warn" />
-                    </div>
-                  }
-
                   @if (tx.reused_pending) {
                     <div class="p-3 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-xs text-[var(--on-surface-variant)] flex items-center gap-2">
                       <lucide-icon name="info" [size]="14" class="text-[var(--primary)] shrink-0" aria-hidden="true"></lucide-icon>

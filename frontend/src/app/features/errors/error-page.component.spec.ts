@@ -4,18 +4,21 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { of } from 'rxjs';
 import { vi } from 'vitest';
-import { AuthService } from '../../core/services/auth.service';
+import { AuthService, DefaultHomeRoute } from '../../core/services/auth.service';
 import { ErrorPageComponent } from './error-page.component';
 
 interface SetupOptions {
   errorCode?: number;
   authenticated?: boolean;
+  isAdmin?: boolean;
   queryParams?: Record<string, string>;
   historyState?: Record<string, unknown>;
 }
 
 describe('ErrorPageComponent', () => {
   const isAuthenticatedSignal = signal<boolean>(false);
+  const isAdminSignal = signal<boolean>(false);
+  const defaultHomeRouteSignal = signal<DefaultHomeRoute>('/dashboard');
 
   async function setup(options: SetupOptions = {}): Promise<{
     fixture: ComponentFixture<ErrorPageComponent>;
@@ -24,6 +27,8 @@ describe('ErrorPageComponent', () => {
     router: Router;
   }> {
     isAuthenticatedSignal.set(options.authenticated ?? false);
+    isAdminSignal.set(options.isAdmin ?? false);
+    defaultHomeRouteSignal.set(options.isAdmin ? '/admin' : '/dashboard');
 
     window.history.replaceState(options.historyState ?? {}, '', '/');
 
@@ -51,6 +56,8 @@ describe('ErrorPageComponent', () => {
           provide: AuthService,
           useValue: {
             isAuthenticated: isAuthenticatedSignal.asReadonly(),
+            isAdmin: isAdminSignal.asReadonly(),
+            defaultHomeRoute: defaultHomeRouteSignal.asReadonly(),
           },
         },
         {
@@ -117,6 +124,19 @@ describe('ErrorPageComponent', () => {
     expect(quickNav?.textContent).toContain('Roadmap Hub');
     expect(quickNav?.textContent).toContain('Thời khóa biểu');
     expect(quickNav?.textContent).toContain('Hàng đợi Task');
+  });
+
+  it('should render Admin Portal primary CTA on 404 when authenticated as ADMIN', async () => {
+    const { fixture } = await setup({
+      errorCode: 404,
+      authenticated: true,
+      isAdmin: true,
+    });
+
+    const el = fixture.nativeElement as HTMLElement;
+    const primaryCta = el.querySelector<HTMLAnchorElement>('[data-testid="error-primary-cta"]');
+    expect(primaryCta?.textContent).toContain('Về Admin Portal');
+    expect(primaryCta?.getAttribute('href')).toBe('/admin');
   });
 
   it('should render 403 permission error with switch-account link and back action', async () => {

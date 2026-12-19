@@ -2,7 +2,7 @@ import { ComponentFixture, DeferBlockBehavior, DeferBlockState, TestBed } from '
 import { provideRouter, Router } from '@angular/router';
 import { signal } from '@angular/core';
 import { FeaturesComponent } from './features.component';
-import { AuthService } from '../../core/services/auth.service';
+import { AuthService, DefaultHomeRoute } from '../../core/services/auth.service';
 
 describe('FeaturesComponent', () => {
   let component: FeaturesComponent;
@@ -10,11 +10,13 @@ describe('FeaturesComponent', () => {
   let router: Router;
   let authServiceMock: {
     isAuthenticated: ReturnType<typeof signal<boolean>>;
+    defaultHomeRoute: ReturnType<typeof signal<DefaultHomeRoute>>;
   };
 
   beforeEach(async () => {
     authServiceMock = {
       isAuthenticated: signal<boolean>(false),
+      defaultHomeRoute: signal<DefaultHomeRoute>('/dashboard'),
     };
 
     await TestBed.configureTestingModule({

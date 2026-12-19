@@ -251,9 +251,9 @@ export class FaqComponent {
 
   startFreeJourney(): void {
     if (this.authService.isAuthenticated()) {
-      this.router.navigate(['/dashboard']);
+      void this.router.navigate([this.authService.defaultHomeRoute()]);
     } else {
-      this.router.navigate(['/sign-up']);
+      void this.router.navigate(['/sign-up']);
     }
   }
 }
