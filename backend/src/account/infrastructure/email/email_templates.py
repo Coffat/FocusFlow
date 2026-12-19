@@ -216,17 +216,25 @@ def render_otp_email(
     max_attempts: int = 3,
     frontend_url: str = DEFAULT_FRONTEND_URL,
 ) -> RenderedEmail:
-    """Render OTP verification email for account registration or password reset."""
-    is_register = purpose == "register"
-    subject = (
-        "FocusFlow — Mã xác thực đăng ký tài khoản"
-        if is_register
-        else "FocusFlow — Mã xác thực đặt lại mật khẩu"
-    )
-    heading = "Xác thực đăng ký tài khoản" if is_register else "Xác thực đặt lại mật khẩu"
-    badge_label = "XÁC THỰC TÀI KHOẢN" if is_register else "BẢO MẬT TÀI KHOẢN"
-    badge_tone: BadgeTone = "brand" if is_register else "security"
-    purpose_label = "đăng ký tài khoản học tập" if is_register else "đặt lại mật khẩu tài khoản"
+    """Render OTP verification email for account registration, password reset, or deletion."""
+    if purpose == "register":
+        subject = "FocusFlow — Mã xác thực đăng ký tài khoản"
+        heading = "Xác thực đăng ký tài khoản"
+        badge_label = "XÁC THỰC TÀI KHOẢN"
+        badge_tone: BadgeTone = "brand"
+        purpose_label = "đăng ký tài khoản học tập"
+    elif purpose == "delete_account":
+        subject = "FocusFlow — Mã xác thực xóa tài khoản"
+        heading = "Xác thực xóa tài khoản"
+        badge_label = "BẢO MẬT TÀI KHOẢN"
+        badge_tone = "security"
+        purpose_label = "xác nhận xóa vĩnh viễn tài khoản"
+    else:
+        subject = "FocusFlow — Mã xác thực đặt lại mật khẩu"
+        heading = "Xác thực đặt lại mật khẩu"
+        badge_label = "BẢO MẬT TÀI KHOẢN"
+        badge_tone = "security"
+        purpose_label = "đặt lại mật khẩu tài khoản"
     effective_ttl = max(1, int(ttl_minutes))
     effective_attempts = max(1, int(max_attempts))
 

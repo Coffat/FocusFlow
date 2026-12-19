@@ -8,6 +8,7 @@ from src.account.infrastructure.orm.learner_memory_orm import (
     LearnerMemoryItemORM,
 )
 from src.account.infrastructure.orm.notification_orm import NotificationORM
+from src.account.infrastructure.orm.user_consent_orm import UserConsentORM
 from src.account.infrastructure.orm.user_orm import (
     AiQuotaModel,
     AIQuotaORM,
@@ -39,6 +40,7 @@ __all__ = [
     "LearnerMemoryItemORM",
     "NotificationORM",
     "PaymentTransactionORM",
+    "UserConsentORM",
     "UserModel",
     "UserORM",
     "WebCalTokenORM",

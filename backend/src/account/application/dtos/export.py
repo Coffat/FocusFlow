@@ -117,12 +117,35 @@ class ExportTaskItemDTO(BaseModel):
     created_at: datetime
 
 
-class AccountDataExportDTO(BaseModel):
-    """GDPR Article 20 portable JSON export payload for the authenticated learner (FE-MOCK-03)."""
+class ExportPrivacySettingsDTO(BaseModel):
+    """Current PDPL privacy preferences and age verification flags."""
 
-    schema_version: str = "1.0"
+    learner_memory_enabled: bool = True
+    analytics_consent_enabled: bool = False
+    processing_restricted: bool = False
+    age_verified_16_plus: bool = False
+    privacy_policy_version: str | None = None
+
+
+class ExportConsentRecordDTO(BaseModel):
+    """Append-only PDPL consent history entry."""
+
+    id: UUID
+    purpose: str
+    granted: bool
+    policy_version: str
+    source: str
+    created_at: datetime
+
+
+class AccountDataExportDTO(BaseModel):
+    """GDPR Article 20 / PDPL portable JSON export payload for the authenticated learner."""
+
+    schema_version: str = "1.1"
     exported_at: datetime
     user: ExportUserDTO
+    privacy_settings: ExportPrivacySettingsDTO | None = None
+    consent_history: list[ExportConsentRecordDTO] = Field(default_factory=list)
     learner_profile: ExportLearnerProfileDTO | None = None
     learner_memory: list[ExportLearnerMemoryItemDTO] = Field(default_factory=list)
     availability: ExportAvailabilityDTO | None = None

@@ -107,6 +107,24 @@ class UserRepositoryPort(Protocol):
         *,
         anonymized_email: str,
         password_hash: str,
+        deleted_at: datetime | None = None,
     ) -> None:
-        """Anonymize PII, lock the account and delete personal learner data (GDPR)."""
+        """Anonymize PII, lock the account and delete personal learner data (GDPR/PDPL)."""
+        ...
+
+    async def update_privacy_settings(
+        self,
+        user_id: UUID,
+        *,
+        learner_memory_enabled: bool | None = None,
+        analytics_consent_enabled: bool | None = None,
+        processing_restricted: bool | None = None,
+        age_verified_16_plus: bool | None = None,
+        privacy_policy_version: str | None = None,
+    ) -> Any | None:
+        """Update PDPL privacy flags on the user row."""
+        ...
+
+    async def get_encrypted_oauth_tokens(self, user_id: UUID) -> list[str]:
+        """Return encrypted Google OAuth refresh tokens for a user before deletion."""
         ...
