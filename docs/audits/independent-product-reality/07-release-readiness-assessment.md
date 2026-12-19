@@ -20,6 +20,8 @@
 | **GDPR Account Deletion** | **FEATURE GATED** | UI đã khóa trung thực; backend chưa triển khai `DELETE /api/v1/account`. |
 | **Admin Portal** | **PRODUCTION READY (MVP baseline)** | `adminGuard` FE + `403` BE verified live. |
 
+> **Cập nhật 2026-12-19:** Backend đã triển khai `POST /api/v1/account/delete` (`DeleteAccountUseCase`, `FR-PROFILE-002`: xác nhận mật khẩu, chặn admin tự xóa, chặn giao dịch chờ, ẩn danh hóa PII, phát `AccountDeletedEvent`, thu hồi token). Xem khung pháp lý Việt Nam (Luật 91/2025/QH15, Nghị định 356/2025/NĐ-CP) tại [docs/compliance/README.md](../../compliance/README.md).
+
 ---
 
 ## 2. Multi-Dimensional Quality Assessment

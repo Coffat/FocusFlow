@@ -82,6 +82,8 @@
 | **P1B `TASK-14`** | `BE-API-03` (Knowledge Upload) | RESOLVED | **PARTIALLY VERIFIED** | Endpoint tồn tại nhưng thiếu magic-byte check (`AUD-HIGH-06`), DNS rebinding SSRF (`AUD-CRIT-03`), và 2 GET endpoint chưa nối FE (`AUD-LOW-05`). |
 | **P1B `TASK-15`** | `FE-SYNC-02` | RESOLVED | **INDEPENDENTLY VERIFIED** | Playwright `p2a-data-consistency` 10/10 PASS. |
 | **P1B `TASK-16`** | `FE-MOCK-04` (Delete Account) | RESOLVED (Gated) | **INDEPENDENTLY VERIFIED (GATED)** | Đã vô hiệu hóa trung thực trên UI; tính năng xóa tài khoản GDPR chưa triển khai. |
+
+> **Cập nhật 2026-12-19:** Sau thời điểm kiểm toán trên, backend đã triển khai `POST /api/v1/account/delete` (`DeleteAccountUseCase`, `FR-PROFILE-002`). Xem tài liệu tuân thủ PDPL Việt Nam (Luật 91/2025/QH15, Nghị định 356/2025/NĐ-CP) tại [docs/compliance/README.md](../../compliance/README.md).
 | **P1B `TASK-17`** | `FE-API-01/02`, `BE-API-01` | RESOLVED | **PARTIALLY VERIFIED** | `schema.d.ts` khớp 91/91, **nhưng** hằng số API vẫn phân mảnh (`AUD-LOW-05`). |
 | **P1B `TASK-18..19`** | `QA-GATE-01`, `BE-SEC-02` | RESOLVED | **INDEPENDENTLY VERIFIED** | CI gates (`ruff`, `mypy`, `lint-imports`, `ng lint/test/build`) đều xanh. |
 | **P2A `TASK-22,27,29`** | `FE-SYNC-01/03/04/05`, `FE-DUP-07`, `FE-MOCK-07` | RESOLVED | **INDEPENDENTLY VERIFIED** | `RoadmapStore` + `EntityInvalidationService` hoạt động; `p2a` 10/10 PASS. |
