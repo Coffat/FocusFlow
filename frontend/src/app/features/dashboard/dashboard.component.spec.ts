@@ -5,7 +5,8 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { provideRouter, Router, ActivatedRoute } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { signal } from '@angular/core';
-import { of } from 'rxjs';
+import { BreakpointObserver } from '@angular/cdk/layout';
+import { BehaviorSubject, of } from 'rxjs';
 import { describe, it, expect, beforeEach, vi, type Mock } from 'vitest';
 import { DashboardComponent } from './dashboard.component';
 import { DashboardService, EMPTY_DASHBOARD_SUMMARY } from './services/dashboard.service';
@@ -19,6 +20,7 @@ describe('DashboardComponent', () => {
   let fixture: ComponentFixture<DashboardComponent>;
   let router: Router;
   let service: DashboardService;
+  let desktopViewport: BehaviorSubject<{ matches: boolean }>;
   const summaryUrl = '/api/v1/evaluation/dashboard-summary';
   let mockCalendarService: {
     connection: ReturnType<typeof signal<any>>;
@@ -34,6 +36,7 @@ describe('DashboardComponent', () => {
   };
 
   beforeEach(async () => {
+    desktopViewport = new BehaviorSubject<{ matches: boolean }>({ matches: false });
     mockCalendarService = {
       connection: signal({ connected: false, provider: 'GOOGLE', sync_status: 'IDLE' }),
       isConnected: signal(false),
@@ -61,6 +64,7 @@ describe('DashboardComponent', () => {
         provideHttpClientTesting(),
         provideRouter([]),
         provideNoopAnimations(),
+        { provide: BreakpointObserver, useValue: { observe: () => desktopViewport } },
         { provide: AvailabilityService, useValue: mockAvailabilityService },
         { provide: CalendarIntegrationService, useValue: mockCalendarService },
       ],
@@ -104,7 +108,7 @@ describe('DashboardComponent', () => {
     expect(compiled.querySelector('[data-testid="dashboard-create-roadmap-btn"]')).toBeTruthy();
   });
 
-  it('hiển thị KPI grid và Weekly grid khi có lộ trình học', () => {
+  it('giữ lưới lịch trên mobile và nhóm các khối theo hai cột trên desktop', () => {
     service.summary.set({
       ...service.summary(),
       activeRoadmaps: [
@@ -124,8 +128,74 @@ describe('DashboardComponent', () => {
 
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('app-dashboard-kpi-grid')).toBeTruthy();
-    expect(compiled.querySelector('app-dashboard-weekly-grid')).toBeTruthy();
+    expect(compiled.querySelector('app-dashboard-weekly-grid[data-testid="dashboard-mobile-weekly-grid"]')).toBeTruthy();
     expect(compiled.querySelector('app-dashboard-empty-state')).toBeFalsy();
+
+    desktopViewport.next({ matches: true });
+    fixture.detectChanges();
+
+    const learning = compiled.querySelector('[data-testid="dashboard-desktop-learning"]');
+    const progress = compiled.querySelector('[data-testid="dashboard-desktop-progress"]');
+    expect(learning?.querySelector('app-dashboard-today-queue + app-dashboard-active-roadmaps + app-dashboard-activity-chart')).toBeTruthy();
+    expect(progress?.querySelector('app-dashboard-kpi-grid + app-dashboard-ai-insights')).toBeTruthy();
+    expect(compiled.querySelector('app-dashboard-weekly-grid')).toBeNull();
+  });
+
+  it('ưu tiên nhiệm vụ đang học, loại mục hoàn thành và giới hạn tóm tắt desktop', () => {
+    desktopViewport.next({ matches: true });
+    const task = {
+      id: 'task-1',
+      taskId: 'task-1',
+      title: 'Đọc tài liệu',
+      roadmapTitle: 'IELTS Academic',
+      milestoneTitle: 'Reading',
+      scheduledTime: '08:00',
+      durationMinutes: 30,
+      pomodoroCount: 1,
+      status: 'pending' as const,
+      urgency: 'normal' as const,
+    };
+    service.summary.set({
+      ...service.summary(),
+      activeRoadmaps: [{
+        id: 'rm-1',
+        title: 'IELTS Academic',
+        category: 'English',
+        progressPercentage: 40,
+        totalTasks: 20,
+        completedTasks: 8,
+        nextTaskTitle: 'Đọc tài liệu',
+        deadline: '2026-12-31',
+      }],
+      todayQueue: [
+        { ...task, id: 'finished', title: 'Nhiệm vụ đã xong', status: 'completed' },
+        task,
+        { ...task, id: 'in-progress', title: 'Bài đọc đang học', status: 'in_progress' },
+        { ...task, id: 'task-3', title: 'Làm bài tập' },
+        { ...task, id: 'task-4', title: 'Đọc thêm' },
+      ],
+    });
+    fixture.detectChanges();
+
+    const preview = (fixture.nativeElement as HTMLElement).querySelector(
+      '[data-testid="dashboard-today-preview"]'
+    )!;
+    expect(preview.querySelector('h3')?.textContent).toContain('Bài đọc đang học');
+    expect(preview.querySelector('a[href^="/workspace"]')?.getAttribute('href')).toBe(
+      '/workspace?taskId=in-progress'
+    );
+    expect(preview.querySelectorAll('li')).toHaveLength(2);
+    expect(preview.textContent).not.toContain('Nhiệm vụ đã xong');
+    expect(preview.textContent).not.toContain('Đọc thêm');
+    expect(preview.querySelector('a[href="/schedule"]')?.textContent).toContain('Xem thời khóa biểu');
+    service.summary.update(summary => ({
+      ...summary,
+      adaptationStatus: { ...summary.adaptationStatus, hasDominoShift: true },
+    }));
+    fixture.detectChanges();
+
+    expect(preview.textContent).not.toContain('Lịch học cần xem lại');
+    expect(preview.querySelectorAll('a[href="/schedule"]')).toHaveLength(1);
   });
 
   it('hiển thị empty state khi ở trạng thái new-user và mở Wizard Dialog khi bấm Tạo Lộ trình Học tập Đầu tiên với AI', () => {

@@ -1,4 +1,5 @@
 import { Component, ChangeDetectionStrategy, input, computed } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { DashboardKpi } from '../models/dashboard.model';
 import { KpiCardComponent } from '../../../shared/components/kpi-card/kpi-card.component';
 
@@ -6,10 +7,50 @@ import { KpiCardComponent } from '../../../shared/components/kpi-card/kpi-card.c
   selector: 'app-dashboard-kpi-grid',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [KpiCardComponent],
+  imports: [KpiCardComponent, RouterLink],
   styles: [':host { display: block; width: 100%; }'],
   template: `
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch">
+    <section
+      aria-label="Tiến độ học tập"
+      class="hidden rounded-2xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-6 lg:block"
+    >
+      <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
+        <h2 class="m-0 font-serif text-xl font-semibold text-[var(--on-surface)]">Tiến độ học tập</h2>
+        <a
+          routerLink="/analytics"
+          class="rounded text-sm font-medium text-[var(--primary)] hover:underline focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+        >Xem báo cáo</a>
+      </div>
+
+      <dl class="m-0 mt-4 grid grid-cols-2 gap-x-6 gap-y-3">
+        <div class="border-t border-[var(--hairline-subtle)] pt-3">
+          <dt class="text-xs text-[var(--on-surface-variant)]">Giờ học tháng này</dt>
+          <dd class="m-0 mt-1 text-lg font-semibold tabular-nums text-[var(--on-surface)]">
+            {{ kpi().monthlyHours }} giờ
+          </dd>
+        </div>
+        <div class="border-t border-[var(--hairline-subtle)] pt-3">
+          <dt class="text-xs text-[var(--on-surface-variant)]">Chuỗi liên tục</dt>
+          <dd class="m-0 mt-1 text-lg font-semibold tabular-nums text-[var(--on-surface)]">
+            {{ kpi().streakDays }} ngày
+          </dd>
+        </div>
+        <div class="border-t border-[var(--hairline-subtle)] pt-3">
+          <dt class="text-xs text-[var(--on-surface-variant)]">Bám sát lịch</dt>
+          <dd class="m-0 mt-1 text-lg font-semibold tabular-nums text-[var(--on-surface)]">
+            {{ kpi().adherenceRate }}%
+          </dd>
+        </div>
+        <div class="border-t border-[var(--hairline-subtle)] pt-3">
+          <dt class="text-xs text-[var(--on-surface-variant)]">Hoàn tất tháng này</dt>
+          <dd class="m-0 mt-1 text-lg font-semibold tabular-nums text-[var(--on-surface)]">
+            {{ kpi().pomodoroCompleted }} phiên
+          </dd>
+        </div>
+      </dl>
+    </section>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-stretch lg:hidden">
       <!-- Card 1: Tổng giờ tháng -->
       <app-kpi-card
         label="Tổng giờ tháng"
