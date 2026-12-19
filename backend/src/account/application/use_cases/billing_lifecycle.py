@@ -183,8 +183,16 @@ class DowngradeExpiredPremiumUsersUseCase:
 class AdminListBillingTransactionsUseCase:
     """List billing transactions and aggregate revenue KPIs for Admin Portal (UC-27)."""
 
-    def __init__(self, *, payment_repo: PaymentTransactionRepositoryPort) -> None:
+    def __init__(
+        self,
+        *,
+        payment_repo: PaymentTransactionRepositoryPort,
+        supported_methods: tuple[str, ...] | list[str] | None = None,
+    ) -> None:
         self._payment_repo = payment_repo
+        self._supported_methods: tuple[str, ...] = (
+            tuple(supported_methods) if supported_methods is not None else ("VIETQR",)
+        )
 
     async def execute(
         self,
@@ -210,7 +218,13 @@ class AdminListBillingTransactionsUseCase:
             limit=limit,
             offset=offset,
         )
-        summary_rec = await self._payment_repo.get_admin_billing_summary()
+        summary_rec = await self._payment_repo.get_admin_billing_summary(
+            status=status,
+            payment_method=payment_method,
+            search=search,
+            created_from=created_from,
+            created_to=created_to,
+        )
         return AdminBillingTransactionListDTO(
             items=[_to_admin_transaction_dto(row) for row in rows],
             total=total,
@@ -224,6 +238,7 @@ class AdminListBillingTransactionsUseCase:
                 late_reconciled_count=summary_rec.late_reconciled_count,
                 manual_reconciled_count=summary_rec.manual_reconciled_count,
             ),
+            supported_methods=list(self._supported_methods),
         )
 
 

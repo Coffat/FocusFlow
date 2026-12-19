@@ -341,7 +341,6 @@ class PayOSPaymentAdapter(PaymentGatewayPort):
             provider="PAYOS",
             checkout_url=checkout_url,
             qr_code_url=qr_code_url,
-            is_mock_provider=False,
             qr_code_data=qr_code_data,
             provider_order_id=returned_order_code,
             payment_instructions=instructions,

@@ -104,6 +104,12 @@ class SqlAlchemyAIConfigRepository:
         )
         return self._entry(row) if row else None
 
+    async def get_by_version(self, version: int) -> StoredAIProviderConfig | None:
+        row = await self.session.scalar(
+            select(AIProviderConfigORM).where(AIProviderConfigORM.version == version)
+        )
+        return self._entry(row) if row else None
+
     async def history(self, limit: int) -> list[StoredAIProviderConfig]:
         rows = await self.session.scalars(
             select(AIProviderConfigORM).order_by(AIProviderConfigORM.version.desc()).limit(limit)

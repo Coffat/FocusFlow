@@ -15,6 +15,7 @@ from src.account.application.dtos.admin_users import (
 )
 from src.account.application.use_cases.admin_users import (
     AdminChangeUserTierUseCase,
+    AdminGetUserDetailUseCase,
     AdminListUsersUseCase,
     AdminSetUserLockUseCase,
     AdminUpdateUserQuotaUseCase,
@@ -28,6 +29,7 @@ from src.account.domain.exceptions.admin_users import (
 from src.account.infrastructure.orm.user_orm import UserORM
 from src.account.presentation.deps import (
     get_admin_change_user_tier_use_case,
+    get_admin_get_user_detail_use_case,
     get_admin_list_users_use_case,
     get_admin_set_user_lock_use_case,
     get_admin_update_user_quota_use_case,
@@ -67,6 +69,21 @@ async def list_users(
             is_locked=is_locked,
             limit=limit,
             offset=offset,
+        )
+    except AdminUserError as exc:
+        raise _http_error(exc) from exc
+
+
+@router.get("/{user_id}", response_model=AdminUserDTO, summary="Get a single user's detail (UC-26)")
+async def get_user_detail(
+    user_id: UUID,
+    admin_user: UserORM = Depends(get_current_admin_user),
+    use_case: AdminGetUserDetailUseCase = Depends(get_admin_get_user_detail_use_case),
+) -> AdminUserDTO:
+    try:
+        return await use_case.execute(
+            acting_user_role=admin_user.role,
+            target_user_id=user_id,
         )
     except AdminUserError as exc:
         raise _http_error(exc) from exc

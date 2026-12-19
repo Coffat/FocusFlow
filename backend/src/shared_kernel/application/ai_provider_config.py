@@ -12,6 +12,10 @@ class AIConfigConflictError(Exception):
     pass
 
 
+class AIConfigNotFoundError(Exception):
+    pass
+
+
 def guard_credential_reuse(
     config: AIProviderConfig, previous: AIProviderConfig, *, clear: bool
 ) -> None:
@@ -37,6 +41,7 @@ class StoredAIProviderConfig:
 
 class AIConfigRepositoryPort(Protocol):
     async def active(self) -> StoredAIProviderConfig | None: ...
+    async def get_by_version(self, version: int) -> StoredAIProviderConfig | None: ...
     async def history(self, limit: int) -> list[StoredAIProviderConfig]: ...
     async def lock_updates(self) -> None: ...
     async def append(self, config: StoredAIProviderConfig) -> None: ...
@@ -87,3 +92,44 @@ class UpdateAIProviderConfig:
             await self.repository.append(entry)
             await self.uow.commit()
             return entry
+
+
+class RollbackAIProviderConfig:
+    """Append a new config version copying an older version's settings and encrypted key."""
+
+    def __init__(self, repository: AIConfigRepositoryPort, uow: AsyncUnitOfWork) -> None:
+        self.repository = repository
+        self.uow = uow
+
+    async def execute(
+        self,
+        *,
+        acting_role: str,
+        actor_id: UUID,
+        config_id: UUID,
+        target_version: int,
+        expected_version: int,
+        environment: str,
+        now: datetime,
+    ) -> tuple[StoredAIProviderConfig, StoredAIProviderConfig]:
+        if acting_role != "ADMIN":
+            raise PermissionError("Chỉ quản trị viên được khôi phục cấu hình AI")
+        async with self.uow:
+            await self.repository.lock_updates()
+            current = await self.repository.active()
+            if current is None or current.version != expected_version:
+                raise AIConfigConflictError("Cấu hình vừa được người khác cập nhật")
+            target = await self.repository.get_by_version(target_version)
+            if target is None:
+                raise AIConfigNotFoundError(f"Không tìm thấy cấu hình phiên bản v{target_version}")
+            target.config.validate(environment)
+            entry = StoredAIProviderConfig(
+                id=config_id,
+                config=target.config,
+                version=current.version + 1,
+                updated_by_user_id=actor_id,
+                created_at=now,
+            )
+            await self.repository.append(entry)
+            await self.uow.commit()
+            return entry, current

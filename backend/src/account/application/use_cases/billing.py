@@ -271,7 +271,6 @@ class CreateBillingCheckoutUseCase:
                 qr_code_data=reusable.qr_code_data,
                 payment_instructions=parse_payment_instructions(reusable.payment_instructions),
                 expires_at=reusable_expires,
-                is_mock_provider=False,
                 reused_pending=True,
             )
 
@@ -342,7 +341,6 @@ class CreateBillingCheckoutUseCase:
                 created.payment_instructions or checkout.payment_instructions
             ),
             expires_at=created.expires_at or expires_at,
-            is_mock_provider=checkout.is_mock_provider,
             reused_pending=False,
         )
 
