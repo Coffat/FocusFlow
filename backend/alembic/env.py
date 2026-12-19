@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import async_engine_from_config
 # Import every Bounded Context's ORM package so that all models register on
 # Base.metadata before autogenerate compares it against the database.
 import src.account.infrastructure.orm  # noqa: F401
+import src.account.infrastructure.repositories.billing_catalog_repository  # noqa: F401
 import src.evaluation.infrastructure.orm  # noqa: F401
 import src.execution.infrastructure.orm  # noqa: F401
 import src.planning.infrastructure.orm  # noqa: F401
