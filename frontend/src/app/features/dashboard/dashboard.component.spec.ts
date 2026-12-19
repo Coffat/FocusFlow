@@ -136,7 +136,7 @@ describe('DashboardComponent', () => {
 
     const learning = compiled.querySelector('[data-testid="dashboard-desktop-learning"]');
     const progress = compiled.querySelector('[data-testid="dashboard-desktop-progress"]');
-    expect(learning?.querySelector('app-dashboard-today-queue + app-dashboard-active-roadmaps + app-dashboard-activity-chart')).toBeTruthy();
+    expect(learning?.querySelector('app-dashboard-today-queue + app-dashboard-activity-chart + app-dashboard-active-roadmaps')).toBeTruthy();
     expect(progress?.querySelector('app-dashboard-kpi-grid + app-dashboard-ai-insights')).toBeTruthy();
     expect(compiled.querySelector('app-dashboard-weekly-grid')).toBeNull();
   });

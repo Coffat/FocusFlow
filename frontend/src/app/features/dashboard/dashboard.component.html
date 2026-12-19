@@ -52,8 +52,8 @@
         <div class="grid grid-cols-[minmax(0,7fr)_minmax(0,5fr)] items-start gap-6">
           <div data-testid="dashboard-desktop-learning" class="flex min-w-0 flex-col gap-6">
             <app-dashboard-today-queue [tasks]="s.todayQueue" [preview]="true" />
-            <ng-container [ngTemplateOutlet]="roadmaps" />
             <ng-container [ngTemplateOutlet]="activity" />
+            <ng-container [ngTemplateOutlet]="roadmaps" />
           </div>
           <div data-testid="dashboard-desktop-progress" class="flex min-w-0 flex-col gap-6">
             <ng-container [ngTemplateOutlet]="progress" />
