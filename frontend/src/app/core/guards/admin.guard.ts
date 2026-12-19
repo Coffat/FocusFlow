@@ -1,7 +1,7 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { map } from 'rxjs';
-import { AuthService } from '../services/auth.service';
+import { AuthService, isAdminRole } from '../services/auth.service';
 import { sanitizeReturnUrl } from './auth.guard';
 
 export const adminGuard: CanActivateFn = (_route, state) => {
@@ -24,7 +24,7 @@ export const adminGuard: CanActivateFn = (_route, state) => {
       : router.createUrlTree(['/sign-in']);
 
   if (authService.isAuthenticated()) {
-    return authService.currentUser()?.role?.toLowerCase() === 'admin' ? true : forbiddenTree();
+    return isAdminRole(authService.currentUser()?.role) ? true : forbiddenTree();
   }
 
   return authService.checkSession().pipe(
@@ -32,7 +32,7 @@ export const adminGuard: CanActivateFn = (_route, state) => {
       if (!isAuthed) {
         return signInTree();
       }
-      return authService.currentUser()?.role?.toLowerCase() === 'admin' ? true : forbiddenTree();
+      return isAdminRole(authService.currentUser()?.role) ? true : forbiddenTree();
     }),
   );
 };

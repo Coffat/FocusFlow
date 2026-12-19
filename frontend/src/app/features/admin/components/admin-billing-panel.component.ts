@@ -7,6 +7,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { Subscription } from 'rxjs';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -16,6 +17,7 @@ import {
   CheckCircle2,
   Clock,
   CreditCard,
+  Eye,
   LUCIDE_ICONS,
   LucideAngularModule,
   LucideIconProvider,
@@ -28,6 +30,7 @@ import { ConfirmationService } from 'primeng/api';
 import { AppToastService } from '../../../core/services/app-toast.service';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
+import { DrawerModule } from 'primeng/drawer';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { TableModule } from 'primeng/table';
@@ -44,6 +47,10 @@ interface FilterOption {
   value: string;
 }
 
+const METHOD_LABELS: Record<string, string> = {
+  VIETQR: 'VietQR (PayOS)',
+};
+
 @Component({
   selector: 'app-admin-billing-panel',
   standalone: true,
@@ -57,6 +64,7 @@ interface FilterOption {
         CheckCircle2,
         Clock,
         CreditCard,
+        Eye,
         RefreshCw,
         Search,
         ShieldCheck,
@@ -72,26 +80,25 @@ interface FilterOption {
     LucideAngularModule,
     ButtonModule,
     DialogModule,
+    DrawerModule,
     InputTextModule,
     SelectModule,
     TableModule,
     TagModule,
     TextareaModule,
   ],
+  styleUrl: './admin-page.scss',
   template: `
     <section
       data-testid="admin-billing-panel"
-      class="rounded-2xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-5 sm:p-6 space-y-6"
+      class="admin-page"
     >
       <!-- Header -->
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--outline-variant)] pb-4">
+      <header class="admin-head">
         <div>
-          <span class="ff-eyebrow text-[var(--primary)]">UC-27 • Đối Soát Thanh Toán</span>
-          <h2 class="text-xl font-serif font-bold text-[var(--on-surface)] mt-0.5">
-            Quản Lý Giao Dịch &amp; Đối Soát Thủ Công
-          </h2>
-          <p class="text-xs text-[var(--on-surface-variant)] mt-1">
-            Theo dõi doanh thu qua VietQR (PayOS) và đối soát thủ công các giao dịch PENDING hoặc EXPIRED từ sao kê ngân hàng.
+          <h1>Thanh toán và đối soát</h1>
+          <p>
+            Theo dõi doanh thu và đối soát giao dịch đang chờ, hết hạn, thất bại hoặc đã hủy với sao kê ngân hàng.
           </p>
         </div>
 
@@ -100,284 +107,471 @@ interface FilterOption {
           data-testid="admin-billing-refresh-btn"
           [disabled]="loading()"
           (click)="loadTransactions()"
-          class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-[var(--on-surface)] hover:border-[var(--primary)] transition-colors cursor-pointer self-start sm:self-auto disabled:opacity-50"
+          class="admin-action admin-action--secondary"
         >
           <lucide-icon name="refresh-cw" [size]="14" aria-hidden="true"></lucide-icon>
           <span>Làm mới</span>
         </button>
-      </div>
+      </header>
 
-      <!-- Revenue & Status KPI Cards -->
-      @if (summary(); as s) {
-        <div
-          data-testid="admin-billing-kpis"
-          class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3"
-        >
-          <div class="p-3.5 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] space-y-1">
-            <span class="text-[10px] font-mono uppercase tracking-wider text-[var(--on-surface-variant)] block">
-              Tổng doanh thu
-            </span>
-            <div class="text-lg font-serif font-bold text-[var(--primary)] ff-tabular" data-testid="kpi-total-paid-vnd">
-              {{ s.total_paid_vnd | number }}đ
+      <div class="admin-body">
+        <!-- Revenue & Status KPI Cards (reflects active filters) -->
+        @if (summary(); as s) {
+          <div
+            data-testid="admin-billing-kpis"
+            class="grid grid-cols-2 md:grid-cols-4 gap-3"
+          >
+            <div class="admin-card !p-4 !bg-[var(--primary-soft)] !border-[rgba(0,82,52,0.28)] space-y-1">
+              <span class="text-xs font-medium text-[var(--primary)] block">
+                Tổng doanh thu
+              </span>
+              <div class="text-xl font-bold text-[var(--primary)] font-mono ff-tabular tracking-tight" data-testid="kpi-total-paid-vnd">
+                {{ s.total_paid_vnd | number }}đ
+              </div>
+            </div>
+
+            <div class="admin-card !p-4 space-y-1">
+              <span class="text-xs font-medium text-[var(--on-surface-variant)] block">
+                Đã thanh toán
+              </span>
+              <div class="text-xl font-bold text-[var(--on-surface)] font-mono ff-tabular tracking-tight" data-testid="kpi-paid-count">
+                {{ s.paid_count }}
+              </div>
+            </div>
+
+            <div class="admin-card !p-4 space-y-1">
+              <span class="text-xs font-medium text-[var(--on-surface-variant)] block">
+                Đang chờ
+              </span>
+              <div class="text-xl font-bold text-[var(--warning)] font-mono ff-tabular tracking-tight" data-testid="kpi-pending-count">
+                {{ s.pending_count }}
+              </div>
+            </div>
+
+            <div class="admin-card !p-4 space-y-1">
+              <span class="text-xs font-medium text-[var(--on-surface-variant)] block">
+                Hết hạn
+              </span>
+              <div class="text-xl font-bold text-[var(--error)] font-mono ff-tabular tracking-tight" data-testid="kpi-expired-count">
+                {{ s.expired_count }}
+              </div>
+            </div>
+
+            <div class="admin-card !p-4 space-y-1">
+              <span class="text-xs font-medium text-[var(--on-surface-variant)] block">
+                Thất bại
+              </span>
+              <div class="text-xl font-bold text-[var(--error)] font-mono ff-tabular tracking-tight" data-testid="kpi-failed-count">
+                {{ s.failed_count }}
+              </div>
+            </div>
+
+            <div class="admin-card !p-4 space-y-1">
+              <span class="text-xs font-medium text-[var(--on-surface-variant)] block">
+                Đã hủy
+              </span>
+              <div class="text-xl font-bold text-[var(--on-surface-variant)] font-mono ff-tabular tracking-tight" data-testid="kpi-cancelled-count">
+                {{ s.cancelled_count }}
+              </div>
+            </div>
+
+            <div class="admin-card !p-4 space-y-1">
+              <span class="text-xs font-medium text-[var(--on-surface-variant)] block">
+                Thanh toán trễ
+              </span>
+              <div class="text-xl font-bold text-[var(--on-surface)] font-mono ff-tabular tracking-tight" data-testid="kpi-late-reconciled-count">
+                {{ s.late_reconciled_count }}
+              </div>
+            </div>
+
+            <div class="admin-card !p-4 space-y-1">
+              <span class="text-xs font-medium text-[var(--on-surface-variant)] block">
+                Đối soát thủ công
+              </span>
+              <div class="text-xl font-bold text-[var(--on-surface)] font-mono ff-tabular tracking-tight" data-testid="kpi-manual-reconciled-count">
+                {{ s.manual_reconciled_count }}
+              </div>
             </div>
           </div>
+        }
 
-          <div class="p-3.5 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] space-y-1">
-            <span class="text-[10px] font-mono uppercase tracking-wider text-[var(--on-surface-variant)] block">
-              Đã thanh toán
-            </span>
-            <div class="text-lg font-serif font-bold text-[var(--on-surface)] ff-tabular" data-testid="kpi-paid-count">
-              {{ s.paid_count }}
-            </div>
-          </div>
-
-          <div class="p-3.5 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] space-y-1">
-            <span class="text-[10px] font-mono uppercase tracking-wider text-[var(--on-surface-variant)] block">
-              Đang chờ
-            </span>
-            <div class="text-lg font-serif font-bold text-[var(--warning)] ff-tabular" data-testid="kpi-pending-count">
-              {{ s.pending_count }}
-            </div>
-          </div>
-
-          <div class="p-3.5 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] space-y-1">
-            <span class="text-[10px] font-mono uppercase tracking-wider text-[var(--on-surface-variant)] block">
-              Hết hạn
-            </span>
-            <div class="text-lg font-serif font-bold text-[var(--error)] ff-tabular" data-testid="kpi-expired-count">
-              {{ s.expired_count }}
-            </div>
-          </div>
-
-          <div class="p-3.5 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] space-y-1">
-            <span class="text-[10px] font-mono uppercase tracking-wider text-[var(--on-surface-variant)] block">
-              Thanh toán trễ
-            </span>
-            <div class="text-lg font-serif font-bold text-[var(--on-surface)] ff-tabular" data-testid="kpi-late-reconciled-count">
-              {{ s.late_reconciled_count }}
-            </div>
-          </div>
-
-          <div class="p-3.5 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] space-y-1">
-            <span class="text-[10px] font-mono uppercase tracking-wider text-[var(--on-surface-variant)] block">
-              Đối soát thủ công
-            </span>
-            <div class="text-lg font-serif font-bold text-[var(--on-surface)] ff-tabular" data-testid="kpi-manual-reconciled-count">
-              {{ s.manual_reconciled_count }}
-            </div>
-          </div>
-        </div>
-      }
-
-      <!-- Filters Bar -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 items-end">
-        <div class="space-y-1">
-          <label for="admin-billing-status-filter" class="block text-xs font-semibold text-[var(--on-surface)]">
-            Trạng thái
-          </label>
-          <p-select
-            inputId="admin-billing-status-filter"
-            data-testid="admin-billing-status-filter"
-            [options]="statusOptions"
-            optionLabel="label"
-            optionValue="value"
-            [ngModel]="statusFilter()"
-            (ngModelChange)="onStatusFilterChange($event)"
-            styleClass="w-full"
-          />
-        </div>
-
-        <div class="space-y-1">
-          <label for="admin-billing-method-filter" class="block text-xs font-semibold text-[var(--on-surface)]">
-            Phương thức
-          </label>
-          <p-select
-            inputId="admin-billing-method-filter"
-            data-testid="admin-billing-method-filter"
-            [options]="methodOptions"
-            optionLabel="label"
-            optionValue="value"
-            [ngModel]="methodFilter()"
-            (ngModelChange)="onMethodFilterChange($event)"
-            styleClass="w-full"
-          />
-        </div>
-
-        <div class="space-y-1">
-          <label for="admin-billing-from" class="block text-xs font-semibold text-[var(--on-surface)]">
-            Từ ngày
-          </label>
-          <input
-            id="admin-billing-from"
-            data-testid="admin-billing-from"
-            pInputText
-            type="date"
-            class="w-full"
-            [ngModel]="dateFrom()"
-            (ngModelChange)="onDateChange('from', $event)"
-          />
-        </div>
-
-        <div class="space-y-1">
-          <label for="admin-billing-to" class="block text-xs font-semibold text-[var(--on-surface)]">
-            Đến ngày
-          </label>
-          <input
-            id="admin-billing-to"
-            data-testid="admin-billing-to"
-            pInputText
-            type="date"
-            class="w-full"
-            [ngModel]="dateTo()"
-            (ngModelChange)="onDateChange('to', $event)"
-          />
-        </div>
-
-        <div class="space-y-1 sm:col-span-2">
-          <label for="admin-billing-search" class="block text-xs font-semibold text-[var(--on-surface)]">
-            Tìm theo mã đơn, email hoặc mã sao kê
-          </label>
-          <div class="flex gap-2">
-            <input
-              id="admin-billing-search"
-              data-testid="admin-billing-search-input"
-              pInputText
-              type="text"
-              class="w-full"
-              placeholder="Ví dụ: FF-PM-... hoặc learner@..."
-              [ngModel]="searchQuery()"
-              (ngModelChange)="searchQuery.set($event)"
-              (keyup.enter)="loadTransactions()"
-            />
-            <button
-              type="button"
-              data-testid="admin-billing-search-btn"
-              (click)="loadTransactions()"
-              aria-label="Tìm kiếm giao dịch"
-              class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--on-primary)] hover:bg-[var(--primary-container)] transition-colors cursor-pointer shrink-0"
-            >
-              <lucide-icon name="search" [size]="14" aria-hidden="true"></lucide-icon>
-              <span>Lọc</span>
+        <!-- Quick-filter pills & detail filter grid -->
+        <div class="admin-card--muted space-y-4">
+          <div class="flex flex-wrap gap-2" aria-label="Lọc nhanh giao dịch">
+            <button type="button" class="filter-pill" [attr.aria-pressed]="statusFilter() === 'ALL'" (click)="onStatusFilterChange('ALL')">
+              Tất cả giao dịch
+            </button>
+            <button type="button" class="filter-pill" [attr.aria-pressed]="statusFilter() === 'PENDING'" (click)="onStatusFilterChange('PENDING')">
+              Chờ thanh toán
             </button>
           </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 items-end">
+            <div class="space-y-1.5">
+              <label for="admin-billing-status-filter" class="block text-xs font-semibold text-[var(--on-surface-variant)]">
+                Trạng thái
+              </label>
+              <p-select
+                inputId="admin-billing-status-filter"
+                data-testid="admin-billing-status-filter"
+                [options]="statusOptions"
+                optionLabel="label"
+                optionValue="value"
+                [ngModel]="statusFilter()"
+                (ngModelChange)="onStatusFilterChange($event)"
+                styleClass="w-full"
+              />
+            </div>
+
+            <div class="space-y-1.5">
+              <label for="admin-billing-method-filter" class="block text-xs font-semibold text-[var(--on-surface-variant)]">
+                Phương thức
+              </label>
+              <p-select
+                inputId="admin-billing-method-filter"
+                data-testid="admin-billing-method-filter"
+                [options]="methodOptions()"
+                optionLabel="label"
+                optionValue="value"
+                [ngModel]="methodFilter()"
+                (ngModelChange)="onMethodFilterChange($event)"
+                styleClass="w-full"
+              />
+            </div>
+
+            <div class="space-y-1.5">
+              <label for="admin-billing-from" class="block text-xs font-semibold text-[var(--on-surface-variant)]">
+                Từ ngày
+              </label>
+              <input
+                id="admin-billing-from"
+                data-testid="admin-billing-from"
+                pInputText
+                type="date"
+                class="w-full"
+                [ngModel]="dateFrom()"
+                (ngModelChange)="onDateChange('from', $event)"
+              />
+            </div>
+
+            <div class="space-y-1.5">
+              <label for="admin-billing-to" class="block text-xs font-semibold text-[var(--on-surface-variant)]">
+                Đến ngày
+              </label>
+              <input
+                id="admin-billing-to"
+                data-testid="admin-billing-to"
+                pInputText
+                type="date"
+                class="w-full"
+                [ngModel]="dateTo()"
+                (ngModelChange)="onDateChange('to', $event)"
+              />
+            </div>
+
+            <div class="space-y-1.5 sm:col-span-2">
+              <label for="admin-billing-search" class="block text-xs font-semibold text-[var(--on-surface-variant)]">
+                Tìm theo mã đơn, email hoặc mã sao kê
+              </label>
+              <div class="flex gap-2">
+                <input
+                  id="admin-billing-search"
+                  data-testid="admin-billing-search-input"
+                  pInputText
+                  type="text"
+                  class="w-full"
+                  placeholder="Ví dụ: FF-PM-... hoặc learner@..."
+                  [ngModel]="searchQuery()"
+                  (ngModelChange)="searchQuery.set($event)"
+                  (keyup.enter)="loadTransactions()"
+                />
+                <button
+                  type="button"
+                  data-testid="admin-billing-search-btn"
+                  (click)="loadTransactions()"
+                  aria-label="Lọc giao dịch"
+                  class="admin-action shrink-0"
+                >
+                  <lucide-icon name="search" [size]="14" aria-hidden="true"></lucide-icon>
+                  <span>Lọc</span>
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
+
+        <!-- Loading / Error / Table -->
+        @if (errorMessage(); as errMsg) {
+          <div
+            role="alert"
+            data-testid="admin-billing-error"
+            class="p-4 rounded-2xl border border-[var(--error)] bg-[var(--error-soft)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs sm:text-sm"
+          >
+            <div class="flex items-start gap-2">
+              <lucide-icon name="alert-triangle" [size]="16" class="text-[var(--error)] shrink-0 mt-0.5" aria-hidden="true"></lucide-icon>
+              <span>{{ errMsg }}</span>
+            </div>
+            <button
+              type="button"
+              (click)="loadTransactions()"
+              class="admin-action self-start sm:self-auto"
+            >
+              Thử lại
+            </button>
+          </div>
+        } @else {
+          <div class="admin-table-card">
+            <div class="overflow-x-auto">
+              <p-table
+                [value]="transactions()"
+                [loading]="loading()"
+                [scrollable]="true"
+                styleClass="p-datatable-sm"
+                data-testid="admin-billing-table"
+              >
+                <ng-template #header>
+                  <tr>
+                    <th>Mã đơn</th>
+                    <th>Người học</th>
+                    <th>Gói / Cổng</th>
+                    <th>Số tiền</th>
+                    <th>Trạng thái</th>
+                    <th>Thời gian</th>
+                    <th>Thao tác</th>
+                  </tr>
+                </ng-template>
+                <ng-template #body let-tx>
+                  <tr [attr.data-testid]="'admin-tx-row-' + tx.id">
+                    <td>
+                      <button
+                        type="button"
+                        class="text-left text-xs font-semibold font-mono ff-tabular break-all text-[var(--primary)] hover:underline cursor-pointer"
+                        [attr.data-testid]="'detail-btn-' + tx.id"
+                        (click)="openDetailDrawer(tx)"
+                      >
+                        {{ tx.transaction_ref }}
+                      </button>
+                      @if (tx.bank_ref_code) {
+                        <div class="text-[11px] text-[var(--on-surface-variant)] font-mono ff-tabular">
+                          Sao kê: {{ tx.bank_ref_code }}
+                        </div>
+                      }
+                    </td>
+                    <td>
+                      <div class="text-xs font-medium text-[var(--on-surface)]">
+                        {{ tx.user_full_name || 'Người học' }}
+                      </div>
+                      <div class="text-[11px] text-[var(--on-surface-variant)] break-all">
+                        {{ tx.user_email || tx.user_id }}
+                      </div>
+                    </td>
+                    <td>
+                      <div class="text-xs font-medium text-[var(--on-surface)]">{{ tx.plan_code }}</div>
+                      <div class="text-[11px] text-[var(--on-surface-variant)]">
+                        {{ tx.payment_method }} ({{ tx.provider }})
+                      </div>
+                    </td>
+                    <td class="font-mono ff-tabular text-xs font-semibold text-[var(--on-surface)]">
+                      {{ tx.amount_vnd | number }}đ
+                    </td>
+                    <td>
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <p-tag
+                          [value]="statusLabel(tx.status)"
+                          [severity]="statusSeverity(tx.status)"
+                          [icon]="statusPrimeIcon(tx.status)"
+                        />
+                        @if (tx.late_payment_reconciled) {
+                          <p-tag value="Trễ hạn" severity="warn" />
+                        }
+                        @if (tx.manual_reconciled) {
+                          <p-tag value="Thủ công" severity="info" />
+                        }
+                      </div>
+                    </td>
+                    <td class="font-mono ff-tabular text-xs text-[var(--on-surface-variant)]">
+                      {{ tx.created_at | date: 'HH:mm dd/MM/yyyy' }}
+                    </td>
+                    <td>
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <button
+                          type="button"
+                          [attr.data-testid]="'view-detail-btn-' + tx.id"
+                          [attr.aria-label]="'Xem chi tiết giao dịch ' + tx.transaction_ref"
+                          (click)="openDetailDrawer(tx)"
+                          class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] text-[var(--on-surface)] hover:border-[var(--primary)] hover:bg-[var(--surface-container-low)] transition-colors cursor-pointer whitespace-nowrap"
+                        >
+                          <lucide-icon name="eye" [size]="13" aria-hidden="true"></lucide-icon>
+                          <span>Chi tiết</span>
+                        </button>
+                        @if (canReconcile(tx)) {
+                          <button
+                            type="button"
+                            [attr.data-testid]="'reconcile-btn-' + tx.id"
+                            (click)="openReconcileDialog(tx)"
+                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-[var(--primary)] text-[var(--on-primary)] hover:bg-[var(--primary-container)] transition-colors cursor-pointer whitespace-nowrap"
+                          >
+                            <lucide-icon name="shield-check" [size]="13" aria-hidden="true"></lucide-icon>
+                            <span>Đối soát thủ công</span>
+                          </button>
+                        }
+                      </div>
+                    </td>
+                  </tr>
+                </ng-template>
+                <ng-template #emptymessage>
+                  <tr>
+                    <td colspan="7" class="text-center py-8 text-xs text-[var(--on-surface-variant)]">
+                      Không có giao dịch nào khớp với bộ lọc hiện tại.
+                    </td>
+                  </tr>
+                </ng-template>
+              </p-table>
+            </div>
+            @if (total() > pageSize || offset() > 0) {
+              <nav aria-label="Phân trang giao dịch" class="admin-table-footer">
+                <span class="font-mono ff-tabular">
+                  {{ offset() + 1 }}–{{ offset() + transactions().length }} / {{ total() }}
+                </span>
+                <span class="flex items-center gap-2">
+                  <button
+                    type="button"
+                    class="filter-pill"
+                    [disabled]="loading() || offset() === 0"
+                    (click)="loadTransactions(offset() - pageSize)"
+                  >
+                    Trước
+                  </button>
+                  <button
+                    type="button"
+                    class="filter-pill"
+                    [disabled]="loading() || offset() + pageSize >= total()"
+                    (click)="loadTransactions(offset() + pageSize)"
+                  >
+                    Sau
+                  </button>
+                </span>
+              </nav>
+            }
+          </div>
+        }
       </div>
 
-      <!-- Loading / Error / Table -->
-      @if (errorMessage(); as errMsg) {
-        <div
-          role="alert"
-          data-testid="admin-billing-error"
-          class="p-4 rounded-xl border border-[var(--error)] bg-[var(--error-soft)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs sm:text-sm"
-        >
-          <div class="flex items-start gap-2">
-            <lucide-icon name="alert-triangle" [size]="16" class="text-[var(--error)] shrink-0 mt-0.5" aria-hidden="true"></lucide-icon>
-            <span>{{ errMsg }}</span>
+      <!-- Transaction Detail Drawer -->
+      <p-drawer
+        ariaCloseLabel="Đóng chi tiết giao dịch"
+        position="right"
+        header="Chi tiết giao dịch"
+        [visible]="detailTx() !== null"
+        (visibleChange)="!$event && closeDetailDrawer()"
+        [style]="{ width: 'min(30rem, 100vw)' }"
+        data-testid="admin-billing-detail-drawer"
+      >
+        @if (detailTx(); as tx) {
+          <div class="space-y-5 text-xs">
+            <div class="p-4 rounded-2xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <div class="text-sm font-bold font-mono ff-tabular break-all text-[var(--on-surface)]" data-testid="detail-tx-ref">
+                  {{ tx.transaction_ref }}
+                </div>
+                <div class="text-[var(--on-surface-variant)] mt-1 break-all">
+                  {{ tx.user_full_name || 'Người học' }} · {{ tx.user_email || tx.user_id }}
+                </div>
+              </div>
+              <p-tag
+                [value]="statusLabel(tx.status)"
+                [severity]="statusSeverity(tx.status)"
+                [icon]="statusPrimeIcon(tx.status)"
+              />
+            </div>
+
+            <dl class="space-y-3">
+              <div class="flex justify-between gap-3">
+                <dt class="text-[var(--on-surface-variant)]">Số tiền</dt>
+                <dd class="font-semibold font-mono ff-tabular text-[var(--primary)]">{{ tx.amount_vnd | number }}đ</dd>
+              </div>
+              <div class="flex justify-between gap-3">
+                <dt class="text-[var(--on-surface-variant)]">Gói / Phương thức</dt>
+                <dd class="font-medium text-right">{{ tx.plan_code }} · {{ tx.payment_method }} ({{ tx.provider }})</dd>
+              </div>
+              <div class="flex justify-between gap-3">
+                <dt class="text-[var(--on-surface-variant)]">Ngày tạo</dt>
+                <dd class="font-mono ff-tabular">{{ tx.created_at | date: 'HH:mm dd/MM/yyyy' }}</dd>
+              </div>
+              <div class="flex justify-between gap-3">
+                <dt class="text-[var(--on-surface-variant)]">Thanh toán lúc</dt>
+                <dd class="font-mono ff-tabular" data-testid="detail-paid-at">
+                  {{ tx.paid_at ? (tx.paid_at | date: 'HH:mm dd/MM/yyyy') : '—' }}
+                </dd>
+              </div>
+              <div class="flex justify-between gap-3">
+                <dt class="text-[var(--on-surface-variant)]">Mã đơn cổng thanh toán</dt>
+                <dd class="font-mono break-all text-right" data-testid="detail-provider-order-id">
+                  {{ tx.provider_order_id || '—' }}
+                </dd>
+              </div>
+              <div class="flex justify-between gap-3">
+                <dt class="text-[var(--on-surface-variant)]">Mã giao dịch cổng</dt>
+                <dd class="font-mono break-all text-right">{{ tx.provider_txn_id || '—' }}</dd>
+              </div>
+              <div class="flex justify-between gap-3">
+                <dt class="text-[var(--on-surface-variant)]">Mã sao kê ngân hàng</dt>
+                <dd class="font-mono break-all text-right" data-testid="detail-bank-ref-code">
+                  {{ tx.bank_ref_code || '—' }}
+                </dd>
+              </div>
+              <div class="flex justify-between gap-3">
+                <dt class="text-[var(--on-surface-variant)]">Lý do thất bại</dt>
+                <dd class="text-right break-words" data-testid="detail-failure-reason">
+                  {{ tx.failure_reason || '—' }}
+                </dd>
+              </div>
+            </dl>
+
+            <div class="pt-4 border-t border-[var(--outline-variant)] space-y-3">
+              <h3 class="text-xs font-semibold text-[var(--on-surface)]">Nhật ký đối soát</h3>
+              <dl class="space-y-2.5">
+                <div class="flex justify-between gap-3">
+                  <dt class="text-[var(--on-surface-variant)]">Lý do đối soát</dt>
+                  <dd class="text-right break-words" data-testid="detail-reconciliation-reason">
+                    {{ tx.reconciliation_reason || '—' }}
+                  </dd>
+                </div>
+                <div class="flex justify-between gap-3">
+                  <dt class="text-[var(--on-surface-variant)]">Admin đối soát</dt>
+                  <dd class="font-mono break-all text-right" data-testid="detail-reconciled-by">
+                    {{ tx.reconciled_by_admin_id || '—' }}
+                  </dd>
+                </div>
+                <div class="flex justify-between gap-3">
+                  <dt class="text-[var(--on-surface-variant)]">Thời điểm đối soát</dt>
+                  <dd class="font-mono ff-tabular" data-testid="detail-reconciled-at">
+                    {{ tx.reconciled_at ? (tx.reconciled_at | date: 'HH:mm dd/MM/yyyy') : '—' }}
+                  </dd>
+                </div>
+              </dl>
+            </div>
+
+            @if (canReconcile(tx)) {
+              <div class="pt-4 border-t border-[var(--outline-variant)]">
+                <button
+                  type="button"
+                  data-testid="detail-drawer-reconcile-btn"
+                  (click)="closeDetailDrawer(); openReconcileDialog(tx)"
+                  class="admin-action"
+                >
+                  <lucide-icon name="shield-check" [size]="14" aria-hidden="true"></lucide-icon>
+                  <span>Đối soát thủ công</span>
+                </button>
+              </div>
+            }
           </div>
-          <button
-            type="button"
-            (click)="loadTransactions()"
-            class="px-4 py-1.5 rounded-full text-xs font-semibold bg-[var(--primary)] text-[var(--on-primary)] cursor-pointer self-start sm:self-auto"
-          >
-            Thử lại
-          </button>
-        </div>
-      } @else {
-        <div class="overflow-x-auto">
-          <p-table
-            [value]="transactions()"
-            [loading]="loading()"
-            [scrollable]="true"
-            styleClass="p-datatable-sm"
-            data-testid="admin-billing-table"
-          >
-            <ng-template #header>
-              <tr>
-                <th>Mã đơn</th>
-                <th>Người học</th>
-                <th>Gói / Cổng</th>
-                <th>Số tiền</th>
-                <th>Trạng thái</th>
-                <th>Thời gian</th>
-                <th>Thao tác</th>
-              </tr>
-            </ng-template>
-            <ng-template #body let-tx>
-              <tr [attr.data-testid]="'admin-tx-row-' + tx.id">
-                <td>
-                  <code class="text-xs font-semibold ff-tabular break-all">{{ tx.transaction_ref }}</code>
-                  @if (tx.bank_ref_code) {
-                    <div class="text-[11px] text-[var(--on-surface-variant)] ff-tabular">
-                      Sao kê: {{ tx.bank_ref_code }}
-                    </div>
-                  }
-                </td>
-                <td>
-                  <div class="text-xs font-medium text-[var(--on-surface)]">
-                    {{ tx.user_full_name || 'Người học' }}
-                  </div>
-                  <div class="text-[11px] text-[var(--on-surface-variant)] break-all">
-                    {{ tx.user_email || tx.user_id }}
-                  </div>
-                </td>
-                <td>
-                  <div class="text-xs font-medium text-[var(--on-surface)]">{{ tx.plan_code }}</div>
-                  <div class="text-[11px] text-[var(--on-surface-variant)]">
-                    {{ tx.payment_method }} ({{ tx.provider }})
-                  </div>
-                </td>
-                <td class="ff-tabular text-xs font-semibold text-[var(--on-surface)]">
-                  {{ tx.amount_vnd | number }}đ
-                </td>
-                <td>
-                  <div class="flex flex-wrap items-center gap-1.5">
-                    <p-tag
-                      [value]="statusLabel(tx.status)"
-                      [severity]="statusSeverity(tx.status)"
-                      [icon]="statusPrimeIcon(tx.status)"
-                    />
-                    @if (tx.late_payment_reconciled) {
-                      <p-tag value="Trễ hạn" severity="warn" />
-                    }
-                    @if (tx.manual_reconciled) {
-                      <p-tag value="Thủ công" severity="info" />
-                    }
-                  </div>
-                </td>
-                <td class="ff-tabular text-xs text-[var(--on-surface-variant)]">
-                  {{ tx.created_at | date: 'HH:mm dd/MM/yyyy' }}
-                </td>
-                <td>
-                  @if (canReconcile(tx)) {
-                    <button
-                      type="button"
-                      [attr.data-testid]="'reconcile-btn-' + tx.id"
-                      (click)="openReconcileDialog(tx)"
-                      class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-[var(--primary)] text-[var(--on-primary)] hover:bg-[var(--primary-container)] transition-colors cursor-pointer whitespace-nowrap"
-                    >
-                      <lucide-icon name="shield-check" [size]="13" aria-hidden="true"></lucide-icon>
-                      <span>Đối soát thủ công</span>
-                    </button>
-                  } @else {
-                    <span class="text-xs text-[var(--on-surface-variant)]">—</span>
-                  }
-                </td>
-              </tr>
-            </ng-template>
-            <ng-template #emptymessage>
-              <tr>
-                <td colspan="7" class="text-center py-6 text-xs text-[var(--on-surface-variant)]">
-                  Không có giao dịch nào khớp với bộ lọc hiện tại.
-                </td>
-              </tr>
-            </ng-template>
-          </p-table>
-        </div>
-      }
+        }
+      </p-drawer>
 
       <!-- Manual Reconciliation Dialog (UC-27) -->
       <p-dialog
-        header="Đối soát giao dịch thủ công (UC-27)"
+        header="Đối soát giao dịch thủ công"
         [modal]="true"
         [visible]="reconcileDialogVisible()"
         (visibleChange)="onDialogVisibleChange($event)"
@@ -386,18 +580,32 @@ interface FilterOption {
       >
         @if (selectedTx(); as tx) {
           <form [formGroup]="reconcileForm" (ngSubmit)="submitReconcile()" class="space-y-4">
-            <div class="p-3.5 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-xs space-y-1.5">
+            @if (isTerminalRecovery(tx)) {
+              <div
+                role="alert"
+                data-testid="reconcile-terminal-warning"
+                class="p-3.5 rounded-2xl border border-[rgba(180,83,9,0.25)] bg-[var(--warning-soft)] text-xs text-[var(--on-surface)] flex items-start gap-2.5"
+              >
+                <lucide-icon name="alert-triangle" [size]="15" class="text-[var(--warning)] shrink-0 mt-0.5" aria-hidden="true"></lucide-icon>
+                <span>
+                  <strong>Khôi phục giao dịch trạng thái kết thúc ({{ tx.status }}):</strong>
+                  Chỉ xác nhận khi bạn đã đối chiếu sao kê ngân hàng và chắc chắn tiền đã về tài khoản.
+                </span>
+              </div>
+            }
+
+            <div class="p-4 rounded-2xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-xs space-y-2">
               <div class="flex justify-between gap-2">
                 <span class="text-[var(--on-surface-variant)]">Mã đơn hàng</span>
-                <strong class="ff-tabular">{{ tx.transaction_ref }}</strong>
+                <strong class="font-mono ff-tabular">{{ tx.transaction_ref }}</strong>
               </div>
               <div class="flex justify-between gap-2">
                 <span class="text-[var(--on-surface-variant)]">Người học</span>
-                <span>{{ tx.user_email || tx.user_id }}</span>
+                <span class="break-all text-right">{{ tx.user_email || tx.user_id }}</span>
               </div>
               <div class="flex justify-between gap-2">
                 <span class="text-[var(--on-surface-variant)]">Số tiền</span>
-                <strong class="ff-tabular text-[var(--primary)]">{{ tx.amount_vnd | number }}đ</strong>
+                <strong class="font-mono ff-tabular text-[var(--primary)]">{{ tx.amount_vnd | number }}đ</strong>
               </div>
               <div class="flex justify-between gap-2">
                 <span class="text-[var(--on-surface-variant)]">Trạng thái hiện tại</span>
@@ -409,7 +617,7 @@ interface FilterOption {
               <div
                 role="alert"
                 data-testid="reconcile-error-alert"
-                class="p-3 rounded-xl border border-[var(--error)] bg-[var(--error-soft)] text-xs text-[var(--on-surface)]"
+                class="p-3.5 rounded-2xl border border-[var(--error)] bg-[var(--error-soft)] text-xs text-[var(--on-surface)]"
               >
                 {{ err }}
               </div>
@@ -451,11 +659,11 @@ interface FilterOption {
               }
             </div>
 
-            <div class="flex justify-end gap-2 pt-2">
+            <div class="flex flex-wrap justify-end gap-2 pt-2">
               <button
                 type="button"
                 (click)="closeReconcileDialog()"
-                class="px-4 py-2 rounded-full text-xs font-semibold border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-[var(--on-surface)] cursor-pointer"
+                class="admin-action admin-action--secondary !min-h-[36px] !px-4 !text-xs"
               >
                 Hủy
               </button>
@@ -464,7 +672,7 @@ interface FilterOption {
                 data-testid="reconcile-gateway-btn"
                 [disabled]="reconcileForm.controls.reason.invalid || reconciling()"
                 (click)="submitGatewayReconcile()"
-                class="px-4 py-2 rounded-full text-xs font-semibold border border-[var(--primary)] text-[var(--primary)] cursor-pointer disabled:opacity-50"
+                class="inline-flex items-center justify-center min-h-[36px] px-4 rounded-full text-xs font-medium border border-[var(--primary)] text-[var(--primary)] bg-[var(--surface-container-lowest)] hover:bg-[var(--primary-soft)] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 Hỏi cổng thanh toán
               </button>
@@ -472,7 +680,7 @@ interface FilterOption {
                 type="submit"
                 data-testid="reconcile-submit-btn"
                 [disabled]="reconcileForm.invalid || reconciling()"
-                class="px-5 py-2 rounded-full text-xs font-semibold bg-[var(--primary)] text-[var(--on-primary)] hover:bg-[var(--primary-container)] transition-colors cursor-pointer disabled:opacity-50"
+                class="admin-action !min-h-[36px] !px-5 !text-xs"
               >
                 {{ reconciling() ? 'Đang đối soát...' : 'Xác nhận đối soát PAID' }}
               </button>
@@ -495,6 +703,7 @@ export class AdminBillingPanelComponent implements OnInit {
   readonly transactions = signal<AdminBillingTransactionDTO[]>([]);
   readonly total = signal<number>(0);
   readonly summary = signal<AdminBillingSummaryDTO | null>(null);
+  readonly supportedMethods = signal<string[]>([]);
 
   readonly statusFilter = signal<string>('ALL');
   readonly methodFilter = signal<string>('ALL');
@@ -502,6 +711,7 @@ export class AdminBillingPanelComponent implements OnInit {
   readonly dateFrom = signal<string>('');
   readonly dateTo = signal<string>('');
 
+  readonly detailTx = signal<AdminBillingTransactionDTO | null>(null);
   readonly selectedTx = signal<AdminBillingTransactionDTO | null>(null);
   readonly reconcileDialogVisible = computed<boolean>(() => this.selectedTx() !== null);
   readonly reconciling = signal<boolean>(false);
@@ -516,10 +726,13 @@ export class AdminBillingPanelComponent implements OnInit {
     { label: 'Đã hủy (CANCELLED)', value: 'CANCELLED' },
   ];
 
-  readonly methodOptions: FilterOption[] = [
+  readonly methodOptions = computed<FilterOption[]>(() => [
     { label: 'Tất cả phương thức', value: 'ALL' },
-    { label: 'VietQR (PayOS)', value: 'VIETQR' },
-  ];
+    ...this.supportedMethods().map((m) => ({
+      label: METHOD_LABELS[m] ?? m,
+      value: m,
+    })),
+  ]);
 
   readonly reconcileForm = this.fb.nonNullable.group({
     bank_ref_code: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(100)]],
@@ -530,26 +743,35 @@ export class AdminBillingPanelComponent implements OnInit {
     this.loadTransactions();
   }
 
-  loadTransactions(): void {
+  private listRequest?: Subscription;
+  readonly offset = signal(0);
+  readonly pageSize = 50;
+
+  loadTransactions(offset = 0): void {
+    this.listRequest?.unsubscribe();
     this.loading.set(true);
     this.errorMessage.set(null);
 
-    this.adminBillingService
+    this.listRequest = this.adminBillingService
       .listTransactions({
         status: this.statusFilter(),
         payment_method: this.methodFilter(),
         search: this.searchQuery(),
         created_from: this.dateFrom() ? new Date(`${this.dateFrom()}T00:00:00`).toISOString() : undefined,
         created_to: this.dateTo() ? this.endOfDayIso(this.dateTo()) : undefined,
-        limit: 50,
-        offset: 0,
+        limit: this.pageSize,
+        offset,
       })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (res) => {
+          this.offset.set(offset);
           this.transactions.set(res.items);
           this.total.set(res.total);
           this.summary.set(res.summary);
+          if (res.supported_methods) {
+            this.supportedMethods.set(res.supported_methods);
+          }
           this.loading.set(false);
         },
         error: (err: unknown) => {
@@ -587,7 +809,20 @@ export class AdminBillingPanelComponent implements OnInit {
 
   canReconcile(tx: AdminBillingTransactionDTO): boolean {
     const st = (tx.status || '').toUpperCase();
-    return st === 'PENDING' || st === 'EXPIRED';
+    return st === 'PENDING' || st === 'EXPIRED' || st === 'FAILED' || st === 'CANCELLED';
+  }
+
+  isTerminalRecovery(tx: AdminBillingTransactionDTO): boolean {
+    const st = (tx.status || '').toUpperCase();
+    return st === 'FAILED' || st === 'CANCELLED';
+  }
+
+  openDetailDrawer(tx: AdminBillingTransactionDTO): void {
+    this.detailTx.set(tx);
+  }
+
+  closeDetailDrawer(): void {
+    this.detailTx.set(null);
   }
 
   openReconcileDialog(tx: AdminBillingTransactionDTO): void {
@@ -656,9 +891,14 @@ export class AdminBillingPanelComponent implements OnInit {
     };
 
     if (this.confirmationService) {
+      const terminalNote = this.isTerminalRecovery(tx)
+        ? ` CẢNH BÁO: Giao dịch đang ở trạng thái ${tx.status} (khôi phục trạng thái kết thúc).`
+        : '';
       this.confirmationService.confirm({
-        header: 'Xác nhận đối soát giao dịch?',
-        message: `Xác nhận giao dịch ${tx.transaction_ref} (mã sao kê ${trimmedBankRef}) chuyển sang trạng thái PAID và nâng cấp Premium cho người học?`,
+        header: this.isTerminalRecovery(tx)
+          ? 'Xác nhận khôi phục giao dịch kết thúc?'
+          : 'Xác nhận đối soát giao dịch?',
+        message: `Xác nhận giao dịch ${tx.transaction_ref} (mã sao kê ${trimmedBankRef}) chuyển sang trạng thái PAID và nâng cấp Premium cho người học?${terminalNote}`,
         icon: 'pi pi-shield',
         acceptLabel: 'Xác nhận đối soát',
         rejectLabel: 'Kiểm tra lại',
