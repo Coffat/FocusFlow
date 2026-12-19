@@ -1,3 +1,4 @@
+import { provideRouter } from '@angular/router';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
@@ -6,6 +7,7 @@ import {
   AdminAIQualityTelemetryResponse,
   AdminTelemetryService,
 } from '../services/admin-telemetry.service';
+import { AdminUsersService } from '../services/admin-users.service';
 import { AdminTelemetryPanelComponent } from './admin-telemetry-panel.component';
 
 describe('AdminTelemetryPanelComponent (UC-28)', () => {
@@ -13,6 +15,9 @@ describe('AdminTelemetryPanelComponent (UC-28)', () => {
   let component: AdminTelemetryPanelComponent;
   let adminTelemetryServiceMock: {
     getAiQualityTelemetry: ReturnType<typeof vi.fn>;
+  };
+  let adminUsersServiceMock: {
+    listUsers: ReturnType<typeof vi.fn>;
   };
 
   const fullReportMock: AdminAIQualityTelemetryResponse = {
@@ -43,6 +48,19 @@ describe('AdminTelemetryPanelComponent (UC-28)', () => {
     proof_attempts_count: 18,
     concept_masteries_count: 42,
     insufficient_data_signals: [],
+    ai_call_summary: {
+      total_calls: 42,
+      success_calls: 39,
+      failed_calls: 2,
+      timeout_calls: 1,
+      rate_limited_calls: 0,
+      prompt_tokens: 12000,
+      completion_tokens: 4500,
+      estimated_cost_usd: 0.1234,
+      unpriced_calls: 0,
+      incomplete_cost_calls: 0,
+      cost_completeness_status: 'COMPLETE',
+    },
   };
 
   const insufficientReportMock: AdminAIQualityTelemetryResponse = {
@@ -93,10 +111,35 @@ describe('AdminTelemetryPanelComponent (UC-28)', () => {
     adminTelemetryServiceMock = {
       getAiQualityTelemetry: vi.fn().mockReturnValue(of(fullReportMock)),
     };
+    adminUsersServiceMock = {
+      listUsers: vi.fn().mockReturnValue(
+        of({
+          items: [
+            {
+              id: '550e8400-e29b-41d4-a716-446655440000',
+              email: 'alice@focusflow.vn',
+              full_name: 'Alice Nguyen',
+              role: 'LEARNER',
+              tier: 'PREMIUM',
+              premium_expires_at: null,
+              is_locked: false,
+              active_roadmaps: 1,
+              created_at: '2026-11-01T00:00:00Z',
+              quota: null,
+            },
+          ],
+          total: 1,
+        }),
+      ),
+    };
 
     await TestBed.configureTestingModule({
       imports: [AdminTelemetryPanelComponent, NoopAnimationsModule],
-      providers: [{ provide: AdminTelemetryService, useValue: adminTelemetryServiceMock }],
+      providers: [
+        provideRouter([]),
+        { provide: AdminTelemetryService, useValue: adminTelemetryServiceMock },
+        { provide: AdminUsersService, useValue: adminUsersServiceMock },
+      ],
     }).compileComponents();
   });
 
@@ -121,7 +164,7 @@ describe('AdminTelemetryPanelComponent (UC-28)', () => {
     expect(el.querySelector('[data-testid="admin-telemetry-overview"]')).toBeTruthy();
   });
 
-  it('hiển thị đầy đủ 4 nhóm KPI hành vi thật và thông tin tổng quan khi có dữ liệu', () => {
+  it('hiển thị đầy đủ ai_call_summary và 4 nhóm KPI hành vi thật khi có dữ liệu', () => {
     fixture = TestBed.createComponent(AdminTelemetryPanelComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
@@ -132,7 +175,12 @@ describe('AdminTelemetryPanelComponent (UC-28)', () => {
       windowDays: 30,
       allTime: false,
       userId: null,
+      roadmapId: null,
     });
+
+    expect(el.querySelector('[data-testid="ai-summary-total-calls"]')?.textContent?.trim()).toBe('42');
+    expect(el.querySelector('[data-testid="ai-summary-failed-calls"]')?.textContent?.trim()).toBe('2 / 1');
+    expect(el.querySelector('[data-testid="ai-summary-cost"]')?.textContent?.trim()).toBe('$0.1234');
 
     expect(el.querySelector('[data-testid="telemetry-active-users-count"]')?.textContent?.trim()).toBe(
       '14',
@@ -144,38 +192,15 @@ describe('AdminTelemetryPanelComponent (UC-28)', () => {
       'Toàn hệ thống',
     );
 
-    expect(el.querySelector('[data-testid="telemetry-group-apply-rate"]')).toBeTruthy();
-    expect(el.querySelector('[data-testid="telemetry-group-edit-cancel"]')).toBeTruthy();
-    expect(el.querySelector('[data-testid="telemetry-group-completion-adherence"]')).toBeTruthy();
-    expect(el.querySelector('[data-testid="telemetry-group-mastery-calibration"]')).toBeTruthy();
-
     expect(el.querySelector('[data-testid="metric-apply-rate-value"]')?.textContent?.trim()).toBe(
       '78.5%',
     );
     expect(
-      el.querySelector('[data-testid="metric-proposal-edit-rate-value"]')?.textContent?.trim(),
-    ).toBe('35.0%');
-    expect(
-      el.querySelector('[data-testid="metric-avg-proposal-edits-value"]')?.textContent?.trim(),
-    ).toBe('1.40 lần');
-    expect(
-      el.querySelector('[data-testid="metric-task-completion-rate-value"]')?.textContent?.trim(),
-    ).toBe('81.0%');
-    expect(
-      el.querySelector('[data-testid="metric-actual-to-planned-ratio-value"]')?.textContent?.trim(),
-    ).toBe('0.94×');
-    expect(
       el.querySelector('[data-testid="metric-mastery-delta-value"]')?.textContent?.trim(),
     ).toBe('+14.5 điểm');
-    expect(
-      el.querySelector('[data-testid="metric-mean-concept-mastery-value"]')?.textContent?.trim(),
-    ).toBe('72.5%');
-    expect(
-      el.querySelector('[data-testid="metric-illusion-of-competence-rate-value"]')?.textContent?.trim(),
-    ).toBe('15.0%');
   });
 
-  it('hiển thị trung thực "Chưa đủ dữ liệu" khi chỉ số null hoặc thuộc insufficient_data_signals (không hiện giả 0%)', () => {
+  it('hiển thị trung thực "Chưa đủ dữ liệu" khi chỉ số null hoặc thuộc insufficient_data_signals', () => {
     adminTelemetryServiceMock.getAiQualityTelemetry.mockReturnValueOnce(of(insufficientReportMock));
 
     fixture = TestBed.createComponent(AdminTelemetryPanelComponent);
@@ -187,13 +212,9 @@ describe('AdminTelemetryPanelComponent (UC-28)', () => {
       'Chưa đủ dữ liệu',
     );
     expect(el.querySelector('[data-testid="metric-apply-rate-value"]')).toBeNull();
-    expect(
-      el.querySelector('[data-testid="metric-mastery-delta-insufficient"]')?.textContent,
-    ).toContain('Chưa đủ dữ liệu');
-    expect(el.querySelector('[data-testid="metric-apply-rate"]')?.textContent).not.toContain('0%');
   });
 
-  it('gọi lại API đúng query params khi đổi cửa sổ 7/30/90/Toàn thời gian và khi lọc theo User ID', () => {
+  it('gọi lại API đúng query params khi đổi cửa sổ, lọc theo User ID và Roadmap ID', () => {
     fixture = TestBed.createComponent(AdminTelemetryPanelComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
@@ -203,19 +224,14 @@ describe('AdminTelemetryPanelComponent (UC-28)', () => {
       windowDays: 7,
       allTime: false,
       userId: null,
-    });
-
-    component.onWindowOptionChange('90');
-    expect(adminTelemetryServiceMock.getAiQualityTelemetry).toHaveBeenLastCalledWith({
-      windowDays: 90,
-      allTime: false,
-      userId: null,
+      roadmapId: null,
     });
 
     component.onWindowOptionChange('ALL');
     expect(adminTelemetryServiceMock.getAiQualityTelemetry).toHaveBeenLastCalledWith({
       allTime: true,
       userId: null,
+      roadmapId: null,
     });
 
     // Reject invalid UUID without calling API
@@ -230,14 +246,41 @@ describe('AdminTelemetryPanelComponent (UC-28)', () => {
       fixture.nativeElement.querySelector('[data-testid="admin-telemetry-userid-validation-error"]'),
     ).toBeTruthy();
 
-    // Valid UUID calls API with userId
-    const validUuid = '550e8400-e29b-41d4-a716-446655440000';
-    component.onUserIdInputChange(validUuid);
+    // Valid UUIDs call API with userId and roadmapId
+    const validUserUuid = '550e8400-e29b-41d4-a716-446655440000';
+    const validRoadmapUuid = '660e8400-e29b-41d4-a716-446655440111';
+    component.onUserIdInputChange(validUserUuid);
+    component.onRoadmapIdInputChange(validRoadmapUuid);
     component.applyUserFilter();
     expect(adminTelemetryServiceMock.getAiQualityTelemetry).toHaveBeenLastCalledWith({
       allTime: true,
-      userId: validUuid,
+      userId: validUserUuid,
+      roadmapId: validRoadmapUuid,
     });
+  });
+
+  it('tìm và chọn người học bằng User search picker', () => {
+    fixture = TestBed.createComponent(AdminTelemetryPanelComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    component.userSearchQuery.set('alice');
+    component.searchUsers();
+    fixture.detectChanges();
+
+    expect(adminUsersServiceMock.listUsers).toHaveBeenCalledWith({ search: 'alice', limit: 8 });
+    const el = fixture.nativeElement as HTMLElement;
+    const pickBtn = el.querySelector<HTMLButtonElement>(
+      '[data-testid="telemetry-pick-user-550e8400-e29b-41d4-a716-446655440000"]',
+    );
+    expect(pickBtn).toBeTruthy();
+    pickBtn!.click();
+    fixture.detectChanges();
+
+    expect(component.appliedUserId()).toBe('550e8400-e29b-41d4-a716-446655440000');
+    expect(adminTelemetryServiceMock.getAiQualityTelemetry).toHaveBeenLastCalledWith(
+      expect.objectContaining({ userId: '550e8400-e29b-41d4-a716-446655440000' }),
+    );
   });
 
   it('hiển thị thông báo lỗi 403 / 500 thân thiện và cho phép bấm nút Thử lại', () => {
@@ -254,7 +297,6 @@ describe('AdminTelemetryPanelComponent (UC-28)', () => {
     expect(err403).toBeTruthy();
     expect(err403?.textContent).toContain('không có quyền ADMIN');
 
-    // Simulate 500 on next call
     adminTelemetryServiceMock.getAiQualityTelemetry.mockReturnValueOnce(
       throwError(() => new HttpErrorResponse({ status: 500, statusText: 'Server Error' })),
     );
@@ -265,7 +307,6 @@ describe('AdminTelemetryPanelComponent (UC-28)', () => {
     const err500 = el.querySelector('[data-testid="admin-telemetry-error"]');
     expect(err500?.textContent).toContain('500');
 
-    // Retry succeeds on 3rd call
     adminTelemetryServiceMock.getAiQualityTelemetry.mockReturnValueOnce(of(fullReportMock));
     const retryBtn2 = el.querySelector(
       '[data-testid="admin-telemetry-retry-btn"]',

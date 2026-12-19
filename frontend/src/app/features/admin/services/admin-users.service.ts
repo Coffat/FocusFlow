@@ -45,6 +45,12 @@ export class AdminUsersService {
     });
   }
 
+  getUserDetail(userId: string): Observable<AdminUserDTO> {
+    return this.http.get<AdminUserDTO>(API_ENDPOINTS.ADMIN_USERS.DETAIL(userId), {
+      withCredentials: true,
+    });
+  }
+
   setLock(id: string, body: AdminLockUserRequestDTO): Observable<AdminUserDTO> {
     return this.http.patch<AdminUserDTO>(API_ENDPOINTS.ADMIN_USERS.LOCK(id), body, {
       withCredentials: true,

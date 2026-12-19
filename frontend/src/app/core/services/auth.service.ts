@@ -24,6 +24,16 @@ import { AUTH_ENDPOINTS } from '../../constant/api.constant';
 
 export type User = UserProfile;
 
+export type DefaultHomeRoute = '/admin' | '/dashboard';
+
+export function isAdminRole(role: string | null | undefined): boolean {
+  return role?.toLowerCase() === 'admin';
+}
+
+export function resolveDefaultHomeRoute(role: string | null | undefined): DefaultHomeRoute {
+  return isAdminRole(role) ? '/admin' : '/dashboard';
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -48,6 +58,10 @@ export class AuthService {
   private readonly _currentUser = signal<User | null>(null);
   readonly currentUser = this._currentUser.asReadonly();
   readonly isAuthenticated = computed(() => this._currentUser() !== null);
+  readonly isAdmin = computed(() => isAdminRole(this._currentUser()?.role));
+  readonly defaultHomeRoute = computed<DefaultHomeRoute>(() =>
+    resolveDefaultHomeRoute(this._currentUser()?.role)
+  );
   private readonly _isLoading = signal<boolean>(false);
   readonly isLoading = this._isLoading.asReadonly();
 

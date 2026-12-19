@@ -43,7 +43,7 @@ describe('adminGuard (FE-MOCK-06 RBAC Route Gate)', () => {
     router = TestBed.inject(Router);
   });
 
-  it('cho phép truy cập /admin khi người dùng hiện tại có role ADMIN', () => {
+  it('cho phép truy cập /admin khi người dùng hiện tại có role ADMIN (lowercase)', () => {
     isAuthenticatedSignal.set(true);
     currentUserSignal.set({
       id: 'admin-1',
@@ -51,6 +51,21 @@ describe('adminGuard (FE-MOCK-06 RBAC Route Gate)', () => {
       fullName: 'Admin',
       role: 'admin',
       tier: 'PRO',
+      createdAt: '2026-01-01T00:00:00Z',
+    });
+
+    const result = TestBed.runInInjectionContext(() => adminGuard(dummyRoute, dummyState));
+    expect(result).toBe(true);
+  });
+
+  it('cho phép truy cập /admin khi người dùng hiện tại có role ADMIN (uppercase từ PostgreSQL)', () => {
+    isAuthenticatedSignal.set(true);
+    currentUserSignal.set({
+      id: 'admin-upper-1',
+      email: 'admin@focusflow.vn',
+      fullName: 'Admin Upper',
+      role: 'ADMIN',
+      tier: 'PREMIUM',
       createdAt: '2026-01-01T00:00:00Z',
     });
 
