@@ -453,14 +453,14 @@ test.describe('P2A Cross-Feature Data Consistency E2E (Real Backend + PostgreSQL
     // Navigate via SPA to /schedule -> confirm RoadmapStore reflects PAUSED (no stale ACTIVE)
     await clickNavbarLink(page, 'Thời khóa biểu');
     await expect(page.getByRole('heading', { name: 'Thời khóa biểu', exact: true })).toBeVisible();
-    await page.getByTestId('open-adaptation-drawer-btn').click();
-    const adaptationDrawer = page
-      .getByTestId('schedule-adaptation-drawer')
-      .getByRole('complementary');
-    await expect(adaptationDrawer).toBeVisible();
+    await page.getByTestId('open-adaptation-dialog-btn').click();
+    const adaptationDialog = page
+      .getByTestId('schedule-adaptation-dialog')
+      .getByRole('dialog');
+    await expect(adaptationDialog).toBeVisible();
     await page.getByTestId('adaptation-tab-pause').click();
     await expect(
-      adaptationDrawer.getByTestId('paused-roadmap-card').filter({ hasText: roadmapTitle })
+      adaptationDialog.getByTestId('paused-roadmap-card').filter({ hasText: roadmapTitle })
     ).toBeVisible();
     await page.keyboard.press('Escape');
 
@@ -490,12 +490,12 @@ test.describe('P2A Cross-Feature Data Consistency E2E (Real Backend + PostgreSQL
     await expect(page.getByTestId('task-queue-row').filter({ hasText: taskTitle })).toBeVisible();
 
     await clickNavbarLink(page, 'Thời khóa biểu');
-    await page.getByTestId('open-adaptation-drawer-btn').click();
-    await expect(adaptationDrawer).toBeVisible();
-    await expect(adaptationDrawer).toContainText(roadmapTitle);
+    await page.getByTestId('open-adaptation-dialog-btn').click();
+    await expect(adaptationDialog).toBeVisible();
+    await expect(adaptationDialog).toContainText(roadmapTitle);
     await page.getByTestId('adaptation-tab-pause').click();
     await expect(
-      adaptationDrawer.getByTestId('paused-roadmap-card').filter({ hasText: roadmapTitle })
+      adaptationDialog.getByTestId('paused-roadmap-card').filter({ hasText: roadmapTitle })
     ).toHaveCount(0);
   });
 
@@ -662,28 +662,28 @@ test.describe('P2A Cross-Feature Data Consistency E2E (Real Backend + PostgreSQL
     await expect(blockItem).toBeVisible();
     await expect(blockItem).toContainText('19:00');
 
-    // Open block inspector drawer and move to Tuesday 20:00 - 21:00
+    // Open block inspector dialog and move to Tuesday 20:00 - 21:00
     await blockItem.click();
-    const blockDrawer = page.getByTestId('schedule-block-drawer').getByRole('complementary');
-    await expect(blockDrawer).toBeVisible();
+    const blockDialog = page.getByTestId('schedule-block-dialog').getByRole('dialog');
+    await expect(blockDialog).toBeVisible();
 
-    await page.locator('#drawer-resched-date').fill(tuesdayIso);
-    await page.locator('#drawer-resched-start').fill('20:00');
-    await page.locator('#drawer-resched-end').fill('21:00');
+    await page.locator('#block-resched-date').fill(tuesdayIso);
+    await page.locator('#block-resched-start').fill('20:00');
+    await page.locator('#block-resched-end').fill('21:00');
 
     const reschedulePromise = page.waitForResponse(
       (res) =>
         res.url().includes(`/api/v1/tasks/${taskId}/reschedule`) &&
         res.request().method() === 'POST'
     );
-    await page.getByTestId('drawer-confirm-reschedule-btn').click();
+    await page.getByTestId('block-confirm-reschedule-btn').click();
     const rescheduleRes = await reschedulePromise;
     expect(
       rescheduleRes.ok(),
       `POST /tasks/reschedule failed: ${await rescheduleRes.text()}`
     ).toBeTruthy();
 
-    await expect(blockDrawer).toBeHidden();
+    await expect(blockDialog).toBeHidden();
     const movedBlock = page.getByTestId('schedule-grid-block').filter({ hasText: taskTitle });
     await expect(movedBlock).toBeVisible();
     await expect(movedBlock).toContainText('20:00');

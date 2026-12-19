@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
 import { describe, it, expect, beforeEach } from 'vitest';
-import { ScheduleBlockDrawerComponent } from './schedule-block-drawer.component';
+import { ScheduleBlockDialogComponent } from './schedule-block-dialog.component';
 import { WeeklyScheduleItemResponse } from '../models/schedule.model';
 
 function makeScheduleBlock(
@@ -53,16 +53,30 @@ function makeScheduleBlock(
   };
 }
 
-describe('ScheduleBlockDrawerComponent', () => {
-  let fixture: ComponentFixture<ScheduleBlockDrawerComponent>;
+describe('ScheduleBlockDialogComponent', () => {
+  let fixture: ComponentFixture<ScheduleBlockDialogComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [ScheduleBlockDrawerComponent],
+      imports: [ScheduleBlockDialogComponent],
       providers: [provideNoopAnimations(), provideRouter([])],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(ScheduleBlockDrawerComponent);
+    fixture = TestBed.createComponent(ScheduleBlockDialogComponent);
+  });
+
+  it('hiển thị modal dialog với [role="dialog"], không render .p-drawer và đưa các nút hành động vào footer', () => {
+    fixture.componentRef.setInput('block', makeScheduleBlock());
+    fixture.componentRef.setInput('visible', true);
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-testid="schedule-block-dialog"]')).toBeTruthy();
+    expect(el.querySelector('[role="dialog"]')).toBeTruthy();
+    expect(el.querySelector('.p-drawer')).toBeNull();
+    expect(document.querySelector('.p-drawer')).toBeNull();
+    expect(el.querySelector('[data-testid="block-move-backlog-btn"]')).toBeTruthy();
+    expect(el.querySelector('[data-testid="block-confirm-reschedule-btn"]')).toBeTruthy();
   });
 
   it('hiển thị tài liệu học tập của nhiệm vụ qua ff-task-resource-list khi block có learning_resources hợp lệ', () => {
@@ -70,7 +84,7 @@ describe('ScheduleBlockDrawerComponent', () => {
     fixture.componentRef.setInput('visible', true);
     fixture.detectChanges();
 
-    const resourcesSection = document.querySelector('[data-testid="drawer-task-resources"]');
+    const resourcesSection = document.querySelector('[data-testid="block-task-resources"]');
     expect(resourcesSection).toBeTruthy();
     expect(resourcesSection?.querySelector('ff-task-resource-list')).toBeTruthy();
     expect(resourcesSection?.textContent).toContain('Tài liệu học tập');
@@ -91,6 +105,6 @@ describe('ScheduleBlockDrawerComponent', () => {
     fixture.componentRef.setInput('visible', true);
     fixture.detectChanges();
 
-    expect(document.querySelector('[data-testid="drawer-task-resources"]')).toBeNull();
+    expect(document.querySelector('[data-testid="block-task-resources"]')).toBeNull();
   });
 });
