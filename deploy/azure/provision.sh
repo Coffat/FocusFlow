@@ -12,7 +12,7 @@ VM_NAME="${VM_NAME:-focusflow-staging}"
 VM_SIZE="${VM_SIZE:-Standard_B2als_v2}"
 OS_DISK_GB="${OS_DISK_GB:-64}"
 SSH_SOURCE="${SSH_SOURCE:-*}"
-FOCUSFLOW_DOMAIN="${FOCUSFLOW_DOMAIN-staging-focusflow.coftech.dev}"
+FOCUSFLOW_DOMAIN="${FOCUSFLOW_DOMAIN-focusflow.coftech.dev}"
 [[ "$VM_NAME" =~ ^[a-zA-Z][a-zA-Z0-9-]{1,62}$ ]] || { echo 'Invalid VM name' >&2; exit 2; }
 [[ "$DNS_LABEL" =~ ^[a-z][a-z0-9-]{1,61}[a-z0-9]$ ]] || { echo 'Invalid DNS label' >&2; exit 2; }
 [[ "$OS_DISK_GB" =~ ^[0-9]+$ ]] && (( OS_DISK_GB >= 32 && OS_DISK_GB <= 64 )) || { echo 'Disk must be 32–64 GB' >&2; exit 2; }

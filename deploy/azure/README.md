@@ -14,7 +14,7 @@ export DNS_LABEL='<nhan-dns-duy-nhat>'
 bash deploy/azure/provision.sh
 ```
 
-Các biến tùy chọn: RESOURCE_GROUP, LOCATION, VM_NAME, VM_SIZE, OS_DISK_GB (32–64), SSH_SOURCE, FOCUSFLOW_DOMAIN. Mặc định: rg-focusflow-staging, eastasia, focusflow-staging, Standard_B2als_v2, 64, `*`, staging-focusflow.coftech.dev. Chạy lại không tạo VM thứ hai, không chạy lại cloud-init trên VM đã có. Script từ chối VM cùng tên không có tag hoặc vẫn cho đăng nhập mật khẩu. Không coi idempotence là cơ chế sửa mọi drift; kiểm cấu hình nếu lần chạy đầu bị gián đoạn.
+Các biến tùy chọn: RESOURCE_GROUP, LOCATION, VM_NAME, VM_SIZE, OS_DISK_GB (32–64), SSH_SOURCE, FOCUSFLOW_DOMAIN. Mặc định: rg-focusflow-staging, eastasia, focusflow-staging, Standard_B2als_v2, 64, `*`, focusflow.coftech.dev. Chạy lại không tạo VM thứ hai, không chạy lại cloud-init trên VM đã có. Script từ chối VM cùng tên không có tag hoặc vẫn cho đăng nhập mật khẩu. Không coi idempotence là cơ chế sửa mọi drift; kiểm cấu hình nếu lần chạy đầu bị gián đoạn.
 
 Mặc định NSG mở 22 toàn Internet để GitHub-hosted runner SSH được; password/root login bị tắt, chỉ dùng key và fail2ban. Đây là trade-off của staging, không phải yêu cầu mở PostgreSQL/Redis ra ngoài. Thành viên nhóm docker có quyền tương đương root; bảo vệ SSH deploy key như secret quản trị. Khi có runner cố định, thu hẹp SSH_SOURCE.
 
