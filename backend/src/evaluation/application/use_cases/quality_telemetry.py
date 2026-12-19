@@ -7,7 +7,12 @@ from datetime import UTC, datetime, timedelta
 from typing import Literal, Protocol
 from uuid import UUID
 
-from src.account.public_api import ConceptMasterySnapshotDTO, LearnerMemoryQueryPort
+from src.account.public_api import (
+    AICallSummarySnapshotDTO,
+    AIUsageQueryPort,
+    ConceptMasterySnapshotDTO,
+    LearnerMemoryQueryPort,
+)
 from src.evaluation.application.dtos.quality_telemetry import (
     AdminAIQualityTelemetryReportDTO,
     EvaluationQualitySignalsDTO,
@@ -250,12 +255,14 @@ class ComputeUserSignalQualityTelemetryUseCase:
         execution_telemetry_port: ExecutionQualityTelemetryPort,
         evaluation_telemetry_repo: EvaluationQualityTelemetryRepositoryPort,
         learner_memory_port: LearnerMemoryQueryPort,
+        ai_usage_port: AIUsageQueryPort | None = None,
         clock: Callable[[], datetime] | None = None,
     ) -> None:
         self._planning_port = planning_telemetry_port
         self._execution_port = execution_telemetry_port
         self._evaluation_repo = evaluation_telemetry_repo
         self._learner_memory_port = learner_memory_port
+        self._ai_usage_port = ai_usage_port
         self._clock: Callable[[], datetime] = clock or (lambda: datetime.now(UTC))
 
     async def execute(
@@ -339,12 +346,14 @@ class ComputeAdminAIQualityTelemetryUseCase:
         execution_telemetry_port: ExecutionQualityTelemetryPort,
         evaluation_telemetry_repo: EvaluationQualityTelemetryRepositoryPort,
         learner_memory_port: LearnerMemoryQueryPort,
+        ai_usage_port: AIUsageQueryPort | None = None,
         clock: Callable[[], datetime] | None = None,
     ) -> None:
         self._planning_port = planning_telemetry_port
         self._execution_port = execution_telemetry_port
         self._evaluation_repo = evaluation_telemetry_repo
         self._learner_memory_port = learner_memory_port
+        self._ai_usage_port = ai_usage_port
         self._clock: Callable[[], datetime] = clock or (lambda: datetime.now(UTC))
 
     async def execute(
@@ -397,6 +406,15 @@ class ComputeAdminAIQualityTelemetryUseCase:
             evaluation_signals=evaluation_signals,
             concept_masteries=concept_masteries,
         )
+        ai_call_summary = (
+            await self._ai_usage_port.get_ai_call_summary(
+                user_id=user_id,
+                roadmap_id=roadmap_id,
+                since=since,
+            )
+            if self._ai_usage_port is not None
+            else AICallSummarySnapshotDTO()
+        )
         scope: Literal["SYSTEM", "USER"] = "USER" if user_id is not None else "SYSTEM"
 
         return AdminAIQualityTelemetryReportDTO(
@@ -427,4 +445,5 @@ class ComputeAdminAIQualityTelemetryUseCase:
             proof_attempts_count=len(evaluation_signals.proof_attempts),
             concept_masteries_count=len(concept_masteries),
             insufficient_data_signals=computed.insufficient_data_signals,
+            ai_call_summary=ai_call_summary,
         )

@@ -1,9 +1,11 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Literal
 from uuid import UUID
+
+from src.account.public_api import AICallSummarySnapshotDTO
 
 
 @dataclass(frozen=True, slots=True)
@@ -102,3 +104,4 @@ class AdminAIQualityTelemetryReportDTO:
     concept_masteries_count: int
 
     insufficient_data_signals: tuple[str, ...]
+    ai_call_summary: AICallSummarySnapshotDTO = field(default_factory=AICallSummarySnapshotDTO)

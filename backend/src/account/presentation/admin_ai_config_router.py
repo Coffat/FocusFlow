@@ -7,7 +7,6 @@ from decimal import Decimal
 from typing import Any, Literal
 from urllib.parse import urlsplit
 
-import structlog
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.routing import APIRoute
@@ -19,18 +18,25 @@ from src.account.infrastructure.orm.user_orm import UserORM
 from src.account.presentation.deps import (
     get_ai_config_repository,
     get_current_admin_user,
+    get_rollback_ai_config_use_case,
     get_update_ai_config_use_case,
 )
 from src.shared_kernel.application.admin_ai_probe import build_system_prompt_registry
 from src.shared_kernel.application.ai_provider_config import (
     AIConfigConflictError,
+    AIConfigNotFoundError,
+    RollbackAIProviderConfig,
     StoredAIProviderConfig,
     UpdateAIProviderConfig,
     guard_credential_reuse,
 )
+from src.shared_kernel.application.audit import emit_audit_event
 from src.shared_kernel.application.harness.execution_manager import AIExecutionManager
 from src.shared_kernel.config import get_settings
-from src.shared_kernel.domain.ai_provider_config import AIProviderConfig
+from src.shared_kernel.domain.ai_provider_config import (
+    SUPPORTED_AI_PROVIDERS,
+    AIProviderConfig,
+)
 from src.shared_kernel.domain.model_pricing import UnknownModelPricingError, get_pricing_schedule
 from src.shared_kernel.infrastructure.external_ai.litellm_adapter import LiteLLMAdapter
 from src.shared_kernel.infrastructure.external_ai.provider_config_repository import (
@@ -64,7 +70,6 @@ router = APIRouter(
     tags=["Admin AI configuration"],
     route_class=SensitiveAIConfigRoute,
 )
-logger = structlog.get_logger(__name__)
 
 
 class AIProviderConfigRequest(BaseModel):
@@ -116,6 +121,20 @@ class ModelPriceResponse(BaseModel):
     gateway_cost_status: Literal["UNVERIFIED"] = "UNVERIFIED"
 
 
+class SupportedAIProviderResponse(BaseModel):
+    id: str
+    label: str
+    default_base_url: str | None = None
+    suggested_models: list[str] = Field(default_factory=list)
+
+
+class AIProviderConfigRollbackRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    target_version: int = Field(ge=1)
+    expected_version: int = Field(ge=1)
+    reason: str = Field(default="", max_length=500)
+
+
 class AIProviderConfigResponse(BaseModel):
     provider: str
     base_url: str | None
@@ -128,10 +147,12 @@ class AIProviderConfigResponse(BaseModel):
     version: int
     source: Literal["DATABASE", "ENV"]
     updated_at: datetime | None
+    updated_by_user_id: str | None = None
     input_price_per_million: Decimal | None = None
     cached_input_price_per_million: Decimal | None = None
     output_price_per_million: Decimal | None = None
     pricing: list[ModelPriceResponse] = Field(default_factory=list)
+    supported_providers: list[SupportedAIProviderResponse] = Field(default_factory=list)
 
 
 class AIConnectionTestResponse(BaseModel):
@@ -145,11 +166,26 @@ class _ConnectionProbe(BaseModel):
     status: Literal["OK"]
 
 
+def _supported_provider_responses() -> list[SupportedAIProviderResponse]:
+    return [
+        SupportedAIProviderResponse(
+            id=p.id,
+            label=p.label,
+            default_base_url=p.default_base_url,
+            suggested_models=list(p.suggested_models),
+        )
+        for p in SUPPORTED_AI_PROVIDERS
+    ]
+
+
 def public_config(
     config: AIProviderConfig,
     version: int,
     source: Literal["DATABASE", "ENV"],
     updated_at: datetime | None = None,
+    *,
+    updated_by_user_id: str | None = None,
+    include_supported_providers: bool = False,
 ) -> AIProviderConfigResponse:
     pricing = []
     override = config.pricing_override(f"ADMIN-CONFIG-{version}")
@@ -192,11 +228,26 @@ def public_config(
         version=version,
         source=source,
         updated_at=updated_at,
+        updated_by_user_id=updated_by_user_id,
+        supported_providers=(
+            _supported_provider_responses() if include_supported_providers else []
+        ),
     )
 
 
-def public_entry(entry: StoredAIProviderConfig) -> AIProviderConfigResponse:
-    return public_config(entry.config, entry.version, "DATABASE", entry.created_at)
+def public_entry(
+    entry: StoredAIProviderConfig,
+    *,
+    include_supported_providers: bool = False,
+) -> AIProviderConfigResponse:
+    return public_config(
+        entry.config,
+        entry.version,
+        "DATABASE",
+        entry.created_at,
+        updated_by_user_id=str(entry.updated_by_user_id),
+        include_supported_providers=include_supported_providers,
+    )
 
 
 @router.get("", response_model=AIProviderConfigResponse)
@@ -208,7 +259,7 @@ async def get_config(
     base = get_settings()
     database_active = base.ai_config_source.lower() != "env"
     if stored and database_active:
-        return public_entry(stored)
+        return public_entry(stored, include_supported_providers=True)
     effective = base
     source: Literal["DATABASE", "ENV"] = "ENV"
     return public_config(
@@ -216,6 +267,8 @@ async def get_config(
         stored.version if stored else 0,
         source,
         stored.created_at if stored else None,
+        updated_by_user_id=str(stored.updated_by_user_id) if stored else None,
+        include_supported_providers=True,
     )
 
 
@@ -270,16 +323,85 @@ async def update_config(
     except ValueError as exc:
         raise HTTPException(422, detail=str(exc)) from exc
     await redis_version(settings, increment=True)
-    logger.info(
-        "admin_ai_config_updated",
-        admin_id=str(admin.id),
-        provider=entry.config.provider,
-        model=entry.config.model,
-        base_url_host=urlsplit(entry.config.base_url or "").hostname,
-        api_key_last4=entry.config.api_key[-4:] if entry.config.api_key else None,
-        version=entry.version,
+    emit_audit_event(
+        "admin.ai_config.updated",
+        actor_id=str(admin.id),
+        target_id=str(entry.id),
+        before=(
+            {
+                "version": old.version,
+                "provider": old.config.provider,
+                "model": old.config.model,
+                "base_url_host": urlsplit(old.config.base_url or "").hostname,
+            }
+            if old is not None
+            else None
+        ),
+        after={
+            "version": entry.version,
+            "provider": entry.config.provider,
+            "model": entry.config.model,
+            "base_url_host": urlsplit(entry.config.base_url or "").hostname,
+            "api_key_last4": entry.config.api_key[-4:] if entry.config.api_key else None,
+        },
     )
-    return public_entry(entry)
+    return public_entry(entry, include_supported_providers=True)
+
+
+@router.post("/rollback", response_model=AIProviderConfigResponse)
+async def rollback_config(
+    body: AIProviderConfigRollbackRequest,
+    admin: UserORM = Depends(get_current_admin_user),
+    repository: SqlAlchemyAIConfigRepository = Depends(get_ai_config_repository),
+    use_case: RollbackAIProviderConfig = Depends(get_rollback_ai_config_use_case),
+) -> AIProviderConfigResponse:
+    settings = get_settings()
+    target_preview = await repository.get_by_version(body.target_version)
+    if target_preview is not None:
+        try:
+            await validate_public_endpoint(target_preview.config, settings.environment)
+        except ValueError as exc:
+            raise HTTPException(422, detail=str(exc)) from exc
+    try:
+        entry, previous = await use_case.execute(
+            acting_role=admin.role,
+            actor_id=admin.id,
+            config_id=uuid7(),
+            target_version=body.target_version,
+            expected_version=body.expected_version,
+            environment=settings.environment,
+            now=datetime.now(UTC),
+        )
+    except AIConfigConflictError as exc:
+        raise HTTPException(
+            409, detail="Cấu hình vừa thay đổi. Hãy tải lại trước khi khôi phục."
+        ) from exc
+    except AIConfigNotFoundError as exc:
+        raise HTTPException(404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(422, detail=str(exc)) from exc
+    await redis_version(settings, increment=True)
+    emit_audit_event(
+        "admin.ai_config.rolled_back",
+        actor_id=str(admin.id),
+        target_id=str(entry.id),
+        before={
+            "version": previous.version,
+            "provider": previous.config.provider,
+            "model": previous.config.model,
+            "base_url_host": urlsplit(previous.config.base_url or "").hostname,
+        },
+        after={
+            "version": entry.version,
+            "restored_from_version": body.target_version,
+            "provider": entry.config.provider,
+            "model": entry.config.model,
+            "base_url_host": urlsplit(entry.config.base_url or "").hostname,
+            "api_key_last4": entry.config.api_key[-4:] if entry.config.api_key else None,
+        },
+        reason=body.reason.strip() or None,
+    )
+    return public_entry(entry, include_supported_providers=True)
 
 
 @router.post("/test", response_model=AIConnectionTestResponse)
@@ -333,11 +455,13 @@ async def test_connection(
             "Không kết nối được. Hãy kiểm tra URL, model và API key.",
         )
     elapsed = round((time.perf_counter() - started) * 1000)
-    logger.info(
-        "admin_ai_config_connection_test",
-        admin_id=str(admin.id),
+    emit_audit_event(
+        "admin.ai_config.connection_tested",
+        actor_id=str(admin.id),
+        target_id=None,
         ok=ok,
         latency_ms=elapsed,
         model=model,
+        provider=config.provider,
     )
     return AIConnectionTestResponse(ok=ok, model=model, latency_ms=elapsed, message=message)
