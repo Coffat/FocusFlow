@@ -8,7 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Drawer } from 'primeng/drawer';
+import { Dialog } from 'primeng/dialog';
 import {
   AlertTriangle,
   Archive,
@@ -45,10 +45,10 @@ type PendingDominoAction =
 type AdaptationTab = 'optimize' | 'pause' | 'history';
 
 @Component({
-  selector: 'ff-schedule-adaptation-drawer',
+  selector: 'ff-schedule-adaptation-dialog',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Drawer, FormsModule, LucideAngularModule],
+  imports: [Dialog, FormsModule, LucideAngularModule],
   providers: [
     {
       provide: LUCIDE_ICONS,
@@ -66,16 +66,22 @@ type AdaptationTab = 'optimize' | 'pause' | 'history';
     },
   ],
   template: `
-    <p-drawer
+    <p-dialog
       [visible]="visible()"
-      (visibleChange)="onDrawerVisibleChange($event)"
-      position="right"
+      (visibleChange)="onDialogVisibleChange($event)"
       [modal]="true"
-      [dismissible]="true"
+      [dismissableMask]="true"
       [closeOnEscape]="true"
-      [style]="{ width: 'min(100vw, 480px)', background: 'var(--surface-container-lowest)', color: 'var(--on-surface)' }"
-      styleClass="border-l border-[var(--outline-variant)]"
-      data-testid="schedule-adaptation-drawer"
+      [draggable]="false"
+      [resizable]="false"
+      [style]="{
+        width: 'min(94vw, 640px)',
+        maxHeight: '88vh',
+        background: 'var(--surface-container-lowest)',
+        color: 'var(--on-surface)'
+      }"
+      [contentStyle]="{ overflowY: 'auto' }"
+      data-testid="schedule-adaptation-dialog"
     >
       <ng-template #header>
         <div>
@@ -88,7 +94,7 @@ type AdaptationTab = 'optimize' | 'pause' | 'history';
         </div>
       </ng-template>
 
-      <div class="space-y-4 pb-6">
+      <div class="space-y-4 pt-1 pb-2">
         <!-- Soft Overflow / Error Alerts -->
         @if (showSoftOverflowPanel() && error(); as err) {
           <div
@@ -155,7 +161,7 @@ type AdaptationTab = 'optimize' | 'pause' | 'history';
           <div
             role="alert"
             aria-live="polite"
-            data-testid="adaptation-drawer-error"
+            data-testid="adaptation-dialog-error"
             class="p-3 rounded-lg border border-[var(--error)]/40 bg-[var(--error-soft)] text-xs text-[var(--error)] space-y-1"
           >
             <div>{{ err.message }}</div>
@@ -450,7 +456,7 @@ type AdaptationTab = 'optimize' | 'pause' | 'history';
                   Tạm dừng lộ trình đang chọn
                 </div>
 
-                <div class="grid grid-cols-2 gap-2.5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div class="space-y-1">
                     <label for="pause-start-date" class="block text-[11px] font-medium text-[var(--on-surface-variant)]">
                       Ngày bắt đầu
@@ -591,10 +597,23 @@ type AdaptationTab = 'optimize' | 'pause' | 'history';
           </section>
         }
       </div>
-    </p-drawer>
+
+      <ng-template #footer>
+        <div class="w-full pt-3 border-t border-[var(--outline-variant)] flex justify-end">
+          <button
+            type="button"
+            class="btn-pill-action ghost"
+            (click)="onDialogVisibleChange(false)"
+            data-testid="adaptation-dialog-close-btn"
+          >
+            Đóng
+          </button>
+        </div>
+      </ng-template>
+    </p-dialog>
   `,
 })
-export class ScheduleAdaptationDrawerComponent {
+export class ScheduleAdaptationDialogComponent {
   readonly visible = input<boolean>(false);
   readonly activeRoadmaps = input<RoadmapResponse[]>([]);
   readonly pausedRoadmaps = input<RoadmapResponse[]>([]);
@@ -754,7 +773,7 @@ export class ScheduleAdaptationDrawerComponent {
     });
   }
 
-  onDrawerVisibleChange(nextVisible: boolean): void {
+  onDialogVisibleChange(nextVisible: boolean): void {
     if (!nextVisible) {
       this.resetSoftOverflowConfirmationState();
     }

@@ -26,6 +26,7 @@ import {
   StickyNote,
   Volume2,
   VolumeX,
+  X,
 } from 'lucide-angular';
 import { evaluateTakeawayCheck } from '../../../core/services/workspace-session.service';
 import { TaskResourceListComponent } from '../../../shared/components/task-resource-list/task-resource-list.component';
@@ -75,6 +76,7 @@ const TARGET_POMODOROS_PER_DAY = 4;
         StickyNote,
         Volume2,
         VolumeX,
+        X,
       }),
     },
   ],
@@ -170,12 +172,25 @@ const TARGET_POMODOROS_PER_DAY = 4;
               appButton
               variant="ghost"
               size="icon"
-              class="h-7 w-7 rounded-md opacity-80 hover:opacity-100"
+              class="hidden lg:inline-flex h-7 w-7 rounded-md opacity-80 hover:opacity-100"
               aria-label="Thu gọn bảng điều khiển"
               title="Thu gọn"
               (click)="collapsePanel.emit()"
             >
               <lucide-icon name="panel-left-close" [size]="14" aria-hidden="true"></lucide-icon>
+            </button>
+
+            <button
+              type="button"
+              appButton
+              variant="ghost"
+              size="icon"
+              class="inline-flex lg:hidden h-7 w-7 rounded-md opacity-80 hover:opacity-100"
+              aria-label="Đóng bảng nhiệm vụ"
+              title="Đóng"
+              (click)="collapsePanel.emit()"
+            >
+              <lucide-icon name="x" [size]="14" aria-hidden="true"></lucide-icon>
             </button>
           </div>
         </header>
