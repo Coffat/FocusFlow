@@ -300,7 +300,7 @@ async def test_payos_capability_gating_configured_vs_unconfigured() -> None:
             ):
                 cfg = (await client.get("/api/v1/account/billing/config")).json()
                 assert cfg["checkout_enabled"] is True
-                assert cfg["mock_confirm_enabled"] is False
+                assert "mock_confirm_enabled" not in cfg
                 assert cfg["provider"] == "payos"
                 assert len(cfg["available_methods"]) == 1
                 assert cfg["available_methods"][0]["method"] == "VIETQR"

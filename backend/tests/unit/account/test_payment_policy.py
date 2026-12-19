@@ -126,7 +126,6 @@ def test_resolve_billing_capabilities_free_beta_and_unconfigured_boundaries() ->
     )
     cap_fb = resolve_billing_capabilities(free_beta)
     assert cap_fb.checkout_enabled is False
-    assert cap_fb.mock_confirm_enabled is False
     assert cap_fb.unavailable_code == "BILLING_FREE_BETA_DISABLED"
     assert cap_fb.disabled_code == "BILLING_FREE_BETA_DISABLED"
     assert len(cap_fb.methods) == 1
@@ -144,7 +143,6 @@ def test_resolve_billing_capabilities_free_beta_and_unconfigured_boundaries() ->
     )
     cap_unknown = resolve_billing_capabilities(unknown_provider)
     assert cap_unknown.checkout_enabled is False
-    assert cap_unknown.mock_confirm_enabled is False
     assert cap_unknown.provider == "none"
     assert cap_unknown.unavailable_code == "BILLING_PROVIDER_UNCONFIGURED"
     assert all(not m.enabled for m in cap_unknown.methods)
@@ -161,7 +159,6 @@ def test_resolve_billing_capabilities_free_beta_and_unconfigured_boundaries() ->
     )
     cap_prod = resolve_billing_capabilities(prod_unconfigured)
     assert cap_prod.checkout_enabled is False
-    assert cap_prod.mock_confirm_enabled is False
     assert cap_prod.unavailable_code == "BILLING_PROVIDER_UNCONFIGURED"
     assert all(not m.enabled for m in cap_prod.methods)
 
@@ -182,7 +179,6 @@ def test_resolve_billing_capabilities_payos_activation_and_fail_closed() -> None
     )
     cap = resolve_billing_capabilities(configured_live)
     assert cap.checkout_enabled is True
-    assert cap.mock_confirm_enabled is False
     assert cap.provider == "payos"
     assert len(cap.methods) == 1
     assert cap.methods[0].method == "VIETQR"
