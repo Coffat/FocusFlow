@@ -1,0 +1,29 @@
+@startuml seq-UC-ADAPT-06
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-ADAPT-06 — Tổng hợp hồ sơ thói quen học tập ⏱
+participant "Taskiq / outbox event" as S
+boundary "aggregate_learner_srl_profile\n(account tasks)" as JOB
+control ":AggregateSrlProfileUseCase" as UC
+participant ":StudyExecutionQueryPort\n(execution)" as EQ <<Port>>
+participant ":EvaluationMetricsQueryPort\n(evaluation)" as VQ <<Port>>
+participant ":LearnerProfileRepositoryPort" as PR <<Port>>
+participant ":LearnerMemoryRepositoryPort" as MR <<Port>>
+participant ":LearnerMemoryScope" as LS <<DomainService>>
+S -> JOB : 00:15 hằng ngày | StudySessionCompleted |\nMilestoneProofGraded | WeeklyReviewCompleted
+JOB -> UC : execute(user_id)
+UC -> EQ : sessions_and_checkins(user_id, window)
+UC -> VQ : proofs_and_reviews(user_id, window)
+alt chưa đủ cỡ mẫu
+  UC --> JOB : giữ Cold Start
+else
+  UC -> UC : compute(optimal_focus, peak_slots,\nestimation_bias, weekly_completion)
+  UC -> MR : list_by_user(user_id)
+  UC -> LS : resolve_conflicts(observed, explicit, rejected)
+  note right of LS : INFERRED không ghi đè EXPLICIT;\nbỏ mục REJECTED
+  UC -> PR : upsert(profile)
+  UC -> MR : upsert_many(OBSERVED / INFERRED)
+  UC -> UC : uow.commit()
+end
+@enduml

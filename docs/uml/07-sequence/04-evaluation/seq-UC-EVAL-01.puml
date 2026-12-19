@@ -1,0 +1,31 @@
+@startuml seq-UC-EVAL-01
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-EVAL-01 — Xem báo cáo tiến độ học tập
+actor "Người học" as A
+boundary "UI Tiến độ" as UI
+boundary "evaluation routers" as R
+control ":GetAnalyticsSummaryUseCase" as AS
+control ":GetEvidenceTimelineUseCase" as ET
+control ":ListConceptMasteriesUseCase" as CM
+participant ":EvaluationMetricsQueryPort" as MQ <<Port>>
+participant ":WeeklyExecutionMetricsQueryPort\n(execution public_api)" as EQ <<Port>>
+participant ":PauseRecordPort" as PP <<Port>>
+participant ":LearnerProfileQueryPort\n(account public_api)" as LQ <<Port>>
+A -> UI : chọn lộ trình, khoảng thời gian
+UI -> R : get_analytics_summary(roadmap_id, range)
+R -> AS : execute(user_id, roadmap_id, range)
+AS -> EQ : sessions_and_tasks(user_id, range)
+AS -> PP : paused_days(roadmap_id, range)
+AS -> AS : compute(focus_hours, completion_rate,\nplan_adherence excl. PAUSED, WRLS)
+AS --> UI : AnalyticsSummaryDTO (rỗng → empty state)
+UI -> R : get_evidence_timeline(roadmap_id)
+R -> ET : execute(user_id, roadmap_id)
+ET -> MQ : takeaways_and_proofs(user_id, roadmap_id)
+ET --> UI : dòng thời gian bằng chứng
+UI -> R : list_concept_masteries()
+R -> CM : execute(user_id)
+CM -> LQ : concept_masteries(user_id)
+CM --> UI : mastery + next_review_at
+@enduml

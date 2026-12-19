@@ -1,0 +1,61 @@
+@startuml seq-UC-PLAN-01
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-PLAN-01 — Tạo mục tiêu học tập
+actor "Người học" as A
+boundary "UI Wizard mục tiêu" as UI
+boundary "planning routers" as R
+control ":CreateGoalAndRoadmapUseCase" as CG
+control ":GenerateClarificationQuestionsUseCase" as GQ
+control ":SubmitClarificationAnswersUseCase" as SA
+participant ":ActiveRoadmapCountQueryPort" as AC <<Port>>
+entity ":Goal" as G
+entity ":Roadmap" as RM
+participant ":GoalRepositoryPort" as GR <<Port>>
+participant ":RoadmapRepositoryPort" as RR <<Port>>
+participant ":ClarificationGapAnalysis" as GAP
+participant ":AIExecutionManager" as AI
+participant "Nhà cung cấp LLM" as LLM <<system>>
+A -> UI : mô tả, ngày mục tiêu, quỹ giờ, trình độ
+UI -> R : create_roadmap(dto)
+R -> CG : execute(user_id, dto)
+CG -> AC : count_active(user_id)
+alt vượt trần OS-02
+  CG --> R : ActiveRoadmapLimitExceededError
+  R --> UI : 409
+else
+  CG -> G ** : create(title, description, target_date)
+  CG -> RM ** : create(INITIALIZED)
+  CG -> GR : add(goal)
+  CG -> RR : add(roadmap)
+  CG -> CG : uow.commit()
+  CG --> UI : RoadmapDTO
+end
+UI -> R : generate_clarification_questions(roadmap_id)
+R -> GQ : execute(user_id, roadmap_id)
+GQ -> GAP : analyze(goal, availability, learner_model)
+alt facts đủ
+  GQ --> UI : NOT_REQUIRED
+else còn khoảng trống
+  GQ -> AI : execute(GOAL_CLARIFICATION, context)
+  AI -> AI : quota.reserve()
+  AI -> LLM : prompt (<user_input>)
+  LLM --> AI : 0–3 câu hỏi (JSON)
+  alt lỗi / timeout sau 2 lần
+    AI -> AI : quota.release()
+    GQ --> UI : cho phép bỏ qua
+  else
+    AI -> AI : quota.commit()
+    GQ --> UI : câu hỏi
+  end
+end
+A -> UI : trả lời (hoặc bỏ qua)
+UI -> R : submit_clarification_answers | skip_clarification_questions
+R -> SA : execute(roadmap_id, answers)
+SA -> G : update_clarification(context, status)
+SA -> GR : save(goal)
+SA -> SA : uow.commit()
+SA --> UI : ANSWERED | PARTIAL | SKIPPED
+UI --> A : sang bước sinh cột mốc
+@enduml

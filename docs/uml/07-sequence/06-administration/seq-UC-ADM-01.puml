@@ -1,0 +1,42 @@
+@startuml seq-UC-ADM-01
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-ADM-01 — Khóa / mở khóa tài khoản người dùng
+actor "Quản trị viên" as A
+boundary "Admin UI Người dùng" as UI
+boundary "admin_users_router" as R
+control ":AdminListUsersUseCase" as LS
+control ":AdminRevealUserPiiUseCase" as PI
+control ":AdminSetUserLockUseCase" as LK
+participant ":UserRepositoryPort" as UR <<Port>>
+participant ":RefreshTokenRepositoryPort" as RT <<Port>>
+participant ":AuditLogRepositoryPort" as AU <<Port>>
+A -> UI : tra cứu (email, trạng thái, gói)
+UI -> R : list_users(filter) [role = ADMIN]
+R -> LS : execute(filter)
+LS -> UR : search(filter)
+LS --> UI : danh sách (PII che)
+opt xem PII đầy đủ
+  UI -> R : reveal_pii(user_id, reason)
+  R -> PI : execute(admin_id, user_id, reason)
+  PI -> AU : add(PII_REVEALED)
+  PI --> UI : PII
+end
+A -> UI : "Khóa" / "Mở khóa" + lý do + xác nhận
+UI -> R : set_user_lock(user_id, locked, reason)
+R -> LK : execute(admin_id, user_id, locked, reason)
+alt tự khóa mình / tài khoản đã xóa
+  LK --> R : AdminUserActionError
+  R --> UI : 409
+else
+  LK -> UR : get(user_id)
+  LK -> UR : set_locked(user_id, locked)
+  opt khóa
+    LK -> RT : revoke_all(user_id)
+  end
+  LK -> AU : add(USER_LOCKED|UNLOCKED, before, after, reason, ip)
+  LK -> LK : uow.commit()
+  LK --> UI : 200
+end
+@enduml

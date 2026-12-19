@@ -1,0 +1,14 @@
+@startuml st-10-learner-memory-item
+!include ../_style/focusflow.iuml
+title State — LearnerMemoryItem (learner_memory_items.status)
+[*] --> PENDING : suy luận OBSERVED / INFERRED (UC-ADAPT-06)
+[*] --> CONFIRMED : Người học khai báo (EXPLICIT)
+PENDING --> CONFIRMED : Người học xác nhận / confirm()
+PENDING --> CONFIRMED : Người học sửa / edit() → EXPLICIT
+PENDING --> REJECTED : Người học từ chối / reject()
+CONFIRMED --> CONFIRMED : sửa giá trị / edit()
+CONFIRMED --> REJECTED : từ chối / reject()
+REJECTED --> [*] : đặt lại / xóa bộ nhớ AI
+CONFIRMED --> [*] : đặt lại / xóa bộ nhớ AI
+note right of REJECTED : Không dùng làm ngữ cảnh AI;\nINFERRED không ghi đè EXPLICIT (BR-ACC-05)
+@enduml

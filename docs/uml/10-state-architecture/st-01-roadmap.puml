@@ -1,0 +1,26 @@
+@startuml st-01-roadmap
+!include ../_style/focusflow.iuml
+title State — Roadmap (roadmaps.status)
+[*] --> INITIALIZED : tạo mục tiêu (UC-PLAN-01)
+INITIALIZED --> ACTIVE : Apply đề xuất / Lưu thủ công\n[số ACTIVE < trần gói] / activate()
+INITIALIZED --> ARCHIVED : lưu trữ / archive()
+ACTIVE --> PAUSED : tạm dừng [A ≥ hôm nay] / pause(), Domino Shift
+ACTIVE --> PAUSED : hạ cấp FREE [ngoài 3 lộ trình EDF] (OS-04)
+PAUSED --> ACTIVE : tiếp tục hoặc hết ngày B\n[số ACTIVE < trần gói] / activate()
+ACTIVE --> COMPLETED : Task không hủy cuối cùng xong / complete()
+ACTIVE --> ARCHIVED : lưu trữ / hủy Task chưa xong
+PAUSED --> ARCHIVED : lưu trữ
+COMPLETED --> [*]
+ARCHIVED --> [*]
+state ACTIVE {
+  [*] --> Normal
+  Normal --> Dormant : 7 ngày không có phiên hợp lệ\n(trừ ngày PAUSED)
+  Dormant --> Normal : Apply POST_FAILURE_RESET\n/ reset_ritual_count + 1
+  Dormant --> Normal : có phiên học hợp lệ
+}
+note right of ACTIVE
+  DORMANT là điều kiện dẫn xuất (SRS §6.1),
+  không phải giá trị của roadmaps.status.
+end note
+note bottom of COMPLETED : COMPLETED, ARCHIVED: bất biến (chỉ đọc)
+@enduml

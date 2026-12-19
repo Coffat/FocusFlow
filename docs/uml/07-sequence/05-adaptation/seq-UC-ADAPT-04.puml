@@ -1,0 +1,38 @@
+@startuml seq-UC-ADAPT-04
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-ADAPT-04 — Khôi phục lộ trình gián đoạn (THIẾT KẾ ĐỀ XUẤT — chưa có use case riêng)
+actor "Người học" as A
+boundary "UI Reset Ritual" as UI
+boundary "planning routers" as R
+control ":InitiateResetRitualUseCase\n<<đề xuất>>" as UC
+participant ":RoadmapRepositoryPort" as RR <<Port>>
+entity ":Roadmap" as RM
+participant ":AIExecutionManager" as AI
+participant "Nhà cung cấp LLM" as LLM <<system>>
+participant ":SpatioTemporalRuleEngine" as ENG <<DomainService>>
+participant ":ProposalValidation\nGateOrchestrator" as VG
+participant ":ScheduleProposalRepositoryPort" as PR <<Port>>
+A -> UI : nguyên nhân + hướng (Khởi động nhẹ / Thu hẹp)
+UI -> R : initiate_reset_ritual(roadmap_id, cause, direction)
+R -> UC : execute(user_id, roadmap_id, dto)
+UC -> RR : get(user_id, roadmap_id)
+UC -> UC : assert DORMANT (≥ 7 ngày, trừ PAUSED)
+UC -> AI : execute(OVERDUE_RECOVERY, ctx reset)
+AI -> AI : quota.reserve()
+AI -> LLM : kế hoạch theo hướng
+alt lỗi / hết hạn ngạch
+  AI -> AI : quota.release()
+  UC --> UI : gợi ý dời thủ công
+else
+  UC -> ENG : allocate(...)
+  UC -> VG : validate(...)
+  AI -> AI : quota.commit()
+  UC -> PR : add(DRAFT, POST_FAILURE_RESET)
+  UC --> UI : bản nháp
+end
+A -> UI : Apply (UC-PLAN-05)
+note over RM : sau Apply: resetRitualCount + 1,\nxóa điều kiện DORMANT (last_study_activity_at)
+note over UC : TODO(spec): ScheduleProposalType.POST_FAILURE_RESET\nvà roadmaps.reset_ritual_count đã có, nhưng chưa có\nuse case khởi tạo riêng.
+@enduml

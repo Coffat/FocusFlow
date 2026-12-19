@@ -1,0 +1,16 @@
+@startuml st-03-study-session
+!include ../_style/focusflow.iuml
+title State — StudySession (study_sessions.status)
+[*] --> IN_PROGRESS : bắt đầu (STANDARD | MVS)
+IN_PROGRESS --> IN_PROGRESS : heartbeat 60 s / record_heartbeat()
+IN_PROGRESS --> COMPLETED : Kết thúc [đúc kết hợp lệ ∧ check-in]\n/ finalize()
+IN_PROGRESS --> PARTIAL_COMPLETED : dừng sớm [≥ 1 Task xong ∨ ≥ 50% thời lượng]
+IN_PROGRESS --> PARTIAL_COMPLETED : MVS [≥ 10' ∧ đúc kết hợp lệ]
+IN_PROGRESS --> CANCELLED : dừng sớm [không đạt OS-01]\nhoặc MVS < 10'
+IN_PROGRESS --> PARTIAL_COMPLETED : mất heartbeat > 5' [đạt OS-01]\n/ ended_at = last_heartbeat_at, pending_takeaway
+IN_PROGRESS --> CANCELLED : mất heartbeat > 5' [không đạt OS-01]\n/ pending_takeaway
+CANCELLED --> PARTIAL_COMPLETED : bổ sung đúc kết trong 24 h\n[hợp lệ] / resolve_pending_takeaway()
+COMPLETED --> [*]
+PARTIAL_COMPLETED --> [*]
+CANCELLED --> [*]
+@enduml

@@ -1,0 +1,34 @@
+@startuml seq-UC-ADM-06
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-ADM-06 — Cấu hình danh mục gói dịch vụ
+actor "Quản trị viên" as A
+boundary "Admin UI Danh mục gói" as UI
+boundary "admin_plans_router" as R
+control ":AdminUpdateBillingCatalogUseCase" as UC
+participant ":BillingCatalogPort" as BC <<Port>>
+participant ":AuditLogRepositoryPort" as AU <<Port>>
+A -> UI : mở Danh mục gói
+UI -> R : get_catalog()
+R -> BC : get_current() + history()
+R --> UI : phiên bản hiện hành
+A -> UI : sửa giá / thời hạn / quota / số lộ trình + xác nhận
+UI -> R : update_catalog(catalog, expected_version)
+R -> UC : execute(admin_id, catalog, expected_version)
+UC -> UC : validate(price > 0, limits ≥ FREE)
+alt không hợp lệ
+  UC --> UI : 422
+else
+  UC -> BC : get_current_version()
+  alt version lệch
+    UC --> UI : 409
+  else
+    UC -> BC : add_version(version + 1, catalog, updated_by)
+    UC -> AU : add(BILLING_CATALOG_UPDATED)
+    UC -> UC : uow.commit()
+    UC --> UI : 200
+  end
+end
+note over BC : Đơn đã tạo giữ plan_snapshot
+@enduml

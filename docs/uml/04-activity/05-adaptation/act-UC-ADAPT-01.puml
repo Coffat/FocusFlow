@@ -1,0 +1,33 @@
+@startuml act-UC-ADAPT-01
+!include ../../_style/focusflow.iuml
+title UC-ADAPT-01 — Tạm dừng lộ trình
+|Người học|
+start
+repeat
+  :Chọn lộ trình ACTIVE và khoảng tạm dừng [A, B];
+  |Hệ thống FocusFlow|
+  :Kiểm tra A ≥ hôm nay, B ≥ A;
+  backward:Báo lỗi;
+repeat while (khoảng ngày không hợp lệ?) is ([có]) not ([hợp lệ])
+:DominoShiftEngine: lấy Task chưa xong từ A,\ngiữ thứ tự, bỏ qua [A, B], xếp vào ngày khả dụng\n(block is_protected giữ nguyên);
+:<<include>> UC-PLAN-09 Kiểm định lịch học;
+if (FAIL do vượt năng lực?) then ([có])
+  :Hủy thao tác, giữ nguyên trạng thái;
+  stop
+else ([PASS])
+endif
+partition "Một giao dịch" {
+  :Tạo PauseRecord ACTIVE;
+  :Roadmap → PAUSED;
+  :Cập nhật ngày Task;
+  :Ghi ScheduleChangeLog (DOMINO_SHIFT,\ncounts_toward_budget = false);
+}
+note right: Không tăng reschedule_count (BUSR-07)
+:Hiển thị lịch mới, ngày hoàn thành dự kiến;
+if (vượt ngày mục tiêu?) then ([có])
+  |Người học|
+  :Chọn "Tối ưu lại lịch (bản nháp)"\nhoặc "Tăng giờ rảnh" (UC-ACC-06);
+else ([không])
+endif
+stop
+@enduml

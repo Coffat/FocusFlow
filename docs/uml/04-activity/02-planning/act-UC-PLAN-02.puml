@@ -1,0 +1,37 @@
+@startuml act-UC-PLAN-02
+!include ../../_style/focusflow.iuml
+title UC-PLAN-02 — Nạp tài liệu học tập
+|Người học|
+start
+:Tải tệp PDF/DOCX/TXT hoặc nhập URL công khai;
+|Hệ thống FocusFlow|
+:Kiểm tra định dạng, ≤ 20 MB;\nURL: phân giải DNS, chặn IP nội bộ (SSRF);
+if (hợp lệ?) then ([không])
+  :Từ chối kèm lý do;
+  stop
+else ([có])
+endif
+:Tính content_hash;
+if (trùng nguồn đã có?) then ([có])
+  :Dùng lại nguồn cũ;
+  stop
+else ([không])
+endif
+:Tạo KnowledgeSource PENDING, đưa vào Taskiq,\nphản hồi "Đang xử lý";
+:(nền) PROCESSING: bóc tách, chia đoạn ngữ nghĩa;
+if (kết quả bóc tách?) then ([lỗi])
+  :→ FAILED;
+  stop
+elseif (nội dung nghi độc hại?) then ([có])
+  :→ QUARANTINED;
+  stop
+else ([ổn])
+endif
+|Nhà cung cấp LLM|
+:Tạo vector nhúng 768 chiều;
+|Hệ thống FocusFlow|
+:Lưu KnowledgeChunk + tsvector, → INDEXED;
+|Người học|
+:Nhận thông báo tài liệu sẵn sàng;
+stop
+@enduml

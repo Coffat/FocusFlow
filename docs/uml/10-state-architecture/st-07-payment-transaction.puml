@@ -1,0 +1,16 @@
+@startuml st-07-payment-transaction
+!include ../_style/focusflow.iuml
+title State — PaymentTransaction (payment_transactions.status)
+[*] --> PENDING : tạo checkout (hạn 15')
+PENDING --> PAID : webhook thành công [HMAC hợp lệ]\nhoặc Admin đối soát [cổng xác nhận]\n/ nâng PREMIUM, quota 300
+PENDING --> FAILED : cổng lỗi khi tạo / webhook thất bại
+PENDING --> CANCELLED : Người học hủy / Admin hủy
+PENDING --> EXPIRED : quá expires_at (cron mỗi 5')
+EXPIRED --> PAID : đối soát trễ [cổng xác nhận đã trả]\n/ late_payment_reconciled
+PAID --> REFUNDED : hoàn tiền (thủ công)
+PAID --> [*]
+FAILED --> [*]
+CANCELLED --> [*]
+REFUNDED --> [*]
+note right of PAID : Webhook lặp lại ở trạng thái cuối → no-op (lũy đẳng)
+@enduml

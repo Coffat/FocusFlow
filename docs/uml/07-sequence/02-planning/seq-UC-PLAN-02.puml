@@ -1,0 +1,52 @@
+@startuml seq-UC-PLAN-02
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-PLAN-02 — Nạp tài liệu học tập
+actor "Người học" as A
+boundary "UI Tài liệu" as UI
+boundary "planning routers" as R
+control ":CreateKnowledgeSourceUseCase" as CK
+participant ":SafeUrlFetcher" as SF
+participant ":KnowledgeSourceRepositoryPort" as KR <<Port>>
+entity ":KnowledgeSource" as KS
+participant ":KnowledgeFileStorePort" as FS <<Port>>
+control ":IngestKnowledgeSourceUseCase\n(Taskiq)" as IG
+participant ":DocumentExtractor" as DX
+participant ":SemanticChunker" as CH
+participant ":EmbeddingProviderPort" as EP <<Port>>
+participant ":KnowledgeBasePort" as KB <<Port>>
+A -> UI : tải tệp / nhập URL
+UI -> R : upload_knowledge_source_file | add_knowledge_source_url
+R -> CK : execute(user_id, goal_id, input)
+alt URL
+  CK -> SF : validate_and_fetch(url)
+  note right of SF : DNS resolve, chặn IP nội bộ (SSRF)
+else tệp
+  CK -> CK : validate(type ∈ PDF/DOCX/TXT, ≤ 20 MB)
+  CK -> FS : store(file)
+end
+CK -> KR : find_by_hash(goal_id, content_hash)
+alt trùng
+  CK --> UI : nguồn cũ
+else mới
+  CK -> KS ** : create(PENDING)
+  CK -> KR : add(source)
+  CK -> CK : uow.commit()
+  CK ->> IG : enqueue(source_id)
+  CK --> UI : 202 "Đang xử lý"
+end
+IG -> KS : mark_processing()
+IG -> DX : extract(file | html)
+alt lỗi bóc tách
+  IG -> KS : mark_failed(detail)
+else nội dung nghi độc hại
+  IG -> KS : quarantine(detail)
+else
+  IG -> CH : chunk(text)
+  IG -> EP : embed(chunks) (768 chiều)
+  IG -> KB : add_chunks(chunks, tsvector)
+  IG -> KS : mark_indexed(chunk_count)
+end
+IG -> KR : save(source)
+@enduml

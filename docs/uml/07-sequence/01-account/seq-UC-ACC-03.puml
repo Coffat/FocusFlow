@@ -1,0 +1,44 @@
+@startuml seq-UC-ACC-03
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-ACC-03 — Đặt lại mật khẩu (OTP)
+actor "Người dùng\nđã đăng ký" as A
+boundary "UI Quên mật khẩu" as UI
+boundary "auth_router" as R
+control ":RequestPasswordResetOtpUseCase" as RQ
+control ":VerifyPasswordResetOtpUseCase" as VF
+control ":ConfirmPasswordResetUseCase" as CF
+participant ":UserRepositoryPort" as UR <<Port>>
+participant ":OtpRepositoryPort" as OTP <<Port>>
+participant ":EmailServicePort" as EM <<Port>>
+participant ":RefreshTokenRepositoryPort" as RT <<Port>>
+participant "Dịch vụ email" as MAIL <<system>>
+A -> UI : email
+UI -> R : request_password_reset_otp(email)
+R -> RQ : execute(email)
+RQ -> UR : find_by_email(email)
+opt tồn tại và không bị khóa
+  RQ -> OTP : save_otp(RESET, email, otp, ttl=15')
+  RQ -> EM : send_otp_email(email, otp, RESET)
+  EM ->> MAIL : gửi mã
+end
+RQ --> R : ok
+R --> UI : 202 thông báo trung lập
+A -> UI : nhập mã OTP
+UI -> R : verify_password_reset_otp(email, otp)
+R -> VF : execute(email, otp)
+VF -> OTP : verify_otp(RESET, email, otp)
+VF --> R : reset_token | InvalidOtpError
+A -> UI : mật khẩu mới
+UI -> R : confirm_password_reset(reset_token, new_password)
+R -> CF : execute(reset_token, new_password)
+CF -> CF : validatePasswordStrength()
+CF -> UR : update_password(user_id, hash)
+CF -> OTP : invalidate(RESET, email)
+CF -> RT : revoke_all(user_id)
+CF -> CF : audit + uow.commit()
+CF --> R : ok
+R --> UI : 200
+UI --> A : về trang đăng nhập
+@enduml

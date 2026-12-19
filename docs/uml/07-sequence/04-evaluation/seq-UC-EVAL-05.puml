@@ -1,0 +1,34 @@
+@startuml seq-UC-EVAL-05
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-EVAL-05 — Xem đánh giá học tập tháng
+actor "Người học" as A
+boundary "UI Đánh giá tháng" as UI
+boundary "evaluation routers" as R
+control ":GenerateMonthlyReviewUseCase" as UC
+participant ":EvaluationIntelligence\nRepositoryPort" as IR <<Port>>
+participant ":ReviewInsights" as RI <<DomainService>>
+participant ":AIExecutionManager" as AI
+participant "Nhà cung cấp LLM" as LLM <<system>>
+A -> UI : "Tạo đánh giá tháng"
+UI -> R : generate_monthly_review(month)
+R -> UC : execute(user_id, month)
+UC -> IR : find_review(user_id, MONTHLY, month)
+alt đã tồn tại
+  UC --> UI : bản đã lưu
+else
+  UC -> RI : monthly_metrics(prev month, followup rate,\nprove pass/total, mastery delta)
+  UC -> AI : execute(AI_REVIEW, metrics)
+  AI -> AI : quota.reserve()
+  AI -> LLM : diễn đạt
+  alt lỗi
+    AI -> AI : quota.release()
+  else
+    AI -> AI : quota.commit()
+  end
+  UC -> IR : add(AIReview MONTHLY)
+  UC -> UC : uow.commit()
+  UC --> UI : AIReviewDTO
+end
+@enduml

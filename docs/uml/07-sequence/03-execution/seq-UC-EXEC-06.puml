@@ -1,0 +1,44 @@
+@startuml seq-UC-EXEC-06
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-EXEC-06 — Chia nhỏ công việc bằng AI (THIẾT KẾ ĐỀ XUẤT — chưa có trong code)
+actor "Người học" as A
+boundary "UI Tiêu điểm" as UI
+boundary "execution routers" as R
+control ":SplitTaskWithAIUseCase\n<<đề xuất>>" as UC
+participant ":TaskRepositoryPort" as TR <<Port>>
+entity ":Task" as T
+participant ":AIExecutionManager" as AI
+participant "Nhà cung cấp LLM" as LLM <<system>>
+participant ":DagCycleValidator" as DAG <<DomainService>>
+A -> UI : "Chia nhỏ bằng AI"
+UI -> R : split_task_with_ai(task_id)
+R -> UC : execute(user_id, task_id)
+UC -> TR : get(user_id, task_id)
+UC -> AI : execute(MILESTONE_BREAKDOWN, task ctx)
+AI -> AI : quota.reserve()
+alt hết hạn ngạch
+  AI --> UC : QuotaExceeded
+  UC --> UI : 402 gợi ý chia thủ công
+else
+  AI -> LLM : prompt
+  LLM --> AI : 2–3 bước (≤ 30')
+  alt không hợp lệ sau 2 lần / timeout
+    AI -> AI : quota.release()
+    UC --> UI : lỗi
+  else
+    UC --> UI : bản nháp bước con (giữ reservation)
+    A -> UI : xem / sửa, xác nhận
+    UI -> R : confirm_split(task_id, steps)
+    R -> UC : confirm(user_id, task_id, steps)
+    UC -> T ** : create subtasks(parent_task_id)
+    UC -> DAG : inherit_dependencies(parent, subtasks)
+    UC -> TR : save_all()
+    UC -> AI : quota.commit()
+    UC -> UC : uow.commit()
+    UC --> UI : subtasks
+  end
+end
+note over UC : TODO(spec): SRS FR-TASK-001 có micro-stepping\nnhưng backend chưa có use case; giá trị\nai_usage_logs.action_type = MILESTONE_BREAKDOWN đã có.
+@enduml

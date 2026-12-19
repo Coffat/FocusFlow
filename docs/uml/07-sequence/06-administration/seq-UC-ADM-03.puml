@@ -1,0 +1,45 @@
+@startuml seq-UC-ADM-03
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-ADM-03 — Đối soát giao dịch thanh toán
+actor "Quản trị viên" as A
+boundary "Admin UI Giao dịch" as UI
+boundary "admin_billing_router" as R
+control ":AdminListBillingTransactionsUseCase" as LS
+control ":AdminGatewayReconcileUseCase" as GR
+control ":AdminReconcilePaymentUseCase" as MR
+control ":SettlePaymentTransactionUseCase" as ST
+participant ":PaymentGatewayPort" as GW <<Port>>
+participant ":PaymentTransactionRepositoryPort" as PT <<Port>>
+participant ":AuditLogRepositoryPort" as AU <<Port>>
+participant "Cổng thanh toán" as PG <<system>>
+A -> UI : tra cứu
+UI -> R : list_transactions(filter)
+R -> LS : execute(filter)
+LS -> PT : search(filter)
+LS --> UI : danh sách
+alt đối soát với cổng
+  A -> UI : "Đối soát với cổng"
+  UI -> R : gateway_reconcile(tx_id)
+  R -> GR : execute(admin_id, tx_id)
+  GR -> PT : get(tx_id)
+  GR -> GW : get_payment_status(provider_order_id)
+  GW -> PG : truy vấn
+  alt lỗi / timeout
+    GR --> UI : 502 giữ nguyên
+  else PAID
+    GR -> ST : execute(ref, PAID, manual=True)
+    note right : dùng chung UC-ACC-11 (lũy đẳng)
+  else chưa thanh toán
+    GR -> PT : update_status(tx_id, status)
+  end
+  GR -> AU : add(PAYMENT_RECONCILED)
+  GR --> UI : 200
+else đối soát thủ công / hủy đơn
+  UI -> R : reconcile_payment(tx_id, bank_ref, reason) | cancel
+  R -> MR : execute(admin_id, tx_id, dto)
+  MR -> PT : save(manual_reconciled, reconciled_by)
+  MR -> AU : add(...)
+end
+@enduml

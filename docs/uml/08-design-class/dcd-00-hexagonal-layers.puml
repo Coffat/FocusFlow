@@ -1,0 +1,70 @@
+@startuml dcd-00-hexagonal-layers
+!include ../_style/focusflow.iuml
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam nodesep 40
+skinparam ranksep 70
+hide empty members
+show methods
+title Design — Kiến trúc lớp Hexagonal trong một Bounded Context (ví dụ: Áp dụng đề xuất lịch)
+package "presentation" {
+  class "planning routers\n(apply_schedule_proposal)" as Router <<Adapter>> {
+    +apply_schedule_proposal(proposal_id, flags) : AppliedScheduleDTO
+  }
+  class "deps.py" as Deps <<Adapter>> {
+    +get_apply_schedule_proposal_use_case() : ApplyScheduleProposalUseCase
+  }
+}
+package "application" {
+  class ApplyScheduleProposalUseCase <<UseCase>> {
+    -proposal_repo : ScheduleProposalRepositoryPort
+    -gate : ProposalValidationGateOrchestrator
+    -uow : AsyncUnitOfWork
+    +execute(user_id, proposal_id, flags) : AppliedScheduleDTO
+  }
+  interface ScheduleProposalRepositoryPort <<Port>> {
+    +get_for_update(user_id, proposal_id) : ScheduleProposal
+    +add(proposal) : None
+    +discard_current_draft(roadmap_id) : None
+  }
+  interface AsyncUnitOfWork <<Port>> {
+    +collect_events_from(aggregate) : None
+    +commit() : None
+    +rollback() : None
+  }
+}
+package "domain" {
+  class ScheduleProposal <<AggregateRoot>> {
+    -status : ScheduleProposalStatus
+    -proposal_type : ScheduleProposalType
+    +mark_applied(now) : None
+    +mark_discarded(now) : None
+  }
+}
+package "infrastructure" {
+  class SqlAlchemyScheduleProposalRepository <<Adapter>> {
+    -session : AsyncSession
+    +get_for_update(user_id, proposal_id) : ScheduleProposal
+    +add(proposal) : None
+    +discard_current_draft(roadmap_id) : None
+  }
+  class SqlAlchemyUnitOfWork <<Adapter>> {
+    +commit() : None
+    +rollback() : None
+  }
+}
+Router ..> Deps : Depends
+Router --> ApplyScheduleProposalUseCase
+ApplyScheduleProposalUseCase --> ScheduleProposalRepositoryPort
+ApplyScheduleProposalUseCase --> AsyncUnitOfWork
+ApplyScheduleProposalUseCase ..> ScheduleProposal
+ScheduleProposalRepositoryPort <|.. SqlAlchemyScheduleProposalRepository
+AsyncUnitOfWork <|.. SqlAlchemyUnitOfWork
+SqlAlchemyScheduleProposalRepository ..> ScheduleProposal : map ORM ↔ domain
+note bottom of ScheduleProposal
+  domain: Python thuần, không I/O, không datetime.now() (nhận now).
+  application: không import FastAPI / SQLAlchemy / Taskiq.
+  Phụ thuộc hướng vào trong (DIP): infrastructure cài đặt Port của application.
+  Kiểm bằng import-linter (lint-imports).
+end note
+@enduml

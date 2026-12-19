@@ -1,0 +1,25 @@
+@startuml act-UC-ACC-04
+!include ../../_style/focusflow.iuml
+title UC-ACC-04 — Đổi mật khẩu
+|Người dùng đã đăng ký|
+start
+repeat
+  :Nhập mật khẩu hiện tại\nvà mật khẩu mới (hai lần);
+  |Hệ thống FocusFlow|
+  :Xác minh mật khẩu hiện tại;
+  if (mật khẩu hiện tại sai?) then ([có])
+    :Từ chối;
+  else ([đúng])
+    :Kiểm tra độ mạnh và khác mật khẩu cũ;
+  endif
+  backward:Hiển thị lỗi cụ thể;
+repeat while (sai mật khẩu hoặc mật khẩu mới không đạt?) is ([có]) not ([hợp lệ])
+partition "Một giao dịch" {
+  :Lưu mật khẩu mới;
+  :Thu hồi các phiên khác;
+  :Ghi audit, phát email thông báo đổi mật khẩu;
+}
+|Người dùng đã đăng ký|
+:Nhận xác nhận thành công;
+stop
+@enduml

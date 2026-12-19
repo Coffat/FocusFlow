@@ -1,0 +1,27 @@
+@startuml act-UC-ADM-04
+!include ../../_style/focusflow.iuml
+title UC-ADM-04 — Giám sát vận hành và chất lượng AI
+|Quản trị viên|
+start
+:Mở Dashboard, chọn khoảng thời gian;
+|Hệ thống FocusFlow|
+fork
+  :Người dùng, chuyển đổi;
+fork again
+  :Tiêu thụ AI: lượt, token,\nđộ trễ, chi phí, lỗi / timeout;
+fork again
+  :Giao dịch, doanh thu;
+fork again
+  :Sức khỏe CSDL, hàng đợi,\nnhà cung cấp AI; chất lượng AI;
+end fork
+if (có lượt gọi chưa có giá model?) then ([có])
+  :Đánh dấu chi phí "chưa đầy đủ";
+else ([không])
+endif
+:Hiển thị thẻ chỉ số, biểu đồ (≤ 500 ms);
+|Quản trị viên|
+:Tùy chọn xác nhận sự kiện outbox FAILED\nhoặc lỗi AI đã xử lý;
+|Hệ thống FocusFlow|
+:Cập nhật trạng thái, ghi audit;
+stop
+@enduml

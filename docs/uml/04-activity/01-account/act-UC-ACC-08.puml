@@ -1,0 +1,20 @@
+@startuml act-UC-ACC-08
+!include ../../_style/focusflow.iuml
+title UC-ACC-08 — Xem thông báo
+|Người học|
+start
+:Mở trung tâm thông báo;
+|Hệ thống FocusFlow|
+:Hiển thị danh sách mới nhất trước\nvà số chưa đọc;
+|Người học|
+:Chọn một thông báo\nhoặc "Đánh dấu tất cả đã đọc";
+|Hệ thống FocusFlow|
+if (lựa chọn?) then ([một thông báo])
+  :Đánh dấu đã đọc (read_at);
+  :Điều hướng tới resource_url;
+else ([tất cả])
+  :Cập nhật is_read cho toàn bộ;
+endif
+:Cập nhật số chưa đọc;
+stop
+@enduml

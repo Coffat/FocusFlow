@@ -1,0 +1,38 @@
+@startuml act-UC-ADM-01
+!include ../../_style/focusflow.iuml
+title UC-ADM-01 — Khóa / mở khóa tài khoản người dùng
+|Quản trị viên|
+start
+:Tra cứu người dùng (email, trạng thái, gói);
+|Hệ thống FocusFlow|
+:Hiển thị danh sách (PII che bớt), lượt AI,\nsố lộ trình ACTIVE, trạng thái;
+|Quản trị viên|
+if (cần xem PII đầy đủ?) then ([có])
+  :Nhập lý do xem;
+  |Hệ thống FocusFlow|
+  :Hiển thị PII, ghi audit;
+  |Quản trị viên|
+else ([không])
+endif
+:Chọn "Khóa" / "Mở khóa", nhập lý do;
+|Hệ thống FocusFlow|
+if (tự khóa chính mình\nhoặc tài khoản đã xóa?) then ([có])
+  :Từ chối;
+  stop
+else ([không])
+endif
+:Yêu cầu xác nhận;
+|Quản trị viên|
+if (xác nhận?) then ([không])
+  stop
+else ([có])
+endif
+|Hệ thống FocusFlow|
+partition "Một giao dịch" {
+  :Cập nhật is_locked;
+  :Khi khóa: thu hồi mọi phiên;
+  :Ghi audit (trước / sau, lý do, IP);
+}
+:Hiển thị kết quả;
+stop
+@enduml

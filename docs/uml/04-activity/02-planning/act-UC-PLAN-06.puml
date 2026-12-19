@@ -1,0 +1,24 @@
+@startuml act-UC-PLAN-06
+!include ../../_style/focusflow.iuml
+title UC-PLAN-06 — Mô phỏng kịch bản What-if
+|Người học|
+start
+:Chọn "Mô phỏng What-if" (extension point\nCấu hình kịch bản của UC-PLAN-04);
+:Nhập giả định (giờ rảnh/ngày, ngày mục tiêu mới);
+|Hệ thống FocusFlow|
+:Tính năng lực rảnh theo giả định\n(không lưu vào cấu hình thật);
+:Chạy UC-PLAN-04 từ bước phân rã\nvới loại WHAT_IF_SIMULATION;
+|Nhà cung cấp LLM|
+:Phân rã / điều chỉnh Task;
+|Hệ thống FocusFlow|
+:<<include>> UC-PLAN-09 Kiểm định lịch học;
+:Lưu ScheduleProposal(DRAFT, WHAT_IF_SIMULATION);
+:Hiển thị chênh lệch: ngày hoàn thành,\nđộ trượt, chỉ số khả thi;
+|Người học|
+if (muốn dùng kịch bản?) then ([có])
+  :Thực hiện UC-PLAN-05;
+else ([không])
+  :Đóng mô phỏng, lịch chính thức không đổi;
+endif
+stop
+@enduml
