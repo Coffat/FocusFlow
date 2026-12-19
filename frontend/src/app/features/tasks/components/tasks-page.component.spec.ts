@@ -96,13 +96,33 @@ describe('TasksPageComponent', () => {
     fixture.detectChanges();
   }
 
-  it('khởi tạo thành công trang Hàng đợi học tập với bố cục 8/4', () => {
+  it('khởi tạo danh sách với toàn bộ chiều rộng cho đến khi chọn nhiệm vụ', () => {
     flushInitial();
     expect(component).toBeTruthy();
     const el = fixture.nativeElement as HTMLElement;
     expect(el.textContent).toContain('Danh sách nhiệm vụ');
     expect(el.querySelector('[data-testid="task-attention-card"]')).toBeTruthy();
-    expect(el.querySelector('[data-testid="task-inspector-panel"]')).toBeTruthy();
+    expect(el.querySelector('[data-testid="desktop-task-inspector"]')).toBeNull();
+  });
+
+  it('mở chi tiết desktop khi chọn nhiệm vụ và trả focus về dòng khi đóng', () => {
+    flushInitial([makeTask()]);
+    const el = fixture.nativeElement as HTMLElement;
+    const taskRow = el.querySelector<HTMLButtonElement>('[data-testid="task-row-select-btn"]')!;
+    taskRow.click();
+    fixture.detectChanges();
+
+    const inspector = el.querySelector<HTMLElement>('[data-testid="desktop-task-inspector"]');
+    expect(inspector?.textContent).toContain('Nhiệm vụ kiểm thử Vitest');
+    const close = inspector?.querySelector<HTMLButtonElement>('[aria-label="Đóng bảng chi tiết nhiệm vụ"]');
+    expect(close).toBeTruthy();
+    const focus = vi.spyOn(taskRow, 'focus');
+    close?.click();
+    fixture.detectChanges();
+
+    expect(el.querySelector('[data-testid="desktop-task-inspector"]')).toBeNull();
+    expect(taskRow.getAttribute('aria-pressed')).toBe('false');
+    expect(focus).toHaveBeenCalledOnce();
   });
 
   it('hiển thị empty state khi danh sách nhiệm vụ rỗng', () => {
