@@ -2,10 +2,13 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   OnInit,
   computed,
   inject,
+  linkedSignal,
   signal,
+  viewChild,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -46,6 +49,8 @@ interface EmptyStateCopy {
   description: string;
   showResetFilter: boolean;
 }
+
+const TASK_PAGE_SIZE = 20;
 
 @Component({
   selector: 'app-tasks-page',
@@ -135,8 +140,7 @@ interface EmptyStateCopy {
 
       <div
         data-testid="tasks-workspace"
-        class="rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] overflow-hidden grid grid-cols-1 min-h-[540px] lg:min-h-0 lg:overflow-clip"
-        [class]="store.selectedTask() ? 'lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_24rem]' : ''"
+        class="rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] overflow-hidden min-h-[540px] lg:min-h-0"
       >
         <div class="min-w-0 flex flex-col">
           <ff-task-filter-bar
@@ -167,7 +171,7 @@ interface EmptyStateCopy {
             #taskList
             aria-label="Danh sách hàng đợi nhiệm vụ"
             tabindex="-1"
-            class="flex-1 min-w-0"
+            class="flex-1 min-w-0 scroll-mt-24"
           >
             @if (store.loading() && store.displayedTasks().length === 0) {
               <!-- Skeleton Loaders -->
@@ -216,15 +220,15 @@ interface EmptyStateCopy {
                 role="list"
                 aria-label="Các nhiệm vụ trong hàng đợi"
               >
-                @for (task of store.displayedTasks(); track task.id) {
-                  <div role="listitem">
+                @for (task of pageTasks(); track task.id) {
+                  <div #taskRow role="listitem">
                     <ff-task-queue-row
                       [task]="task"
                       [selected]="store.selectedTaskId() === task.id"
                       [showPriorityRank]="store.activeTab() === 'backlog'"
                       [submitting]="store.submitting()"
                       [launchingMvs]="store.launchingMvsTaskId() === task.id"
-                      (selectTask)="onSelectTask($event)"
+                      (selectTask)="onSelectTask($event, taskRow)"
                       (startMvs)="onStartMvs($event)"
                       (complete)="openCompleteDialog($event)"
                       (reopen)="onReopenTask($event)"
@@ -235,55 +239,52 @@ interface EmptyStateCopy {
                   </div>
                 }
               </div>
+              @if (pageCount() > 1) {
+                <nav aria-label="Phân trang nhiệm vụ" class="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--outline-variant)] px-4 py-3 text-sm">
+                  <span aria-live="polite" class="ff-tabular text-[var(--on-surface-variant)]">
+                    {{ pageStart() + 1 }}–{{ pageStart() + pageTasks().length }} / {{ store.displayedTasks().length }} nhiệm vụ
+                  </span>
+                  <div class="flex flex-wrap items-center gap-3">
+                    <button type="button" data-testid="tasks-previous-page" [disabled]="pageIndex() === 0"
+                      (click)="changePage(pageIndex() - 1)"
+                      class="btn-pill-action outline focus-visible:ring-2 focus-visible:ring-[var(--ring)]">
+                      Trang trước
+                    </button>
+                    <span class="ff-tabular">{{ pageIndex() + 1 }} / {{ pageCount() }}</span>
+                    <button type="button" data-testid="tasks-next-page" [disabled]="pageIndex() + 1 >= pageCount()"
+                      (click)="changePage(pageIndex() + 1)"
+                      class="btn-pill-action outline focus-visible:ring-2 focus-visible:ring-[var(--ring)]">
+                      Trang sau
+                    </button>
+                  </div>
+                </nav>
+              }
             }
           </section>
         </div>
-
-        @if (store.selectedTask(); as selectedTask) {
-          <aside
-            data-testid="desktop-task-inspector"
-            class="hidden lg:block min-w-0 self-start sticky top-24 max-h-[calc(100dvh-7.5rem)] overflow-y-auto border-l border-[var(--outline-variant)]"
-          >
-            <ff-task-inspector-panel
-              [task]="selectedTask"
-              [showCloseButton]="true"
-              [resolvedPredecessors]="store.resolvedPredecessorsForSelected()"
-              [predecessorCandidates]="store.predecessorCandidatesForSelected()"
-              [dependencyMutating]="store.dependencyMutating()"
-              [dependencyError]="store.dependencyError()"
-              [launchingMvs]="store.launchingMvsTaskId() === selectedTask.id"
-              (closePanel)="closeDesktopInspector(taskList)"
-              (editTask)="openEditDialog($event)"
-              (rescheduleTask)="openRescheduleDialog($event)"
-              (startMvs)="onStartMvs($event)"
-              (selectPredecessor)="onJumpToPredecessor($event)"
-              (addDependency)="onAddDependency($event)"
-              (removeDependency)="onRemoveDependency($event)"
-              (dismissDependencyError)="store.clearDependencyError()"
-            />
-          </aside>
-        }
       </div>
     </div>
 
-    <!-- Mobile / Tablet Inspector Dialog (< 1024px) -->
     <p-dialog
-      [visible]="mobileInspectorOpen()"
-      (visibleChange)="onMobileInspectorVisibleChange($event)"
+      [visible]="inspectorOpen()"
+      (visibleChange)="inspectorOpen.set($event)"
+      (onHide)="onInspectorHide()"
+      closeAriaLabel="Đóng chi tiết nhiệm vụ"
       [modal]="true"
+      [blockScroll]="true"
       [dismissableMask]="true"
       [closeOnEscape]="true"
       [draggable]="false"
       [resizable]="false"
       [style]="{
-        width: 'min(94vw, 520px)',
+        width: 'min(94vw, 680px)',
         maxHeight: '86vh',
         background: 'var(--surface-container-lowest)',
         color: 'var(--on-surface)'
       }"
       [contentStyle]="{ overflowY: 'auto' }"
       header="Chi tiết nhiệm vụ"
-      data-testid="mobile-inspector-dialog"
+      data-testid="task-inspector-dialog"
     >
       <ff-task-inspector-panel
         [task]="store.selectedTask()"
@@ -353,7 +354,17 @@ export class TasksPageComponent implements OnInit {
 
   // Local UI state for dialogs and debounced search
   readonly searchInputValue = signal<string>('');
-  readonly mobileInspectorOpen = signal<boolean>(false);
+  readonly inspectorOpen = signal(false);
+  private readonly taskList = viewChild<ElementRef<HTMLElement>>('taskList');
+  private inspectorTrigger: HTMLButtonElement | null = null;
+
+  readonly pageCount = computed(() => Math.max(1, Math.ceil(this.store.displayedTasks().length / TASK_PAGE_SIZE)));
+  readonly pageIndex = linkedSignal<number, number>({
+    source: this.pageCount,
+    computation: (count, previous) => Math.min(previous?.value ?? 0, count - 1),
+  });
+  readonly pageStart = computed(() => this.pageIndex() * TASK_PAGE_SIZE);
+  readonly pageTasks = computed(() => this.store.displayedTasks().slice(this.pageStart(), this.pageStart() + TASK_PAGE_SIZE));
 
   readonly formDialogOpen = signal<boolean>(false);
   readonly editingTask = signal<TaskResponse | null>(null);
@@ -371,7 +382,7 @@ export class TasksPageComponent implements OnInit {
       this.formDialogOpen() ||
       this.completeDialogOpen() ||
       this.rescheduleDialogOpen() ||
-      this.mobileInspectorOpen()
+      this.inspectorOpen()
   );
 
   readonly pageError = computed(() => (this.anyDialogOpen() ? null : this.store.error()));
@@ -483,6 +494,7 @@ export class TasksPageComponent implements OnInit {
   }
 
   onTabChange(tab: TaskFilterTab): void {
+    this.pageIndex.set(0);
     this.store
       .setActiveTab(tab)
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -490,6 +502,7 @@ export class TasksPageComponent implements OnInit {
   }
 
   onRoadmapChange(roadmapId: string): void {
+    this.pageIndex.set(0);
     this.store
       .setRoadmapFilter(roadmapId)
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -497,6 +510,7 @@ export class TasksPageComponent implements OnInit {
   }
 
   onMilestoneChange(milestoneId: string): void {
+    this.pageIndex.set(0);
     this.store
       .setMilestoneFilter(milestoneId)
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -504,6 +518,7 @@ export class TasksPageComponent implements OnInit {
   }
 
   onSearchInput(query: string): void {
+    this.pageIndex.set(0);
     this.searchInputValue.set(query);
     if (query === '') {
       this.store
@@ -516,6 +531,7 @@ export class TasksPageComponent implements OnInit {
   }
 
   onClearFilters(): void {
+    this.pageIndex.set(0);
     this.searchInputValue.set('');
     this.store
       .clearFilters()
@@ -523,21 +539,24 @@ export class TasksPageComponent implements OnInit {
       .subscribe();
   }
 
-  onSelectTask(task: TaskResponse): void {
+  changePage(page: number): void {
+    this.pageIndex.set(page);
+    const list = this.taskList()?.nativeElement;
+    list?.focus({ preventScroll: true });
+    list?.scrollIntoView?.({ block: 'start' });
+  }
+
+  onSelectTask(task: TaskResponse, row?: HTMLElement): void {
+    this.inspectorTrigger = row?.querySelector<HTMLButtonElement>('[data-testid="task-row-select-btn"]') ?? null;
     this.store.selectTask(task.id);
-    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
-      this.mobileInspectorOpen.set(true);
-    }
+    this.inspectorOpen.set(true);
   }
 
-  onMobileInspectorVisibleChange(visible: boolean): void {
-    this.mobileInspectorOpen.set(visible);
-  }
-
-  closeDesktopInspector(list: HTMLElement): void {
-    const selectedRow = list.querySelector<HTMLButtonElement>('[data-testid="task-row-select-btn"][aria-pressed="true"]');
+  onInspectorHide(): void {
     this.store.selectTask(null);
-    (selectedRow ?? list).focus();
+    const target = this.inspectorTrigger?.isConnected ? this.inspectorTrigger : this.taskList()?.nativeElement;
+    this.inspectorTrigger = null;
+    target?.focus();
   }
 
   onJumpToPredecessor(predecessorId: string): void {

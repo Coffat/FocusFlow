@@ -96,33 +96,53 @@ describe('TasksPageComponent', () => {
     fixture.detectChanges();
   }
 
-  it('khởi tạo danh sách với toàn bộ chiều rộng cho đến khi chọn nhiệm vụ', () => {
+  it('khởi tạo danh sách với dialog chi tiết đóng', () => {
     flushInitial();
     expect(component).toBeTruthy();
     const el = fixture.nativeElement as HTMLElement;
     expect(el.textContent).toContain('Danh sách nhiệm vụ');
     expect(el.querySelector('[data-testid="task-attention-card"]')).toBeTruthy();
-    expect(el.querySelector('[data-testid="desktop-task-inspector"]')).toBeNull();
+    expect(el.querySelector('[role="dialog"]')).toBeNull();
   });
 
-  it('mở chi tiết desktop khi chọn nhiệm vụ và trả focus về dòng khi đóng', () => {
+  it('mở dialog khi chọn nhiệm vụ và trả focus về dòng khi đóng', () => {
     flushInitial([makeTask()]);
     const el = fixture.nativeElement as HTMLElement;
     const taskRow = el.querySelector<HTMLButtonElement>('[data-testid="task-row-select-btn"]')!;
     taskRow.click();
     fixture.detectChanges();
 
-    const inspector = el.querySelector<HTMLElement>('[data-testid="desktop-task-inspector"]');
+    const inspector = el.querySelector<HTMLElement>('[data-testid="task-inspector-dialog"] [role="dialog"]');
     expect(inspector?.textContent).toContain('Nhiệm vụ kiểm thử Vitest');
-    const close = inspector?.querySelector<HTMLButtonElement>('[aria-label="Đóng bảng chi tiết nhiệm vụ"]');
+    const close = inspector?.querySelector<HTMLButtonElement>('[aria-label="Đóng chi tiết nhiệm vụ"]');
     expect(close).toBeTruthy();
     const focus = vi.spyOn(taskRow, 'focus');
     close?.click();
     fixture.detectChanges();
+    expect(component.inspectorOpen()).toBe(false);
 
-    expect(el.querySelector('[data-testid="desktop-task-inspector"]')).toBeNull();
-    expect(taskRow.getAttribute('aria-pressed')).toBe('false');
+    component.onInspectorHide();
+    fixture.detectChanges();
+    expect(el.querySelector('aside ff-task-inspector-panel')).toBeNull();
+    expect(taskRow.getAttribute('aria-expanded')).toBe('false');
     expect(focus).toHaveBeenCalledOnce();
+  });
+
+  it('hiển thị 20 nhiệm vụ mỗi trang và về trang đầu khi đổi bộ lọc', () => {
+    const tasks = Array.from({ length: 21 }, (_, index) => makeTask({ id: 'task-' + index, title: 'Bài học ' + (index + 1) }));
+    flushInitial(tasks);
+    const el = fixture.nativeElement as HTMLElement;
+    const rows = () => el.querySelectorAll('[data-testid="task-queue-row"]');
+    expect(rows()).toHaveLength(20);
+    el.querySelector<HTMLButtonElement>('[data-testid="tasks-next-page"]')?.click();
+    fixture.detectChanges();
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0].textContent).toContain('Bài học 21');
+
+    component.onTabChange('scheduled');
+    fixture.detectChanges();
+    expect(rows()).toHaveLength(20);
+    expect(rows()[0].textContent).toContain('Bài học 1');
   });
 
   it('hiển thị empty state khi danh sách nhiệm vụ rỗng', () => {
@@ -290,7 +310,7 @@ describe('TasksPageComponent', () => {
     );
   });
 
-  it('mở mobile-inspector-dialog dạng [role="dialog"] trên viewport nhỏ (< 1024px) và giữ nguyên split pane desktop', () => {
+  it('dùng cùng dialog chi tiết trên viewport nhỏ', () => {
     const originalDescriptor = Object.getOwnPropertyDescriptor(window, 'innerWidth');
     Object.defineProperty(window, 'innerWidth', {
       configurable: true,
@@ -306,22 +326,21 @@ describe('TasksPageComponent', () => {
       fixture.detectChanges();
 
       const el = fixture.nativeElement as HTMLElement;
-      expect(component.mobileInspectorOpen()).toBe(true);
+      expect(component.inspectorOpen()).toBe(true);
       expect(component.anyDialogOpen()).toBe(true);
       expect(el.querySelector('[data-testid="mobile-inspector-drawer"]')).toBeNull();
 
-      const dialogHost = el.querySelector('[data-testid="mobile-inspector-dialog"]');
+      const dialogHost = el.querySelector('[data-testid="task-inspector-dialog"]');
       expect(dialogHost).toBeTruthy();
       const roleDialog = dialogHost?.querySelector('[role="dialog"]');
       expect(roleDialog).toBeTruthy();
       expect(dialogHost?.textContent).toContain('Chi tiết nhiệm vụ');
 
-      // Desktop split-pane inspector remains in DOM
-      expect(el.querySelector('aside ff-task-inspector-panel')).toBeTruthy();
+      expect(el.querySelector('aside ff-task-inspector-panel')).toBeNull();
 
-      component.onMobileInspectorVisibleChange(false);
+      component.inspectorOpen.set(false);
       fixture.detectChanges();
-      expect(component.mobileInspectorOpen()).toBe(false);
+      expect(component.inspectorOpen()).toBe(false);
     } finally {
       if (originalDescriptor) {
         Object.defineProperty(window, 'innerWidth', originalDescriptor);
