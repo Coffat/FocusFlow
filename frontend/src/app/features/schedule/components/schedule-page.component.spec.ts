@@ -113,16 +113,16 @@ describe('SchedulePageComponent', () => {
     expect(store.viewMode()).toBe('list');
   });
 
-  it('mở Adaptation Drawer tải schedule-changes, gọi reoptimize-schedule và điều hướng sang /roadmaps/{id}', () => {
+  it('mở Adaptation Dialog tải schedule-changes, gọi reoptimize-schedule và điều hướng sang /roadmaps/{id}', () => {
     flushInitialLoad([]);
     const navSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
 
-    component.openAdaptationDrawer();
+    component.openAdaptationDialog();
     httpMock.expectOne('/api/v1/planning/schedule-changes?limit=30').flush({
       items: [],
       active_pauses: [],
     });
-    expect(component.isAdaptationDrawerOpen()).toBe(true);
+    expect(component.isAdaptationDialogOpen()).toBe(true);
 
     component.onReoptimizeRoadmap('rm-1');
     const req = httpMock.expectOne('/api/v1/roadmaps/rm-1/reoptimize-schedule');
@@ -144,7 +144,7 @@ describe('SchedulePageComponent', () => {
       updated_at: '2026-11-18T00:00:00Z',
     });
 
-    expect(component.isAdaptationDrawerOpen()).toBe(false);
+    expect(component.isAdaptationDialogOpen()).toBe(false);
     expect(navSpy).toHaveBeenCalledWith(['/roadmaps', 'rm-1'], { queryParams: { view: 'draft' } });
   });
 

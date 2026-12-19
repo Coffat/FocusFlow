@@ -45,8 +45,8 @@ import {
 } from '../models/schedule.model';
 import { ScheduleWeekGridComponent } from '../ui/schedule-week-grid.component';
 import { ScheduleListViewComponent } from '../ui/schedule-list-view.component';
-import { ScheduleBlockDrawerComponent } from '../ui/schedule-block-drawer.component';
-import { ScheduleAdaptationDrawerComponent } from '../ui/schedule-adaptation-drawer.component';
+import { ScheduleBlockDialogComponent } from '../ui/schedule-block-dialog.component';
+import { ScheduleAdaptationDialogComponent } from '../ui/schedule-adaptation-dialog.component';
 import { ScheduleSyncDialogComponent } from '../ui/schedule-sync-dialog.component';
 
 @Component({
@@ -61,8 +61,8 @@ import { ScheduleSyncDialogComponent } from '../ui/schedule-sync-dialog.componen
     EmptyStateComponent,
     ScheduleWeekGridComponent,
     ScheduleListViewComponent,
-    ScheduleBlockDrawerComponent,
-    ScheduleAdaptationDrawerComponent,
+    ScheduleBlockDialogComponent,
+    ScheduleAdaptationDialogComponent,
     ScheduleSyncDialogComponent,
   ],
   providers: [
@@ -143,8 +143,8 @@ import { ScheduleSyncDialogComponent } from '../ui/schedule-sync-dialog.componen
           <button
             type="button"
             class="btn-pill-action primary h-9 px-4 text-[13px]"
-            (click)="openAdaptationDrawer()"
-            data-testid="open-adaptation-drawer-btn"
+            (click)="openAdaptationDialog()"
+            data-testid="open-adaptation-dialog-btn"
           >
             <lucide-icon name="zap" [size]="14" aria-hidden="true"></lucide-icon>
             <span>Thích ứng</span>
@@ -403,21 +403,21 @@ import { ScheduleSyncDialogComponent } from '../ui/schedule-sync-dialog.componen
       </section>
     </div>
 
-    <!-- Block Inspector & Manual Reschedule Drawer -->
-    <ff-schedule-block-drawer
+    <!-- Block Inspector & Manual Reschedule Dialog -->
+    <ff-schedule-block-dialog
       [visible]="store.selectedBlock() !== null"
       [block]="store.selectedBlock()"
       [submitting]="store.submitting()"
-      [error]="blockDrawerError()"
-      (visibleChange)="onBlockDrawerVisibleChange($event)"
+      [error]="blockDialogError()"
+      (visibleChange)="onBlockDialogVisibleChange($event)"
       (reschedule)="onRescheduleBlock($event)"
       (moveToBacklog)="onMoveBlockToBacklog($event)"
       (startMvs)="onStartMvs($event)"
     />
 
-    <!-- Schedule Adaptation, Budget, Pause/Resume & History Drawer -->
-    <ff-schedule-adaptation-drawer
-      [visible]="isAdaptationDrawerOpen()"
+    <!-- Schedule Adaptation, Budget, Pause/Resume & History Dialog -->
+    <ff-schedule-adaptation-dialog
+      [visible]="isAdaptationDialogOpen()"
       [activeRoadmaps]="store.activeRoadmaps()"
       [pausedRoadmaps]="store.pausedRoadmaps()"
       [todayIncompleteCount]="store.todayIncompleteTaskIds().length"
@@ -427,8 +427,8 @@ import { ScheduleSyncDialogComponent } from '../ui/schedule-sync-dialog.componen
       [activePauses]="store.activePauses()"
       [changesLoading]="store.changesLoading()"
       [submitting]="store.submitting()"
-      [error]="adaptationDrawerError()"
-      (visibleChange)="onAdaptationDrawerVisibleChange($event)"
+      [error]="adaptationDialogError()"
+      (visibleChange)="onAdaptationDialogVisibleChange($event)"
       (batchBacklog)="onBatchMoveTodayToBacklog($event)"
       (reoptimize)="onReoptimizeRoadmap($event)"
       (overdueRevise)="onTriggerOverdueRevise($event)"
@@ -468,7 +468,7 @@ export class SchedulePageComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
-  readonly isAdaptationDrawerOpen = signal<boolean>(false);
+  readonly isAdaptationDialogOpen = signal<boolean>(false);
   readonly isSyncDialogOpen = signal<boolean>(false);
 
   readonly skeletonCols: readonly number[] = [1, 2, 3, 4, 5, 6, 7];
@@ -522,17 +522,17 @@ export class SchedulePageComponent implements OnInit {
   });
 
   readonly pageError = computed(() =>
-    !this.isAdaptationDrawerOpen() && this.store.selectedBlock() === null
+    !this.isAdaptationDialogOpen() && this.store.selectedBlock() === null
       ? this.store.error()
       : null
   );
 
-  readonly blockDrawerError = computed(() =>
+  readonly blockDialogError = computed(() =>
     this.store.selectedBlock() !== null ? this.store.error() : null
   );
 
-  readonly adaptationDrawerError = computed(() =>
-    this.isAdaptationDrawerOpen() ? this.store.error() : null
+  readonly adaptationDialogError = computed(() =>
+    this.isAdaptationDialogOpen() ? this.store.error() : null
   );
 
   ngOnInit(): void {
@@ -542,9 +542,9 @@ export class SchedulePageComponent implements OnInit {
     }
 
     this.calendarService.checkUrlCallback(this.route, this.router);
-    // Deep link from Roadmap Hub overrun notice: open the adaptation drawer (no auto side effect).
+    // Deep link from Roadmap Hub overrun notice: open the adaptation dialog (no auto side effect).
     if (this.route.snapshot.queryParamMap.get('adapt')) {
-      this.openAdaptationDrawer();
+      this.openAdaptationDialog();
     }
     this.calendarService.loadStatus().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
     this.store.loadRoadmaps().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
@@ -575,13 +575,13 @@ export class SchedulePageComponent implements OnInit {
     return getRoadmapAccent(roadmapId).dotColor;
   }
 
-  // Block Inspector Drawer
+  // Block Inspector Dialog
   onSelectBlock(item: WeeklyScheduleItemResponse): void {
     this.store.clearError();
     this.store.selectBlock(item.block_id);
   }
 
-  onBlockDrawerVisibleChange(visible: boolean): void {
+  onBlockDialogVisibleChange(visible: boolean): void {
     if (!visible) {
       this.store.selectBlock(null);
       this.store.clearError();
@@ -599,7 +599,7 @@ export class SchedulePageComponent implements OnInit {
           this.reloadCurrentWeek();
         },
         error: () => {
-          // Error is displayed inside the block drawer via blockDrawerError()
+          // Error is displayed inside the block dialog via blockDialogError()
         },
       });
   }
@@ -619,7 +619,7 @@ export class SchedulePageComponent implements OnInit {
           this.reloadCurrentWeek();
         },
         error: () => {
-          // Error is displayed inside the block drawer
+          // Error is displayed inside the block dialog
         },
       });
   }
@@ -639,20 +639,20 @@ export class SchedulePageComponent implements OnInit {
           this.router.navigate(['/workspace'], { queryParams: { taskId } });
         },
         error: () => {
-          // Error is rendered inline via schedule-error-banner / blockDrawerError
+          // Error is rendered inline via schedule-error-banner / blockDialogError
         },
       });
   }
 
-  // Adaptation Drawer
-  openAdaptationDrawer(): void {
+  // Adaptation Dialog
+  openAdaptationDialog(): void {
     this.store.clearError();
-    this.isAdaptationDrawerOpen.set(true);
+    this.isAdaptationDialogOpen.set(true);
     this.loadChanges();
   }
 
-  onAdaptationDrawerVisibleChange(visible: boolean): void {
-    this.isAdaptationDrawerOpen.set(visible);
+  onAdaptationDialogVisibleChange(visible: boolean): void {
+    this.isAdaptationDialogOpen.set(visible);
     if (!visible) {
       this.store.clearError();
     }
@@ -682,7 +682,7 @@ export class SchedulePageComponent implements OnInit {
           this.loadChanges();
         },
         error: () => {
-          // Shown in drawer error banner
+          // Shown in dialog error banner
         },
       });
   }
@@ -693,7 +693,7 @@ export class SchedulePageComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
-          this.isAdaptationDrawerOpen.set(false);
+          this.isAdaptationDialogOpen.set(false);
           this.toast.success(
             'Đã tạo bản nháp tối ưu lịch',
             'Chuyển sang trang Lộ trình để xem So sánh thay đổi và bấm Áp dụng (0 lượt AI).',
@@ -702,7 +702,7 @@ export class SchedulePageComponent implements OnInit {
           this.router.navigate(['/roadmaps', roadmapId], { queryParams: { view: 'draft' } });
         },
         error: () => {
-          // Shown in drawer error banner
+          // Shown in dialog error banner
         },
       });
   }
@@ -713,7 +713,7 @@ export class SchedulePageComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
-          this.isAdaptationDrawerOpen.set(false);
+          this.isAdaptationDialogOpen.set(false);
           this.toast.info(
             'Đã khởi tạo Phục hồi quá hạn bằng AI',
             'AI đang tạo bản nháp để bạn kiểm duyệt trước khi áp dụng.',
@@ -722,7 +722,7 @@ export class SchedulePageComponent implements OnInit {
           this.router.navigate(['/roadmaps', roadmapId]);
         },
         error: () => {
-          // Shown in drawer error banner
+          // Shown in dialog error banner
         },
       });
   }
@@ -752,7 +752,7 @@ export class SchedulePageComponent implements OnInit {
           this.loadChanges();
         },
         error: () => {
-          // Shown in drawer error banner or Soft Overflow confirmation panel
+          // Shown in dialog error banner or Soft Overflow confirmation panel
         },
       });
   }
@@ -782,7 +782,7 @@ export class SchedulePageComponent implements OnInit {
           this.loadChanges();
         },
         error: () => {
-          // Shown in drawer error banner or Soft Overflow confirmation panel
+          // Shown in dialog error banner or Soft Overflow confirmation panel
         },
       });
   }

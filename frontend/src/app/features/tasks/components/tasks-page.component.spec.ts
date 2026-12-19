@@ -269,4 +269,43 @@ describe('TasksPageComponent', () => {
       expect.any(Object)
     );
   });
+
+  it('mở mobile-inspector-dialog dạng [role="dialog"] trên viewport nhỏ (< 1024px) và giữ nguyên split pane desktop', () => {
+    const originalDescriptor = Object.getOwnPropertyDescriptor(window, 'innerWidth');
+    Object.defineProperty(window, 'innerWidth', {
+      configurable: true,
+      writable: true,
+      value: 375,
+    });
+
+    try {
+      const task = makeTask();
+      flushInitial([task]);
+
+      component.onSelectTask(task);
+      fixture.detectChanges();
+
+      const el = fixture.nativeElement as HTMLElement;
+      expect(component.mobileInspectorOpen()).toBe(true);
+      expect(component.anyDialogOpen()).toBe(true);
+      expect(el.querySelector('[data-testid="mobile-inspector-drawer"]')).toBeNull();
+
+      const dialogHost = el.querySelector('[data-testid="mobile-inspector-dialog"]');
+      expect(dialogHost).toBeTruthy();
+      const roleDialog = dialogHost?.querySelector('[role="dialog"]');
+      expect(roleDialog).toBeTruthy();
+      expect(dialogHost?.textContent).toContain('Chi tiết nhiệm vụ');
+
+      // Desktop split-pane inspector remains in DOM
+      expect(el.querySelector('aside ff-task-inspector-panel')).toBeTruthy();
+
+      component.onMobileInspectorVisibleChange(false);
+      fixture.detectChanges();
+      expect(component.mobileInspectorOpen()).toBe(false);
+    } finally {
+      if (originalDescriptor) {
+        Object.defineProperty(window, 'innerWidth', originalDescriptor);
+      }
+    }
+  });
 });
