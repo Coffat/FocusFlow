@@ -4,7 +4,8 @@ from collections.abc import Sequence
 from datetime import UTC, datetime
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import DateTime, Text, cast, func, literal, select, update
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -76,3 +77,52 @@ class SqlAlchemyOutboxRepository(OutboxRepositoryPort):
             .limit(limit)
         )
         return list((await self._session.execute(stmt)).scalars().all())
+
+    async def acknowledge_failures(self, admin_id: UUID, event_ids: list[UUID]) -> None:
+        """Lock and merge metadata so acknowledgements from different admins are preserved."""
+        rows = await self._session.scalars(
+            select(OutboxEventORM)
+            .where(OutboxEventORM.id.in_(event_ids), OutboxEventORM.status == "FAILED")
+            .order_by(OutboxEventORM.id)
+            .with_for_update()
+        )
+        for row in rows:
+            meta = row.payload.get("_outbox_meta", {})
+            meta = dict(meta) if isinstance(meta, dict) else {}
+            seen = meta.get("acknowledged_by", {})
+            seen = dict(seen) if isinstance(seen, dict) else {}
+            seen[str(admin_id)] = True
+            row.payload = {**row.payload, "_outbox_meta": {**meta, "acknowledged_by": seen}}
+        await self._session.flush()
+
+    async def acknowledge_failures_before(self, admin_id: UUID, before: datetime) -> None:
+        # One atomic JSON merge; exclude failures arriving after the reviewed snapshot.
+        meta = func.coalesce(OutboxEventORM.payload["_outbox_meta"], literal({}, type_=JSONB))
+        seen = func.coalesce(
+            OutboxEventORM.payload["_outbox_meta"]["acknowledged_by"], literal({}, type_=JSONB)
+        )
+        merged = meta.op("||")(
+            func.jsonb_build_object(
+                "acknowledged_by", seen.op("||")(func.jsonb_build_object(str(admin_id), True))
+            )
+        )
+        await self._session.execute(
+            update(OutboxEventORM)
+            .where(
+                OutboxEventORM.status == "FAILED",
+                func.coalesce(
+                    cast(
+                        OutboxEventORM.payload["_outbox_meta"]["last_failed_at"].astext,
+                        DateTime(timezone=True),
+                    ),
+                    OutboxEventORM.created_at,
+                )
+                <= before,
+            )
+            .values(
+                payload=func.jsonb_set(
+                    OutboxEventORM.payload, cast(["_outbox_meta"], ARRAY(Text)), merged
+                )
+            )
+        )
+        await self._session.flush()

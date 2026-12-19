@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Literal, Protocol
+from uuid import UUID
 
 
 @dataclass(frozen=True, slots=True)
@@ -96,3 +97,9 @@ class AdminDashboardRepositoryPort(Protocol):
     async def aggregate_revenue_daily(self, *, since: datetime) -> list[DailyRevenueRecord]: ...
 
     async def aggregate_new_users_daily(self, *, since: datetime) -> list[DailyNewUsersRecord]: ...
+
+    async def count_unread_ai_errors(self, admin_id: UUID, since: datetime) -> int: ...
+
+    async def acknowledge_ai_errors(
+        self, admin_id: UUID, since: datetime, before: datetime
+    ) -> None: ...
