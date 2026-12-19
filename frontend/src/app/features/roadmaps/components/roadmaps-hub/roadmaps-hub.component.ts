@@ -272,7 +272,7 @@ export class RoadmapsHubComponent implements OnInit {
     const filter = this.activeFilter();
     const query = this.searchQuery().trim().toLowerCase();
 
-    return list.filter(item => {
+    const matches = list.filter(item => {
       if (filter === 'ACTIVE' && item.status !== 'ACTIVE') return false;
       if (filter === 'PAUSED' && item.status !== 'PAUSED') return false;
       if (filter === 'COMPLETED' && item.status !== 'COMPLETED') return false;
@@ -285,6 +285,9 @@ export class RoadmapsHubComponent implements OnInit {
 
       return true;
     });
+    return filter === 'ALL'
+      ? matches.sort((first, second) => Number(second.status === 'ACTIVE') - Number(first.status === 'ACTIVE'))
+      : matches;
   });
 
   ngOnInit(): void {
