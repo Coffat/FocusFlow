@@ -2,12 +2,16 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
+  Injector,
   OnInit,
+  afterNextRender,
   computed,
   effect,
   inject,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -354,6 +358,7 @@ import { WorkspaceToolPanelComponent } from './ui/workspace-tool-panel.component
               (selectTabMode)="selectTabMode($event)"
               (selectDuration)="onPlannedMinutesChange($event)"
               (startSession)="startStudySession()"
+              (chooseTask)="focusTaskPanel()"
               (pauseSession)="sessionService.pauseSession()"
               (resumeSession)="sessionService.resumeSession()"
               (openFinalize)="openFinalizeModal($event)"
@@ -398,6 +403,7 @@ import { WorkspaceToolPanelComponent } from './ui/workspace-tool-panel.component
               (selectTabMode)="selectTabMode($event)"
               (selectDuration)="onPlannedMinutesChange($event)"
               (startSession)="startStudySession()"
+              (chooseTask)="focusTaskPanel()"
               (pauseSession)="sessionService.pauseSession()"
               (resumeSession)="sessionService.resumeSession()"
               (openFinalize)="openFinalizeModal($event)"
@@ -474,7 +480,9 @@ import { WorkspaceToolPanelComponent } from './ui/workspace-tool-panel.component
             ></div>
           }
           <div
+            #taskPanel
             data-testid="workspace-left-region"
+            tabindex="-1"
             [attr.role]="isMobileDialogViewport() && mobileLeftOpen() ? 'dialog' : null"
             [attr.aria-modal]="isMobileDialogViewport() && mobileLeftOpen() ? 'true' : null"
             [attr.aria-label]="isMobileDialogViewport() && mobileLeftOpen() ? 'Bảng nhiệm vụ' : null"
@@ -605,6 +613,7 @@ import { WorkspaceToolPanelComponent } from './ui/workspace-tool-panel.component
                 (selectTabMode)="selectTabMode($event)"
                 (selectDuration)="onPlannedMinutesChange($event)"
                 (startSession)="startStudySession()"
+                (chooseTask)="focusTaskPanel()"
                 (pauseSession)="sessionService.pauseSession()"
                 (resumeSession)="sessionService.resumeSession()"
                 (openFinalize)="openFinalizeModal($event)"
@@ -722,6 +731,8 @@ export class WorkspaceComponent implements OnInit, HasPendingChanges {
   readonly audioService = inject(AmbientAudioService);
 
   private readonly route = inject(ActivatedRoute);
+  private readonly injector = inject(Injector);
+  private readonly taskPanel = viewChild<ElementRef<HTMLElement>>('taskPanel');
   private readonly destroyRef = inject(DestroyRef);
   private readonly titleService = inject(Title);
   private readonly appToast = inject(AppToastService);
@@ -1149,6 +1160,11 @@ export class WorkspaceComponent implements OnInit, HasPendingChanges {
         this.mobileLeftOpen.set(true);
       }
     }
+  }
+
+  focusTaskPanel(): void {
+    this.openLeftPanel();
+    afterNextRender(() => this.taskPanel()?.nativeElement.focus(), { injector: this.injector });
   }
 
   onMobileToggleNotes(): void {
