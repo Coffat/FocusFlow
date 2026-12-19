@@ -1,0 +1,45 @@
+@startuml seq-UC-ACC-10
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-ACC-10 — Nâng cấp gói Premium
+actor "Người học" as A
+boundary "UI Gói dịch vụ" as UI
+boundary "billing_router" as R
+control ":CreateBillingCheckoutUseCase" as UC
+participant ":BillingCatalogPort" as BC <<Port>>
+participant ":PaymentTransactionRepositoryPort" as PT <<Port>>
+entity ":PaymentTransaction" as TX
+participant ":PaymentGatewayRegistryPort" as REG <<Port>>
+participant ":PaymentGatewayPort\n(PayOSPaymentAdapter)" as GW <<Port>>
+participant "Cổng thanh toán" as PG <<system>>
+A -> UI : chọn Premium + cổng
+UI -> R : create_checkout(plan_code, provider)
+R -> UC : execute(user_id, plan_code, provider)
+UC -> BC : get_current_catalog()
+UC -> PT : find_open_pending(user_id)
+alt đã có đơn PENDING còn hạn
+  UC --> R : CheckoutDTO (link cũ)
+else chưa có
+  UC -> TX ** : create(PENDING, amount, expires=+15', plan_snapshot)
+  UC -> PT : add(tx)
+  UC -> REG : get(provider)
+  REG --> UC : gateway
+  UC -> GW : create_payment(tx)
+  GW -> PG : tạo phiên thanh toán
+  alt lỗi / timeout
+    PG --> GW : lỗi
+    UC -> TX : markFailed(reason)
+    UC --> R : PaymentGatewayError
+    R --> UI : 502
+  else thành công
+    PG --> GW : checkout_url, qr_code
+    UC -> TX : attachCheckout(url, qr, provider_order_id)
+    UC -> UC : uow.commit()
+    UC --> R : CheckoutDTO
+  end
+end
+R --> UI : 201 checkout_url / VietQR
+UI --> A : chuyển sang trang thanh toán
+note over UI, UC : Hủy: CancelBillingTransactionUseCase → CANCELLED.\nKết quả thanh toán: UC-ACC-11.
+@enduml

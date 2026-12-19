@@ -1,0 +1,36 @@
+@startuml act-UC-ACC-11
+!include ../../_style/focusflow.iuml
+title UC-ACC-11 — Xử lý kết quả thanh toán
+|Cổng thanh toán|
+start
+:Gửi webhook / IPN kèm chữ ký;
+|Hệ thống FocusFlow|
+:Kiểm tra chữ ký HMAC-SHA256;
+if (chữ ký không hợp lệ?) then ([có])
+  :Từ chối 400/401, ghi audit;
+  stop
+else ([hợp lệ])
+endif
+:Tìm đơn theo transaction_ref;
+if (không tìm thấy?) then ([có])
+  :Phản hồi lỗi, ghi audit;
+  stop
+elseif (đơn đã ở trạng thái cuối?) then ([có])
+  :Không thay đổi (lũy đẳng);
+else ([PENDING])
+  partition "Một giao dịch" {
+    if (kết quả = thành công?) then ([có])
+      :Đơn → PAID;
+      :User → PREMIUM, premium_expires_at;
+      :AIQuota → 300 lượt;
+    else ([thất bại / hủy])
+      :Đơn → FAILED / CANCELLED, gói giữ nguyên;
+    endif
+    :Ghi outbox (UserUpgraded / PaymentFailed);
+  }
+  :Tạo thông báo + email cho Người học (qua outbox);
+endif
+:Phản hồi 200 OK;
+|Cổng thanh toán|
+stop
+@enduml

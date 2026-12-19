@@ -1,0 +1,39 @@
+@startuml seq-UC-EXEC-07
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-EXEC-07 — Tự động chốt phiên học bị gián đoạn ⏱
+participant "Taskiq Scheduler" as S
+boundary "sweep_abandoned_study_sessions\n(execution tasks)" as JOB
+participant ":StudySessionRepositoryPort" as SR <<Port>>
+entity ":StudySession" as SS
+participant ":TaskRepositoryPort" as TR <<Port>>
+actor "Người học" as A
+boundary "UI Trang chủ" as UI
+boundary "execution routers" as R
+control ":ResolvePendingTakeawayUseCase" as RP
+participant ":TakeawayGuard" as TG <<DomainService>>
+S -> JOB : [* * * * *]
+JOB -> SR : find_stale_in_progress(now - 5')
+loop mỗi phiên
+  JOB -> SS : finalize(ended_at = last_heartbeat_at, auto=True)
+  SS -> SS : evaluate_early_stop_status()\n→ PARTIAL_COMPLETED | CANCELLED
+  SS -> SS : pending_takeaway = True
+  JOB -> TR : return_to_backlog(unfinished)
+  JOB -> SR : save(session)
+end
+JOB -> JOB : uow.commit()
+A -> UI : mở ứng dụng
+UI --> A : yêu cầu bổ sung đúc kết
+alt trong 24 giờ
+  A -> UI : nhập đúc kết
+  UI -> R : resolve_pending_takeaway(session_id, takeaway)
+  R -> RP : execute(user_id, session_id, takeaway)
+  RP -> TG : validate(takeaway)
+  RP -> SS : resolve_pending_takeaway(now)
+  RP -> SR : save(session)
+  RP --> UI : phiên có thể nâng PARTIAL_COMPLETED
+else quá 24 giờ / bỏ qua
+  note over SS : giữ trạng thái đã phân định, xóa cờ nợ
+end
+@enduml

@@ -1,0 +1,136 @@
+@startuml domain-01-account
+!include ../_style/focusflow.iuml
+title Domain — account (khái niệm nghiệp vụ, không phương thức)
+hide methods
+left to right direction
+skinparam nodesep 18
+skinparam ranksep 90
+class User {
+  email
+  fullName
+  timezone
+  role
+  tier
+  isLocked
+  premiumExpiresAt
+  notificationPreferences
+}
+class LearnerProfile {
+  optimalFocusDuration
+  peakProductivitySlots
+  estimationBiasFactor
+  weeklyCompletionRate
+  isColdStart
+}
+class LearnerMemoryItem {
+  memoryKey
+  value
+  category
+  epistemicLevel
+  confidence
+  evidence
+  status
+}
+class LearnerConceptMastery {
+  conceptKey
+  masteryScore
+  masteryLevel
+  nextReviewAt
+  consecutivePasses
+  mistakePatternSummary
+}
+class Availability {
+  mode
+  calendarIntegrationMode
+  dailyQuotas
+  minSessionMinutes
+}
+class AvailabilitySlot {
+  dayOfWeek
+  startTime
+  endTime
+  endDayOffset
+  slotType
+  energyLevel
+}
+class AIQuota {
+  monthlyLimit
+  usedCalls
+  reservedCalls
+  cycleStart
+  cycleEnd
+}
+class AIQuotaReservation {
+  operationType
+  status
+  expiresAt
+}
+class AIUsageLog {
+  actionType
+  modelName
+  totalTokens
+  latency
+  status
+  estimatedCost
+}
+class PaymentTransaction {
+  transactionRef
+  gatewayProvider
+  planCode
+  amountVnd
+  status
+  expiresAt
+  paidAt
+  planSnapshot
+  manualReconciled
+}
+class BillingPlanVersion {
+  version
+  catalog
+}
+class CalendarConnection {
+  provider
+  syncStatus
+  syncToken
+  channelExpiration
+  lastSyncedAt
+}
+class WebcalToken {
+  tokenHash
+  isActive
+  lastUsedAt
+}
+class Notification {
+  type
+  title
+  content
+  resourceUrl
+  isRead
+}
+class UserConsent {
+  purpose
+  granted
+  policyVersion
+  source
+}
+
+User "1" -- "0..1" LearnerProfile : có
+User "1" *-- "0..*" LearnerMemoryItem : được ghi nhớ
+User "1" *-- "0..*" LearnerConceptMastery : thành thạo
+User "1" -- "1" Availability : khai báo
+Availability "1" *-- "0..*" AvailabilitySlot : gồm
+User "1" -- "1" AIQuota : được cấp
+AIQuota "1" *-- "0..*" AIQuotaReservation : giữ chỗ
+User "1" -- "0..*" AIUsageLog : tiêu thụ
+User "1" -- "0..*" PaymentTransaction : thanh toán
+PaymentTransaction "0..*" --> "1" BillingPlanVersion : theo giá của
+User "0..1" -- "0..*" PaymentTransaction : đối soát\n(Quản trị viên) >
+User "1" -- "0..*" CalendarConnection : kết nối
+User "1" -- "0..1" WebcalToken : sở hữu\n(token đang hiệu lực)
+User "1" *-- "0..*" Notification : nhận
+User "1" *-- "0..*" UserConsent : cấp đồng ý
+note right of LearnerMemoryItem
+  Learner Model = LearnerProfile + LearnerMemoryItem
+  + LearnerConceptMastery: tồn tại xuyên suốt nhiều Roadmap.
+end note
+@enduml

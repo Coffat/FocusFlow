@@ -1,0 +1,72 @@
+@startuml erd-04-evaluation
+!include ../_style/focusflow.iuml
+hide circle
+skinparam linetype ortho
+skinparam class {
+  HeaderBackgroundColor #DBEAFE
+}
+title ERD — evaluation (4 bảng)
+entity "roadmaps (planning)" as roadmaps #F1F5F9 {
+  * id : uuid <<PK>>
+}
+entity "milestones (planning)" as milestones #F1F5F9 {
+  * id : uuid <<PK>>
+}
+entity "tasks (execution)" as tasks #F1F5F9 {
+  * id : uuid <<PK>>
+}
+entity "official_schedules (planning)" as os #F1F5F9 {
+  * id : uuid <<PK>>
+}
+entity "users (account)" as users #F1F5F9 {
+  * id : uuid <<PK>>
+}
+entity milestone_proofs {
+  * id : uuid <<PK>>
+  * milestone_id : uuid <<FK>>
+  * user_id : uuid <<FK>>
+  * attempt_no : int
+  * status : varchar {DRAFT, READY, SUBMITTED,\nPASSED, NEEDS_REVIEW}
+  questions / answers / question_scores : jsonb
+  score : int
+  mistake_taxonomy_json : jsonb
+  next_attempt_allowed_at / graded_at : timestamptz
+}
+entity ai_reviews {
+  * id : uuid <<PK>>
+  * roadmap_id : uuid <<FK>>
+  * user_id : uuid <<FK>>
+  milestone_id : uuid <<FK>>
+  * review_cycle : varchar {WEEKLY, MONTHLY, MILESTONE}
+  period_start / period_end : date
+  quantitative_summary : jsonb
+  strengths / bottlenecks / action_recommendations : text
+  user_reflection_payload / action_items / action_followup : jsonb
+}
+entity pause_records {
+  * id : uuid <<PK>>
+  * roadmap_id : uuid <<FK>>
+  * pause_start_date / pause_end_date : date
+  shifted_days : int
+  * status : varchar {ACTIVE, COMPLETED, CANCELLED}
+}
+entity schedule_change_logs {
+  * id : uuid <<PK>>
+  * roadmap_id : uuid <<FK>>
+  schedule_id : uuid <<FK>> [SET NULL]
+  task_id : uuid <<FK>> [SET NULL]
+  * trigger_type : varchar {DOMINO_SHIFT, MANUAL_EDIT,\nAI_REPLAN, CALENDAR_SYNC}
+  disruption_category : varchar
+  counts_toward_budget : boolean
+  diff_payload : jsonb
+}
+milestones ||--o{ milestone_proofs
+users ||--o{ milestone_proofs
+roadmaps ||--o{ ai_reviews
+users ||--o{ ai_reviews
+milestones |o--o{ ai_reviews
+roadmaps ||--o{ pause_records
+roadmaps ||--o{ schedule_change_logs
+os |o--o{ schedule_change_logs
+tasks |o--o{ schedule_change_logs
+@enduml

@@ -1,0 +1,79 @@
+@startuml dcd-03b-execution-session
+!include ../_style/focusflow.iuml
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam nodesep 40
+skinparam ranksep 70
+show methods
+hide empty members
+title Design — execution · Phiên học (UC-EXEC-04, 05, 07)
+package "application.use_cases" as UCS {
+  class StartStudySessionUseCase <<UseCase>> {
+    +execute(user_id, dto) : SessionDTO
+  }
+  class HeartbeatStudySessionUseCase <<UseCase>> {
+    +execute(user_id, session_id) : None
+  }
+  class FinalizeStudySessionUseCase <<UseCase>> {
+    +execute(user_id, session_id, dto) : SessionResultDTO
+  }
+  class ResolvePendingTakeawayUseCase <<UseCase>> {
+    +execute(user_id, session_id, takeaway) : None
+  }
+}
+package "application.ports" as PORTS {
+  interface StudySessionRepositoryPort <<Port>> {
+    +add(session) : None
+    +save(session) : None
+    +find_stale_in_progress(cutoff) : list
+    +find_pending_takeaway(user_id) : StudySession
+  }
+  interface TaskRepositoryPort <<Port>> {
+    +get_many(user_id, ids) : list
+  }
+  interface "OutboxRepositoryPort\n(shared_kernel)" as OB <<Port>> {
+    +add_events(events) : None
+  }
+}
+package "domain" as DOM {
+  class StudySession <<AggregateRoot>> {
+    -session_mode : SessionMode
+    -status : SessionStatus
+    -last_heartbeat_at : datetime
+    -pending_takeaway : bool
+    +record_heartbeat(now, minutes) : None
+    +evaluate_early_stop_status(...) : SessionStatus
+    +finalize(now, ...) : None
+    +resolve_pending_takeaway(now) : None
+  }
+  class SessionTask {
+    -allocated_minutes
+    -actual_minutes
+    -status_after_session
+  }
+  class StudyNote {
+    -note_type : NoteType
+    -verification_status
+    +record_prove_verdict(...) : None
+  }
+  class DailyCheckin <<ValueObject>> {
+    -time_sufficiency
+    -perceived_difficulty
+    -focus_level
+  }
+  class TakeawayGuard <<DomainService>> {
+    +validate(text, title, description) : None
+  }
+}
+StartStudySessionUseCase --> StudySessionRepositoryPort
+StartStudySessionUseCase --> TaskRepositoryPort
+HeartbeatStudySessionUseCase --> StudySessionRepositoryPort
+FinalizeStudySessionUseCase --> StudySessionRepositoryPort
+FinalizeStudySessionUseCase --> OB
+ResolvePendingTakeawayUseCase --> StudySessionRepositoryPort
+StudySessionRepositoryPort ..> StudySession
+StudySession *-- "1..*" SessionTask
+StudySession *-- "0..*" StudyNote
+StudySession *-- "0..1" DailyCheckin
+StudySession ..> TakeawayGuard
+@enduml

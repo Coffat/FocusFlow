@@ -1,0 +1,44 @@
+@startuml domain-00-context-map
+!include ../_style/focusflow.iuml
+title Domain — Context Map (4 Bounded Context + Shared Kernel)
+skinparam linetype ortho
+package "account\n(Học viên, gói, hạn ngạch, Learner Model)" as ACC {
+  class User
+  class LearnerProfile
+  class AIQuota
+}
+package "planning\n(Học gì, khi nào — Roadmap, Schedule)" as PLAN {
+  class Goal
+  class Roadmap
+  class ScheduleProposal
+  class OfficialSchedule
+}
+package "execution\n(Học thế nào hôm nay)" as EXE {
+  class Task
+  class StudySession
+}
+package "evaluation\n(Đánh giá, thích ứng)" as EVAL {
+  class MilestoneProof
+  class AIReview
+  class PauseRecord
+}
+package "shared_kernel\n(Outbox, AI Harness, cấu hình AI, audit)" as SK {
+  class AIProviderConfig
+  class AuditLog
+}
+PLAN ..> ACC : Query Port\n(availability, tier, Learner Model)
+EXE ..> PLAN : Query Port\n(roadmap, milestone, schedule)
+EVAL ..> EXE : Query Port\n(phiên học, Task)
+EVAL ..> PLAN : Query Port\n(milestone, schedule)
+EXE ..> ACC : outbox event\n(StudySessionCompleted)
+EVAL ..> ACC : outbox event\n(MilestoneProofGraded)
+ACC ..> PLAN : outbox event\n(AvailabilityUpdated,\nUserDowngradedToFree,\nAccountDeleted)
+ACC ..> SK
+PLAN ..> SK
+EXE ..> SK
+EVAL ..> SK
+note bottom of SK
+  Không import chéo giữa 4 context: chỉ qua public_api (Query Port)
+  hoặc sự kiện outbox (Transactional Outbox + processed_events).
+end note
+@enduml

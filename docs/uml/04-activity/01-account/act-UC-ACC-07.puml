@@ -1,0 +1,24 @@
+@startuml act-UC-ACC-07
+!include ../../_style/focusflow.iuml
+title UC-ACC-07 — Quản lý bộ nhớ người học
+|Người học|
+start
+:Mở "Bộ nhớ học tập";
+|Hệ thống FocusFlow|
+:Hiển thị mục theo 4 nhóm\nkèm tầng nhận thức, bằng chứng, độ tin cậy;
+|Người học|
+:Chọn thao tác:\nXác nhận / Từ chối / Sửa một mục,\nhoặc "Đặt lại toàn bộ" (kèm xác nhận);
+|Hệ thống FocusFlow|
+switch (thao tác?)
+case ([Sửa giá trị])
+  :Ghi giá trị, EXPLICIT, CONFIRMED;
+case ([Xác nhận])
+  :status = CONFIRMED;
+case ([Từ chối])
+  :status = REJECTED\n(không dùng làm ngữ cảnh AI);
+case ([Đặt lại toàn bộ])
+  :Xóa mục suy luận,\nđặt hồ sơ về Cold Start;
+endswitch
+:Hiển thị danh sách đã cập nhật;
+stop
+@enduml

@@ -1,0 +1,38 @@
+@startuml act-UC-EXEC-06
+!include ../../_style/focusflow.iuml
+title UC-EXEC-06 — Chia nhỏ công việc bằng AI
+|Người học|
+start
+:Chọn "Chia nhỏ bằng AI"\n(Task ≥ 60 phút hoặc STALLED);
+|Hệ thống FocusFlow|
+if (còn hạn ngạch?) then ([không])
+  :Đề nghị tự chia thủ công (UC-PLAN-10);
+  stop
+else ([có])
+endif
+:RESERVE hạn ngạch;
+repeat
+  |Nhà cung cấp LLM|
+  :Đề xuất 2–3 bước nhỏ;
+  |Hệ thống FocusFlow|
+  :Kiểm tra số lượng, mỗi bước ≤ 30 phút;
+repeat while (không hợp lệ và còn lượt thử?) is ([có]) not ([không])
+if (hợp lệ?) then ([không / timeout])
+  :RELEASE, báo lỗi;
+  stop
+else ([có])
+endif
+:Hiển thị các bước con;
+|Người học|
+:Xem / sửa, xác nhận hoặc hủy;
+|Hệ thống FocusFlow|
+if (xác nhận?) then ([hủy])
+  :RELEASE, không tạo gì;
+else ([có])
+  partition "Một giao dịch" {
+    :Tạo Task con (parent_task_id),\nkế thừa phụ thuộc;
+    :COMMIT hạn ngạch;
+  }
+endif
+stop
+@enduml

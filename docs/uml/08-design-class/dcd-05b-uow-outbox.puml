@@ -1,0 +1,48 @@
+@startuml dcd-05b-uow-outbox
+!include ../_style/focusflow.iuml
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam nodesep 40
+skinparam ranksep 70
+show methods
+hide empty members
+title Design — shared_kernel · Unit of Work, Transactional Outbox, Embedding (Factory)
+package "application (ports)" as PORTS {
+  interface AsyncUnitOfWork <<Port>> {
+    +collect_events_from(aggregate) : None
+    +commit() : None
+    +rollback() : None
+  }
+  interface OutboxRepositoryPort <<Port>> {
+    +add_events(events) : None
+    +is_event_processed(event_id, consumer) : bool
+    +mark_event_processed(event_id, consumer) : None
+  }
+  interface EmbeddingProviderPort <<Port>> {
+    +embed(texts) : list
+  }
+}
+package "infrastructure" as INF {
+  class SqlAlchemyUnitOfWork <<Adapter>>
+  class SqlAlchemyOutboxRepository <<Adapter>>
+  class OutboxRelay <<Adapter>> {
+    +poll_and_publish(batch) : int
+  }
+  class EmbeddingFactory <<Adapter>> {
+    +create(config) : EmbeddingProviderPort
+  }
+  class LiteLLMEmbeddingAdapter <<Adapter>>
+  class LocalEmbeddingAdapter <<Adapter>>
+}
+AsyncUnitOfWork <|.. SqlAlchemyUnitOfWork
+OutboxRepositoryPort <|.. SqlAlchemyOutboxRepository
+SqlAlchemyUnitOfWork --> OutboxRepositoryPort : ghi event\ncùng giao dịch
+OutboxRelay --> SqlAlchemyOutboxRepository : đọc PENDING,\npublish Redis Streams
+EmbeddingProviderPort <|.. LiteLLMEmbeddingAdapter
+EmbeddingProviderPort <|.. LocalEmbeddingAdapter
+EmbeddingFactory ..> EmbeddingProviderPort : <<create>>
+note bottom of OutboxRelay
+  Consumer idempotent: is_event_processed /
+  mark_event_processed (bảng processed_events).
+end note
+@enduml

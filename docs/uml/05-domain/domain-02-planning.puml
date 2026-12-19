@@ -1,0 +1,105 @@
+@startuml domain-02-planning
+!include ../_style/focusflow.iuml
+title Domain — planning (Roadmap = học gì; Schedule = học khi nào)
+hide methods
+class "User\n(account)" as User #F1F5F9
+class Goal {
+  title
+  rawDescription
+  targetDate
+  priorKnowledgeLevel
+  clarificationContext
+  status
+}
+class KnowledgeSource {
+  sourceType
+  title
+  sourceUri
+  contentHash
+  ingestionStatus
+  chunkCount
+}
+class KnowledgeChunk {
+  chunkIndex
+  sectionTitle
+  content
+  provenance
+}
+class Roadmap {
+  title
+  status
+  startDate
+  targetDate
+  weeklyRescheduleBudget
+  weeklyRescheduleUsed
+  lastStudyActivityAt
+  resetRitualCount
+}
+class Milestone {
+  sequenceOrder
+  title
+  learningOutcomes
+  completionCriteria
+  estimatedEffort
+  status
+  proofStatus
+}
+class LearningConcept {
+  conceptId
+  title
+  domain
+  difficultyLevel
+  estimatedEffort
+  verificationStatus
+}
+class ConceptPrerequisite {
+  relationType
+  rationale
+}
+class ScheduleProposal {
+  proposalType
+  proposalData
+  status
+  userEditCount
+  pedagogicalWarnings
+}
+class OfficialSchedule {
+  totalSessions
+  totalPlannedMinutes
+  bufferMinutesPerWeek
+  recoveryWindowDays
+  dailyWorkloadCap
+  activatedAt
+}
+class ScheduleBlock {
+  blockType
+  blockDate
+  startTime
+  endTime
+  scheduledDuration
+  isProtected
+  status
+}
+
+User "1" -- "0..*" Goal : đặt
+Goal "1" *-- "0..*" KnowledgeSource : được nạp
+KnowledgeSource "1" *-- "1..*" KnowledgeChunk : chia thành
+Goal "1" -- "1..*" Roadmap : hiện thực bởi
+Roadmap "1" *-- "1..*" Milestone : gồm
+Milestone "0..*" -- "0..*" LearningConcept : yêu cầu
+LearningConcept "0..*" -- "0..*" LearningConcept : tiên quyết
+(LearningConcept, LearningConcept) .. ConceptPrerequisite
+Roadmap "1" *-- "0..*" ScheduleProposal : được đề xuất
+Roadmap "1" *-- "0..1" OfficialSchedule : có lịch chính thức
+OfficialSchedule "1" *-- "0..*" ScheduleBlock : gồm
+ScheduleProposal ..> OfficialSchedule : Apply tạo / cập nhật
+
+note bottom of ScheduleProposal
+  AI chỉ tạo DRAFT; chỉ Apply của Người học ghi OfficialSchedule (BUSR-02).
+  Đổi giờ rảnh → SCHEDULE_ONLY_REOPTIMIZE: tạo Proposal mới, giữ nguyên Roadmap.
+end note
+note right of Roadmap
+  estimatedEffort thuộc Milestone/Task (Roadmap);
+  scheduledDuration thuộc ScheduleBlock (Schedule).
+end note
+@enduml

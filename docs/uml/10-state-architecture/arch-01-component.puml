@@ -1,0 +1,55 @@
+@startuml arch-01-component
+!include ../_style/focusflow.iuml
+skinparam linetype ortho
+skinparam nodesep 50
+skinparam ranksep 60
+title Component — Context-First Modular Monolith + Hexagonal + Shared AI Harness
+
+component "Angular 21 SPA" as SPA
+interface "REST JSON + SSE\n(cookie HttpOnly)" as API
+
+package "backend (FastAPI)" {
+  package "Bounded Contexts" as BC {
+    component "account" as ACC
+    component "planning" as PLAN
+    component "execution" as EXE
+    component "evaluation" as EVAL
+  }
+  component "Taskiq worker\n+ scheduler" as WK
+  component "shared_kernel\n(AI Harness, UoW, Outbox,\nSecurity)" as SK
+}
+
+interface "LLMProviderPort" as ILLM
+interface "Repository / UoW" as IDB
+interface "Event bus\n(Redis Streams)" as IBUS
+interface "PaymentGatewayPort\nCalendarProviderPort\nEmailServicePort" as IEXT
+
+database "PostgreSQL 16\n+ pgvector" as PG
+queue "Redis 7" as RD
+cloud "Nhà cung cấp LLM" as LLM
+cloud "PayOS · Google Calendar\n· Email" as EXT
+
+SPA -down-( API
+API -down- BC
+
+PLAN -left-> ACC : Query Port
+EXE -left-> PLAN : Query Port
+EVAL -left-> EXE : Query Port
+
+BC -down-> SK
+WK -right-> BC : gọi cùng use case
+SK -down- ILLM
+SK -down- IDB
+SK -down- IBUS
+ACC -right- IEXT
+ILLM -down-> LLM
+IDB -down-> PG
+IBUS -down-> RD
+WK -down-> IBUS : consume
+IEXT -down-> EXT
+
+legend bottom
+  Không import chéo 4 context (import-linter): đọc qua Query Port (public_api), phản ứng qua Outbox event.
+  Mỗi context sở hữu bảng riêng (15 · 10 · 5 · 4, shared_kernel 6).
+endlegend
+@enduml

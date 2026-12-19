@@ -1,0 +1,36 @@
+@startuml act-UC-ACC-03
+!include ../../_style/focusflow.iuml
+title UC-ACC-03 — Đặt lại mật khẩu
+|Người dùng đã đăng ký|
+start
+repeat
+  :Nhập email đã đăng ký;
+  |Hệ thống FocusFlow|
+  :Hiển thị thông báo trung lập\n"Nếu email tồn tại, mã đã được gửi";
+  if (tài khoản tồn tại và không bị khóa?) then ([có])
+    :Sinh OTP hạn 15 phút;
+    |Dịch vụ email|
+    :Gửi mã OTP;
+  else ([không])
+    |Hệ thống FocusFlow|
+    :Không gửi thư (chống dò tài khoản);
+  endif
+  |Người dùng đã đăng ký|
+  :Nhập mã OTP;
+  |Hệ thống FocusFlow|
+  :Xác minh mã;
+repeat while (mã hợp lệ?) is ([sai / hết hạn / đã dùng]) not ([có])
+repeat
+  |Người dùng đã đăng ký|
+  :Nhập mật khẩu mới;
+  |Hệ thống FocusFlow|
+  :Kiểm tra độ mạnh mật khẩu;
+repeat while (đạt chuẩn?) is ([không]) not ([có])
+partition "Một giao dịch" {
+  :Lưu mật khẩu mới (Argon2id);
+  :Vô hiệu mã, thu hồi mọi phiên, ghi audit;
+}
+|Người dùng đã đăng ký|
+:Về trang đăng nhập;
+stop
+@enduml

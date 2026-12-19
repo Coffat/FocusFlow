@@ -1,0 +1,30 @@
+@startuml seq-UC-ACC-05
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-ACC-05 — Cập nhật hồ sơ cá nhân
+actor "Người học" as A
+boundary "UI Hồ sơ" as UI
+boundary "account routers" as R
+control ":GetProfileUseCase" as GP
+control ":UpdateProfileUseCase" as UP
+participant ":UserRepositoryPort" as UR <<Port>>
+A -> UI : mở trang Hồ sơ
+UI -> R : get_profile()
+R -> GP : execute(user_id)
+GP -> UR : find_by_id(user_id)
+GP --> UI : ProfileDTO
+A -> UI : sửa họ tên, múi giờ, tùy chọn
+UI -> R : update_profile(dto)
+R -> UP : execute(user_id, dto)
+UP -> UP : validate(fullName 2–100, timezone ∈ IANA)
+alt không hợp lệ
+  UP --> R : ValidationError
+  R --> UI : 422
+else hợp lệ
+  UP -> UR : update_profile(user_id, fullName, timezone, preferences)
+  UP -> UP : uow.commit()
+  UP --> R : ProfileDTO
+  R --> UI : 200
+end
+@enduml

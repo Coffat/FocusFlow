@@ -1,0 +1,13 @@
+@startuml st-06-milestone-proof
+!include ../_style/focusflow.iuml
+title State — MilestoneProof (milestone_proofs.status)
+[*] --> DRAFT : khởi tạo lần thử
+DRAFT --> READY : LLM sinh 3 câu hỏi [schema hợp lệ]
+DRAFT --> [*] : LLM lỗi / timeout / quota RELEASE
+READY --> SUBMITTED : Người học nộp bài
+SUBMITTED --> PASSED : chấm ĐẠT / MilestoneProofGraded
+SUBMITTED --> NEEDS_REVIEW : chấm KHÔNG ĐẠT\n/ next_attempt_allowed_at = +24 h
+SUBMITTED --> SUBMITTED : LLM chấm lỗi [giữ bài, cho thử lại]
+PASSED --> [*]
+NEEDS_REVIEW --> [*] : lần thử mới tạo bản ghi mới (attempt_no + 1)
+@enduml

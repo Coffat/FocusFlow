@@ -1,0 +1,37 @@
+@startuml seq-UC-ADAPT-02
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-ADAPT-02 — Tiếp tục lộ trình
+actor "Người học" as A
+boundary "UI / Taskiq (hết ngày B)" as UI
+boundary "planning routers" as R
+control ":ResumeRoadmapUseCase" as UC
+participant ":ActiveRoadmapCountQueryPort" as AC <<Port>>
+participant ":RoadmapRepositoryPort" as RR <<Port>>
+entity ":Roadmap" as RM
+participant ":PauseRecordPort" as PP <<Port>>
+participant ":DominoShiftOrchestrator" as DO
+participant ":ProposalValidation\nGateOrchestrator" as VG
+participant ":ScheduleChangeLogPort" as CL <<Port>>
+A -> UI : "Tiếp tục lộ trình"
+UI -> R : resume_roadmap(roadmap_id)
+R -> UC : execute(user_id, roadmap_id, now)
+UC -> RR : get_for_update(user_id, roadmap_id)
+UC -> AC : count_active(user_id)
+UC -> PP : active_record(roadmap_id)
+UC -> UC : mode = EARLY | ON_TIME | LATE (so với B)
+UC -> DO : shift_for_resume(roadmap_id, mode)
+DO -> VG : validate(shifted)
+UC -> RM : activate(now, tier, active_count)
+alt vượt trần ACTIVE
+  RM --> UC : ActiveRoadmapLimitExceededError
+  UC --> R : 409, giữ PAUSED
+else
+  UC -> PP : complete(record_id)
+  UC -> CL : record(DOMINO_SHIFT)
+  UC -> UC : uow.commit()
+  UC --> R : PauseResumeRoadmapResult
+  R --> UI : 200 lịch đã căn chỉnh
+end
+@enduml

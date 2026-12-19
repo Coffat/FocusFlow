@@ -1,0 +1,39 @@
+@startuml seq-UC-ADM-04
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-ADM-04 — Giám sát vận hành và chất lượng AI
+actor "Quản trị viên" as A
+boundary "Admin Dashboard" as UI
+boundary "admin_dashboard_router /\nadmin_telemetry_router" as R
+control ":AdminGetOperationsDashboardUseCase" as DB
+control ":ComputeAdminAIQualityTelemetryUseCase" as QT
+control ":AdminInspectOutboxUseCase" as OX
+control ":AdminAcknowledgeAIErrorsUseCase" as AK
+participant ":AdminDashboardRepositoryPort" as DR <<Port>>
+participant ":AIUsageQueryPort" as UQ <<Port>>
+participant ":AdminOutboxPort" as OP <<Port>>
+participant ":AIExecutionManager\n(health / circuit)" as AI
+A -> UI : chọn khoảng thời gian
+UI -> R : get_operations_dashboard(range)
+R -> DB : execute(range)
+par
+  DB -> DR : users_and_conversion(range)
+  DB -> UQ : ai_usage(range) (lượt, token, độ trễ, chi phí)
+  DB -> DR : revenue(range)
+  DB -> AI : provider_health()
+end
+DB -> DB : flag cost "chưa đầy đủ" nếu có model UNPRICED
+DB --> UI : DashboardDTO (≤ 500 ms)
+UI -> R : ai_quality_telemetry(range)
+R -> QT : execute(range)
+QT --> UI : chỉ số chất lượng AI
+opt xử lý sự cố
+  UI -> R : list_outbox(FAILED)
+  R -> OX : execute(filter)
+  OX -> OP : list(filter)
+  UI -> R : acknowledge_outbox(ids) | acknowledge_ai_errors(ids)
+  R -> AK : execute(admin_id, ids)
+  note right : ghi audit_logs
+end
+@enduml

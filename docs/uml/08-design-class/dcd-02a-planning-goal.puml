@@ -1,0 +1,83 @@
+@startuml dcd-02a-planning-goal
+!include ../_style/focusflow.iuml
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam nodesep 40
+skinparam ranksep 70
+show methods
+hide empty members
+title Design — planning · Mục tiêu, tài liệu, cột mốc (UC-PLAN-01..03)
+package "application.use_cases" as UCS {
+  class CreateGoalAndRoadmapUseCase <<UseCase>> {
+    +execute(user_id, dto) : RoadmapDTO
+  }
+  class GenerateClarificationQuestionsUseCase <<UseCase>> {
+    +execute(user_id, roadmap_id) : ClarificationDTO
+  }
+  class IngestKnowledgeSourceUseCase <<UseCase>> {
+    +execute(source_id) : None
+  }
+  class ExecuteMilestoneGenerationUseCase <<UseCase>> {
+    +execute(job_id) : None
+  }
+  class ApproveMilestonesUseCase <<UseCase>> {
+    +execute(user_id, roadmap_id) : list
+  }
+}
+package "application.services / ports" as SVC {
+  class ClarificationGapAnalysis {
+    +analyze(goal, availability, learner_model) : Gaps
+  }
+  class RoadmapContextBuilder {
+    +build(goal, clarification, memory, chunks) : Context
+  }
+  class "AIExecutionManager\n(shared_kernel)" as AI {
+    +execute(action, ctx, schema) : AIExecutionResult
+  }
+  interface RoadmapRepositoryPort <<Port>> {
+    +add(roadmap) : None
+    +get(user_id, id) : Roadmap
+  }
+  interface MilestoneRepositoryPort <<Port>> {
+    +replace_draft(list) : None
+    +save_all(list) : None
+  }
+  interface KnowledgeBasePort <<Port>> {
+    +add_chunks(chunks) : None
+  }
+}
+package "domain" as DOM {
+  class Goal <<AggregateRoot>> {
+    -status : GoalStatus
+    +update_clarification(ctx, status, now) : None
+    +archive(now) : None
+  }
+  class Roadmap <<AggregateRoot>> {
+    -status : RoadmapStatus
+  }
+  class Milestone {
+    -status : MilestoneStatus
+    +approve(now) : None
+    +reset_to_pending(now) : None
+  }
+  class KnowledgeSource {
+    +mark_processing(now)
+    +mark_indexed(count, now)
+    +mark_failed(detail, now)
+    +quarantine(detail, now)
+  }
+}
+CreateGoalAndRoadmapUseCase --> RoadmapRepositoryPort
+GenerateClarificationQuestionsUseCase --> ClarificationGapAnalysis
+GenerateClarificationQuestionsUseCase --> AI
+IngestKnowledgeSourceUseCase --> KnowledgeBasePort
+ExecuteMilestoneGenerationUseCase --> RoadmapContextBuilder
+ExecuteMilestoneGenerationUseCase --> AI
+ExecuteMilestoneGenerationUseCase --> MilestoneRepositoryPort
+ApproveMilestonesUseCase --> MilestoneRepositoryPort
+RoadmapRepositoryPort ..> Roadmap
+MilestoneRepositoryPort ..> Milestone
+KnowledgeBasePort ..> KnowledgeSource
+Goal "1" -- "1..*" Roadmap
+Roadmap *-- "1..*" Milestone
+@enduml

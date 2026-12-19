@@ -1,0 +1,33 @@
+@startuml seq-UC-PLAN-06
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-PLAN-06 — Mô phỏng kịch bản What-if
+actor "Người học" as A
+boundary "UI Đề xuất lịch" as UI
+boundary "planning routers" as R
+control ":InitiateScheduleProposal\nGenerationUseCase" as IN
+control ":ExecuteScheduleProposal\nGenerationUseCase (Taskiq)" as EX
+participant ":EffectiveAvailabilityService" as EA
+participant ":SpatioTemporalRuleEngine" as ENG <<DomainService>>
+participant ":ProposalValidation\nGateOrchestrator" as VG
+participant ":ScheduleProposalRepositoryPort" as PR <<Port>>
+A -> UI : "Mô phỏng What-if" + giả định
+UI -> R : initiate_schedule_proposal_generation_job(roadmap_id, what_if)
+R -> IN : execute(user_id, roadmap_id, WHAT_IF_SIMULATION, assumptions)
+IN ->> EX : enqueue(job_id)
+IN --> UI : 202
+EX -> EA : compute_with_override(assumptions)
+note right of EA : không ghi vào Availability thật
+ref over EX : UC-PLAN-04 bước phân rã (AI Harness, quota)
+EX -> ENG : allocate(tasks, hypothetical_availability)
+EX -> VG : validate(...)
+EX -> PR : add(ScheduleProposal DRAFT, WHAT_IF_SIMULATION)
+EX -> EX : uow.commit()
+EX -->> UI : SSE completed
+UI -> R : get_current_schedule_proposal(roadmap_id)
+R --> UI : chênh lệch ngày hoàn thành, độ trượt, khả thi
+opt dùng kịch bản
+  ref over A, UI : UC-PLAN-05 Áp dụng đề xuất
+end
+@enduml

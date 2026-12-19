@@ -1,0 +1,20 @@
+@startuml st-05-milestone
+!include ../_style/focusflow.iuml
+title State — Milestone (status) và proof_status
+state "status" as S {
+  [*] --> PENDING : AI sinh / tạo thủ công
+  PENDING --> APPROVED : Người học duyệt / approve()
+  APPROVED --> PENDING : sửa lại danh sách / reset_to_pending()
+  APPROVED --> IN_PROGRESS : Task đầu tiên bắt đầu / mark_in_progress()
+  IN_PROGRESS --> COMPLETED : 100% Task không hủy xong / mark_completed()
+}
+state "proof_status" as P {
+  [*] --> UNVERIFIED
+  UNVERIFIED --> PENDING_REVIEW : nộp bài Prove
+  PENDING_REVIEW --> PROVEN : ĐẠT [tổng ≥ 70 ∧ mỗi vai trò ≥ 40%]
+  PENDING_REVIEW --> NEEDS_REVIEW : KHÔNG ĐẠT
+  NEEDS_REVIEW --> PENDING_REVIEW : làm lại [sau 24 h]
+  PROVEN --> [*]
+}
+note bottom of P : PROVEN không bị hạ cấp (BR-EVAL-01)\n— record_proof_result()
+@enduml

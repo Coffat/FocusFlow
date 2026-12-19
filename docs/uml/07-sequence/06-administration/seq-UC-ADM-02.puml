@@ -1,0 +1,42 @@
+@startuml seq-UC-ADM-02
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-ADM-02 — Điều chỉnh gói và hạn ngạch người dùng
+actor "Quản trị viên" as A
+boundary "Admin UI Người dùng" as UI
+boundary "admin_users_router" as R
+control ":AdminChangeUserTierUseCase" as CT
+control ":AdminUpdateUserQuotaUseCase" as UQ
+participant ":UserRepositoryPort" as UR <<Port>>
+participant ":AIQuotaPort" as Q <<Port>>
+participant ":OutboxRepositoryPort" as OB <<Port>>
+participant ":AuditLogRepositoryPort" as AU <<Port>>
+alt đổi gói
+  A -> UI : gói mới + lý do + xác nhận
+  UI -> R : change_tier(user_id, tier, reason)
+  R -> CT : execute(admin_id, user_id, tier, reason)
+  CT -> UR : update_tier(user_id, tier)
+  CT -> Q : set_monthly_limit(user_id, theo tier)
+  opt hạ cấp FREE
+    CT -> OB : add(UserDowngradedToFree)
+    note right : planning: EDF giữ 3 lộ trình ACTIVE
+  end
+  CT -> AU : add(TIER_CHANGED)
+  CT -> CT : uow.commit()
+  CT --> UI : 200
+else điều chỉnh hạn ngạch
+  A -> UI : hạn mức mới / đặt lại + lý do
+  UI -> R : update_quota(user_id, limit, reset, reason)
+  R -> UQ : execute(admin_id, user_id, dto)
+  UQ -> Q : get(user_id)
+  alt limit < used_calls
+    UQ --> UI : 422
+  else
+    UQ -> Q : update(limit, reset)
+    UQ -> AU : add(QUOTA_UPDATED)
+    UQ -> UQ : uow.commit()
+    UQ --> UI : 200
+  end
+end
+@enduml

@@ -1,0 +1,32 @@
+@startuml act-UC-ADM-03
+!include ../../_style/focusflow.iuml
+title UC-ADM-03 — Đối soát giao dịch thanh toán
+|Quản trị viên|
+start
+:Tra cứu giao dịch (mã đơn, email,\nthời gian, trạng thái);
+|Hệ thống FocusFlow|
+:Hiển thị danh sách và chi tiết;
+|Quản trị viên|
+if (hành động?) then ([Hủy đơn PENDING])
+  |Hệ thống FocusFlow|
+  :Đơn → CANCELLED, ghi audit;
+  stop
+else ([Đối soát với cổng])
+endif
+|Hệ thống FocusFlow|
+:Gửi truy vấn trạng thái đơn;
+|Cổng thanh toán|
+:Trả trạng thái;
+|Hệ thống FocusFlow|
+if (cổng lỗi / timeout?) then ([có])
+  :Báo không đối soát được, giữ nguyên;
+  stop
+elseif (đã thanh toán?) then ([có])
+  :SettlePaymentTransaction (dùng chung UC-ACC-11):\nPAID, kích hoạt Premium một lần (lũy đẳng);
+else ([chưa thanh toán])
+  :Giữ / chuyển trạng thái tương ứng,\nkhông cấp quyền lợi;
+endif
+:Ghi audit (manual_reconciled, lý do);
+:Hiển thị kết quả;
+stop
+@enduml

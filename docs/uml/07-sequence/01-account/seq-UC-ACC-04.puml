@@ -1,0 +1,32 @@
+@startuml seq-UC-ACC-04
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-ACC-04 — Đổi mật khẩu
+actor "Người dùng\nđã đăng ký" as A
+boundary "UI Bảo mật" as UI
+boundary "auth_router" as R
+control ":ChangePasswordUseCase" as UC
+participant ":UserRepositoryPort" as UR <<Port>>
+participant ":PasswordHasher" as PH
+participant ":RefreshTokenRepositoryPort" as RT <<Port>>
+participant ":EmailServicePort" as EM <<Port>>
+A -> UI : mật khẩu hiện tại, mật khẩu mới ×2
+UI -> R : change_password(dto)
+R -> UC : execute(user_id, current, new)
+UC -> UR : find_by_id(user_id)
+UC -> PH : verify(current, user.password_hash)
+alt sai mật khẩu hiện tại
+  UC --> R : InvalidCredentialsError
+  R --> UI : 400
+else đúng
+  UC -> UC : validatePasswordStrength(new) ∧ new ≠ current
+  UC -> PH : hash(new)
+  UC -> UR : update_password(user_id, newHash)
+  UC -> RT : revoke_all_except(current_family)
+  UC -> UC : audit + uow.commit()
+  UC -> EM : send_password_changed_email(email)
+  UC --> R : ok
+  R --> UI : 200
+end
+@enduml
