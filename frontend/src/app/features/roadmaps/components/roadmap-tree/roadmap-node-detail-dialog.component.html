@@ -1,0 +1,426 @@
+<p-dialog
+  [visible]="visible()"
+  (visibleChange)="onDialogVisibleChange($event)"
+  [modal]="true"
+  [dismissableMask]="true"
+  [closeOnEscape]="true"
+  [closable]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [style]="{
+    width: 'min(94vw, 680px)',
+    maxHeight: '88vh',
+    background: 'var(--surface-container-lowest)',
+    color: 'var(--on-surface)'
+  }"
+  data-testid="roadmap-node-detail-dialog"
+>
+  <ng-template #header>
+    @if (activeTask(); as task) {
+      @if (activeMilestone(); as parentMilestone) {
+        <div class="dialog-header-stack">
+          <button
+            type="button"
+            class="back-link-btn"
+            data-testid="dialog-back-to-milestone"
+            (click)="backToParentMilestone()"
+          >
+            <lucide-icon name="arrow-left" [size]="14" aria-hidden="true" />
+            <span>Cột mốc #{{ parentMilestone.milestone.sequence_order }}: {{ parentMilestone.milestone.title }}</span>
+          </button>
+
+          <div class="header-meta-row">
+            <span class="status-badge" [attr.data-status]="task.status">
+              <lucide-icon [name]="taskStatusIcon(task.status)" [size]="12" aria-hidden="true" />
+              <span>{{ task.statusLabel }}</span>
+            </span>
+
+            @if (task.taskTypeLabel) {
+              <span class="neutral-pill">{{ task.taskTypeLabel }}</span>
+            }
+
+            <span class="neutral-pill ff-tabular">
+              <lucide-icon name="clock" [size]="12" aria-hidden="true" />
+              <span>{{ task.estimatedMinutes }} phút</span>
+            </span>
+          </div>
+
+          <h2 class="dialog-title" data-testid="dialog-node-title">{{ task.title }}</h2>
+        </div>
+      }
+    } @else if (activeMilestone(); as milestone) {
+      <div class="dialog-header-stack">
+        <div class="header-meta-row">
+          <span class="eyebrow-tag">
+            Cột mốc #{{ milestone.milestone.sequence_order }}
+            @if (milestone.milestone.phase_name) {
+              · {{ milestone.milestone.phase_name }}
+            }
+          </span>
+
+          <span class="status-badge" [attr.data-status]="milestone.milestone.status">
+            <lucide-icon
+              [name]="milestoneStatusIcon(milestone.milestone.status)"
+              [size]="12"
+              aria-hidden="true"
+            />
+            <span>{{ milestone.statusLabel }}</span>
+          </span>
+
+          <span class="neutral-pill ff-tabular">
+            <lucide-icon name="clock" [size]="12" aria-hidden="true" />
+            <span>{{ formatEffort(milestone.milestone.estimated_effort_minutes) }}</span>
+          </span>
+        </div>
+
+        <h2 class="dialog-title" data-testid="dialog-node-title">{{ milestone.milestone.title }}</h2>
+      </div>
+    }
+  </ng-template>
+
+  @if (activeTask(); as task) {
+    <div class="dialog-body" data-testid="dialog-task-view">
+      @if (mode() === 'official') {
+        <section class="schedule-summary-card">
+          <div class="summary-cell">
+            <span class="summary-label">Ngày học dự kiến</span>
+            <span class="summary-value ff-tabular">
+              <lucide-icon name="calendar" [size]="14" aria-hidden="true" />
+              <span>{{ task.scheduledDate || 'Chưa xếp lịch' }}</span>
+            </span>
+          </div>
+          <div class="summary-cell">
+            <span class="summary-label">Khung giờ</span>
+            <span class="summary-value ff-tabular">
+              <lucide-icon name="clock" [size]="14" aria-hidden="true" />
+              <span>{{ formatTimeRange(task.scheduledStart, task.scheduledEnd) || 'Linh hoạt' }}</span>
+            </span>
+          </div>
+          <div class="summary-cell">
+            <span class="summary-label">Thời lượng</span>
+            <span class="summary-value ff-tabular">
+              <span>{{ task.estimatedMinutes }} phút</span>
+            </span>
+          </div>
+        </section>
+
+        @if (task.description) {
+          <section class="content-section">
+            <h3 class="section-heading">Mô tả phiên học</h3>
+            <p class="section-text">{{ task.description }}</p>
+          </section>
+        }
+
+        @if (task.learningObjective) {
+          <section class="content-section">
+            <h3 class="section-heading">Mục tiêu học tập</h3>
+            <p class="section-text">{{ task.learningObjective }}</p>
+          </section>
+        }
+
+        @if (task.completionCriteria) {
+          <section class="callout-box">
+            <div class="callout-box__title">
+              <lucide-icon name="target" [size]="14" aria-hidden="true" />
+              <span>Tiêu chí hoàn thành</span>
+            </div>
+            <p class="callout-box__text">{{ task.completionCriteria }}</p>
+          </section>
+        }
+
+        <section class="content-section">
+          <ff-task-resource-list
+            [resources]="task.learningResources"
+            mode="list"
+            heading="Tài liệu học tập"
+            emptyText="Chưa có tài liệu đính kèm cho phiên học này."
+          />
+        </section>
+
+        @if (showWorkspaceCta()) {
+          <div class="dialog-actions-footer">
+            <a
+              routerLink="/workspace"
+              class="btn-pill-action primary"
+              data-testid="dialog-start-workspace-btn"
+              (click)="onNavigateToWorkspace()"
+            >
+              <lucide-icon name="play" [size]="14" aria-hidden="true" />
+              <span>Vào phiên học</span>
+            </a>
+          </div>
+        }
+      } @else {
+        <!-- Draft Mode: Inline editable form -->
+        <section class="draft-form-grid" aria-label="Chỉnh sửa phiên học bản nháp">
+          <div class="form-field form-field--full">
+            <label for="ff-draft-task-title" class="field-label">Tên phiên học</label>
+            <input
+              id="ff-draft-task-title"
+              type="text"
+              class="field-input"
+              data-testid="draft-task-title-input"
+              [value]="task.title"
+              [disabled]="readOnly()"
+              (input)="onDraftTitleInput(task, $event)"
+            />
+          </div>
+
+          <div class="form-field">
+            <label for="ff-draft-task-type" class="field-label">Loại phiên học</label>
+            <select
+              id="ff-draft-task-type"
+              class="field-input"
+              data-testid="draft-task-type-select"
+              [value]="task.taskType || 'PRACTICE'"
+              [disabled]="readOnly()"
+              (change)="onDraftTypeChange(task, $event)"
+            >
+              @for (opt of taskTypeOptions; track opt.value) {
+                <option [value]="opt.value" [selected]="(task.taskType || 'PRACTICE') === opt.value">
+                  {{ opt.label }}
+                </option>
+              }
+            </select>
+          </div>
+
+          <div class="form-field">
+            <label for="ff-draft-task-minutes" class="field-label">
+              Thời lượng (15–240 phút)
+            </label>
+            <div class="minutes-row">
+              <input
+                id="ff-draft-task-minutes"
+                type="number"
+                min="15"
+                max="240"
+                step="5"
+                class="field-input ff-tabular"
+                data-testid="draft-task-minutes-input"
+                [value]="task.estimatedMinutes"
+                [disabled]="readOnly()"
+                (change)="onDraftMinutesChange(task, $event)"
+              />
+              <span class="pomodoro-chip ff-tabular" data-testid="draft-task-pomodoro-count">
+                ~{{ activeTaskPomodoroCount() }} Pomodoro
+              </span>
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label for="ff-draft-task-date" class="field-label">Ngày dự kiến</label>
+            <input
+              id="ff-draft-task-date"
+              type="date"
+              class="field-input ff-tabular"
+              data-testid="draft-task-date-input"
+              [value]="task.scheduledDate || ''"
+              [disabled]="readOnly()"
+              (change)="onDraftDateChange(task, $event)"
+            />
+          </div>
+
+          <div class="form-field">
+            <span class="field-label">Khung giờ xếp lịch</span>
+            <div class="readonly-slot ff-tabular">
+              <lucide-icon name="clock" [size]="13" aria-hidden="true" />
+              <span>{{ formatTimeRange(task.scheduledStart, task.scheduledEnd) || 'Tự động tối ưu theo lịch rảnh' }}</span>
+            </div>
+          </div>
+        </section>
+
+        @if (task.unscheduledReason || !task.scheduledDate) {
+          <div class="warning-callout" role="status" data-testid="draft-task-unscheduled-warning">
+            <lucide-icon name="alert-triangle" [size]="15" aria-hidden="true" />
+            <span>
+              {{ task.unscheduledReason || 'Phiên học này chưa được gán ngày học cụ thể trong đề xuất.' }}
+            </span>
+          </div>
+        }
+
+        @if (task.learningObjective) {
+          <section class="content-section">
+            <h3 class="section-heading">Mục tiêu học tập</h3>
+            <p class="section-text">{{ task.learningObjective }}</p>
+          </section>
+        }
+
+        @if (task.completionCriteria) {
+          <section class="callout-box">
+            <div class="callout-box__title">
+              <lucide-icon name="target" [size]="14" aria-hidden="true" />
+              <span>Tiêu chí hoàn thành</span>
+            </div>
+            <p class="callout-box__text">{{ task.completionCriteria }}</p>
+          </section>
+        }
+
+        <section class="content-section">
+          <ff-task-resource-list
+            [resources]="task.learningResources"
+            mode="list"
+            heading="Tài liệu học tập"
+            emptyText="Chưa có tài liệu đính kèm."
+          />
+        </section>
+
+        @if (!readOnly() && task.draftIndex !== undefined) {
+          <div class="dialog-actions-footer">
+            <button
+              type="button"
+              class="btn-danger-outline"
+              data-testid="draft-task-remove-btn"
+              (click)="onRemoveDraftTask(task)"
+            >
+              <lucide-icon name="trash-2" [size]="14" aria-hidden="true" />
+              <span>Xóa phiên học</span>
+            </button>
+          </div>
+        }
+      }
+    </div>
+  } @else if (activeMilestone(); as milestone) {
+    <div class="dialog-body" data-testid="dialog-milestone-view">
+      @if (milestone.milestone.description) {
+        <p class="section-text">{{ milestone.milestone.description }}</p>
+      }
+
+      @if (prerequisiteMilestones().length > 0) {
+        <section class="content-section">
+          <h3 class="section-heading">
+            <lucide-icon name="link-2" [size]="13" aria-hidden="true" />
+            <span>Cột mốc tiên quyết</span>
+          </h3>
+          <div class="prereq-chips">
+            @for (prereq of prerequisiteMilestones(); track prereq.id) {
+              <button
+                type="button"
+                class="prereq-chip"
+                [attr.data-testid]="'dialog-prereq-' + prereq.id"
+                (click)="selectMilestone(prereq.id)"
+              >
+                <span class="ff-tabular">#{{ prereq.milestone.sequence_order }}</span>
+                <span>{{ prereq.milestone.title }}</span>
+                <lucide-icon name="arrow-right" [size]="12" aria-hidden="true" />
+              </button>
+            }
+          </div>
+        </section>
+      }
+
+      @if (milestone.milestone.learning_outcomes?.length) {
+        <section class="content-section">
+          <h3 class="section-heading">Kết quả cần đạt</h3>
+          <ul class="outcomes-list">
+            @for (outcome of milestone.milestone.learning_outcomes!; track $index) {
+              <li>
+                <lucide-icon name="check-circle-2" [size]="14" aria-hidden="true" />
+                <span>{{ outcome }}</span>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      @if (milestone.milestone.completion_criteria) {
+        <section class="callout-box">
+          <div class="callout-box__title">
+            <lucide-icon name="target" [size]="14" aria-hidden="true" />
+            <span>Tiêu chí hoàn thành cột mốc</span>
+          </div>
+          <p class="callout-box__text">{{ milestone.milestone.completion_criteria }}</p>
+        </section>
+      }
+
+      @if (mode() === 'official' && hasOfficialSchedule() && (!readOnly() || milestone.proveStatus)) {
+        <section class="prove-banner" data-testid="dialog-prove-section">
+          <div class="prove-banner__info">
+            <div class="prove-banner__title">
+              <lucide-icon name="award" [size]="15" aria-hidden="true" />
+              <span>Kiểm chứng kiến thức (Prove Mode)</span>
+            </div>
+            <p class="prove-banner__desc">
+              @if (milestone.proveStatus === 'PASSED') {
+                Đã đạt chuẩn kiến thức
+                @if (milestone.proveScore !== null && milestone.proveScore !== undefined) {
+                  ({{ milestone.proveScore }}%).
+                }
+              } @else if (milestone.proveStatus === 'NEEDS_REVIEW') {
+                Cần ôn tập bổ sung
+                @if (milestone.proveScore !== null && milestone.proveScore !== undefined) {
+                  ({{ milestone.proveScore }}%).
+                }
+              } @else {
+                Kiểm tra nhanh để xác nhận mức độ nắm vững kiến thức của cột mốc này.
+              }
+            </p>
+          </div>
+          @if (!readOnly()) {
+            <button
+              type="button"
+              class="btn-pill-action outline"
+              data-testid="dialog-prove-mode-btn"
+              (click)="onRequestProveMode(milestone)"
+            >
+              <lucide-icon name="award" [size]="14" aria-hidden="true" />
+              <span>Kiểm tra kiến thức</span>
+            </button>
+          }
+        </section>
+      }
+
+      <section class="content-section">
+        <div class="section-heading-row">
+          <h3 class="section-heading">
+            <lucide-icon name="flag" [size]="13" aria-hidden="true" />
+            <span>Danh sách phiên học ({{ milestone.totalTaskCount }})</span>
+          </h3>
+          @if (mode() === 'official' && milestone.totalTaskCount > 0) {
+            <span class="ff-tabular text-xs text-[var(--on-surface-variant)]">
+              {{ milestone.completedTaskCount }}/{{ milestone.totalTaskCount }} hoàn thành
+            </span>
+          }
+        </div>
+
+        @if (milestone.tasks.length === 0) {
+          <p class="empty-tasks-note">Chưa có phiên học nào trong cột mốc này.</p>
+        } @else {
+          <ul class="child-tasks-list">
+            @for (task of milestone.tasks; track task.id) {
+              <li>
+                <button
+                  type="button"
+                  class="child-task-row"
+                  [attr.data-testid]="'dialog-milestone-task-' + task.id"
+                  (click)="selectTask(milestone.id, task.id)"
+                >
+                  <span class="child-task-row__icon" [attr.data-status]="task.status">
+                    <lucide-icon [name]="taskStatusIcon(task.status)" [size]="15" aria-hidden="true" />
+                  </span>
+
+                  <div class="child-task-row__content">
+                    <span class="child-task-row__title">{{ task.title }}</span>
+                    <span class="child-task-row__meta ff-tabular">
+                      <span>{{ task.statusLabel }}</span>
+                      <span>· {{ task.estimatedMinutes }} phút</span>
+                      @if (task.scheduledDate) {
+                        <span>· {{ task.scheduledDate }}</span>
+                      }
+                    </span>
+                  </div>
+
+                  <lucide-icon
+                    name="chevron-right"
+                    [size]="15"
+                    class="child-task-row__chevron"
+                    aria-hidden="true"
+                  />
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    </div>
+  }
+</p-dialog>

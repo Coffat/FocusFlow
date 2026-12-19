@@ -15,6 +15,7 @@ export const ROADMAPS_ROUTES: Routes = [
   {
     path: ':id',
     canDeactivate: [pendingChangesGuard],
+    data: { fullCanvas: true },
     loadComponent: () =>
       import('./components/roadmap-page/roadmap-page.component').then(m => m.RoadmapPageComponent),
   },

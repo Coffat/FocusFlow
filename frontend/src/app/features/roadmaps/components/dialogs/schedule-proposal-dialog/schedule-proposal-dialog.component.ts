@@ -6,15 +6,30 @@ import {
   inject,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RoadmapService } from '../../../services/roadmap.service';
-import { ProposedTaskItemSchema } from '../../../models/roadmap.model';
+import { MilestoneResponse, ProposedTaskItemSchema } from '../../../models/roadmap.model';
 import { CalendarIntegrationService } from '../../../../../core/services/calendar-integration.service';
 import { AvailabilityService } from '../../../../../core/services/availability.service';
 import { TaskResourceListComponent } from '../../../../../shared/components/task-resource-list/task-resource-list.component';
 import { normalizeTaskResources } from '../../../../../shared/components/task-resource-list/task-resource.utils';
+import { RoadmapTreeCanvasComponent } from '../../roadmap-tree/roadmap-tree-canvas.component';
+import {
+  DraftTaskDateChangeEvent,
+  DraftTaskMinutesChangeEvent,
+  DraftTaskTitleChangeEvent,
+  DraftTaskTypeChangeEvent,
+  RoadmapNodeDetailDialogComponent,
+} from '../../roadmap-tree/roadmap-node-detail-dialog.component';
+import {
+  RoadmapTreeDetailTarget,
+  RoadmapTreeMilestoneNode,
+  RoadmapTreeTaskNode,
+  buildDraftTreeMilestones,
+} from '../../roadmap-tree/roadmap-tree.models';
 
 export interface ScheduleViewResourceItem {
   title: string;
@@ -87,7 +102,13 @@ function getDayOfWeekLabel(dateStr: string): string {
 @Component({
   selector: 'app-schedule-proposal-dialog',
   standalone: true,
-  imports: [CommonModule, FormsModule, TaskResourceListComponent],
+  imports: [
+    CommonModule,
+    FormsModule,
+    TaskResourceListComponent,
+    RoadmapTreeCanvasComponent,
+    RoadmapNodeDetailDialogComponent,
+  ],
   templateUrl: './schedule-proposal-dialog.component.html',
   styleUrl: './schedule-proposal-dialog.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -96,6 +117,7 @@ export class ScheduleProposalDialogComponent implements OnInit {
   readonly roadmapService = inject(RoadmapService);
   private readonly calendarService = inject(CalendarIntegrationService);
   private readonly availabilityService = inject(AvailabilityService);
+  private readonly detailDialogRef = viewChild(RoadmapNodeDetailDialogComponent);
 
   ngOnInit(): void {
     if (this.calendarService.connection() === null) {
@@ -110,7 +132,20 @@ export class ScheduleProposalDialogComponent implements OnInit {
   readonly updateProposal = output<void>();
   readonly applyProposal = output<boolean>();
 
-  readonly viewMode = signal<'TIMELINE' | 'CALENDAR'>('TIMELINE');
+  readonly viewMode = signal<'TREE' | 'TIMELINE' | 'CALENDAR'>('TREE');
+  readonly detailDialogVisible = signal<boolean>(false);
+  readonly activeDetailTarget = signal<RoadmapTreeDetailTarget>(null);
+
+  readonly selectedTreeNodeId = computed<string | null>(() => {
+    if (!this.detailDialogVisible()) {
+      return null;
+    }
+    const target = this.activeDetailTarget();
+    if (!target) {
+      return null;
+    }
+    return target.kind === 'milestone' ? target.id : target.taskId;
+  });
 
   readonly step4InlineStages = [
     { index: 1, label: '1. Phân rã bài học', threshold: 10 },
@@ -143,6 +178,80 @@ export class ScheduleProposalDialogComponent implements OnInit {
   readonly editableTasks = computed<ProposedTaskItemSchema[]>(() =>
     this.roadmapService.editableTasks()
   );
+
+  readonly treeMilestones = computed<RoadmapTreeMilestoneNode[]>(() => {
+    const tasks = this.editableTasks();
+    const roadmapId = this.roadmapService.currentProposal()?.roadmap_id ?? '';
+    let sourceMilestones: MilestoneResponse[] =
+      typeof this.roadmapService.milestones === 'function'
+        ? [...this.roadmapService.milestones()]
+        : [];
+
+    if (sourceMilestones.length === 0) {
+      const editableMs =
+        typeof this.roadmapService.editableMilestones === 'function'
+          ? this.roadmapService.editableMilestones()
+          : [];
+      if (editableMs.length > 0) {
+        sourceMilestones = editableMs.map((m, idx) => ({
+          id: String(m.id ?? m.milestone_id ?? `draft-ms-${m.sequence_order ?? idx + 1}`),
+          roadmap_id: roadmapId,
+          sequence_order: m.sequence_order ?? idx + 1,
+          phase_name: m.phase_name ?? null,
+          phase_order: m.phase_order ?? null,
+          title: m.title,
+          description: m.description ?? null,
+          learning_outcomes: m.learning_outcomes ?? [],
+          completion_criteria: m.completion_criteria ?? null,
+          estimated_effort_minutes: m.estimated_effort_minutes ?? 60,
+          required_concepts: m.required_concepts ?? [],
+          unverified_concepts: m.unverified_concepts ?? [],
+          prerequisite_milestone_ids: m.prerequisite_milestone_ids ?? [],
+          status: 'APPROVED',
+          created_at: '',
+          updated_at: '',
+        }));
+      }
+    }
+
+    if (sourceMilestones.length === 0 && tasks.length > 0) {
+      const syntheticMap = new Map<string, MilestoneResponse>();
+      for (const task of tasks) {
+        const seq = task.milestone_sequence_order || 1;
+        const id = task.milestone_id?.trim() ? task.milestone_id.trim() : `draft-ms-${seq}`;
+        const existing = syntheticMap.get(id);
+        const taskMinutes = Number(task.estimated_minutes) || 0;
+        if (existing) {
+          syntheticMap.set(id, {
+            ...existing,
+            estimated_effort_minutes: existing.estimated_effort_minutes + taskMinutes,
+          });
+        } else {
+          syntheticMap.set(id, {
+            id,
+            roadmap_id: roadmapId,
+            sequence_order: seq,
+            phase_name: null,
+            phase_order: null,
+            title: `Chặng #${seq}`,
+            description: null,
+            learning_outcomes: [],
+            completion_criteria: null,
+            estimated_effort_minutes: taskMinutes || 60,
+            required_concepts: [],
+            unverified_concepts: [],
+            prerequisite_milestone_ids: [],
+            status: 'APPROVED',
+            created_at: '',
+            updated_at: '',
+          });
+        }
+      }
+      sourceMilestones = Array.from(syntheticMap.values());
+    }
+
+    return buildDraftTreeMilestones(sourceMilestones, tasks);
+  });
 
   readonly diffSummary = computed(() => this.roadmapService.diffSummary());
   readonly violations = computed(() => this.roadmapService.proposalViolations());
@@ -362,8 +471,63 @@ export class ScheduleProposalDialogComponent implements OnInit {
     return false;
   });
 
-  setViewMode(mode: 'TIMELINE' | 'CALENDAR'): void {
+  setViewMode(mode: 'TREE' | 'TIMELINE' | 'CALENDAR'): void {
     this.viewMode.set(mode);
+  }
+
+  onOpenTreeMilestone(node: RoadmapTreeMilestoneNode): void {
+    this.activeDetailTarget.set({ kind: 'milestone', id: node.id });
+    this.detailDialogVisible.set(true);
+  }
+
+  onOpenTreeTask(payload: {
+    milestone: RoadmapTreeMilestoneNode;
+    task: RoadmapTreeTaskNode;
+  }): void {
+    this.activeDetailTarget.set({
+      kind: 'task',
+      milestoneId: payload.milestone.id,
+      taskId: payload.task.id,
+    });
+    this.detailDialogVisible.set(true);
+  }
+
+  onTreeTaskTitleChange(event: DraftTaskTitleChangeEvent): void {
+    this.onTaskTitleChange(event.draftIndex, event.title);
+  }
+
+  onTreeTaskMinutesChange(event: DraftTaskMinutesChangeEvent): void {
+    this.onTaskMinutesChange(event.draftIndex, event.estimatedMinutes);
+  }
+
+  onTreeTaskDateChange(event: DraftTaskDateChangeEvent): void {
+    this.onTaskDateChange(event.draftIndex, event.scheduledDate ?? '');
+  }
+
+  onTreeTaskTypeChange(event: DraftTaskTypeChangeEvent): void {
+    this.onTaskTypeChange(event.draftIndex, event.taskType);
+  }
+
+  onTreeTaskRemove(draftIndex: number): void {
+    const currentTarget = this.activeDetailTarget();
+    this.onRemoveTask(draftIndex);
+    if (currentTarget?.kind === 'task') {
+      const stillExists = this.treeMilestones().some(m => m.id === currentTarget.milestoneId);
+      const dialog = this.detailDialogRef();
+      if (stillExists) {
+        const nextTarget: RoadmapTreeDetailTarget = {
+          kind: 'milestone',
+          id: currentTarget.milestoneId,
+        };
+        this.activeDetailTarget.set(nextTarget);
+        dialog?.activeTarget.set(nextTarget);
+      } else {
+        this.activeDetailTarget.set(null);
+        this.detailDialogVisible.set(false);
+        dialog?.activeTarget.set(null);
+        dialog?.visible.set(false);
+      }
+    }
   }
 
   getPomodoroCount(minutes: number | null | undefined): number {

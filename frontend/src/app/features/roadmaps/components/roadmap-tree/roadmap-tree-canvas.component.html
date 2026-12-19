@@ -1,0 +1,280 @@
+<div
+  #viewportRef
+  class="tree-viewport"
+  [class.tree-viewport--full]="fullViewport()"
+  [class.tree-viewport--fill]="fillContainer()"
+  [class.tree-viewport--panning]="isPanning()"
+  [style.--dot-gap.px]="dotGridGap()"
+  [style.--grid-x.px]="panX()"
+  [style.--grid-y.px]="panY()"
+  data-testid="roadmap-tree-canvas"
+  role="region"
+  aria-label="Sơ đồ cây lộ trình học tập"
+  (pointerdown)="onCanvasPointerDown($event)"
+  (pointermove)="onCanvasPointerMove($event)"
+  (pointerup)="onCanvasPointerUp($event)"
+  (pointercancel)="onCanvasPointerUp($event)"
+  (wheel)="onCanvasWheel($event)"
+  (keydown)="onCanvasKeydown($event)"
+>
+  @if (layout().milestoneNodes.length === 0) {
+    <div class="tree-empty" role="status">
+      <p class="tree-empty__title">Chưa có cột mốc nào để hiển thị</p>
+      <p class="tree-empty__desc">
+        Hãy sinh hoặc thêm cột mốc cho lộ trình để xem sơ đồ trực quan.
+      </p>
+    </div>
+  } @else {
+    <div
+      class="tree-stage"
+      [style.width.px]="layout().width"
+      [style.height.px]="layout().height"
+      [style.transform]="stageTransform()"
+    >
+      <svg
+        class="tree-edges"
+        data-testid="roadmap-tree-svg"
+        aria-hidden="true"
+        [attr.width]="layout().width"
+        [attr.height]="layout().height"
+        [attr.viewBox]="'0 0 ' + layout().width + ' ' + layout().height"
+      >
+        @for (edge of layout().edges; track edge.id) {
+          <path
+            pathLength="1"
+            [attr.d]="edge.path"
+            class="tree-edge"
+            [class.tree-edge--milestone]="edge.kind === 'milestone'"
+            [class.tree-edge--task-branch]="edge.kind === 'task-branch'"
+            [class.edge--done]="edge.state === 'done'"
+            [class.edge--active]="edge.state === 'active'"
+            [class.edge--pending]="edge.state === 'pending'"
+            [class.edge--related]="isEdgeRelated(edge)"
+            [class.edge--dimmed]="isEdgeDimmed(edge)"
+          />
+        }
+      </svg>
+
+      @for (mNode of layout().milestoneNodes; track mNode.id; let idx = $index) {
+        @let isSelected = selectedNodeId() === mNode.id;
+        @let isCompleted = mNode.data.milestone.status === 'COMPLETED';
+        @let isInProgress = mNode.data.milestone.status === 'IN_PROGRESS';
+        @let isFilled = isInProgress || isSelected;
+        @let isLocked = !isCompleted && !isFilled;
+        <article
+          class="milestone-card"
+          [class.milestone-card--filled]="isFilled"
+          [class.milestone-card--selected]="isSelected"
+          [class.milestone-card--completed]="isCompleted"
+          [class.milestone-card--active]="isInProgress"
+          [class.milestone-card--locked]="isLocked"
+          [style.left.px]="mNode.x"
+          [style.top.px]="mNode.y"
+          [style.width.px]="mNode.width"
+          [style.height.px]="mNode.height"
+          data-no-pan
+          (pointerenter)="onNodePointerEnter(mNode.id, milestonePreviewPayload(mNode), $event)"
+          (pointermove)="onNodePointerMove($event)"
+          (pointerleave)="onNodePointerLeave(mNode.id)"
+        >
+          <button
+            type="button"
+            class="milestone-card__trigger"
+            [attr.data-testid]="'milestone-node-' + mNode.id"
+            [attr.aria-pressed]="isSelected"
+            (pointerdown)="onNodePointerDown()"
+            (click)="onMilestoneSelect(mNode)"
+            (focus)="onNodeFocus(mNode.id, milestonePreviewPayload(mNode), $event)"
+            (blur)="onNodeBlur(mNode.id)"
+          >
+            <span class="node-icon-box" aria-hidden="true">
+              <lucide-icon [name]="milestoneIcon(mNode, idx)" [size]="18" />
+            </span>
+
+            <div class="node-copy">
+              <h3 class="milestone-card__title">{{ mNode.data.milestone.title }}</h3>
+              <p class="milestone-card__subtitle">{{ milestoneSubtitle(mNode.data) }}</p>
+            </div>
+
+            @if (isFilled) {
+              <span class="node-state node-state--active" aria-hidden="true">
+                <span class="active-dot"></span>
+              </span>
+            } @else if (isCompleted) {
+              <span class="node-state node-state--done" aria-hidden="true">
+                <lucide-icon name="check" [size]="13" />
+              </span>
+            } @else {
+              <span class="node-state node-state--locked" aria-hidden="true">
+                <lucide-icon name="lock" [size]="15" />
+              </span>
+            }
+          </button>
+
+          @if (mNode.data.totalTaskCount > 0) {
+            <button
+              type="button"
+              class="milestone-card__toggle"
+              [attr.data-testid]="'milestone-toggle-' + mNode.id"
+              [attr.aria-expanded]="mNode.expanded"
+              [attr.aria-label]="
+                mNode.expanded
+                  ? 'Thu gọn danh sách phiên học của ' + mNode.data.milestone.title
+                  : 'Mở rộng danh sách phiên học của ' + mNode.data.milestone.title
+              "
+              (pointerdown)="onNodePointerDown()"
+              (click)="toggleMilestoneExpand(mNode.id, $event)"
+            >
+              <span class="ff-tabular">{{ mNode.data.totalTaskCount }}</span>
+              <lucide-icon
+                [name]="mNode.expanded ? 'chevron-down' : 'chevron-right'"
+                [size]="11"
+                aria-hidden="true"
+              />
+            </button>
+          }
+        </article>
+      }
+
+      @for (tNode of layout().taskNodes; track tNode.id) {
+        @let isSelected = selectedNodeId() === tNode.id;
+        @let isTaskFilled = tNode.data.status === 'IN_PROGRESS' || isSelected;
+        @let payload = taskPreviewPayload(tNode);
+        <button
+          type="button"
+          class="task-card"
+          [class.task-card--filled]="isTaskFilled"
+          [class.task-card--selected]="isSelected"
+          [attr.data-status]="tNode.data.status"
+          [attr.data-testid]="'task-node-' + tNode.id"
+          [attr.aria-pressed]="isSelected"
+          [style.left.px]="tNode.x"
+          [style.top.px]="tNode.y"
+          [style.width.px]="tNode.width"
+          [style.height.px]="tNode.height"
+          data-no-pan
+          (pointerdown)="onNodePointerDown()"
+          (click)="onTaskSelect(tNode)"
+          (pointerenter)="payload && onNodePointerEnter(tNode.id, payload, $event)"
+          (pointermove)="onNodePointerMove($event)"
+          (pointerleave)="onNodePointerLeave(tNode.id)"
+          (focus)="payload && onNodeFocus(tNode.id, payload, $event)"
+          (blur)="onNodeBlur(tNode.id)"
+        >
+          <span class="task-icon-box" aria-hidden="true">
+            <lucide-icon [name]="taskIcon(tNode.data)" [size]="15" />
+          </span>
+
+          <div class="task-copy">
+            <span class="task-card__title">{{ tNode.data.title }}</span>
+            <span class="task-card__subtitle ff-tabular">{{ taskSubtitle(tNode.data) }}</span>
+          </div>
+
+          @if (isTaskFilled) {
+            <span class="task-state task-state--active" aria-hidden="true">
+              <span class="active-dot active-dot--sm"></span>
+            </span>
+          } @else if (tNode.data.status === 'COMPLETED') {
+            <span class="task-state task-state--done" aria-hidden="true">
+              <lucide-icon name="check" [size]="12" />
+            </span>
+          } @else if (tNode.data.status === 'OVERDUE' || tNode.data.status === 'UNSCHEDULED') {
+            <span class="task-state task-state--warn" aria-hidden="true">
+              <lucide-icon name="alert-triangle" [size]="13" />
+            </span>
+          } @else {
+            <span class="task-state task-state--locked" aria-hidden="true">
+              <lucide-icon name="lock" [size]="13" />
+            </span>
+          }
+        </button>
+      }
+    </div>
+  }
+
+  @if (layout().hadInvalidLinks) {
+    <div class="tree-notice" data-no-pan role="status">
+      Một số liên kết tiên quyết không hợp lệ đã được tự động lược bỏ để giữ sơ đồ mạch lạc.
+    </div>
+  }
+
+  <div
+    class="tree-controls"
+    data-testid="tree-canvas-controls"
+    data-no-pan
+    role="toolbar"
+    aria-label="Điều khiển sơ đồ lộ trình"
+  >
+    <button
+      type="button"
+      class="hud-btn"
+      aria-label="Thu nhỏ sơ đồ"
+      data-testid="tree-zoom-out"
+      (click)="zoomOut()"
+    >
+      <lucide-icon name="minus" [size]="15" aria-hidden="true" />
+    </button>
+
+    <button
+      type="button"
+      class="hud-btn hud-btn--percent ff-tabular"
+      aria-label="Đặt tỷ lệ thu phóng về 100%"
+      data-testid="tree-zoom-reset"
+      (click)="resetZoom()"
+    >
+      {{ zoomPercent() }}%
+    </button>
+
+    <button
+      type="button"
+      class="hud-btn"
+      aria-label="Phóng to sơ đồ"
+      data-testid="tree-zoom-in"
+      (click)="zoomIn()"
+    >
+      <lucide-icon name="plus" [size]="15" aria-hidden="true" />
+    </button>
+
+    <span class="hud-divider" aria-hidden="true"></span>
+
+    <button
+      type="button"
+      class="hud-btn"
+      aria-label="Căn vừa toàn bộ sơ đồ"
+      data-testid="tree-fit-view"
+      (click)="fitToView()"
+    >
+      <lucide-icon name="maximize-2" [size]="14" aria-hidden="true" />
+    </button>
+
+    @if (milestonesWithTasksCount() > 0) {
+      <button
+        type="button"
+        class="hud-btn hud-btn--toggle-all"
+        [attr.aria-label]="
+          allMilestonesExpanded()
+            ? 'Thu gọn tất cả phiên học'
+            : 'Mở rộng tất cả phiên học'
+        "
+        [attr.aria-pressed]="allMilestonesExpanded()"
+        data-testid="tree-toggle-all-tasks"
+        (click)="toggleExpandAll()"
+      >
+        <lucide-icon
+          [name]="allMilestonesExpanded() ? 'chevrons-down-up' : 'chevrons-up-down'"
+          [size]="14"
+          aria-hidden="true"
+        />
+        <span class="hud-btn__label">
+          {{ allMilestonesExpanded() ? 'Thu gọn' : 'Mở rộng' }}
+        </span>
+      </button>
+    }
+  </div>
+
+  <ff-roadmap-node-preview
+    [target]="previewTarget()"
+    [anchorX]="previewX()"
+    [anchorY]="previewY()"
+  />
+</div>
