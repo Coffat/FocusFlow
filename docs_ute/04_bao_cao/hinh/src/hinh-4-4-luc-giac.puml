@@ -1,0 +1,22 @@
+@startuml
+!include _style.iuml
+skinparam rectangle {
+  BorderColor #1F3864
+}
+rectangle "<b>presentation</b>\nrouters.py, deps.py, tasks.py (Taskiq)" as P #EAF1FB
+rectangle "<b>infrastructure</b>\nSQLAlchemy repository, LiteLLMAdapter,\nRedis checkpoint store, SafeUrlFetcher" as I #FDF2E6
+rectangle "<b>application</b>\nuse case: ApplyScheduleProposalUseCase,\nProposalValidationGateOrchestrator\nport: ScheduleProposalRepositoryPort, SseJobPort,\nKnowledgeBasePort, LLMProviderPort" as APP #FFFFFF
+rectangle "<b>domain</b> (Python thuần, không I/O)\nRoadmap, Milestone, ScheduleProposal, ScheduleBlock,\nSpatioTemporalRuleEngine" as D #EAF6EC
+rectangle "<b>public_api.py</b>\nQuery Port chỉ đọc cho context khác" as PUB #F1F5F9
+P -down-> I : lắp adapter vào port
+P -down-> APP : gọi use case
+I -down-> APP : hiện thực port
+APP -down-> D
+PUB -up-> APP
+note right of D
+  Thứ tự phụ thuộc được import-linter
+  kiểm tra trong CI:
+  presentation → infrastructure
+  → application → domain
+end note
+@enduml

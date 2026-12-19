@@ -1,0 +1,64 @@
+@startuml
+!include _style.iuml
+skinparam componentStyle rectangle
+skinparam component {
+  BackgroundColor #FFFFFF
+  BorderColor #1F3864
+}
+skinparam package {
+  BorderColor #1F3864
+}
+skinparam database {
+  BackgroundColor #FDF2E6
+  BorderColor #B35C00
+}
+package "Frontend – Angular 21 SPA (Nginx)" #EAF1FB {
+  [core: Auth, HTTP interceptor\n(withCredentials), SSE client,\nkiểu API từ OpenAPI] as FECORE
+  [features: dashboard, roadmaps, schedule,\ntasks, workspace, analytics, settings,\nnotifications, billing, admin, ...] as FEFEAT
+}
+package "Backend – FastAPI (container backend, Supervisord)" #F8FAFC {
+  package "API (Uvicorn)" {
+    [Routers (presentation)\n+ deps.py (Composition Root)] as API
+    [CSRF middleware,\nrate limiter, CORS] as MW
+  }
+  package "Bounded contexts" #FFFFFF {
+    [account] as ACC
+    [planning] as PLA
+    [execution] as EXE
+    [evaluation] as EVA
+  }
+  package "shared_kernel" #F1F5F9 {
+    [Shared AI Harness Runtime] as HAR
+    [AsyncUnitOfWork, Outbox,\nWorkflow, SSE Job Store] as SK
+  }
+  [Taskiq worker\n(outbox relay, AI jobs,\nđồng bộ lịch, sweeper)] as WK
+  [Taskiq scheduler\n(1 tiến trình)] as SCH
+}
+database "PostgreSQL 16\n+ pgvector\n(37 bảng)" as PG
+database "Redis 7\n(Streams, rate limit,\ncircuit breaker)" as RD
+cloud "Dịch vụ ngoài\n(LLM, Google, PayOS, SMTP)" as EXT
+FEFEAT --> FECORE
+FECORE --> MW : REST + SSE\n(cookie HttpOnly)
+MW --> API
+API --> ACC
+API --> PLA
+API --> EXE
+API --> EVA
+PLA ..> ACC : Query Port\n(public_api)
+EXE ..> PLA : Query Port
+EVA ..> EXE : Query Port
+ACC --> HAR
+PLA --> HAR
+EVA --> HAR
+ACC --> SK
+PLA --> SK
+EXE --> SK
+EVA --> SK
+SK --> PG
+SK --> RD : đẩy job
+SCH --> RD : phát tác vụ định kỳ
+RD --> WK : XREADGROUP / XACK
+WK --> SK
+HAR --> EXT
+ACC --> EXT
+@enduml
