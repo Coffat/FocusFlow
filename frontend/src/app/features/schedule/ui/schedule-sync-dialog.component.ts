@@ -49,6 +49,21 @@ import { WebcalStatusResponseDTO } from '../models/schedule.model';
       }),
     },
   ],
+  styles: [`
+    :host ::ng-deep .ff-schedule-dialog {
+      border: 1px solid var(--outline-variant);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 20px 50px -20px rgba(27, 28, 28, 0.22);
+    }
+    :host ::ng-deep .ff-schedule-dialog .p-dialog-header {
+      padding: 18px 22px 14px;
+      border-bottom: 1px solid var(--hairline);
+    }
+    :host ::ng-deep .ff-schedule-dialog .p-dialog-content {
+      padding: 16px 22px 20px;
+    }
+  `],
   template: `
     <p-dialog
       [visible]="visible()"
@@ -58,6 +73,7 @@ import { WebcalStatusResponseDTO } from '../models/schedule.model';
       [closeOnEscape]="true"
       [draggable]="false"
       [resizable]="false"
+      styleClass="ff-schedule-dialog"
       [style]="{ width: 'min(94vw, 560px)', background: 'var(--surface-container-lowest)', color: 'var(--on-surface)' }"
       data-testid="schedule-sync-dialog"
     >
@@ -132,7 +148,7 @@ import { WebcalStatusResponseDTO } from '../models/schedule.model';
           <div class="flex items-start justify-between gap-3">
             <div class="space-y-0.5">
               <div class="flex items-center gap-2">
-                <lucide-icon name="link-2" [size]="15" class="text-[var(--intelligence)]" aria-hidden="true"></lucide-icon>
+                <lucide-icon name="link-2" [size]="15" class="text-[var(--sched-slate,#475569)]" aria-hidden="true"></lucide-icon>
                 <h3 class="font-sans text-sm font-semibold text-[var(--on-surface)]">
                   Đăng ký liên kết đồng bộ lịch (chỉ đọc)
                 </h3>
