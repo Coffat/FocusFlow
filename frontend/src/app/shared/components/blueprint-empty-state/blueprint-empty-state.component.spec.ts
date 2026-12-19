@@ -30,7 +30,6 @@ describe('BlueprintEmptyStateComponent', () => {
     const hero = el.querySelector('[data-testid="empty-state-hero"]');
     expect(hero).toBeTruthy();
     expect(el.textContent).toContain('Chưa có lộ trình học tập nào');
-    expect(el.textContent).toContain('Trợ lý Học tập Thích ứng AI');
     expect(el.textContent).toContain('Chia cột mốc rõ ràng');
     expect(el.textContent).toContain('Xếp lịch khớp giờ rảnh');
     expect(el.textContent).toContain('Tự điều chỉnh khi trễ');
@@ -42,14 +41,14 @@ describe('BlueprintEmptyStateComponent', () => {
     const preview = el.querySelector('[data-testid="empty-state-preview"]');
     expect(preview).toBeTruthy();
     expect(preview?.getAttribute('aria-hidden')).toBe('true');
-    expect(preview?.textContent).toContain('Bản xem trước lộ trình');
-    expect(preview?.textContent).toContain('AI Lập lịch');
+    expect(preview?.textContent).toContain('Ví dụ lộ trình');
+    expect(preview?.textContent).toContain('Mẫu minh họa');
     expect(preview?.textContent).toContain('4/4 bài');
     expect(preview?.textContent).toContain('60%');
     expect(preview?.textContent).toContain('Tuần 7–10');
-    expect(preview?.textContent).toContain('T2 19:30 • 60p');
-    expect(preview?.textContent).toContain('T4 19:30 • 45p');
-    expect(preview?.textContent).toContain('T6 20:00 • 60p');
+    expect(preview?.textContent).toContain('T2 19:30 · 60p');
+    expect(preview?.textContent).toContain('T4 19:30 · 45p');
+    expect(preview?.textContent).toContain('T6 20:00 · 60p');
   });
 
   it('hiển thị 3 starter templates mặc định kèm data-testid tương ứng', () => {

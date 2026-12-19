@@ -11,10 +11,14 @@ import {
   imports: [BlueprintEmptyStateComponent],
   template: `
     <app-blueprint-empty-state
-      title="Chưa có lộ trình học tập nào"
-      description="Hãy bắt đầu bằng cách mô tả mục tiêu học tập hoặc tài liệu bạn muốn chinh phục. Trợ lý AI sẽ phân tích, chia nhỏ thành các chặng học và tự động sắp xếp theo quỹ thời gian của bạn."
-      ctaLabel="Tạo Lộ trình Học tập Đầu tiên với AI"
+      title="Chưa có lộ trình học"
+      description="Mô tả mục tiêu hoặc tải tài liệu lên để chia thành các chặng học và xếp lịch khớp với quỹ thời gian rảnh của bạn."
+      ctaLabel="Tạo lộ trình đầu tiên"
       ctaRoute="/roadmaps"
+      [showPreview]="true"
+      [showTemplates]="false"
+      templatesLinkRoute="/roadmaps"
+      templatesLinkLabel="Xem kho lộ trình mẫu"
       (selectTemplate)="onSelectTemplate($event)"
       (createCustomRoadmap)="onCreateCustom()"
     />
