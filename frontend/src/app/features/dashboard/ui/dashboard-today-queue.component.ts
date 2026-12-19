@@ -17,6 +17,61 @@ import { DashboardTodayQueueItem } from '../models/dashboard.model';
     }
   ],
   template: `
+    @if (preview()) {
+      <section
+        aria-label="Nhiệm vụ hôm nay"
+        data-testid="dashboard-today-preview"
+        class="rounded-2xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-6"
+      >
+        <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
+          <h2 class="m-0 font-serif text-xl font-semibold text-[var(--on-surface)]">Hôm nay học gì?</h2>
+          <div class="flex flex-wrap gap-x-4 gap-y-2">
+            <a routerLink="/tasks" class="rounded text-sm font-medium text-[var(--primary)] hover:underline focus-visible:ring-2 focus-visible:ring-[var(--ring)]">
+              Xem nhiệm vụ
+            </a>
+            <a routerLink="/schedule" class="rounded text-sm font-medium text-[var(--primary)] hover:underline focus-visible:ring-2 focus-visible:ring-[var(--ring)]">
+              Xem thời khóa biểu
+            </a>
+          </div>
+        </div>
+
+        @if (previewTasks()[0]; as next) {
+          <div class="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-xl bg-[var(--primary-soft)] p-4">
+            <div class="min-w-0 flex-1">
+              <p class="m-0 text-xs font-medium text-[var(--primary)]">
+                {{ next.status === 'in_progress' ? 'Đang học' : 'Nhiệm vụ tiếp theo' }}
+              </p>
+              <h3 class="m-0 mt-1 break-words text-base font-semibold text-[var(--on-surface)]">{{ next.title }}</h3>
+              <p class="m-0 mt-1 text-sm text-[var(--on-surface-variant)]">
+                {{ next.scheduledTime }} · {{ next.durationMinutes }} phút
+              </p>
+            </div>
+            <a
+              routerLink="/workspace"
+              [queryParams]="{ taskId: next.id }"
+              class="rounded-lg bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-[var(--on-primary)] hover:bg-[var(--primary-container)] focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2"
+            >
+              Vào học
+            </a>
+          </div>
+
+          @if (previewTasks().length > 1) {
+            <ul class="m-0 mt-2 list-none divide-y divide-[var(--hairline-subtle)] p-0">
+              @for (task of previewTasks().slice(1); track task.id) {
+                <li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3">
+                  <span class="min-w-0 break-words text-sm text-[var(--on-surface)]">{{ task.title }}</span>
+                  <span class="ff-tabular text-xs text-[var(--on-surface-variant)]">{{ task.scheduledTime }}</span>
+                </li>
+              }
+            </ul>
+          }
+        } @else {
+          <p class="m-0 mt-4 text-sm text-[var(--on-surface-variant)]">
+            {{ tasks().length ? 'Đã hoàn thành các nhiệm vụ hôm nay' : 'Hôm nay chưa có nhiệm vụ đã lên lịch' }}
+          </p>
+        }
+      </section>
+    } @else {
     <div class="bg-white border border-neutral-200/80 rounded-2xl p-6 shadow-xs flex flex-col justify-between">
       <div>
         <!-- Section Header -->
@@ -110,10 +165,21 @@ import { DashboardTodayQueueItem } from '../models/dashboard.model';
         </div>
       </div>
     </div>
+    }
   `
 })
 export class DashboardTodayQueueComponent {
   readonly tasks = input<DashboardTodayQueueItem[]>([]);
+  readonly preview = input(false);
+
+  readonly previewTasks = computed(() => {
+    const remaining = this.tasks().filter(task => task.status !== 'completed');
+    const next = remaining.find(task => task.status === 'in_progress')
+      ?? remaining.find(task => task.status === 'active')
+      ?? remaining[0];
+
+    return next ? [next, ...remaining.filter(task => task.id !== next.id).slice(0, 2)] : [];
+  });
 
   readonly activeTask = computed(() => {
     return this.tasks().find(t => t.status === 'active') || this.tasks()[0];
