@@ -57,7 +57,7 @@ describe('TasksStore', () => {
     httpMock.verify();
   });
 
-  it('initialize() tải tasks, backlog, roadmaps và tính tabCounts + attentionSummary chính xác', () => {
+  it('initialize() tải tasks, backlog, roadmaps và tính số lượng theo tab cùng lượt dời lịch', () => {
     const tOverdue = makeTask({ id: 't-over', is_overdue: true });
     const tStalled = makeTask({ id: 't-stall', is_stalled: true, reschedule_count: 3 });
     const tBlocked = makeTask({ id: 't-block', is_blocked: true, predecessor_ids: ['t-over'] });
@@ -84,13 +84,9 @@ describe('TasksStore', () => {
     });
     expect(store.totalCount()).toBe(4);
 
-    const attention = store.attentionSummary();
-    expect(attention.overdueCount).toBe(1);
-    expect(attention.stalledCount).toBe(1);
-    expect(attention.blockedCount).toBe(1);
-    expect(attention.roadmapsWithOverdue).toHaveLength(1);
-    expect(attention.activeBudgetRoadmaps[0].weeklyUsed).toBe(2);
-    expect(attention.activeBudgetRoadmaps[0].weeklyBudget).toBe(3);
+    const [budget] = store.activeBudgetRoadmaps();
+    expect(budget.weeklyUsed).toBe(2);
+    expect(budget.weeklyBudget).toBe(3);
   });
 
   it('setActiveTab("overdue") gọi API với overdue_only=true và giữ nguyên tabCounts', () => {

@@ -13,7 +13,6 @@ import {
   RescheduleTaskRequest,
   RoadmapDetailResponse,
   RoadmapResponse,
-  SseJobTicketResponse,
   StartSessionRequest,
   StudySessionResponse,
   TaskApiError,
@@ -458,20 +457,6 @@ export class TaskService {
       .pipe(
         tap(() => {
           this.entityInvalidation.invalidate('tasks', 'schedule', 'dashboard');
-        })
-      );
-  }
-
-  triggerOverdueRecovery(roadmapId: string): Observable<SseJobTicketResponse> {
-    return this.http
-      .post<SseJobTicketResponse>(
-        API_ENDPOINTS.ROADMAPS.OVERDUE_REVISE(roadmapId),
-        {},
-        { withCredentials: true }
-      )
-      .pipe(
-        tap(() => {
-          this.entityInvalidation.invalidate('roadmaps', 'schedule', 'dashboard');
         })
       );
   }

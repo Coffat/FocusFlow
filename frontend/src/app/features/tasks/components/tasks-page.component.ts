@@ -12,15 +12,19 @@ import {
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Subject, debounceTime, distinctUntilChanged, switchMap } from 'rxjs';
+import { Subject, switchMap, timer } from 'rxjs';
 import { ConfirmationService } from 'primeng/api';
 import { Dialog } from 'primeng/dialog';
 import {
+  Calendar,
   LUCIDE_ICONS,
   LucideAngularModule,
   LucideIconProvider,
+  Pencil,
+  Play,
   Plus,
   RefreshCw,
+  Zap,
 } from 'lucide-angular';
 import { AppToastService } from '../../../core/services/app-toast.service';
 import { EmptyStateComponent } from '../../../shared/ui/empty-state/empty-state.component';
@@ -47,7 +51,6 @@ import { TaskRescheduleDialogComponent } from '../ui/task-reschedule-dialog.comp
 interface EmptyStateCopy {
   title: string;
   description: string;
-  showResetFilter: boolean;
 }
 
 const TASK_PAGE_SIZE = 20;
@@ -75,8 +78,12 @@ const TASK_PAGE_SIZE = 20;
       provide: LUCIDE_ICONS,
       multi: true,
       useValue: new LucideIconProvider({
+        Calendar,
+        Pencil,
+        Play,
         Plus,
         RefreshCw,
+        Zap,
       }),
     },
   ],
@@ -156,14 +163,10 @@ const TASK_PAGE_SIZE = 20;
             (roadmapChange)="onRoadmapChange($event)"
             (milestoneChange)="onMilestoneChange($event)"
             (searchChange)="onSearchInput($event)"
-            (clearAll)="onClearFilters()"
           />
 
           <ff-task-attention-card
-            [summary]="store.attentionSummary()"
-            [recoveringRoadmapId]="store.recoveringRoadmapId()"
-            (quickFilter)="onTabChange($event)"
-            (triggerRecovery)="onTriggerOverdueRecovery($event)"
+            [budgets]="store.activeBudgetRoadmaps()"
           />
 
           <!-- Flat Linear Task Queue -->
@@ -197,22 +200,7 @@ const TASK_PAGE_SIZE = 20;
                   surface="plain"
                   [title]="emptyStateCopy().title"
                   [description]="emptyStateCopy().description"
-                  actionLabel="Thêm nhiệm vụ"
-                  (actionClick)="openCreateDialog()"
-                >
-                  @if (emptyStateCopy().showResetFilter) {
-                    <button
-                      type="button"
-                      (click)="onClearFilters()"
-                      class="btn-pill-action outline"
-                    >
-                      Xem tất cả nhiệm vụ
-                    </button>
-                  }
-                  <a routerLink="/roadmaps" class="btn-pill-action outline">
-                    Xem lộ trình
-                  </a>
-                </ff-empty-state>
+                />
               </div>
             } @else {
               <div
@@ -283,6 +271,7 @@ const TASK_PAGE_SIZE = 20;
         color: 'var(--on-surface)'
       }"
       [contentStyle]="{ overflowY: 'auto' }"
+      styleClass="ff-task-detail"
       header="Chi tiết nhiệm vụ"
       data-testid="task-inspector-dialog"
     >
@@ -292,16 +281,43 @@ const TASK_PAGE_SIZE = 20;
         [predecessorCandidates]="store.predecessorCandidatesForSelected()"
         [dependencyMutating]="store.dependencyMutating()"
         [dependencyError]="store.dependencyError()"
-        [launchingMvs]="store.launchingMvsTaskId() === store.selectedTask()?.id"
-        [embedded]="true"
-        (editTask)="openEditDialog($event)"
-        (rescheduleTask)="openRescheduleDialog($event)"
-        (startMvs)="onStartMvs($event)"
         (selectPredecessor)="onJumpToPredecessor($event)"
         (addDependency)="onAddDependency($event)"
         (removeDependency)="onRemoveDependency($event)"
         (dismissDependencyError)="store.clearDependencyError()"
       />
+      <ng-template #footer>
+        @if (store.selectedTask(); as task) {
+          <div class="flex w-full flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" data-testid="inspector-edit-btn" class="btn-pill-action ghost" (click)="openEditDialog(task)">
+                <lucide-icon name="pencil" [size]="14" aria-hidden="true" />
+                Chỉnh sửa
+              </button>
+              @if (task.status !== 'COMPLETED' && task.status !== 'CANCELLED') {
+                <button type="button" data-testid="inspector-reschedule-btn" class="btn-pill-action ghost" (click)="openRescheduleDialog(task)">
+                  <lucide-icon name="calendar" [size]="14" aria-hidden="true" />
+                  Dời lịch
+                </button>
+              }
+            </div>
+            @if (task.status !== 'COMPLETED' && task.status !== 'CANCELLED') {
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" class="btn-pill-action ghost"
+                  [disabled]="store.launchingMvsTaskId() === task.id"
+                  (click)="onStartMvs(task)">
+                  <lucide-icon name="zap" [size]="14" aria-hidden="true" />
+                  {{ store.launchingMvsTaskId() === task.id ? 'Đang mở…' : 'Phiên ngắn 15 phút' }}
+                </button>
+                <a routerLink="/workspace" [queryParams]="{ taskId: task.id }" class="btn-pill-action primary">
+                  <lucide-icon name="play" [size]="14" aria-hidden="true" />
+                  Vào học
+                </a>
+              </div>
+            }
+          </div>
+        }
+      </ng-template>
     </p-dialog>
 
     <!-- Create / Edit Task Dialog -->
@@ -399,42 +415,36 @@ export class TasksPageComponent implements OnInit {
           title: 'Không có nhiệm vụ quá hạn',
           description:
             'Hiện tại bạn không có nhiệm vụ nào bị trễ so với lịch dự kiến.',
-          showResetFilter: true,
         };
       case 'stalled':
         return {
           title: 'Không có nhiệm vụ đình trệ',
           description:
             'Không có nhiệm vụ nào bị dời lịch từ 3 lần trở lên cần can thiệp.',
-          showResetFilter: true,
         };
       case 'blocked':
         return {
           title: 'Không có nhiệm vụ bị chặn',
           description:
             'Tất cả nhiệm vụ đang sẵn sàng thực hiện hoặc chưa có điều kiện tiên quyết chưa xong.',
-          showResetFilter: true,
         };
       case 'backlog':
         return {
           title: 'Hàng chờ ưu tiên đang trống',
           description:
             'Không có nhiệm vụ nào đang chờ xếp lịch trong Hàng chờ.',
-          showResetFilter: true,
         };
       case 'scheduled':
         return {
           title: 'Chưa có nhiệm vụ đã lên lịch',
           description:
             'Hãy áp dụng đề xuất lịch học từ Lộ trình hoặc tự chọn ngày học cho nhiệm vụ trong Hàng chờ.',
-          showResetFilter: hasCustomFilter,
         };
       case 'completed':
         return {
           title: 'Chưa có nhiệm vụ hoàn thành',
           description:
             'Hoàn thành phiên học kèm ghi chú rút ra để tích lũy tiến độ và cập nhật hồ sơ năng lực.',
-          showResetFilter: hasCustomFilter,
         };
       case 'all':
       default:
@@ -443,9 +453,8 @@ export class TasksPageComponent implements OnInit {
             ? 'Không tìm thấy nhiệm vụ phù hợp'
             : 'Hàng đợi nhiệm vụ đang trống',
           description: hasCustomFilter
-            ? 'Thử thay đổi từ khóa tìm kiếm hoặc đặt lại bộ lọc lộ trình / cột mốc.'
+            ? 'Thử đổi từ khóa hoặc chọn lộ trình, cột mốc khác.'
             : 'Nhiệm vụ sẽ tự động xuất hiện khi bạn kích hoạt lộ trình, hoặc bấm "Thêm nhiệm vụ".',
-          showResetFilter: hasCustomFilter,
         };
     }
   });
@@ -453,9 +462,10 @@ export class TasksPageComponent implements OnInit {
   ngOnInit(): void {
     this.searchInput$
       .pipe(
-        debounceTime(250),
-        distinctUntilChanged(),
-        switchMap((query) => this.store.setSearchQuery(query)),
+        switchMap((query) => {
+          if (query === '') return this.store.setSearchQuery('');
+          return timer(250).pipe(switchMap(() => this.store.setSearchQuery(query)));
+        }),
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe();
@@ -520,23 +530,7 @@ export class TasksPageComponent implements OnInit {
   onSearchInput(query: string): void {
     this.pageIndex.set(0);
     this.searchInputValue.set(query);
-    if (query === '') {
-      this.store
-        .setSearchQuery('')
-        .pipe(takeUntilDestroyed(this.destroyRef))
-        .subscribe();
-      return;
-    }
     this.searchInput$.next(query);
-  }
-
-  onClearFilters(): void {
-    this.pageIndex.set(0);
-    this.searchInputValue.set('');
-    this.store
-      .clearFilters()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe();
   }
 
   changePage(page: number): void {
@@ -817,31 +811,6 @@ export class TasksPageComponent implements OnInit {
     } else {
       executeRemove();
     }
-  }
-
-  // Overdue AI Recovery (UC-23 — creates DRAFT proposal, navigates to Roadmap Diff/Apply, NEVER auto-applies)
-  onTriggerOverdueRecovery(roadmapId: string): void {
-    this.store
-      .triggerOverdueRecovery(roadmapId)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (ticket) => {
-          this.toast.info(
-            'Đã tạo bản nháp dời lịch AI',
-            'Đang chuyển sang màn so sánh thay đổi để bạn kiểm tra và bấm Áp dụng.'
-          );
-          void this.router.navigate(['/roadmaps', roadmapId], {
-            queryParams: { recoveryJobId: ticket.job_id },
-          });
-        },
-        error: (err: unknown) => {
-          const parsed = parseTaskApiError(err, 'Không thể khởi tạo bản nháp dời lịch AI.');
-          this.toast.error('Không thể tạo bản nháp AI', parsed.message, {
-            correlationId: parsed.correlationId,
-            retryAfterSeconds: parsed.retryAfterSeconds,
-          });
-        },
-      });
   }
 
   // Quick Launch MVS 10-15p session -> /workspace

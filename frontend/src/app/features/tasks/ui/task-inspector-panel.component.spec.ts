@@ -75,7 +75,7 @@ describe('TaskInspectorPanelComponent', () => {
     expect(el.textContent).toContain('SQLAlchemy 2.0 Docs');
     const resourcesBox = el.querySelector('[data-testid="inspector-task-resources"]');
     expect(resourcesBox?.querySelector('ff-task-resource-list')).toBeTruthy();
-    expect(el.textContent).toContain('2 task');
+    expect(el.textContent).toContain('2 nhiệm vụ');
     expect(el.textContent).toContain('Thiết kế Entity thuần Python');
 
     const jumpSpy = vi.fn();
@@ -93,6 +93,10 @@ describe('TaskInspectorPanelComponent', () => {
     removeBtn.click();
     expect(removeSpy).toHaveBeenCalledWith({ taskId: 'task-2', predecessorId: 'task-1' });
 
+    const prerequisiteForm = el.querySelector<HTMLDetailsElement>('[data-testid="dag-dependency-section"] details');
+    expect(prerequisiteForm?.open).toBe(false);
+    prerequisiteForm?.querySelector('summary')?.click();
+    expect(prerequisiteForm?.open).toBe(true);
     const selectEl = el.querySelector('[data-testid="add-predecessor-select"]') as HTMLSelectElement;
     selectEl.value = 'task-3';
     selectEl.dispatchEvent(new Event('change'));

@@ -96,12 +96,45 @@ describe('TasksPageComponent', () => {
     fixture.detectChanges();
   }
 
+  it('xóa từ khóa và lượt tìm đang chờ mà giữ nguyên tab đã chọn', () => {
+    flushInitial();
+    vi.useFakeTimers();
+    try {
+      const el = fixture.nativeElement as HTMLElement;
+      const tab = el.querySelector<HTMLButtonElement>('[data-testid="tab-scheduled"]')!;
+      const input = el.querySelector<HTMLInputElement>('[data-testid="task-search-input"]')!;
+      tab.click();
+      input.value = 'Angular';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      fixture.detectChanges();
+
+      expect(el.querySelector('[data-testid="clear-filters-btn"]')).toBeNull();
+      el.querySelector<HTMLButtonElement>('[data-testid="clear-search-btn"]')!.click();
+      httpMock.expectOne('/api/v1/tasks').flush([]);
+      vi.advanceTimersByTime(250);
+      httpMock.expectNone((request) => request.params.has('search'));
+      fixture.detectChanges();
+
+      expect(input.value).toBe('');
+      expect(el.querySelector('[data-testid="clear-search-btn"]')).toBeNull();
+      expect(tab.getAttribute('aria-selected')).toBe('true');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('khởi tạo danh sách với dialog chi tiết đóng', () => {
     flushInitial();
     expect(component).toBeTruthy();
     const el = fixture.nativeElement as HTMLElement;
     expect(el.textContent).toContain('Danh sách nhiệm vụ');
     expect(el.querySelector('[data-testid="task-attention-card"]')).toBeTruthy();
+    expect(
+      el.querySelectorAll(
+        '[data-testid="tab-overdue"], [data-testid="tab-stalled"], [data-testid="tab-blocked"]'
+      )
+    ).toHaveLength(3);
+    expect(el.querySelector('[data-testid="task-attention-card"] button')).toBeNull();
     expect(el.querySelector('[role="dialog"]')).toBeNull();
   });
 
@@ -114,6 +147,8 @@ describe('TasksPageComponent', () => {
 
     const inspector = el.querySelector<HTMLElement>('[data-testid="task-inspector-dialog"] [role="dialog"]');
     expect(inspector?.textContent).toContain('Nhiệm vụ kiểm thử Vitest');
+    expect(inspector?.querySelector('.p-dialog-footer a')?.getAttribute('href')).toBe('/workspace?taskId=tsk-01');
+    expect(inspector?.querySelector('.p-dialog-footer [data-testid="inspector-reschedule-btn"]')).toBeTruthy();
     const close = inspector?.querySelector<HTMLButtonElement>('[aria-label="Đóng chi tiết nhiệm vụ"]');
     expect(close).toBeTruthy();
     const focus = vi.spyOn(taskRow, 'focus');
@@ -149,8 +184,39 @@ describe('TasksPageComponent', () => {
     flushInitial();
     const el = fixture.nativeElement as HTMLElement;
     expect(el.textContent).toContain('Hàng đợi nhiệm vụ đang trống');
-    expect(el.textContent).toContain('Xem lộ trình');
+    expect(el.querySelector('[data-testid="tasks-empty-state"]')?.querySelectorAll('button, a'))
+      .toHaveLength(0);
   });
+
+  it.each([
+    ['backlog', 'Hàng chờ ưu tiên đang trống', 'backlog'],
+    ['blocked', 'Không có nhiệm vụ bị chặn', 'blocked_only'],
+    ['stalled', 'Không có nhiệm vụ đình trệ', 'stalled_only'],
+    ['overdue', 'Không có nhiệm vụ quá hạn', 'overdue_only'],
+    ['completed', 'Chưa có nhiệm vụ hoàn thành', 'status'],
+    ['scheduled', 'Chưa có nhiệm vụ đã lên lịch', null],
+  ] as const)(
+    'hiển thị trạng thái trống của tab %s và giữ nút thêm ở đầu trang',
+    (tab, title, requestFilter) => {
+      flushInitial();
+      component.onTabChange(tab);
+      if (requestFilter === 'backlog') {
+        httpMock.expectOne('/api/v1/tasks/backlog').flush([]);
+      } else if (requestFilter) {
+        const filterValue = requestFilter === 'status' ? 'COMPLETED' : 'true';
+        httpMock.expectOne((request) =>
+          request.url === '/api/v1/tasks' && request.params.get(requestFilter) === filterValue
+        ).flush([]);
+      }
+      fixture.detectChanges();
+
+      const el = fixture.nativeElement as HTMLElement;
+      const empty = el.querySelector('[data-testid="tasks-empty-state"]');
+      expect(empty?.textContent).toContain(title);
+      expect(empty?.querySelectorAll('button, a')).toHaveLength(0);
+      expect(el.querySelector('[data-testid="open-create-task-btn"]')).toBeTruthy();
+    }
+  );
 
   it('hiển thị hàng đợi nhiệm vụ, badge suy diễn OVERDUE/STALLED/BLOCKED và ngân sách tuần', () => {
     const task = makeTask({
@@ -170,7 +236,10 @@ describe('TasksPageComponent', () => {
     expect(el.textContent).toContain('Bị chặn (1)');
     expect(el.textContent).toContain('Đình trệ (3)');
     expect(el.textContent).toContain('1/3');
-    expect(el.textContent).toContain('Dời lịch hợp lý bằng AI');
+    expect(el.textContent).not.toContain('Dời lịch hợp lý bằng AI');
+    expect(
+      el.querySelector('[data-testid="tab-overdue"] span:last-child')?.textContent?.trim()
+    ).toBe('1');
   });
 
   it('chuyển tab Backlog ưu tiên hiển thị hạng #1 từ /api/v1/tasks/backlog', () => {
@@ -229,35 +298,6 @@ describe('TasksPageComponent', () => {
 
     expect(navigateSpy).toHaveBeenCalledWith(['/workspace'], {
       queryParams: { taskId: 'tsk-01', mode: 'MVS' },
-    });
-  });
-
-  it('nhấn Dời lịch hợp lý bằng AI gọi overdue-revise-jobs và điều hướng sang /roadmaps/:id để xem Diff', () => {
-    const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
-    const overdueTask = makeTask({ is_overdue: true });
-    flushInitial([overdueTask], [], [makeRoadmap()]);
-
-    const recoveryBtn = (fixture.nativeElement as HTMLElement).querySelector(
-      '[data-testid="ai-overdue-recovery-btn"]'
-    ) as HTMLButtonElement;
-    recoveryBtn.click();
-
-    const req = httpMock.expectOne('/api/v1/roadmaps/rd-01/overdue-revise-jobs');
-    expect(req.request.method).toBe('POST');
-    req.flush({
-      job_id: 'job-overdue-99',
-      reservation_id: 'res-99',
-      roadmap_id: 'rd-01',
-      job_type: 'OVERDUE_RECOVERY',
-      status: 'PENDING',
-      stream_url: '/api/v1/roadmaps/jobs/job-overdue-99/stream',
-      jobId: 'job-overdue-99',
-      reservationId: 'res-99',
-      streamUrl: '/api/v1/roadmaps/jobs/job-overdue-99/stream',
-    });
-
-    expect(navigateSpy).toHaveBeenCalledWith(['/roadmaps', 'rd-01'], {
-      queryParams: { recoveryJobId: 'job-overdue-99' },
     });
   });
 
