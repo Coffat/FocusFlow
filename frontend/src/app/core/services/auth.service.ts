@@ -1,5 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Observable, catchError, finalize, map, of, shareReplay, tap } from 'rxjs';
 import {
@@ -120,7 +120,21 @@ export class AuthService {
           this.setUser(this.mapBackendUser(user));
           return true;
         }),
-        catchError(() => {
+        catchError((error: unknown) => {
+          if (error instanceof HttpErrorResponse && error.status === 401) {
+            return this.http
+              .post<BackendAuthResponse>(AUTH_ENDPOINTS.REFRESH_TOKEN, {}, { withCredentials: true })
+              .pipe(
+                map((response: BackendAuthResponse) => {
+                  this.setUser(this.mapBackendUser(response.user));
+                  return true;
+                }),
+                catchError(() => {
+                  this.clearSession();
+                  return of(false);
+                })
+              );
+          }
           this.clearSession();
           return of(false);
         }),
