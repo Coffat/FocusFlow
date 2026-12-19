@@ -66,7 +66,7 @@ interface TimeSufficiencySegment {
               Phân bổ phút tập trung sâu theo từng ngày
             </p>
           </div>
-          @if (weekly() || hasAnyStudiedMinutes()) {
+          @if (hasAnyStudiedMinutes()) {
             <span class="text-[12px] tabular-nums text-[var(--on-surface-variant)] shrink-0">
               {{ totalWeekMinutes() }} phút tuần này
             </span>
@@ -103,9 +103,9 @@ interface TimeSufficiencySegment {
               data-testid="weekly-chart-empty"
               icon="bar-chart-3"
               surface="plain"
-              title="Tuần này chưa có phiên học"
-              description="Thời gian học sẽ hiển thị sau phiên học đầu tiên của bạn."
-              actionLabel="Vào học"
+              [title]="weekly()?.completed_sessions_count ? 'Chưa có phân bổ thời gian theo ngày' : 'Tuần này chưa có phiên học'"
+              [description]="weekly()?.completed_sessions_count ? '' : 'Thời gian học sẽ hiển thị sau phiên học đầu tiên.'"
+              [actionLabel]="weekly()?.completed_sessions_count ? '' : 'Vào học'"
               actionRouterLink="/workspace"
               [compact]="true"
             />
@@ -246,8 +246,7 @@ interface TimeSufficiencySegment {
 
           @if (checkinSummary().checkin_count === 0) {
             <p class="text-[12.5px] text-[var(--on-surface-variant)] leading-relaxed">
-              Chưa có phản hồi nào trong tuần này. Sau buổi học, bạn có thể ghi lại mức tập trung và
-              cảm nhận về thời gian để theo dõi nhịp học của mình.
+              Chưa có phản hồi trong tuần này.
             </p>
           } @else {
             <!-- Inline Avg Focus & Perceived Difficulty -->
@@ -373,16 +372,9 @@ interface TimeSufficiencySegment {
               }
             </div>
           } @else if (evidenceItems().length === 0) {
-            <div class="p-4">
-              <ff-empty-state
-                data-testid="evidence-timeline-empty"
-                icon="book-open"
-                surface="plain"
-                title="Chưa có phiên học nào"
-                description="Hoàn thành phiên học đầu tiên để lưu ghi chú rút ra và mức độ tự tin."
-                [compact]="true"
-              />
-            </div>
+            <p data-testid="evidence-timeline-empty" class="m-0 px-5 pb-4 text-sm text-[var(--on-surface-variant)]">
+              Chưa có phiên học nào
+            </p>
           } @else {
             <ol
               class="divide-y divide-[var(--hairline-subtle)]"
@@ -514,15 +506,9 @@ interface TimeSufficiencySegment {
               }
             </div>
           } @else if (scheduleChanges().length === 0) {
-            <div class="px-5 pb-5">
-              <ff-empty-state
-                icon="calendar"
-                surface="plain"
-                title="Chưa có lịch sử điều chỉnh lịch"
-                description="Các lần áp dụng kế hoạch và dời lịch sẽ được ghi nhận tại đây."
-                [compact]="true"
-              />
-            </div>
+            <p class="m-0 px-5 pb-4 text-sm text-[var(--on-surface-variant)]">
+              Chưa có thay đổi lịch
+            </p>
           } @else {
             <ul
               class="divide-y divide-[var(--hairline-subtle)] px-5 pb-3"
