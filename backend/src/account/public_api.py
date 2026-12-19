@@ -402,6 +402,7 @@ class UserSnapshotDTO:
     tier: str
     is_locked: bool
     timezone: str = "Asia/Ho_Chi_Minh"
+    max_active_roadmaps: int | None = None
 
 
 class UserQueryPort(Protocol):

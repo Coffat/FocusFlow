@@ -317,10 +317,15 @@ class AdminReconcilePaymentUseCase:
                 current_expires_at,
                 plan_code,
                 effective_now,
+                duration_days=int(updated.plan_snapshot["duration_days"])
+                if updated.plan_snapshot
+                else None,
             )
             await self._user_repo.upgrade_user_to_premium(
                 updated.user_id,
-                premium_monthly_limit=PREMIUM_MONTHLY_AI_QUOTA,
+                premium_monthly_limit=int(updated.plan_snapshot["ai_monthly_limit"])
+                if updated.plan_snapshot
+                else PREMIUM_MONTHLY_AI_QUOTA,
                 premium_expires_at=new_expires_at,
             )
 
