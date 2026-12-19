@@ -133,12 +133,12 @@ interface EmptyStateCopy {
         />
       }
 
-      <!-- Single Unified Linear Split-Pane Workspace -->
       <div
-        class="rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[540px]"
+        data-testid="tasks-workspace"
+        class="rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] overflow-hidden grid grid-cols-1 min-h-[540px] lg:min-h-0 lg:overflow-clip"
+        [class]="store.selectedTask() ? 'lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_24rem]' : ''"
       >
-        <!-- Left Pane (7/12): Integrated Filter Bar + Inline Attention Strip + Flat Linear Queue -->
-        <div class="lg:col-span-7 min-w-0 flex flex-col lg:border-r lg:border-[var(--outline-variant)]">
+        <div class="min-w-0 flex flex-col">
           <ff-task-filter-bar
             [activeTab]="store.activeTab()"
             [tabCounts]="store.tabCounts()"
@@ -164,7 +164,9 @@ interface EmptyStateCopy {
 
           <!-- Flat Linear Task Queue -->
           <section
+            #taskList
             aria-label="Danh sách hàng đợi nhiệm vụ"
+            tabindex="-1"
             class="flex-1 min-w-0"
           >
             @if (store.loading() && store.displayedTasks().length === 0) {
@@ -184,7 +186,7 @@ interface EmptyStateCopy {
               </div>
             } @else if (store.displayedTasks().length === 0) {
               <!-- Tab-specific Empty State -->
-              <div class="p-6 sm:p-10 flex items-center justify-center min-h-[380px]">
+              <div class="p-6 sm:p-10 flex items-center justify-center min-h-[380px] lg:min-h-60">
                 <ff-empty-state
                   data-testid="tasks-empty-state"
                   icon="check-circle-2"
@@ -237,24 +239,30 @@ interface EmptyStateCopy {
           </section>
         </div>
 
-        <!-- Right Pane (5/12): Sticky Desktop Inspector -->
-        <aside class="hidden lg:block lg:col-span-5 min-w-0 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7.5rem)] overflow-y-auto">
-          <ff-task-inspector-panel
-            [task]="store.selectedTask()"
-            [resolvedPredecessors]="store.resolvedPredecessorsForSelected()"
-            [predecessorCandidates]="store.predecessorCandidatesForSelected()"
-            [dependencyMutating]="store.dependencyMutating()"
-            [dependencyError]="store.dependencyError()"
-            [launchingMvs]="store.launchingMvsTaskId() === store.selectedTask()?.id"
-            (editTask)="openEditDialog($event)"
-            (rescheduleTask)="openRescheduleDialog($event)"
-            (startMvs)="onStartMvs($event)"
-            (selectPredecessor)="onJumpToPredecessor($event)"
-            (addDependency)="onAddDependency($event)"
-            (removeDependency)="onRemoveDependency($event)"
-            (dismissDependencyError)="store.clearDependencyError()"
-          />
-        </aside>
+        @if (store.selectedTask(); as selectedTask) {
+          <aside
+            data-testid="desktop-task-inspector"
+            class="hidden lg:block min-w-0 self-start sticky top-24 max-h-[calc(100dvh-7.5rem)] overflow-y-auto border-l border-[var(--outline-variant)]"
+          >
+            <ff-task-inspector-panel
+              [task]="selectedTask"
+              [showCloseButton]="true"
+              [resolvedPredecessors]="store.resolvedPredecessorsForSelected()"
+              [predecessorCandidates]="store.predecessorCandidatesForSelected()"
+              [dependencyMutating]="store.dependencyMutating()"
+              [dependencyError]="store.dependencyError()"
+              [launchingMvs]="store.launchingMvsTaskId() === selectedTask.id"
+              (closePanel)="closeDesktopInspector(taskList)"
+              (editTask)="openEditDialog($event)"
+              (rescheduleTask)="openRescheduleDialog($event)"
+              (startMvs)="onStartMvs($event)"
+              (selectPredecessor)="onJumpToPredecessor($event)"
+              (addDependency)="onAddDependency($event)"
+              (removeDependency)="onRemoveDependency($event)"
+              (dismissDependencyError)="store.clearDependencyError()"
+            />
+          </aside>
+        }
       </div>
     </div>
 
@@ -524,6 +532,12 @@ export class TasksPageComponent implements OnInit {
 
   onMobileInspectorVisibleChange(visible: boolean): void {
     this.mobileInspectorOpen.set(visible);
+  }
+
+  closeDesktopInspector(list: HTMLElement): void {
+    const selectedRow = list.querySelector<HTMLButtonElement>('[data-testid="task-row-select-btn"][aria-pressed="true"]');
+    this.store.selectTask(null);
+    (selectedRow ?? list).focus();
   }
 
   onJumpToPredecessor(predecessorId: string): void {
