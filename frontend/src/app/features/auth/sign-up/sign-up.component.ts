@@ -19,6 +19,7 @@ import {
 } from '../../../shared/validators/password.validator';
 import { strictEmailValidator } from '../../../shared/validators/email.validator';
 import {
+  DEFAULT_POLICY_VERSION,
   GoogleAuthRequest,
   LoginResponse,
   MessageResponse,
@@ -64,7 +65,9 @@ export class SignUpComponent implements OnInit {
     email: ['', [Validators.required, strictEmailValidator]],
     password: ['', [Validators.required, passwordComplexityValidator]],
     confirmPassword: ['', [Validators.required]],
-    termsAccepted: [true, [Validators.requiredTrue]]
+    termsPrivacyAccepted: [false, [Validators.requiredTrue]],
+    ageConfirmed16Plus: [false, [Validators.requiredTrue]],
+    analyticsConsent: [false]
   });
 
   readonly isPasswordVisible = signal<boolean>(false);
@@ -239,7 +242,11 @@ export class SignUpComponent implements OnInit {
     const payload: RequestRegisterOtpRequest = {
       fullName: cleanFullName,
       email: cleanEmail,
-      password: String(this.signUpForm.get('password')?.value || '')
+      password: String(this.signUpForm.get('password')?.value || ''),
+      termsPrivacyAccepted: Boolean(this.signUpForm.get('termsPrivacyAccepted')?.value),
+      ageConfirmed16Plus: Boolean(this.signUpForm.get('ageConfirmed16Plus')?.value),
+      analyticsConsent: Boolean(this.signUpForm.get('analyticsConsent')?.value),
+      policyVersion: DEFAULT_POLICY_VERSION
     };
 
     this.authService.requestRegisterOtp(payload)

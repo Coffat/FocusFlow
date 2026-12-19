@@ -52,6 +52,11 @@ export class ProfileService {
           role: user.role,
           tier: user.tier,
           created_at: user.createdAt || new Date().toISOString(),
+          requires_consent: Boolean(user.requiresConsent),
+          learner_memory_enabled: true,
+          analytics_consent_enabled: false,
+          processing_restricted: false,
+          age_verified_16_plus: false,
         });
       }
     } finally {

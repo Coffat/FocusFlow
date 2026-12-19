@@ -8,6 +8,7 @@ export interface UserProfile {
   tier: string;
   premiumExpiresAt?: string | null;
   createdAt: string;
+  requiresConsent?: boolean;
 }
 
 export type BackendUserPayload = components['schemas']['UserProfileSchema'];
@@ -24,10 +25,16 @@ export interface LoginResponse {
   user: UserProfile;
 }
 
+export const DEFAULT_POLICY_VERSION = '2026-12-v1';
+
 export interface RegisterRequest {
   fullName: string;
   email: string;
   password: string;
+  termsPrivacyAccepted: boolean;
+  ageConfirmed16Plus: boolean;
+  analyticsConsent: boolean;
+  policyVersion?: string;
 }
 
 export interface RegisterResponse {
@@ -39,6 +46,10 @@ export interface RequestRegisterOtpRequest {
   fullName: string;
   email: string;
   password: string;
+  termsPrivacyAccepted: boolean;
+  ageConfirmed16Plus: boolean;
+  analyticsConsent: boolean;
+  policyVersion?: string;
 }
 
 export interface ResendRegisterOtpRequest {

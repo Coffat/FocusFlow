@@ -57,8 +57,17 @@ describe('SettingsPageComponent', () => {
     webcalError: ReturnType<typeof signal<string | null>>;
     exportLoading: ReturnType<typeof signal<boolean>>;
     exportError: ReturnType<typeof signal<string | null>>;
+    privacySettings: ReturnType<typeof signal<unknown>>;
+    privacyLoading: ReturnType<typeof signal<boolean>>;
+    privacySaving: ReturnType<typeof signal<boolean>>;
+    privacyError: ReturnType<typeof signal<string | null>>;
+    aiMemoryPurging: ReturnType<typeof signal<boolean>>;
     loadQuota: ReturnType<typeof vi.fn>;
     loadWebcalStatus: ReturnType<typeof vi.fn>;
+    loadPrivacySettings: ReturnType<typeof vi.fn>;
+    updatePrivacySettings: ReturnType<typeof vi.fn>;
+    purgeAiMemory: ReturnType<typeof vi.fn>;
+    requestDeleteAccountOtp: ReturnType<typeof vi.fn>;
     rotateWebcalToken: ReturnType<typeof vi.fn>;
     revokeWebcalToken: ReturnType<typeof vi.fn>;
     exportAccountData: ReturnType<typeof vi.fn>;
@@ -91,8 +100,36 @@ describe('SettingsPageComponent', () => {
       webcalError: signal<string | null>(null),
       exportLoading: signal(false),
       exportError: signal<string | null>(null),
+      privacySettings: signal({
+        learner_memory_enabled: true,
+        analytics_consent_enabled: false,
+        processing_restricted: false,
+        age_verified_16_plus: true,
+        privacy_policy_version: '2026-12-v1',
+        requires_consent: false,
+        consent_history: [],
+      }),
+      privacyLoading: signal(false),
+      privacySaving: signal(false),
+      privacyError: signal<string | null>(null),
+      aiMemoryPurging: signal(false),
       loadQuota: vi.fn().mockResolvedValue(undefined),
       loadWebcalStatus: vi.fn().mockResolvedValue(undefined),
+      loadPrivacySettings: vi.fn().mockResolvedValue(undefined),
+      updatePrivacySettings: vi.fn().mockResolvedValue({
+        learner_memory_enabled: false,
+        analytics_consent_enabled: false,
+        processing_restricted: false,
+        age_verified_16_plus: true,
+        privacy_policy_version: '2026-12-v1',
+        requires_consent: false,
+        consent_history: [],
+      }),
+      purgeAiMemory: vi.fn().mockResolvedValue({
+        deleted_memory_items: 2,
+        deleted_concept_masteries: 1,
+      }),
+      requestDeleteAccountOtp: vi.fn().mockResolvedValue({ message: 'OTP sent' }),
       rotateWebcalToken: vi.fn().mockResolvedValue({
         webcal_url: 'webcal://localhost:8000/api/v1/feeds/new_real_token.ics',
         feed_url: 'http://localhost:8000/api/v1/feeds/new_real_token.ics',
@@ -254,6 +291,37 @@ describe('SettingsPageComponent', () => {
     await component.onRequestDeleteAccount();
     expect(component.deleteError()).toBe('Mật khẩu hiện tại không chính xác.');
     expect((mockAuthService as any).signOut).not.toHaveBeenCalled();
+  });
+
+  it('PDPL: hỗ trợ xóa tài khoản bằng mã OTP email 6 chữ số và bật/tắt tùy chọn quyền riêng tư', async () => {
+    await component.onTogglePrivacy('learner_memory_enabled', false);
+    expect(mockSettingsService.updatePrivacySettings).toHaveBeenCalledWith({
+      learner_memory_enabled: false,
+    });
+
+    await component.onRequestDeleteOtp();
+    expect(mockSettingsService.requestDeleteAccountOtp).toHaveBeenCalled();
+    expect(component.deleteOtpSent()).toBe(true);
+
+    (mockSettingsService as any).deleteAccount = vi.fn().mockResolvedValue(undefined);
+    (mockAuthService as any).signOut = vi.fn();
+    const router = TestBed.inject(Router);
+    vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    component.deleteAuthMode.set('otp');
+    component.deleteConfirmed.set(true);
+    component.deleteOtpCode.set('123');
+    expect(component.canDeleteAccount()).toBe(false);
+
+    component.deleteOtpCode.set('123456');
+    expect(component.canDeleteAccount()).toBe(true);
+
+    await component.onRequestDeleteAccount();
+    expect((mockSettingsService as any).deleteAccount).toHaveBeenCalledWith({
+      otp_code: '123456',
+      confirm_permanent_deletion: true,
+    });
+    expect((mockAuthService as any).signOut).toHaveBeenCalled();
   });
 
   it('xử lý kết nối và ngắt kết nối Google Calendar 1-Click', () => {

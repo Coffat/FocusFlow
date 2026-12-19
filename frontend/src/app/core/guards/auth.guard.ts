@@ -3,7 +3,12 @@ import { CanActivateFn, Router } from '@angular/router';
 import { map } from 'rxjs';
 import { AuthService } from '../services/auth.service';
 
-const EXCLUDED_RETURN_PATHS = new Set<string>(['/', '/dashboard', '/sign-in', '/sign-up']);
+const EXCLUDED_RETURN_PATHS = new Set<string>([
+  '/',
+  '/dashboard',
+  '/sign-in',
+  '/sign-up',
+]);
 
 export function sanitizeReturnUrl(url: string | null, fallback: string = '/dashboard'): string {
   if (!url) {
@@ -53,5 +58,7 @@ export const authGuard: CanActivateFn = (_route, state) => {
     ? router.createUrlTree(['/sign-in'], { queryParams: { returnUrl: targetUrl } })
     : router.createUrlTree(['/sign-in']);
 
-  return authService.checkSession().pipe(map((isAuthed) => (isAuthed ? true : redirectTree)));
+  return authService
+    .checkSession()
+    .pipe(map((isAuthed) => (isAuthed ? true : redirectTree)));
 };

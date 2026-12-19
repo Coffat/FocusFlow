@@ -25,6 +25,7 @@ describe('AdminUsersPanelComponent', () => {
     listUsers: ReturnType<typeof vi.fn>;
     getUserDetail: ReturnType<typeof vi.fn>;
     setLock: ReturnType<typeof vi.fn>;
+    revealPii: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(async () => {
@@ -32,6 +33,15 @@ describe('AdminUsersPanelComponent', () => {
       listUsers: vi.fn().mockReturnValue(of({ items: [learner], total: 1 })),
       getUserDetail: vi.fn().mockReturnValue(of({ ...learner, active_roadmaps: 4 })),
       setLock: vi.fn().mockReturnValue(of({ ...learner, is_locked: true })),
+      revealPii: vi.fn().mockReturnValue(
+        of({
+          user_id: learner.id,
+          email: 'real-learner@example.com',
+          full_name: 'Nguyen Van Real',
+          reason: 'Ho tro doi soat #123',
+          revealed_at: '2026-12-19T12:00:00Z',
+        }),
+      ),
     };
     await TestBed.configureTestingModule({
       imports: [AdminUsersPanelComponent],
@@ -100,5 +110,24 @@ describe('AdminUsersPanelComponent', () => {
     expect(el.querySelector(`[data-testid="admin-user-roadmaps-${learner.id}"]`)?.textContent?.trim()).toBe('4');
     expect(el.querySelector('[data-testid="admin-user-detail-id"]')?.textContent?.trim()).toBe(learner.id);
     expect(el.querySelector('[data-testid="admin-user-detail-role"]')?.textContent?.trim()).toBe('LEARNER');
+  });
+
+  it('requires reason >= 5 chars to reveal PII and clears revealed PII on close', () => {
+    const cmp = fixture.componentInstance;
+    cmp.openRevealPii(learner);
+    cmp.revealReason.set('1234');
+    cmp.submitRevealPii();
+    expect(service.revealPii).not.toHaveBeenCalled();
+
+    cmp.revealReason.set('Ho tro doi soat #123');
+    cmp.submitRevealPii();
+    expect(service.revealPii).toHaveBeenCalledWith(learner.id, { reason: 'Ho tro doi soat #123' });
+    expect(cmp.revealedPii()?.email).toBe('real-learner@example.com');
+    expect(cmp.revealedPii()?.full_name).toBe('Nguyen Van Real');
+
+    cmp.closeRevealPii();
+    expect(cmp.revealedPii()).toBeNull();
+    expect(cmp.revealTarget()).toBeNull();
+    expect(cmp.revealReason()).toBe('');
   });
 });

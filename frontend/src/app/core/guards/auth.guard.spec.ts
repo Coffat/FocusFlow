@@ -14,8 +14,10 @@ import { AuthService } from '../services/auth.service';
 describe('authGuard (HttpOnly Cookie Session Verification)', () => {
   let router: Router;
   let isAuthenticatedSignal: ReturnType<typeof signal<boolean>>;
+  let currentUserSignal: ReturnType<typeof signal<{ requiresConsent?: boolean } | null>>;
   let mockAuthService: {
     isAuthenticated: ReturnType<typeof signal<boolean>>;
+    currentUser: ReturnType<typeof signal<{ requiresConsent?: boolean } | null>>;
     checkSession: ReturnType<typeof vi.fn>;
   };
   let mockStorage: Record<string, string> = {};
@@ -48,8 +50,10 @@ describe('authGuard (HttpOnly Cookie Session Verification)', () => {
   beforeEach(() => {
     mockStorage = {};
     isAuthenticatedSignal = signal<boolean>(false);
+    currentUserSignal = signal<{ requiresConsent?: boolean } | null>(null);
     mockAuthService = {
       isAuthenticated: isAuthenticatedSignal,
+      currentUser: currentUserSignal,
       checkSession: vi.fn(),
     };
 
@@ -114,6 +118,16 @@ describe('authGuard (HttpOnly Cookie Session Verification)', () => {
     expect(router.serializeUrl(decision as UrlTree)).toBe(
       '/sign-in?returnUrl=%2Ftasks%3Ftab%3Doverdue',
     );
+  });
+
+  it('cho phép truy cập khi người dùng đã đăng nhập kể cả khi requiresConsent=true (dialog toàn cục sẽ chặn)', () => {
+    isAuthenticatedSignal.set(true);
+    currentUserSignal.set({ requiresConsent: true });
+
+    const decision = TestBed.runInInjectionContext(() => authGuard(dummyRoute, dummyState));
+
+    expect(decision).toBe(true);
+    expect(mockAuthService.checkSession).not.toHaveBeenCalled();
   });
 
   describe('sanitizeReturnUrl', () => {
