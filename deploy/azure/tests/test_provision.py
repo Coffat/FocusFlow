@@ -78,7 +78,7 @@ elif a[:2] == ['vm', 'create']:
         self.assertEqual(vm[vm.index("-l") + 1], "eastasia")
         self.assertEqual(vm[vm.index("--size") + 1], "Standard_B2als_v2")
         rendered = (self.root / "rendered-cloud-init.yaml").read_text()
-        self.assertIn("FOCUSFLOW_DOMAIN=staging-focusflow.coftech.dev", rendered)
+        self.assertIn("FOCUSFLOW_DOMAIN=focusflow.coftech.dev", rendered)
         self.assertIn("trusted_proxies static 127.0.0.1/32 ::1/128", rendered)
         self.assertIn("173.245.48.0/20", rendered)
         self.assertIn("2400:cb00::/32", rendered)
