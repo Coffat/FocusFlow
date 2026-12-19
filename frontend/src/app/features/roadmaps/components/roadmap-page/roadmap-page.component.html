@@ -97,14 +97,14 @@
     <div class="header-main-flex">
       <div class="header-content">
         <h1 class="page-title">
-          {{ selectedDetail()?.title || roadmapService.currentRoadmap()?.title || 'Không gian lập kế hoạch lộ trình học tập' }}
+          {{ showCreateForm() || showOnboardingModal() ? 'Tạo lộ trình' : selectedDetail()?.title || 'Tạo lộ trình' }}
         </h1>
         <p class="page-subtitle">
           {{
-            selectedDetail()?.goal?.raw_description ||
-              selectedDetail()?.description ||
-              roadmapService.currentRoadmap()?.targetGoal ||
-              'Chia mục tiêu thành các cột mốc, kiểm tra đề xuất lịch học trước khi áp dụng chính thức.'
+            showCreateForm() || showOnboardingModal()
+              ? 'Nhập mục tiêu, thời gian dự kiến và nội dung bạn muốn học.'
+              : selectedDetail()?.goal?.raw_description || selectedDetail()?.description ||
+                'Chia mục tiêu thành các cột mốc và xem đề xuất lịch học trước khi áp dụng.'
           }}
         </p>
       </div>
