@@ -443,13 +443,22 @@ register_outbox_handler(
 @broker.task(schedule=[{"cron": "* * * * *"}])
 async def poll_execution_outbox_events(batch_size: int = 50) -> int:
     """Fallback poller for Execution outbox consumers (idempotent via processed_events)."""
+    from sqlalchemy import delete as sa_delete
+    from sqlalchemy import update as sa_update
+
+    from src.execution.application.use_cases.account_deleted_consumer import (
+        HandleAccountDeletedExecutionUseCase,
+    )
     from src.execution.application.use_cases.milestone_proof_graded_consumer import (
         HandleMilestoneProofGradedEventUseCase,
     )
+    from src.execution.infrastructure.orm.session_orm import StudyNoteORM
+    from src.execution.presentation.deps import get_execution_uow
 
     processed = 0
     async with async_session_factory() as session:
-        events = await SqlAlchemyOutboxRepository(session).list_unprocessed_events(
+        outbox_repo = SqlAlchemyOutboxRepository(session)
+        events = await outbox_repo.list_unprocessed_events(
             event_type=HandleMilestoneProofGradedEventUseCase.EVENT_TYPE,
             consumer_name=HandleMilestoneProofGradedEventUseCase.CONSUMER_NAME,
             limit=batch_size,
@@ -457,4 +466,45 @@ async def poll_execution_outbox_events(batch_size: int = 50) -> int:
         for ev in events:
             await _run_milestone_proof_graded(session, ev.id, dict(ev.payload or {}))
             processed += 1
+
+        deleted_events = await outbox_repo.list_unprocessed_events(
+            event_type=HandleAccountDeletedExecutionUseCase.EVENT_TYPE,
+            consumer_name=HandleAccountDeletedExecutionUseCase.CONSUMER_NAME,
+            limit=batch_size,
+        )
+        if deleted_events:
+
+            async def _purge_user_notes(uid: UUID) -> int:
+                note_res = await session.execute(
+                    sa_delete(StudyNoteORM).where(StudyNoteORM.user_id == uid)
+                )
+                session_ids = list(
+                    (
+                        await session.execute(
+                            select(StudySessionORM.id).where(StudySessionORM.user_id == uid)
+                        )
+                    )
+                    .scalars()
+                    .all()
+                )
+                if session_ids:
+                    await session.execute(
+                        sa_update(SessionTaskORM)
+                        .where(SessionTaskORM.session_id.in_(session_ids))
+                        .values(notes=None)
+                    )
+                await session.flush()
+                return int(getattr(note_res, "rowcount", 0) or 0)
+
+            deleted_uc = HandleAccountDeletedExecutionUseCase(
+                outbox_repo=outbox_repo,
+                uow=get_execution_uow(session),
+                purge_user_notes=_purge_user_notes,
+            )
+            for ev in deleted_events:
+                raw_uid = (ev.payload or {}).get("user_id")
+                if not raw_uid:
+                    continue
+                await deleted_uc.execute(event_id=ev.id, user_id=UUID(str(raw_uid)))
+                processed += 1
     return processed
