@@ -2,6 +2,9 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  Directive,
+  ElementRef,
+  afterNextRender,
   inject,
   signal,
 } from '@angular/core';
@@ -31,6 +34,18 @@ import { SystemPopupComponent } from './shared/ui/system-popup/system-popup.comp
 
 export type ConfirmDialogTone = 'danger' | 'warn' | 'primary';
 
+// PrimeNG renders the modal around the headless template and generates its label ID.
+@Directive({ selector: '[ffConfirmTitle]' })
+class ConfirmTitleDirective {
+  constructor() {
+    const title = inject<ElementRef<HTMLHeadingElement>>(ElementRef).nativeElement;
+    afterNextRender(() => {
+      const dialog = title.closest('[role="alertdialog"]');
+      dialog?.setAttribute('aria-labelledby', title.id);
+    });
+  }
+}
+
 @Component({
   selector: 'app-root',
   standalone: true,
@@ -38,6 +53,7 @@ export type ConfirmDialogTone = 'danger' | 'warn' | 'primary';
     RouterOutlet,
     Toast,
     ConfirmDialog,
+    ConfirmTitleDirective,
     OfflineBannerComponent,
     SystemPopupComponent,
     LucideAngularModule,

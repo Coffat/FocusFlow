@@ -55,7 +55,7 @@ import { normalizeTaskResources } from '../../../shared/components/task-resource
     <section
       aria-label="Chi tiết nhiệm vụ và điều kiện tiên quyết"
       data-testid="task-inspector-panel"
-      class="p-5 sm:p-6 space-y-5"
+      [class]="embedded() ? 'space-y-4' : 'p-5 sm:p-6 space-y-5'"
     >
       @if (task(); as current) {
         <!-- Top Compact Action Strip -->
@@ -373,6 +373,7 @@ export class TaskInspectorPanelComponent {
   readonly dependencyError = input<TaskApiError | null>(null);
   readonly launchingMvs = input<boolean>(false);
   readonly showCloseButton = input<boolean>(false);
+  readonly embedded = input<boolean>(false);
 
   readonly editTask = output<TaskResponse>();
   readonly rescheduleTask = output<TaskResponse>();
