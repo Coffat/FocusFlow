@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
 import { adminGuard } from './core/guards/admin.guard';
+import { guestGuard } from './core/guards/guest.guard';
 import { pendingChangesGuard } from './core/guards/pending-changes.guard';
 
 export const routes: Routes = [
@@ -31,10 +32,12 @@ export const routes: Routes = [
     children: [
       {
         path: 'sign-in',
+        canActivate: [guestGuard],
         loadComponent: () => import('./features/auth/sign-in/sign-in.component').then(m => m.SignInComponent)
       },
       {
         path: 'sign-up',
+        canActivate: [guestGuard],
         loadComponent: () => import('./features/auth/sign-up/sign-up.component').then(m => m.SignUpComponent)
       },
       {
@@ -66,10 +69,12 @@ export const routes: Routes = [
       },
       {
         path: 'sign-in',
+        canActivate: [guestGuard],
         loadComponent: () => import('./features/auth/sign-in/sign-in.component').then(m => m.SignInComponent)
       },
       {
         path: 'sign-up',
+        canActivate: [guestGuard],
         loadComponent: () => import('./features/auth/sign-up/sign-up.component').then(m => m.SignUpComponent)
       },
       {
@@ -81,6 +86,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/auth/otp-validation/otp-validation.component').then(m => m.OtpValidationComponent)
       }
     ]
+  },
+  {
+    path: 'admin',
+    canActivate: [authGuard, adminGuard],
+    loadChildren: () => import('./features/admin/admin.routes').then(m => m.ADMIN_ROUTES)
   },
   {
     path: '',
@@ -142,11 +152,6 @@ export const routes: Routes = [
           import('./features/notifications/notifications-page.component').then(
             m => m.NotificationsPageComponent
           )
-      },
-      {
-        path: 'admin',
-        canActivate: [adminGuard],
-        loadChildren: () => import('./features/admin/admin.routes').then(m => m.ADMIN_ROUTES)
       }
     ]
   },

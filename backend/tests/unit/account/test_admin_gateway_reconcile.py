@@ -200,3 +200,89 @@ def test_guards() -> None:
     uc_err, _, _ = _uc(_record(), PaymentGatewayError("down"))
     with pytest.raises(PaymentGatewayError):
         _run(uc_err)
+
+
+@pytest.mark.asyncio
+async def test_admin_list_billing_forwards_filters_to_summary_and_exposes_supported_methods() -> (
+    None
+):
+    from src.account.application.ports.payment_ports import AdminBillingSummaryRecordDTO
+    from src.account.application.use_cases.billing_lifecycle import (
+        AdminListBillingTransactionsUseCase,
+    )
+
+    repo = MagicMock()
+    repo.list_all_for_admin = AsyncMock(return_value=([], 0))
+    repo.get_admin_billing_summary = AsyncMock(
+        return_value=AdminBillingSummaryRecordDTO(
+            total_paid_vnd=99_000,
+            paid_count=1,
+            pending_count=0,
+            expired_count=0,
+            failed_count=0,
+            cancelled_count=0,
+            late_reconciled_count=0,
+            manual_reconciled_count=0,
+        )
+    )
+    uc = AdminListBillingTransactionsUseCase(payment_repo=repo, supported_methods=["VIETQR"])
+    t_from = datetime(2026, 12, 1, tzinfo=UTC)
+    t_to = datetime(2026, 12, 4, tzinfo=UTC)
+    res = await uc.execute(
+        acting_user_role="ADMIN",
+        status="PAID",
+        payment_method="VIETQR",
+        search="alice",
+        created_from=t_from,
+        created_to=t_to,
+    )
+    assert res.supported_methods == ["VIETQR"]
+    assert res.summary.total_paid_vnd == 99_000
+    repo.get_admin_billing_summary.assert_awaited_once_with(
+        status="PAID",
+        payment_method="VIETQR",
+        search="alice",
+        created_from=t_from,
+        created_to=t_to,
+    )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("initial_status", ["PENDING", "EXPIRED", "FAILED", "CANCELLED"])
+async def test_admin_reconcile_supports_all_recoverable_statuses(initial_status: str) -> None:
+    from src.account.application.dtos.billing import AdminReconcileRequestDTO
+    from src.account.application.use_cases.billing_lifecycle import AdminReconcilePaymentUseCase
+
+    rec = _record(status=initial_status)
+    paid_rec = dataclasses.replace(rec, status="PAID", manual_reconciled=True, paid_at=NOW)
+    payment_repo = MagicMock()
+    payment_repo.find_by_id_for_update = AsyncMock(return_value=rec)
+    payment_repo.mark_paid = AsyncMock(return_value=paid_rec)
+    user_repo = MagicMock()
+    user_repo.find_by_id_for_update = AsyncMock(return_value=MagicMock(premium_expires_at=None))
+    user_repo.upgrade_user_to_premium = AsyncMock()
+    outbox_repo = MagicMock()
+    outbox_repo.add_events = AsyncMock()
+    uow = MagicMock()
+    uow.__aenter__ = AsyncMock(return_value=uow)
+    uow.__aexit__ = AsyncMock(return_value=False)
+    uow.commit = AsyncMock()
+
+    uc = AdminReconcilePaymentUseCase(
+        payment_repo=payment_repo,
+        user_repo=user_repo,
+        outbox_repo=outbox_repo,
+        uow=uow,
+    )
+    dto = await uc.execute(
+        acting_admin_id=uuid4(),
+        acting_user_role="ADMIN",
+        transaction_id=rec.id,
+        request=AdminReconcileRequestDTO(bank_ref_code="FT998877", reason="Bank statement match"),
+        now=NOW,
+    )
+    assert dto.status == "PAID"
+    assert dto.manual_reconciled is True
+    payment_repo.mark_paid.assert_awaited_once()
+    assert payment_repo.mark_paid.await_args.kwargs["allow_terminal_recovery"] is True
+    uow.commit.assert_awaited_once()

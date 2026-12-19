@@ -120,6 +120,7 @@ export const API_ENDPOINTS = {
   },
   ADMIN_USERS: {
     LIST: '/api/v1/admin/users',
+    DETAIL: (id: string) => `/api/v1/admin/users/${id}`,
     LOCK: (id: string) => `/api/v1/admin/users/${id}/lock`,
     TIER: (id: string) => `/api/v1/admin/users/${id}/tier`,
     QUOTA: (id: string) => `/api/v1/admin/users/${id}/quota`,
@@ -129,5 +130,11 @@ export const API_ENDPOINTS = {
   },
   ADMIN_TELEMETRY: {
     AI_QUALITY: '/api/v1/admin/telemetry/ai-quality',
+  },
+  ADMIN_AI_CONFIG: {
+    BASE: '/api/v1/admin/ai-provider-config',
+    HISTORY: '/api/v1/admin/ai-provider-config/history',
+    TEST: '/api/v1/admin/ai-provider-config/test',
+    ROLLBACK: '/api/v1/admin/ai-provider-config/rollback',
   },
 } as const;

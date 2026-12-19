@@ -20,14 +20,15 @@ describe('AdminBillingPanelComponent (UC-27)', () => {
   let messageServiceMock: { add: ReturnType<typeof vi.fn> };
 
   const mockListResponse: AdminBillingTransactionListDTO = {
-    total: 2,
+    total: 3,
+    supported_methods: ['VIETQR'],
     summary: {
       total_paid_vnd: 1089000,
       paid_count: 2,
       pending_count: 1,
       expired_count: 1,
-      failed_count: 0,
-      cancelled_count: 0,
+      failed_count: 2,
+      cancelled_count: 1,
       late_reconciled_count: 1,
       manual_reconciled_count: 1,
     },
@@ -78,7 +79,7 @@ describe('AdminBillingPanelComponent (UC-27)', () => {
         expires_at: '2026-11-27T08:15:00Z',
         webhook_signature_verified: true,
         late_payment_reconciled: false,
-        manual_reconciled: false,
+        manual_reconciled: true,
         failure_reason: null,
         provider_txn_id: 'PAYOS-777',
         paid_at: '2026-11-27T08:02:00Z',
@@ -86,7 +87,37 @@ describe('AdminBillingPanelComponent (UC-27)', () => {
         user_id: 'user-2',
         user_email: 'pro@focusflow.vn',
         user_full_name: 'Trần Thị B',
-        provider_order_id: 'FF-PY-PAID2',
+        provider_order_id: 'ORD-777',
+        bank_ref_code: 'FT99887766',
+        reconciliation_reason: 'Đối chiếu sao kê thành công',
+        reconciled_by_admin_id: 'admin-uuid-1',
+        reconciled_at: '2026-11-27T08:05:00Z',
+      },
+      {
+        id: 'tx-failed-3',
+        transaction_ref: 'FF-PM-FAIL3',
+        plan_code: 'PREMIUM_MONTHLY',
+        payment_method: 'VIETQR',
+        amount_vnd: 99000,
+        currency: 'VND',
+        status: 'FAILED',
+        provider: 'PAYOS',
+        checkout_url: null,
+        qr_code_url: null,
+        qr_code_data: null,
+        payment_instructions: null,
+        expires_at: '2026-11-27T07:15:00Z',
+        webhook_signature_verified: false,
+        late_payment_reconciled: false,
+        manual_reconciled: false,
+        failure_reason: 'Gateway timeout',
+        provider_txn_id: null,
+        paid_at: null,
+        created_at: '2026-11-27T07:00:00Z',
+        user_id: 'user-3',
+        user_email: 'fail@focusflow.vn',
+        user_full_name: 'Lê Văn C',
+        provider_order_id: 'ORD-333',
         bank_ref_code: null,
         reconciliation_reason: null,
         reconciled_by_admin_id: null,
@@ -106,13 +137,13 @@ describe('AdminBillingPanelComponent (UC-27)', () => {
         }),
       ),
       reconcileViaGateway: vi.fn().mockReturnValue(
-      of({
-        outcome: 'SETTLED',
-        gateway_status: 'PAID',
-        message: null,
-        transaction: { ...mockListResponse.items[0], status: 'PAID' },
-      }),
-    ),
+        of({
+          outcome: 'SETTLED',
+          gateway_status: 'PAID',
+          message: null,
+          transaction: { ...mockListResponse.items[0], status: 'PAID' },
+        }),
+      ),
     };
     messageServiceMock = { add: vi.fn() };
 
@@ -129,7 +160,18 @@ describe('AdminBillingPanelComponent (UC-27)', () => {
     fixture.detectChanges();
   });
 
-  it('hiển thị đầy đủ KPI doanh thu và danh sách giao dịch từ backend', () => {
+  it('tải trang tiếp theo và trở về trang đầu khi đổi bộ lọc', () => {
+    component.loadTransactions(50);
+    expect(adminBillingServiceMock.listTransactions).toHaveBeenLastCalledWith(
+      expect.objectContaining({ offset: 50, status: 'ALL' }),
+    );
+    component.onStatusFilterChange('PENDING');
+    expect(adminBillingServiceMock.listTransactions).toHaveBeenLastCalledWith(
+      expect.objectContaining({ offset: 0, status: 'PENDING' }),
+    );
+  });
+
+  it('hiển thị đầy đủ KPI doanh thu (gồm failed & cancelled), dynamic methodOptions và nút đối soát cho FAILED', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(adminBillingServiceMock.listTransactions).toHaveBeenCalledTimes(1);
     expect(el.querySelector('[data-testid="kpi-total-paid-vnd"]')?.textContent).toContain(
@@ -137,8 +179,41 @@ describe('AdminBillingPanelComponent (UC-27)', () => {
     );
     expect(el.querySelector('[data-testid="kpi-paid-count"]')?.textContent?.trim()).toBe('2');
     expect(el.querySelector('[data-testid="kpi-expired-count"]')?.textContent?.trim()).toBe('1');
+    expect(el.querySelector('[data-testid="kpi-failed-count"]')?.textContent?.trim()).toBe('2');
+    expect(el.querySelector('[data-testid="kpi-cancelled-count"]')?.textContent?.trim()).toBe('1');
+    expect(component.methodOptions()).toEqual([
+      { label: 'Tất cả phương thức', value: 'ALL' },
+      { label: 'VietQR (PayOS)', value: 'VIETQR' },
+    ]);
     expect(el.querySelector('[data-testid="reconcile-btn-tx-exp-1"]')).toBeTruthy();
+    expect(el.querySelector('[data-testid="reconcile-btn-tx-failed-3"]')).toBeTruthy();
     expect(el.querySelector('[data-testid="reconcile-btn-tx-paid-2"]')).toBeNull();
+  });
+
+  it('mở Drawer chi tiết giao dịch hiển thị đầy đủ trường đối soát và cổng thanh toán', () => {
+    const paidTx = mockListResponse.items[1];
+    component.openDetailDrawer(paidTx);
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-testid="detail-provider-order-id"]')?.textContent?.trim()).toBe('ORD-777');
+    expect(el.querySelector('[data-testid="detail-bank-ref-code"]')?.textContent?.trim()).toBe('FT99887766');
+    expect(el.querySelector('[data-testid="detail-reconciliation-reason"]')?.textContent?.trim()).toBe(
+      'Đối chiếu sao kê thành công',
+    );
+    expect(el.querySelector('[data-testid="detail-reconciled-by"]')?.textContent?.trim()).toBe('admin-uuid-1');
+  });
+
+  it('hiển thị cảnh báo khôi phục khi đối soát giao dịch FAILED / CANCELLED', () => {
+    const failedTx = mockListResponse.items[2];
+    expect(component.canReconcile(failedTx)).toBe(true);
+    expect(component.isTerminalRecovery(failedTx)).toBe(true);
+
+    component.openReconcileDialog(failedTx);
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-testid="reconcile-terminal-warning"]')?.textContent).toContain('FAILED');
   });
 
   it('gửi bộ lọc status, payment_method và search khi Admin thay đổi', () => {
@@ -172,7 +247,6 @@ describe('AdminBillingPanelComponent (UC-27)', () => {
     expect(messageServiceMock.add).toHaveBeenCalledWith(
       expect.objectContaining({ severity: 'success', summary: 'Đối soát thành công' }),
     );
-    // Initial load + reload after reconcile
     expect(adminBillingServiceMock.listTransactions).toHaveBeenCalledTimes(2);
   });
 
@@ -222,11 +296,6 @@ describe('AdminBillingPanelComponent (UC-27)', () => {
         header: 'Xác nhận đối soát giao dịch?',
         acceptButtonStyleClass: 'p-button-primary',
         message: expect.stringContaining('FF-PM-EXP1'),
-      }),
-    );
-    expect(confirmMock.confirm).toHaveBeenCalledWith(
-      expect.objectContaining({
-        message: expect.stringContaining('FT2633100192837'),
       }),
     );
 

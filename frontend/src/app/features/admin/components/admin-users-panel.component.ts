@@ -11,8 +11,10 @@ import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Observable } from 'rxjs';
+import { Observable, Subscription } from 'rxjs';
+import { Copy, LUCIDE_ICONS, LucideAngularModule, LucideIconProvider } from 'lucide-angular';
 import { ButtonModule } from 'primeng/button';
+import { DrawerModule } from 'primeng/drawer';
 import { DialogModule } from 'primeng/dialog';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
@@ -28,160 +30,297 @@ type UserAction = 'LOCK' | 'TIER' | 'QUOTA';
   selector: 'app-admin-users-panel',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  providers: [
+    {
+      provide: LUCIDE_ICONS,
+      multi: true,
+      useValue: new LucideIconProvider({ Copy }),
+    },
+  ],
   imports: [
     DatePipe,
     FormsModule,
+    LucideAngularModule,
     ButtonModule,
     DialogModule,
+    DrawerModule,
     InputNumberModule,
     InputTextModule,
     SelectModule,
     TableModule,
     TagModule,
   ],
+  styleUrls: ['./admin-page.scss', './admin-users-panel.component.scss'],
   template: `
-    <section class="space-y-4" data-testid="admin-users-panel">
-      <header>
-        <h2 class="text-base font-semibold">Quản lý người dùng &amp; hạn ngạch AI (UC-26)</h2>
-        <p class="text-sm text-[var(--muted-foreground)]">
-          Khóa/mở khóa tài khoản, đổi gói và điều chỉnh hạn ngạch. Mọi thao tác đều ghi nhật ký.
-        </p>
+    <section class="admin-page" data-testid="admin-users-panel">
+      <header class="admin-head">
+        <div>
+          <h1>Người dùng</h1>
+          <p>
+            Khóa/mở khóa tài khoản, đổi gói và điều chỉnh hạn ngạch. Mọi thao tác đều ghi nhật ký.
+          </p>
+        </div>
+        @if (!loading() || total() > 0) {
+          <span class="admin-badge-pill font-mono ff-tabular" data-testid="admin-users-total-badge">
+            {{ total().toLocaleString('vi-VN') }} tài khoản
+          </span>
+        }
       </header>
 
-      <div class="flex flex-wrap gap-2">
-        <input
-          pInputText
-          type="text"
-          placeholder="Tìm theo email hoặc tên"
-          [ngModel]="search()"
-          (ngModelChange)="search.set($event)"
-          (keyup.enter)="search$()"
-          data-testid="admin-users-search"
-        />
-        <p-select
-          [options]="tierOptions"
-          optionLabel="label"
-          optionValue="value"
-          [ngModel]="tier()"
-          (ngModelChange)="tier.set($event); search$()"
-          data-testid="admin-users-tier-filter"
-        />
-        <p-select
-          [options]="lockOptions"
-          optionLabel="label"
-          optionValue="value"
-          [ngModel]="lockFilter()"
-          (ngModelChange)="lockFilter.set($event); search$()"
-          ariaLabel="Lọc theo trạng thái tài khoản"
-          data-testid="admin-users-lock-filter"
-        />
-        <p-button label="Tìm" (onClick)="search$()" data-testid="admin-users-refresh" />
+      <div class="admin-body">
+        <div class="admin-card--muted">
+          <div class="filters">
+            <label>Tìm người dùng
+              <input
+                pInputText
+                type="text"
+                placeholder="Tìm theo email hoặc tên"
+                [ngModel]="search()"
+                (ngModelChange)="search.set($event)"
+                (keyup.enter)="search$()"
+                data-testid="admin-users-search"
+              />
+            </label>
+            <label>Gói tài khoản
+              <p-select
+                ariaLabel="Lọc theo gói tài khoản"
+                [options]="tierOptions"
+                optionLabel="label"
+                optionValue="value"
+                [ngModel]="tier()"
+                (ngModelChange)="tier.set($event); search$()"
+                data-testid="admin-users-tier-filter"
+              />
+            </label>
+            <label>Trạng thái
+              <p-select
+                [options]="lockOptions"
+                optionLabel="label"
+                optionValue="value"
+                [ngModel]="lockFilter()"
+                (ngModelChange)="lockFilter.set($event); search$()"
+                ariaLabel="Lọc theo trạng thái tài khoản"
+                data-testid="admin-users-lock-filter"
+              />
+            </label>
+            <p-button label="Tìm" [rounded]="true" (onClick)="search$()" data-testid="admin-users-refresh" />
+          </div>
+        </div>
+
+        @if (error()) {
+          <p
+            class="p-4 rounded-2xl border border-[var(--error)] bg-[var(--error-soft)] text-sm text-[var(--on-surface)]"
+            role="alert"
+            data-testid="admin-users-error"
+          >
+            {{ error() }}
+          </p>
+        }
+
+        <div class="admin-table-card">
+          <div class="users-table-wrap">
+            <p-table [value]="users()" [loading]="loading()" dataKey="id">
+              <ng-template #header>
+                <tr class="column-headings">
+                  <th>Tài khoản</th>
+                  <th>ID</th>
+                  <th>Vai trò</th>
+                  <th>Gói</th>
+                  <th>Hạn ngạch AI</th>
+                  <th>Lộ trình</th>
+                  <th>Trạng thái</th>
+                </tr>
+              </ng-template>
+              <ng-template #body let-u>
+                <tr class="user-row" [attr.data-testid]="'admin-user-row-' + u.id">
+                  <td>
+                    <button type="button" class="account-link" (click)="openDetail(u)" aria-haspopup="dialog">
+                      <strong>{{ u.full_name || u.email }}</strong>
+                      <span>{{ u.email }}</span>
+                    </button>
+                  </td>
+                  <td data-label="ID">
+                    <div class="inline-flex items-center gap-1.5">
+                      <code class="text-xs font-mono text-[var(--on-surface-variant)]" [title]="u.id" [attr.data-testid]="'admin-user-id-' + u.id">
+                        {{ shortId(u.id) }}
+                      </code>
+                      <button
+                        type="button"
+                        class="p-1 rounded-full hover:bg-[var(--surface-container-low)] text-[var(--on-surface-variant)] hover:text-[var(--on-surface)] transition-colors cursor-pointer"
+                        [attr.aria-label]="'Sao chép ID của ' + u.email"
+                        [attr.data-testid]="'admin-user-copy-id-' + u.id"
+                        (click)="copyUserId(u.id, $event)"
+                      >
+                        <lucide-icon name="copy" [size]="13" aria-hidden="true"></lucide-icon>
+                      </button>
+                    </div>
+                  </td>
+                  <td data-label="Vai trò">
+                    <p-tag
+                      [value]="u.role"
+                      [severity]="u.role === 'ADMIN' ? 'info' : 'secondary'"
+                      [attr.data-testid]="'admin-user-role-' + u.id"
+                    />
+                  </td>
+                  <td data-label="Gói" class="font-medium">{{ u.tier }}</td>
+                  <td data-label="Hạn ngạch AI" class="font-mono ff-tabular text-sm" [attr.data-testid]="'admin-user-quota-' + u.id">
+                    {{ u.quota ? u.quota.used_calls + ' / ' + u.quota.monthly_limit : '—' }}
+                  </td>
+                  <td data-label="Lộ trình" class="font-mono ff-tabular text-sm" [attr.data-testid]="'admin-user-roadmaps-cell-' + u.id">
+                    {{ u.active_roadmaps }}
+                  </td>
+                  <td data-label="Trạng thái">
+                    <p-tag [value]="u.is_locked ? 'Đã khóa' : 'Hoạt động'" [severity]="u.is_locked ? 'danger' : 'success'" />
+                  </td>
+                </tr>
+              </ng-template>
+              <ng-template #emptymessage>
+                <tr>
+                  <td colspan="7" class="text-center py-8 text-sm text-[var(--on-surface-variant)]">
+                    Không có người dùng phù hợp.
+                  </td>
+                </tr>
+              </ng-template>
+            </p-table>
+          </div>
+
+          <nav class="admin-table-footer" aria-label="Phân trang người dùng">
+            <span class="font-mono ff-tabular" data-testid="admin-users-range">{{ rangeLabel() }}</span>
+            <span class="flex items-center gap-2">
+              <p-button
+                size="small"
+                [rounded]="true"
+                [outlined]="true"
+                label="Trước"
+                [disabled]="page() === 0 || loading()"
+                (onClick)="goTo(page() - 1)"
+                data-testid="admin-users-prev"
+              />
+              <p-button
+                size="small"
+                [rounded]="true"
+                [outlined]="true"
+                label="Sau"
+                [disabled]="(page() + 1) * pageSize >= total() || loading()"
+                (onClick)="goTo(page() + 1)"
+                data-testid="admin-users-next"
+              />
+            </span>
+          </nav>
+        </div>
       </div>
 
-      @if (error()) {
-        <p class="text-sm text-[var(--destructive)]" role="alert" data-testid="admin-users-error">
-          {{ error() }}
-        </p>
-      }
+      <p-drawer
+        ariaCloseLabel="Đóng chi tiết tài khoản"
+        position="right"
+        header="Chi tiết tài khoản"
+        [visible]="detail() !== null"
+        (visibleChange)="!$event && closeDetail()"
+        [style]="{width: 'min(28rem, 100vw)'}"
+      >
+        @if (detail(); as u) {
+          <div class="p-4 rounded-2xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] space-y-1">
+            <div class="flex items-start justify-between gap-2">
+              <h2 class="text-lg font-semibold text-[var(--on-surface)] tracking-tight">{{ u.full_name || u.email }}</h2>
+              <p-tag [value]="u.is_locked ? 'Đã khóa' : 'Hoạt động'" [severity]="u.is_locked ? 'danger' : 'success'" />
+            </div>
+            <p class="text-sm text-[var(--on-surface-variant)] break-all">{{ u.email }}</p>
+            @if (detailLoading()) {
+              <p class="text-xs text-[var(--on-surface-variant)] pt-1" role="status" data-testid="admin-user-detail-loading">
+                Đang đồng bộ thông tin mới nhất…
+              </p>
+            }
+            @if (detailError(); as derr) {
+              <p class="text-xs text-[var(--error)] pt-1" role="alert" data-testid="admin-user-detail-error">
+                {{ derr }}
+              </p>
+            }
+          </div>
 
-      <p-table [value]="users()" [loading]="loading()" dataKey="id">
-        <ng-template #header>
-          <tr>
-            <th>Email</th>
-            <th>Gói</th>
-            <th>Hạn ngạch</th>
-            <th>Roadmap ACTIVE</th>
-            <th>Trạng thái</th>
-            <th>Tham gia</th>
-            <th></th>
-          </tr>
-        </ng-template>
-        <ng-template #body let-u>
-          <tr [attr.data-testid]="'admin-user-row-' + u.id">
-            <td>
-              {{ u.email }}<br /><small class="text-[var(--muted-foreground)]">{{ u.full_name }}</small>
-            </td>
-            <td><p-tag [value]="u.tier" [severity]="u.tier === 'PREMIUM' ? 'success' : 'secondary'" /></td>
-            <td>
-              @if (u.quota) {
-                {{ u.quota.used_calls }} / {{ u.quota.monthly_limit }}
-              } @else {
-                —
-              }
-            </td>
-            <td [attr.data-testid]="'admin-user-roadmaps-' + u.id">{{ u.active_roadmaps }}</td>
-            <td>
-              <p-tag
-                [value]="u.is_locked ? 'Đã khóa' : 'Hoạt động'"
-                [severity]="u.is_locked ? 'danger' : 'success'"
-              />
-            </td>
-            <td>{{ u.created_at | date: 'dd/MM/yyyy' }}</td>
-            <td class="whitespace-nowrap">
-              @if (u.role !== 'ADMIN') {
-                <p-button size="small" [text]="true" [label]="u.is_locked ? 'Mở khóa' : 'Khóa'" (onClick)="open(u, 'LOCK')" [attr.data-testid]="'admin-user-lock-' + u.id" />
-                <p-button size="small" [text]="true" label="Đổi gói" (onClick)="open(u, 'TIER')" />
-                <p-button size="small" [text]="true" label="Hạn ngạch" (onClick)="open(u, 'QUOTA')" />
-              }
-            </td>
-          </tr>
-        </ng-template>
-        <ng-template #emptymessage>
-          <tr><td colspan="7">Không có người dùng phù hợp.</td></tr>
-        </ng-template>
-      </p-table>
+          <dl class="detail-list">
+            <dt>User ID</dt>
+            <dd class="flex items-center gap-1.5 justify-end">
+              <code class="text-xs font-mono break-all text-[var(--on-surface)]" data-testid="admin-user-detail-id">{{ u.id }}</code>
+              <button
+                type="button"
+                class="p-1 rounded-full hover:bg-[var(--surface-container-low)] text-[var(--on-surface-variant)] hover:text-[var(--on-surface)] transition-colors cursor-pointer shrink-0"
+                aria-label="Sao chép User ID"
+                data-testid="admin-user-detail-copy-id"
+                (click)="copyUserId(u.id, $event)"
+              >
+                <lucide-icon name="copy" [size]="13" aria-hidden="true"></lucide-icon>
+              </button>
+            </dd>
+            <dt>Vai trò</dt><dd class="font-medium text-right" data-testid="admin-user-detail-role">{{ u.role }}</dd>
+            <dt>Gói tài khoản</dt><dd class="font-medium text-right">{{ u.tier }}</dd>
+            <dt>Trạng thái</dt><dd class="font-medium text-right">{{ u.is_locked ? 'Đã khóa' : 'Hoạt động' }}</dd>
+            <dt>Hạn ngạch đã dùng</dt><dd class="font-mono ff-tabular text-right" data-testid="admin-user-detail-quota">{{ u.quota ? u.quota.used_calls + ' / ' + u.quota.monthly_limit : '—' }}</dd>
+            <dt>Lộ trình đang học</dt><dd class="font-mono ff-tabular text-right" [attr.data-testid]="'admin-user-roadmaps-' + u.id">{{ u.active_roadmaps }}</dd>
+            <dt>Ngày tham gia</dt><dd class="font-mono ff-tabular text-right">{{ u.created_at | date: 'dd/MM/yyyy' }}</dd>
+          </dl>
 
-      <nav class="flex items-center justify-between text-sm" aria-label="Phân trang người dùng">
-        <span data-testid="admin-users-range">{{ rangeLabel() }}</span>
-        <span class="flex gap-2">
-          <p-button
-            size="small"
-            [outlined]="true"
-            label="Trước"
-            [disabled]="page() === 0 || loading()"
-            (onClick)="goTo(page() - 1)"
-            data-testid="admin-users-prev"
-          />
-          <p-button
-            size="small"
-            [outlined]="true"
-            label="Sau"
-            [disabled]="(page() + 1) * pageSize >= total() || loading()"
-            (onClick)="goTo(page() + 1)"
-            data-testid="admin-users-next"
-          />
-        </span>
-      </nav>
+          @if (u.role !== 'ADMIN') {
+            <div class="flex flex-wrap gap-2 pt-1">
+              <p-button label="Đổi gói" size="small" [rounded]="true" (onClick)="open(u, 'TIER')" />
+              <p-button label="Hạn ngạch" size="small" [rounded]="true" [outlined]="true" (onClick)="open(u, 'QUOTA')" />
+              <p-button [label]="u.is_locked ? 'Mở khóa' : 'Khóa'" size="small" [rounded]="true" [text]="true" (onClick)="open(u, 'LOCK')" />
+            </div>
+          }
+        }
+      </p-drawer>
 
       <p-dialog
         [visible]="selected() !== null"
         (visibleChange)="!$event && close()"
         [modal]="true"
+        [closable]="!saving()" [closeOnEscape]="!saving()"
         [header]="dialogTitle()"
-        [style]="{ width: '28rem' }"
+        [style]="{ width: '28rem', maxWidth: '94vw' }"
       >
         @if (selected(); as u) {
-          <div class="space-y-3">
-            <p class="text-sm">{{ u.email }}</p>
+          <div class="space-y-4">
+            <div class="px-3.5 py-2.5 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)]">
+              <p class="text-sm font-medium text-[var(--on-surface)] break-all">{{ u.email }}</p>
+            </div>
             @if (action() === 'TIER') {
-              <p-select
-                [options]="tierChoices"
-                optionLabel="label"
-                optionValue="value"
-                [ngModel]="newTier()"
-                (ngModelChange)="newTier.set($event)"
-                data-testid="admin-users-new-tier"
-              />
-              @if (newTier() === 'PREMIUM') {
-                <p-inputnumber [ngModel]="durationDays()" (ngModelChange)="durationDays.set($event)" [min]="1" [max]="366" suffix=" ngày" />
-              }
+              <div class="space-y-3">
+                <p-select
+                  [options]="tierChoices"
+                  optionLabel="label"
+                  optionValue="value"
+                  styleClass="w-full"
+                  [ngModel]="newTier()"
+                  (ngModelChange)="newTier.set($event)"
+                  data-testid="admin-users-new-tier"
+                />
+                @if (newTier() === 'PREMIUM') {
+                  <p-inputnumber
+                    styleClass="w-full"
+                    [ngModel]="durationDays()"
+                    (ngModelChange)="durationDays.set($event)"
+                    [min]="1"
+                    [max]="366"
+                    suffix=" ngày"
+                  />
+                }
+              </div>
             }
             @if (action() === 'QUOTA') {
-              <p-inputnumber [ngModel]="monthlyLimit()" (ngModelChange)="monthlyLimit.set($event)" [min]="1" [max]="1000" suffix=" lượt/tháng" data-testid="admin-users-quota-limit" />
-              <label class="flex items-center gap-2 text-sm">
-                <input type="checkbox" [ngModel]="resetUsed()" (ngModelChange)="resetUsed.set($event)" />
-                Đặt lại số lượt đã dùng
-              </label>
+              <div class="space-y-3">
+                <p-inputnumber
+                  styleClass="w-full"
+                  [ngModel]="monthlyLimit()"
+                  (ngModelChange)="monthlyLimit.set($event)"
+                  [min]="1"
+                  [max]="1000"
+                  suffix=" lượt/tháng"
+                  data-testid="admin-users-quota-limit"
+                />
+                <label class="flex items-center gap-2 text-sm text-[var(--on-surface)] cursor-pointer">
+                  <input type="checkbox" [ngModel]="resetUsed()" (ngModelChange)="resetUsed.set($event)" />
+                  Đặt lại số lượt đã dùng
+                </label>
+              </div>
             }
             <input
               pInputText
@@ -193,13 +332,26 @@ type UserAction = 'LOCK' | 'TIER' | 'QUOTA';
               data-testid="admin-users-reason"
             />
             @if (dialogError()) {
-              <p class="text-sm text-[var(--destructive)]" role="alert">{{ dialogError() }}</p>
+              <p
+                class="p-3 rounded-xl border border-[var(--error)] bg-[var(--error-soft)] text-sm text-[var(--on-surface)]"
+                role="alert"
+              >
+                {{ dialogError() }}
+              </p>
             }
           </div>
         }
         <ng-template #footer>
-          <p-button label="Hủy" [text]="true" (onClick)="close()" />
-          <p-button label="Xác nhận" [disabled]="reason().trim().length < 3 || saving()" [loading]="saving()" (onClick)="submit()" data-testid="admin-users-confirm" />
+          <p-button label="Hủy" size="small" [rounded]="true" [disabled]="saving()" [text]="true" (onClick)="close()" />
+          <p-button
+            label="Xác nhận"
+            size="small"
+            [rounded]="true"
+            [disabled]="reason().trim().length < 3 || saving()"
+            [loading]="saving()"
+            (onClick)="submit()"
+            data-testid="admin-users-confirm"
+          />
         </ng-template>
       </p-dialog>
     </section>
@@ -241,6 +393,9 @@ export class AdminUsersPanelComponent implements OnInit {
     return `${from}–${to} / ${total}`;
   });
 
+  readonly detail = signal<AdminUserDTO | null>(null);
+  readonly detailLoading = signal(false);
+  readonly detailError = signal<string | null>(null);
   readonly selected = signal<AdminUserDTO | null>(null);
   readonly action = signal<UserAction>('LOCK');
   readonly reason = signal('');
@@ -251,8 +406,54 @@ export class AdminUsersPanelComponent implements OnInit {
   readonly saving = signal(false);
   readonly dialogError = signal<string | null>(null);
 
+  private listRequest?: Subscription;
+  private detailRequest?: Subscription;
+
   ngOnInit(): void {
     this.load();
+  }
+
+  shortId(id: string): string {
+    return id.length > 8 ? `${id.slice(0, 8)}…` : id;
+  }
+
+  copyUserId(id: string, event?: Event): void {
+    event?.stopPropagation();
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      void navigator.clipboard.writeText(id).then(() => {
+        this.toast.success('Đã sao chép User ID.');
+      });
+    }
+  }
+
+  openDetail(user: AdminUserDTO): void {
+    this.detailRequest?.unsubscribe();
+    this.detail.set(user);
+    this.detailLoading.set(true);
+    this.detailError.set(null);
+    this.detailRequest = this.service
+      .getUserDetail(user.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (fresh) => {
+          if (this.detail()?.id === fresh.id) {
+            this.detail.set(fresh);
+          }
+          this.users.update((rows) => rows.map((r) => (r.id === fresh.id ? fresh : r)));
+          this.detailLoading.set(false);
+        },
+        error: () => {
+          this.detailLoading.set(false);
+          this.detailError.set('Không đồng bộ được dữ liệu mới nhất; đang hiển thị bản lưu gần nhất.');
+        },
+      });
+  }
+
+  closeDetail(): void {
+    this.detailRequest?.unsubscribe();
+    this.detail.set(null);
+    this.detailLoading.set(false);
+    this.detailError.set(null);
   }
 
   search$(): void {
@@ -266,10 +467,11 @@ export class AdminUsersPanelComponent implements OnInit {
   }
 
   load(): void {
+    this.listRequest?.unsubscribe();
     this.loading.set(true);
     this.error.set(null);
     const lock = this.lockFilter();
-    this.service
+    this.listRequest = this.service
       .listUsers({
         search: this.search(),
         tier: this.tier(),
@@ -312,7 +514,7 @@ export class AdminUsersPanelComponent implements OnInit {
 
   submit(): void {
     const user = this.selected();
-    if (!user || this.reason().trim().length < 3) {
+    if (!user || this.saving() || this.reason().trim().length < 3) {
       return;
     }
     const reason = this.reason().trim();
@@ -339,9 +541,11 @@ export class AdminUsersPanelComponent implements OnInit {
     this.dialogError.set(null);
     request$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (updated) => {
+        if (this.detail()?.id === updated.id) this.detail.set(updated);
         this.users.update((rows) => rows.map((r) => (r.id === updated.id ? updated : r)));
         this.saving.set(false);
         this.close();
+        if (this.tier() !== 'ALL' || this.lockFilter() !== 'ALL') this.load();
         this.toast.success('Đã cập nhật người dùng.');
       },
       error: (err: HttpErrorResponse) => {

@@ -24,6 +24,7 @@
     "@angular/router": "^21.2.0",
     "@primeng/themes": "^21.0.4",
     "@primeuix/themes": "^2.0.0",
+    "chart.js": "^4.6.3",
     "clsx": "^2.1.1",
     "lucide-angular": "^0.511.0",
     "primeicons": "^8.0.2",

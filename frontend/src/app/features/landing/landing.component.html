@@ -1,5 +1,8 @@
 <!-- FLOATING CAPSULE NAVBAR -->
-<app-floating-navbar [isAuthenticated]="authService.isAuthenticated()" />
+<app-floating-navbar
+  [isAuthenticated]="authService.isAuthenticated()"
+  [dashboardUrl]="authService.defaultHomeRoute()"
+/>
 
 <!-- MAIN CANVAS -->
 <main class="flex-grow pt-24 sm:pt-28">
@@ -48,10 +51,10 @@
     >
       @if (authService.isAuthenticated()) {
         <a
-          routerLink="/dashboard"
+          [routerLink]="authService.defaultHomeRoute()"
           class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-primary text-white hover:bg-primary-container px-7 py-3 rounded-full text-sm font-semibold font-sans transition-all duration-200 shadow-[0_2px_10px_rgba(0,0,0,0.08)] hover:scale-[1.02] active:scale-[0.98] hover:shadow-[0_4px_24px_rgba(36,107,74,0.3)] cursor-pointer"
         >
-          <span>Vào Dashboard của bạn</span>
+          <span>{{ authService.isAdmin() ? 'Vào Admin Portal' : 'Vào Dashboard của bạn' }}</span>
           <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
         </a>
       } @else {
@@ -443,10 +446,10 @@
       <div class="flex flex-col sm:flex-row items-center justify-center gap-3.5">
         @if (authService.isAuthenticated()) {
           <a
-            routerLink="/dashboard"
+            [routerLink]="authService.defaultHomeRoute()"
             class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-primary text-white hover:bg-primary-container px-8 py-3.5 rounded-full text-sm font-semibold font-sans transition-all duration-200 shadow-sm hover:scale-[1.02] active:scale-[0.98] hover:shadow-[0_4px_24px_rgba(36,107,74,0.3)] cursor-pointer"
           >
-            <span>Tiếp tục lộ trình của bạn</span>
+            <span>{{ authService.isAdmin() ? 'Vào Admin Portal' : 'Tiếp tục lộ trình của bạn' }}</span>
             <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
           </a>
         } @else {

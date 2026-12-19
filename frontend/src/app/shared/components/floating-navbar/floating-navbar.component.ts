@@ -3,6 +3,7 @@ import {
   Component,
   HostListener,
   PLATFORM_ID,
+  computed,
   inject,
   input,
   signal,
@@ -38,6 +39,9 @@ export class FloatingNavbarComponent {
   ]);
   readonly isAuthenticated = input<boolean>(false);
   readonly dashboardUrl = input<string>('/dashboard');
+  readonly dashboardLabel = computed(() =>
+    this.dashboardUrl() === '/admin' ? 'Vào Admin Portal' : 'Vào Dashboard'
+  );
   readonly loginUrl = input<string>('/sign-in');
   readonly registerUrl = input<string>('/sign-up');
 

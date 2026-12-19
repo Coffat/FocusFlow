@@ -45,10 +45,48 @@ class AdminDashboardPaymentsDTO(BaseModel):
     revenue_month_vnd: int
 
 
+class AdminServiceCheckDTO(BaseModel):
+    status: Literal["ok", "error"]
+    latency_ms: float | None = None
+
+
+class AdminOutboxHealthDTO(BaseModel):
+    pending_count: int
+    failed_count: int
+    oldest_pending_age_seconds: int | None = None
+
+
 class AdminDashboardHealthDTO(BaseModel):
-    """Process-level uptime since API start (not a platform SLA figure)."""
+    """Live dependency health & process-level uptime since API start."""
 
     process_uptime_seconds: int
+    database: AdminServiceCheckDTO
+    redis: AdminServiceCheckDTO
+    outbox: AdminOutboxHealthDTO
+
+
+class AdminDailyAIUsageDTO(BaseModel):
+    date: str
+    total_calls: int
+    error_calls: int
+    estimated_cost_usd: float
+
+
+class AdminDailyRevenueDTO(BaseModel):
+    date: str
+    paid_count: int
+    revenue_vnd: int
+
+
+class AdminDailyUsersDTO(BaseModel):
+    date: str
+    new_users: int
+
+
+class AdminDashboardSeriesDTO(BaseModel):
+    ai_daily: list[AdminDailyAIUsageDTO]
+    revenue_daily: list[AdminDailyRevenueDTO]
+    users_daily: list[AdminDailyUsersDTO]
 
 
 class AdminOperationsDashboardDTO(BaseModel):
@@ -57,3 +95,4 @@ class AdminOperationsDashboardDTO(BaseModel):
     ai_usage: AdminDashboardAIUsageDTO
     payments: AdminDashboardPaymentsDTO
     health: AdminDashboardHealthDTO
+    series: AdminDashboardSeriesDTO

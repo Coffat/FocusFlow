@@ -297,3 +297,108 @@ async def test_save_unknown_model_without_prices_and_optional_override(
         stored = repository.append.await_args.args[0]
         assert stored.config.input_price_per_million == Decimal("2")
         assert stored.config.cached_input_price_per_million == Decimal("0.1")
+
+
+@pytest.mark.asyncio
+async def test_get_config_exposes_supported_providers_and_updated_by_and_rollback(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from src.account.presentation.deps import get_rollback_ai_config_use_case
+    from src.shared_kernel.application.ai_provider_config import (
+        AIConfigNotFoundError,
+        RollbackAIProviderConfig,
+    )
+
+    v1 = entry(version=1)
+    v2 = StoredAIProviderConfig(
+        id=uuid7(),
+        config=replace(v1.config, model="gemini-new-model", api_key="FIXTURE_KEY_V2"),
+        version=2,
+        updated_by_user_id=uuid7(),
+        created_at=v1.created_at,
+    )
+    app, repository = make_app()
+    repository.active = AsyncMock(return_value=v2)
+    repository.history = AsyncMock(return_value=[v2, v1])
+    repository.get_by_version = AsyncMock(side_effect=lambda v: {1: v1, 2: v2}.get(v))
+    repository.lock_updates = AsyncMock()
+    repository.append = AsyncMock()
+
+    uow = MagicMock()
+    uow.__aenter__ = AsyncMock(return_value=uow)
+    uow.__aexit__ = AsyncMock(return_value=False)
+    uow.commit = AsyncMock()
+    rollback_uc = RollbackAIProviderConfig(repository, uow)
+    app.dependency_overrides[get_rollback_ai_config_use_case] = lambda: rollback_uc
+
+    audit_events: list[tuple[str, dict[str, object]]] = []
+    monkeypatch.setattr(
+        routes,
+        "emit_audit_event",
+        lambda event_type, **kw: audit_events.append((event_type, kw)),
+    )
+    monkeypatch.setattr(
+        routes, "get_settings", lambda: Settings(llm_provider="gemini", environment="development")
+    )
+    monkeypatch.setattr(routes, "redis_version", AsyncMock(return_value=3))
+    monkeypatch.setattr(routes, "validate_public_endpoint", AsyncMock())
+
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        get_resp = await client.get("/api/v1/admin/ai-provider-config")
+        assert get_resp.status_code == 200
+        get_data = get_resp.json()
+        assert get_data["updated_by_user_id"] == str(v2.updated_by_user_id)
+        provider_ids = [p["id"] for p in get_data["supported_providers"]]
+        assert provider_ids == ["gemini", "openai", "anthropic"]
+        assert all(p["suggested_models"] for p in get_data["supported_providers"])
+
+        # Optimistic concurrency conflict -> 409
+        conflict_resp = await client.post(
+            "/api/v1/admin/ai-provider-config/rollback",
+            json={"target_version": 1, "expected_version": 1, "reason": "stale"},
+        )
+        assert conflict_resp.status_code == 409
+
+        # Missing target version -> 404
+        missing_resp = await client.post(
+            "/api/v1/admin/ai-provider-config/rollback",
+            json={"target_version": 99, "expected_version": 2, "reason": "missing"},
+        )
+        assert missing_resp.status_code == 404
+
+        # Valid rollback appends v3 copying v1 settings & key
+        ok_resp = await client.post(
+            "/api/v1/admin/ai-provider-config/rollback",
+            json={"target_version": 1, "expected_version": 2, "reason": "revert regression"},
+        )
+        assert ok_resp.status_code == 200
+        ok_data = ok_resp.json()
+        assert ok_data["version"] == 3
+        assert ok_data["model"] == v1.config.model
+        assert ok_data["api_key_last4"] == "ABCD"
+        assert "FIXTURE_KEY" not in ok_resp.text
+        saved_entry = repository.append.await_args.args[0]
+        assert saved_entry.config.api_key == v1.config.api_key
+        assert any(ev[0] == "admin.ai_config.rolled_back" for ev in audit_events)
+
+    # Also assert non-ADMIN is rejected at use-case layer
+    with pytest.raises(PermissionError):
+        await rollback_uc.execute(
+            acting_role="LEARNER",
+            actor_id=uuid7(),
+            config_id=uuid7(),
+            target_version=1,
+            expected_version=2,
+            environment="development",
+            now=v1.created_at,
+        )
+    with pytest.raises(AIConfigNotFoundError):
+        await rollback_uc.execute(
+            acting_role="ADMIN",
+            actor_id=uuid7(),
+            config_id=uuid7(),
+            target_version=77,
+            expected_version=2,
+            environment="development",
+            now=v1.created_at,
+        )

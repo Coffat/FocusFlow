@@ -26,7 +26,6 @@ describe('BillingCheckoutStore', () => {
   const payosConfig: BillingConfigResponseDTO = {
     release_mode: 'PAID_ENABLED',
     checkout_enabled: true,
-    mock_confirm_enabled: false,
     provider: 'PAYOS',
     status_message: 'Cổng thanh toán PayOS sẵn sàng',
     available_methods: [
@@ -36,7 +35,6 @@ describe('BillingCheckoutStore', () => {
         enabled: true,
         display_name: 'VietQR (PayOS)',
         description: 'Chuyển khoản ngân hàng 24/7',
-        is_mock: false,
         disabled_reason: null,
       },
     ],
@@ -87,7 +85,6 @@ describe('BillingCheckoutStore', () => {
         deeplink: null,
       },
       expires_at: new Date(Date.now() + expiresInSec * 1000).toISOString(),
-      is_mock_provider: false,
       reused_pending: false,
     };
   }

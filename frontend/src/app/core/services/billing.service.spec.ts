@@ -29,7 +29,6 @@ describe('BillingService (PayOS VietQR Billing)', () => {
     const mockConfig: BillingConfigResponseDTO = {
       release_mode: 'PAID_ENABLED',
       checkout_enabled: true,
-      mock_confirm_enabled: false,
       provider: 'PAYOS',
       status_message: 'Cổng thanh toán đang hoạt động.',
       available_methods: [
@@ -39,7 +38,6 @@ describe('BillingService (PayOS VietQR Billing)', () => {
           enabled: true,
           display_name: 'VietQR',
           description: 'Chuyển khoản ngân hàng 24/7',
-          is_mock: false,
           disabled_reason: null,
         },
       ],
@@ -90,7 +88,6 @@ describe('BillingService (PayOS VietQR Billing)', () => {
         deeplink: null,
       },
       expires_at: '2026-11-27T16:00:00Z',
-      is_mock_provider: false,
       reused_pending: false,
     };
 

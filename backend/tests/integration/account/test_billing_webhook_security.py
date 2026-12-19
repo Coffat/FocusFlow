@@ -522,7 +522,7 @@ async def test_mock_provider_unconfigured_and_endpoint_removed(
                 config_data = config_resp.json()
                 assert config_data["release_mode"] == "PAID_ENABLED"
                 assert config_data["checkout_enabled"] is False
-                assert config_data["mock_confirm_enabled"] is False
+                assert "mock_confirm_enabled" not in config_data
                 assert config_data["provider"] == "none"
 
                 checkout_resp = await client.post(
@@ -590,7 +590,7 @@ async def test_paid_enabled_with_unimplemented_live_providers_fails_closed(
                 config_data = config_resp.json()
                 assert config_data["release_mode"] == "PAID_ENABLED"
                 assert config_data["checkout_enabled"] is False
-                assert config_data["mock_confirm_enabled"] is False
+                assert "mock_confirm_enabled" not in config_data
                 assert config_data["provider"] == "none"
 
                 checkout_resp = await client.post(
