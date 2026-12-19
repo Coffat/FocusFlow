@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { Drawer } from 'primeng/drawer';
+import { Dialog } from 'primeng/dialog';
 import {
   AlertTriangle,
   Archive,
@@ -49,10 +49,10 @@ function toLocalIsoDateTime(dateStr: string, timeStr: string): string | null {
 }
 
 @Component({
-  selector: 'ff-schedule-block-drawer',
+  selector: 'ff-schedule-block-dialog',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Drawer, FormsModule, RouterLink, LucideAngularModule, TaskResourceListComponent],
+  imports: [Dialog, FormsModule, RouterLink, LucideAngularModule, TaskResourceListComponent],
   providers: [
     {
       provide: LUCIDE_ICONS,
@@ -74,16 +74,22 @@ function toLocalIsoDateTime(dateStr: string, timeStr: string): string | null {
     },
   ],
   template: `
-    <p-drawer
+    <p-dialog
       [visible]="visible()"
       (visibleChange)="visibleChange.emit($event)"
-      position="right"
       [modal]="true"
-      [dismissible]="true"
+      [dismissableMask]="true"
       [closeOnEscape]="true"
-      [style]="{ width: 'min(100vw, 440px)', background: 'var(--surface-container-lowest)', color: 'var(--on-surface)' }"
-      styleClass="border-l border-[var(--outline-variant)]"
-      data-testid="schedule-block-drawer"
+      [draggable]="false"
+      [resizable]="false"
+      [style]="{
+        width: 'min(94vw, 620px)',
+        maxHeight: '88vh',
+        background: 'var(--surface-container-lowest)',
+        color: 'var(--on-surface)'
+      }"
+      [contentStyle]="{ overflowY: 'auto' }"
+      data-testid="schedule-block-dialog"
     >
       <ng-template #header>
         @if (block(); as b) {
@@ -104,7 +110,7 @@ function toLocalIsoDateTime(dateStr: string, timeStr: string): string | null {
       </ng-template>
 
       @if (block(); as b) {
-        <div class="divide-y divide-[var(--hairline)] pb-4">
+        <div class="divide-y divide-[var(--hairline)] pt-1 pb-2">
           <!-- Meta Summary Strip (flat hairline section) -->
           <div class="pb-4 space-y-2">
             <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -202,7 +208,7 @@ function toLocalIsoDateTime(dateStr: string, timeStr: string): string | null {
                 [routerLink]="['/workspace']"
                 [queryParams]="{ taskId: b.task_id }"
                 class="btn-pill-action primary flex-1 no-underline"
-                data-testid="drawer-start-study-btn"
+                data-testid="block-start-study-btn"
               >
                 <lucide-icon name="play" [size]="14" aria-hidden="true"></lucide-icon>
                 <span>Vào học</span>
@@ -213,7 +219,7 @@ function toLocalIsoDateTime(dateStr: string, timeStr: string): string | null {
                 class="btn-pill-action outline flex-1"
                 [disabled]="submitting()"
                 (click)="startMvs.emit(b)"
-                data-testid="drawer-start-mvs-btn"
+                data-testid="block-start-mvs-btn"
               >
                 <lucide-icon name="zap" [size]="14" class="text-[var(--intelligence)]" aria-hidden="true"></lucide-icon>
                 <span>Phiên học ngắn 15 phút</span>
@@ -258,7 +264,7 @@ function toLocalIsoDateTime(dateStr: string, timeStr: string): string | null {
 
           <!-- Task Learning Resources -->
           @if (hasTaskResources()) {
-            <section data-testid="drawer-task-resources" class="py-4 space-y-2">
+            <section data-testid="block-task-resources" class="py-4 space-y-2">
               <ff-task-resource-list
                 [resources]="b.task?.learning_resources"
                 mode="list"
@@ -267,7 +273,7 @@ function toLocalIsoDateTime(dateStr: string, timeStr: string): string | null {
             </section>
           }
 
-          <!-- Reschedule & Backlog Section -->
+          <!-- Reschedule Form Section -->
           @if (canMutate()) {
             <section class="pt-4 space-y-3.5">
               <div class="flex items-center justify-between">
@@ -280,7 +286,7 @@ function toLocalIsoDateTime(dateStr: string, timeStr: string): string | null {
               @if (error(); as err) {
                 <div
                   role="alert"
-                  data-testid="block-drawer-error"
+                  data-testid="block-dialog-error"
                   class="p-3 rounded-lg border border-[var(--error)]/40 bg-[var(--error-soft)] text-xs text-[var(--error)] space-y-1"
                 >
                   <div>{{ err.message }}</div>
@@ -295,38 +301,39 @@ function toLocalIsoDateTime(dateStr: string, timeStr: string): string | null {
               }
 
               <div class="space-y-3">
-                <div class="space-y-1">
-                  <label for="drawer-resched-date" class="block text-xs font-medium text-[var(--on-surface)]">
-                    Ngày mới
-                  </label>
-                  <input
-                    id="drawer-resched-date"
-                    type="date"
-                    [ngModel]="rescheduleDate()"
-                    (ngModelChange)="rescheduleDate.set($event)"
-                    class="w-full h-9 rounded-lg border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] text-[var(--on-surface)] px-3 text-xs ff-tabular focus:outline-none focus:border-[var(--primary)]"
-                  />
-                </div>
-
-                <div class="grid grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div class="space-y-1">
-                    <label for="drawer-resched-start" class="block text-xs font-medium text-[var(--on-surface)]">
+                    <label for="block-resched-date" class="block text-xs font-medium text-[var(--on-surface)]">
+                      Ngày mới
+                    </label>
+                    <input
+                      id="block-resched-date"
+                      type="date"
+                      [ngModel]="rescheduleDate()"
+                      (ngModelChange)="rescheduleDate.set($event)"
+                      class="w-full h-9 rounded-lg border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] text-[var(--on-surface)] px-3 text-xs ff-tabular focus:outline-none focus:border-[var(--primary)]"
+                    />
+                  </div>
+
+                  <div class="space-y-1">
+                    <label for="block-resched-start" class="block text-xs font-medium text-[var(--on-surface)]">
                       Giờ bắt đầu
                     </label>
                     <input
-                      id="drawer-resched-start"
+                      id="block-resched-start"
                       type="time"
                       [ngModel]="rescheduleStart()"
                       (ngModelChange)="rescheduleStart.set($event)"
                       class="w-full h-9 rounded-lg border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] text-[var(--on-surface)] px-3 text-xs ff-tabular focus:outline-none focus:border-[var(--primary)]"
                     />
                   </div>
+
                   <div class="space-y-1">
-                    <label for="drawer-resched-end" class="block text-xs font-medium text-[var(--on-surface)]">
+                    <label for="block-resched-end" class="block text-xs font-medium text-[var(--on-surface)]">
                       Giờ kết thúc
                     </label>
                     <input
-                      id="drawer-resched-end"
+                      id="block-resched-end"
                       type="time"
                       [ngModel]="rescheduleEnd()"
                       (ngModelChange)="rescheduleEnd.set($event)"
@@ -336,11 +343,11 @@ function toLocalIsoDateTime(dateStr: string, timeStr: string): string | null {
                 </div>
 
                 <div class="space-y-1">
-                  <label for="drawer-resched-reason" class="block text-xs font-medium text-[var(--on-surface)]">
+                  <label for="block-resched-reason" class="block text-xs font-medium text-[var(--on-surface)]">
                     Lý do (tùy chọn)
                   </label>
                   <input
-                    id="drawer-resched-reason"
+                    id="block-resched-reason"
                     type="text"
                     [ngModel]="rescheduleReason()"
                     (ngModelChange)="rescheduleReason.set($event)"
@@ -381,37 +388,41 @@ function toLocalIsoDateTime(dateStr: string, timeStr: string): string | null {
                   </label>
                 }
               </div>
-
-              <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
-                <button
-                  type="button"
-                  class="btn-pill-action outline"
-                  [disabled]="submitting()"
-                  (click)="onMoveToBacklog()"
-                  data-testid="drawer-move-backlog-btn"
-                >
-                  <lucide-icon name="archive" [size]="13" aria-hidden="true"></lucide-icon>
-                  <span>Đưa về Hàng chờ</span>
-                </button>
-
-                <button
-                  type="button"
-                  class="btn-pill-action primary"
-                  [disabled]="!canSubmitReschedule()"
-                  (click)="onSubmitReschedule()"
-                  data-testid="drawer-confirm-reschedule-btn"
-                >
-                  <span>{{ submitting() ? 'Đang lưu...' : 'Xác nhận dời lịch' }}</span>
-                </button>
-              </div>
             </section>
           }
         </div>
       }
-    </p-drawer>
+
+      <ng-template #footer>
+        @if (canMutate()) {
+          <div class="w-full pt-3 border-t border-[var(--outline-variant)] flex flex-wrap items-center justify-between gap-2">
+            <button
+              type="button"
+              class="btn-pill-action outline"
+              [disabled]="submitting()"
+              (click)="onMoveToBacklog()"
+              data-testid="block-move-backlog-btn"
+            >
+              <lucide-icon name="archive" [size]="13" aria-hidden="true"></lucide-icon>
+              <span>Đưa về Hàng chờ</span>
+            </button>
+
+            <button
+              type="button"
+              class="btn-pill-action primary"
+              [disabled]="!canSubmitReschedule()"
+              (click)="onSubmitReschedule()"
+              data-testid="block-confirm-reschedule-btn"
+            >
+              <span>{{ submitting() ? 'Đang lưu...' : 'Xác nhận dời lịch' }}</span>
+            </button>
+          </div>
+        }
+      </ng-template>
+    </p-dialog>
   `,
 })
-export class ScheduleBlockDrawerComponent {
+export class ScheduleBlockDialogComponent {
   readonly visible = input<boolean>(false);
   readonly block = input<WeeklyScheduleItemResponse | null>(null);
   readonly submitting = input<boolean>(false);
