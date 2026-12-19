@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { Tooltip } from 'primeng/tooltip';
 import {
   Calendar,
   CheckCircle2,
@@ -25,7 +26,7 @@ import { normalizeTaskResources } from '../../../shared/components/task-resource
   selector: 'ff-task-queue-row',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, LucideAngularModule],
+  imports: [RouterLink, LucideAngularModule, Tooltip],
   providers: [
     {
       provide: LUCIDE_ICONS,
@@ -57,8 +58,16 @@ import { normalizeTaskResources } from '../../../shared/components/task-resource
       <button
         type="button"
         data-testid="task-row-select-btn"
-        [attr.aria-pressed]="selected()"
+        aria-haspopup="dialog"
+        [attr.aria-expanded]="selected()"
         [attr.aria-label]="'Xem chi tiết nhiệm vụ ' + task().title"
+        [pTooltip]="summary()"
+        [tooltipDisabled]="selected() || !summary()"
+        tooltipEvent="both"
+        tooltipPosition="bottom"
+        appendTo="body"
+        [showDelay]="350"
+        [autoHide]="false"
         (click)="selectTask.emit(task())"
         class="min-w-0 flex-1 flex items-start gap-3 text-left cursor-pointer rounded-md py-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
       >
@@ -315,6 +324,13 @@ export class TaskQueueRowComponent {
   });
 
   protected readonly scheduleText = computed(() => formatTaskSchedule(this.task()));
+
+  protected readonly summary = computed(() => {
+    const task = this.task();
+    const text = (task.description?.trim() || task.learning_outcomes?.find(outcome => outcome.trim())?.trim()
+      || task.completion_criteria?.trim() || '').replace(/\s+/g, ' ');
+    return text.length > 180 ? text.slice(0, 179).trimEnd() + '…' : text;
+  });
 
   protected readonly eyebrowPath = computed(() => {
     const rm = this.task().roadmap_title?.trim();
