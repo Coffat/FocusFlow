@@ -56,6 +56,18 @@ describe('SignInComponent', () => {
     }
   };
 
+  const mockAdminLoginResponse: LoginResponse = {
+    expiresIn: 3600,
+    user: {
+      id: 'adm-001',
+      email: 'admin@focusflow.vn',
+      fullName: 'FocusFlow Admin',
+      role: 'ADMIN',
+      tier: 'PREMIUM',
+      createdAt: '2026-11-01T00:00:00Z'
+    }
+  };
+
   beforeEach(async () => {
     credentialSubject = new Subject<string>();
     tokenSubject = new Subject<string>();
@@ -173,6 +185,20 @@ describe('SignInComponent', () => {
       expect(component.errorMessage()).toBe('');
     });
 
+    it('should navigate to /admin when an ADMIN signs in with email and password', () => {
+      mockAuthService.signIn.mockReturnValue(of(mockAdminLoginResponse));
+
+      component.signInForm.setValue({
+        email: 'admin@focusflow.vn',
+        password: 'AdminPassword123',
+        rememberMe: true
+      });
+
+      component.signIn();
+
+      expect(router.navigate).toHaveBeenCalledWith(['/admin']);
+    });
+
     it('should handle signIn error and display error message', () => {
       const errorResponse = new HttpErrorResponse({
         error: { detail: 'Invalid credentials' },
@@ -220,6 +246,14 @@ describe('SignInComponent', () => {
         'Chào mừng bạn trở lại FocusFlow.',
       );
       expect(router.navigate).toHaveBeenCalledWith(['/dashboard']);
+    });
+
+    it('should navigate to /admin when an ADMIN signs in via Google SSO', () => {
+      mockAuthService.signInWithGoogle.mockReturnValue(of(mockAdminLoginResponse));
+
+      credentialSubject.next('google-admin-id-token');
+
+      expect(router.navigate).toHaveBeenCalledWith(['/admin']);
     });
 
     it('should handle token$ event and invoke authService.signInWithGoogle', () => {
@@ -406,6 +440,48 @@ describe('SignInComponent', () => {
       credentialSubject.next('google-id-token-xyz');
 
       expect(navigateByUrlSpy).toHaveBeenCalledWith('/admin');
+    });
+
+    it.each([
+      ['/admin/ai-config', '/admin/ai-config'],
+      ['/schedule', '/admin'],
+      ['/dashboard?tab=overview', '/admin'],
+    ])('routes an admin with returnUrl %s to %s', async (returnUrl, expected) => {
+      TestBed.resetTestingModule();
+      await TestBed.configureTestingModule({
+        imports: [SignInComponent],
+        providers: [
+          provideRouter([]),
+          {
+            provide: ActivatedRoute,
+            useValue: {
+              snapshot: { queryParamMap: convertToParamMap({ returnUrl }) },
+            },
+          },
+          { provide: AuthService, useValue: mockAuthService },
+          { provide: AuthConfigService, useValue: mockAuthConfigService },
+          { provide: GoogleSsoService, useValue: mockGoogleSsoService },
+        ],
+      }).compileComponents();
+
+      const localFixture = TestBed.createComponent(SignInComponent);
+      const localComponent = localFixture.componentInstance;
+      const localRouter = TestBed.inject(Router);
+      const navigateByUrlSpy = vi.spyOn(localRouter, 'navigateByUrl').mockResolvedValue(true);
+      const navigateSpy = vi.spyOn(localRouter, 'navigate').mockResolvedValue(true);
+      localFixture.detectChanges();
+
+      mockAuthService.signIn.mockReturnValue(of(mockAdminLoginResponse));
+      localComponent.signInForm.setValue({
+        email: 'admin@focusflow.vn',
+        password: 'AdminPassword123',
+        rememberMe: true,
+      });
+
+      localComponent.signIn();
+
+      if (expected === returnUrl) expect(navigateByUrlSpy).toHaveBeenCalledWith(expected);
+      else expect(navigateSpy).toHaveBeenCalledWith([expected]);
     });
   });
 });

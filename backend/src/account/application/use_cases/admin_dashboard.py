@@ -2,17 +2,28 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 
 from src.account.application.dtos.admin_dashboard import (
+    AdminDailyAIUsageDTO,
+    AdminDailyRevenueDTO,
+    AdminDailyUsersDTO,
     AdminDashboardAIUsageDTO,
     AdminDashboardHealthDTO,
     AdminDashboardPaymentsDTO,
+    AdminDashboardSeriesDTO,
     AdminDashboardUsersDTO,
     AdminOperationsDashboardDTO,
+    AdminOutboxHealthDTO,
+    AdminServiceCheckDTO,
 )
 from src.account.application.ports.admin_dashboard_port import AdminDashboardRepositoryPort
 from src.account.domain.exceptions.admin_users import AdminUserForbiddenError
+
+
+def _utc_date_range(*, end_day: date, window_days: int) -> list[date]:
+    start_day = end_day - timedelta(days=window_days - 1)
+    return [start_day + timedelta(days=offset) for offset in range(window_days)]
 
 
 class AdminGetOperationsDashboardUseCase:
@@ -34,6 +45,11 @@ class AdminGetOperationsDashboardUseCase:
         if window_days < 1 or window_days > 365:
             raise ValueError("Khoảng thời gian thống kê phải nằm trong khoảng từ 1 đến 365 ngày.")
         current = now or datetime.now(UTC)
+        current_utc = (
+            current.astimezone(UTC) if current.tzinfo is not None else current.replace(tzinfo=UTC)
+        )
+        utc_days = _utc_date_range(end_day=current_utc.date(), window_days=window_days)
+        series_since = datetime.combine(utc_days[0], time.min, tzinfo=UTC)
 
         users = await self._repo.count_users_by_tier()
         ai = await self._repo.aggregate_ai_usage(since=current - timedelta(days=window_days))
@@ -41,6 +57,44 @@ class AdminGetOperationsDashboardUseCase:
             week_since=current - timedelta(days=7),
             month_since=current - timedelta(days=30),
         )
+        db_health = await self._repo.check_database_health()
+        redis_health = await self._repo.check_redis_health()
+        outbox_health = await self._repo.get_outbox_health(now=current_utc)
+
+        ai_daily_rows = await self._repo.aggregate_ai_usage_daily(since=series_since)
+        revenue_daily_rows = await self._repo.aggregate_revenue_daily(since=series_since)
+        users_daily_rows = await self._repo.aggregate_new_users_daily(since=series_since)
+
+        ai_by_day = {row.day: row for row in ai_daily_rows}
+        revenue_by_day = {row.day: row for row in revenue_daily_rows}
+        users_by_day = {row.day: row for row in users_daily_rows}
+
+        ai_daily = [
+            AdminDailyAIUsageDTO(
+                date=day.isoformat(),
+                total_calls=ai_by_day[day].total_calls if day in ai_by_day else 0,
+                error_calls=ai_by_day[day].error_calls if day in ai_by_day else 0,
+                estimated_cost_usd=(
+                    round(ai_by_day[day].estimated_cost_usd, 6) if day in ai_by_day else 0.0
+                ),
+            )
+            for day in utc_days
+        ]
+        revenue_daily = [
+            AdminDailyRevenueDTO(
+                date=day.isoformat(),
+                paid_count=revenue_by_day[day].paid_count if day in revenue_by_day else 0,
+                revenue_vnd=revenue_by_day[day].revenue_vnd if day in revenue_by_day else 0,
+            )
+            for day in utc_days
+        ]
+        users_daily = [
+            AdminDailyUsersDTO(
+                date=day.isoformat(),
+                new_users=users_by_day[day].new_users if day in users_by_day else 0,
+            )
+            for day in utc_days
+        ]
 
         # Rate-limited calls are quota policy, not a platform fault: exclude from error count.
         error_calls = ai.failed_calls + ai.timeout_calls
@@ -86,5 +140,25 @@ class AdminGetOperationsDashboardUseCase:
                 revenue_week_vnd=pay.revenue_week_vnd,
                 revenue_month_vnd=pay.revenue_month_vnd,
             ),
-            health=AdminDashboardHealthDTO(process_uptime_seconds=max(0, process_uptime_seconds)),
+            health=AdminDashboardHealthDTO(
+                process_uptime_seconds=max(0, process_uptime_seconds),
+                database=AdminServiceCheckDTO(
+                    status=db_health.status,
+                    latency_ms=db_health.latency_ms,
+                ),
+                redis=AdminServiceCheckDTO(
+                    status=redis_health.status,
+                    latency_ms=redis_health.latency_ms,
+                ),
+                outbox=AdminOutboxHealthDTO(
+                    pending_count=outbox_health.pending_count,
+                    failed_count=outbox_health.failed_count,
+                    oldest_pending_age_seconds=outbox_health.oldest_pending_age_seconds,
+                ),
+            ),
+            series=AdminDashboardSeriesDTO(
+                ai_daily=ai_daily,
+                revenue_daily=revenue_daily,
+                users_daily=users_daily,
+            ),
         )

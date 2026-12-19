@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { ScheduleAdaptationDrawerComponent } from './schedule-adaptation-drawer.component';
+import { ScheduleAdaptationDialogComponent } from './schedule-adaptation-dialog.component';
 import {
   PauseRoadmapSubmitPayload,
   ResumeRoadmapSubmitPayload,
@@ -11,9 +11,9 @@ import {
   formatLocalDateKey,
 } from '../models/schedule.model';
 
-describe('ScheduleAdaptationDrawerComponent', () => {
-  let component: ScheduleAdaptationDrawerComponent;
-  let fixture: ComponentFixture<ScheduleAdaptationDrawerComponent>;
+describe('ScheduleAdaptationDialogComponent', () => {
+  let component: ScheduleAdaptationDialogComponent;
+  let fixture: ComponentFixture<ScheduleAdaptationDialogComponent>;
 
   const today = formatLocalDateKey(new Date());
   const yesterday = addDaysToIsoDate(today, -1);
@@ -64,16 +64,30 @@ describe('ScheduleAdaptationDrawerComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [ScheduleAdaptationDrawerComponent],
+      imports: [ScheduleAdaptationDialogComponent],
       providers: [provideNoopAnimations()],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(ScheduleAdaptationDrawerComponent);
+    fixture = TestBed.createComponent(ScheduleAdaptationDialogComponent);
     component = fixture.componentInstance;
     fixture.componentRef.setInput('visible', true);
     fixture.componentRef.setInput('activeRoadmaps', [activeRoadmap]);
     fixture.componentRef.setInput('pausedRoadmaps', [pausedRoadmap]);
     fixture.detectChanges();
+  });
+
+  it('hiển thị modal dialog với [role="dialog"] và không render .p-drawer', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    const dialogHost = el.querySelector('[data-testid="schedule-adaptation-dialog"]');
+    expect(dialogHost).toBeTruthy();
+    expect(el.querySelector('[role="dialog"]')).toBeTruthy();
+    expect(el.querySelector('.p-drawer')).toBeNull();
+    expect(document.querySelector('.p-drawer')).toBeNull();
+
+    const closeBtn = el.querySelector(
+      '[data-testid="adaptation-dialog-close-btn"]'
+    ) as HTMLButtonElement;
+    expect(closeBtn).toBeTruthy();
   });
 
   it('kiểm tra validate ngày Pause: chặn pauseStartDate < today và pauseEndDate < pauseStartDate', () => {
@@ -213,7 +227,7 @@ describe('ScheduleAdaptationDrawerComponent', () => {
     } satisfies ResumeRoadmapSubmitPayload);
   });
 
-  it('reset checkbox và trạng thái pending khi thay đổi input hoặc đóng drawer', () => {
+  it('reset checkbox và trạng thái pending khi thay đổi input hoặc đóng dialog', () => {
     const clearErrorSpy = vi.fn();
     component.clearError.subscribe(clearErrorSpy);
 
@@ -236,7 +250,7 @@ describe('ScheduleAdaptationDrawerComponent', () => {
     expect(clearErrorSpy).toHaveBeenCalledTimes(1);
     expect(el.querySelector('[data-testid="domino-soft-overflow-panel"]')).toBeNull();
     expect(el.querySelector('[data-testid="domino-soft-overflow-confirm-btn"]')).toBeNull();
-    expect(el.querySelector('[data-testid="adaptation-drawer-error"]')).toBeNull();
+    expect(el.querySelector('[data-testid="adaptation-dialog-error"]')).toBeNull();
 
     // Non-Soft-Overflow errors still display properly even when pendingDominoAction is null
     fixture.componentRef.setInput('error', {
@@ -247,13 +261,13 @@ describe('ScheduleAdaptationDrawerComponent', () => {
     } satisfies ScheduleApiError);
     fixture.detectChanges();
 
-    const genericError = el.querySelector('[data-testid="adaptation-drawer-error"]');
+    const genericError = el.querySelector('[data-testid="adaptation-dialog-error"]');
     expect(genericError).toBeTruthy();
     expect(genericError?.textContent).toContain('Đang có phiên học diễn ra nên không thể tạm dừng.');
     expect(genericError?.textContent).not.toContain('ACTIVE_STUDY_SESSION_BLOCKS_PAUSE');
     expect(el.querySelector('[data-testid="domino-soft-overflow-panel"]')).toBeNull();
 
-    // Closing drawer resets both
+    // Closing dialog resets both
     component.onClickResume('rm-paused-1');
     component.softOverflowConfirmed.set(true);
     fixture.componentRef.setInput('visible', false);

@@ -29,6 +29,10 @@ OPTIONAL = (
     "EMAIL_PORT",
     "EMAIL_USER",
     "EMAIL_PASS",
+    "GEMINI_API_KEY",
+    "TAVILY_API_KEY",
+    "EXA_API_KEY",
+    "SEARXNG_BASE_URL",
     "EMBEDDING_API_KEY",
     "EMBEDDING_PROVIDER",
     "EMBEDDING_BASE_URL",
@@ -108,6 +112,13 @@ def render(values: dict[str, str]) -> tuple[str, dict[str, str]]:
     elif embedding_provider in ("local", "embeddinggemma"):
         raise ValueError(
             "EMBEDDING_BASE_URL is required for local/embeddinggemma provider"
+        )
+    searxng_base_url = values.get("SEARXNG_BASE_URL") or ""
+    if searxng_base_url:
+        _validate_https_endpoint(
+            "SEARXNG_BASE_URL",
+            searxng_base_url,
+            "Staging needs a SearXNG endpoint reachable from the VM",
         )
     embedding_dimensions = values.get("EMBEDDING_DIMENSIONS") or ""
     if embedding_dimensions and (

@@ -145,7 +145,6 @@ async def get_billing_config() -> BillingConfigResponseDTO:
     return BillingConfigResponseDTO(
         release_mode=capabilities.release_mode,
         checkout_enabled=capabilities.checkout_enabled,
-        mock_confirm_enabled=False,
         provider=capabilities.provider,
         status_message=capabilities.status_message,
         plans=list(BILLING_PLANS),
@@ -156,7 +155,6 @@ async def get_billing_config() -> BillingConfigResponseDTO:
                 enabled=m.enabled,
                 display_name=m.display_name,
                 description=m.description,
-                is_mock=False,
                 disabled_reason=m.disabled_reason,
             )
             for m in capabilities.methods

@@ -1,0 +1,44 @@
+@startuml
+!include _style.iuml
+skinparam node {
+  BackgroundColor #F8FAFC
+  BorderColor #1F3864
+}
+skinparam database {
+  BackgroundColor #FDF2E6
+  BorderColor #B35C00
+}
+actor "Người dùng\n(trình duyệt)" as U
+cloud "Cloudflare DNS\nfocusflow.coftech.dev" as CF
+node "GitHub Actions" as GH {
+  artifact "Quality: lint, test,\nquét bảo mật, build" as Q
+  artifact "Deploy staging (CD)\nchạy sau Quality thành công\ntrên main" as CD
+}
+node "GHCR" as GHCR {
+  artifact "backend:sha-xxxx\nfrontend:sha-xxxx" as IMG
+}
+node "Máy ảo Azure – Ubuntu 24.04\nStandard_B2als_v2 (2 vCPU, 4 GiB)" as VM {
+  component "Caddy\n(HTTPS 443, Let's Encrypt,\nreverse proxy)" as CAD
+  node "Docker Compose (docker-compose.prod.yml)" as DC {
+    component "frontend\n(Nginx + Angular SPA)" as FE
+    component "backend\nSupervisord: Uvicorn |\ntaskiq worker | taskiq scheduler" as BE
+    database "postgres\npgvector/pg16" as PG
+    database "redis\n7-alpine (AOF)" as RD
+    component "migrate\n(chạy migration một lần)" as MG
+  }
+  artifact "deploy.sh / rollback.sh /\nbackup.sh (cron 02:00 ICT)" as SC
+}
+cloud "Dịch vụ ngoài:\nGateway LLM (CobHub), Google,\nPayOS sandbox, SMTP,\nEmbeddingGemma (Cloudflare Tunnel)" as EXT
+U --> CF
+CF --> CAD : HTTPS
+CAD --> FE
+FE --> BE : /api (SSE không buffer)
+BE --> PG
+BE --> RD
+MG --> PG
+BE --> EXT
+Q --> IMG : push image đã quét
+CD --> SC : SSH, chạy deploy.sh\nvới tag sha-xxxx
+SC ..> IMG : pull theo tag
+SC ..> MG
+@enduml

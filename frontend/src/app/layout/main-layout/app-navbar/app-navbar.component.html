@@ -3,7 +3,7 @@
   <div class="bg-white/95 backdrop-blur-md border border-neutral-200/80 rounded-2xl sm:rounded-3xl shadow-[0_4px_20px_-4px_rgba(0,0,0,0.06)] px-3 sm:px-4 lg:px-6 py-2.5 sm:py-3 flex items-center justify-between gap-2">
     <!-- Left: Brand Logo & Title -->
     <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
-      <a routerLink="/dashboard" class="flex items-center gap-2 sm:gap-2.5 no-underline group shrink-0" aria-label="FocusFlow Home">
+      <a [routerLink]="homeRoute()" class="flex items-center gap-2 sm:gap-2.5 no-underline group shrink-0" aria-label="FocusFlow Home">
         <div class="bg-neutral-50/80 border border-neutral-200/60 rounded-xl p-1.5 flex items-center justify-center shrink-0 shadow-2xs group-hover:border-neutral-300 transition-colors">
           <img
             src="assets/logo.svg"
@@ -343,19 +343,19 @@
                     {{ userDisplayName() }}
                   </span>
                   <a
-                    [routerLink]="isPremium() ? '/settings' : '/checkout'"
-                    [queryParams]="isPremium() ? { tab: 'billing' } : null"
+                    [routerLink]="isAdmin() ? '/admin' : (isPremium() ? '/settings' : '/checkout')"
+                    [queryParams]="!isAdmin() && isPremium() ? { tab: 'billing' } : null"
                     (click)="closeUserMenu()"
                     data-testid="user-menu-tier-badge"
-                    [attr.aria-label]="isPremium() ? 'Xem gói Premium và lịch sử thanh toán' : 'Xem thông tin gói dịch vụ'"
+                    [attr.aria-label]="isAdmin() ? 'Mở Admin Portal' : (isPremium() ? 'Xem gói Premium và lịch sử thanh toán' : 'Xem thông tin gói dịch vụ')"
                     class="px-1.5 py-0.5 rounded text-[11px] font-medium shrink-0 no-underline transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
                     [ngClass]="{
-                      'bg-[var(--intelligence-soft)] text-[var(--tertiary)]': userRole() === 'admin',
-                      'bg-[var(--warning-soft)] text-[var(--warning)]': userRole() !== 'admin' && isPremium(),
-                      'bg-[var(--surface-container-high)] text-[var(--on-surface-variant)]': userRole() !== 'admin' && !isPremium()
+                      'bg-[var(--intelligence-soft)] text-[var(--tertiary)]': isAdmin(),
+                      'bg-[var(--warning-soft)] text-[var(--warning)]': !isAdmin() && isPremium(),
+                      'bg-[var(--surface-container-high)] text-[var(--on-surface-variant)]': !isAdmin() && !isPremium()
                     }"
                   >
-                    {{ userRole() === 'admin' ? 'Admin' : (isPremium() ? 'Premium' : 'Miễn phí') }}
+                    {{ isAdmin() ? 'Admin' : (isPremium() ? 'Premium' : 'Miễn phí') }}
                   </a>
                 </div>
                 <div class="text-[11px] text-neutral-400 truncate mt-0.5">
@@ -365,6 +365,20 @@
             </div>
 
             <!-- Navigation Links -->
+            @if (isAdmin()) {
+              <a
+                routerLink="/admin"
+                routerLinkActive="bg-[var(--primary)]/10 text-[var(--primary)]"
+                (click)="closeUserMenu()"
+                data-testid="user-menu-admin-portal-link"
+                class="flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[var(--primary)] hover:bg-[var(--primary)]/10 rounded-xl transition-colors no-underline cursor-pointer"
+                role="menuitem"
+              >
+                <lucide-icon name="shield" [size]="15" class="text-[var(--primary)] shrink-0" aria-hidden="true"></lucide-icon>
+                <span>Admin Portal</span>
+              </a>
+            }
+
             <a
               routerLink="/profile"
               (click)="closeUserMenu()"
@@ -458,6 +472,18 @@
           class="text-neutral-700 hover:text-[#246B4A] hover:bg-neutral-100/80 px-3 py-2 rounded-xl text-sm font-medium transition-colors no-underline flex items-center justify-between"
         >
           <span>{{ item.label }}</span>
+        </a>
+      }
+      @if (isAdmin()) {
+        <a
+          routerLink="/admin"
+          (click)="closeMobileMenu()"
+          routerLinkActive="text-[#246B4A] font-semibold bg-[#246B4A]/10 shadow-2xs"
+          data-testid="mobile-menu-admin-portal-link"
+          class="text-[#246B4A] hover:bg-[#246B4A]/10 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-colors no-underline flex items-center gap-2"
+        >
+          <lucide-icon name="shield" [size]="15" class="shrink-0" aria-hidden="true"></lucide-icon>
+          <span>Admin Portal</span>
         </a>
       }
       <div class="pt-2 mt-1 border-t border-[var(--outline-variant)]/50 flex flex-col gap-2">

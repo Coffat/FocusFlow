@@ -71,6 +71,8 @@ describe('AuthService (Angular 21 Signals & HttpOnly Cookie Auth)', () => {
     // Consume the initial checkSession call triggered by constructor's initAuth
     const initialReq = httpTesting.expectOne(AUTH_ENDPOINTS.ME);
     initialReq.flush(null, { status: 401, statusText: 'Unauthorized' });
+    const initialRefreshReq = httpTesting.expectOne(AUTH_ENDPOINTS.REFRESH_TOKEN);
+    initialRefreshReq.flush(null, { status: 401, statusText: 'Unauthorized' });
   });
 
   afterEach(() => {
@@ -161,21 +163,75 @@ describe('AuthService (Angular 21 Signals & HttpOnly Cookie Auth)', () => {
 
     const secondReq = httpTesting.expectOne(AUTH_ENDPOINTS.ME);
     secondReq.flush(null, { status: 401, statusText: 'Unauthorized' });
+    const secondRefreshReq = httpTesting.expectOne(AUTH_ENDPOINTS.REFRESH_TOKEN);
+    secondRefreshReq.flush(null, { status: 401, statusText: 'Unauthorized' });
     expect(sub3Result).toBe(false);
   });
 
-  it('checkSession() xử lý lỗi 401/500, xoá session và trả về false', () => {
+  it('checkSession() tự động refresh khi /auth/me trả 401 và khôi phục phiên Admin khi /auth/refresh thành công', () => {
+    let sessionResult: boolean | undefined;
+    service.checkSession().subscribe(res => {
+      sessionResult = res;
+    });
+
+    const meReq = httpTesting.expectOne(AUTH_ENDPOINTS.ME);
+    meReq.flush({ detail: 'Token expired' }, { status: 401, statusText: 'Unauthorized' });
+
+    const refreshReq = httpTesting.expectOne(AUTH_ENDPOINTS.REFRESH_TOKEN);
+    expect(refreshReq.request.method).toBe('POST');
+    expect(refreshReq.request.withCredentials).toBe(true);
+    refreshReq.flush({
+      expires_in: 900,
+      user: {
+        id: 'admin-uuid-1',
+        email: 'admin@focusflow.vn',
+        full_name: 'FocusFlow Admin',
+        role: 'ADMIN',
+        tier: 'PREMIUM',
+        created_at: '2026-11-01T00:00:00Z'
+      }
+    });
+
+    expect(sessionResult).toBe(true);
+    expect(service.isAuthenticated()).toBe(true);
+    expect(service.isAdmin()).toBe(true);
+    expect(service.defaultHomeRoute()).toBe('/admin');
+    expect(service.currentUser()?.role).toBe('ADMIN');
+    httpTesting.expectNone(AUTH_ENDPOINTS.LOGOUT);
+  });
+
+  it('checkSession() xoá session, trả về false và KHÔNG gọi /auth/logout khi cả /auth/me và /auth/refresh đều trả 401', () => {
+    let sessionResult: boolean | undefined;
+    service.checkSession().subscribe(res => {
+      sessionResult = res;
+    });
+
+    const meReq = httpTesting.expectOne(AUTH_ENDPOINTS.ME);
+    meReq.flush({ detail: 'Token expired' }, { status: 401, statusText: 'Unauthorized' });
+
+    const refreshReq = httpTesting.expectOne(AUTH_ENDPOINTS.REFRESH_TOKEN);
+    refreshReq.flush({ detail: 'Refresh token invalid' }, { status: 401, statusText: 'Unauthorized' });
+
+    expect(sessionResult).toBe(false);
+    expect(service.currentUser()).toBeNull();
+    expect(service.isAuthenticated()).toBe(false);
+    httpTesting.expectNone(AUTH_ENDPOINTS.LOGOUT);
+  });
+
+  it('checkSession() xoá session và trả về false mà không gọi /auth/refresh khi /auth/me trả lỗi 500', () => {
     let sessionResult: boolean | undefined;
     service.checkSession().subscribe(res => {
       sessionResult = res;
     });
 
     const req = httpTesting.expectOne(AUTH_ENDPOINTS.ME);
-    req.flush({ detail: 'Token expired' }, { status: 401, statusText: 'Unauthorized' });
+    req.flush({ detail: 'Server error' }, { status: 500, statusText: 'Internal Server Error' });
 
     expect(sessionResult).toBe(false);
     expect(service.currentUser()).toBeNull();
     expect(service.isAuthenticated()).toBe(false);
+    httpTesting.expectNone(AUTH_ENDPOINTS.REFRESH_TOKEN);
+    httpTesting.expectNone(AUTH_ENDPOINTS.LOGOUT);
   });
 
   it('login() / signIn() dùng withCredentials và không lưu access_token vào localStorage', () => {

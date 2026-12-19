@@ -61,13 +61,15 @@ async def test_admin_status_admin_returns_200() -> None:
                 "enabled": True,
                 "role": "ADMIN",
                 "features": {
+                    "operations_dashboard": True,
+                    "user_quota_management": True,
                     "billing_reconciliation": True,
                     "ai_quality_telemetry": True,
-                    "user_quota_management": True,
+                    "ai_provider_config": True,
                 },
                 "message": (
-                    "Cổng quản trị đã kích hoạt Đối soát thanh toán, Giám sát chất lượng AI "
-                    "và Quản lý tài khoản & hạn ngạch."
+                    "Cổng quản trị đã kích hoạt Bảng điều khiển vận hành, Quản lý tài khoản & hạn ngạch, "
+                    "Đối soát thanh toán, Giám sát chất lượng AI và Cấu hình nhà cung cấp AI."
                 ),
             }
     finally:

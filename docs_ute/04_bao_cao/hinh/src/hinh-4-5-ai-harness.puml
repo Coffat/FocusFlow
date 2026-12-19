@@ -1,0 +1,41 @@
+@startuml
+!include _style.iuml
+skinparam componentStyle rectangle
+skinparam component {
+  BackgroundColor #FFFFFF
+  BorderColor #1F3864
+}
+[Use case\n(planning / evaluation / account)] as UC
+package "Shared AI Harness Runtime (shared_kernel)" #EAF1FB {
+  [AIExecutionManager\nđường thực thi duy nhất,\nthử lại lỗi tạm thời] as EM
+  [Quota\nRESERVE → COMMIT / RELEASE / EXPIRE] as Q
+  [ContextEngine\n5 lớp ngữ cảnh, ngân sách token] as CE
+  [PromptRegistry\nprompt có phiên bản (semver)] as PR
+  [Guardrail dữ liệu không tin cậy\nNFKC, che PII/secret,\n<user_input>, <untrusted_knowledge_context>] as GR
+  [CircuitBreakingLLMProvider\n(trạng thái trên Redis)] as CB
+  [LiteLLMAdapter\n(LLMProviderPort)] as LA
+  [OutputEngine\nkiểm tra JSON Schema / Pydantic] as OE
+}
+package "Cổng kiểm duyệt 3 tầng (planning)" #FDF2E6 {
+  [Tầng 1: lược đồ, giới hạn] as T1
+  [Tầng 2: tất định – thời gian,\nDAG, EDF (SpatioTemporalRuleEngine)] as T2
+  [Tầng 3: LLM-as-a-Judge sư phạm] as T3
+}
+cloud "Gateway LLM" as GW
+database "ai_usage_logs,\nworkflow_runs" as LOG
+UC --> EM
+EM --> Q
+EM --> CE
+CE --> GR
+CE --> PR
+EM --> CB
+CB --> LA
+LA --> GW
+LA --> OE
+OE --> EM : kết quả hợp lệ\nhoặc lỗi lược đồ
+EM --> LOG : token, chi phí, độ trễ
+UC --> T1
+T1 --> T2
+T2 --> T3
+T3 --> UC : ScheduleProposal (DRAFT)\nhoặc danh sách vi phạm
+@enduml

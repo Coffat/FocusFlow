@@ -28,8 +28,12 @@ from src.planning.domain.models.knowledge_concept import LearningResource
 from src.planning.domain.models.milestone import Milestone, MilestoneStatus
 from src.planning.infrastructure.adapters.grounded_resource_discovery import (
     DEFAULT_CACHE_TTL_SECONDS,
+    ChainedGroundedResourceDiscoveryAdapter,
+    ExaGroundedResourceDiscoveryAdapter,
     GeminiGroundedResourceDiscoveryAdapter,
     NoOpGroundedResourceDiscoveryAdapter,
+    SearXNGGroundedResourceDiscoveryAdapter,
+    TavilyGroundedResourceDiscoveryAdapter,
     build_grounded_resource_discovery_from_settings,
     clear_shared_grounded_memory_cache,
     clear_shared_grounded_redis_clients,
@@ -642,6 +646,9 @@ async def test_noop_adapter_and_settings_factory_selection(
     # Clear env vars to ensure deterministic settings checks
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
+    monkeypatch.delenv("TAVILY_API_KEY", raising=False)
+    monkeypatch.delenv("EXA_API_KEY", raising=False)
+    monkeypatch.delenv("SEARXNG_BASE_URL", raising=False)
 
     # 1. Test environment -> NoOp
     monkeypatch.setattr(
@@ -702,7 +709,177 @@ async def test_noop_adapter_and_settings_factory_selection(
     )
     live_adapter = build_grounded_resource_discovery_from_settings()
     assert isinstance(live_adapter, GeminiGroundedResourceDiscoveryAdapter)
+    assert live_adapter._base_url == ""
+    assert live_adapter.endpoint_key == "google_direct"
     assert isinstance(get_grounded_resource_discovery(), GeminiGroundedResourceDiscoveryAdapter)
+
+
+def test_grounded_settings_factory_blocks_custom_proxy_fallback_and_uses_direct_gemini_key(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Tier 2 must never fall back to a custom LLM proxy like CobHub without a direct Gemini key."""
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
+    monkeypatch.delenv("TAVILY_API_KEY", raising=False)
+    monkeypatch.delenv("EXA_API_KEY", raising=False)
+    monkeypatch.delenv("SEARXNG_BASE_URL", raising=False)
+
+    # 1. Custom proxy (CobHub) + no gemini_api_key/embedding_api_key -> NoOp (prevents 404 spam)
+    monkeypatch.setattr(
+        "src.planning.infrastructure.adapters.grounded_resource_discovery.get_settings",
+        lambda: SimpleNamespace(
+            environment="production",
+            llm_provider="gemini",
+            llm_api_key="cobhub-proxy-key",
+            llm_base_url="https://cobhub-staging.coftech.dev",
+            gemini_api_key="",
+            embedding_api_key="",
+            redis_url="redis://localhost:6379/0",
+            ai_enable_grounded_resource_search=True,
+        ),
+    )
+    assert isinstance(
+        build_grounded_resource_discovery_from_settings(), NoOpGroundedResourceDiscoveryAdapter
+    )
+
+    # 2. Direct gemini_api_key set alongside custom proxy -> GeminiGrounded with base_url=""
+    monkeypatch.setattr(
+        "src.planning.infrastructure.adapters.grounded_resource_discovery.get_settings",
+        lambda: SimpleNamespace(
+            environment="production",
+            llm_provider="gemini",
+            llm_api_key="cobhub-proxy-key",
+            llm_base_url="https://cobhub-staging.coftech.dev",
+            gemini_api_key="AIza-direct-google-studio-key",
+            embedding_api_key="",
+            redis_url="redis://localhost:6379/0",
+            ai_enable_grounded_resource_search=True,
+        ),
+    )
+    direct_adapter = build_grounded_resource_discovery_from_settings()
+    assert isinstance(direct_adapter, GeminiGroundedResourceDiscoveryAdapter)
+    assert direct_adapter._api_key == "AIza-direct-google-studio-key"
+    assert direct_adapter._base_url == ""
+    assert direct_adapter.endpoint_key == "google_direct"
+
+    # 3. Official Google AI Studio llm_base_url allows llm_api_key fallback directly
+    monkeypatch.setattr(
+        "src.planning.infrastructure.adapters.grounded_resource_discovery.get_settings",
+        lambda: SimpleNamespace(
+            environment="production",
+            llm_provider="gemini",
+            llm_api_key="AIza-official-llm-key",
+            llm_base_url="https://generativelanguage.googleapis.com/v1beta",
+            gemini_api_key="",
+            embedding_api_key="",
+            redis_url="redis://localhost:6379/0",
+            ai_enable_grounded_resource_search=True,
+        ),
+    )
+    official_host_adapter = build_grounded_resource_discovery_from_settings()
+    assert isinstance(official_host_adapter, GeminiGroundedResourceDiscoveryAdapter)
+    assert official_host_adapter._api_key == "AIza-official-llm-key"
+    assert official_host_adapter._base_url == ""
+    assert official_host_adapter.endpoint_key == "google_direct"
+
+    # 4. Spoofed lookalike host, credentials, or non-443 port are rejected -> NoOp
+    for bad_url in (
+        "https://generativelanguage.googleapis.com.evil.example",
+        "https://user:pass@generativelanguage.googleapis.com/v1beta",
+        "https://generativelanguage.googleapis.com:8443/v1beta",
+    ):
+        monkeypatch.setattr(
+            "src.planning.infrastructure.adapters.grounded_resource_discovery.get_settings",
+            lambda _url=bad_url: SimpleNamespace(
+                environment="production",
+                llm_provider="gemini",
+                llm_api_key="proxy-key",
+                llm_base_url=_url,
+                gemini_api_key="",
+                embedding_api_key="",
+                redis_url="redis://localhost:6379/0",
+                ai_enable_grounded_resource_search=True,
+            ),
+        )
+        assert isinstance(
+            build_grounded_resource_discovery_from_settings(), NoOpGroundedResourceDiscoveryAdapter
+        )
+
+    # 5. Non-Google embedding provider (local) with embedding_api_key does NOT enable grounding
+    monkeypatch.setattr(
+        "src.planning.infrastructure.adapters.grounded_resource_discovery.get_settings",
+        lambda: SimpleNamespace(
+            environment="production",
+            llm_provider="gemini",
+            llm_api_key="cobhub-proxy-key",
+            llm_base_url="https://cobhub-staging.coftech.dev",
+            gemini_api_key="",
+            embedding_provider="local",
+            embedding_api_key="local-embed-token",
+            embedding_base_url="https://embed-staging.coftech.dev",
+            redis_url="redis://localhost:6379/0",
+            ai_enable_grounded_resource_search=True,
+        ),
+    )
+    assert isinstance(
+        build_grounded_resource_discovery_from_settings(), NoOpGroundedResourceDiscoveryAdapter
+    )
+
+    # 6. GEMINI_API_KEY env var takes precedence over embedding_api_key
+    monkeypatch.setenv("GEMINI_API_KEY", "AIza-env-gemini-key")
+    monkeypatch.setattr(
+        "src.planning.infrastructure.adapters.grounded_resource_discovery.get_settings",
+        lambda: SimpleNamespace(
+            environment="production",
+            llm_provider="gemini",
+            llm_api_key="cobhub-proxy-key",
+            llm_base_url="https://cobhub-staging.coftech.dev",
+            gemini_api_key="",
+            embedding_provider="google_ai_studio",
+            embedding_api_key="AIza-embedding-key",
+            embedding_base_url="",
+            redis_url="redis://localhost:6379/0",
+            ai_enable_grounded_resource_search=True,
+        ),
+    )
+    env_precedence_adapter = build_grounded_resource_discovery_from_settings()
+    assert isinstance(env_precedence_adapter, GeminiGroundedResourceDiscoveryAdapter)
+    assert env_precedence_adapter._api_key == "AIza-env-gemini-key"
+    assert env_precedence_adapter._base_url == ""
+    assert env_precedence_adapter.endpoint_key == "google_direct"
+
+
+def test_settings_gemini_api_key_aliases_and_log_redaction(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Settings exposes optional gemini_api_key (GEMINI_API_KEY / GOOGLE_API_KEY) and logs redact both."""
+    from src.shared_kernel.config import Settings
+    from src.shared_kernel.logging import redact_pii_processor
+
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
+    assert Settings(_env_file=None).gemini_api_key == ""
+
+    monkeypatch.setenv("GOOGLE_API_KEY", "google-alias-key")
+    assert Settings(_env_file=None).gemini_api_key == "google-alias-key"
+
+    monkeypatch.setenv("GEMINI_API_KEY", "gemini-primary-key")
+    assert Settings(_env_file=None).gemini_api_key == "gemini-primary-key"
+
+    redacted = redact_pii_processor(
+        None,
+        "info",
+        {
+            "event": "config_check",
+            "gemini_api_key": "secret-1",
+            "google_api_key": "secret-2",
+            "nested": {"GEMINI_API_KEY": "secret-3", "GOOGLE_API_KEY": "secret-4"},
+        },
+    )
+    assert redacted["gemini_api_key"] == "[REDACTED]"
+    assert redacted["google_api_key"] == "[REDACTED]"
+    assert redacted["nested"]["GEMINI_API_KEY"] == "[REDACTED]"
+    assert redacted["nested"]["GOOGLE_API_KEY"] == "[REDACTED]"
 
 
 def test_is_safe_grounded_url_guards() -> None:
@@ -1167,6 +1344,11 @@ async def test_deps_get_grounded_resource_discovery_uses_lazy_initialized_redis_
         fake_redis_clients.append(client)
         return client
 
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
+    monkeypatch.delenv("TAVILY_API_KEY", raising=False)
+    monkeypatch.delenv("EXA_API_KEY", raising=False)
+    monkeypatch.delenv("SEARXNG_BASE_URL", raising=False)
     monkeypatch.setattr("redis.asyncio.from_url", _fake_from_url)
     store = RedisSseJobStore(redis_url="redis://unit-test:6379/2")
     assert store._client is None
@@ -1407,3 +1589,564 @@ async def test_postgresql_acid_deadlock_never_receives_cross_domain_fallback_res
     prefetched_titles = {r.title for r in prefetched[pg_milestone.id]}
     assert not (prefetched_titles & forbidden_titles)
     assert "PostgreSQL Official Documentation" in prefetched_titles
+
+
+# ---------------------------------------------------------------------------
+# 6. Multi-Provider Tier 2 Adapters (Tavily -> Exa -> SearXNG -> Gemini)
+# ---------------------------------------------------------------------------
+
+
+def _make_stub_url_fetcher(
+    *, unreachable_substrings: tuple[str, ...] = ("unreachable",)
+) -> SafeUrlFetcher:
+    fetcher = SafeUrlFetcher(timeout_seconds=2.0)
+
+    async def _fake_probe(
+        url: str,
+        *,
+        url_validator: Any = None,
+        user_agent: str = "",
+    ) -> bool:
+        del user_agent
+        if url_validator is not None and not url_validator(url):
+            return False
+        return not any(token in url for token in unreachable_substrings)
+
+    fetcher.probe_reachable = _fake_probe  # type: ignore[method-assign]
+    return fetcher
+
+
+@pytest.mark.asyncio
+async def test_tavily_adapter_success_ssrf_filtering_rate_limit_and_circuit_breaker() -> None:
+    import json as _json
+
+    captured_requests: list[tuple[dict[str, str], dict[str, Any]]] = []
+
+    def _ok_handler(request: httpx.Request) -> httpx.Response:
+        assert request.method == "POST"
+        assert str(request.url) == "https://api.tavily.com/search"
+        body = _json.loads(request.content.decode("utf-8"))
+        captured_requests.append((dict(request.headers), body))
+        return httpx.Response(
+            200,
+            json={
+                "results": [
+                    {
+                        "url": "https://127.0.0.1/admin",
+                        "title": "Loopback SSRF",
+                        "content": "Internal",
+                    },
+                    {
+                        "url": "https://quora.com/spam-thread",
+                        "title": "Blocked Low Quality",
+                        "content": "Spam",
+                    },
+                    {
+                        "url": "http://insecure.example.org/guide",
+                        "title": "Plain HTTP",
+                        "content": "Insecure",
+                    },
+                    {
+                        "url": "https://unreachable.example.org/404",
+                        "title": "Broken",
+                        "content": "404",
+                    },
+                    {
+                        "url": "https://docs.python.org/3/library/asyncio.html",
+                        "title": "Python asyncio Documentation",
+                        "content": "Official guide to writing concurrent code with async/await.",
+                    },
+                ]
+            },
+        )
+
+    adapter = TavilyGroundedResourceDiscoveryAdapter(
+        api_key="tvly-test-secret",
+        url_fetcher=_make_stub_url_fetcher(),
+        http_transport=httpx.MockTransport(_ok_handler),
+    )
+    assert adapter.endpoint_key == "tavily"
+
+    results = await adapter.discover_for_milestone(
+        goal_title="Master Python Concurrency",
+        milestone_title="Asyncio Event Loop",
+        concepts=["asyncio", "coroutines"],
+        limit=6,
+    )
+    assert len(results) == 1
+    assert results[0].url == "https://docs.python.org/3/library/asyncio.html"
+    assert results[0].resource_id.startswith("grounded_")
+    assert results[0].domain == "docs.python.org"
+    assert "Official guide to writing concurrent code" in results[0].description
+
+    # Auth sent via Authorization Bearer header, NOT in JSON body
+    assert len(captured_requests) == 1
+    headers, body = captured_requests[0]
+    assert headers.get("authorization") == "Bearer tvly-test-secret"
+    assert "api_key" not in body
+    assert body["search_depth"] == "basic"
+    assert body["include_answer"] is False
+
+    # HTTP 429 rate-limit fails gracefully with [] and opens Tavily circuit breaker after threshold
+    clear_shared_grounded_memory_cache()
+    rate_limit_calls = 0
+
+    def _rate_limit_handler(request: httpx.Request) -> httpx.Response:
+        nonlocal rate_limit_calls
+        del request
+        rate_limit_calls += 1
+        return httpx.Response(429, json={"detail": "Rate limit exceeded"})
+
+    cb_adapter = TavilyGroundedResourceDiscoveryAdapter(
+        api_key="tvly-test-secret",
+        url_fetcher=_make_stub_url_fetcher(),
+        http_transport=httpx.MockTransport(_rate_limit_handler),
+        circuit_failure_threshold=2,
+        circuit_open_seconds=60.0,
+    )
+    for i in range(2):
+        res = await cb_adapter.discover_for_milestone(
+            goal_title="Goal",
+            milestone_title=f"Rate Limited Topic {i}",
+            concepts=[f"rl-{i}"],
+        )
+        assert res == []
+        assert cb_adapter.last_telemetry["failure_category"] == "UPSTREAM_RATE_LIMITED"
+
+    assert get_grounded_circuit_breaker_state("tavily")["state"] == "OPEN"
+    assert rate_limit_calls == 2
+
+    # 3rd call short-circuits without hitting Tavily HTTP endpoint
+    blocked = await cb_adapter.discover_for_milestone(
+        goal_title="Goal",
+        milestone_title="Rate Limited Topic 2",
+        concepts=["rl-2"],
+    )
+    assert blocked == []
+    assert rate_limit_calls == 2
+    assert cb_adapter.last_telemetry["failure_category"] == "GROUNDED_CIRCUIT_OPEN"
+
+
+@pytest.mark.asyncio
+async def test_exa_adapter_success_ssrf_filtering_and_rate_limit_graceful_empty() -> None:
+    import json as _json
+
+    captured_headers: list[dict[str, str]] = []
+    captured_bodies: list[dict[str, Any]] = []
+
+    def _ok_handler(request: httpx.Request) -> httpx.Response:
+        assert request.method == "POST"
+        assert str(request.url) == "https://api.exa.ai/search"
+        captured_headers.append(dict(request.headers))
+        captured_bodies.append(_json.loads(request.content.decode("utf-8")))
+        return httpx.Response(
+            200,
+            json={
+                "results": [
+                    {"url": "https://169.254.169.254/latest/meta-data", "title": "Metadata SSRF"},
+                    {"url": "https://localhost:8443/internal", "title": "Localhost SSRF"},
+                    {
+                        "url": "https://fastapi.tiangolo.com/tutorial/",
+                        "title": "FastAPI Official Tutorial",
+                        "highlights": ["Step-by-step guide to building APIs with FastAPI."],
+                    },
+                ]
+            },
+        )
+
+    adapter = ExaGroundedResourceDiscoveryAdapter(
+        api_key="exa-test-secret",
+        url_fetcher=_make_stub_url_fetcher(),
+        http_transport=httpx.MockTransport(_ok_handler),
+    )
+    assert adapter.endpoint_key == "exa"
+
+    results = await adapter.discover_for_milestone(
+        goal_title="Build Web APIs",
+        milestone_title="FastAPI Dependency Injection",
+        concepts=["fastapi", "depends"],
+        limit=6,
+    )
+    assert len(results) == 1
+    assert results[0].url == "https://fastapi.tiangolo.com/tutorial/"
+    assert results[0].resource_id.startswith("grounded_")
+    assert results[0].domain == "fastapi.tiangolo.com"
+    assert results[0].type == "TUTORIAL"
+    assert "Step-by-step guide" in results[0].description
+    assert captured_headers[0].get("x-api-key") == "exa-test-secret"
+    assert captured_bodies[0]["type"] == "auto"
+
+    # 429 rate-limit returns [] cleanly without raising
+    clear_shared_grounded_memory_cache()
+    rl_adapter = ExaGroundedResourceDiscoveryAdapter(
+        api_key="exa-test-secret",
+        url_fetcher=_make_stub_url_fetcher(),
+        http_transport=httpx.MockTransport(lambda _req: httpx.Response(429)),
+    )
+    rl_res = await rl_adapter.discover_for_milestone(
+        goal_title="Goal",
+        milestone_title="Exa Rate Limit",
+        concepts=["exa-rl"],
+    )
+    assert rl_res == []
+    assert rl_adapter.last_telemetry["failure_category"] == "UPSTREAM_RATE_LIMITED"
+
+
+@pytest.mark.asyncio
+async def test_searxng_adapter_success_ssrf_filtering_and_connection_error_graceful_empty() -> None:
+    captured_params: list[dict[str, str]] = []
+
+    def _ok_handler(request: httpx.Request) -> httpx.Response:
+        assert request.method == "GET"
+        assert request.url.path == "/search"
+        captured_params.append(dict(request.url.params))
+        return httpx.Response(
+            200,
+            json={
+                "results": [
+                    {"url": "https://10.0.0.5/secret", "title": "Private IP SSRF", "content": "x"},
+                    {"url": "https://bit.ly/short-link", "title": "Shortener", "content": "x"},
+                    {
+                        "url": "https://www.postgresql.org/docs/current/mvcc.html",
+                        "title": "PostgreSQL Concurrency Control (MVCC)",
+                        "content": "Official PostgreSQL documentation on MVCC and isolation levels.",
+                    },
+                ]
+            },
+        )
+
+    adapter = SearXNGGroundedResourceDiscoveryAdapter(
+        base_url="https://search.example.org",
+        url_fetcher=_make_stub_url_fetcher(),
+        http_transport=httpx.MockTransport(_ok_handler),
+    )
+    assert adapter.endpoint_key == "searxng:search.example.org"
+
+    results = await adapter.discover_for_milestone(
+        goal_title="Làm chủ PostgreSQL",
+        milestone_title="Giao dịch ACID và MVCC",
+        concepts=["MVCC", "isolation levels"],
+        limit=6,
+    )
+    assert len(results) == 1
+    assert results[0].url == "https://www.postgresql.org/docs/current/mvcc.html"
+    assert results[0].resource_id.startswith("grounded_")
+    assert results[0].domain == "www.postgresql.org"
+    assert captured_params[0]["format"] == "json"
+    assert captured_params[0]["categories"] == "general"
+    assert captured_params[0]["language"] == "all"
+
+    # Connection error returns [] gracefully without raising
+    clear_shared_grounded_memory_cache()
+
+    def _conn_error_handler(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("Connection refused", request=request)
+
+    err_adapter = SearXNGGroundedResourceDiscoveryAdapter(
+        base_url="http://localhost:8888",
+        url_fetcher=_make_stub_url_fetcher(),
+        http_transport=httpx.MockTransport(_conn_error_handler),
+    )
+    assert err_adapter.endpoint_key == "searxng:localhost:8888"
+    err_res = await err_adapter.discover_for_milestone(
+        goal_title="Goal",
+        milestone_title="SearXNG Offline",
+        concepts=["offline"],
+    )
+    assert err_res == []
+    assert err_adapter.last_telemetry["failure_category"] == "UPSTREAM_PROVIDER_ERROR"
+
+
+@pytest.mark.asyncio
+async def test_chained_adapter_failover_order_and_short_circuit_on_primary_success() -> None:
+    call_order: list[str] = []
+
+    def _tavily_429(request: httpx.Request) -> httpx.Response:
+        del request
+        call_order.append("tavily")
+        return httpx.Response(429)
+
+    def _exa_500(request: httpx.Request) -> httpx.Response:
+        del request
+        call_order.append("exa")
+        return httpx.Response(500)
+
+    def _searxng_ok(request: httpx.Request) -> httpx.Response:
+        del request
+        call_order.append("searxng")
+        return httpx.Response(
+            200,
+            json={
+                "results": [
+                    {
+                        "url": "https://doc.rust-lang.org/book/ch04-00-understanding-ownership.html",
+                        "title": "The Rust Programming Language: Understanding Ownership",
+                        "content": "Ownership is Rust's most unique feature.",
+                    }
+                ]
+            },
+        )
+
+    fetcher = _make_stub_url_fetcher()
+    tavily = TavilyGroundedResourceDiscoveryAdapter(
+        api_key="tvly-k",
+        url_fetcher=fetcher,
+        http_transport=httpx.MockTransport(_tavily_429),
+    )
+    exa = ExaGroundedResourceDiscoveryAdapter(
+        api_key="exa-k",
+        url_fetcher=fetcher,
+        http_transport=httpx.MockTransport(_exa_500),
+    )
+    searxng = SearXNGGroundedResourceDiscoveryAdapter(
+        base_url="https://searx.example.org",
+        url_fetcher=fetcher,
+        http_transport=httpx.MockTransport(_searxng_ok),
+    )
+    gemini_client, gemini_mock = _make_fake_genai_client(
+        response=_make_fake_genai_response(
+            chunks=[("https://example.org/should-not-run", "Unused Gemini")]
+        )
+    )
+    gemini = GeminiGroundedResourceDiscoveryAdapter(
+        api_key="gem-k",
+        genai_client=gemini_client,
+        url_fetcher=fetcher,
+    )
+
+    telemetry_events: list[dict[str, Any]] = []
+    chain = ChainedGroundedResourceDiscoveryAdapter([tavily, exa, searxng, gemini])
+    results = await chain.discover_for_milestone(
+        goal_title="Learn Rust",
+        milestone_title="Ownership and Borrowing",
+        concepts=["ownership", "borrowing"],
+        limit=6,
+        timeout_seconds=5.0,
+        telemetry_callback=telemetry_events.append,
+    )
+
+    assert call_order == ["tavily", "exa", "searxng"]
+    assert gemini_mock.await_count == 0
+    assert len(results) == 1
+    assert results[0].url == "https://doc.rust-lang.org/book/ch04-00-understanding-ownership.html"
+    assert [ev["provider"] for ev in telemetry_events] == ["tavily", "exa", "searxng"]
+    assert telemetry_events[0]["failure_category"] == "UPSTREAM_RATE_LIMITED"
+    assert telemetry_events[1]["failure_category"] == "UPSTREAM_HTTP_5XX"
+    assert telemetry_events[2]["verified_count"] == 1
+    assert chain.last_telemetry["selected_provider"] == "searxng"
+
+    # Stopping immediately when Tavily succeeds: Exa and SearXNG must NEVER be called!
+    clear_shared_grounded_memory_cache()
+    reset_grounded_circuit_breakers()
+    primary_calls: list[str] = []
+
+    def _tavily_ok(request: httpx.Request) -> httpx.Response:
+        del request
+        primary_calls.append("tavily")
+        return httpx.Response(
+            200,
+            json={
+                "results": [
+                    {
+                        "url": "https://go.dev/doc/effective_go",
+                        "title": "Effective Go",
+                        "content": "Official Go style and idiom handbook.",
+                    }
+                ]
+            },
+        )
+
+    def _never_called(name: str) -> Any:
+        def _handler(request: httpx.Request) -> httpx.Response:
+            del request
+            primary_calls.append(name)
+            return httpx.Response(200, json={"results": []})
+
+        return _handler
+
+    chain_primary = ChainedGroundedResourceDiscoveryAdapter(
+        [
+            TavilyGroundedResourceDiscoveryAdapter(
+                api_key="tvly-k",
+                url_fetcher=fetcher,
+                http_transport=httpx.MockTransport(_tavily_ok),
+            ),
+            ExaGroundedResourceDiscoveryAdapter(
+                api_key="exa-k",
+                url_fetcher=fetcher,
+                http_transport=httpx.MockTransport(_never_called("exa")),
+            ),
+            SearXNGGroundedResourceDiscoveryAdapter(
+                base_url="https://searx.example.org",
+                url_fetcher=fetcher,
+                http_transport=httpx.MockTransport(_never_called("searxng")),
+            ),
+        ]
+    )
+    primary_results = await chain_primary.discover_for_milestone(
+        goal_title="Learn Go",
+        milestone_title="Idiomatic Go",
+        concepts=["goroutines", "interfaces"],
+    )
+    assert primary_calls == ["tavily"]
+    assert len(primary_results) == 1
+    assert primary_results[0].url == "https://go.dev/doc/effective_go"
+    assert chain_primary.last_telemetry["selected_provider"] == "tavily"
+
+
+def test_settings_factory_multi_provider_chain_order_single_provider_and_noop(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    for var in (
+        "GEMINI_API_KEY",
+        "GOOGLE_API_KEY",
+        "TAVILY_API_KEY",
+        "EXA_API_KEY",
+        "SEARXNG_BASE_URL",
+    ):
+        monkeypatch.delenv(var, raising=False)
+
+    # 1. All 4 configured -> ChainedGroundedResourceDiscoveryAdapter in exact order [Tavily, Exa, SearXNG, Gemini]
+    monkeypatch.setattr(
+        "src.planning.infrastructure.adapters.grounded_resource_discovery.get_settings",
+        lambda: SimpleNamespace(
+            environment="production",
+            llm_provider="gemini",
+            llm_api_key="cobhub-proxy-key",
+            llm_base_url="https://cobhub-staging.coftech.dev",
+            tavily_api_key="tvly-key",
+            exa_api_key="exa-key",
+            searxng_base_url="https://searx.example.org",
+            gemini_api_key="AIza-direct-key",
+            embedding_api_key="",
+            redis_url="redis://localhost:6379/0",
+            ai_enable_grounded_resource_search=True,
+        ),
+    )
+    full_chain = build_grounded_resource_discovery_from_settings()
+    assert isinstance(full_chain, ChainedGroundedResourceDiscoveryAdapter)
+    assert [type(a) for a in full_chain.adapters] == [
+        TavilyGroundedResourceDiscoveryAdapter,
+        ExaGroundedResourceDiscoveryAdapter,
+        SearXNGGroundedResourceDiscoveryAdapter,
+        GeminiGroundedResourceDiscoveryAdapter,
+    ]
+
+    # 2. Custom LLM proxy (CobHub) WITHOUT direct Gemini key still wires [Tavily, Exa, SearXNG]
+    monkeypatch.setattr(
+        "src.planning.infrastructure.adapters.grounded_resource_discovery.get_settings",
+        lambda: SimpleNamespace(
+            environment="production",
+            llm_provider="gemini",
+            llm_api_key="cobhub-proxy-key",
+            llm_base_url="https://cobhub-staging.coftech.dev",
+            tavily_api_key="tvly-key",
+            exa_api_key="exa-key",
+            searxng_base_url="https://searx.example.org",
+            gemini_api_key="",
+            embedding_api_key="",
+            redis_url="redis://localhost:6379/0",
+            ai_enable_grounded_resource_search=True,
+        ),
+    )
+    proxy_safe_chain = build_grounded_resource_discovery_from_settings()
+    assert isinstance(proxy_safe_chain, ChainedGroundedResourceDiscoveryAdapter)
+    assert [type(a) for a in proxy_safe_chain.adapters] == [
+        TavilyGroundedResourceDiscoveryAdapter,
+        ExaGroundedResourceDiscoveryAdapter,
+        SearXNGGroundedResourceDiscoveryAdapter,
+    ]
+
+    # 3. Single provider configured -> returns that concrete adapter directly (not wrapped)
+    for overrides, expected_cls in (
+        ({"tavily_api_key": "tvly-only"}, TavilyGroundedResourceDiscoveryAdapter),
+        ({"exa_api_key": "exa-only"}, ExaGroundedResourceDiscoveryAdapter),
+        ({"searxng_base_url": "http://localhost:8888"}, SearXNGGroundedResourceDiscoveryAdapter),
+        ({"gemini_api_key": "AIza-only"}, GeminiGroundedResourceDiscoveryAdapter),
+    ):
+        base_ns = {
+            "environment": "production",
+            "llm_provider": "gemini",
+            "llm_api_key": "cobhub-proxy-key",
+            "llm_base_url": "https://cobhub-staging.coftech.dev",
+            "tavily_api_key": "",
+            "exa_api_key": "",
+            "searxng_base_url": "",
+            "gemini_api_key": "",
+            "embedding_api_key": "",
+            "redis_url": "redis://localhost:6379/0",
+            "ai_enable_grounded_resource_search": True,
+            **overrides,
+        }
+        monkeypatch.setattr(
+            "src.planning.infrastructure.adapters.grounded_resource_discovery.get_settings",
+            lambda _ns=base_ns: SimpleNamespace(**_ns),
+        )
+        single = build_grounded_resource_discovery_from_settings()
+        assert isinstance(single, expected_cls)
+
+    # 4. None configured -> NoOpGroundedResourceDiscoveryAdapter
+    monkeypatch.setattr(
+        "src.planning.infrastructure.adapters.grounded_resource_discovery.get_settings",
+        lambda: SimpleNamespace(
+            environment="production",
+            llm_provider="gemini",
+            llm_api_key="",
+            llm_base_url="",
+            tavily_api_key="",
+            exa_api_key="",
+            searxng_base_url="",
+            gemini_api_key="",
+            embedding_api_key="",
+            redis_url="redis://localhost:6379/0",
+            ai_enable_grounded_resource_search=True,
+        ),
+    )
+    assert isinstance(
+        build_grounded_resource_discovery_from_settings(),
+        NoOpGroundedResourceDiscoveryAdapter,
+    )
+
+
+def test_settings_and_log_redaction_for_tavily_exa_and_searxng(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from src.shared_kernel.config import Settings
+    from src.shared_kernel.logging import redact_pii_processor
+
+    for var in ("TAVILY_API_KEY", "EXA_API_KEY", "SEARXNG_BASE_URL"):
+        monkeypatch.delenv(var, raising=False)
+    defaults = Settings(_env_file=None)
+    assert defaults.tavily_api_key == ""
+    assert defaults.exa_api_key == ""
+    assert defaults.searxng_base_url == ""
+
+    monkeypatch.setenv("TAVILY_API_KEY", "tvly-secret-123")
+    monkeypatch.setenv("EXA_API_KEY", "exa-secret-456")
+    monkeypatch.setenv("SEARXNG_BASE_URL", "https://search.example.org")
+    loaded = Settings(_env_file=None)
+    assert loaded.tavily_api_key == "tvly-secret-123"
+    assert loaded.exa_api_key == "exa-secret-456"
+    assert loaded.searxng_base_url == "https://search.example.org"
+
+    redacted = redact_pii_processor(
+        None,
+        "info",
+        {
+            "event": "tier2_search",
+            "tavily_api_key": "tvly-secret-123",
+            "exa_api_key": "exa-secret-456",
+            "x-api-key": "exa-header-secret",
+            "nested": {
+                "TAVILY_API_KEY": "tvly-nested",
+                "EXA_API_KEY": "exa-nested",
+                "X-API-Key": "header-nested",
+            },
+        },
+    )
+    assert redacted["tavily_api_key"] == "[REDACTED]"
+    assert redacted["exa_api_key"] == "[REDACTED]"
+    assert redacted["x-api-key"] == "[REDACTED]"
+    assert redacted["nested"]["TAVILY_API_KEY"] == "[REDACTED]"
+    assert redacted["nested"]["EXA_API_KEY"] == "[REDACTED]"
+    assert redacted["nested"]["X-API-Key"] == "[REDACTED]"

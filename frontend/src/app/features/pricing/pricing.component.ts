@@ -41,7 +41,6 @@ export interface PricingFaqItem {
 const DEFAULT_BILLING_CONFIG: BillingConfigResponseDTO = {
   release_mode: 'FREE_BETA',
   checkout_enabled: false,
-  mock_confirm_enabled: false,
   provider: 'none',
   status_message: 'FocusFlow đang trong giai đoạn Free Beta — gói Premium sẽ sớm mở bán.',
   available_methods: [],
@@ -320,7 +319,7 @@ export class PricingComponent {
 
     if (plan === 'free') {
       if (isAuthed) {
-        void this.router.navigate(['/dashboard']);
+        void this.router.navigate([this.authService.defaultHomeRoute()]);
       } else {
         void this.router.navigate(['/sign-up']);
       }

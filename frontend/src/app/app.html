@@ -102,6 +102,7 @@
 </p-toast>
 
 <p-confirmdialog
+  [pt]="{ host: { role: 'presentation' } }"
   [dismissableMask]="true"
   [closeOnEscape]="true"
   [modal]="true"
@@ -140,14 +141,14 @@
         }
       </div>
 
-      @if (confirmation?.header) {
-        <h2
-          data-testid="global-confirm-header"
-          class="m-0 mt-4 font-[var(--font-serif)] text-xl font-semibold leading-snug text-[var(--on-surface)] [text-wrap:balance]"
-        >
-          {{ confirmation?.header }}
-        </h2>
-      }
+      <h2
+        ffConfirmTitle
+        id="ff-confirm-title"
+        data-testid="global-confirm-header"
+        class="m-0 mt-4 font-[var(--font-serif)] text-xl font-semibold leading-snug text-[var(--on-surface)] [text-wrap:balance]"
+      >
+        {{ confirmation?.header || 'Xác nhận thao tác' }}
+      </h2>
 
       @if (confirmation?.message) {
         <p

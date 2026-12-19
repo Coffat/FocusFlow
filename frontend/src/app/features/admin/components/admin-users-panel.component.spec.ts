@@ -7,7 +7,7 @@ import { AdminUserDTO, AdminUsersService } from '../services/admin-users.service
 import { AppToastService } from '../../../core/services/app-toast.service';
 
 const learner: AdminUserDTO = {
-  id: 'u-1',
+  id: '550e8400-e29b-41d4-a716-446655440000',
   email: 'learner@example.com',
   full_name: 'Learner',
   role: 'LEARNER',
@@ -21,11 +21,16 @@ const learner: AdminUserDTO = {
 
 describe('AdminUsersPanelComponent', () => {
   let fixture: ComponentFixture<AdminUsersPanelComponent>;
-  let service: { listUsers: ReturnType<typeof vi.fn>; setLock: ReturnType<typeof vi.fn> };
+  let service: {
+    listUsers: ReturnType<typeof vi.fn>;
+    getUserDetail: ReturnType<typeof vi.fn>;
+    setLock: ReturnType<typeof vi.fn>;
+  };
 
   beforeEach(async () => {
     service = {
       listUsers: vi.fn().mockReturnValue(of({ items: [learner], total: 1 })),
+      getUserDetail: vi.fn().mockReturnValue(of({ ...learner, active_roadmaps: 4 })),
       setLock: vi.fn().mockReturnValue(of({ ...learner, is_locked: true })),
     };
     await TestBed.configureTestingModule({
@@ -40,9 +45,14 @@ describe('AdminUsersPanelComponent', () => {
     await fixture.whenStable();
   });
 
-  it('loads users on init', () => {
+  it('loads users on init and renders id, role, quota, and active_roadmaps in table', () => {
     expect(service.listUsers).toHaveBeenCalled();
     expect(fixture.componentInstance.users()).toEqual([learner]);
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector(`[data-testid="admin-user-id-${learner.id}"]`)?.textContent?.trim()).toBe('550e8400…');
+    expect(el.querySelector(`[data-testid="admin-user-role-${learner.id}"]`)?.textContent).toContain('LEARNER');
+    expect(el.querySelector(`[data-testid="admin-user-quota-${learner.id}"]`)?.textContent?.trim()).toBe('3 / 30');
+    expect(el.querySelector(`[data-testid="admin-user-roadmaps-cell-${learner.id}"]`)?.textContent?.trim()).toBe('2');
   });
 
   it('requires a reason before submitting a lock', () => {
@@ -52,7 +62,7 @@ describe('AdminUsersPanelComponent', () => {
     expect(service.setLock).not.toHaveBeenCalled();
     cmp.reason.set('abuse report');
     cmp.submit();
-    expect(service.setLock).toHaveBeenCalledWith('u-1', { is_locked: true, reason: 'abuse report' });
+    expect(service.setLock).toHaveBeenCalledWith(learner.id, { is_locked: true, reason: 'abuse report' });
     expect(cmp.users()[0].is_locked).toBe(true);
     expect(cmp.selected()).toBeNull();
   });
@@ -82,8 +92,13 @@ describe('AdminUsersPanelComponent', () => {
     expect(cmp.rangeLabel()).toContain('51');
   });
 
-  it('shows active roadmap count', () => {
+  it('fetches fresh user detail from backend when opening the detail drawer', () => {
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('[data-testid="admin-user-roadmaps-u-1"]')?.textContent?.trim()).toBe('2');
+    el.querySelector<HTMLButtonElement>('.account-link')!.click();
+    fixture.detectChanges();
+    expect(service.getUserDetail).toHaveBeenCalledWith(learner.id);
+    expect(el.querySelector(`[data-testid="admin-user-roadmaps-${learner.id}"]`)?.textContent?.trim()).toBe('4');
+    expect(el.querySelector('[data-testid="admin-user-detail-id"]')?.textContent?.trim()).toBe(learner.id);
+    expect(el.querySelector('[data-testid="admin-user-detail-role"]')?.textContent?.trim()).toBe('LEARNER');
   });
 });

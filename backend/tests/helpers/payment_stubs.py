@@ -62,7 +62,6 @@ class FakePaymentGateway(PaymentGatewayPort):
             provider=provider,
             checkout_url=f"https://payment.test/payos?tx={transaction_id}",
             qr_code_url=f"https://qr.test/vietqr.png?amount={amount_vnd}&ref={safe_ref}",
-            is_mock_provider=False,
             qr_code_data=f"000201010212TEST{transaction_ref}",
             provider_order_id=f"STUB-PAYOS-{transaction_id.hex[:12].upper()}",
             payment_instructions=vietqr_instructions,

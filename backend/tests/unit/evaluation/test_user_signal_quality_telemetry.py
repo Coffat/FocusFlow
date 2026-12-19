@@ -667,3 +667,58 @@ async def test_admin_quality_telemetry_cold_start_flags_all_missing_signals() ->
     assert report.concept_masteries_count == 0
     assert report.apply_rate is None
     assert len(report.insufficient_data_signals) == 13
+    assert report.ai_call_summary.total_calls == 0
+    assert report.ai_call_summary.cost_completeness_status == "COMPLETE"
+
+
+@pytest.mark.asyncio
+async def test_admin_quality_telemetry_includes_ai_call_summary_for_window_and_all_time() -> None:
+    from src.account.public_api import AICallSummarySnapshotDTO
+
+    class _FakeAIUsagePort:
+        def __init__(self) -> None:
+            self.calls: list[tuple[UUID | None, UUID | None, datetime | None]] = []
+
+        async def get_ai_call_summary(
+            self,
+            *,
+            user_id: UUID | None = None,
+            roadmap_id: UUID | None = None,
+            since: datetime | None = None,
+        ) -> AICallSummarySnapshotDTO:
+            self.calls.append((user_id, roadmap_id, since))
+            return AICallSummarySnapshotDTO(
+                total_calls=12,
+                success_calls=10,
+                failed_calls=1,
+                timeout_calls=1,
+                rate_limited_calls=0,
+                prompt_tokens=12_000,
+                completion_tokens=3_000,
+                estimated_cost_usd=0.045,
+                unpriced_calls=1,
+                incomplete_cost_calls=2,
+                cost_completeness_status="INCOMPLETE_LOWER_BOUND",
+            )
+
+    now = datetime(2026, 4, 20, 12, 0, tzinfo=UTC)
+    ai_usage_port = _FakeAIUsagePort()
+    use_case = ComputeAdminAIQualityTelemetryUseCase(
+        planning_telemetry_port=_FakePlanningTelemetryPort(ProposalQualitySignalsDTO()),
+        execution_telemetry_port=_FakeExecutionTelemetryPort(ExecutionQualitySignalsDTO()),
+        evaluation_telemetry_repo=_FakeEvaluationTelemetryRepo(EvaluationQualitySignalsDTO()),
+        learner_memory_port=_FakeLearnerMemoryPort([]),
+        ai_usage_port=ai_usage_port,
+        clock=lambda: now,
+    )
+
+    uid = uuid7()
+    rid = uuid7()
+    report = await use_case.execute(actor_role="ADMIN", window_days=30, user_id=uid, roadmap_id=rid)
+    assert report.ai_call_summary.total_calls == 12
+    assert report.ai_call_summary.estimated_cost_usd == pytest.approx(0.045)
+    assert report.ai_call_summary.cost_completeness_status == "INCOMPLETE_LOWER_BOUND"
+    assert ai_usage_port.calls[-1] == (uid, rid, now - timedelta(days=30))
+
+    await use_case.execute(actor_role="ADMIN", window_days=None)
+    assert ai_usage_port.calls[-1] == (None, None, None)

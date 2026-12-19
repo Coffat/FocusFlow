@@ -37,7 +37,12 @@ import {
   Info,
   ArrowRight,
 } from 'lucide-angular';
-import { AuthService } from '../../../core/services/auth.service';
+import {
+  AuthService,
+  DefaultHomeRoute,
+  isAdminRole,
+  resolveDefaultHomeRoute,
+} from '../../../core/services/auth.service';
 import { AppToastService } from '../../../core/services/app-toast.service';
 import { normalizeApiError } from '../../../core/api/error-messages';
 import {
@@ -149,8 +154,14 @@ export class AppNavbarComponent {
   });
 
   readonly userRole = computed<string>(() => {
-    return this.currentUser()?.role || 'user';
+    return this.currentUser()?.role?.toLowerCase() || 'user';
   });
+
+  readonly isAdmin = computed<boolean>(() => isAdminRole(this.currentUser()?.role));
+
+  readonly homeRoute = computed<DefaultHomeRoute>(() =>
+    resolveDefaultHomeRoute(this.currentUser()?.role),
+  );
 
   constructor() {
     effect(() => {

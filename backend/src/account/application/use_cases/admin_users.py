@@ -99,10 +99,51 @@ class AdminListUsersUseCase:
         )
 
 
+class AdminGetUserDetailUseCase:
+    def __init__(
+        self,
+        *,
+        user_repo: UserRepositoryPort,
+        roadmap_counts: ActiveRoadmapCountQueryPort | None = None,
+    ) -> None:
+        self._user_repo = user_repo
+        self._roadmap_counts = roadmap_counts
+
+    async def execute(
+        self,
+        *,
+        acting_user_role: str,
+        target_user_id: UUID,
+    ) -> AdminUserDTO:
+        _require_admin(acting_user_role)
+        user = await self._user_repo.find_by_id(target_user_id)
+        if user is None:
+            raise AdminUserNotFoundError("Không tìm thấy người dùng.")
+        quota = await self._user_repo.get_quota_by_user_id(user.id)
+        active_roadmaps = 0
+        if self._roadmap_counts is not None:
+            counts = await self._roadmap_counts.count_active_roadmaps_by_user([user.id])
+            active_roadmaps = counts.get(user.id, 0)
+        return _to_dto(user, quota, active_roadmaps)
+
+
 class _AdminUserMutation:
-    def __init__(self, *, user_repo: UserRepositoryPort, uow: AsyncUnitOfWork) -> None:
+    def __init__(
+        self,
+        *,
+        user_repo: UserRepositoryPort,
+        uow: AsyncUnitOfWork,
+        roadmap_counts: ActiveRoadmapCountQueryPort | None = None,
+    ) -> None:
         self._user_repo = user_repo
         self._uow = uow
+        self._roadmap_counts = roadmap_counts
+
+    async def _get_active_roadmaps(self, user_id: UUID) -> int:
+        if self._roadmap_counts is None:
+            return 0
+        counts = await self._roadmap_counts.count_active_roadmaps_by_user([user_id])
+        return counts.get(user_id, 0)
 
     async def _load_target(self, acting: UUID, role: str, target: UUID) -> Any:
         _require_admin(role)
@@ -125,8 +166,9 @@ class AdminSetUserLockUseCase(_AdminUserMutation):
         user_repo: UserRepositoryPort,
         refresh_token_repo: RefreshTokenRepositoryPort,
         uow: AsyncUnitOfWork,
+        roadmap_counts: ActiveRoadmapCountQueryPort | None = None,
     ) -> None:
-        super().__init__(user_repo=user_repo, uow=uow)
+        super().__init__(user_repo=user_repo, uow=uow, roadmap_counts=roadmap_counts)
         self._refresh_token_repo = refresh_token_repo
 
     async def execute(
@@ -157,7 +199,8 @@ class AdminSetUserLockUseCase(_AdminUserMutation):
             reason=request.reason,
         )
         user.is_locked = request.is_locked
-        return _to_dto(user, quota)
+        active_roadmaps = await self._get_active_roadmaps(user.id)
+        return _to_dto(user, quota, active_roadmaps)
 
 
 class AdminChangeUserTierUseCase(_AdminUserMutation):
@@ -167,8 +210,9 @@ class AdminChangeUserTierUseCase(_AdminUserMutation):
         user_repo: UserRepositoryPort,
         outbox_repo: OutboxRepositoryPort,
         uow: AsyncUnitOfWork,
+        roadmap_counts: ActiveRoadmapCountQueryPort | None = None,
     ) -> None:
-        super().__init__(user_repo=user_repo, uow=uow)
+        super().__init__(user_repo=user_repo, uow=uow, roadmap_counts=roadmap_counts)
         self._outbox_repo = outbox_repo
 
     async def execute(
@@ -216,7 +260,8 @@ class AdminChangeUserTierUseCase(_AdminUserMutation):
             after={"tier": request.tier},
             reason=request.reason,
         )
-        return _to_dto(refreshed or user, quota)
+        active_roadmaps = await self._get_active_roadmaps(user.id)
+        return _to_dto(refreshed or user, quota, active_roadmaps)
 
 
 class AdminUpdateUserQuotaUseCase(_AdminUserMutation):
@@ -257,4 +302,5 @@ class AdminUpdateUserQuotaUseCase(_AdminUserMutation):
             after={"monthly_limit": new_limit, "used_calls": used},
             reason=request.reason,
         )
-        return _to_dto(user, quota)
+        active_roadmaps = await self._get_active_roadmaps(user.id)
+        return _to_dto(user, quota, active_roadmaps)

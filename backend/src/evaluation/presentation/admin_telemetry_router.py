@@ -25,6 +25,22 @@ router = APIRouter(
 )
 
 
+class AdminAICallSummaryResponse(BaseModel):
+    """Aggregated AI call volume, token usage, and cost summary from `ai_usage_logs`."""
+
+    total_calls: int = 0
+    success_calls: int = 0
+    failed_calls: int = 0
+    timeout_calls: int = 0
+    rate_limited_calls: int = 0
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
+    estimated_cost_usd: float = 0.0
+    unpriced_calls: int = 0
+    incomplete_cost_calls: int = 0
+    cost_completeness_status: Literal["COMPLETE", "INCOMPLETE_LOWER_BOUND"] = "COMPLETE"
+
+
 class AdminAIQualityTelemetryResponse(BaseModel):
     """Pydantic v2 response schema for Admin AI Quality Telemetry (UC-28)."""
 
@@ -64,6 +80,7 @@ class AdminAIQualityTelemetryResponse(BaseModel):
     concept_masteries_count: int
 
     insufficient_data_signals: list[str] = Field(default_factory=list)
+    ai_call_summary: AdminAICallSummaryResponse = Field(default_factory=AdminAICallSummaryResponse)
 
 
 @router.get(
@@ -129,4 +146,17 @@ async def get_admin_ai_quality_telemetry(
         proof_attempts_count=report.proof_attempts_count,
         concept_masteries_count=report.concept_masteries_count,
         insufficient_data_signals=list(report.insufficient_data_signals),
+        ai_call_summary=AdminAICallSummaryResponse(
+            total_calls=report.ai_call_summary.total_calls,
+            success_calls=report.ai_call_summary.success_calls,
+            failed_calls=report.ai_call_summary.failed_calls,
+            timeout_calls=report.ai_call_summary.timeout_calls,
+            rate_limited_calls=report.ai_call_summary.rate_limited_calls,
+            prompt_tokens=report.ai_call_summary.prompt_tokens,
+            completion_tokens=report.ai_call_summary.completion_tokens,
+            estimated_cost_usd=report.ai_call_summary.estimated_cost_usd,
+            unpriced_calls=report.ai_call_summary.unpriced_calls,
+            incomplete_cost_calls=report.ai_call_summary.incomplete_cost_calls,
+            cost_completeness_status=report.ai_call_summary.cost_completeness_status,
+        ),
     )

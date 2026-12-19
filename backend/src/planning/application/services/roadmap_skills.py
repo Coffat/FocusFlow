@@ -167,8 +167,10 @@ TASK_DECOMPOSER_SKILL = SkillDefinition(
         "thực hành áp dụng, ôn tập củng cố rồi tổng hợp dự án.\n"
         "3. Mỗi nhiệm vụ có `30 <= estimated_minutes <= 120`, tôn trọng `opt_session_minutes` và sử dụng trực tiếp "
         "`estimated_effort_minutes` đã tính sẵn từ ngữ cảnh milestone.\n"
-        "4. `resource_ids` chứa tối đa 3 ID trích nguyên văn từ kết quả tool `get_learning_resources_and_guidance` (để `[]` nếu tool không có); "
-        "tuyệt đối không tự bịa ID hay URL.\n"
+        "4. `resource_ids` chứa tối đa 3 ID trích nguyên văn từ `[PREFETCHED_LEARNING_RESOURCES]` hoặc kết quả tool "
+        "`get_learning_resources_and_guidance`; CHỈ chọn tài liệu thực sự khớp đúng chủ đề và lĩnh vực của nhiệm vụ — "
+        "nếu không có tài liệu nào trong `[PREFETCHED_LEARNING_RESOURCES]` thực sự phù hợp, BẮT BUỘC trả `resource_ids: []` "
+        "thay vì gán ép liên kết lạc đề; tuyệt đối không tự bịa ID hay URL.\n"
         "5. Bao phủ 100% `M{seq}-O{i}` trong `covered_outcome_ids` và `required_concepts` trong `concept_ids`; "
         "`dependencies` phải là DAG không chu trình. Không sinh `scheduled_date`, `scheduled_start`, `scheduled_end`.\n"
         "6. Cá nhân hóa từ `[USER_CONTEXT]` (`active_memories` & `concept_masteries`, nếu có): "
@@ -480,7 +482,8 @@ def build_task_decomposer_prompt(
         "- Bước 1 (Tra cứu): Khi có công cụ, tra cứu concepts & learning resources liên quan.\n"
         "- Bước 2 (Xuất kết quả): Phân rã các cột mốc APPROVED thành danh sách nhiệm vụ nguyên tử (`task_id` T1, T2, ...) "
         "theo tiến trình `THEORY -> PRACTICE -> REVIEW -> PROJECT`, mỗi nhiệm vụ 30..120 phút "
-        "dựa theo effort và `opt_session_minutes` đã tính sẵn, chọn tối đa 3 `resource_ids` từ kết quả tool, "
+        "dựa theo effort và `opt_session_minutes` đã tính sẵn, chỉ chọn tối đa 3 `resource_ids` thực sự khớp đúng chủ đề từ "
+        "`[PREFETCHED_LEARNING_RESOURCES]` / kết quả tool (trả `[]` nếu không có tài liệu phù hợp), "
         "bao phủ mọi `covered_outcome_ids` & `concept_ids`, và lập `dependencies` dạng DAG không chu trình."
     )
     return "\n\n".join(parts)

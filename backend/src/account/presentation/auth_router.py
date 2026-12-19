@@ -119,8 +119,13 @@ def _set_auth_cookies(
     refresh_token: str,
     access_token_max_age: int,
     refresh_token_max_age: int = 7 * 24 * 3600,
+    persistent: bool = True,
 ) -> None:
-    """Set HttpOnly auth cookies with refresh_token scoped strictly to /api/v1/auth."""
+    """Set HttpOnly auth cookies with refresh_token scoped strictly to /api/v1/auth.
+
+    When persistent is False (remember_me=False), omits Max-Age so cookies act as
+    browser session cookies while keeping server-side JWT and refresh TTLs intact (ADR-008).
+    """
     secure = _is_secure_cookie()
     response.set_cookie(
         key="access_token",
@@ -128,7 +133,7 @@ def _set_auth_cookies(
         httponly=True,
         secure=secure,
         samesite="lax",
-        max_age=access_token_max_age,
+        max_age=access_token_max_age if persistent else None,
         path="/",
     )
     response.set_cookie(
@@ -137,7 +142,7 @@ def _set_auth_cookies(
         httponly=True,
         secure=secure,
         samesite="lax",
-        max_age=refresh_token_max_age,
+        max_age=refresh_token_max_age if persistent else None,
         path=REFRESH_TOKEN_COOKIE_PATH,
     )
 
@@ -211,6 +216,7 @@ async def login(
             refresh_token=result.refresh_token,
             access_token_max_age=result.expires_in,
             refresh_token_max_age=_refresh_cookie_max_age(result.user.role),
+            persistent=payload.remember_me,
         )
 
         return LoginResponseSchema(

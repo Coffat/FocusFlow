@@ -11,7 +11,7 @@ import { Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, debounceTime, distinctUntilChanged, switchMap } from 'rxjs';
 import { ConfirmationService } from 'primeng/api';
-import { Drawer } from 'primeng/drawer';
+import { Dialog } from 'primeng/dialog';
 import {
   LUCIDE_ICONS,
   LucideAngularModule,
@@ -53,7 +53,7 @@ interface EmptyStateCopy {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     RouterLink,
-    Drawer,
+    Dialog,
     LucideAngularModule,
     ErrorStateComponent,
     EmptyStateComponent,
@@ -258,15 +258,24 @@ interface EmptyStateCopy {
       </div>
     </div>
 
-    <!-- Mobile / Tablet Inspector Drawer (< 1024px) -->
-    <p-drawer
+    <!-- Mobile / Tablet Inspector Dialog (< 1024px) -->
+    <p-dialog
       [visible]="mobileInspectorOpen()"
-      (visibleChange)="onMobileDrawerVisibleChange($event)"
-      position="right"
+      (visibleChange)="onMobileInspectorVisibleChange($event)"
       [modal]="true"
-      [style]="{ width: 'min(94vw, 26rem)' }"
+      [dismissableMask]="true"
+      [closeOnEscape]="true"
+      [draggable]="false"
+      [resizable]="false"
+      [style]="{
+        width: 'min(94vw, 520px)',
+        maxHeight: '86vh',
+        background: 'var(--surface-container-lowest)',
+        color: 'var(--on-surface)'
+      }"
+      [contentStyle]="{ overflowY: 'auto' }"
       header="Chi tiết nhiệm vụ"
-      data-testid="mobile-inspector-drawer"
+      data-testid="mobile-inspector-dialog"
     >
       <ff-task-inspector-panel
         [task]="store.selectedTask()"
@@ -275,6 +284,7 @@ interface EmptyStateCopy {
         [dependencyMutating]="store.dependencyMutating()"
         [dependencyError]="store.dependencyError()"
         [launchingMvs]="store.launchingMvsTaskId() === store.selectedTask()?.id"
+        [embedded]="true"
         (editTask)="openEditDialog($event)"
         (rescheduleTask)="openRescheduleDialog($event)"
         (startMvs)="onStartMvs($event)"
@@ -283,7 +293,7 @@ interface EmptyStateCopy {
         (removeDependency)="onRemoveDependency($event)"
         (dismissDependencyError)="store.clearDependencyError()"
       />
-    </p-drawer>
+    </p-dialog>
 
     <!-- Create / Edit Task Dialog -->
     <ff-task-form-dialog
@@ -333,7 +343,7 @@ export class TasksPageComponent implements OnInit {
 
   protected readonly skeletonRows = [1, 2, 3, 4, 5] as const;
 
-  // Local UI state for dialogs, drawer, and debounced search
+  // Local UI state for dialogs and debounced search
   readonly searchInputValue = signal<string>('');
   readonly mobileInspectorOpen = signal<boolean>(false);
 
@@ -349,7 +359,11 @@ export class TasksPageComponent implements OnInit {
   readonly dialogError = signal<TaskApiError | null>(null);
 
   readonly anyDialogOpen = computed(
-    () => this.formDialogOpen() || this.completeDialogOpen() || this.rescheduleDialogOpen()
+    () =>
+      this.formDialogOpen() ||
+      this.completeDialogOpen() ||
+      this.rescheduleDialogOpen() ||
+      this.mobileInspectorOpen()
   );
 
   readonly pageError = computed(() => (this.anyDialogOpen() ? null : this.store.error()));
@@ -508,7 +522,7 @@ export class TasksPageComponent implements OnInit {
     }
   }
 
-  onMobileDrawerVisibleChange(visible: boolean): void {
+  onMobileInspectorVisibleChange(visible: boolean): void {
     this.mobileInspectorOpen.set(visible);
   }
 

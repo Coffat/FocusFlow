@@ -40,6 +40,7 @@ from src.planning.application.services.learning_resource_discovery import (
     domains_compatible,
     infer_domain_context,
     knowledge_source_to_learning_resource,
+    resolve_resource_domains,
     tokenize_meaningful_terms,
     verify_official_url_live,
 )
@@ -1882,23 +1883,23 @@ class MilestoneScopedTaskDecomposer:
                 if r_dom == "learner-material" or (item.resource_id or "").startswith("src-"):
                     kept.append(item)
                     continue
-                if r_dom in KNOWN_CATALOG_DOMAINS:
-                    r_inferred = infer_domain_context(f"{item.title} {r_cid} {item.url}")
-                    r_domains = {r_dom} | r_inferred
-                    if (
-                        target_domains
-                        and r_domains
-                        and not domains_compatible(target_domains, r_domains)
-                    ):
+                is_grounded = (item.resource_id or "").startswith("grounded_")
+                r_domains = resolve_resource_domains(
+                    domain=r_dom,
+                    title=item.title,
+                    concept_id=r_cid,
+                    url=item.url,
+                )
+                if r_domains:
+                    if is_grounded and r_dom not in KNOWN_CATALOG_DOMAINS:
+                        if target_domains and not domains_compatible(target_domains, r_domains):
+                            continue
+                    elif not domains_compatible(target_domains, r_domains):
                         continue
                     title_meta_terms = set(
                         tokenize_meaningful_terms(f"{item.title} {r_dom} {r_cid}")
                     )
-                    if (
-                        r_domains
-                        and not (m_terms & title_meta_terms)
-                        and not (target_domains & r_domains)
-                    ):
+                    if not (m_terms & title_meta_terms) and not (target_domains & r_domains):
                         continue
                 kept.append(item)
             return kept
@@ -1965,6 +1966,7 @@ class MilestoneScopedTaskDecomposer:
                 query=curated_query,
                 concept_ids=list(milestone.required_concepts),
                 unverified_concepts=unverified,
+                target_domains=target_domains_by_mid[milestone.id],
                 limit=8,
             )
             if (
@@ -1977,6 +1979,7 @@ class MilestoneScopedTaskDecomposer:
                     query=goal_title[:200],
                     concept_ids=list(milestone.required_concepts),
                     unverified_concepts=unverified,
+                    target_domains=target_domains_by_mid[milestone.id],
                     limit=8,
                 )
             if candidates:
@@ -2117,18 +2120,21 @@ class MilestoneScopedTaskDecomposer:
             supports_timeout_kw = "timeout_seconds" in discover_params
             supports_telemetry_kw = "telemetry_callback" in discover_params
 
-            def _on_tier2_telemetry(meta: dict[str, Any]) -> None:
-                nonlocal cache_hits, cache_misses, url_probes
-                if meta.get("cache_hit"):
-                    cache_hits += 1
-                else:
-                    cache_misses += 1
-                url_probes += int(meta.get("url_probe_count") or 0)
-
             async def _run_tier2_for_milestone(
                 milestone: Milestone,
                 query_timeout: float,
             ) -> tuple[Milestone, list[LearningResource]]:
+                nonlocal cache_hits, cache_misses, url_probes
+                saw_telemetry = False
+                milestone_cache_hit = False
+
+                def _on_tier2_telemetry(meta: dict[str, Any]) -> None:
+                    nonlocal saw_telemetry, milestone_cache_hit, url_probes
+                    saw_telemetry = True
+                    if meta.get("cache_hit"):
+                        milestone_cache_hit = True
+                    url_probes += int(meta.get("url_probe_count") or 0)
+
                 unverified = unverified_by_mid[milestone.id]
                 concepts = [
                     *(str(c).strip() for c in milestone.required_concepts if str(c).strip()),
@@ -2174,6 +2180,12 @@ class MilestoneScopedTaskDecomposer:
                         },
                     )
                     return milestone, []
+                finally:
+                    if saw_telemetry:
+                        if milestone_cache_hit:
+                            cache_hits += 1
+                        else:
+                            cache_misses += 1
 
             pending_queue: list[Milestone] = list(selected_candidates)
             in_flight: dict[asyncio.Task[tuple[Milestone, list[LearningResource]]], Milestone] = {}
