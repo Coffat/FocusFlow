@@ -100,7 +100,7 @@ describe('TasksPageComponent', () => {
     flushInitial();
     expect(component).toBeTruthy();
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.textContent).toContain('Hàng đợi học tập');
+    expect(el.textContent).toContain('Danh sách nhiệm vụ');
     expect(el.querySelector('[data-testid="task-attention-card"]')).toBeTruthy();
     expect(el.querySelector('[data-testid="task-inspector-panel"]')).toBeTruthy();
   });
@@ -109,7 +109,7 @@ describe('TasksPageComponent', () => {
     flushInitial();
     const el = fixture.nativeElement as HTMLElement;
     expect(el.textContent).toContain('Hàng đợi nhiệm vụ đang trống');
-    expect(el.textContent).toContain('Xem Lộ trình học tập');
+    expect(el.textContent).toContain('Xem lộ trình');
   });
 
   it('hiển thị hàng đợi nhiệm vụ, badge suy diễn OVERDUE/STALLED/BLOCKED và ngân sách tuần', () => {

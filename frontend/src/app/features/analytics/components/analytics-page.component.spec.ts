@@ -127,7 +127,7 @@ describe('AnalyticsPageComponent', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.textContent).toContain('Báo cáo học tập');
     expect(el.textContent).toContain('Tuần này chưa có phiên học');
-    expect(el.textContent).toContain('Vào phòng học ngay');
+    expect(el.textContent).toContain('Vào học');
     expect(el.textContent).toContain('Mục tiêu 90%');
     expect(el.querySelector('[data-testid="weekly-chart-empty"]')).toBeTruthy();
     expect(el.querySelector('[data-testid="evidence-timeline-empty"]')).toBeTruthy();

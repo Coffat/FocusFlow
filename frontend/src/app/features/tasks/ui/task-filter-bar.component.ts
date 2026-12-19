@@ -70,7 +70,7 @@ const FILTER_TABS: readonly FilterTabDef[] = [
             data-testid="task-search-input"
             [ngModel]="searchQuery()"
             (ngModelChange)="searchChange.emit($event)"
-            placeholder="Tìm nhiệm vụ, kỹ năng, tài liệu..."
+            placeholder="Tìm nhiệm vụ, kỹ năng, tài liệu"
             class="w-full h-8 pl-8 pr-7 rounded-lg bg-transparent text-xs sm:text-[13px] text-[var(--on-surface)] placeholder:text-[var(--on-surface-variant)]/75 focus:outline-none focus:bg-[var(--surface-container-low)]/60 transition-colors"
           />
           @if (searchQuery().trim().length > 0) {
@@ -95,6 +95,7 @@ const FILTER_TABS: readonly FilterTabDef[] = [
               data-testid="roadmap-filter-select"
               [ngModel]="selectedRoadmapId()"
               (ngModelChange)="roadmapChange.emit($event)"
+              style="background-image: none;"
               class="w-full h-8 appearance-none rounded-lg border border-transparent hover:border-[var(--outline-variant)] bg-transparent hover:bg-[var(--surface-container-low)]/60 pl-2.5 pr-7 text-xs font-medium text-[var(--on-surface-variant)] hover:text-[var(--on-surface)] focus:outline-none focus:border-[var(--primary)] cursor-pointer transition-colors"
             >
               <option value="">Tất cả lộ trình</option>
@@ -118,6 +119,7 @@ const FILTER_TABS: readonly FilterTabDef[] = [
               [disabled]="!selectedRoadmapId() || milestones().length === 0"
               [ngModel]="selectedMilestoneId()"
               (ngModelChange)="milestoneChange.emit($event)"
+              style="background-image: none;"
               class="w-full h-8 appearance-none rounded-lg border border-transparent hover:border-[var(--outline-variant)] bg-transparent hover:bg-[var(--surface-container-low)]/60 pl-2.5 pr-7 text-xs font-medium text-[var(--on-surface-variant)] hover:text-[var(--on-surface)] disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:border-transparent disabled:hover:bg-transparent focus:outline-none focus:border-[var(--primary)] cursor-pointer transition-colors"
             >
               <option value="">Tất cả cột mốc</option>

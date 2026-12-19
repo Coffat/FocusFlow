@@ -102,9 +102,10 @@ interface TimeSufficiencySegment {
             <ff-empty-state
               data-testid="weekly-chart-empty"
               icon="bar-chart-3"
+              surface="plain"
               title="Tuần này chưa có phiên học"
-              description="Thời gian học sẽ xuất hiện ở đây sau phiên học đầu tiên của bạn."
-              actionLabel="Vào phòng học ngay"
+              description="Thời gian học sẽ hiển thị sau phiên học đầu tiên của bạn."
+              actionLabel="Vào học"
               actionRouterLink="/workspace"
               [compact]="true"
             />
@@ -235,11 +236,11 @@ interface TimeSufficiencySegment {
                 Cảm nhận sau buổi học
               </h2>
               <p class="text-[12px] text-[var(--on-surface-variant)] mt-0.5">
-                Tự đánh giá định tính về mức tập trung &amp; phân bổ thời gian
+                Mức tập trung và cảm nhận thời lượng sau mỗi buổi học
               </p>
             </div>
             <span class="text-[12px] tabular-nums text-[var(--on-surface-variant)] shrink-0">
-              {{ checkinSummary().checkin_count }} phản hồi tuần qua
+              {{ checkinSummary().checkin_count }} phản hồi tuần này
             </span>
           </div>
 
@@ -376,10 +377,9 @@ interface TimeSufficiencySegment {
               <ff-empty-state
                 data-testid="evidence-timeline-empty"
                 icon="book-open"
-                title="Chưa có phiên học nào được ghi nhận"
-                description="Hoàn thành phiên học đầu tiên để lưu điều bạn đã học và mức độ tự tin."
-                actionLabel="Bắt đầu phiên học"
-                actionRouterLink="/workspace"
+                surface="plain"
+                title="Chưa có phiên học nào"
+                description="Hoàn thành phiên học đầu tiên để lưu ghi chú rút ra và mức độ tự tin."
                 [compact]="true"
               />
             </div>
@@ -517,8 +517,9 @@ interface TimeSufficiencySegment {
             <div class="px-5 pb-5">
               <ff-empty-state
                 icon="calendar"
+                surface="plain"
                 title="Chưa có lịch sử điều chỉnh lịch"
-                description="Các lần áp dụng kế hoạch, dời lịch thủ công hoặc điều chỉnh lịch tự động sẽ được ghi nhận minh bạch tại đây."
+                description="Các lần áp dụng kế hoạch và dời lịch sẽ được ghi nhận tại đây."
                 [compact]="true"
               />
             </div>

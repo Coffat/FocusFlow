@@ -81,7 +81,7 @@ interface EmptyStateCopy {
       <header class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div class="min-w-0 flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <h1 class="font-serif text-[28px] font-normal tracking-tight leading-tight text-[var(--on-surface)]">
-            Hàng đợi học tập
+            Danh sách nhiệm vụ
           </h1>
           <span class="ff-tabular text-[13px] text-[var(--on-surface-variant)]">
             {{ store.tabCounts().all }} nhiệm vụ &middot; {{ store.tabCounts().overdue }} quá hạn
@@ -135,7 +135,7 @@ interface EmptyStateCopy {
 
       <!-- Single Unified Linear Split-Pane Workspace -->
       <div
-        class="rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] overflow-hidden grid grid-cols-1 lg:grid-cols-12"
+        class="rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[540px]"
       >
         <!-- Left Pane (7/12): Integrated Filter Bar + Inline Attention Strip + Flat Linear Queue -->
         <div class="lg:col-span-7 min-w-0 flex flex-col lg:border-r lg:border-[var(--outline-variant)]">
@@ -184,13 +184,14 @@ interface EmptyStateCopy {
               </div>
             } @else if (store.displayedTasks().length === 0) {
               <!-- Tab-specific Empty State -->
-              <div class="p-6 sm:p-8">
+              <div class="p-6 sm:p-10 flex items-center justify-center min-h-[380px]">
                 <ff-empty-state
                   data-testid="tasks-empty-state"
                   icon="check-circle-2"
+                  surface="plain"
                   [title]="emptyStateCopy().title"
                   [description]="emptyStateCopy().description"
-                  actionLabel="Tạo task thủ công"
+                  actionLabel="Thêm nhiệm vụ"
                   (actionClick)="openCreateDialog()"
                 >
                   @if (emptyStateCopy().showResetFilter) {
@@ -203,7 +204,7 @@ interface EmptyStateCopy {
                     </button>
                   }
                   <a routerLink="/roadmaps" class="btn-pill-action outline">
-                    Xem Lộ trình học tập
+                    Xem lộ trình
                   </a>
                 </ff-empty-state>
               </div>
@@ -364,7 +365,7 @@ export class TasksPageComponent implements OnInit {
         return {
           title: 'Không có nhiệm vụ quá hạn',
           description:
-            'Tuyệt vời! Hiện tại bạn không có nhiệm vụ nào bị trễ so với lịch dự kiến.',
+            'Hiện tại bạn không có nhiệm vụ nào bị trễ so với lịch dự kiến.',
           showResetFilter: true,
         };
       case 'stalled':
@@ -410,7 +411,7 @@ export class TasksPageComponent implements OnInit {
             : 'Hàng đợi nhiệm vụ đang trống',
           description: hasCustomFilter
             ? 'Thử thay đổi từ khóa tìm kiếm hoặc đặt lại bộ lọc lộ trình / cột mốc.'
-            : 'Các nhiệm vụ sẽ tự động xuất hiện khi bạn kích hoạt Lộ trình học tập, hoặc bấm "Tạo task thủ công".',
+            : 'Nhiệm vụ sẽ tự động xuất hiện khi bạn kích hoạt lộ trình, hoặc bấm "Thêm nhiệm vụ".',
           showResetFilter: hasCustomFilter,
         };
     }

@@ -60,15 +60,19 @@ import { AnalyticsApiError, AnalyticsSummaryResponse } from '../models/analytics
                 class="font-sans text-[28px] leading-[1.15] font-semibold tracking-tight tabular-nums"
                 [style.color]="completionMet() ? 'var(--primary)' : 'var(--on-surface)'"
               >
-                {{ formatPercent(summary()?.task_completion_rate) }}
+                {{ completionRateDisplay() }}
               </span>
             </div>
             <p class="text-[12px] text-[var(--on-surface-variant)] leading-snug tabular-nums">
-              {{ summary()?.completed_tasks_count ?? '—' }} /
-              {{ summary()?.total_tasks_count ?? '—' }} nhiệm vụ ·
-              <span [style.color]="completionMet() ? 'var(--primary)' : 'var(--on-surface-variant)'">
-                {{ completionMet() ? 'Đạt mục tiêu' : 'Mục tiêu 90%' }}
-              </span>
+              @if ((summary()?.total_tasks_count ?? 0) === 0) {
+                Chưa có nhiệm vụ · Mục tiêu 90%
+              } @else {
+                {{ summary()?.completed_tasks_count ?? '—' }} /
+                {{ summary()?.total_tasks_count ?? '—' }} nhiệm vụ ·
+                <span [style.color]="completionMet() ? 'var(--primary)' : 'var(--on-surface-variant)'">
+                  {{ completionMet() ? 'Đạt mục tiêu' : 'Mục tiêu 90%' }}
+                </span>
+              }
             </p>
           </div>
 
@@ -84,7 +88,7 @@ import { AnalyticsApiError, AnalyticsSummaryResponse } from '../models/analytics
                 class="font-sans text-[28px] leading-[1.15] font-semibold tracking-tight tabular-nums"
                 [style.color]="adherenceMet() ? 'var(--primary)' : 'var(--on-surface)'"
               >
-                {{ formatPercent(summary()?.plan_adherence_rate) }}
+                {{ adherenceRateDisplay() }}
               </span>
             </div>
             <p class="text-[12px] text-[var(--on-surface-variant)] leading-snug">
@@ -113,7 +117,7 @@ import { AnalyticsApiError, AnalyticsSummaryResponse } from '../models/analytics
             <p class="text-[12px] text-[var(--on-surface-variant)] leading-snug tabular-nums">
               Tập trung TB
               <span class="font-medium text-[var(--on-surface)]" data-testid="kpi-focus-score">
-                {{ formatOptionalNum(summary()?.average_focus_score) }} / 100
+                {{ focusScoreDisplay() }}
               </span>
             </p>
           </div>
@@ -147,6 +151,38 @@ export class AnalyticsKpiStripComponent {
   protected readonly adherenceMet = computed(
     () => (this.summary()?.plan_adherence_rate ?? 0) >= 80,
   );
+
+  protected readonly completionRateDisplay = computed(() => {
+    const s = this.summary();
+    if (!s || (s.total_tasks_count ?? 0) === 0) return '—';
+    return this.formatPercent(s.task_completion_rate);
+  });
+
+  protected readonly adherenceRateDisplay = computed(() => {
+    const s = this.summary();
+    if (
+      !s ||
+      ((s.total_tasks_count ?? 0) === 0 &&
+        (s.total_focused_hours ?? 0) === 0 &&
+        (s.plan_adherence_rate ?? 0) === 0)
+    ) {
+      return '—';
+    }
+    return this.formatPercent(s.plan_adherence_rate);
+  });
+
+  protected readonly focusScoreDisplay = computed(() => {
+    const s = this.summary();
+    if (
+      !s ||
+      s.average_focus_score === null ||
+      s.average_focus_score === undefined ||
+      (s.average_focus_score === 0 && (s.total_focused_hours ?? 0) === 0)
+    ) {
+      return '—';
+    }
+    return `${this.formatNum(s.average_focus_score)} / 100`;
+  });
 
   protected formatNum(val: number): string {
     return Number.isInteger(val) ? String(val) : val.toFixed(1);
