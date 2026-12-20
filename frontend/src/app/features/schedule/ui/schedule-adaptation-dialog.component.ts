@@ -31,12 +31,11 @@ import {
   ScheduleApiError,
   ScheduleChangeLogItemResponse,
   SoftOverflowWarningSchema,
-  addDaysToIsoDate,
   formatChangeActionVi,
   formatFullDateVi,
-  formatLocalDateKey,
   getRoadmapAccent,
 } from '../models/schedule.model';
+import { addDaysToIsoDateUtc, formatIsoDateInTimeZone } from '../../../shared/utils/date-time';
 
 type PendingDominoAction =
   | { kind: 'pause'; roadmapId: string; request: PauseRoadmapRequest }
@@ -65,6 +64,26 @@ type AdaptationTab = 'optimize' | 'pause' | 'history';
       }),
     },
   ],
+  styles: [`
+    :host ::ng-deep .ff-schedule-dialog {
+      border: 1px solid var(--outline-variant);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 20px 50px -20px rgba(27, 28, 28, 0.22);
+    }
+    :host ::ng-deep .ff-schedule-dialog .p-dialog-header {
+      padding: 18px 22px 14px;
+      border-bottom: 1px solid var(--hairline);
+    }
+    :host ::ng-deep .ff-schedule-dialog .p-dialog-content {
+      padding: 16px 22px 18px;
+    }
+    :host ::ng-deep .ff-schedule-dialog .p-dialog-footer {
+      padding: 12px 22px 16px;
+      border-top: 1px solid var(--hairline);
+      background: var(--surface);
+    }
+  `],
   template: `
     <p-dialog
       [visible]="visible()"
@@ -74,6 +93,7 @@ type AdaptationTab = 'optimize' | 'pause' | 'history';
       [closeOnEscape]="true"
       [draggable]="false"
       [resizable]="false"
+      styleClass="ff-schedule-dialog"
       [style]="{
         width: 'min(94vw, 640px)',
         maxHeight: '88vh',
@@ -323,12 +343,12 @@ type AdaptationTab = 'optimize' | 'pause' | 'history';
               </div>
 
               @if (hasStalledTodayTasks()) {
-                <label class="flex items-start gap-2 text-[11px] text-[var(--intelligence)] cursor-pointer">
+                <label class="flex items-start gap-2 text-[11px] text-[var(--sched-slate,#475569)] cursor-pointer">
                   <input
                     type="checkbox"
                     [ngModel]="allowStalledBatch()"
                     (ngModelChange)="allowStalledBatch.set($event)"
-                    class="mt-0.5 h-3.5 w-3.5 accent-[var(--intelligence)] shrink-0"
+                    class="mt-0.5 h-3.5 w-3.5 accent-[var(--sched-slate,#475569)] shrink-0"
                   />
                   <span>Bao gồm cả nhiệm vụ đang bị trì hoãn nhiều lần trong lần chuyển này</span>
                 </label>
@@ -373,7 +393,7 @@ type AdaptationTab = 'optimize' | 'pause' | 'history';
                     (click)="overdueRevise.emit(selectedActiveRoadmapId())"
                     data-testid="adaptation-overdue-revise-btn"
                   >
-                    <lucide-icon name="sparkles" [size]="13" class="text-[var(--intelligence)]" aria-hidden="true"></lucide-icon>
+                    <lucide-icon name="sparkles" [size]="13" class="text-[var(--sched-amber,var(--warning))]" aria-hidden="true"></lucide-icon>
                     <span>
                       Phục hồi quá hạn bằng AI
                       @if (selectedRoadmapOverdueCount() > 0) {
@@ -386,7 +406,7 @@ type AdaptationTab = 'optimize' | 'pause' | 'history';
                       Lộ trình đang chọn không có nhiệm vụ quá hạn trong tuần này.
                     </p>
                   } @else {
-                    <p class="text-[11px] text-[var(--intelligence)]">
+                    <p class="text-[11px] text-[var(--sched-amber,var(--warning))]">
                       AI sẽ đề xuất phương án sắp xếp lại ở dạng Bản nháp để bạn kiểm duyệt trước khi áp dụng.
                     </p>
                   }
@@ -599,7 +619,7 @@ type AdaptationTab = 'optimize' | 'pause' | 'history';
       </div>
 
       <ng-template #footer>
-        <div class="w-full pt-3 border-t border-[var(--outline-variant)] flex justify-end">
+        <div class="w-full flex justify-end">
           <button
             type="button"
             class="btn-pill-action ghost"
@@ -625,6 +645,7 @@ export class ScheduleAdaptationDialogComponent {
   readonly changesLoading = input<boolean>(false);
   readonly submitting = input<boolean>(false);
   readonly error = input<ScheduleApiError | null>(null);
+  readonly userTimezone = input<string | null>(null);
 
   readonly visibleChange = output<boolean>();
   readonly batchBacklog = output<boolean>();
@@ -678,9 +699,18 @@ export class ScheduleAdaptationDialogComponent {
     },
   });
 
-  readonly todayIso = computed<string>(() => formatLocalDateKey(new Date()));
-  readonly pauseStartDate = signal<string>(formatLocalDateKey(new Date()));
-  readonly pauseEndDate = signal<string>(addDaysToIsoDate(formatLocalDateKey(new Date()), 7));
+  readonly todayIso = computed<string>(() => {
+    this.visible();
+    return formatIsoDateInTimeZone(new Date(), this.userTimezone());
+  });
+  readonly pauseStartDate = linkedSignal<string, string>({
+    source: this.todayIso,
+    computation: (today) => today,
+  });
+  readonly pauseEndDate = linkedSignal<string, string>({
+    source: this.todayIso,
+    computation: (today) => addDaysToIsoDateUtc(today, 7),
+  });
   readonly pauseReason = signal<string>('');
 
   readonly pendingDominoAction = linkedSignal<boolean, PendingDominoAction | null>({

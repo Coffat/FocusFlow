@@ -7,17 +7,16 @@ import {
   ResumeRoadmapSubmitPayload,
   RoadmapResponse,
   ScheduleApiError,
-  addDaysToIsoDate,
-  formatLocalDateKey,
 } from '../models/schedule.model';
+import { addDaysToIsoDateUtc, formatIsoDateInTimeZone } from '../../../shared/utils/date-time';
 
 describe('ScheduleAdaptationDialogComponent', () => {
   let component: ScheduleAdaptationDialogComponent;
   let fixture: ComponentFixture<ScheduleAdaptationDialogComponent>;
 
-  const today = formatLocalDateKey(new Date());
-  const yesterday = addDaysToIsoDate(today, -1);
-  const nextWeek = addDaysToIsoDate(today, 7);
+  const today = formatIsoDateInTimeZone(new Date());
+  const yesterday = addDaysToIsoDateUtc(today, -1);
+  const nextWeek = addDaysToIsoDateUtc(today, 7);
 
   const activeRoadmap: RoadmapResponse = {
     id: 'rm-active-1',
@@ -242,7 +241,7 @@ describe('ScheduleAdaptationDialogComponent', () => {
     expect(component.pendingDominoAction()).not.toBeNull();
 
     // Changing Pause input resets pending state, emits clearError, and hides stale Soft Overflow panel
-    component.onPauseEndDateChange(addDaysToIsoDate(today, 10));
+    component.onPauseEndDateChange(addDaysToIsoDateUtc(today, 10));
     fixture.detectChanges();
 
     expect(component.softOverflowConfirmed()).toBe(false);
@@ -301,5 +300,37 @@ describe('ScheduleAdaptationDialogComponent', () => {
     historyTab.click();
     fixture.detectChanges();
     expect(el.textContent).toContain('Chưa có bản ghi điều chỉnh lịch nào.');
+  });
+
+  it('tính ngày bắt đầu tạm dừng mặc định theo múi giờ hồ sơ (2026-12-19T19:30:00Z -> 2026-12-20 ở Asia/Ho_Chi_Minh)', () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date('2026-12-19T19:30:00Z'));
+      const pauseSpy = vi.fn();
+      component.pauseRoadmap.subscribe(pauseSpy);
+
+      fixture.componentRef.setInput('visible', false);
+      fixture.detectChanges();
+      fixture.componentRef.setInput('userTimezone', 'Asia/Ho_Chi_Minh');
+      fixture.componentRef.setInput('visible', true);
+      fixture.detectChanges();
+
+      expect(component.todayIso()).toBe('2026-12-20');
+      expect(component.pauseStartDate()).toBe('2026-12-20');
+      expect(component.pauseEndDate()).toBe('2026-12-27');
+
+      component.onSubmitPause();
+      expect(pauseSpy).toHaveBeenCalledWith({
+        roadmapId: 'rm-active-1',
+        request: {
+          pause_start_date: '2026-12-20',
+          pause_end_date: '2026-12-27',
+          reason: null,
+          confirm_soft_overflow: false,
+        },
+      } satisfies PauseRoadmapSubmitPayload);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

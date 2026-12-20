@@ -758,4 +758,30 @@ describe('RoadmapsHubComponent', () => {
     expect(component.searchQuery()).toBe('');
     expect(el.querySelector('[data-testid="hub-clear-search-btn"]')).toBeNull();
   });
+
+  it('tính ngày bắt đầu tạm dừng theo múi giờ hồ sơ Asia/Ho_Chi_Minh thay vì UTC (2026-12-19T19:30:00Z -> 2026-12-20)', () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date('2026-12-19T19:30:00Z'));
+
+      component.onPauseRoadmap('rm-1');
+      fixture.detectChanges();
+
+      expect(component.todayIso()).toBe('2026-12-20');
+      expect(component.pauseStartDate()).toBe('2026-12-20');
+      expect(component.pauseEndDate()).toBe('2026-12-27');
+      expect(component.pauseDateValidationError()).toBeNull();
+
+      component.onConfirmPause();
+
+      expect(mockRoadmapService.pauseRoadmap).toHaveBeenCalledWith('rm-1', {
+        pause_start_date: '2026-12-20',
+        pause_end_date: '2026-12-27',
+        reason: null,
+        confirm_soft_overflow: false,
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

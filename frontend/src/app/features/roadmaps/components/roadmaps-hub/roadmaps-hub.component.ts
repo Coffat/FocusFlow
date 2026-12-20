@@ -53,6 +53,7 @@ import {
   AdaptationModalDialogComponent,
 } from '../dialogs/adaptation-modal-dialog/adaptation-modal-dialog.component';
 import { PrerequisiteAvailabilityDialogComponent } from '../dialogs/prerequisite-availability-dialog/prerequisite-availability-dialog.component';
+import { addDaysToIsoDateUtc, formatIsoDateInTimeZone } from '../../../../shared/utils/date-time';
 
 export type RoadmapStatusFilter = 'ALL' | 'ACTIVE' | 'PAUSED' | 'COMPLETED';
 export type ViewMode = 'grid' | 'list';
@@ -69,20 +70,6 @@ const HUB_DOMAIN_ERROR_MESSAGES_VI: Readonly<Record<string, string>> = {
   INVALID_PAUSE_DATE_RANGE:
     'Khoảng ngày tạm dừng không hợp lệ. Ngày bắt đầu phải từ hôm nay trở đi và ngày kết thúc không được trước ngày bắt đầu.',
 };
-
-function formatLocalDateIso(d: Date): string {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
-}
-
-function addDaysIso(isoDate: string, days: number): string {
-  const [y, m, d] = isoDate.split('-').map(Number);
-  const dt = new Date(y, (m || 1) - 1, d || 1);
-  dt.setDate(dt.getDate() + days);
-  return formatLocalDateIso(dt);
-}
 
 function extractSoftOverflowWarnings(err: unknown): SoftOverflowWarningSchema[] {
   if (!(err instanceof HttpErrorResponse) || !err.error || typeof err.error !== 'object') {
@@ -196,11 +183,16 @@ export class RoadmapsHubComponent implements OnInit {
   readonly adaptationSoftOverflowWarnings = signal<SoftOverflowWarningSchema[]>([]);
 
   // UC-22 Pause Roadmap Dialog State
+  private readonly initialTodayIso = formatIsoDateInTimeZone(
+    new Date(),
+    this.authService.currentUser()?.timezone,
+  );
+  private readonly pauseTodayIso = signal<string>(this.initialTodayIso);
   readonly pauseDialogOpen = signal<boolean>(false);
   readonly pauseRoadmapId = signal<string | null>(null);
   readonly pauseRoadmapTitle = signal<string>('');
-  readonly pauseStartDate = signal<string>(formatLocalDateIso(new Date()));
-  readonly pauseEndDate = signal<string>(addDaysIso(formatLocalDateIso(new Date()), 7));
+  readonly pauseStartDate = signal<string>(this.initialTodayIso);
+  readonly pauseEndDate = signal<string>(addDaysToIsoDateUtc(this.initialTodayIso, 7));
   readonly pauseReason = signal<string>('');
   readonly pauseSubmitting = signal<boolean>(false);
   readonly pauseError = signal<string | null>(null);
@@ -208,7 +200,12 @@ export class RoadmapsHubComponent implements OnInit {
   readonly pauseSoftOverflowWarnings = signal<SoftOverflowWarningSchema[]>([]);
   readonly pauseSoftOverflowConfirmed = signal<boolean>(false);
 
-  readonly todayIso = computed<string>(() => formatLocalDateIso(new Date()));
+  readonly todayIso = computed<string>(() => {
+    const tz = this.authService.currentUser()?.timezone;
+    return this.pauseDialogOpen()
+      ? this.pauseTodayIso()
+      : formatIsoDateInTimeZone(new Date(), tz);
+  });
 
   readonly pauseDateValidationError = computed<string | null>(() => {
     const start = this.pauseStartDate().trim();
@@ -393,11 +390,12 @@ export class RoadmapsHubComponent implements OnInit {
 
   onPauseRoadmap(id: string): void {
     const target = this.roadmapService.roadmaps().find(r => r.id === id) ?? null;
-    const today = formatLocalDateIso(new Date());
+    const today = formatIsoDateInTimeZone(new Date(), this.currentUser()?.timezone);
+    this.pauseTodayIso.set(today);
     this.pauseRoadmapId.set(id);
     this.pauseRoadmapTitle.set(target?.title ?? '');
     this.pauseStartDate.set(today);
-    this.pauseEndDate.set(addDaysIso(today, 7));
+    this.pauseEndDate.set(addDaysToIsoDateUtc(today, 7));
     this.pauseReason.set('');
     this.pauseError.set(null);
     this.pauseSoftOverflowRequired.set(false);

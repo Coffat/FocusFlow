@@ -339,6 +339,8 @@ async function createManualDraftInWizard(
     await addTaskBtn.click();
   }
 
+  await expect(page.getByTestId('schedule-tree-view')).toBeVisible();
+  await page.getByTestId('view-mode-timeline-btn').click();
   await expect(page.getByTestId('proposed-task-card-0')).toBeVisible();
 
   const manualProposalPromise = page.waitForResponse(
@@ -373,8 +375,8 @@ test.describe('P2A Cross-Feature Data Consistency E2E (Real Backend + PostgreSQL
     const roadmapTitle = `P2A WF1 Roadmap ${Date.now()}`;
 
     await page.goto('/dashboard');
-    await expect(page.getByRole('heading', { name: 'Tổng quan học tập' })).toBeVisible();
-    await expect(page.getByText('Chưa có lộ trình học tập nào')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Tổng quan', exact: true })).toBeVisible();
+    await expect(page.getByText('Chưa có lộ trình học')).toBeVisible();
 
     await page.getByTestId('dashboard-create-roadmap-btn').click();
     const { roadmapId } = await createManualDraftInWizard(page, roadmapTitle);
@@ -396,7 +398,7 @@ test.describe('P2A Cross-Feature Data Consistency E2E (Real Backend + PostgreSQL
     expect((await summaryRefreshPromise).ok()).toBeTruthy();
 
     await expect(page.getByTestId('wizard-dialog-container')).toBeHidden();
-    await expect(page.getByText('Chưa có lộ trình học tập nào')).toBeHidden();
+    await expect(page.getByText('Chưa có lộ trình học')).toBeHidden();
     await expect(
       page.locator('app-dashboard-active-roadmaps').getByText(roadmapTitle)
     ).toBeVisible();
@@ -467,7 +469,7 @@ test.describe('P2A Cross-Feature Data Consistency E2E (Real Backend + PostgreSQL
     await page.keyboard.press('Escape');
 
     // Navigate back to /roadmaps & Resume roadmap
-    await clickNavbarLink(page, 'Roadmap Hub');
+    await clickNavbarLink(page, 'Lộ trình');
     const pausedCard = page.locator('app-roadmap-card').filter({ hasText: roadmapTitle });
     await expect(pausedCard).toContainText('ĐANG TẠM DỪNG');
     await pausedCard.getByRole('button', { name: /Kích hoạt lại lộ trình/ }).click();
@@ -488,7 +490,7 @@ test.describe('P2A Cross-Feature Data Consistency E2E (Real Backend + PostgreSQL
     expect(backendRoadmaps.find((r) => r.id === roadmapId)?.status).toBe('ACTIVE');
 
     // Re-check /tasks and /schedule after Resume
-    await clickNavbarLink(page, 'Hàng đợi Task');
+    await clickNavbarLink(page, 'Nhiệm vụ');
     await expect(page.getByTestId('task-queue-row').filter({ hasText: taskTitle })).toBeVisible();
 
     await clickNavbarLink(page, 'Thời khóa biểu');
@@ -532,8 +534,8 @@ test.describe('P2A Cross-Feature Data Consistency E2E (Real Backend + PostgreSQL
     expect(backendTasks.find((t) => t.id === taskId)?.status).toBe('COMPLETED');
 
     // Navigate via SPA navbar to /tasks and verify immediately shown as COMPLETED
-    await clickNavbarLink(page, 'Hàng đợi Task');
-    await expect(page.getByRole('heading', { name: /Hàng đợi học tập/i })).toBeVisible();
+    await clickNavbarLink(page, 'Nhiệm vụ');
+    await expect(page.getByRole('heading', { name: 'Danh sách nhiệm vụ' })).toBeVisible();
     await page.getByTestId('tab-completed').click();
 
     const completedCard = page.getByTestId('task-queue-row').filter({ hasText: taskTitle });
@@ -621,7 +623,7 @@ test.describe('P2A Cross-Feature Data Consistency E2E (Real Backend + PostgreSQL
 
     // Navigate via SPA to /dashboard & verify UI reflects completed task / session progress
     await clickNavbarLink(page, 'Tổng quan');
-    await expect(page.getByRole('heading', { name: 'Tổng quan học tập' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Tổng quan', exact: true })).toBeVisible();
     await expect(
       page.locator('app-dashboard-active-roadmaps').getByText(roadmapTitle)
     ).toBeVisible();
@@ -698,7 +700,7 @@ test.describe('P2A Cross-Feature Data Consistency E2E (Real Backend + PostgreSQL
 
     // Navigate via SPA to /dashboard & verify summary matches backend
     await clickNavbarLink(page, 'Tổng quan');
-    await expect(page.getByRole('heading', { name: 'Tổng quan học tập' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Tổng quan', exact: true })).toBeVisible();
     const backendSummary = await fetchBackendDashboardSummary(request);
     expect(backendSummary.active_roadmaps?.some((r) => r.title === roadmapTitle)).toBeTruthy();
     await expect(
@@ -719,7 +721,7 @@ test.describe('P2A Cross-Feature Data Consistency E2E (Real Backend + PostgreSQL
     });
 
     await page.goto('/dashboard');
-    await expect(page.getByRole('heading', { name: 'Tổng quan học tập' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Tổng quan', exact: true })).toBeVisible();
 
     // Trigger Adaptation Modal from Dashboard AI Insights banner
     const adaptTriggerBtn = page
@@ -880,7 +882,7 @@ test.describe('P2A Cross-Feature Data Consistency E2E (Real Backend + PostgreSQL
     expect((await completePromise).ok()).toBeTruthy();
 
     // Mutation 2: Pause roadmap on /roadmaps
-    await clickNavbarLink(page, 'Roadmap Hub');
+    await clickNavbarLink(page, 'Lộ trình');
     const card = page.locator('app-roadmap-card').filter({ hasText: roadmapTitle });
     await expect(card).toContainText('ĐANG KÍCH HOẠT');
     await card.getByRole('button', { name: 'Tác vụ lộ trình' }).click();
@@ -904,7 +906,7 @@ test.describe('P2A Cross-Feature Data Consistency E2E (Real Backend + PostgreSQL
     // Navigate to /tasks and execute Browser refresh (F5) -> state restored from PostgreSQL
     await page.goto('/tasks');
     await page.reload();
-    await expect(page.getByRole('heading', { name: /Hàng đợi học tập/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Danh sách nhiệm vụ' })).toBeVisible();
     await page.getByTestId('tab-completed').click();
     await expect(page.getByTestId('task-queue-row').filter({ hasText: taskTitle })).toContainText(
       'Mở lại'
@@ -953,17 +955,17 @@ test.describe('P2A Cross-Feature Data Consistency E2E (Real Backend + PostgreSQL
     });
 
     await page.goto('/dashboard');
-    await expect(page.getByRole('heading', { name: 'Tổng quan học tập' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Tổng quan', exact: true })).toBeVisible();
 
     // Rapid cross-feature SPA navigation
-    await clickNavbarLink(page, 'Roadmap Hub');
-    await clickNavbarLink(page, 'Hàng đợi Task');
+    await clickNavbarLink(page, 'Lộ trình');
+    await clickNavbarLink(page, 'Nhiệm vụ');
     await clickNavbarLink(page, 'Thời khóa biểu');
     await clickNavbarLink(page, 'Báo cáo');
     await clickNavbarLink(page, 'Tổng quan');
 
     // Final dashboard view must match real backend summary
-    await expect(page.getByRole('heading', { name: 'Tổng quan học tập' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Tổng quan', exact: true })).toBeVisible();
     await expect(
       page.locator('app-dashboard-active-roadmaps').getByText(roadmapTitle)
     ).toBeVisible();

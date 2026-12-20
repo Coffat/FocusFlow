@@ -39,6 +39,7 @@ from src.planning.application.services.roadmap_skills import (
 from src.planning.application.use_cases.milestone_use_cases import (
     ExecuteMilestoneGenerationUseCase,
     UpdateMilestonesUseCase,
+    _extract_valid_prerequisite_ids,
 )
 from src.planning.domain.exceptions.planning_exceptions import InvalidMilestoneSequenceError
 from src.planning.domain.models.goal import Goal, GoalStatus
@@ -1294,3 +1295,74 @@ async def test_execute_milestone_generation_threads_additional_context_and_effec
         "quỹ thời gian cam kết ban đầu" in w
         for w in rm_repo.roadmap.planning_metadata.get("advisory_warnings", [])
     )
+
+
+def test_milestone_planner_skill_and_prompt_require_dag_dependencies() -> None:
+    """Milestone planner system instruction and user prompt must both instruct DAG `dependencies`."""
+    sys_inst = MILESTONE_PLANNER_SKILL.system_instruction
+    assert "`dependencies`" in sys_inst
+    assert "dep < sequence_order" in sys_inst
+    assert "dependencies: []" in sys_inst
+    assert "[sequence_order - 1]" in sys_inst
+    assert "[2, 3]" in sys_inst
+
+    prompt = build_milestone_planner_prompt(
+        "context summary",
+        generation_strategy="FULL_SCOPE",
+    )
+    action_section = prompt.split("Yêu cầu hành động:")[1]
+    assert "`dependencies`" in action_section
+    assert "`sequence_order`" in action_section
+
+
+def test_extract_valid_prerequisite_ids_enforces_acyclic_deduped_dag() -> None:
+    """`_extract_valid_prerequisite_ids` deduplicates, rejects bools/invalid values, and prevents cycles."""
+    id1, id2, id3, id4 = uuid7(), uuid7(), uuid7(), uuid7()
+    raw_seq_to_norm = {10: 1, 20: 2, 30: 3, 40: 4}
+    seq_to_id = {1: id1, 2: id2, 3: id3, 4: id4}
+
+    # Preserves order while deduplicating int & numeric string forms; ignores bools, invalid strings,
+    # non-ASCII digits, unknown sequence orders, self-reference (30 -> 3), and forward ref (40 -> 4).
+    # Also include raw key 1 mapped to 1 to specifically ensure `True` (int subclass == 1) is ignored!
+    raw_with_one = {1: 1, **raw_seq_to_norm}
+    result = _extract_valid_prerequisite_ids(
+        [
+            True,
+            False,
+            "invalid",
+            "-1",
+            "²",
+            "",
+            None,
+            1.5,
+            999,
+            30,  # self-reference (norm 3 == current_idx 3)
+            40,  # forward reference (norm 4 > current_idx 3)
+            20,  # valid (norm 2)
+            " 10 ",  # valid string (norm 1)
+            20,  # duplicate int
+            "10",  # duplicate str
+        ],
+        raw_with_one,
+        seq_to_id,
+        current_idx=3,
+    )
+    assert result == (id2, id1)
+
+    # Specifically verify boolean True/False alone never resolves to sequence 1
+    assert (
+        _extract_valid_prerequisite_ids([True, False], {1: 1, 2: 2}, seq_to_id, current_idx=2) == ()
+    )
+
+    # Starting milestone (current_idx=1) can never have prerequisites (no self or forward refs)
+    assert (
+        _extract_valid_prerequisite_ids([10, 20, 30], raw_seq_to_norm, seq_to_id, current_idx=1)
+        == ()
+    )
+
+    # Malformed top-level raw_deps (None, str, dict, int) safely return empty tuple
+    for malformed in (None, "10", {"10": 1}, 10):
+        assert (
+            _extract_valid_prerequisite_ids(malformed, raw_seq_to_norm, seq_to_id, current_idx=4)
+            == ()
+        )

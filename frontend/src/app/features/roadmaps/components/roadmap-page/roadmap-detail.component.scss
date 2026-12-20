@@ -1,11 +1,18 @@
-.roadmap-detail {
+:host {
+  display: block;
+}
+
+.roadmap-workspace.roadmap-detail {
   --detail-border: var(--outline-variant);
   --detail-text: var(--on-surface);
   --detail-muted: var(--on-surface-variant, var(--secondary));
   --detail-panel: var(--surface-container-lowest);
+  max-width: none;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
   overflow: visible;
-  max-width: 64rem;
-  padding: clamp(1rem, 3vw, 2rem) clamp(1rem, 4vw, 2rem) 4rem;
   color: var(--detail-text);
 
   .arch-card {
@@ -47,6 +54,517 @@
 
   .detail-preview {
     margin: 0.75rem 0;
+  }
+}
+
+/* ===================================================================== */
+/* FULL-VIEWPORT ROADMAP DETAIL CANVAS SHELL                             */
+/* ===================================================================== */
+.roadmap-canvas-page {
+  position: relative;
+  width: 100%;
+  height: 100dvh;
+  min-height: 540px;
+  overflow: hidden;
+  background-color: var(--surface);
+}
+
+.canvas-stage-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+:host ::ng-deep .canvas-full-bleed {
+  display: block;
+  width: 100%;
+  height: 100%;
+
+  .tree-viewport {
+    height: 100%;
+    min-height: 100%;
+    border: none;
+    border-radius: 0;
+  }
+
+  .tree-notice {
+    top: auto;
+    bottom: 0.875rem;
+    left: 0.875rem;
+    max-width: min(320px, calc(100% - 14.5rem));
+  }
+
+  @media (max-width: 640px) {
+    .tree-notice {
+      bottom: 4rem;
+      left: 0.75rem;
+      max-width: calc(100% - 1.5rem);
+    }
+  }
+}
+
+.canvas-grid-backdrop {
+  --dot-gap: 18px;
+  --grid-x: 0px;
+  --grid-y: 0px;
+
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  padding: 5.5rem 1rem 2rem;
+  background-color: var(--surface);
+  background-image:
+    radial-gradient(
+      circle,
+      color-mix(in srgb, var(--primary-container) 18%, transparent) 1.05px,
+      transparent 1.3px
+    ),
+    radial-gradient(
+      ellipse at 50% 56%,
+      var(--primary-soft),
+      transparent 72%
+    );
+  background-size:
+    var(--dot-gap) var(--dot-gap),
+    100% 100%;
+  background-position:
+    var(--grid-x) var(--grid-y),
+    center center;
+}
+
+.canvas-empty-card {
+  width: min(30rem, 100%);
+  padding: 1.75rem 1.5rem;
+  border-radius: 1rem;
+  border: 1px solid var(--outline-variant);
+  background-color: color-mix(in srgb, var(--surface-container-lowest) 96%, transparent);
+  backdrop-filter: blur(10px);
+  box-shadow:
+    0 12px 32px -12px color-mix(in srgb, var(--on-surface) 14%, transparent),
+    0 1px 3px color-mix(in srgb, var(--on-surface) 6%, transparent);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.625rem;
+
+  &__eyebrow {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--primary);
+  }
+
+  &__title {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: 1.35rem;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--on-surface);
+    overflow-wrap: anywhere;
+  }
+
+  &__desc {
+    margin: 0;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: var(--on-surface-variant, var(--secondary));
+    max-width: 24rem;
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+  }
+
+  &__spinner {
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 9999px;
+    border: 2px solid var(--outline-variant);
+    border-top-color: var(--primary);
+    animation: canvas-spin 700ms linear infinite;
+  }
+}
+
+@keyframes canvas-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Minimalist Overlay Header aligned straight with max-w-7xl floating navbar */
+.canvas-overlay-header {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 25;
+  padding-top: 6.75rem;
+  pointer-events: none;
+}
+
+.canvas-overlay-header__inner {
+  width: 100%;
+  max-width: 80rem; /* max-w-7xl matching app-navbar */
+  margin: 0 auto;
+  padding: 0 2rem; /* lg:px-8 matching app-navbar */
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+/* Left: Borderless title & sans-serif metadata directly on the dot-grid */
+.canvas-title-cluster {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.hud-back-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  color: var(--on-surface-variant, var(--secondary));
+  text-decoration: none;
+  transition: background-color 140ms ease, color 140ms ease;
+
+  &:hover {
+    background-color: color-mix(in srgb, var(--on-surface) 7%, transparent);
+    color: var(--on-surface);
+  }
+}
+
+.hud-title-group {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.hud-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.hud-title {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  color: var(--on-surface);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Quiet soft-tinted status pill (never competes with primary CTA) */
+.canvas-status-chip {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.175rem 0.55rem;
+  border-radius: 9999px;
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.2;
+  background-color: color-mix(in srgb, var(--on-surface) 6%, transparent);
+  color: var(--on-surface-variant);
+
+  &[data-status='ACTIVE'],
+  &[data-status='COMPLETED'] {
+    background-color: var(--primary-soft);
+    color: var(--primary-container);
+  }
+
+  &[data-status='PAUSED'] {
+    background-color: var(--warning-soft);
+    color: var(--warning);
+  }
+}
+
+.hud-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.78rem;
+  font-weight: 400;
+  line-height: 1.3;
+  color: var(--on-surface-variant, var(--secondary));
+}
+
+.hud-meta-item,
+.hud-meta-progress {
+  white-space: nowrap;
+}
+
+.hud-meta-progress {
+  color: var(--primary-container);
+  font-weight: 500;
+}
+
+.hud-meta-sep {
+  opacity: 0.4;
+}
+
+/* Right: Single unified floating pill (same visual family as app-navbar & zoom pill) */
+.canvas-action-pill {
+  pointer-events: auto;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 9999px;
+  border: 1px solid color-mix(in srgb, var(--on-surface) 8%, transparent);
+  background-color: color-mix(in srgb, var(--surface-container-lowest) 94%, transparent);
+  backdrop-filter: blur(10px);
+  box-shadow:
+    0 6px 20px -6px color-mix(in srgb, var(--on-surface) 10%, transparent),
+    0 1px 3px color-mix(in srgb, var(--on-surface) 4%, transparent);
+}
+
+.pill-action {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  height: 2.25rem;
+  min-height: 2.25rem;
+  padding: 0 0.875rem;
+  border-radius: 9999px;
+  border: 1px solid transparent;
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  list-style: none;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+
+  &--primary {
+    background-color: var(--primary-container);
+    color: var(--on-primary);
+
+    &:hover {
+      background-color: var(--primary);
+    }
+  }
+
+  &--ghost {
+    background-color: transparent;
+    color: var(--on-surface);
+
+    &:hover {
+      background-color: var(--surface-container-low);
+      color: var(--primary);
+    }
+  }
+
+  &--draft {
+    background-color: var(--warning-soft);
+    color: var(--warning);
+
+    &:hover {
+      background-color: color-mix(in srgb, var(--warning) 16%, transparent);
+    }
+  }
+
+  &--icon {
+    width: 2.25rem;
+    padding: 0;
+    background-color: transparent;
+    color: var(--on-surface-variant, var(--secondary));
+
+    &:hover {
+      background-color: var(--surface-container-low);
+      color: var(--on-surface);
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+}
+
+.hud-indicator-dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 9999px;
+  background-color: var(--primary-container);
+  box-shadow: 0 0 0 3px var(--primary-soft);
+  flex-shrink: 0;
+}
+
+/* Transient Floating Top-Center Notices (SSE / alerts only) */
+.canvas-notices {
+  position: absolute;
+  top: 10.75rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 24;
+  width: min(36rem, calc(100% - 1.5rem));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  pointer-events: none;
+
+  > * {
+    pointer-events: auto;
+    width: 100%;
+  }
+}
+
+@media (max-width: 1024px) {
+  .canvas-overlay-header__inner {
+    padding: 0 1rem; /* sm:px-4 matching app-navbar */
+  }
+}
+
+/* PrimeNG Management Drawer */
+:host ::ng-deep .roadmap-management-drawer {
+  width: min(760px, 94vw) !important;
+  background-color: var(--surface-container-lowest);
+  color: var(--on-surface);
+  border-left-width: 1px;
+  border-left-style: solid;
+  border-left-color: var(--outline-variant);
+  box-shadow: -12px 0 36px -14px color-mix(in srgb, var(--on-surface) 18%, transparent);
+
+  .p-drawer-header {
+    padding: 1rem 1.25rem 0.875rem;
+    border-bottom-width: 1px;
+    border-bottom-style: solid;
+    border-bottom-color: var(--outline-variant);
+    align-items: flex-start;
+  }
+
+  .p-drawer-content {
+    padding: 1rem 1.25rem 2rem;
+  }
+
+  .detail-editor-actions {
+    top: 0;
+  }
+}
+
+.drawer-header-stack {
+  min-width: 0;
+  padding-right: 0.75rem;
+}
+
+.drawer-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.2rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--on-surface);
+}
+
+.drawer-subtitle {
+  margin: 0.2rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--on-surface-variant, var(--secondary));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.drawer-body-stack {
+  min-width: 0;
+}
+
+@media (max-width: 640px) {
+  .roadmap-canvas-page {
+    height: 100dvh;
+    min-height: 520px;
+  }
+
+  .canvas-overlay-header {
+    padding-top: 6.25rem;
+  }
+
+  .canvas-overlay-header__inner {
+    padding: 0 0.75rem; /* px-3 matching app-navbar */
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+  }
+
+  .canvas-title-cluster {
+    gap: 0.45rem;
+  }
+
+  .canvas-action-pill {
+    align-self: flex-end;
+    max-width: 100%;
+  }
+
+  .hud-meta-row {
+    display: none;
+  }
+
+  .hud-back-btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .pill-action {
+    height: 44px;
+    min-height: 44px;
+    padding: 0 0.75rem;
+    font-size: 0.78rem;
+
+    &--icon {
+      width: 44px;
+      padding: 0;
+    }
+  }
+
+  .canvas-notices {
+    top: 13rem;
+    width: calc(100% - 1rem);
+  }
+
+  :host ::ng-deep .roadmap-management-drawer {
+    width: 100vw !important;
+    border-left-width: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .canvas-empty-card__spinner {
+    animation: none;
   }
 }
 
@@ -134,6 +652,9 @@
 }
 
 .detail-menu-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
   min-height: 44px;
   text-align: start;
   color: var(--error);

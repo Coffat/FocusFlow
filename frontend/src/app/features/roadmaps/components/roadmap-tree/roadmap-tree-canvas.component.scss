@@ -1,0 +1,623 @@
+:host {
+  display: block;
+  min-width: 0;
+  width: 100%;
+
+  &.host-fill {
+    height: 100%;
+    min-height: 0;
+  }
+}
+
+.tree-viewport {
+  --dot-gap: 18px;
+  --grid-x: 0px;
+  --grid-y: 0px;
+
+  position: relative;
+  width: 100%;
+  height: clamp(460px, 64vh, 680px);
+  overflow: hidden;
+  border-radius: 1rem;
+  border: 1px solid var(--outline-variant);
+  background-color: var(--surface);
+  background-image:
+    radial-gradient(
+      circle,
+      color-mix(in srgb, var(--primary-container) 18%, transparent) 1.05px,
+      transparent 1.3px
+    ),
+    radial-gradient(
+      ellipse at 50% 56%,
+      var(--primary-soft),
+      transparent 72%
+    );
+  background-size:
+    var(--dot-gap) var(--dot-gap),
+    100% 100%;
+  background-position:
+    var(--grid-x) var(--grid-y),
+    center center;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+
+  &--full {
+    height: calc(100dvh - 150px);
+    min-height: 520px;
+  }
+
+  &--fill {
+    height: 100%;
+    min-height: 0;
+    border: 0;
+    border-radius: 0;
+  }
+
+  &--panning {
+    cursor: grabbing;
+  }
+}
+
+.tree-empty {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 2rem;
+  gap: 0.35rem;
+
+  &__title {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--on-surface);
+  }
+
+  &__desc {
+    margin: 0;
+    max-width: 28rem;
+    font-size: 0.875rem;
+    color: var(--on-surface-variant);
+  }
+}
+
+.tree-stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.tree-edges {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.tree-edge {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: stroke 160ms ease, stroke-width 160ms ease, opacity 160ms ease;
+
+  &--milestone {
+    stroke-width: 1.65;
+  }
+
+  &--task-branch {
+    stroke-width: 1.4;
+  }
+
+  &.edge--done,
+  &.edge--active {
+    stroke: var(--primary-container);
+    stroke-dasharray: 1;
+    animation: edge-draw 520ms ease-out;
+  }
+
+  &.edge--pending {
+    stroke: var(--outline);
+    stroke-dasharray: 5 5;
+  }
+
+  &.edge--related {
+    stroke: var(--primary-container);
+    stroke-width: 2.25;
+    stroke-dasharray: none;
+    opacity: 1;
+  }
+
+  &.edge--dimmed {
+    opacity: 0.28;
+  }
+}
+
+@keyframes edge-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Tier 1: Minimalist Pill Milestone Card */
+.milestone-card {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  overflow: visible;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--on-surface) 7%, transparent);
+  background-color: var(--surface-container-lowest);
+  color: var(--on-surface);
+  box-shadow:
+    0 8px 24px -6px color-mix(in srgb, var(--on-surface) 8%, transparent),
+    0 1px 3px color-mix(in srgb, var(--on-surface) 4%, transparent);
+  transition:
+    transform 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    background-color 160ms ease;
+
+  &:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--primary-container) 55%, transparent);
+    box-shadow:
+      0 12px 28px -8px color-mix(in srgb, var(--primary) 14%, transparent),
+      0 2px 6px color-mix(in srgb, var(--on-surface) 5%, transparent);
+  }
+
+  &--locked {
+    .node-icon-box {
+      background-color: var(--surface-container-low);
+      color: var(--on-surface-variant);
+    }
+  }
+
+  &--filled {
+    background-color: var(--primary-container);
+    color: var(--on-primary);
+    border-color: var(--primary-container);
+    box-shadow:
+      0 0 0 5px var(--primary-soft),
+      0 10px 24px -6px color-mix(in srgb, var(--primary) 26%, transparent);
+
+    &:hover {
+      border-color: var(--primary-container);
+      box-shadow:
+        0 0 0 5px var(--primary-soft),
+        0 14px 30px -6px color-mix(in srgb, var(--primary) 32%, transparent);
+    }
+
+    .node-icon-box {
+      background-color: color-mix(in srgb, var(--on-primary) 16%, transparent);
+      color: var(--on-primary);
+    }
+
+    .milestone-card__title {
+      color: var(--on-primary);
+    }
+
+    .milestone-card__subtitle {
+      color: var(--on-primary-container);
+    }
+  }
+}
+
+.milestone-card__trigger {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 16px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-container);
+    outline-offset: 2px;
+  }
+}
+
+.node-icon-box {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  background-color: var(--primary-soft);
+  color: var(--primary-container);
+}
+
+.node-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.milestone-card__title {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--on-surface);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.milestone-card__subtitle {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 400;
+  line-height: 1.3;
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.node-state {
+  width: 24px;
+  height: 24px;
+  margin-left: auto;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+
+  &--done {
+    border-radius: 9999px;
+    background-color: var(--primary-soft);
+    color: var(--primary-container);
+  }
+
+  &--locked {
+    color: var(--on-surface-variant);
+  }
+}
+
+.active-dot {
+  display: block;
+  width: 11px;
+  height: 11px;
+  border-radius: 9999px;
+  background-color: var(--inverse-primary);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--on-primary) 26%, transparent);
+
+  &--sm {
+    width: 9px;
+    height: 9px;
+    box-shadow: 0 0 0 3.5px color-mix(in srgb, var(--on-primary) 26%, transparent);
+  }
+}
+
+.milestone-card__toggle {
+  position: absolute;
+  left: 50%;
+  bottom: -11px;
+  transform: translateX(-50%);
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 9999px;
+  border: 1px solid color-mix(in srgb, var(--on-surface) 9%, transparent);
+  background-color: var(--surface-container-lowest);
+  color: var(--on-surface-variant);
+  font-family: var(--font-sans);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--on-surface) 8%, transparent);
+  transition:
+    border-color 140ms ease,
+    color 140ms ease,
+    background-color 140ms ease;
+
+  &:hover {
+    border-color: var(--primary-container);
+    color: var(--primary-container);
+    background-color: var(--surface-container-lowest);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-container);
+    outline-offset: 2px;
+  }
+}
+
+/* Tier 2: Minimalist Pill Task Card */
+.task-card {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--on-surface) 7%, transparent);
+  background-color: var(--surface-container-lowest);
+  color: var(--on-surface);
+  text-align: left;
+  cursor: pointer;
+  box-shadow:
+    0 6px 18px -6px color-mix(in srgb, var(--on-surface) 8%, transparent),
+    0 1px 2px color-mix(in srgb, var(--on-surface) 4%, transparent);
+  transition:
+    transform 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    background-color 160ms ease;
+
+  &:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--primary-container) 55%, transparent);
+    box-shadow:
+      0 10px 22px -6px color-mix(in srgb, var(--primary) 14%, transparent),
+      0 2px 5px color-mix(in srgb, var(--on-surface) 5%, transparent);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-container);
+    outline-offset: 2px;
+  }
+
+  &[data-status='PENDING']:not(&--filled),
+  &[data-status='DRAFT']:not(&--filled) {
+    .task-icon-box {
+      background-color: var(--surface-container-low);
+      color: var(--on-surface-variant);
+    }
+  }
+
+  &[data-status='OVERDUE']:not(&--filled) {
+    border-color: color-mix(in srgb, var(--error) 34%, transparent);
+
+    .task-icon-box {
+      background-color: var(--error-soft);
+      color: var(--error);
+    }
+
+    .task-card__subtitle,
+    .task-state--warn {
+      color: var(--error);
+    }
+  }
+
+  &[data-status='UNSCHEDULED']:not(&--filled) {
+    border-style: dashed;
+    border-color: color-mix(in srgb, var(--warning) 44%, transparent);
+
+    .task-icon-box {
+      background-color: var(--warning-soft);
+      color: var(--warning);
+    }
+
+    .task-card__subtitle,
+    .task-state--warn {
+      color: var(--warning);
+    }
+  }
+
+  &--filled {
+    background-color: var(--primary-container);
+    color: var(--on-primary);
+    border-color: var(--primary-container);
+    box-shadow:
+      0 0 0 4px var(--primary-soft),
+      0 8px 20px -6px color-mix(in srgb, var(--primary) 24%, transparent);
+
+    &:hover {
+      border-color: var(--primary-container);
+      box-shadow:
+        0 0 0 4px var(--primary-soft),
+        0 12px 24px -6px color-mix(in srgb, var(--primary) 30%, transparent);
+    }
+
+    .task-icon-box {
+      background-color: color-mix(in srgb, var(--on-primary) 16%, transparent);
+      color: var(--on-primary);
+    }
+
+    .task-card__title {
+      color: var(--on-primary);
+    }
+
+    .task-card__subtitle {
+      color: var(--on-primary-container);
+    }
+  }
+}
+
+.task-icon-box {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  background-color: var(--primary-soft);
+  color: var(--primary-container);
+}
+
+.task-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.task-card__title {
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--on-surface);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.task-card__subtitle {
+  font-family: var(--font-sans);
+  font-size: 0.7rem;
+  font-weight: 400;
+  line-height: 1.25;
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.task-state {
+  width: 20px;
+  height: 20px;
+  margin-left: auto;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+
+  &--done {
+    border-radius: 9999px;
+    background-color: var(--primary-soft);
+    color: var(--primary-container);
+  }
+
+  &--locked {
+    color: var(--on-surface-variant);
+  }
+}
+
+/* Subtle top-left status notice when invalid links are pruned */
+.tree-notice {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 20;
+  max-width: min(360px, calc(100% - 1.5rem));
+  padding: 0.35rem 0.65rem;
+  border-radius: 9999px;
+  font-size: 0.72rem;
+  color: var(--on-surface-variant);
+  background-color: color-mix(in srgb, var(--surface-container-lowest) 92%, transparent);
+  border: 1px solid color-mix(in srgb, var(--on-surface) 8%, transparent);
+  backdrop-filter: blur(6px);
+}
+
+/* Floating bottom-right HUD pill */
+.tree-controls {
+  position: absolute;
+  right: 0.875rem;
+  bottom: 0.875rem;
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.25rem;
+  border-radius: 9999px;
+  background-color: color-mix(in srgb, var(--surface-container-lowest) 94%, transparent);
+  border: 1px solid color-mix(in srgb, var(--on-surface) 8%, transparent);
+  box-shadow:
+    0 8px 20px -6px color-mix(in srgb, var(--on-surface) 12%, transparent),
+    0 1px 3px color-mix(in srgb, var(--on-surface) 5%, transparent);
+  backdrop-filter: blur(8px);
+}
+
+.hud-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  min-width: 2rem;
+  height: 2rem;
+  padding: 0 0.45rem;
+  border: none;
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--on-surface);
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+
+  &:hover {
+    background-color: var(--surface-container-low);
+    color: var(--primary-container);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-container);
+    outline-offset: 1px;
+  }
+
+  &--percent {
+    min-width: 3.1rem;
+    font-size: 0.72rem;
+    color: var(--on-surface-variant);
+  }
+
+  &--toggle-all {
+    padding: 0 0.65rem;
+  }
+
+  &__label {
+    font-size: 0.72rem;
+  }
+}
+
+.hud-divider {
+  width: 1px;
+  height: 1.15rem;
+  margin: 0 0.15rem;
+  background-color: var(--outline-variant);
+}
+
+@media (max-width: 640px) {
+  .tree-viewport:not(.tree-viewport--fill):not(.tree-viewport--full) {
+    height: clamp(420px, 60vh, 560px);
+  }
+
+  .hud-btn__label {
+    display: none;
+  }
+
+  .hud-btn--toggle-all {
+    padding: 0 0.45rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tree-edge,
+  .milestone-card,
+  .milestone-card__toggle,
+  .task-card {
+    animation: none;
+    transition: none;
+  }
+}

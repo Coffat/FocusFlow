@@ -1,12 +1,13 @@
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { MainLayoutComponent } from './main-layout.component';
 
-@Component({ standalone: true, template: '<p>Dummy</p>' })
+@Component({ standalone: true, template: '<p>Dummy</p>', changeDetection: ChangeDetectionStrategy.OnPush })
 class DummyPageComponent {}
 
 describe('MainLayoutComponent', () => {
@@ -53,9 +54,62 @@ describe('MainLayoutComponent', () => {
     fixture.detectChanges();
 
     const el = fixture.nativeElement as HTMLElement;
+    const container = el.querySelector('.main-layout-container');
+    const main = el.querySelector('main');
     expect(component.isFocusWorkspace()).toBe(true);
     expect(el.querySelector('app-navbar')).toBeNull();
     expect(el.querySelector('app-footer')).toBeNull();
     expect(el.querySelector('router-outlet')).toBeTruthy();
+    expect(container?.classList.contains('min-h-dvh')).toBe(true);
+    expect(container?.classList.contains('pt-3')).toBe(false);
+    expect(main?.classList.contains('pb-8')).toBe(false);
+  });
+});
+
+describe('MainLayoutComponent fullCanvas mode', () => {
+  it('mở dashboard và cập nhật layout khi chuyển sang route con fullCanvas rồi quay lại', async () => {
+    await TestBed.configureTestingModule({
+      imports: [MainLayoutComponent],
+      providers: [
+        provideRouter([
+          {
+            path: '',
+            component: MainLayoutComponent,
+            children: [
+              { path: 'dashboard', component: DummyPageComponent },
+              { path: 'full-canvas', component: DummyPageComponent, data: { fullCanvas: true } },
+            ],
+          },
+        ]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        ConfirmationService,
+        MessageService,
+      ],
+    }).compileComponents();
+
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/dashboard', MainLayoutComponent);
+    expect(harness.routeNativeElement?.querySelector('app-navbar')).toBeTruthy();
+    expect(harness.routeNativeElement?.querySelector('app-footer')).toBeTruthy();
+    expect(
+      harness.routeNativeElement?.querySelector('.main-layout-container')?.classList.contains('min-h-dvh'),
+    ).toBe(true);
+
+    await harness.navigateByUrl('/full-canvas', MainLayoutComponent);
+    expect(harness.routeNativeElement?.querySelector('app-navbar')).toBeTruthy();
+    expect(harness.routeNativeElement?.querySelector('app-footer')).toBeNull();
+    expect(
+      harness.routeNativeElement?.querySelector('.main-layout-container')?.classList.contains('h-dvh'),
+    ).toBe(true);
+    expect(
+      harness.routeNativeElement?.querySelector('main')?.classList.contains('inset-0'),
+    ).toBe(true);
+
+    await harness.navigateByUrl('/dashboard', MainLayoutComponent);
+    expect(harness.routeNativeElement?.querySelector('app-footer')).toBeTruthy();
+    expect(
+      harness.routeNativeElement?.querySelector('.main-layout-container')?.classList.contains('min-h-dvh'),
+    ).toBe(true);
   });
 });

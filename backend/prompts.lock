@@ -26,7 +26,7 @@
       "workflow_type": "PLAN_CREATION"
     },
     {
-      "prompt_checksum": "abc20aa8f6a71379fc4cb224a788b6691ce70641ef4b1fc6eeacbd15baf92c74",
+      "prompt_checksum": "26bc7b00f71de1bb54fb40d9cf71bae98fc266c1ed1e0403ee509eeb12f808f3",
       "prompt_id": "learning-milestone-planner",
       "schema_checksum": "ceeb1e0f6dad8aa63a828ca711d01609beec47a47540184e232c794a66e36dad",
       "skill_id": "learning-milestone-planner",

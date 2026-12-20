@@ -1,5 +1,4 @@
 import { presentClarification } from '../../utils/clarification.presenter';
-import { MilestoneTreeComponent } from './milestone-tree.component';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -15,6 +14,18 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ConfirmationService } from 'primeng/api';
+import { Drawer } from 'primeng/drawer';
+import {
+  Archive,
+  ArrowLeft,
+  LUCIDE_ICONS,
+  LucideAngularModule,
+  LucideIconProvider,
+  MoreHorizontal,
+  Play,
+  SlidersHorizontal,
+  Sparkles,
+} from 'lucide-angular';
 import { RoadmapService } from '../../services/roadmap.service';
 import { AvailabilityService } from '../../../../core/services/availability.service';
 import { AppConfirmService } from '../../../../core/services/app-confirm.service';
@@ -39,6 +50,15 @@ import {
 import { FitCapacityScopePanelComponent } from '../shared/fit-capacity-scope-panel/fit-capacity-scope-panel.component';
 import { ProveModeService } from '../../services/prove-mode.service';
 import { ProveModeDialogComponent } from '../dialogs/prove-mode-dialog/prove-mode-dialog.component';
+import { RoadmapTreeCanvasComponent } from '../roadmap-tree/roadmap-tree-canvas.component';
+import { RoadmapNodeDetailDialogComponent } from '../roadmap-tree/roadmap-node-detail-dialog.component';
+import {
+  RoadmapTreeDetailTarget,
+  RoadmapTreeMilestoneNode,
+  RoadmapTreeProveSummary,
+  RoadmapTreeTaskNode,
+  buildOfficialTreeMilestones,
+} from '../roadmap-tree/roadmap-tree.models';
 
 interface OfficialMilestoneTaskGroup {
   readonly milestone: MilestoneResponse;
@@ -62,12 +82,29 @@ interface OfficialDisplayPhaseGroup {
     CommonModule,
     FormsModule,
     RouterLink,
+    Drawer,
+    LucideAngularModule,
     AlertBannerComponent,
     BadgeDirective,
     FitCapacityScopePanelComponent,
     ProveModeDialogComponent,
     TaskResourceListComponent,
-    MilestoneTreeComponent,
+    RoadmapTreeCanvasComponent,
+    RoadmapNodeDetailDialogComponent,
+  ],
+  providers: [
+    {
+      provide: LUCIDE_ICONS,
+      multi: true,
+      useValue: new LucideIconProvider({
+        Archive,
+        ArrowLeft,
+        MoreHorizontal,
+        Play,
+        SlidersHorizontal,
+        Sparkles,
+      }),
+    },
   ],
   templateUrl: './roadmap-page.component.html',
   styleUrls: ['./roadmap-page.component.scss', './roadmap-detail.component.scss'],
@@ -103,6 +140,9 @@ export class RoadmapPageComponent implements OnInit, HasPendingChanges {
   readonly collapsedOfficialPhases = signal<Record<string, boolean>>({});
   readonly detailRouteId = signal<string | null>(null);
   private readonly requestedScheduleView = signal<'official' | 'draft' | undefined>(undefined);
+  readonly managementDrawerOpen = signal<boolean>(false);
+  readonly detailDialogVisible = signal<boolean>(false);
+  readonly activeDetailTarget = signal<RoadmapTreeDetailTarget>(null);
   readonly planningTabs: ReadonlyArray<{ step: PlanningStep; label: string }> = [
     { step: 1, label: 'Mục tiêu' },
     { step: 2, label: 'Cột mốc' },
@@ -124,6 +164,47 @@ export class RoadmapPageComponent implements OnInit, HasPendingChanges {
     this.roadmapService.clarificationContext() ?? this.selectedDetail()?.goal?.clarification_context
   ));
   readonly detailIsReady = computed(() => this.selectedDetail()?.id === this.detailRouteId());
+  readonly isDetailReadOnly = computed(() => {
+    const status = this.selectedDetail()?.status;
+    return status === 'COMPLETED' || status === 'ARCHIVED';
+  });
+  readonly selectedTreeNodeId = computed<string | null>(() => {
+    if (!this.detailDialogVisible()) {
+      return null;
+    }
+    const target = this.activeDetailTarget();
+    if (!target) {
+      return null;
+    }
+    return target.kind === 'milestone' ? target.id : target.taskId;
+  });
+  readonly officialTreeMilestones = computed<RoadmapTreeMilestoneNode[]>(() => {
+    const milestones = this.roadmapService.milestones();
+    const scheduledTasks = this.selectedDetail()?.scheduled_tasks ?? [];
+    const proofs = this.proveModeService.proofByMilestone();
+    const proveByMilestoneId: Record<string, RoadmapTreeProveSummary> = {};
+    for (const [milestoneId, proof] of Object.entries(proofs)) {
+      proveByMilestoneId[milestoneId] = {
+        status: proof.status,
+        score: proof.score,
+      };
+    }
+    return buildOfficialTreeMilestones(milestones, scheduledTasks, proveByMilestoneId);
+  });
+  readonly completedMilestonesCount = computed(
+    () => this.roadmapService.milestones().filter((m) => m.status === 'COMPLETED').length,
+  );
+  readonly completedTasksCount = computed(
+    () => (this.selectedDetail()?.scheduled_tasks ?? []).filter((t) => t.status === 'COMPLETED').length,
+  );
+  readonly isSseActive = computed(() => {
+    const sse = this.roadmapService.sseProgress();
+    return (
+      sse.isStreaming ||
+      sse.stage === 'VALIDATING_TIER_1_2_3' ||
+      sse.stage === 'RESERVED'
+    );
+  });
   readonly hasOfficialSchedule = computed(() => {
     const detail = this.selectedDetail();
     return Boolean(detail?.official_schedule || detail?.status === 'ACTIVE' || detail?.scheduled_tasks?.length);
@@ -351,11 +432,15 @@ export class RoadmapPageComponent implements OnInit, HasPendingChanges {
         if (this.detailRouteId() && this.detailRouteId() !== id) {
           this.roadmapService.closeActiveStream();
           this.userAnswers.set({});
+          this.detailDialogVisible.set(false);
+          this.activeDetailTarget.set(null);
         }
         this.detailRouteId.set(id);
         const view = this.route.snapshot.queryParamMap.get('view');
         this.requestedScheduleView.set(view === 'official' || view === 'draft' ? view : undefined);
-        if (this.detailIsReady() && view === 'official' && this.hasOfficialSchedule()) {
+        if (view === 'draft') {
+          this.openManagementDrawer(4, 'draft');
+        } else if (this.detailIsReady() && view === 'official' && this.hasOfficialSchedule()) {
           this.roadmapService.setActiveStep(4);
           this.scheduleView.set('official');
         }
@@ -369,6 +454,40 @@ export class RoadmapPageComponent implements OnInit, HasPendingChanges {
     if (id) {
       this.roadmapService.loadRoadmapDetail(id, this.requestedScheduleView());
     }
+  }
+
+  openManagementDrawer(step?: PlanningStep, view?: 'official' | 'draft'): void {
+    if (step) {
+      this.roadmapService.setActiveStep(step);
+    }
+    if (view) {
+      this.scheduleView.set(view);
+    }
+    this.managementDrawerOpen.set(true);
+  }
+
+  onCanvasMilestoneClick(node: RoadmapTreeMilestoneNode): void {
+    this.officialMilestoneId.set(node.id);
+    this.activeDetailTarget.set({ kind: 'milestone', id: node.id });
+    this.detailDialogVisible.set(true);
+  }
+
+  onCanvasTaskClick(payload: {
+    milestone: RoadmapTreeMilestoneNode;
+    task: RoadmapTreeTaskNode;
+  }): void {
+    this.officialMilestoneId.set(payload.milestone.id);
+    this.activeDetailTarget.set({
+      kind: 'task',
+      milestoneId: payload.milestone.id,
+      taskId: payload.task.id,
+    });
+    this.detailDialogVisible.set(true);
+  }
+
+  onDialogOpenProveMode(payload: { milestoneId: string; title: string }): void {
+    this.detailDialogVisible.set(false);
+    this.openProveMode(payload.milestoneId, payload.title);
   }
 
   onPlanningTabKey(event: KeyboardEvent, step: PlanningStep): void {
