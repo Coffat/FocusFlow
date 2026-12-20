@@ -104,6 +104,8 @@
    - `GET /api/v1/planning/goals/{goal_id}/knowledge-sources` (`planning/presentation/routers.py:537`) và `GET /api/v1/planning/knowledge-sources/{source_id}` (`:550`) chưa có caller phía frontend (`roadmap.service.ts` chỉ gọi upload/add URL).
 4. **Gated / Unimplemented Features**:
    - **Account Deletion (GDPR Art. 17 / `FR-PROFILE-002`)**: `settings-page.component.ts:1533-1537` chủ động trả `return;` (honest gate); backend chưa có `DELETE /api/v1/account`.
+
+> **Cập nhật 2026-12-19:** Backend đã triển khai `POST /api/v1/account/delete` (`DeleteAccountUseCase`, `FR-PROFILE-002`) với xác nhận mật khẩu, chặn admin tự xóa, chặn giao dịch chờ, ẩn danh hóa PII, phát `AccountDeletedEvent` và thu hồi token. Căn cứ pháp lý áp dụng tại Việt Nam là **Luật 91/2025/QH15 & Nghị định 356/2025/NĐ-CP** (xem [docs/compliance/README.md](../../compliance/README.md)).
    - **Live Payment Gateway**: Không có adapter cho SePay/VNPay/MoMo/Stripe; chỉ có `LocalMockPaymentAdapter` và mặc định `PAYMENT_PROVIDER=sepay` trả `503`.
 5. **Documentation & Schema Drift (`AUD-MED-10` — RESOLVED for Schema/Design Docs)**:
    - `docs/database/schema.sql` đã được đồng bộ 0-drift từ `alembic upgrade head` (`0001`..`0015`): 36 bảng ứng dụng + `alembic_version` (37) + 26 triggers (`0014`/`0015`) + 66 explicit indexes.

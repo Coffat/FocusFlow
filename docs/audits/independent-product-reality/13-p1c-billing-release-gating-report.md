@@ -66,6 +66,8 @@ Cấu hình qua `BILLING_RELEASE_MODE: Literal["FREE_BETA", "PAID_ENABLED"] = "F
 | **GDPR Account Deletion** | **FEATURE GATED** | Endpoint chưa mở | Nút xóa tài khoản disabled trung thực |
 | **RAG Embeddings** | **UNCONFIGURED IN STAGING** | Fail-closed nếu thiếu `EMBEDDING_API_KEY`; upload đã có magic-byte/zip-bomb/SSRF guard | Báo lỗi có kiểm soát |
 
+> **Cập nhật 2026-12-19:** Backend đã triển khai `POST /api/v1/account/delete` (`DeleteAccountUseCase`, `FR-PROFILE-002`: xác nhận mật khẩu, ẩn danh hóa PII, giữ giao dịch đã ẩn danh, phát `AccountDeletedEvent`, thu hồi token). Căn cứ pháp lý áp dụng tại Việt Nam là **Luật 91/2025/QH15 & Nghị định 356/2025/NĐ-CP** (xem [docs/compliance/README.md](../../compliance/README.md)).
+
 ---
 
 ## 6. Security Regression, Tests & Live Runtime Evidence (Phase 4 & 5)
