@@ -1128,7 +1128,7 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                   </p>
                 </div>
 
-                <form [formGroup]="passwordForm" (ngSubmit)="onChangePassword()" class="space-y-4 max-w-xl">
+                <form [formGroup]="passwordForm" (ngSubmit)="onChangePassword()" class="w-full space-y-4">
                   <!-- Current Password -->
                   <div>
                     <label for="current_password" class="block text-xs font-semibold uppercase tracking-wider text-[#1B1C1C] mb-1.5">
@@ -1162,8 +1162,8 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
 
                     <!-- Password Requirements Checklist -->
                     <div class="mt-2.5 p-3.5 rounded-xl bg-[#FBF9F8] border border-[#EAE8E7] space-y-1.5 text-xs">
-                      <span class="text-[10px] text-[#656464] uppercase font-bold block mb-1">Tiêu chuẩn mật khẩu an toàn:</span>
-                      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <span class="text-xs text-[#656464] font-medium block mb-1">Yêu cầu mật khẩu:</span>
+                      <div class="grid grid-cols-1 gap-x-4 gap-y-1.5 sm:grid-cols-2 lg:grid-cols-4">
                         <div class="flex items-center gap-1.5" [class.text-[#246B4A]]="hasMinLength()" [class.text-[#656464]]="!hasMinLength()">
                           <lucide-icon [name]="hasMinLength() ? 'check' : 'alert-triangle'" [size]="12"></lucide-icon>
                           <span>Tối thiểu 8 ký tự</span>
