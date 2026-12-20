@@ -1,19 +1,19 @@
-<div class="dashboard-page-container max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex flex-col gap-8">
+<div class="dashboard-page-container max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex flex-col gap-6">
   <!-- Top Bar: Title & Primary Create Roadmap CTA -->
   <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
     <div>
-      <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-neutral-900 font-serif">Tổng quan học tập</h1>
-      <p class="text-xs sm:text-sm text-neutral-500 mt-0.5">Theo dõi tiến độ, hiệu suất và điều phối phiên học thông minh</p>
+      <h1 class="text-2xl sm:text-[28px] font-semibold tracking-tight text-neutral-900 font-serif">Tổng quan</h1>
+      <p class="text-xs sm:text-sm text-neutral-500 mt-0.5">Tiến độ, lịch học và các phiên tập trung của bạn</p>
     </div>
 
     <button
       type="button"
       data-testid="dashboard-create-roadmap-btn"
       (click)="openCreateWizard(1)"
-      class="bg-[#246B4A] hover:bg-[#1B5338] text-white px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold shadow-xs inline-flex items-center gap-2 transition active:scale-95 shrink-0 cursor-pointer self-start sm:self-auto"
+      class="bg-[#246B4A] hover:bg-[#1B5338] text-white px-4 py-2 rounded-full text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors active:scale-[0.98] shrink-0 cursor-pointer self-start sm:self-auto"
     >
-      <lucide-icon name="plus" [size]="18" class="shrink-0" aria-hidden="true"></lucide-icon>
-      <span>Khởi tạo Lộ trình Mới với AI</span>
+      <lucide-icon name="plus" [size]="16" class="shrink-0" aria-hidden="true"></lucide-icon>
+      <span>Tạo lộ trình</span>
     </button>
   </div>
 
@@ -28,39 +28,53 @@
     />
   } @else {
     @if (summary(); as s) {
-      <!-- KPI Cards Grid -->
-      <app-dashboard-kpi-grid [kpi]="s.kpi" />
+      <ng-template #progress>
+        <app-dashboard-kpi-grid [kpi]="s.kpi" />
+      </ng-template>
+      <ng-template #activity>
+        <app-dashboard-activity-chart [distribution]="s.studyDistribution" />
+      </ng-template>
+      <ng-template #roadmaps>
+        <app-dashboard-active-roadmaps
+          [roadmaps]="s.activeRoadmaps"
+          (createRoadmap)="openCreateWizard(1)"
+        />
+      </ng-template>
+      <ng-template #insights>
+        <app-dashboard-ai-insights
+          [insight]="s.aiInsight"
+          [adaptation]="s.adaptationStatus"
+          (openAdaptation)="openAdaptationModal()"
+        />
+      </ng-template>
 
-      <!-- Weekly Time-Grid -->
-      <app-dashboard-weekly-grid
-        [scheduleBlocks]="s.scheduleBlocks"
-        [currentState]="currentState()"
-        [weekOffset]="weekOffset()"
-        [hasDominoShift]="s.adaptationStatus.hasDominoShift"
-        (weekOffsetChange)="onWeekOffsetChange($event)"
-      />
-
-      <!-- Lower Workspace 2-Column Split -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
-        <!-- Left Column (Span 7) -->
-        <div class="lg:col-span-7 flex flex-col gap-6 lg:gap-8">
-          <app-dashboard-activity-chart [distribution]="s.studyDistribution" />
-          <app-dashboard-active-roadmaps
-            [roadmaps]="s.activeRoadmaps"
-            (createRoadmap)="openCreateWizard(1)"
-          />
+      @if (isDesktop()) {
+        <div class="grid grid-cols-[minmax(0,7fr)_minmax(0,5fr)] items-start gap-6">
+          <div data-testid="dashboard-desktop-learning" class="flex min-w-0 flex-col gap-6">
+            <app-dashboard-today-queue [tasks]="s.todayQueue" [preview]="true" />
+            <ng-container [ngTemplateOutlet]="activity" />
+            <ng-container [ngTemplateOutlet]="roadmaps" />
+          </div>
+          <div data-testid="dashboard-desktop-progress" class="flex min-w-0 flex-col gap-6">
+            <ng-container [ngTemplateOutlet]="progress" />
+            <ng-container [ngTemplateOutlet]="insights" />
+          </div>
         </div>
-
-        <!-- Right Column (Span 5) -->
-        <div class="lg:col-span-5 flex flex-col gap-6 lg:gap-8">
-          <app-dashboard-today-queue [tasks]="s.todayQueue" />
-          <app-dashboard-ai-insights
-            [insight]="s.aiInsight"
-            [adaptation]="s.adaptationStatus"
-            (openAdaptation)="openAdaptationModal()"
-          />
-        </div>
-      </div>
+      } @else {
+        <ng-container [ngTemplateOutlet]="progress" />
+        <app-dashboard-weekly-grid
+          data-testid="dashboard-mobile-weekly-grid"
+          [scheduleBlocks]="s.scheduleBlocks"
+          [currentState]="currentState()"
+          [weekOffset]="weekOffset()"
+          [hasDominoShift]="s.adaptationStatus.hasDominoShift"
+          (weekOffsetChange)="onWeekOffsetChange($event)"
+        />
+        <ng-container [ngTemplateOutlet]="activity" />
+        <ng-container [ngTemplateOutlet]="roadmaps" />
+        <app-dashboard-today-queue [tasks]="s.todayQueue" />
+        <ng-container [ngTemplateOutlet]="insights" />
+      }
     }
   }
 </div>

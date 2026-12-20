@@ -446,9 +446,11 @@ test.describe('P2A Cross-Feature Data Consistency E2E (Real Backend + PostgreSQL
     expect(backendRoadmaps.find((r) => r.id === roadmapId)?.status).toBe('PAUSED');
 
     // Navigate via SPA to /tasks -> confirm roadmap list & tasks reflect persisted state
-    await clickNavbarLink(page, 'Hàng đợi Task');
-    await expect(page.getByRole('heading', { name: /Hàng đợi học tập/i })).toBeVisible();
-    await expect(page.locator('#roadmap-filter-select')).toContainText(roadmapTitle);
+    await clickNavbarLink(page, 'Nhiệm vụ');
+    await expect(page.getByRole('heading', { name: 'Danh sách nhiệm vụ' })).toBeVisible();
+    await page.getByRole('combobox', { name: 'Lọc theo lộ trình' }).click();
+    await expect(page.getByRole('option', { name: roadmapTitle })).toBeVisible();
+    await page.keyboard.press('Escape');
 
     // Navigate via SPA to /schedule -> confirm RoadmapStore reflects PAUSED (no stale ACTIVE)
     await clickNavbarLink(page, 'Thời khóa biểu');

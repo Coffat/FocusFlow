@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { Tooltip } from 'primeng/tooltip';
 import {
   Calendar,
   CheckCircle2,
@@ -25,7 +26,7 @@ import { normalizeTaskResources } from '../../../shared/components/task-resource
   selector: 'ff-task-queue-row',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, LucideAngularModule],
+  imports: [RouterLink, LucideAngularModule, Tooltip],
   providers: [
     {
       provide: LUCIDE_ICONS,
@@ -44,9 +45,16 @@ import { normalizeTaskResources } from '../../../shared/components/task-resource
     },
   ],
   template: `
+    <ng-template #taskPreview>
+      <p class="m-0 text-xs font-semibold text-[var(--primary)]">Tóm tắt nhiệm vụ</p>
+      <p class="m-0 mt-1 text-sm leading-relaxed text-[var(--on-surface)]">{{ summary() }}</p>
+    </ng-template>
+
     <article
       data-testid="task-queue-row"
-      class="group relative flex items-center justify-between gap-3 border-l-2 px-4 py-3 transition-colors"
+      class="relative flex items-center justify-between gap-3 border-l-2 px-4 py-3 transition-colors"
+      (pointermove)="onPointerMove($event)"
+      (pointerleave)="showQuickActions.set(false)"
       [class]="
         selected()
           ? 'border-l-[var(--primary)] bg-[var(--primary-soft)]/55'
@@ -57,9 +65,18 @@ import { normalizeTaskResources } from '../../../shared/components/task-resource
       <button
         type="button"
         data-testid="task-row-select-btn"
-        [attr.aria-pressed]="selected()"
+        aria-haspopup="dialog"
+        [attr.aria-expanded]="selected()"
         [attr.aria-label]="'Xem chi tiết nhiệm vụ ' + task().title"
-        (click)="selectTask.emit(task())"
+        [pTooltip]="taskPreview"
+        [tooltipDisabled]="selected() || !summary()"
+        tooltipEvent="both"
+        tooltipPosition="bottom"
+        tooltipStyleClass="ff-task-preview"
+        appendTo="body"
+        [showDelay]="350"
+        [autoHide]="false"
+        (click)="showQuickActions.set(false); selectTask.emit(task())"
         class="min-w-0 flex-1 flex items-start gap-3 text-left cursor-pointer rounded-md py-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
       >
         <!-- Left Circular Status Indicator -->
@@ -190,7 +207,7 @@ import { normalizeTaskResources } from '../../../shared/components/task-resource
             [routerLink]="['/workspace']"
             [queryParams]="{ taskId: task().id }"
             data-testid="row-study-link"
-            class="px-2 py-1 rounded-md text-xs font-medium text-[var(--primary)] hover:bg-[var(--primary-soft)] transition-colors whitespace-nowrap no-underline"
+            class="rounded-md bg-[var(--primary-soft)] px-2.5 py-1 text-xs font-medium text-[var(--primary)] hover:bg-[var(--primary)] hover:text-[var(--on-primary)] focus-visible:outline focus-visible:outline-[var(--primary)] transition-colors whitespace-nowrap no-underline"
           >
             Vào học
           </a>
@@ -205,18 +222,19 @@ import { normalizeTaskResources } from '../../../shared/components/task-resource
                 : 'Đánh dấu hoàn thành kèm ghi chú rút ra'
             "
             (click)="complete.emit(task())"
-            class="px-2 py-1 rounded-md text-xs font-medium text-[var(--on-surface-variant)] hover:text-[var(--on-surface)] hover:bg-[var(--surface-container-low)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors whitespace-nowrap"
+            class="rounded-md border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-2.5 py-1 text-xs font-medium text-[var(--on-surface)] enabled:hover:border-[var(--outline)] enabled:hover:bg-[var(--surface-container-low)] focus-visible:outline focus-visible:outline-[var(--primary)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors whitespace-nowrap"
           >
             Hoàn thành
           </button>
 
-          <!-- Subtle hover/focus-revealed secondary action buttons (always in DOM for keyboard & tests) -->
+          <!-- Focus on an action can reveal the group. Returning to the row title keeps it hidden. -->
           <div
-            class="flex items-center gap-0.5 transition-opacity"
+            data-testid="task-row-quick-actions"
+            class="flex items-center gap-0.5 transition-opacity motion-reduce:transition-none"
             [class]="
-              selected()
+              showQuickActions()
                 ? 'opacity-100'
-                : 'opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100'
+                : 'sm:pointer-events-none sm:opacity-0 sm:focus-within:pointer-events-auto sm:focus-within:opacity-100'
             "
           >
             <button
@@ -303,6 +321,14 @@ export class TaskQueueRowComponent {
   readonly reschedule = output<TaskResponse>();
   readonly cancelTask = output<TaskResponse>();
 
+  protected readonly showQuickActions = signal(false);
+
+  protected onPointerMove(event: PointerEvent): void {
+    if (!this.selected() && (event.pointerType === 'mouse' || event.pointerType === 'pen')) {
+      this.showQuickActions.set(true);
+    }
+  }
+
   protected readonly stalled = computed(() => isTaskStalled(this.task()));
 
   protected readonly resourceCount = computed(
@@ -315,6 +341,13 @@ export class TaskQueueRowComponent {
   });
 
   protected readonly scheduleText = computed(() => formatTaskSchedule(this.task()));
+
+  protected readonly summary = computed(() => {
+    const task = this.task();
+    const text = (task.description?.trim() || task.learning_outcomes?.find(outcome => outcome.trim())?.trim()
+      || task.completion_criteria?.trim() || '').replace(/\s+/g, ' ');
+    return text.length > 180 ? text.slice(0, 179).trimEnd() + '…' : text;
+  });
 
   protected readonly eyebrowPath = computed(() => {
     const rm = this.task().roadmap_title?.trim();

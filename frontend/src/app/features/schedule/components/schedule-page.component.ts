@@ -137,7 +137,7 @@ import { ScheduleSyncDialogComponent } from '../ui/schedule-sync-dialog.componen
             } @else {
               <lucide-icon name="refresh-cw" [size]="14" aria-hidden="true"></lucide-icon>
             }
-            <span>Đồng bộ</span>
+            <span>Đồng bộ lịch</span>
           </button>
 
           <button
@@ -147,7 +147,7 @@ import { ScheduleSyncDialogComponent } from '../ui/schedule-sync-dialog.componen
             data-testid="open-adaptation-dialog-btn"
           >
             <lucide-icon name="zap" [size]="14" aria-hidden="true"></lucide-icon>
-            <span>Thích ứng</span>
+            <span>Xếp lại lịch</span>
             @if (store.pausedRoadmaps().length > 0) {
               <span class="ff-tabular text-[11px] opacity-85">({{ store.pausedRoadmaps().length }})</span>
             }
@@ -333,46 +333,61 @@ import { ScheduleSyncDialogComponent } from '../ui/schedule-sync-dialog.componen
             </div>
           </div>
         } @else if (!store.loading() && store.items().length === 0 && !pageError()) {
-          <div class="p-6 sm:p-10">
-            <ff-empty-state
-              data-testid="schedule-empty-state"
-              icon="calendar"
-              [title]="
-                store.selectedRoadmapId()
-                  ? 'Lộ trình này chưa có buổi học nào trong tuần'
-                  : 'Tuần này chưa có buổi học nào được xếp lịch'
-              "
-              [description]="
-                store.selectedRoadmapId()
-                  ? 'Hãy chuyển sang tuần khác, bỏ bộ lọc lộ trình, hoặc tối ưu lại lịch để phân bổ các nhiệm vụ vào khung giờ rảnh.'
-                  : 'Khởi tạo một lộ trình học tập mới với AI, hoặc kiểm tra danh sách nhiệm vụ Hàng chờ để xếp lịch vào tuần này.'
-              "
-              actionLabel="Quản lý Lộ trình học"
-              actionRouterLink="/roadmaps"
-            >
-              <a routerLink="/tasks" class="btn-pill-action outline no-underline">
-                <lucide-icon name="check-circle-2" [size]="14" aria-hidden="true"></lucide-icon>
-                <span>Mở danh sách Nhiệm vụ</span>
-              </a>
-              @if (store.selectedRoadmapId()) {
-                <button
-                  type="button"
-                  class="btn-pill-action outline"
-                  (click)="selectRoadmapFilter(null)"
-                >
-                  Xem tất cả lộ trình
-                </button>
-              }
-              @if (store.weekOffset() !== 0) {
-                <button
-                  type="button"
-                  class="btn-pill-action ghost"
-                  (click)="resetToCurrentWeek()"
-                >
-                  Về tuần hiện tại
-                </button>
-              }
-            </ff-empty-state>
+          <div>
+            @if (store.viewMode() === 'week') {
+              <div
+                class="hidden sm:grid grid-cols-7 border-b border-[var(--hairline)] bg-[var(--surface-container-low)]/40 text-center"
+                aria-hidden="true"
+              >
+                @for (dayLabel of emptyWeekDayHeaders; track dayLabel) {
+                  <div class="py-2 text-xs font-medium text-[var(--on-surface-variant)] border-r last:border-r-0 border-[var(--hairline-subtle)]">
+                    {{ dayLabel }}
+                  </div>
+                }
+              </div>
+            }
+            <div class="min-h-[420px] flex items-center justify-center p-6 sm:p-10">
+              <ff-empty-state
+                data-testid="schedule-empty-state"
+                icon="calendar"
+                surface="plain"
+                [title]="
+                  store.selectedRoadmapId()
+                    ? 'Lộ trình này chưa có buổi học trong tuần'
+                    : 'Tuần này chưa có buổi học nào'
+                "
+                [description]="
+                  store.selectedRoadmapId()
+                    ? 'Chuyển sang tuần khác, bỏ bộ lọc lộ trình hoặc xếp lại lịch để phân bổ bài học.'
+                    : 'Tạo lộ trình mới hoặc chọn bài từ danh sách nhiệm vụ để xếp vào tuần này.'
+                "
+                actionLabel="Xem lộ trình"
+                actionRouterLink="/roadmaps"
+              >
+                <a routerLink="/tasks" class="btn-pill-action outline no-underline">
+                  <lucide-icon name="check-circle-2" [size]="14" aria-hidden="true"></lucide-icon>
+                  <span>Mở nhiệm vụ</span>
+                </a>
+                @if (store.selectedRoadmapId()) {
+                  <button
+                    type="button"
+                    class="btn-pill-action outline"
+                    (click)="selectRoadmapFilter(null)"
+                  >
+                    Xem tất cả lộ trình
+                  </button>
+                }
+                @if (store.weekOffset() !== 0) {
+                  <button
+                    type="button"
+                    class="btn-pill-action ghost"
+                    (click)="resetToCurrentWeek()"
+                  >
+                    Về tuần hiện tại
+                  </button>
+                }
+              </ff-empty-state>
+            </div>
           </div>
         } @else if (store.weeklyData()) {
           @if (store.viewMode() === 'list') {
@@ -472,6 +487,7 @@ export class SchedulePageComponent implements OnInit {
   readonly isSyncDialogOpen = signal<boolean>(false);
 
   readonly skeletonCols: readonly number[] = [1, 2, 3, 4, 5, 6, 7];
+  readonly emptyWeekDayHeaders: readonly string[] = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
   readonly viewModeTabs: readonly { mode: ScheduleViewMode; label: string; icon: string }[] = [
     { mode: 'week', label: 'Tuần', icon: 'columns-3' },
     { mode: 'day', label: 'Ngày', icon: 'calendar-days' },
@@ -511,12 +527,14 @@ export class SchedulePageComponent implements OnInit {
         : mode === 'MODE_A'
           ? 'Quỹ giờ linh hoạt'
           : 'Khung giờ rảnh';
-    let tz = 'Giờ địa phương';
+    let tz = 'GMT+7';
     try {
       const resolved = Intl.DateTimeFormat().resolvedOptions().timeZone;
-      if (resolved) tz = resolved;
+      if (resolved) {
+        tz = resolved === 'Asia/Saigon' ? 'Asia/Ho_Chi_Minh' : resolved;
+      }
     } catch {
-      tz = 'Giờ địa phương';
+      tz = 'GMT+7';
     }
     return `${modeText} · ${tz}`;
   });

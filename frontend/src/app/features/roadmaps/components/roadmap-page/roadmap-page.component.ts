@@ -298,7 +298,7 @@ export class RoadmapPageComponent implements OnInit, HasPendingChanges {
     }
 
     const autoOpen = this.route.snapshot.queryParamMap.get('autoOpen');
-    if (routeId === 'new' || autoOpen === 'true') {
+    if (this.route.snapshot.routeConfig?.path === 'new' || routeId === 'new' || autoOpen === 'true') {
       this.availabilityService.checkPrerequisites((ready) => {
         if (!ready) {
           this.showOnboardingModal.set(true);

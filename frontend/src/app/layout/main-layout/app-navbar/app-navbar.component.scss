@@ -28,17 +28,7 @@
 
 .avatar-ring--premium {
   padding: 2px;
-  background: conic-gradient(
-    from 0deg,
-    var(--warning),
-    color-mix(in srgb, var(--warning) 78%, var(--on-primary)),
-    color-mix(in srgb, var(--warning) 45%, var(--on-primary)),
-    var(--primary-container),
-    color-mix(in srgb, var(--warning) 78%, var(--on-primary)),
-    var(--warning)
-  );
-  box-shadow: 0 0 10px -1px color-mix(in srgb, var(--warning) 55%, transparent);
-  animation: premium-avatar-pulse 3.6s ease-in-out infinite;
+  background: var(--warning);
 }
 
 .avatar-circle--premium {

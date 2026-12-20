@@ -1,7 +1,11 @@
-<div class="main-layout-container min-h-screen flex flex-col bg-[var(--surface)] text-[var(--on-surface)] selection:bg-emerald-100 selection:text-emerald-900 pt-3 sm:pt-4">
-  <app-navbar />
-  <main class="flex-1 pb-8">
+<div class="main-layout-container min-h-dvh flex flex-col bg-[var(--surface)] text-[var(--on-surface)] selection:bg-emerald-100 selection:text-emerald-900">
+  @if (!isFocusWorkspace()) {
+    <app-navbar />
+  }
+  <main class="flex-1" [class.pb-8]="!isFocusWorkspace()">
     <router-outlet />
   </main>
-  <app-footer class="mt-auto" />
+  @if (!isFocusWorkspace()) {
+    <app-footer class="mt-auto" />
+  }
 </div>

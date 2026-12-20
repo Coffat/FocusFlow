@@ -73,7 +73,7 @@ describe('KpiCardComponent', () => {
   it('đổi màu sắc theo tone amber', () => {
     host.tone.set('amber');
     fixture.detectChanges();
-    const iconContainer = fixture.nativeElement.querySelector('.w-8.h-8');
+    const iconContainer = fixture.nativeElement.querySelector('.w-7.h-7');
     expect(iconContainer.className).toContain('text-amber-600');
   });
 });
