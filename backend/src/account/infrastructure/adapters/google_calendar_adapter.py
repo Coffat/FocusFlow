@@ -24,6 +24,7 @@ from src.shared_kernel.infrastructure.security.encryption import (
 )
 
 GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
+GOOGLE_REVOKE_URL = "https://oauth2.googleapis.com/revoke"
 GOOGLE_CALENDAR_API_BASE = "https://www.googleapis.com/calendar/v3"
 
 
@@ -81,6 +82,26 @@ class GoogleCalendarAdapter(CalendarProviderPort):
             if isinstance(exc, httpx.HTTPStatusError) and exc.response.status_code in (400, 401):
                 raise CalendarAuthError("Google OAuth token exchange rejected.") from exc
             raise CalendarProviderError(f"HTTP error during token refresh: {exc}") from exc
+
+    async def revoke_token(self, refresh_token: str) -> bool:
+        """Best-effort revoke a Google OAuth refresh token via RFC 7009 endpoint."""
+        cleaned = (refresh_token or "").strip()
+        if not cleaned:
+            return False
+        client = self._get_client()
+        owns_client = self._client is None
+        try:
+            resp = await client.post(
+                GOOGLE_REVOKE_URL,
+                data={"token": cleaned},
+                headers={"Content-Type": "application/x-www-form-urlencoded"},
+            )
+            return resp.status_code in (200, 400)
+        except httpx.HTTPError:
+            return False
+        finally:
+            if owns_client:
+                await client.aclose()
 
     def _handle_error_response(self, resp: httpx.Response) -> None:
         """Map HTTP error status codes to FocusFlow calendar domain exceptions."""

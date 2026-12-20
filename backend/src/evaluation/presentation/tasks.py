@@ -91,3 +91,66 @@ async def emit_daily_ai_quality_telemetry_snapshot(
             logger.info("ai_quality_telemetry_daily_snapshot", **payload)
 
     return {"windows": snapshots}
+
+
+@broker.task(schedule=[{"cron": "* * * * *"}])
+async def poll_evaluation_outbox_events(batch_size: int = 50) -> int:
+    """Fallback poller for Evaluation outbox consumers (idempotent via processed_events)."""
+    from uuid import UUID
+
+    from sqlalchemy import delete
+
+    from src.evaluation.application.use_cases.account_deleted_consumer import (
+        HandleAccountDeletedEvaluationUseCase,
+    )
+    from src.evaluation.infrastructure.orm.ai_review_orm import AIReviewORM
+    from src.evaluation.infrastructure.orm.milestone_proof_orm import MilestoneProofORM
+    from src.evaluation.infrastructure.orm.pause_record_orm import PauseRecordORM
+    from src.planning.public_api import create_planning_execution_bridge
+    from src.shared_kernel.infrastructure.database.sqlalchemy_uow import SqlAlchemyUnitOfWork
+    from src.shared_kernel.infrastructure.outbox.repository import SqlAlchemyOutboxRepository
+
+    processed = 0
+    async with async_session_factory() as session:
+        outbox_repo = SqlAlchemyOutboxRepository(session)
+        deleted_events = await outbox_repo.list_unprocessed_events(
+            event_type=HandleAccountDeletedEvaluationUseCase.EVENT_TYPE,
+            consumer_name=HandleAccountDeletedEvaluationUseCase.CONSUMER_NAME,
+            limit=batch_size,
+        )
+        if deleted_events:
+            planning_bridge = create_planning_execution_bridge(session)
+
+            async def _purge_user_evaluation_data(uid: UUID) -> int:
+                total = 0
+                rev_res = await session.execute(
+                    delete(AIReviewORM).where(AIReviewORM.user_id == uid)
+                )
+                total += int(getattr(rev_res, "rowcount", 0) or 0)
+                proof_res = await session.execute(
+                    delete(MilestoneProofORM).where(MilestoneProofORM.user_id == uid)
+                )
+                total += int(getattr(proof_res, "rowcount", 0) or 0)
+                # Fetch roadmap IDs via planning.public_api (no cross-context JOIN).
+                roadmaps = await planning_bridge.get_user_roadmaps_context(uid)
+                roadmap_ids = [rm.roadmap_id for rm in roadmaps]
+                if roadmap_ids:
+                    pause_res = await session.execute(
+                        delete(PauseRecordORM).where(PauseRecordORM.roadmap_id.in_(roadmap_ids))
+                    )
+                    total += int(getattr(pause_res, "rowcount", 0) or 0)
+                await session.flush()
+                return total
+
+            deleted_uc = HandleAccountDeletedEvaluationUseCase(
+                outbox_repo=outbox_repo,
+                uow=SqlAlchemyUnitOfWork(session),
+                purge_user_evaluation_data=_purge_user_evaluation_data,
+            )
+            for ev in deleted_events:
+                raw_uid = (ev.payload or {}).get("user_id")
+                if not raw_uid:
+                    continue
+                await deleted_uc.execute(event_id=ev.id, user_id=UUID(str(raw_uid)))
+                processed += 1
+    return processed

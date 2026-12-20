@@ -94,6 +94,10 @@ export const API_ENDPOINTS = {
     EXPORT: '/api/v1/account/export',
     CHANGE_PASSWORD: '/api/v1/account/change-password',
     DELETE_ACCOUNT: '/api/v1/account/delete',
+    DELETE_ACCOUNT_REQUEST_OTP: '/api/v1/account/delete/request-otp',
+    PRIVACY: '/api/v1/account/privacy',
+    PRIVACY_CONSENTS: '/api/v1/account/privacy/consents',
+    PRIVACY_AI_MEMORY: '/api/v1/account/privacy/ai-memory',
     LEARNER_MEMORY: '/api/v1/account/learner-memory',
     LEARNER_MEMORY_DETAIL: (id: string) => `/api/v1/account/learner-memory/${id}`,
     LEARNER_MEMORY_RESET: '/api/v1/account/learner-memory/reset',
@@ -124,6 +128,7 @@ export const API_ENDPOINTS = {
     LOCK: (id: string) => `/api/v1/admin/users/${id}/lock`,
     TIER: (id: string) => `/api/v1/admin/users/${id}/tier`,
     QUOTA: (id: string) => `/api/v1/admin/users/${id}/quota`,
+    REVEAL_PII: (id: string) => `/api/v1/admin/users/${id}/reveal-pii`,
   },
   ADMIN_DASHBOARD: {
     OVERVIEW: '/api/v1/admin/dashboard',

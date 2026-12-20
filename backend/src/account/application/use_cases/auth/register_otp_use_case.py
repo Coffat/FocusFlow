@@ -14,13 +14,15 @@ from src.account.application.ports.auth_ports import (
     RefreshTokenRepositoryPort,
     TokenProviderPort,
 )
+from src.account.application.ports.user_consent_repository_port import UserConsentRepositoryPort
 from src.account.application.ports.user_repository_port import UserRepositoryPort
 from src.account.domain.exceptions.auth_exceptions import (
     InvalidOtpError,
     RateLimitError,
     UserAlreadyExistsError,
 )
-from src.account.domain.models.user import User
+from src.account.domain.models.user import CURRENT_PRIVACY_POLICY_VERSION, User
+from src.account.domain.models.user_consent import ConsentPurpose, ConsentSource
 from src.account.domain.services.password_hasher import PasswordHasher
 from src.shared_kernel.application.uow import AsyncUnitOfWork
 
@@ -43,6 +45,13 @@ class RequestRegisterOtpUseCase:
     async def execute(self, cmd: RequestRegisterOtpCommand) -> str:
         clean_email = cmd.email.lower().strip()
 
+        if cmd.terms_privacy_accepted is not True:
+            raise ValueError("Bạn phải đồng ý Điều khoản sử dụng và Chính sách bảo mật.")
+        if cmd.age_confirmed_16_plus is not True:
+            raise ValueError(
+                "Bạn phải xác nhận từ đủ 16 tuổi trở lên để sử dụng FocusFlow theo PDPL."
+            )
+
         # 1. Verify email uniqueness
         existing_user = await self.user_repo.find_by_email(clean_email)
         if existing_user is not None:
@@ -64,6 +73,12 @@ class RequestRegisterOtpUseCase:
             "full_name": cmd.full_name.strip(),
             "email": clean_email,
             "password_hash": password_hash,
+            "terms_privacy_accepted": True,
+            "age_confirmed_16_plus": True,
+            "analytics_consent": bool(cmd.analytics_consent),
+            "policy_version": (cmd.policy_version or CURRENT_PRIVACY_POLICY_VERSION).strip(),
+            "ip_hash": cmd.ip_hash,
+            "user_agent": cmd.user_agent,
         }
         await self.otp_repo.save_otp("register", clean_email, otp_code, payload)
 
@@ -129,6 +144,7 @@ class VerifyRegisterOtpUseCase:
         refresh_token_repo: RefreshTokenRepositoryPort,
         uow: AsyncUnitOfWork,
         email_service: EmailServicePort | None = None,
+        consent_repo: UserConsentRepositoryPort | None = None,
     ) -> None:
         self.user_repo = user_repo
         self.otp_repo = otp_repo
@@ -136,6 +152,7 @@ class VerifyRegisterOtpUseCase:
         self.refresh_token_repo = refresh_token_repo
         self.uow = uow
         self.email_service = email_service
+        self.consent_repo = consent_repo
 
     async def execute(self, cmd: VerifyRegisterOtpCommand) -> AuthResultDTO:
         clean_email = cmd.email.lower().strip()
@@ -153,6 +170,15 @@ class VerifyRegisterOtpUseCase:
             raise UserAlreadyExistsError("Email này đã được đăng ký tài khoản.")
 
         # 3. Create persistent User in PostgreSQL
+        policy_version = str(
+            payload.get("policy_version") or CURRENT_PRIVACY_POLICY_VERSION
+        ).strip()[:32]
+        analytics_consent = bool(payload.get("analytics_consent", False))
+        age_confirmed = bool(payload.get("age_confirmed_16_plus", True))
+        terms_accepted = bool(payload.get("terms_privacy_accepted", True))
+        ip_hash = cmd.ip_hash or payload.get("ip_hash")
+        user_agent = cmd.user_agent or payload.get("user_agent")
+
         new_user = User(
             id=uuid.uuid4(),
             email=clean_email,
@@ -161,10 +187,31 @@ class VerifyRegisterOtpUseCase:
             timezone="Asia/Ho_Chi_Minh",
             role="LEARNER",
             tier="FREE",
+            learner_memory_enabled=True,
+            analytics_consent_enabled=analytics_consent,
+            processing_restricted=False,
+            age_verified_16_plus=age_confirmed,
+            privacy_policy_version=policy_version if terms_accepted else None,
         )
 
         async with self.uow:
             saved_user = await self.user_repo.create_user_with_quota(new_user)
+            if self.consent_repo is not None:
+                for purpose, granted in (
+                    (ConsentPurpose.TERMS_AND_PRIVACY, terms_accepted),
+                    (ConsentPurpose.AGE_CONFIRMATION_16_PLUS, age_confirmed),
+                    (ConsentPurpose.ANALYTICS, analytics_consent),
+                    (ConsentPurpose.AI_MEMORY_PERSONALIZATION, True),
+                ):
+                    await self.consent_repo.append_consent(
+                        user_id=saved_user.id,
+                        purpose=purpose,
+                        granted=granted,
+                        policy_version=policy_version,
+                        source=ConsentSource.REGISTER_FORM,
+                        ip_hash=ip_hash,
+                        user_agent=user_agent,
+                    )
             await self.uow.commit()
 
         if self.email_service is not None:
@@ -212,6 +259,10 @@ class VerifyRegisterOtpUseCase:
             role=saved_user.role,
             tier=saved_user.tier,
             created_at=created_at_str,
+            requires_consent=(
+                not bool(getattr(saved_user, "age_verified_16_plus", False))
+                or not getattr(saved_user, "privacy_policy_version", None)
+            ),
         )
 
         return AuthResultDTO(

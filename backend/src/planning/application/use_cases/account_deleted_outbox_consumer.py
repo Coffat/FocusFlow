@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from uuid import UUID
 
@@ -14,7 +15,7 @@ from src.shared_kernel.application.uow import AsyncUnitOfWork
 
 
 class HandleAccountDeletedEventUseCase:
-    """Idempotent Outbox consumer archiving every open roadmap/goal of a deleted account."""
+    """Idempotent Outbox consumer archiving roadmaps/goals and purging personal content (PDPL)."""
 
     EVENT_TYPE: str = "AccountDeletedEvent"
     CONSUMER_NAME: str = "planning.account_deleted_archive_consumer"
@@ -26,11 +27,17 @@ class HandleAccountDeletedEventUseCase:
         roadmap_repo: RoadmapRepositoryPort,
         outbox_repo: OutboxRepositoryPort,
         uow: AsyncUnitOfWork,
+        purge_knowledge_sources: Callable[[UUID], Awaitable[int]] | None = None,
+        scrub_proposals_and_goals: Callable[[UUID], Awaitable[int]] | None = None,
+        scrub_workflows: Callable[[UUID], Awaitable[int]] | None = None,
     ) -> None:
         self._goal_repo = goal_repo
         self._roadmap_repo = roadmap_repo
         self._outbox_repo = outbox_repo
         self._uow = uow
+        self._purge_knowledge_sources = purge_knowledge_sources
+        self._scrub_proposals_and_goals = scrub_proposals_and_goals
+        self._scrub_workflows = scrub_workflows
 
     async def execute(self, *, event_id: UUID, user_id: UUID, now: datetime | None = None) -> int:
         effective_now = now or datetime.now(UTC)
@@ -49,6 +56,12 @@ class HandleAccountDeletedEventUseCase:
                     goal.archive(effective_now)
                     await self._goal_repo.save(goal)
                 archived += 1
+            if self._purge_knowledge_sources is not None:
+                await self._purge_knowledge_sources(user_id)
+            if self._scrub_proposals_and_goals is not None:
+                await self._scrub_proposals_and_goals(user_id)
+            if self._scrub_workflows is not None:
+                await self._scrub_workflows(user_id)
             await self._outbox_repo.mark_event_processed(event_id, self.CONSUMER_NAME)
             await self._uow.commit()
             return archived

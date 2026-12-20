@@ -11,6 +11,10 @@ import type {
   WebcalRevokeResponseDTO,
   AccountDataExportDTO,
   ProfileResponseDTO,
+  PrivacySettingsResponseDTO,
+  UpdatePrivacySettingsRequestDTO,
+  DeleteAiMemoryResponseDTO,
+  DeleteAccountRequestDTO,
 } from '../models/settings.model';
 
 const PREFERENCES_STORAGE_KEY = 'focusflow_user_preferences';
@@ -42,6 +46,11 @@ export class SettingsService {
   readonly exportLoading = signal<boolean>(false);
   readonly exportError = signal<string | null>(null);
   readonly profile = signal<ProfileResponseDTO | null>(null);
+  readonly privacySettings = signal<PrivacySettingsResponseDTO | null>(null);
+  readonly privacyLoading = signal<boolean>(false);
+  readonly privacySaving = signal<boolean>(false);
+  readonly privacyError = signal<string | null>(null);
+  readonly aiMemoryPurging = signal<boolean>(false);
 
   private getInitialPreferences(): UserPreferences {
     try {
@@ -97,13 +106,75 @@ export class SettingsService {
     }
   }
 
-  async deleteAccount(req: {
-    current_password: string;
-    confirm_permanent_deletion: boolean;
-  }): Promise<void> {
+  async deleteAccount(req: DeleteAccountRequestDTO): Promise<void> {
     await firstValueFrom(
       this.http.post<void>(API_ENDPOINTS.SETTINGS.DELETE_ACCOUNT, req, { withCredentials: true }),
     );
+  }
+
+  async requestDeleteAccountOtp(): Promise<{ message: string }> {
+    return await firstValueFrom(
+      this.http.post<{ message: string }>(
+        API_ENDPOINTS.SETTINGS.DELETE_ACCOUNT_REQUEST_OTP,
+        {},
+        { withCredentials: true },
+      ),
+    );
+  }
+
+  async loadPrivacySettings(): Promise<void> {
+    this.privacyLoading.set(true);
+    this.privacyError.set(null);
+    try {
+      const data = await firstValueFrom(
+        this.http.get<PrivacySettingsResponseDTO>(API_ENDPOINTS.SETTINGS.PRIVACY, {
+          withCredentials: true,
+        }),
+      );
+      this.privacySettings.set(data);
+    } catch {
+      this.privacyError.set('Không thể tải cài đặt quyền riêng tư. Vui lòng thử lại.');
+    } finally {
+      this.privacyLoading.set(false);
+    }
+  }
+
+  async updatePrivacySettings(
+    req: UpdatePrivacySettingsRequestDTO,
+  ): Promise<PrivacySettingsResponseDTO | null> {
+    this.privacySaving.set(true);
+    this.privacyError.set(null);
+    try {
+      const data = await firstValueFrom(
+        this.http.patch<PrivacySettingsResponseDTO>(API_ENDPOINTS.SETTINGS.PRIVACY, req, {
+          withCredentials: true,
+        }),
+      );
+      this.privacySettings.set(data);
+      return data;
+    } catch {
+      this.privacyError.set('Không thể cập nhật cài đặt quyền riêng tư. Vui lòng thử lại.');
+      return null;
+    } finally {
+      this.privacySaving.set(false);
+    }
+  }
+
+  async purgeAiMemory(): Promise<DeleteAiMemoryResponseDTO | null> {
+    this.aiMemoryPurging.set(true);
+    this.privacyError.set(null);
+    try {
+      return await firstValueFrom(
+        this.http.delete<DeleteAiMemoryResponseDTO>(API_ENDPOINTS.SETTINGS.PRIVACY_AI_MEMORY, {
+          withCredentials: true,
+        }),
+      );
+    } catch {
+      this.privacyError.set('Không thể xóa bộ nhớ AI lúc này. Vui lòng thử lại.');
+      return null;
+    } finally {
+      this.aiMemoryPurging.set(false);
+    }
   }
 
   async loadWebcalStatus(): Promise<void> {

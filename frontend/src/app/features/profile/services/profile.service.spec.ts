@@ -60,6 +60,11 @@ describe('ProfileService', () => {
       role: 'learner',
       tier: 'PRO',
       created_at: '2026-01-01T00:00:00Z',
+      requires_consent: false,
+      learner_memory_enabled: true,
+      analytics_consent_enabled: false,
+      processing_restricted: false,
+      age_verified_16_plus: true,
       srl_profile: {
         total_completed_sessions: 5,
         is_cold_start: false,
@@ -93,6 +98,11 @@ describe('ProfileService', () => {
       role: 'learner',
       tier: 'FREE',
       created_at: '2026-01-01T00:00:00Z',
+      requires_consent: false,
+      learner_memory_enabled: true,
+      analytics_consent_enabled: false,
+      processing_restricted: false,
+      age_verified_16_plus: true,
       srl_profile: {
         total_completed_sessions: 1,
         is_cold_start: true,
@@ -135,6 +145,11 @@ describe('ProfileService', () => {
       role: 'learner',
       tier: 'PRO',
       created_at: '2026-01-01T00:00:00Z',
+      requires_consent: false,
+      learner_memory_enabled: true,
+      analytics_consent_enabled: false,
+      processing_restricted: false,
+      age_verified_16_plus: true,
     };
 
     const updatePromise = service.updateProfile({
@@ -256,6 +271,11 @@ describe('ProfileService', () => {
       role: 'learner',
       tier: 'PRO',
       created_at: '2026-01-01T00:00:00Z',
+      requires_consent: false,
+      learner_memory_enabled: true,
+      analytics_consent_enabled: false,
+      processing_restricted: false,
+      age_verified_16_plus: true,
       srl_profile: {
         total_completed_sessions: 0,
         is_cold_start: true,

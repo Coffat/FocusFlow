@@ -48,3 +48,15 @@ class AdminUpdateQuotaRequestDTO(BaseModel):
     monthly_limit: int | None = Field(default=None, ge=1, le=1000)
     reset_used_calls: bool = False
     reason: str = Field(min_length=3, max_length=500)
+
+
+class AdminRevealPiiRequestDTO(BaseModel):
+    reason: str = Field(min_length=5, max_length=500)
+
+
+class AdminRevealPiiResponseDTO(BaseModel):
+    user_id: UUID
+    email: str
+    full_name: str
+    reason: str
+    revealed_at: datetime
