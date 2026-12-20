@@ -264,7 +264,7 @@ async def test_gdpr_export_contains_real_data_zero_secrets_and_strict_idor_isola
             assert resp.status_code == 200
             data = resp.json()
 
-            assert data["schema_version"] == "1.0"
+            assert data["schema_version"] == "1.1"
             assert data["exported_at"] is not None
             assert data["user"]["id"] == str(user_a_id)
             assert data["user"]["full_name"] == "GDPR Learner A"
