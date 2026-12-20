@@ -24,6 +24,7 @@ class AdminDashboardAIUsageDTO(BaseModel):
     timeout_calls: int
     rate_limited_calls: int
     error_calls: int
+    unread_error_calls: int | None = None
     success_rate: float | None = None
     prompt_tokens: int
     completion_tokens: int

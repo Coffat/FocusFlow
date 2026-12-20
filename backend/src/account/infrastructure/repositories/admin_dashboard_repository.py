@@ -5,9 +5,11 @@ from __future__ import annotations
 import time
 from datetime import UTC, date, datetime
 from typing import Any
+from uuid import UUID
 
 import redis.asyncio as aioredis
-from sqlalchemy import and_, case, func, or_, select, text
+from sqlalchemy import and_, case, func, literal, or_, select, text, update
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.account.application.ports.admin_dashboard_port import (
@@ -280,3 +282,40 @@ class SqlAlchemyAdminDashboardRepository:
             )
             for row in rows
         ]
+
+    async def count_unread_ai_errors(self, admin_id: UUID, since: datetime) -> int:
+        log = AIUsageLogORM
+        return int(
+            await self._session.scalar(
+                select(func.count(log.id)).where(
+                    log.created_at >= since,
+                    log.status.in_(["FAILED", "TIMEOUT"]),
+                    log.audit_metadata["admin_acknowledged_by"][str(admin_id)].astext.is_(None),
+                )
+            )
+            or 0
+        )
+
+    async def acknowledge_ai_errors(
+        self, admin_id: UUID, since: datetime, before: datetime
+    ) -> None:
+        log = AIUsageLogORM
+        metadata = func.coalesce(log.audit_metadata, literal({}, type_=JSONB))
+        seen = func.coalesce(log.audit_metadata["admin_acknowledged_by"], literal({}, type_=JSONB))
+        await self._session.execute(
+            update(log)
+            .where(
+                log.created_at >= since,
+                log.created_at <= before,
+                log.status.in_(["FAILED", "TIMEOUT"]),
+            )
+            .values(
+                audit_metadata=metadata.op("||")(
+                    func.jsonb_build_object(
+                        "admin_acknowledged_by",
+                        seen.op("||")(func.jsonb_build_object(str(admin_id), True)),
+                    )
+                )
+            )
+        )
+        await self._session.flush()

@@ -92,8 +92,13 @@ class Roadmap(AggregateRoot):
         *,
         tier: str,
         current_active_count: int,
+        max_active_roadmaps: int | None = None,
     ) -> None:
-        max_allowed = get_max_active_roadmaps_for_tier(tier)
+        max_allowed = (
+            max_active_roadmaps
+            if max_active_roadmaps is not None
+            else get_max_active_roadmaps_for_tier(tier)
+        )
         if current_active_count >= max_allowed:
             raise ActiveRoadmapLimitExceededError(
                 tier=tier,
@@ -107,6 +112,7 @@ class Roadmap(AggregateRoot):
         *,
         tier: str = "FREE",
         current_active_count: int = 0,
+        max_active_roadmaps: int | None = None,
     ) -> None:
         """Transition INITIALIZED or PAUSED -> ACTIVE (with OS-02 active cap check)."""
         if self.status == RoadmapStatus.ACTIVE:
@@ -119,7 +125,11 @@ class Roadmap(AggregateRoot):
                 target_status=RoadmapStatus.ACTIVE.value,
             )
 
-        self.validate_active_limit(tier=tier, current_active_count=current_active_count)
+        self.validate_active_limit(
+            tier=tier,
+            current_active_count=current_active_count,
+            max_active_roadmaps=max_active_roadmaps,
+        )
         self.status = RoadmapStatus.ACTIVE
         self.updated_at = now
 

@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict tIyrFwp0CCpB4yRZFSW1ktbvtWMvw2ed9D7n51ck9fqqMC70sRpPepNLGqAdk2k
+\restrict U5GLaWY3EjbGYttjJBnqrugQDjh71JxKMfw1Oi7x3PCdGlKXCf3GMjnQYhRmi50
 
 -- Dumped from database version 16.15 (Debian 16.15-1.pgdg12+2)
 -- Dumped by pg_dump version 16.15 (Debian 16.15-1.pgdg12+2)
@@ -233,6 +233,39 @@ CREATE TABLE public.availability_slots (
     CONSTRAINT chk_avail_slots_time CHECK (((end_day_offset = 1) OR (end_time > start_time))),
     CONSTRAINT chk_avail_slots_type CHECK (((slot_type)::text = ANY ((ARRAY['ALLOWED'::character varying, 'FIXED'::character varying])::text[])))
 );
+
+
+--
+-- Name: billing_plan_versions; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.billing_plan_versions (
+    version integer NOT NULL,
+    catalog jsonb NOT NULL,
+    updated_by uuid NOT NULL,
+    created_at timestamp with time zone NOT NULL,
+    CONSTRAINT chk_billing_plan_version CHECK ((version > 0))
+);
+
+
+--
+-- Name: billing_plan_versions_version_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.billing_plan_versions_version_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: billing_plan_versions_version_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.billing_plan_versions_version_seq OWNED BY public.billing_plan_versions.version;
 
 
 --
@@ -625,6 +658,7 @@ CREATE TABLE public.payment_transactions (
     reconciliation_reason text,
     reconciled_by_admin_id uuid,
     reconciled_at timestamp with time zone,
+    plan_snapshot jsonb,
     CONSTRAINT chk_payment_transactions_amount CHECK ((amount_vnd > 0)),
     CONSTRAINT chk_payment_transactions_method CHECK (((payment_method)::text = ANY ((ARRAY['VIETQR'::character varying, 'MOMO'::character varying, 'VNPAY'::character varying])::text[]))),
     CONSTRAINT chk_payment_transactions_paid_at CHECK (((((status)::text = ANY ((ARRAY['PAID'::character varying, 'REFUNDED'::character varying])::text[])) AND (paid_at IS NOT NULL)) OR (((status)::text <> ALL ((ARRAY['PAID'::character varying, 'REFUNDED'::character varying])::text[])) AND (paid_at IS NULL)))),
@@ -972,6 +1006,13 @@ CREATE TABLE public.workflow_step_executions (
 
 
 --
+-- Name: billing_plan_versions version; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.billing_plan_versions ALTER COLUMN version SET DEFAULT nextval('public.billing_plan_versions_version_seq'::regclass);
+
+
+--
 -- Name: ai_provider_configs ai_provider_configs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1033,6 +1074,14 @@ ALTER TABLE ONLY public.availabilities
 
 ALTER TABLE ONLY public.availability_slots
     ADD CONSTRAINT availability_slots_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: billing_plan_versions billing_plan_versions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.billing_plan_versions
+    ADD CONSTRAINT billing_plan_versions_pkey PRIMARY KEY (version);
 
 
 --
@@ -2602,5 +2651,5 @@ ALTER TABLE ONLY public.workflow_step_executions
 -- PostgreSQL database dump complete
 --
 
-\unrestrict tIyrFwp0CCpB4yRZFSW1ktbvtWMvw2ed9D7n51ck9fqqMC70sRpPepNLGqAdk2k
+\unrestrict U5GLaWY3EjbGYttjJBnqrugQDjh71JxKMfw1Oi7x3PCdGlKXCf3GMjnQYhRmi50
 

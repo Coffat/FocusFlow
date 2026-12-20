@@ -7,9 +7,10 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { filter } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { IsActiveMatchOptions, NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import {
   LucideAngularModule,
   Activity,
@@ -22,6 +23,7 @@ import {
   SlidersHorizontal,
   Users,
   Wallet,
+  Package,
   X,
 } from 'lucide-angular';
 import { AuthService } from '../../../core/services/auth.service';
@@ -57,6 +59,10 @@ export class AdminDashboardPageComponent implements OnInit {
     X,
   };
 
+  readonly activeLinkOptions: IsActiveMatchOptions = {
+    paths: 'exact', queryParams: 'ignored', fragment: 'ignored', matrixParams: 'ignored',
+  };
+
   readonly overviewLink = {
     path: '/admin',
     label: 'Tổng quan',
@@ -65,6 +71,7 @@ export class AdminDashboardPageComponent implements OnInit {
 
   readonly operationLinks = [
     { path: '/admin/users', label: 'Người dùng', icon: Users },
+    { path: '/admin/plans', label: 'Gói đăng ký', icon: Package },
     { path: '/admin/billing', label: 'Thanh toán', icon: Wallet },
   ];
 
@@ -109,6 +116,15 @@ export class AdminDashboardPageComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.router.events.pipe(
+      filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe((event) => {
+      const path = event.urlAfterRedirects.split('?')[0];
+      if (this.operationLinks.some(link => link.path === path)) this.operationsOpen.set(true);
+      if (this.aiSystemLinks.some(link => link.path === path)) this.aiSystemOpen.set(true);
+      this.closeMenu();
+    });
     this.loadStatus();
   }
 

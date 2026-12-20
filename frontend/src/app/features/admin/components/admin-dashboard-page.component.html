@@ -51,7 +51,7 @@
         [routerLink]="overviewLink.path"
         routerLinkActive="selected"
         ariaCurrentWhenActive="page"
-        [routerLinkActiveOptions]="{ exact: true }"
+        [routerLinkActiveOptions]="activeLinkOptions"
         (click)="closeMenu()"
       >
         <lucide-icon class="nav-link__icon" [img]="overviewLink.icon" [size]="17" aria-hidden="true" />
@@ -84,7 +84,7 @@
                 [routerLink]="link.path"
                 routerLinkActive="selected"
                 ariaCurrentWhenActive="page"
-                [routerLinkActiveOptions]="{ exact: true }"
+                [routerLinkActiveOptions]="activeLinkOptions"
                 (click)="closeMenu()"
               >
                 <lucide-icon class="nav-link__icon" [img]="link.icon" [size]="17" aria-hidden="true" />
@@ -121,7 +121,7 @@
                 [routerLink]="link.path"
                 routerLinkActive="selected"
                 ariaCurrentWhenActive="page"
-                [routerLinkActiveOptions]="{ exact: true }"
+                [routerLinkActiveOptions]="activeLinkOptions"
                 (click)="closeMenu()"
               >
                 <lucide-icon class="nav-link__icon" [img]="link.icon" [size]="17" aria-hidden="true" />

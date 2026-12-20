@@ -21,12 +21,16 @@ for (const width of [375, 768, 1024]) {
           return route.fulfill({ json: { enabled: true } });
         case '/api/v1/admin/dashboard':
           return route.fulfill({ json: {
+            generated_at: '2026-12-19T10:00:00Z',
+            series: { ai_daily: [], revenue_daily: [], users_daily: [] },
             users: { total_users: 32, free_users: 30, premium_users: 2, locked_users: 0 },
             payments: { paid: 2, pending: 0, failed: 0, cancelled: 0, expired: 0, revenue_month_vnd: 198000, revenue_week_vnd: 99000 },
-            health: { process_uptime_seconds: 600 },
+            health: { process_uptime_seconds: 600, database: { status: 'ok' }, redis: { status: 'ok' }, outbox: { pending_count: 0, failed_count: 0 } },
             ai_usage: { window_days: days, total_calls: 24, estimated_cost_usd: 0.02,
               prompt_tokens: 140, completion_tokens: 120, error_calls: 2, failed_calls: 1, timeout_calls: 1, rate_limited_calls: 0 },
           } });
+        case '/api/v1/admin/dashboard/ai-errors/acknowledge':
+          return route.fulfill({ status: 204 });
         case '/api/v1/admin/telemetry/ai-quality':
           return route.fulfill({ json: { scope: 'SYSTEM', window_days: days, total_proposals: 0,
             active_users_count: 0, total_roadmaps_count: 0, proof_attempts_count: 0, concept_masteries_count: 0, insufficient_data_signals: [] } });
@@ -57,7 +61,8 @@ for (const width of [375, 768, 1024]) {
     await page.getByRole('option', { name: '7 ngày', exact: true }).click();
     await page.getByRole('link', { name: 'Xem thống kê AI' }).click();
     await expect(page).toHaveURL(/telemetry\?days=7/);
-    await expect(page.getByRole('heading', { name: 'Hoạt động AI toàn hệ thống · 7 ngày' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Giám sát', exact: true })).toBeVisible();
+    await expect(page.getByTestId('admin-telemetry-window-filter')).toContainText('7 ngày');
     await fits();
     await go('Người dùng');
     await page.getByTestId('admin-users-search').fill('learner');

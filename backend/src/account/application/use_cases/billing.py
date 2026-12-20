@@ -1,5 +1,10 @@
+from __future__ import annotations
+
 from datetime import UTC, datetime, timedelta
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
+
+if TYPE_CHECKING:
+    from src.account.application.use_cases.admin_plans import BillingCatalogPort
 from uuid import UUID
 
 import structlog
@@ -159,11 +164,13 @@ class CreateBillingCheckoutUseCase:
         gateway_registry: PaymentGatewayRegistryPort,
         uow: AsyncUnitOfWork,
         settings: Settings,
+        catalog_repo: BillingCatalogPort | None = None,
     ) -> None:
         self._payment_repo = payment_repo
         self._gateway_registry = gateway_registry
         self._uow = uow
         self._settings = settings
+        self._catalog_repo = catalog_repo
 
     async def execute(
         self,
@@ -174,9 +181,13 @@ class CreateBillingCheckoutUseCase:
         now: datetime | None = None,
     ) -> CheckoutResponseDTO:
         plan_code = request.plan_code
-        amount_vnd = PLAN_PRICING_VND.get(plan_code)
-        if amount_vnd is None:
-            raise InvalidPaymentPlanError("Gói đăng ký không hợp lệ hoặc chưa được hỗ trợ.")
+        plans = (await self._catalog_repo.current()).plans if self._catalog_repo else BILLING_PLANS
+        plan = next(
+            (p for p in plans if p.plan_code == plan_code and getattr(p, "enabled", True)), None
+        )
+        if plan is None:
+            raise InvalidPaymentPlanError("Gói đăng ký không hợp lệ hoặc đã ngừng bán.")
+        amount_vnd = plan.amount_vnd
 
         capabilities = resolve_billing_capabilities(self._settings)
         if not capabilities.checkout_enabled:
@@ -320,6 +331,7 @@ class CreateBillingCheckoutUseCase:
                 qr_code_data=checkout.qr_code_data,
                 provider_order_id=checkout.provider_order_id,
                 payment_instructions=checkout.payment_instructions,
+                plan_snapshot=plan.model_dump(mode="json"),
                 now=effective_now,
             )
             await self._uow.commit()
@@ -492,11 +504,16 @@ class SettlePaymentTransactionUseCase:
             current_expires_at,
             plan_code,
             effective_now,
+            duration_days=int(record.plan_snapshot["duration_days"])
+            if record.plan_snapshot
+            else None,
         )
 
         await self._user_repo.upgrade_user_to_premium(
             record.user_id,
-            premium_monthly_limit=PREMIUM_MONTHLY_AI_QUOTA,
+            premium_monthly_limit=int(record.plan_snapshot["ai_monthly_limit"])
+            if record.plan_snapshot
+            else PREMIUM_MONTHLY_AI_QUOTA,
             premium_expires_at=new_expires_at,
         )
 

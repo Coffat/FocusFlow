@@ -17,8 +17,8 @@ from src.account.application.dtos.billing import (
     PaymentMethodConfigDTO,
     PaymentTransactionDTO,
 )
+from src.account.application.use_cases.admin_plans import BillingCatalogPort
 from src.account.application.use_cases.billing import (
-    BILLING_PLANS,
     CancelBillingTransactionUseCase,
     CreateBillingCheckoutUseCase,
     GetBillingTransactionUseCase,
@@ -35,6 +35,7 @@ from src.account.domain.exceptions.billing import (
     PaymentTransactionNotFoundError,
 )
 from src.account.presentation.deps import (
+    get_billing_catalog_repository,
     get_cancel_billing_transaction_use_case,
     get_create_billing_checkout_use_case,
     get_current_learner_id,
@@ -140,14 +141,16 @@ def _verify_webhook_hmac_signature(
     status_code=status.HTTP_200_OK,
     summary="Get public server-owned billing release mode, capabilities, and plan catalog",
 )
-async def get_billing_config() -> BillingConfigResponseDTO:
+async def get_billing_config(
+    repo: BillingCatalogPort = Depends(get_billing_catalog_repository),
+) -> BillingConfigResponseDTO:
     capabilities = resolve_billing_capabilities(get_settings())
     return BillingConfigResponseDTO(
         release_mode=capabilities.release_mode,
         checkout_enabled=capabilities.checkout_enabled,
         provider=capabilities.provider,
         status_message=capabilities.status_message,
-        plans=list(BILLING_PLANS),
+        plans=[plan for plan in (await repo.current()).plans if plan.enabled],
         available_methods=[
             PaymentMethodConfigDTO(
                 method=m.method,

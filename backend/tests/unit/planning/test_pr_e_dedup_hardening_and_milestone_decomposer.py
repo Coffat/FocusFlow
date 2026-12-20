@@ -314,7 +314,9 @@ class _FakeChangeLogPort:
 
 class _FakeUserQueryPort:
     def __init__(self, user_id: UUID, timezone: str = "UTC", tier: str = "FREE") -> None:
-        self._snapshot = SimpleNamespace(id=user_id, timezone=timezone, tier=tier)
+        self._snapshot = SimpleNamespace(
+            id=user_id, timezone=timezone, tier=tier, max_active_roadmaps=None
+        )
 
     async def get_user_by_id(self, user_id: UUID) -> Any:
         return self._snapshot if user_id == self._snapshot.id else None

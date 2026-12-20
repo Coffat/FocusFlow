@@ -24,6 +24,7 @@ from src.account.domain.exceptions.billing import (
 from src.account.presentation.admin_ai_config_router import router as admin_ai_config_router
 from src.account.presentation.admin_billing_router import router as admin_billing_router
 from src.account.presentation.admin_dashboard_router import router as admin_dashboard_router
+from src.account.presentation.admin_plans_router import router as admin_plans_router
 from src.account.presentation.admin_users_router import router as admin_users_router
 from src.account.presentation.auth_router import router as auth_router
 from src.account.presentation.billing_router import router as billing_router
@@ -318,6 +319,7 @@ def create_app() -> FastAPI:
     app.include_router(availabilities_router)
     app.include_router(auth_router)
     app.include_router(billing_router)
+    app.include_router(admin_plans_router)
     app.include_router(admin_billing_router)
     app.include_router(admin_ai_config_router)
     app.include_router(admin_users_router)

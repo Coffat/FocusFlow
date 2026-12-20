@@ -94,11 +94,14 @@ export class PricingComponent {
   readonly yearlyPlan = computed(
     () => this.billingConfig().plans.find((p) => p.plan_code === 'PREMIUM_YEARLY') ?? null,
   );
+  readonly selectedPremiumPlan = computed(() =>
+    this.billingCycle() === 'monthly' ? this.monthlyPlan() : this.yearlyPlan(),
+  );
   readonly premiumAiMonthlyLimit = computed(
-    () => this.monthlyPlan()?.ai_monthly_limit ?? this.yearlyPlan()?.ai_monthly_limit ?? 300,
+    () => this.selectedPremiumPlan()?.ai_monthly_limit ?? 300,
   );
   readonly premiumMaxActiveRoadmaps = computed(
-    () => this.monthlyPlan()?.max_active_roadmaps ?? this.yearlyPlan()?.max_active_roadmaps ?? 15,
+    () => this.selectedPremiumPlan()?.max_active_roadmaps ?? 15,
   );
 
   // Logged-in user's active tier (null when unauthenticated)
@@ -135,6 +138,11 @@ export class PricingComponent {
 
   // Computed Pricing Labels (server-owned amounts with SRS v1.3 fallback defaults)
   readonly premiumMonthlyPrice = computed(() => {
+    const plan = this.selectedPremiumPlan();
+    if (!plan) return 'Tạm ngừng bán';
+    if (plan.duration_days !== (this.billingCycle() === 'monthly' ? 30 : 365)) {
+      return formatVnd(plan.amount_vnd);
+    }
     const monthlyAmount = this.monthlyPlan()?.amount_vnd ?? 99000;
     const yearlyAmount = this.yearlyPlan()?.amount_vnd ?? 990000;
     if (this.billingCycle() === 'monthly') {
@@ -144,6 +152,11 @@ export class PricingComponent {
   });
 
   readonly premiumBillingNote = computed(() => {
+    const plan = this.selectedPremiumPlan();
+    if (!plan) return '';
+    if (plan.duration_days !== (this.billingCycle() === 'monthly' ? 30 : 365)) {
+      return `/ ${plan.duration_days} ngày`;
+    }
     const yearlyAmount = this.yearlyPlan()?.amount_vnd ?? 990000;
     return this.billingCycle() === 'monthly'
       ? '/ tháng (thanh toán từng tháng)'
@@ -151,6 +164,7 @@ export class PricingComponent {
   });
 
   readonly premiumCtaLabel = computed(() => {
+    if (!this.selectedPremiumPlan()) return 'Gói đang ngừng bán';
     if (!this.checkoutEnabled()) {
       return 'Sắp ra mắt (Free Beta)';
     }
@@ -287,8 +301,8 @@ export class PricingComponent {
           ? 'Tôi có thể gia hạn hoặc chuyển đổi giữa gói tháng và gói năm không?'
           : 'Tôi có thể chuyển đổi giữa gói tháng và gói năm khi Premium mở bán không?',
         answer: isPaid
-          ? `Có. Bạn có thể chọn thanh toán linh hoạt theo tháng (${monthlyLabel} / 30 ngày) hoặc theo năm (${yearlyLabel} / 365 ngày — tiết kiệm 17%) mà không bị tự động trừ tiền ẩn. Nếu tài khoản đang là Premium, thời hạn mới sẽ được cộng dồn tự động vào ngày hết hạn hiện tại.`
-          : `Có. Khi cổng thanh toán gói Premium được kích hoạt, bạn có thể lựa chọn thanh toán linh hoạt theo tháng (${monthlyLabel} / tháng) hoặc theo năm (${yearlyLabel} / năm — tiết kiệm 2 tháng) và không bị ràng buộc gia hạn ẩn.`,
+          ? `Có. Bạn có thể chọn thanh toán linh hoạt theo tháng (${monthlyLabel} / ${this.monthlyPlan()?.duration_days ?? 30} ngày) hoặc theo năm (${yearlyLabel} / ${this.yearlyPlan()?.duration_days ?? 365} ngày — tiết kiệm 17%) mà không bị tự động trừ tiền ẩn. Nếu tài khoản đang là Premium, thời hạn mới sẽ được cộng dồn tự động vào ngày hết hạn hiện tại.`
+          : `Có. Khi cổng thanh toán gói Premium được kích hoạt, bạn có thể lựa chọn thanh toán linh hoạt theo tháng (${monthlyLabel} / tháng) hoặc theo năm (${yearlyLabel} / ${this.yearlyPlan()?.duration_days ?? 365} ngày — tiết kiệm 2 tháng) và không bị ràng buộc gia hạn ẩn.`,
       },
       {
         question: 'Dữ liệu học tập của tôi có bị mất khi thay đổi gói sử dụng không?',
@@ -326,7 +340,7 @@ export class PricingComponent {
       return;
     }
 
-    if (!this.checkoutEnabled()) {
+    if (!this.checkoutEnabled() || !this.selectedPremiumPlan()) {
       return;
     }
 

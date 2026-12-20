@@ -660,6 +660,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Catalog */
+        get: operations["get_catalog_api_v1_admin_plans_get"];
+        /** Update Catalog */
+        put: operations["update_catalog_api_v1_admin_plans_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/plans/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Catalog History */
+        get: operations["get_catalog_history_api_v1_admin_plans_history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/billing/transactions": {
         parameters: {
             query?: never;
@@ -876,6 +911,74 @@ export interface paths {
         get: operations["get_admin_operations_dashboard_api_v1_admin_dashboard_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/dashboard/outbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Outbox Failures */
+        get: operations["list_outbox_failures_api_v1_admin_dashboard_outbox_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/dashboard/outbox/acknowledge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Acknowledge Outbox Failures */
+        post: operations["acknowledge_outbox_failures_api_v1_admin_dashboard_outbox_acknowledge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/dashboard/outbox/acknowledge-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Acknowledge All Outbox Failures */
+        post: operations["acknowledge_all_outbox_failures_api_v1_admin_dashboard_outbox_acknowledge_all_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/dashboard/ai-errors/acknowledge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Acknowledge Ai Errors */
+        post: operations["acknowledge_ai_errors_api_v1_admin_dashboard_ai_errors_acknowledge_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2304,6 +2407,11 @@ export interface components {
             /** Tasks */
             tasks?: components["schemas"]["ExportTaskItemDTO"][];
         };
+        /** AcknowledgeOutboxRequest */
+        AcknowledgeOutboxRequest: {
+            /** Event Ids */
+            event_ids: string[];
+        };
         /** ActivePauseItemResponse */
         ActivePauseItemResponse: {
             /**
@@ -2660,6 +2768,8 @@ export interface components {
             rate_limited_calls: number;
             /** Error Calls */
             error_calls: number;
+            /** Unread Error Calls */
+            unread_error_calls?: number | null;
             /** Success Rate */
             success_rate?: number | null;
             /** Prompt Tokens */
@@ -2782,6 +2892,45 @@ export interface components {
             payments: components["schemas"]["AdminDashboardPaymentsDTO"];
             health: components["schemas"]["AdminDashboardHealthDTO"];
             series: components["schemas"]["AdminDashboardSeriesDTO"];
+        };
+        /** AdminOutboxFailureDTO */
+        AdminOutboxFailureDTO: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Event Type */
+            event_type: string;
+            /** Retry Count */
+            retry_count: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Failure Code */
+            failure_code: string;
+            /** Error Type */
+            error_type?: string | null;
+            /** Correlation Id */
+            correlation_id?: string | null;
+            /** Acknowledged */
+            acknowledged: boolean;
+        };
+        /** AdminOutboxFailuresDTO */
+        AdminOutboxFailuresDTO: {
+            /** Items */
+            items: components["schemas"]["AdminOutboxFailureDTO"][];
+            /** Total */
+            total: number;
+            /** Unread Count */
+            unread_count: number;
+            /**
+             * Snapshot At
+             * Format: date-time
+             */
+            snapshot_at: string;
         };
         /** AdminOutboxHealthDTO */
         AdminOutboxHealthDTO: {
@@ -3132,6 +3281,20 @@ export interface components {
                 [key: string]: string;
             };
         };
+        /** BillingCatalogDTO */
+        BillingCatalogDTO: {
+            /**
+             * Version
+             * @default 0
+             */
+            version: number;
+            /** Plans */
+            plans: components["schemas"]["ManagedBillingPlan"][];
+            /** Updated At */
+            updated_at?: string | null;
+            /** Updated By */
+            updated_by?: string | null;
+        };
         /**
          * BillingConfigResponseDTO
          * @description Public server-owned billing release mode and capability response.
@@ -3183,6 +3346,8 @@ export interface components {
             ai_monthly_limit: number;
             /** Max Active Roadmaps */
             max_active_roadmaps: number;
+            /** Features */
+            features?: string[];
         };
         /**
          * BillingWebhookResponseDTO
@@ -4847,6 +5012,38 @@ export interface components {
             expires_in: number;
             user: components["schemas"]["UserProfileSchema"];
         };
+        /** ManagedBillingPlan */
+        ManagedBillingPlan: {
+            /**
+             * Plan Code
+             * @enum {string}
+             */
+            plan_code: "PREMIUM_MONTHLY" | "PREMIUM_YEARLY";
+            /** Name */
+            name: string;
+            /** Amount Vnd */
+            amount_vnd: number;
+            /** Currency */
+            currency: string;
+            /**
+             * Billing Cycle
+             * @enum {string}
+             */
+            billing_cycle: "MONTHLY" | "YEARLY";
+            /** Duration Days */
+            duration_days: number;
+            /** Ai Monthly Limit */
+            ai_monthly_limit: number;
+            /** Max Active Roadmaps */
+            max_active_roadmaps: number;
+            /** Features */
+            features?: string[];
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+        };
         /**
          * MarkAllNotificationsReadResponseDTO
          * @description Response payload for marking all user notifications as read.
@@ -6419,6 +6616,13 @@ export interface components {
             min_session_minutes: number;
             weekly_schedule: components["schemas"]["WeeklyScheduleDTO"];
         };
+        /** UpdateBillingCatalogRequest */
+        UpdateBillingCatalogRequest: {
+            /** Expected Version */
+            expected_version: number;
+            /** Plans */
+            plans: components["schemas"]["ManagedBillingPlan"][];
+        };
         /** UpdateLearnerMemoryRequestDTO */
         UpdateLearnerMemoryRequestDTO: {
             /**
@@ -7916,6 +8120,90 @@ export interface operations {
             };
         };
     };
+    get_catalog_api_v1_admin_plans_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingCatalogDTO"];
+                };
+            };
+        };
+    };
+    update_catalog_api_v1_admin_plans_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateBillingCatalogRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingCatalogDTO"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_catalog_history_api_v1_admin_plans_history_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingCatalogDTO"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_admin_billing_transactions_api_v1_admin_billing_transactions_get: {
         parameters: {
             query?: {
@@ -8363,6 +8651,128 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AdminOperationsDashboardDTO"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_outbox_failures_api_v1_admin_dashboard_outbox_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOutboxFailuresDTO"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    acknowledge_outbox_failures_api_v1_admin_dashboard_outbox_acknowledge_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcknowledgeOutboxRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    acknowledge_all_outbox_failures_api_v1_admin_dashboard_outbox_acknowledge_all_post: {
+        parameters: {
+            query: {
+                before: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    acknowledge_ai_errors_api_v1_admin_dashboard_ai_errors_acknowledge_post: {
+        parameters: {
+            query: {
+                before: string;
+                window_days: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
