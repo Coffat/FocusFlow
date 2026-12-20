@@ -1,0 +1,48 @@
+@startuml seq-UC-ACC-14
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-ACC-14 — Quản lý quyền riêng tư
+actor "Người học" as A
+boundary "UI Quyền riêng tư" as UI
+boundary "account routers" as R
+control ":AcceptConsentsUseCase" as AC
+control ":GetPrivacySettingsUseCase" as GS
+control ":UpdatePrivacySettingsUseCase" as US
+control ":PurgeAiMemoryUseCase" as PU
+participant ":UserConsentRepositoryPort" as CR <<Port>>
+entity ":UserConsent" as C
+participant ":UserRepositoryPort" as UR <<Port>>
+participant ":LearnerMemoryRepositoryPort" as MR <<Port>>
+participant ":AuditLogRepositoryPort" as AU <<Port>>
+opt tài khoản Google mới chưa đồng ý
+  A -> UI : đồng ý điều khoản + xác nhận ≥ 16 tuổi
+  UI -> R : accept_privacy_consents(dto)
+  R -> AC : execute(user_id, dto, ip_hash, ua)
+  AC -> C ** : create(purpose, granted, policy_version, source)
+  AC -> CR : add(consents)
+  AC -> AU : add(CONSENT_GRANTED)
+  AC --> UI : 201
+end
+A -> UI : mở trang Quyền riêng tư
+UI -> R : get_privacy_settings()
+R -> GS : execute(user_id)
+GS -> CR : latest_by_purpose(user_id)
+GS --> UI : PrivacySettingsDTO
+alt bật/tắt mục đích
+  UI -> R : update_privacy_settings(dto)
+  R -> US : execute(user_id, dto, ip_hash, ua)
+  US -> CR : add(new consent records)
+  US -> UR : update_preferences(user_id)
+  US -> AU : add(PRIVACY_UPDATED)
+  US -> US : uow.commit()
+  US --> UI : PrivacySettingsDTO
+else xóa bộ nhớ AI
+  UI -> R : purge_ai_memory()
+  R -> PU : execute(user_id)
+  PU -> MR : delete_all(user_id)
+  PU -> AU : add(AI_MEMORY_PURGED)
+  PU -> PU : uow.commit()
+  PU --> UI : 204
+end
+@enduml

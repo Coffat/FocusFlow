@@ -1,0 +1,48 @@
+@startuml arch-02-deployment
+!include ../_style/focusflow.iuml
+left to right direction
+skinparam nodesep 70
+skinparam ranksep 70
+title Deployment — Docker Compose (4 container)
+
+node "Thiết bị người dùng" as DEV {
+  artifact "Trình duyệt (SPA)" as BR
+  artifact "Ứng dụng lịch (WebCal)" as CA
+}
+
+node "Máy chủ / VPS — Docker Engine" as HOST {
+  node "frontend\n<<container>> Nginx" as FE {
+    artifact "Angular build (dist/)"
+  }
+  node "backend\n<<container>> Python 3.12 + Supervisord" as BE {
+    artifact "Uvicorn — FastAPI :8000"
+    artifact "Taskiq worker"
+    artifact "Taskiq scheduler (cron)"
+  }
+  node "postgres\n<<container>> PostgreSQL 16 + pgvector" as DB {
+    artifact "focusflow (40 bảng, Alembic 0026)"
+  }
+  node "redis\n<<container>> Redis 7" as RD {
+    artifact "Streams / OTP / SSE job"
+  }
+}
+
+node "Dịch vụ bên ngoài\n<<external>>" as EXT {
+  artifact "LLM Provider"
+  artifact "Payment Gateway"
+  artifact "Google Calendar"
+  artifact "Email Service"
+}
+
+DEV -- FE : HTTPS 443
+DEV -- BE : HTTPS (WebCal feed)
+FE -- BE : HTTP nội bộ\n(reverse proxy /api)
+BE -- DB : TCP 5432 (asyncpg)
+BE -- RD : TCP 6379
+BE -- EXT : HTTPS (API, OAuth)\n+ webhook / push vào
+
+legend bottom
+  E2E / CI: LLM_BASE_URL trỏ container stub backend/tests/e2e_stub/server.py (:8090);
+  production runtime không chứa mock.
+endlegend
+@enduml

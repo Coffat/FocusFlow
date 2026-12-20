@@ -1,0 +1,32 @@
+@startuml seq-UC-ACC-08
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-ACC-08 — Xem thông báo
+actor "Người học" as A
+boundary "UI Trung tâm thông báo" as UI
+boundary "account routers" as R
+control ":ListNotificationsUseCase" as LS
+control ":MarkNotificationReadUseCase" as MK
+control ":MarkAllNotificationsReadUseCase" as MA
+participant ":NotificationRepositoryPort" as NR <<Port>>
+A -> UI : mở trung tâm thông báo
+UI -> R : list_notifications(page)
+R -> LS : execute(user_id, page)
+LS -> NR : list_by_user(user_id, page)
+LS -> NR : count_unread(user_id)
+LS --> UI : NotificationPageDTO
+alt chọn một thông báo
+  A -> UI : chọn thông báo
+  UI -> R : mark_notification_read(id)
+  R -> MK : execute(user_id, id)
+  MK -> NR : mark_read(user_id, id, now)
+  MK --> UI : 200
+  UI --> A : điều hướng resource_url
+else đánh dấu tất cả
+  UI -> R : mark_all_read()
+  R -> MA : execute(user_id)
+  MA -> NR : mark_all_read(user_id, now)
+  MA --> UI : 200
+end
+@enduml

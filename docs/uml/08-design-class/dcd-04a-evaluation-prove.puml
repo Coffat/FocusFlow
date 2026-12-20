@@ -1,0 +1,62 @@
+@startuml dcd-04a-evaluation-prove
+!include ../_style/focusflow.iuml
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam nodesep 40
+skinparam ranksep 70
+show methods
+hide empty members
+title Design — evaluation · Prove Mode (UC-EVAL-02)
+package "application.use_cases" as UCS {
+  class GenerateMilestoneProofUseCase <<UseCase>> {
+    +execute(user_id, milestone_id) : ProofDTO
+  }
+  class SubmitMilestoneProofUseCase <<UseCase>> {
+    +execute(user_id, proof_id, answers) : ProofResultDTO
+  }
+}
+package "application.ports" as PORTS {
+  interface EvaluationIntelligenceRepositoryPort <<Port>> {
+    +latest_proof(milestone_id) : MilestoneProof
+    +add(proof) : None
+  }
+  interface "MilestoneEvidenceQueryPort\n(execution public_api)" as EV <<Port>> {
+    +completion_and_takeaways(milestone_id) : Evidence
+  }
+  class "AIExecutionManager\n(shared_kernel)" as AI {
+    +execute(action, ctx, schema) : AIExecutionResult
+  }
+  interface "OutboxRepositoryPort\n(shared_kernel)" as OB <<Port>> {
+    +add_events(events) : None
+  }
+}
+package "domain" as DOM {
+  class MilestoneProof <<AggregateRoot>> {
+    -status
+    -attempt_no : int
+    -next_attempt_allowed_at
+    +grade(verdict, mistakes, next_at) : None
+  }
+  class ProveAttemptPolicy <<DomainService>> {
+    +check_can_attempt(completion, last, now) : BlockReason
+  }
+  class ProveScoringPolicy <<DomainService>> {
+    +pre_score(answers) : list
+    +decide(scores) : ProveVerdictStatus
+  }
+  enum ProveVerdictStatus <<enumeration>> {
+    PASSED
+    NEEDS_REVIEW
+  }
+}
+GenerateMilestoneProofUseCase --> EvaluationIntelligenceRepositoryPort
+GenerateMilestoneProofUseCase --> EV
+GenerateMilestoneProofUseCase --> AI
+SubmitMilestoneProofUseCase --> EvaluationIntelligenceRepositoryPort
+SubmitMilestoneProofUseCase --> AI
+SubmitMilestoneProofUseCase --> OB
+EvaluationIntelligenceRepositoryPort ..> MilestoneProof
+GenerateMilestoneProofUseCase ..> ProveAttemptPolicy
+SubmitMilestoneProofUseCase ..> ProveScoringPolicy
+ProveScoringPolicy ..> ProveVerdictStatus
+@enduml

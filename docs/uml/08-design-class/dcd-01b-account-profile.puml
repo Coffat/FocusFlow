@@ -1,0 +1,90 @@
+@startuml dcd-01b-account-profile
+!include ../_style/focusflow.iuml
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam nodesep 40
+skinparam ranksep 70
+show methods
+hide empty members
+title Design — account · Hồ sơ, thời gian rảnh, bộ nhớ, riêng tư (UC-ACC-05..09, 13, 14)
+package "application.use_cases" as UCS {
+  class UpdateProfileUseCase <<UseCase>> {
+    +execute(user_id, dto) : ProfileDTO
+  }
+  class UpdateAvailabilityUseCase <<UseCase>> {
+    +execute(user_id, dto) : AvailabilityDTO
+  }
+  class UpdateLearnerMemoryUseCase <<UseCase>> {
+    +execute(user_id, memory_id, action, value) : MemoryItemDTO
+  }
+  class UpdatePrivacySettingsUseCase <<UseCase>> {
+    +execute(user_id, dto, ip_hash, ua) : PrivacySettingsDTO
+  }
+  class DeleteAccountUseCase <<UseCase>> {
+    +execute(user_id, password, otp) : None
+  }
+}
+package "application.ports" as PORTS {
+  interface UserRepositoryPort <<Port>> {
+    +update_profile(user_id, ...) : None
+    +anonymize_pii(user_id) : None
+  }
+  interface AvailabilityRepositoryPort <<Port>> {
+    +get_by_user(user_id) : Availability
+    +save(availability) : None
+  }
+  interface LearnerMemoryRepositoryPort <<Port>> {
+    +get(user_id, id) : LearnerMemoryItem
+    +save(item) : None
+    +delete_all(user_id) : None
+  }
+  interface UserConsentRepositoryPort <<Port>> {
+    +add(consents) : None
+    +latest_by_purpose(user_id) : list
+  }
+  interface "OutboxRepositoryPort\n(shared_kernel)" as OB <<Port>> {
+    +add_events(events) : None
+  }
+}
+package "domain" as DOM {
+  class Availability <<AggregateRoot>> {
+    -mode : AvailabilityMode
+    +switch_mode(mode) : None
+    +update_schedule(schedule) : None
+    +get_daily_ceiling(day) : int
+    +calculate_remaining_capacity(occupied) : int
+  }
+  class AvailabilitySlot <<ValueObject>> {
+    -day_of_week
+    -start_time / end_time
+    -energy_level
+  }
+  class LearnerMemoryItem {
+    -epistemic_level
+    -status : MemoryStatus
+    +confirm(now) : None
+    +reject(now) : None
+    +edit(value, now) : None
+  }
+  class UserConsent {
+    -purpose
+    -granted : bool
+    -policy_version
+  }
+  class HybridAvailabilityRuleEngine <<DomainService>> {
+    +validate(mode, slots, quotas) : None
+  }
+}
+UpdateProfileUseCase --> UserRepositoryPort
+UpdateAvailabilityUseCase --> AvailabilityRepositoryPort
+UpdateAvailabilityUseCase --> OB
+UpdateLearnerMemoryUseCase --> LearnerMemoryRepositoryPort
+UpdatePrivacySettingsUseCase --> UserConsentRepositoryPort
+DeleteAccountUseCase --> UserRepositoryPort
+DeleteAccountUseCase --> OB
+AvailabilityRepositoryPort ..> Availability
+LearnerMemoryRepositoryPort ..> LearnerMemoryItem
+UserConsentRepositoryPort ..> UserConsent
+Availability *-- "0..*" AvailabilitySlot
+Availability ..> HybridAvailabilityRuleEngine : validate_invariants
+@enduml

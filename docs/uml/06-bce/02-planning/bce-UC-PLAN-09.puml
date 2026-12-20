@@ -1,0 +1,25 @@
+@startuml bce-UC-PLAN-09
+!include ../../_style/focusflow.iuml
+left to right direction
+skinparam linetype polyline
+skinparam nodesep 30
+skinparam ranksep 60
+title BCE — UC-PLAN-09 Kiểm định lịch học «subfunction»
+boundary "(được include bởi UC gọi)" as B0
+control "Cổng kiểm định\n3 tầng" as C0
+control "Bộ kiểm tra DAG" as C1
+control "Bộ kiểm tra năng lực" as C2
+entity "Task" as E0
+entity "ScheduleBlock" as E1
+entity "Availability" as E2
+boundary "Cổng AI Harness\n(LLMProviderPort)" as X0
+actor "Nhà cung cấp LLM" as XA0 <<system>>
+B0 -- C0
+C0 -- C1
+C0 -- C2
+C0 -- E0
+C0 -- E1
+C0 -- E2
+C0 -- X0
+X0 -- XA0
+@enduml

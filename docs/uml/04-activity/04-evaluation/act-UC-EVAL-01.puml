@@ -1,0 +1,21 @@
+@startuml act-UC-EVAL-01
+!include ../../_style/focusflow.iuml
+title UC-EVAL-01 — Xem báo cáo tiến độ học tập
+|Người học|
+start
+:Mở "Tiến độ", chọn lộ trình và khoảng thời gian;
+|Hệ thống FocusFlow|
+:Tổng hợp phiên học, Task chính thức,\nkết quả kiểm chứng (qua Query Port);
+if (có dữ liệu?) then ([không])
+  :Trạng thái trống, gợi ý bắt đầu phiên học;
+  stop
+else ([có])
+endif
+:Tính giờ tập trung, tỷ lệ hoàn thành,\nPlan Adherence (loại trừ ngày PAUSED), WRLS;
+:Hiển thị thẻ chỉ số, biểu đồ,\nbảng thành thạo, dòng thời gian bằng chứng;
+if (có khái niệm đến hạn ôn?) then ([có])
+  :Hiển thị nút "Lên lịch ôn" (UC-EVAL-03);
+else ([không])
+endif
+stop
+@enduml

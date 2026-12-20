@@ -1,0 +1,26 @@
+@startuml act-UC-EXEC-10
+!include ../../_style/focusflow.iuml
+title UC-EXEC-10 — Xuất lịch học sang ứng dụng lịch
+|Người học|
+start
+:Mở trang Đồng bộ lịch, chọn:\nTải .ics / Tạo liên kết WebCal /\nĐặt lại token (kèm xác nhận);
+|Hệ thống FocusFlow|
+if (lựa chọn?) then ([tải .ics])
+  :Dựng .ics từ OfficialSchedule (RFC 5545),\ntrả tệp để tải;
+  stop
+else ([tạo / đặt lại WebCal])
+  :Thu hồi token cũ (nếu có);
+  :Sinh token 32 byte, lưu SHA-256,\ntrả URL đầy đủ một lần;
+endif
+|Người học|
+:Thêm URL vào ứng dụng lịch;
+|Dịch vụ lịch ngoại vi|
+:Định kỳ gọi URL WebCal;
+|Hệ thống FocusFlow|
+if (băm token khớp và còn hiệu lực?) then ([có])
+  :Trả sự kiện OfficialSchedule,\ncập nhật last_used_at;
+else ([không])
+  :Trả 404, không trả dữ liệu;
+endif
+stop
+@enduml

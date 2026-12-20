@@ -1,0 +1,63 @@
+@startuml dcd-04b-evaluation-review
+!include ../_style/focusflow.iuml
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam nodesep 40
+skinparam ranksep 70
+show methods
+hide empty members
+title Design — evaluation · Báo cáo & đánh giá định kỳ (UC-EVAL-01, 04, 05)
+package "application.use_cases" as UCS {
+  class GetAnalyticsSummaryUseCase <<UseCase>> {
+    +execute(user_id, roadmap_id, range) : AnalyticsSummaryDTO
+  }
+  class GenerateWeeklyReviewUseCase <<UseCase>> {
+    +prepare(user_id, roadmap_id, week) : WeeklyPrepDTO
+    +execute(user_id, dto) : AIReviewDTO
+  }
+  class GenerateMonthlyReviewUseCase <<UseCase>> {
+    +execute(user_id, month) : AIReviewDTO
+  }
+}
+package "application.ports" as PORTS {
+  interface "WeeklyExecutionMetricsQueryPort\n(execution public_api)" as WM <<Port>> {
+    +weekly_metrics(user_id, week, tz) : Metrics
+  }
+  interface PauseRecordPort <<Port>> {
+    +paused_days(roadmap_id, range) : int
+  }
+  interface EvaluationIntelligenceRepositoryPort <<Port>> {
+    +find_review(user_id, cycle, period) : AIReview
+    +add(review) : None
+  }
+  class QuantitativeFaithfulnessValidator {
+    +validate(text, metrics) : bool
+  }
+  class "AIExecutionManager\n(shared_kernel)" as AI {
+    +execute(action, ctx, schema) : AIExecutionResult
+  }
+}
+package "domain" as DOM {
+  class AIReview <<AggregateRoot>> {
+    -review_cycle
+    -quantitative_summary
+    -action_items
+  }
+  class ReviewInsights <<DomainService>> {
+    +trend(curr, prev) : Trend
+    +bottleneck(metrics) : Bottleneck
+    +grade_followups(items, metrics) : list
+    +deterministic_feedback(metrics) : str
+  }
+}
+GetAnalyticsSummaryUseCase --> WM
+GetAnalyticsSummaryUseCase --> PauseRecordPort
+GenerateWeeklyReviewUseCase --> WM
+GenerateWeeklyReviewUseCase --> AI
+GenerateWeeklyReviewUseCase --> QuantitativeFaithfulnessValidator
+GenerateWeeklyReviewUseCase --> EvaluationIntelligenceRepositoryPort
+GenerateMonthlyReviewUseCase --> EvaluationIntelligenceRepositoryPort
+GenerateMonthlyReviewUseCase --> AI
+EvaluationIntelligenceRepositoryPort ..> AIReview
+UCS ..> ReviewInsights
+@enduml

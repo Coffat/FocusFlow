@@ -1,0 +1,11 @@
+@startuml st-08-ai-quota-reservation
+!include ../_style/focusflow.iuml
+title State — AIQuotaReservation (vòng đời hạn ngạch AI, BUSR-10)
+[*] --> RESERVED : reserve_quota() [used + reserved < limit]\n/ reserved_calls + 1
+RESERVED --> COMMITTED : AI thành công / commit_reservation()\n/ used_calls + 1, reserved_calls − 1
+RESERVED --> RELEASED : AI lỗi / timeout 55 s / người dùng hủy\n/ release_reservation(), reserved_calls − 1
+RESERVED --> EXPIRED : quá TTL (cron mỗi phút)\n/ reserved_calls − 1, không tính lượt
+COMMITTED --> [*]
+RELEASED --> [*]
+EXPIRED --> [*]
+@enduml

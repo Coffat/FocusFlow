@@ -1,7 +1,7 @@
 ' =====================================================================
 ' FocusFlow — Style dùng chung cho toàn bộ sơ đồ UML
 ' Mục tiêu: dễ đọc, in trắng-đen vẫn rõ, màu trung tính, không đổ bóng.
-' Cách dùng: !include ../../_style/focusflow.iuml (đường dẫn tương đối)
+' Cách dùng: !include ../_style/focusflow.iuml hoặc ../../_style/focusflow.iuml (theo độ sâu thư mục)
 ' =====================================================================
 skinparam dpi 120
 skinparam shadowing false
@@ -105,4 +105,60 @@ skinparam sequence {
   DividerBackgroundColor #F1F5F9
   ReferenceBackgroundColor #F8FAFC
   MessageAlignment left
+}
+
+' ---------- BCE (robustness) & Component ----------
+skinparam boundary {
+  BackgroundColor #E0F2FE
+  BorderColor #0369A1
+}
+skinparam control {
+  BackgroundColor #FEF3C7
+  BorderColor #B45309
+}
+skinparam entity {
+  BackgroundColor #DCFCE7
+  BorderColor #166534
+}
+skinparam database {
+  BackgroundColor #F1F5F9
+  BorderColor #334155
+}
+skinparam component {
+  BackgroundColor #EFF6FF
+  BorderColor #1E40AF
+}
+skinparam node {
+  BackgroundColor #F8FAFC
+  BorderColor #334155
+  FontStyle bold
+}
+skinparam interface {
+  BackgroundColor #FFFFFF
+  BorderColor #1E40AF
+}
+skinparam class<<Port>> {
+  HeaderBackgroundColor #E0E7FF
+  BorderColor #4338CA
+}
+skinparam class<<UseCase>> {
+  HeaderBackgroundColor #FEF3C7
+  BorderColor #B45309
+}
+skinparam class<<DomainService>> {
+  HeaderBackgroundColor #FCE7F3
+  BorderColor #9D174D
+}
+skinparam class<<Adapter>> {
+  HeaderBackgroundColor #F1F5F9
+  BorderColor #475569
+}
+
+' ---------- State ----------
+skinparam state {
+  BackgroundColor #EFF6FF
+  BorderColor #1E40AF
+  StartColor #0F172A
+  EndColor #0F172A
+  ArrowFontSize 11
 }

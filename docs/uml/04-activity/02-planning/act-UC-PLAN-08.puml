@@ -1,0 +1,31 @@
+@startuml act-UC-PLAN-08
+!include ../../_style/focusflow.iuml
+title UC-PLAN-08 — Quản lý lộ trình
+|Người học|
+start
+:Mở danh mục lộ trình;
+|Hệ thống FocusFlow|
+:Hiển thị lộ trình kèm tiến độ %, hạn chót,\ntrạng thái, số ACTIVE / trần gói;
+|Người học|
+:Chọn lộ trình và thao tác:\nXem chi tiết / Sửa tên, ngày mục tiêu /\nLưu trữ (kèm xác nhận);
+|Hệ thống FocusFlow|
+switch (thao tác?)
+case ([Xem chi tiết])
+  :Hiển thị Milestone, Task,\nlịch sử thay đổi lịch;
+case ([Sửa thông tin])
+  if (lộ trình COMPLETED / ARCHIVED\nhoặc ngày ở quá khứ?) then ([có])
+    :Từ chối, báo lý do;
+    stop
+  else ([không])
+    :Lưu thay đổi;
+  endif
+case ([Lưu trữ])
+  partition "Một giao dịch" {
+    :Roadmap → ARCHIVED;
+    :Task chưa xong → CANCELLED, giải phóng slot;
+    :Ghi outbox (ngừng quét quá hạn);
+  }
+endswitch
+:Cập nhật danh mục;
+stop
+@enduml

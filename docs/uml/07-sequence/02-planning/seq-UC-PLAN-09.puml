@@ -1,0 +1,44 @@
+@startuml seq-UC-PLAN-09
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-PLAN-09 — Kiểm định lịch học «subfunction»
+control "UC gọi\n(PLAN-04/05/07/10,\nEXEC-02, ADAPT-01..04)" as C
+participant ":ProposalValidation\nGateOrchestrator" as VG
+participant ":Tier1SchemaValidator\n(tier1_schema)" as T1
+participant ":Tier2DeterministicValidator\n(tier2_deterministic)" as T2
+participant ":SpatioTemporalRuleEngine" as ENG <<DomainService>>
+participant ":WeeklyAvailabilityQueryPort" as AV <<Port>>
+participant ":DagCycleValidator\n(qua RoadmapTaskQueryPort)" as DAG <<DomainService>>
+participant ":ActiveRoadmapCountQueryPort" as AC <<Port>>
+participant ":Tier3PedagogyJudge\n(tier3_judge)" as T3
+participant ":AIExecutionManager" as AI
+C -> VG : validate(blocks, tasks, mode)
+VG -> T1 : check_structure(blocks, tasks, user_id)
+alt vi phạm Tầng 1
+  T1 --> VG : violations
+  VG --> C : FAIL
+else
+  VG -> T2 : check(blocks, tasks)
+  T2 -> AV : get_weekly_capacity(user_id)
+  T2 -> ENG : check_capacity_and_overlap(blocks, capacity, other_schedules)
+  T2 -> DAG : detect_cycle_and_order(tasks, deps)
+  T2 -> T2 : check_duration_bounds(AI 30–120 | thủ công 15–240)
+  T2 -> AC : count_active(user_id)
+  T2 --> VG : violations, soft_overflow_minutes
+  alt vi phạm cứng
+    VG --> C : FAIL (VALIDATION_OVERLOAD, ERR_DAG_VIOLATION, ...)
+  else
+    opt mode = AI_PROPOSAL
+      VG -> T3 : judge(plan) [timeout ≤ 5 s]
+      T3 -> AI : execute(pedagogy_judge)
+      alt lỗi / timeout
+        T3 --> VG : skipped (fail-open)
+      else
+        T3 --> VG : pedagogical_warnings
+      end
+    end
+    VG --> C : PASS | PASS_WITH_SOFT_OVERFLOW(minutes)
+  end
+end
+@enduml

@@ -1,0 +1,54 @@
+@startuml seq-UC-EVAL-02
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-EVAL-02 — Làm bài kiểm tra cột mốc (Prove Mode)
+actor "Người học" as A
+boundary "UI Prove Mode" as UI
+boundary "evaluation routers" as R
+control ":GenerateMilestoneProofUseCase" as GN
+control ":SubmitMilestoneProofUseCase" as SB
+participant ":ProveAttemptPolicy" as AP <<DomainService>>
+participant ":MilestoneEvidenceQueryPort\n(execution)" as EV <<Port>>
+participant ":AIExecutionManager" as AI
+participant "Nhà cung cấp LLM" as LLM <<system>>
+participant ":ProveScoringPolicy" as SP <<DomainService>>
+participant ":EvaluationIntelligence\nRepositoryPort" as IR <<Port>>
+entity ":MilestoneProof" as MP
+participant ":OutboxRepositoryPort" as OB <<Port>>
+A -> UI : "Kiểm chứng cột mốc"
+UI -> R : generate_milestone_proof(milestone_id)
+R -> GN : execute(user_id, milestone_id)
+GN -> EV : completion_and_takeaways(milestone_id)
+GN -> IR : latest_proof(milestone_id)
+GN -> AP : check_can_attempt(completion, last_proof, now)
+alt không đủ điều kiện / cooldown 24 h / đã PROVEN
+  GN --> UI : 409 lý do
+else
+  GN -> AI : execute(AI_REVIEW_MILESTONE, ctx untrusted takeaways)
+  AI -> AI : quota.reserve()
+  AI -> LLM : sinh 3 câu (khái niệm, ví dụ, vận dụng)
+  LLM --> AI : questions + ground truth
+  GN -> MP ** : create(READY, attempt_no, questions)
+  GN -> IR : add(proof)
+  GN --> UI : câu hỏi (không đáp án)
+end
+A -> UI : trả lời, nộp bài
+UI -> R : submit_milestone_proof(proof_id, answers)
+R -> SB : execute(user_id, proof_id, answers)
+SB -> SP : pre_score(answers) (trống / < 15 ký tự = 0)
+SB -> AI : execute(grading, answers, ground_truth)
+AI -> LLM : chấm ngữ nghĩa từng câu
+alt lỗi / timeout
+  AI -> AI : quota.release()
+  SB --> UI : giữ bài, cho thử lại
+else
+  SB -> SP : decide(scores) [tổng ≥ 70 ∧ mỗi vai trò ≥ 40%]
+  SB -> MP : grade(PASSED | NEEDS_REVIEW, mistakes, next_attempt_allowed_at)
+  AI -> AI : quota.commit()
+  SB -> OB : add(MilestoneProofGraded)
+  SB -> SB : uow.commit()
+  SB --> UI : điểm, nhận xét, lỗi sai
+end
+note over OB : Consumers: planning (Milestone.record_proof_result),\naccount (MasteryPolicy, Leitner), execution (đúc kết VERIFIED/FLAGGED)
+@enduml

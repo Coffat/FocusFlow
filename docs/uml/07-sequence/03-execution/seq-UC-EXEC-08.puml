@@ -1,0 +1,48 @@
+@startuml seq-UC-EXEC-08
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-EXEC-08 — Kết nối Google Calendar
+actor "Người học" as A
+boundary "UI Đồng bộ lịch" as UI
+boundary "calendar_router" as R
+control ":InitiateGoogleCalendarAuthUseCase" as IN
+control ":HandleGoogleCalendarOAuth\nCallbackUseCase" as CB
+control ":DisconnectGoogleCalendarUseCase" as DC
+participant ":OAuthStateStorePort" as ST <<Port>>
+participant ":CalendarProviderPort\n(GoogleCalendarAdapter)" as GP <<Port>>
+participant ":CalendarConnectionRepositoryPort" as CR <<Port>>
+entity ":CalendarConnection" as CC
+participant "Google Calendar" as G <<system>>
+A -> UI : "Kết nối Google Calendar"
+UI -> R : initiate_google_calendar_auth()
+R -> IN : execute(user_id)
+IN -> ST : save(state, user_id, ttl)
+IN -> GP : build_authorization_url(state)
+IN --> UI : auth_url
+UI -> G : chuyển hướng
+A -> G : đồng ý cấp quyền
+G -> R : callback(code, state)
+R -> CB : execute(code, state)
+CB -> ST : consume(state)
+alt state không khớp / từ chối
+  CB --> R : OAuthStateError
+  R --> UI : báo không kết nối được
+else
+  CB -> GP : exchange_code(code)
+  GP -> G : token endpoint
+  G --> GP : access + refresh token
+  CB -> CC ** : create(ACTIVE, refresh_token_encrypted=Fernet)
+  CB -> GP : watch_events(channel_id, token_hash)
+  CB -> CR : add(connection)
+  CB -> CB : uow.commit()
+  CB ->> CB : enqueue đồng bộ lần đầu (UC-EXEC-09)
+  R --> UI : kết nối thành công
+end
+opt ngắt kết nối
+  UI -> R : disconnect_google_calendar()
+  R -> DC : execute(user_id)
+  DC -> GP : revoke(token) + stop_channel()
+  DC -> CR : delete(connection)
+end
+@enduml

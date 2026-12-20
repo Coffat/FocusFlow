@@ -1,0 +1,31 @@
+@startuml act-UC-EXEC-07
+!include ../../_style/focusflow.iuml
+title UC-EXEC-07 — Tự động chốt phiên học bị gián đoạn ⏱
+|Hệ thống FocusFlow|
+start
+:TimeEvent mỗi 60 giây;
+:Tìm phiên IN_PROGRESS có\nlast_heartbeat_at > 5 phút;
+while (còn phiên cần chốt?) is ([có])
+  :ended_at = last_heartbeat_at,\ntính actual_minutes;
+  if (≥ 1 Task xong hoặc ≥ 50% thời lượng?) then ([có])
+    :→ PARTIAL_COMPLETED;
+  else ([không])
+    :→ CANCELLED;
+  endif
+  :Task chưa xong → Backlog,\npending_takeaway = TRUE;
+endwhile ([hết])
+|Người học|
+:Lần mở ứng dụng kế tiếp,\nđược yêu cầu bổ sung đúc kết;
+if (nhập trong 24 giờ?) then ([có])
+  :Nhập đúc kết;
+  |Hệ thống FocusFlow|
+  if (đúc kết hợp lệ?) then ([có])
+    :Có thể nâng phiên lên PARTIAL_COMPLETED;
+  else ([không])
+  endif
+else ([quá hạn / bỏ qua])
+  |Hệ thống FocusFlow|
+endif
+:Xóa cờ pending_takeaway;
+stop
+@enduml

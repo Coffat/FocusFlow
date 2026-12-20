@@ -1,0 +1,39 @@
+@startuml act-UC-ACC-10
+!include ../../_style/focusflow.iuml
+title UC-ACC-10 — Nâng cấp gói Premium
+|Người học|
+start
+:Mở trang Gói dịch vụ;
+|Hệ thống FocusFlow|
+:Hiển thị so sánh FREE / PREMIUM;
+|Người học|
+:Chọn gói Premium và cổng thanh toán;
+|Hệ thống FocusFlow|
+if (đã có đơn PENDING còn hạn?) then ([có])
+  :Dùng lại liên kết của đơn đó;
+else ([không])
+  :Tạo PaymentTransaction PENDING\n(hạn 15 phút, plan_snapshot);
+  |Cổng thanh toán|
+  :Khởi tạo phiên thanh toán;
+  if (thành công?) then ([không])
+    :Trả lỗi / timeout;
+    |Hệ thống FocusFlow|
+    :Đơn → FAILED, báo thử lại sau;
+    stop
+  else ([có])
+    |Cổng thanh toán|
+    :Trả checkout_url / VietQR;
+  endif
+endif
+|Hệ thống FocusFlow|
+:Chuyển sang trang thanh toán;
+|Người học|
+:Thanh toán trên cổng hoặc hủy;
+|Hệ thống FocusFlow|
+if (kết quả?) then ([hủy])
+  :Đơn → CANCELLED, gói giữ nguyên;
+else ([đã thanh toán])
+  :Hiển thị chờ xác nhận\n(kết quả qua UC-ACC-11);
+endif
+stop
+@enduml

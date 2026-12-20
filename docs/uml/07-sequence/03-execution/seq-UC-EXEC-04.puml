@@ -1,0 +1,53 @@
+@startuml seq-UC-EXEC-04
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-EXEC-04 — Thực hiện phiên học tập trung
+actor "Người học" as A
+boundary "UI Study Workspace" as UI
+boundary "execution routers" as R
+control ":StartStudySessionUseCase" as ST
+control ":HeartbeatStudySessionUseCase" as HB
+control ":FinalizeStudySessionUseCase" as FN
+participant ":TaskRepositoryPort" as TR <<Port>>
+participant ":DagCycleValidator" as DAG <<DomainService>>
+entity ":StudySession" as S
+participant ":TakeawayGuard" as TG <<DomainService>>
+participant ":StudySessionRepositoryPort" as SR <<Port>>
+participant ":OutboxRepositoryPort" as OB <<Port>>
+A -> UI : "Bắt đầu phiên học chuẩn"
+UI -> R : start_study_session(task_ids, STANDARD)
+R -> ST : execute(user_id, dto)
+ST -> TR : get_many(user_id, task_ids)
+ST -> DAG : unmet_prerequisites(tasks)
+alt BLOCKED
+  ST --> UI : 409 Task tiền đề còn thiếu
+else
+  ST -> S ** : create(IN_PROGRESS, STANDARD, planned_minutes)
+  ST -> TR : mark_in_progress(tasks)
+  ST -> SR : add(session)
+  ST -> ST : uow.commit()
+  ST --> UI : SessionDTO (started_at)
+end
+loop mỗi 60 giây
+  UI -> R : heartbeat(session_id, scratchpad?)
+  R -> HB : execute(user_id, session_id)
+  HB -> S : record_heartbeat(now)
+  HB -> SR : save(session)
+end
+A -> UI : tick Task xong, "Kết thúc", đúc kết, tự tin, check-in
+UI -> R : finalize_study_session(session_id, dto)
+R -> FN : execute(user_id, session_id, dto)
+FN -> TG : validate(takeaway, task_title, task_description)
+alt không đạt (ngắn / rác / trùng ≥ 85%)
+  FN --> UI : 422 lý do
+else đạt
+  FN -> S : finalize(now, completed_task_ids, takeaway, checkin)
+  note right of S : dừng sớm: evaluate_early_stop_status()\n→ PARTIAL_COMPLETED | CANCELLED (OS-01)
+  FN -> TR : complete(completed) / return_to_backlog(others)
+  FN -> SR : save(session + StudyNote PENDING_PROVE)
+  FN -> OB : add(StudySessionCompleted)
+  FN -> FN : uow.commit()
+  FN --> UI : kết quả phiên
+end
+@enduml

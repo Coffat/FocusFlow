@@ -1,0 +1,63 @@
+@startuml dcd-05a-ai-harness
+!include ../_style/focusflow.iuml
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam nodesep 40
+skinparam ranksep 70
+show methods
+hide empty members
+title Design — shared_kernel · Shared AI Harness Runtime
+package "application.harness" as HAR {
+  class AIExecutionManager {
+    -llm : LLMProviderPort
+    -quota : AIQuotaPort
+    +execute(action, ctx, schema) : AIExecutionResult
+    +execute_stream(action, ctx, schema) : AsyncIterator
+  }
+  class ContextEngine {
+    +build(user_input, untrusted_knowledge, memory) : Messages
+  }
+  class PromptRegistry {
+    +get(prompt_id, version) : PromptTemplate
+  }
+  class OutputEngine {
+    +parse_and_validate(raw, schema) : BaseModel
+  }
+}
+package "application (ports)" as PORTS {
+  interface LLMProviderPort <<Port>> {
+    +generate_structured(messages, schema, timeout) : Raw
+    +stream_structured(messages, schema) : AsyncIterator
+  }
+  interface AIQuotaPort <<Port>> {
+    +reserve_quota(user_id, op) : Reservation
+    +commit_reservation(id, usage) : None
+    +release_reservation(id) : None
+  }
+}
+package "infrastructure" as INF {
+  class LiteLLMAdapter <<Adapter>>
+  class CircuitBreaker <<Adapter>> {
+    +call(fn) : T
+  }
+  class "QuotaFacadeAdapter\n(account)" as QF <<Adapter>>
+  class AIConfigResolver {
+    +resolve() : AIProviderConfig
+    +invalidate_cache() : None
+  }
+}
+AIExecutionManager --> ContextEngine
+AIExecutionManager --> PromptRegistry
+AIExecutionManager --> OutputEngine
+AIExecutionManager --> LLMProviderPort
+AIExecutionManager --> AIQuotaPort
+LLMProviderPort <|.. LiteLLMAdapter
+AIQuotaPort <|.. QF
+LiteLLMAdapter --> CircuitBreaker
+LiteLLMAdapter --> AIConfigResolver
+note right of AIExecutionManager
+  RESERVE → gọi LLM (timeout 55 s, backoff OS-08)
+  → OutputEngine kiểm schema (FR-AI-001)
+  → COMMIT | RELEASE; quá TTL → EXPIRE.
+end note
+@enduml

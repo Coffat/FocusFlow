@@ -1,0 +1,35 @@
+@startuml act-UC-ADM-05
+!include ../../_style/focusflow.iuml
+title UC-ADM-05 — Cấu hình nhà cung cấp AI
+|Quản trị viên|
+start
+:Mở "Cấu hình AI";
+|Hệ thống FocusFlow|
+:Hiển thị cấu hình hiện tại\n(khóa che, 4 ký tự cuối) và lịch sử;
+|Quản trị viên|
+:Sửa nhà cung cấp, URL, model, khóa, giá;\nchọn "Kiểm tra kết nối";
+|Hệ thống FocusFlow|
+if (URL an toàn (HTTPS, không IP nội bộ)?) then ([không])
+  :Từ chối;
+  stop
+else ([có])
+endif
+|Nhà cung cấp LLM|
+:Nhận yêu cầu thử bằng cấu hình chưa lưu\n(timeout 15 s, 5 lần/phút);
+|Hệ thống FocusFlow|
+:Hiển thị kết quả (lỗi đã chuẩn hóa);
+|Quản trị viên|
+:Chọn "Lưu" (xác nhận nếu chưa kiểm tra);
+|Hệ thống FocusFlow|
+if (version khớp (khóa lạc quan)?) then ([không])
+  :Trả 409, yêu cầu tải lại;
+  stop
+else ([có])
+endif
+partition "Một giao dịch" {
+  :Mã hóa khóa (Fernet), lưu phiên bản mới;
+  :Vô hiệu bản cũ, ghi audit;
+}
+:Làm mới cache runtime (≤ 15 s);
+stop
+@enduml

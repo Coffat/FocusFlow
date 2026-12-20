@@ -1,0 +1,36 @@
+@startuml act-UC-ACC-09
+!include ../../_style/focusflow.iuml
+title UC-ACC-09 — Xóa tài khoản
+|Người học|
+start
+:Chọn "Xóa tài khoản vĩnh viễn";
+|Hệ thống FocusFlow|
+:Hiển thị cảnh báo không thể hoàn tác;
+if (tài khoản có mật khẩu?) then ([không — đăng nhập Google])
+  :Sinh OTP (giới hạn tần suất);
+  |Dịch vụ email|
+  :Gửi mã OTP;
+else ([có])
+endif
+|Người học|
+:Nhập mật khẩu hoặc mã OTP, xác nhận;
+|Hệ thống FocusFlow|
+if (xác minh đúng?) then ([không])
+  :Từ chối;
+  stop
+elseif (có giao dịch PENDING?) then ([có])
+  :Từ chối, đề nghị chờ giao dịch kết thúc;
+  stop
+else ([hợp lệ])
+endif
+partition "Một giao dịch" {
+  :Thu hồi OAuth, vô hiệu WebCal, kết nối lịch;
+  :Ẩn danh PII và liên kết giao dịch;
+  :Ghi outbox AccountDeleted, ghi audit;
+}
+:Consumer các context hủy Task tương lai,\nxóa dữ liệu học tập (idempotent);
+:Xóa cookie, thu hồi phiên;
+|Người học|
+:Về trang chủ với thông báo đã xóa;
+stop
+@enduml

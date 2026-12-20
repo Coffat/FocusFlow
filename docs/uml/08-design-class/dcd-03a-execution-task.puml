@@ -1,0 +1,78 @@
+@startuml dcd-03a-execution-task
+!include ../_style/focusflow.iuml
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam nodesep 40
+skinparam ranksep 70
+show methods
+hide empty members
+title Design — execution · Task & Backlog (UC-EXEC-01..03, UC-PLAN-10)
+package "application.use_cases" as UCS {
+  class GetTodayFocusUseCase <<UseCase>> {
+    +execute(user_id) : TodayFocusDTO
+  }
+  class RescheduleTaskUseCase <<UseCase>> {
+    +execute(user_id, task_id, dto) : TaskDTO
+  }
+  class CompleteTaskUseCase <<UseCase>> {
+    +execute(user_id, task_id) : TaskDTO
+  }
+  class AddTaskDependencyUseCase <<UseCase>> {
+    +execute(user_id, pred, succ) : None
+  }
+  class "SplitTaskWithAIUseCase\n<<đề xuất>>" as Split <<UseCase>> {
+    +execute(user_id, task_id) : SplitDraftDTO
+    +confirm(user_id, task_id, steps) : list
+  }
+}
+package "application.ports" as PORTS {
+  interface TaskRepositoryPort <<Port>> {
+    +get(user_id, id) : Task
+    +list_for_date(user_id, date) : list
+    +list_overdue(user_id, today) : list
+    +list_backlog(user_id) : list
+    +add_dependency(dep) : None
+    +save(task) : None
+  }
+  interface ExecutionScheduleSyncPort <<Port>> {
+    +sync_block(task) : None
+  }
+}
+package "domain" as DOM {
+  class Task <<AggregateRoot>> {
+    -status : TaskStatus
+    -scheduled_date : date
+    -reschedule_count : int
+    -parent_task_id : UUID
+    +is_overdue(today) : bool
+    +is_stalled() : bool
+    +complete(now) : None
+    +reopen(now) : None
+    +return_to_backlog(now) : None
+    +reschedule(date, start, end, today, now, commit) : bool
+    +cancel(now) : None
+  }
+  class TaskDependency <<ValueObject>> {
+    -predecessor_id
+    -successor_id
+    -is_mandatory
+  }
+  class DagCycleValidator <<DomainService>> {
+    +validate_no_cycle(edges) : None
+    +unmet_prerequisites(tasks) : list
+  }
+  class BacklogPriorityRanker <<DomainService>> {
+    +rank(tasks) : list
+  }
+}
+GetTodayFocusUseCase --> TaskRepositoryPort
+RescheduleTaskUseCase --> TaskRepositoryPort
+RescheduleTaskUseCase --> ExecutionScheduleSyncPort
+CompleteTaskUseCase --> TaskRepositoryPort
+AddTaskDependencyUseCase --> TaskRepositoryPort
+Split --> TaskRepositoryPort
+TaskRepositoryPort ..> Task
+Task "1" o-- "0..*" TaskDependency
+Task "0..1" -- "0..*" Task : micro-step
+UCS ..> DOM : DagCycleValidator,\nBacklogPriorityRanker
+@enduml

@@ -1,0 +1,28 @@
+@startuml st-02-task
+!include ../_style/focusflow.iuml
+title State — Task (tasks.status + điều kiện dẫn xuất)
+[*] --> TODO : tạo (AI Apply / thủ công / micro-step)
+TODO --> IN_PROGRESS : bắt đầu phiên học [không BLOCKED] / mark_in_progress()
+IN_PROGRESS --> TODO : phiên dừng / return_to_backlog() hoặc reschedule()
+IN_PROGRESS --> COMPLETED : tick xong trong phiên / complete()
+TODO --> COMPLETED : tick hoàn thành / complete()\n(reschedule_count = 0)
+COMPLETED --> TODO : bỏ tick / reopen()
+TODO --> CANCELLED : hủy / lưu trữ lộ trình / cancel()
+IN_PROGRESS --> CANCELLED : hủy / cancel()
+CANCELLED --> [*]
+state TODO {
+  [*] --> Scheduled
+  Scheduled --> Backlog : return_to_backlog()\n(scheduled_date = NULL)
+  Backlog --> Scheduled : xếp ngày (UC-EXEC-02)
+  Scheduled --> Overdue : qua 00:00 [scheduled_date < hôm nay]\n/ chỉ gắn cờ + email (BUSR-06)
+  Overdue --> Scheduled : reschedule() / reschedule_count + 1
+  Overdue --> Stalled : [reschedule_count ≥ 3]
+  Stalled --> Scheduled : cam kết ngày mới\n/ reschedule_count = 0
+  Stalled --> Backlog : đưa về Backlog
+}
+note right of TODO
+  Backlog, Overdue, Stalled, Blocked là điều kiện dẫn xuất,
+  tính khi truy vấn (SRS §6.2). Domino Shift không tăng
+  reschedule_count. Quá hạn không bao giờ tự dời ngày.
+end note
+@enduml

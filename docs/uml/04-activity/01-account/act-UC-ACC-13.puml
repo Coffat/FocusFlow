@@ -1,0 +1,27 @@
+@startuml act-UC-ACC-13
+!include ../../_style/focusflow.iuml
+title UC-ACC-13 — Xuất dữ liệu cá nhân
+|Người học|
+start
+:Chọn "Xuất dữ liệu" ở trang Quyền riêng tư;
+|Hệ thống FocusFlow|
+if (vượt giới hạn tần suất?) then ([có])
+  :Từ chối, báo thời điểm được xuất lại;
+  stop
+else ([không])
+endif
+fork
+  :Lấy hồ sơ, thời gian rảnh,\nbộ nhớ, đồng ý, giao dịch (account);
+fork again
+  :Lấy mục tiêu, lộ trình,\ncột mốc (planning qua Query Port);
+fork again
+  :Lấy Task, phiên học,\nghi chú (execution qua Query Port);
+fork again
+  :Lấy đánh giá, kết quả kiểm chứng\n(evaluation qua Query Port);
+end fork
+:Loại bỏ trường bí mật\n(băm mật khẩu, token OAuth/WebCal);
+:Đóng gói JSON, ghi audit;
+|Người học|
+:Tải tệp về;
+stop
+@enduml

@@ -1,0 +1,48 @@
+@startuml erd-00-overview
+!include ../_style/focusflow.iuml
+hide circle
+skinparam linetype ortho
+skinparam nodesep 60
+skinparam ranksep 80
+title ERD tổng quan mức context — 40 bảng (15 · 10 · 5 · 4 · 6); chi tiết cột: erd-01 … erd-05
+entity "account (15)" as ACC #EEF2FF {
+  **users** (gốc)
+  learner_profiles · learner_memory_items
+  learner_concept_masteries
+  availabilities · availability_slots
+  ai_quotas · ai_quota_reservations · ai_usage_logs
+  payment_transactions · billing_plan_versions
+  calendar_connections · webcal_tokens
+  notifications · user_consents
+}
+entity "planning (10)" as PLAN #ECFDF5 {
+  goals · **roadmaps** · milestones
+  knowledge_sources · knowledge_chunks
+  learning_concepts · concept_prerequisites
+  schedule_proposals · official_schedules
+  schedule_blocks
+}
+entity "execution (5)" as EXE #FFF7ED {
+  **tasks** · task_dependencies
+  study_sessions · session_tasks · study_notes
+}
+entity "evaluation (4)" as EVAL #FDF2F8 {
+  milestone_proofs · ai_reviews
+  pause_records · schedule_change_logs
+}
+entity "shared_kernel (6)" as SK #F1F5F9 {
+  outbox_events · processed_events
+  workflow_runs · workflow_step_executions
+  ai_provider_configs · audit_logs
+}
+ACC ||--o{ PLAN : "users → goals, roadmaps,\nknowledge_sources, schedule_proposals"
+PLAN ||--o{ EXE : "roadmaps, milestones,\nofficial_schedules → tasks, study_sessions"
+ACC ||--o{ EXE : "users → study_sessions, study_notes"
+PLAN ||--o{ EVAL : "roadmaps, milestones →\nai_reviews, pause_records, milestone_proofs"
+EXE |o--o{ EVAL : "tasks → schedule_change_logs"
+ACC ||--o{ SK : "users → workflow_runs"
+legend bottom
+  FK vật lý liên context chỉ để toàn vẹn dữ liệu; code không JOIN / relationship() chéo context.
+  audit_logs và ai_provider_configs cố ý không có FK tới users.
+endlegend
+@enduml
