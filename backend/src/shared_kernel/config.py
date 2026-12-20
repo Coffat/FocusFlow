@@ -287,6 +287,13 @@ class Settings(BaseSettings):
 
     # External Providers & Billing Release Gating
     billing_release_mode: Literal["FREE_BETA", "PAID_ENABLED"] = "FREE_BETA"
+
+    # PDPL Data Retention TTLs (days) — Law 91/2025/QH15, Decree 356/2025/ND-CP
+    retention_notifications_days: int = Field(default=90, ge=1)
+    retention_workflow_runs_days: int = Field(default=90, ge=1)
+    retention_clarification_days: int = Field(default=30, ge=1)
+    retention_outbox_processed_days: int = Field(default=30, ge=1)
+    retention_ai_usage_logs_days: int = Field(default=365, ge=1)
     payment_provider: str = "payos"
     payment_webhook_secret: str = ""
     app_public_api_url: str = ""

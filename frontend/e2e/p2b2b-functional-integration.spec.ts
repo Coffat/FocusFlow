@@ -184,7 +184,7 @@ test.describe('P2B2B Functional Integration (Real Backend + PostgreSQL)', () => 
       roadmaps?: Array<{ title: string }>;
     };
 
-    expect(payload.schema_version).toBe('1.0');
+    expect(payload.schema_version).toBe('1.1');
     expect(payload.user.email).toBe(email);
     expect(Array.isArray(payload.roadmaps)).toBe(true);
     expect(payload.roadmaps?.some((r) => r.title === title)).toBe(true);

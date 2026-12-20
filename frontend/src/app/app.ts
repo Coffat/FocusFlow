@@ -31,6 +31,7 @@ import {
 import { NetworkStatusService } from './core/services/network-status.service';
 import { OfflineBannerComponent } from './shared/ui/offline-banner/offline-banner.component';
 import { SystemPopupComponent } from './shared/ui/system-popup/system-popup.component';
+import { ConsentRequiredComponent } from './features/auth/consent-required/consent-required.component';
 
 export type ConfirmDialogTone = 'danger' | 'warn' | 'primary';
 
@@ -56,6 +57,7 @@ class ConfirmTitleDirective {
     ConfirmTitleDirective,
     OfflineBannerComponent,
     SystemPopupComponent,
+    ConsentRequiredComponent,
     LucideAngularModule,
   ],
   providers: [

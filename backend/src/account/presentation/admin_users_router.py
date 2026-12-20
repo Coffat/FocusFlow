@@ -9,6 +9,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from src.account.application.dtos.admin_users import (
     AdminChangeTierRequestDTO,
     AdminLockUserRequestDTO,
+    AdminRevealPiiRequestDTO,
+    AdminRevealPiiResponseDTO,
     AdminUpdateQuotaRequestDTO,
     AdminUserDTO,
     AdminUserListDTO,
@@ -17,6 +19,7 @@ from src.account.application.use_cases.admin_users import (
     AdminChangeUserTierUseCase,
     AdminGetUserDetailUseCase,
     AdminListUsersUseCase,
+    AdminRevealUserPiiUseCase,
     AdminSetUserLockUseCase,
     AdminUpdateUserQuotaUseCase,
 )
@@ -31,6 +34,7 @@ from src.account.presentation.deps import (
     get_admin_change_user_tier_use_case,
     get_admin_get_user_detail_use_case,
     get_admin_list_users_use_case,
+    get_admin_reveal_user_pii_use_case,
     get_admin_set_user_lock_use_case,
     get_admin_update_user_quota_use_case,
     get_current_admin_user,
@@ -63,12 +67,35 @@ async def list_users(
 ) -> AdminUserListDTO:
     try:
         return await use_case.execute(
+            acting_user_id=admin_user.id,
             acting_user_role=admin_user.role,
             search=search,
             tier=tier,
             is_locked=is_locked,
             limit=limit,
             offset=offset,
+        )
+    except AdminUserError as exc:
+        raise _http_error(exc) from exc
+
+
+@router.post(
+    "/{user_id}/reveal-pii",
+    response_model=AdminRevealPiiResponseDTO,
+    summary="Reveal a user's unmasked email & full_name with mandatory audit reason (PDPL)",
+)
+async def reveal_user_pii(
+    user_id: UUID,
+    body: AdminRevealPiiRequestDTO,
+    admin_user: UserORM = Depends(get_current_admin_user),
+    use_case: AdminRevealUserPiiUseCase = Depends(get_admin_reveal_user_pii_use_case),
+) -> AdminRevealPiiResponseDTO:
+    try:
+        return await use_case.execute(
+            acting_user_id=admin_user.id,
+            acting_user_role=admin_user.role,
+            target_user_id=user_id,
+            request=body,
         )
     except AdminUserError as exc:
         raise _http_error(exc) from exc

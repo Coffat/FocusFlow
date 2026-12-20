@@ -10,7 +10,7 @@ FocusFlow là hệ thống quản lý và điều phối học tập cá nhân h
 |---|---|
 | Backend | Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2.0 async (asyncpg), Alembic, Taskiq + Redis Streams, PostgreSQL 16 (pgvector) |
 | Frontend | Angular 21+ (standalone, zoneless, OnPush, Signals), Tailwind CSS v4, PrimeNG v21, Lucide, openapi-typescript |
-| Kiến trúc | Context-First Modular Monolith + Hexagonal + Shared AI Harness Runtime. 4 Bounded Context: `account`, `planning`, `execution`, `evaluation`, cùng `shared_kernel`. 37 bảng (13 `account`, 10 `planning`, 5 `execution`, 4 `evaluation`, 5 `shared_kernel`) |
+| Kiến trúc | Context-First Modular Monolith + Hexagonal + Shared AI Harness Runtime. 4 Bounded Context: `account`, `planning`, `execution`, `evaluation`, cùng `shared_kernel`. 40 bảng (15 `account`, 10 `planning`, 5 `execution`, 4 `evaluation`, 6 `shared_kernel`) |
 | Hạ tầng | Docker Compose 4 container: postgres, redis, backend (gộp Uvicorn API, Taskiq worker, Taskiq scheduler qua Supervisord), frontend |
 | Test | pytest + pytest-asyncio, Vitest, Playwright |
 
@@ -72,7 +72,7 @@ Nếu skill chưa được cài, đọc trực tiếp `focusflow-*/SKILL.md` và
 5. Chạy cổng chất lượng (mục 6). Không báo "xong" khi chưa chạy; nếu không chạy được, nói rõ phần nào chưa kiểm chứng.
 6. Báo cáo ngắn: file đã đổi, quyết định đáng chú ý, giả định, việc cần người dùng xác nhận.
 
-Engineering harness: xem `docs/engineering/harness-quality.md`; chạy `scripts/quality-gates.sh` theo phần backend/frontend liên quan và `scripts/check-api-contract.sh` khi đổi API. Production runtime (`backend/src/`) là zero-mock; unit/golden eval trong CI chạy offline bằng test stubs tại `backend/tests/helpers/`, còn E2E chạy qua container HTTP LLM stub tách biệt tại `backend/tests/e2e_stub/server.py`. Skill FocusFlow phân biệt thiết kế đích SRS v1.3 (35 bảng) với migration hiện có (37 bảng, head `0023_remove_mock_constraints`; xem đề xuất `docs/srs/proposals/2026-12-srs-v1.4-outcome-loop.md`); khi lệch, ưu tiên SRS về nghiệp vụ và kiểm schema thực tế trước khi dùng bảng.
+Engineering harness: xem `docs/engineering/harness-quality.md`; chạy `scripts/quality-gates.sh` theo phần backend/frontend liên quan và `scripts/check-api-contract.sh` khi đổi API. Production runtime (`backend/src/`) là zero-mock; unit/golden eval trong CI chạy offline bằng test stubs tại `backend/tests/helpers/`, còn E2E chạy qua container HTTP LLM stub tách biệt tại `backend/tests/e2e_stub/server.py`. Skill FocusFlow phân biệt thiết kế đích SRS v1.3 (35 bảng) với migration hiện có (40 bảng, head `0026_pdpl_compliance`; xem đề xuất `docs/srs/proposals/2026-12-srs-v1.4-outcome-loop.md`); khi lệch, ưu tiên SRS về nghiệp vụ và kiểm schema thực tế trước khi dùng bảng.
 
 ## 6. Lệnh kiểm tra
 
@@ -109,7 +109,7 @@ Chạy toàn hệ thống: `docker compose up --build`. Production runtime (`bac
 ## 8. Những việc không làm khi chưa được phép
 
 - Thêm thư viện lớn hoặc đổi công nghệ đã chốt trong ADR.
-- Thêm bảng mới hoặc đổi số lượng 37 bảng (13 `account`, 10 `planning`, 5 `execution`, 4 `evaluation`, 5 `shared_kernel`).
+- Thêm bảng mới hoặc đổi số lượng 40 bảng (15 `account`, 10 `planning`, 5 `execution`, 4 `evaluation`, 6 `shared_kernel`).
 - Sửa nội dung ADR/SRS (chỉ đề xuất thay đổi).
 - Xóa dữ liệu, `git push --force`, đổi cấu hình CI/CD, hoặc chạm vào file `.env` thật.
 - Gọi cổng thanh toán thật trong test/CI. (Gọi LLM thật được phép khi chạy thí nghiệm/eval thủ công có chủ đích; CI dùng test stubs trong `backend/tests/helpers/` hoặc E2E HTTP stub `backend/tests/e2e_stub/server.py`.)

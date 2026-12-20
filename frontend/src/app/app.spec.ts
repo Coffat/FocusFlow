@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { provideHttpClient } from '@angular/common/http';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { AppPopupService } from './core/services/app-popup.service';
 import { App } from './app';
@@ -16,6 +17,7 @@ describe('App', () => {
       imports: [App],
       providers: [
         provideRouter([]),
+        provideHttpClient(),
         provideNoopAnimations(),
         MessageService,
         ConfirmationService,
@@ -33,10 +35,11 @@ describe('App', () => {
     expect(fixture.componentInstance).toBeTruthy();
   });
 
-  it('mount đầy đủ ff-offline-banner, ff-system-popup, p-toast, p-confirmdialog và router-outlet ở root', () => {
+  it('mount đầy đủ ff-offline-banner, ff-system-popup, ff-consent-required-dialog, p-toast, p-confirmdialog và router-outlet ở root', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('ff-offline-banner')).toBeTruthy();
     expect(el.querySelector('ff-system-popup')).toBeTruthy();
+    expect(el.querySelector('ff-consent-required-dialog')).toBeTruthy();
     expect(el.querySelector('p-toast')).toBeTruthy();
     expect(el.querySelector('p-confirmdialog')).toBeTruthy();
     expect(el.querySelector('router-outlet')).toBeTruthy();

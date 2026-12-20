@@ -11,6 +11,8 @@ import structlog
 from src.account.application.dtos.admin_users import (
     AdminChangeTierRequestDTO,
     AdminLockUserRequestDTO,
+    AdminRevealPiiRequestDTO,
+    AdminRevealPiiResponseDTO,
     AdminUpdateQuotaRequestDTO,
     AdminUserDTO,
     AdminUserListDTO,
@@ -28,9 +30,13 @@ from src.account.domain.exceptions.admin_users import (
     AdminUserInvalidOperationError,
     AdminUserNotFoundError,
 )
+from src.account.domain.models.user_consent import (
+    mask_email_for_admin,
+    mask_full_name_for_admin,
+)
 from src.account.public_api import UserDowngradedToFreeEvent
 from src.planning.public_api import ActiveRoadmapCountQueryPort
-from src.shared_kernel.application.audit import emit_audit_event
+from src.shared_kernel.application.audit import AuditLogRepositoryPort, emit_audit_event
 from src.shared_kernel.application.event_bus import OutboxRepositoryPort
 from src.shared_kernel.application.uow import AsyncUnitOfWork
 
@@ -42,11 +48,17 @@ def _require_admin(role: str) -> None:
         raise AdminUserForbiddenError("Chỉ quản trị viên mới có quyền quản lý người dùng.")
 
 
-def _to_dto(user: Any, quota: Any | None, active_roadmaps: int = 0) -> AdminUserDTO:
+def _to_dto(
+    user: Any,
+    quota: Any | None,
+    active_roadmaps: int = 0,
+    *,
+    mask_pii: bool = False,
+) -> AdminUserDTO:
     return AdminUserDTO(
         id=user.id,
-        email=user.email,
-        full_name=user.full_name,
+        email=mask_email_for_admin(user.email) if mask_pii else user.email,
+        full_name=mask_full_name_for_admin(user.full_name) if mask_pii else user.full_name,
         role=user.role,
         tier=user.tier,
         premium_expires_at=user.premium_expires_at,
@@ -71,14 +83,19 @@ class AdminListUsersUseCase:
         *,
         user_repo: UserRepositoryPort,
         roadmap_counts: ActiveRoadmapCountQueryPort | None = None,
+        audit_log_repo: AuditLogRepositoryPort | None = None,
+        uow: AsyncUnitOfWork | None = None,
     ) -> None:
         self._user_repo = user_repo
         self._roadmap_counts = roadmap_counts
+        self._audit_log_repo = audit_log_repo
+        self._uow = uow
 
     async def execute(
         self,
         *,
         acting_user_role: str,
+        acting_user_id: UUID | None = None,
         search: str | None = None,
         tier: str | None = None,
         is_locked: bool | None = None,
@@ -94,8 +111,40 @@ class AdminListUsersUseCase:
             counts = await self._roadmap_counts.count_active_roadmaps_by_user(
                 [u.id for u, _ in rows]
             )
+        if self._audit_log_repo is not None:
+            metadata = {
+                "has_search": bool(search and search.strip()),
+                "tier": tier,
+                "is_locked": is_locked,
+                "limit": limit,
+                "offset": offset,
+                "returned_count": len(rows),
+                "total": total,
+            }
+            if self._uow is not None:
+                async with self._uow:
+                    await self._audit_log_repo.append(
+                        action="ADMIN_LIST_USERS",
+                        resource_type="user",
+                        actor_user_id=acting_user_id,
+                        metadata_json=metadata,
+                    )
+                    await self._uow.commit()
+            else:
+                await self._audit_log_repo.append(
+                    action="ADMIN_LIST_USERS",
+                    resource_type="user",
+                    actor_user_id=acting_user_id,
+                    metadata_json=metadata,
+                )
+        emit_audit_event(
+            "ADMIN_LIST_USERS",
+            actor_id=str(acting_user_id) if acting_user_id else None,
+            after={"returned_count": len(rows), "total": total},
+        )
         return AdminUserListDTO(
-            items=[_to_dto(u, q, counts.get(u.id, 0)) for u, q in rows], total=total
+            items=[_to_dto(u, q, counts.get(u.id, 0), mask_pii=True) for u, q in rows],
+            total=total,
         )
 
 
@@ -124,7 +173,66 @@ class AdminGetUserDetailUseCase:
         if self._roadmap_counts is not None:
             counts = await self._roadmap_counts.count_active_roadmaps_by_user([user.id])
             active_roadmaps = counts.get(user.id, 0)
-        return _to_dto(user, quota, active_roadmaps)
+        return _to_dto(user, quota, active_roadmaps, mask_pii=True)
+
+
+class AdminRevealUserPiiUseCase:
+    """Break-glass reveal of a user's unmasked email & full_name with mandatory audit log (PDPL)."""
+
+    def __init__(
+        self,
+        *,
+        user_repo: UserRepositoryPort,
+        audit_log_repo: AuditLogRepositoryPort,
+        uow: AsyncUnitOfWork,
+    ) -> None:
+        self._user_repo = user_repo
+        self._audit_log_repo = audit_log_repo
+        self._uow = uow
+
+    async def execute(
+        self,
+        *,
+        acting_user_id: UUID,
+        acting_user_role: str,
+        target_user_id: UUID,
+        request: AdminRevealPiiRequestDTO,
+        now: datetime | None = None,
+    ) -> AdminRevealPiiResponseDTO:
+        _require_admin(acting_user_role)
+        clean_reason = request.reason.strip()
+        if len(clean_reason) < 5:
+            raise AdminUserInvalidOperationError(
+                "Lý do xem thông tin cá nhân (PII) phải có tối thiểu 5 ký tự."
+            )
+        effective_now = now or datetime.now(UTC)
+        async with self._uow:
+            user = await self._user_repo.find_by_id(target_user_id)
+            if user is None:
+                raise AdminUserNotFoundError("Không tìm thấy người dùng.")
+            await self._audit_log_repo.append(
+                action="ADMIN_REVEAL_USER_PII",
+                resource_type="user_pii",
+                actor_user_id=acting_user_id,
+                target_user_id=user.id,
+                resource_id=str(user.id),
+                reason=clean_reason,
+                created_at=effective_now,
+            )
+            await self._uow.commit()
+        emit_audit_event(
+            "ADMIN_REVEAL_USER_PII",
+            actor_id=str(acting_user_id),
+            target_id=str(user.id),
+            reason=clean_reason,
+        )
+        return AdminRevealPiiResponseDTO(
+            user_id=user.id,
+            email=user.email,
+            full_name=user.full_name,
+            reason=clean_reason,
+            revealed_at=effective_now,
+        )
 
 
 class _AdminUserMutation:

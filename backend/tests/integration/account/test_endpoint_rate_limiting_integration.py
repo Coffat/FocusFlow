@@ -87,7 +87,13 @@ async def test_login_rate_limit_429_with_retry_after_and_account_isolation() -> 
         ) as client:
             reg_b = await client.post(
                 "/api/v1/auth/register",
-                json={"full_name": "Account B", "email": email_b, "password": password},
+                json={
+                    "full_name": "Account B",
+                    "email": email_b,
+                    "password": password,
+                    "terms_privacy_accepted": True,
+                    "age_confirmed_16_plus": True,
+                },
             )
             assert reg_b.status_code == 201, reg_b.text
             user_ids.append(uuid.UUID(reg_b.json()["user"]["id"]))

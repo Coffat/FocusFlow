@@ -94,9 +94,7 @@ export class PricingComponent {
   readonly yearlyPlan = computed(
     () => this.billingConfig().plans.find((p) => p.plan_code === 'PREMIUM_YEARLY') ?? null,
   );
-  readonly selectedPremiumPlan = computed(() =>
-    this.billingCycle() === 'monthly' ? this.monthlyPlan() : this.yearlyPlan(),
-  );
+  readonly selectedPremiumPlan = computed(() => this.billingCycle() === 'monthly' ? this.monthlyPlan() : this.yearlyPlan());
   readonly premiumAiMonthlyLimit = computed(
     () => this.selectedPremiumPlan()?.ai_monthly_limit ?? 300,
   );
@@ -140,9 +138,7 @@ export class PricingComponent {
   readonly premiumMonthlyPrice = computed(() => {
     const plan = this.selectedPremiumPlan();
     if (!plan) return 'Tạm ngừng bán';
-    if (plan.duration_days !== (this.billingCycle() === 'monthly' ? 30 : 365)) {
-      return formatVnd(plan.amount_vnd);
-    }
+    if (plan.duration_days !== (this.billingCycle() === 'monthly' ? 30 : 365)) return formatVnd(plan.amount_vnd);
     const monthlyAmount = this.monthlyPlan()?.amount_vnd ?? 99000;
     const yearlyAmount = this.yearlyPlan()?.amount_vnd ?? 990000;
     if (this.billingCycle() === 'monthly') {
@@ -154,9 +150,7 @@ export class PricingComponent {
   readonly premiumBillingNote = computed(() => {
     const plan = this.selectedPremiumPlan();
     if (!plan) return '';
-    if (plan.duration_days !== (this.billingCycle() === 'monthly' ? 30 : 365)) {
-      return `/ ${plan.duration_days} ngày`;
-    }
+    if (plan.duration_days !== (this.billingCycle() === 'monthly' ? 30 : 365)) return `/ ${plan.duration_days} ngày`;
     const yearlyAmount = this.yearlyPlan()?.amount_vnd ?? 990000;
     return this.billingCycle() === 'monthly'
       ? '/ tháng (thanh toán từng tháng)'
@@ -176,9 +170,9 @@ export class PricingComponent {
 
   readonly transparencyNote = computed(() => {
     if (this.checkoutEnabled()) {
-      return 'Hỗ trợ thanh toán an toàn qua VietQR (PayOS — chuyển khoản ngân hàng 24/7); không tự động gia hạn ẩn và bạn luôn có thể xuất toàn bộ dữ liệu JSON (GDPR Điều 17) bất kỳ lúc nào.';
+      return 'Hỗ trợ thanh toán an toàn qua VietQR (PayOS — chuyển khoản ngân hàng 24/7); không tự động gia hạn ẩn và bạn luôn có thể xuất toàn bộ dữ liệu JSON hoặc xóa tài khoản theo Luật BVDLCN 91/2025/QH15 & NĐ 356/2025/NĐ-CP bất kỳ lúc nào.';
     }
-    return 'Không yêu cầu thẻ thanh toán trong giai đoạn Free Beta; bạn luôn có thể xuất toàn bộ dữ liệu JSON (GDPR Điều 17) bất kỳ lúc nào.';
+    return 'Không yêu cầu thẻ thanh toán trong giai đoạn Free Beta; bạn luôn có thể xuất toàn bộ dữ liệu JSON hoặc xóa tài khoản theo Luật BVDLCN 91/2025/QH15 & NĐ 356/2025/NĐ-CP bất kỳ lúc nào.';
   });
 
   // 4 Feature Categories in Capability Matrix (SRS v1.3 / OS-02)
@@ -268,9 +262,9 @@ export class PricingComponent {
           premiumValue: 'Lưu trữ trọn đời',
         },
         {
-          name: 'Quyền riêng tư & Xuất dữ liệu GDPR Điều 17',
-          freeValue: 'Mã hóa AES-256 (JSON)',
-          premiumValue: 'Mã hóa AES-256 (JSON, CSV, WebCal)',
+          name: 'Quyền riêng tư & Bảo vệ dữ liệu (Luật BVDLCN 91/2025/QH15 & NĐ 356/2025/NĐ-CP)',
+          freeValue: 'Xuất JSON, xóa tài khoản, rút lại đồng ý; Argon2id, HttpOnly JWT, Fernet (OAuth), TLS',
+          premiumValue: 'Xuất JSON, xóa tài khoản, rút lại đồng ý; Argon2id, HttpOnly JWT, Fernet (OAuth), TLS',
         },
         {
           name: 'Kênh giải đáp kỹ thuật & hỗ trợ học thuật',
@@ -301,8 +295,8 @@ export class PricingComponent {
           ? 'Tôi có thể gia hạn hoặc chuyển đổi giữa gói tháng và gói năm không?'
           : 'Tôi có thể chuyển đổi giữa gói tháng và gói năm khi Premium mở bán không?',
         answer: isPaid
-          ? `Có. Bạn có thể chọn thanh toán linh hoạt theo tháng (${monthlyLabel} / ${this.monthlyPlan()?.duration_days ?? 30} ngày) hoặc theo năm (${yearlyLabel} / ${this.yearlyPlan()?.duration_days ?? 365} ngày — tiết kiệm 17%) mà không bị tự động trừ tiền ẩn. Nếu tài khoản đang là Premium, thời hạn mới sẽ được cộng dồn tự động vào ngày hết hạn hiện tại.`
-          : `Có. Khi cổng thanh toán gói Premium được kích hoạt, bạn có thể lựa chọn thanh toán linh hoạt theo tháng (${monthlyLabel} / tháng) hoặc theo năm (${yearlyLabel} / ${this.yearlyPlan()?.duration_days ?? 365} ngày — tiết kiệm 2 tháng) và không bị ràng buộc gia hạn ẩn.`,
+          ? `Có. Bạn có thể chọn thanh toán linh hoạt theo tháng (${monthlyLabel} / ${this.monthlyPlan()?.duration_days ?? 30} ngày) hoặc theo năm (${yearlyLabel} / ${this.yearlyPlan()?.duration_days ?? 365} ngày) mà không bị tự động trừ tiền ẩn. Nếu tài khoản đang là Premium, thời hạn mới sẽ được cộng dồn tự động vào ngày hết hạn hiện tại.`
+          : `Có. Khi cổng thanh toán gói Premium được kích hoạt, bạn có thể lựa chọn thanh toán linh hoạt theo tháng (${monthlyLabel} / tháng) hoặc theo năm (${yearlyLabel} / ${this.yearlyPlan()?.duration_days ?? 365} ngày) và không bị ràng buộc gia hạn ẩn.`,
       },
       {
         question: 'Dữ liệu học tập của tôi có bị mất khi thay đổi gói sử dụng không?',

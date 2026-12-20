@@ -1,18 +1,38 @@
-"""Centralized structured audit stream (BUSR-11, FR-ADM-001/002).
+"""Centralized structured audit stream (BUSR-11, FR-ADM-001/002, PDPL).
 
 Audit events are emitted as structured log records on the dedicated
 ``focusflow.audit`` logger with ``stream="audit"`` so log shippers can route them
-separately from application logs. No new table is required (35-table baseline);
-values passed here must already be free of secrets/PII (ids, enums, counters).
+separately from application logs. Persistent audit records for PDPL accountability
+are written via ``AuditLogRepositoryPort`` into ``audit_logs``.
+Values passed here must already be free of secrets/tokens/raw PII.
 """
 
 from __future__ import annotations
 
-from typing import Any
+from datetime import datetime
+from typing import Any, Protocol
+from uuid import UUID
 
 import structlog
 
 _audit_logger = structlog.get_logger("focusflow.audit")
+
+
+class AuditLogRepositoryPort(Protocol):
+    """Port for persisting append-only audit events into `audit_logs`."""
+
+    async def append(
+        self,
+        *,
+        action: str,
+        resource_type: str,
+        actor_user_id: UUID | None = None,
+        target_user_id: UUID | None = None,
+        resource_id: str | None = None,
+        reason: str | None = None,
+        metadata_json: dict[str, Any] | None = None,
+        created_at: datetime | None = None,
+    ) -> Any: ...
 
 
 def emit_audit_event(
