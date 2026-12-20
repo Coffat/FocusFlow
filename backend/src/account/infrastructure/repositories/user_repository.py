@@ -16,6 +16,7 @@ from src.account.infrastructure.orm.notification_orm import NotificationORM
 from src.account.infrastructure.orm.user_orm import (
     AIQuotaORM,
     LearnerProfileORM,
+    PaymentTransactionORM,
     UserORM,
     WebCalTokenORM,
 )
@@ -228,6 +229,21 @@ class SqlAlchemyUserRepository:
         for quota, tier in rows:
             reserved = int(quota.reserved_calls or 0)
             tier_limit = 300 if tier == "PREMIUM" else 30
+            if tier == "PREMIUM":
+                snapshot = await self.session.scalar(
+                    select(PaymentTransactionORM.plan_snapshot)
+                    .where(
+                        PaymentTransactionORM.user_id == quota.user_id,
+                        PaymentTransactionORM.status == "PAID",
+                    )
+                    .order_by(
+                        PaymentTransactionORM.paid_at.desc().nulls_last(),
+                        PaymentTransactionORM.id.desc(),
+                    )
+                    .limit(1)
+                )
+                if snapshot:
+                    tier_limit = int(snapshot["ai_monthly_limit"])
             quota.used_calls = 0
             quota.monthly_limit = max(tier_limit, reserved)
             quota.cycle_start = now

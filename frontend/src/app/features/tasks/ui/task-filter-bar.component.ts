@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Select } from 'primeng/select';
 import {
-  ChevronDown,
   LUCIDE_ICONS,
   LucideAngularModule,
   LucideIconProvider,
@@ -36,13 +36,17 @@ const FILTER_TABS: readonly FilterTabDef[] = [
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block min-w-0 w-full' },
-  imports: [FormsModule, LucideAngularModule],
+  imports: [FormsModule, LucideAngularModule, Select],
+  styles: `
+    input[type='search']::-webkit-search-cancel-button {
+      display: none;
+    }
+  `,
   providers: [
     {
       provide: LUCIDE_ICONS,
       multi: true,
       useValue: new LucideIconProvider({
-        ChevronDown,
         Search,
         X,
       }),
@@ -59,86 +63,73 @@ const FILTER_TABS: readonly FilterTabDef[] = [
         <div class="relative flex-1 min-w-0">
           <label for="task-search-input" class="sr-only">Tìm kiếm nhiệm vụ</label>
           <span
-            class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--on-surface-variant)]"
+            class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--on-surface-variant)]"
             aria-hidden="true"
           >
             <lucide-icon name="search" [size]="14"></lucide-icon>
           </span>
           <input
+            #searchField
             id="task-search-input"
             type="search"
             data-testid="task-search-input"
-            [ngModel]="searchQuery()"
-            (ngModelChange)="searchChange.emit($event)"
-            placeholder="Tìm nhiệm vụ, kỹ năng, tài liệu..."
-            class="w-full h-8 pl-8 pr-7 rounded-lg bg-transparent text-xs sm:text-[13px] text-[var(--on-surface)] placeholder:text-[var(--on-surface-variant)]/75 focus:outline-none focus:bg-[var(--surface-container-low)]/60 transition-colors"
+            [value]="searchQuery()"
+            (input)="searchChange.emit(searchField.value)"
+            placeholder="Tìm nhiệm vụ, kỹ năng, tài liệu"
+            class="h-9 w-full rounded-lg border border-[var(--outline-variant)] bg-[var(--surface-container-low)] pl-9 pr-9 text-xs text-[var(--on-surface)] placeholder:text-[var(--on-surface-variant)] hover:border-[var(--outline)] focus:border-[var(--primary)] focus:bg-[var(--surface-container-lowest)] focus:outline-none focus:ring-2 focus:ring-[var(--primary-soft)] transition-colors sm:text-[13px]"
           />
-          @if (searchQuery().trim().length > 0) {
+          @if (searchQuery()) {
             <button
               type="button"
               data-testid="clear-search-btn"
-              (click)="searchChange.emit('')"
+              (click)="searchChange.emit(''); searchField.focus()"
               aria-label="Xóa từ khóa tìm kiếm"
-              class="absolute right-1.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-[var(--on-surface-variant)] hover:text-[var(--on-surface)] hover:bg-[var(--surface-container-low)] cursor-pointer"
+              class="absolute right-1.5 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded-md bg-[var(--surface-container-high)] text-[var(--on-surface)] hover:bg-[var(--surface-container-highest)] focus-visible:outline focus-visible:outline-[var(--primary)] cursor-pointer"
             >
-              <lucide-icon name="x" [size]="12" aria-hidden="true"></lucide-icon>
+              <lucide-icon name="x" [size]="14" aria-hidden="true"></lucide-icon>
             </button>
           }
         </div>
 
-        <!-- Compact Inline Selects -->
-        <div class="flex flex-wrap items-center gap-2 shrink-0">
-          <div class="relative min-w-0 max-w-[11rem]">
-            <label for="roadmap-filter-select" class="sr-only">Lọc theo lộ trình</label>
-            <select
-              id="roadmap-filter-select"
-              data-testid="roadmap-filter-select"
-              [ngModel]="selectedRoadmapId()"
-              (ngModelChange)="roadmapChange.emit($event)"
-              class="w-full h-8 appearance-none rounded-lg border border-transparent hover:border-[var(--outline-variant)] bg-transparent hover:bg-[var(--surface-container-low)]/60 pl-2.5 pr-7 text-xs font-medium text-[var(--on-surface-variant)] hover:text-[var(--on-surface)] focus:outline-none focus:border-[var(--primary)] cursor-pointer transition-colors"
-            >
-              <option value="">Tất cả lộ trình</option>
-              @for (rm of roadmaps(); track rm.id) {
-                <option [value]="rm.id">{{ rm.title }}</option>
-              }
-            </select>
-            <lucide-icon
-              name="chevron-down"
-              [size]="12"
-              aria-hidden="true"
-              class="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[var(--on-surface-variant)]"
-            ></lucide-icon>
-          </div>
-
-          <div class="relative min-w-0 max-w-[10.5rem]">
-            <label for="milestone-filter-select" class="sr-only">Lọc theo cột mốc</label>
-            <select
-              id="milestone-filter-select"
-              data-testid="milestone-filter-select"
-              [disabled]="!selectedRoadmapId() || milestones().length === 0"
-              [ngModel]="selectedMilestoneId()"
-              (ngModelChange)="milestoneChange.emit($event)"
-              class="w-full h-8 appearance-none rounded-lg border border-transparent hover:border-[var(--outline-variant)] bg-transparent hover:bg-[var(--surface-container-low)]/60 pl-2.5 pr-7 text-xs font-medium text-[var(--on-surface-variant)] hover:text-[var(--on-surface)] disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:border-transparent disabled:hover:bg-transparent focus:outline-none focus:border-[var(--primary)] cursor-pointer transition-colors"
-            >
-              <option value="">Tất cả cột mốc</option>
-              @for (ms of milestones(); track ms.id) {
-                <option [value]="ms.id">{{ ms.sequence_order }}. {{ ms.title }}</option>
-              }
-            </select>
-            <lucide-icon
-              name="chevron-down"
-              [size]="12"
-              aria-hidden="true"
-              class="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[var(--on-surface-variant)]"
-            ></lucide-icon>
-          </div>
+        <div class="grid min-w-0 grid-cols-2 gap-2 sm:w-80 sm:shrink-0">
+          <p-select
+            inputId="roadmap-filter-select"
+            data-testid="roadmap-filter-select"
+            ariaLabel="Lọc theo lộ trình"
+            [options]="roadmapOptions()"
+            optionValue="value"
+            optionLabel="label"
+            [ngModel]="selectedRoadmapId()"
+            (ngModelChange)="roadmapChange.emit($event)"
+            appendTo="body"
+            styleClass="ff-task-filter-select"
+            panelStyleClass="ff-task-filter-options"
+            [checkmark]="true"
+            [selectOnFocus]="false"
+          />
+          <p-select
+            inputId="milestone-filter-select"
+            data-testid="milestone-filter-select"
+            ariaLabel="Lọc theo cột mốc"
+            [disabled]="!selectedRoadmapId() || milestones().length === 0"
+            [options]="milestoneOptions()"
+            optionValue="value"
+            optionLabel="label"
+            [ngModel]="selectedMilestoneId()"
+            (ngModelChange)="milestoneChange.emit($event)"
+            appendTo="body"
+            styleClass="ff-task-filter-select"
+            panelStyleClass="ff-task-filter-options"
+            [checkmark]="true"
+            [selectOnFocus]="false"
+          />
         </div>
       </div>
 
       <!-- Bottom Row: Clean Underline Tabs (No chunky pills) -->
       <div class="flex flex-wrap items-center justify-between gap-2 px-4">
         <div
-          class="flex flex-wrap items-center gap-x-4 gap-y-0.5 min-w-0"
+          class="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0"
           role="tablist"
           aria-label="Lọc nhanh theo trạng thái nhiệm vụ"
         >
@@ -149,7 +140,7 @@ const FILTER_TABS: readonly FilterTabDef[] = [
               [attr.aria-selected]="activeTab() === tab.key"
               [attr.data-testid]="'tab-' + tab.key"
               (click)="tabChange.emit(tab.key)"
-              class="relative inline-flex items-center gap-1.5 py-2.5 text-xs border-b-2 transition-colors cursor-pointer whitespace-nowrap focus:outline-none focus-visible:text-[var(--primary)]"
+              class="inline-flex items-center gap-1.5 rounded-t-md border-b-2 px-2 py-2.5 text-xs transition-colors cursor-pointer whitespace-nowrap focus-visible:outline focus-visible:-outline-offset-2 focus-visible:outline-[var(--primary)]"
               [class]="tabButtonClass(tab)"
             >
               @if (tab.key === 'overdue' && tabCounts().overdue > 0) {
@@ -173,22 +164,9 @@ const FILTER_TABS: readonly FilterTabDef[] = [
           }
         </div>
 
-        <div class="flex items-center gap-2 shrink-0 pl-2">
-          <span class="sr-only" data-testid="total-count-label">
-            Tổng: {{ totalCount() }}
-          </span>
-          @if (hasActiveFilter()) {
-            <button
-              type="button"
-              data-testid="clear-filters-btn"
-              (click)="clearAll.emit()"
-              class="inline-flex items-center gap-1 py-1 px-1.5 rounded text-[11px] font-medium text-[var(--primary)] hover:underline cursor-pointer whitespace-nowrap"
-            >
-              <lucide-icon name="x" [size]="11" aria-hidden="true"></lucide-icon>
-              <span>Đặt lại</span>
-            </button>
-          }
-        </div>
+        <span class="sr-only" data-testid="total-count-label">
+          Tổng: {{ totalCount() }}
+        </span>
       </div>
     </section>
   `,
@@ -207,23 +185,25 @@ export class TaskFilterBarComponent {
   readonly roadmapChange = output<string>();
   readonly milestoneChange = output<string>();
   readonly searchChange = output<string>();
-  readonly clearAll = output<void>();
 
   protected readonly tabs = FILTER_TABS;
-
-  protected readonly hasActiveFilter = computed(
-    () =>
-      this.activeTab() !== 'all' ||
-      Boolean(this.selectedRoadmapId()) ||
-      Boolean(this.selectedMilestoneId()) ||
-      this.searchQuery().trim().length > 0
-  );
+  protected readonly roadmapOptions = computed(() => [
+    { value: '', label: 'Tất cả lộ trình' },
+    ...this.roadmaps().map((roadmap) => ({ value: roadmap.id, label: roadmap.title })),
+  ]);
+  protected readonly milestoneOptions = computed(() => [
+    { value: '', label: 'Tất cả cột mốc' },
+    ...this.milestones().map((milestone) => ({
+      value: milestone.id,
+      label: `${milestone.sequence_order}. ${milestone.title}`,
+    })),
+  ]);
 
   protected tabButtonClass(tab: FilterTabDef): string {
     const isActive = this.activeTab() === tab.key;
     if (isActive) {
-      return 'border-[var(--primary)] text-[var(--on-surface)] font-semibold';
+      return 'border-[var(--primary)] bg-[var(--primary-soft)] text-[var(--primary)] font-semibold';
     }
-    return 'border-transparent text-[var(--on-surface-variant)] hover:text-[var(--on-surface)] font-normal';
+    return 'border-transparent text-[var(--on-surface-variant)] hover:bg-[var(--surface-container-low)] hover:text-[var(--on-surface)] font-medium';
   }
 }

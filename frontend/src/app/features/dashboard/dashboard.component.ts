@@ -9,8 +9,10 @@ import {
   computed,
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { finalize } from 'rxjs';
+import { NgTemplateOutlet } from '@angular/common';
+import { BreakpointObserver } from '@angular/cdk/layout';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { finalize, map } from 'rxjs';
 import {
   LucideAngularModule,
   LUCIDE_ICONS,
@@ -47,6 +49,7 @@ import { PrerequisiteAvailabilityDialogComponent } from '../roadmaps/components/
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    NgTemplateOutlet,
     LucideAngularModule,
     DashboardKpiGridComponent,
     DashboardWeeklyGridComponent,
@@ -87,6 +90,10 @@ export class DashboardComponent implements OnInit {
   readonly isLoading = this.dashboardService.isLoading;
   readonly summaryError = this.dashboardService.error;
   readonly weekOffset = this.dashboardService.weekOffset;
+  readonly isDesktop = toSignal(
+    inject(BreakpointObserver).observe('(min-width: 1024px)').pipe(map(state => state.matches)),
+    { initialValue: false },
+  );
 
   readonly isNewUser = computed(() => {
     return this.currentState() === 'new-user' || (this.summary()?.activeRoadmaps?.length ?? 0) === 0;

@@ -91,6 +91,17 @@ describe('RoadmapsHubComponent', () => {
   let roadmapsSignal: ReturnType<typeof signal<RoadmapResponse[]>>;
   let loadingSignal: ReturnType<typeof signal<boolean>>;
 
+  it('xếp lộ trình đang học đầu danh sách và hiển thị các lối tạo nhanh', () => {
+    roadmapsSignal.set([mockRoadmaps[1], mockRoadmaps[0], mockRoadmaps[2]]);
+    fixture.detectChanges();
+
+    expect(component.filteredRoadmaps().map(roadmap => roadmap.id)).toEqual(['rm-1', 'rm-2', 'rm-3']);
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelectorAll('[data-testid^="hub-starter-template-btn-"]'))
+      .toHaveLength(component.starterTemplates.length);
+    expect(el.querySelector('[data-testid="hub-dashed-create-card"]')).toBeNull();
+  });
+
   beforeEach(async () => {
     roadmapsSignal = signal<RoadmapResponse[]>(mockRoadmaps);
     loadingSignal = signal<boolean>(false);
@@ -335,18 +346,14 @@ describe('RoadmapsHubComponent', () => {
     expect(component.adaptationRoadmapTitle()).toBe('AWS Certified Solutions Architect');
   });
 
-  it('vô hiệu hóa nút header Domino Shift khi không có lộ trình PAUSED và không fallback sang lộ trình ACTIVE', () => {
+  it('không hiển thị nút header Mở lại & dời lịch và không fallback sang lộ trình ACTIVE khi gọi openAdaptationModal', () => {
     roadmapsSignal.set([mockRoadmaps[0], mockRoadmaps[2]]);
     fixture.detectChanges();
 
     expect(component.pausedCount()).toBe(0);
     const compiled = fixture.nativeElement as HTMLElement;
-    const headerBtn = compiled.querySelector(
-      '[data-testid="hub-open-adaptation-btn"]'
-    ) as HTMLButtonElement;
-    expect(headerBtn).toBeTruthy();
-    expect(headerBtn.disabled).toBe(true);
-    expect(headerBtn.getAttribute('aria-disabled')).toBe('true');
+    const headerBtn = compiled.querySelector('[data-testid="hub-open-adaptation-btn"]');
+    expect(headerBtn).toBeNull();
 
     component.openAdaptationModal();
     expect(component.adaptationModalOpen()).toBe(false);
@@ -733,5 +740,22 @@ describe('RoadmapsHubComponent', () => {
       expect(component.wizardOpen()).toBe(false);
       expect(mockRoadmapService.loadRoadmaps).toHaveBeenCalledTimes(1);
     });
+  });
+
+  it('hiển thị nút x khi có từ khóa tìm kiếm và xóa từ khóa khi bấm', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-testid="hub-clear-search-btn"]')).toBeNull();
+
+    component.onSearchChange('AWS');
+    fixture.detectChanges();
+
+    const clearBtn = el.querySelector('[data-testid="hub-clear-search-btn"]') as HTMLButtonElement;
+    expect(clearBtn).toBeTruthy();
+
+    clearBtn.click();
+    fixture.detectChanges();
+
+    expect(component.searchQuery()).toBe('');
+    expect(el.querySelector('[data-testid="hub-clear-search-btn"]')).toBeNull();
   });
 });

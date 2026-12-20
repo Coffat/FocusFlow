@@ -10,7 +10,6 @@ export type AddTaskDependencyRequest = components['schemas']['AddTaskDependencyR
 export type RoadmapResponse = components['schemas']['RoadmapResponse'];
 export type RoadmapDetailResponse = components['schemas']['RoadmapDetailResponse'];
 export type MilestoneResponse = components['schemas']['MilestoneResponse'];
-export type SseJobTicketResponse = components['schemas']['SseJobTicketResponse'];
 export type StartSessionRequest = components['schemas']['StartSessionRequest'];
 export type StudySessionResponse = components['schemas']['StudySessionResponse'];
 
@@ -58,24 +57,13 @@ export interface TaskResourceView {
   url: string | null;
 }
 
-export interface OverdueRoadmapAttention {
+export interface RoadmapRescheduleBudget {
   roadmapId: string;
   roadmapTitle: string;
-  status: string;
-  overdueCount: number;
-  stalledCount: number;
-  weeklyBudget: number | null;
-  weeklyUsed: number | null;
-  weeklyRemaining: number | null;
-  budgetPct: number | null;
-}
-
-export interface TaskAttentionSummary {
-  overdueCount: number;
-  stalledCount: number;
-  blockedCount: number;
-  roadmapsWithOverdue: OverdueRoadmapAttention[];
-  activeBudgetRoadmaps: OverdueRoadmapAttention[];
+  weeklyBudget: number;
+  weeklyUsed: number;
+  weeklyRemaining: number;
+  budgetPct: number;
 }
 
 export interface ResolvedPredecessorTask {

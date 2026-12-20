@@ -92,8 +92,8 @@ describe('SchedulePageComponent', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('[data-testid="schedule-empty-state"]')).toBeTruthy();
     expect(el.textContent).toContain('Thời khóa biểu');
-    expect(el.textContent).toContain('Quản lý Lộ trình học');
-    expect(el.textContent).toContain('Mở danh sách Nhiệm vụ');
+    expect(el.textContent).toContain('Xem lộ trình');
+    expect(el.textContent).toContain('Mở nhiệm vụ');
   });
 
   it('lọc thời khóa biểu theo chip Roadmap và chuyển đổi chế độ Tuần / Ngày / Danh sách', () => {

@@ -209,11 +209,13 @@ class UpdateRoadmapUseCase:
             target_status = RoadmapStatus(status.strip().upper())
             if target_status != roadmap.status:
                 if target_status == RoadmapStatus.ACTIVE:
+                    effective_max_roadmaps: int | None = None
                     effective_tier = tier or "FREE"
                     if tier is None and self._user_query_port is not None:
                         snap = await self._user_query_port.get_user_by_id(user_id)
                         if snap is not None:
                             effective_tier = snap.tier
+                            effective_max_roadmaps = snap.max_active_roadmaps
                     active_count = await self._roadmap_repo.count_active_by_user_id(
                         user_id,
                         exclude_roadmap_id=roadmap_id,
@@ -221,6 +223,7 @@ class UpdateRoadmapUseCase:
                     roadmap.activate(
                         effective_now,
                         tier=effective_tier,
+                        max_active_roadmaps=effective_max_roadmaps,
                         current_active_count=active_count,
                     )
                 elif target_status == RoadmapStatus.PAUSED:
@@ -655,12 +658,14 @@ class ResumeRoadmapUseCase:
         del shift_days  # Deprecated flat-shift param superseded by availability-aware Domino Shift
         effective_now = now or datetime.now(UTC)
 
+        effective_max_roadmaps: int | None = None
         effective_tier = "FREE"
         user_timezone = "UTC"
         if self._user_query_port is not None:
             snap = await self._user_query_port.get_user_by_id(user_id)
             if snap is not None:
                 effective_tier = snap.tier
+                effective_max_roadmaps = snap.max_active_roadmaps
                 user_timezone = snap.timezone or "Asia/Ho_Chi_Minh"
             else:
                 user_timezone = "Asia/Ho_Chi_Minh"
@@ -704,6 +709,7 @@ class ResumeRoadmapUseCase:
             # Enforce OS-02 tier cap before Domino Shift without mutating in-memory roadmap state yet
             Roadmap.validate_active_limit(
                 tier=effective_tier,
+                max_active_roadmaps=effective_max_roadmaps,
                 current_active_count=active_count,
             )
 
@@ -759,6 +765,7 @@ class ResumeRoadmapUseCase:
             roadmap.activate(
                 effective_now,
                 tier=effective_tier,
+                max_active_roadmaps=effective_max_roadmaps,
                 current_active_count=active_count,
             )
             saved_roadmap = await self._roadmap_repo.save(roadmap)

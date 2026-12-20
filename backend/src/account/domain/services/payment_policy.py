@@ -26,13 +26,17 @@ def compute_extended_premium_expiry(
     current_expires_at: datetime | None,
     plan_code: str,
     now: datetime,
+    *,
+    duration_days: int | None = None,
 ) -> datetime:
     """Compute cumulative Premium expiration date (BR-PAY-03).
 
     Rule: `MAX(current_expires_at, now) + timedelta(days=duration_days)`.
     """
-    duration_days = PLAN_DURATION_DAYS.get(plan_code)
-    if duration_days is None:
+    duration_days = (
+        duration_days if duration_days is not None else PLAN_DURATION_DAYS.get(plan_code)
+    )
+    if duration_days is None or duration_days < 1:
         raise InvalidPaymentPlanError(f"Gói đăng ký không hợp lệ: {plan_code}")
 
     base = (

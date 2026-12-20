@@ -29,10 +29,10 @@ describe('AppFooterComponent', () => {
     expect(footer?.className).not.toContain('fixed');
   });
 
-  it('hiển thị các liên kết hỗ trợ cơ bản', () => {
+  it('hiển thị các liên kết hỗ trợ có đích thực', () => {
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.textContent).toContain('Hướng dẫn');
-    expect(el.textContent).toContain('Quyền riêng tư');
-    expect(el.textContent).toContain('Hỗ trợ');
+    expect(el.textContent).toContain('Cách hoạt động');
+    expect(el.textContent).toContain('Câu hỏi thường gặp');
+    expect(el.textContent).not.toContain('·');
   });
 });

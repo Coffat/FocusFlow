@@ -420,3 +420,41 @@ async def test_admin_reconcile_still_blocks_already_paid() -> None:
             now=_NOW,
         )
     payment_repo.mark_paid.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_settlement_uses_purchased_snapshot_for_expiry_and_quota() -> None:
+    record = dataclasses.replace(
+        _make_record(),
+        plan_snapshot={
+            "duration_days": 45,
+            "ai_monthly_limit": 450,
+            "max_active_roadmaps": 25,
+        },
+    )
+    payment_repo = MagicMock()
+    payment_repo.find_by_ref_for_update = AsyncMock(return_value=record)
+    payment_repo.mark_paid = AsyncMock(
+        return_value=dataclasses.replace(record, status="PAID", paid_at=_NOW)
+    )
+    user_repo = MagicMock()
+    user_repo.find_by_id_for_update = AsyncMock(
+        return_value=SimpleNamespace(premium_expires_at=_NOW + timedelta(days=5))
+    )
+    user_repo.upgrade_user_to_premium = AsyncMock()
+    uc = SettlePaymentTransactionUseCase(
+        payment_repo=payment_repo, user_repo=user_repo, uow=_make_uow()
+    )
+    await uc.execute(
+        transaction_ref=record.transaction_ref,
+        event_type="paid",
+        payment_status="PAID",
+        amount_vnd=record.amount_vnd,
+        currency="VND",
+        now=_NOW,
+    )
+    user_repo.upgrade_user_to_premium.assert_awaited_once_with(
+        record.user_id,
+        premium_monthly_limit=450,
+        premium_expires_at=_NOW + timedelta(days=50),
+    )
