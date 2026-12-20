@@ -37,6 +37,8 @@
 | **Billing / Subscription** | **NOT IMPLEMENTED** (SePay/VNPay/MoMo/Stripe absent) | `LocalMockPaymentAdapter` (chỉ dev/test) | **HTTP 503** trong `staging`/`production` | Live `POST /billing/checkout` → `503` |
 | **GDPR Account Delete** | **NOT IMPLEMENTED** | None | **FEATURE GATED** (UI disabled no-op) | `settings-page.component.ts:1533-1537` |
 
+> **Cập nhật 2026-12-19:** Tính năng xóa tài khoản đã được triển khai ở backend qua `POST /api/v1/account/delete` (`DeleteAccountUseCase`, `FR-PROFILE-002`: xác nhận mật khẩu, ẩn danh hóa PII, phát `AccountDeletedEvent`, thu hồi token). Xem hồ sơ tuân thủ PDPL Việt Nam (Luật 91/2025/QH15, Nghị định 356/2025/NĐ-CP) tại [docs/compliance/README.md](../../compliance/README.md).
+
 ---
 
 ## 3. Playwright Live E2E Breakdown (35/37 Passed, 2 Failed)
