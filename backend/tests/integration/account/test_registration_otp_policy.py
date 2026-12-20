@@ -36,6 +36,8 @@ async def test_direct_register_blocked_in_production_and_staging(env: str) -> No
                     "full_name": "Bypass Tester",
                     "email": "bypass@focusflow.vn",
                     "password": "SecurePassword123!",
+                    "terms_privacy_accepted": True,
+                    "age_confirmed_16_plus": True,
                 },
             )
 

@@ -26,7 +26,13 @@ async def test_otp_registration_and_password_reset_workflow() -> None:
         # 1. Request Register OTP
         req_resp = await client.post(
             "/api/v1/auth/register/request-otp",
-            json={"full_name": full_name, "email": email, "password": password},
+            json={
+                "full_name": full_name,
+                "email": email,
+                "password": password,
+                "terms_privacy_accepted": True,
+                "age_confirmed_16_plus": True,
+            },
         )
         assert req_resp.status_code == 200, req_resp.text
         assert "Mã xác thực" in req_resp.json()["message"]
@@ -34,7 +40,13 @@ async def test_otp_registration_and_password_reset_workflow() -> None:
         # 2. Verify cooldown rate limiting
         cooldown_resp = await client.post(
             "/api/v1/auth/register/request-otp",
-            json={"full_name": full_name, "email": email, "password": password},
+            json={
+                "full_name": full_name,
+                "email": email,
+                "password": password,
+                "terms_privacy_accepted": True,
+                "age_confirmed_16_plus": True,
+            },
         )
         assert cooldown_resp.status_code == 429
 

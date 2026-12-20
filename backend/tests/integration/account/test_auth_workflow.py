@@ -23,7 +23,13 @@ async def test_auth_workflow() -> None:
         # 2. Register
         reg_response = await client.post(
             "/api/v1/auth/register",
-            json={"full_name": full_name, "email": email, "password": password},
+            json={
+                "full_name": full_name,
+                "email": email,
+                "password": password,
+                "terms_privacy_accepted": True,
+                "age_confirmed_16_plus": True,
+            },
         )
         assert reg_response.status_code == 201, reg_response.text
         reg_data = reg_response.json()
@@ -37,7 +43,13 @@ async def test_auth_workflow() -> None:
         # 3. Duplicate registration should return 409 Conflict
         dup_response = await client.post(
             "/api/v1/auth/register",
-            json={"full_name": full_name, "email": email, "password": password},
+            json={
+                "full_name": full_name,
+                "email": email,
+                "password": password,
+                "terms_privacy_accepted": True,
+                "age_confirmed_16_plus": True,
+            },
         )
         assert dup_response.status_code == 409
 

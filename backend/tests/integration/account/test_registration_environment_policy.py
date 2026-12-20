@@ -27,6 +27,8 @@ async def test_direct_register_allowed_in_dev_and_test(env: str) -> None:
                     "full_name": "Dev Tester",
                     "email": email,
                     "password": "SecurePassword123!",
+                    "terms_privacy_accepted": True,
+                    "age_confirmed_16_plus": True,
                 },
             )
 
