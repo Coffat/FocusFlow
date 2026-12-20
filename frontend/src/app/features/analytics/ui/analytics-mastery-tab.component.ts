@@ -47,22 +47,22 @@ const LEVEL_LABELS: Record<string, string> = {
           class="rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] overflow-hidden"
           aria-labelledby="due-reviews-heading"
         >
-          <div class="px-6 py-4 border-b border-[var(--outline-variant)]">
+          <div class="border-b border-[var(--outline-variant)] px-4 py-4 sm:px-5">
             <h2 id="due-reviews-heading" class="font-sans text-[15px] font-semibold text-[var(--on-surface)]">
               Đến hạn ôn tập ({{ dueReviews().length }})
             </h2>
             <p class="text-[12px] text-[var(--on-surface-variant)] mt-0.5">
-              Ôn đúng lúc sắp quên giúp nhớ lâu hơn. Mỗi buổi ôn 20 phút, chỉ thêm vào lịch khi bạn đồng ý.
+              Buổi ôn kéo dài 20 phút. Bạn xác nhận trước khi thêm vào lịch.
             </p>
           </div>
           <ul class="divide-y divide-[var(--outline-variant)]">
             @for (item of dueReviews(); track item.concept_key) {
-              <li class="px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+              <li class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 sm:px-5">
                 <div class="min-w-0">
-                  <p class="text-[13px] font-medium text-[var(--on-surface)] truncate">
+                  <p class="line-clamp-2 break-words text-sm font-medium text-[var(--on-surface)]" [title]="item.concept_name || item.concept_key">
                     {{ item.concept_name || item.concept_key }}
                   </p>
-                  <p class="text-[12px] text-[var(--on-surface-variant)]">
+                  <p class="mt-1 text-xs text-[var(--on-surface-variant)]">
                     {{ levelLabel(item.mastery_level) }} · đến hạn {{ formatTime(item.next_review_at) }}
                   </p>
                 </div>
@@ -71,7 +71,7 @@ const LEVEL_LABELS: Record<string, string> = {
                   [attr.data-testid]="'schedule-review-' + item.concept_key"
                   [disabled]="!item.roadmap_id || schedulingConceptKey() !== null"
                   (click)="scheduleReview.emit(item)"
-                  class="btn-pill-action outline h-8 px-3 text-[12px] disabled:opacity-50 disabled:cursor-not-allowed"
+                  class="min-h-10 rounded-lg border border-[var(--outline-variant)] px-3 text-xs font-medium whitespace-nowrap text-[var(--on-surface)] hover:bg-[var(--surface-container-low)] focus-visible:outline-2 focus-visible:outline-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {{ schedulingConceptKey() === item.concept_key ? 'Đang tìm giờ...' : 'Lên lịch ôn' }}
                 </button>
@@ -201,12 +201,12 @@ const LEVEL_LABELS: Record<string, string> = {
           >
             @for (item of masteryItems(); track item.id) {
               <li
-                class="px-6 py-4 bg-[var(--surface-container-lowest)] grid grid-cols-1 md:grid-cols-12 items-center gap-3 md:gap-4"
+                class="grid grid-cols-1 items-center gap-3 px-4 py-4 sm:px-5 md:grid-cols-12 md:gap-4"
                 data-testid="concept-mastery-row"
               >
                 <!-- Left: Concept Name + 6px dot + quiet status -->
                 <div class="md:col-span-4 min-w-0">
-                  <h3 class="font-sans text-[13.5px] font-semibold text-[var(--on-surface)] truncate">
+                  <h3 class="break-words font-sans text-sm font-semibold text-[var(--on-surface)]">
                     {{ item.concept_name }}
                   </h3>
                   <div
@@ -222,7 +222,7 @@ const LEVEL_LABELS: Record<string, string> = {
                 </div>
 
                 <!-- Middle: Single-track Dual-Indicator Bar (4px track + 8px royal-plum confidence marker) -->
-                <div class="md:col-span-5">
+                <div class="md:col-span-4">
                   <div
                     class="relative h-1 w-full rounded-full bg-[var(--surface-container-high)]"
                     role="progressbar"
@@ -250,11 +250,16 @@ const LEVEL_LABELS: Record<string, string> = {
 
                 <!-- Right: Tabular Mastery % + Quiet Delta / Lệch tự tin -->
                 <div
-                  class="md:col-span-3 flex items-center justify-between md:justify-end gap-2 text-right tabular-nums"
+                  class="flex flex-wrap items-center gap-x-3 gap-y-1 tabular-nums md:col-span-4 md:justify-end"
                 >
-                  <span class="text-[13px] font-semibold text-[var(--on-surface)]">
-                    {{ formatPct(item.mastery_pct) }}%
+                  <span class="text-xs text-[var(--on-surface-variant)]">
+                    Kiểm tra <strong class="font-semibold text-[var(--on-surface)]">{{ formatPct(item.mastery_pct) }}%</strong>
                   </span>
+                  @if (hasNumber(item.confidence_score)) {
+                    <span class="text-xs text-[var(--on-surface-variant)]">
+                      Tự tin <strong class="font-semibold text-[var(--on-surface)]">{{ confidencePct(item.confidence_score) }}%</strong>
+                    </span>
+                  }
                   @if (item.is_illusion_of_competence) {
                     <span
                       data-testid="illusion-warning-badge"
@@ -268,7 +273,7 @@ const LEVEL_LABELS: Record<string, string> = {
                     </span>
                   } @else if (hasNumber(item.calibration_gap)) {
                     <span class="text-[12px] text-[var(--on-surface-variant)]">
-                      {{ formatSignedGap(item.calibration_gap) }}
+                      Chênh lệch {{ formatSignedGap(item.calibration_gap) }}
                     </span>
                   }
                 </div>
@@ -335,7 +340,7 @@ const LEVEL_LABELS: Record<string, string> = {
             >
               <thead>
                 <tr
-                  class="border-b border-[var(--outline-variant)] text-[11px] font-medium uppercase tracking-wider text-[var(--on-surface-variant)]"
+                  class="border-b border-[var(--outline-variant)] text-xs font-medium text-[var(--on-surface-variant)]"
                 >
                   <th scope="col" class="px-6 py-3">Cột mốc</th>
                   <th scope="col" class="px-4 py-3">Trạng thái</th>

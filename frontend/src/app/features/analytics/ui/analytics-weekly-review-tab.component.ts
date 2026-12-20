@@ -61,431 +61,198 @@ interface ReflectionDisplayItem {
     },
   ],
   template: `
-    <!-- Unified 2-Pane Editorial Notebook -->
-    <div
-      class="rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-start"
-    >
-      <!-- LEFT PANE (8/12): Reflection Form & Active Review Output -->
-      <div class="lg:col-span-8 lg:border-r lg:border-[var(--outline-variant)] min-w-0">
-        <!-- Top Bar -->
-        <div
-          class="px-6 py-4 border-b border-[var(--outline-variant)] flex flex-wrap items-center justify-between gap-3"
-        >
-          <h2 class="font-sans text-[15px] font-semibold text-[var(--on-surface)]">
-            Phản tư &amp; Tổng kết tuần
-          </h2>
-
-          <div
-            class="flex flex-wrap items-center gap-2 text-[12px] text-[var(--on-surface-variant)]"
-          >
-            @if (roadmaps().length > 0) {
-              <label for="weekly-review-roadmap-select" class="sr-only">Lộ trình đánh giá</label>
-              <span>Lộ trình:</span>
-              <select
-                id="weekly-review-roadmap-select"
-                data-testid="review-target-roadmap-select"
-                [value]="targetRoadmapId()"
-                (change)="onTargetRoadmapChange($event)"
-                class="h-7 max-w-[220px] rounded-md border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-2 text-[12px] font-medium text-[var(--on-surface)] focus:outline-none focus:border-[var(--primary)]"
-              >
-                @for (rm of roadmaps(); track rm.id) {
-                  <option [value]="rm.id" [selected]="rm.id === targetRoadmapId()">
-                    {{ rm.title }}
-                  </option>
-                }
-              </select>
-              <span aria-hidden="true">/</span>
-            }
-            <span class="tabular-nums">{{ formatViDate(periodStart()) }} – {{ formatViDate(periodEnd()) }}</span>
-          </div>
-        </div>
-
-        <!-- Reflection Form -->
-        <form class="px-6 py-5 space-y-4" (submit)="onFormSubmit($event)">
-          @if (roadmaps().length === 0) {
-            <div
-              class="p-4 rounded-lg border border-[var(--outline-variant)] bg-[var(--surface-container-low)] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-            >
-              <p class="text-[12.5px] text-[var(--on-surface-variant)] leading-relaxed">
-                Bạn chưa có lộ trình học. Hãy tạo lộ trình trước để bắt đầu tổng kết tuần.
-              </p>
-              <a routerLink="/roadmaps" class="btn-pill-action primary shrink-0">Tạo lộ trình</a>
-            </div>
-          }
-
-          <div class="space-y-1.5">
-            <label
-              for="reflection-best-win"
-              class="block text-[12.5px] font-medium text-[var(--on-surface)]"
-            >
-              1. Điều gì diễn ra tốt?
-            </label>
-            <textarea
-              id="reflection-best-win"
-              name="best_win"
-              rows="2"
-              data-testid="reflection-best-win-input"
-              [value]="bestWin()"
-              (input)="onTextInput(bestWin, $event)"
-              placeholder="Ghi lại một điều bạn muốn tiếp tục duy trì..."
-              class="w-full rounded-lg border border-[var(--outline-variant)] bg-[var(--surface-container-low)]/60 px-3.5 py-2.5 text-[13px] text-[var(--on-surface)] placeholder:text-[var(--on-surface-variant)] focus:bg-[var(--surface-container-lowest)] focus:outline-none focus:border-[var(--primary)] resize-y transition-colors"
-            ></textarea>
-          </div>
-
-          <div class="space-y-1.5">
-            <label
-              for="reflection-biggest-blocker"
-              class="block text-[12.5px] font-medium text-[var(--on-surface)]"
-            >
-              2. Điều gì gây khó khăn?
-            </label>
-            <textarea
-              id="reflection-biggest-blocker"
-              name="biggest_blocker"
-              rows="2"
-              data-testid="reflection-biggest-blocker-input"
-              [value]="biggestBlocker()"
-              (input)="onTextInput(biggestBlocker, $event)"
-              placeholder="Bạn gặp trở ngại nào trong lúc học?"
-              class="w-full rounded-lg border border-[var(--outline-variant)] bg-[var(--surface-container-low)]/60 px-3.5 py-2.5 text-[13px] text-[var(--on-surface)] placeholder:text-[var(--on-surface-variant)] focus:bg-[var(--surface-container-lowest)] focus:outline-none focus:border-[var(--primary)] resize-y transition-colors"
-            ></textarea>
-          </div>
-
-          <div class="space-y-1.5">
-            <label
-              for="reflection-next-commitment"
-              class="block text-[12.5px] font-medium text-[var(--on-surface)]"
-            >
-              3. Tuần tới bạn muốn thay đổi điều gì?
-            </label>
-            <textarea
-              id="reflection-next-commitment"
-              name="next_week_commitment"
-              rows="2"
-              data-testid="reflection-next-commitment-input"
-              [value]="nextWeekCommitment()"
-              (input)="onTextInput(nextWeekCommitment, $event)"
-              placeholder="Chọn một thay đổi nhỏ, thực tế với lịch của bạn..."
-              class="w-full rounded-lg border border-[var(--outline-variant)] bg-[var(--surface-container-low)]/60 px-3.5 py-2.5 text-[13px] text-[var(--on-surface)] placeholder:text-[var(--on-surface-variant)] focus:bg-[var(--surface-container-lowest)] focus:outline-none focus:border-[var(--primary)] resize-y transition-colors"
-            ></textarea>
-          </div>
-
-          <!-- Close the SRL loop: last week's non-measurable commitments, ticked by the learner -->
-          @if (selfReportItems().length > 0) {
-            <fieldset class="space-y-2" data-testid="previous-commitments-fieldset">
-              <legend class="text-[12px] font-semibold text-[var(--on-surface)]">
-                Tuần trước bạn đã làm được những cam kết này chưa?
-              </legend>
-              @for (item of selfReportItems(); track item.id) {
-                <label class="flex items-start gap-2 text-[13px] text-[var(--on-surface)] cursor-pointer">
-                  <input
-                    type="checkbox"
-                    class="mt-0.5 accent-[var(--primary)]"
-                    [attr.data-testid]="'previous-commitment-' + item.id"
-                    [checked]="previousMarks()[item.id] === true"
-                    (change)="onToggleMark(item.id, $event)"
-                  />
-                  <span>{{ item.text }}</span>
-                </label>
-              }
-              <p class="text-[11.5px] text-[var(--on-surface-variant)]">
-                Các cam kết có số liệu (phút học, nhiệm vụ quá hạn...) được hệ thống tự chấm.
-              </p>
-            </fieldset>
-          }
-
-          <!-- Feedback Banners -->
-          @if (generateReviewError(); as err) {
-            <ff-error-state
-              data-testid="weekly-review-error"
-              [tone]="err.status === 409 ? 'info' : 'error'"
-              [title]="
-                err.status === 409
-                  ? 'Đánh giá tuần đã tồn tại'
-                  : err.status === 429 && err.code !== 'AI_RATE_LIMIT_EXCEEDED'
-                    ? 'Hết lượt sử dụng AI'
-                    : 'Không thể tạo Đánh giá Tuần'
-              "
-              [message]="err.message"
-              [code]="err.code"
-              [correlationId]="err.correlationId ?? null"
-              [showRetry]="false"
-              [dismissible]="true"
-              [compact]="true"
-              [secondaryActionLabel]="
-                err.status === 429 && err.code !== 'AI_RATE_LIMIT_EXCEEDED'
-                  ? 'Nâng cấp Premium'
-                  : ''
-              "
-              [secondaryRouterLink]="
-                err.status === 429 && err.code !== 'AI_RATE_LIMIT_EXCEEDED' ? '/checkout' : null
-              "
-              (dismiss)="dismissGenerateFeedback.emit()"
-            />
-          }
-
-          @if (generateReviewSuccess()) {
-            <div
-              role="status"
-              aria-live="polite"
-              data-testid="weekly-review-success"
-              class="px-3.5 py-2.5 rounded-lg border text-[12px] flex items-center justify-between gap-2"
-              [style.background-color]="'var(--primary-soft)'"
-              [style.border-color]="'var(--primary)'"
-              [style.color]="'var(--on-surface)'"
-            >
-              <div class="flex items-center gap-2">
-                <lucide-icon
-                  name="check-circle-2"
-                  [size]="14"
-                  [style.color]="'var(--primary)'"
-                  aria-hidden="true"
-                ></lucide-icon>
-                <span>Đã tạo bản Đánh giá Tuần mới thành công và lưu vào kho lưu trữ.</span>
-              </div>
-              <button
-                type="button"
-                class="text-[12px] font-medium underline cursor-pointer text-[var(--primary)] shrink-0"
-                (click)="dismissGenerateFeedback.emit()"
-              >
-                Đóng
-              </button>
-            </div>
-          }
-
-          <div class="pt-1 flex flex-wrap items-center justify-between gap-3">
-            <p class="text-[12px] italic text-[var(--on-surface-variant)]">
-              Bản tổng kết chỉ gợi ý, không tự ý đổi lịch học.
-            </p>
-            <button
-              type="submit"
-              class="inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-[13px] font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed bg-[var(--primary)] text-[var(--on-primary)] hover:bg-[var(--primary-container)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
-              data-testid="generate-weekly-review-btn"
-              [disabled]="generatingReview() || !targetRoadmapId()"
-            >
-              @if (generatingReview()) {
-                <lucide-icon
-                  name="refresh-cw"
-                  [size]="14"
-                  class="animate-spin"
-                  aria-hidden="true"
-                ></lucide-icon>
-                <span>Đang tạo bản tổng kết...</span>
-              } @else {
-                <span>Tạo bản tổng kết tuần</span>
-              }
-            </button>
-          </div>
-        </form>
-
-        <!-- Active Weekly Review Output -->
+    <div class="grid items-start gap-5 lg:grid-cols-12 lg:gap-6">
+      @if (selectedReview(); as rev) {
         <section
-          class="border-t border-[var(--outline-variant)] px-6 py-5"
+          class="min-w-0 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-4 py-4 sm:px-5 sm:py-5 lg:col-span-8"
           aria-labelledby="review-output-heading"
         >
-          @if (selectedReview(); as rev) {
-            <div class="space-y-5" data-testid="weekly-review-content">
-              <div class="flex flex-wrap items-baseline justify-between gap-2">
-                <h3
-                  id="review-output-heading"
-                  class="font-sans text-[15px] font-semibold text-[var(--on-surface)] tabular-nums"
-                >
-                  Bản tổng kết tuần · {{ rev.period_start }} – {{ rev.period_end }}
-                </h3>
-                <span class="text-[12px] tabular-nums text-[var(--on-surface-variant)]">
-                  Tạo lúc {{ formatDateTime(rev.generated_at) }}
-                </span>
-              </div>
-
-              @if (insightChips().length > 0) {
-                <div class="flex flex-wrap gap-2" data-testid="review-insights">
-                  @for (chip of insightChips(); track chip) {
-                    <span class="px-2.5 py-0.5 rounded-full text-[11.5px] font-medium border border-[var(--outline-variant)] text-[var(--on-surface)]">
-                      {{ chip }}
-                    </span>
-                  }
-                </div>
-              }
-
-              @if (followup().length > 0) {
-                <div class="space-y-1.5" data-testid="review-followup">
-                  <h4 class="font-sans text-[11.5px] font-semibold uppercase tracking-wider text-[var(--on-surface)]">
-                    Kết quả cam kết kỳ trước
-                  </h4>
-                  <ul class="space-y-1">
-                    @for (f of followup(); track f.id) {
-                      <li class="flex items-start justify-between gap-3 text-[13px]">
-                        <span class="text-[var(--on-surface)]">{{ f.text }}</span>
-                        <span
-                          class="shrink-0 px-2 py-0.5 rounded-full text-[11px] font-semibold border border-[var(--outline-variant)]"
-                          [class.text-[var(--primary)]]="followupTone(f.status) === 'success'"
-                          [class.text-[var(--warning)]]="followupTone(f.status) === 'warn'"
-                          [class.text-[var(--on-surface-variant)]]="followupTone(f.status) === 'neutral'"
-                        >
-                          {{ followupLabel(f.status) }}
-                        </span>
-                      </li>
-                    }
-                  </ul>
-                </div>
-              }
-
-              @if (actionItems().length > 0) {
-                <div class="space-y-1.5" data-testid="review-action-items">
-                  <h4 class="font-sans text-[11.5px] font-semibold uppercase tracking-wider text-[var(--on-surface)]">
-                    Cam kết cho kỳ tới
-                  </h4>
-                  <ul class="space-y-1.5">
-                    @for (item of actionItems(); track item.id) {
-                      <li class="text-[13px] text-[var(--on-surface)]">
-                        {{ item.text }}
-                        @if (describeTarget(item); as target) {
-                          <span class="block text-[11.5px] text-[var(--on-surface-variant)]">{{ target }} · tự chấm kỳ sau</span>
-                        }
-                      </li>
-                    }
-                  </ul>
-                </div>
-              }
-
-              <!-- Clean Inline Quantitative Metrics Strip -->
-              @if (quantitativeTokens().length > 0) {
-                <div
-                  class="rounded-lg bg-[var(--surface-container-low)] px-4 py-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12px] tabular-nums text-[var(--on-surface)]"
-                >
-                  @for (token of quantitativeTokens(); track token; let last = $last) {
-                    <span class="font-medium">{{ token }}</span>
-                    @if (!last) {
-                      <span class="text-[var(--on-surface-variant)]" aria-hidden="true">·</span>
-                    }
-                  }
-                </div>
-              }
-
-              <!-- Clean Hairline-Divided Recorded Reflection -->
-              @if (reflectionItems().length > 0) {
-                <div
-                  class="border-b border-[var(--hairline-subtle)] pb-4 space-y-2"
-                  data-testid="weekly-review-recorded-reflection"
-                >
-                  <div class="text-[11.5px] font-medium text-[var(--on-surface-variant)]">
-                    Ghi chú của bạn
-                  </div>
-                  <dl class="grid grid-cols-1 md:grid-cols-3 gap-4 text-[12.5px]">
-                    @for (entry of reflectionItems(); track entry.key) {
-                      <div class="space-y-0.5">
-                        <dt class="font-medium text-[var(--on-surface-variant)]">
-                          {{ entry.label }}
-                        </dt>
-                        <dd class="text-[var(--on-surface)] leading-relaxed whitespace-pre-line">
-                          {{ entry.value }}
-                        </dd>
-                      </div>
-                    }
-                  </dl>
-                </div>
-              }
-
-              <!-- 3-Column Prose (hairline-divided, no boxed sub-cards) -->
-              <div
-                class="grid grid-cols-1 md:grid-cols-3 gap-5 md:gap-0 md:divide-x divide-[var(--hairline-subtle)]"
+          <div class="space-y-5" data-testid="weekly-review-content">
+            <div class="flex flex-wrap items-baseline justify-between gap-2">
+              <h2
+                id="review-output-heading"
+                class="font-sans text-[15px] font-semibold text-[var(--on-surface)] tabular-nums"
               >
-                <article class="space-y-1.5 md:pr-5">
-                  <div class="flex items-center gap-1.5">
-                    <span
-                      class="w-1.5 h-1.5 rounded-full shrink-0"
-                      [style.background-color]="'var(--primary)'"
-                      aria-hidden="true"
-                    ></span>
-                    <h4 class="font-sans text-[11.5px] font-semibold uppercase tracking-wider text-[var(--on-surface)]">
-                      Điểm mạnh
-                    </h4>
-                  </div>
-                  <p class="text-[13px] text-[var(--on-surface)] leading-relaxed whitespace-pre-line">
-                    {{ rev.strengths_feedback }}
-                  </p>
-                </article>
+                Bản tổng kết tuần · {{ formatViDate(rev.period_start) }} – {{ formatViDate(rev.period_end) }}
+              </h2>
+              <span class="text-[12px] tabular-nums text-[var(--on-surface-variant)]">
+                Tạo lúc {{ formatDateTime(rev.generated_at) }}
+              </span>
+            </div>
 
-                <article class="space-y-1.5 md:px-5">
-                  <div class="flex items-center gap-1.5">
-                    <span
-                      class="w-1.5 h-1.5 rounded-full shrink-0"
-                      [style.background-color]="'var(--warning)'"
-                      aria-hidden="true"
-                    ></span>
-                    <h4 class="font-sans text-[11.5px] font-semibold uppercase tracking-wider text-[var(--on-surface)]">
-                      Điểm nghẽn
-                    </h4>
-                  </div>
-                  <p class="text-[13px] text-[var(--on-surface)] leading-relaxed whitespace-pre-line">
-                    {{ rev.bottlenecks_feedback }}
-                  </p>
-                </article>
-
-                <article class="space-y-1.5 md:pl-5">
-                  <div class="flex items-center gap-1.5">
-                    <span
-                      class="w-1.5 h-1.5 rounded-full shrink-0"
-                      [style.background-color]="'var(--intelligence)'"
-                      aria-hidden="true"
-                    ></span>
-                    <h4 class="font-sans text-[11.5px] font-semibold uppercase tracking-wider text-[var(--on-surface)]">
-                      Đề xuất hành động
-                    </h4>
-                  </div>
-                  <p class="text-[13px] text-[var(--on-surface)] leading-relaxed whitespace-pre-line">
-                    {{ rev.action_recommendations }}
-                  </p>
-                </article>
+            @if (insightChips().length > 0) {
+              <div class="flex flex-wrap gap-2" data-testid="review-insights">
+                @for (chip of insightChips(); track chip) {
+                  <span class="px-2.5 py-0.5 rounded-full text-[11.5px] font-medium border border-[var(--outline-variant)] text-[var(--on-surface)]">
+                    {{ chip }}
+                  </span>
+                }
               </div>
+            }
 
-              <!-- Quiet Check Text -->
+            @if (followup().length > 0) {
+              <div class="space-y-1.5" data-testid="review-followup">
+                <h4 class="font-sans text-sm font-semibold text-[var(--on-surface)]">
+                  Kết quả cam kết kỳ trước
+                </h4>
+                <ul class="space-y-1">
+                  @for (f of followup(); track f.id) {
+                    <li class="flex items-start justify-between gap-3 text-[13px]">
+                      <span class="text-[var(--on-surface)]">{{ f.text }}</span>
+                      <span
+                        class="shrink-0 px-2 py-0.5 rounded-full text-[11px] font-semibold border border-[var(--outline-variant)]"
+                        [class.text-[var(--primary)]]="followupTone(f.status) === 'success'"
+                        [class.text-[var(--warning)]]="followupTone(f.status) === 'warn'"
+                        [class.text-[var(--on-surface-variant)]]="followupTone(f.status) === 'neutral'"
+                      >
+                        {{ followupLabel(f.status) }}
+                      </span>
+                    </li>
+                  }
+                </ul>
+              </div>
+            }
+
+            @if (actionItems().length > 0) {
+              <div class="space-y-1.5" data-testid="review-action-items">
+                <h4 class="font-sans text-sm font-semibold text-[var(--on-surface)]">
+                  Cam kết cho kỳ tới
+                </h4>
+                <ul class="space-y-1.5">
+                  @for (item of actionItems(); track item.id) {
+                    <li class="text-[13px] text-[var(--on-surface)]">
+                      {{ item.text }}
+                      @if (describeTarget(item); as target) {
+                        <span class="block text-[11.5px] text-[var(--on-surface-variant)]">{{ target }} · tự chấm kỳ sau</span>
+                      }
+                    </li>
+                  }
+                </ul>
+              </div>
+            }
+
+            <!-- Clean Inline Quantitative Metrics Strip -->
+            @if (quantitativeTokens().length > 0) {
               <div
-                class="pt-4 border-t border-[var(--hairline-subtle)] flex items-start gap-2 text-[12px] text-[var(--on-surface-variant)] leading-relaxed"
+                class="rounded-lg bg-[var(--surface-container-low)] px-4 py-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12px] tabular-nums text-[var(--on-surface)]"
               >
-                <lucide-icon
-                  name="check-circle-2"
-                  [size]="14"
-                  class="shrink-0 mt-0.5 text-[var(--primary)]"
-                  aria-hidden="true"
-                ></lucide-icon>
-                <span>
-                  Ngân sách dời lịch tuần của lộ trình đã được đặt lại cho tuần mới. Mọi điều chỉnh
-                  lịch từ đề xuất vẫn được lập dưới dạng bản nháp và chỉ áp dụng khi bạn xác nhận.
-                </span>
+                @for (token of quantitativeTokens(); track token; let last = $last) {
+                  <span class="font-medium">{{ token }}</span>
+                  @if (!last) {
+                    <span class="text-[var(--on-surface-variant)]" aria-hidden="true">·</span>
+                  }
+                }
               </div>
+            }
+
+            <!-- Clean Hairline-Divided Recorded Reflection -->
+            @if (reflectionItems().length > 0) {
+              <div
+                class="border-b border-[var(--hairline-subtle)] pb-4 space-y-2"
+                data-testid="weekly-review-recorded-reflection"
+              >
+                <div class="text-[11.5px] font-medium text-[var(--on-surface-variant)]">
+                  Ghi chú của bạn
+                </div>
+                <dl class="grid grid-cols-1 md:grid-cols-3 gap-4 text-[12.5px]">
+                  @for (entry of reflectionItems(); track entry.key) {
+                    <div class="space-y-0.5">
+                      <dt class="font-medium text-[var(--on-surface-variant)]">
+                        {{ entry.label }}
+                      </dt>
+                      <dd class="text-[var(--on-surface)] leading-relaxed whitespace-pre-line">
+                        {{ entry.value }}
+                      </dd>
+                    </div>
+                  }
+                </dl>
+              </div>
+            }
+
+            <!-- 3-Column Prose (hairline-divided, no boxed sub-cards) -->
+            <div
+              class="grid grid-cols-1 md:grid-cols-3 gap-5 md:gap-0 md:divide-x divide-[var(--hairline-subtle)]"
+            >
+              <article class="space-y-1.5 md:pr-5">
+                <div class="flex items-center gap-1.5">
+                  <span
+                    class="w-1.5 h-1.5 rounded-full shrink-0"
+                    [style.background-color]="'var(--primary)'"
+                    aria-hidden="true"
+                  ></span>
+                  <h4 class="font-sans text-sm font-semibold text-[var(--on-surface)]">
+                    Điểm mạnh
+                  </h4>
+                </div>
+                <p class="text-[13px] text-[var(--on-surface)] leading-relaxed whitespace-pre-line">
+                  {{ rev.strengths_feedback }}
+                </p>
+              </article>
+
+              <article class="space-y-1.5 md:px-5">
+                <div class="flex items-center gap-1.5">
+                  <span
+                    class="w-1.5 h-1.5 rounded-full shrink-0"
+                    [style.background-color]="'var(--warning)'"
+                    aria-hidden="true"
+                  ></span>
+                  <h4 class="font-sans text-sm font-semibold text-[var(--on-surface)]">
+                    Điểm nghẽn
+                  </h4>
+                </div>
+                <p class="text-[13px] text-[var(--on-surface)] leading-relaxed whitespace-pre-line">
+                  {{ rev.bottlenecks_feedback }}
+                </p>
+              </article>
+
+              <article class="space-y-1.5 md:pl-5">
+                <div class="flex items-center gap-1.5">
+                  <span
+                    class="w-1.5 h-1.5 rounded-full shrink-0"
+                    [style.background-color]="'var(--intelligence)'"
+                    aria-hidden="true"
+                  ></span>
+                  <h4 class="font-sans text-sm font-semibold text-[var(--on-surface)]">
+                    Đề xuất hành động
+                  </h4>
+                </div>
+                <p class="text-[13px] text-[var(--on-surface)] leading-relaxed whitespace-pre-line">
+                  {{ rev.action_recommendations }}
+                </p>
+              </article>
             </div>
-          } @else {
-            <div class="py-2">
-              <h3 id="review-output-heading" class="sr-only">Bản tổng kết tuần</h3>
-              <ff-empty-state
-                data-testid="weekly-review-empty"
-                icon="sparkles"
-                title="Chưa có bản Đánh giá Tuần"
-                description='Chia sẻ suy nghĩ của bạn ở phần trên, sau đó chọn "Tạo bản tổng kết tuần".'
-                [compact]="true"
-              />
+
+            <!-- Quiet Check Text -->
+            <div
+              class="pt-4 border-t border-[var(--hairline-subtle)] flex items-start gap-2 text-[12px] text-[var(--on-surface-variant)] leading-relaxed"
+            >
+              <lucide-icon
+                name="check-circle-2"
+                [size]="14"
+                class="shrink-0 mt-0.5 text-[var(--primary)]"
+                aria-hidden="true"
+              ></lucide-icon>
+              <span>
+                Ngân sách dời lịch tuần của lộ trình đã được đặt lại cho tuần mới. Mọi điều chỉnh
+                lịch từ đề xuất vẫn được lập dưới dạng bản nháp và chỉ áp dụng khi bạn xác nhận.
+              </span>
             </div>
-          }
+          </div>
         </section>
-      </div>
+      }
 
-      <!-- RIGHT PANE (4/12): Sticky Archive -->
       <aside
-        class="lg:col-span-4 min-w-0 lg:sticky lg:top-6"
+        class="min-w-0 overflow-hidden rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)]"
+        [class]="selectedReview() ? 'lg:col-span-4' : 'lg:col-span-full'"
+        [class.order-last]="!selectedReview() && weeklyReviews().length === 0 && !reviewsError()"
         aria-labelledby="review-archive-heading"
       >
-        <div
-          class="px-5 py-4 border-b border-[var(--outline-variant)] flex items-baseline justify-between gap-2"
-        >
-          <h2
-            id="review-archive-heading"
-            class="font-sans text-[15px] font-semibold text-[var(--on-surface)]"
-          >
-            Các tuần trước
+        <div class="flex items-baseline justify-between gap-2 border-b border-[var(--outline-variant)] px-5 py-4">
+          <h2 id="review-archive-heading" class="font-sans text-[15px] font-semibold text-[var(--on-surface)]">
+            Lịch sử đánh giá tuần
           </h2>
-          <span class="text-[12px] tabular-nums text-[var(--on-surface-variant)]">
-            {{ weeklyReviews().length }}
+          <span class="shrink-0 text-xs tabular-nums text-[var(--on-surface-variant)]">
+            {{ weeklyReviews().length }} bản
           </span>
         </div>
 
@@ -501,9 +268,9 @@ interface ReflectionDisplayItem {
             />
           </div>
         } @else if (reviewsLoading() && weeklyReviews().length === 0) {
-          <div class="divide-y divide-[var(--hairline-subtle)] animate-pulse">
+          <div class="animate-pulse divide-y divide-[var(--hairline-subtle)]">
             @for (slot of [0, 1, 2]; track slot) {
-              <div class="px-5 py-4 space-y-2">
+              <div class="space-y-2 px-5 py-4">
                 <div class="h-4 w-36 rounded bg-[var(--surface-container-high)]"></div>
                 <div class="h-3 w-full rounded bg-[var(--surface-container-low)]"></div>
               </div>
@@ -512,18 +279,18 @@ interface ReflectionDisplayItem {
         } @else if (weeklyReviews().length === 0) {
           <div class="p-4">
             <ff-empty-state
+              data-testid="weekly-review-empty"
               icon="file-text"
               title="Chưa có bản tổng kết nào"
-              description="Các bản đánh giá sau khi tạo sẽ xuất hiện tại đây để bạn theo dõi tiến bộ qua từng tuần."
               [compact]="true"
             />
           </div>
         } @else {
           <ul
-            class="divide-y divide-[var(--hairline-subtle)] max-h-[680px] overflow-y-auto"
+            class="divide-y divide-[var(--hairline-subtle)]"
             aria-label="Danh sách lịch sử đánh giá tuần"
           >
-            @for (item of weeklyReviews(); track item.id; let isFirst = $first) {
+            @for (item of visibleArchive(); track item.id) {
               <li>
                 <button
                   type="button"
@@ -538,39 +305,269 @@ interface ReflectionDisplayItem {
                 >
                   <div class="flex items-baseline justify-between gap-2">
                     <span
-                      class="text-[13px] tabular-nums"
+                      class="text-[13px] tabular-nums text-[var(--on-surface)]"
                       [class.font-semibold]="selectedReview()?.id === item.id"
                       [class.font-medium]="selectedReview()?.id !== item.id"
-                      [style.color]="
-                        selectedReview()?.id === item.id
-                          ? 'var(--on-surface)'
-                          : 'var(--on-surface)'
-                      "
                     >
-                      {{ item.period_start }} – {{ item.period_end }}
+                      {{ formatViDate(item.period_start) }} – {{ formatViDate(item.period_end) }}
                     </span>
-                    @if (isFirst || isCurrentPeriod(item)) {
-                      <span class="text-[11px] font-medium text-[var(--primary)] shrink-0">
-                        Tuần này
+                    @if (isCurrentPeriod(item)) {
+                      <span class="shrink-0 text-[11px] font-medium text-[var(--primary)]">
+                        Tuần đang xem
                       </span>
                     }
                   </div>
                   @if (roadmapTitleById(item.roadmap_id); as rmTitle) {
-                    <div class="text-[11.5px] text-[var(--on-surface-variant)] mt-0.5 truncate">
+                    <div class="mt-0.5 truncate text-[11.5px] text-[var(--on-surface-variant)]">
                       {{ rmTitle }}
                     </div>
                   }
-                  <p
-                    class="text-[12px] text-[var(--on-surface-variant)] mt-1.5 line-clamp-2 leading-relaxed"
-                  >
+                  <p class="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[var(--on-surface-variant)]">
                     {{ item.strengths_feedback }}
                   </p>
                 </button>
               </li>
             }
           </ul>
+
+          @if (archiveLastPage() > 0) {
+            <div
+              class="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--outline-variant)] px-4 py-2 sm:px-5"
+              role="group"
+              aria-label="Phân trang lịch sử đánh giá tuần"
+            >
+              <span class="text-xs tabular-nums text-[var(--on-surface-variant)]" aria-live="polite">
+                {{ archiveOffset() + 1 }}–{{ archiveOffset() + visibleArchive().length }} / {{ weeklyReviews().length }}
+              </span>
+              <div class="flex items-center gap-1">
+                <button
+                  type="button"
+                  class="min-h-9 rounded-md px-2 text-xs font-medium text-[var(--on-surface)] hover:bg-[var(--surface-container-low)] focus-visible:outline-2 focus-visible:outline-[var(--primary)] disabled:opacity-50"
+                  [disabled]="archivePageIndex() === 0"
+                  (click)="archivePage.set(archivePageIndex() - 1)"
+                >
+                  Trước
+                </button>
+                <button
+                  type="button"
+                  class="min-h-9 rounded-md px-2 text-xs font-medium text-[var(--on-surface)] hover:bg-[var(--surface-container-low)] focus-visible:outline-2 focus-visible:outline-[var(--primary)] disabled:opacity-50"
+                  [disabled]="archivePageIndex() === archiveLastPage()"
+                  (click)="archivePage.set(archivePageIndex() + 1)"
+                >
+                  Tiếp theo
+                </button>
+              </div>
+            </div>
+          }
         }
       </aside>
+
+      <section
+        class="min-w-0 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] lg:col-span-full"
+        aria-labelledby="weekly-reflection-heading"
+      >
+        <div
+          class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--outline-variant)] px-4 py-4 sm:px-5"
+        >
+          <h2 id="weekly-reflection-heading" class="font-sans text-[15px] font-semibold text-[var(--on-surface)]">
+            Phản tư tuần
+          </h2>
+
+          <div
+            class="flex min-w-0 flex-wrap items-center gap-2 text-xs text-[var(--on-surface-variant)]"
+          >
+            @if (roadmaps().length > 0) {
+              <label for="weekly-review-roadmap-select" class="sr-only">Lộ trình đánh giá</label>
+              <span>Lộ trình:</span>
+              <select
+                id="weekly-review-roadmap-select"
+                data-testid="review-target-roadmap-select"
+                [value]="targetRoadmapId()"
+                (change)="onTargetRoadmapChange($event)"
+                class="h-10 min-w-0 max-w-full rounded-md border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-2 font-medium text-[var(--on-surface)] focus-visible:outline-2 focus-visible:outline-[var(--primary)] sm:max-w-56"
+              >
+                @for (rm of roadmaps(); track rm.id) {
+                  <option [value]="rm.id" [selected]="rm.id === targetRoadmapId()">
+                    {{ rm.title }}
+                  </option>
+                }
+              </select>
+            }
+            <ng-content select="[analytics-week-controls]" />
+          </div>
+        </div>
+        @if (roadmaps().length === 0) {
+          <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-5">
+            <p class="text-sm text-[var(--on-surface-variant)]">Bạn chưa có lộ trình học để tổng kết tuần.</p>
+            <a routerLink="/roadmaps" class="btn-pill-action primary">Tạo lộ trình</a>
+          </div>
+        } @else {
+          <form class="space-y-4 px-4 py-4 sm:px-5 sm:py-5" (submit)="onFormSubmit($event)">
+            <div class="grid gap-4 lg:grid-cols-3">
+              <div class="flex min-w-0 flex-col gap-2">
+                <label
+                  for="reflection-best-win"
+                  class="text-sm font-medium text-[var(--on-surface)]"
+                >
+                  1. Điều gì diễn ra tốt?
+                </label>
+                <textarea
+                  id="reflection-best-win"
+                  name="best_win"
+                  rows="2"
+                  data-testid="reflection-best-win-input"
+                  [value]="bestWin()"
+                  (input)="onTextInput(bestWin, $event)"
+                  placeholder="Ghi lại một điều bạn muốn tiếp tục duy trì..."
+                  class="mt-auto w-full rounded-lg border border-[var(--outline-variant)] bg-[var(--surface-container-low)]/60 px-3.5 py-2.5 text-[13px] text-[var(--on-surface)] placeholder:text-[var(--on-surface-variant)] focus:bg-[var(--surface-container-lowest)] focus:outline-none focus:border-[var(--primary)] resize-y transition-colors lg:min-h-24"
+                ></textarea>
+              </div>
+
+              <div class="flex min-w-0 flex-col gap-2">
+                <label
+                  for="reflection-biggest-blocker"
+                  class="text-sm font-medium text-[var(--on-surface)]"
+                >
+                  2. Điều gì gây khó khăn?
+                </label>
+                <textarea
+                  id="reflection-biggest-blocker"
+                  name="biggest_blocker"
+                  rows="2"
+                  data-testid="reflection-biggest-blocker-input"
+                  [value]="biggestBlocker()"
+                  (input)="onTextInput(biggestBlocker, $event)"
+                  placeholder="Bạn gặp trở ngại nào trong lúc học?"
+                  class="mt-auto w-full rounded-lg border border-[var(--outline-variant)] bg-[var(--surface-container-low)]/60 px-3.5 py-2.5 text-[13px] text-[var(--on-surface)] placeholder:text-[var(--on-surface-variant)] focus:bg-[var(--surface-container-lowest)] focus:outline-none focus:border-[var(--primary)] resize-y transition-colors lg:min-h-24"
+                ></textarea>
+              </div>
+
+              <div class="flex min-w-0 flex-col gap-2">
+                <label
+                  for="reflection-next-commitment"
+                  class="text-sm font-medium text-[var(--on-surface)]"
+                >
+                  3. Tuần tới bạn muốn thay đổi điều gì?
+                </label>
+                <textarea
+                  id="reflection-next-commitment"
+                  name="next_week_commitment"
+                  rows="2"
+                  data-testid="reflection-next-commitment-input"
+                  [value]="nextWeekCommitment()"
+                  (input)="onTextInput(nextWeekCommitment, $event)"
+                  placeholder="Chọn một thay đổi nhỏ, thực tế với lịch của bạn..."
+                  class="mt-auto w-full rounded-lg border border-[var(--outline-variant)] bg-[var(--surface-container-low)]/60 px-3.5 py-2.5 text-[13px] text-[var(--on-surface)] placeholder:text-[var(--on-surface-variant)] focus:bg-[var(--surface-container-lowest)] focus:outline-none focus:border-[var(--primary)] resize-y transition-colors lg:min-h-24"
+                ></textarea>
+              </div>
+            </div>
+
+            <!-- Close the SRL loop: last week's non-measurable commitments, ticked by the learner -->
+            @if (selfReportItems().length > 0) {
+              <fieldset class="space-y-2" data-testid="previous-commitments-fieldset">
+                <legend class="text-[12px] font-semibold text-[var(--on-surface)]">
+                  Tuần trước bạn đã làm được những cam kết này chưa?
+                </legend>
+                @for (item of selfReportItems(); track item.id) {
+                  <label class="flex items-start gap-2 text-[13px] text-[var(--on-surface)] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      class="mt-0.5 accent-[var(--primary)]"
+                      [attr.data-testid]="'previous-commitment-' + item.id"
+                      [checked]="previousMarks()[item.id] === true"
+                      (change)="onToggleMark(item.id, $event)"
+                    />
+                    <span>{{ item.text }}</span>
+                  </label>
+                }
+                <p class="text-[11.5px] text-[var(--on-surface-variant)]">
+                  Các cam kết có số liệu (phút học, nhiệm vụ quá hạn...) được hệ thống tự chấm.
+                </p>
+              </fieldset>
+            }
+
+            <!-- Feedback Banners -->
+            @if (generateReviewError(); as err) {
+              <ff-error-state
+                data-testid="weekly-review-error"
+                [tone]="err.status === 409 ? 'info' : 'error'"
+                [title]="
+                  err.status === 409
+                    ? 'Đánh giá tuần đã tồn tại'
+                    : err.status === 429 && err.code !== 'AI_RATE_LIMIT_EXCEEDED'
+                      ? 'Hết lượt sử dụng AI'
+                      : 'Không thể tạo Đánh giá Tuần'
+                "
+                [message]="err.message"
+                [code]="err.code"
+                [correlationId]="err.correlationId ?? null"
+                [showRetry]="false"
+                [dismissible]="true"
+                [compact]="true"
+                [secondaryActionLabel]="
+                  err.status === 429 && err.code !== 'AI_RATE_LIMIT_EXCEEDED'
+                    ? 'Nâng cấp Premium'
+                    : ''
+                "
+                [secondaryRouterLink]="
+                  err.status === 429 && err.code !== 'AI_RATE_LIMIT_EXCEEDED' ? '/checkout' : null
+                "
+                (dismiss)="dismissGenerateFeedback.emit()"
+              />
+            }
+
+            @if (generateReviewSuccess()) {
+              <div
+                role="status"
+                aria-live="polite"
+                data-testid="weekly-review-success"
+                class="px-3.5 py-2.5 rounded-lg border text-[12px] flex items-center justify-between gap-2"
+                [style.background-color]="'var(--primary-soft)'"
+                [style.border-color]="'var(--primary)'"
+                [style.color]="'var(--on-surface)'"
+              >
+                <div class="flex items-center gap-2">
+                  <lucide-icon
+                    name="check-circle-2"
+                    [size]="14"
+                    [style.color]="'var(--primary)'"
+                    aria-hidden="true"
+                  ></lucide-icon>
+                  <span>Đã tạo bản Đánh giá Tuần mới thành công và lưu vào kho lưu trữ.</span>
+                </div>
+                <button
+                  type="button"
+                  class="text-[12px] font-medium underline cursor-pointer text-[var(--primary)] shrink-0"
+                  (click)="dismissGenerateFeedback.emit()"
+                >
+                  Đóng
+                </button>
+              </div>
+            }
+
+            <div class="flex pt-1 sm:justify-end">
+              <button
+                type="submit"
+                class="inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-[13px] font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed bg-[var(--primary)] text-[var(--on-primary)] hover:bg-[var(--primary-container)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
+                data-testid="generate-weekly-review-btn"
+                [disabled]="generatingReview() || !targetRoadmapId()"
+              >
+                @if (generatingReview()) {
+                  <lucide-icon
+                    name="refresh-cw"
+                    [size]="14"
+                    class="animate-spin"
+                    aria-hidden="true"
+                  ></lucide-icon>
+                  <span>Đang tạo bản tổng kết...</span>
+                } @else {
+                  <span>Tạo bản tổng kết tuần</span>
+                }
+              </button>
+            </div>
+          </form>
+        }
+      </section>
     </div>
   `,
 })
@@ -599,6 +596,22 @@ export class AnalyticsWeeklyReviewTabComponent {
 
   /** Learner's ticks for last week's non-measurable commitments. */
   protected readonly previousMarks = signal<Record<string, boolean>>({});
+
+  protected readonly archivePageSize = 4;
+  protected readonly archivePage = linkedSignal({
+    source: this.selectedRoadmapId,
+    computation: () => 0,
+  });
+  protected readonly archiveLastPage = computed(() =>
+    Math.floor(Math.max(0, this.weeklyReviews().length - 1) / this.archivePageSize),
+  );
+  protected readonly archivePageIndex = computed(() =>
+    Math.min(this.archivePage(), this.archiveLastPage()),
+  );
+  protected readonly archiveOffset = computed(() => this.archivePageIndex() * this.archivePageSize);
+  protected readonly visibleArchive = computed(() =>
+    this.weeklyReviews().slice(this.archiveOffset(), this.archiveOffset() + this.archivePageSize),
+  );
 
   /** Most recent review of the selected roadmap that ended before this period. */
   private readonly previousReview = computed<WeeklyReviewResponseDTO | null>(() => {

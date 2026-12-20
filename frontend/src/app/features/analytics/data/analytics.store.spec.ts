@@ -53,7 +53,7 @@ describe('AnalyticsStore', () => {
     httpMock.expectOne('/api/v1/evaluation/proofs?limit=20').flush([]);
     httpMock.expectOne('/api/v1/evaluation/concepts/due-reviews?limit=20').flush([]);
     httpMock.expectOne('/api/v1/evaluation/monthly-reviews?limit=6').flush([]);
-    httpMock.expectOne('/api/v1/evaluation/weekly-reviews?limit=12').flush([]);
+    httpMock.expectOne('/api/v1/evaluation/weekly-reviews?limit=50').flush([]);
     httpMock
       .expectOne('/api/v1/evaluation/weekly-reviews/latest')
       .flush({ detail: 'Not found' }, { status: 404, statusText: 'Not Found' });
