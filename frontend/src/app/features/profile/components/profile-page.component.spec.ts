@@ -136,6 +136,47 @@ describe('ProfilePageComponent', () => {
     expect(component.profileForm.get('timezone')?.value).toBe('Asia/Ho_Chi_Minh');
   });
 
+  it('chuyển tab bằng chuột hoặc bàn phím và giữ nội dung hồ sơ chưa lưu', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    const personalTab = el.querySelector<HTMLButtonElement>('#profile-tab-personal')!;
+    const learningTab = el.querySelector<HTMLButtonElement>('#profile-tab-learning')!;
+    const personalPanel = el.querySelector<HTMLElement>('#profile-panel-personal')!;
+    const learningPanel = el.querySelector<HTMLElement>('#profile-panel-learning')!;
+    const name = personalPanel.querySelector<HTMLInputElement>('#full_name')!;
+    expect(el.querySelectorAll('[role="tab"]')).toHaveLength(4);
+    expect(personalPanel.hidden).toBe(false);
+    expect(learningPanel.hidden).toBe(true);
+
+    name.value = 'Tên đang sửa';
+    name.dispatchEvent(new Event('input'));
+    learningTab.click();
+    fixture.detectChanges();
+    expect(learningTab.getAttribute('aria-selected')).toBe('true');
+    expect(learningPanel.hidden).toBe(false);
+    expect(personalPanel.hidden).toBe(true);
+
+    learningTab.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    fixture.detectChanges();
+    const memoryTab = el.querySelector<HTMLButtonElement>('#profile-tab-memory')!;
+    expect(document.activeElement).toBe(memoryTab);
+    expect(el.querySelector<HTMLElement>('#learner-memory')?.hidden).toBe(false);
+    expect(learningPanel.hidden).toBe(true);
+
+    memoryTab.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
+    fixture.detectChanges();
+    const resetTab = el.querySelector<HTMLButtonElement>('#profile-tab-reset')!;
+    expect(document.activeElement).toBe(resetTab);
+    expect(el.querySelector<HTMLElement>('#danger-reset')?.hidden).toBe(false);
+
+    resetTab.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(personalTab);
+    expect(personalTab.getAttribute('aria-selected')).toBe('true');
+    expect(personalPanel.hidden).toBe(false);
+    expect(name.value).toBe('Tên đang sửa');
+    expect(component.hasPendingChanges()).toBe(true);
+  });
+
   it('lọc danh sách Learner Memory theo category', () => {
     expect(component.filteredMemories().length).toBe(1);
 
@@ -144,6 +185,46 @@ describe('ProfilePageComponent', () => {
 
     component.selectedCategory.set('PROFILE');
     expect(component.filteredMemories().length).toBe(1);
+  });
+
+  it('hiển thị tóm tắt ghi nhận, phân trang và lọc nhóm theo giá trị API', () => {
+    mockProfileService.learnerMemory.set([
+      {
+        ...mockMemory,
+        memory_key: 'preference:learning_style:goal:example',
+        category: 'PREFERENCE',
+        value: { summary: 'Ưu tiên bài tập thực hành ngắn' },
+      },
+      ...Array.from({ length: 5 }, (_, index) => ({
+        ...mockMemory,
+        id: `review-memory-${index + 1}`,
+        memory_key: `weekly_review:roadmap:${index + 1}`,
+        category: 'BEHAVIOR',
+        value: { summary: `Ghi nhận tuần ${index + 1}` },
+      })),
+    ]);
+    const el = fixture.nativeElement as HTMLElement;
+    el.querySelector<HTMLButtonElement>('#profile-tab-memory')?.click();
+    fixture.detectChanges();
+
+    const memory = el.querySelector('#learner-memory')!;
+    const button = (label: string) =>
+      Array.from(memory.querySelectorAll('button')).find((item) => item.textContent?.trim() === label);
+    expect(memory.querySelectorAll('article')).toHaveLength(4);
+    expect(memory.querySelector('h3')?.textContent).toContain('Cách học bạn ưu tiên');
+    expect(memory.querySelector('article')?.textContent).toContain('Ưu tiên bài tập thực hành ngắn');
+    expect(memory.querySelector('article details')?.hasAttribute('open')).toBe(false);
+
+    const next = button('Tiếp theo');
+    next?.click();
+    fixture.detectChanges();
+    expect(memory.querySelectorAll('article')).toHaveLength(2);
+    expect(next?.disabled).toBe(true);
+
+    button('Hành vi')?.click();
+    fixture.detectChanges();
+    expect(component.filteredMemories()).toHaveLength(5);
+    expect(memory.querySelectorAll('article')).toHaveLength(4);
   });
 
   it('gọi onSaveProfile cập nhật hồ sơ khi form hợp lệ', async () => {

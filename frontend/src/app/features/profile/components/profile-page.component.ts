@@ -1,10 +1,13 @@
 import {
   Component,
   ChangeDetectionStrategy,
+  ElementRef,
   inject,
+  linkedSignal,
   signal,
   computed,
   OnInit,
+  viewChildren,
 } from '@angular/core';
 import { CommonModule, DatePipe, DecimalPipe } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -23,7 +26,6 @@ import {
   Compass,
   Filter,
   CheckCircle2,
-  XCircle,
   AlertTriangle,
   Layers,
   ArrowRight,
@@ -39,6 +41,31 @@ interface TimezoneOption {
   label: string;
   offset: string;
 }
+
+type ProfileTab = 'personal' | 'learning' | 'memory' | 'reset';
+
+const MEMORY_TITLES: Readonly<Record<string, string>> = {
+  'preference:learning_style': 'Cách học bạn ưu tiên',
+  'preference:desired_depth': 'Mức độ chuyên sâu mong muốn',
+  'constraint:learning_pace': 'Nhịp học và thời gian có thể dành',
+  'background:prior_knowledge': 'Kiến thức đã có',
+  'background:practical_experience': 'Kinh nghiệm thực hành',
+  prove_mode: 'Kết quả kiểm chứng cột mốc',
+  weekly_review: 'Ghi nhận từ tổng kết tuần',
+  monthly_review: 'Ghi nhận từ đánh giá tháng',
+  session_capacity: 'Thời lượng phiên học phù hợp',
+};
+
+const MEMORY_ORIGINS: Readonly<Record<string, string>> = {
+  EXPLICIT: 'Bạn cung cấp',
+  OBSERVED: 'Từ hoạt động học',
+  INFERRED: 'Nhận định của AI',
+};
+
+const MEMORY_CATEGORY_ALIASES: Readonly<Record<string, string>> = {
+  PREFERENCE: 'PROFILE',
+  BEHAVIOR: 'BEHAVIORAL',
+};
 
 @Component({
   selector: 'app-profile-page',
@@ -67,7 +94,6 @@ interface TimezoneOption {
         Compass,
         Filter,
         CheckCircle2,
-        XCircle,
         AlertTriangle,
         Layers,
         ArrowRight,
@@ -102,9 +128,9 @@ interface TimezoneOption {
         </header>
 
         <!-- 2-Column Master-Detail Layout -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-[16rem_minmax(0,1fr)] xl:grid-cols-[18rem_minmax(0,1fr)]">
           <!-- Left Column (lg:col-span-4): Identity Card & Sticky Index -->
-          <aside class="lg:col-span-4 space-y-4 lg:sticky lg:top-24">
+          <aside class="min-w-0 space-y-4 lg:sticky lg:top-24">
             <!-- Identity Hero Card -->
             <div class="bg-white rounded-2xl border border-[#EAE8E7] p-5 shadow-xs space-y-5">
               <div class="flex flex-col items-center text-center">
@@ -114,13 +140,13 @@ interface TimezoneOption {
                 </div>
 
                 <!-- Full Name & Badges -->
-                <h2 class="text-lg font-bold font-serif text-[#1B1C1C] tracking-tight mt-3">
+                <h2 class="mt-3 max-w-full break-words font-serif text-lg font-bold tracking-tight text-[#1B1C1C]">
                   {{ profile()?.full_name || 'Đang tải...' }}
                 </h2>
 
                 <!-- Email with verified check -->
-                <div class="flex items-center gap-1.5 text-xs text-[#656464] mt-1">
-                  <span>{{ profile()?.email || '' }}</span>
+                <div class="mt-1 flex max-w-full items-center gap-1.5 text-xs text-[#656464]">
+                  <span class="min-w-0 [overflow-wrap:anywhere]">{{ profile()?.email || '' }}</span>
                   <span class="inline-flex items-center text-[#246B4A]" title="Email đã xác thực">
                     <lucide-icon name="check-circle-2" [size]="13" class="shrink-0"></lucide-icon>
                   </span>
@@ -153,53 +179,43 @@ interface TimezoneOption {
               </div>
             </div>
 
-            <!-- Sticky Section Navigation Index -->
-            <nav class="bg-white rounded-2xl border border-[#EAE8E7] p-4 shadow-xs" aria-label="Mục lục hồ sơ">
-              <ul class="space-y-1 text-sm font-medium">
-                <li>
-                  <button
-                    type="button"
-                    (click)="scrollToSection($event, 'personal-info')"
-                    class="w-full text-left flex items-center gap-2 px-3 py-2 rounded-lg text-[#1B1C1C] hover:bg-[#FBF9F8] hover:text-[#246B4A] transition-colors cursor-pointer"
-                  >
-                    <span>Thông tin cá nhân &amp; múi giờ</span>
-                  </button>
-                </li>
-                <li>
-                  <button
-                    type="button"
-                    (click)="scrollToSection($event, 'srl-insights')"
-                    class="w-full text-left flex items-center gap-2 px-3 py-2 rounded-lg text-[#1B1C1C] hover:bg-[#FBF9F8] hover:text-[#246B4A] transition-colors cursor-pointer"
-                  >
-                    <span>Thói quen học tập</span>
-                  </button>
-                </li>
-                <li>
-                  <button
-                    type="button"
-                    (click)="scrollToSection($event, 'learner-memory')"
-                    class="w-full text-left flex items-center gap-2 px-3 py-2 rounded-lg text-[#1B1C1C] hover:bg-[#FBF9F8] hover:text-[#246B4A] transition-colors cursor-pointer"
-                  >
-                    <span>Ghi nhớ thói quen học</span>
-                  </button>
-                </li>
-                <li>
-                  <button
-                    type="button"
-                    (click)="scrollToSection($event, 'danger-reset')"
-                    class="w-full text-left flex items-center gap-2 px-3 py-2 rounded-lg text-[#BA1A1A] hover:bg-rose-50 transition-colors cursor-pointer"
-                  >
-                    <span>Đặt lại dữ liệu thói quen</span>
-                  </button>
-                </li>
-              </ul>
-            </nav>
+            <div
+              class="grid gap-1 rounded-2xl border border-[#EAE8E7] bg-white p-4 shadow-xs"
+              role="tablist"
+              aria-label="Nội dung hồ sơ"
+              aria-orientation="vertical"
+            >
+              @for (tab of profileTabs; track tab.id; let index = $index) {
+                <button
+                  #profileTabButton
+                  type="button"
+                  role="tab"
+                  [id]="'profile-tab-' + tab.id"
+                  [attr.aria-controls]="tab.panelId"
+                  [attr.aria-selected]="activeTab() === tab.id"
+                  [attr.tabindex]="activeTab() === tab.id ? 0 : -1"
+                  class="flex w-full cursor-pointer items-center rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)] aria-selected:font-semibold"
+                  [class]="tab.id === 'reset'
+                    ? 'text-[#BA1A1A] hover:bg-rose-50 aria-selected:bg-rose-50'
+                    : 'text-[#1B1C1C] hover:bg-[#FBF9F8] hover:text-[#246B4A] aria-selected:bg-[#FBF9F8] aria-selected:text-[#246B4A]'"
+                  (click)="activeTab.set(tab.id)"
+                  (keydown)="onTabKeydown($event, index)"
+                >
+                  {{ tab.label }}
+                </button>
+              }
+            </div>
           </aside>
 
-          <!-- Right Column (lg:col-span-8): Content Sections -->
-          <div class="lg:col-span-8 space-y-6">
+          <div class="min-w-0">
             <!-- Section 1: Thông tin cá nhân & Múi giờ -->
-            <section id="personal-info" class="bg-white rounded-2xl border border-[#EAE8E7] p-6 sm:p-7 shadow-xs space-y-5 scroll-mt-20">
+            <section
+              id="profile-panel-personal"
+              role="tabpanel"
+              aria-labelledby="profile-tab-personal"
+              [hidden]="activeTab() !== 'personal'"
+              class="space-y-5 rounded-2xl border border-[#EAE8E7] bg-white p-6 shadow-xs sm:p-7"
+            >
               <div class="border-b border-[#EAE8E7] pb-4">
                 <h2 class="text-xl font-serif font-bold text-[#1B1C1C] tracking-tight">
                   Thông tin cá nhân &amp; múi giờ
@@ -209,7 +225,7 @@ interface TimezoneOption {
                 </p>
               </div>
 
-              <form [formGroup]="profileForm" (ngSubmit)="onSaveProfile()" class="space-y-4">
+              <form [formGroup]="profileForm" (ngSubmit)="onSaveProfile()" class="grid grid-cols-1 gap-4 lg:grid-cols-2">
                 <!-- Full Name Field -->
                 <div>
                   <label for="full_name" class="block text-xs font-semibold text-[#1B1C1C] mb-1.5">
@@ -231,7 +247,7 @@ interface TimezoneOption {
                 </div>
 
                 <!-- Timezone Field -->
-                <div>
+                <div class="min-w-0">
                   <label for="timezone" class="block text-xs font-semibold text-[#1B1C1C] mb-1.5">
                     Múi giờ
                   </label>
@@ -255,28 +271,30 @@ interface TimezoneOption {
                 </div>
 
                 <!-- Readonly Email Field -->
-                <div>
-                  <label class="block text-xs font-semibold text-[#656464] mb-1.5">
+                <div class="min-w-0 lg:col-span-full">
+                  <label for="profile-login-email" class="block text-xs font-semibold text-[#656464] mb-1.5">
                     Email đăng nhập
                   </label>
                   <div class="relative">
                     <input
+                      id="profile-login-email"
                       type="email"
                       [value]="profile()?.email || ''"
                       readonly
+                      aria-describedby="profile-login-email-hint"
                       class="w-full px-3.5 py-2.5 pl-9 rounded-xl border border-[#EAE8E7] bg-[#F5F3F3] text-sm text-[#656464] font-mono cursor-not-allowed select-all"
                     />
                     <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-[#656464]">
                       <lucide-icon name="lock" [size]="13"></lucide-icon>
                     </div>
                   </div>
-                  <span class="text-[11px] text-[#656464] mt-1 block">
+                  <span id="profile-login-email-hint" class="text-[11px] text-[#656464] mt-1 block">
                     Email đăng nhập không thể thay đổi để đảm bảo an toàn tài khoản.
                   </span>
                 </div>
 
                 <!-- Action Bar -->
-                <div class="pt-3 flex items-center justify-end gap-3 border-t border-[#EAE8E7]">
+                <div class="flex items-center justify-end gap-3 border-t border-[#EAE8E7] pt-3 lg:col-span-full">
                   <button
                     type="submit"
                     [disabled]="profileForm.invalid || profileForm.pristine || profileService.profileSaving()"
@@ -295,7 +313,14 @@ interface TimezoneOption {
             </section>
 
             <!-- Section 2: Thói quen học tập -->
-            <section id="srl-insights" class="bg-white rounded-2xl border border-[#EAE8E7] p-6 sm:p-7 shadow-xs space-y-5 scroll-mt-20">
+            <section
+              id="profile-panel-learning"
+              role="tabpanel"
+              aria-labelledby="profile-tab-learning"
+              [hidden]="activeTab() !== 'learning'"
+              tabindex="0"
+              class="space-y-5 rounded-2xl border border-[#EAE8E7] bg-white p-6 shadow-xs focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--primary)] sm:p-7"
+            >
               <div class="border-b border-[#EAE8E7] pb-4">
                 <h2 class="text-xl font-serif font-bold text-[#1B1C1C] tracking-tight">
                   Thói quen học tập
@@ -380,7 +405,13 @@ interface TimezoneOption {
             </section>
 
             <!-- Section 3: Ghi nhớ thói quen học -->
-            <section id="learner-memory" class="bg-white rounded-2xl border border-[#EAE8E7] p-6 sm:p-7 shadow-xs space-y-5 scroll-mt-20">
+            <section
+              id="learner-memory"
+              role="tabpanel"
+              aria-labelledby="profile-tab-memory"
+              [hidden]="activeTab() !== 'memory'"
+              class="space-y-5 rounded-2xl border border-[#EAE8E7] bg-white p-6 shadow-xs sm:p-7"
+            >
               <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#EAE8E7] pb-4">
                 <div>
                   <h2 class="text-xl font-serif font-bold text-[#1B1C1C] tracking-tight">
@@ -408,6 +439,7 @@ interface TimezoneOption {
                   <button
                     type="button"
                     (click)="selectedCategory.set(cat.id)"
+                    [attr.aria-pressed]="selectedCategory() === cat.id"
                     class="px-3 py-1 rounded-full text-xs transition-colors border cursor-pointer"
                     [ngClass]="{
                       'bg-[#246B4A] text-white border-[#246B4A] font-semibold': selectedCategory() === cat.id,
@@ -441,85 +473,90 @@ interface TimezoneOption {
                   <div class="w-10 h-10 rounded-full bg-neutral-200/60 mx-auto flex items-center justify-center text-[#656464]">
                     <lucide-icon name="layers" [size]="18"></lucide-icon>
                   </div>
-                  <h4 class="text-sm font-semibold font-serif text-[#1B1C1C]">Chưa có ghi nhận nào</h4>
-                  <p class="text-xs text-[#656464] max-w-md mx-auto">
-                    Hệ thống sẽ tự động tổng hợp thói quen và nhịp học sau khi bạn hoàn thành các phiên Pomodoro.
-                  </p>
+                  @if (profileService.learnerMemory().length === 0) {
+                    <h3 class="text-sm font-semibold text-[var(--on-surface)]">Chưa có ghi nhận nào</h3>
+                    <p class="mx-auto max-w-md text-xs text-[var(--on-surface-variant)]">
+                      Hệ thống tổng hợp thói quen sau khi bạn hoàn thành các phiên học.
+                    </p>
+                  } @else {
+                    <h3 class="text-sm font-semibold text-[var(--on-surface)]">Chưa có ghi nhận trong nhóm này</h3>
+                  }
                 </div>
               } @else {
-                <div class="space-y-3">
-                  @for (item of filteredMemories(); track item.id) {
-                    <article class="p-4 rounded-xl border border-[#EAE8E7] bg-[#FBF9F8] hover:bg-white transition-all space-y-3">
-                      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                        <div class="flex items-center gap-2 flex-wrap">
-                          <span class="font-mono text-xs font-bold text-[#1B1C1C]">{{ item.memory_key }}</span>
-                          <span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold uppercase bg-neutral-200/80 text-neutral-800">
-                            {{ item.category }}
-                          </span>
-                          <span
-                            class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold uppercase border"
-                            [ngClass]="{
-                              'bg-emerald-50 text-[#246B4A] border-emerald-200': item.epistemic_level === 'EXPLICIT',
-                              'bg-blue-50 text-blue-700 border-blue-200': item.epistemic_level === 'OBSERVED',
-                              'bg-amber-50 text-amber-700 border-amber-200': item.epistemic_level === 'INFERRED'
-                            }"
-                          >
-                            {{ item.epistemic_level }}
-                          </span>
-                        </div>
-
-                        <!-- Confidence Bar -->
-                        <div class="flex items-center gap-2 text-xs text-[#656464] tabular-nums">
-                          <span>Độ tin cậy:</span>
-                          <div class="w-16 h-1.5 rounded-full bg-neutral-200 overflow-hidden">
-                            <div
-                              class="h-full bg-[#246B4A]"
-                              [style.width.%]="item.confidence * 100"
-                            ></div>
-                          </div>
-                          <span class="font-semibold text-[#1B1C1C]">{{ item.confidence * 100 | number: '1.0-0' }}%</span>
-                        </div>
+                <div class="divide-y divide-[var(--outline-variant)] rounded-xl border border-[var(--outline-variant)]">
+                  @for (item of visibleMemories(); track item.id) {
+                    <article class="grid items-start gap-3 px-4 py-4 lg:grid-cols-[minmax(0,1fr)_auto]">
+                      <div class="min-w-0 space-y-2">
+                        <h3 class="break-words font-sans text-sm font-semibold text-[var(--on-surface)]">
+                          {{ memoryTitle(item.memory_key) }}
+                        </h3>
+                        <p class="text-xs text-[var(--on-surface-variant)]">
+                          {{ memoryCategoryLabel(item.category) }} · {{ memoryOrigin(item.epistemic_level) }}
+                        </p>
+                        @if (memorySummary(item.value); as summary) {
+                          <p class="line-clamp-2 break-words text-sm leading-relaxed text-[var(--on-surface)]">
+                            {{ summary }}
+                          </p>
+                        }
+                        <details class="text-xs text-[var(--on-surface-variant)]">
+                          <summary class="w-fit cursor-pointer rounded-sm py-1 font-medium text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]">
+                            Xem chi tiết ghi nhận
+                          </summary>
+                          <p class="mt-1 tabular-nums">
+                            Độ tin cậy {{ item.confidence * 100 | number: '1.0-0' }}% · {{ item.sample_size }} lượt ghi nhận
+                          </p>
+                          <code class="mt-2 block [overflow-wrap:anywhere]">{{ item.memory_key }}</code>
+                          <pre class="mt-2 max-w-full whitespace-pre-wrap [overflow-wrap:anywhere]">{{ formatValue(item.value) }}</pre>
+                        </details>
                       </div>
 
-                      <!-- Raw Value Presentation -->
-                      <div class="bg-white p-3 rounded-lg border border-[#EAE8E7] font-mono text-xs text-[#1B1C1C] overflow-x-auto">
-                        <span class="text-[#656464] block text-[11px] font-sans font-medium mb-1">Chi tiết ghi nhận:</span>
-                        {{ formatValue(item.value) }}
-                      </div>
-
-                      <!-- Metadata & Actions -->
-                      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1 text-xs">
-                        <span class="text-[11px] text-[#656464] tabular-nums">
-                          Quan sát: {{ item.sample_size }} lần
-                        </span>
-
-                        <div class="flex items-center gap-2">
-                          <button
-                            type="button"
-                            (click)="onConfirmMemory(item.id)"
-                            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border border-emerald-300 bg-emerald-50 text-[#246B4A] hover:bg-emerald-100 transition-colors cursor-pointer"
-                          >
-                            <lucide-icon name="check" [size]="12"></lucide-icon>
-                            <span>Xác nhận</span>
-                          </button>
-                          <button
-                            type="button"
-                            (click)="onRejectMemory(item.id)"
-                            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 transition-colors cursor-pointer"
-                          >
-                            <lucide-icon name="x-circle" [size]="12"></lucide-icon>
-                            <span>Không chính xác</span>
-                          </button>
-                        </div>
+                      <div class="flex flex-wrap items-center gap-2 lg:justify-end">
+                        <button
+                          type="button"
+                          (click)="onConfirmMemory(item.id)"
+                          class="inline-flex min-h-9 items-center gap-1 rounded-lg border border-[var(--outline-variant)] px-3 text-xs font-medium text-[var(--primary)] hover:bg-[var(--surface-container-low)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
+                        >
+                          <lucide-icon name="check" [size]="14" aria-hidden="true" />
+                          <span>Xác nhận</span>
+                        </button>
+                        <button
+                          type="button"
+                          (click)="onRejectMemory(item.id)"
+                          class="inline-flex min-h-9 items-center rounded-lg px-3 text-xs font-medium text-[var(--on-surface-variant)] hover:bg-[var(--surface-container-low)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
+                        >
+                          Không chính xác
+                        </button>
                       </div>
                     </article>
+                  }
+
+                  @if (memoryLastPage() > 0) {
+                    <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-2" role="group" aria-label="Phân trang ghi nhận thói quen">
+                      <span class="text-xs tabular-nums text-[var(--on-surface-variant)]" aria-live="polite">
+                        {{ memoryOffset() + 1 }}–{{ memoryOffset() + visibleMemories().length }} / {{ filteredMemories().length }}
+                      </span>
+                      <div class="flex gap-1">
+                        <button type="button" class="min-h-9 rounded-md px-3 text-xs font-medium hover:bg-[var(--surface-container-low)] focus-visible:outline-2 focus-visible:outline-[var(--primary)] disabled:opacity-50" [disabled]="currentMemoryPage() === 0" (click)="memoryPage.set(currentMemoryPage() - 1)">
+                          Trước
+                        </button>
+                        <button type="button" class="min-h-9 rounded-md px-3 text-xs font-medium hover:bg-[var(--surface-container-low)] focus-visible:outline-2 focus-visible:outline-[var(--primary)] disabled:opacity-50" [disabled]="currentMemoryPage() === memoryLastPage()" (click)="memoryPage.set(currentMemoryPage() + 1)">
+                          Tiếp theo
+                        </button>
+                      </div>
+                    </div>
                   }
                 </div>
               }
             </section>
 
             <!-- Section 4: Đặt lại dữ liệu thói quen -->
-            <section id="danger-reset" class="bg-white rounded-2xl border border-rose-200 p-6 sm:p-7 shadow-xs space-y-5 scroll-mt-20">
+            <section
+              id="danger-reset"
+              role="tabpanel"
+              aria-labelledby="profile-tab-reset"
+              [hidden]="activeTab() !== 'reset'"
+              class="space-y-5 rounded-2xl border border-rose-200 bg-white p-6 shadow-xs sm:p-7"
+            >
               <div class="border-b border-rose-100 pb-4">
                 <h2 class="text-xl font-serif font-bold text-[#1B1C1C] tracking-tight">
                   Đặt lại dữ liệu thói quen
@@ -554,6 +591,14 @@ export class ProfilePageComponent implements OnInit, HasPendingChanges {
 
   readonly profile = this.profileService.profile;
   readonly srlProfile = this.profileService.srlProfile;
+  protected readonly profileTabs: readonly { id: ProfileTab; panelId: string; label: string }[] = [
+    { id: 'personal', panelId: 'profile-panel-personal', label: 'Thông tin cá nhân & múi giờ' },
+    { id: 'learning', panelId: 'profile-panel-learning', label: 'Thói quen học tập' },
+    { id: 'memory', panelId: 'learner-memory', label: 'Ghi nhớ thói quen học' },
+    { id: 'reset', panelId: 'danger-reset', label: 'Đặt lại dữ liệu thói quen' },
+  ];
+  protected readonly activeTab = signal<ProfileTab>('personal');
+  private readonly tabButtons = viewChildren<ElementRef<HTMLButtonElement>>('profileTabButton');
   readonly isSrlColdStart = this.profileService.isSrlColdStart;
   readonly selectedCategory = signal<string>('ALL');
 
@@ -609,8 +654,19 @@ export class ProfilePageComponent implements OnInit, HasPendingChanges {
     const list = this.profileService.learnerMemory();
     const cat = this.selectedCategory();
     if (cat === 'ALL') return list;
-    return list.filter((item) => item.category.toUpperCase() === cat);
+    return list.filter((item) => this.memoryCategory(item.category) === cat);
   });
+
+  protected readonly memoryPageSize = 4;
+  protected readonly memoryPage = linkedSignal({ source: this.selectedCategory, computation: () => 0 });
+  protected readonly memoryLastPage = computed(() =>
+    Math.floor(Math.max(0, this.filteredMemories().length - 1) / this.memoryPageSize),
+  );
+  protected readonly currentMemoryPage = computed(() => Math.min(this.memoryPage(), this.memoryLastPage()));
+  protected readonly memoryOffset = computed(() => this.currentMemoryPage() * this.memoryPageSize);
+  protected readonly visibleMemories = computed(() =>
+    this.filteredMemories().slice(this.memoryOffset(), this.memoryOffset() + this.memoryPageSize),
+  );
 
   profileForm: FormGroup = this.fb.group({
     full_name: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(100)]],
@@ -630,12 +686,30 @@ export class ProfilePageComponent implements OnInit, HasPendingChanges {
     void this.profileService.loadLearnerMemory();
   }
 
-  scrollToSection(event: Event, sectionId: string): void {
-    event.preventDefault();
-    const el = document.getElementById(sectionId);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  protected onTabKeydown(event: KeyboardEvent, index: number): void {
+    const count = this.profileTabs.length;
+    let nextIndex: number;
+
+    switch (event.key) {
+      case 'ArrowDown':
+        nextIndex = (index + 1) % count;
+        break;
+      case 'ArrowUp':
+        nextIndex = (index + count - 1) % count;
+        break;
+      case 'Home':
+        nextIndex = 0;
+        break;
+      case 'End':
+        nextIndex = count - 1;
+        break;
+      default:
+        return;
     }
+
+    event.preventDefault();
+    this.activeTab.set(this.profileTabs[nextIndex].id);
+    this.tabButtons()[nextIndex]?.nativeElement.focus({ preventScroll: true });
   }
 
   hasPendingChanges(): boolean {
@@ -729,11 +803,45 @@ export class ProfilePageComponent implements OnInit, HasPendingChanges {
     }
   }
 
-  formatValue(value: unknown): string {
-    if (!value) return '{}';
+  protected memoryTitle(key: string): string {
+    const base = key.split(':goal:')[0];
+    const prefix = base.split(':')[0];
+    if (Object.hasOwn(MEMORY_TITLES, base)) return MEMORY_TITLES[base];
+    if (Object.hasOwn(MEMORY_TITLES, prefix)) return MEMORY_TITLES[prefix];
+    return 'Ghi nhận thói quen học';
+  }
+
+  private memoryCategory(category: string): string {
+    const normalized = category.toUpperCase();
+    return Object.hasOwn(MEMORY_CATEGORY_ALIASES, normalized)
+      ? MEMORY_CATEGORY_ALIASES[normalized]
+      : normalized;
+  }
+
+  protected memoryCategoryLabel(category: string): string {
+    const id = this.memoryCategory(category);
+    return this.memoryCategories.find((item) => item.id === id)?.label ?? 'Ghi nhận học tập';
+  }
+
+  protected memoryOrigin(level: string): string {
+    return Object.hasOwn(MEMORY_ORIGINS, level) ? MEMORY_ORIGINS[level] : 'Nguồn chưa xác định';
+  }
+
+  protected memorySummary(value: unknown): string {
+    if (typeof value === 'string') return value.trim();
+    if (value === null || typeof value !== 'object') return '';
+    if ('summary' in value && typeof value.summary === 'string') return value.summary.trim();
+    if ('capacity_minutes' in value && typeof value.capacity_minutes === 'number') {
+      return `${value.capacity_minutes} phút mỗi phiên`;
+    }
+    return '';
+  }
+
+  protected formatValue(value: unknown): string {
+    if (value === null || value === undefined) return 'Chưa có dữ liệu chi tiết';
     if (typeof value === 'object') {
       try {
-        return JSON.stringify(value);
+        return JSON.stringify(value, null, 2);
       } catch {
         return String(value);
       }
