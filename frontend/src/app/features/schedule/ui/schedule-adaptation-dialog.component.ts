@@ -31,12 +31,11 @@ import {
   ScheduleApiError,
   ScheduleChangeLogItemResponse,
   SoftOverflowWarningSchema,
-  addDaysToIsoDate,
   formatChangeActionVi,
   formatFullDateVi,
-  formatLocalDateKey,
   getRoadmapAccent,
 } from '../models/schedule.model';
+import { addDaysToIsoDateUtc, formatIsoDateInTimeZone } from '../../../shared/utils/date-time';
 
 type PendingDominoAction =
   | { kind: 'pause'; roadmapId: string; request: PauseRoadmapRequest }
@@ -646,6 +645,7 @@ export class ScheduleAdaptationDialogComponent {
   readonly changesLoading = input<boolean>(false);
   readonly submitting = input<boolean>(false);
   readonly error = input<ScheduleApiError | null>(null);
+  readonly userTimezone = input<string | null>(null);
 
   readonly visibleChange = output<boolean>();
   readonly batchBacklog = output<boolean>();
@@ -699,9 +699,18 @@ export class ScheduleAdaptationDialogComponent {
     },
   });
 
-  readonly todayIso = computed<string>(() => formatLocalDateKey(new Date()));
-  readonly pauseStartDate = signal<string>(formatLocalDateKey(new Date()));
-  readonly pauseEndDate = signal<string>(addDaysToIsoDate(formatLocalDateKey(new Date()), 7));
+  readonly todayIso = computed<string>(() => {
+    this.visible();
+    return formatIsoDateInTimeZone(new Date(), this.userTimezone());
+  });
+  readonly pauseStartDate = linkedSignal<string, string>({
+    source: this.todayIso,
+    computation: (today) => today,
+  });
+  readonly pauseEndDate = linkedSignal<string, string>({
+    source: this.todayIso,
+    computation: (today) => addDaysToIsoDateUtc(today, 7),
+  });
   readonly pauseReason = signal<string>('');
 
   readonly pendingDominoAction = linkedSignal<boolean, PendingDominoAction | null>({

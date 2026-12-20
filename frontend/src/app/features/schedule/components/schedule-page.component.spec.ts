@@ -3,8 +3,10 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter, Router } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { signal } from '@angular/core';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { vi } from 'vitest';
+import { AuthService } from '../../../core/services/auth.service';
 import { SchedulePageComponent } from './schedule-page.component';
 import { ScheduleStore } from '../data/schedule.store';
 import { getLocalMondayIso } from '../models/schedule.model';
@@ -26,6 +28,13 @@ describe('SchedulePageComponent', () => {
         provideNoopAnimations(),
         ConfirmationService,
         MessageService,
+        {
+          provide: AuthService,
+          useValue: {
+            currentUser: signal(null),
+            userTimezone: signal('Asia/Ho_Chi_Minh'),
+          },
+        },
       ],
     }).compileComponents();
 

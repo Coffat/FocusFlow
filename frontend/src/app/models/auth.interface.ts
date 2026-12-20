@@ -6,6 +6,7 @@ export interface UserProfile {
   fullName: string;
   role: string;
   tier: string;
+  timezone?: string;
   premiumExpiresAt?: string | null;
   createdAt: string;
 }

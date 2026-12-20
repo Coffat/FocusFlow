@@ -21,6 +21,7 @@ import {
   GoogleAuthRequest
 } from '../../models/auth.interface';
 import { AUTH_ENDPOINTS } from '../../constant/api.constant';
+import { DEFAULT_USER_TIMEZONE } from '../../shared/utils/date-time';
 
 export type User = UserProfile;
 
@@ -59,6 +60,7 @@ export class AuthService {
   readonly currentUser = this._currentUser.asReadonly();
   readonly isAuthenticated = computed(() => this._currentUser() !== null);
   readonly isAdmin = computed(() => isAdminRole(this._currentUser()?.role));
+  readonly userTimezone = computed<string>(() => this._currentUser()?.timezone || DEFAULT_USER_TIMEZONE);
   readonly defaultHomeRoute = computed<DefaultHomeRoute>(() =>
     resolveDefaultHomeRoute(this._currentUser()?.role)
   );

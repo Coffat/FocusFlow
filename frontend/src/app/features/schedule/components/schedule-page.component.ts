@@ -34,6 +34,7 @@ import {
   SlidersHorizontal,
 } from 'lucide-angular';
 import { AppToastService } from '../../../core/services/app-toast.service';
+import { AuthService } from '../../../core/services/auth.service';
 import { CalendarIntegrationService } from '../../../core/services/calendar-integration.service';
 import { EmptyStateComponent } from '../../../shared/ui/empty-state/empty-state.component';
 import { ErrorStateComponent } from '../../../shared/ui/error-state/error-state.component';
@@ -514,6 +515,7 @@ import { ScheduleSyncDialogComponent } from '../ui/schedule-sync-dialog.componen
       [changesLoading]="store.changesLoading()"
       [submitting]="store.submitting()"
       [error]="adaptationDialogError()"
+      [userTimezone]="authService.currentUser()?.timezone ?? null"
       (visibleChange)="onAdaptationDialogVisibleChange($event)"
       (batchBacklog)="onBatchMoveTodayToBacklog($event)"
       (reoptimize)="onReoptimizeRoadmap($event)"
@@ -545,6 +547,7 @@ import { ScheduleSyncDialogComponent } from '../ui/schedule-sync-dialog.componen
 })
 export class SchedulePageComponent implements OnInit {
   readonly store = inject(ScheduleStore);
+  readonly authService = inject(AuthService);
   readonly calendarService = inject(CalendarIntegrationService);
   private readonly confirmationService = inject(ConfirmationService, { optional: true });
   private readonly toast = inject(AppToastService);
