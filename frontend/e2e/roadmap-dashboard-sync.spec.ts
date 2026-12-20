@@ -122,6 +122,8 @@ async function createManualDraftInWizard(
     await addTaskBtn.click();
   }
 
+  await expect(page.getByTestId('schedule-tree-view')).toBeVisible();
+  await page.getByTestId('view-mode-timeline-btn').click();
   await expect(page.getByTestId('proposed-task-card-0')).toBeVisible();
 
   const manualProposalPromise = page.waitForResponse(
@@ -151,8 +153,8 @@ test.describe('Phase 3 Cross-Page E2E — Roadmap & Dashboard Real-Backend Sync'
 
     // Navigate to /dashboard and confirm initial empty state for new user
     await page.goto('/dashboard');
-    await expect(page.getByRole('heading', { name: 'Tổng quan học tập' })).toBeVisible();
-    await expect(page.getByText('Chưa có lộ trình học tập nào')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Tổng quan', exact: true })).toBeVisible();
+    await expect(page.getByText('Chưa có lộ trình học')).toBeVisible();
 
     // Open Roadmap Wizard from Dashboard & create manual proposal draft
     await page.getByTestId('dashboard-create-roadmap-btn').click();
@@ -180,7 +182,7 @@ test.describe('Phase 3 Cross-Page E2E — Roadmap & Dashboard Real-Backend Sync'
 
     // Verify wizard closes & Dashboard updates WITHOUT page reload
     await expect(page.getByTestId('wizard-dialog-container')).toBeHidden();
-    await expect(page.getByText('Chưa có lộ trình học tập nào')).toBeHidden();
+    await expect(page.getByText('Chưa có lộ trình học')).toBeHidden();
     await expect(page.getByRole('heading', { name: 'Lộ trình Đang theo đuổi' })).toBeVisible();
     await expect(
       page.locator('app-dashboard-active-roadmaps').getByText(roadmapTitle)
@@ -227,7 +229,7 @@ test.describe('Phase 3 Cross-Page E2E — Roadmap & Dashboard Real-Backend Sync'
     const card = page.locator('app-roadmap-card').filter({ hasText: roadmapTitle });
     await expect(card).toBeVisible();
     await expect(card).toContainText('ĐANG KÍCH HOẠT');
-    await expect(page.getByRole('button', { name: /Đang kích hoạt \(1\)/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Đang học \(1\)/ })).toBeVisible();
 
     // Cross-check against real backend DB
     const backendRoadmaps = await fetchBackendRoadmaps(request);
@@ -304,7 +306,7 @@ test.describe('Phase 3 Cross-Page E2E — Roadmap & Dashboard Real-Backend Sync'
 
     await expect(page.getByTestId('adaptation-modal-container').getByRole('dialog')).toBeHidden();
     await expect(reloadedCard).toContainText('ĐANG KÍCH HOẠT');
-    await expect(page.getByRole('button', { name: /Đang kích hoạt \(1\)/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Đang học \(1\)/ })).toBeVisible();
 
     // Verify real DB status is ACTIVE again
     backendRoadmaps = await fetchBackendRoadmaps(request);
@@ -319,7 +321,7 @@ test.describe('Phase 3 Cross-Page E2E — Roadmap & Dashboard Real-Backend Sync'
     const roadmapTitle = `E2E Apply Failure ${Date.now()}`;
 
     await page.goto('/dashboard');
-    await expect(page.getByText('Chưa có lộ trình học tập nào')).toBeVisible();
+    await expect(page.getByText('Chưa có lộ trình học')).toBeVisible();
 
     await page.getByTestId('dashboard-create-roadmap-btn').click();
     const { roadmapId } = await createManualDraftInWizard(page, roadmapTitle);
@@ -349,7 +351,7 @@ test.describe('Phase 3 Cross-Page E2E — Roadmap & Dashboard Real-Backend Sync'
     await expect(page.getByTestId('global-confirm-dialog')).toBeVisible();
     await page.getByTestId('global-confirm-accept-btn').click();
     await expect(page.getByTestId('wizard-dialog-container')).toBeHidden();
-    await expect(page.getByText('Chưa có lộ trình học tập nào')).toBeVisible();
+    await expect(page.getByText('Chưa có lộ trình học')).toBeVisible();
 
     // Real backend DB must NOT have this roadmap as ACTIVE
     const backendRoadmaps = await fetchBackendRoadmaps(request);
@@ -367,7 +369,7 @@ test.describe('Phase 3 Cross-Page E2E — Roadmap & Dashboard Real-Backend Sync'
 
     // Create & apply roadmap from /dashboard
     await page.goto('/dashboard');
-    await expect(page.getByText('Chưa có lộ trình học tập nào')).toBeVisible();
+    await expect(page.getByText('Chưa có lộ trình học')).toBeVisible();
 
     await page.getByTestId('dashboard-create-roadmap-btn').click();
     const { roadmapId } = await createManualDraftInWizard(page, roadmapTitle);
@@ -400,14 +402,14 @@ test.describe('Phase 3 Cross-Page E2E — Roadmap & Dashboard Real-Backend Sync'
 
     // 3. Navigate /roadmaps -> /dashboard and verify consistency
     await page.goto('/dashboard');
-    await expect(page.getByRole('heading', { name: 'Tổng quan học tập' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Tổng quan', exact: true })).toBeVisible();
     await expect(
       page.locator('app-dashboard-active-roadmaps').getByText(roadmapTitle)
     ).toBeVisible();
 
     // 4. Reload /dashboard (F5) and verify consistency against backend summary
     await page.reload();
-    await expect(page.getByRole('heading', { name: 'Tổng quan học tập' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Tổng quan', exact: true })).toBeVisible();
     await expect(
       page.locator('app-dashboard-active-roadmaps').getByText(roadmapTitle)
     ).toBeVisible();

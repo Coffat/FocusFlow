@@ -1,25 +1,17 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
-  AlertTriangle,
   CalendarOff,
-  CheckCircle2,
   ChevronRight,
-  Clock,
-  Lock,
   LUCIDE_ICONS,
   LucideAngularModule,
   LucideIconProvider,
-  PauseCircle,
-  Play,
   ShieldCheck,
-  Zap,
 } from 'lucide-angular';
 import {
   ScheduleDayGroup,
   WeeklyScheduleItemResponse,
-  formatLocalTimeRange,
-  getRoadmapAccent,
+  formatLocalTime,
 } from '../models/schedule.model';
 
 @Component({
@@ -32,20 +24,13 @@ import {
       provide: LUCIDE_ICONS,
       multi: true,
       useValue: new LucideIconProvider({
-        AlertTriangle,
         CalendarOff,
-        CheckCircle2,
         ChevronRight,
-        Clock,
-        Lock,
-        PauseCircle,
-        Play,
         ShieldCheck,
-        Zap,
       }),
     },
   ],
-  styles: [':host { display: block; width: 100%; }'],
+  styleUrl: './schedule-list-view.component.css',
   template: `
     <div
       [class]="
@@ -57,59 +42,28 @@ import {
     >
       @for (group of dayGroups(); track group.localDate) {
         <section>
-          <!-- Day Header -->
-          <header
-            class="px-4 py-2.5 border-b border-[var(--hairline-subtle)] flex flex-wrap items-center justify-between gap-2"
-            [class]="
-              group.isToday
-                ? 'bg-[var(--primary)]/[0.04]'
-                : 'bg-[var(--surface-container-low)]/55'
-            "
-          >
-            <div class="flex items-center gap-2 min-w-0">
-              @if (group.isToday) {
-                <span class="w-1.5 h-1.5 rounded-full bg-[var(--primary)] shrink-0" aria-hidden="true"></span>
-              }
-              <h2
-                class="font-sans text-[13px] font-semibold truncate"
-                [style.color]="group.isToday ? 'var(--primary)' : 'var(--on-surface)'"
-              >
-                {{ group.dayLabel }}
-              </h2>
-              @if (group.isToday) {
-                <span class="text-[11px] font-medium text-[var(--primary)]">
-                  &middot; Hôm nay
+          @if (showDayHeading()) {
+            <header class="agenda-day-heading" [class.agenda-day-heading-today]="group.isToday">
+              <h2>{{ group.isToday ? 'Hôm nay · ' : '' }}{{ group.dayLabel }}</h2>
+              @if (group.capacityMinutes; as capacity) {
+                <span class="ff-tabular text-[11.5px]" [class.text-[var(--warning)]]="group.scheduledMinutes > capacity">
+                  {{ group.scheduledMinutes }}/{{ capacity }} phút
                 </span>
               }
-            </div>
-
-            <div class="flex items-center gap-3 text-xs ff-tabular text-[var(--on-surface-variant)]">
-              <span>{{ group.items.length }} buổi</span>
-              @if (group.capacityMinutes !== null && group.capacityMinutes > 0) {
-                <span
-                  [style.color]="
-                    group.scheduledMinutes > group.capacityMinutes
-                      ? 'var(--warning)'
-                      : 'var(--on-surface-variant)'
-                  "
-                >
-                  {{ group.scheduledMinutes }}/{{ group.capacityMinutes }} phút
-                </span>
-              }
-            </div>
-          </header>
+            </header>
+          }
 
           <!-- External Busy Blocks for Day -->
           @if (group.busyBlocks.length > 0) {
-            <div class="px-4 py-2 border-b border-[var(--hairline-subtle)] bg-[var(--surface-container-low)]/30 space-y-1.5">
+            <div class="px-4 py-2 border-b border-[var(--hairline-subtle)] bg-[var(--surface)]/50 space-y-1.5">
               @for (busy of group.busyBlocks; track busy.start_at + $index) {
                 <div
-                  class="ff-hatched-busy !border !border-[var(--hairline)] px-3 py-1.5 rounded-md flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--on-surface-variant)]"
+                  class="agenda-busy-row px-3 py-1.5 rounded-md flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--on-surface-variant)]"
                 >
                   <div class="flex items-center gap-1.5 min-w-0">
-                    <lucide-icon name="calendar-off" [size]="12" class="shrink-0 opacity-75" aria-hidden="true"></lucide-icon>
+                    <lucide-icon name="calendar-off" [size]="12" class="shrink-0 opacity-70" aria-hidden="true"></lucide-icon>
                     <span class="font-medium truncate">{{ busy.summary || 'Bận' }}</span>
-                    <span class="text-[11px] opacity-75">&middot; Google Calendar</span>
+                    <span class="text-[11px] opacity-70">&middot; Google Calendar</span>
                   </div>
                   <span class="ff-tabular text-[11px] shrink-0">
                     {{ formatRange(busy.start_at, busy.end_at) }}
@@ -119,106 +73,49 @@ import {
             </div>
           }
 
-          <!-- Study Blocks -->
-          <div class="divide-y divide-[var(--hairline-subtle)]">
-            @for (item of group.items; track item.block_id) {
-              <article
-                data-testid="schedule-block-item"
-                class="px-4 py-3 flex flex-col md:flex-row md:items-center justify-between gap-3 transition-colors hover:bg-[var(--surface-container-low)]/40"
-                [class.bg-[var(--surface-container-low)]]="selectedBlockId() === item.block_id"
-              >
-                <div class="flex items-start md:items-center gap-3 min-w-0 flex-1">
-                  <!-- Status Dot -->
-                  <span
-                    class="w-2 h-2 rounded-full shrink-0 mt-1.5 md:mt-0"
-                    [style.background-color]="getStatusDotColor(item)"
-                    aria-hidden="true"
-                  ></span>
+          @for (item of group.items; track item.block_id) {
+            <article class="agenda-session" data-testid="schedule-block-item"
+              [class.agenda-selected]="selectedBlockId() === item.block_id">
+              <div class="agenda-time">
+                <span class="agenda-marker" [style.background]="getStatusDotColor(item)" aria-hidden="true"></span>
+                <span>{{ formatRange(item.start_time, item.end_time) }}</span>
+              </div>
 
-                  <!-- Geist Mono Time Slot -->
-                  <span
-                    class="ff-tabular text-xs font-medium text-[var(--on-surface-variant)] w-[98px] shrink-0"
-                  >
-                    {{ formatRange(item.start_time, item.end_time) }}
-                  </span>
-
-                  <!-- Title + Quiet Inline Status & Metadata (no pill stacks) -->
-                  <div class="min-w-0 flex-1 space-y-0.5">
-                    <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                      <button
-                        type="button"
-                        (click)="selectBlock.emit(item)"
-                        class="font-sans text-[13.5px] font-medium text-[var(--on-surface)] hover:text-[var(--primary)] text-left transition-colors cursor-pointer bg-transparent border-0 p-0"
-                        [class.line-through]="isCompleted(item)"
-                        [class.opacity-70]="isCompleted(item)"
-                      >
-                        {{ item.task?.title ?? item.roadmap_title }}
-                      </button>
-
-                      @if (getInlineStatusText(item); as status) {
-                        <span
-                          class="text-xs font-medium shrink-0"
-                          [style.color]="status.color"
-                        >
-                          &middot; {{ status.label }}
-                        </span>
-                      }
-                      @if (item.is_protected) {
-                        <span class="inline-flex items-center gap-1 text-[11px] text-[var(--primary)] shrink-0">
-                          <lucide-icon name="shield-check" [size]="11" aria-hidden="true"></lucide-icon>
-                          <span>Bảo vệ</span>
-                        </span>
-                      }
-                    </div>
-
-                    <div class="text-xs text-[var(--on-surface-variant)] flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                      <span>{{ item.roadmap_title }}</span>
-                      <span aria-hidden="true">&middot;</span>
-                      <span class="ff-tabular">{{ item.scheduled_duration_minutes }} phút</span>
-                      @if (item.placement_rationale) {
-                        <span aria-hidden="true">&middot;</span>
-                        <span class="truncate max-w-md opacity-85">{{ item.placement_rationale }}</span>
-                      }
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Quick Action Buttons -->
-                <div class="flex flex-wrap items-center gap-1.5 shrink-0 pl-5 md:pl-0">
-                  @if (canStudy(item)) {
-                    <a
-                      [routerLink]="['/workspace']"
-                      [queryParams]="{ taskId: item.task_id }"
-                      class="btn-pill-action primary !min-h-8 !px-3 !text-xs no-underline"
-                    >
-                      <lucide-icon name="play" [size]="12" aria-hidden="true"></lucide-icon>
-                      <span>Vào học</span>
-                    </a>
-
-                    <button
-                      type="button"
-                      class="btn-pill-action outline !min-h-8 !px-2.5 !text-xs"
-                      [disabled]="submitting()"
-                      (click)="startMvs.emit(item)"
-                      title="Bắt đầu phiên học ngắn 15 phút"
-                    >
-                      <lucide-icon name="zap" [size]="12" class="text-[var(--intelligence)]" aria-hidden="true"></lucide-icon>
-                      <span>Phiên ngắn 15p</span>
-                    </button>
+              <div class="agenda-description">
+                <button type="button" class="agenda-title" [class.agenda-title-completed]="isCompleted(item)" (click)="selectBlock.emit(item)">
+                  <span>{{ item.task?.title ?? item.roadmap_title }}</span>
+                  <lucide-icon name="chevron-right" [size]="14" aria-hidden="true" />
+                </button>
+                <div class="agenda-meta">
+                  @if (item.task?.title) {
+                    <span>{{ item.roadmap_title }}</span>
+                    <span class="agenda-meta-sep" aria-hidden="true">&middot;</span>
                   }
-
-                  <button
-                    type="button"
-                    class="btn-pill-action outline !min-h-8 !px-3 !text-xs"
-                    (click)="selectBlock.emit(item)"
-                  >
-                    <span>Chi tiết</span>
-                    <lucide-icon name="chevron-right" [size]="12" aria-hidden="true"></lucide-icon>
-                  </button>
+                  <span class="ff-tabular">{{ item.scheduled_duration_minutes }} phút</span>
+                  @if (getInlineStatusText(item); as status) {
+                    <span class="agenda-meta-sep" aria-hidden="true">&middot;</span>
+                    <span class="font-medium" [style.color]="status.color">{{ status.label }}</span>
+                  }
+                  @if (item.is_protected) {
+                    <span class="agenda-meta-sep" aria-hidden="true">&middot;</span>
+                    <span class="inline-flex items-center gap-1 text-[var(--primary)]">
+                      <lucide-icon name="shield-check" [size]="12" aria-hidden="true" />
+                      Bảo vệ
+                    </span>
+                  }
                 </div>
-              </article>
-            }
-          </div>
+              </div>
+
+              @if (canStudy(item)) {
+                <div class="agenda-actions">
+                  <a [routerLink]="['/workspace']" [queryParams]="{ taskId: item.task_id }"
+                    class="agenda-study">Vào học</a>
+                  <button type="button" class="agenda-short" [disabled]="submitting()"
+                    (click)="startMvs.emit(item)">Học 15 phút</button>
+                </div>
+              }
+            </article>
+          }
         </section>
       }
     </div>
@@ -226,6 +123,7 @@ import {
 })
 export class ScheduleListViewComponent {
   readonly embedded = input<boolean>(false);
+  readonly showDayHeading = input(true);
   readonly dayGroups = input<ScheduleDayGroup[]>([]);
   readonly selectedBlockId = input<string | null>(null);
   readonly submitting = input<boolean>(false);
@@ -234,20 +132,17 @@ export class ScheduleListViewComponent {
   readonly startMvs = output<WeeklyScheduleItemResponse>();
 
   formatRange(startIso: string, endIso: string): string {
-    return formatLocalTimeRange(startIso, endIso);
-  }
-
-  getAccentColor(roadmapId: string): string {
-    return getRoadmapAccent(roadmapId).borderColor;
+    return `${formatLocalTime(startIso)}–${formatLocalTime(endIso)}`;
   }
 
   getStatusDotColor(item: WeeklyScheduleItemResponse): string {
-    if (this.isCompleted(item)) return 'var(--primary)';
+    if (this.isCompleted(item)) return 'color-mix(in srgb, var(--primary) 45%, transparent)';
     if (item.task?.is_overdue) return 'var(--error)';
-    if (item.block_type?.toUpperCase() === 'MVS' || this.isStalled(item)) return 'var(--intelligence)';
+    if (item.block_type?.toUpperCase() === 'MVS') return 'var(--warning)';
     if (item.task?.is_blocked) return 'var(--warning)';
+    if (this.isStalled(item)) return 'var(--sched-slate, #475569)';
     if (item.block_status === 'CANCELLED') return 'var(--outline)';
-    return 'var(--on-surface)';
+    return 'var(--primary)';
   }
 
   getInlineStatusText(
@@ -268,11 +163,11 @@ export class ScheduleListViewComponent {
     if (this.isStalled(item)) {
       return {
         label: `Đình trệ (${item.task?.reschedule_count ?? 3} lần)`,
-        color: 'var(--intelligence)',
+        color: 'var(--sched-slate, #475569)',
       };
     }
     if (item.block_type?.toUpperCase() === 'MVS') {
-      return { label: 'Phiên ngắn 15p', color: 'var(--intelligence)' };
+      return { label: 'Học 15 phút', color: 'var(--sched-amber, var(--warning))' };
     }
     return null;
   }

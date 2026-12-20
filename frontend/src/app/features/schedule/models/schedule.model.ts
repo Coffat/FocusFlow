@@ -117,9 +117,9 @@ const ROADMAP_ACCENT_PALETTE: readonly RoadmapAccentStyle[] = [
     softBg: 'var(--primary-soft)',
   },
   {
-    borderColor: 'var(--intelligence)',
-    dotColor: 'var(--intelligence)',
-    softBg: 'var(--intelligence-soft)',
+    borderColor: 'var(--sched-slate, #475569)',
+    dotColor: 'var(--sched-slate, #475569)',
+    softBg: 'var(--sched-slate-soft, rgba(71, 85, 105, 0.09))',
   },
   {
     borderColor: 'var(--warning)',
@@ -132,9 +132,9 @@ const ROADMAP_ACCENT_PALETTE: readonly RoadmapAccentStyle[] = [
     softBg: 'var(--primary-soft)',
   },
   {
-    borderColor: 'var(--tertiary-container)',
-    dotColor: 'var(--tertiary-container)',
-    softBg: 'var(--intelligence-soft)',
+    borderColor: 'var(--sched-amber, #a16207)',
+    dotColor: 'var(--sched-amber, #a16207)',
+    softBg: 'var(--sched-amber-soft, rgba(161, 98, 7, 0.08))',
   },
   {
     borderColor: 'var(--outline)',

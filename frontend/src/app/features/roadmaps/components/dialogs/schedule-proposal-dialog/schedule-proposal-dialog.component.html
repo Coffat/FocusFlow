@@ -142,18 +142,27 @@
           <div
             role="tablist"
             aria-label="Chế độ hiển thị thời gian biểu"
-            class="inline-flex items-center p-0.5 rounded-full bg-[#F3F3F1] border border-[#DCDCDC]"
+            class="view-switcher"
           >
+            <button
+              type="button"
+              role="tab"
+              data-testid="view-mode-tree-btn"
+              [attr.aria-selected]="viewMode() === 'TREE'"
+              (click)="setViewMode('TREE')"
+              class="view-switcher__tab"
+              [class.view-switcher__tab--active]="viewMode() === 'TREE'"
+            >
+              Cây lộ trình
+            </button>
             <button
               type="button"
               role="tab"
               data-testid="view-mode-timeline-btn"
               [attr.aria-selected]="viewMode() === 'TIMELINE'"
               (click)="setViewMode('TIMELINE')"
-              class="px-3 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer"
-              [class.bg-[#246B4A]]="viewMode() === 'TIMELINE'"
-              [class.text-white]="viewMode() === 'TIMELINE'"
-              [class.text-[#555555]]="viewMode() !== 'TIMELINE'"
+              class="view-switcher__tab"
+              [class.view-switcher__tab--active]="viewMode() === 'TIMELINE'"
             >
               Danh sách
             </button>
@@ -163,10 +172,8 @@
               data-testid="view-mode-calendar-btn"
               [attr.aria-selected]="viewMode() === 'CALENDAR'"
               (click)="setViewMode('CALENDAR')"
-              class="px-3 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer"
-              [class.bg-[#246B4A]]="viewMode() === 'CALENDAR'"
-              [class.text-white]="viewMode() === 'CALENDAR'"
-              [class.text-[#555555]]="viewMode() !== 'CALENDAR'"
+              class="view-switcher__tab"
+              [class.view-switcher__tab--active]="viewMode() === 'CALENDAR'"
             >
               Lịch Tuần
             </button>
@@ -452,6 +459,18 @@
             Chưa có phiên học nào trong bản nháp đề xuất. Bấm <strong>"Tạo lại bằng AI"</strong> hoặc <strong>"+ Thêm phiên học"</strong> để bắt đầu.
           </p>
         </div>
+      } @else if (viewMode() === 'TREE') {
+        <!-- MODE 0: UNIFIED 2-TIER ROADMAP TREE VIEW -->
+        <div class="schedule-tree-frame" data-testid="schedule-tree-view">
+          <ff-roadmap-tree-canvas
+            mode="draft"
+            [fillContainer]="true"
+            [milestones]="treeMilestones()"
+            [selectedNodeId]="selectedTreeNodeId()"
+            (milestoneClick)="onOpenTreeMilestone($event)"
+            (taskClick)="onOpenTreeTask($event)"
+          />
+        </div>
       } @else if (viewMode() === 'TIMELINE') {
         <!-- MODE 1: FULL-WIDTH TIMELINE / LIST VIEW -->
         <div class="space-y-3" data-testid="schedule-timeline-list-view">
@@ -717,4 +736,16 @@
       </button>
     </div>
   </div>
+
+  <ff-roadmap-node-detail-dialog
+    [(visible)]="detailDialogVisible"
+    [(activeTarget)]="activeDetailTarget"
+    mode="draft"
+    [milestones]="treeMilestones()"
+    (taskTitleChange)="onTreeTaskTitleChange($event)"
+    (taskMinutesChange)="onTreeTaskMinutesChange($event)"
+    (taskDateChange)="onTreeTaskDateChange($event)"
+    (taskTypeChange)="onTreeTaskTypeChange($event)"
+    (taskRemove)="onTreeTaskRemove($event)"
+  />
 </div>

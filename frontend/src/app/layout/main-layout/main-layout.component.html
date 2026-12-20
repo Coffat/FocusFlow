@@ -1,11 +1,11 @@
-<div class="main-layout-container min-h-dvh flex flex-col bg-[var(--surface)] text-[var(--on-surface)] selection:bg-emerald-100 selection:text-emerald-900">
+<div [class]="containerClasses()">
   @if (!isFocusWorkspace()) {
     <app-navbar />
   }
-  <main class="flex-1" [class.pb-8]="!isFocusWorkspace()">
+  <main [class]="mainClasses()">
     <router-outlet />
   </main>
-  @if (!isFocusWorkspace()) {
+  @if (!isFullCanvas() && !isFocusWorkspace()) {
     <app-footer class="mt-auto" />
   }
 </div>

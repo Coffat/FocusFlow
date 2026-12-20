@@ -3,8 +3,10 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter, Router } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { signal } from '@angular/core';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { vi } from 'vitest';
+import { AuthService } from '../../../core/services/auth.service';
 import { SchedulePageComponent } from './schedule-page.component';
 import { ScheduleStore } from '../data/schedule.store';
 import { getLocalMondayIso } from '../models/schedule.model';
@@ -26,6 +28,13 @@ describe('SchedulePageComponent', () => {
         provideNoopAnimations(),
         ConfirmationService,
         MessageService,
+        {
+          provide: AuthService,
+          useValue: {
+            currentUser: signal(null),
+            userTimezone: signal('Asia/Ho_Chi_Minh'),
+          },
+        },
       ],
     }).compileComponents();
 
@@ -301,7 +310,7 @@ describe('SchedulePageComponent', () => {
     expect(component.dominoOverrun()).toBeNull();
   });
 
-  it('hiển thị header Swiss Craft tối giản với metadata động và liên kết /availability', () => {
+  it('hiển thị tiến độ và tùy chọn lịch trong header', () => {
     const monday = getLocalMondayIso(0);
     flushInitialLoad([
       {
@@ -374,8 +383,39 @@ describe('SchedulePageComponent', () => {
     expect(header?.textContent).toContain('1/2 buổi');
     expect(header?.textContent).toContain('1 quá hạn');
     expect(header?.textContent).toContain('Còn 2/3 lượt dời');
-    expect(header?.querySelector('a[href="/availability"]')).toBeTruthy();
+    expect(header?.textContent).toContain('Tùy chọn');
     expect(el.querySelector('[aria-label="Tóm tắt thời khóa biểu"]')).toBeNull();
-    expect(el.querySelector('[data-testid="today-week-btn"]')?.textContent?.trim()).toBe('Tuần này');
+    expect(el.querySelector('[data-testid="today-week-btn"]')?.textContent?.trim()).toBe('Hôm nay');
+    expect(el.querySelector('[data-testid="week-range-label"]')?.textContent).toContain('Tháng');
+  });
+
+  it('tự động chuyển sang chế độ Ngày khi màn hình mobile (<768px)', () => {
+    const originalMatchMedia = window.matchMedia;
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      writable: true,
+      value: vi.fn().mockImplementation((query: string) => ({
+        matches: query === '(max-width: 767px)',
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      })),
+    });
+
+    try {
+      store.reset();
+      flushInitialLoad([]);
+      expect(store.viewMode()).toBe('day');
+    } finally {
+      Object.defineProperty(window, 'matchMedia', {
+        configurable: true,
+        writable: true,
+        value: originalMatchMedia,
+      });
+    }
   });
 });

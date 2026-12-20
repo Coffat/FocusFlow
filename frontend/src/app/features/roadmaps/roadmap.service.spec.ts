@@ -1593,4 +1593,43 @@ describe('RoadmapService (WBS 6.3 AI Planning & Approval Store)', () => {
       },
     ]);
   });
+
+  it('removeEditableMilestone dọn sạch prerequisite_milestone_ids trỏ tới cột mốc đã xóa và đánh số lại sequence_order', () => {
+    service.editableMilestones.set([
+      {
+        id: 'ms-1',
+        milestone_id: 'ms-1',
+        sequence_order: 1,
+        title: 'Cột mốc 1',
+        description: null,
+        estimated_effort_minutes: 60,
+        prerequisite_milestone_ids: [],
+      },
+      {
+        id: 'ms-2',
+        milestone_id: 'ms-2-alt',
+        sequence_order: 2,
+        title: 'Cột mốc 2',
+        description: null,
+        estimated_effort_minutes: 90,
+        prerequisite_milestone_ids: ['ms-1'],
+      },
+      {
+        id: 'ms-3',
+        milestone_id: 'ms-3',
+        sequence_order: 3,
+        title: 'Cột mốc 3',
+        description: null,
+        estimated_effort_minutes: 120,
+        prerequisite_milestone_ids: ['ms-1', 'ms-2', 'ms-2-alt'],
+      },
+    ]);
+
+    service.removeEditableMilestone(1);
+
+    const remaining = service.editableMilestones();
+    expect(remaining.map(m => m.id)).toEqual(['ms-1', 'ms-3']);
+    expect(remaining.map(m => m.sequence_order)).toEqual([1, 2]);
+    expect(remaining[1].prerequisite_milestone_ids).toEqual(['ms-1']);
+  });
 });
