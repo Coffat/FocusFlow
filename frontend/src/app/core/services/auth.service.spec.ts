@@ -150,7 +150,8 @@ describe('AuthService (Angular 21 Signals & HttpOnly Cookie Auth)', () => {
       fullName: 'Session User',
       role: 'learner',
       tier: 'pro',
-      createdAt: '2026-11-02T10:00:00Z'
+      createdAt: '2026-11-02T10:00:00Z',
+      requiresConsent: false,
     });
     expect(service.isAuthenticated()).toBe(true);
 
@@ -258,7 +259,16 @@ describe('AuthService (Angular 21 Signals & HttpOnly Cookie Auth)', () => {
   });
 
   it('signUp(), refreshToken(), signOut() dùng withCredentials và không ghi access_token vào localStorage', () => {
-    service.signUp({ fullName: 'Test User', email: 'test@focusflow.io', password: 'Password123!' }).subscribe();
+    service
+      .signUp({
+        fullName: 'Test User',
+        email: 'test@focusflow.io',
+        password: 'Password123!',
+        termsPrivacyAccepted: true,
+        ageConfirmed16Plus: true,
+        analyticsConsent: false,
+      })
+      .subscribe();
     const regReq = httpTesting.expectOne(AUTH_ENDPOINTS.REGISTER);
     expect(regReq.request.withCredentials).toBe(true);
     regReq.flush(mockBackendAuthResponse);

@@ -16,3 +16,9 @@ export type WebcalRotateResponseDTO = components['schemas']['WebcalRotateRespons
 export type WebcalRevokeResponseDTO = components['schemas']['WebcalRevokeResponseDTO'];
 export type AccountDataExportDTO = components['schemas']['AccountDataExportDTO'];
 export type ProfileResponseDTO = components['schemas']['ProfileResponseDTO'];
+export type PrivacySettingsResponseDTO = components['schemas']['PrivacySettingsResponseDTO'];
+export type UpdatePrivacySettingsRequestDTO =
+  components['schemas']['UpdatePrivacySettingsRequestDTO'];
+export type ConsentRecordDTO = components['schemas']['ConsentRecordDTO'];
+export type DeleteAiMemoryResponseDTO = components['schemas']['DeleteAiMemoryResponseDTO'];
+export type DeleteAccountRequestDTO = components['schemas']['DeleteAccountRequestDTO'];

@@ -6,8 +6,10 @@ from src.account.application.dtos.export import (
     ExportAnalyticsSummaryDTO,
     ExportAvailabilityDTO,
     ExportAvailabilitySlotDTO,
+    ExportConsentRecordDTO,
     ExportLearnerMemoryItemDTO,
     ExportLearnerProfileDTO,
+    ExportPrivacySettingsDTO,
     ExportRoadmapDTO,
     ExportStudySessionItemDTO,
     ExportTaskItemDTO,
@@ -22,6 +24,7 @@ from src.account.application.ports.learner_memory_repository_port import (
 from src.account.application.ports.learner_profile_repository_port import (
     LearnerProfileRepositoryPort,
 )
+from src.account.application.ports.user_consent_repository_port import UserConsentRepositoryPort
 from src.account.application.ports.user_repository_port import UserRepositoryPort
 from src.execution.public_api import ExecutionDashboardQueryPort
 from src.planning.public_api import PlanningExecutionBridgePort
@@ -46,6 +49,7 @@ class ExportAccountDataUseCase:
         availability_repo: AvailabilityRepositoryPort,
         planning_bridge: PlanningExecutionBridgePort,
         execution_dashboard_port: ExecutionDashboardQueryPort,
+        consent_repo: UserConsentRepositoryPort | None = None,
     ) -> None:
         self._user_repo = user_repo
         self._learner_profile_repo = learner_profile_repo
@@ -53,6 +57,7 @@ class ExportAccountDataUseCase:
         self._availability_repo = availability_repo
         self._planning_bridge = planning_bridge
         self._execution_dashboard_port = execution_dashboard_port
+        self._consent_repo = consent_repo
 
     async def execute(
         self,
@@ -209,10 +214,34 @@ class ExportAccountDataUseCase:
             for t in raw_tasks
         ]
 
+        privacy_dto = ExportPrivacySettingsDTO(
+            learner_memory_enabled=bool(getattr(user, "learner_memory_enabled", True)),
+            analytics_consent_enabled=bool(getattr(user, "analytics_consent_enabled", False)),
+            processing_restricted=bool(getattr(user, "processing_restricted", False)),
+            age_verified_16_plus=bool(getattr(user, "age_verified_16_plus", False)),
+            privacy_policy_version=getattr(user, "privacy_policy_version", None),
+        )
+        consent_dtos: list[ExportConsentRecordDTO] = []
+        if self._consent_repo is not None:
+            records = await self._consent_repo.list_by_user_id(user_id, limit=500)
+            consent_dtos = [
+                ExportConsentRecordDTO(
+                    id=r.id,
+                    purpose=r.purpose.value,
+                    granted=r.granted,
+                    policy_version=r.policy_version,
+                    source=r.source.value,
+                    created_at=r.created_at,
+                )
+                for r in records
+            ]
+
         return AccountDataExportDTO(
-            schema_version="1.0",
+            schema_version="1.1",
             exported_at=exported_at,
             user=user_dto,
+            privacy_settings=privacy_dto,
+            consent_history=consent_dtos,
             learner_profile=profile_dto,
             learner_memory=memory_dtos,
             availability=avail_dto,

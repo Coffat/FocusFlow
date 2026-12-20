@@ -27,6 +27,16 @@ export const routes: Routes = [
     loadComponent: () => import('./features/faq/faq.component').then(m => m.FaqComponent)
   },
   {
+    path: 'privacy',
+    loadComponent: () =>
+      import('./features/legal/privacy-policy.component').then(m => m.PrivacyPolicyComponent)
+  },
+  {
+    path: 'terms',
+    loadComponent: () =>
+      import('./features/legal/terms-of-service.component').then(m => m.TermsOfServiceComponent)
+  },
+  {
     path: '',
     loadComponent: () => import('./layout/auth-layout/auth-layout.component').then(m => m.AuthLayoutComponent),
     children: [

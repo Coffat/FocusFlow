@@ -34,7 +34,14 @@ async function newLearner(tag: string): Promise<{ ctx: APIRequestContext; email:
 }
 
 async function requestOtp(ctx: APIRequestContext, body: Record<string, unknown>) {
-  return ctx.post(`${API}/auth/register/request-otp`, { data: body, headers: E2E_CSRF_HEADERS });
+  return ctx.post(`${API}/auth/register/request-otp`, {
+    data: {
+      terms_privacy_accepted: true,
+      age_confirmed_16_plus: true,
+      ...body,
+    },
+    headers: E2E_CSRF_HEADERS,
+  });
 }
 
 

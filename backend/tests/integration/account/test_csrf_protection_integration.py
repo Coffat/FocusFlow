@@ -56,7 +56,13 @@ async def test_cookie_auth_csrf_protection_and_refresh_path_lifecycle() -> None:
         # 1. Register with trusted Origin -> issues cookies with refresh_token Path=/api/v1/auth
         reg_resp = await client.post(
             "/api/v1/auth/register",
-            json={"full_name": "CSRF Tester", "email": email, "password": password},
+            json={
+                "full_name": "CSRF Tester",
+                "email": email,
+                "password": password,
+                "terms_privacy_accepted": True,
+                "age_confirmed_16_plus": True,
+            },
             headers={"Origin": trusted_origin, "Sec-Fetch-Site": "same-site"},
         )
         assert reg_resp.status_code == 201, reg_resp.text

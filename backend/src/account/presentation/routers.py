@@ -20,10 +20,14 @@ from src.account.application.dtos.notifications import (
     NotificationListResponseDTO,
 )
 from src.account.application.dtos.profile import (
+    AcceptConsentsRequestDTO,
     AIQuotaResponseDTO,
     ChangePasswordRequestDTO,
     DeleteAccountRequestDTO,
+    DeleteAiMemoryResponseDTO,
+    PrivacySettingsResponseDTO,
     ProfileResponseDTO,
+    UpdatePrivacySettingsRequestDTO,
     UpdateProfileRequestDTO,
 )
 from src.account.application.use_cases.availability.get_availability_use_case import (
@@ -54,6 +58,13 @@ from src.account.application.use_cases.profile import (
 from src.account.application.use_cases.profile.delete_account_use_case import (
     DeleteAccountUseCase,
 )
+from src.account.application.use_cases.profile.privacy_use_cases import (
+    AcceptConsentsUseCase,
+    GetPrivacySettingsUseCase,
+    PurgeAiMemoryUseCase,
+    RequestDeleteAccountOtpUseCase,
+    UpdatePrivacySettingsUseCase,
+)
 from src.account.domain.exceptions.account_deletion import (
     AccountDeletionBlockedError,
     AccountDeletionError,
@@ -61,11 +72,14 @@ from src.account.domain.exceptions.account_deletion import (
     AccountDeletionInvalidPasswordError,
     AccountDeletionNotFoundError,
 )
+from src.account.domain.exceptions.auth_exceptions import RateLimitError
 from src.account.domain.exceptions.availability import AvailabilityDomainException
+from src.account.domain.models.user_consent import hash_ip_address, truncate_user_agent
 from src.account.infrastructure.orm.user_orm import UserORM
 from src.account.presentation.auth_router import _clear_auth_cookies
 from src.account.presentation.calendar_router import router as calendar_router
 from src.account.presentation.deps import (
+    get_accept_consents_use_case,
     get_change_password_use_case,
     get_current_admin_user,
     get_current_learner_id,
@@ -78,9 +92,13 @@ from src.account.presentation.deps import (
     get_list_notifications_use_case,
     get_mark_all_notifications_read_use_case,
     get_mark_notification_read_use_case,
+    get_privacy_settings_use_case,
+    get_purge_ai_memory_use_case,
+    get_request_delete_account_otp_use_case,
     get_reset_learner_memory_use_case,
     get_update_availability_use_case,
     get_update_learner_memory_use_case,
+    get_update_privacy_settings_use_case,
     get_update_profile_use_case,
 )
 from src.shared_kernel.infrastructure.security.rate_limiter import enforce_rate_limit
@@ -211,10 +229,112 @@ async def change_password(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=msg) from exc
 
 
+@router.get(
+    "/privacy",
+    response_model=PrivacySettingsResponseDTO,
+    status_code=status.HTTP_200_OK,
+    summary="Get PDPL privacy settings and consent history",
+)
+async def get_privacy_settings(
+    user_id: UUID = Depends(get_current_learner_id),
+    use_case: GetPrivacySettingsUseCase = Depends(get_privacy_settings_use_case),
+) -> PrivacySettingsResponseDTO:
+    try:
+        return await use_case.execute(user_id=user_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+
+
+@router.patch(
+    "/privacy",
+    response_model=PrivacySettingsResponseDTO,
+    status_code=status.HTTP_200_OK,
+    summary="Update PDPL privacy preferences and append consent history",
+)
+async def update_privacy_settings(
+    request: Request,
+    payload: UpdatePrivacySettingsRequestDTO,
+    user_id: UUID = Depends(get_current_learner_id),
+    use_case: UpdatePrivacySettingsUseCase = Depends(get_update_privacy_settings_use_case),
+) -> PrivacySettingsResponseDTO:
+    client_ip = request.client.host if request.client is not None else None
+    try:
+        return await use_case.execute(
+            user_id=user_id,
+            request=payload,
+            ip_hash=hash_ip_address(client_ip),
+            user_agent=truncate_user_agent(request.headers.get("user-agent")),
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+
+
+@router.post(
+    "/privacy/consents",
+    response_model=PrivacySettingsResponseDTO,
+    status_code=status.HTTP_200_OK,
+    summary="Accept required PDPL terms/privacy & age 16+ consents (e.g. Google SSO onboarding)",
+)
+async def accept_privacy_consents(
+    request: Request,
+    payload: AcceptConsentsRequestDTO,
+    user_id: UUID = Depends(get_current_learner_id),
+    use_case: AcceptConsentsUseCase = Depends(get_accept_consents_use_case),
+) -> PrivacySettingsResponseDTO:
+    client_ip = request.client.host if request.client is not None else None
+    try:
+        return await use_case.execute(
+            user_id=user_id,
+            request=payload,
+            ip_hash=hash_ip_address(client_ip),
+            user_agent=truncate_user_agent(request.headers.get("user-agent")),
+        )
+    except ValueError as exc:
+        msg = str(exc)
+        code = (
+            status.HTTP_404_NOT_FOUND
+            if "không tìm thấy" in msg.lower()
+            else status.HTTP_422_UNPROCESSABLE_CONTENT
+        )
+        raise HTTPException(status_code=code, detail=msg) from exc
+
+
+@router.delete(
+    "/privacy/ai-memory",
+    response_model=DeleteAiMemoryResponseDTO,
+    status_code=status.HTTP_200_OK,
+    summary="Immediately purge learner AI memory items and concept masteries (PDPL)",
+)
+async def purge_ai_memory(
+    user_id: UUID = Depends(get_current_learner_id),
+    use_case: PurgeAiMemoryUseCase = Depends(get_purge_ai_memory_use_case),
+) -> DeleteAiMemoryResponseDTO:
+    return await use_case.execute(user_id=user_id)
+
+
+@router.post(
+    "/delete/request-otp",
+    response_model=dict[str, str],
+    status_code=status.HTTP_200_OK,
+    summary="Request 6-digit OTP email for passwordless/Google SSO account deletion",
+)
+async def request_delete_account_otp(
+    user_id: UUID = Depends(get_current_learner_id),
+    use_case: RequestDeleteAccountOtpUseCase = Depends(get_request_delete_account_otp_use_case),
+) -> dict[str, str]:
+    try:
+        message = await use_case.execute(user_id=user_id)
+        return {"message": message}
+    except RateLimitError as exc:
+        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+
+
 @router.post(
     "/delete",
     status_code=status.HTTP_204_NO_CONTENT,
-    summary="Permanently delete the learner account (GDPR, FR-PROFILE-002)",
+    summary="Permanently delete the learner account (PDPL/GDPR, FR-PROFILE-002)",
 )
 async def delete_account(
     request: DeleteAccountRequestDTO,
@@ -223,7 +343,11 @@ async def delete_account(
     use_case: DeleteAccountUseCase = Depends(get_delete_account_use_case),
 ) -> Response:
     try:
-        await use_case.execute(user_id=user_id, current_password=request.current_password)
+        await use_case.execute(
+            user_id=user_id,
+            current_password=request.current_password,
+            otp_code=request.otp_code,
+        )
     except AccountDeletionError as exc:
         if isinstance(exc, AccountDeletionNotFoundError):
             code = status.HTTP_404_NOT_FOUND

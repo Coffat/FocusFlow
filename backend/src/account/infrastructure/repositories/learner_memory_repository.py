@@ -116,6 +116,18 @@ class SqlAlchemyLearnerMemoryRepository(LearnerMemoryRepositoryPort):
             profile.last_aggregated_at = None
         await self._session.flush()
 
+    async def purge_all_for_user(self, user_id: UUID) -> tuple[int, int]:
+        mem_result = await self._session.execute(
+            delete(LearnerMemoryItemORM).where(LearnerMemoryItemORM.user_id == user_id)
+        )
+        mast_result = await self._session.execute(
+            delete(LearnerConceptMasteryORM).where(LearnerConceptMasteryORM.user_id == user_id)
+        )
+        await self._session.flush()
+        return int(getattr(mem_result, "rowcount", 0) or 0), int(
+            getattr(mast_result, "rowcount", 0) or 0
+        )
+
     async def list_concept_masteries(
         self,
         user_id: UUID,

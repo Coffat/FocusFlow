@@ -137,6 +137,34 @@ describe('SignInComponent', () => {
       });
       expect(component.signInForm.valid).toBe(true);
     });
+
+    it.each(['animationstart', 'change', 'focusout'])(
+      'clears stale validation before submitting when autofill reports %s',
+      async eventName => {
+        const host: HTMLElement = fixture.nativeElement;
+        host.querySelector('form')!.requestSubmit();
+        fixture.detectChanges();
+        expect(host.textContent).toContain('Email không được để trống');
+
+        const email = host.querySelector<HTMLInputElement>('#work-email')!;
+        const password = host.querySelector<HTMLInputElement>('#password')!;
+        email.value = 'learner@gmail.com';
+        password.value = ' Password123! ';
+        const event = new Event(eventName, { bubbles: true });
+        if (eventName === 'animationstart') {
+          Object.defineProperty(event, 'animationName', {
+            value: 'cdk-text-field-autofill-start'
+          });
+        }
+        email.dispatchEvent(event);
+        await fixture.whenStable();
+
+        expect(component.signInForm.valid).toBe(true);
+        expect(host.textContent).not.toContain('Email không được để trống');
+        expect(host.textContent).not.toContain('Mật khẩu không được để trống');
+        expect(mockAuthService.signIn).not.toHaveBeenCalled();
+      }
+    );
   });
 
   describe('Password Visibility', () => {
@@ -150,6 +178,29 @@ describe('SignInComponent', () => {
   });
 
   describe('Email & Password Sign In Submission', () => {
+    it('submits credentials autofilled without input events', () => {
+      mockAuthService.signIn.mockReturnValue(of(mockLoginResponse));
+      const host: HTMLElement = fixture.nativeElement;
+      const form = host.querySelector('form')!;
+      form.requestSubmit();
+      fixture.detectChanges();
+      expect(host.textContent).toContain('Email không được để trống');
+
+      host.querySelector<HTMLInputElement>('#work-email')!.value = 'Learner+study-plan@gmail.com';
+      host.querySelector<HTMLInputElement>('#password')!.value = ' Password123! ';
+      expect(component.signInForm.controls.email.value).toBe('');
+
+      form.requestSubmit();
+      fixture.detectChanges();
+
+      expect(mockAuthService.signIn).toHaveBeenCalledWith({
+        email: 'learner+study-plan@gmail.com',
+        password: ' Password123! ',
+        rememberMe: true
+      });
+      expect(host.textContent).not.toContain('Email không được để trống');
+    });
+
     it('should not call authService.signIn if form is invalid and should mark controls as touched', () => {
       component.signIn();
 

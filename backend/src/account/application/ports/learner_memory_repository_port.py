@@ -19,6 +19,10 @@ class LearnerMemoryRepositoryPort(Protocol):
 
     async def reset_profile(self, user_id: UUID) -> None: ...
 
+    async def purge_all_for_user(self, user_id: UUID) -> tuple[int, int]:
+        """Hard-delete learner memory items and concept masteries; return (memories, masteries)."""
+        ...
+
     async def list_concept_masteries(
         self,
         user_id: UUID,
