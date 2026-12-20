@@ -15,11 +15,11 @@ import { describeTarget, parseActionItems, trendLabel } from '../utils/review.pr
   imports: [ErrorStateComponent],
   template: `
     <section
-      class="rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] overflow-hidden"
+      class="@container overflow-hidden rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)]"
       aria-labelledby="monthly-review-heading"
       data-testid="monthly-review-card"
     >
-      <div class="px-6 py-4 border-b border-[var(--outline-variant)] flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--outline-variant)] px-4 py-4 sm:px-6">
         <div>
           <h2 id="monthly-review-heading" class="font-sans text-[15px] font-semibold text-[var(--on-surface)]">
             Đánh giá tháng {{ monthLabel() }}
@@ -33,18 +33,18 @@ import { describeTarget, parseActionItems, trendLabel } from '../utils/review.pr
           data-testid="generate-monthly-review-btn"
           [disabled]="generating() || !roadmapId()"
           (click)="onGenerate()"
-          class="inline-flex items-center rounded-lg px-4 py-2 text-[13px] font-medium bg-[var(--primary)] text-[var(--on-primary)] hover:bg-[var(--primary-container)] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+          class="inline-flex min-h-10 items-center rounded-lg bg-[var(--primary)] px-4 py-2 text-[13px] font-medium text-[var(--on-primary)] hover:bg-[var(--primary-container)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-50"
         >
           {{ generating() ? 'Đang tổng hợp...' : review() ? 'Cập nhật đánh giá tháng' : 'Tạo đánh giá tháng' }}
         </button>
       </div>
 
-      <div class="px-6 py-5 space-y-4">
+      <div class="space-y-4 px-4 py-4 sm:px-6 sm:py-5">
         @if (error(); as err) {
           <ff-error-state data-testid="monthly-review-error" title="Không thể tạo Đánh giá Tháng" [message]="err.message" />
         }
         @if (review(); as rev) {
-          <dl class="grid grid-cols-2 sm:grid-cols-4 gap-3" data-testid="monthly-review-metrics">
+          <dl class="grid grid-cols-2 gap-3 @xl:grid-cols-4" data-testid="monthly-review-metrics">
             @for (m of metrics(); track m.label) {
               <div class="rounded-lg border border-[var(--outline-variant)] px-3 py-2">
                 <dt class="text-[11px] text-[var(--on-surface-variant)]">{{ m.label }}</dt>

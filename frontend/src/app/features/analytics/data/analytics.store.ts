@@ -478,7 +478,7 @@ export class AnalyticsStore {
     const roadmapId = this._selectedRoadmapId();
 
     return forkJoin({
-      list: this.api.getWeeklyReviews({ roadmapId, limit: 12 }),
+      list: this.api.getWeeklyReviews({ roadmapId, limit: 50 }),
       latest: this.api.getLatestWeeklyReview(roadmapId).pipe(catchError(() => of(null))),
     }).pipe(
       tap(({ list, latest }) => {

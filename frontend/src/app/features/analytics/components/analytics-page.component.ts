@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -46,6 +47,7 @@ interface AnalyticsTabDefinition {
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    NgTemplateOutlet,
     LucideAngularModule,
     ErrorStateComponent,
     AnalyticsKpiStripComponent,
@@ -66,7 +68,7 @@ interface AnalyticsTabDefinition {
     },
   ],
   template: `
-    <div class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+    <div class="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-5 sm:gap-6 sm:px-6 sm:py-6 lg:px-8">
       <!-- Page Header & Compact Controls -->
       <header class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div class="space-y-1 min-w-0">
@@ -75,15 +77,11 @@ interface AnalyticsTabDefinition {
           >
             Báo cáo học tập
           </h1>
-          <p class="font-sans text-[13px] text-[var(--on-surface-variant)] leading-relaxed">
-            Phân tích nhịp độ học tập, hiệu suất nhận thức và lịch sử phiên tập trung
-          </p>
         </div>
 
-        <!-- Global Filter & Week Controls -->
-        <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <div class="flex min-w-0 items-center gap-2">
           <!-- Compact Roadmap Filter -->
-          <div class="w-full sm:w-auto">
+          <div class="min-w-0 flex-1 sm:flex-none">
             <label for="analytics-roadmap-filter" class="sr-only">
               Lọc báo cáo theo lộ trình
             </label>
@@ -93,7 +91,7 @@ interface AnalyticsTabDefinition {
               aria-label="Lọc báo cáo theo lộ trình"
               [value]="store.selectedRoadmapId() ?? ''"
               (change)="onRoadmapFilterEvent($event)"
-              class="w-full sm:w-48 h-9 rounded-lg border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-3 text-[13px] font-medium text-[var(--on-surface)] focus:outline-none focus:border-[var(--primary)]"
+              class="h-10 w-full rounded-lg border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-3 text-sm font-medium text-[var(--on-surface)] focus-visible:outline-2 focus-visible:outline-[var(--primary)] sm:w-56"
             >
               <option value="" [selected]="!store.selectedRoadmapId()">Tất cả lộ trình</option>
               @for (rm of store.roadmaps(); track rm.id) {
@@ -104,69 +102,65 @@ interface AnalyticsTabDefinition {
             </select>
           </div>
 
-          <!-- Compact Week Navigator Pill -->
-          <div
-            class="inline-flex items-center rounded-lg border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] h-9 px-0.5"
-            role="group"
-            aria-label="Điều hướng khoảng tuần"
-          >
-            <button
-              type="button"
-              class="grid h-8 w-8 place-items-center rounded-md text-[var(--on-surface-variant)] hover:text-[var(--on-surface)] hover:bg-[var(--surface-container-low)] transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
-              data-testid="analytics-prev-week-btn"
-              aria-label="Chuyển sang tuần trước"
-              (click)="store.navigateWeek(-1)"
-            >
-              <lucide-icon name="chevron-left" [size]="14" aria-hidden="true"></lucide-icon>
-            </button>
-            <span
-              class="px-2 text-center text-[12px] font-medium text-[var(--on-surface)] tabular-nums whitespace-nowrap"
-              aria-live="polite"
-            >
-              {{ shortWeekRange() }}
-              @if (store.weekOffset() === 0) {
-                <span class="text-[var(--on-surface-variant)] font-normal"> · Tuần này</span>
-              }
-            </span>
-            <button
-              type="button"
-              class="grid h-8 w-8 place-items-center rounded-md text-[var(--on-surface-variant)] hover:text-[var(--on-surface)] hover:bg-[var(--surface-container-low)] transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
-              data-testid="analytics-next-week-btn"
-              aria-label="Chuyển sang tuần sau"
-              (click)="store.navigateWeek(1)"
-            >
-              <lucide-icon name="chevron-right" [size]="14" aria-hidden="true"></lucide-icon>
-            </button>
-            @if (store.weekOffset() !== 0) {
-              <button
-                type="button"
-                class="mr-1 px-2 py-1 rounded-md text-[11px] font-medium text-[var(--primary)] hover:bg-[var(--primary-soft)] transition-colors cursor-pointer whitespace-nowrap"
-                (click)="store.resetWeek()"
-              >
-                Tuần này
-              </button>
-            }
-          </div>
-
-          <!-- Refresh Icon Button -->
           <button
             type="button"
-            class="grid h-9 w-9 place-items-center rounded-lg border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] text-[var(--on-surface-variant)] hover:text-[var(--on-surface)] hover:bg-[var(--surface-container-low)] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
+            class="grid size-10 shrink-0 place-items-center rounded-lg border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] text-[var(--on-surface-variant)] hover:bg-[var(--surface-container-low)] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
             data-testid="analytics-refresh-btn"
             aria-label="Làm mới dữ liệu báo cáo"
             title="Làm mới"
             [disabled]="store.isRefreshing()"
             (click)="refreshAll()"
           >
-            <lucide-icon
-              name="refresh-cw"
-              [size]="14"
-              [class.animate-spin]="store.isRefreshing()"
-              aria-hidden="true"
-            ></lucide-icon>
+            <lucide-icon name="refresh-cw" [size]="16" [class.animate-spin]="store.isRefreshing()" aria-hidden="true" />
           </button>
         </div>
       </header>
+
+      <ng-template #weekControls>
+        <div
+          class="inline-flex items-center rounded-lg border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] h-9 px-0.5"
+          role="group"
+          aria-label="Điều hướng khoảng tuần"
+        >
+          <button
+            type="button"
+            class="grid h-8 w-8 place-items-center rounded-md text-[var(--on-surface-variant)] hover:text-[var(--on-surface)] hover:bg-[var(--surface-container-low)] transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
+            data-testid="analytics-prev-week-btn"
+            aria-label="Chuyển sang tuần trước"
+            (click)="store.navigateWeek(-1)"
+          >
+            <lucide-icon name="chevron-left" [size]="14" aria-hidden="true"></lucide-icon>
+          </button>
+          <span
+            class="px-2 text-center text-[12px] font-medium text-[var(--on-surface)] tabular-nums whitespace-nowrap"
+            aria-live="polite"
+          >
+            {{ shortWeekRange() }}
+            @if (store.weekOffset() === 0) {
+              <span class="text-[var(--on-surface-variant)] font-normal"> · Tuần này</span>
+            }
+          </span>
+          <button
+            type="button"
+            class="grid h-8 w-8 place-items-center rounded-md text-[var(--on-surface-variant)] hover:text-[var(--on-surface)] hover:bg-[var(--surface-container-low)] transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
+            data-testid="analytics-next-week-btn"
+            aria-label="Chuyển sang tuần sau"
+            (click)="store.navigateWeek(1)"
+          >
+            <lucide-icon name="chevron-right" [size]="14" aria-hidden="true"></lucide-icon>
+          </button>
+          @if (store.weekOffset() !== 0) {
+            <button
+              type="button"
+              class="mr-1 h-8 rounded-md px-2 text-xs font-medium whitespace-nowrap text-[var(--primary)] hover:bg-[var(--primary-soft)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
+              (click)="store.resetWeek()"
+            >
+              Tuần này
+            </button>
+          }
+        </div>
+
+      </ng-template>
 
       <!-- Non-blocking Summary Error Alert -->
       @if (store.summaryError(); as err) {
@@ -191,11 +185,11 @@ interface AnalyticsTabDefinition {
       ></app-analytics-kpi-strip>
 
       <!-- Linear-Style Underline Tab Bar -->
-      <div class="border-b border-[var(--outline-variant)] overflow-x-auto no-scrollbar">
+      <div class="border-b border-[var(--outline-variant)]">
         <div
           role="tablist"
           aria-label="Các phân khu báo cáo phân tích"
-          class="flex min-w-max items-center gap-6"
+          class="flex items-center justify-between gap-x-2 sm:justify-start sm:gap-x-7"
         >
           @for (tab of tabs; track tab.id; let idx = $index) {
             <button
@@ -211,8 +205,8 @@ interface AnalyticsTabDefinition {
               (keydown)="onTabKeydown($event, idx)"
               [class]="
                 store.activeTab() === tab.id
-                  ? 'relative -mb-px inline-flex items-center gap-1.5 border-b-2 border-[var(--primary)] pb-3 pt-1 text-[13px] font-semibold text-[var(--on-surface)] transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]'
-                  : 'relative -mb-px inline-flex items-center gap-1.5 border-b-2 border-transparent pb-3 pt-1 text-[13px] font-medium text-[var(--on-surface-variant)] hover:text-[var(--on-surface)] transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]'
+                  ? 'inline-flex min-h-11 items-center gap-1 border-b-2 border-[var(--primary)] text-xs font-semibold whitespace-nowrap text-[var(--on-surface)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)] sm:text-sm'
+                  : 'inline-flex min-h-11 items-center gap-1 border-b-2 border-transparent text-xs font-medium whitespace-nowrap text-[var(--on-surface-variant)] hover:text-[var(--on-surface)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)] sm:text-sm'
               "
             >
               <span>{{ tab.label }}</span>
@@ -249,6 +243,7 @@ interface AnalyticsTabDefinition {
                 [weeklyLoading]="store.weeklyLoading()"
                 [weeklyError]="store.weeklyError()"
                 [evidenceItems]="store.evidenceItems()"
+                [evidenceRoadmapId]="store.selectedRoadmapId()"
                 [evidenceTotal]="store.evidenceTotal()"
                 [evidenceLoading]="store.evidenceLoading()"
                 [evidenceLoadingMore]="store.evidenceLoadingMore()"
@@ -260,7 +255,9 @@ interface AnalyticsTabDefinition {
                 (loadMoreEvidence)="loadMoreEvidence()"
                 (retryEvidence)="retryEvidence()"
                 (retryScheduleChanges)="retryScheduleChanges()"
-              ></app-analytics-overview-tab>
+              >
+                <ng-container analytics-week-controls [ngTemplateOutlet]="weekControls" />
+              </app-analytics-overview-tab>
             </div>
           }
 
@@ -311,9 +308,11 @@ interface AnalyticsTabDefinition {
                 (selectReview)="store.selectReview($event)"
                 (retryReviews)="retryReviews()"
                 (dismissGenerateFeedback)="store.clearGenerateReviewFeedback()"
-              ></app-analytics-weekly-review-tab>
+              >
+                <ng-container analytics-week-controls [ngTemplateOutlet]="weekControls" />
+              </app-analytics-weekly-review-tab>
               <app-analytics-monthly-review-card
-                class="block mt-6"
+                class="mt-5 block min-w-0 lg:mt-6"
                 [review]="store.latestMonthlyReview()"
                 [generating]="store.generatingMonthly()"
                 [error]="store.monthlyError()"
