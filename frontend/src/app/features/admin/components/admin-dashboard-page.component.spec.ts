@@ -29,7 +29,7 @@ describe('Điều hướng quản trị', () => {
     fixture.detectChanges();
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
     expect(Array.from(el.querySelectorAll('nav a'), a => a.getAttribute('href')))
-      .toEqual(['/admin', '/admin/users', '/admin/billing', '/admin/telemetry', '/admin/ai-config', '/dashboard']);
+      .toEqual(['/admin', '/admin/users', '/admin/plans', '/admin/billing', '/admin/telemetry', '/admin/ai-config', '/dashboard']);
     expect(el.querySelector('router-outlet')).toBeTruthy();
   });
 

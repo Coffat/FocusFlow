@@ -1239,11 +1239,13 @@ class ApplyScheduleProposalUseCase:
                 warnings=[w.to_dict() for w in gate_result.soft_overflow_warnings],
             )
 
+        effective_max_roadmaps: int | None = None
         effective_tier = tier or "FREE"
         if tier is None and self._user_query_port is not None:
             user_snap = await self._user_query_port.get_user_by_id(user_id)
             if user_snap is not None:
                 effective_tier = user_snap.tier
+                effective_max_roadmaps = user_snap.max_active_roadmaps
 
         raw_tasks = normalized_data.get("tasks", [])
         raw_deps = normalized_data.get("dependencies", [])
@@ -1467,6 +1469,7 @@ class ApplyScheduleProposalUseCase:
             locked_roadmap.activate(
                 effective_now,
                 tier=effective_tier,
+                max_active_roadmaps=effective_max_roadmaps,
                 current_active_count=fresh_active_count,
             )
             saved_roadmap = await self._roadmap_repo.save(locked_roadmap)

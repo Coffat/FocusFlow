@@ -22,6 +22,7 @@ class PaymentTransactionRecordDTO:
     paid_at: datetime | None
     created_at: datetime
     updated_at: datetime
+    plan_snapshot: dict[str, Any] | None = None
     payment_method: str = "VIETQR"
     plan_code: str = "PREMIUM_MONTHLY"
     expires_at: datetime | None = None
@@ -135,6 +136,7 @@ class PaymentTransactionRepositoryPort(Protocol):
         qr_code_data: str | None = None,
         provider_order_id: str | None = None,
         payment_instructions: dict[str, Any] | None = None,
+        plan_snapshot: dict[str, Any] | None = None,
     ) -> PaymentTransactionRecordDTO: ...
 
     async def mark_paid(

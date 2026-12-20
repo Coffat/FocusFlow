@@ -42,7 +42,13 @@ from src.account.application.ports.webcal_token_repository_port import (
     WebcalTokenRepositoryPort,
 )
 from src.account.application.use_cases.admin_dashboard import (
+    AdminAcknowledgeAIErrorsUseCase,
     AdminGetOperationsDashboardUseCase,
+)
+from src.account.application.use_cases.admin_outbox import AdminInspectOutboxUseCase
+from src.account.application.use_cases.admin_plans import (
+    AdminUpdateBillingCatalogUseCase,
+    BillingCatalogPort,
 )
 from src.account.application.use_cases.admin_users import (
     AdminChangeUserTierUseCase,
@@ -161,8 +167,14 @@ from src.account.infrastructure.orm.user_orm import UserORM
 from src.account.infrastructure.repositories.admin_dashboard_repository import (
     SqlAlchemyAdminDashboardRepository,
 )
+from src.account.infrastructure.repositories.admin_outbox_repository import (
+    SqlAlchemyAdminOutboxRepository,
+)
 from src.account.infrastructure.repositories.availability_repository import (
     SqlAlchemyAvailabilityRepository,
+)
+from src.account.infrastructure.repositories.billing_catalog_repository import (
+    SqlAlchemyBillingCatalogRepository,
 )
 from src.account.infrastructure.repositories.calendar_connection_repository import (
     SqlAlchemyCalendarConnectionRepository,
@@ -949,7 +961,14 @@ def get_payment_gateway_registry() -> PaymentGatewayRegistryPort:
     return ConfiguredPaymentGatewayRegistry(settings=get_settings())
 
 
+def get_billing_catalog_repository(
+    session: AsyncSession = Depends(get_account_db_session),
+) -> BillingCatalogPort:
+    return SqlAlchemyBillingCatalogRepository(session)
+
+
 def get_create_billing_checkout_use_case(
+    catalog_repo: BillingCatalogPort = Depends(get_billing_catalog_repository),
     payment_repo: PaymentTransactionRepositoryPort = Depends(get_payment_transaction_repository),
     gateway_registry: PaymentGatewayRegistryPort = Depends(get_payment_gateway_registry),
     uow: AsyncUnitOfWork = Depends(get_account_uow),
@@ -959,6 +978,7 @@ def get_create_billing_checkout_use_case(
         gateway_registry=gateway_registry,
         uow=uow,
         settings=get_settings(),
+        catalog_repo=catalog_repo,
     )
 
 
@@ -1163,3 +1183,25 @@ def get_delete_account_use_case(
         outbox_repo=outbox_repo,
         uow=uow,
     )
+
+
+# Admin delivery inspection shares the account transaction session.
+def get_admin_outbox_use_case(
+    session: AsyncSession = Depends(get_account_db_session),
+    uow: AsyncUnitOfWork = Depends(get_account_uow),
+) -> AdminInspectOutboxUseCase:
+    return AdminInspectOutboxUseCase(SqlAlchemyAdminOutboxRepository(session), uow)
+
+
+def get_admin_update_catalog_use_case(
+    repo: BillingCatalogPort = Depends(get_billing_catalog_repository),
+    uow: AsyncUnitOfWork = Depends(get_account_uow),
+) -> AdminUpdateBillingCatalogUseCase:
+    return AdminUpdateBillingCatalogUseCase(repo, uow)
+
+
+def get_admin_acknowledge_ai_errors_use_case(
+    repo: AdminDashboardRepositoryPort = Depends(get_admin_dashboard_repository),
+    uow: AsyncUnitOfWork = Depends(get_account_uow),
+) -> AdminAcknowledgeAIErrorsUseCase:
+    return AdminAcknowledgeAIErrorsUseCase(repo, uow)

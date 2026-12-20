@@ -32,6 +32,7 @@ def _to_dto(row: PaymentTransactionORM) -> PaymentTransactionRecordDTO:
         updated_at=row.updated_at,
         payment_method=row.payment_method,
         plan_code=row.plan_code,
+        plan_snapshot=row.plan_snapshot,
         expires_at=row.expires_at,
         checkout_url=row.checkout_url,
         qr_code_data=row.qr_code_data,
@@ -190,6 +191,7 @@ class SqlAlchemyPaymentTransactionRepository(PaymentTransactionRepositoryPort):
         qr_code_data: str | None = None,
         provider_order_id: str | None = None,
         payment_instructions: dict[str, Any] | None = None,
+        plan_snapshot: dict[str, Any] | None = None,
     ) -> PaymentTransactionRecordDTO:
         orm_obj = PaymentTransactionORM(
             id=transaction_id,
@@ -198,6 +200,7 @@ class SqlAlchemyPaymentTransactionRepository(PaymentTransactionRepositoryPort):
             gateway_provider=gateway_provider,
             payment_method=payment_method,
             plan_code=plan_code,
+            plan_snapshot=plan_snapshot,
             amount_vnd=amount_vnd,
             currency="VND",
             status="PENDING",

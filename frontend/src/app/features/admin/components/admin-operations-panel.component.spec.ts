@@ -62,7 +62,7 @@ const overview: AdminOperationsDashboardDTO = {
 
 describe('AdminOperationsPanelComponent', () => {
   let fixture: ComponentFixture<AdminOperationsPanelComponent>;
-  let service: { getOverview: ReturnType<typeof vi.fn> };
+  let service: { getOverview: ReturnType<typeof vi.fn>; getOutboxFailures: ReturnType<typeof vi.fn> };
 
   async function create(): Promise<void> {
     await TestBed.configureTestingModule({
@@ -76,7 +76,7 @@ describe('AdminOperationsPanelComponent', () => {
   }
 
   beforeEach(() => {
-    service = { getOverview: vi.fn().mockReturnValue(of(overview)) };
+    service = { getOverview: vi.fn().mockReturnValue(of(overview)), getOutboxFailures: vi.fn().mockReturnValue(of({ items: [], total: 3, unread_count: 3 })) };
   });
 
   it('loads the overview with the default 30-day window', async () => {

@@ -386,6 +386,7 @@ class _FakeUserQueryPort:
             timezone=timezone,
             role="LEARNER",
             tier="FREE",
+            max_active_roadmaps=None,
             is_locked=False,
         )
 
