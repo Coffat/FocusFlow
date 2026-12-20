@@ -1,0 +1,95 @@
+@startuml erd-03-execution
+!include ../_style/focusflow.iuml
+hide circle
+skinparam linetype ortho
+skinparam class {
+  HeaderBackgroundColor #DBEAFE
+}
+title ERD — execution (5 bảng)
+entity "roadmaps (planning)" as roadmaps #F1F5F9 {
+  * id : uuid <<PK>>
+}
+entity "milestones (planning)" as milestones #F1F5F9 {
+  * id : uuid <<PK>>
+}
+entity "official_schedules (planning)" as os #F1F5F9 {
+  * id : uuid <<PK>>
+}
+entity "learning_concepts (planning)" as lc #F1F5F9 {
+  * concept_id : varchar <<PK>>
+}
+entity "users (account)" as users #F1F5F9 {
+  * id : uuid <<PK>>
+}
+entity tasks {
+  * id : uuid <<PK>>
+  * roadmap_id : uuid <<FK>>
+  * milestone_id : uuid <<FK>>
+  official_schedule_id : uuid <<FK>> [SET NULL]
+  parent_task_id : uuid <<FK>> [SET NULL]
+  concept_id : varchar <<FK>> [SET NULL]
+  * title : varchar
+  * estimated_minutes : int
+  scheduled_date : date
+  scheduled_start / scheduled_end : timestamptz
+  * status : varchar {TODO, IN_PROGRESS,\nCOMPLETED, CANCELLED}
+  * task_kind : varchar {LEARNING, REVISION}
+  reschedule_count : int
+  completed_at : timestamptz
+}
+entity task_dependencies {
+  * id : uuid <<PK>>
+  * predecessor_id : uuid <<FK>>
+  * successor_id : uuid <<FK>>
+  * roadmap_id : uuid <<FK>>
+  is_mandatory : boolean
+  .. UNIQUE(predecessor_id, successor_id) ..
+}
+entity study_sessions {
+  * id : uuid <<PK>>
+  * user_id : uuid <<FK>>
+  * roadmap_id : uuid <<FK>>
+  * session_mode : varchar {STANDARD, MVS}
+  * status : varchar {IN_PROGRESS, COMPLETED,\nPARTIAL_COMPLETED, CANCELLED}
+  started_at / ended_at / last_heartbeat_at : timestamptz
+  planned_minutes / actual_minutes : int
+  pending_takeaway : boolean
+  checkin_* : [3 cột]
+}
+entity session_tasks {
+  * id : uuid <<PK>>
+  * session_id : uuid <<FK>> [CASCADE]
+  * task_id : uuid <<FK>> [RESTRICT]
+  allocated_minutes / actual_minutes : int
+  status_after_session : varchar
+}
+entity study_notes {
+  * id : uuid <<PK>>
+  * user_id : uuid <<FK>>
+  session_id : uuid <<FK>>
+  task_id : uuid <<FK>> [SET NULL]
+  * note_type : varchar {SCRATCHPAD, TAKEAWAY, GENERAL}
+  content : text
+  self_confidence : smallint
+  alignment_flag / verification_status : varchar
+}
+roadmaps ||--o{ tasks
+milestones ||--o{ tasks
+os |o--o{ tasks
+lc |o--o{ tasks
+tasks |o--o{ tasks : parent_task_id
+tasks ||--o{ task_dependencies : predecessor
+tasks ||--o{ task_dependencies : successor
+users ||--o{ study_sessions
+roadmaps ||--o{ study_sessions
+study_sessions ||--|{ session_tasks
+tasks ||--o{ session_tasks
+study_sessions |o--o{ study_notes
+tasks |o--o{ study_notes
+users ||--o{ study_notes
+note bottom of tasks
+  FK vật lý tới bảng planning chỉ để toàn vẹn dữ liệu;
+  code không JOIN / relationship() chéo context (đọc qua Query Port).
+  OVERDUE / BLOCKED / STALLED: dẫn xuất, không có cột.
+end note
+@enduml

@@ -1,0 +1,49 @@
+@startuml seq-UC-ACC-09
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-ACC-09 — Xóa tài khoản
+actor "Người học" as A
+boundary "UI Quyền riêng tư" as UI
+boundary "account routers" as R
+control ":RequestDeleteAccountOtpUseCase" as OT
+control ":DeleteAccountUseCase" as UC
+participant ":UserRepositoryPort" as UR <<Port>>
+participant ":PasswordHasher" as PH
+participant ":OtpRepositoryPort" as OTP <<Port>>
+participant ":PaymentTransactionRepositoryPort" as PT <<Port>>
+participant ":OAuthTokenRevokerPort" as OR <<Port>>
+participant ":OutboxRepositoryPort" as OB <<Port>>
+participant "Consumers planning /\nexecution / evaluation" as CON
+A -> UI : "Xóa tài khoản vĩnh viễn"
+opt tài khoản Google (không mật khẩu)
+  UI -> R : request_delete_account_otp()
+  R -> OT : execute(user_id)
+  OT -> OTP : save_otp(DELETE, email, otp)
+  note right of OT : gửi mã qua EmailServicePort
+end
+A -> UI : mật khẩu hoặc OTP + xác nhận
+UI -> R : delete_account(password | otp)
+R -> UC : execute(user_id, current_password, otp_code)
+UC -> UR : find_by_id(user_id)
+alt có mật khẩu
+  UC -> PH : verify(password, hash)
+else OTP
+  UC -> OTP : verify_otp(DELETE, email, otp)
+end
+UC -> PT : has_pending(user_id)
+alt xác minh sai hoặc có giao dịch PENDING
+  UC --> R : AccountDeletionError
+  R --> UI : 400 / 409
+else hợp lệ
+  UC -> OR : revoke(google_tokens)
+  UC -> UR : anonymize_pii(user_id)
+  UC -> PT : anonymize_user_link(user_id)
+  UC -> OB : add(AccountDeleted)
+  UC -> UC : audit + uow.commit()
+  UC --> R : ok
+  R --> UI : 204, xóa cookie
+  OB ->> CON : AccountDeleted
+  CON -> CON : hủy Task tương lai, xóa dữ liệu học tập (idempotent)
+end
+@enduml

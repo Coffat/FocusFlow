@@ -1,0 +1,159 @@
+@startuml erd-01-account
+!include ../_style/focusflow.iuml
+hide circle
+skinparam linetype ortho
+left to right direction
+skinparam class {
+  HeaderBackgroundColor #DBEAFE
+}
+title ERD — account (15 bảng) · Crow's foot
+entity users {
+  * id : uuid <<PK>>
+  --
+  * email : varchar <<UK>>
+  password_hash : varchar
+  full_name : varchar
+  * timezone : varchar
+  * role : varchar {LEARNER, ADMIN}
+  * tier : varchar {FREE, PREMIUM}
+  * is_locked : boolean
+  premium_expires_at : timestamptz
+  notification_preferences : jsonb
+  deleted_at : timestamptz
+}
+entity learner_profiles {
+  * id : uuid <<PK>>
+  * user_id : uuid <<FK,UK>>
+  optimal_focus_duration_mins : int
+  peak_productivity_slots : jsonb
+  estimation_bias_factor : numeric 4,2
+  weekly_completion_rate : numeric 5,2
+  is_cold_start : boolean
+  last_aggregated_at : timestamptz
+}
+entity learner_memory_items {
+  * id : uuid <<PK>>
+  * user_id : uuid <<FK>>
+  * memory_key : varchar
+  value : jsonb
+  category / epistemic_level / status : varchar
+  confidence : double
+  evidence : jsonb
+}
+entity learner_concept_masteries {
+  * id : uuid <<PK>>
+  * user_id : uuid <<FK>>
+  * concept_key : varchar
+  mastery_score : numeric 5,4
+  mastery_level : varchar
+  next_review_at : timestamptz
+  consecutive_passes : int
+}
+entity availabilities {
+  * id : uuid <<PK>>
+  * user_id : uuid <<FK,UK>>
+  * mode : varchar {MODE_A, MODE_B}
+  calendar_integration_mode : varchar
+  daily_quotas : jsonb
+  min_session_minutes : int
+}
+entity availability_slots {
+  * id : uuid <<PK>>
+  * availability_id : uuid <<FK>>
+  * day_of_week : smallint
+  * start_time / end_time : time
+  end_day_offset : smallint {0,1}
+  slot_type : varchar {ALLOWED, FIXED}
+  energy_level : varchar
+}
+entity ai_quotas {
+  * id : uuid <<PK>>
+  * user_id : uuid <<FK,UK>>
+  monthly_limit / used_calls / reserved_calls : int
+  cycle_start / cycle_end : timestamptz
+}
+entity ai_quota_reservations {
+  * id : uuid <<PK>>
+  * quota_id : uuid <<FK>>
+  * user_id : uuid <<FK>>
+  operation_type : varchar
+  * status : varchar {RESERVED, COMMITTED,\nRELEASED, EXPIRED}
+  expires_at : timestamptz
+}
+entity ai_usage_logs {
+  * id : uuid <<PK>>
+  * user_id : uuid <<FK>>
+  action_type / model_name / status : varchar
+  total_tokens / latency_ms : int
+  estimated_cost_usd : numeric 12,6
+  idempotency_key : varchar
+}
+entity payment_transactions {
+  * id : uuid <<PK>>
+  * user_id : uuid <<FK>> [RESTRICT]
+  * transaction_ref : varchar <<UK>>
+  gateway_provider / plan_code : varchar
+  amount_vnd : int
+  * status : varchar {PENDING, PAID, FAILED,\nCANCELLED, EXPIRED, REFUNDED}
+  expires_at / paid_at : timestamptz
+  plan_snapshot : jsonb
+  reconciled_by_admin_id : uuid <<FK>> [SET NULL]
+}
+entity billing_plan_versions {
+  * version : int <<PK>>
+  --
+  catalog : jsonb
+  updated_by : uuid
+}
+entity calendar_connections {
+  * id : uuid <<PK>>
+  * user_id : uuid <<FK>>
+  provider : varchar {GOOGLE, OUTLOOK}
+  oauth_refresh_token_encrypted : text [Fernet]
+  sync_status : varchar {ACTIVE, REVOKED, ERROR}
+  sync_token : text
+  channel_id / channel_token_hash : varchar
+}
+entity webcal_tokens {
+  * id : uuid <<PK>>
+  * user_id : uuid <<FK>>
+  * token_hash : varchar <<UK>> [sha256]
+  is_active : boolean
+  last_used_at : timestamptz
+}
+entity notifications {
+  * id : uuid <<PK>>
+  * user_id : uuid <<FK>>
+  event_id : uuid
+  notification_type / title : varchar
+  is_read : boolean
+  read_at : timestamptz
+}
+entity user_consents {
+  * id : uuid <<PK>>
+  * user_id : uuid <<FK>>
+  * purpose : varchar
+  * granted : boolean
+  * policy_version / source : varchar
+  ip_hash : varchar
+}
+users ||--o| learner_profiles
+users ||--o{ learner_memory_items
+users ||--o{ learner_concept_masteries
+users ||--o| availabilities
+availabilities ||--o{ availability_slots
+users ||--o| ai_quotas
+ai_quotas ||--o{ ai_quota_reservations
+users ||--o{ ai_quota_reservations
+users ||--o{ ai_usage_logs
+users ||--o{ payment_transactions
+users |o--o{ payment_transactions : đối soát
+users ||--o{ calendar_connections
+users ||--o{ webcal_tokens
+users ||--o{ notifications
+users ||--o{ user_consents
+note bottom of billing_plan_versions
+  Không FK tới payment_transactions: đơn giữ
+  plan_snapshot (giá tại thời điểm mua — cố ý dư thừa).
+end note
+@enduml

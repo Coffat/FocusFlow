@@ -1,0 +1,30 @@
+@startuml act-UC-EXEC-05
+!include ../../_style/focusflow.iuml
+title UC-EXEC-05 — Thực hiện phiên học tối thiểu (MVS)
+|Người học|
+start
+:Chọn "Bắt đầu nhanh 10 phút";
+|Hệ thống FocusFlow|
+if (Task BLOCKED?) then ([có])
+  :Từ chối, nêu Task tiền đề;
+  stop
+else ([không])
+endif
+:Tạo phiên IN_PROGRESS,\nsession_mode = MVS, đồng hồ 10 phút;
+|Người học|
+:Học và chọn "Kết thúc";
+:Nhập đúc kết và mức tự tin;
+|Hệ thống FocusFlow|
+:Kiểm tra chống đối phó;
+if (thực học ≥ 10 phút và đúc kết hợp lệ?) then ([có])
+  if (mọi Task đã xong?) then ([có])
+    :Phiên → COMPLETED;
+  else ([chưa])
+    :Phiên → PARTIAL_COMPLETED\n(ngày có mặt hợp lệ cho WRLS);
+  endif
+else ([không])
+  :Phiên → CANCELLED, vẫn lưu số phút;
+endif
+:Task chưa xong → Backlog;
+stop
+@enduml

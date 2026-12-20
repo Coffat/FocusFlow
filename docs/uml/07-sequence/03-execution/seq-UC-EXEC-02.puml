@@ -1,0 +1,46 @@
+@startuml seq-UC-EXEC-02
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-EXEC-02 — Dời lịch công việc thủ công
+actor "Người học" as A
+boundary "UI Tiêu điểm / Lịch" as UI
+boundary "execution routers" as R
+control ":RescheduleTaskUseCase" as UC
+control ":BatchMoveToBacklogUseCase" as BB
+participant ":TaskRepositoryPort" as TR <<Port>>
+entity ":Task" as T
+participant ":ProposalValidation\nGateOrchestrator (planning)" as VG
+participant ":ExecutionScheduleSyncPort" as SY <<Port>>
+participant ":ScheduleChangeLogPort" as CL <<Port>>
+A -> UI : chọn Task, ngày mới (+ nguyên nhân)
+UI -> R : reschedule_task(task_id, date, reason, commitment?)
+R -> UC : execute(user_id, task_id, dto)
+UC -> TR : get(user_id, task_id)
+UC -> T : is_stalled()
+alt STALLED và không phải cam kết
+  UC --> R : TaskStalledInterventionRequiredError
+  R --> UI : 409 → 3 lựa chọn (UC-EXEC-06 / cam kết / Backlog)
+else
+  UC -> VG : validate(task @ new_date, MANUAL)
+  alt FAIL
+    UC --> UI : 422 giữ ngày cũ
+  else SOFT_OVERFLOW chưa xác nhận
+    UC --> UI : 409 cần xác nhận
+  else PASS
+    UC -> T : reschedule(date, start, end, today, now, allow_stalled_commitment)
+    T --> UC : counted_overdue
+    UC -> TR : save(task)
+    UC -> SY : sync_block(task)
+    UC -> CL : record(MANUAL_EDIT, reason, counts_toward_budget)
+    UC -> UC : uow.commit()
+    UC --> UI : TaskDTO
+  end
+end
+opt đưa về Backlog
+  UI -> R : move_to_backlog(task_ids)
+  R -> BB : execute(user_id, task_ids)
+  BB -> T : return_to_backlog(now)
+  BB -> TR : save_all()
+end
+@enduml

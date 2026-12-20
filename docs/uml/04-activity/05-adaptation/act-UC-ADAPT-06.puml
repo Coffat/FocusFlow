@@ -1,0 +1,23 @@
+@startuml act-UC-ADAPT-06
+!include ../../_style/focusflow.iuml
+title UC-ADAPT-06 — Tổng hợp hồ sơ thói quen học tập ⏱
+|Hệ thống FocusFlow|
+start
+:Trigger: 00:15 hằng ngày hoặc sự kiện\n(phiên học, Prove, đánh giá tuần);
+:Thu thập tín hiệu: phiên học, check-in,\nProve, đánh giá tuần;
+if (đủ cỡ mẫu tối thiểu?) then ([không])
+  :Giữ giá trị Cold Start, không suy luận;
+  stop
+else ([có])
+endif
+:Tính 4 chỉ số: thời lượng tập trung tối ưu,\nkhung giờ năng suất, hệ số lệch ước lượng,\ntỷ lệ hoàn thành tuần;
+:Chấm bằng chứng, độ tin cậy;
+:Giải quyết xung đột: INFERRED không ghi đè EXPLICIT,\nbỏ mục REJECTED;
+partition "Một giao dịch" {
+  :Cập nhật LearnerProfile;
+  :Upsert LearnerMemoryItem (OBSERVED / INFERRED);
+}
+|Người học|
+:Được cá nhân hóa ở lần lập lịch sau;
+stop
+@enduml

@@ -1,0 +1,46 @@
+@startuml seq-UC-EXEC-09
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-EXEC-09 — Đồng bộ thời gian bận từ lịch ngoại vi ⏱
+participant "Google Calendar" as G <<system>>
+boundary "calendar webhook /\nTaskiq Scheduler" as TRG
+control ":ProcessGoogleCalendar\nWebhookUseCase" as PW
+control ":ReconcileCalendarConnectionsUseCase" as RC
+participant ":CalendarConnectionRepositoryPort" as CR <<Port>>
+entity ":CalendarConnection" as CC
+participant ":CalendarProviderPort" as GP <<Port>>
+participant ":OutboxRepositoryPort" as OB <<Port>>
+control ":SyncScheduleBlocksToGoogleUseCase" as SY
+participant ":ScheduleBlockSyncPort" as BS <<Port>>
+alt push notification
+  G -> TRG : POST notification(channel_id, token)
+  TRG -> PW : execute(channel_id)
+else định kỳ [0 */6 * * *]
+  TRG -> RC : execute()
+  RC -> PW : execute(channel_id) cho mỗi kết nối ACTIVE
+end
+PW -> CR : get_by_channel(channel_id)
+PW -> GP : list_changes(sync_token)
+GP -> G : events.list(syncToken)
+alt 410 Gone (syncToken hết hiệu lực)
+  PW -> GP : full_sync()
+else 401 quyền bị thu hồi
+  PW -> CC : mark_revoked()
+  PW -> CR : save(cc)
+  PW -> OB : add(CalendarRevoked) → thông báo
+else thay đổi
+  PW -> CC : update_busy(intervals, new_sync_token)
+  PW -> CR : save(cc)
+  PW -> OB : add(AvailabilityUpdated)
+  note right of OB : planning chỉ tạo DRAFT tối ưu lại\n(không sửa OfficialSchedule — BUSR-08)
+end
+PW -> PW : uow.commit()
+== Outbound: đẩy lịch chính thức ==
+SY -> BS : changed_blocks(schedule_id)
+loop mỗi ScheduleBlock
+  SY -> GP : upsert_event(block, etag)
+  GP -> G : events.insert / patch
+end
+SY -> BS : mark_synced(blocks)
+@enduml

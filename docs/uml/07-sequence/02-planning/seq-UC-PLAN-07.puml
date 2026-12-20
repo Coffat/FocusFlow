@@ -1,0 +1,35 @@
+@startuml seq-UC-PLAN-07
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-PLAN-07 — Tạo lộ trình thủ công
+actor "Người học" as A
+boundary "UI Lộ trình thủ công" as UI
+boundary "planning routers" as R
+control ":SaveManualRoadmapPlanUseCase" as UC
+participant ":ProposalValidation\nGateOrchestrator" as VG
+participant ":RoadmapRepositoryPort" as RR <<Port>>
+participant ":MilestoneRepositoryPort" as MR <<Port>>
+participant ":OfficialScheduleRepositoryPort" as OR <<Port>>
+participant ":PlanningExecutionBridgePort" as BRG <<Port>>
+entity ":Roadmap" as RM
+A -> UI : mục tiêu, Milestone, Task (15–240'), phụ thuộc
+A -> UI : "Lưu và kích hoạt"
+UI -> R : save_manual_roadmap_plan(roadmap_id, plan)
+R -> UC : execute(user_id, roadmap_id, plan)
+UC -> VG : validate(tasks, blocks, MANUAL)
+ref over VG : UC-PLAN-09 (không Tầng 3)
+alt FAIL
+  UC --> R : ScheduleValidationError
+  R --> UI : 422 vi phạm theo ngày / Task
+else PASS
+  UC -> MR : save_all(milestones APPROVED)
+  UC -> BRG : create_tasks(tasks, dependencies)
+  UC -> OR : create(roadmap_id, blocks)
+  UC -> RM : activate(now, tier, active_count)
+  UC -> RR : save(roadmap)
+  UC -> UC : uow.commit()
+  UC --> R : RoadmapDetailDTO
+  R --> UI : 200
+end
+@enduml

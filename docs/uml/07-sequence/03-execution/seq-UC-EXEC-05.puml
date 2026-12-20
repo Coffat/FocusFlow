@@ -1,0 +1,33 @@
+@startuml seq-UC-EXEC-05
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-EXEC-05 — Thực hiện phiên học tối thiểu (MVS)
+actor "Người học" as A
+boundary "UI Study Workspace" as UI
+boundary "execution routers" as R
+control ":StartStudySessionUseCase" as ST
+control ":FinalizeStudySessionUseCase" as FN
+entity ":StudySession" as S
+participant ":TakeawayGuard" as TG <<DomainService>>
+participant ":StudySessionRepositoryPort" as SR <<Port>>
+A -> UI : "Bắt đầu nhanh 10 phút"
+UI -> R : start_study_session(task_ids, MVS)
+R -> ST : execute(user_id, dto)
+ST -> S ** : create(IN_PROGRESS, MVS, planned=10)
+ST -> SR : add(session)
+ST --> UI : SessionDTO
+A -> UI : "Kết thúc" + đúc kết
+UI -> R : finalize_study_session(session_id, dto)
+R -> FN : execute(user_id, session_id, dto)
+FN -> TG : validate(takeaway)
+FN -> S : finalize(now, ...)
+alt actual ≥ 10' ∧ đúc kết hợp lệ
+  S -> S : status = PARTIAL_COMPLETED\n(COMPLETED nếu mọi Task xong)
+else
+  S -> S : status = CANCELLED (vẫn lưu actual_minutes)
+end
+FN -> SR : save(session)
+FN -> FN : uow.commit()
+FN --> UI : kết quả phiên
+@enduml

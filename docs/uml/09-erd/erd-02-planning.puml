@@ -1,0 +1,127 @@
+@startuml erd-02-planning
+!include ../_style/focusflow.iuml
+hide circle
+skinparam linetype ortho
+skinparam class {
+  HeaderBackgroundColor #DBEAFE
+}
+title ERD — planning (10 bảng)
+entity "users (account)" as users #F1F5F9 {
+  * id : uuid <<PK>>
+}
+entity goals {
+  * id : uuid <<PK>>
+  * user_id : uuid <<FK>>
+  * title : text
+  raw_description : text
+  target_date : date
+  * status : varchar {ACTIVE, COMPLETED, ARCHIVED}
+  prior_knowledge_level : varchar
+  clarification_context : text
+}
+entity knowledge_sources {
+  * id : uuid <<PK>>
+  * user_id : uuid <<FK>>
+  * goal_id : uuid <<FK>>
+  * source_type : varchar {PDF, DOCX, TXT, URL}
+  content_hash : varchar
+  * ingestion_status : varchar {PENDING, PROCESSING,\nINDEXED, FAILED, QUARANTINED}
+  chunk_count : int
+}
+entity knowledge_chunks {
+  * id : uuid <<PK>>
+  * source_id : uuid <<FK>>
+  * goal_id : uuid <<FK>>
+  chunk_index : int
+  content : text
+  search_vector : tsvector
+  embedding : vector 768
+}
+entity roadmaps {
+  * id : uuid <<PK>>
+  * user_id : uuid <<FK>>
+  * goal_id : uuid <<FK>>
+  * title : varchar
+  * status : varchar {INITIALIZED, ACTIVE,\nPAUSED, COMPLETED, ARCHIVED}
+  start_date / target_date : date
+  weekly_reschedule_budget / used : smallint
+  budget_week_start : date
+  last_study_activity_at : timestamptz
+  reset_ritual_count : int
+}
+entity milestones {
+  * id : uuid <<PK>>
+  * roadmap_id : uuid <<FK>>
+  * sequence_order : int
+  * title : varchar
+  * status : varchar {PENDING, APPROVED,\nIN_PROGRESS, COMPLETED}
+  * proof_status : varchar {UNVERIFIED, PENDING_REVIEW,\nPROVEN, NEEDS_REVIEW}
+  estimated_effort_minutes : int
+  required_concepts : jsonb
+}
+entity learning_concepts {
+  * concept_id : varchar <<PK>>
+  title / domain / difficulty_level : varchar
+  estimated_effort_minutes : int
+  verification_status : varchar
+}
+entity concept_prerequisites {
+  * source_concept_id : varchar <<PK,FK>>
+  * prerequisite_concept_id : varchar <<PK,FK>>
+  relation_type : varchar {REQUIRES, RECOMMENDED_BEFORE}
+  rationale : text
+}
+entity schedule_proposals {
+  * id : uuid <<PK>>
+  * roadmap_id : uuid <<FK>>
+  * user_id : uuid <<FK>>
+  * proposal_type : varchar
+  * status : varchar {DRAFT, APPLIED, DISCARDED}
+  proposal_data / original_proposal_data : jsonb
+  user_edit_count : int
+  pedagogical_warnings : jsonb
+  applied_at : timestamptz
+}
+entity official_schedules {
+  * id : uuid <<PK>>
+  * roadmap_id : uuid <<FK,UK>>
+  total_sessions / total_planned_minutes : int
+  buffer_minutes_per_week : int
+  recovery_window_days : smallint
+  daily_workload_cap_minutes : int
+  activated_at : timestamptz
+}
+entity schedule_blocks {
+  * id : uuid <<PK>>
+  * roadmap_id : uuid <<FK>>
+  * official_schedule_id : uuid <<FK>>
+  task_id : uuid <<FK>> [execution.tasks]
+  * block_type : varchar {STUDY, BUFFER,\nREVISION, RECOVERY}
+  * block_date : date
+  start_time / end_time : timestamptz
+  * scheduled_duration_minutes : int
+  is_protected : boolean
+  * status : varchar {PLANNED, COMPLETED, MISSED,\nRESCHEDULED, CANCELLED}
+  external_calendar_event_id / etag : varchar
+}
+users ||--o{ goals
+users ||--o{ knowledge_sources
+goals ||--o{ knowledge_sources
+knowledge_sources ||--|{ knowledge_chunks
+goals ||--o{ knowledge_chunks
+users ||--o{ roadmaps
+goals ||--|{ roadmaps
+roadmaps ||--|{ milestones
+learning_concepts ||--o{ concept_prerequisites : source
+learning_concepts ||--o{ concept_prerequisites : prerequisite
+roadmaps ||--o{ schedule_proposals
+users ||--o{ schedule_proposals
+roadmaps ||--o| official_schedules
+official_schedules ||--o{ schedule_blocks
+roadmaps ||--o{ schedule_blocks
+note bottom of milestones
+  Milestone–LearningConcept (N–N khái niệm) lưu dạng
+  required_concepts JSONB: cố ý không chuẩn hóa vì concept_key
+  có thể chưa tồn tại trong learning_concepts (UNVERIFIED).
+end note
+@enduml

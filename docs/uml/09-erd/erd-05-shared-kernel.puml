@@ -1,0 +1,81 @@
+@startuml erd-05-shared-kernel
+!include ../_style/focusflow.iuml
+hide circle
+skinparam linetype ortho
+skinparam class {
+  HeaderBackgroundColor #DBEAFE
+}
+title ERD — shared_kernel (6 bảng)
+entity "users (account)" as users #F1F5F9 {
+  * id : uuid <<PK>>
+}
+entity "goals / roadmaps (planning)" as gr #F1F5F9 {
+  * id : uuid <<PK>>
+}
+entity "ai_usage_logs (account)" as aul #F1F5F9 {
+  * id : uuid <<PK>>
+}
+entity outbox_events {
+  * id : uuid <<PK>>
+  * aggregate_type : varchar
+  * aggregate_id : uuid
+  * event_type : varchar
+  * payload : jsonb
+  * status : varchar {PENDING, PUBLISHED, FAILED}
+  retry_count : int
+  correlation_id : varchar
+  published_at : timestamptz
+}
+entity processed_events {
+  * event_id : uuid <<PK,FK>>
+  * handler_name : varchar <<PK>>
+  processed_at : timestamptz
+}
+entity workflow_runs {
+  * id : uuid <<PK>>
+  * user_id : uuid <<FK>>
+  goal_id : uuid <<FK>>
+  roadmap_id : uuid <<FK>>
+  * workflow_type : varchar
+  * status : varchar {RUNNING, PAUSED_WAITING_USER,\nCOMPLETED, FAILED, CANCELLED}
+  current_step : varchar
+  context_snapshot : jsonb
+}
+entity workflow_step_executions {
+  * id : uuid <<PK>>
+  * workflow_run_id : uuid <<FK>>
+  * step_name : varchar
+  step_order : smallint
+  * status : varchar {PENDING, RUNNING, WAITING_USER,\nCOMPLETED, FAILED, SKIPPED}
+  ai_usage_log_id : uuid <<FK>> [SET NULL]
+}
+entity ai_provider_configs {
+  * id : uuid <<PK>>
+  * provider : varchar {gemini, openai, anthropic}
+  base_url / model / model_low/medium/high : varchar
+  api_key_encrypted : text [Fernet]
+  * is_active : boolean
+  * version : int
+  input / cached_input / output_price_per_million : numeric 18,8
+  updated_by_user_id : uuid
+}
+entity audit_logs {
+  * id : uuid <<PK>>
+  actor_user_id : uuid
+  target_user_id : uuid
+  * action : varchar
+  * resource_type : varchar
+  resource_id : varchar
+  reason : text
+  metadata_json : jsonb
+}
+outbox_events ||--o{ processed_events
+users ||--o{ workflow_runs
+gr |o--o{ workflow_runs
+workflow_runs ||--|{ workflow_step_executions
+aul |o--o{ workflow_step_executions
+note bottom of audit_logs
+  Không FK tới users: nhật ký phải tồn tại sau khi
+  tài khoản bị ẩn danh / xóa (BUSR-11, PDPL).
+end note
+@enduml

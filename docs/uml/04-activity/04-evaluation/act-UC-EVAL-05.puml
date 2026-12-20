@@ -1,0 +1,26 @@
+@startuml act-UC-EVAL-05
+!include ../../_style/focusflow.iuml
+title UC-EVAL-05 — Xem đánh giá học tập tháng
+|Người học|
+start
+:Mở "Đánh giá tháng", yêu cầu tạo;
+|Hệ thống FocusFlow|
+if (đánh giá tháng đã tồn tại?) then ([có])
+  :Hiển thị bản đã lưu (không gọi LLM);
+  stop
+else ([chưa])
+endif
+:Tính số liệu tháng tất định: so với tháng trước,\ntỷ lệ giữ cam kết, Prove đạt/tổng, thay đổi mastery;
+:RESERVE hạn ngạch;
+|Nhà cung cấp LLM|
+:Diễn đạt nhận xét;
+|Hệ thống FocusFlow|
+if (lỗi / timeout?) then ([có])
+  :RELEASE, dùng văn bản tất định;
+else ([xong])
+  :COMMIT;
+endif
+:Lưu AIReview(MONTHLY), hiển thị;
+note right: Không đặt lại ngân sách dời lịch tuần (BR-EVAL-02)
+stop
+@enduml

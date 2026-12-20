@@ -1,0 +1,20 @@
+@startuml act-UC-ACC-06
+!include ../../_style/focusflow.iuml
+title UC-ACC-06 — Cấu hình thời gian rảnh
+|Người học|
+start
+:Mở cài đặt Thời gian rảnh;
+repeat
+  :Chọn Mode A (giờ/ngày, buổi ưu tiên)\nhoặc Mode B (khung giờ + mức năng lượng);
+  |Hệ thống FocusFlow|
+  :Kiểm tra giới hạn (BR-ACC-04):\nMode A 0,5–14 giờ/ngày;\nMode B khung ≥ 30 phút, không chồng lấn;
+repeat while (hợp lệ?) is ([không: báo lỗi]) not ([có])
+partition "Một giao dịch" {
+  :Lưu Availability + AvailabilitySlot;
+  :Ghi outbox AvailabilityUpdated;
+}
+:Consumer planning tạo bản nháp\nSCHEDULE_ONLY_REOPTIMIZE\n(không gọi LLM, giữ Roadmap);
+|Người học|
+:Xem thông báo đã lưu\nvà gợi ý tối ưu lại lịch;
+stop
+@enduml

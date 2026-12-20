@@ -1,0 +1,54 @@
+@startuml seq-UC-PLAN-04
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-PLAN-04 — Tạo đề xuất lịch học bằng AI
+actor "Người học" as A
+boundary "UI Đề xuất lịch" as UI
+boundary "planning routers" as R
+control ":InitiateScheduleProposal\nGenerationUseCase" as IN
+control ":ExecuteScheduleProposal\nGenerationUseCase (Taskiq)" as EX
+participant ":EffectiveAvailabilityService" as EA
+participant ":MilestoneScopedDecomposer" as DEC
+participant ":AIExecutionManager" as AI
+participant "Nhà cung cấp LLM" as LLM <<system>>
+participant ":SpatioTemporalRuleEngine" as ENG <<DomainService>>
+participant ":ProposalValidation\nGateOrchestrator" as VG
+participant ":ScheduleProposalRepositoryPort" as PR <<Port>>
+entity ":ScheduleProposal" as P
+participant ":SseJobPort" as SSE <<Port>>
+A -> UI : "Tạo đề xuất lịch"
+UI -> R : initiate_schedule_proposal_generation_job(roadmap_id)
+R -> IN : execute(user_id, roadmap_id)
+IN -> AI : quota.check(user_id)
+IN ->> EX : enqueue(job_id)
+IN --> UI : 202 job_id (SSE)
+EX -> EA : compute(user_id, roadmap_id)
+note right of EA : trừ lịch lộ trình khác\nvà khoảng bận Google
+EX -> DEC : decompose(milestones, ctx)
+DEC -> AI : execute(SCHEDULE_PROPOSAL, ctx)
+AI -> AI : quota.reserve()
+AI -> LLM : prompt
+LLM --> AI : Task 30–120', phụ thuộc, tài liệu
+loop tối đa 1 + 2 vòng
+  EX -> ENG : allocate(tasks, availability, resilience_rules)
+  ENG --> EX : blocks, feasibility
+  EX -> VG : validate(blocks, tasks, AI_PROPOSAL)
+  ref over VG : UC-PLAN-09
+end
+alt FAIL / timeout 55 s
+  AI -> AI : quota.release()
+  EX -> SSE : publish(failed)
+else PASS
+  AI -> AI : quota.commit()
+  EX -> PR : discard_current_draft(roadmap_id)
+  EX -> P ** : create(DRAFT, INITIAL_SCHEDULE, data, warnings)
+  EX -> PR : add(proposal)
+  EX -> EX : uow.commit()
+  EX -> SSE : publish(completed)
+end
+SSE -->> UI : sự kiện
+UI -> R : get_current_schedule_proposal(roadmap_id)
+R --> UI : ProposalDTO + FEASIBLE | PARTIAL | INFEASIBLE
+UI --> A : nhãn "Bản đề xuất"
+@enduml

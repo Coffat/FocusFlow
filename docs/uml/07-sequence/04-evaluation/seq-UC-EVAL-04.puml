@@ -1,0 +1,47 @@
+@startuml seq-UC-EVAL-04
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-EVAL-04 — Thực hiện đánh giá cuối tuần
+actor "Người học" as A
+boundary "UI Đánh giá tuần" as UI
+boundary "evaluation routers" as R
+control ":GenerateWeeklyReviewUseCase" as UC
+participant ":WeeklyExecutionMetricsQueryPort" as EQ <<Port>>
+participant ":ReviewInsights" as RI <<DomainService>>
+participant ":AIExecutionManager" as AI
+participant "Nhà cung cấp LLM" as LLM <<system>>
+participant ":QuantitativeFaithfulnessValidator" as QF
+participant ":EvaluationIntelligence\nRepositoryPort" as IR <<Port>>
+entity ":AIReview" as RV
+participant ":OutboxRepositoryPort" as OB <<Port>>
+A -> UI : mở Đánh giá tuần
+UI -> R : get_latest_weekly_review() / prepare
+R -> UC : prepare(user_id, roadmap_id, week)
+UC -> EQ : weekly_metrics(user_id, week, tz)
+UC -> RI : trend(±10%), bottleneck(), grade_followups(prev.action_items)
+UC --> UI : số liệu + 2–3 câu hỏi phản tư
+A -> UI : trả lời phản tư, chọn ≤ 2 cam kết
+UI -> R : generate_weekly_review(dto)
+R -> UC : execute(user_id, dto)
+UC -> AI : execute(AI_REVIEW_WEEKLY, metrics, reflection)
+AI -> AI : quota.reserve()
+AI -> LLM : diễn đạt nhận xét
+alt lỗi / timeout
+  AI -> AI : quota.release()
+  UC -> RI : deterministic_feedback()
+else
+  LLM --> AI : nhận xét
+  UC -> QF : validate(text, metrics)
+  alt mâu thuẫn số liệu
+    UC -> RI : deterministic_feedback()
+  end
+  AI -> AI : quota.commit()
+end
+UC -> RV ** : create(WEEKLY, summary, reflection, feedback, action_items)
+UC -> IR : add(review)
+UC -> OB : add(WeeklyReviewCompleted)
+UC -> UC : uow.commit()
+UC --> UI : AIReviewDTO
+note over UC : Không thay đổi lịch (BUSR-12)
+@enduml

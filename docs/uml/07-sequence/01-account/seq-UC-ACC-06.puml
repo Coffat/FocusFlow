@@ -1,0 +1,39 @@
+@startuml seq-UC-ACC-06
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-ACC-06 — Cấu hình thời gian rảnh
+actor "Người học" as A
+boundary "UI Thời gian rảnh" as UI
+boundary "account routers" as R
+control ":UpdateAvailabilityUseCase" as UC
+participant ":HybridAvailabilityRuleEngine" as HE <<DomainService>>
+entity ":Availability" as AV
+participant ":AvailabilityRepositoryPort" as AR <<Port>>
+participant ":OutboxRepositoryPort" as OB <<Port>>
+control ":HandleAvailabilityUpdatedEventUseCase\n(planning)" as CON
+control ":ReoptimizeScheduleProposalUseCase" as RO
+A -> UI : chọn Mode A/B, nhập giờ / khung giờ
+UI -> R : update_availability(dto)
+R -> UC : execute(user_id, dto)
+UC -> HE : validate(mode, slots, daily_quotas)
+alt vi phạm (0,5–14 h, khung < 30', chồng lấn)
+  HE --> UC : AvailabilityValidationError
+  UC --> R : 422
+else hợp lệ
+  UC -> AR : get_by_user(user_id)
+  UC -> AV : replaceConfiguration(mode, slots)
+  UC -> AR : save(availability)
+  UC -> OB : add(AvailabilityUpdated)
+  UC -> UC : uow.commit()
+  UC --> R : AvailabilityDTO
+  R --> UI : 200
+end
+== Bất đồng bộ (outbox relay → Taskiq) ==
+OB ->> CON : handle(event)
+CON -> CON : processed_events (idempotent)
+loop mỗi lộ trình ACTIVE có lịch
+  CON -> RO : execute(roadmap_id, SCHEDULE_ONLY_REOPTIMIZE)
+  note right of RO : Không gọi LLM, giữ Roadmap;\ntạo ScheduleProposal(DRAFT)
+end
+@enduml

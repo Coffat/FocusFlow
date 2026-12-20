@@ -1,0 +1,46 @@
+@startuml seq-UC-ADAPT-03
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-ADAPT-03 — Phục hồi công việc quá hạn bằng AI
+actor "Người học" as A
+boundary "UI Cần chú ý" as UI
+boundary "planning routers" as R
+control ":InitiateOverdueRecoveryUseCase" as IN
+participant ":RoadmapRepositoryPort" as RR <<Port>>
+entity ":Roadmap" as RM
+participant ":RoadmapTaskQueryPort\n(execution)" as TQ <<Port>>
+control "execute_ai_roadmap_generation\n(Taskiq, OVERDUE_RECOVERY)" as EX
+participant ":AIExecutionManager" as AI
+participant "Nhà cung cấp LLM" as LLM <<system>>
+participant ":SpatioTemporalRuleEngine" as ENG <<DomainService>>
+participant ":ProposalValidation\nGateOrchestrator" as VG
+participant ":ScheduleProposalRepositoryPort" as PR <<Port>>
+A -> UI : "Dời lịch hợp lý bằng AI" (+ nguyên nhân)
+UI -> R : initiate_overdue_recovery_job(roadmap_id, reason)
+R -> IN : execute(user_id, roadmap_id, reason)
+IN -> RR : get(user_id, roadmap_id)
+IN -> RM : weekly_reschedule_remaining()
+alt = 0
+  IN --> UI : 409 bật chế độ chống trì hoãn
+else
+  IN -> TQ : overdue_and_downstream(roadmap_id, 7–14 ngày)
+  IN ->> EX : enqueue(job_id)
+  IN --> UI : 202 job_id (SSE)
+  EX -> AI : execute(OVERDUE_RECOVERY, ctx)
+  AI -> AI : quota.reserve()
+  AI -> LLM : chiến lược phục hồi
+  loop ≤ 1 + 2 vòng
+    EX -> ENG : reallocate(recovery_window, min disruption 48 h)
+    EX -> VG : validate(...)
+  end
+  alt FAIL / timeout
+    AI -> AI : quota.release()
+  else
+    AI -> AI : quota.commit()
+    EX -> PR : add(DRAFT, AI_RECOVERY, diff, budget_left)
+  end
+  EX -->> UI : SSE
+end
+ref over A, UI : UC-PLAN-05 (Apply trừ 1 lượt, tăng reschedule_count)
+@enduml

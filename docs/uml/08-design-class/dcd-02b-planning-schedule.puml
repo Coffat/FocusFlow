@@ -1,0 +1,86 @@
+@startuml dcd-02b-planning-schedule
+!include ../_style/focusflow.iuml
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam nodesep 40
+skinparam ranksep 70
+show methods
+hide empty members
+title Design — planning · Đề xuất & áp dụng lịch (UC-PLAN-04..07, 09) — Chain of Responsibility
+package "application.use_cases" as UCS {
+  class ExecuteScheduleProposalGenerationUseCase <<UseCase>> {
+    +execute(job_id) : None
+  }
+  class ApplyScheduleProposalUseCase <<UseCase>> {
+    +execute(user_id, proposal_id, flags) : AppliedScheduleDTO
+  }
+  class SaveManualRoadmapPlanUseCase <<UseCase>> {
+    +execute(user_id, roadmap_id, plan) : RoadmapDetailDTO
+  }
+}
+package "application.services" as SVC {
+  class EffectiveAvailabilityService {
+    +compute(user_id, roadmap_id) : Capacity
+  }
+  class MilestoneScopedDecomposer {
+    +decompose(milestones, ctx) : list
+  }
+  class ProposalValidationGateOrchestrator {
+    +validate(blocks, tasks, mode) : ValidationResult
+  }
+  class "tier1_schema" as T1
+  class "tier2_deterministic" as T2
+  class "tier3_judge\n(fail-open, ≤ 5 s)" as T3
+}
+package "application.ports" as PORTS {
+  interface ScheduleProposalRepositoryPort <<Port>> {
+    +get_for_update(user_id, id) : ScheduleProposal
+    +add(proposal) : None
+    +discard_current_draft(roadmap_id) : None
+  }
+  interface OfficialScheduleRepositoryPort <<Port>> {
+    +upsert(roadmap_id, ...) : OfficialSchedule
+  }
+  interface PlanningExecutionBridgePort <<Port>> {
+    +sync_tasks(tasks) : None
+    +increment_reschedule_count(ids) : None
+  }
+}
+package "domain" as DOM {
+  class ScheduleProposal <<AggregateRoot>> {
+    -status : ScheduleProposalStatus
+    -proposal_type : ScheduleProposalType
+    +mark_applied(now) : None
+    +mark_discarded(now) : None
+  }
+  class OfficialSchedule <<AggregateRoot>> {
+    +apply_metrics(...) : None
+  }
+  class ScheduleBlock {
+    -block_date
+    -scheduled_duration_minutes
+    -is_protected
+  }
+  class SpatioTemporalRuleEngine <<DomainService>> {
+    +allocate(tasks, capacity, rules) : Allocation
+    +check_capacity_and_overlap(...) : list
+  }
+}
+ExecuteScheduleProposalGenerationUseCase --> EffectiveAvailabilityService
+ExecuteScheduleProposalGenerationUseCase --> MilestoneScopedDecomposer
+ExecuteScheduleProposalGenerationUseCase --> ProposalValidationGateOrchestrator
+ExecuteScheduleProposalGenerationUseCase --> ScheduleProposalRepositoryPort
+ApplyScheduleProposalUseCase --> ProposalValidationGateOrchestrator
+ApplyScheduleProposalUseCase --> ScheduleProposalRepositoryPort
+ApplyScheduleProposalUseCase --> OfficialScheduleRepositoryPort
+ApplyScheduleProposalUseCase --> PlanningExecutionBridgePort
+SaveManualRoadmapPlanUseCase --> ProposalValidationGateOrchestrator
+SaveManualRoadmapPlanUseCase --> OfficialScheduleRepositoryPort
+ProposalValidationGateOrchestrator --> T1
+T1 -right-> T2 : PASS
+T2 -right-> T3 : PASS
+T2 ..> SpatioTemporalRuleEngine
+ScheduleProposalRepositoryPort ..> ScheduleProposal
+OfficialScheduleRepositoryPort ..> OfficialSchedule
+OfficialSchedule *-- "0..*" ScheduleBlock
+@enduml

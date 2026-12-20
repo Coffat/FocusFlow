@@ -1,0 +1,48 @@
+@startuml seq-UC-EXEC-10
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-EXEC-10 — Xuất lịch học sang ứng dụng lịch
+actor "Người học" as A
+boundary "UI Đồng bộ lịch" as UI
+boundary "calendar_router" as R
+control ":ExportUserCalendarIcsUseCase" as EX
+control ":RotateWebcalTokenUseCase" as RT
+control ":GetWebcalIcsFeedUseCase" as FD
+participant ":WebcalTokenRepositoryPort" as WR <<Port>>
+participant ":ScheduleBlockSyncPort\n(planning public_api)" as SB <<Port>>
+participant ":IcsBuilder" as IB <<DomainService>>
+participant "Ứng dụng lịch" as CAL <<system>>
+alt tải .ics
+  A -> UI : "Tải tệp .ics"
+  UI -> R : export_ics()
+  R -> EX : execute(user_id)
+  EX -> SB : official_blocks(user_id)
+  EX -> IB : build(blocks) (RFC 5545)
+  EX --> UI : text/calendar
+else tạo / đặt lại liên kết WebCal
+  A -> UI : "Tạo liên kết" | "Đặt lại token" + xác nhận
+  UI -> R : rotate_webcal_token()
+  R -> RT : execute(user_id)
+  RT -> WR : deactivate_current(user_id)
+  RT -> RT : token = secrets.token_hex(32)
+  RT -> WR : add(sha256(token))
+  RT -> RT : uow.commit()
+  RT --> UI : URL đầy đủ (hiển thị một lần)
+  A -> CAL : thêm URL
+end
+loop định kỳ
+  CAL -> R : GET /webcal/{token}.ics
+  R -> FD : execute(token)
+  FD -> WR : find_active_by_hash(sha256(token))
+  alt không có / đã thu hồi
+    FD --> R : NotFound
+    R --> CAL : 404
+  else
+    FD -> SB : official_blocks(user_id)
+    FD -> IB : build(blocks)
+    FD -> WR : touch(last_used_at)
+    R --> CAL : 200 text/calendar
+  end
+end
+@enduml

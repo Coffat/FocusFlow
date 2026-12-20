@@ -1,0 +1,54 @@
+@startuml seq-UC-ACC-01
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-ACC-01 — Đăng ký tài khoản
+actor "Khách" as A
+boundary "UI Đăng ký" as UI
+boundary "auth_router" as R
+control ":RequestRegisterOtpUseCase" as RQ
+control ":VerifyRegisterOtpUseCase" as VF
+participant ":UserRepositoryPort" as UR <<Port>>
+participant ":OtpRepositoryPort" as OTP <<Port>>
+participant ":EmailServicePort" as EM <<Port>>
+participant ":PasswordHasher" as PH
+entity ":User" as U
+participant ":TokenProviderPort" as TP <<Port>>
+participant "Dịch vụ email" as MAIL <<system>>
+A -> UI : nhập họ tên, email, mật khẩu, múi giờ
+UI -> R : request_register_otp(dto)
+R -> RQ : execute(dto)
+RQ -> RQ : validatePasswordStrength(password)
+RQ -> UR : find_by_email(email)
+UR --> RQ : None
+alt email đã tồn tại
+  RQ --> R : EmailAlreadyExistsError
+  R --> UI : 409
+else chưa tồn tại
+  RQ -> OTP : get_cooldown_remaining(purpose, email)
+  RQ -> OTP : generate_otp()
+  RQ -> OTP : save_otp(purpose, email, otp, payload)
+  RQ -> EM : send_otp_email(email, otp, purpose)
+  EM ->> MAIL : gửi mã (Taskiq)
+  RQ --> R : ok
+  R --> UI : 202
+end
+A -> UI : nhập mã xác minh
+UI -> R : verify_register_otp(email, otp)
+R -> VF : execute(email, otp)
+VF -> OTP : verify_otp(purpose, email, otp)
+alt mã sai hoặc hết hạn
+  VF --> R : InvalidOtpError
+  R --> UI : 400
+else hợp lệ
+  VF -> PH : hash(password)
+  VF -> U ** : create(email, hash, LEARNER, FREE)
+  VF -> UR : add(user)
+  VF -> UR : add_quota(user_id, 30)
+  VF -> VF : uow.commit()
+  VF -> TP : create_token_pair(user)
+  VF --> R : TokenPairDTO
+  R --> UI : 201 + Set-Cookie HttpOnly
+  UI --> A : vào màn hình tạo mục tiêu
+end
+@enduml

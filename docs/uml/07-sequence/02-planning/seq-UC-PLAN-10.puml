@@ -1,0 +1,54 @@
+@startuml seq-UC-PLAN-10
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-PLAN-10 — Quản lý công việc học tập
+actor "Người học" as A
+boundary "UI Danh sách Task" as UI
+boundary "execution routers" as R
+control ":CreateManualTaskUseCase /\n:UpdateTaskUseCase" as CU
+control ":AddTaskDependencyUseCase" as AD
+control ":DeleteTaskDependencyUseCase" as DD
+control ":DeleteTaskUseCase" as DT
+participant ":TaskRepositoryPort" as TR <<Port>>
+entity ":Task" as T
+participant ":DagCycleValidator" as DAG <<DomainService>>
+participant ":ExecutionScheduleSyncPort" as SY <<Port>>
+participant ":ProposalValidation\nGateOrchestrator (planning)" as VG
+alt thêm / sửa Task
+  A -> UI : tên, mô tả, 15–240', ngày, khái niệm
+  UI -> R : create_task | update_task
+  R -> CU : execute(user_id, dto)
+  CU -> TR : get(user_id, task_id)
+  CU -> T : update_details(...) / create
+  CU -> VG : validate(changed tasks, MANUAL)
+  alt FAIL
+    CU --> UI : 422 Task gây lỗi
+  else PASS
+    CU -> TR : save(task)
+    CU -> SY : record_change_if_date_changed(task)
+    CU -> CU : uow.commit()
+    CU --> UI : TaskDTO
+  end
+else thêm tiên quyết A → B
+  UI -> R : add_task_dependency(pred, succ)
+  R -> AD : execute(user_id, pred, succ)
+  AD -> TR : list_dependencies(roadmap_id)
+  AD -> DAG : validate_no_cycle(edges + new)
+  alt chu trình hoặc B xếp trước A
+    AD --> UI : 422 ERR_CYCLIC_DEPENDENCY / ERR_DAG_VIOLATION
+  else
+    AD -> TR : add_dependency(dep)
+    AD --> UI : 201
+  end
+else xóa tiên quyết
+  UI -> R : delete_task_dependency(id)
+  R -> DD : execute(user_id, id)
+  DD -> TR : remove_dependency(id)
+else hủy Task
+  UI -> R : delete_task(id)
+  R -> DT : execute(user_id, id)
+  DT -> T : cancel(now)
+  DT -> TR : save(task)
+end
+@enduml

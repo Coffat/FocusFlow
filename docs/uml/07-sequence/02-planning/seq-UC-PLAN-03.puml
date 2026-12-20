@@ -1,0 +1,54 @@
+@startuml seq-UC-PLAN-03
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-PLAN-03 — Sinh cột mốc lộ trình bằng AI
+actor "Người học" as A
+boundary "UI Duyệt cột mốc" as UI
+boundary "planning routers" as R
+control ":InitiateMilestoneGenerationUseCase" as IN
+control ":ExecuteMilestoneGenerationUseCase\n(Taskiq)" as EX
+participant ":RoadmapContextBuilder" as CB
+participant ":AIExecutionManager" as AI
+participant "Nhà cung cấp LLM" as LLM <<system>>
+participant ":SseJobPort" as SSE <<Port>>
+control ":UpdateMilestonesUseCase" as UM
+control ":ApproveMilestonesUseCase" as AP
+entity ":Milestone" as MS
+participant ":MilestoneRepositoryPort" as MR <<Port>>
+A -> UI : "Sinh cột mốc"
+UI -> R : initiate_milestone_generation_job(roadmap_id)
+R -> IN : execute(user_id, roadmap_id)
+IN ->> EX : enqueue(job_id)
+IN --> UI : 202 job_id
+UI -> R : stream_ai_generation_job(job_id) (SSE)
+EX -> CB : build(goal, clarification, learner_model, rag_chunks)
+note right of CB : RAG trong <untrusted_knowledge_context>
+EX -> AI : execute(ROADMAP_GENERATION, ctx)
+AI -> AI : quota.reserve()
+loop tối đa 1 + 2 vòng sửa
+  AI -> LLM : prompt
+  LLM --> AI : milestones (JSON)
+  AI -> EX : validate_milestone_sequence()
+end
+alt vẫn vi phạm / timeout 55 s
+  AI -> AI : quota.release()
+  EX -> SSE : publish(failed)
+else hợp lệ
+  AI -> AI : quota.commit()
+  EX -> MR : replace_draft(milestones PENDING)
+  EX -> SSE : publish(completed)
+end
+SSE -->> UI : sự kiện
+A -> UI : thêm / sửa / sắp xếp
+UI -> R : update_milestones(list)
+R -> UM : execute(roadmap_id, list)
+UM -> MR : save_all(list)
+A -> UI : "Duyệt cột mốc"
+UI -> R : approve_milestones(roadmap_id)
+R -> AP : execute(user_id, roadmap_id)
+AP -> MS : approve(now)
+AP -> MR : save_all()
+AP -> AP : uow.commit()
+AP --> UI : APPROVED
+@enduml

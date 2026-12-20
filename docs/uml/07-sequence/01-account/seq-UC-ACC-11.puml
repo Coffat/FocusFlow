@@ -1,0 +1,46 @@
+@startuml seq-UC-ACC-11
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-ACC-11 — Xử lý kết quả thanh toán (webhook)
+participant "Cổng thanh toán" as PG <<system>>
+boundary "webhook_router" as R
+participant ":PaymentGatewayPort" as GW <<Port>>
+control ":SettlePaymentTransactionUseCase" as UC
+participant ":PaymentTransactionRepositoryPort" as PT <<Port>>
+entity ":PaymentTransaction" as TX
+participant ":PaymentPolicy" as POL <<DomainService>>
+participant ":UserRepositoryPort" as UR <<Port>>
+participant ":AIQuotaPort" as Q <<Port>>
+participant ":OutboxRepositoryPort" as OB <<Port>>
+PG -> R : POST webhook (payload, signature)
+R -> GW : verify_webhook_signature(payload, sig)
+alt chữ ký sai (HMAC-SHA256)
+  R -> R : audit
+  R --> PG : 400
+else hợp lệ
+  R -> UC : execute(transaction_ref, result)
+  UC -> PT : get_for_update(transaction_ref)
+  alt không tìm thấy
+    UC --> R : NotFound
+    R --> PG : 404
+  else đã ở trạng thái cuối
+    UC --> R : no-op (lũy đẳng)
+  else PENDING
+    alt thành công
+      UC -> TX : markPaid(paid_at, provider_txn_id)
+      UC -> POL : compute_premium_expiry(plan_snapshot, now)
+      UC -> UR : upgrade_to_premium(user_id, expires_at)
+      UC -> Q : set_monthly_limit(user_id, 300)
+      UC -> OB : add(UserUpgradedToPremium)
+    else thất bại / hủy
+      UC -> TX : markFailed() | markCancelled()
+      UC -> OB : add(PaymentFailed)
+    end
+    UC -> PT : save(tx)
+    UC -> UC : uow.commit()
+  end
+  R --> PG : 200 OK
+end
+note over OB : Consumer tạo Notification + email (Taskiq)
+@enduml

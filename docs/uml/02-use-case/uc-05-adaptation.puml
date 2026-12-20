@@ -1,0 +1,40 @@
+@startuml uc-05-adaptation
+!include ../_style/focusflow.iuml
+left to right direction
+skinparam linetype ortho
+skinparam nodesep 25
+skinparam ranksep 70
+title P5 — Thích ứng lịch trình (UC-ADAPT-01 … 06)
+
+actor "Người học" as L
+rectangle "Hệ thống FocusFlow — planning / evaluation / execution" {
+  usecase "UC-ADAPT-06 ⏱\nTổng hợp hồ sơ thói quen" as D06
+  usecase "UC-ADAPT-01\nTạm dừng lộ trình" as D01
+  usecase "UC-ADAPT-02\nTiếp tục lộ trình" as D02
+  usecase "UC-ADAPT-03\nPhục hồi công việc quá hạn bằng AI" as D03
+  usecase "UC-ADAPT-04\nKhôi phục lộ trình gián đoạn" as D04
+  usecase "UC-ADAPT-05 ⏱\nCảnh báo công việc quá hạn" as D05
+  usecase "UC-PLAN-09\nKiểm định lịch học" as P09 <<subfunction>>
+}
+actor "Nhà cung cấp LLM" as LLM <<system>>
+actor "Dịch vụ email" as MAIL <<system>>
+L -- D06
+L -- D01
+L -- D02
+L -- D03
+L -- D04
+L -- D05
+D01 ..> P09 : <<include>>
+D02 ..> P09 : <<include>>
+D03 ..> P09 : <<include>>
+D04 ..> P09 : <<include>>
+D03 -- LLM
+D04 -- LLM
+D05 -- MAIL
+P09 -[hidden]- LLM
+legend bottom
+  Quá hạn KHÔNG tự dời: chỉ gắn cờ + email (BUSR-06).
+  Domino Shift không tăng reschedule_count (BUSR-07).
+endlegend
+P09 -[hidden]- MAIL
+@enduml

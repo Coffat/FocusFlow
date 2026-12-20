@@ -1,0 +1,84 @@
+@startuml dcd-01a-account-auth
+!include ../_style/focusflow.iuml
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam nodesep 40
+skinparam ranksep 70
+show methods
+hide empty members
+title Design — account · Xác thực (UC-ACC-01..04, UC-ADM-01)
+package "application.use_cases" as UCS {
+  class RequestRegisterOtpUseCase <<UseCase>> {
+    +execute(dto) : None
+  }
+  class VerifyRegisterOtpUseCase <<UseCase>> {
+    +execute(email, otp) : TokenPairDTO
+  }
+  class LoginUseCase <<UseCase>> {
+    +execute(email, password) : TokenPairDTO
+  }
+  class RefreshTokenUseCase <<UseCase>> {
+    +execute(refresh_token) : TokenPairDTO
+  }
+  class ChangePasswordUseCase <<UseCase>> {
+    +execute(user_id, current, new) : None
+  }
+}
+package "application.ports" as PORTS {
+  interface OtpRepositoryPort <<Port>> {
+    +generate_otp() : str
+    +save_otp(purpose, email, otp, payload) : None
+    +verify_otp(purpose, email, otp) : dict
+  }
+  interface UserRepositoryPort <<Port>> {
+    +find_by_email(email) : User
+    +add(user) : None
+    +update_password(user_id, hash) : None
+    +set_locked(user_id, locked) : None
+  }
+  interface TokenProviderPort <<Port>> {
+    +create_token_pair(user, ttl) : TokenPair
+  }
+  interface RefreshTokenRepositoryPort <<Port>> {
+    +save(family_id, hash) : None
+    +rotate(old, new) : None
+    +revoke_family(family_id) : None
+    +revoke_all(user_id) : None
+  }
+  interface EmailServicePort <<Port>> {
+    +send_otp_email(email, otp, purpose) : None
+  }
+}
+package "domain" as DOM {
+  class User <<AggregateRoot>> {
+    -email : Email
+    -role : UserRole
+    -tier : SubscriptionTier
+    -is_locked : bool
+    +is_account_locked() : bool
+    +is_admin() : bool
+    +requires_consent() : bool
+  }
+  class PasswordHasher <<DomainService>> {
+    +hash(password) : str
+    +verify(password, hash) : bool
+  }
+  class SessionPolicy <<DomainService>> {
+    +session_ttl(role) : timedelta
+  }
+}
+RequestRegisterOtpUseCase --> OtpRepositoryPort
+RequestRegisterOtpUseCase --> EmailServicePort
+VerifyRegisterOtpUseCase --> OtpRepositoryPort
+VerifyRegisterOtpUseCase --> UserRepositoryPort
+VerifyRegisterOtpUseCase --> TokenProviderPort
+LoginUseCase --> UserRepositoryPort
+LoginUseCase --> TokenProviderPort
+LoginUseCase --> RefreshTokenRepositoryPort
+RefreshTokenUseCase --> RefreshTokenRepositoryPort
+ChangePasswordUseCase --> UserRepositoryPort
+ChangePasswordUseCase --> RefreshTokenRepositoryPort
+PORTS -[hidden]down- DOM
+UCS ..> DOM : dùng PasswordHasher,\nSessionPolicy, User
+UserRepositoryPort ..> User
+@enduml
