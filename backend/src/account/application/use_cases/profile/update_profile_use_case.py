@@ -91,6 +91,17 @@ class UpdateProfileUseCase:
                 else str(target_user.created_at)
             ),
             srl_profile=srl_profile,
+            requires_consent=(
+                not bool(getattr(target_user, "age_verified_16_plus", False))
+                or not getattr(target_user, "privacy_policy_version", None)
+            ),
+            learner_memory_enabled=bool(getattr(target_user, "learner_memory_enabled", True)),
+            analytics_consent_enabled=bool(
+                getattr(target_user, "analytics_consent_enabled", False)
+            ),
+            processing_restricted=bool(getattr(target_user, "processing_restricted", False)),
+            age_verified_16_plus=bool(getattr(target_user, "age_verified_16_plus", False)),
+            privacy_policy_version=getattr(target_user, "privacy_policy_version", None),
         )
 
     async def get_profile(self, user_id: UUID) -> ProfileResponseDTO:
@@ -112,6 +123,15 @@ class UpdateProfileUseCase:
                 else str(user.created_at)
             ),
             srl_profile=srl_profile,
+            requires_consent=(
+                not bool(getattr(user, "age_verified_16_plus", False))
+                or not getattr(user, "privacy_policy_version", None)
+            ),
+            learner_memory_enabled=bool(getattr(user, "learner_memory_enabled", True)),
+            analytics_consent_enabled=bool(getattr(user, "analytics_consent_enabled", False)),
+            processing_restricted=bool(getattr(user, "processing_restricted", False)),
+            age_verified_16_plus=bool(getattr(user, "age_verified_16_plus", False)),
+            privacy_policy_version=getattr(user, "privacy_policy_version", None),
         )
 
 
@@ -148,4 +168,13 @@ class GetProfileUseCase:
                 else str(user.created_at)
             ),
             srl_profile=srl_profile,
+            requires_consent=(
+                not bool(getattr(user, "age_verified_16_plus", False))
+                or not getattr(user, "privacy_policy_version", None)
+            ),
+            learner_memory_enabled=bool(getattr(user, "learner_memory_enabled", True)),
+            analytics_consent_enabled=bool(getattr(user, "analytics_consent_enabled", False)),
+            processing_restricted=bool(getattr(user, "processing_restricted", False)),
+            age_verified_16_plus=bool(getattr(user, "age_verified_16_plus", False)),
+            privacy_policy_version=getattr(user, "privacy_policy_version", None),
         )

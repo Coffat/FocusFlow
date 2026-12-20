@@ -96,7 +96,9 @@ describe('SignUpComponent', () => {
     expect(component.signUpForm.get('email')?.value).toBe('');
     expect(component.signUpForm.get('password')?.value).toBe('');
     expect(component.signUpForm.get('confirmPassword')?.value).toBe('');
-    expect(component.signUpForm.get('termsAccepted')?.value).toBe(true);
+    expect(component.signUpForm.get('termsPrivacyAccepted')?.value).toBe(false);
+    expect(component.signUpForm.get('ageConfirmed16Plus')?.value).toBe(false);
+    expect(component.signUpForm.get('analyticsConsent')?.value).toBe(false);
     expect(component.isPasswordVisible()).toBe(false);
     expect(component.isConfirmPasswordVisible()).toBe(false);
     expect(component.isLoading()).toBe(false);
@@ -152,11 +154,21 @@ describe('SignUpComponent', () => {
       expect(component.isPasswordMismatch).toBe(false);
     });
 
-    it('should require termsAccepted to be true', () => {
-      const termsCtrl = component.signUpForm.get('termsAccepted');
-      termsCtrl?.setValue(false);
+    it('should require termsPrivacyAccepted and ageConfirmed16Plus to be true, analyticsConsent optional', () => {
+      const termsCtrl = component.signUpForm.get('termsPrivacyAccepted');
+      const ageCtrl = component.signUpForm.get('ageConfirmed16Plus');
+      const analyticsCtrl = component.signUpForm.get('analyticsConsent');
+
       expect(termsCtrl?.valid).toBe(false);
       expect(termsCtrl?.errors?.['required']).toBeTruthy();
+      expect(ageCtrl?.valid).toBe(false);
+      expect(ageCtrl?.errors?.['required']).toBeTruthy();
+      expect(analyticsCtrl?.valid).toBe(true);
+
+      termsCtrl?.setValue(true);
+      ageCtrl?.setValue(true);
+      expect(termsCtrl?.valid).toBe(true);
+      expect(ageCtrl?.valid).toBe(true);
     });
   });
 
@@ -185,7 +197,9 @@ describe('SignUpComponent', () => {
         email: 'elena@institute.ac.uk',
         password: 'P@ssword123!',
         confirmPassword: 'P@ssword456!',
-        termsAccepted: true
+        termsPrivacyAccepted: true,
+        ageConfirmed16Plus: true,
+        analyticsConsent: false
       });
 
       component.requestOtp();
@@ -203,7 +217,9 @@ describe('SignUpComponent', () => {
         email: 'elena@institute.ac.uk',
         password: 'P@ssword123!',
         confirmPassword: 'P@ssword123!',
-        termsAccepted: true
+        termsPrivacyAccepted: true,
+        ageConfirmed16Plus: true,
+        analyticsConsent: true
       });
 
       component.requestOtp();
@@ -211,7 +227,11 @@ describe('SignUpComponent', () => {
       expect(mockAuthService.requestRegisterOtp).toHaveBeenCalledWith({
         fullName: 'Elena Rostova',
         email: 'elena@institute.ac.uk',
-        password: 'P@ssword123!'
+        password: 'P@ssword123!',
+        termsPrivacyAccepted: true,
+        ageConfirmed16Plus: true,
+        analyticsConsent: true,
+        policyVersion: '2026-12-v1'
       });
       expect(infoSpy).toHaveBeenCalledWith(
         'Đã gửi mã xác thực OTP',
@@ -237,7 +257,9 @@ describe('SignUpComponent', () => {
         email: 'elena@institute.ac.uk',
         password: 'P@ssword123!',
         confirmPassword: 'P@ssword123!',
-        termsAccepted: true
+        termsPrivacyAccepted: true,
+        ageConfirmed16Plus: true,
+        analyticsConsent: false
       });
 
       component.requestOtp();

@@ -28,7 +28,6 @@ from src.planning.presentation.deps import (
     get_execute_schedule_proposal_generation_use_case,
     get_goal_repository,
     get_grounded_resource_discovery,
-    get_handle_account_deleted_event_use_case,
     get_handle_availability_updated_event_use_case,
     get_handle_milestone_proof_graded_event_use_case,
     get_handle_user_downgraded_to_free_event_use_case,
@@ -693,11 +692,66 @@ async def poll_planning_outbox_events(batch_size: int = 50) -> int:
             limit=batch_size,
         )
         if deleted_events:
-            deleted_uc = get_handle_account_deleted_event_use_case(
+            from sqlalchemy import delete as sa_delete
+            from sqlalchemy import select as sa_select
+            from sqlalchemy import update as sa_update
+
+            from src.planning.infrastructure.orm.knowledge_orm import KnowledgeSourceORM
+            from src.planning.infrastructure.orm.planning_orm import GoalORM, ScheduleProposalORM
+            from src.shared_kernel.infrastructure.workflow.retention import (
+                scrub_clarification_mapping,
+                scrub_workflow_data_for_user,
+            )
+
+            async def _purge_knowledge_sources(uid: UUID) -> int:
+                result = await session.execute(
+                    sa_delete(KnowledgeSourceORM).where(KnowledgeSourceORM.user_id == uid)
+                )
+                return int(getattr(result, "rowcount", 0) or 0)
+
+            async def _scrub_proposals_and_goals(uid: UUID) -> int:
+                await session.execute(
+                    sa_update(GoalORM)
+                    .where(GoalORM.user_id == uid)
+                    .values(raw_description="", clarification_context=None)
+                )
+                proposals = list(
+                    (
+                        await session.execute(
+                            sa_select(ScheduleProposalORM).where(ScheduleProposalORM.user_id == uid)
+                        )
+                    )
+                    .scalars()
+                    .all()
+                )
+                scrubbed = 0
+                for prop in proposals:
+                    changed = False
+                    if isinstance(prop.proposal_data, dict):
+                        cleaned, c1 = scrub_clarification_mapping(prop.proposal_data)
+                        if c1:
+                            prop.proposal_data = cleaned
+                            changed = True
+                    if isinstance(prop.original_proposal_data, dict):
+                        cleaned_orig, c2 = scrub_clarification_mapping(prop.original_proposal_data)
+                        if c2:
+                            prop.original_proposal_data = cleaned_orig
+                            changed = True
+                    if changed:
+                        scrubbed += 1
+                return scrubbed
+
+            async def _scrub_workflows(uid: UUID) -> int:
+                return await scrub_workflow_data_for_user(session, uid)
+
+            deleted_uc = HandleAccountDeletedEventUseCase(
                 goal_repo=get_goal_repository(session),
                 roadmap_repo=get_roadmap_repository(session),
                 outbox_repo=outbox_repo,
                 uow=get_planning_uow(session),
+                purge_knowledge_sources=_purge_knowledge_sources,
+                scrub_proposals_and_goals=_scrub_proposals_and_goals,
+                scrub_workflows=_scrub_workflows,
             )
             for ev in deleted_events:
                 raw_uid = (ev.payload or {}).get("user_id")
@@ -789,3 +843,82 @@ register_outbox_handler(
     "planning.user_downgraded_dispatch",
     _handle_user_downgraded_outbox_event,
 )
+
+
+@broker.task(schedule=[{"cron": "35 2 * * *"}])
+async def sweep_expired_planning_clarifications(
+    *,
+    session_factory: Any = None,
+    now: datetime | None = None,
+    batch_size: int = 200,
+) -> dict[str, int]:
+    """Daily PDPL sweeper: scrub raw clarification text older than retention TTL."""
+    from datetime import timedelta
+
+    from sqlalchemy import select
+
+    from src.planning.infrastructure.orm.planning_orm import GoalORM, ScheduleProposalORM
+    from src.shared_kernel.config import get_settings
+    from src.shared_kernel.infrastructure.workflow.retention import scrub_clarification_mapping
+
+    settings = get_settings()
+    effective_now = now or datetime.now(UTC)
+    if effective_now.tzinfo is None:
+        effective_now = effective_now.replace(tzinfo=UTC)
+    cutoff = effective_now - timedelta(days=settings.retention_clarification_days)
+
+    goals_scrubbed = 0
+    proposals_scrubbed = 0
+    session_maker = session_factory or async_session_factory
+    async with session_maker() as session:
+        async with session.begin():
+            goals = list(
+                (
+                    await session.execute(
+                        select(GoalORM)
+                        .where(
+                            GoalORM.created_at < cutoff,
+                            GoalORM.clarification_context.is_not(None),
+                        )
+                        .order_by(GoalORM.created_at.asc())
+                        .limit(max(1, min(batch_size, 1000)))
+                    )
+                )
+                .scalars()
+                .all()
+            )
+            for goal in goals:
+                goal.clarification_context = None
+                goals_scrubbed += 1
+
+            proposals = list(
+                (
+                    await session.execute(
+                        select(ScheduleProposalORM)
+                        .where(ScheduleProposalORM.created_at < cutoff)
+                        .order_by(ScheduleProposalORM.created_at.asc())
+                        .limit(max(1, min(batch_size, 1000)))
+                    )
+                )
+                .scalars()
+                .all()
+            )
+            for prop in proposals:
+                changed = False
+                if isinstance(prop.proposal_data, dict):
+                    cleaned, c1 = scrub_clarification_mapping(prop.proposal_data)
+                    if c1:
+                        prop.proposal_data = cleaned
+                        changed = True
+                if isinstance(prop.original_proposal_data, dict):
+                    cleaned_orig, c2 = scrub_clarification_mapping(prop.original_proposal_data)
+                    if c2:
+                        prop.original_proposal_data = cleaned_orig
+                        changed = True
+                if changed:
+                    proposals_scrubbed += 1
+
+    return {
+        "goals_clarifications_scrubbed": goals_scrubbed,
+        "proposals_clarifications_scrubbed": proposals_scrubbed,
+    }

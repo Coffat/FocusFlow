@@ -25,6 +25,11 @@ class SqlAlchemyUserQueryAdapter(UserQueryPort):
             tier=row.tier,
             is_locked=bool(row.is_locked),
             timezone=row.timezone or "Asia/Ho_Chi_Minh",
+            learner_memory_enabled=bool(getattr(row, "learner_memory_enabled", True)),
+            analytics_consent_enabled=bool(getattr(row, "analytics_consent_enabled", False)),
+            processing_restricted=bool(getattr(row, "processing_restricted", False)),
+            age_verified_16_plus=bool(getattr(row, "age_verified_16_plus", False)),
+            privacy_policy_version=getattr(row, "privacy_policy_version", None),
         )
 
     async def get_user_by_id(self, user_id: UUID) -> UserSnapshotDTO | None:

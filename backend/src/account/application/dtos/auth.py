@@ -4,6 +4,8 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
+from src.account.domain.models.user import CURRENT_PRIVACY_POLICY_VERSION
+
 
 # --- Domain / Application Transfer Objects ---
 @dataclass
@@ -14,6 +16,7 @@ class UserDTO:
     role: str
     tier: str
     created_at: str
+    requires_consent: bool = False
 
 
 @dataclass
@@ -45,6 +48,12 @@ class RequestRegisterOtpCommand:
     full_name: str
     email: str
     password: str
+    terms_privacy_accepted: bool = True
+    age_confirmed_16_plus: bool = True
+    analytics_consent: bool = False
+    policy_version: str = CURRENT_PRIVACY_POLICY_VERSION
+    ip_hash: str | None = None
+    user_agent: str | None = None
 
 
 @dataclass
@@ -56,6 +65,8 @@ class ResendRegisterOtpCommand:
 class VerifyRegisterOtpCommand:
     email: str
     otp_code: str
+    ip_hash: str | None = None
+    user_agent: str | None = None
 
 
 @dataclass
@@ -103,6 +114,7 @@ class UserProfileSchema(BaseModel):
     tier: str
     premium_expires_at: datetime | None = None
     created_at: str
+    requires_consent: bool = False
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -117,6 +129,30 @@ class RegisterRequestSchema(BaseModel):
     full_name: str = Field(..., min_length=2, max_length=100)
     email: EmailStr
     password: str = Field(..., min_length=8, max_length=100)
+    terms_privacy_accepted: bool = Field(
+        ..., description="Người dùng phải đồng ý Điều khoản sử dụng và Chính sách bảo mật."
+    )
+    age_confirmed_16_plus: bool = Field(
+        ..., description="Người dùng phải xác nhận từ đủ 16 tuổi trở lên."
+    )
+    analytics_consent: bool = False
+    policy_version: str = Field(default=CURRENT_PRIVACY_POLICY_VERSION, max_length=32)
+
+    @field_validator("terms_privacy_accepted")
+    @classmethod
+    def must_accept_terms_privacy(cls, v: bool) -> bool:
+        if v is not True:
+            raise ValueError("Bạn phải đồng ý Điều khoản sử dụng và Chính sách bảo mật.")
+        return v
+
+    @field_validator("age_confirmed_16_plus")
+    @classmethod
+    def must_confirm_age_16_plus(cls, v: bool) -> bool:
+        if v is not True:
+            raise ValueError(
+                "Bạn phải xác nhận từ đủ 16 tuổi trở lên để sử dụng FocusFlow theo PDPL."
+            )
+        return v
 
     @field_validator("password")
     @classmethod

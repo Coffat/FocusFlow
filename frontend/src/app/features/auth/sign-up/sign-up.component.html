@@ -50,11 +50,10 @@
       />
     </app-auth-form-field>
 
-    <!-- Work Email Input Group -->
+    <!-- Email Input Group -->
     <app-auth-form-field
-      label="Email học tập / làm việc"
+      label="Địa chỉ email"
       forId="email"
-      hint="Khuyến nghị email trường / tổ chức"
       prefixIcon="alternate_email"
       [errorMessage]="signUpForm.get('email')?.touched && signUpForm.get('email')?.errors ? (signUpForm.get('email')?.errors?.['required'] ? 'Email không được để trống' : 'Vui lòng nhập định dạng email hợp lệ') : ''"
     >
@@ -62,7 +61,7 @@
         id="email"
         type="email"
         formControlName="email"
-        placeholder="elena@institute.ac.uk"
+        placeholder="ban@gmail.com"
         autocomplete="email"
         class="w-full h-12 pl-11 pr-4 rounded-xl border border-outline-variant/80 bg-surface-container-lowest text-on-surface placeholder:text-secondary focus:border-on-surface focus:outline-none transition-colors font-sans text-base"
       />
@@ -118,16 +117,56 @@
       />
     </app-auth-form-field>
 
-    <!-- Terms Agreement Checkbox -->
-    <div class="flex items-start pt-1">
+    <!-- PDPL Consent & Age Confirmation Checkboxes (Unchecked by default) -->
+    <div class="space-y-3 pt-1">
       <label class="flex items-start gap-2.5 cursor-pointer select-none">
         <input
           type="checkbox"
-          formControlName="termsAccepted"
+          formControlName="termsPrivacyAccepted"
+          data-testid="signup-consent-terms"
           class="w-4 h-4 mt-0.5 rounded border-outline-variant text-on-surface focus:ring-0 focus:ring-offset-0 bg-surface-container-lowest transition-colors cursor-pointer shrink-0 accent-[#111111]"
         />
         <span class="font-sans text-[13px] sm:text-sm text-secondary hover:text-on-surface transition-colors leading-snug">
-          Tôi đồng ý với Điều khoản dịch vụ và Chính sách quyền riêng tư, đồng thuận phân tích tập trung có chủ đích.
+          Tôi đã đọc và đồng ý với
+          <a
+            routerLink="/terms"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="font-medium text-on-surface underline underline-offset-2 hover:text-primary"
+          >Điều khoản dịch vụ</a>
+          và
+          <a
+            routerLink="/privacy"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="font-medium text-on-surface underline underline-offset-2 hover:text-primary"
+          >Chính sách bảo vệ dữ liệu cá nhân</a>.
+          <span class="text-error" aria-hidden="true">*</span>
+        </span>
+      </label>
+
+      <label class="flex items-start gap-2.5 cursor-pointer select-none">
+        <input
+          type="checkbox"
+          formControlName="ageConfirmed16Plus"
+          data-testid="signup-consent-age"
+          class="w-4 h-4 mt-0.5 rounded border-outline-variant text-on-surface focus:ring-0 focus:ring-offset-0 bg-surface-container-lowest transition-colors cursor-pointer shrink-0 accent-[#111111]"
+        />
+        <span class="font-sans text-[13px] sm:text-sm text-secondary hover:text-on-surface transition-colors leading-snug">
+          Tôi xác nhận đủ 16 tuổi trở lên.
+          <span class="text-error" aria-hidden="true">*</span>
+        </span>
+      </label>
+
+      <label class="flex items-start gap-2.5 cursor-pointer select-none">
+        <input
+          type="checkbox"
+          formControlName="analyticsConsent"
+          data-testid="signup-consent-analytics"
+          class="w-4 h-4 mt-0.5 rounded border-outline-variant text-on-surface focus:ring-0 focus:ring-offset-0 bg-surface-container-lowest transition-colors cursor-pointer shrink-0 accent-[#111111]"
+        />
+        <span class="font-sans text-[13px] sm:text-sm text-secondary hover:text-on-surface transition-colors leading-snug">
+          Tôi đồng ý cho phép phân tích ẩn danh để cải thiện chất lượng sản phẩm (tùy chọn).
         </span>
       </label>
     </div>

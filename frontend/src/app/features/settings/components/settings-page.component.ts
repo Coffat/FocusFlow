@@ -1195,14 +1195,166 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                 </form>
               </section>
 
+              <!-- PDPL Privacy Preferences & Consent History -->
+              <section
+                data-testid="pdpl-privacy-section"
+                class="bg-white rounded-2xl border border-[#EAE8E7] p-6 sm:p-7 shadow-xs space-y-5"
+              >
+                <div class="border-b border-[#EAE8E7] pb-4">
+                  <h2 class="text-xl font-serif font-bold text-[#1B1C1C] tracking-tight">
+                    Quyền riêng tư &amp; Dữ liệu cá nhân
+                  </h2>
+                  <p class="text-xs sm:text-sm text-[#656464] mt-1">
+                    Quản lý lựa chọn đồng ý, quyền hạn chế xử lý dữ liệu và bộ nhớ AI theo Luật BVDLCN 91/2025/QH15.
+                  </p>
+                </div>
+
+                @if (settingsService.privacyError(); as pErr) {
+                  <div
+                    role="alert"
+                    data-testid="pdpl-privacy-error"
+                    class="p-3.5 rounded-xl border border-rose-200 bg-rose-50/70 flex items-start gap-2.5 text-xs text-rose-900"
+                  >
+                    <lucide-icon name="alert-triangle" [size]="15" class="text-[#BA1A1A] shrink-0 mt-0.5"></lucide-icon>
+                    <span>{{ pErr }}</span>
+                  </div>
+                }
+
+                @if (settingsService.privacyLoading() && !settingsService.privacySettings()) {
+                  <p class="text-xs text-[#656464]" role="status">Đang tải cài đặt quyền riêng tư...</p>
+                } @else if (settingsService.privacySettings(); as privacy) {
+                  <div class="space-y-3">
+                    <label class="flex items-start justify-between gap-4 p-4 rounded-xl border border-[#EAE8E7] bg-[#FBF9F8] cursor-pointer">
+                      <div class="space-y-0.5">
+                        <div class="text-xs font-semibold text-[#1B1C1C]">Cá nhân hóa AI &amp; bộ nhớ học tập</div>
+                        <p class="text-[11px] text-[#656464]">Cho phép AI ghi nhớ thói quen và mức độ nắm vững kiến thức để đề xuất phù hợp hơn.</p>
+                      </div>
+                      <input
+                        type="checkbox"
+                        data-testid="privacy-toggle-learner-memory"
+                        class="mt-1 w-4 h-4 accent-[#246B4A] shrink-0"
+                        [checked]="privacy.learner_memory_enabled"
+                        [disabled]="settingsService.privacySaving()"
+                        (change)="onTogglePrivacy('learner_memory_enabled', $any($event.target).checked)"
+                      />
+                    </label>
+
+                    <label class="flex items-start justify-between gap-4 p-4 rounded-xl border border-[#EAE8E7] bg-[#FBF9F8] cursor-pointer">
+                      <div class="space-y-0.5">
+                        <div class="text-xs font-semibold text-[#1B1C1C]">Phân tích cải thiện sản phẩm</div>
+                        <p class="text-[11px] text-[#656464]">Cho phép thu thập số liệu sử dụng ẩn danh để cải thiện chất lượng FocusFlow (tùy chọn).</p>
+                      </div>
+                      <input
+                        type="checkbox"
+                        data-testid="privacy-toggle-analytics"
+                        class="mt-1 w-4 h-4 accent-[#246B4A] shrink-0"
+                        [checked]="privacy.analytics_consent_enabled"
+                        [disabled]="settingsService.privacySaving()"
+                        (change)="onTogglePrivacy('analytics_consent_enabled', $any($event.target).checked)"
+                      />
+                    </label>
+
+                    <label class="flex items-start justify-between gap-4 p-4 rounded-xl border border-[#EAE8E7] bg-[#FBF9F8] cursor-pointer">
+                      <div class="space-y-0.5">
+                        <div class="text-xs font-semibold text-[#1B1C1C]">Hạn chế xử lý dữ liệu cá nhân</div>
+                        <p class="text-[11px] text-[#656464]">Tạm hạn chế các hoạt động xử lý không thiết yếu đối với dữ liệu cá nhân của bạn.</p>
+                      </div>
+                      <input
+                        type="checkbox"
+                        data-testid="privacy-toggle-restricted"
+                        class="mt-1 w-4 h-4 accent-[#246B4A] shrink-0"
+                        [checked]="privacy.processing_restricted"
+                        [disabled]="settingsService.privacySaving()"
+                        (change)="onTogglePrivacy('processing_restricted', $any($event.target).checked)"
+                      />
+                    </label>
+                  </div>
+
+                  <!-- Purge AI Memory -->
+                  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl border border-amber-200 bg-amber-50/50">
+                    <div class="space-y-0.5">
+                      <div class="text-xs font-semibold text-[#1B1C1C]">Xóa toàn bộ bộ nhớ AI</div>
+                      <p class="text-[11px] text-[#656464]">Xóa vĩnh viễn các mục ghi nhớ học tập và độ nắm vững khái niệm do AI trích xuất.</p>
+                    </div>
+                    @if (!confirmPurgeAiMemory()) {
+                      <button
+                        type="button"
+                        data-testid="purge-ai-memory-btn"
+                        [disabled]="settingsService.aiMemoryPurging()"
+                        (click)="confirmPurgeAiMemory.set(true)"
+                        class="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold bg-white border border-amber-300 text-amber-900 hover:bg-amber-100 transition-colors cursor-pointer shrink-0 disabled:opacity-50"
+                      >
+                        <lucide-icon name="trash-2" [size]="13"></lucide-icon>
+                        <span>Xóa bộ nhớ AI</span>
+                      </button>
+                    } @else {
+                      <div class="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          data-testid="purge-ai-memory-cancel"
+                          [disabled]="settingsService.aiMemoryPurging()"
+                          (click)="confirmPurgeAiMemory.set(false)"
+                          class="px-3 py-1.5 rounded-full text-xs font-medium border border-[#EAE8E7] bg-white text-[#1B1C1C] cursor-pointer"
+                        >
+                          Hủy
+                        </button>
+                        <button
+                          type="button"
+                          data-testid="purge-ai-memory-confirm"
+                          [disabled]="settingsService.aiMemoryPurging()"
+                          (click)="onConfirmPurgeAiMemory()"
+                          class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#BA1A1A] text-white cursor-pointer disabled:opacity-50"
+                        >
+                          {{ settingsService.aiMemoryPurging() ? 'Đang xóa...' : 'Xác nhận xóa' }}
+                        </button>
+                      </div>
+                    }
+                  </div>
+
+                  <!-- Consent History -->
+                  <div class="space-y-2.5 pt-2">
+                    <h3 class="text-xs font-semibold uppercase tracking-wider text-[#656464]">
+                      Lịch sử đồng ý dữ liệu
+                    </h3>
+                    @if ((privacy.consent_history?.length ?? 0) === 0) {
+                      <p class="text-xs text-[#656464]">Chưa có bản ghi đồng ý nào.</p>
+                    } @else {
+                      <div class="divide-y divide-[#EAE8E7] rounded-xl border border-[#EAE8E7] overflow-hidden" data-testid="consent-history-list">
+                        @for (entry of privacy.consent_history; track entry.id) {
+                          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-2.5 text-xs bg-white">
+                            <div class="space-y-0.5">
+                              <div class="font-medium text-[#1B1C1C]">{{ formatConsentPurpose(entry.purpose) }}</div>
+                              <div class="text-[11px] text-[#656464] font-mono">
+                                v{{ entry.policy_version }} • {{ entry.source }}
+                              </div>
+                            </div>
+                            <div class="flex items-center gap-3 shrink-0">
+                              <span
+                                class="px-2 py-0.5 rounded-full text-[11px] font-medium"
+                                [class]="entry.granted ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-slate-100 text-slate-700 border border-slate-200'"
+                              >
+                                {{ entry.granted ? 'Đã đồng ý' : 'Đã rút lại' }}
+                              </span>
+                              <span class="text-[11px] text-[#656464] font-mono">
+                                {{ entry.created_at | date: 'dd/MM/yyyy HH:mm' }}
+                              </span>
+                            </div>
+                          </div>
+                        }
+                      </div>
+                    }
+                  </div>
+                }
+              </section>
+
               <!-- Data Export Card -->
               <section class="bg-white rounded-2xl border border-[#EAE8E7] p-6 sm:p-7 shadow-xs space-y-4">
                 <div class="border-b border-[#EAE8E7] pb-4">
                   <h2 class="text-xl font-serif font-bold text-[#1B1C1C] tracking-tight">
-                    Xuất dữ liệu cá nhân
+                    Xuất dữ liệu cá nhân (JSON)
                   </h2>
                   <p class="text-xs sm:text-sm text-[#656464] mt-1">
-                    Tải về bản sao lưu hồ sơ, lộ trình học, lịch sử phiên Pomodoro và thời gian rảnh của bạn.
+                    Tải về bản sao lưu hồ sơ, lịch sử đồng ý, lộ trình học, phiên tập trung Pomodoro và thời gian rảnh theo Luật BVDLCN 91/2025/QH15.
                   </p>
                 </div>
 
@@ -1247,7 +1399,7 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                     Xóa vĩnh viễn tài khoản
                   </h2>
                   <p class="text-xs sm:text-sm text-[#656464] mt-1">
-                    Xóa toàn bộ thông tin cá nhân, lộ trình học, lịch sử phiên học và liên kết đồng bộ lịch khỏi hệ thống.
+                    Thực thi quyền xóa dữ liệu cá nhân theo Luật BVDLCN 91/2025/QH15. Toàn bộ thông tin cá nhân, lộ trình học, lịch sử phiên học và liên kết đồng bộ lịch sẽ bị xóa vĩnh viễn.
                   </p>
                 </div>
 
@@ -1262,18 +1414,79 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                 </div>
 
                 <div class="space-y-3 max-w-xl">
-                  <label class="block text-xs font-medium text-[#1B1C1C]" for="delete-account-password">
-                    Nhập mật khẩu hiện tại để xác nhận
-                  </label>
-                  <input
-                    id="delete-account-password"
-                    type="password"
-                    autocomplete="current-password"
-                    data-testid="delete-account-password"
-                    class="w-full rounded-xl border border-[#EAE8E7] px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#BA1A1A]"
-                    [value]="deletePassword()"
-                    (input)="deletePassword.set($any($event.target).value)"
-                  />
+                  <div class="flex items-center gap-2 flex-wrap" role="tablist" aria-label="Phương thức xác thực xóa tài khoản">
+                    <button
+                      type="button"
+                      role="tab"
+                      data-testid="delete-mode-password"
+                      [attr.aria-selected]="deleteAuthMode() === 'password'"
+                      (click)="deleteAuthMode.set('password'); deleteError.set(null)"
+                      class="px-3.5 py-1.5 rounded-full text-xs font-medium border cursor-pointer transition-colors"
+                      [class]="deleteAuthMode() === 'password' ? 'bg-[#1B1C1C] text-white border-[#1B1C1C]' : 'bg-white text-[#656464] border-[#EAE8E7] hover:text-[#1B1C1C]'"
+                    >
+                      Xác thực bằng mật khẩu
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      data-testid="delete-mode-otp"
+                      [attr.aria-selected]="deleteAuthMode() === 'otp'"
+                      (click)="deleteAuthMode.set('otp'); deleteError.set(null)"
+                      class="px-3.5 py-1.5 rounded-full text-xs font-medium border cursor-pointer transition-colors"
+                      [class]="deleteAuthMode() === 'otp' ? 'bg-[#1B1C1C] text-white border-[#1B1C1C]' : 'bg-white text-[#656464] border-[#EAE8E7] hover:text-[#1B1C1C]'"
+                    >
+                      Xác thực bằng mã OTP email (Google SSO)
+                    </button>
+                  </div>
+
+                  @if (deleteAuthMode() === 'password') {
+                    <label class="block text-xs font-medium text-[#1B1C1C]" for="delete-account-password">
+                      Nhập mật khẩu hiện tại để xác nhận
+                    </label>
+                    <input
+                      id="delete-account-password"
+                      type="password"
+                      autocomplete="current-password"
+                      data-testid="delete-account-password"
+                      class="w-full rounded-xl border border-[#EAE8E7] px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#BA1A1A]"
+                      [value]="deletePassword()"
+                      (input)="deletePassword.set($any($event.target).value)"
+                    />
+                  } @else {
+                    <div class="space-y-2">
+                      <p class="text-xs text-[#656464]">
+                        Phù hợp cho tài khoản đăng nhập bằng Google SSO hoặc quên mật khẩu.
+                      </p>
+                      <div class="flex flex-col sm:flex-row gap-2">
+                        <input
+                          id="delete-account-otp"
+                          type="text"
+                          inputmode="numeric"
+                          maxlength="6"
+                          placeholder="Nhập mã OTP 6 chữ số"
+                          data-testid="delete-account-otp"
+                          class="flex-1 rounded-xl border border-[#EAE8E7] px-3.5 py-2.5 text-sm font-mono tracking-widest focus:outline-none focus:border-[#BA1A1A]"
+                          [value]="deleteOtpCode()"
+                          (input)="deleteOtpCode.set($any($event.target).value)"
+                        />
+                        <button
+                          type="button"
+                          data-testid="delete-request-otp-btn"
+                          [disabled]="deleteOtpSending()"
+                          (click)="onRequestDeleteOtp()"
+                          class="px-4 py-2.5 rounded-xl text-xs font-semibold border border-[#EAE8E7] bg-[#FBF9F8] hover:bg-[#EAE8E7] text-[#1B1C1C] transition-colors cursor-pointer shrink-0 disabled:opacity-50"
+                        >
+                          {{ deleteOtpSending() ? 'Đang gửi...' : (deleteOtpSent() ? 'Gửi lại mã OTP' : 'Gửi mã OTP qua email') }}
+                        </button>
+                      </div>
+                      @if (deleteOtpSent()) {
+                        <p class="text-xs text-emerald-700" data-testid="delete-otp-sent-msg">
+                          Đã gửi mã OTP 6 chữ số tới email của bạn. Vui lòng kiểm tra hộp thư.
+                        </p>
+                      }
+                    </div>
+                  }
+
                   <label class="flex items-start gap-2 text-xs text-[#656464] cursor-pointer">
                     <input
                       type="checkbox"
@@ -1403,6 +1616,7 @@ export class SettingsPageComponent implements OnInit, OnDestroy {
     void this.settingsService.loadQuota();
     void this.settingsService.loadWebcalStatus();
     void this.settingsService.loadProfile?.();
+    void this.settingsService.loadPrivacySettings?.();
     this.loadBillingConfig();
     this.loadBillingTransactions();
 
@@ -1960,13 +2174,84 @@ export class SettingsPageComponent implements OnInit, OnDestroy {
     }
   }
 
+  readonly confirmPurgeAiMemory = signal(false);
+  readonly deleteAuthMode = signal<'password' | 'otp'>('password');
   readonly deletePassword = signal('');
+  readonly deleteOtpCode = signal('');
+  readonly deleteOtpSending = signal(false);
+  readonly deleteOtpSent = signal(false);
   readonly deleteConfirmed = signal(false);
   readonly deleting = signal(false);
   readonly deleteError = signal<string | null>(null);
 
+  formatConsentPurpose(purpose: string): string {
+    switch (purpose) {
+      case 'TERMS_PRIVACY':
+        return 'Điều khoản dịch vụ & Chính sách bảo vệ dữ liệu cá nhân';
+      case 'AGE_16_PLUS':
+        return 'Xác nhận đủ 16 tuổi trở lên';
+      case 'ANALYTICS':
+        return 'Phân tích ẩn danh cải thiện sản phẩm';
+      case 'LEARNER_MEMORY':
+        return 'Cá nhân hóa AI & bộ nhớ học tập';
+      case 'PROCESSING_RESTRICTION':
+        return 'Hạn chế xử lý dữ liệu cá nhân';
+      default:
+        return purpose;
+    }
+  }
+
+  async onTogglePrivacy(
+    field: 'learner_memory_enabled' | 'analytics_consent_enabled' | 'processing_restricted',
+    value: boolean,
+  ): Promise<void> {
+    const updated = await this.settingsService.updatePrivacySettings({ [field]: value });
+    if (updated) {
+      this.appToast.success('Đã cập nhật cài đặt quyền riêng tư.');
+    }
+  }
+
+  async onConfirmPurgeAiMemory(): Promise<void> {
+    const result = await this.settingsService.purgeAiMemory();
+    this.confirmPurgeAiMemory.set(false);
+    if (result) {
+      this.appToast.success(
+        'Đã xóa bộ nhớ AI',
+        `Đã xóa ${result.deleted_memory_items} mục ghi nhớ và ${result.deleted_concept_masteries} chỉ số nắm vững khái niệm.`,
+      );
+    }
+  }
+
+  async onRequestDeleteOtp(): Promise<void> {
+    if (this.deleteOtpSending()) {
+      return;
+    }
+    this.deleteOtpSending.set(true);
+    this.deleteError.set(null);
+    try {
+      await this.settingsService.requestDeleteAccountOtp();
+      this.deleteOtpSent.set(true);
+      this.appToast.info('Đã gửi mã OTP', 'Vui lòng kiểm tra email để lấy mã xác nhận 6 chữ số.');
+    } catch (err: unknown) {
+      const detail = (err as { error?: { detail?: unknown } })?.error?.detail;
+      this.deleteError.set(
+        typeof detail === 'string'
+          ? detail
+          : 'Không thể gửi mã OTP lúc này. Vui lòng thử lại sau.',
+      );
+    } finally {
+      this.deleteOtpSending.set(false);
+    }
+  }
+
   canDeleteAccount(): boolean {
-    return this.deleteConfirmed() && this.deletePassword().length > 0 && !this.deleting();
+    if (!this.deleteConfirmed() || this.deleting()) {
+      return false;
+    }
+    if (this.deleteAuthMode() === 'otp') {
+      return this.deleteOtpCode().trim().length === 6;
+    }
+    return this.deletePassword().length > 0;
   }
 
   async onRequestDeleteAccount(): Promise<void> {
@@ -1976,11 +2261,19 @@ export class SettingsPageComponent implements OnInit, OnDestroy {
     this.deleting.set(true);
     this.deleteError.set(null);
     try {
-      await this.settingsService.deleteAccount({
-        current_password: this.deletePassword(),
-        confirm_permanent_deletion: true,
-      });
+      const payload =
+        this.deleteAuthMode() === 'otp'
+          ? {
+              otp_code: this.deleteOtpCode().trim(),
+              confirm_permanent_deletion: true,
+            }
+          : {
+              current_password: this.deletePassword(),
+              confirm_permanent_deletion: true,
+            };
+      await this.settingsService.deleteAccount(payload);
       this.deletePassword.set('');
+      this.deleteOtpCode.set('');
       this.authService.signOut();
       await this.router.navigate(['/sign-in']);
     } catch (err: unknown) {

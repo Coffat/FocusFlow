@@ -23,7 +23,7 @@ from src.account.infrastructure.orm.learner_memory_orm import (
     LearnerConceptMasteryORM,
     LearnerMemoryItemORM,
 )
-from src.account.infrastructure.orm.user_orm import LearnerProfileORM
+from src.account.infrastructure.orm.user_orm import LearnerProfileORM, UserORM
 from src.account.public_api import (
     ConceptMasterySnapshotDTO,
     LearnerMemoryItemSnapshotDTO,
@@ -126,6 +126,14 @@ class LearnerProfileQueryAdapter(LearnerProfileQueryPort, LearnerMemoryQueryPort
             is_cold_start=bool(row.is_cold_start),
         )
 
+    async def _is_memory_processing_allowed(self, user_id: UUID) -> bool:
+        """PDPL: respect per-user opt-out (`learner_memory_enabled`) and `processing_restricted`."""
+        stmt = select(UserORM).where(UserORM.id == user_id)
+        user = (await self._session.execute(stmt)).scalar_one_or_none()
+        if user is None:
+            return True
+        return bool(user.learner_memory_enabled) and not bool(user.processing_restricted)
+
     async def list_active_memory_items(
         self,
         user_id: UUID,
@@ -133,6 +141,8 @@ class LearnerProfileQueryAdapter(LearnerProfileQueryPort, LearnerMemoryQueryPort
         *,
         scope: LearnerMemoryScope | None = None,
     ) -> list[LearnerMemoryItemSnapshotDTO]:
+        if not await self._is_memory_processing_allowed(user_id):
+            return []
         stmt = (
             select(LearnerMemoryItemORM)
             .where(
@@ -303,6 +313,8 @@ class LearnerProfileQueryAdapter(LearnerProfileQueryPort, LearnerMemoryQueryPort
         memories: list[dict[str, Any]] | None = None,
         masteries: list[dict[str, Any]] | None = None,
     ) -> None:
+        if not await self._is_memory_processing_allowed(user_id):
+            return
         now = datetime.now(UTC)
         for mem in memories or []:
             key = str(mem.get("memory_key") or "").strip()[:160]
