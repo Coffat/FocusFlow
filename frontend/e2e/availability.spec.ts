@@ -165,8 +165,8 @@ test.describe('FR-AVAIL v2.0 — Hybrid Availability End-to-End Verification (E2
     await expect(modeBTab).toHaveAttribute('aria-selected', 'false');
 
     const totalHoursEl = page.getByTestId('total-weekly-hours');
-    await expect(totalHoursEl).toContainText('16.0 giờ / tuần');
-    await expect(page.getByTestId('weekly-valid-badge')).toContainText('Đạt chuẩn (≥ 1.0h/tuần)');
+    await expect(totalHoursEl).toContainText('16 giờ / tuần');
+    await expect(page.getByTestId('weekly-valid-badge')).toContainText('Đạt tối thiểu (≥ 1 giờ)');
 
     // =========================================================================
     // E2E-PW-02: Áp dụng 3 Bộ Mẫu Gợi ý (Presets) & Sao chép Hàng loạt (Batch Copy)
@@ -190,20 +190,23 @@ test.describe('FR-AVAIL v2.0 — Hybrid Availability End-to-End Verification (E2
     await expect(page.getByTestId('day-errors-tuesday')).toHaveCount(0);
     await expect(totalHoursEl).toContainText('17.5 giờ / tuần');
 
-    // 3. Preset "Học toàn thời gian" -> 36.0 giờ / tuần
+    // 3. Preset "Học toàn thời gian" -> 36 giờ / tuần
     await page.getByTestId('preset-bootcamper').click();
-    await expect(totalHoursEl).toContainText('36.0 giờ / tuần');
+    await expect(totalHoursEl).toContainText('36 giờ / tuần');
 
-    // 4. Chỉnh Thứ 2 ở Mode A thành 3.5h + buổi Sáng (MORNING), bấm "Sao chép Thứ 2 sang T3–T6"
-    const mondayCard = page.getByTestId('day-card-monday');
-    await mondayCard.getByRole('button', { name: '3.5h' }).click();
+    // 4. Chỉnh Thứ 2 ở Mode A từ 6h xuống 3.5h + buổi Sáng (MORNING), bấm "Sao chép Thứ 2 sang T3–T6"
+    await page.getByTestId('adjust-minus-1h-monday').click();
+    await page.getByTestId('adjust-minus-1h-monday').click();
+    await page.getByTestId('adjust-minus-half-monday').click();
+    await expect(page.getByTestId('quota-range-monday')).toHaveValue('3.5');
     await page.getByTestId('period-MORNING-monday').click();
     await expect(page.getByTestId('period-MORNING-monday')).toHaveAttribute('aria-pressed', 'true');
 
     await page.getByTestId('batch-copy-monday').click();
 
     for (const day of ['tuesday', 'wednesday', 'thursday', 'friday']) {
-      await expect(page.getByTestId(`day-card-${day}`)).toContainText(/3\.5\s*giờ\s*\/\s*ngày/);
+      await expect(page.getByTestId(`quota-range-${day}`)).toHaveValue('3.5');
+      await expect(page.getByTestId(`day-card-${day}`)).toContainText('3.5h');
       await expect(page.getByTestId(`period-MORNING-${day}`)).toHaveAttribute('aria-pressed', 'true');
     }
 
@@ -347,16 +350,19 @@ test.describe('FR-AVAIL v2.0 — Hybrid Availability End-to-End Verification (E2
     await saveBtn.click();
     await expect(page.getByTestId('save-success-banner')).toBeVisible();
 
-    // 3. Chuyển về Mode A, chỉnh Thứ 2 thành 4.0h và bấm Lưu ở Mode A
+    // 3. Chuyển về Mode A, chỉnh Thứ 2 từ 2h lên 4h và bấm Lưu ở Mode A
     await page.getByTestId('mode-a-tab').click();
-    await page.getByTestId('day-card-monday').getByRole('button', { name: '4h', exact: true }).click();
+    await page.getByTestId('adjust-plus-1h-monday').click();
+    await page.getByTestId('adjust-plus-1h-monday').click();
+    await expect(page.getByTestId('quota-range-monday')).toHaveValue('4');
     await saveBtn.click();
     await expect(page.getByTestId('save-success-banner')).toBeVisible();
 
-    // 4. Reload F5 từ PostgreSQL: đang ở Mode A (Thứ 2 = 4.0h), khi bấm sang tab Mode B vẫn giữ nguyên slot 22:30 -> 00:30 (+1d)
+    // 4. Reload F5 từ PostgreSQL: đang ở Mode A (Thứ 2 = 4h), khi bấm sang tab Mode B vẫn giữ nguyên slot 22:30 -> 00:30 (+1d)
     await page.reload();
     await expect(page.getByTestId('mode-a-tab')).toHaveAttribute('aria-selected', 'true');
-    await expect(page.getByTestId('day-card-monday')).toContainText(/4(\.0)?\s*giờ\s*\/\s*ngày/);
+    await expect(page.getByTestId('quota-range-monday')).toHaveValue('4');
+    await expect(page.getByTestId('day-card-monday')).toContainText('4h');
 
     await page.getByTestId('mode-b-tab').click();
     await expect(page.getByTestId('slot-start-monday-0')).toHaveValue('22:30');
