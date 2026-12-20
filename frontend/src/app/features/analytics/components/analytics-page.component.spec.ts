@@ -102,7 +102,7 @@ describe('AnalyticsPageComponent', () => {
       .flush(overrides.dueReviews ?? []);
     httpMock.expectOne('/api/v1/evaluation/monthly-reviews?limit=6').flush([]);
 
-    httpMock.expectOne('/api/v1/evaluation/weekly-reviews?limit=12').flush(overrides.reviews ?? []);
+    httpMock.expectOne('/api/v1/evaluation/weekly-reviews?limit=50').flush(overrides.reviews ?? []);
 
     const latestReq = httpMock.expectOne('/api/v1/evaluation/weekly-reviews/latest');
     if (overrides.latestReview) {
@@ -126,7 +126,7 @@ describe('AnalyticsPageComponent', () => {
 
     const el = fixture.nativeElement as HTMLElement;
     expect(el.textContent).toContain('Báo cáo học tập');
-    expect(el.textContent).toContain('Tuần này chưa có phiên học');
+    expect(el.textContent).toContain('Tuần đã chọn chưa có phiên học');
     expect(el.textContent).toContain('Vào học');
     expect(el.textContent).toContain('Mục tiêu 90%');
     expect(el.querySelector('[data-testid="weekly-chart-empty"]')).toBeTruthy();
@@ -203,6 +203,37 @@ describe('AnalyticsPageComponent', () => {
     expect(el.textContent).toContain('4.5');
     expect(el.textContent).toContain('Hiểu rõ zoneless signals và linkedSignal');
     expect(el.querySelector('[data-testid="evidence-load-more-btn"]')).toBeTruthy();
+  });
+
+  it('phân trang dòng thời gian và cho mở chi tiết từng phiên', () => {
+    flushInitial({
+      evidence: {
+        total: 6,
+        items: Array.from({ length: 6 }, (_, index) => ({
+          session_id: `session-${index + 1}`,
+          roadmap_title: 'Lộ trình Angular',
+          started_at: '2026-11-18T08:00:00Z',
+          actual_minutes: 25,
+          session_mode: 'STANDARD',
+          takeaway_content: `Ghi chú ${index + 1}`,
+          task_titles: [`Phiên ${index + 1}`],
+        })),
+      },
+    });
+
+    const el = fixture.nativeElement as HTMLElement;
+    const rows = () => el.querySelectorAll('[data-testid="evidence-session-item"]');
+    expect(rows()).toHaveLength(4);
+    const firstSession = rows()[0].querySelector('details');
+    expect(firstSession?.open).toBe(false);
+    firstSession?.querySelector('summary')?.click();
+    expect(firstSession?.open).toBe(true);
+
+    el.querySelector<HTMLButtonElement>('[data-testid="evidence-load-more-btn"]')?.click();
+    fixture.detectChanges();
+    expect(rows()).toHaveLength(2);
+    expect(rows()[0].textContent).toContain('Phiên 5');
+    expect(el.querySelector('[aria-label="Phân trang phiên học"]')?.textContent).toContain('5–6 / 6');
   });
 
   it('hiển thị cảnh báo Lệch tự tin (Illusion of Competence) và bảng Prove Mode ở Tab 2', () => {
@@ -342,6 +373,9 @@ describe('AnalyticsPageComponent', () => {
     );
     expect(el.textContent).toContain('Ngân sách dời lịch tuần của lộ trình đã được đặt lại');
     expect(el.querySelectorAll('[data-testid="review-archive-item"]').length).toBe(1);
+    const weekly = el.querySelector('app-analytics-weekly-review-tab');
+    const monthly = el.querySelector('app-analytics-monthly-review-card');
+    expect(weekly?.nextElementSibling).toBe(monthly);
   });
 
   it('hỗ trợ điều hướng bàn phím ArrowRight trên thanh 3 Tab', () => {

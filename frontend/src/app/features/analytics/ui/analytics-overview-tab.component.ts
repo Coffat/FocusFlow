@@ -3,11 +3,11 @@ import {
   Component,
   computed,
   input,
+  linkedSignal,
   output,
-  signal,
 } from '@angular/core';
 import {
-  ArrowRight,
+  ChevronDown,
   LUCIDE_ICONS,
   LucideAngularModule,
   LucideIconProvider,
@@ -41,39 +41,37 @@ interface TimeSufficiencySegment {
       provide: LUCIDE_ICONS,
       multi: true,
       useValue: new LucideIconProvider({
-        ArrowRight,
+        ChevronDown,
         RefreshCw,
       }),
     },
   ],
   template: `
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <div class="grid grid-cols-1 items-start gap-5 lg:grid-cols-12 lg:gap-6">
       <!-- LEFT COLUMN (7/12): Tufte Bar Chart + Daily Check-in Rhythm -->
       <section
         class="lg:col-span-7 min-w-0 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] overflow-hidden"
         aria-labelledby="weekly-chart-heading"
       >
         <!-- 1. Tufte 7-Day Study Bar Chart -->
-        <div class="px-6 pt-5 pb-4 flex flex-wrap items-baseline justify-between gap-2">
-          <div class="min-w-0">
+        <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 pt-4 pb-3 sm:px-5 sm:pt-5">
+          <div>
             <h2
               id="weekly-chart-heading"
               class="font-sans text-[15px] font-semibold text-[var(--on-surface)]"
             >
               Thời gian học mỗi ngày
             </h2>
-            <p class="text-[12px] text-[var(--on-surface-variant)] mt-0.5">
-              Phân bổ phút tập trung sâu theo từng ngày
-            </p>
+            @if (hasAnyStudiedMinutes()) {
+              <p class="mt-1 text-xs tabular-nums text-[var(--on-surface-variant)]">
+                {{ totalWeekMinutes() }} phút trong tuần đã chọn
+              </p>
+            }
           </div>
-          @if (hasAnyStudiedMinutes()) {
-            <span class="text-[12px] tabular-nums text-[var(--on-surface-variant)] shrink-0">
-              {{ totalWeekMinutes() }} phút tuần này
-            </span>
-          }
+          <ng-content select="[analytics-week-controls]" />
         </div>
 
-        <div class="px-6 pb-5">
+        <div class="px-4 pb-4 sm:px-5 sm:pb-5">
           @if (weeklyError(); as err) {
             <ff-error-state
               title="Không thể tải biểu đồ 7 ngày"
@@ -103,7 +101,7 @@ interface TimeSufficiencySegment {
               data-testid="weekly-chart-empty"
               icon="bar-chart-3"
               surface="plain"
-              [title]="weekly()?.completed_sessions_count ? 'Chưa có phân bổ thời gian theo ngày' : 'Tuần này chưa có phiên học'"
+              [title]="weekly()?.completed_sessions_count ? 'Chưa có phân bổ thời gian theo ngày' : 'Tuần đã chọn chưa có phiên học'"
               [description]="weekly()?.completed_sessions_count ? '' : 'Thời gian học sẽ hiển thị sau phiên học đầu tiên.'"
               [actionLabel]="weekly()?.completed_sessions_count ? '' : 'Vào học'"
               actionRouterLink="/workspace"
@@ -149,23 +147,10 @@ interface TimeSufficiencySegment {
                   @for (metric of dailyBreakdown(); track metric.date) {
                     <div
                       data-testid="daily-metric-row"
-                      class="h-full flex flex-col items-center justify-end min-w-0"
+                      class="flex h-full min-w-0 items-end justify-center"
                     >
-                      @if (metric.minutes_studied > 0 || metric.is_today) {
-                        <span
-                          class="text-[11px] tabular-nums mb-1 shrink-0 truncate max-w-full"
-                          [class.font-semibold]="metric.is_today"
-                          [style.color]="
-                            metric.is_today ? 'var(--primary)' : 'var(--on-surface-variant)'
-                          "
-                        >
-                          {{ metric.minutes_studied }}p
-                        </span>
-                      }
-
-                      <div class="w-full flex-1 flex items-end justify-center min-h-0">
                         <div
-                          class="w-full max-w-[34px] rounded-t-[2px] transition-all duration-300"
+                          class="relative w-full max-w-9 rounded-t-sm"
                           [style.height.%]="barHeightPct(metric.minutes_studied)"
                           [style.min-height.px]="metric.minutes_studied > 0 ? 4 : 0"
                           [style.background-color]="
@@ -185,8 +170,13 @@ interface TimeSufficiencySegment {
                             metric.sessions_count +
                             ' phiên'
                           "
-                        ></div>
-                      </div>
+                        >
+                          @if (metric.minutes_studied > 0 || metric.is_today) {
+                            <span class="absolute bottom-full left-1/2 mb-1 -translate-x-1/2 text-xs tabular-nums text-[var(--on-surface-variant)]" [class.font-semibold]="metric.is_today">
+                              {{ metric.minutes_studied }}p
+                            </span>
+                          }
+                        </div>
                     </div>
                   }
                 </div>
@@ -224,7 +214,7 @@ interface TimeSufficiencySegment {
 
         <!-- 2. Daily Check-in Rhythm (separated by 1px top hairline) -->
         <div
-          class="border-t border-[var(--outline-variant)] px-6 py-5 space-y-4"
+          class="space-y-4 border-t border-[var(--outline-variant)] px-4 py-4 sm:px-5"
           aria-labelledby="checkin-summary-heading"
         >
           <div class="flex flex-wrap items-baseline justify-between gap-2">
@@ -240,13 +230,13 @@ interface TimeSufficiencySegment {
               </p>
             </div>
             <span class="text-[12px] tabular-nums text-[var(--on-surface-variant)] shrink-0">
-              {{ checkinSummary().checkin_count }} phản hồi tuần này
+              {{ checkinSummary().checkin_count }} phản hồi
             </span>
           </div>
 
           @if (checkinSummary().checkin_count === 0) {
             <p class="text-[12.5px] text-[var(--on-surface-variant)] leading-relaxed">
-              Chưa có phản hồi trong tuần này.
+              Chưa có phản hồi trong tuần đã chọn
             </p>
           } @else {
             <!-- Inline Avg Focus & Perceived Difficulty -->
@@ -320,13 +310,16 @@ interface TimeSufficiencySegment {
 
       <!-- RIGHT COLUMN (5/12): Evidence Timeline + Recent Schedule Changes -->
       <aside
-        class="lg:col-span-5 min-w-0 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] overflow-hidden"
+        class="flex min-w-0 flex-col gap-5 lg:col-span-5 lg:gap-6"
         aria-label="Nhật ký phiên học và thay đổi lịch"
       >
         <!-- 1. Evidence Timeline -->
-        <section aria-labelledby="evidence-timeline-heading">
+        <section
+          class="overflow-hidden rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)]"
+          aria-labelledby="evidence-timeline-heading"
+        >
           <div
-            class="px-5 py-4 border-b border-[var(--outline-variant)] flex items-baseline justify-between gap-2"
+            class="flex items-baseline justify-between gap-2 border-b border-[var(--outline-variant)] px-4 py-4 sm:px-5"
           >
             <div>
               <h2
@@ -335,17 +328,12 @@ interface TimeSufficiencySegment {
               >
                 Dòng thời gian phiên học
               </h2>
-              <p class="text-[12px] text-[var(--on-surface-variant)] mt-0.5">
-                {{
-                  showAllEvidence()
-                    ? 'Tất cả phiên học đã ghi nhận'
-                    : '5 phiên học tập trung mới nhất'
-                }}
-              </p>
             </div>
-            <span class="text-[12px] tabular-nums text-[var(--on-surface-variant)] shrink-0">
-              {{ visibleEvidenceItems().length }} / {{ evidenceTotal() }} phiên
-            </span>
+            @if (evidenceTotal() > 0) {
+              <span class="shrink-0 text-xs tabular-nums text-[var(--on-surface-variant)]">
+                {{ evidenceTotal() }} phiên
+              </span>
+            }
           </div>
 
           @if (evidenceError(); as err) {
@@ -378,97 +366,103 @@ interface TimeSufficiencySegment {
           } @else {
             <ol
               class="divide-y divide-[var(--hairline-subtle)]"
-              aria-label="Danh sách các phiên học gần nhất"
+              aria-label="Phiên học theo thứ tự mới nhất"
             >
               @for (session of visibleEvidenceItems(); track session.session_id) {
-                <li class="px-5 py-4 space-y-2" data-testid="evidence-session-item">
-                  <!-- Top row: Primary title + duration & timestamp -->
-                  <div class="flex items-baseline justify-between gap-3">
-                    <div class="text-[13px] font-semibold text-[var(--on-surface)] truncate min-w-0">
-                      {{ primarySessionTitle(session) }}
-                    </div>
-                    <span
-                      class="text-[11.5px] tabular-nums text-[var(--on-surface-variant)] shrink-0"
-                    >
-                      {{ session.actual_minutes }}p · {{ formatDateTime(session.started_at) }}
-                    </span>
-                  </div>
-
-                  <!-- Secondary task/roadmap subtitle if distinct -->
-                  @if (secondarySessionSubtitle(session); as subtitle) {
-                    <div class="text-[11.5px] text-[var(--on-surface-variant)] truncate">
-                      {{ subtitle }}
-                    </div>
-                  }
-
-                  <!-- Quoted Key Takeaway with 2px left moss border -->
-                  @if (session.takeaway_content) {
-                    <blockquote
-                      class="border-l-2 border-[var(--primary)] pl-3 py-0.5 text-[12.5px] italic text-[var(--on-surface)] leading-relaxed whitespace-pre-line"
-                    >
-                      “{{ session.takeaway_content }}”
-                    </blockquote>
-                  }
-
-                  <!-- Quiet inline metadata -->
-                  <div
-                    class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11.5px] text-[var(--on-surface-variant)] tabular-nums"
-                  >
-                    <span>
-                      {{ isMvsMode(session.session_mode) ? 'Phiên phục hồi' : 'Phiên chuẩn' }}
-                    </span>
-                    @if (hasNumber(session.takeaway_self_confidence)) {
-                      <span>· Tự tin {{ session.takeaway_self_confidence }}/5</span>
-                    }
-                    @if (hasNumber(session.checkin_focus_level)) {
-                      <span>· Tập trung {{ session.checkin_focus_level }}/5</span>
-                    }
-                    @if (session.checkin_time_sufficiency) {
-                      <span>·</span>
-                      <span
-                        [style.color]="sufficiencyMetaColor(session.checkin_time_sufficiency)"
-                      >
-                        {{ formatSufficiencyLabel(session.checkin_time_sufficiency) }}
+                <li data-testid="evidence-session-item">
+                  <details class="group">
+                    <summary class="flex min-h-16 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 hover:bg-[var(--surface-container-low)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)] sm:px-5 [&::-webkit-details-marker]:hidden">
+                      <span class="min-w-0">
+                        <span class="block truncate text-sm font-medium text-[var(--on-surface)] group-open:whitespace-normal group-open:break-words">
+                          {{ primarySessionTitle(session) }}
+                        </span>
+                        <span class="mt-1 block text-xs tabular-nums text-[var(--on-surface-variant)]">
+                          {{ session.actual_minutes }} phút · {{ formatDateTime(session.started_at) }}
+                        </span>
                       </span>
-                    }
-                  </div>
+                      <lucide-icon name="chevron-down" [size]="16" class="shrink-0 text-[var(--on-surface-variant)] group-open:rotate-180" aria-hidden="true" />
+                    </summary>
+                    <div class="space-y-2 px-4 pb-3 sm:px-5">
+
+                      <!-- Secondary task/roadmap subtitle if distinct -->
+                      @if (secondarySessionSubtitle(session); as subtitle) {
+                        <div class="break-words text-xs text-[var(--on-surface-variant)]">
+                          {{ subtitle }}
+                        </div>
+                      }
+
+                      <!-- Quoted Key Takeaway with 2px left moss border -->
+                      @if (session.takeaway_content) {
+                        <blockquote
+                          class="border-l-2 border-[var(--primary)] pl-3 text-sm leading-relaxed break-words whitespace-pre-line text-[var(--on-surface)]"
+                        >
+                          “{{ session.takeaway_content }}”
+                        </blockquote>
+                      }
+
+                      <!-- Quiet inline metadata -->
+                      <div
+                        class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs tabular-nums text-[var(--on-surface-variant)]"
+                      >
+                        <span>
+                          {{ isMvsMode(session.session_mode) ? 'Phiên phục hồi' : 'Phiên chuẩn' }}
+                        </span>
+                        @if (hasNumber(session.takeaway_self_confidence)) {
+                          <span>· Tự tin {{ session.takeaway_self_confidence }}/5</span>
+                        }
+                        @if (hasNumber(session.checkin_focus_level)) {
+                          <span>· Tập trung {{ session.checkin_focus_level }}/5</span>
+                        }
+                        @if (session.checkin_time_sufficiency) {
+                          <span>·</span>
+                          <span
+                            [style.color]="sufficiencyMetaColor(session.checkin_time_sufficiency)"
+                          >
+                            {{ formatSufficiencyLabel(session.checkin_time_sufficiency) }}
+                          </span>
+                        }
+                      </div>
+                    </div>
+                  </details>
                 </li>
               }
             </ol>
 
-            @if (canShowMoreEvidence()) {
-              <div class="border-t border-[var(--hairline-subtle)] px-5 py-3 text-center">
-                <button
-                  type="button"
-                  class="inline-flex items-center justify-center gap-1.5 text-[12.5px] font-medium text-[var(--on-surface)] hover:text-[var(--primary)] transition-colors cursor-pointer disabled:opacity-50"
-                  data-testid="evidence-load-more-btn"
-                  [disabled]="evidenceLoadingMore()"
-                  (click)="onShowMoreEvidence()"
-                >
-                  @if (evidenceLoadingMore()) {
-                    <lucide-icon
-                      name="refresh-cw"
-                      [size]="13"
-                      class="animate-spin"
-                      aria-hidden="true"
-                    ></lucide-icon>
-                    <span>Đang tải thêm...</span>
-                  } @else {
-                    <span>Xem thêm ({{ remainingEvidenceCount() }} phiên)</span>
-                    <lucide-icon name="arrow-right" [size]="13" aria-hidden="true"></lucide-icon>
-                  }
-                </button>
+            @if (canShowMoreEvidence() || evidenceStart() > 0) {
+              <div class="flex flex-wrap items-center justify-between gap-x-3 border-t border-[var(--hairline-subtle)] px-4 py-2 sm:px-5" role="group" aria-label="Phân trang phiên học">
+                <span class="text-xs tabular-nums text-[var(--on-surface-variant)]" aria-live="polite">
+                  {{ evidenceStart() + 1 }}–{{ evidenceStart() + visibleEvidenceItems().length }} / {{ evidenceTotal() }}
+                </span>
+                <div class="flex flex-wrap items-center gap-1">
+                  <button type="button" class="min-h-8 rounded-md px-2 text-xs font-medium text-[var(--on-surface)] hover:bg-[var(--surface-container-low)] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-[var(--primary)]" [disabled]="evidenceStart() === 0 || evidenceLoadingMore()" (click)="evidencePage.set(currentEvidencePage() - 1)">
+                    Trước
+                  </button>
+                  <button
+                    type="button"
+                    class="inline-flex min-h-8 items-center gap-2 rounded-md px-2 text-xs font-medium text-[var(--on-surface)] hover:bg-[var(--surface-container-low)] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
+                    data-testid="evidence-load-more-btn"
+                    [disabled]="!canShowMoreEvidence() || evidenceLoadingMore()"
+                    (click)="onShowMoreEvidence()"
+                  >
+                    @if (evidenceLoadingMore()) {
+                      <lucide-icon name="refresh-cw" [size]="16" class="motion-safe:animate-spin" aria-hidden="true" />
+                      <span>Đang tải</span>
+                    } @else {
+                      <span>Tiếp theo</span>
+                    }
+                  </button>
+                </div>
               </div>
             }
           }
         </section>
 
-        <!-- 2. Recent Schedule Changes (below hairline) -->
+        <!-- 2. Recent Schedule Changes -->
         <section
-          class="border-t border-[var(--outline-variant)]"
+          class="overflow-hidden rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)]"
           aria-labelledby="schedule-changes-heading"
         >
-          <div class="px-5 py-4 flex items-baseline justify-between gap-2">
+          <div class="flex items-baseline justify-between gap-2 px-4 py-4 sm:px-5">
             <div>
               <h2
                 id="schedule-changes-heading"
@@ -476,9 +470,6 @@ interface TimeSufficiencySegment {
               >
                 Thay đổi lịch gần đây
               </h2>
-              <p class="text-[11.5px] text-[var(--on-surface-variant)] mt-0.5">
-                Nhật ký thích ứng và điều chỉnh kế hoạch
-              </p>
             </div>
             <span class="text-[12px] tabular-nums text-[var(--on-surface-variant)] shrink-0">
               {{ scheduleChanges().length }} sự kiện
@@ -545,6 +536,7 @@ export class AnalyticsOverviewTabComponent {
   readonly weeklyError = input<AnalyticsApiError | null>(null);
 
   readonly evidenceItems = input<EvidenceSessionItemResponse[]>([]);
+  readonly evidenceRoadmapId = input<string | null>(null);
   readonly evidenceTotal = input<number>(0);
   readonly evidenceLoading = input<boolean>(false);
   readonly evidenceLoadingMore = input<boolean>(false);
@@ -560,10 +552,18 @@ export class AnalyticsOverviewTabComponent {
   readonly retryScheduleChanges = output<void>();
 
   protected readonly skeletonBars = [42, 70, 35, 88, 60, 50, 28];
-  protected readonly showAllEvidence = signal<boolean>(false);
+  protected readonly evidencePageSize = 4;
+  protected readonly evidencePage = linkedSignal({
+    source: this.evidenceRoadmapId,
+    computation: () => 0,
+  });
+  protected readonly currentEvidencePage = computed(() =>
+    Math.min(this.evidencePage(), Math.floor(Math.max(0, this.evidenceItems().length - 1) / this.evidencePageSize)),
+  );
+  protected readonly evidenceStart = computed(() => this.currentEvidencePage() * this.evidencePageSize);
 
   protected readonly visibleEvidenceItems = computed<EvidenceSessionItemResponse[]>(() =>
-    this.showAllEvidence() ? this.evidenceItems() : this.evidenceItems().slice(0, 5),
+    this.evidenceItems().slice(this.evidenceStart(), this.evidenceStart() + this.evidencePageSize),
   );
 
   protected readonly hasAnyStudiedMinutes = computed(() =>
@@ -586,17 +586,8 @@ export class AnalyticsOverviewTabComponent {
     return `Biểu đồ phân bổ giờ học 7 ngày, tổng ${this.totalWeekMinutes()} phút. ${parts.join(', ')}`;
   });
 
-  protected readonly hasMoreEvidence = computed(
-    () => this.evidenceItems().length < this.evidenceTotal(),
-  );
-
   protected readonly canShowMoreEvidence = computed(
-    () =>
-      this.visibleEvidenceItems().length < this.evidenceItems().length || this.hasMoreEvidence(),
-  );
-
-  protected readonly remainingEvidenceCount = computed(() =>
-    Math.max(0, this.evidenceTotal() - this.visibleEvidenceItems().length),
+    () => this.evidenceStart() + this.visibleEvidenceItems().length < this.evidenceTotal(),
   );
 
   protected readonly checkinSummary = computed(
@@ -654,12 +645,9 @@ export class AnalyticsOverviewTabComponent {
   });
 
   protected onShowMoreEvidence(): void {
-    if (!this.showAllEvidence() && this.evidenceItems().length > 5) {
-      this.showAllEvidence.set(true);
-      return;
-    }
-    if (this.hasMoreEvidence()) {
-      this.showAllEvidence.set(true);
+    const nextPage = this.currentEvidencePage() + 1;
+    this.evidencePage.set(nextPage);
+    if (nextPage * this.evidencePageSize >= this.evidenceItems().length) {
       this.loadMoreEvidence.emit();
     }
   }
