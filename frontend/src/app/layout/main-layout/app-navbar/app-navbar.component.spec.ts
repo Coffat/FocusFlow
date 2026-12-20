@@ -93,20 +93,20 @@ describe('AppNavbarComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('hiển thị thương hiệu FocusFlow và khẩu hiệu', () => {
+  it('hiển thị thương hiệu FocusFlow gọn gàng không khẩu hiệu thừa', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector<HTMLImageElement>('a[aria-label="FocusFlow Home"] img')?.getAttribute('src')).toBe('assets/logo.svg');
     expect(el.querySelector('.brand-title')?.textContent).toContain('FocusFlow');
-    expect(el.textContent).toContain('Plan Smarter • Do Better');
+    expect(el.textContent).not.toContain('Plan Smarter • Do Better');
   });
 
-  it('hiển thị đủ 5 tab điều hướng chính', () => {
+  it('hiển thị đủ 5 tab điều hướng chính chuẩn hóa tiếng Việt', () => {
     expect(component.navItems.length).toBe(5);
     const el = fixture.nativeElement as HTMLElement;
     expect(el.textContent).toContain('Tổng quan');
-    expect(el.textContent).toContain('Roadmap Hub');
+    expect(el.textContent).toContain('Lộ trình');
     expect(el.textContent).toContain('Thời khóa biểu');
-    expect(el.textContent).toContain('Hàng đợi Task');
+    expect(el.textContent).toContain('Nhiệm vụ');
     expect(el.textContent).toContain('Báo cáo');
   });
 
@@ -423,7 +423,7 @@ describe('AppNavbarComponent', () => {
 
       const tierBadge = el.querySelector<HTMLAnchorElement>('[data-testid="user-menu-tier-badge"]');
       expect(tierBadge).toBeTruthy();
-      expect(tierBadge?.textContent?.trim()).toBe('Free');
+      expect(tierBadge?.textContent?.trim()).toBe('Miễn phí');
       expect(tierBadge?.getAttribute('href')).toBe('/checkout');
 
       billingLink?.click();
@@ -439,7 +439,7 @@ describe('AppNavbarComponent', () => {
       fixture.detectChanges();
 
       const proTierBadge = el.querySelector<HTMLAnchorElement>('[data-testid="user-menu-tier-badge"]');
-      expect(proTierBadge?.textContent?.trim()).toBe('Pro');
+      expect(proTierBadge?.textContent?.trim()).toBe('Premium');
       expect(proTierBadge?.getAttribute('href')).toBe('/settings?tab=billing');
     });
 
@@ -456,7 +456,7 @@ describe('AppNavbarComponent', () => {
         '[data-testid="mobile-menu-billing-link"]',
       );
       expect(mobileBillingLink).toBeTruthy();
-      expect(mobileBillingLink?.textContent).toContain('Nâng cấp Premium');
+      expect(mobileBillingLink?.textContent).toContain('Gói Premium (Free Beta)');
       expect(mobileBillingLink?.getAttribute('href')).toBe('/checkout');
 
       mobileBillingLink?.click();

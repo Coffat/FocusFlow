@@ -116,9 +116,9 @@ export class AppNavbarComponent {
 
   readonly navItems: NavItem[] = [
     { path: '/dashboard', label: 'Tổng quan' },
-    { path: '/roadmaps', label: 'Roadmap Hub' },
+    { path: '/roadmaps', label: 'Lộ trình' },
     { path: '/schedule', label: 'Thời khóa biểu' },
-    { path: '/tasks', label: 'Hàng đợi Task' },
+    { path: '/tasks', label: 'Nhiệm vụ' },
     { path: '/analytics', label: 'Báo cáo' },
   ];
 

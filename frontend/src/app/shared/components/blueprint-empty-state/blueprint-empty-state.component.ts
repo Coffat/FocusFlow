@@ -4,6 +4,7 @@ import {
   input,
   output,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import {
   ArrowRight,
   BookOpen,
@@ -60,37 +61,37 @@ export const DEFAULT_STARTER_TEMPLATES: StarterTemplate[] = [
     id: 'fastapi-microservices',
     title: 'FastAPI & Microservices',
     subtitle:
-      'Chinh phục Ports & Adapters, Asyncpg, Taskiq và triển khai Docker theo chuẩn kiến trúc sạch.',
+      'Xây dựng dịch vụ Python với FastAPI, Asyncpg, Taskiq và triển khai Docker theo kiến trúc sạch.',
     categoryTag: 'Backend',
     weeksCount: 12,
     tasksCount: 84,
     knowledgeLevel: 'INTERMEDIATE',
     hoursPerWeek: 12,
-    tags: ['Backend', 'Python', 'Hexagonal Architecture'],
+    tags: ['Backend', 'Python', 'Docker'],
   },
   {
     id: 'aws-solutions-architect',
     title: 'AWS Solutions Architect',
     subtitle:
-      'Làm chủ VPC, IAM, ECS Fargate, S3, RDS và thiết kế hệ thống đám mây High Availability.',
-    categoryTag: 'Cloud Arch',
+      'Thiết kế hệ thống trên AWS với VPC, IAM, ECS Fargate, S3 và RDS có tính sẵn sàng cao.',
+    categoryTag: 'Cloud',
     weeksCount: 8,
     tasksCount: 56,
     knowledgeLevel: 'BEGINNER',
     hoursPerWeek: 8,
-    tags: ['Cloud Arch', 'DevOps', 'AWS'],
+    tags: ['Cloud', 'DevOps', 'AWS'],
   },
   {
     id: 'ielts-academic-75',
     title: 'IELTS Academic Band 7.5',
     subtitle:
-      'Rèn phản xạ Writing Task 2 và Speaking Part 3 theo chuẩn học thuật chuyên sâu và phương pháp Monastic.',
-    categoryTag: 'Academic',
+      'Luyện Writing Task 2 và Speaking Part 3 theo từng chặng ngắn với bài kiểm tra định kỳ.',
+    categoryTag: 'Học thuật',
     weeksCount: 10,
     tasksCount: 70,
     knowledgeLevel: 'INTERMEDIATE',
     hoursPerWeek: 10,
-    tags: ['Academic', 'IELTS', 'Writing & Speaking'],
+    tags: ['IELTS', 'Writing', 'Speaking'],
   },
 ];
 
@@ -153,7 +154,7 @@ const PREVIEW_SCHEDULE_BLOCKS: readonly PreviewScheduleBlock[] = [
 @Component({
   selector: 'app-blueprint-empty-state',
   standalone: true,
-  imports: [LucideAngularModule],
+  imports: [RouterLink, LucideAngularModule],
   providers: [
     {
       provide: LUCIDE_ICONS,
@@ -183,7 +184,10 @@ export class BlueprintEmptyStateComponent {
   );
   readonly templates = input<StarterTemplate[]>(DEFAULT_STARTER_TEMPLATES);
   readonly showTemplates = input<boolean>(true);
-  readonly ctaLabel = input<string>('Tạo lộ trình học tập');
+  readonly showPreview = input<boolean>(true);
+  readonly templatesLinkRoute = input<string | null>(null);
+  readonly templatesLinkLabel = input<string>('Xem kho lộ trình mẫu');
+  readonly ctaLabel = input<string>('Tạo lộ trình mới');
   readonly ctaRoute = input<string>('/roadmaps/new');
   readonly shortcutKey = input<string | null>(null);
 
