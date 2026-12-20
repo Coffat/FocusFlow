@@ -156,7 +156,7 @@ test.describe('FR-AVAIL v2.0 — Hybrid Availability End-to-End Verification (E2
     await page.goto('/availability');
 
     await expect(
-      page.getByRole('heading', { name: /Cấu Hình Thời Gian Rảnh Lai/i })
+      page.getByRole('heading', { name: /Thời gian rảnh để học/i })
     ).toBeVisible();
 
     const modeATab = page.getByTestId('mode-a-tab');
@@ -304,7 +304,7 @@ test.describe('FR-AVAIL v2.0 — Hybrid Availability End-to-End Verification (E2
     await page.goto('/availability');
 
     await expect(
-      page.getByRole('heading', { name: /Cấu Hình Thời Gian Rảnh Lai/i })
+      page.getByRole('heading', { name: /Thời gian rảnh để học/i })
     ).toBeVisible();
 
     const saveBtn = page.getByTestId('save-availability-btn');

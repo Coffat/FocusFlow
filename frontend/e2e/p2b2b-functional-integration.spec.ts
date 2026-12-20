@@ -371,6 +371,10 @@ test.describe('P2B2B Functional Integration (Real Backend + PostgreSQL)', () => 
     await seedAppliedRoadmap(request, 'kpi');
     await page.goto('/dashboard', { waitUntil: 'networkidle' });
 
+    await expect(page.getByText('Hoàn tất tháng này')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText('Pomodoro hoàn tất')).toHaveCount(0);
+
+    await page.setViewportSize({ width: 390, height: 844 });
     await expect(page.getByText('Phiên học hoàn tất')).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText('Trong tháng')).toBeVisible();
     await expect(page.getByText('Pomodoro hoàn tất')).toHaveCount(0);
