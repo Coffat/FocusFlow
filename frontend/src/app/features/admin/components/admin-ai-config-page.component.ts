@@ -79,7 +79,7 @@ import {
                     <h2 id="active-config-heading" class="text-sm font-semibold text-[var(--on-surface)] m-0">
                       Cấu hình đang áp dụng
                     </h2>
-                    <span class="admin-badge-pill font-mono ff-tabular">v{{ config.version }}</span>
+                    <span class="admin-badge-pill ff-tabular">v{{ config.version }}</span>
                   </div>
 
                   <dl class="divide-y divide-[var(--outline-variant)] text-sm m-0">
@@ -141,7 +141,7 @@ import {
                     @if (config.input_price_per_million !== null && config.input_price_per_million !== undefined) {
                       <div class="py-2.5 flex items-baseline justify-between gap-3">
                         <dt class="text-xs text-[var(--on-surface-variant)] shrink-0">Giá tùy chọn</dt>
-                        <dd class="font-mono text-xs ff-tabular text-[var(--on-surface)] text-right m-0">
+                        <dd class="text-xs ff-tabular text-[var(--on-surface)] text-right m-0">
                           {{ config.input_price_per_million }} / {{ config.cached_input_price_per_million }} / {{ config.output_price_per_million }}
                         </dd>
                       </div>
@@ -321,7 +321,7 @@ import {
                               inputmode="decimal"
                               [ngModel]="form()[price.key]"
                               (ngModelChange)="update(price.key, $event === '' ? null : $event)"
-                              class="w-full px-2.5 py-2 font-mono text-xs ff-tabular"
+                              class="w-full px-2.5 py-2 text-xs ff-tabular"
                             />
                           </div>
                         }
@@ -345,7 +345,7 @@ import {
                           : 'border-[var(--error)]/30 bg-[var(--error-soft)] text-[var(--error)]'
                       "
                     >
-                      {{ result.message }} · <span class="font-mono ff-tabular">{{ result.latency_ms }} ms</span> ·
+                      {{ result.message }} · <span class="ff-tabular">{{ result.latency_ms }} ms</span> ·
                       <span class="font-mono">{{ result.model }}</span>
                     </div>
                   }
@@ -415,9 +415,9 @@ import {
                           <tr class="hover:bg-[var(--surface-container-low)]/60 transition-colors">
                             <td class="px-5 py-3 font-mono text-xs break-all">{{ price.model }}</td>
                             <td class="px-4 py-3">
-                              <span class="admin-badge-pill font-mono text-[11px]">{{ price.cost_status }}</span>
+                              <span class="admin-badge-pill text-[11px]">{{ price.cost_status }}</span>
                             </td>
-                            <td class="px-4 py-3 font-mono text-xs ff-tabular whitespace-nowrap">
+                            <td class="px-4 py-3 text-xs ff-tabular whitespace-nowrap">
                               {{ price.input_price_per_million ?? '—' }} / {{ price.cached_input_price_per_million ?? '—' }} / {{ price.output_price_per_million ?? '—' }}
                             </td>
                             <td class="px-5 py-3 text-xs text-[var(--on-surface-variant)]">
@@ -477,14 +477,14 @@ import {
                             class="hover:bg-[var(--surface-container-low)]/60 transition-colors"
                             [attr.data-testid]="'ai-config-history-row-' + entry.version"
                           >
-                            <td class="px-5 py-3 font-mono text-xs font-semibold ff-tabular">v{{ entry.version }}</td>
+                            <td class="px-5 py-3 text-xs font-semibold ff-tabular">v{{ entry.version }}</td>
                             <td class="px-4 py-3 text-xs">{{ entry.provider }}</td>
                             <td class="px-4 py-3 font-mono text-xs break-all">{{ entry.model }}</td>
                             <td class="px-4 py-3 font-mono text-xs whitespace-nowrap">
                               {{ entry.api_key_last4 ? '••••' + entry.api_key_last4 : 'Không có' }}
                             </td>
                             <td
-                              class="px-4 py-3 font-mono ff-tabular text-xs whitespace-nowrap"
+                              class="px-4 py-3 ff-tabular text-xs whitespace-nowrap"
                               [attr.data-testid]="'history-updated-at-' + entry.version"
                             >
                               {{ entry.updated_at ? (entry.updated_at | date: 'HH:mm dd/MM/yyyy') : '—' }}
