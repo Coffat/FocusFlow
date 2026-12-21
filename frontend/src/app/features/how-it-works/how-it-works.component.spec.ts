@@ -47,57 +47,58 @@ describe('HowItWorksComponent', () => {
     vi.restoreAllMocks();
   });
 
-  it('should create and render all 5 core architectural sections', () => {
+  it('should create and render all 5 core sections', () => {
     expect(component).toBeTruthy();
     const el = fixture.nativeElement as HTMLElement;
 
-    // Section 1: Hero & Telemetry Strip
-    expect(el.textContent).toContain('Cách FocusFlow Kiến Tạo Lộ Trình');
-    expect(el.textContent).toContain('6 Bước Khép Kín');
-    expect(el.textContent).toContain('3-Tier Validation');
-    expect(el.textContent).toContain('0 AI Credit');
+    // Section 1: Hero & Key Highlights Strip
+    expect(el.textContent).toContain('FocusFlow giúp bạn lập lộ trình rõ ràng');
+    expect(el.textContent).toContain('và giữ đều nhịp tự học mỗi ngày.');
+    expect(el.textContent).toContain('6 bước khép kín');
+    expect(el.textContent).toContain('3 lớp rà soát');
+    expect(el.textContent).toContain('Không tốn lượt AI');
 
-    // Section 2: 4-Step Architecture of Flow
-    expect(el.textContent).toContain('Kiến Trúc 4 Giai Đoạn Điều Phối');
-    expect(el.textContent).toContain('Chẩn Đoán Ngữ Cảnh & Lập Lộ Trình Hybrid RAG');
-    expect(el.textContent).toContain('Xếp Lịch Tất Định Mode A/B & Cổng Kiểm Duyệt 3 Tầng');
-    expect(el.textContent).toContain('Thực Thi Tại Study Workspace Studio & TakeawayGuard');
-    expect(el.textContent).toContain('Kiểm Chứng Prove Mode & 3 Chiến Lược Thích Ứng');
+    // Section 2: 4-Step Learning Journey
+    expect(el.textContent).toContain('4 bước từ mục tiêu đến kết quả thực tế');
+    expect(el.textContent).toContain('Hiểu đúng trình độ & bám sát tài liệu của bạn');
+    expect(el.textContent).toContain('Xếp lịch thông minh & kiểm tra tự động');
+    expect(el.textContent).toContain('Tập trung sâu & đúc kết sau buổi học');
+    expect(el.textContent).toContain('Kiểm chứng hiểu thật & thích ứng khi bận');
 
-    // Section 3: Methodological Contrast Table
-    expect(el.textContent).toContain('FocusFlow Adaptive System vs. Tự Học Rời Rạc');
-    expect(el.textContent).toContain('1. Kiến trúc Lộ trình & Tiên quyết (DAG)');
+    // Section 3: Practical Comparison Table
+    expect(el.textContent).toContain('FocusFlow vs. Tự học rời rạc');
+    expect(el.textContent).toContain('1. Thứ tự bài học');
 
-    // Section 4: Atmospheric Studio & Web Audio
-    expect(el.textContent).toContain('Không Gian Học Tập Tập Trung');
-    expect(el.textContent).toContain('Bàn Điều Khiển Âm Thanh Thực Tế');
+    // Section 4: Focus Space & Natural Ambient Sounds
+    expect(el.textContent).toContain('Không gian học tập tĩnh lặng với 5 khung cảnh & 5 âm thanh nền.');
+    expect(el.textContent).toContain('Trộn 5 âm thanh nền tự nhiên');
 
-    // Section 5: Architectural Onboarding CTA
-    expect(el.textContent).toContain('Kiến Tạo Nhịp Độ Tự Học Chuyên Sâu Của Bạn');
+    // Section 5: Quick-Start CTA
+    expect(el.textContent).toContain('Xây dựng nhịp độ tự học vừa sức của riêng bạn');
     expect(el.textContent).toContain('IELTS 7.5 (12 tuần)');
   });
 
-  it('should switch between the 3 core entity tabs correctly', () => {
+  it('should switch between the 3 core pillar tabs correctly', () => {
     expect(component.activeEntityTab()).toBe('roadmap');
 
     component.setEntityTab('schedule');
     fixture.detectChanges();
     expect(component.activeEntityTab()).toBe('schedule');
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.textContent).toContain('ENTITY: OFFICIAL_SCHEDULE (SCHEDULE_BLOCKS)');
+    expect(el.textContent).toContain('Trụ cột 2 · Lịch học');
 
     component.setEntityTab('learner-model');
     fixture.detectChanges();
     expect(component.activeEntityTab()).toBe('learner-model');
-    expect(el.textContent).toContain('ENTITY: LEARNER_MODEL (4×3 MATRIX)');
+    expect(el.textContent).toContain('Trụ cột 3 · Hồ sơ thói quen học tập');
 
     component.setEntityTab('roadmap');
     fixture.detectChanges();
     expect(component.activeEntityTab()).toBe('roadmap');
-    expect(el.textContent).toContain('ENTITY: ROADMAP (ESTIMATED_EFFORT)');
+    expect(el.textContent).toContain('Trụ cột 1 · Lộ trình học');
   });
 
-  it('should validate takeaway inputs according to TakeawayGuard rules', () => {
+  it('should validate takeaway inputs according to reflection rules', () => {
     // 1. Initial valid input
     expect(component.takeawayValidation().valid).toBe(true);
 
@@ -116,20 +117,24 @@ describe('HowItWorksComponent', () => {
     component.setTakeawayInput('học học học học học học học học học học học');
     expect(component.takeawayValidation().lengthOk).toBe(true);
     expect(component.takeawayValidation().distinctWordsOk).toBe(false);
-    expect(component.takeawayValidation().message).toContain('Cần tối thiểu 6 từ phân biệt');
+    expect(component.takeawayValidation().message).toContain('Cần tối thiểu 6 từ khác nhau');
 
-    // 5. Excessive character repetition penalty
-    component.setTakeawayInput('Học tập rất quan trọng aaaaaaa để nâng cao năng lực');
+    // 5. Repetition threshold: 5 consecutive identical chars allowed, 6+ rejected
+    component.setTakeawayInput('Học tập rất quan trọng aaaaa để nâng cao năng lực tự học');
+    expect(component.takeawayValidation().noRepetitionOk).toBe(true);
+    expect(component.takeawayValidation().valid).toBe(true);
+
+    component.setTakeawayInput('Học tập rất quan trọng aaaaaa để nâng cao năng lực tự học');
     expect(component.takeawayValidation().noRepetitionOk).toBe(false);
     expect(component.takeawayValidation().valid).toBe(false);
 
     // 6. Valid takeaway
-    component.setTakeawayInput('Đã nắm vững cách thức phân rã đồ thị DAG và kiểm soát nhịp học Pomodoro 45 phút.');
+    component.setTakeawayInput('Đã nắm vững cách chia nhỏ lộ trình học và duy trì nhịp Pomodoro 45 phút mỗi tối.');
     expect(component.takeawayValidation().valid).toBe(true);
     expect(component.takeawayValidation().lengthOk).toBe(true);
     expect(component.takeawayValidation().distinctWordsOk).toBe(true);
     expect(component.takeawayValidation().noRepetitionOk).toBe(true);
-    expect(component.takeawayValidation().message).toContain('Chuẩn xác! Đạt quy tắc TakeawayGuard');
+    expect(component.takeawayValidation().message).toContain('Rất tốt! Ghi chú đạt chuẩn');
   });
 
   it('should interact with AmbientAudioService and clean up sounds on destroy', () => {

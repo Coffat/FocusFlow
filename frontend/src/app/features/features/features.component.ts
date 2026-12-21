@@ -13,19 +13,21 @@ import { LandingFooterComponent } from '../../shared/components/landing-footer/l
 
 export type DisciplineKey = 'thesis' | 'certificate' | 'language';
 
+export interface DisciplineSpecRow {
+  label: string;
+  value: string;
+  accent?: boolean;
+}
+
 export interface DisciplineInfo {
   id: DisciplineKey;
   tabLabel: string;
-  badge: string;
-  icon: string;
+  eyebrow: string;
   title: string;
   desc: string;
   highlights: string[];
-  codeOrDataTitle: string;
-  codeOrDataBadge: string;
-  previewType: DisciplineKey;
-  milestoneTitle: string;
-  milestoneDesc: string;
+  specs: DisciplineSpecRow[];
+  footnote: string;
 }
 
 export interface WorkspaceTimerModeInfo {
@@ -52,66 +54,69 @@ export class FeaturesComponent {
 
   // Real Study Workspace Studio Timer Modes
   readonly timerModes: readonly WorkspaceTimerModeInfo[] = [
-    { id: 'pomodoro', label: 'Pomodoro', duration: '25:00', active: true },
-    { id: 'mvs', label: 'Phiên nhanh', duration: '15:00', active: false },
-    { id: 'stopwatch', label: 'Bấm giờ', duration: '00:00', active: false },
+    { id: 'pomodoro', label: 'Pomodoro', duration: '25 / 45 / 60 / 90p', active: true },
+    { id: 'mvs', label: 'Phiên nhanh', duration: '10–15 phút', active: false },
+    { id: 'stopwatch', label: 'Bấm giờ', duration: 'Linh hoạt', active: false },
   ];
 
   // 3 Real FocusFlow Scenarios
   readonly disciplinesData: Record<DisciplineKey, DisciplineInfo> = {
     thesis: {
       id: 'thesis',
-      tabLabel: 'Đồ án & Nghiên cứu CNTT',
-      badge: 'Tài liệu cá nhân • Thứ tự logic • Kiểm chứng',
-      icon: 'account_tree',
-      title: 'Chia nhỏ đồ án phức tạp thành lộ trình khả thi và chứng minh năng lực thực chứng.',
-      desc: 'Tải lên tài liệu đặc tả, PDF/DOCX hoặc liên kết bài giảng của bạn. Hệ thống đảm bảo thứ tự bài học hợp lý, đối chiếu quỹ giờ cố định và mở Chế độ Kiểm chứng ở cuối mỗi cột mốc.',
+      tabLabel: 'Đồ án & nghiên cứu CNTT',
+      eyebrow: 'Tài liệu cá nhân · Thứ tự logic · Kiểm chứng',
+      title: 'Chia nhỏ đồ án thành lộ trình khả thi và kiểm chứng hiểu biết.',
+      desc: 'Tải đặc tả, PDF/DOCX hoặc liên kết bài giảng để AI giữ đúng thứ tự tiên quyết, khớp giờ rảnh và kiểm chứng cuối chặng.',
       highlights: [
-        'Phỏng vấn mục tiêu (0–3 câu hỏi) làm rõ trình độ nền tảng và ràng buộc thời gian',
-        'Kiểm tra thứ tự học tập chặt chẽ, không đảo ngược bài học tiên quyết',
-        'Chế độ Kiểm chứng đối chiếu ghi chú đúc kết để phát hiện điểm mù & độ lệch tự tin',
+        'Hỏi nhanh 0–3 câu để nắm trình độ và quỹ thời gian',
+        'Giữ chặt thứ tự tiên quyết, không đảo ngược bài học',
+        'Đối chiếu ghi chú đúc kết để phát hiện điểm mù kiến thức',
       ],
-      codeOrDataTitle: 'Tóm tắt kiểm tra lộ trình',
-      codeOrDataBadge: '● Đã kiểm duyệt',
-      previewType: 'thesis',
-      milestoneTitle: 'Phê duyệt 2 bước & Kiểm tra độ khả thi',
-      milestoneDesc: 'Lịch chính thức chỉ thay đổi khi bạn bấm Áp dụng từ bản nháp đề xuất.',
+      specs: [
+        { label: 'Tài liệu đính kèm', value: 'PDF, DOCX & liên kết bài giảng' },
+        { label: 'Thứ tự bài học', value: 'Tự kiểm tra logic tiên quyết', accent: true },
+        { label: 'Cập nhật lịch học', value: 'Xem trước bản nháp → Áp dụng' },
+        { label: 'Kiểm chứng cuối chặng', value: 'So chiếu mức độ hiểu bài', accent: true },
+      ],
+      footnote: 'Bạn luôn xem trước bản nháp và bấm Áp dụng trước khi lịch chính thức thay đổi.',
     },
     certificate: {
       id: 'certificate',
-      tabLabel: 'Chứng chỉ & Người đi làm',
-      badge: 'Lịch người đi làm • Thu gọn phạm vi • Phiên nhanh',
-      icon: 'schedule',
-      title: 'Giữ vững tiến độ chứng chỉ dài hạn ngay cả trong những tuần tăng ca bận rộn.',
-      desc: 'Thiết lập nhanh theo mẫu lịch người đi làm và tùy chọn thu gọn phạm vi vừa quỹ giờ thực tế. Ngày bận chỉ cần 10–15 phút Phiên học tối thiểu giữ nhịp mà không gãy lịch.',
+      tabLabel: 'Chứng chỉ & người đi làm',
+      eyebrow: 'Lịch người đi làm · Thu gọn phạm vi · Phiên nhanh',
+      title: 'Giữ vững tiến độ chứng chỉ dài hạn cả trong tuần tăng ca.',
+      desc: 'Khởi tạo theo mẫu lịch người đi làm và thu gọn phạm vi vừa quỹ giờ. Ngày bận chỉ cần 10–15 phút giữ nhịp.',
       highlights: [
-        'Tối ưu lại lịch khi đổi giờ rảnh không tiêu tốn lượt AI',
-        'Tự động lưu mỗi 60s & bảo toàn phiên học dở dang từ 10 phút trở lên',
-        'Tạm dừng và tịnh tiến lịch an toàn mà không tính phạt dời lịch',
+        'Đổi giờ rảnh xếp lại lịch không tốn lượt AI',
+        'Tự lưu mỗi 60s, bảo toàn phiên học từ 10 phút',
+        'Tạm dừng và nối tiếp lịch an toàn, không tính phạt',
       ],
-      codeOrDataTitle: 'Thông số phiên học linh hoạt',
-      codeOrDataBadge: '● Lưu tự động 60s',
-      previewType: 'certificate',
-      milestoneTitle: 'Bảo Toàn Nhịp Học Không Áp Lực',
-      milestoneDesc: 'Ghi chú đúc kết yêu cầu tối thiểu 30 ký tự & 6 từ phân biệt (0 lượt AI).',
+      specs: [
+        { label: 'Mẫu lịch khởi tạo', value: 'Dành cho người đi làm bận rộn' },
+        { label: 'Chiến lược lộ trình', value: 'Thu gọn vừa quỹ giờ thực tế', accent: true },
+        { label: 'Phiên giữ nhịp ngày bận', value: '10–15 phút không gãy lịch' },
+        { label: 'Tối ưu lại giờ rảnh', value: '0 lượt AI', accent: true },
+      ],
+      footnote: 'Đúc kết tối thiểu 30 ký tự & 6 từ phân biệt giúp giữ mạch học, không tốn lượt AI.',
     },
     language: {
       id: 'language',
-      tabLabel: 'Ngoại ngữ & Tự học Dài hạn',
-      badge: 'Tập trung sâu • Âm thanh nền • Tổng kết tuần',
-      icon: 'psychology',
-      title: 'Học sâu theo khung năng lượng sinh học và phản tư định kỳ mỗi tuần.',
-      desc: 'Phân bổ các bài học đòi hỏi tập trung cao vào khung giờ năng lượng tốt nhất trong ngày. Kết hợp không gian học tập với 5 kênh âm thanh nền, cảnh báo rời tab và Báo cáo tổng kết tuần bằng AI.',
+      tabLabel: 'Ngoại ngữ & tự học dài hạn',
+      eyebrow: 'Tập trung sâu · Âm thanh nền · Tổng kết tuần',
+      title: 'Học sâu theo khung năng lượng cao và tổng kết định kỳ mỗi tuần.',
+      desc: 'Đặt bài học khó vào giờ năng lượng tốt nhất, kết hợp 5 âm thanh nền, cảnh báo rời tab và tổng kết tuần AI.',
       highlights: [
-        '5 kênh âm thanh nền phát trực tiếp (Mưa, Cafe, Tiếng ồn nâu/hồng, Lò sưởi)',
-        'Lá chắn tập trung đếm lần rời tab, tính Điểm tập trung, hỗ trợ Khóa tĩnh lặng',
-        'Hồ sơ năng lực cá nhân lưu giữ điểm mạnh & thói quen xuyên suốt nhiều lộ trình',
+        '5 kênh âm thanh nền: mưa, quán cafe, tiếng ồn, lò sưởi',
+        'Nhắc khi rời tab, tính điểm tập trung và khóa tĩnh lặng',
+        'Hồ sơ năng lực lưu giữ thói quen xuyên suốt nhiều lộ trình',
       ],
-      codeOrDataTitle: 'Báo cáo tổng kết tuần',
-      codeOrDataBadge: '● Tự phản tư',
-      previewType: 'language',
-      milestoneTitle: 'Khép Kín Chu Trình Tự Học Hiệu Quả',
-      milestoneDesc: 'Đo lường 4 chỉ số: Tổng giờ tập trung, Hoàn thành bài học, Bám sát lịch và Phục hồi tuần.',
+      specs: [
+        { label: 'Khung giờ ưu tiên', value: 'Phân bổ theo giờ năng lượng cao' },
+        { label: 'Âm thanh tập trung', value: '5 kênh âm thanh nền tự nhiên' },
+        { label: 'Bảo vệ sự chú ý', value: 'Nhắc rời tab & tập trung sâu', accent: true },
+        { label: 'Tổng kết cuối tuần', value: 'Cập nhật hồ sơ năng lực', accent: true },
+      ],
+      footnote: 'Theo dõi 4 chỉ số cốt lõi: giờ tập trung, hoàn thành, bám lịch và phục hồi.',
     },
   };
 
