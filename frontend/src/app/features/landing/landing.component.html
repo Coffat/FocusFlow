@@ -7,13 +7,13 @@
 <!-- MAIN CANVAS -->
 <main class="flex-grow pt-24 sm:pt-28">
   <!-- HERO SECTION -->
-  <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center pt-8 md:pt-12 pb-12">
+  <section class="public-page-container pt-6 pb-8 text-center md:pt-8">
     <!-- Eyebrow Pill Badge -->
     <div
       appScrollReveal
       [revealDelay]="0"
       revealDirection="up"
-      class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-outline-variant/60 shadow-[0_2px_12px_rgba(0,0,0,0.03)] mb-6 transition-all"
+      class="mb-4 inline-flex items-center gap-2 rounded-full border border-outline-variant bg-surface-container-lowest px-3 py-1.5"
     >
       <span class="w-2 h-2 rounded-full bg-primary-container breathing-dot"></span>
       <span class="text-[11px] font-sans text-on-surface-variant font-medium tracking-wide">
@@ -26,7 +26,7 @@
       appScrollReveal
       [revealDelay]="50"
       revealDirection="up"
-      class="font-serif-headline text-3xl sm:text-4xl md:text-5xl text-on-surface max-w-3xl mx-auto tracking-tight leading-[1.14]"
+      class="public-page-heading mx-auto max-w-4xl font-serif-headline text-on-surface"
     >
       Lộ trình tự học thích ứng.<br />
       <span class="italic font-normal text-primary">Xếp lịch tất định theo nhịp sống thực.</span>
@@ -37,7 +37,7 @@
       appScrollReveal
       [revealDelay]="100"
       revealDirection="up"
-      class="mt-6 text-base md:text-lg text-on-surface-variant max-w-2xl mx-auto font-normal font-sans leading-relaxed"
+      class="mx-auto mt-4 max-w-2xl text-base font-sans leading-relaxed text-on-surface-variant"
     >
       Phân rã mục tiêu lớn thành lộ trình học tập khoa học, đề xuất bản nháp lịch học theo quỹ giờ rảnh thực tế (linh hoạt hoặc cố định) và đồng hành tái cân bằng có kiểm soát khi có việc đột xuất.
     </p>
@@ -47,12 +47,12 @@
       appScrollReveal
       [revealDelay]="150"
       revealDirection="up"
-      class="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3.5"
+      class="mx-auto mt-6 grid w-full max-w-sm gap-2 md:max-w-3xl md:grid-cols-3 md:gap-3"
     >
       @if (authService.isAuthenticated()) {
         <a
           [routerLink]="authService.defaultHomeRoute()"
-          class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-primary text-white hover:bg-primary-container px-7 py-3 rounded-full text-sm font-semibold font-sans transition-all duration-200 shadow-[0_2px_10px_rgba(0,0,0,0.08)] hover:scale-[1.02] active:scale-[0.98] hover:shadow-[0_4px_24px_rgba(36,107,74,0.3)] cursor-pointer"
+          class="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-transparent bg-primary px-4 py-2 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           <span>{{ authService.isAdmin() ? 'Vào Admin Portal' : 'Vào Dashboard của bạn' }}</span>
           <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
@@ -60,7 +60,7 @@
       } @else {
         <a
           routerLink="/sign-up"
-          class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-on-surface text-white hover:bg-primary-container px-7 py-3 rounded-full text-sm font-semibold font-sans transition-all duration-200 shadow-[0_2px_10px_rgba(0,0,0,0.08)] hover:scale-[1.02] active:scale-[0.98] hover:shadow-[0_4px_24px_rgba(36,107,74,0.3)] cursor-pointer"
+          class="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-transparent bg-primary px-4 py-2 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           <span>Tạo lộ trình ngay — Hoàn toàn miễn phí</span>
           <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
@@ -68,7 +68,7 @@
       }
       <a
         routerLink="/how-it-works"
-        class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-white border border-outline-variant/60 text-on-surface hover:bg-surface-container-low px-6 py-3 rounded-full text-sm font-semibold font-sans transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
+        class="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-outline-variant bg-surface-container-lowest px-4 py-2 text-sm font-semibold text-on-surface transition-colors hover:bg-surface-container-low focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
       >
         <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">menu_book</span>
         <span>Tìm hiểu cách hoạt động</span>
@@ -76,7 +76,7 @@
       <a
         href="#scenarios"
         (click)="scrollTo('scenarios', $event)"
-        class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-white border border-outline-variant/60 text-on-surface hover:bg-surface-container-low px-6 py-3 rounded-full text-sm font-semibold font-sans transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
+        class="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-outline-variant bg-surface-container-lowest px-4 py-2 text-sm font-semibold text-on-surface transition-colors hover:bg-surface-container-low focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
       >
         <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">explore</span>
         <span>Khám phá kịch bản mẫu</span>
@@ -85,7 +85,7 @@
 
     <!-- INTERACTIVE WORKSPACE CANVAS -->
     <div
-      class="mt-14"
+      class="mt-8"
       appScrollReveal
       [revealDelay]="200"
       revealDirection="up"
@@ -99,7 +99,7 @@
     appScrollReveal
     [revealDelay]="100"
     revealDirection="up"
-    class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 border-t border-b border-outline-variant/30 text-center"
+    class="public-page-container py-10 border-t border-b border-outline-variant/30 text-center"
   >
     <p class="text-xs uppercase tracking-widest text-on-surface-variant/80 mb-6 font-semibold font-sans">
       CÔNG NGHỆ &amp; TÍCH HỢP THỰC TẾ CỦA FOCUSFLOW
@@ -115,7 +115,7 @@
   </section>
 
   <!-- CORE CAPABILITIES BENTO GRID -->
-  <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20" id="capabilities">
+  <section class="public-page-container py-20" id="capabilities">
     <div
       appScrollReveal
       [revealDelay]="0"
@@ -275,7 +275,7 @@
   </section>
 
   <!-- METHODOLOGY SECTION -->
-  <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 border-t border-outline-variant/30" id="methodology">
+  <section class="public-page-container py-16 border-t border-outline-variant/30" id="methodology">
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
       <div
         appScrollReveal
@@ -355,7 +355,7 @@
   </section>
 
   <!-- INTERACTIVE STUDY SCENARIOS -->
-  <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 border-t border-outline-variant/30" id="scenarios">
+  <section class="public-page-container py-20 border-t border-outline-variant/30" id="scenarios">
     <div
       appScrollReveal
       [revealDelay]="0"
@@ -389,7 +389,7 @@
   </section>
 
   <!-- TESTIMONIALS -->
-  <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 border-t border-outline-variant/30" id="testimonials">
+  <section class="public-page-container py-20 border-t border-outline-variant/30" id="testimonials">
     <div
       appScrollReveal
       [revealDelay]="0"
@@ -429,7 +429,7 @@
   </section>
 
   <!-- BOTTOM CTA BANNER -->
-  <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 text-center" id="cta">
+  <section class="public-page-container py-20 text-center" id="cta">
     <div
       appScrollReveal
       [revealDelay]="0"
