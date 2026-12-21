@@ -14,7 +14,7 @@
   display:flex; flex-direction:column; justify-content:center; gap:5px; font-size:13px; line-height:1.25;
   transition:transform .45s cubic-bezier(.2,.8,.2,1),background .3s;
 }
-.block span { font-size:11px; font-variant-numeric:tabular-nums; }
+.block span { font-size:12px; font-variant-numeric:tabular-nums; }
 .draft { color:var(--purple); background:color-mix(in srgb, var(--purple) 10%,var(--paper)); border:1.5px dashed currentColor; }
 i { width:14px; height:14px; border-radius:3px; }
 .stats { padding-bottom:16px; border-bottom:1px solid var(--line); }
@@ -22,7 +22,7 @@ i { width:14px; height:14px; border-radius:3px; }
 .notice { color:var(--amber); background:var(--warning-soft); padding:16px; border-radius:14px; }
 label { color:var(--ink); }
 input { accent-color:var(--green); width:16px; height:16px; }
-@media(max-width:1100px) { .block { padding:4px; font-size:12px; } .block span { font-size:10px; } }
+@media(max-width:1100px) { .block { padding:4px; font-size:12px; } .block span { font-size:12px; } }
 @media(max-width:680px) {
   .days b, .block { display:none; }
   .days button { display:flex; padding:8px 4px; }

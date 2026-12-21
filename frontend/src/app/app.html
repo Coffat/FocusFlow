@@ -54,10 +54,10 @@
               (click)="copyCorrelationId(cid)"
               [title]="'Sao chép mã hỗ trợ ' + cid"
               [attr.aria-label]="'Sao chép mã hỗ trợ ' + cid"
-              class="inline-flex min-h-7 max-w-full cursor-pointer items-center gap-1.5 rounded-full border border-[var(--outline-variant)]/80 bg-[var(--surface-container-low)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--on-surface)] transition-[color,background-color,border-color] duration-150 hover:border-[var(--primary)] hover:text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
+              class="inline-flex min-h-7 max-w-full cursor-pointer items-center gap-1.5 rounded-full border border-[var(--outline-variant)]/80 bg-[var(--surface-container-low)] px-2.5 py-0.5 text-xs font-medium text-[var(--on-surface)] transition-[color,background-color,border-color] duration-150 hover:border-[var(--primary)] hover:text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
             >
               <span class="shrink-0">Mã hỗ trợ:</span>
-              <code class="truncate font-[var(--font-mono)] text-[10.5px] text-[var(--on-surface-variant)]">
+              <code class="truncate font-mono text-xs text-[var(--on-surface-variant)]">
                 {{ cid }}
               </code>
               <span aria-hidden="true" class="text-[var(--outline)]">·</span>
@@ -77,7 +77,7 @@
             <span
               aria-live="polite"
               data-testid="global-toast-copy-feedback"
-              class="text-[11px] font-medium text-[var(--primary)]"
+              class="text-xs font-medium text-[var(--primary)]"
             >
               @if (copiedCorrelationId() === cid) {
                 Đã sao chép
@@ -146,7 +146,7 @@
         ffConfirmTitle
         id="ff-confirm-title"
         data-testid="global-confirm-header"
-        class="m-0 mt-4 font-[var(--font-serif)] text-xl font-semibold leading-snug text-[var(--on-surface)] [text-wrap:balance]"
+        class="m-0 mt-4 text-xl font-semibold leading-snug text-[var(--on-surface)] [text-wrap:balance]"
       >
         {{ confirmation?.header || 'Xác nhận thao tác' }}
       </h2>

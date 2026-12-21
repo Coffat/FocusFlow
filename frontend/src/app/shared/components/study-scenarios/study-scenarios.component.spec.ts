@@ -24,6 +24,9 @@ describe('StudyScenariosComponent', () => {
     expect(el.textContent).toContain('Khung giờ cố định: T2–T6 (19:30–21:30) • T7 (09:00–11:30)');
     expect(el.textContent).toContain('72 giờ');
     expect(el.textContent).toContain('Khả thi • Tải 78% quỹ giờ rảnh');
+    expect(el.textContent).toContain('6h/tuần');
+    const progressbar = el.querySelector('[role="progressbar"]');
+    expect(progressbar?.getAttribute('aria-valuenow')).toBe('78');
     expect(el.textContent).toContain('Tài liệu đặc tả chuẩn');
     expect(el.textContent).toContain('Phân tích Yêu cầu & Kiến trúc Hệ thống');
     expect(el.textContent).toContain('24 giờ • 16 buổi học');

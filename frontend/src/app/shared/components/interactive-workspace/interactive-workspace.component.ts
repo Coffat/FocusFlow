@@ -39,7 +39,7 @@ export class InteractiveWorkspaceComponent {
     { id: 'dag', name: 'Lộ trình', icon: 'git-branch' },
     { id: 'schedule', name: 'Thời khóa biểu', icon: 'calendar-days' },
     { id: 'pomodoro', name: 'Vào học', icon: 'timer' },
-    { id: 'prove', name: 'Prove Mode', icon: 'list-checks' },
+    { id: 'prove', name: 'Kiểm chứng', icon: 'list-checks' },
     { id: 'review', name: 'Đánh giá', icon: 'chart-column' },
   ] as const;
   readonly month = signal(false);

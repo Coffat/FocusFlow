@@ -99,10 +99,10 @@ export type AlertBannerSeverity = 'info' | 'warn' | 'error' | 'success';
                 (click)="copyCorrelationId(cid)"
                 [attr.aria-label]="'Sao chép mã hỗ trợ ' + cid"
                 data-testid="ff-alert-copy-correlation-btn"
-                class="inline-flex min-h-7 max-w-full cursor-pointer items-center gap-1.5 rounded px-1 py-0.5 text-[11px] text-[var(--on-surface-variant)] transition-colors duration-150 hover:text-[var(--on-surface)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
+                class="inline-flex min-h-7 max-w-full cursor-pointer items-center gap-1.5 rounded px-1 py-0.5 text-xs text-[var(--on-surface-variant)] transition-colors duration-150 hover:text-[var(--on-surface)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
               >
                 <span class="shrink-0">Mã hỗ trợ:</span>
-                <code class="truncate font-[var(--font-mono)] text-[11px] text-[var(--on-surface)]">
+                <code class="truncate font-mono text-xs text-[var(--on-surface)]">
                   {{ cid }}
                 </code>
                 <span aria-hidden="true" class="text-[var(--outline)]/70">·</span>
@@ -121,7 +121,7 @@ export type AlertBannerSeverity = 'info' | 'warn' | 'error' | 'success';
 
               <span
                 aria-live="polite"
-                class="text-[11px] font-medium text-[var(--primary)]"
+                class="text-xs font-medium text-[var(--primary)]"
               >
                 @if (copied()) {
                   Đã sao chép

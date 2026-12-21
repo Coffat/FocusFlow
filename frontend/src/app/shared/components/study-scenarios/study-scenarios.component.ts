@@ -23,9 +23,12 @@ export interface StudyScenario {
   title: string;
   objective: string;
   durationBadge: string;
+  weeklyPace: string;
   availabilityMode: string;
   totalEffortHours: string;
   feasibilityStatus: string;
+  capacityPercent: number;
+  capacityTone: 'healthy' | 'warning';
   ragSources: string[];
   milestones: ScenarioMilestone[];
 }
@@ -49,9 +52,12 @@ export class StudyScenariosComponent {
       title: 'Kịch bản: Hoàn thành Đồ án Tốt nghiệp & Khóa luận (12 tuần)',
       objective: 'Mục tiêu: Đạt điểm A, kiến trúc sạch, tài liệu chuẩn IEEE',
       durationBadge: 'Thời lượng: 6h/tuần • Tự thích ứng',
+      weeklyPace: '6h/tuần',
       availabilityMode: 'Khung giờ cố định: T2–T6 (19:30–21:30) • T7 (09:00–11:30)',
       totalEffortHours: '72 giờ',
       feasibilityStatus: 'Khả thi • Tải 78% quỹ giờ rảnh',
+      capacityPercent: 78,
+      capacityTone: 'healthy',
       ragSources: ['Tài liệu đặc tả chuẩn', 'Tài liệu chính thức'],
       milestones: [
         {
@@ -101,9 +107,12 @@ export class StudyScenariosComponent {
       title: 'Kịch bản: Chinh phục chứng chỉ AWS SAA-C03 (8 tuần)',
       objective: 'Mục tiêu: Đạt chứng chỉ SAA-C03 (800+ điểm), làm chủ kiến trúc đám mây',
       durationBadge: 'Thời lượng: 5h/tuần • Quỹ giờ linh hoạt',
+      weeklyPace: '5h/tuần',
       availabilityMode: 'Quỹ giờ linh hoạt: Mục tiêu 5 giờ/tuần • Phân bổ tự do',
       totalEffortHours: '40 giờ',
       feasibilityStatus: 'Khả thi • Dư 12% đệm dự phòng',
+      capacityPercent: 88,
+      capacityTone: 'healthy',
       ragSources: ['AWS SAA-C03 Exam Guide', 'Well-Architected Docs'],
       milestones: [
         {
@@ -153,9 +162,12 @@ export class StudyScenariosComponent {
       title: 'Kịch bản: Chuyển dịch năng lực AI Engineer (12 tuần)',
       objective: 'Mục tiêu: Làm chủ tìm kiếm ngữ nghĩa, đánh giá mô hình & triển khai thực tế',
       durationBadge: 'Thời lượng: 8h/tuần • Dự án Portfolio',
+      weeklyPace: '8h/tuần',
       availabilityMode: 'Khung giờ cố định: T2/T4/T6 (20:00–22:00) • CN (09:00–11:00)',
       totalEffortHours: '96 giờ',
       feasibilityStatus: 'Sát ngưỡng • Khuyến nghị giữ đệm 15%',
+      capacityPercent: 92,
+      capacityTone: 'warning',
       ragSources: ['Tài liệu nghiên cứu RAG', 'Tài liệu Vector DB & Serving'],
       milestones: [
         {
