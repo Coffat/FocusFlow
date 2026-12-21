@@ -53,8 +53,8 @@ interface ClockStyleOption {
 const CLOCK_STYLE_OPTIONS: readonly ClockStyleOption[] = [
   {
     id: 'editorial',
-    label: 'Editorial Serif',
-    description: 'Chữ Newsreader cổ điển',
+    label: 'Editorial Display',
+    description: 'Số lớn thanh lịch',
   },
   {
     id: 'ring',
@@ -131,7 +131,7 @@ const CLOCK_STYLE_OPTIONS: readonly ClockStyleOption[] = [
           </button>
 
           <h3
-            class="m-0 truncate font-serif text-sm font-medium tracking-tight text-[var(--ws-text-primary,var(--on-surface))]"
+            class="m-0 truncate text-sm font-medium tracking-tight text-[var(--ws-text-primary,var(--on-surface))]"
           >
             {{ toolTitle(tool) }}
           </h3>
