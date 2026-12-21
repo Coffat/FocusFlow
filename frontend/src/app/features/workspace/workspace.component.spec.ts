@@ -104,6 +104,46 @@ describe('WorkspaceComponent', () => {
     fixture.detectChanges();
   }
 
+  it('đặt bộ chọn chế độ trên thanh đầu desktop và cạnh đồng hồ ở mobile hoặc Focus Mode', () => {
+    component.isMobileDialogViewport.set(false);
+    flushInitialLoad({
+      local_date: '2026-11-18',
+      active_session: null,
+      pending_takeaway_session: null,
+      focus_task: null,
+      today_queue: [],
+      overdue_tasks_count: 0,
+    });
+
+    const el = fixture.nativeElement as HTMLElement;
+    const toolbar = el.querySelector('[aria-label="Điều hướng phiên học"]');
+    const picker = '[aria-label="Chế độ đồng hồ"]';
+    const shortMode = '[data-testid="mode-mvs-btn"]';
+    const desktopButton = toolbar?.querySelector<HTMLButtonElement>(shortMode);
+    expect(desktopButton).toBeTruthy();
+    desktopButton?.click();
+    fixture.detectChanges();
+    expect(component.plannedMinutes()).toBe(15);
+    expect(el.querySelectorAll(picker)).toHaveLength(1);
+    expect(el.querySelector(`ff-workspace-clock ${picker}`)).toBeNull();
+
+    component.studioStore.setLeftPanelCollapsed(true);
+    fixture.detectChanges();
+    expect(toolbar?.querySelector(shortMode)?.getAttribute('aria-pressed')).toBe('true');
+
+    component.isMobileDialogViewport.set(true);
+    fixture.detectChanges();
+    expect(toolbar?.querySelector(picker)).toBeNull();
+    expect(el.querySelector(`ff-workspace-clock ${shortMode}`)?.getAttribute('aria-pressed')).toBe('true');
+    expect(el.querySelectorAll(picker)).toHaveLength(1);
+
+    component.isMobileDialogViewport.set(false);
+    component.studioStore.setFocusMode(true);
+    fixture.detectChanges();
+    expect(el.querySelector(`[data-testid="workspace-focus-mode-region"] ${picker}`)).toBeTruthy();
+    expect(el.querySelectorAll(picker)).toHaveLength(1);
+  });
+
   it('hiển thị empty state chuẩn ff-empty-state với liên kết /tasks và /roadmaps khi chưa có nhiệm vụ hôm nay', () => {
     flushInitialLoad({
       local_date: '2026-11-18',
@@ -188,7 +228,7 @@ describe('WorkspaceComponent', () => {
     expect(el.querySelector('[data-testid="workspace-error-banner"]')).toBeNull();
   });
 
-  it('hiển thị banner xử lý Takeaway Debt khi tồn tại pending_takeaway_session', () => {
+  it('tách ghi chú phiên trước khỏi nhiệm vụ và mở ô nhập từ đồng hồ', async () => {
     const debtSession: StudySessionResponse = {
       id: 'sess-debt-1',
       user_id: 'u-1',
@@ -217,9 +257,22 @@ describe('WorkspaceComponent', () => {
     });
 
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('[data-testid="pending-takeaway-card"]')).toBeTruthy();
-    const startBtn = el.querySelector('[data-testid="start-session-btn"]') as HTMLButtonElement;
-    expect(startBtn.disabled).toBe(true);
+    const debtCard = el.querySelector('[data-testid="pending-takeaway-card"]');
+    expect(debtCard).toBeTruthy();
+    expect(debtCard?.closest('[aria-label="Danh sách việc cần làm"]')).toBeNull();
+    expect(el.querySelector('[data-testid="start-session-btn"]')).toBeNull();
+    expect(el.querySelector('[data-testid="workspace-timer-display"] [data-testid="focus-pending-takeaway-btn"]')).toBeTruthy();
+
+    component.studioStore.setLeftPanelCollapsed(true);
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="pending-takeaway-card"]')).toBeNull();
+
+    el.querySelector<HTMLButtonElement>('[data-testid="focus-pending-takeaway-btn"]')?.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(component.studioStore.leftPanelCollapsed()).toBe(false);
+    expect(document.activeElement).toBe(el.querySelector('[data-testid="debt-takeaway-textarea"]'));
   });
 
   it('cho phép bắt đầu phiên học và mở hộp thoại hoàn tất phiên học', () => {

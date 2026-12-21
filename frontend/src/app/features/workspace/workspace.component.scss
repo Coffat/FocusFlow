@@ -2,6 +2,54 @@
   display: block;
 }
 
+.workspace-studio {
+  scrollbar-color: color-mix(in srgb, var(--ws-text-secondary) 60%, transparent) transparent;
+}
+
+@media (min-width: 64rem) and (min-height: 40rem) {
+  .workspace-studio {
+    height: 100dvh;
+    overflow: clip;
+    --ws-clock-layout: grid;
+    --ws-clock-diameter: min(324px, 41dvh);
+  }
+
+  .workspace-grid {
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .workspace-clock-stage {
+    min-height: 0;
+    align-self: stretch;
+  }
+
+  .workspace-clock-frame {
+    height: 100%;
+  }
+
+  .workspace-notices,
+  .workspace-scroll-panel {
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scrollbar-width: thin;
+  }
+
+  .workspace-notices {
+    max-height: 20dvh;
+  }
+
+  .workspace-scroll-panel {
+    max-height: 100%;
+    padding-inline-end: 0.25rem;
+    scrollbar-gutter: stable;
+  }
+
+  .workspace-floating-notes {
+    max-height: calc(100dvh - 5rem);
+  }
+}
+
 .workspace-studio-title {
   font-family: var(--font-sans);
 }
@@ -18,6 +66,7 @@
   --ws-accent: #005234;
   --ws-accent-contrast: #ffffff;
   --ws-danger: #ba1a1a;
+  --ws-warning: #9a450c;
 
   --ws-note-cream: linear-gradient(165deg, #fff3a1 0%, #f7e479 100%);
   --ws-note-cream-border: rgba(202, 178, 72, 0.35);
@@ -45,6 +94,7 @@
   --ws-accent: #8fd6ad;
   --ws-accent-contrast: #002112;
   --ws-danger: #ffb4ab;
+  --ws-warning: #f6ca72;
 
   --ws-note-cream: linear-gradient(165deg, #f3e38b 0%, #e8d474 100%);
   --ws-note-cream-border: rgba(202, 178, 72, 0.32);
