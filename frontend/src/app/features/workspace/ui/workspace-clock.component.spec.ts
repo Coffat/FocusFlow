@@ -84,6 +84,7 @@ describe('WorkspaceClockComponent', () => {
       progressPercentage: 0,
       heartbeatStatus: 'idle',
       canStartSession: true,
+      selectedTaskCount: 1,
     };
 
     const merged = { ...defaults, ...overrides };
@@ -174,15 +175,15 @@ describe('WorkspaceClockComponent', () => {
     const finalizeBtn = display.querySelector(
       '[data-testid="open-finalize-btn"]'
     ) as HTMLButtonElement;
-    const earlyStopBtn = display.querySelector(
+    const earlyStopBtn = (fixture.nativeElement as HTMLElement).querySelector(
       '[data-testid="open-early-stop-btn"]'
-    ) as HTMLButtonElement;
+    );
 
     expect(display.textContent).toContain('Đang học');
     expect(ringOverlay.contains(pauseBtn)).toBe(true);
     expect(ringOverlay.contains(finalizeBtn)).toBe(true);
     expect(earlyStopBtn).toBeTruthy();
-    expect(ringOverlay.contains(earlyStopBtn)).toBe(false);
+    expect(display.contains(earlyStopBtn)).toBe(false);
 
     // Paused state inside ring
     setRequiredInputs({
@@ -292,7 +293,7 @@ describe('WorkspaceClockComponent', () => {
     expect(contextEl.textContent).toContain('Lộ trình Backend PostgreSQL');
     expect(contextEl.textContent).toContain('Mốc #2');
     expect(contextEl.textContent).toContain('Ôn tập SQL Indexing & Query Plan');
-    expect(contextEl.textContent).toContain('Ước lượng 45p');
+    expect(contextEl.textContent).toContain('45 phút dự kiến');
 
     const link = contextEl.querySelector(
       '[data-testid="active-task-resource-link"]'
