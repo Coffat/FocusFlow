@@ -60,13 +60,13 @@ export class LandingComponent {
     { label: 'Bám sát tài liệu cá nhân', icon: 'manage_search' },
     { label: 'Phản hồi AI trực tiếp', icon: 'stream' },
     { label: 'Đồng bộ Google Calendar', icon: 'event' },
-    { label: 'Đăng ký lịch WebCal (.ics)', icon: 'rss_feed' },
+    { label: 'Đồng bộ lịch cá nhân (.ics)', icon: 'rss_feed' },
   ];
 
   readonly testimonials: readonly TestimonialItem[] = [
     {
       quote:
-        'Nhờ tách biệt Lộ trình và Lịch học theo khung giờ cố định, tuần nào đi làm về muộn mình chỉ cần xếp lại lịch và xem bản nháp trước khi bấm Áp dụng. Không còn cảnh AI tự ý ép giờ hay phá vỡ thứ tự bài học.',
+        'Tuần nào về muộn mình chỉ xếp lại lịch theo khung giờ cố định và duyệt bản nháp trước khi bấm Áp dụng. Bài học không bị xáo trộn hay ép giờ vô lý.',
       authorName: 'Đăng Nguyên',
       authorRole: 'Học viên Cao học CNTT • TP.HCM',
       avatarInitials: 'ĐN',
@@ -74,7 +74,7 @@ export class LandingComponent {
     },
     {
       quote:
-        'Những hôm tăng ca chỉ còn đúng 15 phút buổi tối, chế độ Phiên học nhanh giúp mình giữ nhịp học mà không bị đứt quãng, kèm ghi chú đúc kết tối thiểu 20 ký tự để chốt lại kiến thức cốt lõi.',
+        'Hôm tăng ca chỉ còn 15 phút, Phiên học nhanh vẫn giúp mình giữ nhịp đều đặn. Ghi chú đúc kết tối thiểu 30 ký tự buộc mình chốt đúng ý cốt lõi.',
       authorName: 'Thanh Loan',
       authorRole: 'Backend Engineer',
       avatarInitials: 'TL',
@@ -82,7 +82,7 @@ export class LandingComponent {
     },
     {
       quote:
-        'Trước khi cam kết ôn chứng chỉ AWS, hệ thống kiểm tra độ khả thi báo thẳng tổng thời lượng đang vượt quỹ giờ rảnh linh hoạt của mình. Nhờ chỉnh lại phạm vi ngay từ bản nháp, mình đi hết lộ trình đúng hạn.',
+        'Hệ thống cảnh báo sớm tổng thời lượng ôn AWS vượt quỹ giờ rảnh của mình. Nhờ thu gọn phạm vi ngay từ bản nháp, mình hoàn thành trọn lộ trình đúng hạn.',
       authorName: 'Minh Huy',
       authorRole: 'Cloud Solutions Architect',
       avatarInitials: 'MH',

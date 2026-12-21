@@ -170,112 +170,111 @@ export class PricingComponent {
 
   readonly transparencyNote = computed(() => {
     if (this.checkoutEnabled()) {
-      return 'Hỗ trợ thanh toán an toàn qua VietQR (PayOS — chuyển khoản ngân hàng 24/7); không tự động gia hạn ẩn và bạn luôn có thể xuất toàn bộ dữ liệu JSON hoặc xóa tài khoản theo Luật BVDLCN 91/2025/QH15 & NĐ 356/2025/NĐ-CP bất kỳ lúc nào.';
+      return 'Thanh toán VietQR (PayOS) không gia hạn ẩn; tự do xuất hoặc xóa dữ liệu theo Luật BVDLCN 91/2025/QH15.';
     }
-    return 'Không yêu cầu thẻ thanh toán trong giai đoạn Free Beta; bạn luôn có thể xuất toàn bộ dữ liệu JSON hoặc xóa tài khoản theo Luật BVDLCN 91/2025/QH15 & NĐ 356/2025/NĐ-CP bất kỳ lúc nào.';
+    return 'Không cần thẻ trong Free Beta; tự do xuất hoặc xóa toàn bộ dữ liệu theo Luật BVDLCN 91/2025/QH15.';
   });
 
-  // 4 Feature Categories in Capability Matrix (SRS v1.3 / OS-02)
+  // 4 Feature Categories in Capability Matrix (aligned with live tier limits: only active roadmaps & AI quota differ)
   readonly capabilityMatrix = computed<readonly MatrixCategory[]>(() => [
     {
-      title: 'Không gian Học tập cốt lõi (Core Experience)',
+      title: 'Không gian học tập cốt lõi',
       rows: [
         {
-          name: 'Số lộ trình học tập đồng thời (ACTIVE)',
+          name: 'Lộ trình học song song',
           freeValue: 'Tối đa 3 lộ trình',
-          premiumValue: `Tối đa ${this.premiumMaxActiveRoadmaps()} lộ trình ACTIVE`,
+          premiumValue: `Tối đa ${this.premiumMaxActiveRoadmaps()} lộ trình`,
         },
         {
-          name: 'Study Workspace Studio & Pomodoro Zen',
-          freeValue: 'Đầy đủ (MVS 10–15p)',
-          premiumValue: 'Đầy đủ (MVS 10–15p)',
+          name: 'Pomodoro, phiên nhanh & bấm giờ',
+          freeValue: 'Đầy đủ',
+          premiumValue: 'Đầy đủ',
         },
         {
-          name: 'Focus Chamber & Không gian âm thanh mộc',
-          freeValue: '2 preset tiêu chuẩn',
-          premiumValue: 'Trọn bộ 5 không gian âm thanh',
+          name: '5 khung cảnh, 5 âm thanh & ghi chú',
+          freeValue: 'Đầy đủ',
+          premiumValue: 'Đầy đủ',
         },
         {
-          name: 'Đồng bộ lịch WebCal RFC 5545 (.ics)',
-          freeValue: '1 thiết bị',
-          premiumValue: 'Đa thiết bị không giới hạn',
-        },
-      ],
-    },
-    {
-      title: 'Trí tuệ Nhân tạo & Cổng Kiểm định (AI Reasoning & Verification)',
-      rows: [
-        {
-          name: 'Hạn ngạch AI phân rã & cố vấn hàng tháng',
-          freeValue: '30 lượt / tháng',
-          premiumValue: `${this.premiumAiMonthlyLimit()} lượt / tháng`,
-        },
-        {
-          name: 'Mô hình suy luận & 2-Stage SSE Streaming',
-          freeValue: 'Tốc độ tiêu chuẩn',
-          premiumValue: 'Ưu tiên băng thông cao, độ trễ thấp',
-        },
-        {
-          name: 'Cổng kiểm định 3-Tier Validation Gate',
-          freeValue: 'Đầy đủ 3 cấp',
-          premiumValue: 'Đầy đủ 3 cấp',
-        },
-        {
-          name: 'Động cơ thích ứng lịch tự động Domino Shift',
-          freeValue: 'Tất định (0 AI quota)',
-          premiumValue: 'Tất định + Ưu tiên dự phòng (0 AI quota)',
+          name: 'Đồng bộ Google Calendar & lịch .ics',
+          freeValue: 'Đầy đủ',
+          premiumValue: 'Đầy đủ',
         },
       ],
     },
     {
-      title: 'Môi trường Kỷ luật & Đo lường SRL (Self-Regulated Learning)',
+      title: 'Điều phối AI & xếp lịch thông minh',
       rows: [
         {
-          name: 'Cổng nghiệm thu TakeawayGuard (≥ 20 ký tự)',
+          name: 'Hạn mức điều phối AI',
+          freeValue: '30 lượt AI / tháng',
+          premiumValue: `${this.premiumAiMonthlyLimit()} lượt AI / tháng`,
+        },
+        {
+          name: 'Tạo lộ trình bám sát tài liệu',
+          freeValue: 'Đầy đủ',
+          premiumValue: 'Đầy đủ',
+        },
+        {
+          name: 'Xếp lịch giờ rảnh & duyệt bản nháp',
+          freeValue: 'Đầy đủ',
+          premiumValue: 'Đầy đủ',
+        },
+        {
+          name: 'Tạm dừng & tự nối tiếp lịch học',
+          freeValue: 'Miễn phí (0 lượt AI)',
+          premiumValue: 'Miễn phí (0 lượt AI)',
+        },
+      ],
+    },
+    {
+      title: 'Kỷ luật thực thi & đánh giá năng lực',
+      rows: [
+        {
+          name: 'Đúc kết cuối phiên (≥ 30 ký tự)',
           freeValue: 'Bắt buộc',
           premiumValue: 'Bắt buộc',
         },
         {
-          name: 'Chế độ thi cử & phản biện Prove Mode',
-          freeValue: 'Cơ bản',
-          premiumValue: 'Chuyên sâu không giới hạn',
+          name: 'Chế độ kiểm chứng kiến thức',
+          freeValue: 'Đầy đủ',
+          premiumValue: 'Đầy đủ',
         },
         {
-          name: 'Báo cáo phản tỉnh AI tuần (Weekly AI Review)',
-          freeValue: '—',
-          premiumValue: 'Báo cáo nhận thức & khuyến nghị AI',
-          isDashFree: true,
+          name: 'Báo cáo tổng kết tuần / tháng AI',
+          freeValue: 'Theo hạn mức 30 lượt',
+          premiumValue: `Theo hạn mức ${this.premiumAiMonthlyLimit()} lượt`,
         },
         {
-          name: 'Cầu dao cảnh báo trì hoãn STALLED (≥ 3 lần dời)',
-          freeValue: 'Kích hoạt',
-          premiumValue: 'Kích hoạt',
+          name: 'Cảnh báo bài hoãn ≥ 3 lần',
+          freeValue: 'Đầy đủ',
+          premiumValue: 'Đầy đủ',
         },
       ],
     },
     {
-      title: 'Lưu trữ, Đo lường & Hỗ trợ Chuyên biệt',
+      title: 'Lưu trữ, đo lường & hỗ trợ',
       rows: [
         {
-          name: 'Lịch sử tiến độ & phân tích nhận thức',
-          freeValue: '30 ngày gần nhất',
-          premiumValue: 'Lưu trữ trọn đời',
+          name: 'Lịch sử tiến độ & hồ sơ năng lực',
+          freeValue: 'Đầy đủ',
+          premiumValue: 'Đầy đủ',
         },
         {
-          name: 'Quyền riêng tư & Bảo vệ dữ liệu (Luật BVDLCN 91/2025/QH15 & NĐ 356/2025/NĐ-CP)',
-          freeValue: 'Xuất JSON, xóa tài khoản, rút lại đồng ý; Argon2id, HttpOnly JWT, Fernet (OAuth), TLS',
-          premiumValue: 'Xuất JSON, xóa tài khoản, rút lại đồng ý; Argon2id, HttpOnly JWT, Fernet (OAuth), TLS',
+          name: 'Xuất, xóa dữ liệu & bảo mật BVDLCN',
+          freeValue: 'Toàn quyền & mã hóa',
+          premiumValue: 'Toàn quyền & mã hóa',
         },
         {
-          name: 'Kênh giải đáp kỹ thuật & hỗ trợ học thuật',
-          freeValue: 'Cộng đồng Discord sinh viên',
-          premiumValue: 'Hỗ trợ ưu tiên qua email & tài liệu chuyên sâu',
+          name: 'Hướng dẫn & hỗ trợ trong ứng dụng',
+          freeValue: 'Đầy đủ',
+          premiumValue: 'Đầy đủ',
         },
       ],
     },
   ]);
 
-  // Mini-FAQ Data (dynamically aligned with Free Beta vs Paid Enabled & SRS v1.3)
+  // Mini-FAQ Data (dynamically aligned with Free Beta vs Paid Enabled)
   readonly miniFaqItems = computed<readonly PricingFaqItem[]>(() => {
     const monthlyLabel = formatVnd(this.monthlyPlan()?.amount_vnd ?? 99000);
     const yearlyLabel = formatVnd(this.yearlyPlan()?.amount_vnd ?? 990000);
@@ -284,28 +283,28 @@ export class PricingComponent {
     return [
       {
         question: isPaid
-          ? 'Tôi có thể thanh toán gói Premium bằng những phương thức nào?'
-          : 'FocusFlow hiện đang ở giai đoạn Free Beta nghĩa là gì?',
+          ? 'Tôi có thể thanh toán gói Premium bằng cách nào?'
+          : 'Giai đoạn Free Beta của FocusFlow nghĩa là gì?',
         answer: isPaid
-          ? 'FocusFlow hỗ trợ thanh toán trực tuyến bảo mật qua VietQR (PayOS — chuyển khoản ngân hàng 24/7 từ mọi ứng dụng ngân hàng Việt Nam). Gói Premium được kích hoạt tự động ngay sau khi PayOS xác nhận.'
-          : 'Trong giai đoạn Free Beta, toàn bộ tính năng cốt lõi của gói Miễn Phí (3 lộ trình ACTIVE, 30 lượt AI / tháng, Study Workspace, Domino Shift và xuất dữ liệu JSON) hoạt động hoàn toàn miễn phí. Cổng thanh toán gói Premium sẽ được mở khi hoàn tất giai đoạn thử nghiệm.',
+          ? 'Thanh toán trực tuyến qua VietQR (PayOS) từ mọi ứng dụng ngân hàng Việt Nam 24/7. Gói Premium kích hoạt tự động ngay sau khi xác nhận.'
+          : 'Toàn bộ tính năng — gồm 3 lộ trình song song, 30 lượt AI / tháng, kiểm chứng và đồng bộ lịch — đều miễn phí. Thanh toán Premium sẽ mở sau thử nghiệm.',
       },
       {
         question: isPaid
-          ? 'Tôi có thể gia hạn hoặc chuyển đổi giữa gói tháng và gói năm không?'
-          : 'Tôi có thể chuyển đổi giữa gói tháng và gói năm khi Premium mở bán không?',
+          ? 'Tôi có thể đổi giữa gói tháng và gói năm không?'
+          : 'Tôi có thể chọn gói tháng hoặc gói năm khi Premium mở bán?',
         answer: isPaid
-          ? `Có. Bạn có thể chọn thanh toán linh hoạt theo tháng (${monthlyLabel} / ${this.monthlyPlan()?.duration_days ?? 30} ngày) hoặc theo năm (${yearlyLabel} / ${this.yearlyPlan()?.duration_days ?? 365} ngày) mà không bị tự động trừ tiền ẩn. Nếu tài khoản đang là Premium, thời hạn mới sẽ được cộng dồn tự động vào ngày hết hạn hiện tại.`
-          : `Có. Khi cổng thanh toán gói Premium được kích hoạt, bạn có thể lựa chọn thanh toán linh hoạt theo tháng (${monthlyLabel} / tháng) hoặc theo năm (${yearlyLabel} / ${this.yearlyPlan()?.duration_days ?? 365} ngày) và không bị ràng buộc gia hạn ẩn.`,
+          ? `Có. Chọn theo tháng (${monthlyLabel} / ${this.monthlyPlan()?.duration_days ?? 30} ngày) hoặc theo năm (${yearlyLabel} / ${this.yearlyPlan()?.duration_days ?? 365} ngày), không tự gia hạn ẩn. Gia hạn mới được cộng dồn vào hạn hiện tại.`
+          : `Có. Khi mở bán, bạn tự chọn gói tháng (${monthlyLabel} / ${this.monthlyPlan()?.duration_days ?? 30} ngày) hoặc gói năm (${yearlyLabel} / ${this.yearlyPlan()?.duration_days ?? 365} ngày), không tự động gia hạn ẩn.`,
       },
       {
-        question: 'Dữ liệu học tập của tôi có bị mất khi thay đổi gói sử dụng không?',
+        question: 'Dữ liệu học tập có bị mất khi đổi gói không?',
         answer:
-          'Không. Mọi lộ trình, ghi chú phiên học (TakeawayGuard ≥ 20 ký tự), lịch sử Pomodoro và dữ liệu tiến độ luôn thuộc quyền sở hữu của bạn. Bạn cũng có thể tải về toàn bộ bản sao lưu JSON bất kỳ lúc nào trong mục Cài đặt → Tài khoản & Bảo mật.',
+          'Không. Mọi lộ trình, ghi chú đúc kết (≥ 30 ký tự & ≥ 6 từ phân biệt) và lịch sử luôn thuộc về bạn. Bạn có thể tải toàn bộ dữ liệu trong Cài đặt.',
       },
       {
-        question: 'Hạn ngạch AI hàng tháng và giới hạn lộ trình ACTIVE được tính như thế nào?',
-        answer: `Gói Miễn Phí cung cấp 30 lượt gọi AI / tháng và tối đa 3 lộ trình ACTIVE đồng thời. Gói Premium nâng lên ${this.premiumAiMonthlyLimit()} lượt gọi AI / tháng và tối đa ${this.premiumMaxActiveRoadmaps()} lộ trình ACTIVE (theo chuẩn SRS v1.3). Các thao tác dời lịch tất định Domino Shift không tiêu tốn hạn ngạch AI.`,
+        question: 'Hạn mức AI và số lộ trình song song khác nhau thế nào?',
+        answer: `Gói miễn phí gồm 30 lượt AI / tháng và 3 lộ trình song song; Premium nâng lên ${this.premiumAiMonthlyLimit()} lượt AI / tháng và ${this.premiumMaxActiveRoadmaps()} lộ trình. Đổi giờ rảnh hoặc tạm dừng lịch không tốn lượt AI.`,
       },
     ];
   });

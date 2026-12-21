@@ -27,10 +27,10 @@ import { RouterLink } from '@angular/router';
           </div>
 
           <div class="space-y-2">
-            <p class="text-xs font-mono uppercase tracking-wider text-[var(--primary)]">
+            <p class="text-[13px] font-medium tabular-nums text-[var(--primary)]">
               Phiên bản: 2026-12-v1 • Cập nhật lần cuối: 19/12/2026
             </p>
-            <h1 class="text-3xl sm:text-4xl font-serif font-bold tracking-tight">
+            <h1 class="text-[28px] sm:text-4xl font-semibold leading-[1.22] tracking-[-0.02em]">
               Điều khoản dịch vụ
             </h1>
             <p class="text-sm sm:text-base text-[var(--on-surface-variant)] leading-relaxed">

@@ -39,8 +39,8 @@ export interface SceneOption {
   label: string;
   sublabel: string;
   icon: string;
-  gradient: string;
-  accentColor: string;
+  bannerClass: string;
+  isDarkBanner: boolean;
 }
 
 @Component({
@@ -72,7 +72,7 @@ export class HowItWorksComponent {
 
   // Interactive Validator & Quick Onboarding Inputs
   readonly takeawayInput = signal<string>(
-    'Hiểu sâu sự khác biệt giữa Roadmap và Schedule giúp tránh phụ thuộc ảo giác AI khi đổi giờ rảnh.'
+    'Tách riêng lộ trình và lịch học giúp mình dễ sắp xếp lại khi bận đột xuất.'
   );
   readonly quickGoalInput = signal<string>('');
 
@@ -80,45 +80,68 @@ export class HowItWorksComponent {
   readonly sceneOptions: readonly SceneOption[] = [
     {
       id: 'architectural',
-      label: 'Giấy Kiến Trúc',
-      sublabel: 'Tối giản, trung tính, không xao nhãng',
+      label: 'Giấy kiến trúc',
+      sublabel: 'Tối giản, trung tính, tĩnh lặng để đọc sâu.',
       icon: 'architecture',
-      gradient: 'from-[#FAF8F5] to-[#F0ECE6]',
-      accentColor: '#246b4a',
+      bannerClass:
+        'bg-gradient-to-br from-[#F7F5F0] to-[#ECEAE2] text-[#1C1F1D] border-outline-variant/60',
+      isDarkBanner: false,
     },
     {
       id: 'lofi-night',
       label: 'Đêm Lofi',
-      sublabel: 'Ánh đèn vàng ấm, êm đềm chiều sâu',
+      sublabel: 'Ánh đèn vàng ấm áp cho phiên học buổi tối.',
       icon: 'dark_mode',
-      gradient: 'from-[#1A1926] to-[#12111A]',
-      accentColor: '#9D86E9',
+      bannerClass:
+        'bg-gradient-to-br from-[#1B1D2C] to-[#131521] text-[#F4F3F8] border-[#2C3048]',
+      isDarkBanner: true,
     },
     {
       id: 'rain',
-      label: 'Mưa Bên Cửa Sổ',
-      sublabel: 'Lắng đọng tiếng mưa, rửa sạch xao nhãng',
+      label: 'Mưa bên cửa sổ',
+      sublabel: 'Tiếng mưa dịu nhẹ bên khung cửa, dễ tập trung.',
       icon: 'rainy',
-      gradient: 'from-[#1E293B] to-[#0F172A]',
-      accentColor: '#38BDF8',
+      bannerClass:
+        'bg-gradient-to-br from-[#162332] to-[#0F1824] text-[#F1F6FA] border-[#263B52]',
+      isDarkBanner: true,
     },
     {
       id: 'cafe',
-      label: 'Quán Cafe Chiều',
-      sublabel: 'Âm hưởng cốc sứ, nhịp điệu sinh động',
+      label: 'Quán cafe chiều',
+      sublabel: 'Không khí quán chiều ấm cúng, nhịp nền dễ chịu.',
       icon: 'coffee',
-      gradient: 'from-[#3E2723] to-[#271711]',
-      accentColor: '#D7CCC8',
+      bannerClass:
+        'bg-gradient-to-br from-[#F6EFE6] to-[#EADFD1] text-[#2A1D15] border-[#DFD1C0]',
+      isDarkBanner: false,
     },
     {
       id: 'library',
-      label: 'Thư Viện Cổ Điển',
-      sublabel: 'Trang giấy ngả vàng, lò sưởi tĩnh mịch',
+      label: 'Thư viện cổ điển',
+      sublabel: 'Sắc giấy cổ điển ấm mắt, yên tĩnh và sâu lắng.',
       icon: 'local_library',
-      gradient: 'from-[#2C1810] to-[#1A0E08]',
-      accentColor: '#E28743',
+      bannerClass:
+        'bg-gradient-to-br from-[#261A14] to-[#1A110C] text-[#F7EFE6] border-[#3E2C22]',
+      isDarkBanner: true,
     },
   ];
+
+  readonly activeScene = computed<SceneOption>(
+    () =>
+      this.sceneOptions.find((scene) => scene.id === this.selectedSceneId()) ??
+      this.sceneOptions[0]
+  );
+
+  readonly activeSoundCount = computed<number>(
+    () => this.ambientAudio.channels().filter((channel) => channel.active).length
+  );
+
+  private readonly channelDisplayLabels: Record<SoundChannelId, string> = {
+    rain: 'Tiếng mưa',
+    cafe: 'Quán cafe ấm',
+    brown: 'Tiếng ồn nâu',
+    white: 'Tiếng ồn trắng',
+    fireplace: 'Lò sưởi & Gió',
+  };
 
   // TakeawayGuard live validation rules
   readonly takeawayValidation = computed<TakeawayValidationResult>(() => {
@@ -131,8 +154,8 @@ export class HowItWorksComponent {
       .filter((w) => w.length > 0);
     const distinctWords = new Set(words).size;
 
-    // Repetition check: 5 or more identical consecutive characters
-    const hasExcessiveRepetition = /(.)\1{4,}/.test(raw);
+    // Repetition check: matches backend MAX_CONSECUTIVE_SAME_CHAR = 5 (rejects 6+ identical consecutive chars)
+    const hasExcessiveRepetition = /(.)\1{5,}/.test(raw);
 
     const lengthOk = length >= 30;
     const distinctWordsOk = distinctWords >= 6;
@@ -141,15 +164,15 @@ export class HowItWorksComponent {
 
     let message = '';
     if (length === 0) {
-      message = 'Hãy nhập thử một bài học tâm đắc bạn đúc kết được sau phiên học.';
+      message = 'Hãy nhập thử một ý chính bạn rút ra được sau buổi học.';
     } else if (!lengthOk) {
-      message = `Cần tối thiểu 30 ký tự để đảm bảo độ sâu phản tư (hiện có ${length}/30).`;
+      message = `Cần tối thiểu 30 ký tự để ghi chú đủ rõ ý (hiện có ${length}/30).`;
     } else if (!distinctWordsOk) {
-      message = `Cần tối thiểu 6 từ phân biệt để tránh câu sáo rỗng hoặc lặp từ (hiện có ${distinctWords}/6).`;
+      message = `Cần tối thiểu 6 từ khác nhau để tránh ghi qua loa hoặc lặp từ (hiện có ${distinctWords}/6).`;
     } else if (!noRepetitionOk) {
-      message = 'Phát hiện chuỗi ký tự lặp bất thường. Vui lòng ghi lại đúc kết thực sự.';
+      message = 'Phát hiện ký tự lặp quá 5 lần liên tiếp. Hãy viết lại điều bạn thật sự học được nhé.';
     } else {
-      message = 'Chuẩn xác! Đạt quy tắc TakeawayGuard (0 AI credit, lưu an toàn vào Learner Memory).';
+      message = 'Rất tốt! Ghi chú đạt chuẩn, lưu ngay vào lịch sử học tập và không tốn lượt AI.';
     }
 
     return {
@@ -184,6 +207,10 @@ export class HowItWorksComponent {
 
   setAdaptiveStrategy(strategy: AdaptiveStrategyId): void {
     this.previewAdaptiveStrategy.set(strategy);
+  }
+
+  getChannelDisplayLabel(channelId: SoundChannelId, fallback: string): string {
+    return this.channelDisplayLabels[channelId] ?? fallback;
   }
 
   selectScene(sceneId: WorkspaceSceneId): void {
