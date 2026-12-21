@@ -10,29 +10,37 @@
   <!-- ======================================================================
        SECTION 1: HERO, KEY HIGHLIGHTS & 3 CORE PILLARS
        ====================================================================== -->
-  <section class="relative pt-10 pb-16 md:pb-24 border-b border-outline-variant overflow-hidden">
+  <section class="relative overflow-hidden border-b border-outline-variant pb-10 pt-6 md:pb-12 md:pt-8">
     <!-- Subtle Grid Axis Backdrop -->
     <div class="absolute inset-0 grid-axis opacity-30 pointer-events-none" aria-hidden="true"></div>
 
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-      <div class="max-w-4xl mx-auto text-center">
-        <!-- Main Headline -->
-        <h1 class="text-[32px] sm:text-[42px] lg:text-[50px] font-medium tracking-[-0.03em] leading-[1.16] text-on-surface max-w-4xl mx-auto text-balance mb-5">
-          <span class="block">FocusFlow giúp bạn lập lộ trình rõ ràng</span>
-          <span class="block text-primary">và giữ đều nhịp tự học mỗi ngày.</span>
+    <div class="public-page-container relative z-10">
+      <div class="mx-auto max-w-5xl text-center">
+        <!-- Eyebrow Badge Capsule -->
+        <div class="mb-4 inline-flex items-center gap-2 rounded-full border border-outline-variant bg-surface-container-lowest px-3 py-1.5">
+          <span class="w-2 h-2 rounded-full bg-primary-container animate-pulse" aria-hidden="true"></span>
+          <span class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant font-sans">
+            Phương Pháp Luận &amp; Kiến Trúc Điều Phối SRL
+          </span>
+        </div>
+
+        <!-- Main Headline in Newsreader Serif -->
+        <h1 class="public-page-heading font-serif-headline text-on-surface">
+          Cách FocusFlow Kiến Tạo Lộ Trình&nbsp;&amp;
+          <span class="block italic text-primary font-normal">Bảo Toàn Nhịp Độ Tự Học Chuyên Sâu</span>
         </h1>
 
         <!-- Subheadline -->
-        <p class="text-base sm:text-lg md:text-xl text-on-surface-variant max-w-2xl mx-auto leading-relaxed font-sans font-normal mb-8">
-          Từ lúc đặt mục tiêu đến khi học sâu và nhớ lâu, mọi bước đều gọn nhẹ, vừa quỹ giờ rảnh và luôn để bạn làm chủ.
+        <p class="mx-auto mt-4 max-w-3xl text-base font-sans leading-relaxed text-on-surface-variant">
+          Vận hành theo chu trình 6 bước SRL của Zimmerman (<span class="text-on-surface font-medium">Understand → Plan → Schedule → Adapt → Learn → Improve</span>). Phân tách rạch ròi 3 thực thể cốt lõi: không ép giờ bằng LLM ảo giác, không phá vỡ nhịp sống thực.
         </p>
 
         <!-- CTA Action Cluster -->
-        <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
+        <div class="mx-auto mt-6 grid max-w-sm gap-2 sm:max-w-xl sm:grid-cols-2 sm:gap-3">
           <button
             type="button"
             (click)="startJourney()"
-            class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-primary text-white hover:bg-primary-container px-8 py-3.5 rounded-full text-sm font-semibold font-sans transition-all duration-200 shadow-sm hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
+            class="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border border-transparent bg-primary px-4 py-2 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             <span>Bắt đầu lộ trình ngay</span>
             <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
@@ -40,7 +48,7 @@
           <a
             href="#architecture"
             (click)="scrollTo('architecture', $event)"
-            class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-surface-container-lowest border border-outline-variant hover:bg-surface-container text-on-surface px-7 py-3.5 rounded-full text-sm font-semibold font-sans transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
+            class="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-outline-variant bg-surface-container-lowest px-4 py-2 text-sm font-semibold text-on-surface transition-colors hover:bg-surface-container-low focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">account_tree</span>
             <span>Khám phá hành trình 4 bước</span>
@@ -48,8 +56,8 @@
         </div>
       </div>
 
-      <!-- Key Highlights Strip (4 Metrics) -->
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mt-16 pt-8 border-t border-outline-variant/80">
+      <!-- Telemetry Strip Anchors (4 Metrics) -->
+      <div class="mt-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 lg:gap-6">
         <div class="bg-surface-container-lowest p-4 rounded-lg border border-outline-variant/60 shadow-xs">
           <p class="text-[13px] font-medium text-secondary">Hành trình học tập</p>
           <p class="text-xl sm:text-2xl font-semibold tracking-[-0.015em] leading-[1.25] text-on-surface tabular-nums mt-1">6 bước khép kín</p>
@@ -72,8 +80,8 @@
         </div>
       </div>
 
-      <!-- 3 CORE PILLARS SWITCHER -->
-      <div class="mt-14 bg-surface-container-low border border-outline-variant rounded-2xl p-6 sm:p-8">
+      <!-- 3 CORE ENTITIES SWITCHER (The Foundation of Architectural Focus) -->
+      <div class="mt-8 bg-surface-container-low border border-outline-variant rounded-2xl p-4 sm:p-6 lg:p-8">
         <div class="max-w-3xl mb-6">
           <span class="text-[13px] font-medium text-primary">Vì sao dễ duy trì hơn?</span>
           <h2 class="text-2xl sm:text-4xl font-semibold tracking-[-0.02em] leading-[1.22] text-on-surface mt-1">
@@ -261,7 +269,7 @@
        ====================================================================== -->
   <section class="py-20 md:py-28 border-b border-outline-variant bg-surface" id="architecture" appScrollReveal revealDirection="up">
     @defer (on viewport) {
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="public-page-container">
       <!-- Section Header -->
       <div class="flex flex-col md:flex-row md:items-end justify-between mb-14 pb-6 border-b border-outline-variant">
         <div>
@@ -526,7 +534,7 @@
        ====================================================================== -->
   <section class="py-20 md:py-28 border-b border-outline-variant bg-surface-container-low" id="comparison" appScrollReveal revealDirection="up">
     @defer (on viewport) {
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="public-page-container">
       <div class="max-w-3xl mb-14">
         <span class="text-[13px] font-medium text-secondary">So sánh thực tế</span>
         <h2 class="text-2xl sm:text-4xl font-semibold tracking-[-0.02em] leading-[1.22] text-on-surface mt-2">
@@ -655,8 +663,8 @@
        ====================================================================== -->
   <section class="py-20 md:py-28 border-b border-outline-variant bg-surface" id="audio-science" appScrollReveal revealDirection="up">
     @defer (on viewport) {
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+    <div class="public-page-container">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
 
         <!-- Left Column: Clean Editorial Column -->
         <div class="lg:col-span-5">
@@ -857,7 +865,7 @@
     <!-- Subtle Radial Background Glow -->
     <div class="absolute inset-0 grid-axis opacity-25 pointer-events-none" aria-hidden="true"></div>
 
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
+    <div class="public-page-container text-center relative z-10">
       <div class="max-w-4xl mx-auto">
       <!-- Eyebrow Label -->
       <p class="text-[13px] font-medium text-primary mb-2">
