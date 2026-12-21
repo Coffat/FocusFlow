@@ -50,77 +50,83 @@ colors:
   surface-variant: '#e4e2e2'
 typography:
   display-hero:
-    fontFamily: Newsreader
-    fontSize: 80px
-    fontWeight: '400'
-    lineHeight: 88px
-    letterSpacing: -0.03em
-  display-hero-mobile:
-    fontFamily: Newsreader
-    fontSize: 44px
-    fontWeight: '400'
-    lineHeight: 52px
-    letterSpacing: -0.02em
-  headline-lg:
-    fontFamily: Newsreader
-    fontSize: 36px
-    fontWeight: '400'
-    lineHeight: 44px
+    fontFamily: Geist
+    fontSize: 52px
+    fontWeight: '600'
+    lineHeight: 62px
     letterSpacing: -0.025em
+  display-hero-mobile:
+    fontFamily: Geist
+    fontSize: 32px
+    fontWeight: '600'
+    lineHeight: 38px
+    letterSpacing: -0.025em
+  headline-lg:
+    fontFamily: Geist
+    fontSize: 36px
+    fontWeight: '600'
+    lineHeight: 44px
+    letterSpacing: -0.02em
   headline-lg-mobile:
-    fontFamily: Newsreader
+    fontFamily: Geist
     fontSize: 28px
-    fontWeight: '400'
-    lineHeight: 36px
+    fontWeight: '600'
+    lineHeight: 34px
     letterSpacing: -0.02em
   headline-md:
-    fontFamily: Newsreader
+    fontFamily: Geist
     fontSize: 24px
-    fontWeight: '500'
-    lineHeight: 32px
+    fontWeight: '600'
+    lineHeight: 30px
     letterSpacing: -0.02em
   headline-sm:
-    fontFamily: Newsreader
+    fontFamily: Geist
     fontSize: 20px
-    fontWeight: '500'
-    lineHeight: 28px
+    fontWeight: '600'
+    lineHeight: 26px
     letterSpacing: -0.015em
   title-md:
     fontFamily: Geist
     fontSize: 16px
     fontWeight: '600'
-    lineHeight: 24px
+    lineHeight: 22px
     letterSpacing: -0.01em
   body-lg:
+    fontFamily: Geist
+    fontSize: 18px
+    fontWeight: '400'
+    lineHeight: 29px
+    letterSpacing: 0em
+  body-md:
     fontFamily: Geist
     fontSize: 16px
     fontWeight: '400'
     lineHeight: 26px
-    letterSpacing: -0.01em
-  body-md:
+    letterSpacing: 0em
+  body-sm:
     fontFamily: Geist
     fontSize: 14px
     fontWeight: '400'
-    lineHeight: 22px
-    letterSpacing: -0.005em
-  body-sm:
-    fontFamily: Geist
-    fontSize: 13px
-    fontWeight: '400'
-    lineHeight: 18px
+    lineHeight: 21px
     letterSpacing: 0em
   label-md:
+    fontFamily: Geist
+    fontSize: 13px
+    fontWeight: '500'
+    lineHeight: 18px
+    letterSpacing: 0em
+  label-sm:
     fontFamily: Geist
     fontSize: 12px
     fontWeight: '500'
     lineHeight: 16px
-    letterSpacing: 0.02em
-  label-sm:
-    fontFamily: Geist
-    fontSize: 11px
-    fontWeight: '600'
-    lineHeight: 14px
-    letterSpacing: 0.04em
+    letterSpacing: 0em
+  code-mono:
+    fontFamily: Geist Mono
+    fontSize: 12px
+    fontWeight: '400'
+    lineHeight: 17px
+    letterSpacing: 0em
 rounded:
   sm: 0.125rem
   DEFAULT: 0.25rem
@@ -171,11 +177,14 @@ The palette is rooted in a disciplined monochrome spectrum, accentuated by a dee
 
 ## Typography
 
-The typographic hierarchy juxtaposes the cerebral, literary presence of `Newsreader` with the neutral, engineered utility of `Geist`.
+The typographic system unifies the entire application on `Geist` (loaded weights `400`, `500`, `600`) paired with `Geist Mono` (`400`, `500`) reserved strictly for technical codes. Vietnamese diacritics are a first-class constraint: `strong` and `b` map to `600` to prevent browser faux-bold distortion, synthetic `italic` is avoided on `Geist`, and no readable UI copy drops below `12px`.
 
-- **Headlines & Editorial Statements:** Set in `Newsreader` with tightened letterforms (`-0.015em` to `-0.03em`). This establishes an intentional intellectual tempo, transforming workspace headers and section overviews into authoritative narrative milestones.
-- **Work Surface & Data Streams:** Set in `Geist`. The geometry provides absolute vertical and tabular precision for reading, writing, telemetry, and input orchestration.
-- **Labels & Micro-indicators:** `Geist` at 11–12px with extended tracking (`0.02em` to `0.04em`), rendered uppercase or medium weight, emulating the subtle registration marks found in architectural draughting and fine print editions.
+- **Headlines & Display Statements:** Set in `Geist` (`600`) with tightened letterforms (`-0.015em` to `-0.025em`) and Vietnamese-friendly line-heights (`1.18–1.22` for hero/section `h1`–`h2`, `1.3` for card `h3`) so stacked uppercase diacritics (`Ế`, `Ộ`, `Ầ`) maintain clean vertical clearance across multi-line wraps.
+- **Work Surface & Body Prose:** Set in `Geist` (`400`/`500`) at `16px` (`1.6` line-height) for primary reading and `14px` (`1.5`) for supporting metadata, tables, and descriptions.
+- **Labels, Eyebrows & Badges:** Set in `Geist` at `13px` (`0.8125rem`), weight `500`, **sentence case**, `0` tracking, and `1.35` line-height (`.ff-eyebrow`). Micro badges use a `12px` floor without uppercase crowding.
+- **Numbers, KPIs, Prices & Timers:** Set in `Geist` with `font-variant-numeric: tabular-nums` (`.ff-tabular`) so numeric columns, prices, and countdowns align cleanly without falling back to monospace.
+- **Technical Codes (`Geist Mono`):** Strictly scoped to genuine technical strings (`400`/`500`, `1.4` line-height) — OTP input cells, `correlation_id`, error codes, `<code>`/`<pre>`/`<kbd>`, UUIDs, and technical URLs. Never use monospace for Vietnamese prose, badges, or currency.
+- **Workspace Sticky Notes:** `Patrick Hand` is loaded exclusively for handwritten sticky notes inside Study Workspace.
 
 ## Layout & Spacing
 
@@ -219,7 +228,7 @@ The geometry follows a strict dual-geometry paradigm:
 ### Cards & Work Containers
 - Formed with a `#FFFFFF` fill and perimeter 1px `#DCDCDC` border. Corner radius remains locked at `0.25rem`.
 - Divided internally by 1px horizontal and vertical hairline dividers rather than floating margins or stacked shadows.
-- Card titles utilize `Newsreader` 20px, anchored by micro metadata tags in uppercase `Geist` 11px.
+- Card titles utilize `Geist` 20px semibold (`600`, `1.3` line-height, `-0.015em` tracking), anchored by sentence-case metadata labels in `Geist` 13px medium (`500`).
 
 ### Badges & Chips
 - Status indicators and metadata tokens adopt pill styling (`9999px`).
