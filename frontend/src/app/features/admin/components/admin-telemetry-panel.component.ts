@@ -208,7 +208,7 @@ const INSUFFICIENT_DATA_LABEL = 'Chưa đủ dữ liệu';
                             <strong class="font-medium text-[var(--on-surface)]">{{ u.full_name || u.email }}</strong>
                             <span class="text-[var(--on-surface-variant)] ml-1.5">{{ u.email }}</span>
                           </span>
-                          <span class="text-[10px] font-mono text-[var(--on-surface-variant)] shrink-0">{{ u.tier }}</span>
+                          <span class="text-[10px] text-[var(--on-surface-variant)] shrink-0">{{ u.tier }}</span>
                         </button>
                       </li>
                     }
@@ -398,34 +398,34 @@ const INSUFFICIENT_DATA_LABEL = 'Chưa đủ dữ liệu';
                   <dl class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 m-0">
                     <div class="p-3.5 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] min-w-0">
                       <dt class="text-xs text-[var(--on-surface-variant)]">Lượt gọi AI</dt>
-                      <dd class="text-lg font-semibold font-mono ff-tabular text-[var(--on-surface)] mt-1 m-0" data-testid="ai-summary-total-calls">
+                      <dd class="text-lg font-semibold ff-tabular text-[var(--on-surface)] mt-1 m-0" data-testid="ai-summary-total-calls">
                         {{ ai.total_calls }}
                       </dd>
                       <div class="text-[11px] text-[var(--on-surface-variant)] mt-1">
-                        Thành công: <span class="font-mono ff-tabular">{{ ai.success_calls }}</span>
+                        Thành công: <span class="ff-tabular">{{ ai.success_calls }}</span>
                       </div>
                     </div>
 
                     <div class="p-3.5 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] min-w-0">
                       <dt class="text-xs text-[var(--on-surface-variant)]">Thất bại / Timeout</dt>
-                      <dd class="text-lg font-semibold font-mono ff-tabular text-[var(--on-surface)] mt-1 m-0" data-testid="ai-summary-failed-calls">
+                      <dd class="text-lg font-semibold ff-tabular text-[var(--on-surface)] mt-1 m-0" data-testid="ai-summary-failed-calls">
                         {{ ai.failed_calls }} / {{ ai.timeout_calls }}
                       </dd>
                       <div class="text-[11px] text-[var(--on-surface-variant)] mt-1">
-                        Giới hạn quota: <span class="font-mono ff-tabular">{{ ai.rate_limited_calls }}</span>
+                        Giới hạn quota: <span class="ff-tabular">{{ ai.rate_limited_calls }}</span>
                       </div>
                     </div>
 
                     <div class="p-3.5 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] min-w-0">
                       <dt class="text-xs text-[var(--on-surface-variant)]">Tokens (in / out)</dt>
-                      <dd class="text-sm font-semibold font-mono ff-tabular text-[var(--on-surface)] mt-1.5 m-0 break-all" data-testid="ai-summary-tokens">
+                      <dd class="text-sm font-semibold ff-tabular text-[var(--on-surface)] mt-1.5 m-0 break-all" data-testid="ai-summary-tokens">
                         {{ ai.prompt_tokens.toLocaleString('vi-VN') }} / {{ ai.completion_tokens.toLocaleString('vi-VN') }}
                       </dd>
                     </div>
 
                     <div class="p-3.5 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] min-w-0">
                       <dt class="text-xs text-[var(--on-surface-variant)]">Chi phí dự toán</dt>
-                      <dd class="text-lg font-semibold font-mono ff-tabular text-[var(--primary)] mt-1 m-0" data-testid="ai-summary-cost">
+                      <dd class="text-lg font-semibold ff-tabular text-[var(--primary)] mt-1 m-0" data-testid="ai-summary-cost">
                         \${{ ai.estimated_cost_usd.toFixed(4) }}
                       </dd>
                       @if (ai.cost_completeness_status === 'INCOMPLETE_LOWER_BOUND') {
@@ -458,7 +458,7 @@ const INSUFFICIENT_DATA_LABEL = 'Chưa đủ dữ liệu';
                       Người học hoạt động
                     </dt>
                     <dd
-                      class="text-lg font-semibold font-mono ff-tabular text-[var(--on-surface)] mt-1 m-0"
+                      class="text-lg font-semibold ff-tabular text-[var(--on-surface)] mt-1 m-0"
                       data-testid="telemetry-active-users-count"
                     >
                       {{ r.active_users_count }}
@@ -470,7 +470,7 @@ const INSUFFICIENT_DATA_LABEL = 'Chưa đủ dữ liệu';
                       Tổng số lộ trình
                     </dt>
                     <dd
-                      class="text-lg font-semibold font-mono ff-tabular text-[var(--primary)] mt-1 m-0"
+                      class="text-lg font-semibold ff-tabular text-[var(--primary)] mt-1 m-0"
                       data-testid="telemetry-total-roadmaps-count"
                     >
                       {{ r.total_roadmaps_count }}
@@ -482,7 +482,7 @@ const INSUFFICIENT_DATA_LABEL = 'Chưa đủ dữ liệu';
                       Thời điểm tổng hợp
                     </dt>
                     <dd
-                      class="text-sm font-semibold font-mono ff-tabular text-[var(--on-surface)] mt-1.5 m-0"
+                      class="text-sm font-semibold ff-tabular text-[var(--on-surface)] mt-1.5 m-0"
                       data-testid="telemetry-generated-at"
                     >
                       {{ r.generated_at | date: 'HH:mm dd/MM/yyyy' }}
@@ -575,7 +575,7 @@ const INSUFFICIENT_DATA_LABEL = 'Chưa đủ dữ liệu';
                             } @else {
                               <span
                                 [attr.data-testid]="metric.testId + '-value'"
-                                class="text-sm sm:text-base font-semibold font-mono ff-tabular text-[var(--on-surface)]"
+                                class="text-sm sm:text-base font-semibold ff-tabular text-[var(--on-surface)]"
                               >
                                 {{ metric.valueText }}
                               </span>
