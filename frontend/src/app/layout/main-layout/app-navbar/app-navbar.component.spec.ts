@@ -93,20 +93,20 @@ describe('AppNavbarComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('hiển thị thương hiệu FocusFlow gọn gàng không khẩu hiệu thừa', () => {
+  it('hiển thị thương hiệu FocusFlow và khẩu hiệu', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector<HTMLImageElement>('a[aria-label="FocusFlow Home"] img')?.getAttribute('src')).toBe('assets/logo.svg');
     expect(el.querySelector('.brand-title')?.textContent).toContain('FocusFlow');
-    expect(el.textContent).not.toContain('Plan Smarter • Do Better');
+    expect(el.textContent).toContain('Plan Smarter • Do Better');
   });
 
-  it('hiển thị đủ 5 tab điều hướng chính chuẩn hóa tiếng Việt', () => {
+  it('hiển thị đủ 5 tab điều hướng chính', () => {
     expect(component.navItems.length).toBe(5);
     const el = fixture.nativeElement as HTMLElement;
     expect(el.textContent).toContain('Tổng quan');
-    expect(el.textContent).toContain('Lộ trình');
+    expect(el.textContent).toContain('Roadmap Hub');
     expect(el.textContent).toContain('Thời khóa biểu');
-    expect(el.textContent).toContain('Nhiệm vụ');
+    expect(el.textContent).toContain('Hàng đợi Task');
     expect(el.textContent).toContain('Báo cáo');
   });
 
@@ -389,22 +389,34 @@ describe('AppNavbarComponent', () => {
       expect(el.querySelector('[data-testid="navbar-premium-badge"]')).toBeNull();
     });
 
-    it('hiển thị huy hiệu Premium (navbar-premium-badge) tới /settings?tab=billing cho người dùng Premium/Pro', () => {
-      mockAuthService.currentUser.set({
-        ...mockUser,
-        tier: 'PREMIUM',
-      });
-      fixture.detectChanges();
+    it('ẩn cả nút Nâng cấp lẫn nút Pro trên top navbar cho người dùng Premium/Pro, giữ nguyên avatar crown và badge Pro trong dropdown', () => {
+      for (const tier of ['PREMIUM', 'PRO'] as const) {
+        mockAuthService.currentUser.set({
+          ...mockUser,
+          tier,
+        });
+        fixture.detectChanges();
 
-      const el = fixture.nativeElement as HTMLElement;
-      expect(component.isPremium()).toBe(true);
-      const premiumBadge = el.querySelector<HTMLAnchorElement>('[data-testid="navbar-premium-badge"]');
-      expect(premiumBadge).toBeTruthy();
-      expect(premiumBadge?.getAttribute('href')).toBe('/settings?tab=billing');
-      expect(premiumBadge?.getAttribute('aria-label')).toBe(
-        'Xem gói Premium và lịch sử thanh toán',
-      );
-      expect(el.querySelector('[data-testid="navbar-upgrade-btn"]')).toBeNull();
+        const el = fixture.nativeElement as HTMLElement;
+        expect(component.isPremium()).toBe(true);
+        expect(el.querySelector('[data-testid="navbar-upgrade-btn"]')).toBeNull();
+        expect(el.querySelector('[data-testid="navbar-premium-badge"]')).toBeNull();
+        expect(
+          el.querySelector('[data-testid="navbar-avatar-ring"]')?.classList.contains('avatar-ring--premium'),
+        ).toBe(true);
+        expect(el.querySelector('[data-testid="navbar-avatar-crown"]')).toBeTruthy();
+
+        if (!component.isUserMenuOpen()) {
+          component.toggleUserMenu();
+          fixture.detectChanges();
+        }
+        const proTierBadge = el.querySelector<HTMLAnchorElement>('[data-testid="user-menu-tier-badge"]');
+        expect(proTierBadge?.textContent?.trim()).toBe('Pro');
+        expect(proTierBadge?.getAttribute('href')).toBe('/settings?tab=billing');
+
+        const proBillingLink = el.querySelector<HTMLAnchorElement>('[data-testid="user-menu-billing-link"]');
+        expect(proBillingLink?.getAttribute('href')).toBe('/settings?tab=billing');
+      }
     });
 
     it('hiển thị mục Gói dịch vụ & Thanh toán và huy hiệu hạng gói có thể nhấn trong User Dropdown', () => {
@@ -423,14 +435,14 @@ describe('AppNavbarComponent', () => {
 
       const tierBadge = el.querySelector<HTMLAnchorElement>('[data-testid="user-menu-tier-badge"]');
       expect(tierBadge).toBeTruthy();
-      expect(tierBadge?.textContent?.trim()).toBe('Miễn phí');
+      expect(tierBadge?.textContent?.trim()).toBe('Free');
       expect(tierBadge?.getAttribute('href')).toBe('/checkout');
 
       billingLink?.click();
       fixture.detectChanges();
       expect(component.isUserMenuOpen()).toBe(false);
 
-      // Premium user tier badge points to /settings?tab=billing
+      // Premium user tier badge and billing link point to /settings?tab=billing
       mockAuthService.currentUser.set({
         ...mockUser,
         tier: 'PRO',
@@ -439,11 +451,14 @@ describe('AppNavbarComponent', () => {
       fixture.detectChanges();
 
       const proTierBadge = el.querySelector<HTMLAnchorElement>('[data-testid="user-menu-tier-badge"]');
-      expect(proTierBadge?.textContent?.trim()).toBe('Premium');
+      expect(proTierBadge?.textContent?.trim()).toBe('Pro');
       expect(proTierBadge?.getAttribute('href')).toBe('/settings?tab=billing');
+
+      const proBillingLink = el.querySelector<HTMLAnchorElement>('[data-testid="user-menu-billing-link"]');
+      expect(proBillingLink?.getAttribute('href')).toBe('/settings?tab=billing');
     });
 
-    it('hiển thị liên kết nâng cấp/thanh toán trong Mobile Menu và đóng menu khi nhấn', () => {
+    it('hiển thị liên kết nâng cấp/thanh toán đúng theo hạng gói trong Mobile Menu và đóng menu khi nhấn', () => {
       mockAuthService.currentUser.set({
         ...mockUser,
         tier: 'FREE',
@@ -452,14 +467,35 @@ describe('AppNavbarComponent', () => {
       fixture.detectChanges();
 
       const el = fixture.nativeElement as HTMLElement;
-      const mobileBillingLink = el.querySelector<HTMLAnchorElement>(
+      const freeMobileBillingLink = el.querySelector<HTMLAnchorElement>(
         '[data-testid="mobile-menu-billing-link"]',
       );
-      expect(mobileBillingLink).toBeTruthy();
-      expect(mobileBillingLink?.textContent).toContain('Gói Premium (Free Beta)');
-      expect(mobileBillingLink?.getAttribute('href')).toBe('/checkout');
+      expect(freeMobileBillingLink).toBeTruthy();
+      expect(freeMobileBillingLink?.textContent).toContain('Nâng cấp Premium');
+      expect(freeMobileBillingLink?.getAttribute('href')).toBe('/checkout');
+      expect(freeMobileBillingLink?.className).toContain('bg-[var(--warning-soft)]');
 
-      mobileBillingLink?.click();
+      freeMobileBillingLink?.click();
+      fixture.detectChanges();
+      expect(component.isMobileMenuOpen()).toBe(false);
+
+      // Premium user sees calm neutral link pointing to /settings?tab=billing
+      mockAuthService.currentUser.set({
+        ...mockUser,
+        tier: 'PREMIUM',
+      });
+      component.toggleMobileMenu();
+      fixture.detectChanges();
+
+      const proMobileBillingLink = el.querySelector<HTMLAnchorElement>(
+        '[data-testid="mobile-menu-billing-link"]',
+      );
+      expect(proMobileBillingLink).toBeTruthy();
+      expect(proMobileBillingLink?.textContent).toContain('Gói dịch vụ & Thanh toán');
+      expect(proMobileBillingLink?.getAttribute('href')).toBe('/settings?tab=billing');
+      expect(proMobileBillingLink?.className).not.toContain('bg-[var(--warning-soft)]');
+
+      proMobileBillingLink?.click();
       fixture.detectChanges();
       expect(component.isMobileMenuOpen()).toBe(false);
     });
