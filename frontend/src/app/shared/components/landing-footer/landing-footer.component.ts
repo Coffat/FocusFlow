@@ -17,7 +17,7 @@ export interface FooterLink {
         <div class="flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left">
           <div class="flex items-center gap-2 whitespace-nowrap shrink-0">
             <img src="assets/logo.svg" alt="" width="24" height="24" class="w-5 h-5 shrink-0" />
-            <span class="text-sm font-bold font-sans tracking-tight">
+            <span class="text-base font-semibold font-sans tracking-tight">
               @if (brandName() === 'FocusFlow') {
                 <span class="text-on-surface">Focus</span><span class="text-[#205C43]">Flow</span>
               } @else {
@@ -26,13 +26,13 @@ export interface FooterLink {
             </span>
           </div>
           <span class="hidden sm:inline text-outline-variant/60">|</span>
-          <p class="text-xs text-on-surface-variant font-sans">
+          <p class="text-[13px] text-on-surface-variant font-sans">
             {{ copyrightText() }}
           </p>
         </div>
 
         <!-- Links from Input -->
-        <div class="flex flex-wrap items-center justify-center gap-6 text-xs font-sans">
+        <div class="flex flex-wrap items-center justify-center gap-6 text-[13px] font-sans">
           @for (link of links(); track link.label) {
             @if (link.href.startsWith('/') && !link.href.startsWith('/#')) {
               <a class="text-on-surface-variant hover:text-on-surface transition-colors whitespace-nowrap" [routerLink]="link.href">
@@ -47,7 +47,7 @@ export interface FooterLink {
         </div>
 
         <!-- Engine Status Pill -->
-        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-container-low border border-outline-variant/40 text-xs font-mono text-on-surface-variant whitespace-nowrap shrink-0">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-container-low border border-outline-variant/40 text-[13px] font-medium font-sans text-on-surface-variant whitespace-nowrap shrink-0">
           <span class="w-2 h-2 rounded-full bg-primary-container"></span>
           <span>{{ statusText() }}</span>
         </div>

@@ -10,7 +10,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
   template: `
     <div>
       @if (category()) {
-        <div class="inline-flex items-center gap-1.5 text-xs uppercase tracking-wider text-primary font-semibold mb-3 font-sans">
+        <div class="inline-flex items-center gap-1.5 text-[13px] font-medium text-primary mb-3 font-sans">
           <span class="w-1.5 h-1.5 rounded-full bg-primary-container"></span>
           {{ category() }}
         </div>
@@ -20,7 +20,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
           <span class="material-symbols-outlined text-[20px]">{{ icon() }}</span>
         </div>
       }
-      <h3 class="font-serif-headline text-xl text-on-surface mb-2 font-medium">{{ title() }}</h3>
+      <h3 class="text-xl font-semibold leading-[1.3] tracking-[-0.015em] text-on-surface mb-2">{{ title() }}</h3>
       <p class="text-sm text-on-surface-variant mb-6 font-sans leading-relaxed">{{ description() }}</p>
     </div>
     <ng-content />
