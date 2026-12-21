@@ -37,8 +37,23 @@
   --color-on-error-container: #93000a;
 
   --font-sans: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-serif: 'Newsreader', Georgia, serif;
   --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   --text-label: 0.8125rem;
+}
+
+@utility public-page-container {
+  @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+}
+
+@utility public-page-heading {
+  @apply text-balance text-3xl leading-[1.12] tracking-tight sm:text-4xl lg:text-5xl;
+}
+
+@utility font-serif-headline {
+  font-family: var(--font-serif);
+  font-feature-settings: 'cv01' on, 'cv02' on;
+  font-weight: 400;
 }
 
 /* Attio/Linear-style Scroll Reveal Directive */
@@ -138,6 +153,12 @@
 
   html {
     scrollbar-gutter: stable;
+  }
+
+  @media (min-width: 64rem) and (min-height: 40rem) {
+    html:has(app-workspace) {
+      scrollbar-gutter: auto;
+    }
   }
 
   html, body {
@@ -284,6 +305,76 @@
   background-color: var(--surface-container-low);
   border: 1px solid var(--hairline-subtle);
   border-radius: 0.5rem;
+}
+
+.p-tooltip.ff-task-preview {
+  --p-tooltip-background: var(--surface-container-lowest);
+  --p-tooltip-color: var(--on-surface);
+  --p-tooltip-max-width: min(20rem, calc(100vw - 2rem));
+  --p-tooltip-padding: 0.75rem 1rem;
+  --p-tooltip-border-radius: 0.75rem;
+  --p-tooltip-shadow: 0 6px 20px rgb(0 0 0 / 10%);
+}
+
+.ff-task-preview .p-tooltip-text {
+  border: 1px solid var(--outline-variant);
+}
+
+.p-dialog.ff-task-detail .p-dialog-header {
+  padding-block: 0.75rem 0.5rem;
+}
+
+.ff-task-detail .p-dialog-title {
+  color: var(--on-surface-variant);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.p-dialog.ff-task-detail .p-dialog-footer {
+  border-top: 1px solid var(--outline-variant);
+  padding-block: 0.875rem;
+}
+
+.ff-task-filter-select.p-select {
+  width: 100%;
+  min-width: 0;
+  --p-select-background: var(--surface-container-lowest);
+  --p-select-disabled-background: var(--surface-container-low);
+  --p-select-disabled-color: var(--on-surface-variant);
+  --p-select-border-color: var(--outline-variant);
+  --p-select-hover-border-color: var(--outline);
+  --p-select-focus-border-color: var(--primary);
+  --p-select-dropdown-color: var(--on-surface-variant);
+  --p-select-border-radius: 0.5rem;
+  --p-select-padding-x: 0.625rem;
+  --p-select-padding-y: 0.4375rem;
+}
+
+.ff-task-filter-select .p-select-label,
+.ff-task-filter-options .p-select-option {
+  font-size: 0.8125rem;
+}
+
+.ff-task-filter-options.p-select-overlay {
+  width: max-content;
+  max-width: min(24rem, calc(100vw - 1.5rem));
+  --p-select-overlay-background: var(--surface-container-lowest);
+  --p-select-overlay-border-color: var(--outline-variant);
+  --p-select-overlay-border-radius: 0.75rem;
+  --p-select-option-border-radius: 0.5rem;
+  --p-select-option-focus-background: var(--surface-container-low);
+}
+
+.ff-task-filter-options .p-select-option {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.ff-task-filter-options .p-select-option[aria-selected='true'] {
+  --p-select-option-focus-background: var(--primary-soft);
+  --p-select-option-focus-color: var(--primary);
+  background-color: var(--primary-soft);
+  color: var(--primary);
 }
 
 .ff-eyebrow {

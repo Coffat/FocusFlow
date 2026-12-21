@@ -1,10 +1,12 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   computed,
   input,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
@@ -80,28 +82,51 @@ const TARGET_POMODOROS_PER_DAY = 4;
       }),
     },
   ],
+  styles: [`
+    .panel-card {
+      border: 1px solid var(--ws-border, var(--outline-variant));
+      background: var(--ws-surface-panel, var(--surface-container-lowest));
+      color: var(--ws-text-primary, var(--on-surface));
+      backdrop-filter: var(--ws-panel-blur, blur(16px));
+    }
+
+    .takeaway-card {
+      border-color: color-mix(in srgb, var(--ws-warning, var(--warning)) 28%, var(--ws-border, var(--outline-variant)));
+    }
+
+    .panel-heading {
+      font-family: var(--font-sans);
+    }
+
+    .takeaway-confidence[aria-pressed='true'] {
+      background: color-mix(in srgb, var(--ws-accent, var(--primary)) 16%, var(--ws-surface-control, var(--surface)));
+      color: var(--ws-accent, var(--primary));
+    }
+
+    .selected-task {
+      border-color: color-mix(in srgb, var(--ws-accent, var(--primary)) 48%, var(--ws-border, var(--outline-variant)));
+      background: color-mix(in srgb, var(--ws-accent, var(--primary)) 8%, transparent);
+    }
+  `],
   template: `
     <aside
       aria-label="Bảng tiến độ và nhiệm vụ hôm nay"
       class="flex h-full flex-col gap-3 font-sans"
     >
-      <!-- CARD 1: Phiên học hôm nay -->
       <section
         aria-label="Phiên học hôm nay"
-        class="rounded-xl p-3.5 transition-colors"
-        style="background: var(--ws-surface-panel, var(--surface-container-lowest)); border: 1px solid var(--ws-border, var(--outline-variant)); color: var(--ws-text-primary, var(--on-surface)); backdrop-filter: var(--ws-panel-blur, blur(16px));"
+        class="panel-card rounded-xl p-3"
       >
         <header class="flex items-start justify-between gap-2">
           <div class="min-w-0">
             <h2
-              class="m-0 font-serif text-base font-medium tracking-[-0.015em]"
-              style="color: var(--ws-text-primary, var(--on-surface));"
+              class="m-0 text-base font-medium leading-tight"
             >
               Phiên học hôm nay
             </h2>
             @if (formattedLocalDate()) {
               <div
-                class="mt-0.5 text-xs font-mono tabular-nums"
+                class="mt-1 text-xs tabular-nums"
                 style="color: var(--ws-text-secondary, var(--on-surface-variant));"
               >
                 {{ formattedLocalDate() }}
@@ -110,63 +135,6 @@ const TARGET_POMODOROS_PER_DAY = 4;
           </div>
 
           <div class="flex shrink-0 items-center gap-0.5">
-            <button
-              type="button"
-              appButton
-              variant="ghost"
-              size="icon"
-              class="h-7 w-7 rounded-md opacity-80 hover:opacity-100"
-              aria-label="Làm mới dữ liệu"
-              title="Làm mới"
-              [disabled]="isLoading()"
-              (click)="refreshWorkspace.emit()"
-            >
-              <lucide-icon
-                name="rotate-cw"
-                [size]="14"
-                [class.animate-spin]="isLoading()"
-                aria-hidden="true"
-              ></lucide-icon>
-            </button>
-
-            <button
-              type="button"
-              appButton
-              variant="ghost"
-              size="icon"
-              class="h-7 w-7 rounded-md"
-              [class.bg-[var(--ws-accent,var(--primary))]/15]="focusMode()"
-              [style.color]="focusMode() ? 'var(--ws-accent, var(--primary))' : 'inherit'"
-              aria-label="Chế độ tập trung"
-              [attr.aria-pressed]="focusMode()"
-              [title]="focusMode() ? 'Tắt Focus Mode' : 'Bật Focus Mode'"
-              (click)="toggleFocusMode.emit()"
-            >
-              <lucide-icon
-                [name]="focusMode() ? 'eye-off' : 'focus'"
-                [size]="14"
-                aria-hidden="true"
-              ></lucide-icon>
-            </button>
-
-            <button
-              type="button"
-              appButton
-              variant="ghost"
-              size="icon"
-              class="h-7 w-7 rounded-md opacity-80 hover:opacity-100"
-              aria-label="Toàn màn hình"
-              [attr.aria-pressed]="isFullscreen()"
-              [title]="isFullscreen() ? 'Thoát toàn màn hình' : 'Toàn màn hình'"
-              (click)="toggleFullscreen.emit()"
-            >
-              <lucide-icon
-                [name]="isFullscreen() ? 'minimize-2' : 'maximize-2'"
-                [size]="14"
-                aria-hidden="true"
-              ></lucide-icon>
-            </button>
-
             <button
               type="button"
               appButton
@@ -195,32 +163,23 @@ const TARGET_POMODOROS_PER_DAY = 4;
           </div>
         </header>
 
-        <div class="mt-3 space-y-2.5">
-          <!-- Active goal / focus task title -->
+        <div class="mt-3 space-y-2">
           <div class="flex items-baseline justify-between gap-2">
-            <p
-              class="m-0 truncate text-xs font-medium"
-              [title]="activeGoalTitle()"
-              style="color: var(--ws-text-primary, var(--on-surface));"
-            >
-              {{ activeGoalTitle() }}
-            </p>
+            <p class="m-0 text-xs font-medium text-[var(--ws-text-secondary,var(--on-surface-variant))]">Tiến độ</p>
             <span
-              class="shrink-0 font-mono text-xs font-semibold tabular-nums"
-              style="color: var(--ws-accent, #246B4A);"
+              class="shrink-0 text-xs font-semibold tabular-nums text-[var(--ws-accent,var(--primary))]"
             >
               {{ clampedPercentage() }}%
             </span>
           </div>
 
-          <!-- Crisp Forest Green mechanical progress bar -->
           <div
             role="progressbar"
             aria-label="Tỷ lệ hoàn thành nhiệm vụ hôm nay"
             [attr.aria-valuenow]="clampedPercentage()"
             aria-valuemin="0"
             aria-valuemax="100"
-            class="h-2 w-full overflow-hidden rounded-full"
+            class="h-1.5 w-full overflow-hidden rounded-full"
             style="background: var(--ws-border, var(--outline-variant));"
           >
             <div
@@ -230,128 +189,109 @@ const TARGET_POMODOROS_PER_DAY = 4;
             ></div>
           </div>
 
-          <!-- Sessions & Minutes targets -->
           <div
-            class="flex items-center justify-between gap-2 text-[11px] font-mono tabular-nums"
+            class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[11px] tabular-nums"
             style="color: var(--ws-text-secondary, var(--on-surface-variant));"
           >
             <span>{{ completedPomodorosToday() }} / {{ targetPomodoros }} phiên</span>
-            <span>{{ progress().totalStudiedMinutes }} phút / {{ progress().totalPlannedMinutes }} phút</span>
+            <span>{{ progress().totalStudiedMinutes }} / {{ progress().totalPlannedMinutes }} phút</span>
           </div>
         </div>
       </section>
 
-      <!-- CARD 2: Danh sách việc cần làm -->
+      @if (pendingTakeawaySession(); as debt) {
+        <section
+          aria-labelledby="left-panel-debt-heading"
+          data-testid="pending-takeaway-card"
+          class="panel-card takeaway-card grid gap-3 rounded-xl p-3"
+        >
+          <header class="flex items-center gap-2">
+            <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-[var(--ws-warning,var(--warning))]/10 text-[var(--ws-warning,var(--warning))]" aria-hidden="true">
+              <lucide-icon name="alert-triangle" [size]="15" />
+            </span>
+            <div class="min-w-0">
+              <h3 id="left-panel-debt-heading" class="panel-heading m-0 text-sm font-semibold leading-tight">
+                Ghi chú của phiên trước
+              </h3>
+              <p class="m-0 mt-0.5 text-[11px] tabular-nums text-[var(--ws-text-secondary,var(--on-surface-variant))]">
+                {{ debt.session_mode === 'MVS' ? 'Phiên ngắn' : 'Pomodoro' }} ·
+                {{ debt.actual_minutes }} / {{ debt.planned_minutes }} phút
+              </p>
+            </div>
+          </header>
+
+          <div class="space-y-2">
+            <label for="debt-takeaway-input" class="block text-xs font-medium">
+              Ghi chú rút ra
+            </label>
+            <textarea
+              #debtTakeawayInput
+              id="debt-takeaway-input"
+              data-testid="debt-takeaway-textarea"
+              aria-describedby="debt-takeaway-criteria"
+              rows="3"
+              required
+              [value]="debtTakeaway()"
+              (input)="onDebtTakeawayInput($event)"
+              placeholder="Bạn học được gì từ phiên này?"
+              class="block w-full resize-y rounded-lg border border-[var(--ws-border,var(--outline-variant))] bg-[var(--ws-surface-control,var(--surface))] px-3 py-2 text-sm leading-normal placeholder:text-[var(--ws-text-secondary,var(--on-surface-variant))] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ws-accent,var(--primary))]"
+            ></textarea>
+            <div id="debt-takeaway-criteria" class="space-y-1 text-[11px] tabular-nums text-[var(--ws-text-secondary,var(--on-surface-variant))]">
+              <p class="m-0" [class.text-[var(--ws-accent,var(--primary))]]="debtTakeawayCheck().isValid">
+                {{ debtTakeawayCheck().charCount }}/30 ký tự · {{ debtTakeawayCheck().distinctWordCount }}/6 từ riêng biệt
+              </p>
+              @if (!debtTakeawayCheck().hasNoRepeatedChars) {
+                <p class="m-0 text-[var(--ws-danger,var(--error))]">Tránh lặp ký tự quá 5 lần</p>
+              }
+            </div>
+          </div>
+
+          <fieldset class="m-0 min-w-0 border-0 p-0">
+            <legend class="mb-2 text-xs font-medium">
+              Mức độ tự tin
+            </legend>
+            <div class="grid grid-cols-5 gap-1 rounded-lg border border-[var(--ws-border,var(--outline-variant))] bg-[var(--ws-surface-control,var(--surface))] p-1">
+              @for (score of confidenceScores; track score) {
+                <button
+                  type="button"
+                  (click)="debtConfidence.set(score)"
+                  [attr.aria-pressed]="debtConfidence() === score"
+                  [attr.aria-label]="'Mức độ tự tin ' + score + ' trên 5'"
+                  class="takeaway-confidence min-h-7 cursor-pointer rounded-md text-xs font-medium tabular-nums text-[var(--ws-text-secondary,var(--on-surface-variant))] hover:bg-[var(--ws-surface-elevated,var(--surface-container-low))] focus-visible:outline-2 focus-visible:outline-[var(--ws-accent,var(--primary))] aria-pressed:font-semibold"
+                >
+                  {{ score }}
+                </button>
+              }
+            </div>
+          </fieldset>
+
+          <button
+            type="button"
+            data-testid="resolve-takeaway-btn"
+            class="min-h-9 w-full rounded-lg border border-transparent bg-[var(--ws-accent,var(--primary))] px-3 text-xs font-semibold text-[var(--ws-accent-contrast,var(--on-primary))] enabled:cursor-pointer enabled:hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ws-accent,var(--primary))] disabled:cursor-not-allowed disabled:border-[var(--ws-border,var(--outline-variant))] disabled:bg-[var(--ws-surface-control,var(--surface))] disabled:text-[var(--ws-text-muted,var(--on-surface-variant))]"
+            [disabled]="isSubmitting() || !debtTakeawayCheck().isValid"
+            (click)="submitDebt(debt.id)"
+          >
+            {{ isSubmitting() ? 'Đang lưu…' : 'Lưu ghi chú và mở khóa' }}
+          </button>
+        </section>
+      }
+
       <section
         aria-label="Danh sách việc cần làm"
-        class="flex min-h-0 flex-1 flex-col gap-2.5 rounded-xl p-3.5 transition-colors"
-        style="background: var(--ws-surface-panel, var(--surface-container-lowest)); border: 1px solid var(--ws-border, var(--outline-variant)); color: var(--ws-text-primary, var(--on-surface)); backdrop-filter: var(--ws-panel-blur, blur(16px));"
+        class="panel-card flex min-h-0 flex-1 flex-col gap-2 rounded-xl p-3"
       >
         <div class="flex items-center justify-between gap-2">
-          <h3
-            class="m-0 font-serif text-sm font-medium tracking-[-0.01em]"
-            style="color: var(--ws-text-primary, var(--on-surface));"
-          >
+          <h3 class="panel-heading m-0 text-sm font-semibold">
             Danh sách việc cần làm
           </h3>
           <span
-            class="font-mono text-[11px] tabular-nums"
+            class="text-[11px] tabular-nums"
             style="color: var(--ws-text-secondary, var(--on-surface-variant));"
           >
             {{ progress().completedCount }}/{{ progress().totalCount }}
           </span>
         </div>
-
-        <!-- Takeaway Debt Card -->
-        @if (pendingTakeawaySession(); as debt) {
-          <div
-            aria-labelledby="left-panel-debt-heading"
-            data-testid="pending-takeaway-card"
-            class="space-y-2.5 rounded-lg border border-amber-500/40 bg-amber-50/75 p-3"
-          >
-            <div class="flex items-start gap-2">
-              <div class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded border border-amber-500/40 bg-amber-500/15 text-amber-800">
-                <lucide-icon name="alert-triangle" [size]="14" aria-hidden="true"></lucide-icon>
-              </div>
-              <div class="min-w-0 space-y-0.5">
-                <div class="flex flex-wrap items-center gap-1.5">
-                  <span class="text-[10px] font-semibold uppercase tracking-[0.06em] text-amber-800">
-                    Cần bổ sung ghi chú rút ra
-                  </span>
-                </div>
-                <h4 id="left-panel-debt-heading" class="m-0 font-serif text-sm font-medium leading-snug text-[var(--on-surface)]">
-                  Hoàn tất tóm tắt phiên trước
-                </h4>
-                <p class="m-0 text-[11px] leading-relaxed text-[var(--on-surface-variant)]">
-                  Phiên học ({{ debt.session_mode === 'MVS' ? 'Phiên ngắn 15p' : 'Pomodoro' }} &bull; {{ debt.actual_minutes }}/{{ debt.planned_minutes }} phút) cần ghi chú rút ra trước khi mở phiên mới.
-                </p>
-              </div>
-            </div>
-
-            <div class="space-y-2 rounded-md border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-2.5">
-              <div class="space-y-1">
-                <label for="debt-takeaway-input" class="block text-[10px] font-medium uppercase tracking-[0.05em] text-[var(--on-surface-variant)]">
-                  Ghi chú rút ra bắt buộc *
-                </label>
-                <textarea
-                  id="debt-takeaway-input"
-                  data-testid="debt-takeaway-textarea"
-                  rows="3"
-                  [value]="debtTakeaway()"
-                  (input)="onDebtTakeawayInput($event)"
-                  placeholder="Ví dụ: Mình đã hiểu rõ nguyên nhân lỗi thường gặp và cách áp dụng vào bài tập thực hành..."
-                  class="w-full rounded border border-[var(--outline-variant)] bg-[var(--surface)] p-2 text-xs leading-relaxed text-[var(--on-surface)] placeholder:text-[var(--on-surface-variant)]/60 focus:border-[var(--primary)] focus:outline-none"
-                ></textarea>
-                <div class="flex flex-wrap items-center justify-between gap-1 text-[10px]">
-                  <span
-                    [class.text-[#246B4A]]="debtTakeawayCheck().isValid"
-                    [class.text-[var(--on-surface-variant)]]="!debtTakeawayCheck().isValid"
-                  >
-                    {{ debtTakeawayCheck().charCount }}/30 ký tự &bull; {{ debtTakeawayCheck().distinctWordCount }}/6 từ riêng biệt
-                  </span>
-                  @if (!debtTakeawayCheck().hasNoRepeatedChars) {
-                    <span class="font-medium text-[var(--error)]">Tránh lặp ký tự quá 5 lần.</span>
-                  }
-                </div>
-              </div>
-
-              <div class="space-y-1">
-                <span class="block text-[10px] font-medium uppercase tracking-[0.05em] text-[var(--on-surface-variant)]">
-                  Mức độ tự tin (1–5)
-                </span>
-                <div class="flex items-center gap-1.5">
-                  @for (score of confidenceScores; track score) {
-                    <button
-                      type="button"
-                      (click)="debtConfidence.set(score)"
-                      [attr.aria-pressed]="debtConfidence() === score"
-                      [attr.aria-label]="'Mức độ tự tin ' + score + ' trên 5'"
-                      class="h-7 flex-1 rounded-full border text-xs font-semibold transition-colors cursor-pointer"
-                      [class]="debtConfidence() === score
-                        ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--on-primary)]'
-                        : 'border-[var(--outline-variant)] bg-[var(--surface)] text-[var(--on-surface)] hover:bg-[var(--surface-container-low)]'"
-                    >
-                      {{ score }}
-                    </button>
-                  }
-                </div>
-              </div>
-
-              <button
-                type="button"
-                appButton
-                variant="default"
-                size="sm"
-                data-testid="resolve-takeaway-btn"
-                class="w-full rounded"
-                [disabled]="isSubmitting() || !debtTakeawayCheck().isValid"
-                (click)="submitDebt(debt.id)"
-              >
-                {{ isSubmitting() ? 'Đang lưu...' : 'Xác nhận Takeaway & Mở khóa' }}
-              </button>
-            </div>
-          </div>
-        }
 
         @if (tasks().length === 0) {
           <ff-empty-state
@@ -378,10 +318,10 @@ const TARGET_POMODOROS_PER_DAY = 4;
               type="button"
               (click)="filterMode.set('all')"
               [attr.aria-pressed]="filterMode() === 'all'"
-              class="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors cursor-pointer"
+              class="inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-md px-2 text-xs font-medium focus-visible:outline-2 focus-visible:outline-[var(--ws-accent,var(--primary))]"
               [class]="filterMode() === 'all'
-                ? 'border-[var(--ws-accent,var(--primary))] bg-[var(--ws-accent,var(--primary))] text-[var(--on-primary)]'
-                : 'border-[var(--ws-border,var(--outline-variant))] opacity-80 hover:opacity-100'"
+                ? 'bg-[var(--ws-surface-elevated,var(--surface-container-low))] text-[var(--ws-accent,var(--primary))]'
+                : 'text-[var(--ws-text-secondary,var(--on-surface-variant))] hover:bg-[var(--ws-surface-elevated,var(--surface-container-low))]'"
             >
               <span>Tất cả</span>
               <span class="font-mono opacity-80">{{ tasks().length }}</span>
@@ -391,10 +331,10 @@ const TARGET_POMODOROS_PER_DAY = 4;
               type="button"
               (click)="filterMode.set('todo')"
               [attr.aria-pressed]="filterMode() === 'todo'"
-              class="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors cursor-pointer"
+              class="inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-md px-2 text-xs font-medium focus-visible:outline-2 focus-visible:outline-[var(--ws-accent,var(--primary))]"
               [class]="filterMode() === 'todo'
-                ? 'border-[var(--ws-accent,var(--primary))] bg-[var(--ws-accent,var(--primary))] text-[var(--on-primary)]'
-                : 'border-[var(--ws-border,var(--outline-variant))] opacity-80 hover:opacity-100'"
+                ? 'bg-[var(--ws-surface-elevated,var(--surface-container-low))] text-[var(--ws-accent,var(--primary))]'
+                : 'text-[var(--ws-text-secondary,var(--on-surface-variant))] hover:bg-[var(--ws-surface-elevated,var(--surface-container-low))]'"
             >
               <span>Cần làm</span>
               <span class="font-mono opacity-80">{{ todoCount() }}</span>
@@ -404,10 +344,10 @@ const TARGET_POMODOROS_PER_DAY = 4;
               type="button"
               (click)="filterMode.set('overdue')"
               [attr.aria-pressed]="filterMode() === 'overdue'"
-              class="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors cursor-pointer"
+              class="inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-md px-2 text-xs font-medium focus-visible:outline-2 focus-visible:outline-[var(--ws-accent,var(--primary))]"
               [class]="filterMode() === 'overdue'
-                ? 'border-[var(--ws-accent,var(--primary))] bg-[var(--ws-accent,var(--primary))] text-[var(--on-primary)]'
-                : 'border-[var(--ws-border,var(--outline-variant))] opacity-80 hover:opacity-100'"
+                ? 'bg-[var(--ws-surface-elevated,var(--surface-container-low))] text-[var(--ws-accent,var(--primary))]'
+                : 'text-[var(--ws-text-secondary,var(--on-surface-variant))] hover:bg-[var(--ws-surface-elevated,var(--surface-container-low))]'"
             >
               <span>Quá hạn</span>
               <span class="font-mono opacity-80">{{ overdueCount() }}</span>
@@ -415,7 +355,7 @@ const TARGET_POMODOROS_PER_DAY = 4;
           </div>
 
           <!-- Scrollable Task List -->
-          <div class="max-h-[26vh] overflow-y-auto pr-0.5 space-y-3">
+          <div class="max-h-[26vh] space-y-3 overflow-y-auto pe-0.5 [scrollbar-width:thin]">
             @if (activeSession()) {
               <!-- Group 1: Active session tasks -->
               <div class="space-y-1.5">
@@ -448,7 +388,7 @@ const TARGET_POMODOROS_PER_DAY = 4;
                       <div
                         class="rounded-lg border p-2.5 space-y-1.5 transition-colors cursor-pointer"
                         [class]="isFocused
-                          ? 'border-[var(--ws-accent,var(--primary))] bg-[var(--ws-accent,var(--primary))]/10'
+                          ? 'selected-task'
                           : 'border-[var(--ws-accent,var(--primary))]/35 hover:border-[var(--ws-accent,var(--primary))]/70'"
                         (click)="selectFocusTask.emit(task.id)"
                         (keydown.enter)="selectFocusTask.emit(task.id)"
@@ -656,7 +596,7 @@ const TARGET_POMODOROS_PER_DAY = 4;
                     <div
                       class="rounded-lg border p-2.5 space-y-1.5 transition-colors"
                       [class]="selected
-                        ? 'border-[var(--ws-accent,var(--primary))] bg-[var(--ws-accent,var(--primary))]/10'
+                        ? 'selected-task'
                         : disabledReason
                           ? 'border-[var(--ws-border,var(--outline-variant))] opacity-70'
                           : 'border-[var(--ws-border,var(--outline-variant))] hover:border-[var(--ws-accent,var(--primary))]/50'"
@@ -759,30 +699,81 @@ const TARGET_POMODOROS_PER_DAY = 4;
         }
       </section>
 
-      <!-- CARD 3: Công cụ nhanh -->
       <section
         aria-label="Công cụ nhanh"
-        class="rounded-xl p-3 transition-colors"
-        style="background: var(--ws-surface-panel, var(--surface-container-lowest)); border: 1px solid var(--ws-border, var(--outline-variant)); color: var(--ws-text-primary, var(--on-surface)); backdrop-filter: var(--ws-panel-blur, blur(16px));"
+        class="panel-card rounded-xl p-3"
       >
-        @if (activeTool() === null) {
-          <div class="mb-2 flex items-center justify-between">
-            <h3
-              class="m-0 font-serif text-sm font-medium"
-              style="color: var(--ws-text-primary, var(--on-surface));"
+        <header class="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <h3 class="panel-heading m-0 text-sm font-semibold">Công cụ nhanh</h3>
+          <div class="flex items-center gap-1" role="group" aria-label="Điều khiển không gian học">
+            <button
+              type="button"
+              appButton
+              variant="ghost"
+              size="icon"
+              class="size-8 rounded-md opacity-80 hover:opacity-100"
+              aria-label="Làm mới dữ liệu"
+              title="Làm mới"
+              [disabled]="isLoading()"
+              (click)="refreshWorkspace.emit()"
             >
-              Công cụ nhanh
-            </h3>
-          </div>
+              <lucide-icon
+                name="rotate-cw"
+                [size]="14"
+                [class.animate-spin]="isLoading()"
+                aria-hidden="true"
+              ></lucide-icon>
+            </button>
 
-          <nav aria-label="Lưới công cụ không gian học" class="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              appButton
+              variant="ghost"
+              size="icon"
+              class="size-8 rounded-md"
+              [class.bg-[var(--ws-accent,var(--primary))]/15]="focusMode()"
+              [style.color]="focusMode() ? 'var(--ws-accent, var(--primary))' : 'inherit'"
+              aria-label="Chế độ tập trung"
+              [attr.aria-pressed]="focusMode()"
+              [title]="focusMode() ? 'Tắt chế độ tập trung' : 'Bật chế độ tập trung'"
+              (click)="toggleFocusMode.emit()"
+            >
+              <lucide-icon
+                [name]="focusMode() ? 'eye-off' : 'focus'"
+                [size]="14"
+                aria-hidden="true"
+              ></lucide-icon>
+            </button>
+
+            <button
+              type="button"
+              appButton
+              variant="ghost"
+              size="icon"
+              class="size-8 rounded-md opacity-80 hover:opacity-100"
+              aria-label="Toàn màn hình"
+              [attr.aria-pressed]="isFullscreen()"
+              [title]="isFullscreen() ? 'Thoát toàn màn hình' : 'Toàn màn hình'"
+              (click)="toggleFullscreen.emit()"
+            >
+              <lucide-icon
+                [name]="isFullscreen() ? 'minimize-2' : 'maximize-2'"
+                [size]="14"
+                aria-hidden="true"
+              ></lucide-icon>
+            </button>
+          </div>
+        </header>
+
+        @if (activeTool() === null) {
+          <nav aria-label="Lưới công cụ không gian học" class="grid grid-cols-2 gap-1">
             <!-- 1. Âm thanh -->
             <button
               type="button"
               (click)="toggleTool.emit('audio')"
               [attr.aria-expanded]="false"
               aria-label="Âm thanh & Nhạc nền"
-              class="relative flex min-h-[44px] items-center justify-start gap-2 rounded-lg border border-[var(--ws-border,var(--outline-variant))] px-3 py-2 text-xs font-medium transition-colors hover:border-[var(--ws-accent,var(--primary))]/60 cursor-pointer"
+              class="relative flex min-h-10 min-w-0 cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-left text-xs font-medium transition-colors hover:bg-[var(--ws-surface-elevated,var(--surface-container-low))] focus-visible:outline-2 focus-visible:outline-[var(--ws-accent,var(--primary))]"
             >
               <lucide-icon [name]="isMuted() ? 'volume-x' : 'volume-2'" [size]="15" class="shrink-0" aria-hidden="true"></lucide-icon>
               <span class="truncate">Âm thanh</span>
@@ -801,7 +792,7 @@ const TARGET_POMODOROS_PER_DAY = 4;
               (click)="toggleTool.emit('scene')"
               [attr.aria-expanded]="false"
               aria-label="Bối cảnh không gian"
-              class="relative flex min-h-[44px] items-center justify-start gap-2 rounded-lg border border-[var(--ws-border,var(--outline-variant))] px-3 py-2 text-xs font-medium transition-colors hover:border-[var(--ws-accent,var(--primary))]/60 cursor-pointer"
+              class="relative flex min-h-10 min-w-0 cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-left text-xs font-medium transition-colors hover:bg-[var(--ws-surface-elevated,var(--surface-container-low))] focus-visible:outline-2 focus-visible:outline-[var(--ws-accent,var(--primary))]"
             >
               <lucide-icon name="palette" [size]="15" class="shrink-0" aria-hidden="true"></lucide-icon>
               <span class="truncate">Bối cảnh</span>
@@ -813,10 +804,10 @@ const TARGET_POMODOROS_PER_DAY = 4;
               (click)="toggleTool.emit('shield')"
               [attr.aria-expanded]="false"
               aria-label="Chặn sao nhãng"
-              class="relative flex min-h-[44px] items-center justify-start gap-2 rounded-lg border border-[var(--ws-border,var(--outline-variant))] px-3 py-2 text-xs font-medium transition-colors hover:border-[var(--ws-accent,var(--primary))]/60 cursor-pointer"
+              class="relative flex min-h-10 min-w-0 cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-left text-xs font-medium transition-colors hover:bg-[var(--ws-surface-elevated,var(--surface-container-low))] focus-visible:outline-2 focus-visible:outline-[var(--ws-accent,var(--primary))]"
             >
               <lucide-icon name="shield" [size]="15" class="shrink-0" aria-hidden="true"></lucide-icon>
-              <span class="whitespace-nowrap">Chặn sao nhãng</span>
+              <span class="min-w-0">Chặn sao nhãng</span>
               @if (tabGuardEnabled() && activeSession()) {
                 <span
                   class="ml-auto rounded-full px-1.5 font-mono text-[10px] font-semibold shrink-0"
@@ -834,7 +825,7 @@ const TARGET_POMODOROS_PER_DAY = 4;
               (click)="toggleTool.emit('clock')"
               [attr.aria-expanded]="false"
               aria-label="Giao diện đồng hồ"
-              class="relative flex min-h-[44px] items-center justify-start gap-2 rounded-lg border border-[var(--ws-border,var(--outline-variant))] px-3 py-2 text-xs font-medium transition-colors hover:border-[var(--ws-accent,var(--primary))]/60 cursor-pointer"
+              class="relative flex min-h-10 min-w-0 cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-left text-xs font-medium transition-colors hover:bg-[var(--ws-surface-elevated,var(--surface-container-low))] focus-visible:outline-2 focus-visible:outline-[var(--ws-accent,var(--primary))]"
             >
               <lucide-icon name="clock" [size]="15" class="shrink-0" aria-hidden="true"></lucide-icon>
               <span class="truncate">Đồng hồ</span>
@@ -846,10 +837,10 @@ const TARGET_POMODOROS_PER_DAY = 4;
               (click)="toggleNotesPanel.emit()"
               [attr.aria-pressed]="notesPanelOpen()"
               aria-label="Ghi chú nhanh"
-              class="relative col-span-2 flex min-h-[44px] items-center justify-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium transition-colors cursor-pointer"
+              class="relative col-span-2 flex min-h-10 cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[var(--ws-accent,var(--primary))]"
               [class]="notesPanelOpen()
-                ? 'border-[var(--ws-accent,var(--primary))] bg-[var(--ws-accent,var(--primary))] text-[var(--on-primary)]'
-                : 'border-[var(--ws-border,var(--outline-variant))] hover:border-[var(--ws-accent,var(--primary))]/60'"
+                ? 'bg-[var(--ws-surface-elevated,var(--surface-container-low))] text-[var(--ws-accent,var(--primary))]'
+                : 'hover:bg-[var(--ws-surface-elevated,var(--surface-container-low))]'"
             >
               <lucide-icon name="sticky-note" [size]="15" class="shrink-0" aria-hidden="true"></lucide-icon>
               <span>Ghi chú nhanh</span>
@@ -913,6 +904,8 @@ export class WorkspaceLeftPanelComponent {
   protected readonly targetPomodoros = TARGET_POMODOROS_PER_DAY;
 
   readonly filterMode = signal<TaskFilterMode>('all');
+  private readonly debtInput = viewChild<ElementRef<HTMLTextAreaElement>>('debtTakeawayInput');
+
   readonly debtTakeaway = signal<string>('');
   readonly debtConfidence = signal<number>(3);
 
@@ -927,25 +920,6 @@ export class WorkspaceLeftPanelComponent {
   readonly clampedPercentage = computed(() =>
     Math.max(0, Math.min(100, Math.round(this.progress().percentage)))
   );
-
-  readonly activeGoalTitle = computed<string>(() => {
-    const focusId = this.activeFocusTaskId();
-    if (focusId) {
-      const focused =
-        this.activeSessionTasks().find((t) => t.id === focusId) ??
-        this.tasks().find((t) => t.id === focusId);
-      if (focused) return focused.title;
-    }
-    if (this.activeSessionTasks().length > 0) {
-      return this.activeSessionTasks()[0].title;
-    }
-    const selectedIds = this.selectedTaskIds();
-    if (selectedIds.length > 0) {
-      const firstSelected = this.tasks().find((t) => selectedIds.includes(t.id));
-      if (firstSelected) return firstSelected.title;
-    }
-    return this.tasks()[0]?.title ?? 'Sẵn sàng cho phiên học mới';
-  });
 
   readonly todoCount = computed(
     () =>
@@ -1014,6 +988,10 @@ export class WorkspaceLeftPanelComponent {
   onToggleCompleteClick(event: Event, task: TaskResponse): void {
     event.stopPropagation();
     this.toggleTaskComplete.emit(task);
+  }
+
+  focusTakeaway(): void {
+    this.debtInput()?.nativeElement.focus();
   }
 
   onDebtTakeawayInput(event: Event): void {

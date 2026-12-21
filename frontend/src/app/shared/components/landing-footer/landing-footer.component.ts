@@ -12,7 +12,7 @@ export interface FooterLink {
   imports: [RouterLink],
   template: `
     <footer class="w-full border-t border-outline-variant/40 bg-surface">
-      <div class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 flex flex-col md:flex-row justify-between items-center gap-6">
+      <div class="public-page-container flex flex-col items-center justify-between gap-6 py-10 md:flex-row">
         <!-- Brand & Copyright -->
         <div class="flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left">
           <div class="flex items-center gap-2 whitespace-nowrap shrink-0">

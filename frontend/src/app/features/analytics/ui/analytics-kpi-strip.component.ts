@@ -27,9 +27,9 @@ import { AnalyticsApiError, AnalyticsSummaryResponse } from '../models/analytics
         >
           <!-- Column 1: Total Focused Hours + Weekly & Streak Subtext -->
           <div
-            class="bg-[var(--surface-container-lowest)] px-5 py-4 sm:px-6 sm:py-5 flex flex-col justify-between gap-2 min-w-0"
+            class="bg-[var(--surface-container-lowest)] px-4 py-4 sm:px-5 flex flex-col gap-2 min-w-0"
           >
-            <span class="text-[12px] font-medium text-[var(--on-surface-variant)]">
+            <span class="min-h-8 text-xs font-medium text-[var(--on-surface-variant)] sm:min-h-0">
               Tổng thời gian học
             </span>
             <div class="flex items-baseline gap-1.5" data-testid="kpi-total-hours">
@@ -50,10 +50,10 @@ import { AnalyticsApiError, AnalyticsSummaryResponse } from '../models/analytics
 
           <!-- Column 2: Task Completion Rate -->
           <div
-            class="bg-[var(--surface-container-lowest)] px-5 py-4 sm:px-6 sm:py-5 flex flex-col justify-between gap-2 min-w-0"
+            class="bg-[var(--surface-container-lowest)] px-4 py-4 sm:px-5 flex flex-col gap-2 min-w-0"
           >
-            <span class="text-[12px] font-medium text-[var(--on-surface-variant)]">
-              Nhiệm vụ hoàn thành
+            <span class="min-h-8 text-xs font-medium text-[var(--on-surface-variant)] sm:min-h-0">
+              Nhiệm vụ hoàn thành toàn kỳ
             </span>
             <div data-testid="kpi-completion-rate">
               <span
@@ -78,10 +78,10 @@ import { AnalyticsApiError, AnalyticsSummaryResponse } from '../models/analytics
 
           <!-- Column 3: Plan Adherence Rate -->
           <div
-            class="bg-[var(--surface-container-lowest)] px-5 py-4 sm:px-6 sm:py-5 flex flex-col justify-between gap-2 min-w-0"
+            class="bg-[var(--surface-container-lowest)] px-4 py-4 sm:px-5 flex flex-col gap-2 min-w-0"
           >
-            <span class="text-[12px] font-medium text-[var(--on-surface-variant)]">
-              Bám sát lịch học
+            <span class="min-h-8 text-xs font-medium text-[var(--on-surface-variant)] sm:min-h-0">
+              Bám sát lịch học toàn kỳ
             </span>
             <div data-testid="kpi-adherence-rate">
               <span
@@ -95,16 +95,15 @@ import { AnalyticsApiError, AnalyticsSummaryResponse } from '../models/analytics
               <span [style.color]="adherenceMet() ? 'var(--primary)' : 'var(--on-surface-variant)'">
                 {{ adherenceMet() ? 'Đạt mục tiêu' : 'Mục tiêu 80%' }}
               </span>
-              · Đúng lịch tuần
             </p>
           </div>
 
           <!-- Column 4: Recovered Study Sessions + Average Focus Score Subtext -->
           <div
-            class="bg-[var(--surface-container-lowest)] px-5 py-4 sm:px-6 sm:py-5 flex flex-col justify-between gap-2 min-w-0"
+            class="bg-[var(--surface-container-lowest)] px-4 py-4 sm:px-5 flex flex-col gap-2 min-w-0"
           >
-            <span class="text-[12px] font-medium text-[var(--on-surface-variant)]">
-              Buổi học phục hồi
+            <span class="min-h-8 text-xs font-medium text-[var(--on-surface-variant)] sm:min-h-0">
+              Buổi học phục hồi tuần này
             </span>
             <div class="flex items-baseline gap-1.5" data-testid="kpi-wrls">
               <span
@@ -115,7 +114,7 @@ import { AnalyticsApiError, AnalyticsSummaryResponse } from '../models/analytics
               <span class="text-[13px] font-medium text-[var(--on-surface-variant)]">phiên</span>
             </div>
             <p class="text-[12px] text-[var(--on-surface-variant)] leading-snug tabular-nums">
-              Tập trung TB
+              Tập trung trung bình toàn kỳ
               <span class="font-medium text-[var(--on-surface)]" data-testid="kpi-focus-score">
                 {{ focusScoreDisplay() }}
               </span>

@@ -1,13 +1,15 @@
 <!-- FLOATING CAPSULE NAVBAR -->
-<header class="fixed top-3 sm:top-4 inset-x-0 z-50 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full select-none">
+<header class="fixed top-3 sm:top-4 inset-x-0 z-50 public-page-container select-none">
   <nav
-    class="rounded-full bg-white/95 backdrop-blur-md border border-outline-variant/70 shadow-[0_4px_20px_-2px_rgba(17,17,17,0.06)] flex items-center justify-between gap-3 sm:gap-4 px-4 sm:px-6 py-2 min-h-[56px]"
+    [class]="isScrolled()
+      ? 'rounded-full bg-white/95 backdrop-blur-xl border border-outline-variant/80 shadow-[0_12px_36px_-4px_rgba(17,17,17,0.12)] flex flex-wrap sm:flex-nowrap items-center justify-between gap-1 sm:gap-4 px-2.5 sm:px-6 py-2 min-h-[56px] transition-[background-color,box-shadow,border-color] duration-200'
+      : 'rounded-full bg-white/90 backdrop-blur-md border border-outline-variant/60 shadow-[0_4px_20px_-2px_rgba(17,17,17,0.05)] flex flex-wrap sm:flex-nowrap items-center justify-between gap-1 sm:gap-4 px-2.5 sm:px-6 py-2 min-h-[56px] transition-[background-color,box-shadow,border-color] duration-200'"
     aria-label="Điều hướng chính"
   >
     <!-- Brand Logo -->
     <a
       routerLink="/"
-      class="flex items-center gap-2.5 group focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-full whitespace-nowrap shrink-0"
+      class="flex items-center gap-1.5 sm:gap-2.5 group focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-full whitespace-nowrap shrink-0"
       aria-label="FocusFlow Trang chủ"
     >
       <div class="bg-neutral-50/80 border border-outline-variant/40 rounded-xl p-1 flex items-center justify-center shrink-0">
@@ -16,20 +18,25 @@
           alt=""
           width="28"
           height="28"
-          class="w-6 h-6 sm:w-7 sm:h-7 shrink-0 transition-transform group-hover:scale-105"
+          class="size-5 sm:size-7 shrink-0 transition-transform group-hover:scale-105"
         />
       </div>
-      <span class="text-base font-semibold tracking-tight leading-tight font-sans whitespace-nowrap">
-        @if (brandName() === 'FocusFlow') {
-          <span class="text-on-surface">Focus</span><span class="text-[#205C43]">Flow</span>
-        } @else {
-          <span class="text-on-surface">{{ brandName() }}</span>
-        }
-      </span>
+      <div class="flex flex-col whitespace-nowrap">
+        <span class="text-sm sm:text-base font-bold tracking-tight leading-tight font-sans">
+          @if (brandName() === 'FocusFlow') {
+            <span class="text-on-surface">Focus</span><span class="text-[#205C43]">Flow</span>
+          } @else {
+            <span class="text-on-surface">{{ brandName() }}</span>
+          }
+        </span>
+        <span class="text-[9px] tracking-wider uppercase text-on-surface-variant font-medium hidden sm:inline font-sans">
+          Plan Smarter • Do Better
+        </span>
+      </div>
     </a>
 
     <!-- Navigation Links (Desktop) -->
-    <div class="hidden md:flex items-center gap-1 lg:gap-2">
+    <div class="hidden items-center gap-2 lg:flex">
       @for (link of navLinks(); track link.href) {
         @if (link.href.startsWith('/') && !link.href.startsWith('/#')) {
           <a
@@ -60,11 +67,11 @@
     </div>
 
     <!-- Actions -->
-    <div class="flex items-center gap-2 sm:gap-2.5 whitespace-nowrap shrink-0">
+    <div class="ml-auto flex shrink-0 items-center gap-1 whitespace-nowrap sm:ml-0 sm:gap-2.5">
       @if (isAuthenticated()) {
         <a
           [routerLink]="dashboardUrl()"
-          class="whitespace-nowrap shrink-0 inline-flex items-center justify-center gap-1.5 bg-primary text-white hover:bg-primary-container px-4 py-1.5 rounded-full text-sm font-semibold font-sans transition-colors duration-150 shadow-sm hover:shadow-[0_4px_20px_rgba(36,107,74,0.3)] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+          class="whitespace-nowrap shrink-0 inline-flex items-center justify-center gap-1.5 bg-primary text-white hover:bg-primary-container px-2.5 sm:px-4 py-1.5 rounded-full text-xs font-semibold font-sans transition-colors duration-150 shadow-sm hover:shadow-[0_4px_20px_rgba(36,107,74,0.3)]"
         >
           <span>{{ dashboardLabel() }}</span>
           <span class="material-symbols-outlined text-[15px]" aria-hidden="true">arrow_forward</span>
@@ -72,13 +79,13 @@
       } @else {
         <a
           [routerLink]="loginUrl()"
-          class="hidden sm:inline-flex whitespace-nowrap shrink-0 px-3.5 py-1.5 rounded-full text-sm font-medium transition-colors duration-150 font-sans text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low/80 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+          class="whitespace-nowrap shrink-0 px-1.5 sm:px-3.5 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold transition-colors duration-150 font-sans text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low/80"
         >
           Đăng nhập
         </a>
         <a
           [routerLink]="registerUrl()"
-          class="whitespace-nowrap shrink-0 inline-flex items-center justify-center bg-primary text-white hover:bg-primary-container px-3 sm:px-4 py-1.5 rounded-full text-[13px] sm:text-sm font-semibold font-sans transition-colors duration-150 shadow-sm hover:shadow-[0_4px_20px_rgba(36,107,74,0.3)] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+          class="whitespace-nowrap shrink-0 inline-flex items-center justify-center bg-on-surface text-white hover:bg-primary px-1.5 sm:px-4 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold font-sans transition-colors duration-150 shadow-sm hover:shadow-[0_4px_20px_rgba(36,107,74,0.3)]"
         >
           Bắt đầu ngay
         </a>
@@ -88,7 +95,7 @@
       <button
         type="button"
         (click)="toggleMobileMenu()"
-        class="md:hidden w-8 h-8 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container transition-colors shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+        class="lg:hidden w-8 h-8 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container transition-colors shrink-0"
         aria-label="Mở menu di động"
         [attr.aria-expanded]="mobileMenuOpen()"
       >
@@ -101,7 +108,7 @@
 
   <!-- Mobile Dropdown Navigation -->
   @if (mobileMenuOpen()) {
-    <div class="mt-2 md:hidden rounded-2xl bg-white/95 backdrop-blur-md border border-outline-variant/60 shadow-lg p-4 flex flex-col gap-2">
+    <div class="mt-2 lg:hidden rounded-2xl bg-white/95 backdrop-blur-md border border-outline-variant/60 shadow-lg p-4 flex flex-col gap-2">
       @for (link of navLinks(); track link.href) {
         @if (link.href.startsWith('/') && !link.href.startsWith('/#')) {
           <a

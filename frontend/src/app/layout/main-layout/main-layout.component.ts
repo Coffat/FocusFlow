@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import {
   ActivatedRoute,
@@ -33,12 +33,20 @@ function readFullCanvasFlag(snapshot: ActivatedRouteSnapshot): boolean {
 export class MainLayoutComponent {
   private readonly router = inject(Router);
   private readonly activatedRoute = inject(ActivatedRoute);
+  private readonly navigationEnd = this.router.events.pipe(
+    filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+  );
+  private readonly currentUrl = toSignal(
+    this.navigationEnd.pipe(map((event) => event.urlAfterRedirects || event.url)),
+    { initialValue: this.router.url },
+  );
+
+  readonly isFocusWorkspace = computed<boolean>(() =>
+    /^\/workspace(?:[/?#]|$)/.test(this.currentUrl()),
+  );
 
   readonly isFullCanvas = toSignal(
-    this.router.events.pipe(
-      filter((event): event is NavigationEnd => event instanceof NavigationEnd),
-      map(() => readFullCanvasFlag(this.activatedRoute.snapshot)),
-    ),
+    this.navigationEnd.pipe(map(() => readFullCanvasFlag(this.activatedRoute.snapshot))),
     { initialValue: readFullCanvasFlag(this.activatedRoute.snapshot) },
   );
 }

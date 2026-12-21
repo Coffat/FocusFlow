@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -44,6 +45,7 @@ import {
   TaskResponse,
   TimerTabMode,
 } from './models/workspace.model';
+import { WorkspaceClockModesComponent } from './ui/workspace-clock-modes.component';
 import { WorkspaceClockComponent } from './ui/workspace-clock.component';
 import { WorkspaceFinalizeModalComponent } from './ui/workspace-finalize-modal.component';
 import { WorkspaceLeftPanelComponent } from './ui/workspace-left-panel.component';
@@ -58,6 +60,7 @@ import { WorkspaceToolPanelComponent } from './ui/workspace-tool-panel.component
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './workspace.component.scss',
   imports: [
+    NgTemplateOutlet,
     RouterLink,
     LucideAngularModule,
     ButtonDirective,
@@ -66,6 +69,7 @@ import { WorkspaceToolPanelComponent } from './ui/workspace-tool-panel.component
     WorkspaceLeftPanelComponent,
     WorkspaceToolPanelComponent,
     WorkspaceClockComponent,
+    WorkspaceClockModesComponent,
     WorkspaceStickyNoteCardComponent,
     WorkspaceStickyNotesPanelComponent,
     WorkspaceFinalizeModalComponent,
@@ -96,107 +100,107 @@ import { WorkspaceToolPanelComponent } from './ui/workspace-tool-panel.component
         [zenDimmed]="studioStore.shieldConfig().zenLockEnabled && sessionService.isRunning()"
       />
 
-      <!-- Minimal Distraction-Free Top-Left Return Control (Desktop & Collapsed Panel) -->
-      @if (!studioStore.focusMode()) {
-        <div class="hidden lg:flex items-center gap-2 absolute top-4 left-6 z-20">
+      <ng-template #overdueLink>
+        @if ((sessionService.todayFocus()?.overdue_tasks_count ?? 0) > 0) {
           <a
-            routerLink="/dashboard"
-            data-testid="workspace-back-dashboard-btn"
-            aria-label="Quay lại Tổng quan"
-            class="inline-flex items-center gap-1.5 h-8 px-3 rounded-full border text-xs font-medium no-underline transition-colors backdrop-blur-sm"
-            [class]="studioBarBtnClass(false)"
+            routerLink="/tasks"
+            data-testid="workspace-overdue-link"
+            class="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-[var(--ws-warning,var(--warning))] no-underline hover:bg-[var(--ws-surface-elevated,var(--surface-container-low))] focus-visible:outline-2 focus-visible:outline-[var(--ws-accent,var(--primary))] sm:px-3"
           >
-            <lucide-icon name="arrow-left" [size]="14" aria-hidden="true"></lucide-icon>
-            <span>Tổng quan</span>
+            <lucide-icon name="alert-triangle" [size]="14" aria-hidden="true" />
+            <span>{{ sessionService.todayFocus()?.overdue_tasks_count }} việc quá hạn</span>
           </a>
-          @if (studioStore.leftPanelCollapsed()) {
-            <button
-              type="button"
-              data-testid="open-left-panel-btn"
-              (click)="openLeftPanel()"
-              aria-label="Mở bảng điều khiển"
-              class="inline-flex items-center gap-1.5 h-8 px-3 rounded-full border text-xs font-medium transition-colors cursor-pointer backdrop-blur-sm"
+        }
+      </ng-template>
+
+      @if (!studioStore.focusMode()) {
+        <div
+          class="relative z-20 mx-auto flex w-full max-w-[1520px] flex-wrap items-center justify-between gap-2 px-3 pt-4 sm:px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)_minmax(0,1fr)]"
+          role="group"
+          aria-label="Điều hướng phiên học"
+        >
+          <div class="flex min-w-0 flex-wrap items-center gap-2">
+            <a
+              routerLink="/dashboard"
+              data-testid="workspace-back-dashboard-btn"
+              aria-label="Quay lại Tổng quan"
+              class="hidden min-h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium no-underline transition-colors backdrop-blur-sm focus-visible:outline-2 focus-visible:outline-[var(--ws-accent,var(--primary))] lg:inline-flex"
               [class]="studioBarBtnClass(false)"
             >
-              <lucide-icon name="panel-left-open" [size]="14" aria-hidden="true"></lucide-icon>
-              <span>Mở bảng điều khiển</span>
-            </button>
-          }
-        </div>
-
-        <!-- Mobile/Tablet (< lg) Compact Top Bar -->
-        <div
-          class="relative z-10 flex lg:hidden items-center justify-between gap-2 px-3 pt-3 w-full"
-        >
-          <div class="flex items-center gap-1.5">
+              <lucide-icon name="arrow-left" [size]="14" aria-hidden="true" />
+              Tổng quan
+            </a>
             <a
               routerLink="/dashboard"
               data-testid="mobile-back-dashboard-btn"
               aria-label="Quay lại Tổng quan"
-              class="inline-flex items-center justify-center h-9 w-9 rounded-full border text-xs font-medium no-underline transition-colors backdrop-blur-sm"
+              class="grid size-9 place-items-center rounded-full border no-underline transition-colors backdrop-blur-sm focus-visible:outline-2 focus-visible:outline-[var(--ws-accent,var(--primary))] lg:hidden"
               [class]="studioBarBtnClass(false)"
             >
-              <lucide-icon name="arrow-left" [size]="15" aria-hidden="true"></lucide-icon>
+              <lucide-icon name="arrow-left" [size]="14" aria-hidden="true" />
             </a>
+            @if (studioStore.leftPanelCollapsed()) {
+              <button
+                type="button"
+                data-testid="open-left-panel-btn"
+                (click)="openLeftPanel()"
+                class="hidden min-h-9 items-center gap-2 rounded-lg border px-3 text-xs font-medium focus-visible:outline-2 focus-visible:outline-[var(--ws-accent,var(--primary))] lg:inline-flex"
+                [class]="studioBarBtnClass(false)"
+              >
+                <lucide-icon name="panel-left-open" [size]="14" aria-hidden="true" />
+                Mở bảng điều khiển
+              </button>
+            }
             <button
               type="button"
               data-testid="mobile-open-left-panel-btn"
               (click)="openLeftPanel()"
               aria-label="Mở bảng nhiệm vụ"
-              class="inline-flex items-center gap-1.5 h-9 px-3 rounded-full border text-xs font-medium transition-colors cursor-pointer backdrop-blur-sm"
+              class="inline-flex min-h-9 items-center gap-2 rounded-lg border px-2 text-xs font-medium focus-visible:outline-2 focus-visible:outline-[var(--ws-accent,var(--primary))] lg:hidden"
               [class]="studioBarBtnClass(mobileLeftOpen())"
             >
-              <lucide-icon name="panel-left-open" [size]="14" aria-hidden="true"></lucide-icon>
-              <span>Nhiệm vụ</span>
+              <lucide-icon name="panel-left-open" [size]="14" aria-hidden="true" />
+              Nhiệm vụ
             </button>
           </div>
 
-          <button
-            type="button"
-            data-testid="mobile-open-notes-btn"
-            (click)="onMobileToggleNotes()"
-            aria-label="Mở ghi chú"
-            [attr.aria-pressed]="studioStore.notesPanelOpen()"
-            class="inline-flex items-center gap-1.5 h-9 px-3 rounded-full border text-xs font-medium transition-colors cursor-pointer backdrop-blur-sm"
-            [class]="studioBarBtnClass(studioStore.notesPanelOpen())"
-          >
-            <lucide-icon name="sticky-note" [size]="14" aria-hidden="true"></lucide-icon>
-            <span>Ghi chú</span>
-            @if (studioStore.notes().length > 0) {
-              <span class="font-mono text-[11px] opacity-80">({{ studioStore.notes().length }})</span>
-            }
-          </button>
+          @if (!isMobileDialogViewport() && !isInitialLoading()) {
+            <ff-workspace-clock-modes
+              class="col-start-2"
+              [activeTabMode]="activeTabMode()"
+              [activeSession]="sessionService.activeSession()"
+              (selectTabMode)="selectTabMode($event)"
+            />
+          }
+
+          <div class="ml-auto flex flex-wrap items-center gap-2 lg:col-start-3 lg:justify-end">
+            <ng-container [ngTemplateOutlet]="overdueLink" />
+            <button
+              type="button"
+              data-testid="mobile-open-notes-btn"
+              (click)="onMobileToggleNotes()"
+              aria-label="Mở ghi chú"
+              [attr.aria-pressed]="studioStore.notesPanelOpen()"
+              class="inline-flex min-h-9 min-w-9 items-center justify-center gap-2 rounded-lg border px-2 text-xs font-medium focus-visible:outline-2 focus-visible:outline-[var(--ws-accent,var(--primary))] lg:hidden"
+              [class]="studioBarBtnClass(studioStore.notesPanelOpen())"
+            >
+              <lucide-icon name="sticky-note" [size]="14" aria-hidden="true" />
+              <span class="hidden sm:inline">Ghi chú</span>
+              @if (studioStore.notes().length > 0) {
+                <span class="hidden tabular-nums sm:inline">{{ studioStore.notes().length }}</span>
+              }
+            </button>
+          </div>
         </div>
       }
 
-      <!-- Subtle Top-Center Floating Alert Banners -->
       @if (
         sessionService.errorState() ||
         sessionService.lastFinalizedSession() ||
         studioStore.showReturnBanner() ||
-        switchTaskWarning() ||
-        (sessionService.todayFocus()?.overdue_tasks_count ?? 0) > 0
+        switchTaskWarning()
       ) {
-        <div class="relative z-20 w-full max-w-xl mx-auto px-3 pt-4 flex flex-col gap-2">
-          @if (sessionService.todayFocus(); as tf) {
-            @if (tf.overdue_tasks_count > 0) {
-              <div class="flex justify-center">
-                <a
-                  routerLink="/tasks"
-                  class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold no-underline transition-opacity hover:opacity-90 border"
-                  [class]="
-                    isDarkScene()
-                      ? 'bg-amber-500/20 text-amber-200 border-amber-400/40'
-                      : 'bg-amber-500/15 text-amber-800 border-amber-500/30'
-                  "
-                >
-                  <lucide-icon name="alert-triangle" [size]="13" aria-hidden="true"></lucide-icon>
-                  <span>{{ tf.overdue_tasks_count }} việc quá hạn</span>
-                </a>
-              </div>
-            }
-          }
-
+        <div class="workspace-notices relative z-20 mx-auto mt-3 flex w-full max-w-xl flex-col gap-2 px-3">
           <!-- Global Error Banner -->
           @if (sessionService.errorState(); as err) {
             <ff-error-state
@@ -315,7 +319,7 @@ import { WorkspaceToolPanelComponent } from './ui/workspace-tool-panel.component
       }
 
       <!-- Loading State -->
-      @if (sessionService.isLoading() && !sessionService.todayFocus()) {
+      @if (isInitialLoading()) {
         <div class="relative z-10 w-full max-w-md mx-auto px-4 py-8">
           <div class="p-8 rounded-2xl border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] flex flex-col items-center justify-center gap-3 text-center">
             <lucide-icon name="refresh-cw" [size]="24" class="animate-spin text-[var(--primary)]" aria-hidden="true"></lucide-icon>
@@ -326,9 +330,9 @@ import { WorkspaceToolPanelComponent } from './ui/workspace-tool-panel.component
         <!-- Focus Mode: ONLY Ring Timer + Active Task Context + Exit Button -->
         <section
           data-testid="workspace-focus-mode-region"
-          class="relative z-10 flex-1 flex items-center justify-center px-4 py-8"
+          class="workspace-clock-stage relative z-10 flex-1 flex items-center justify-center px-4 py-5"
         >
-          <div class="w-full max-w-2xl">
+          <div class="workspace-clock-frame w-full max-w-2xl">
             <ff-workspace-clock
               [activeTabMode]="activeTabMode()"
               [clockStyle]="studioStore.clockStyle()"
@@ -359,6 +363,7 @@ import { WorkspaceToolPanelComponent } from './ui/workspace-tool-panel.component
               (selectDuration)="onPlannedMinutesChange($event)"
               (startSession)="startStudySession()"
               (chooseTask)="focusTaskPanel()"
+              (showPendingTakeaway)="focusPendingTakeaway()"
               (pauseSession)="sessionService.pauseSession()"
               (resumeSession)="sessionService.resumeSession()"
               (openFinalize)="openFinalizeModal($event)"
@@ -372,9 +377,10 @@ import { WorkspaceToolPanelComponent } from './ui/workspace-tool-panel.component
         </section>
       } @else if (studioStore.leftPanelCollapsed()) {
         <!-- Collapsed Layout: Centered Clock + Optional Right Notes Region -->
-        <section class="relative z-10 flex-1 flex items-center justify-center px-4 py-8">
-          <div class="w-full max-w-2xl">
+        <section class="workspace-clock-stage relative z-10 flex-1 flex items-center justify-center px-4 py-5">
+          <div class="workspace-clock-frame w-full max-w-2xl">
             <ff-workspace-clock
+              [showModePicker]="isMobileDialogViewport()"
               [activeTabMode]="activeTabMode()"
               [clockStyle]="studioStore.clockStyle()"
               [clockSize]="studioStore.clockSize()"
@@ -404,6 +410,7 @@ import { WorkspaceToolPanelComponent } from './ui/workspace-tool-panel.component
               (selectDuration)="onPlannedMinutesChange($event)"
               (startSession)="startStudySession()"
               (chooseTask)="focusTaskPanel()"
+              (showPendingTakeaway)="focusPendingTakeaway()"
               (pauseSession)="sessionService.pauseSession()"
               (resumeSession)="sessionService.resumeSession()"
               (openFinalize)="openFinalizeModal($event)"
@@ -425,6 +432,7 @@ import { WorkspaceToolPanelComponent } from './ui/workspace-tool-panel.component
             ></div>
           }
           <div
+            class="workspace-scroll-panel workspace-floating-notes"
             data-testid="workspace-notes-region"
             [attr.role]="isMobileDialogViewport() && studioStore.notesPanelOpen() ? 'dialog' : null"
             [attr.aria-modal]="isMobileDialogViewport() && studioStore.notesPanelOpen() ? 'true' : null"
@@ -466,9 +474,8 @@ import { WorkspaceToolPanelComponent } from './ui/workspace-tool-panel.component
           </div>
         }
       } @else {
-        <!-- Symmetric 3-Column Desktop Grid -->
         <div
-          class="relative z-10 w-full max-w-[1520px] mx-auto px-3 sm:px-6 pt-14 pb-4 lg:py-14 grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)_320px] items-center gap-6 min-h-dvh"
+          class="workspace-grid relative z-10 mx-auto grid w-full max-w-[1520px] flex-1 grid-cols-1 items-start gap-5 px-3 py-5 sm:px-6 lg:grid-cols-[288px_minmax(0,1fr)_288px] lg:gap-6"
           [class.z-30]="isMobileDialogViewport() && (mobileLeftOpen() || studioStore.notesPanelOpen())"
         >
           <!-- Left Column: Consolidated Left Panel + Inline Tool Panel -->
@@ -481,6 +488,7 @@ import { WorkspaceToolPanelComponent } from './ui/workspace-tool-panel.component
           }
           <div
             #taskPanel
+            class="workspace-scroll-panel"
             data-testid="workspace-left-region"
             tabindex="-1"
             [attr.role]="isMobileDialogViewport() && mobileLeftOpen() ? 'dialog' : null"
@@ -489,8 +497,8 @@ import { WorkspaceToolPanelComponent } from './ui/workspace-tool-panel.component
             (click)="onLeftWrapperClick($event)"
             [class]="
               mobileLeftOpen()
-                ? 'fixed inset-0 z-40 flex items-center justify-center p-3 lg:static lg:inset-auto lg:z-auto lg:block lg:p-0 lg:self-center'
-                : 'hidden lg:block lg:self-center'
+                ? 'fixed inset-0 z-40 flex items-center justify-center p-3 lg:static lg:inset-auto lg:z-auto lg:block lg:p-0 lg:self-start'
+                : 'hidden lg:block lg:self-start'
             "
           >
             <div
@@ -581,10 +589,11 @@ import { WorkspaceToolPanelComponent } from './ui/workspace-tool-panel.component
             </div>
           </div>
 
-          <!-- Center Column: Dead-Center Minimalist Clock -->
-          <section class="flex flex-col items-center justify-center min-w-0">
-            <div class="w-full max-w-2xl">
+          <!-- Clock -->
+          <section class="workspace-clock-stage flex min-w-0 flex-col items-center justify-center lg:col-start-2 lg:self-center">
+            <div class="workspace-clock-frame w-full max-w-2xl">
               <ff-workspace-clock
+                [showModePicker]="isMobileDialogViewport()"
                 [activeTabMode]="activeTabMode()"
                 [clockStyle]="studioStore.clockStyle()"
                 [clockSize]="studioStore.clockSize()"
@@ -614,6 +623,7 @@ import { WorkspaceToolPanelComponent } from './ui/workspace-tool-panel.component
                 (selectDuration)="onPlannedMinutesChange($event)"
                 (startSession)="startStudySession()"
                 (chooseTask)="focusTaskPanel()"
+                (showPendingTakeaway)="focusPendingTakeaway()"
                 (pauseSession)="sessionService.pauseSession()"
                 (resumeSession)="sessionService.resumeSession()"
                 (openFinalize)="openFinalizeModal($event)"
@@ -626,7 +636,7 @@ import { WorkspaceToolPanelComponent } from './ui/workspace-tool-panel.component
             </div>
           </section>
 
-          <!-- Right Column: Sticky Notes Panel or Symmetric Spacer -->
+          <!-- Right column: Sticky notes -->
           @if (showNotesRegion()) {
             @if (studioStore.notesPanelOpen()) {
               <div
@@ -636,6 +646,7 @@ import { WorkspaceToolPanelComponent } from './ui/workspace-tool-panel.component
               ></div>
             }
             <div
+              class="workspace-scroll-panel lg:col-start-3"
               data-testid="workspace-notes-region"
               [attr.role]="isMobileDialogViewport() && studioStore.notesPanelOpen() ? 'dialog' : null"
               [attr.aria-modal]="isMobileDialogViewport() && studioStore.notesPanelOpen() ? 'true' : null"
@@ -643,8 +654,8 @@ import { WorkspaceToolPanelComponent } from './ui/workspace-tool-panel.component
               (click)="onNotesWrapperClick($event)"
               [class]="
                 studioStore.notesPanelOpen()
-                  ? 'fixed inset-0 z-40 flex items-center justify-center p-3 lg:static lg:inset-auto lg:z-30 lg:block lg:w-[320px] lg:p-0 lg:self-center shrink-0'
-                  : 'hidden lg:block lg:w-[320px] lg:self-center shrink-0'
+                  ? 'fixed inset-0 z-40 flex items-center justify-center p-3 lg:static lg:inset-auto lg:z-30 lg:block lg:min-w-0 lg:p-0 lg:self-start'
+                  : 'hidden lg:block lg:min-w-0 lg:self-start'
               "
             >
               <div
@@ -675,8 +686,6 @@ import { WorkspaceToolPanelComponent } from './ui/workspace-tool-panel.component
                 />
               </div>
             </div>
-          } @else {
-            <div class="hidden lg:block" aria-hidden="true"></div>
           }
         </div>
       }
@@ -733,6 +742,7 @@ export class WorkspaceComponent implements OnInit, HasPendingChanges {
   private readonly route = inject(ActivatedRoute);
   private readonly injector = inject(Injector);
   private readonly taskPanel = viewChild<ElementRef<HTMLElement>>('taskPanel');
+  private readonly leftPanel = viewChild(WorkspaceLeftPanelComponent);
   private readonly destroyRef = inject(DestroyRef);
   private readonly titleService = inject(Title);
   private readonly appToast = inject(AppToastService);
@@ -756,6 +766,9 @@ export class WorkspaceComponent implements OnInit, HasPendingChanges {
 
   readonly activeTask = this.sessionService.activeFocusTask;
   readonly milestoneContext = this.sessionService.milestoneContext;
+  protected readonly isInitialLoading = computed(
+    () => this.sessionService.isLoading() && !this.sessionService.todayFocus()
+  );
 
   // Finalize modal state
   readonly finalizeModalOpen = signal<boolean>(false);
@@ -1167,6 +1180,12 @@ export class WorkspaceComponent implements OnInit, HasPendingChanges {
     afterNextRender(() => this.taskPanel()?.nativeElement.focus(), { injector: this.injector });
   }
 
+  focusPendingTakeaway(): void {
+    this.studioStore.setFocusMode(false);
+    this.openLeftPanel();
+    afterNextRender(() => this.leftPanel()?.focusTakeaway(), { injector: this.injector });
+  }
+
   onMobileToggleNotes(): void {
     if (typeof window !== 'undefined') {
       this.isMobileDialogViewport.set(window.innerWidth < 1024);
@@ -1230,14 +1249,9 @@ export class WorkspaceComponent implements OnInit, HasPendingChanges {
   }
 
   protected studioBarBtnClass(active: boolean): string {
-    if (this.isDarkScene()) {
-      return active
-        ? 'border-white/50 bg-white/25 text-white'
-        : 'border-white/25 bg-white/10 text-white/95 hover:bg-white/20';
-    }
     return active
-      ? 'border-[var(--primary)] bg-[var(--primary)]/10 text-[var(--primary)]'
-      : 'border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] text-[var(--on-surface)] hover:bg-[var(--surface-container-low)]';
+      ? 'border-[var(--ws-accent,var(--primary))] bg-[var(--ws-surface-elevated,var(--surface-container-low))] text-[var(--ws-accent,var(--primary))]'
+      : 'border-[var(--ws-border,var(--outline-variant))] bg-[var(--ws-surface-control,var(--surface))] text-[var(--ws-text-primary,var(--on-surface))] hover:bg-[var(--ws-surface-elevated,var(--surface-container-low))]';
   }
 
   private loadInitialWorkspace(taskId: string | null): void {
