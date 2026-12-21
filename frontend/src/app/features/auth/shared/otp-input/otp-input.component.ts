@@ -23,7 +23,7 @@ import { CommonModule } from '@angular/common';
           {{ label() }}
         </label>
         @if (isAutoFilled()) {
-          <span class="font-mono text-xs text-primary font-medium">ĐÃ NHẬN DIỆN MÃ</span>
+          <span class="text-[13px] text-primary font-medium">Đã nhận diện mã</span>
         }
       </div>
 
@@ -42,7 +42,7 @@ import { CommonModule } from '@angular/common';
             (keydown)="onKeyDown($event, $index)"
             (paste)="onPaste($event)"
             [placeholder]="placeholder()"
-            class="w-full h-14 sm:h-16 text-center font-mono text-2xl sm:text-3xl font-semibold bg-surface-container-lowest border border-outline-variant/80 rounded-xl text-on-surface focus:border-on-surface focus:ring-1 focus:ring-on-surface focus:bg-white transition-all outline-none disabled:opacity-50 disabled:cursor-not-allowed shadow-2xs"
+            class="w-full h-14 sm:h-16 text-center font-mono text-2xl sm:text-3xl font-medium bg-surface-container-lowest border border-outline-variant/80 rounded-xl text-on-surface focus:border-on-surface focus:ring-1 focus:ring-on-surface focus:bg-white transition-all outline-none disabled:opacity-50 disabled:cursor-not-allowed shadow-2xs"
             [class.border-on-surface]="item !== ''"
             [attr.aria-label]="'Chữ số OTP ' + ($index + 1)"
           />
@@ -57,7 +57,7 @@ import { CommonModule } from '@angular/common';
         </span>
         <div>
           @if (timerSeconds() > 0) {
-            <span class="font-mono text-secondary font-medium">
+            <span data-testid="otp-resend-timer" class="tabular-nums text-secondary font-medium">
               Gửi lại sau {{ formattedTimer() }}
             </span>
           } @else {

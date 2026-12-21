@@ -27,10 +27,10 @@ import { RouterLink } from '@angular/router';
           </div>
 
           <div class="space-y-2">
-            <p class="text-xs font-mono uppercase tracking-wider text-[var(--primary)]">
+            <p class="text-[13px] font-medium tabular-nums text-[var(--primary)]">
               Phiên bản: 2026-12-v1 • Cập nhật lần cuối: 19/12/2026
             </p>
-            <h1 class="text-3xl sm:text-4xl font-serif font-bold tracking-tight">
+            <h1 class="text-[28px] sm:text-4xl font-semibold leading-[1.22] tracking-[-0.02em]">
               Chính sách bảo vệ dữ liệu cá nhân
             </h1>
             <p class="text-sm sm:text-base text-[var(--on-surface-variant)] leading-relaxed">
@@ -77,7 +77,7 @@ import { RouterLink } from '@angular/router';
             <h2 class="text-xl font-semibold">3. Mục đích xử lý dữ liệu</h2>
             <ul class="list-disc pl-5 space-y-1.5 text-[var(--on-surface-variant)]">
               <li>Cung cấp tính năng cốt lõi: tạo lộ trình học, lập lịch học tối ưu, theo dõi phiên học tập trung và đồng bộ lịch cá nhân.</li>
-              <li>Cá nhân hóa trải nghiệm học tập bằng AI (chỉ khi bạn bật tùy chọn <em>Cá nhân hóa AI &amp; bộ nhớ học tập</em>).</li>
+              <li>Cá nhân hóa trải nghiệm học tập bằng AI (chỉ khi bạn bật tùy chọn <span class="font-medium text-[var(--on-surface)]">Cá nhân hóa AI &amp; bộ nhớ học tập</span>).</li>
               <li>Đảm bảo an toàn hệ thống, ngăn chặn gian lận, kiểm toán truy cập quản trị (mọi thao tác xem PII của quản trị viên đều bắt buộc nhập lý do và ghi nhật ký).</li>
               <li>Phân tích cải thiện sản phẩm ẩn danh (chỉ thực hiện khi bạn chủ động đồng ý ở mục tùy chọn).</li>
             </ul>
@@ -109,19 +109,19 @@ import { RouterLink } from '@angular/router';
                 <tbody class="text-[var(--on-surface-variant)] divide-y divide-[var(--outline-variant)]/50">
                   <tr>
                     <td class="py-2 pr-4">Thông báo hệ thống (<code>notifications</code>)</td>
-                    <td class="py-2 pr-4 font-mono">90 ngày</td>
+                    <td class="py-2 pr-4 tabular-nums">90 ngày</td>
                   </tr>
                   <tr>
                     <td class="py-2 pr-4">Lịch sử chạy luồng AI (<code>workflow_runs</code>)</td>
-                    <td class="py-2 pr-4 font-mono">90 ngày</td>
+                    <td class="py-2 pr-4 tabular-nums">90 ngày</td>
                   </tr>
                   <tr>
                     <td class="py-2 pr-4">Nội dung câu trả lời làm rõ mục tiêu (clarification text)</td>
-                    <td class="py-2 pr-4 font-mono">30 ngày</td>
+                    <td class="py-2 pr-4 tabular-nums">30 ngày</td>
                   </tr>
                   <tr>
                     <td class="py-2 pr-4">Nhật ký hạn ngạch &amp; sử dụng AI (<code>ai_usage_logs</code>)</td>
-                    <td class="py-2 pr-4 font-mono">365 ngày</td>
+                    <td class="py-2 pr-4 tabular-nums">365 ngày</td>
                   </tr>
                 </tbody>
               </table>

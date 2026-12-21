@@ -13,7 +13,7 @@
               class="w-8 h-8 border-2 border-[var(--outline-variant)] border-t-[var(--primary)] rounded-full animate-spin"
               aria-hidden="true"
             ></span>
-            <h1 class="text-xl font-serif font-bold text-[var(--on-surface)]">
+            <h1 class="text-xl font-semibold text-[var(--on-surface)]">
               Đang xác minh giao dịch
             </h1>
             <p class="text-xs sm:text-sm text-[var(--on-surface-variant)] max-w-md leading-relaxed">
@@ -34,7 +34,7 @@
               aria-hidden="true"
             ></span>
             <div class="space-y-1.5">
-              <h1 class="text-xl font-serif font-bold text-[var(--on-surface)]">
+              <h1 class="text-xl font-semibold text-[var(--on-surface)]">
                 Đang chờ xác nhận từ cổng thanh toán
               </h1>
               <p class="text-xs sm:text-sm text-[var(--on-surface-variant)] leading-relaxed max-w-md">
@@ -86,7 +86,7 @@
                   <lucide-icon name="check-circle-2" [size]="30" aria-hidden="true"></lucide-icon>
                 </div>
                 <p-tag value="PREMIUM ĐÃ KÍCH HOẠT" severity="success" />
-                <h1 class="text-2xl font-serif font-bold text-[var(--on-surface)]">
+                <h1 class="text-2xl font-semibold text-[var(--on-surface)]">
                   Thanh toán thành công
                 </h1>
                 <p class="text-xs sm:text-sm text-[var(--on-surface-variant)] leading-relaxed max-w-md">
@@ -168,7 +168,7 @@
             <div class="w-12 h-12 mx-auto rounded-2xl bg-[var(--warning-soft)] text-[var(--warning)] flex items-center justify-center">
               <lucide-icon name="clock" [size]="26" aria-hidden="true"></lucide-icon>
             </div>
-            <h1 class="text-xl font-serif font-bold text-[var(--on-surface)]">
+            <h1 class="text-xl font-semibold text-[var(--on-surface)]">
               Giao dịch vẫn đang chờ xác nhận
             </h1>
             <p class="text-xs sm:text-sm text-[var(--on-surface-variant)] leading-relaxed">
@@ -200,7 +200,7 @@
             <div class="w-12 h-12 mx-auto rounded-2xl bg-[var(--error-soft)] text-[var(--error)] flex items-center justify-center">
               <lucide-icon name="alert-triangle" [size]="26" aria-hidden="true"></lucide-icon>
             </div>
-            <h1 class="text-xl font-serif font-bold text-[var(--on-surface)]">
+            <h1 class="text-xl font-semibold text-[var(--on-surface)]">
               Thiếu mã tham chiếu giao dịch
             </h1>
             <p class="text-xs sm:text-sm text-[var(--on-surface-variant)] leading-relaxed">
@@ -292,7 +292,7 @@
                     aria-hidden="true"
                   ></lucide-icon>
                 </div>
-                <h1 class="text-xl font-serif font-bold text-[var(--on-surface)]">
+                <h1 class="text-xl font-semibold text-[var(--on-surface)]">
                   @if (state() === 'cancelled') {
                     Giao dịch đã bị hủy
                   } @else if (state() === 'expired') {

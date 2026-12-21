@@ -8,7 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { Subscription } from 'rxjs';
+import { Subscription, take } from 'rxjs';
 import {
   AlertTriangle,
   Check,
@@ -328,13 +328,13 @@ export class BillingResultPageComponent implements OnInit {
   }
 
   private refreshAuthSession(): void {
-    if (typeof this.authService.refreshSession === 'function') {
-      const sub = this.authService.refreshSession().subscribe();
-      this.trackSub(sub);
-      return;
-    }
-    const sub = this.authService.checkSession().subscribe();
-    this.trackSub(sub);
+    const request$ =
+      typeof this.authService.refreshSession === 'function'
+        ? this.authService.refreshSession()
+        : this.authService.checkSession();
+    request$.pipe(take(1)).subscribe({
+      error: () => undefined,
+    });
   }
 
   private trackSub(sub: Subscription): void {

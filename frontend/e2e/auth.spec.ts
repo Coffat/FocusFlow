@@ -280,7 +280,7 @@ test.describe('FocusFlow Authentication E2E Suite (Duẩn UI + Mailpit + Argon2i
     await expect(page.locator('app-otp-validation strong')).toContainText(resendEmail);
 
     // Kiểm tra đồng hồ đếm ngược cooldown hiển thị
-    const timer = page.locator('app-otp-input span.font-mono').filter({ hasText: /\d{2}:\d{2}/ });
+    const timer = page.getByTestId('otp-resend-timer').filter({ hasText: /\d{2}:\d{2}/ });
     await expect(timer).toBeVisible();
 
     // 3. Kiểm tra gọi trực tiếp API resend-otp để kiểm tra Backend Anti-Replay

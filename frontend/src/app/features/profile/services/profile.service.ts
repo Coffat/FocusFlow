@@ -40,13 +40,6 @@ export class ProfileService {
         }),
       );
       this.profile.set(data);
-      const currentUser = this.authService.currentUser();
-      if (currentUser && data.timezone) {
-        this.authService.setUser({
-          ...currentUser,
-          timezone: data.timezone,
-        });
-      }
     } catch {
       // Fallback to authService.currentUser if profile endpoint is unavailable or fails
       const user = this.authService.currentUser();
@@ -87,7 +80,6 @@ export class ProfileService {
         this.authService.setUser({
           ...currentUser,
           fullName: updated.full_name,
-          timezone: updated.timezone || currentUser.timezone,
         });
       }
 
