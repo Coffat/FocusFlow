@@ -42,8 +42,8 @@ describe('FeaturesComponent', () => {
     expect(component).toBeTruthy();
     const el = fixture.nativeElement as HTMLElement;
 
-    expect(el.textContent).toContain('Tính năng cốt lõi');
-    expect(el.textContent).toContain('Hệ sinh thái tự học');
+    expect(el.textContent).toContain('TÍNH NĂNG CỐT LÕI');
+    expect(el.textContent).toContain('HỆ SINH THÁI TỰ HỌC');
     expect(el.textContent).toContain('Chu trình 6 bước khép kín');
     expect(el.textContent).not.toContain('SRS v1.3');
     expect(el.textContent).not.toContain('4 Bounded Contexts');
@@ -53,7 +53,7 @@ describe('FeaturesComponent', () => {
     const el = fixture.nativeElement as HTMLElement;
     const text = el.textContent ?? '';
 
-    expect(text).toContain('Công cụ học tập và điều phối lịch linh hoạt');
+    expect(text).toContain('Công Cụ Học Tập & Điều Phối Lịch Linh Hoạt');
 
     expect(text).toContain('01 / Lập lộ trình & tài liệu');
     expect(text).toContain('Khởi tạo lộ trình bám sát tài liệu & hỏi rõ mục tiêu');

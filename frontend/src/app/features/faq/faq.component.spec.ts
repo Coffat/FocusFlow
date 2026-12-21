@@ -46,8 +46,8 @@ describe('FaqComponent', () => {
     expect(component.totalMatchingQuestions()).toBe(10);
 
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.textContent).toContain('Mọi điều bạn cần biết về FocusFlow.');
-    expect(el.textContent).toContain('Rõ ràng cách học, minh bạch dữ liệu.');
+    expect(el.querySelector('h1')?.textContent?.trim()).toBe('Mọi Điều Bạn Cần Biết Về FocusFlow.');
+    expect(el.textContent).toContain('Minh bạch về thuật toán, dữ liệu và triết lý học tập.');
     expect(el.textContent).toContain('FocusFlow khác gì so với Notion hay Google Calendar thông thường?');
   });
 

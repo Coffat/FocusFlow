@@ -52,8 +52,8 @@ describe('HowItWorksComponent', () => {
     const el = fixture.nativeElement as HTMLElement;
 
     // Section 1: Hero & Key Highlights Strip
-    expect(el.textContent).toContain('FocusFlow giúp bạn lập lộ trình rõ ràng');
-    expect(el.textContent).toContain('và giữ đều nhịp tự học mỗi ngày.');
+    expect(el.querySelector('h1')?.textContent?.replace(/\s+/g, ' ').trim())
+      .toBe('Cách FocusFlow Kiến Tạo Lộ Trình & Bảo Toàn Nhịp Độ Tự Học Chuyên Sâu');
     expect(el.textContent).toContain('6 bước khép kín');
     expect(el.textContent).toContain('3 lớp rà soát');
     expect(el.textContent).toContain('Không tốn lượt AI');

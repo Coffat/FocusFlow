@@ -124,8 +124,8 @@ describe('PricingComponent', () => {
     expect(component.checkoutEnabled()).toBe(false);
 
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.textContent).toContain('Gói miễn phí (Free)');
-    expect(el.textContent).toContain('Gói nâng cao (Premium)');
+    expect(el.querySelector('[data-testid="pricing-tier-free"] h2')?.textContent?.trim()).toBe('Gói Miễn Phí (Free)');
+    expect(el.querySelector('[data-testid="pricing-tier-premium"] h2')?.textContent?.trim()).toBe('Gói Nâng Cao (Premium)');
     expect(el.textContent).toContain('99.000đ');
     expect(el.textContent).toContain('300 lượt AI / tháng');
     expect(el.textContent).toContain('Tối đa 15 lộ trình song song');
