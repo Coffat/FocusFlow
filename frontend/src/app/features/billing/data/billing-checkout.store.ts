@@ -1,5 +1,5 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
-import { Subscription } from 'rxjs';
+import { Subscription, take } from 'rxjs';
 import { type NormalizedApiError, normalizeApiError } from '../../../core/api/error-messages';
 import { AuthService } from '../../../core/services/auth.service';
 import {
@@ -383,13 +383,13 @@ export class BillingCheckoutStore {
   }
 
   private refreshAuthSession(): void {
-    if (typeof this.authService.refreshSession === 'function') {
-      const sub = this.authService.refreshSession().subscribe();
-      this.trackSub(sub);
-      return;
-    }
-    const sub = this.authService.checkSession().subscribe();
-    this.trackSub(sub);
+    const request$ =
+      typeof this.authService.refreshSession === 'function'
+        ? this.authService.refreshSession()
+        : this.authService.checkSession();
+    request$.pipe(take(1)).subscribe({
+      error: () => undefined,
+    });
   }
 
   private mapTransactionToCheckout(

@@ -1,6 +1,6 @@
 /* ==========================================================================
    FocusFlow Features Architectural Stylesheet
-   Standards: Newsreader Serif, Geist Sans, Hairline 1px, Reduced Motion
+   Standards: Geist Sans, Hairline 1px, Reduced Motion
    ========================================================================== */
 
 :host {
@@ -8,11 +8,6 @@
   flex-direction: column;
   min-height: 100vh;
   width: 100%;
-}
-
-.font-serif-headline {
-  font-family: var(--font-serif, 'Newsreader', Georgia, serif);
-  font-feature-settings: 'cv01' on, 'cv02' on;
 }
 
 .hairline-card {

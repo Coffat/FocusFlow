@@ -23,12 +23,12 @@ import { Component, ChangeDetectionStrategy, input, computed } from '@angular/co
           <div class="w-11 h-11 rounded-full bg-neutral-100 border border-neutral-200 flex items-center justify-center text-neutral-800 shrink-0">
             <span class="material-symbols-outlined text-[22px]">{{ icon() }}</span>
           </div>
-          <h1 class="font-serif font-medium text-neutral-950 tracking-tight text-2xl sm:text-[32px] sm:leading-[40px]">
+          <h1 class="font-semibold text-neutral-950 tracking-[-0.02em] leading-[1.22] text-[28px] sm:text-[32px]">
             {{ title() }}
           </h1>
         </div>
       } @else {
-        <h1 class="font-serif font-medium text-neutral-950 tracking-tight text-2xl sm:text-[32px] sm:leading-[40px] inline-flex items-center justify-center gap-2.5">
+        <h1 class="font-semibold text-neutral-950 tracking-[-0.02em] leading-[1.22] text-[28px] sm:text-[32px] inline-flex items-center justify-center gap-2.5">
           @if (icon() && iconStyle() === 'inline') {
             <span class="material-symbols-outlined text-[28px] text-primary">{{ icon() }}</span>
           }
