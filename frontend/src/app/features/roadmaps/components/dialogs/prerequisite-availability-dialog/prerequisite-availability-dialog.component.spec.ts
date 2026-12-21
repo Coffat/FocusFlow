@@ -97,8 +97,8 @@ describe('PrerequisiteAvailabilityDialogComponent', () => {
 
     // 3. Title typography
     const title = compiled.querySelector('#prerequisite-dialog-title') as HTMLElement;
-    expect(title.className).toContain('font-serif');
-    expect(title.className).toContain('font-medium');
+    expect(title.className).toContain('text-2xl');
+    expect(title.className).toContain('font-semibold');
     expect(title.className).toContain('tracking-tight');
     expect(title.className).toContain('text-[#111111]');
 

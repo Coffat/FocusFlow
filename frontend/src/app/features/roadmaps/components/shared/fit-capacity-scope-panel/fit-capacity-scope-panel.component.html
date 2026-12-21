@@ -27,7 +27,7 @@
       </div>
 
       @if (preliminaryFeasibility()?.hard_packable_capacity_minutes !== null && preliminaryFeasibility()?.hard_packable_capacity_minutes !== undefined) {
-        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-mono font-semibold border border-[var(--destructive)]/40 bg-[var(--destructive)]/10 text-[var(--destructive)] shrink-0">
+        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs tabular-nums font-semibold border border-[var(--destructive)]/40 bg-[var(--destructive)]/10 text-[var(--destructive)] shrink-0">
           <span class="material-symbols-outlined text-[14px]" aria-hidden="true">schedule</span>
           <span>Khả dụng: {{ formatMinutes(preliminaryFeasibility()?.hard_packable_capacity_minutes) }}</span>
         </span>
@@ -55,13 +55,13 @@
           @if (earliestDateRange(); as range) {
             <div class="p-2.5 rounded-md border border-[var(--border)] bg-[var(--card)]">
               <span class="block text-[11px] text-[var(--muted-foreground)]">Ngày đích khả thi ước tính</span>
-              <span class="font-mono font-semibold">{{ range.min_date }} → {{ range.max_date }}</span>
+              <span class="tabular-nums font-semibold">{{ range.min_date }} → {{ range.max_date }}</span>
             </div>
           }
           @if (recommendedAdditionalWeeklyMinutes() > 0) {
             <div class="p-2.5 rounded-md border border-[var(--border)] bg-[var(--card)]">
               <span class="block text-[11px] text-[var(--muted-foreground)]">Thời lượng cần bổ sung mỗi tuần</span>
-              <span class="font-mono font-semibold">+{{ formatMinutes(recommendedAdditionalWeeklyMinutes()) }}/tuần</span>
+              <span class="tabular-nums font-semibold">+{{ formatMinutes(recommendedAdditionalWeeklyMinutes()) }}/tuần</span>
             </div>
           }
         </div>
@@ -94,7 +94,7 @@
         <div class="flex flex-wrap items-center gap-2">
           <span
             data-testid="scope-proposal-version-badge"
-            class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold border border-[var(--primary)]/30 bg-[var(--primary)]/10 text-[var(--primary)]"
+            class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] tabular-nums font-semibold border border-[var(--primary)]/30 bg-[var(--primary)]/10 text-[var(--primary)]"
           >
             <span class="material-symbols-outlined text-[14px]" aria-hidden="true">verified_user</span>
             <span>Đề xuất thu gọn vừa quỹ giờ &bull; v{{ effectiveVersion() }}</span>
@@ -129,19 +129,19 @@
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
         <div class="rounded-lg border border-[var(--border)] bg-[var(--muted)]/40 p-3">
           <span class="block text-[11px] text-[var(--muted-foreground)]">Quỹ giờ đóng gói cứng</span>
-          <span class="font-mono font-semibold text-sm text-[var(--foreground)]">
+          <span class="tabular-nums font-semibold text-sm text-[var(--foreground)]">
             {{ formatMinutes(pf.hard_packable_capacity_minutes) }}
           </span>
         </div>
         <div class="rounded-lg border border-[var(--border)] bg-[var(--muted)]/40 p-3">
           <span class="block text-[11px] text-[var(--muted-foreground)]">Ước tính phạm vi đầy đủ</span>
-          <span class="font-mono font-semibold text-sm text-[var(--foreground)]">
+          <span class="tabular-nums font-semibold text-sm text-[var(--foreground)]">
             {{ formatMinutes(pf.estimated_total_minutes ?? pf.llm_estimated_total_minutes) }}
           </span>
         </div>
         <div class="rounded-lg border border-[var(--border)] bg-[var(--muted)]/40 p-3">
           <span class="block text-[11px] text-[var(--muted-foreground)]">Phạm vi giữ lại</span>
-          <span class="font-mono font-semibold text-sm text-[var(--primary)]">
+          <span class="tabular-nums font-semibold text-sm text-[var(--primary)]">
             {{ formatMinutes(pf.normalized_planned_total_minutes) }}
           </span>
         </div>
@@ -168,7 +168,7 @@
                   <span class="font-semibold text-[var(--foreground)]">
                     Chặng #{{ item.sequence_order }}: {{ item.title }}
                   </span>
-                  <span class="font-mono text-[11px] text-[var(--primary)] shrink-0">
+                  <span class="tabular-nums text-[11px] text-[var(--primary)] shrink-0">
                     {{ formatMinutes(item.normalized_planned_effort_minutes ?? item.estimated_effort_minutes) }}
                   </span>
                 </div>
@@ -201,7 +201,7 @@
                   <span class="font-semibold text-[var(--foreground)]">
                     Chặng #{{ item.sequence_order }}: {{ item.title }}
                   </span>
-                  <span class="font-mono text-[11px] text-[var(--muted-foreground)] shrink-0">
+                  <span class="tabular-nums text-[11px] text-[var(--muted-foreground)] shrink-0">
                     {{ formatMinutes(item.estimated_effort_minutes) }}
                   </span>
                 </div>
@@ -231,7 +231,7 @@
           />
           <span>
             Tôi hiểu và xác nhận thu gọn phạm vi theo phiên bản
-            <strong class="font-mono">v{{ effectiveVersion() }}</strong>
+            <strong class="tabular-nums">v{{ effectiveVersion() }}</strong>
             (các chặng hoãn lại sẽ tạm giữ để học sau).
           </span>
         </label>

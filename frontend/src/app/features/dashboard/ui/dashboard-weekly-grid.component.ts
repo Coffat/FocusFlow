@@ -130,7 +130,7 @@ function endMinutesOf(block: DashboardScheduleBlock): number {
       <!-- ============ Header ============ -->
       <header class="px-5 sm:px-6 pt-5 pb-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div class="min-w-0">
-          <h2 id="weekly-grid-title" class="font-serif text-xl text-neutral-900 leading-tight" [attr.aria-label]="weekLabel()">
+          <h2 id="weekly-grid-title" class="text-xl font-semibold text-neutral-900 leading-tight" [attr.aria-label]="weekLabel()">
             Lịch tuần
           </h2>
           <p class="mt-1 text-[13px] text-neutral-500">
@@ -203,7 +203,7 @@ function endMinutesOf(block: DashboardScheduleBlock): number {
       <!-- ============ State: Unscheduled ============ -->
       @if (currentState() === 'unscheduled') {
         <div class="border-t border-neutral-100 px-6 py-14 text-center max-w-md mx-auto">
-          <h3 class="font-serif text-lg text-neutral-900">Chưa có buổi học nào được lên lịch</h3>
+          <h3 class="text-lg font-semibold text-neutral-900">Chưa có buổi học nào được lên lịch</h3>
           <p class="mt-2 text-sm text-neutral-500 leading-relaxed">
             Lộ trình đã có các chặng mốc nhưng chưa có thời gian biểu. Để AI xếp các phiên học theo quỹ giờ rảnh của bạn.
           </p>
@@ -227,7 +227,7 @@ function endMinutesOf(block: DashboardScheduleBlock): number {
       <!-- ============ State: Empty Week ============ -->
       @else if (currentState() === 'empty-week' || (currentState() === 'normal' && scheduleBlocks().length === 0)) {
         <div class="border-t border-neutral-100 px-6 py-14 text-center max-w-md mx-auto">
-          <h3 class="font-serif text-lg text-neutral-900">Tuần này chưa có lịch học</h3>
+          <h3 class="text-lg font-semibold text-neutral-900">Tuần này chưa có lịch học</h3>
           <p class="mt-2 text-sm text-neutral-500 leading-relaxed">
             Không có buổi học nào trong tuần {{ weekNumber() }}.
           </p>
@@ -285,7 +285,7 @@ function endMinutesOf(block: DashboardScheduleBlock): number {
                   @for (h of hours(); track h; let i = $index) {
                     @if (!(nowLine().visible && isNear(nowLine().top, gridPad + i * hourHeight))) {
                       <span
-                        class="absolute right-2.5 -translate-y-1/2 font-mono text-[10px] text-neutral-400 select-none"
+                        class="absolute right-2.5 -translate-y-1/2 tabular-nums text-[10px] text-neutral-400 select-none"
                         [style.top.px]="gridPad + i * hourHeight"
                       >
                         {{ formatHour(h) }}
@@ -294,7 +294,7 @@ function endMinutesOf(block: DashboardScheduleBlock): number {
                   }
                   @if (nowLine().visible) {
                     <span
-                      class="absolute right-2.5 -translate-y-1/2 font-mono text-[10px] font-medium text-[#c2410c]"
+                      class="absolute right-2.5 -translate-y-1/2 tabular-nums text-[10px] font-medium text-[#c2410c]"
                       [style.top.px]="nowLine().top"
                     >
                       {{ nowLine().label }}
@@ -331,9 +331,9 @@ function endMinutesOf(block: DashboardScheduleBlock): number {
                                 [class.line-clamp-1]="pb.titleLines === 1"
                                 [class.line-clamp-2]="pb.titleLines === 2"
                               >{{ pb.block.title }}</span>
-                              <span class="font-mono text-[10px] truncate whitespace-nowrap" [class]="metaTextClass(pb.block.type)">{{ pb.block.startTime }} – {{ pb.block.endTime }}</span>
+                              <span class="tabular-nums text-[10px] truncate whitespace-nowrap" [class]="metaTextClass(pb.block.type)">{{ pb.block.startTime }} – {{ pb.block.endTime }}</span>
                               @if (pb.showMeta) {
-                                <span class="mt-auto font-mono text-[10px] truncate" [class]="metaTextClass(pb.block.type)">
+                                <span class="mt-auto tabular-nums text-[10px] truncate" [class]="metaTextClass(pb.block.type)">
                                   @if (pb.block.code) {
                                     {{ pb.block.code }} ·
                                   }
@@ -378,7 +378,7 @@ function endMinutesOf(block: DashboardScheduleBlock): number {
                     (click)="openBlockDetail(block)"
                   >
                     <span class="block text-sm font-medium leading-snug line-clamp-2" [class]="titleClass(block.type)">{{ block.title }}</span>
-                    <span class="mt-0.5 block font-mono text-[11px]" [class]="metaTextClass(block.type)">
+                    <span class="mt-0.5 block tabular-nums text-[11px]" [class]="metaTextClass(block.type)">
                       {{ block.startTime }} – {{ block.endTime }}
                       @if (block.type !== 'upcoming') {
                         <span class="font-sans"> · {{ typeLabel(block.type) }}</span>

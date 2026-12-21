@@ -429,14 +429,14 @@
     <div class="header-main-flex">
       <div class="header-content">
         <h1 class="page-title">
-          {{ showCreateForm() || showOnboardingModal() ? 'Tạo lộ trình' : selectedDetail()?.title || 'Tạo lộ trình' }}
+          {{ selectedDetail()?.title || roadmapService.currentRoadmap()?.title || 'Không gian lập kế hoạch lộ trình học tập' }}
         </h1>
         <p class="page-subtitle">
           {{
-            showCreateForm() || showOnboardingModal()
-              ? 'Nhập mục tiêu, thời gian dự kiến và nội dung bạn muốn học.'
-              : selectedDetail()?.goal?.raw_description || selectedDetail()?.description ||
-                'Chia mục tiêu thành các cột mốc và xem đề xuất lịch học trước khi áp dụng.'
+            selectedDetail()?.goal?.raw_description ||
+              selectedDetail()?.description ||
+              roadmapService.currentRoadmap()?.targetGoal ||
+              'Chia mục tiêu thành các cột mốc, kiểm tra đề xuất lịch học trước khi áp dụng chính thức.'
           }}
         </p>
       </div>
@@ -697,7 +697,7 @@
                   type="date"
                   [ngModel]="newStartDate()"
                   (ngModelChange)="newStartDate.set($event)"
-                  class="form-input font-mono"
+                  class="form-input tabular-nums"
                 />
               </div>
 
@@ -711,7 +711,7 @@
                   type="date"
                   [ngModel]="newTargetDate()"
                   (ngModelChange)="newTargetDate.set($event)"
-                  class="form-input font-mono"
+                  class="form-input tabular-nums"
                 />
               </div>
             </div>
@@ -745,7 +745,7 @@
               <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-[var(--surface-container-high)] text-[var(--primary)] mb-2">
                 <span class="material-symbols-outlined text-3xl">route</span>
               </div>
-              <h2 class="text-xl font-semibold font-serif text-[var(--on-surface)]">Chưa có Lộ trình Học tập</h2>
+              <h2 class="text-xl font-semibold text-[var(--on-surface)]">Chưa có Lộ trình Học tập</h2>
               <p class="text-sm text-[var(--secondary)]">
                 Bắt đầu bằng cách tạo mục tiêu học tập đầu tiên để AI chia thành các cột mốc phù hợp với quỹ thời gian của bạn.
               </p>
@@ -823,7 +823,7 @@
                 <div class="inline-flex items-center justify-center w-14 h-14 rounded-full bg-[var(--surface-container-high)] text-[var(--primary)] mb-1">
                   <span class="material-symbols-outlined text-3xl animate-spin">progress_activity</span>
                 </div>
-                <h3 class="text-lg font-semibold font-serif text-[var(--on-surface)]">
+                <h3 class="text-lg font-semibold text-[var(--on-surface)]">
                   AI đang phân tích mục tiêu & tạo câu hỏi phỏng vấn...
                 </h3>
                 <p class="text-xs text-[var(--secondary)]">
@@ -850,7 +850,7 @@
                       </span>
                     }
                   </div>
-                  <h2 class="card-title text-lg font-semibold font-serif">
+                  <h2 class="card-title text-lg font-semibold">
                     @if (roadmapService.clarificationStatus() === 'WAITING_FOLLOW_UP' || roadmapService.clarificationRound() >= 2) {
                       Câu Hỏi Làm Rõ Bổ Sung (Vòng {{ roadmapService.clarificationRound() >= 2 ? roadmapService.clarificationRound() : 2 }})
                     } @else {
@@ -964,7 +964,7 @@
                   <div class="flex items-center gap-2 mb-1">
                     <span class="step-status-badge approved">{{ contextSummary().label }}</span>
                   </div>
-                  <h2 class="card-title text-lg font-semibold font-serif">
+                  <h2 class="card-title text-lg font-semibold">
                     Tóm tắt bối cảnh học tập
                   </h2>
                 </div>
@@ -1013,7 +1013,7 @@
             <section class="arch-card" data-testid="clarification-prompt-card">
               <div class="card-header-flex">
                 <div>
-                  <h2 class="card-title text-lg font-semibold font-serif">
+                  <h2 class="card-title text-lg font-semibold">
                     Làm rõ mục tiêu học tập
                   </h2>
                   <p class="card-desc">
@@ -1236,7 +1236,7 @@
                           </span>
                         }
                         @if (ms.estimated_effort_minutes) {
-                          <span class="text-[11px] font-mono text-[var(--muted-foreground)]">
+                          <span class="text-[11px] tabular-nums text-[var(--muted-foreground)]">
                             {{ formatEffort(ms.estimated_effort_minutes) }}
                           </span>
                         }
@@ -1339,7 +1339,7 @@
                 <section class="arch-card">
                   <div class="flex items-start justify-between gap-3">
                     <div>
-                      <span class="text-xs font-mono text-[var(--secondary)]">
+                      <span class="text-xs tabular-nums text-[var(--secondary)]">
                         Chặng {{ milestone.orderIndex }}
                       </span>
                       <h3 class="text-sm font-semibold">{{ milestone.title }}</h3>
@@ -1603,7 +1603,7 @@
                               <span
                                 appBadge
                                 variant="outline"
-                                class="text-xs font-mono"
+                                class="text-xs"
                               >
                                 {{ getTaskTypeLabel(task.task_type) }}
                               </span>
@@ -1672,7 +1672,7 @@
                                 [disabled]="roadmapService.isReadOnlyRoadmap()"
                                 [ngModel]="task.estimated_minutes"
                                 (ngModelChange)="roadmapService.updateEditableTask(tIdx, { estimated_minutes: Number($event) })"
-                                class="form-input font-mono"
+                                class="form-input tabular-nums"
                               />
                             </div>
 
@@ -1839,7 +1839,7 @@
                     @for (task of roadmapService.editableTasks(); track task.task_id || $index) {
                       @let sIdx = $index;
                       <tr [attr.data-testid]="'schedule-slot-row-' + sIdx">
-                        <td class="font-mono text-xs font-semibold">#{{ sIdx + 1 }}</td>
+                        <td class="tabular-nums text-xs font-semibold">#{{ sIdx + 1 }}</td>
                         <td>
                           <div class="font-medium text-[var(--on-surface)]">{{ task.title }}</div>
                           @if (task.learning_objective) {
@@ -1859,7 +1859,7 @@
                             [disabled]="roadmapService.isReadOnlyRoadmap()"
                             [ngModel]="task.scheduled_date"
                             (ngModelChange)="roadmapService.updateEditableTask(sIdx, { scheduled_date: $event })"
-                            class="form-input font-mono text-xs py-1"
+                            class="form-input tabular-nums text-xs py-1"
                           />
                         </td>
                         <td>
@@ -1871,7 +1871,7 @@
                               [disabled]="roadmapService.isReadOnlyRoadmap()"
                               [ngModel]="task.scheduled_start"
                               (ngModelChange)="roadmapService.updateEditableTask(sIdx, { scheduled_start: $event })"
-                              class="form-input font-mono text-xs py-1 w-24"
+                              class="form-input tabular-nums text-xs py-1 w-24"
                             />
                             <span>–</span>
                             <input
@@ -1881,11 +1881,11 @@
                               [disabled]="roadmapService.isReadOnlyRoadmap()"
                               [ngModel]="task.scheduled_end"
                               (ngModelChange)="roadmapService.updateEditableTask(sIdx, { scheduled_end: $event })"
-                              class="form-input font-mono text-xs py-1 w-24"
+                              class="form-input tabular-nums text-xs py-1 w-24"
                             />
                           </div>
                         </td>
-                        <td class="font-mono text-xs font-semibold">
+                        <td class="tabular-nums text-xs font-semibold">
                           {{ task.estimated_minutes }} phút
                         </td>
                       </tr>
@@ -2455,7 +2455,7 @@
                           class="w-full flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-left bg-[var(--p-content-background,var(--surface-container-lowest))] border-b border-[var(--p-content-border-color,var(--outline-variant))] hover:bg-[var(--p-surface-hover,var(--surface-container-low))] transition-colors cursor-pointer"
                         >
                           <div class="flex flex-wrap items-center gap-2 min-w-0">
-                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-[var(--p-primary-color,var(--primary))]/10 text-[var(--p-primary-color,var(--primary))]">
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] tabular-nums font-semibold bg-[var(--p-primary-color,var(--primary))]/10 text-[var(--p-primary-color,var(--primary))]">
                               Giai đoạn {{ phase.phaseOrder }}
                             </span>
                             <h4 class="m-0 text-sm sm:text-base font-semibold text-[var(--p-text-color,var(--on-surface))] truncate">
@@ -2464,7 +2464,7 @@
                           </div>
 
                           <div class="flex flex-wrap items-center gap-2 text-xs text-[var(--p-text-muted-color,var(--secondary))] shrink-0">
-                            <span class="font-mono">
+                            <span class="tabular-nums">
                               {{ phase.milestones.length }} cột mốc &bull; {{ phase.totalTasks }} nhiệm vụ &bull; {{ formatEffort(phase.totalMinutes) }}
                             </span>
                             <span class="material-symbols-outlined text-[18px]" aria-hidden="true">
@@ -2483,7 +2483,7 @@
                             >
                               <div class="group-header">
                                 <div>
-                                  <span class="text-xs font-mono text-[var(--secondary)]">
+                                  <span class="text-xs tabular-nums text-[var(--secondary)]">
                                     Chặng #{{ group.milestone.sequence_order }}
                                   </span>
                                   <h4 class="text-sm sm:text-base font-semibold m-0">
@@ -2598,7 +2598,7 @@
           <span class="material-symbols-outlined">tune</span>
         </div>
         <div class="pr-8">
-          <h2 id="onboarding-modal-title" class="modal-title font-serif">
+          <h2 id="onboarding-modal-title" class="modal-title">
             Thiết lập Nguồn Thời gian Rảnh cho AI
           </h2>
           <p class="modal-subtitle">

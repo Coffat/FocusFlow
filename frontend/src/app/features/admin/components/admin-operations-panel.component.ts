@@ -102,15 +102,15 @@ function detectCanvas2DSupport(): boolean {
           <dl class="summary-grid overview-summary">
             <div class="!bg-[var(--primary-soft)] !border-[rgba(0,82,52,0.28)]">
               <dt class="font-medium text-[var(--primary)]">Người học</dt>
-              <dd class="font-mono ff-tabular !text-[var(--primary)]">{{ overview.users.total_users.toLocaleString('vi-VN') }}</dd>
+              <dd class="ff-tabular !text-[var(--primary)]">{{ overview.users.total_users.toLocaleString('vi-VN') }}</dd>
             </div>
             <div>
               <dt>Doanh thu tháng</dt>
-              <dd class="font-mono ff-tabular">{{ overview.payments.revenue_month_vnd.toLocaleString('vi-VN') }} ₫</dd>
+              <dd class="ff-tabular">{{ overview.payments.revenue_month_vnd.toLocaleString('vi-VN') }} ₫</dd>
             </div>
             <div>
               <dt>Lượt gọi AI · {{ overview.ai_usage.window_days }} ngày</dt>
-              <dd class="font-mono ff-tabular">{{ overview.ai_usage.total_calls.toLocaleString('vi-VN') }}</dd>
+              <dd class="ff-tabular">{{ overview.ai_usage.total_calls.toLocaleString('vi-VN') }}</dd>
             </div>
           </dl>
 
@@ -228,7 +228,7 @@ function detectCanvas2DSupport(): boolean {
                   @for (m of group.cards; track m.id) {
                     <div class="ledger-row" [attr.data-testid]="'admin-ops-' + m.id">
                       <dt>{{ m.label }}</dt>
-                      <dd class="flex items-center gap-2 font-mono ff-tabular">
+                      <dd class="flex items-center gap-2 ff-tabular">
                         @if (m.status) {
                           <p-tag
                             [value]="m.value"
