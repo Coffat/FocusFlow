@@ -139,6 +139,12 @@ html {
   scrollbar-gutter: stable;
 }
 
+@media (min-width: 64rem) and (min-height: 40rem) {
+  html:has(app-workspace) {
+    scrollbar-gutter: auto;
+  }
+}
+
 html, body {
   height: 100%;
   margin: 0;
