@@ -100,7 +100,7 @@ import { normalizeTaskResources } from '../../../shared/components/task-resource
               </div>
 
               <!-- Title -->
-              <h3 class="text-lg font-bold text-neutral-900 font-serif leading-snug">
+              <h3 class="text-lg font-semibold text-neutral-900 leading-snug">
                 {{ b.title }}
               </h3>
             </div>
@@ -128,14 +128,14 @@ import { normalizeTaskResources } from '../../../shared/components/task-resource
                   <div class="font-semibold text-neutral-900">
                     {{ getDayName(b) }}
                   </div>
-                  <div class="text-[11px] font-mono text-neutral-500">
+                  <div class="text-[11px] tabular-nums text-neutral-500">
                     {{ b.startTime }} – {{ b.endTime }}
                   </div>
                 </div>
               </div>
 
               <div class="text-right">
-                <span class="font-bold text-neutral-900 font-mono text-xs">
+                <span class="font-semibold text-neutral-900 tabular-nums text-xs">
                   {{ durationMinutes() }} phút
                 </span>
                 <div class="text-[10px] text-neutral-400">
@@ -154,7 +154,7 @@ import { normalizeTaskResources } from '../../../shared/components/task-resource
                 </div>
                 <div class="font-semibold text-neutral-900 truncate">
                   @if (b.code) {
-                    <span class="font-mono text-emerald-800 mr-1">{{ b.code }}</span>
+                    <span class="tabular-nums text-emerald-800 mr-1">{{ b.code }}</span>
                   }
                   <span>{{ getRoadmapName(b) }}</span>
                 </div>

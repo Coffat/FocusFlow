@@ -82,7 +82,7 @@ import {
           <lucide-icon name="alert-triangle" [size]="15" class="mt-0.5 shrink-0" aria-hidden="true"></lucide-icon>
           <div class="min-w-0 flex-1 leading-relaxed">
             <span>Vượt giới hạn đồng bộ 10.000 ký tự — ghi chú vẫn lưu an toàn trên máy</span>
-            <span class="ml-1.5 font-mono text-[11px] opacity-80">({{ formattedLength() }})</span>
+            <span class="ml-1.5 tabular-nums text-[11px] opacity-80">({{ formattedLength() }})</span>
           </div>
         </div>
       }
@@ -96,7 +96,7 @@ import {
         >
           <header class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2">
-              <h2 class="m-0 font-serif text-sm font-medium">Ghi chú mới</h2>
+              <h2 class="m-0 text-sm font-medium">Ghi chú mới</h2>
               <span
                 class="text-[11px]"
                 style="color: var(--ws-text-secondary, var(--on-surface-variant));"
@@ -122,7 +122,7 @@ import {
             (input)="onComposerTitleInput($event)"
             placeholder="Tiêu đề ghi chú (tùy chọn)..."
             aria-label="Tiêu đề ghi chú mới"
-            class="w-full rounded-lg border border-[var(--ws-border,var(--outline-variant))] bg-transparent px-2.5 py-1.5 font-serif text-xs font-semibold placeholder:font-sans placeholder:font-normal placeholder:opacity-60 focus:border-[var(--ws-accent,var(--primary))] focus:outline-none"
+            class="w-full rounded-lg border border-[var(--ws-border,var(--outline-variant))] bg-transparent px-2.5 py-1.5 text-xs font-semibold placeholder:font-normal placeholder:opacity-60 focus:border-[var(--ws-accent,var(--primary))] focus:outline-none"
             style="color: var(--ws-text-primary, var(--on-surface));"
           />
 
@@ -235,13 +235,13 @@ import {
                         (input)="onTitleInput(note.id, $event)"
                         placeholder="Tiêu đề..."
                         aria-label="Tiêu đề ghi chú"
-                        class="min-w-0 flex-1 border-0 border-b border-[var(--ws-border,var(--outline-variant))] bg-transparent pb-0.5 font-serif text-xs font-semibold focus:outline-none"
+                        class="min-w-0 flex-1 border-0 border-b border-[var(--ws-border,var(--outline-variant))] bg-transparent pb-0.5 text-xs font-semibold focus:outline-none"
                       />
                     } @else {
                       <button
                         type="button"
                         (click)="startEditing(note.id)"
-                        class="min-w-0 flex-1 truncate text-left font-serif text-xs font-semibold hover:underline cursor-pointer bg-transparent border-0 p-0"
+                        class="min-w-0 flex-1 truncate text-left text-xs font-semibold hover:underline cursor-pointer bg-transparent border-0 p-0"
                       >
                         {{ note.title || 'Ghi chú không tiêu đề' }}
                       </button>

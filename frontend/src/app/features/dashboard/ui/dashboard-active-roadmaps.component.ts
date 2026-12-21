@@ -14,7 +14,7 @@ import { RoadmapCardComponent } from '../../../shared/components/roadmap-card/ro
       <div class="flex items-center justify-between mb-5">
         <div class="flex items-center gap-2">
           <span class="material-symbols-outlined text-[20px] text-emerald-800" aria-hidden="true">alt_route</span>
-          <h3 class="font-bold text-base text-neutral-900 font-serif">
+          <h3 class="font-semibold text-base text-neutral-900">
             Lộ trình Đang theo đuổi
           </h3>
         </div>

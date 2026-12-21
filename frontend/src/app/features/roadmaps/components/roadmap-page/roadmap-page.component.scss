@@ -59,7 +59,7 @@
 }
 
 .page-title {
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
   font-size: 2rem;
   font-weight: 400;
   line-height: 2.5rem;
@@ -175,7 +175,7 @@
 }
 
 .sse-percentage {
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
   font-size: 1.125rem;
   font-weight: 600;
   color: #246B4A;
@@ -265,7 +265,7 @@
 }
 
 .step-num {
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
   font-size: 1.5rem;
   font-weight: 400;
   line-height: 1;
@@ -321,7 +321,7 @@
 }
 
 .card-title {
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
   font-size: 1.25rem;
   font-weight: 500;
   color: var(--on-surface);
@@ -514,7 +514,7 @@
   flex-direction: column;
   gap: 0.75rem;
   .gate-title {
-    font-family: var(--font-serif);
+    font-family: var(--font-sans);
     font-size: 1rem;
     font-weight: 500;
     color: #8c470d;
@@ -545,7 +545,7 @@
   gap: 0.25rem;
   .metric-label { font-size: 0.6875rem; color: var(--secondary); text-transform: uppercase; letter-spacing: 0.04em; }
   .metric-count {
-    font-family: var(--font-serif);
+    font-family: var(--font-sans);
     font-size: 1.5rem;
     font-weight: 500;
     line-height: 1.2;
@@ -624,7 +624,7 @@
   gap: 0.375rem;
   .metric-label { font-size: 0.6875rem; color: var(--secondary); text-transform: uppercase; letter-spacing: 0.04em; }
   .metric-value {
-    font-family: var(--font-serif);
+    font-family: var(--font-sans);
     font-size: 1.5rem;
     font-weight: 500;
     color: var(--on-surface);
@@ -724,7 +724,7 @@
 }
 
 .modal-title {
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
   font-size: 1.25rem;
   font-weight: 600;
   color: var(--on-surface);
@@ -1178,8 +1178,8 @@
 
   .resource-type-tag {
     font-size: 0.625rem;
-    font-weight: 700;
-    font-family: var(--font-mono);
+    font-weight: 600;
+    font-family: var(--font-sans);
     padding: 0.125rem 0.375rem;
     border-radius: 0.25rem;
     text-transform: uppercase;

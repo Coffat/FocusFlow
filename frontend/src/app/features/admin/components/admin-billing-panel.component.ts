@@ -125,7 +125,7 @@ const METHOD_LABELS: Record<string, string> = {
               <span class="text-xs font-medium text-[var(--primary)] block">
                 Tổng doanh thu
               </span>
-              <div class="text-xl font-bold text-[var(--primary)] font-mono ff-tabular tracking-tight" data-testid="kpi-total-paid-vnd">
+              <div class="text-xl font-bold text-[var(--primary)] ff-tabular tracking-tight" data-testid="kpi-total-paid-vnd">
                 {{ s.total_paid_vnd | number }}đ
               </div>
             </div>
@@ -134,7 +134,7 @@ const METHOD_LABELS: Record<string, string> = {
               <span class="text-xs font-medium text-[var(--on-surface-variant)] block">
                 Đã thanh toán
               </span>
-              <div class="text-xl font-bold text-[var(--on-surface)] font-mono ff-tabular tracking-tight" data-testid="kpi-paid-count">
+              <div class="text-xl font-bold text-[var(--on-surface)] ff-tabular tracking-tight" data-testid="kpi-paid-count">
                 {{ s.paid_count }}
               </div>
             </div>
@@ -143,7 +143,7 @@ const METHOD_LABELS: Record<string, string> = {
               <span class="text-xs font-medium text-[var(--on-surface-variant)] block">
                 Đang chờ
               </span>
-              <div class="text-xl font-bold text-[var(--warning)] font-mono ff-tabular tracking-tight" data-testid="kpi-pending-count">
+              <div class="text-xl font-bold text-[var(--warning)] ff-tabular tracking-tight" data-testid="kpi-pending-count">
                 {{ s.pending_count }}
               </div>
             </div>
@@ -152,7 +152,7 @@ const METHOD_LABELS: Record<string, string> = {
               <span class="text-xs font-medium text-[var(--on-surface-variant)] block">
                 Hết hạn
               </span>
-              <div class="text-xl font-bold text-[var(--error)] font-mono ff-tabular tracking-tight" data-testid="kpi-expired-count">
+              <div class="text-xl font-bold text-[var(--error)] ff-tabular tracking-tight" data-testid="kpi-expired-count">
                 {{ s.expired_count }}
               </div>
             </div>
@@ -161,7 +161,7 @@ const METHOD_LABELS: Record<string, string> = {
               <span class="text-xs font-medium text-[var(--on-surface-variant)] block">
                 Thất bại
               </span>
-              <div class="text-xl font-bold text-[var(--error)] font-mono ff-tabular tracking-tight" data-testid="kpi-failed-count">
+              <div class="text-xl font-bold text-[var(--error)] ff-tabular tracking-tight" data-testid="kpi-failed-count">
                 {{ s.failed_count }}
               </div>
             </div>
@@ -170,7 +170,7 @@ const METHOD_LABELS: Record<string, string> = {
               <span class="text-xs font-medium text-[var(--on-surface-variant)] block">
                 Đã hủy
               </span>
-              <div class="text-xl font-bold text-[var(--on-surface-variant)] font-mono ff-tabular tracking-tight" data-testid="kpi-cancelled-count">
+              <div class="text-xl font-bold text-[var(--on-surface-variant)] ff-tabular tracking-tight" data-testid="kpi-cancelled-count">
                 {{ s.cancelled_count }}
               </div>
             </div>
@@ -179,7 +179,7 @@ const METHOD_LABELS: Record<string, string> = {
               <span class="text-xs font-medium text-[var(--on-surface-variant)] block">
                 Thanh toán trễ
               </span>
-              <div class="text-xl font-bold text-[var(--on-surface)] font-mono ff-tabular tracking-tight" data-testid="kpi-late-reconciled-count">
+              <div class="text-xl font-bold text-[var(--on-surface)] ff-tabular tracking-tight" data-testid="kpi-late-reconciled-count">
                 {{ s.late_reconciled_count }}
               </div>
             </div>
@@ -188,7 +188,7 @@ const METHOD_LABELS: Record<string, string> = {
               <span class="text-xs font-medium text-[var(--on-surface-variant)] block">
                 Đối soát thủ công
               </span>
-              <div class="text-xl font-bold text-[var(--on-surface)] font-mono ff-tabular tracking-tight" data-testid="kpi-manual-reconciled-count">
+              <div class="text-xl font-bold text-[var(--on-surface)] ff-tabular tracking-tight" data-testid="kpi-manual-reconciled-count">
                 {{ s.manual_reconciled_count }}
               </div>
             </div>
@@ -352,8 +352,8 @@ const METHOD_LABELS: Record<string, string> = {
                         {{ tx.transaction_ref }}
                       </button>
                       @if (tx.bank_ref_code) {
-                        <div class="text-[11px] text-[var(--on-surface-variant)] font-mono ff-tabular">
-                          Sao kê: {{ tx.bank_ref_code }}
+                        <div class="text-[11px] text-[var(--on-surface-variant)]">
+                          Sao kê: <span class="font-mono ff-tabular">{{ tx.bank_ref_code }}</span>
                         </div>
                       }
                     </td>
@@ -371,7 +371,7 @@ const METHOD_LABELS: Record<string, string> = {
                         {{ tx.payment_method }} ({{ tx.provider }})
                       </div>
                     </td>
-                    <td class="font-mono ff-tabular text-xs font-semibold text-[var(--on-surface)]">
+                    <td class="ff-tabular text-xs font-semibold text-[var(--on-surface)]">
                       {{ tx.amount_vnd | number }}đ
                     </td>
                     <td>
@@ -389,7 +389,7 @@ const METHOD_LABELS: Record<string, string> = {
                         }
                       </div>
                     </td>
-                    <td class="font-mono ff-tabular text-xs text-[var(--on-surface-variant)]">
+                    <td class="ff-tabular text-xs text-[var(--on-surface-variant)]">
                       {{ tx.created_at | date: 'HH:mm dd/MM/yyyy' }}
                     </td>
                     <td>
@@ -430,7 +430,7 @@ const METHOD_LABELS: Record<string, string> = {
             </div>
             @if (total() > pageSize || offset() > 0) {
               <nav aria-label="Phân trang giao dịch" class="admin-table-footer">
-                <span class="font-mono ff-tabular">
+                <span class="ff-tabular">
                   {{ offset() + 1 }}–{{ offset() + transactions().length }} / {{ total() }}
                 </span>
                 <span class="flex items-center gap-2">
@@ -488,7 +488,7 @@ const METHOD_LABELS: Record<string, string> = {
             <dl class="space-y-3">
               <div class="flex justify-between gap-3">
                 <dt class="text-[var(--on-surface-variant)]">Số tiền</dt>
-                <dd class="font-semibold font-mono ff-tabular text-[var(--primary)]">{{ tx.amount_vnd | number }}đ</dd>
+                <dd class="font-semibold ff-tabular text-[var(--primary)]">{{ tx.amount_vnd | number }}đ</dd>
               </div>
               <div class="flex justify-between gap-3">
                 <dt class="text-[var(--on-surface-variant)]">Gói / Phương thức</dt>
@@ -496,11 +496,11 @@ const METHOD_LABELS: Record<string, string> = {
               </div>
               <div class="flex justify-between gap-3">
                 <dt class="text-[var(--on-surface-variant)]">Ngày tạo</dt>
-                <dd class="font-mono ff-tabular">{{ tx.created_at | date: 'HH:mm dd/MM/yyyy' }}</dd>
+                <dd class="ff-tabular">{{ tx.created_at | date: 'HH:mm dd/MM/yyyy' }}</dd>
               </div>
               <div class="flex justify-between gap-3">
                 <dt class="text-[var(--on-surface-variant)]">Thanh toán lúc</dt>
-                <dd class="font-mono ff-tabular" data-testid="detail-paid-at">
+                <dd class="ff-tabular" data-testid="detail-paid-at">
                   {{ tx.paid_at ? (tx.paid_at | date: 'HH:mm dd/MM/yyyy') : '—' }}
                 </dd>
               </div>
@@ -545,7 +545,7 @@ const METHOD_LABELS: Record<string, string> = {
                 </div>
                 <div class="flex justify-between gap-3">
                   <dt class="text-[var(--on-surface-variant)]">Thời điểm đối soát</dt>
-                  <dd class="font-mono ff-tabular" data-testid="detail-reconciled-at">
+                  <dd class="ff-tabular" data-testid="detail-reconciled-at">
                     {{ tx.reconciled_at ? (tx.reconciled_at | date: 'HH:mm dd/MM/yyyy') : '—' }}
                   </dd>
                 </div>
@@ -605,7 +605,7 @@ const METHOD_LABELS: Record<string, string> = {
               </div>
               <div class="flex justify-between gap-2">
                 <span class="text-[var(--on-surface-variant)]">Số tiền</span>
-                <strong class="font-mono ff-tabular text-[var(--primary)]">{{ tx.amount_vnd | number }}đ</strong>
+                <strong class="ff-tabular text-[var(--primary)]">{{ tx.amount_vnd | number }}đ</strong>
               </div>
               <div class="flex justify-between gap-2">
                 <span class="text-[var(--on-surface-variant)]">Trạng thái hiện tại</span>

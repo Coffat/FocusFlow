@@ -65,7 +65,7 @@ type UserAction = 'LOCK' | 'TIER' | 'QUOTA';
           </p>
         </div>
         @if (!loading() || total() > 0) {
-          <span class="admin-badge-pill font-mono ff-tabular" data-testid="admin-users-total-badge">
+          <span class="admin-badge-pill ff-tabular" data-testid="admin-users-total-badge">
             {{ total().toLocaleString('vi-VN') }} tài khoản
           </span>
         }
@@ -167,10 +167,10 @@ type UserAction = 'LOCK' | 'TIER' | 'QUOTA';
                     />
                   </td>
                   <td data-label="Gói" class="font-medium">{{ u.tier }}</td>
-                  <td data-label="Hạn ngạch AI" class="font-mono ff-tabular text-sm" [attr.data-testid]="'admin-user-quota-' + u.id">
+                  <td data-label="Hạn ngạch AI" class="ff-tabular text-sm" [attr.data-testid]="'admin-user-quota-' + u.id">
                     {{ u.quota ? u.quota.used_calls + ' / ' + u.quota.monthly_limit : '—' }}
                   </td>
-                  <td data-label="Lộ trình" class="font-mono ff-tabular text-sm" [attr.data-testid]="'admin-user-roadmaps-cell-' + u.id">
+                  <td data-label="Lộ trình" class="ff-tabular text-sm" [attr.data-testid]="'admin-user-roadmaps-cell-' + u.id">
                     {{ u.active_roadmaps }}
                   </td>
                   <td data-label="Trạng thái">
@@ -189,7 +189,7 @@ type UserAction = 'LOCK' | 'TIER' | 'QUOTA';
           </div>
 
           <nav class="admin-table-footer" aria-label="Phân trang người dùng">
-            <span class="font-mono ff-tabular" data-testid="admin-users-range">{{ rangeLabel() }}</span>
+            <span class="ff-tabular" data-testid="admin-users-range">{{ rangeLabel() }}</span>
             <span class="flex items-center gap-2">
               <p-button
                 size="small"
@@ -258,9 +258,9 @@ type UserAction = 'LOCK' | 'TIER' | 'QUOTA';
             <dt>Vai trò</dt><dd class="font-medium text-right" data-testid="admin-user-detail-role">{{ u.role }}</dd>
             <dt>Gói tài khoản</dt><dd class="font-medium text-right">{{ u.tier }}</dd>
             <dt>Trạng thái</dt><dd class="font-medium text-right">{{ u.is_locked ? 'Đã khóa' : 'Hoạt động' }}</dd>
-            <dt>Hạn ngạch đã dùng</dt><dd class="font-mono ff-tabular text-right" data-testid="admin-user-detail-quota">{{ u.quota ? u.quota.used_calls + ' / ' + u.quota.monthly_limit : '—' }}</dd>
-            <dt>Lộ trình đang học</dt><dd class="font-mono ff-tabular text-right" [attr.data-testid]="'admin-user-roadmaps-' + u.id">{{ u.active_roadmaps }}</dd>
-            <dt>Ngày tham gia</dt><dd class="font-mono ff-tabular text-right">{{ u.created_at | date: 'dd/MM/yyyy' }}</dd>
+            <dt>Hạn ngạch đã dùng</dt><dd class="ff-tabular text-right" data-testid="admin-user-detail-quota">{{ u.quota ? u.quota.used_calls + ' / ' + u.quota.monthly_limit : '—' }}</dd>
+            <dt>Lộ trình đang học</dt><dd class="ff-tabular text-right" [attr.data-testid]="'admin-user-roadmaps-' + u.id">{{ u.active_roadmaps }}</dd>
+            <dt>Ngày tham gia</dt><dd class="ff-tabular text-right">{{ u.created_at | date: 'dd/MM/yyyy' }}</dd>
           </dl>
 
           <div class="flex flex-wrap gap-2 pt-2">
@@ -323,11 +323,11 @@ type UserAction = 'LOCK' | 'TIER' | 'QUOTA';
                   </div>
                   <div>
                     <dt class="text-xs text-[var(--on-surface-variant)]">Email đầy đủ</dt>
-                    <dd class="font-mono text-[var(--on-surface)] break-all" data-testid="admin-reveal-pii-email">{{ pii.email }}</dd>
+                    <dd class="text-[var(--on-surface)] break-all" data-testid="admin-reveal-pii-email">{{ pii.email }}</dd>
                   </div>
                   <div>
                     <dt class="text-xs text-[var(--on-surface-variant)]">Thời điểm ghi nhận</dt>
-                    <dd class="text-xs font-mono text-[var(--on-surface-variant)]">{{ pii.revealed_at | date: 'dd/MM/yyyy HH:mm:ss' }}</dd>
+                    <dd class="text-xs ff-tabular text-[var(--on-surface-variant)]">{{ pii.revealed_at | date: 'dd/MM/yyyy HH:mm:ss' }}</dd>
                   </div>
                 </dl>
               }
