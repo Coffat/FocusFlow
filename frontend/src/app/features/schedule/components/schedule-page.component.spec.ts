@@ -3,10 +3,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter, Router } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { signal } from '@angular/core';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { vi } from 'vitest';
-import { AuthService } from '../../../core/services/auth.service';
 import { SchedulePageComponent } from './schedule-page.component';
 import { ScheduleStore } from '../data/schedule.store';
 import { getLocalMondayIso } from '../models/schedule.model';
@@ -28,13 +26,6 @@ describe('SchedulePageComponent', () => {
         provideNoopAnimations(),
         ConfirmationService,
         MessageService,
-        {
-          provide: AuthService,
-          useValue: {
-            currentUser: signal(null),
-            userTimezone: signal('Asia/Ho_Chi_Minh'),
-          },
-        },
       ],
     }).compileComponents();
 
@@ -101,8 +92,8 @@ describe('SchedulePageComponent', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('[data-testid="schedule-empty-state"]')).toBeTruthy();
     expect(el.textContent).toContain('Thời khóa biểu');
-    expect(el.textContent).toContain('Xem lộ trình');
-    expect(el.textContent).toContain('Mở nhiệm vụ');
+    expect(el.textContent).toContain('Quản lý Lộ trình học');
+    expect(el.textContent).toContain('Mở danh sách Nhiệm vụ');
   });
 
   it('lọc thời khóa biểu theo chip Roadmap và chuyển đổi chế độ Tuần / Ngày / Danh sách', () => {

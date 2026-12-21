@@ -124,13 +124,13 @@ type RetryAction = 'loadLatest' | 'generate' | 'submit' | null;
           <!-- Header -->
           <div class="flex items-start justify-between gap-4 px-6 py-5 bg-white border-b border-[#EAE8E7] rounded-t-2xl">
             <div class="space-y-1 min-w-0">
-              <div class="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-widest text-[#246B4A] font-semibold">
+              <div class="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-widest text-[#246B4A] font-semibold">
                 <lucide-icon name="shield-check" [size]="14"></lucide-icon>
                 <span>Kiểm tra kiến thức</span>
               </div>
               <h2
                 id="prove-mode-dialog-title"
-                class="text-lg sm:text-xl font-serif font-bold text-[#1B1C1C] leading-snug break-words"
+                class="text-lg sm:text-xl font-semibold text-[#1B1C1C] leading-snug break-words"
               >
                 {{ milestoneTitle() || 'Kiểm tra hiểu sâu chặng học' }}
               </h2>
@@ -207,7 +207,7 @@ type RetryAction = 'loadLatest' | 'generate' | 'submit' | null;
                   <lucide-icon name="book-open" [size]="22"></lucide-icon>
                 </div>
                 <div class="space-y-1.5 max-w-md mx-auto">
-                  <h3 class="text-base font-serif font-bold text-[#1B1C1C]">
+                  <h3 class="text-base font-semibold text-[#1B1C1C]">
                     Sẵn sàng kiểm chứng kiến thức chặng này?
                   </h3>
                   <p class="text-xs sm:text-sm text-[#656464] leading-relaxed">
@@ -242,7 +242,7 @@ type RetryAction = 'loadLatest' | 'generate' | 'submit' | null;
                           [attr.for]="'prove-answer-' + q.id"
                           class="text-sm font-semibold text-[#1B1C1C] leading-snug"
                         >
-                          <span class="text-xs font-mono text-[#246B4A] mr-1.5">Câu {{ idx + 1 }}.</span>
+                          <span class="text-xs tabular-nums text-[#246B4A] mr-1.5">Câu {{ idx + 1 }}.</span>
                           {{ q.prompt }}
                         </label>
                       </div>
@@ -274,13 +274,13 @@ type RetryAction = 'loadLatest' | 'generate' | 'submit' | null;
                   <div class="flex items-center justify-between gap-2">
                     <label
                       for="prove-confidence-slider"
-                      class="text-xs font-mono uppercase tracking-wider font-semibold text-[#1B1C1C]"
+                      class="text-xs uppercase tracking-wider font-semibold text-[#1B1C1C]"
                     >
                       Mức độ tự tin của bạn trước khi chấm điểm
                     </label>
                     <span
                       data-testid="prove-confidence-value"
-                      class="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-emerald-50 text-[#246B4A] border border-emerald-200"
+                      class="px-2.5 py-0.5 rounded-full text-xs tabular-nums font-semibold bg-emerald-50 text-[#246B4A] border border-emerald-200"
                     >
                       {{ confidencePercent() }}%
                     </span>
@@ -296,7 +296,7 @@ type RetryAction = 'loadLatest' | 'generate' | 'submit' | null;
                     (input)="onConfidenceChange($event)"
                     class="w-full accent-[#246B4A] cursor-pointer"
                   />
-                  <div class="flex justify-between text-[11px] font-mono text-[#656464]">
+                  <div class="flex justify-between text-[11px] tabular-nums text-[#656464]">
                     <span>0% (Chưa chắc chắn)</span>
                     <span>50% (Tạm ổn)</span>
                     <span>100% (Rất tự tin)</span>
@@ -339,7 +339,7 @@ type RetryAction = 'loadLatest' | 'generate' | 'submit' | null;
                     <div class="space-y-1">
                       <span
                         data-testid="prove-result-status"
-                        class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-bold uppercase border"
+                        class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold uppercase border"
                         [class.bg-emerald-50]="r.status === 'PASSED'"
                         [class.text-[#246B4A]]="r.status === 'PASSED'"
                         [class.border-emerald-200]="r.status === 'PASSED'"
@@ -361,12 +361,12 @@ type RetryAction = 'loadLatest' | 'generate' | 'submit' | null;
                     </div>
 
                     <div class="text-left sm:text-right">
-                      <span class="text-[11px] font-mono uppercase tracking-wider text-[#656464] block">
+                      <span class="text-[11px] uppercase tracking-wider text-[#656464] block">
                         Điểm đánh giá
                       </span>
                       <div
                         data-testid="prove-result-score"
-                        class="text-3xl font-serif font-bold text-[#1B1C1C]"
+                        class="text-3xl font-semibold tabular-nums text-[#1B1C1C]"
                       >
                         {{ r.score }}<span class="text-base font-normal text-[#656464]">/100</span>
                       </div>
@@ -376,18 +376,18 @@ type RetryAction = 'loadLatest' | 'generate' | 'submit' | null;
                   <!-- Calibration Telemetry -->
                   <div class="grid grid-cols-2 gap-3 pt-3 border-t border-[#EAE8E7]">
                     <div class="p-3 rounded-xl bg-[#FBF9F8] border border-[#EAE8E7]">
-                      <span class="text-[10px] font-mono uppercase tracking-wider text-[#656464] block">
+                      <span class="text-[10px] uppercase tracking-wider text-[#656464] block">
                         Độ tự tin đã khai báo
                       </span>
-                      <span class="text-sm font-mono font-bold text-[#1B1C1C]">
+                      <span class="text-sm tabular-nums font-semibold text-[#1B1C1C]">
                         {{ r.confidence * 100 | number: '1.0-0' }}%
                       </span>
                     </div>
                     <div class="p-3 rounded-xl bg-[#FBF9F8] border border-[#EAE8E7]">
-                      <span class="text-[10px] font-mono uppercase tracking-wider text-[#656464] block">
+                      <span class="text-[10px] uppercase tracking-wider text-[#656464] block">
                         Độ lệch tự đánh giá
                       </span>
-                      <span class="text-sm font-mono font-bold text-[#1B1C1C]">
+                      <span class="text-sm tabular-nums font-semibold text-[#1B1C1C]">
                         @if (r.calibration_error !== null && r.calibration_error !== undefined) {
                           {{ r.calibration_error | number: '1.2-2' }}
                         } @else {
@@ -403,7 +403,7 @@ type RetryAction = 'loadLatest' | 'generate' | 'submit' | null;
                       data-testid="prove-corrective-action"
                       class="p-4 rounded-xl border border-emerald-200/80 bg-emerald-50/40 space-y-1"
                     >
-                      <span class="text-[11px] font-mono uppercase tracking-wider font-semibold text-[#246B4A] block">
+                      <span class="text-[11px] uppercase tracking-wider font-semibold text-[#246B4A] block">
                         Gợi ý hành động tiếp theo
                       </span>
                       <p class="text-xs sm:text-sm text-[#1B1C1C] leading-relaxed">
@@ -414,7 +414,7 @@ type RetryAction = 'loadLatest' | 'generate' | 'submit' | null;
 
                   @if (r.mistake_summary.length > 0) {
                     <div class="flex flex-wrap items-center gap-2" data-testid="prove-mistake-summary">
-                      <span class="text-[11px] font-mono uppercase tracking-wider text-[#656464]">
+                      <span class="text-[11px] uppercase tracking-wider text-[#656464]">
                         Nguyên nhân lỗ hổng:
                       </span>
                       @for (m of r.mistake_summary; track m) {
@@ -492,17 +492,17 @@ type RetryAction = 'loadLatest' | 'generate' | 'submit' | null;
                 <!-- Per-Question Feedback (v2: points per role + Mistake Intelligence) -->
                 @if (r.question_feedback.length > 0) {
                   <div class="space-y-2.5" data-testid="prove-question-feedback">
-                    <h3 class="text-xs font-mono uppercase tracking-wider font-semibold text-[#656464]">
+                    <h3 class="text-xs uppercase tracking-wider font-semibold text-[#656464]">
                       Chi tiết đánh giá từng câu trả lời
                     </h3>
                     <div class="space-y-2">
                       @for (fb of r.question_feedback; track fb.question_id; let idx = $index) {
                         <div class="p-3.5 rounded-xl border border-[#EAE8E7] bg-white space-y-1.5">
                           <div class="flex items-center justify-between gap-3">
-                            <span class="text-xs font-mono font-semibold text-[#1B1C1C]">
+                            <span class="text-xs tabular-nums font-semibold text-[#1B1C1C]">
                               Câu {{ idx + 1 }} · {{ roleText(fb.role) }}
                             </span>
-                            <span class="text-xs font-mono font-bold text-[#1B1C1C]">
+                            <span class="text-xs tabular-nums font-semibold text-[#1B1C1C]">
                               {{ fb.points }}/{{ fb.max_points }}
                             </span>
                           </div>
@@ -518,14 +518,14 @@ type RetryAction = 'loadLatest' | 'generate' | 'submit' | null;
                   </div>
                 } @else if (r.answer_evidence.length > 0) {
                   <div class="space-y-2.5">
-                    <h3 class="text-xs font-mono uppercase tracking-wider font-semibold text-[#656464]">
+                    <h3 class="text-xs uppercase tracking-wider font-semibold text-[#656464]">
                       Chi tiết đánh giá từng câu trả lời
                     </h3>
                     <div class="space-y-2">
                       @for (ev of r.answer_evidence; track ev.question_id; let idx = $index) {
                         <div class="p-3.5 rounded-xl border border-[#EAE8E7] bg-white flex items-start justify-between gap-3">
                           <div class="space-y-1 min-w-0">
-                            <div class="text-xs font-mono font-semibold text-[#1B1C1C]">
+                            <div class="text-xs tabular-nums font-semibold text-[#1B1C1C]">
                               Câu {{ idx + 1 }}
                             </div>
                             <p class="text-xs text-[#656464] leading-relaxed">
@@ -533,7 +533,7 @@ type RetryAction = 'loadLatest' | 'generate' | 'submit' | null;
                             </p>
                           </div>
                           <span
-                            class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase shrink-0 border"
+                            class="px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase shrink-0 border"
                             [class.bg-emerald-50]="ev.is_addressed"
                             [class.text-[#246B4A]]="ev.is_addressed"
                             [class.border-emerald-200]="ev.is_addressed"

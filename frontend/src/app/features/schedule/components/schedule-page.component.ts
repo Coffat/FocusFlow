@@ -34,7 +34,6 @@ import {
   SlidersHorizontal,
 } from 'lucide-angular';
 import { AppToastService } from '../../../core/services/app-toast.service';
-import { AuthService } from '../../../core/services/auth.service';
 import { CalendarIntegrationService } from '../../../core/services/calendar-integration.service';
 import { EmptyStateComponent } from '../../../shared/ui/empty-state/empty-state.component';
 import { ErrorStateComponent } from '../../../shared/ui/error-state/error-state.component';
@@ -106,7 +105,7 @@ import { ScheduleSyncDialogComponent } from '../ui/schedule-sync-dialog.componen
       <!-- Page Header aligned with Tasks & Analytics -->
       <header class="flex items-start sm:items-end justify-between gap-4">
         <div class="min-w-0">
-          <h1 class="font-serif text-[28px] font-normal leading-tight tracking-tight text-[var(--on-surface)] m-0">
+          <h1 class="text-[28px] font-semibold leading-tight tracking-tight text-[var(--on-surface)] m-0">
             Thời khóa biểu
           </h1>
           @if (store.weeklyData() && !store.loading()) {
@@ -152,7 +151,7 @@ import { ScheduleSyncDialogComponent } from '../ui/schedule-sync-dialog.componen
               data-testid="open-sync-dialog-btn"
             >
               <lucide-icon name="calendar-sync" [size]="14" aria-hidden="true" />
-              <span>{{ calendarService.isConnected() ? 'Đã đồng bộ' : 'Đồng bộ lịch' }}</span>
+              <span>{{ calendarService.isConnected() ? 'Đã đồng bộ' : 'Đồng bộ' }}</span>
             </button>
             <button
               type="button"
@@ -176,7 +175,7 @@ import { ScheduleSyncDialogComponent } from '../ui/schedule-sync-dialog.componen
               data-testid="open-adaptation-dialog-btn"
             >
               <lucide-icon name="sliders-horizontal" [size]="14" aria-hidden="true" />
-              <span>Xếp lại lịch</span>
+              <span>Điều chỉnh lịch</span>
               @if (store.pausedRoadmaps().length > 0) {
                 <span
                   class="schedule-paused-count ff-tabular"
@@ -212,7 +211,7 @@ import { ScheduleSyncDialogComponent } from '../ui/schedule-sync-dialog.componen
             </button>
             <button type="button" (click)="options.hide(); openAdaptationDialog()">
               <lucide-icon name="sliders-horizontal" [size]="15" aria-hidden="true" />
-              <span>Xếp lại lịch</span>
+              <span>Điều chỉnh lịch</span>
               @if (store.pausedRoadmaps().length > 0) {
                 <span class="ff-tabular">({{ store.pausedRoadmaps().length }})</span>
               }
@@ -395,61 +394,46 @@ import { ScheduleSyncDialogComponent } from '../ui/schedule-sync-dialog.componen
             Đang tải lịch học…
           </p>
         } @else if (store.items().length === 0 && store.externalBusyBlocks().length === 0 && !pageError()) {
-          <div>
-            @if (store.viewMode() === 'week') {
-              <div
-                class="hidden sm:grid grid-cols-7 border-b border-[var(--hairline)] bg-[var(--surface-container-low)]/40 text-center"
-                aria-hidden="true"
-              >
-                @for (dayLabel of emptyWeekDayHeaders; track dayLabel) {
-                  <div class="py-2 text-xs font-medium text-[var(--on-surface-variant)] border-r last:border-r-0 border-[var(--hairline-subtle)]">
-                    {{ dayLabel }}
-                  </div>
-                }
-              </div>
-            }
-            <div class="min-h-[420px] flex items-center justify-center p-6 sm:p-10">
-              <ff-empty-state
-                data-testid="schedule-empty-state"
-                icon="calendar"
-                surface="plain"
-                [title]="
-                  store.selectedRoadmapId()
-                    ? 'Lộ trình này chưa có buổi học trong tuần'
-                    : 'Tuần này chưa có buổi học nào'
-                "
-                [description]="
-                  store.selectedRoadmapId()
-                    ? 'Chuyển sang tuần khác, bỏ bộ lọc lộ trình hoặc xếp lại lịch để phân bổ bài học.'
-                    : 'Tạo lộ trình mới hoặc chọn bài từ danh sách nhiệm vụ để xếp vào tuần này.'
-                "
-                actionLabel="Xem lộ trình"
-                actionRouterLink="/roadmaps"
-              >
-                <a routerLink="/tasks" class="btn-pill-action outline no-underline">
-                  <lucide-icon name="check-circle-2" [size]="14" aria-hidden="true"></lucide-icon>
-                  <span>Mở nhiệm vụ</span>
-                </a>
-                @if (store.selectedRoadmapId()) {
-                  <button
-                    type="button"
-                    class="btn-pill-action outline"
-                    (click)="selectRoadmapFilter(null)"
-                  >
-                    Xem tất cả lộ trình
-                  </button>
-                }
-                @if (store.weekOffset() !== 0) {
-                  <button
-                    type="button"
-                    class="btn-pill-action ghost"
-                    (click)="resetToCurrentWeek()"
-                  >
-                    Về tuần hiện tại
-                  </button>
-                }
-              </ff-empty-state>
-            </div>
+          <div class="p-6 sm:p-10">
+            <ff-empty-state
+              data-testid="schedule-empty-state"
+              icon="calendar"
+              [title]="
+                store.selectedRoadmapId()
+                  ? 'Lộ trình này chưa có buổi học nào trong tuần'
+                  : 'Tuần này chưa có buổi học nào được xếp lịch'
+              "
+              [description]="
+                store.selectedRoadmapId()
+                  ? 'Chọn tuần khác hoặc xem tất cả lộ trình.'
+                  : 'Bạn có thể mở lộ trình để xếp lịch hoặc kiểm tra nhiệm vụ trong Hàng chờ.'
+              "
+              actionLabel="Quản lý Lộ trình học"
+              actionRouterLink="/roadmaps"
+            >
+              <a routerLink="/tasks" class="btn-pill-action outline no-underline">
+                <lucide-icon name="check-circle-2" [size]="14" aria-hidden="true"></lucide-icon>
+                <span>Mở danh sách Nhiệm vụ</span>
+              </a>
+              @if (store.selectedRoadmapId()) {
+                <button
+                  type="button"
+                  class="btn-pill-action outline"
+                  (click)="selectRoadmapFilter(null)"
+                >
+                  Xem tất cả lộ trình
+                </button>
+              }
+              @if (store.weekOffset() !== 0) {
+                <button
+                  type="button"
+                  class="btn-pill-action ghost"
+                  (click)="resetToCurrentWeek()"
+                >
+                  Về tuần hiện tại
+                </button>
+              }
+            </ff-empty-state>
           </div>
         } @else if (store.weeklyData()) {
           @if (store.viewMode() === 'list') {
@@ -515,7 +499,6 @@ import { ScheduleSyncDialogComponent } from '../ui/schedule-sync-dialog.componen
       [changesLoading]="store.changesLoading()"
       [submitting]="store.submitting()"
       [error]="adaptationDialogError()"
-      [userTimezone]="authService.currentUser()?.timezone ?? null"
       (visibleChange)="onAdaptationDialogVisibleChange($event)"
       (batchBacklog)="onBatchMoveTodayToBacklog($event)"
       (reoptimize)="onReoptimizeRoadmap($event)"
@@ -547,7 +530,6 @@ import { ScheduleSyncDialogComponent } from '../ui/schedule-sync-dialog.componen
 })
 export class SchedulePageComponent implements OnInit {
   readonly store = inject(ScheduleStore);
-  readonly authService = inject(AuthService);
   readonly calendarService = inject(CalendarIntegrationService);
   private readonly confirmationService = inject(ConfirmationService, { optional: true });
   private readonly toast = inject(AppToastService);
@@ -589,7 +571,6 @@ export class SchedulePageComponent implements OnInit {
     }
     return set;
   });
-  readonly emptyWeekDayHeaders: readonly string[] = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
   readonly viewModeTabs: readonly { mode: ScheduleViewMode; label: string; icon: string }[] = [
     { mode: 'week', label: 'Tuần', icon: 'columns-3' },
     { mode: 'day', label: 'Ngày', icon: 'calendar-days' },
@@ -644,14 +625,12 @@ export class SchedulePageComponent implements OnInit {
         : mode === 'MODE_A'
           ? 'Quỹ giờ linh hoạt'
           : 'Khung giờ rảnh';
-    let tz = 'GMT+7';
+    let tz = 'Giờ địa phương';
     try {
       const resolved = Intl.DateTimeFormat().resolvedOptions().timeZone;
-      if (resolved) {
-        tz = resolved === 'Asia/Saigon' ? 'Asia/Ho_Chi_Minh' : resolved;
-      }
+      if (resolved) tz = resolved;
     } catch {
-      tz = 'GMT+7';
+      tz = 'Giờ địa phương';
     }
     return `${modeText} · ${tz}`;
   });

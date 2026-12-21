@@ -4,7 +4,7 @@
     <div class="max-w-[840px] mx-auto px-6 sm:px-8 py-6 space-y-6">
       <!-- STEP TITLE IN CONTENT -->
       <div class="space-y-1">
-        <h2 class="font-serif text-xl sm:text-2xl text-[#111111] font-semibold tracking-tight">
+        <h2 class="text-xl sm:text-2xl text-[#111111] font-semibold tracking-tight">
           Bạn dự định chinh phục mục tiêu học tập nào?
         </h2>
         <p class="text-xs sm:text-sm text-[#555555] leading-relaxed">
@@ -23,7 +23,7 @@
           </label>
           <span
             data-testid="goal-char-counter"
-            class="text-xs font-mono text-[#8E8E8A]"
+            class="text-xs tabular-nums text-[#8E8E8A]"
           >
             {{ charCount() }}/250
           </span>
@@ -105,7 +105,7 @@
 
             <span
               data-testid="goal-attachment-counter"
-              class="font-mono text-[11px] font-medium text-[#555555] bg-[#F3F3F1] px-2.5 py-1 rounded-full border border-[#EAEAE6]"
+              class="tabular-nums text-[11px] font-medium text-[#555555] bg-[#F3F3F1] px-2.5 py-1 rounded-full border border-[#EAEAE6]"
             >
               {{ attachments().length }}/{{ maxAttachments }} nguồn (≤ 5MB/tệp)
             </span>
@@ -176,7 +176,7 @@
                   <span class="font-medium truncate max-w-[200px]" [title]="item.url || item.title">
                     {{ item.title }}
                   </span>
-                  <span class="font-mono text-[10px] text-[#246B4A] bg-[#FFFFFF] px-1.5 py-0.5 rounded border border-[#246B4A]/20 shrink-0">
+                  <span class="tabular-nums text-[10px] text-[#246B4A] bg-[#FFFFFF] px-1.5 py-0.5 rounded border border-[#246B4A]/20 shrink-0">
                     {{ item.kind === 'FILE' ? formatFileSize(item.sizeBytes) : 'URL' }}
                   </span>
                   <button
@@ -261,7 +261,7 @@
             </label>
             <span
               data-testid="weekly-hours-badge"
-              class="font-mono text-xs font-bold text-[#246B4A] bg-[#EBF3EE] px-2.5 py-1 rounded-full border border-[#246B4A]/20"
+              class="tabular-nums text-xs font-semibold text-[#246B4A] bg-[#EBF3EE] px-2.5 py-1 rounded-full border border-[#246B4A]/20"
             >
               {{ weeklyHours() }} giờ / tuần
             </span>
@@ -296,7 +296,7 @@
             </label>
             <span
               data-testid="deadline-remaining-badge"
-              class="font-mono text-xs font-semibold text-[#246B4A] bg-[#EBF3EE] px-2.5 py-1 rounded-full border border-[#246B4A]/20"
+              class="tabular-nums text-xs font-semibold text-[#246B4A] bg-[#EBF3EE] px-2.5 py-1 rounded-full border border-[#246B4A]/20"
             >
               ~{{ remainingWeeks() }} tuần ({{ remainingDays() }} ngày)
             </span>
@@ -308,7 +308,7 @@
             type="date"
             [ngModel]="targetDeadline()"
             (ngModelChange)="onDeadlineChange($event)"
-            class="w-full px-3.5 py-2 text-sm font-mono font-medium text-[#111111] bg-[#FFFFFF] border border-[#DCDCDC] rounded-lg focus:border-[#246B4A] focus:outline-none focus:ring-2 focus:ring-[#246B4A]/20"
+            class="w-full px-3.5 py-2 text-sm tabular-nums font-medium text-[#111111] bg-[#FFFFFF] border border-[#DCDCDC] rounded-lg focus:border-[#246B4A] focus:outline-none focus:ring-2 focus:ring-[#246B4A]/20"
           />
         </div>
       </div>
@@ -331,19 +331,19 @@
           <div class="flex flex-wrap items-center gap-2.5 sm:gap-3.5 text-xs sm:text-sm text-[#555555]">
             <div class="flex items-center gap-1.5">
               <span class="w-1.5 h-1.5 rounded-full bg-[#246B4A]" aria-hidden="true"></span>
-              <span><strong class="font-mono text-[#111111]">~{{ remainingWeeks() }} tuần</strong></span>
+              <span><strong class="tabular-nums text-[#111111]">~{{ remainingWeeks() }} tuần</strong></span>
             </div>
 
             <span class="text-[#DCDCDC]" aria-hidden="true">•</span>
 
             <div class="flex items-center gap-1.5">
-              <span>Tổng <strong class="font-mono text-[#111111]">{{ totalEstimatedHours() }} giờ học cam kết</strong></span>
+              <span>Tổng <strong class="tabular-nums text-[#111111]">{{ totalEstimatedHours() }} giờ học cam kết</strong></span>
             </div>
 
             <span class="text-[#DCDCDC]" aria-hidden="true">•</span>
 
             <div class="flex items-center gap-1.5">
-              <span><strong class="font-mono text-[#246B4A]">{{ estimatedPomodoros() }} phiên Pomodoro</strong></span>
+              <span><strong class="tabular-nums text-[#246B4A]">{{ estimatedPomodoros() }} phiên Pomodoro</strong></span>
             </div>
           </div>
         </div>
@@ -381,7 +381,7 @@
         <span>Đang khởi tạo...</span>
       } @else {
         <span>Tiếp tục: AI Phỏng vấn Làm rõ</span>
-        <span class="font-mono text-xs" aria-hidden="true">→</span>
+        <span class="text-xs" aria-hidden="true">→</span>
       }
     </button>
   </div>
