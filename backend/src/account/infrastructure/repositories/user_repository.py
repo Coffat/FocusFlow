@@ -16,6 +16,7 @@ from src.account.infrastructure.orm.notification_orm import NotificationORM
 from src.account.infrastructure.orm.user_orm import (
     AIQuotaORM,
     LearnerProfileORM,
+    PaymentTransactionORM,
     UserORM,
     WebCalTokenORM,
 )
@@ -63,6 +64,11 @@ class SqlAlchemyUserRepository:
                 role=user.role,
                 tier=user.tier,
                 is_locked=user.is_locked,
+                learner_memory_enabled=user.learner_memory_enabled,
+                analytics_consent_enabled=user.analytics_consent_enabled,
+                processing_restricted=user.processing_restricted,
+                age_verified_16_plus=user.age_verified_16_plus,
+                privacy_policy_version=user.privacy_policy_version,
             )
         else:
             user_orm = user
@@ -228,6 +234,21 @@ class SqlAlchemyUserRepository:
         for quota, tier in rows:
             reserved = int(quota.reserved_calls or 0)
             tier_limit = 300 if tier == "PREMIUM" else 30
+            if tier == "PREMIUM":
+                snapshot = await self.session.scalar(
+                    select(PaymentTransactionORM.plan_snapshot)
+                    .where(
+                        PaymentTransactionORM.user_id == quota.user_id,
+                        PaymentTransactionORM.status == "PAID",
+                    )
+                    .order_by(
+                        PaymentTransactionORM.paid_at.desc().nulls_last(),
+                        PaymentTransactionORM.id.desc(),
+                    )
+                    .limit(1)
+                )
+                if snapshot:
+                    tier_limit = int(snapshot["ai_monthly_limit"])
             quota.used_calls = 0
             quota.monthly_limit = max(tier_limit, reserved)
             quota.cycle_start = now
@@ -298,6 +319,7 @@ class SqlAlchemyUserRepository:
         *,
         anonymized_email: str,
         password_hash: str,
+        deleted_at: datetime | None = None,
     ) -> None:
         user = await self.find_by_id_for_update(user_id)
         if user is None:
@@ -308,6 +330,10 @@ class SqlAlchemyUserRepository:
         user.is_locked = True
         user.tier = "FREE"
         user.premium_expires_at = None
+        user.learner_memory_enabled = False
+        user.analytics_consent_enabled = False
+        user.processing_restricted = True
+        user.deleted_at = deleted_at or datetime.now(UTC)
         for model in (
             LearnerMemoryItemORM,
             LearnerConceptMasteryORM,
@@ -334,6 +360,39 @@ class SqlAlchemyUserRepository:
             conn.resource_id = None
             conn.channel_token_hash = None
         await self.session.flush()
+
+    async def update_privacy_settings(
+        self,
+        user_id: uuid.UUID,
+        *,
+        learner_memory_enabled: bool | None = None,
+        analytics_consent_enabled: bool | None = None,
+        processing_restricted: bool | None = None,
+        age_verified_16_plus: bool | None = None,
+        privacy_policy_version: str | None = None,
+    ) -> UserORM | None:
+        user = await self.find_by_id_for_update(user_id)
+        if user is None:
+            return None
+        if learner_memory_enabled is not None:
+            user.learner_memory_enabled = learner_memory_enabled
+        if analytics_consent_enabled is not None:
+            user.analytics_consent_enabled = analytics_consent_enabled
+        if processing_restricted is not None:
+            user.processing_restricted = processing_restricted
+        if age_verified_16_plus is not None:
+            user.age_verified_16_plus = age_verified_16_plus
+        if privacy_policy_version is not None:
+            user.privacy_policy_version = privacy_policy_version
+        await self.session.flush()
+        return user
+
+    async def get_encrypted_oauth_tokens(self, user_id: uuid.UUID) -> list[str]:
+        stmt = select(CalendarConnectionORM.oauth_refresh_token_encrypted).where(
+            CalendarConnectionORM.user_id == user_id
+        )
+        rows = (await self.session.execute(stmt)).scalars().all()
+        return [token for token in rows if token]
 
 
 # Legacy alias for backward compatibility

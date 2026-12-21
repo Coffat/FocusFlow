@@ -62,6 +62,7 @@ from src.account.domain.exceptions.auth_exceptions import (
     SessionStoreUnavailableError,
     UserAlreadyExistsError,
 )
+from src.account.domain.models.user_consent import hash_ip_address, truncate_user_agent
 from src.account.domain.services.session_policy import refresh_family_ttl_seconds
 from src.account.infrastructure.orm.user_orm import UserORM
 from src.account.presentation.deps import (
@@ -228,6 +229,7 @@ async def login(
                 role=result.user.role,
                 tier=result.user.tier,
                 created_at=result.user.created_at,
+                requires_consent=result.user.requires_consent,
             ),
         )
     except InvalidCredentialsError as exc:
@@ -281,6 +283,7 @@ async def google_auth(
                 role=result.user.role,
                 tier=result.user.tier,
                 created_at=result.user.created_at,
+                requires_consent=result.user.requires_consent,
             ),
         )
     except InvalidCredentialsError as exc:
@@ -336,6 +339,7 @@ async def register(
                 role=result.user.role,
                 tier=result.user.tier,
                 created_at=result.user.created_at,
+                requires_consent=result.user.requires_consent,
             ),
         )
     except UserAlreadyExistsError as exc:
@@ -361,11 +365,24 @@ async def request_register_otp(
     """Step 1: Check duplicate, generate OTP, store in Redis, dispatch email."""
     await enforce_rate_limit(request, "auth_register_otp_ip")
     try:
+        client_ip = request.client.host if request.client is not None else None
         cmd = RequestRegisterOtpCommand(
-            full_name=payload.full_name, email=payload.email, password=payload.password
+            full_name=payload.full_name,
+            email=payload.email,
+            password=payload.password,
+            terms_privacy_accepted=payload.terms_privacy_accepted,
+            age_confirmed_16_plus=payload.age_confirmed_16_plus,
+            analytics_consent=payload.analytics_consent,
+            policy_version=payload.policy_version,
+            ip_hash=hash_ip_address(client_ip),
+            user_agent=truncate_user_agent(request.headers.get("user-agent")),
         )
         message = await use_case.execute(cmd)
         return MessageResponseSchema(message=message)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)
+        ) from exc
     except UserAlreadyExistsError as exc:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
     except RateLimitError as exc:
@@ -415,7 +432,13 @@ async def verify_register_otp(
         request, "auth_verify_otp_account", identifier=hash_email(payload.email)
     )
     try:
-        cmd = VerifyRegisterOtpCommand(email=payload.email, otp_code=payload.otp_code)
+        client_ip = request.client.host if request.client is not None else None
+        cmd = VerifyRegisterOtpCommand(
+            email=payload.email,
+            otp_code=payload.otp_code,
+            ip_hash=hash_ip_address(client_ip),
+            user_agent=truncate_user_agent(request.headers.get("user-agent")),
+        )
         result = await use_case.execute(cmd)
 
         _set_auth_cookies(
@@ -435,6 +458,7 @@ async def verify_register_otp(
                 role=result.user.role,
                 tier=result.user.tier,
                 created_at=result.user.created_at,
+                requires_consent=result.user.requires_consent,
             ),
         )
     except InvalidOtpError as exc:
@@ -572,6 +596,7 @@ async def refresh_token(
                 role=result.user.role,
                 tier=result.user.tier,
                 created_at=result.user.created_at,
+                requires_consent=result.user.requires_consent,
             ),
         )
     except InvalidTokenError as exc:
@@ -600,6 +625,10 @@ async def get_current_user_profile(
         tier=current_user.tier,
         premium_expires_at=getattr(current_user, "premium_expires_at", None),
         created_at=current_user.created_at.isoformat(),
+        requires_consent=(
+            not bool(getattr(current_user, "age_verified_16_plus", False))
+            or not getattr(current_user, "privacy_policy_version", None)
+        ),
     )
 
 

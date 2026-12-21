@@ -1,0 +1,52 @@
+@startuml act-UC-PLAN-04
+!include ../../_style/focusflow.iuml
+title UC-PLAN-04 — Tạo đề xuất lịch học bằng AI
+|Người học|
+start
+:Chọn "Tạo đề xuất lịch";
+note right: Extension point: Cấu hình kịch bản\n→ UC-PLAN-06
+|Hệ thống FocusFlow|
+:Trả 202 + jobId, mở kênh SSE;
+:(Taskiq) Tính năng lực rảnh còn lại\n(trừ lịch lộ trình khác, khoảng bận ngoại vi);
+if (trigger = AvailabilityUpdated?) then ([có])
+  :Loại SCHEDULE_ONLY_REOPTIMIZE:\nbỏ gọi LLM, giữ nguyên Roadmap;
+else ([Người học yêu cầu])
+  if (còn hạn ngạch?) then ([không])
+    :Thông báo hết hạn ngạch;
+    stop
+  else ([có])
+  endif
+  :RESERVE hạn ngạch;
+  |Nhà cung cấp LLM|
+  :Phân rã Milestone → Task 30–120 phút\nkèm phụ thuộc, tài liệu;
+  |Hệ thống FocusFlow|
+endif
+repeat
+  :Bộ lập lịch tất định xếp Task vào ScheduleBlock\n(5 quy tắc Schedule Resilience);
+  :<<include>> UC-PLAN-09 Kiểm định lịch học;
+  backward:Gửi lỗi Tầng 1–2 để LLM tự sửa;
+repeat while (FAIL và còn ≤ 2 vòng?) is ([có]) not ([PASS hoặc hết vòng])
+if (FAIL hoặc timeout 55 s?) then ([có])
+  :RELEASE, không lưu bản nháp,\nSSE failed;
+  stop
+else ([PASS])
+endif
+partition "Một giao dịch" {
+  :COMMIT hạn ngạch;
+  :DRAFT cũ cùng lộ trình → DISCARDED;
+  :Lưu ScheduleProposal(DRAFT)\nkèm feasibility, trích dẫn;
+}
+:SSE completed;
+|Người học|
+:Xem bản nháp gắn nhãn "Bản đề xuất";
+switch (khả thi?)
+case ([FEASIBLE])
+case ([PARTIAL])
+  :Chọn: giữ phần dư ở Backlog /\nchỉnh Task / thu hẹp phạm vi;
+case ([INFEASIBLE])
+  :Xem lý do, bản nháp không được Apply;
+  stop
+endswitch
+:Có thể Apply qua UC-PLAN-05;
+stop
+@enduml

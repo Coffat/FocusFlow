@@ -49,15 +49,18 @@ class CreateGoalAndRoadmapUseCase:
         now: datetime | None = None,
     ) -> CreateGoalAndRoadmapResultDTO:
         effective_now = now or datetime.now(UTC)
+        effective_max_roadmaps: int | None = None
         effective_tier = tier or "FREE"
         if tier is None and self._user_query_port is not None:
             user_snap = await self._user_query_port.get_user_by_id(user_id)
             if user_snap is not None:
                 effective_tier = user_snap.tier
+                effective_max_roadmaps = user_snap.max_active_roadmaps
 
         active_count = await self._roadmap_repo.count_active_by_user_id(user_id)
         Roadmap.validate_active_limit(
             tier=effective_tier,
+            max_active_roadmaps=effective_max_roadmaps,
             current_active_count=active_count,
         )
 

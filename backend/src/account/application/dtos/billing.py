@@ -22,6 +22,7 @@ class BillingPlanDTO(BaseModel):
     duration_days: int = 30
     ai_monthly_limit: int
     max_active_roadmaps: int
+    features: list[str] = Field(default_factory=list)
 
 
 class PaymentMethodConfigDTO(BaseModel):

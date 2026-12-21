@@ -113,6 +113,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/account/privacy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get PDPL privacy settings and consent history */
+        get: operations["get_privacy_settings_api_v1_account_privacy_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update PDPL privacy preferences and append consent history */
+        patch: operations["update_privacy_settings_api_v1_account_privacy_patch"];
+        trace?: never;
+    };
+    "/api/v1/account/privacy/consents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept required PDPL terms/privacy & age 16+ consents (e.g. Google SSO onboarding) */
+        post: operations["accept_privacy_consents_api_v1_account_privacy_consents_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/privacy/ai-memory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Immediately purge learner AI memory items and concept masteries (PDPL) */
+        delete: operations["purge_ai_memory_api_v1_account_privacy_ai_memory_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/delete/request-otp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Request 6-digit OTP email for passwordless/Google SSO account deletion */
+        post: operations["request_delete_account_otp_api_v1_account_delete_request_otp_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/account/delete": {
         parameters: {
             query?: never;
@@ -122,7 +191,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Permanently delete the learner account (GDPR, FR-PROFILE-002) */
+        /** Permanently delete the learner account (PDPL/GDPR, FR-PROFILE-002) */
         post: operations["delete_account_api_v1_account_delete_post"];
         delete?: never;
         options?: never;
@@ -660,6 +729,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Catalog */
+        get: operations["get_catalog_api_v1_admin_plans_get"];
+        /** Update Catalog */
+        put: operations["update_catalog_api_v1_admin_plans_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/plans/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Catalog History */
+        get: operations["get_catalog_history_api_v1_admin_plans_history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/billing/transactions": {
         parameters: {
             query?: never;
@@ -797,6 +901,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/users/{user_id}/reveal-pii": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reveal a user's unmasked email & full_name with mandatory audit reason (PDPL) */
+        post: operations["reveal_user_pii_api_v1_admin_users__user_id__reveal_pii_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/users/{user_id}": {
         parameters: {
             query?: never;
@@ -876,6 +997,74 @@ export interface paths {
         get: operations["get_admin_operations_dashboard_api_v1_admin_dashboard_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/dashboard/outbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Outbox Failures */
+        get: operations["list_outbox_failures_api_v1_admin_dashboard_outbox_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/dashboard/outbox/acknowledge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Acknowledge Outbox Failures */
+        post: operations["acknowledge_outbox_failures_api_v1_admin_dashboard_outbox_acknowledge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/dashboard/outbox/acknowledge-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Acknowledge All Outbox Failures */
+        post: operations["acknowledge_all_outbox_failures_api_v1_admin_dashboard_outbox_acknowledge_all_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/dashboard/ai-errors/acknowledge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Acknowledge Ai Errors */
+        post: operations["acknowledge_ai_errors_api_v1_admin_dashboard_ai_errors_acknowledge_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2272,14 +2461,31 @@ export interface components {
             /** Cycle End */
             cycle_end: string;
         };
+        /** AcceptConsentsRequestDTO */
+        AcceptConsentsRequestDTO: {
+            /** Terms Privacy Accepted */
+            terms_privacy_accepted: boolean;
+            /** Age Confirmed 16 Plus */
+            age_confirmed_16_plus: boolean;
+            /**
+             * Analytics Consent
+             * @default false
+             */
+            analytics_consent: boolean;
+            /**
+             * Policy Version
+             * @default 2026-12-v1
+             */
+            policy_version: string;
+        };
         /**
          * AccountDataExportDTO
-         * @description GDPR Article 20 portable JSON export payload for the authenticated learner (FE-MOCK-03).
+         * @description GDPR Article 20 / PDPL portable JSON export payload for the authenticated learner.
          */
         AccountDataExportDTO: {
             /**
              * Schema Version
-             * @default 1.0
+             * @default 1.1
              */
             schema_version: string;
             /**
@@ -2288,6 +2494,9 @@ export interface components {
              */
             exported_at: string;
             user: components["schemas"]["ExportUserDTO"];
+            privacy_settings?: components["schemas"]["ExportPrivacySettingsDTO"] | null;
+            /** Consent History */
+            consent_history?: components["schemas"]["ExportConsentRecordDTO"][];
             learner_profile?: components["schemas"]["ExportLearnerProfileDTO"] | null;
             /** Learner Memory */
             learner_memory?: components["schemas"]["ExportLearnerMemoryItemDTO"][];
@@ -2303,6 +2512,11 @@ export interface components {
             tasks_count: number;
             /** Tasks */
             tasks?: components["schemas"]["ExportTaskItemDTO"][];
+        };
+        /** AcknowledgeOutboxRequest */
+        AcknowledgeOutboxRequest: {
+            /** Event Ids */
+            event_ids: string[];
         };
         /** ActivePauseItemResponse */
         ActivePauseItemResponse: {
@@ -2660,6 +2874,8 @@ export interface components {
             rate_limited_calls: number;
             /** Error Calls */
             error_calls: number;
+            /** Unread Error Calls */
+            unread_error_calls?: number | null;
             /** Success Rate */
             success_rate?: number | null;
             /** Prompt Tokens */
@@ -2783,6 +2999,45 @@ export interface components {
             health: components["schemas"]["AdminDashboardHealthDTO"];
             series: components["schemas"]["AdminDashboardSeriesDTO"];
         };
+        /** AdminOutboxFailureDTO */
+        AdminOutboxFailureDTO: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Event Type */
+            event_type: string;
+            /** Retry Count */
+            retry_count: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Failure Code */
+            failure_code: string;
+            /** Error Type */
+            error_type?: string | null;
+            /** Correlation Id */
+            correlation_id?: string | null;
+            /** Acknowledged */
+            acknowledged: boolean;
+        };
+        /** AdminOutboxFailuresDTO */
+        AdminOutboxFailuresDTO: {
+            /** Items */
+            items: components["schemas"]["AdminOutboxFailureDTO"][];
+            /** Total */
+            total: number;
+            /** Unread Count */
+            unread_count: number;
+            /**
+             * Snapshot At
+             * Format: date-time
+             */
+            snapshot_at: string;
+        };
         /** AdminOutboxHealthDTO */
         AdminOutboxHealthDTO: {
             /** Pending Count */
@@ -2801,6 +3056,30 @@ export interface components {
             bank_ref_code: string;
             /** Reason */
             reason: string;
+        };
+        /** AdminRevealPiiRequestDTO */
+        AdminRevealPiiRequestDTO: {
+            /** Reason */
+            reason: string;
+        };
+        /** AdminRevealPiiResponseDTO */
+        AdminRevealPiiResponseDTO: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Email */
+            email: string;
+            /** Full Name */
+            full_name: string;
+            /** Reason */
+            reason: string;
+            /**
+             * Revealed At
+             * Format: date-time
+             */
+            revealed_at: string;
         };
         /** AdminServiceCheckDTO */
         AdminServiceCheckDTO: {
@@ -3132,6 +3411,20 @@ export interface components {
                 [key: string]: string;
             };
         };
+        /** BillingCatalogDTO */
+        BillingCatalogDTO: {
+            /**
+             * Version
+             * @default 0
+             */
+            version: number;
+            /** Plans */
+            plans: components["schemas"]["ManagedBillingPlan"][];
+            /** Updated At */
+            updated_at?: string | null;
+            /** Updated By */
+            updated_by?: string | null;
+        };
         /**
          * BillingConfigResponseDTO
          * @description Public server-owned billing release mode and capability response.
@@ -3183,6 +3476,8 @@ export interface components {
             ai_monthly_limit: number;
             /** Max Active Roadmaps */
             max_active_roadmaps: number;
+            /** Features */
+            features?: string[];
         };
         /**
          * BillingWebhookResponseDTO
@@ -3506,6 +3801,24 @@ export interface components {
             reset_token?: string | null;
             /** Otp Code */
             otp_code?: string | null;
+        };
+        /** ConsentRecordDTO */
+        ConsentRecordDTO: {
+            /** Id */
+            id: string;
+            /** Purpose */
+            purpose: string;
+            /** Granted */
+            granted: boolean;
+            /** Policy Version */
+            policy_version: string;
+            /** Source */
+            source: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** ConstraintViolationSchema */
         ConstraintViolationSchema: {
@@ -3985,9 +4298,18 @@ export interface components {
         /** DeleteAccountRequestDTO */
         DeleteAccountRequestDTO: {
             /** Current Password */
-            current_password: string;
+            current_password?: string | null;
+            /** Otp Code */
+            otp_code?: string | null;
             /** Confirm Permanent Deletion */
             confirm_permanent_deletion: boolean;
+        };
+        /** DeleteAiMemoryResponseDTO */
+        DeleteAiMemoryResponseDTO: {
+            /** Deleted Memory Items */
+            deleted_memory_items: number;
+            /** Deleted Concept Masteries */
+            deleted_concept_masteries: number;
         };
         /**
          * DominoShiftRoadmapResponse
@@ -4251,6 +4573,30 @@ export interface components {
             }[];
         };
         /**
+         * ExportConsentRecordDTO
+         * @description Append-only PDPL consent history entry.
+         */
+        ExportConsentRecordDTO: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Purpose */
+            purpose: string;
+            /** Granted */
+            granted: boolean;
+            /** Policy Version */
+            policy_version: string;
+            /** Source */
+            source: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
          * ExportLearnerMemoryItemDTO
          * @description Learner memory item snapshot.
          */
@@ -4301,6 +4647,34 @@ export interface components {
             is_cold_start: boolean;
             /** Last Aggregated At */
             last_aggregated_at?: string | null;
+        };
+        /**
+         * ExportPrivacySettingsDTO
+         * @description Current PDPL privacy preferences and age verification flags.
+         */
+        ExportPrivacySettingsDTO: {
+            /**
+             * Learner Memory Enabled
+             * @default true
+             */
+            learner_memory_enabled: boolean;
+            /**
+             * Analytics Consent Enabled
+             * @default false
+             */
+            analytics_consent_enabled: boolean;
+            /**
+             * Processing Restricted
+             * @default false
+             */
+            processing_restricted: boolean;
+            /**
+             * Age Verified 16 Plus
+             * @default false
+             */
+            age_verified_16_plus: boolean;
+            /** Privacy Policy Version */
+            privacy_policy_version?: string | null;
         };
         /**
          * ExportRoadmapDTO
@@ -4847,6 +5221,38 @@ export interface components {
             expires_in: number;
             user: components["schemas"]["UserProfileSchema"];
         };
+        /** ManagedBillingPlan */
+        ManagedBillingPlan: {
+            /**
+             * Plan Code
+             * @enum {string}
+             */
+            plan_code: "PREMIUM_MONTHLY" | "PREMIUM_YEARLY";
+            /** Name */
+            name: string;
+            /** Amount Vnd */
+            amount_vnd: number;
+            /** Currency */
+            currency: string;
+            /**
+             * Billing Cycle
+             * @enum {string}
+             */
+            billing_cycle: "MONTHLY" | "YEARLY";
+            /** Duration Days */
+            duration_days: number;
+            /** Ai Monthly Limit */
+            ai_monthly_limit: number;
+            /** Max Active Roadmaps */
+            max_active_roadmaps: number;
+            /** Features */
+            features?: string[];
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+        };
         /**
          * MarkAllNotificationsReadResponseDTO
          * @description Response payload for marking all user notifications as read.
@@ -5339,6 +5745,23 @@ export interface components {
             /** Schedulable Ratio */
             schedulable_ratio?: number | null;
         };
+        /** PrivacySettingsResponseDTO */
+        PrivacySettingsResponseDTO: {
+            /** Learner Memory Enabled */
+            learner_memory_enabled: boolean;
+            /** Analytics Consent Enabled */
+            analytics_consent_enabled: boolean;
+            /** Processing Restricted */
+            processing_restricted: boolean;
+            /** Age Verified 16 Plus */
+            age_verified_16_plus: boolean;
+            /** Privacy Policy Version */
+            privacy_policy_version?: string | null;
+            /** Requires Consent */
+            requires_consent: boolean;
+            /** Consent History */
+            consent_history?: components["schemas"]["ConsentRecordDTO"][];
+        };
         /** ProfileResponseDTO */
         ProfileResponseDTO: {
             /** Id */
@@ -5358,6 +5781,33 @@ export interface components {
             /** Created At */
             created_at: string;
             srl_profile?: components["schemas"]["LearnerSrlProfileDTO"] | null;
+            /**
+             * Requires Consent
+             * @default false
+             */
+            requires_consent: boolean;
+            /**
+             * Learner Memory Enabled
+             * @default true
+             */
+            learner_memory_enabled: boolean;
+            /**
+             * Analytics Consent Enabled
+             * @default false
+             */
+            analytics_consent_enabled: boolean;
+            /**
+             * Processing Restricted
+             * @default false
+             */
+            processing_restricted: boolean;
+            /**
+             * Age Verified 16 Plus
+             * @default false
+             */
+            age_verified_16_plus: boolean;
+            /** Privacy Policy Version */
+            privacy_policy_version?: string | null;
         };
         /**
          * ProposeRevisionBlockRequest
@@ -5488,6 +5938,26 @@ export interface components {
             email: string;
             /** Password */
             password: string;
+            /**
+             * Terms Privacy Accepted
+             * @description Người dùng phải đồng ý Điều khoản sử dụng và Chính sách bảo mật.
+             */
+            terms_privacy_accepted: boolean;
+            /**
+             * Age Confirmed 16 Plus
+             * @description Người dùng phải xác nhận từ đủ 16 tuổi trở lên.
+             */
+            age_confirmed_16_plus: boolean;
+            /**
+             * Analytics Consent
+             * @default false
+             */
+            analytics_consent: boolean;
+            /**
+             * Policy Version
+             * @default 2026-12-v1
+             */
+            policy_version: string;
         };
         /** RequestPasswordResetOtpSchema */
         RequestPasswordResetOtpSchema: {
@@ -6419,6 +6889,13 @@ export interface components {
             min_session_minutes: number;
             weekly_schedule: components["schemas"]["WeeklyScheduleDTO"];
         };
+        /** UpdateBillingCatalogRequest */
+        UpdateBillingCatalogRequest: {
+            /** Expected Version */
+            expected_version: number;
+            /** Plans */
+            plans: components["schemas"]["ManagedBillingPlan"][];
+        };
         /** UpdateLearnerMemoryRequestDTO */
         UpdateLearnerMemoryRequestDTO: {
             /**
@@ -6435,6 +6912,15 @@ export interface components {
         UpdateMilestonesRequest: {
             /** Milestones */
             milestones: components["schemas"]["MilestoneUpsertItemSchema"][];
+        };
+        /** UpdatePrivacySettingsRequestDTO */
+        UpdatePrivacySettingsRequestDTO: {
+            /** Learner Memory Enabled */
+            learner_memory_enabled?: boolean | null;
+            /** Analytics Consent Enabled */
+            analytics_consent_enabled?: boolean | null;
+            /** Processing Restricted */
+            processing_restricted?: boolean | null;
         };
         /** UpdateProfileRequestDTO */
         UpdateProfileRequestDTO: {
@@ -6560,6 +7046,11 @@ export interface components {
             premium_expires_at?: string | null;
             /** Created At */
             created_at: string;
+            /**
+             * Requires Consent
+             * @default false
+             */
+            requires_consent: boolean;
         };
         /** ValidationError */
         ValidationError: {
@@ -7016,6 +7507,134 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_privacy_settings_api_v1_account_privacy_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivacySettingsResponseDTO"];
+                };
+            };
+        };
+    };
+    update_privacy_settings_api_v1_account_privacy_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdatePrivacySettingsRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivacySettingsResponseDTO"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accept_privacy_consents_api_v1_account_privacy_consents_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptConsentsRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivacySettingsResponseDTO"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    purge_ai_memory_api_v1_account_privacy_ai_memory_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeleteAiMemoryResponseDTO"];
+                };
+            };
+        };
+    };
+    request_delete_account_otp_api_v1_account_delete_request_otp_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
                 };
             };
         };
@@ -7916,6 +8535,90 @@ export interface operations {
             };
         };
     };
+    get_catalog_api_v1_admin_plans_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingCatalogDTO"];
+                };
+            };
+        };
+    };
+    update_catalog_api_v1_admin_plans_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateBillingCatalogRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingCatalogDTO"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_catalog_history_api_v1_admin_plans_history_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingCatalogDTO"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_admin_billing_transactions_api_v1_admin_billing_transactions_get: {
         parameters: {
             query?: {
@@ -8208,6 +8911,41 @@ export interface operations {
             };
         };
     };
+    reveal_user_pii_api_v1_admin_users__user_id__reveal_pii_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminRevealPiiRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminRevealPiiResponseDTO"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_user_detail_api_v1_admin_users__user_id__get: {
         parameters: {
             query?: never;
@@ -8363,6 +9101,128 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AdminOperationsDashboardDTO"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_outbox_failures_api_v1_admin_dashboard_outbox_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOutboxFailuresDTO"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    acknowledge_outbox_failures_api_v1_admin_dashboard_outbox_acknowledge_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcknowledgeOutboxRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    acknowledge_all_outbox_failures_api_v1_admin_dashboard_outbox_acknowledge_all_post: {
+        parameters: {
+            query: {
+                before: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    acknowledge_ai_errors_api_v1_admin_dashboard_ai_errors_acknowledge_post: {
+        parameters: {
+            query: {
+                before: string;
+                window_days: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

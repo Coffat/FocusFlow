@@ -386,7 +386,7 @@ const MEMORY_CATEGORY_ALIASES: Readonly<Record<string, string>> = {
                     <span class="text-xs font-medium">Khung giờ hiệu quả nhất</span>
                     <lucide-icon name="brain" [size]="14" class="text-[#246B4A] shrink-0"></lucide-icon>
                   </div>
-                  <div class="text-base font-bold font-serif text-[#1B1C1C] leading-snug" data-testid="srl-peak-slots">
+                  <div class="text-base font-semibold text-[#1B1C1C] leading-snug" data-testid="srl-peak-slots">
                     @if (!isSrlColdStart()) {
                       {{ peakProductivityLabel() }}
                     } @else {

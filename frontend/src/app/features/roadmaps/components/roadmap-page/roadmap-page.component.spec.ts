@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter, Router, ActivatedRoute } from '@angular/router';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { ConfirmationService } from 'primeng/api';
 import { signal } from '@angular/core';
 import { of, Subject } from 'rxjs';
@@ -94,6 +95,7 @@ describe('RoadmapPageComponent (WBS 6.3 3-Step AI Planning & Approval Workspace)
       providers: [
         RoadmapService,
         ConfirmationService,
+        provideNoopAnimations(),
         provideRouter([{ path: 'availability', component: RoadmapPageComponent }]),
         provideHttpClient(),
         provideHttpClientTesting(),
@@ -146,28 +148,124 @@ describe('RoadmapPageComponent (WBS 6.3 3-Step AI Planning & Approval Workspace)
       { ...root, id: 'api', title: 'API', sequence_order: 3, prerequisite_milestone_ids: [root.id] },
       { ...root, id: 'final', title: 'Dự án', sequence_order: 4, prerequisite_milestone_ids: ['sql', 'api'] },
     ];
+    const scheduledTasks = [
+      {
+        task_id: 'task-final-1',
+        roadmap_id: mockDetail.id,
+        milestone_id: 'final',
+        title: 'Triển khai dự án cuối khóa',
+        description: 'Ghép nối SQL và REST API thành dịch vụ hoàn chỉnh.',
+        estimated_minutes: 90,
+        scheduled_date: '2026-11-15',
+        scheduled_start: '2026-11-15T19:30:00Z',
+        scheduled_end: '2026-11-15T21:00:00Z',
+        status: 'IN_PROGRESS',
+      },
+    ];
     component.detailRouteId.set(mockDetail.id);
     service.milestones.set(milestones);
-    service.selectedRoadmapDetail.set({ ...mockDetail, status: 'ACTIVE', milestones });
+    service.selectedRoadmapDetail.set({
+      ...mockDetail,
+      status: 'ACTIVE',
+      milestones,
+      scheduled_tasks: scheduledTasks,
+    });
     service.setActiveStep(4);
     component.scheduleView.set('official');
     fixture.detectChanges();
+
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelectorAll('ff-milestone-tree path')).toHaveLength(4);
+    const svg = el.querySelector('[data-testid="roadmap-tree-svg"]');
+    expect(svg).toBeTruthy();
+    // Official mode with 4 milestones starts collapsed: 4 milestone DAG edges
+    expect(svg?.querySelectorAll('path.tree-edge--milestone')).toHaveLength(4);
+    expect(svg?.querySelectorAll('path')).toHaveLength(4);
+    expect(el.querySelector('[data-testid="task-node-task-final-1"]')).toBeNull();
+
+    // Click milestone node -> opens PrimeNG node detail dialog with milestone prerequisites & child tasks
     el.querySelector<HTMLButtonElement>('[data-testid="milestone-node-final"]')?.click();
     fixture.detectChanges();
     expect(component.officialMilestoneId()).toBe('final');
-    expect(el.querySelector('ff-milestone-tree aside')?.textContent).toContain('SQL');
-    expect(el.querySelector('ff-milestone-tree aside')?.textContent).toContain('API');
-    expect(el.querySelector('[data-testid="official-milestone-group-4"]')).toBeTruthy();
+    expect(component.detailDialogVisible()).toBe(true);
+    const milestoneDialog = document.querySelector('[data-testid="dialog-milestone-view"]');
+    expect(milestoneDialog).toBeTruthy();
+    expect(milestoneDialog?.textContent).toContain('SQL');
+    expect(milestoneDialog?.textContent).toContain('API');
+    expect(milestoneDialog?.textContent).toContain('Triển khai dự án cuối khóa');
 
-    service.milestones.set([{ ...root, prerequisite_milestone_ids: [root.id] }]);
+    // Expand final milestone on demand via bottom pill toggle -> 1 task-branch edge appears, click task node
+    el.querySelector<HTMLButtonElement>('[data-testid="milestone-toggle-final"]')?.click();
     fixture.detectChanges();
-    expect(el.querySelector('ff-milestone-tree aside')?.textContent).toContain('Liên kết chưa hợp lệ');
-    expect(el.querySelectorAll('ff-milestone-tree path')).toHaveLength(0);
+    expect(svg?.querySelectorAll('path')).toHaveLength(5);
+    el.querySelector<HTMLButtonElement>('[data-testid="task-node-task-final-1"]')?.click();
+    fixture.detectChanges();
+    expect(component.detailDialogVisible()).toBe(true);
+    const taskDialog = document.querySelector('[data-testid="dialog-task-view"]');
+    expect(taskDialog).toBeTruthy();
+    expect(taskDialog?.textContent).toContain('Ghép nối SQL và REST API');
+    component.detailDialogVisible.set(false);
+    fixture.detectChanges();
+
+    // Open Management Drawer -> renders 4 planning tabs & official schedule panel
+    el.querySelector<HTMLButtonElement>('[data-testid="open-management-drawer-btn"]')?.click();
+    fixture.detectChanges();
+    expect(component.managementDrawerOpen()).toBe(true);
+    expect(document.querySelector('[data-testid="step-tab-1"]')).toBeTruthy();
+    expect(document.querySelector('[data-testid="step-tab-4"]')).toBeTruthy();
+    expect(document.querySelector('[data-testid="official-milestone-group-4"]')).toBeTruthy();
+    component.managementDrawerOpen.set(false);
+    fixture.detectChanges();
+
+    // Fallback sequential edges when prerequisite_milestone_ids is empty
+    const sequentialMilestones = [
+      { ...root, id: 'seq-1', title: 'Chặng 1', sequence_order: 1, prerequisite_milestone_ids: [] },
+      { ...root, id: 'seq-2', title: 'Chặng 2', sequence_order: 2, prerequisite_milestone_ids: [] },
+      { ...root, id: 'seq-3', title: 'Chặng 3', sequence_order: 3, prerequisite_milestone_ids: [] },
+    ];
+    service.milestones.set(sequentialMilestones);
+    service.selectedRoadmapDetail.set({
+      ...mockDetail,
+      status: 'ACTIVE',
+      milestones: sequentialMilestones,
+      scheduled_tasks: [],
+    });
+    fixture.detectChanges();
+    expect(el.querySelectorAll('[data-testid="roadmap-tree-svg"] path.tree-edge--milestone')).toHaveLength(2);
+
+    // Self-loop / invalid links do not crash or wipe out valid edges
+    const mixedInvalidMilestones = [
+      { ...root, id: 'inv-1', title: 'Gốc', sequence_order: 1, prerequisite_milestone_ids: ['inv-1'] },
+      { ...root, id: 'inv-2', title: 'Tiếp theo', sequence_order: 2, prerequisite_milestone_ids: ['inv-1', 'missing-id'] },
+    ];
+    service.milestones.set(mixedInvalidMilestones);
+    service.selectedRoadmapDetail.set({
+      ...mockDetail,
+      status: 'ACTIVE',
+      milestones: mixedInvalidMilestones,
+      scheduled_tasks: [],
+    });
+    fixture.detectChanges();
+    expect(el.querySelectorAll('[data-testid="roadmap-tree-svg"] path.tree-edge--milestone')).toHaveLength(1);
+    expect(el.querySelector('.tree-notice')?.textContent).toContain('không hợp lệ');
+
+    // Empty milestones state renders floating onboarding card with "Thiết lập cột mốc"
     service.milestones.set([]);
+    service.selectedRoadmapDetail.set({
+      ...mockDetail,
+      status: 'INITIALIZED',
+      milestones: [],
+      scheduled_tasks: [],
+    });
     fixture.detectChanges();
-    expect(el.querySelector('[data-testid="milestone-tree"]')).toBeNull();
+    expect(el.querySelector('[data-testid="roadmap-tree-canvas"]')).toBeNull();
+    const emptyCard = el.querySelector('[data-testid="canvas-empty-onboarding-card"]');
+    expect(emptyCard).toBeTruthy();
+    const setupBtn = el.querySelector<HTMLButtonElement>('[data-testid="canvas-setup-milestones-btn"]');
+    expect(setupBtn?.textContent).toContain('Thiết lập cột mốc');
+    setupBtn?.click();
+    fixture.detectChanges();
+    expect(component.managementDrawerOpen()).toBe(true);
+    expect(service.activeStep()).toBe(2);
   });
 
 

@@ -124,11 +124,11 @@ describe('PricingComponent', () => {
     expect(component.checkoutEnabled()).toBe(false);
 
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.textContent).toContain('Gói Miễn Phí (Free)');
-    expect(el.textContent).toContain('Gói Nâng Cao (Premium)');
+    expect(el.querySelector('[data-testid="pricing-tier-free"] h2')?.textContent?.trim()).toBe('Gói Miễn Phí (Free)');
+    expect(el.querySelector('[data-testid="pricing-tier-premium"] h2')?.textContent?.trim()).toBe('Gói Nâng Cao (Premium)');
     expect(el.textContent).toContain('99.000đ');
-    expect(el.textContent).toContain('300 lượt / tháng');
-    expect(el.textContent).toContain('15 lộ trình ACTIVE');
+    expect(el.textContent).toContain('300 lượt AI / tháng');
+    expect(el.textContent).toContain('Tối đa 15 lộ trình song song');
 
     const betaBanner = el.querySelector('[data-testid="billing-free-beta-banner"]');
     expect(betaBanner?.textContent).toContain(freeBetaConfig.status_message);
@@ -215,12 +215,40 @@ describe('PricingComponent', () => {
     expect(component.isFaqOpen(0)).toBe(false);
   });
 
-  it('should render capability matrix with 4 categories', () => {
+  it('should render capability matrix with 4 categories and honest tier parity', () => {
     expect(component.capabilityMatrix().length).toBe(4);
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.textContent).toContain('Không gian Học tập cốt lõi (Core Experience)');
-    expect(el.textContent).toContain('Lưu trữ, Đo lường & Hỗ trợ Chuyên biệt');
-    expect(el.textContent).toContain('TakeawayGuard (≥ 20 ký tự)');
+    expect(el.textContent).toContain('Không gian học tập cốt lõi');
+    expect(el.textContent).toContain('Lưu trữ, đo lường & hỗ trợ');
+    expect(el.textContent).toContain('≥ 30 ký tự & ≥ 6 từ phân biệt');
+    expect(el.textContent).not.toContain('TakeawayGuard (≥ 20 ký tự)');
+    expect(el.textContent).not.toContain('SRS v1.3');
+    expect(el.textContent).not.toContain('Mode A/B');
+    expect(el.textContent).not.toContain('Domino Shift');
+    expect(el.textContent).not.toContain('Prove Mode');
+    expect(el.textContent).not.toContain('OAuth2');
+    expect(el.textContent).not.toContain('WebCal');
+    expect(el.textContent).not.toContain('Backlog');
+    expect(el.textContent).not.toContain('1 thiết bị');
+    expect(el.textContent).not.toContain('30 ngày gần nhất');
+  });
+
+  it('should render server-provided premium features only in the Premium card and never leak into Free card', () => {
+    const configWithFeatures: BillingConfigResponseDTO = {
+      ...paidEnabledConfig,
+      plans: paidEnabledConfig.plans.map((plan) =>
+        plan.plan_code === 'PREMIUM_MONTHLY'
+          ? { ...plan, features: ['Đặc quyền kiểm thử Premium riêng'] }
+          : plan,
+      ),
+    };
+    createComponent(configWithFeatures);
+
+    const el = fixture.nativeElement as HTMLElement;
+    const freeCard = el.querySelector('[data-testid="pricing-tier-free"]');
+    const premiumCard = el.querySelector('[data-testid="pricing-tier-premium"]');
+    expect(freeCard?.textContent).not.toContain('Đặc quyền kiểm thử Premium riêng');
+    expect(premiumCard?.textContent).toContain('Đặc quyền kiểm thử Premium riêng');
   });
 
   it('should highlight current active tier badge for logged-in users and never render legacy checkout modal', () => {

@@ -46,6 +46,11 @@ describe('ProfilePageComponent', () => {
     tier: 'PRO',
     created_at: '2026-01-01T00:00:00Z',
     srl_profile: coldStartSrl,
+    requires_consent: false,
+    learner_memory_enabled: true,
+    analytics_consent_enabled: false,
+    processing_restricted: false,
+    age_verified_16_plus: true,
   };
 
   const mockMemory: LearnerMemoryResponseDTO = {

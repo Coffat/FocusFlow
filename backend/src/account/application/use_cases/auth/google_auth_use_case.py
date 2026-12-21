@@ -91,6 +91,12 @@ class GoogleAuthUseCase:
                 timezone="Asia/Ho_Chi_Minh",
                 role="LEARNER",
                 tier="FREE",
+                learner_memory_enabled=True,
+                analytics_consent_enabled=False,
+                processing_restricted=False,
+                # PDPL: never silently fake consent for auto-provisioned Google SSO users.
+                age_verified_16_plus=False,
+                privacy_policy_version=None,
             )
 
             async with self.uow:
@@ -159,6 +165,10 @@ class GoogleAuthUseCase:
             role=user_record.role,
             tier=user_record.tier,
             created_at=created_at_str,
+            requires_consent=(
+                not bool(getattr(user_record, "age_verified_16_plus", False))
+                or not getattr(user_record, "privacy_policy_version", None)
+            ),
         )
 
         return AuthResultDTO(

@@ -807,14 +807,23 @@ export class RoadmapService {
   }
 
   removeEditableMilestone(index: number): void {
-    this.editableMilestones.update(list =>
-      list
+    this.editableMilestones.update(list => {
+      const removed = list[index];
+      const removedIds = new Set(
+        [removed?.id, removed?.milestone_id].filter(
+          (value): value is string => typeof value === 'string' && value.length > 0
+        )
+      );
+      return list
         .filter((_, idx) => idx !== index)
         .map((item, idx) => ({
           ...item,
           sequence_order: idx + 1,
-        }))
-    );
+          prerequisite_milestone_ids: Array.isArray(item.prerequisite_milestone_ids)
+            ? item.prerequisite_milestone_ids.filter(prereqId => !removedIds.has(prereqId))
+            : item.prerequisite_milestone_ids,
+        }));
+    });
   }
 
   moveEditableMilestone(index: number, direction: 'UP' | 'DOWN'): void {

@@ -1020,3 +1020,96 @@ register_outbox_handler(
     "account.user_downgraded_email",
     _handle_user_downgraded_email_event,
 )
+
+
+@broker.task(schedule=[{"cron": "30 2 * * *"}])
+async def sweep_expired_pdpl_data(
+    *,
+    session_factory: Any = None,
+    now: datetime | None = None,
+    batch_size: int = 500,
+) -> dict[str, int]:
+    """Daily 02:30 UTC PDPL data retention sweeper (notifications, logs, workflows, outbox)."""
+    from datetime import timedelta
+
+    from sqlalchemy import delete, select
+
+    from src.account.infrastructure.orm.notification_orm import NotificationORM
+    from src.account.infrastructure.orm.user_orm import AIUsageLogORM
+    from src.shared_kernel.config import get_settings
+    from src.shared_kernel.infrastructure.workflow.retention import (
+        purge_expired_processed_outbox_events,
+        purge_expired_workflow_runs,
+        scrub_expired_workflow_clarifications,
+    )
+
+    settings = get_settings()
+    effective_now = now or datetime.now(UTC)
+    if effective_now.tzinfo is None:
+        effective_now = effective_now.replace(tzinfo=UTC)
+
+    notif_cutoff = effective_now - timedelta(days=settings.retention_notifications_days)
+    wf_cutoff = effective_now - timedelta(days=settings.retention_workflow_runs_days)
+    clarif_cutoff = effective_now - timedelta(days=settings.retention_clarification_days)
+    outbox_cutoff = effective_now - timedelta(days=settings.retention_outbox_processed_days)
+    ai_log_cutoff = effective_now - timedelta(days=settings.retention_ai_usage_logs_days)
+
+    session_maker = session_factory or async_session_factory
+    summary: dict[str, int] = {
+        "notifications_deleted": 0,
+        "ai_usage_logs_deleted": 0,
+        "workflow_runs_deleted": 0,
+        "workflow_clarifications_scrubbed": 0,
+        "outbox_events_deleted": 0,
+    }
+
+    async with session_maker() as session:
+        async with session.begin():
+            notif_ids = list(
+                (
+                    await session.execute(
+                        select(NotificationORM.id)
+                        .where(NotificationORM.created_at < notif_cutoff)
+                        .order_by(NotificationORM.created_at.asc())
+                        .limit(max(1, min(batch_size, 2000)))
+                    )
+                )
+                .scalars()
+                .all()
+            )
+            if notif_ids:
+                await session.execute(
+                    delete(NotificationORM).where(NotificationORM.id.in_(notif_ids))
+                )
+                summary["notifications_deleted"] = len(notif_ids)
+
+            ai_log_ids = list(
+                (
+                    await session.execute(
+                        select(AIUsageLogORM.id)
+                        .where(AIUsageLogORM.created_at < ai_log_cutoff)
+                        .order_by(AIUsageLogORM.created_at.asc())
+                        .limit(max(1, min(batch_size, 2000)))
+                    )
+                )
+                .scalars()
+                .all()
+            )
+            if ai_log_ids:
+                await session.execute(delete(AIUsageLogORM).where(AIUsageLogORM.id.in_(ai_log_ids)))
+                summary["ai_usage_logs_deleted"] = len(ai_log_ids)
+
+            summary["workflow_runs_deleted"] = await purge_expired_workflow_runs(
+                session, cutoff=wf_cutoff, batch_size=batch_size
+            )
+            summary[
+                "workflow_clarifications_scrubbed"
+            ] = await scrub_expired_workflow_clarifications(
+                session, cutoff=clarif_cutoff, batch_size=batch_size
+            )
+            summary["outbox_events_deleted"] = await purge_expired_processed_outbox_events(
+                session, cutoff=outbox_cutoff, batch_size=batch_size
+            )
+
+    logger.info("pdpl_retention_sweeper_completed summary=%s", summary)
+    return summary

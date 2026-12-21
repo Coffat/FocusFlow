@@ -240,9 +240,9 @@ export class CheckoutPageComponent implements OnInit {
 
   planDisplayName(planCode: string): string {
     if (planCode === 'PREMIUM_YEARLY') {
-      return 'Premium Hàng Năm (365 ngày)';
+      return 'Premium Hàng Năm';
     }
-    return 'Premium Hàng Tháng (30 ngày)';
+    return 'Premium Hàng Tháng';
   }
 
   annualMonthlyEquivalent(plan: BillingPlanDTO): string {

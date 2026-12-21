@@ -75,11 +75,13 @@ test.describe('FocusFlow Authentication E2E Suite (Duẩn UI + Mailpit + Argon2i
     await page.goto('/sign-up');
     await expect(page.locator('img[alt="FocusFlow"]')).toBeVisible();
 
-    // 2. Điền thông tin form đăng ký (chuẩn Duẩn)
+    // 2. Điền thông tin form đăng ký (chuẩn Duẩn) & xác nhận đồng ý PDPL bắt buộc
     await page.locator('input[formControlName="fullName"]').fill(testUser.fullName);
     await page.locator('input[formControlName="email"]').fill(testUser.email);
     await page.locator('input[formControlName="password"]').fill(testUser.password);
     await page.locator('input[formControlName="confirmPassword"]').fill(testUser.password);
+    await page.getByTestId('signup-consent-terms').check();
+    await page.getByTestId('signup-consent-age').check();
 
     // 3. Bấm Submit để yêu cầu mã OTP
     const submitBtn = page.locator('button[type="submit"]');
@@ -232,6 +234,8 @@ test.describe('FocusFlow Authentication E2E Suite (Duẩn UI + Mailpit + Argon2i
     await page.locator('input[formControlName="email"]').fill(freshEmail);
     await page.locator('input[formControlName="password"]').fill('Password123!');
     await page.locator('input[formControlName="confirmPassword"]').fill('Password123!');
+    await page.getByTestId('signup-consent-terms').check();
+    await page.getByTestId('signup-consent-age').check();
     await page.locator('button[type="submit"]').click();
 
     await page.waitForURL(/\/verify-otp/, { timeout: 15000 });
@@ -260,7 +264,9 @@ test.describe('FocusFlow Authentication E2E Suite (Duẩn UI + Mailpit + Argon2i
       body: JSON.stringify({
         full_name: 'Resend Test',
         email: resendEmail,
-        password: 'Password123!'
+        password: 'Password123!',
+        terms_privacy_accepted: true,
+        age_confirmed_16_plus: true,
       })
     });
     expect(reqRes.status).toBe(200);
@@ -274,7 +280,7 @@ test.describe('FocusFlow Authentication E2E Suite (Duẩn UI + Mailpit + Argon2i
     await expect(page.locator('app-otp-validation strong')).toContainText(resendEmail);
 
     // Kiểm tra đồng hồ đếm ngược cooldown hiển thị
-    const timer = page.locator('app-otp-input span.font-mono').filter({ hasText: /\d{2}:\d{2}/ });
+    const timer = page.getByTestId('otp-resend-timer').filter({ hasText: /\d{2}:\d{2}/ });
     await expect(timer).toBeVisible();
 
     // 3. Kiểm tra gọi trực tiếp API resend-otp để kiểm tra Backend Anti-Replay
@@ -299,7 +305,9 @@ test.describe('FocusFlow Authentication E2E Suite (Duẩn UI + Mailpit + Argon2i
       body: JSON.stringify({
         full_name: 'Brute Test',
         email: bruteForceEmail,
-        password: 'Password123!'
+        password: 'Password123!',
+        terms_privacy_accepted: true,
+        age_confirmed_16_plus: true,
       })
     });
 

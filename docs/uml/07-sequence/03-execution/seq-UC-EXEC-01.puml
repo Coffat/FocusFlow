@@ -1,0 +1,39 @@
+@startuml seq-UC-EXEC-01
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-EXEC-01 — Xem lịch học và Tiêu điểm hôm nay
+actor "Người học" as A
+boundary "UI Trang chủ" as UI
+boundary "execution routers" as R
+control ":GetTodayFocusUseCase" as TF
+control ":GetWeeklyScheduleUseCase" as WS
+control ":GetBacklogTasksUseCase" as BL
+participant ":UserQueryPort" as UQ <<Port>>
+participant ":TaskRepositoryPort" as TR <<Port>>
+participant ":StudySessionRepositoryPort" as SR <<Port>>
+participant ":PlanningReadQueryPort" as PQ <<Port>>
+participant ":BacklogPriorityRanker" as RK <<DomainService>>
+A -> UI : mở trang chủ
+UI -> R : get_today_focus()
+R -> TF : execute(user_id)
+TF -> UQ : get_timezone(user_id)
+TF -> TF : today = local_date(now, tz)
+TF -> SR : find_pending_takeaway(user_id)
+TF -> PQ : get_active_roadmaps(user_id)
+TF -> TR : list_for_date(user_id, today)
+TF -> TR : list_overdue(user_id, today)
+TF -> TF : derive BLOCKED / OVERDUE / STALLED / DORMANT
+TF --> UI : next_task + lý do, needs_attention,\nweekly_budget_remaining, pending_takeaway
+UI -> R : get_backlog_tasks()
+R -> BL : execute(user_id)
+BL -> TR : list_backlog(user_id)
+BL -> RK : rank(tasks)
+BL --> UI : backlog đã xếp hạng
+opt xem lịch tuần
+  UI -> R : get_weekly_schedule(week_start)
+  R -> WS : execute(user_id, week_start)
+  WS -> TR : list_scheduled_between(user_id, range)
+  WS --> UI : Task theo ngày / khung giờ
+end
+@enduml

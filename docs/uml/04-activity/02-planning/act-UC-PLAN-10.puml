@@ -1,0 +1,28 @@
+@startuml act-UC-PLAN-10
+!include ../../_style/focusflow.iuml
+title UC-PLAN-10 — Quản lý công việc học tập
+|Người học|
+start
+:Mở danh sách Task (lộ trình ACTIVE / PAUSED);
+repeat
+  :Chọn thao tác: thêm/sửa Task,\nthêm/xóa tiên quyết, hủy Task;
+  |Hệ thống FocusFlow|
+  switch (thao tác?)
+  case ([thêm / sửa Task])
+    :<<include>> UC-PLAN-09 Kiểm định lịch học;
+  case ([thêm tiên quyết A → B])
+    :Kiểm tra không chu trình,\nB không xếp trước A;
+  case ([xóa tiên quyết])
+    :Tính lại BLOCKED của Task hậu kế;
+  case ([hủy Task])
+    :Task → CANCELLED, giải phóng slot;
+  endswitch
+repeat while (hợp lệ?) is ([không: chỉ ra Task gây lỗi]) not ([có])
+partition "Một giao dịch" {
+  :Lưu Task / TaskDependency;
+  :Ghi ScheduleChangeLog nếu ngày học đổi;
+}
+|Người học|
+:Xem danh sách đã cập nhật;
+stop
+@enduml

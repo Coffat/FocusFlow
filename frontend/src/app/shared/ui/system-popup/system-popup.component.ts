@@ -82,7 +82,7 @@ interface PopupToneVisual {
               @if (config.badge) {
                 <span
                   data-testid="system-popup-badge"
-                  class="inline-flex items-center rounded-full border border-[var(--outline-variant)]/70 bg-[var(--surface-container-low)] px-2.5 py-1 text-[11px] font-semibold tracking-wide text-[var(--on-surface-variant)]"
+                  class="inline-flex items-center rounded-full border border-[var(--outline-variant)]/70 bg-[var(--surface-container-low)] px-2.5 py-1 text-xs font-semibold tracking-wide text-[var(--on-surface-variant)]"
                 >
                   {{ config.badge }}
                 </span>
@@ -105,7 +105,7 @@ interface PopupToneVisual {
           <h2
             id="ff-system-popup-title"
             data-testid="system-popup-title"
-            class="m-0 mt-4 font-[var(--font-serif)] text-xl font-semibold leading-snug text-[var(--on-surface)] [text-wrap:balance]"
+            class="m-0 mt-4 text-xl font-semibold leading-snug text-[var(--on-surface)] [text-wrap:balance]"
           >
             {{ config.title }}
           </h2>

@@ -18,9 +18,11 @@ import {
   UserProfile,
   BackendAuthResponse,
   BackendUserPayload,
-  GoogleAuthRequest
+  GoogleAuthRequest,
+  DEFAULT_POLICY_VERSION,
 } from '../../models/auth.interface';
 import { AUTH_ENDPOINTS } from '../../constant/api.constant';
+import { DEFAULT_USER_TIMEZONE } from '../../shared/utils/date-time';
 
 export type User = UserProfile;
 
@@ -44,6 +46,8 @@ export class AuthService {
     '/features',
     '/pricing',
     '/faq',
+    '/privacy',
+    '/terms',
     '/sign-in',
     '/sign-up',
     '/forgot-password',
@@ -59,6 +63,7 @@ export class AuthService {
   readonly currentUser = this._currentUser.asReadonly();
   readonly isAuthenticated = computed(() => this._currentUser() !== null);
   readonly isAdmin = computed(() => isAdminRole(this._currentUser()?.role));
+  readonly userTimezone = computed<string>(() => this._currentUser()?.timezone || DEFAULT_USER_TIMEZONE);
   readonly defaultHomeRoute = computed<DefaultHomeRoute>(() =>
     resolveDefaultHomeRoute(this._currentUser()?.role)
   );
@@ -91,6 +96,7 @@ export class AuthService {
       role: user.role,
       tier: user.tier,
       createdAt: user.created_at,
+      requiresConsent: Boolean(user.requires_consent),
     };
     if (user.premium_expires_at !== undefined) {
       mapped.premiumExpiresAt = user.premium_expires_at;
@@ -211,7 +217,11 @@ export class AuthService {
     const payload = {
       full_name: data.fullName,
       email: data.email,
-      password: data.password
+      password: data.password,
+      terms_privacy_accepted: data.termsPrivacyAccepted,
+      age_confirmed_16_plus: data.ageConfirmed16Plus,
+      analytics_consent: data.analyticsConsent,
+      policy_version: data.policyVersion ?? DEFAULT_POLICY_VERSION,
     };
 
     return this.http.post<BackendAuthResponse>(AUTH_ENDPOINTS.REGISTER, payload, { withCredentials: true }).pipe(
@@ -235,7 +245,11 @@ export class AuthService {
     const payload = {
       full_name: data.fullName,
       email: data.email,
-      password: data.password
+      password: data.password,
+      terms_privacy_accepted: data.termsPrivacyAccepted,
+      age_confirmed_16_plus: data.ageConfirmed16Plus,
+      analytics_consent: data.analyticsConsent,
+      policy_version: data.policyVersion ?? DEFAULT_POLICY_VERSION,
     };
     return this.http.post<MessageResponse>(AUTH_ENDPOINTS.REGISTER_REQUEST_OTP, payload);
   }
@@ -333,6 +347,25 @@ export class AuthService {
 
   logout(): void {
     this.signOut();
+  }
+
+  acceptPrivacyConsents(payload: {
+    terms_privacy_accepted: boolean;
+    age_confirmed_16_plus: boolean;
+    analytics_consent: boolean;
+    policy_version: string;
+  }): Observable<void> {
+    return this.http
+      .post<unknown>('/api/v1/account/privacy/consents', payload, { withCredentials: true })
+      .pipe(
+        tap(() => {
+          const current = this._currentUser();
+          if (current) {
+            this._currentUser.set({ ...current, requiresConsent: false });
+          }
+        }),
+        map(() => undefined)
+      );
   }
 
   handleSessionExpired(): void {

@@ -1,0 +1,74 @@
+@startuml dcd-01c-account-billing
+!include ../_style/focusflow.iuml
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam nodesep 40
+skinparam ranksep 70
+show methods
+hide empty members
+title Design — account · Gói dịch vụ & thanh toán (UC-ACC-10..12, UC-ADM-03, 06) — mẫu Strategy + Registry
+package "application.use_cases" as UCS {
+  class CreateBillingCheckoutUseCase <<UseCase>> {
+    +execute(user_id, plan_code, provider) : CheckoutDTO
+  }
+  class SettlePaymentTransactionUseCase <<UseCase>> {
+    +execute(transaction_ref, result) : None
+  }
+  class AdminGatewayReconcileUseCase <<UseCase>> {
+    +execute(admin_id, tx_id) : None
+  }
+  class DowngradeExpiredPremiumUsersUseCase <<UseCase>> {
+    +execute(now) : int
+  }
+}
+package "application.ports" as PORTS {
+  interface PaymentTransactionRepositoryPort <<Port>> {
+    +find_open_pending(user_id) : PaymentTransaction
+    +get_for_update(ref) : PaymentTransaction
+    +add(tx) : None
+    +expire_pending_before(now) : int
+  }
+  interface PaymentGatewayRegistryPort <<Port>> {
+    +get(provider) : PaymentGatewayPort
+  }
+  interface PaymentGatewayPort <<Port>> {
+    +create_payment(tx) : CheckoutResult
+    +verify_webhook_signature(payload, sig) : bool
+    +get_payment_status(order_id) : GatewayStatus
+  }
+  interface BillingCatalogPort <<Port>> {
+    +get_current_catalog() : Catalog
+  }
+  interface AIQuotaPort <<Port>> {
+    +set_monthly_limit(user_id, n) : None
+  }
+}
+package "infrastructure (Strategy)" as INF {
+  class PayOSPaymentAdapter <<Adapter>>
+  class "VNPay / MoMo adapter\n(cùng giao diện)" as Other <<Adapter>>
+}
+package "domain" as DOM {
+  class PaymentTransaction <<AggregateRoot>> {
+    -status : PaymentStatus
+    -amount_vnd : int
+    -expires_at : datetime
+    -plan_snapshot : dict
+  }
+  class PaymentPolicy <<DomainService>> {
+    +compute_premium_expiry(plan, now) : datetime
+  }
+}
+CreateBillingCheckoutUseCase --> BillingCatalogPort
+CreateBillingCheckoutUseCase --> PaymentTransactionRepositoryPort
+CreateBillingCheckoutUseCase --> PaymentGatewayRegistryPort
+SettlePaymentTransactionUseCase --> PaymentTransactionRepositoryPort
+SettlePaymentTransactionUseCase --> AIQuotaPort
+SettlePaymentTransactionUseCase ..> PaymentPolicy
+AdminGatewayReconcileUseCase --> PaymentGatewayRegistryPort
+AdminGatewayReconcileUseCase --> SettlePaymentTransactionUseCase
+DowngradeExpiredPremiumUsersUseCase --> AIQuotaPort
+PaymentGatewayRegistryPort o-- "1..*" PaymentGatewayPort
+PaymentGatewayPort <|.. PayOSPaymentAdapter
+PaymentGatewayPort <|.. Other
+PaymentTransactionRepositoryPort ..> PaymentTransaction
+@enduml

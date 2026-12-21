@@ -1,0 +1,317 @@
+:host {
+  display: block;
+  min-width: 0;
+
+  /* Scoped editorial schedule tokens (warm paper + ink + emerald + slate/amber) */
+  --sched-surface: var(--surface-container-lowest);
+  --sched-canvas: var(--surface);
+  --sched-subtle-bg: var(--surface-container-low);
+  --sched-ink: var(--on-surface);
+  --sched-ink-muted: var(--on-surface-variant);
+  --sched-border: var(--outline-variant);
+  --sched-hairline: var(--hairline);
+  --sched-hairline-soft: var(--hairline-subtle);
+  --sched-accent: var(--primary);
+  --sched-accent-soft: var(--primary-soft);
+  --sched-danger: var(--error);
+  --sched-danger-soft: var(--error-soft);
+  --sched-amber: var(--warning, #b45309);
+  --sched-amber-soft: var(--warning-soft, rgba(180, 83, 9, 0.09));
+  --sched-slate: #475569;
+  --sched-slate-soft: rgba(71, 85, 105, 0.085);
+}
+
+/* ── Header Inline Overdue Link ────────────────────────── */
+.schedule-overdue {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 7px;
+  border: 1px solid color-mix(in srgb, var(--sched-danger) 24%, transparent);
+  border-radius: 9999px;
+  background: var(--sched-danger-soft);
+  color: var(--sched-danger);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.schedule-overdue:hover {
+  background: color-mix(in srgb, var(--sched-danger) 14%, transparent);
+  border-color: color-mix(in srgb, var(--sched-danger) 42%, transparent);
+}
+
+.schedule-overdue-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--sched-danger);
+  flex-shrink: 0;
+}
+
+/* ── Desktop Ghost Utility Buttons ─────────────────────── */
+.schedule-utility-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sched-ink-muted);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.schedule-utility-btn:hover {
+  background: var(--sched-subtle-bg);
+  color: var(--sched-ink);
+}
+
+.schedule-utility-btn--connected {
+  color: var(--sched-accent);
+  background: color-mix(in srgb, var(--sched-accent) 7%, transparent);
+}
+
+.schedule-utility-btn--connected:hover {
+  color: var(--sched-accent);
+  background: color-mix(in srgb, var(--sched-accent) 12%, transparent);
+}
+
+.schedule-paused-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.22);
+  color: var(--on-primary);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+/* ── Sleek Calendar Toolbar ────────────────────────────── */
+.schedule-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  background: var(--sched-surface);
+}
+
+.schedule-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.schedule-options {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* Segmented View Switcher */
+.schedule-view-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--sched-ink-muted);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+}
+
+.schedule-view-tab:hover {
+  color: var(--sched-ink);
+}
+
+.schedule-view-tab[aria-pressed='true'] {
+  background: var(--sched-surface);
+  color: var(--sched-ink);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(27, 28, 27, 0.08), 0 0 0 1px var(--sched-hairline);
+}
+
+/* ── Unified 7-Day Selector Strip Pill (List Mode) ─────── */
+.schedule-day-pill {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px 4px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sched-ink-muted);
+  font-family: var(--font-sans);
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.schedule-day-pill:hover {
+  background: var(--sched-subtle-bg);
+  color: var(--sched-ink);
+}
+
+.schedule-day-pill--active {
+  background: var(--sched-surface);
+  border-color: var(--sched-border);
+  color: var(--sched-ink);
+  box-shadow: 0 1px 2px rgba(27, 28, 27, 0.05);
+}
+
+/* ── Focus Rings ───────────────────────────────────────── */
+.schedule-utility-btn:focus-visible,
+.schedule-view-tab:focus-visible,
+.schedule-overdue:focus-visible,
+.schedule-day-pill:focus-visible,
+.schedule-text-button:focus-visible,
+.schedule-menu-panel :is(a, button):focus-visible {
+  outline: 2px solid var(--sched-accent);
+  outline-offset: 2px;
+}
+
+/* ── Mobile Popover Menu ───────────────────────────────── */
+.schedule-menu-panel {
+  width: min(240px, 82vw);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.schedule-menu-panel :is(a, button) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  width: 100%;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 6px;
+  color: var(--sched-ink);
+  background: transparent;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+
+.schedule-menu-panel :is(a, button):hover:not(:disabled) {
+  background: var(--sched-subtle-bg);
+}
+
+.schedule-menu-panel button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ── Agenda Sub-Heading & Empty Day ────────────────────── */
+.schedule-agenda-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--sched-hairline-soft);
+  background: var(--sched-surface);
+}
+
+.schedule-agenda-heading h2 {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--sched-ink);
+}
+
+.schedule-text-button {
+  min-height: 28px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--sched-accent);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.schedule-empty-day {
+  margin: 0;
+  padding: 28px 16px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--sched-ink-muted);
+}
+
+@media (max-width: 639px) {
+  .schedule-toolbar {
+    padding: 10px 12px;
+    gap: 10px;
+  }
+
+  .schedule-navigation {
+    width: 100%;
+    gap: 6px;
+  }
+
+  .schedule-options {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .schedule-views {
+    width: 100%;
+  }
+
+  .schedule-view-tab {
+    flex: 1;
+    height: 32px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .schedule-utility-btn,
+  .schedule-view-tab,
+  .schedule-overdue,
+  .schedule-day-pill,
+  .schedule-menu-panel :is(a, button) {
+    transition: none !important;
+  }
+}

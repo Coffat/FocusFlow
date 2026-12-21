@@ -295,11 +295,14 @@
           <section class="p-5 sm:p-6 rounded-2xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] space-y-4">
             <div class="space-y-1">
               <span class="ff-eyebrow text-[var(--primary)]">Bước 1</span>
-              <h2 class="text-lg font-serif font-bold text-[var(--on-surface)]">
+              <h2 class="text-lg font-semibold text-[var(--on-surface)]">
                 Chọn gói Premium phù hợp
               </h2>
             </div>
 
+            @if (store.plans().length === 0) {
+              <p role="status" class="text-sm text-[var(--on-surface-variant)]">Các gói Premium đang tạm ngừng mở bán. Vui lòng quay lại sau.</p>
+            }
             <div
               role="radiogroup"
               aria-label="Chọn gói dịch vụ Premium"
@@ -331,9 +334,7 @@
                         Thời hạn {{ plan.duration_days }} ngày
                       </div>
                     </div>
-                    @if (plan.plan_code === 'PREMIUM_YEARLY') {
-                      <p-tag value="Tiết kiệm 17%" severity="success" />
-                    }
+
                   </div>
 
                   <div class="space-y-1.5 pt-3 border-t border-[var(--outline-variant)]/70">
@@ -342,18 +343,15 @@
                         {{ formatVnd(plan.amount_vnd) }}
                       </span>
                       <span class="text-[11px] text-[var(--on-surface-variant)]">
-                        {{ plan.plan_code === 'PREMIUM_YEARLY' ? '/ năm' : '/ tháng' }}
+                         / {{ plan.duration_days }} ngày
                       </span>
                     </div>
 
-                    @if (plan.plan_code === 'PREMIUM_YEARLY') {
-                      <p class="text-[11px] font-medium text-[var(--primary)] ff-tabular">
-                        {{ annualMonthlyEquivalent(plan) }}/tháng · Tiết kiệm {{ formatVnd(annualSavingsAmount(plan)) }}/năm
-                      </p>
-                    } @else {
-                      <p class="text-[11px] text-[var(--on-surface-variant)]">
-                        {{ plan.ai_monthly_limit }} lượt AI/tháng · {{ plan.max_active_roadmaps }} lộ trình ACTIVE
-                      </p>
+                    <p class="text-[11px] text-[var(--on-surface-variant)]">
+                      {{ plan.ai_monthly_limit }} lượt AI/tháng · {{ plan.max_active_roadmaps }} lộ trình ACTIVE
+                    </p>
+                    @for (feature of plan.features ?? []; track $index) {
+                      <p class="text-[11px] text-[var(--on-surface-variant)] break-words">{{ feature }}</p>
                     }
                   </div>
                 </button>
@@ -365,7 +363,7 @@
           <section class="p-5 sm:p-6 rounded-2xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] space-y-4">
             <div class="space-y-1">
               <span class="ff-eyebrow text-[var(--primary)]">Phương thức thanh toán</span>
-              <h2 class="text-lg font-serif font-bold text-[var(--on-surface)]">
+              <h2 class="text-lg font-semibold text-[var(--on-surface)]">
                 Thanh toán tức thì qua VietQR (PayOS)
               </h2>
             </div>
@@ -456,7 +454,7 @@
               <button
                 type="button"
                 data-testid="create-checkout-btn"
-                [disabled]="store.submitting() || !store.selectedMethodInfo()?.enabled"
+                [disabled]="store.submitting() || !store.selectedPlanInfo() || !store.selectedMethodInfo()?.enabled"
                 (click)="onCreateCheckout()"
                 class="w-full min-h-12 py-3.5 px-6 rounded-full text-sm font-semibold bg-[var(--primary)] text-[var(--on-primary)] hover:bg-[var(--primary-container)] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
               >
@@ -487,7 +485,7 @@
             <div class="flex items-center justify-between gap-2 border-b border-[var(--outline-variant)] pb-3.5">
               <div>
                 <span class="ff-eyebrow text-[var(--primary)]">Bước 2 · Thanh toán VietQR</span>
-                <h2 class="text-lg font-serif font-bold text-[var(--on-surface)]">
+                <h2 class="text-lg font-semibold text-[var(--on-surface)]">
                   Tóm tắt &amp; Mã VietQR
                 </h2>
               </div>
@@ -711,7 +709,7 @@
                           <div class="p-3 flex items-center justify-between gap-2 bg-[var(--surface-container-lowest)]">
                             <div class="min-w-0">
                               <span class="block text-[11px] text-[var(--on-surface-variant)]">Số tài khoản</span>
-                              <strong class="text-[var(--on-surface)] ff-tabular break-all text-sm" data-testid="vietqr-account-number">
+                              <strong class="text-[var(--on-surface)] font-mono ff-tabular break-all text-sm" data-testid="vietqr-account-number">
                                 {{ accNum }}
                               </strong>
                             </div>

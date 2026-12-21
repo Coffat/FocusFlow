@@ -12,7 +12,7 @@
       </div>
 
       <div class="space-y-1.5 max-w-lg mx-auto">
-        <h2 class="font-serif text-lg sm:text-xl font-semibold text-[#111111] tracking-tight">
+        <h2 class="text-lg sm:text-xl font-semibold text-[#111111] tracking-tight">
           Đang lập thời gian biểu học tập...
         </h2>
         <p class="text-xs sm:text-sm text-[#555555] leading-relaxed">
@@ -28,7 +28,7 @@
             [style.width.%]="step4ProgressPercent() > 0 ? step4ProgressPercent() : 8"
           ></div>
         </div>
-        <div class="flex items-center justify-end text-xs font-mono font-semibold text-[#246B4A]">
+        <div class="flex items-center justify-end text-xs tabular-nums font-semibold text-[#246B4A]">
           <span>{{ step4ProgressPercent() }}%</span>
         </div>
       </div>
@@ -49,7 +49,7 @@
             [class.text-[#8E8E8A]]="!isActive && !isDone"
           >
             @if (isDone) {
-              <span class="font-mono text-[10px] font-bold" aria-hidden="true">✓</span>
+              <span class="text-[10px] font-semibold" aria-hidden="true">✓</span>
             }
             <span>{{ stage.label }}</span>
           </span>
@@ -106,10 +106,10 @@
         <!-- Line 1: Title + Compact Summary (Left) | AI Regenerate + Add Session (Right) -->
         <div class="flex items-center justify-between gap-3">
           <div class="flex items-center gap-2.5 min-w-0 flex-1">
-            <h2 class="font-serif text-base sm:text-lg font-semibold text-[#111111] tracking-tight truncate">
+            <h2 class="text-base sm:text-lg font-semibold text-[#111111] tracking-tight truncate">
               Thời gian biểu đề xuất
             </h2>
-            <span class="font-mono text-xs font-medium text-[#246B4A] bg-[#EBF3EE] px-2.5 py-0.5 rounded-full border border-[#246B4A]/20 shrink-0">
+            <span class="tabular-nums text-xs font-medium text-[#246B4A] bg-[#EBF3EE] px-2.5 py-0.5 rounded-full border border-[#246B4A]/20 shrink-0">
               {{ editableTasks().length }} phiên • {{ totalPlannedHours() }}h
             </span>
           </div>
@@ -142,18 +142,27 @@
           <div
             role="tablist"
             aria-label="Chế độ hiển thị thời gian biểu"
-            class="inline-flex items-center p-0.5 rounded-full bg-[#F3F3F1] border border-[#DCDCDC]"
+            class="view-switcher"
           >
+            <button
+              type="button"
+              role="tab"
+              data-testid="view-mode-tree-btn"
+              [attr.aria-selected]="viewMode() === 'TREE'"
+              (click)="setViewMode('TREE')"
+              class="view-switcher__tab"
+              [class.view-switcher__tab--active]="viewMode() === 'TREE'"
+            >
+              Cây lộ trình
+            </button>
             <button
               type="button"
               role="tab"
               data-testid="view-mode-timeline-btn"
               [attr.aria-selected]="viewMode() === 'TIMELINE'"
               (click)="setViewMode('TIMELINE')"
-              class="px-3 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer"
-              [class.bg-[#246B4A]]="viewMode() === 'TIMELINE'"
-              [class.text-white]="viewMode() === 'TIMELINE'"
-              [class.text-[#555555]]="viewMode() !== 'TIMELINE'"
+              class="view-switcher__tab"
+              [class.view-switcher__tab--active]="viewMode() === 'TIMELINE'"
             >
               Danh sách
             </button>
@@ -163,16 +172,14 @@
               data-testid="view-mode-calendar-btn"
               [attr.aria-selected]="viewMode() === 'CALENDAR'"
               (click)="setViewMode('CALENDAR')"
-              class="px-3 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer"
-              [class.bg-[#246B4A]]="viewMode() === 'CALENDAR'"
-              [class.text-white]="viewMode() === 'CALENDAR'"
-              [class.text-[#555555]]="viewMode() !== 'CALENDAR'"
+              class="view-switcher__tab"
+              [class.view-switcher__tab--active]="viewMode() === 'CALENDAR'"
             >
               Lịch Tuần
             </button>
           </div>
 
-          <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-mono">
+          <div class="flex flex-wrap items-center gap-1.5 text-[11px] tabular-nums">
             <span
               data-testid="scheduled-tasks-count"
               class="px-2.5 py-0.5 rounded-full bg-[#EBF3EE] text-[#246B4A] font-medium"
@@ -273,7 +280,7 @@
                 >
                   <div class="font-semibold flex items-center justify-between gap-2">
                     <span class="truncate">{{ ut.title }}</span>
-                    <span class="font-mono text-[10px] text-[#B45309] shrink-0">{{ ut.estimated_minutes }} phút</span>
+                    <span class="tabular-nums text-[10px] text-[#B45309] shrink-0">{{ ut.estimated_minutes }} phút</span>
                   </div>
                   <div class="text-[10px] text-[#78350F]">
                     {{ formatUnscheduledReason(ut.unscheduled_reason) }}
@@ -452,6 +459,18 @@
             Chưa có phiên học nào trong bản nháp đề xuất. Bấm <strong>"Tạo lại bằng AI"</strong> hoặc <strong>"+ Thêm phiên học"</strong> để bắt đầu.
           </p>
         </div>
+      } @else if (viewMode() === 'TREE') {
+        <!-- MODE 0: UNIFIED 2-TIER ROADMAP TREE VIEW -->
+        <div class="schedule-tree-frame" data-testid="schedule-tree-view">
+          <ff-roadmap-tree-canvas
+            mode="draft"
+            [fillContainer]="true"
+            [milestones]="treeMilestones()"
+            [selectedNodeId]="selectedTreeNodeId()"
+            (milestoneClick)="onOpenTreeMilestone($event)"
+            (taskClick)="onOpenTreeTask($event)"
+          />
+        </div>
       } @else if (viewMode() === 'TIMELINE') {
         <!-- MODE 1: FULL-WIDTH TIMELINE / LIST VIEW -->
         <div class="space-y-3" data-testid="schedule-timeline-list-view">
@@ -461,7 +480,7 @@
               class="rounded-xl border border-[#DCDCDC] bg-[#FFFFFF] p-4 space-y-3"
             >
               <!-- Milestone & Time Slot Context Row -->
-              <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] tabular-nums">
                 <span
                   [attr.data-testid]="'task-milestone-badge-' + idx"
                   class="px-2 py-0.5 rounded bg-[#F3F3F1] text-[#555555] font-semibold truncate max-w-[65%]"
@@ -479,7 +498,7 @@
 
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2 flex-1 min-w-0">
-                  <span class="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-[#F3F3F1] text-[#111111] shrink-0">
+                  <span class="tabular-nums text-[11px] font-semibold px-2 py-0.5 rounded bg-[#F3F3F1] text-[#111111] shrink-0">
                     #{{ idx + 1 }}
                   </span>
                   <input
@@ -493,7 +512,7 @@
                 </div>
 
                 <div class="flex items-center gap-1 shrink-0">
-                  <span class="font-mono text-[11px] font-semibold px-2 py-0.5 rounded bg-[#EBF3EE] text-[#246B4A] border border-[#246B4A]/20">
+                  <span class="tabular-nums text-[11px] font-semibold px-2 py-0.5 rounded bg-[#EBF3EE] text-[#246B4A] border border-[#246B4A]/20">
                     {{ getPomodoroCount(task.estimated_minutes) }} Pomodoro
                   </span>
                   <button
@@ -531,7 +550,7 @@
               <!-- Metadata controls row -->
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                 <div>
-                  <label class="block text-[10px] font-mono uppercase text-[#555555] mb-1">
+                  <label class="block text-[10px] uppercase text-[#555555] mb-1">
                     Thời lượng (Phút)
                   </label>
                   <input
@@ -542,12 +561,12 @@
                     [attr.data-testid]="'task-minutes-input-' + idx"
                     [ngModel]="task.estimated_minutes"
                     (ngModelChange)="onTaskMinutesChange(idx, $event)"
-                    class="w-full font-mono text-xs text-[#111111] bg-[#FAFAFA] border border-[#DCDCDC] rounded-lg px-2.5 py-1.5 focus:bg-[#FFFFFF] focus:border-[#246B4A] focus:outline-none"
+                    class="w-full tabular-nums text-xs text-[#111111] bg-[#FAFAFA] border border-[#DCDCDC] rounded-lg px-2.5 py-1.5 focus:bg-[#FFFFFF] focus:border-[#246B4A] focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label class="block text-[10px] font-mono uppercase text-[#555555] mb-1">
+                  <label class="block text-[10px] uppercase text-[#555555] mb-1">
                     Ngày dự kiến
                   </label>
                   <input
@@ -555,19 +574,19 @@
                     [attr.data-testid]="'task-date-input-' + idx"
                     [ngModel]="task.scheduled_date ?? ''"
                     (ngModelChange)="onTaskDateChange(idx, $event)"
-                    class="w-full font-mono text-xs text-[#111111] bg-[#FAFAFA] border border-[#DCDCDC] rounded-lg px-2.5 py-1.5 focus:bg-[#FFFFFF] focus:border-[#246B4A] focus:outline-none"
+                    class="w-full tabular-nums text-xs text-[#111111] bg-[#FAFAFA] border border-[#DCDCDC] rounded-lg px-2.5 py-1.5 focus:bg-[#FFFFFF] focus:border-[#246B4A] focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label class="block text-[10px] font-mono uppercase text-[#555555] mb-1">
+                  <label class="block text-[10px] uppercase text-[#555555] mb-1">
                     Loại phiên học
                   </label>
                   <select
                     [attr.data-testid]="'task-type-select-' + idx"
                     [ngModel]="task.task_type || 'PRACTICE'"
                     (ngModelChange)="onTaskTypeChange(idx, $event)"
-                    class="w-full font-mono text-xs text-[#111111] bg-[#FAFAFA] border border-[#DCDCDC] rounded-lg px-2.5 py-1.5 focus:bg-[#FFFFFF] focus:border-[#246B4A] focus:outline-none"
+                    class="w-full tabular-nums text-xs text-[#111111] bg-[#FAFAFA] border border-[#DCDCDC] rounded-lg px-2.5 py-1.5 focus:bg-[#FFFFFF] focus:border-[#246B4A] focus:outline-none"
                   >
                     <option value="THEORY">Lý thuyết</option>
                     <option value="PRACTICE">Thực hành</option>
@@ -606,10 +625,10 @@
             >
               <!-- Week Header -->
               <div class="px-4 py-2.5 bg-[#FAFAFA] border-b border-[#DCDCDC] flex items-center justify-between gap-2">
-                <div class="text-xs font-bold text-[#111111] font-serif">
+                <div class="text-xs font-semibold text-[#111111]">
                   {{ week.weekLabel }}
                 </div>
-                <div class="font-mono text-[11px] font-semibold text-[#246B4A]">
+                <div class="tabular-nums text-[11px] font-semibold text-[#246B4A]">
                   Tổng tuần: {{ week.totalMinutes }} phút ({{ week.totalHours }} giờ)
                 </div>
               </div>
@@ -626,11 +645,11 @@
                         <span class="text-xs font-bold text-[#111111]">
                           {{ day.dayOfWeekLabel }}
                         </span>
-                        <span class="font-mono text-[11px] text-[#555555]">
+                        <span class="tabular-nums text-[11px] text-[#555555]">
                           ({{ day.date }})
                         </span>
                       </div>
-                      <span class="font-mono text-[11px] font-semibold px-2 py-0.5 rounded bg-[#F3F3F1] text-[#111111]">
+                      <span class="tabular-nums text-[11px] font-semibold px-2 py-0.5 rounded bg-[#F3F3F1] text-[#111111]">
                         {{ day.totalMinutes }} phút ({{ day.totalHours }}h)
                       </span>
                     </div>
@@ -647,7 +666,7 @@
                                 {{ session.milestoneTitle }}
                               </div>
                             </div>
-                            <div class="flex items-center gap-2 font-mono text-[11px] shrink-0">
+                            <div class="flex items-center gap-2 tabular-nums text-[11px] shrink-0">
                               <span class="px-2 py-0.5 rounded bg-[var(--p-content-background,#FFFFFF)] border border-[var(--p-content-border-color,#DCDCDC)] text-[var(--p-text-color,#111111)]">
                                 {{ session.timeSlotLabel }}
                               </span>
@@ -690,7 +709,7 @@
       data-testid="proposal-back-btn"
       class="w-full sm:w-auto px-4 py-2 rounded-full text-xs font-medium text-[#555555] hover:text-[#111111] hover:bg-[#F3F3F1] transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5"
     >
-      <span class="font-mono" aria-hidden="true">←</span>
+      <span aria-hidden="true">←</span>
       <span>Quay lại Bước 3</span>
     </button>
 
@@ -713,8 +732,20 @@
         class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full bg-[#246B4A] hover:bg-[#1B5338] disabled:opacity-50 text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
       >
         <span>Áp dụng vào Lịch chính thức</span>
-        <span class="font-mono text-xs" aria-hidden="true">✓</span>
+        <span class="text-xs" aria-hidden="true">✓</span>
       </button>
     </div>
   </div>
+
+  <ff-roadmap-node-detail-dialog
+    [(visible)]="detailDialogVisible"
+    [(activeTarget)]="activeDetailTarget"
+    mode="draft"
+    [milestones]="treeMilestones()"
+    (taskTitleChange)="onTreeTaskTitleChange($event)"
+    (taskMinutesChange)="onTreeTaskMinutesChange($event)"
+    (taskDateChange)="onTreeTaskDateChange($event)"
+    (taskTypeChange)="onTreeTaskTypeChange($event)"
+    (taskRemove)="onTreeTaskRemove($event)"
+  />
 </div>

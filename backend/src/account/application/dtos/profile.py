@@ -1,8 +1,11 @@
 import re
 import zoneinfo
 from datetime import datetime
+from typing import Self
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
+
+from src.account.domain.models.user import CURRENT_PRIVACY_POLICY_VERSION
 
 
 class UpdateProfileRequestDTO(BaseModel):
@@ -38,6 +41,12 @@ class ProfileResponseDTO(BaseModel):
     premium_expires_at: datetime | None = None
     created_at: str
     srl_profile: LearnerSrlProfileDTO | None = None
+    requires_consent: bool = False
+    learner_memory_enabled: bool = True
+    analytics_consent_enabled: bool = False
+    processing_restricted: bool = False
+    age_verified_16_plus: bool = False
+    privacy_policy_version: str | None = None
 
 
 class AIQuotaResponseDTO(BaseModel):
@@ -71,7 +80,8 @@ class ChangePasswordRequestDTO(BaseModel):
 
 
 class DeleteAccountRequestDTO(BaseModel):
-    current_password: str
+    current_password: str | None = None
+    otp_code: str | None = Field(default=None, min_length=6, max_length=6)
     confirm_permanent_deletion: bool
 
     @field_validator("confirm_permanent_deletion")
@@ -80,3 +90,64 @@ class DeleteAccountRequestDTO(BaseModel):
         if v is not True:
             raise ValueError("Cần xác nhận xóa vĩnh viễn tài khoản.")
         return v
+
+    @model_validator(mode="after")
+    def require_password_or_otp(self) -> Self:
+        has_pwd = bool(self.current_password and self.current_password.strip())
+        has_otp = bool(self.otp_code and self.otp_code.strip())
+        if not has_pwd and not has_otp:
+            raise ValueError("Vui lòng nhập mật khẩu hiện tại hoặc mã OTP xác thực.")
+        return self
+
+
+class ConsentRecordDTO(BaseModel):
+    id: str
+    purpose: str
+    granted: bool
+    policy_version: str
+    source: str
+    created_at: datetime
+
+
+class PrivacySettingsResponseDTO(BaseModel):
+    learner_memory_enabled: bool
+    analytics_consent_enabled: bool
+    processing_restricted: bool
+    age_verified_16_plus: bool
+    privacy_policy_version: str | None = None
+    requires_consent: bool
+    consent_history: list[ConsentRecordDTO] = Field(default_factory=list)
+
+
+class UpdatePrivacySettingsRequestDTO(BaseModel):
+    learner_memory_enabled: bool | None = None
+    analytics_consent_enabled: bool | None = None
+    processing_restricted: bool | None = None
+
+
+class AcceptConsentsRequestDTO(BaseModel):
+    terms_privacy_accepted: bool
+    age_confirmed_16_plus: bool
+    analytics_consent: bool = False
+    policy_version: str = Field(default=CURRENT_PRIVACY_POLICY_VERSION, max_length=32)
+
+    @field_validator("terms_privacy_accepted")
+    @classmethod
+    def must_accept_terms_privacy(cls, v: bool) -> bool:
+        if v is not True:
+            raise ValueError("Bạn phải đồng ý Điều khoản sử dụng và Chính sách bảo mật.")
+        return v
+
+    @field_validator("age_confirmed_16_plus")
+    @classmethod
+    def must_confirm_age_16_plus(cls, v: bool) -> bool:
+        if v is not True:
+            raise ValueError(
+                "Bạn phải xác nhận từ đủ 16 tuổi trở lên để sử dụng FocusFlow theo PDPL."
+            )
+        return v
+
+
+class DeleteAiMemoryResponseDTO(BaseModel):
+    deleted_memory_items: int
+    deleted_concept_masteries: int

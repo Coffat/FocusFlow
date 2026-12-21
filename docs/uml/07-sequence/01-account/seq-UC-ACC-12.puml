@@ -1,0 +1,34 @@
+@startuml seq-UC-ACC-12
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-ACC-12 — Làm mới hạn ngạch và hạ cấp gói hết hạn ⏱
+participant "Taskiq Scheduler" as S
+control ":ResetMonthlyAIQuotaUseCase" as RQ
+control ":DowngradeExpiredPremiumUsersUseCase" as DG
+control ":ExpirePendingPaymentsUseCase" as EP
+control ":ExpireStaleQuotaReservationsUseCase" as ER
+participant ":AIQuotaPort" as Q <<Port>>
+participant ":UserRepositoryPort" as UR <<Port>>
+participant ":PaymentTransactionRepositoryPort" as PT <<Port>>
+participant ":OutboxRepositoryPort" as OB <<Port>>
+control ":HandleUserDowngradedToFreeEventUseCase\n(planning)" as CON
+S -> RQ : reset_monthly_ai_quotas()  [0 0 1 * *]
+RQ -> Q : reset_cycle(used_calls=0, limit theo tier)
+RQ -> RQ : uow.commit()
+S -> DG : downgrade_expired_premium_users()  [10 0 * * *]
+DG -> UR : find_expired_premium(now)
+loop mỗi tài khoản
+  DG -> UR : downgrade_to_free(user_id)
+  DG -> Q : set_monthly_limit(user_id, 30)
+  DG -> OB : add(UserDowngradedToFree)
+end
+DG -> DG : uow.commit()
+OB ->> CON : UserDowngradedToFree
+CON -> CON : EDF giữ 3 lộ trình target_date sớm nhất,\nphần còn lại pause() (OS-04)
+S -> EP : sweep_expired_pending_payments()  [*/5]
+EP -> PT : expire_pending_before(now)
+S -> ER : sweep_expired_ai_quota_reservations()  [* * * * *]
+ER -> Q : expire_reservations_before(now)
+note right of ER : RESERVED → EXPIRED,\nhoàn reserved_calls (BUSR-10)
+@enduml

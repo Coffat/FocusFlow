@@ -67,13 +67,13 @@ describe('LandingComponent', () => {
   describe('Architecture Strip, Bento Grid & Methodology Copy', () => {
     it('should render real FocusFlow capabilities & integrations strip without technical jargon', () => {
       const compiled = fixture.nativeElement as HTMLElement;
-      expect(compiled.textContent).toContain('CÔNG NGHỆ & TÍCH HỢP THỰC TẾ CỦA FOCUSFLOW');
+      expect(compiled.textContent).toContain('Công nghệ & tích hợp thực tế của FocusFlow');
       expect(compiled.textContent).toContain('Chu trình học tập 6 bước');
       expect(compiled.textContent).toContain('Kiểm tra lộ trình 3 lớp');
       expect(compiled.textContent).toContain('Bám sát tài liệu cá nhân');
       expect(compiled.textContent).toContain('Phản hồi AI trực tiếp');
       expect(compiled.textContent).toContain('Đồng bộ Google Calendar');
-      expect(compiled.textContent).toContain('Đăng ký lịch WebCal (.ics)');
+      expect(compiled.textContent).toContain('Đồng bộ lịch cá nhân (.ics)');
 
       expect(compiled.textContent).not.toContain('ĐH BÁCH KHOA');
       expect(compiled.textContent).not.toContain('Coursera API');
@@ -84,15 +84,16 @@ describe('LandingComponent', () => {
 
     it('should render learner-friendly Bento capabilities including manual Apply', () => {
       const compiled = fixture.nativeElement as HTMLElement;
-      expect(compiled.textContent).toContain('Chia nhỏ Lộ trình theo thứ tự bài học & Tài liệu của bạn');
+      expect(compiled.textContent).toContain('Chia nhỏ lộ trình theo thứ tự bài học & tài liệu của bạn');
       expect(compiled.textContent).toContain('Thứ tự bài học: Hợp lệ');
-      expect(compiled.textContent).toContain('Xếp lịch theo giờ rảnh & Duyệt bản nháp trước khi áp dụng');
+      expect(compiled.textContent).toContain('Xếp lịch theo giờ rảnh & duyệt bản nháp trước khi áp dụng');
       expect(compiled.textContent).toContain('Bản nháp lịch học');
       expect(compiled.textContent).toContain('Áp dụng');
-      expect(compiled.textContent).toContain('Phiên học Pomodoro, Phiên nhanh & Đúc kết kiến thức');
-      expect(compiled.textContent).toContain('Phiên học tối thiểu giữ nhịp (5–15 phút)');
-      expect(compiled.textContent).toContain('Hồ sơ năng lực cá nhân & Báo cáo tổng kết tuần');
-      expect(compiled.textContent).toContain('Gợi ý chia nhỏ');
+      expect(compiled.textContent).toContain('Phiên học Pomodoro, phiên nhanh & đúc kết kiến thức');
+      expect(compiled.textContent).toContain('Phiên nhanh 10–15 phút');
+      expect(compiled.textContent).toContain('Đúc kết ≥ 30 ký tự');
+      expect(compiled.textContent).toContain('Hồ sơ năng lực cá nhân & báo cáo tổng kết tuần');
+      expect(compiled.textContent).toContain('Cam kết lại / Danh sách chờ');
       expect(compiled.textContent).not.toContain('DagCycleValidator');
       expect(compiled.textContent).not.toContain('HybridAvailabilityRuleEngine');
       expect(compiled.textContent).not.toContain('OS-01');
@@ -101,8 +102,8 @@ describe('LandingComponent', () => {
 
     it('should render 3 separated core entities in Methodology and honest Bottom CTA', () => {
       const compiled = fixture.nativeElement as HTMLElement;
-      expect(compiled.textContent).toContain('Lộ trình học (Học gì & Thứ tự nào)');
-      expect(compiled.textContent).toContain('Lịch học (Học khi nào — Linh hoạt & Cố định)');
+      expect(compiled.textContent).toContain('Lộ trình học (Học gì & thứ tự nào)');
+      expect(compiled.textContent).toContain('Lịch học (Học khi nào — linh hoạt & cố định)');
       expect(compiled.textContent).toContain('Hồ sơ năng lực (Học như thế nào)');
       expect(compiled.textContent).toContain('Chế độ Kiểm chứng');
 

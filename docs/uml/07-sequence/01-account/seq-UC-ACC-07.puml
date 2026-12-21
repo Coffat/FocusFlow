@@ -1,0 +1,45 @@
+@startuml seq-UC-ACC-07
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-ACC-07 — Quản lý bộ nhớ người học
+actor "Người học" as A
+boundary "UI Bộ nhớ học tập" as UI
+boundary "account routers" as R
+control ":ListLearnerMemoryUseCase" as LS
+control ":UpdateLearnerMemoryUseCase" as UP
+control ":ResetLearnerMemoryUseCase" as RS
+participant ":LearnerMemoryRepositoryPort" as MR <<Port>>
+entity ":LearnerMemoryItem" as M
+participant ":LearnerProfileRepositoryPort" as PR <<Port>>
+A -> UI : mở Bộ nhớ học tập
+UI -> R : list_learner_memory()
+R -> LS : execute(user_id)
+LS -> MR : list_by_user(user_id)
+LS --> UI : nhóm PROFILE / BEHAVIORAL / KNOWLEDGE / INTERACTION
+alt xác nhận / từ chối / sửa một mục
+  A -> UI : chọn hành động
+  UI -> R : update_learner_memory(memory_id, action, value)
+  R -> UP : execute(user_id, memory_id, action, value)
+  UP -> MR : get(user_id, memory_id)
+  note right : không thuộc user → 404 (IDOR)
+  alt sửa giá trị
+    UP -> M : edit(value) → EXPLICIT, CONFIRMED
+  else xác nhận
+    UP -> M : confirm()
+  else từ chối
+    UP -> M : reject()
+  end
+  UP -> MR : save(item)
+  UP -> UP : uow.commit()
+  UP --> UI : MemoryItemDTO
+else đặt lại toàn bộ
+  A -> UI : "Đặt lại toàn bộ" + xác nhận
+  UI -> R : reset_learner_memory()
+  R -> RS : execute(user_id)
+  RS -> MR : delete_inferred(user_id)
+  RS -> PR : reset_to_cold_start(user_id)
+  RS -> RS : uow.commit()
+  RS --> UI : 204
+end
+@enduml

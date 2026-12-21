@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import UTC, date, datetime, time, timedelta
+from uuid import UUID
 
 from src.account.application.dtos.admin_dashboard import (
     AdminDailyAIUsageDTO,
@@ -19,6 +20,7 @@ from src.account.application.dtos.admin_dashboard import (
 )
 from src.account.application.ports.admin_dashboard_port import AdminDashboardRepositoryPort
 from src.account.domain.exceptions.admin_users import AdminUserForbiddenError
+from src.shared_kernel.application.uow import AsyncUnitOfWork
 
 
 def _utc_date_range(*, end_day: date, window_days: int) -> list[date]:
@@ -34,6 +36,7 @@ class AdminGetOperationsDashboardUseCase:
         self,
         *,
         acting_user_role: str,
+        acting_admin_id: UUID | None = None,
         window_days: int = 30,
         process_uptime_seconds: int = 0,
         now: datetime | None = None,
@@ -117,6 +120,11 @@ class AdminGetOperationsDashboardUseCase:
                 timeout_calls=ai.timeout_calls,
                 rate_limited_calls=ai.rate_limited_calls,
                 error_calls=error_calls,
+                unread_error_calls=await self._repo.count_unread_ai_errors(
+                    acting_admin_id, current - timedelta(days=window_days)
+                )
+                if acting_admin_id is not None
+                else None,
                 success_rate=(
                     round(ai.success_calls / ai.total_calls, 4) if ai.total_calls else None
                 ),
@@ -162,3 +170,22 @@ class AdminGetOperationsDashboardUseCase:
                 users_daily=users_daily,
             ),
         )
+
+
+class AdminAcknowledgeAIErrorsUseCase:
+    def __init__(self, repo: AdminDashboardRepositoryPort, uow: AsyncUnitOfWork) -> None:
+        self.repo = repo
+        self.uow = uow
+
+    async def execute(
+        self, *, admin_id: UUID, role: str, window_days: int, before: datetime
+    ) -> None:
+        if role != "ADMIN":
+            raise AdminUserForbiddenError("Chỉ quản trị viên được đánh dấu cảnh báo AI.")
+        if before.tzinfo is None or before > datetime.now(UTC) or not 1 <= window_days <= 365:
+            raise ValueError("Khoảng thời gian xác nhận không hợp lệ.")
+        async with self.uow:
+            await self.repo.acknowledge_ai_errors(
+                admin_id, before - timedelta(days=window_days), before
+            )
+            await self.uow.commit()

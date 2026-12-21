@@ -42,9 +42,15 @@
           <a
             [routerLink]="link.href"
             (click)="handleAnchorClick(link.href, $event)"
-            [class]="isLinkActive(link.href, link.exact)
-              ? 'whitespace-nowrap shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors duration-150 font-sans text-[#246B4A] bg-[#246B4A]/10 shadow-2xs'
-              : 'whitespace-nowrap shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors duration-150 font-sans text-on-surface-variant hover:text-[#246B4A] hover:bg-surface-container-low/80'"
+            class="whitespace-nowrap shrink-0 px-3.5 py-1.5 rounded-full text-sm transition-colors duration-150 font-sans hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+            [class]="{
+              'text-primary': isLinkActive(link.href, link.exact),
+              'bg-primary/10': isLinkActive(link.href, link.exact),
+              'font-semibold': isLinkActive(link.href, link.exact),
+              'font-medium': !isLinkActive(link.href, link.exact),
+              'text-on-surface-variant': !isLinkActive(link.href, link.exact),
+              'hover:bg-surface-container-low/80': !isLinkActive(link.href, link.exact)
+            }"
           >
             {{ link.label }}
           </a>
@@ -52,7 +58,7 @@
           <a
             [href]="link.href"
             (click)="handleAnchorClick(link.href, $event)"
-            class="whitespace-nowrap shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors duration-150 font-sans text-on-surface-variant hover:text-[#246B4A] hover:bg-surface-container-low/80"
+            class="whitespace-nowrap shrink-0 px-3.5 py-1.5 rounded-full text-sm font-medium transition-colors duration-150 font-sans text-on-surface-variant hover:text-primary hover:bg-surface-container-low/80 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
           >
             {{ link.label }}
           </a>
@@ -108,20 +114,27 @@
           <a
             [routerLink]="link.href"
             (click)="handleAnchorClick(link.href, $event)"
-            [class]="isLinkActive(link.href, link.exact)
-              ? 'text-sm font-semibold text-[#246B4A] bg-[#246B4A]/10 py-2 px-3 rounded-xl flex items-center justify-between'
-              : 'text-sm font-medium text-on-surface hover:text-[#246B4A] py-2 px-3 rounded-xl hover:bg-surface-container'"
+            class="text-sm py-2 px-3 rounded-xl flex items-center justify-between transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+            [class]="{
+              'font-semibold': isLinkActive(link.href, link.exact),
+              'text-primary': isLinkActive(link.href, link.exact),
+              'bg-primary/10': isLinkActive(link.href, link.exact),
+              'font-medium': !isLinkActive(link.href, link.exact),
+              'text-on-surface': !isLinkActive(link.href, link.exact),
+              'hover:text-primary': !isLinkActive(link.href, link.exact),
+              'hover:bg-surface-container': !isLinkActive(link.href, link.exact)
+            }"
           >
             <span>{{ link.label }}</span>
             @if (isLinkActive(link.href, link.exact)) {
-              <span class="w-1.5 h-1.5 rounded-full bg-[#246B4A]"></span>
+              <span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
             }
           </a>
         } @else {
           <a
             [href]="link.href"
             (click)="handleAnchorClick(link.href, $event)"
-            class="text-sm font-medium text-on-surface hover:text-[#246B4A] py-2 px-3 rounded-xl hover:bg-surface-container"
+            class="text-sm font-medium text-on-surface hover:text-primary py-2 px-3 rounded-xl hover:bg-surface-container transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
           >
             {{ link.label }}
           </a>
@@ -132,7 +145,7 @@
           <a
             [routerLink]="dashboardUrl()"
             (click)="closeMobileMenu()"
-            class="w-full text-center py-2 rounded-full bg-primary text-white text-xs font-semibold"
+            class="w-full text-center py-2 rounded-full bg-primary text-white text-sm font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
           >
             {{ dashboardLabel() }}
           </a>
@@ -140,14 +153,14 @@
           <a
             [routerLink]="loginUrl()"
             (click)="closeMobileMenu()"
-            class="text-xs font-semibold text-on-surface-variant hover:text-on-surface px-3.5 py-1.5 rounded-full"
+            class="text-sm font-medium text-on-surface-variant hover:text-on-surface px-3.5 py-1.5 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
           >
             Đăng nhập
           </a>
           <a
             [routerLink]="registerUrl()"
             (click)="closeMobileMenu()"
-            class="py-1.5 px-4 rounded-full bg-on-surface text-white text-xs font-semibold"
+            class="py-1.5 px-4 rounded-full bg-primary text-white hover:bg-primary-container text-sm font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
           >
             Bắt đầu ngay
           </a>

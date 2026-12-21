@@ -1,0 +1,55 @@
+@startuml uc-01-account
+!include ../_style/focusflow.iuml
+left to right direction
+skinparam linetype ortho
+skinparam nodesep 25
+skinparam ranksep 70
+title P1 — Tài khoản & Gói dịch vụ (UC-ACC-01 … 14)
+
+actor "Khách" as Guest
+actor "Người dùng\nđã đăng ký" as RU <<abstract>>
+actor "Người học" as L
+L -up-|> RU
+
+rectangle "Hệ thống FocusFlow — account" {
+  usecase "UC-ACC-01\nĐăng ký tài khoản" as A01
+  usecase "UC-ACC-03\nĐặt lại mật khẩu" as A03
+  usecase "UC-ACC-09\nXóa tài khoản" as A09
+  usecase "UC-ACC-02\nĐăng nhập" as A02
+  usecase "UC-ACC-04\nĐổi mật khẩu" as A04
+  usecase "UC-ACC-05\nCập nhật hồ sơ cá nhân" as A05
+  usecase "UC-ACC-06\nCấu hình thời gian rảnh" as A06
+  usecase "UC-ACC-07\nQuản lý bộ nhớ người học" as A07
+  usecase "UC-ACC-08\nXem thông báo" as A08
+  usecase "UC-ACC-13\nXuất dữ liệu cá nhân" as A13
+  usecase "UC-ACC-14\nQuản lý quyền riêng tư" as A14
+  usecase "UC-ACC-12 ⏱\nLàm mới hạn ngạch,\nhạ cấp gói hết hạn" as A12
+  usecase "UC-ACC-10\nNâng cấp gói Premium" as A10
+  usecase "UC-ACC-11\nXử lý kết quả thanh toán" as A11
+}
+actor "Dịch vụ email" as MAIL <<system>>
+actor "Cổng thanh toán" as PG <<system>>
+
+Guest -- A01
+RU -- A02
+RU -- A03
+RU -- A04
+L -- A05
+L -- A06
+L -- A07
+L -- A08
+L -- A09
+L -- A13
+L -- A14
+L -- A12
+L -- A10
+A01 -- MAIL
+A03 -- MAIL
+A09 -- MAIL
+A10 -- PG
+A11 -- PG
+legend bottom
+  Cổng thanh toán là actor CHÍNH của UC-ACC-11 (khởi xướng webhook/IPN).
+  UC-ACC-12 ⏱: TimeEvent, nối actor thụ hưởng (không dùng actor "Time").
+endlegend
+@enduml

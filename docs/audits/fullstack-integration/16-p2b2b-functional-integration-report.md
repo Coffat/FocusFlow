@@ -111,6 +111,8 @@
 ### Release Readiness Blockers (Before Production Go-Live)
 1. **Live Payment Gateway (`NOT VERIFIED`)**: Provision real SePay/VietQR merchant credentials and verify live signed webhook delivery end-to-end.
 2. **GDPR Article 17 Automated Account Deletion (`FR-PROFILE-002`)**: Backend soft-delete + PII scrubbing + pending-payment check endpoint is still gated/unimplemented.
+
+> **Cập nhật 2026-12-19:** `POST /api/v1/account/delete` (`DeleteAccountUseCase`, `FR-PROFILE-002`) đã được triển khai (xác nhận mật khẩu, chặn admin tự xóa, chặn khi còn giao dịch chờ, ẩn danh hóa email/PII, giữ `payment_transactions` đã ẩn danh, phát `AccountDeletedEvent` qua outbox và thu hồi refresh token). Căn cứ pháp lý áp dụng tại Việt Nam là **Luật 91/2025/QH15 & Nghị định 356/2025/NĐ-CP** (xem [docs/compliance/README.md](../../compliance/README.md)); tham chiếu "GDPR Art. 17" trong báo cáo này được giữ lại như bối cảnh lịch sử.
 3. **Admin Telemetry Backend (`FE-MOCK-06`)**: `/admin` is safely gated (`403` + `adminGuard`), but full admin user/quota/telemetry management APIs are not yet implemented.
 4. **In-Memory WebCal Rate Limiter**: Current 60 req/60s rate limiter is per-process in-memory; migrate to Redis-backed rate limiting if scaling to multiple backend replicas.
 5. **Static `docs/database/schema.sql` Snapshot**: Refresh via `pg_dump --schema-only` to include migrations `0014` and `0015` (36 tables, 26 triggers).

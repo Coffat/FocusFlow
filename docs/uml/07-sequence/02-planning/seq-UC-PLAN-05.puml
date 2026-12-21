@@ -1,0 +1,64 @@
+@startuml seq-UC-PLAN-05
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-PLAN-05 — Áp dụng đề xuất lịch học
+actor "Người học" as A
+boundary "UI Đề xuất lịch" as UI
+boundary "planning routers" as R
+control ":UpdateScheduleProposalUseCase" as UP
+control ":ApplyScheduleProposalUseCase" as AP
+participant ":ScheduleProposalRepositoryPort" as PR <<Port>>
+entity ":ScheduleProposal" as P
+participant ":ProposalValidation\nGateOrchestrator" as VG
+participant ":OfficialScheduleRepositoryPort" as OR <<Port>>
+participant ":ScheduleBlockRepositoryPort" as BR <<Port>>
+participant ":PlanningExecutionBridgePort" as BRG <<Port>>
+participant ":ScheduleChangeLogPort" as CL <<Port>>
+entity ":Roadmap" as RM
+participant ":OutboxRepositoryPort" as OB <<Port>>
+opt chỉnh Task
+  A -> UI : sửa ngày / thời lượng / thứ tự
+  UI -> R : update_schedule_proposal(dto)
+  R -> UP : execute(proposal_id, edits)
+  UP -> PR : save(proposal, user_edit_count+1)
+end
+A -> UI : "Áp dụng" (confirm_soft_overflow?, confirm_partial?)
+UI -> R : apply_schedule_proposal(proposal_id, flags)
+R -> AP : execute(user_id, proposal_id, flags)
+AP -> PR : get_for_update(user_id, proposal_id)
+alt không phải DRAFT / đã có bản mới
+  AP --> R : ProposalConflictError
+  R --> UI : 409
+else
+  AP -> VG : validate(blocks, tasks, FINAL)
+  ref over VG : UC-PLAN-09
+  alt FAIL
+    AP --> R : ScheduleValidationError(violations)
+    R --> UI : 422
+  else SOFT_OVERFLOW / PARTIAL chưa xác nhận
+    AP --> R : ConfirmationRequired(minutes)
+    R --> UI : 409 cần xác nhận
+  else PASS
+    alt REVISION_INSERT
+      AP -> BRG : insert_revision_tasks(blocks protected)
+    else khác
+      AP -> OR : upsert(roadmap_id) (Merge / Future Shift)
+      AP -> BR : replace_future_blocks(schedule_id, blocks)
+      AP -> BRG : sync_tasks(tasks)
+      opt AI_RECOVERY
+        AP -> RM : consumeWeeklyRescheduleBudget()
+        AP -> BRG : increment_reschedule_count(task_ids)
+      end
+    end
+    AP -> CL : record(AI_REPLAN | MANUAL_EDIT, diff)
+    AP -> P : mark_applied(now)
+    AP -> RM : activate(now, tier, active_count)
+    AP -> OB : add(OfficialScheduleApplied)
+    AP -> AP : uow.commit()
+    AP --> R : AppliedScheduleDTO
+    R --> UI : 200
+    UI --> A : mở Lịch học chính thức
+  end
+end
+@enduml

@@ -2,10 +2,13 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
+import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { ScheduleProposalDialogComponent } from './schedule-proposal-dialog.component';
 import { RoadmapService } from '../../../services/roadmap.service';
+import type { MilestoneResponse } from '../../../models/roadmap.model';
 import {
   CalendarConnectionResponseDTO,
   CalendarIntegrationService,
@@ -54,6 +57,8 @@ describe('ScheduleProposalDialogComponent', () => {
         RoadmapService,
         { provide: CalendarIntegrationService, useValue: mockCalendarService },
         { provide: AvailabilityService, useValue: mockAvailabilityService },
+        provideAnimationsAsync(),
+        provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
       ],
@@ -65,8 +70,9 @@ describe('ScheduleProposalDialogComponent', () => {
     fixture.detectChanges();
   });
 
-  it('hiển thị bố cục 1 cột tối giản mặc định và cho phép thêm phiên học mới', () => {
+  it('hiển thị chế độ Cây lộ trình (TREE) mặc định, cho phép thêm phiên học mới và xem ở chế độ Danh sách', () => {
     const compiled = fixture.nativeElement as HTMLElement;
+    expect(component.viewMode()).toBe('TREE');
     expect(compiled.querySelector('[data-testid="zero-hard-violations-badge"]')).toBeNull();
     expect(compiled.querySelector('[data-testid="schedule-diff-summary"]')).toBeNull();
 
@@ -75,7 +81,194 @@ describe('ScheduleProposalDialogComponent', () => {
     fixture.detectChanges();
 
     expect(roadmapService.editableTasks().length).toBe(1);
+    expect(compiled.querySelector('[data-testid="schedule-tree-view"]')).toBeTruthy();
+    expect(compiled.querySelector('ff-roadmap-tree-canvas')).toBeTruthy();
+
+    const timelineBtn = compiled.querySelector(
+      '[data-testid="view-mode-timeline-btn"]'
+    ) as HTMLButtonElement;
+    timelineBtn.click();
+    fixture.detectChanges();
+
+    expect(component.viewMode()).toBe('TIMELINE');
     expect(compiled.querySelector('[data-testid="proposed-task-card-0"]')).toBeTruthy();
+  });
+
+  it('hiển thị mặc định Cây lộ trình với đường nối SVG và cho phép mở dialog chỉnh sửa/xóa phiên học ở chế độ bản nháp', () => {
+    const sampleMilestones: MilestoneResponse[] = [
+      {
+        id: 'ms-1',
+        roadmap_id: 'rm-1',
+        sequence_order: 1,
+        phase_name: 'Nền tảng',
+        title: 'Kiến trúc Hexagonal',
+        description: 'Nắm vững Domain và Ports.',
+        estimated_effort_minutes: 120,
+        status: 'APPROVED',
+        prerequisite_milestone_ids: [],
+        learning_outcomes: ['Tách biệt Domain khỏi Infrastructure'],
+        completion_criteria: 'Hoàn thành mô hình Aggregate',
+        created_at: '2026-11-01T00:00:00Z',
+        updated_at: '2026-11-01T00:00:00Z',
+      },
+      {
+        id: 'ms-2',
+        roadmap_id: 'rm-1',
+        sequence_order: 2,
+        phase_name: 'Thực chiến',
+        title: 'Triển khai FastAPI Router',
+        description: 'Xây dựng REST và SSE.',
+        estimated_effort_minutes: 90,
+        status: 'APPROVED',
+        prerequisite_milestone_ids: ['ms-1'],
+        learning_outcomes: ['Đảm bảo OpenAPI 3.1'],
+        completion_criteria: 'Test tích hợp xanh',
+        created_at: '2026-11-01T00:00:00Z',
+        updated_at: '2026-11-01T00:00:00Z',
+      },
+    ];
+    roadmapService.milestones.set(sampleMilestones);
+    roadmapService.editableTasks.set([
+      {
+        task_id: 't-1',
+        milestone_id: 'ms-1',
+        milestone_sequence_order: 1,
+        title: 'Thiết kế Aggregate Root',
+        estimated_minutes: 60,
+        scheduled_date: '2026-11-16',
+        scheduled_start: '19:00',
+        scheduled_end: '20:00',
+        task_type: 'PRACTICE',
+      },
+      {
+        task_id: 't-2',
+        milestone_id: 'ms-2',
+        milestone_sequence_order: 2,
+        title: 'Viết endpoint SSE',
+        estimated_minutes: 45,
+        scheduled_date: '2026-11-18',
+        scheduled_start: '20:00',
+        scheduled_end: '20:45',
+        task_type: 'THEORY',
+      },
+    ]);
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(component.viewMode()).toBe('TREE');
+    expect(compiled.querySelector('[data-testid="schedule-tree-view"]')).toBeTruthy();
+    expect(compiled.querySelector('ff-roadmap-tree-canvas')).toBeTruthy();
+    const svg = compiled.querySelector('[data-testid="roadmap-tree-svg"]');
+    expect(svg).toBeTruthy();
+    expect(svg?.querySelectorAll('path.tree-edge').length).toBeGreaterThan(0);
+
+    // Click milestone node opens detail dialog for milestone
+    const msBtn = compiled.querySelector<HTMLButtonElement>('[data-testid="milestone-node-ms-1"]')!;
+    expect(msBtn).toBeTruthy();
+    msBtn.click();
+    fixture.detectChanges();
+
+    expect(component.detailDialogVisible()).toBe(true);
+    expect(component.selectedTreeNodeId()).toBe('ms-1');
+    expect(compiled.querySelector('[data-testid="dialog-milestone-view"]')).toBeTruthy();
+
+    // Click task node opens detail dialog in draft edit mode
+    const taskBtn = compiled.querySelector<HTMLButtonElement>('[data-testid="task-node-t-1"]')!;
+    expect(taskBtn).toBeTruthy();
+    taskBtn.click();
+    fixture.detectChanges();
+
+    expect(component.selectedTreeNodeId()).toBe('t-1');
+    expect(compiled.querySelector('[data-testid="dialog-task-view"]')).toBeTruthy();
+
+    const titleInput = compiled.querySelector<HTMLInputElement>(
+      '[data-testid="draft-task-title-input"]'
+    )!;
+    titleInput.value = 'Thiết kế Aggregate Root (Đã sửa)';
+    titleInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(roadmapService.editableTasks()[0].title).toBe('Thiết kế Aggregate Root (Đã sửa)');
+
+    const minutesInput = compiled.querySelector<HTMLInputElement>(
+      '[data-testid="draft-task-minutes-input"]'
+    )!;
+    minutesInput.value = '90';
+    minutesInput.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(roadmapService.editableTasks()[0].estimated_minutes).toBe(90);
+
+    const dateInput = compiled.querySelector<HTMLInputElement>(
+      '[data-testid="draft-task-date-input"]'
+    )!;
+    dateInput.value = '2026-11-20';
+    dateInput.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(roadmapService.editableTasks()[0].scheduled_date).toBe('2026-11-20');
+
+    const typeSelect = compiled.querySelector<HTMLSelectElement>(
+      '[data-testid="draft-task-type-select"]'
+    )!;
+    typeSelect.value = 'REVIEW';
+    typeSelect.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(roadmapService.editableTasks()[0].task_type).toBe('REVIEW');
+
+    // Remove task from draft dialog updates RoadmapService and returns target to parent milestone
+    const removeBtn = compiled.querySelector<HTMLButtonElement>(
+      '[data-testid="draft-task-remove-btn"]'
+    )!;
+    removeBtn.click();
+    fixture.detectChanges();
+
+    expect(roadmapService.editableTasks().length).toBe(1);
+    expect(roadmapService.editableTasks()[0].task_id).toBe('t-2');
+    expect(component.activeDetailTarget()).toEqual({ kind: 'milestone', id: 'ms-1' });
+  });
+
+  it('khi xóa phiên học cuối cùng của cột mốc tổng hợp (milestones rỗng), activeDetailTarget giữ nguyên null và đóng dialog', () => {
+    roadmapService.milestones.set([]);
+    roadmapService.editableMilestones.set([]);
+    roadmapService.editableTasks.set([
+      {
+        task_id: 'synth-t-1',
+        milestone_id: null,
+        milestone_sequence_order: 1,
+        title: 'Phiên học duy nhất của chặng tổng hợp',
+        estimated_minutes: 45,
+        scheduled_date: '2026-11-16',
+        task_type: 'PRACTICE',
+      },
+    ]);
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const treeViewport = compiled.querySelector('[data-testid="roadmap-tree-canvas"]');
+    expect(treeViewport?.classList.contains('tree-viewport--fill')).toBe(true);
+
+    // Open synthetic task in detail dialog
+    const taskBtn = compiled.querySelector<HTMLButtonElement>('[data-testid="task-node-synth-t-1"]')!;
+    expect(taskBtn).toBeTruthy();
+    taskBtn.click();
+    fixture.detectChanges();
+
+    expect(component.detailDialogVisible()).toBe(true);
+    expect(component.activeDetailTarget()).toEqual({
+      kind: 'task',
+      milestoneId: 'draft-ms-1',
+      taskId: 'synth-t-1',
+    });
+
+    // Delete the last task in the synthetic milestone
+    const removeBtn = compiled.querySelector<HTMLButtonElement>(
+      '[data-testid="draft-task-remove-btn"]'
+    )!;
+    expect(removeBtn).toBeTruthy();
+    removeBtn.click();
+    fixture.detectChanges();
+
+    expect(roadmapService.editableTasks().length).toBe(0);
+    expect(component.activeDetailTarget()).toBeNull();
+    expect(component.detailDialogVisible()).toBe(false);
   });
 
   it('hiển thị trạng thái đang tạo lịch nền và trạng thái khôi phục khi gặp lỗi', () => {
@@ -226,9 +419,20 @@ describe('ScheduleProposalDialogComponent', () => {
     fixture.detectChanges();
 
     const compiled = fixture.nativeElement as HTMLElement;
+    expect(component.viewMode()).toBe('TREE');
+    expect(compiled.querySelector('[data-testid="schedule-tree-view"]')).toBeTruthy();
     expect(compiled.querySelector('[data-testid="availability-source-badge"]')?.textContent).toContain(
       'Google Calendar (đã trừ 4 khoảng bận)'
     );
+
+    const timelineBtn = compiled.querySelector(
+      '[data-testid="view-mode-timeline-btn"]'
+    ) as HTMLButtonElement;
+    timelineBtn.click();
+    fixture.detectChanges();
+
+    expect(component.viewMode()).toBe('TIMELINE');
+    expect(compiled.querySelector('[data-testid="schedule-timeline-list-view"]')).toBeTruthy();
     expect(compiled.querySelector('[data-testid="task-resources-list-0"]')?.textContent).toContain(
       'DDD Reference Guide'
     );
@@ -245,6 +449,14 @@ describe('ScheduleProposalDialogComponent', () => {
     const weeklyResources = compiled.querySelector('[data-testid="weekly-task-resources-0"]');
     expect(weeklyResources?.querySelector('ff-task-resource-list')).toBeTruthy();
     expect(weeklyResources?.textContent).toContain('DDD Reference Guide');
+
+    const treeBtn = compiled.querySelector('[data-testid="view-mode-tree-btn"]') as HTMLButtonElement;
+    treeBtn.click();
+    fixture.detectChanges();
+
+    expect(component.viewMode()).toBe('TREE');
+    expect(treeBtn.getAttribute('aria-selected')).toBe('true');
+    expect(compiled.querySelector('[data-testid="schedule-tree-view"]')).toBeTruthy();
   });
 
   it('hiển thị hộp cảnh báo unscheduled_tasks (AC-07) và yêu cầu xác nhận khi judge_status là REVIEW_PENDING hoặc NEEDS_REVIEW', () => {

@@ -137,7 +137,13 @@ MILESTONE_PLANNER_SKILL = SkillDefinition(
         "Khi `concept_masteries` có khái niệm `mastery_score < 0.60` (`NEEDS_REINFORCEMENT`) hoặc có điểm nghẽn từ Prove Mode / Weekly Review, "
         "bổ sung bước củng cố/thực hành có `completion_criteria` cụ thể trước khi sang khái niệm phụ thuộc nâng cao; "
         "khi khái niệm đã `mastery_score >= 0.85` (`MASTERED`), lược giản phần nhập môn lặp lại để tập trung vào vận dụng/tích hợp.\n"
-        "8. Không xuất suy luận nội bộ; chỉ xuất cấu trúc dữ liệu hợp lệ."
+        "8. Đồ thị phụ thuộc cột mốc (`dependencies`, DAG không chu trình): "
+        "MỖI cột mốc BẮT BUỘC điền `dependencies` là danh sách số nguyên `sequence_order` của các cột mốc tiên quyết "
+        "cần hoàn thành trước đó (`dep < sequence_order`, không tự tham chiếu, không tạo chu trình). "
+        "Cột mốc nền tảng khởi đầu có `dependencies: []`. "
+        "Khuyến khích phân nhánh DAG thực tế khi các chủ đề độc lập trong cùng giai đoạn có thể học song song "
+        "(vd: M2 và M3 cùng phụ thuộc `[1]`, sau đó M4 hội tụ `[2, 3]`); nếu luồng bắt buộc tuần tự thì phụ thuộc `[sequence_order - 1]`.\n"
+        "9. Không xuất suy luận nội bộ; chỉ xuất cấu trúc dữ liệu hợp lệ."
     ),
 )
 
@@ -442,7 +448,8 @@ def build_milestone_planner_prompt(
         "và chuỗi cột mốc cụ thể (`sequence_order` liên tục từ 1..N; 12-16 cột mốc cho mục tiêu rộng từ 0 đến thành thạo, "
         "3-6 cột mốc cho chuyên đề hẹp). Mỗi cột mốc viết thật súc tích để stream nhanh: `description` 1 câu ngắn (<= 16 từ), "
         "2-3 `learning_outcomes` gọn (<= 10 từ/mục), `completion_criteria` 1 câu ngắn (<= 14 từ), `estimated_effort_minutes` "
-        "(>= 15, ước lượng thực tế theo độ sâu và cam kết người học), `required_concepts` (chỉ ID từ Knowledge Base / tool) "
+        "(>= 15, ước lượng thực tế theo độ sâu và cam kết người học), `dependencies` (danh sách `sequence_order` tiên quyết "
+        "`< sequence_order` tạo DAG hợp lệ; cột mốc nền tảng là `[]`), `required_concepts` (chỉ ID từ Knowledge Base / tool) "
         "và tối đa 3 `unverified_concepts` ngắn gọn; KHÔNG chèn URL/tài liệu vào cột mốc."
         f"{commitment_tail} "
         "Điền đầy đủ `scope_summary` và `deferred_scope` đúng theo chiến lược "

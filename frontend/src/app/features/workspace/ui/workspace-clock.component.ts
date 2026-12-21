@@ -172,7 +172,9 @@ const RULER_TICKS: readonly RulerTick[] = Array.from({ length: 29 }, (_, index) 
       }
 
       .font-editorial {
-        font-family: 'Newsreader', Georgia, serif;
+        font-family: var(--font-sans);
+        font-weight: 500;
+        letter-spacing: -0.03em;
         font-variant-numeric: tabular-nums;
       }
       .font-digital {

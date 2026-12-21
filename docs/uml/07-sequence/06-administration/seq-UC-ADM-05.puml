@@ -1,0 +1,44 @@
+@startuml seq-UC-ADM-05
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-ADM-05 — Cấu hình nhà cung cấp AI
+actor "Quản trị viên" as A
+boundary "Admin UI Cấu hình AI" as UI
+boundary "admin_ai_config_router" as R
+participant ":AIConfigRepositoryPort" as CR <<Port>>
+participant ":AIConfigResolver" as RS
+participant ":SafeUrlValidator" as SV
+participant ":LLMProviderPort\n(LiteLLMAdapter, probe)" as LP <<Port>>
+participant ":FernetEncryption" as EN
+participant ":AuditLogRepositoryPort" as AU <<Port>>
+participant "Nhà cung cấp LLM" as LLM <<system>>
+A -> UI : mở Cấu hình AI
+UI -> R : get_current()
+R -> CR : get_active() + history()
+R --> UI : cấu hình (khóa che 4 ký tự cuối)
+A -> UI : sửa provider, URL, model, khóa, giá
+A -> UI : "Kiểm tra kết nối"
+UI -> R : test(config chưa lưu) [5 lần/phút]
+R -> SV : validate(base_url) (HTTPS, không IP nội bộ)
+alt không an toàn
+  R --> UI : 422
+else
+  R -> LP : probe(config, timeout 15 s)
+  LP -> LLM : yêu cầu thử
+  R --> UI : kết quả (lỗi chuẩn hóa)
+end
+A -> UI : "Lưu"
+UI -> R : save(config, expected_version)
+R -> CR : get_active_for_update()
+alt version lệch
+  R --> UI : 409 tải lại
+else
+  R -> EN : encrypt(api_key)
+  R -> CR : add_version(is_active=true)
+  R -> CR : deactivate_previous()
+  R -> AU : add(AI_CONFIG_UPDATED)
+  R -> RS : invalidate_cache() (≤ 15 s)
+  R --> UI : 200
+end
+@enduml

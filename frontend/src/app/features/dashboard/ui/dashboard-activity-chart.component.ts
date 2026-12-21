@@ -14,7 +14,7 @@ type TimeRange = '7days' | 'october' | 'q3';
       <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
         <div>
           <div class="flex items-center gap-2">
-            <h3 class="font-bold text-base text-neutral-900 font-serif">
+            <h3 class="font-semibold text-base text-neutral-900">
               Phân bổ giờ học theo tuần
             </h3>
             <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
@@ -60,14 +60,14 @@ type TimeRange = '7days' | 'october' | 'q3';
       <div class="relative h-48 w-full flex flex-col justify-end pt-6 pb-2">
         <!-- 4.0h Dashed Guideline -->
         <div class="absolute left-0 right-0 top-6 border-b border-dashed border-neutral-200 flex items-center justify-end">
-          <span class="text-[10px] font-mono text-neutral-400 bg-white pl-1 -translate-y-1/2">
+          <span class="text-[10px] tabular-nums text-neutral-400 bg-white pl-1 -translate-y-1/2">
             4.0h
           </span>
         </div>
 
         <!-- 2.0h Dashed Guideline -->
         <div class="absolute left-0 right-0 top-24 border-b border-dashed border-neutral-200 flex items-center justify-end">
-          <span class="text-[10px] font-mono text-neutral-400 bg-white pl-1 -translate-y-1/2">
+          <span class="text-[10px] tabular-nums text-neutral-400 bg-white pl-1 -translate-y-1/2">
             2.0h
           </span>
         </div>
@@ -81,7 +81,7 @@ type TimeRange = '7days' | 'october' | 'q3';
             <div class="flex flex-col items-center h-full justify-end group">
               <!-- Value tooltip / label on hover or for today -->
               <span
-                class="text-[10px] font-mono mb-1 transition-opacity duration-150"
+                class="text-[10px] tabular-nums mb-1 transition-opacity duration-150"
                 [class]="item.isToday ? 'opacity-100 font-bold text-[#246B4A]' : 'opacity-0 group-hover:opacity-100 text-neutral-500'"
               >
                 {{ item.hours }}h

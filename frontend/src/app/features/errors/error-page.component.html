@@ -16,8 +16,8 @@
           height="26"
           class="h-6.5 w-6.5 shrink-0"
         />
-        <span class="font-[var(--font-serif)] text-lg font-medium tracking-tight text-[var(--on-surface)]">
-          FocusFlow
+        <span class="font-sans text-base font-semibold tracking-tight">
+          <span class="text-[var(--on-surface)]">Focus</span><span class="text-[#205C43]">Flow</span>
         </span>
       </a>
     </div>
@@ -37,7 +37,7 @@
       <!-- Subtle status pill -->
       <div class="mt-5">
         <span
-          class="inline-flex items-center rounded-full px-3 py-0.5 text-[11px] font-medium tracking-wide"
+          class="inline-flex items-center rounded-full px-3 py-0.5 text-xs font-medium"
           [class.error-status-pill--neutral]="meta().badgeVariant === 'neutral'"
           [class.error-status-pill--warning]="meta().badgeVariant === 'warning'"
           [class.error-status-pill--error]="meta().badgeVariant === 'error'"
@@ -47,7 +47,7 @@
       </div>
 
       <h1
-        class="m-0 mt-3.5 font-[var(--font-serif)] text-[28px] font-medium leading-tight tracking-tight text-[var(--on-surface)] [text-wrap:balance] sm:text-[34px]"
+        class="m-0 mt-3.5 text-[28px] font-semibold leading-[1.22] tracking-[-0.02em] text-[var(--on-surface)] [text-wrap:balance] sm:text-[32px]"
       >
         {{ meta().title }}
       </h1>
@@ -66,7 +66,7 @@
           <span>Đường dẫn: </span>
           <code
             data-testid="error-requested-path"
-            class="break-all font-[var(--font-mono)] text-[11px] text-[var(--on-surface-variant)]"
+            class="break-all font-mono text-xs text-[var(--on-surface-variant)]"
           >
             {{ path }}
           </code>
@@ -205,7 +205,7 @@
             >
               <span>Mã tham chiếu:</span>
               <code
-                class="max-w-[12rem] truncate rounded bg-[var(--surface-container-low)] px-1.5 py-0.5 font-[var(--font-mono)] text-[11px] text-[var(--on-surface)]"
+                class="max-w-[12rem] truncate rounded bg-[var(--surface-container-low)] px-1.5 py-0.5 font-mono text-xs text-[var(--on-surface)]"
               >
                 {{ cid }}
               </code>

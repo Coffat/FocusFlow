@@ -1,0 +1,29 @@
+@startuml seq-UC-ACC-13
+!include ../../_style/focusflow.iuml
+hide footbox
+autonumber
+title UC-ACC-13 — Xuất dữ liệu cá nhân
+actor "Người học" as A
+boundary "UI Quyền riêng tư" as UI
+boundary "account routers" as R
+control ":ExportAccountDataUseCase" as UC
+participant ":UserRepositoryPort" as UR <<Port>>
+participant ":LearnerMemoryRepositoryPort" as MR <<Port>>
+participant ":PlanningReadQueryPort\n(planning public_api)" as PQ <<Port>>
+participant ":StudyExecutionQueryPort\n(execution public_api)" as EQ <<Port>>
+participant ":EvaluationIntelligenceRepositoryPort\n(qua public_api)" as VQ <<Port>>
+participant ":AuditLogRepositoryPort" as AU <<Port>>
+A -> UI : "Xuất dữ liệu"
+UI -> R : export_account_data()
+R -> UC : execute(user_id)
+UC -> UC : rateLimit(user_id)
+UC -> UR : find_by_id(user_id)
+UC -> MR : list_by_user(user_id)
+UC -> PQ : export_for_user(user_id)
+UC -> EQ : export_for_user(user_id)
+UC -> VQ : export_for_user(user_id)
+UC -> UC : redactSecrets()
+UC -> AU : add(DATA_EXPORTED)
+UC --> R : AccountExportDTO
+R --> UI : 200 application/json (tải về)
+@enduml

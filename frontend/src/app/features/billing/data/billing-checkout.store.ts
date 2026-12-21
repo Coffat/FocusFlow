@@ -1,5 +1,5 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
-import { Subscription } from 'rxjs';
+import { Subscription, take } from 'rxjs';
 import { type NormalizedApiError, normalizeApiError } from '../../../core/api/error-messages';
 import { AuthService } from '../../../core/services/auth.service';
 import {
@@ -121,6 +121,9 @@ export class BillingCheckoutStore {
 
         const methods = config.available_methods ?? [];
         if (!this._activeTransaction()) {
+          if (!config.plans.some(plan => plan.plan_code === this._selectedPlan()) && config.plans[0]) {
+            this._selectedPlan.set(config.plans[0].plan_code);
+          }
           if (preferredMethod && methods.some((m) => m.method === preferredMethod && m.enabled)) {
             this._selectedMethod.set(preferredMethod);
           } else {
@@ -156,7 +159,7 @@ export class BillingCheckoutStore {
   }
 
   createOrRefreshCheckout(): void {
-    if (!this.checkoutEnabled() || this._submitting()) {
+    if (!this.checkoutEnabled() || !this.selectedPlanInfo() || this._submitting()) {
       return;
     }
 
@@ -380,13 +383,13 @@ export class BillingCheckoutStore {
   }
 
   private refreshAuthSession(): void {
-    if (typeof this.authService.refreshSession === 'function') {
-      const sub = this.authService.refreshSession().subscribe();
-      this.trackSub(sub);
-      return;
-    }
-    const sub = this.authService.checkSession().subscribe();
-    this.trackSub(sub);
+    const request$ =
+      typeof this.authService.refreshSession === 'function'
+        ? this.authService.refreshSession()
+        : this.authService.checkSession();
+    request$.pipe(take(1)).subscribe({
+      error: () => undefined,
+    });
   }
 
   private mapTransactionToCheckout(

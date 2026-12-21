@@ -35,6 +35,7 @@ from src.account.application.ports.payment_ports import (
     PaymentGatewayRegistryPort,
     PaymentTransactionRepositoryPort,
 )
+from src.account.application.ports.user_consent_repository_port import UserConsentRepositoryPort
 from src.account.application.ports.user_repository_port import (
     UserRepositoryPort,
 )
@@ -42,12 +43,19 @@ from src.account.application.ports.webcal_token_repository_port import (
     WebcalTokenRepositoryPort,
 )
 from src.account.application.use_cases.admin_dashboard import (
+    AdminAcknowledgeAIErrorsUseCase,
     AdminGetOperationsDashboardUseCase,
+)
+from src.account.application.use_cases.admin_outbox import AdminInspectOutboxUseCase
+from src.account.application.use_cases.admin_plans import (
+    AdminUpdateBillingCatalogUseCase,
+    BillingCatalogPort,
 )
 from src.account.application.use_cases.admin_users import (
     AdminChangeUserTierUseCase,
     AdminGetUserDetailUseCase,
     AdminListUsersUseCase,
+    AdminRevealUserPiiUseCase,
     AdminSetUserLockUseCase,
     AdminUpdateUserQuotaUseCase,
 )
@@ -133,6 +141,13 @@ from src.account.application.use_cases.profile import (
 from src.account.application.use_cases.profile.delete_account_use_case import (
     DeleteAccountUseCase,
 )
+from src.account.application.use_cases.profile.privacy_use_cases import (
+    AcceptConsentsUseCase,
+    GetPrivacySettingsUseCase,
+    PurgeAiMemoryUseCase,
+    RequestDeleteAccountOtpUseCase,
+    UpdatePrivacySettingsUseCase,
+)
 from src.account.domain.exceptions.auth_exceptions import (
     InvalidTokenError,
     TokenExpiredError,
@@ -161,8 +176,14 @@ from src.account.infrastructure.orm.user_orm import UserORM
 from src.account.infrastructure.repositories.admin_dashboard_repository import (
     SqlAlchemyAdminDashboardRepository,
 )
+from src.account.infrastructure.repositories.admin_outbox_repository import (
+    SqlAlchemyAdminOutboxRepository,
+)
 from src.account.infrastructure.repositories.availability_repository import (
     SqlAlchemyAvailabilityRepository,
+)
+from src.account.infrastructure.repositories.billing_catalog_repository import (
+    SqlAlchemyBillingCatalogRepository,
 )
 from src.account.infrastructure.repositories.calendar_connection_repository import (
     SqlAlchemyCalendarConnectionRepository,
@@ -178,6 +199,9 @@ from src.account.infrastructure.repositories.notification_repository import (
 )
 from src.account.infrastructure.repositories.payment_transaction_repository import (
     SqlAlchemyPaymentTransactionRepository,
+)
+from src.account.infrastructure.repositories.user_consent_repository import (
+    SqlAlchemyUserConsentRepository,
 )
 from src.account.infrastructure.repositories.user_repository import (
     SqlAlchemyUserRepository,
@@ -212,10 +236,11 @@ from src.shared_kernel.application.ai_provider_config import (
     RollbackAIProviderConfig,
     UpdateAIProviderConfig,
 )
-from src.shared_kernel.application.audit import emit_audit_event
+from src.shared_kernel.application.audit import AuditLogRepositoryPort, emit_audit_event
 from src.shared_kernel.application.event_bus import OutboxRepositoryPort
 from src.shared_kernel.application.uow import AsyncUnitOfWork
 from src.shared_kernel.config import get_settings, resolve_billing_capabilities
+from src.shared_kernel.infrastructure.audit.repository import SqlAlchemyAuditLogRepository
 from src.shared_kernel.infrastructure.database.session import get_async_session
 from src.shared_kernel.infrastructure.database.sqlalchemy_uow import (
     SqlAlchemyUnitOfWork,
@@ -224,6 +249,8 @@ from src.shared_kernel.infrastructure.external_ai.provider_config_repository imp
     SqlAlchemyAIConfigRepository,
 )
 from src.shared_kernel.infrastructure.outbox.repository import SqlAlchemyOutboxRepository
+from src.shared_kernel.infrastructure.security.encryption import decrypt_token
+from src.shared_kernel.infrastructure.workflow.retention import scrub_workflow_data_for_user
 
 security_bearer = HTTPBearer(auto_error=False)
 
@@ -483,6 +510,18 @@ def get_resend_register_otp_use_case(
     )
 
 
+def get_user_consent_repository(
+    session: AsyncSession = Depends(get_account_db_session),
+) -> UserConsentRepositoryPort:
+    return SqlAlchemyUserConsentRepository(session)
+
+
+def get_audit_log_repository(
+    session: AsyncSession = Depends(get_account_db_session),
+) -> AuditLogRepositoryPort:
+    return SqlAlchemyAuditLogRepository(session)
+
+
 def get_verify_register_otp_use_case(
     user_repo: UserRepositoryPort = Depends(get_user_repository),
     otp_repo: OtpRepositoryPort = Depends(get_otp_repository),
@@ -490,6 +529,7 @@ def get_verify_register_otp_use_case(
     refresh_token_repo: RefreshTokenRepositoryPort = Depends(get_refresh_token_repository),
     uow: AsyncUnitOfWork = Depends(get_account_uow),
     email_service: EmailServicePort = Depends(get_email_service),
+    consent_repo: UserConsentRepositoryPort = Depends(get_user_consent_repository),
 ) -> VerifyRegisterOtpUseCase:
     return VerifyRegisterOtpUseCase(
         user_repo=user_repo,
@@ -498,6 +538,7 @@ def get_verify_register_otp_use_case(
         refresh_token_repo=refresh_token_repo,
         uow=uow,
         email_service=email_service,
+        consent_repo=consent_repo,
     )
 
 
@@ -890,6 +931,7 @@ def get_export_account_data_use_case(
     execution_dashboard_port: ExecutionDashboardQueryPort = Depends(
         get_account_execution_dashboard_port
     ),
+    consent_repo: UserConsentRepositoryPort = Depends(get_user_consent_repository),
 ) -> ExportAccountDataUseCase:
     return ExportAccountDataUseCase(
         user_repo=user_repo,
@@ -898,6 +940,66 @@ def get_export_account_data_use_case(
         availability_repo=availability_repo,
         planning_bridge=planning_bridge,
         execution_dashboard_port=execution_dashboard_port,
+        consent_repo=consent_repo,
+    )
+
+
+def get_privacy_settings_use_case(
+    user_repo: UserRepositoryPort = Depends(get_user_repository),
+    consent_repo: UserConsentRepositoryPort = Depends(get_user_consent_repository),
+) -> GetPrivacySettingsUseCase:
+    return GetPrivacySettingsUseCase(user_repo=user_repo, consent_repo=consent_repo)
+
+
+def get_update_privacy_settings_use_case(
+    user_repo: UserRepositoryPort = Depends(get_user_repository),
+    consent_repo: UserConsentRepositoryPort = Depends(get_user_consent_repository),
+    uow: AsyncUnitOfWork = Depends(get_account_uow),
+    audit_log_repo: AuditLogRepositoryPort = Depends(get_audit_log_repository),
+) -> UpdatePrivacySettingsUseCase:
+    return UpdatePrivacySettingsUseCase(
+        user_repo=user_repo,
+        consent_repo=consent_repo,
+        uow=uow,
+        audit_log_repo=audit_log_repo,
+    )
+
+
+def get_accept_consents_use_case(
+    user_repo: UserRepositoryPort = Depends(get_user_repository),
+    consent_repo: UserConsentRepositoryPort = Depends(get_user_consent_repository),
+    uow: AsyncUnitOfWork = Depends(get_account_uow),
+    audit_log_repo: AuditLogRepositoryPort = Depends(get_audit_log_repository),
+) -> AcceptConsentsUseCase:
+    return AcceptConsentsUseCase(
+        user_repo=user_repo,
+        consent_repo=consent_repo,
+        uow=uow,
+        audit_log_repo=audit_log_repo,
+    )
+
+
+def get_purge_ai_memory_use_case(
+    learner_memory_repo: LearnerMemoryRepositoryPort = Depends(get_learner_memory_repository),
+    uow: AsyncUnitOfWork = Depends(get_account_uow),
+    audit_log_repo: AuditLogRepositoryPort = Depends(get_audit_log_repository),
+) -> PurgeAiMemoryUseCase:
+    return PurgeAiMemoryUseCase(
+        learner_memory_repo=learner_memory_repo,
+        uow=uow,
+        audit_log_repo=audit_log_repo,
+    )
+
+
+def get_request_delete_account_otp_use_case(
+    user_repo: UserRepositoryPort = Depends(get_user_repository),
+    otp_repo: OtpRepositoryPort = Depends(get_otp_repository),
+    email_service: EmailServicePort = Depends(get_email_service),
+) -> RequestDeleteAccountOtpUseCase:
+    return RequestDeleteAccountOtpUseCase(
+        user_repo=user_repo,
+        otp_repo=otp_repo,
+        email_service=email_service,
     )
 
 
@@ -949,7 +1051,14 @@ def get_payment_gateway_registry() -> PaymentGatewayRegistryPort:
     return ConfiguredPaymentGatewayRegistry(settings=get_settings())
 
 
+def get_billing_catalog_repository(
+    session: AsyncSession = Depends(get_account_db_session),
+) -> BillingCatalogPort:
+    return SqlAlchemyBillingCatalogRepository(session)
+
+
 def get_create_billing_checkout_use_case(
+    catalog_repo: BillingCatalogPort = Depends(get_billing_catalog_repository),
     payment_repo: PaymentTransactionRepositoryPort = Depends(get_payment_transaction_repository),
     gateway_registry: PaymentGatewayRegistryPort = Depends(get_payment_gateway_registry),
     uow: AsyncUnitOfWork = Depends(get_account_uow),
@@ -959,6 +1068,7 @@ def get_create_billing_checkout_use_case(
         gateway_registry=gateway_registry,
         uow=uow,
         settings=get_settings(),
+        catalog_repo=catalog_repo,
     )
 
 
@@ -1092,10 +1202,26 @@ def get_admin_operations_dashboard_use_case(
 def get_admin_list_users_use_case(
     user_repo: UserRepositoryPort = Depends(get_user_repository),
     session: AsyncSession = Depends(get_account_db_session),
+    audit_log_repo: AuditLogRepositoryPort = Depends(get_audit_log_repository),
+    uow: AsyncUnitOfWork = Depends(get_account_uow),
 ) -> AdminListUsersUseCase:
     return AdminListUsersUseCase(
         user_repo=user_repo,
         roadmap_counts=create_active_roadmap_count_query_port(session),
+        audit_log_repo=audit_log_repo,
+        uow=uow,
+    )
+
+
+def get_admin_reveal_user_pii_use_case(
+    user_repo: UserRepositoryPort = Depends(get_user_repository),
+    audit_log_repo: AuditLogRepositoryPort = Depends(get_audit_log_repository),
+    uow: AsyncUnitOfWork = Depends(get_account_uow),
+) -> AdminRevealUserPiiUseCase:
+    return AdminRevealUserPiiUseCase(
+        user_repo=user_repo,
+        audit_log_repo=audit_log_repo,
+        uow=uow,
     )
 
 
@@ -1155,11 +1281,48 @@ def get_delete_account_use_case(
     refresh_token_repo: RefreshTokenRepositoryPort = Depends(get_refresh_token_repository),
     outbox_repo: OutboxRepositoryPort = Depends(get_account_outbox_repository),
     uow: AsyncUnitOfWork = Depends(get_account_uow),
+    otp_repo: OtpRepositoryPort = Depends(get_otp_repository),
+    consent_repo: UserConsentRepositoryPort = Depends(get_user_consent_repository),
+    audit_log_repo: AuditLogRepositoryPort = Depends(get_audit_log_repository),
+    session: AsyncSession = Depends(get_account_db_session),
 ) -> DeleteAccountUseCase:
+    from src.account.infrastructure.adapters.google_calendar_adapter import GoogleCalendarAdapter
+
+    async def _scrub_workflows(uid: UUID) -> int:
+        return await scrub_workflow_data_for_user(session, uid)
+
     return DeleteAccountUseCase(
         user_repo=user_repo,
         payment_repo=payment_repo,
         refresh_token_repo=refresh_token_repo,
         outbox_repo=outbox_repo,
         uow=uow,
+        otp_repo=otp_repo,
+        consent_repo=consent_repo,
+        audit_log_repo=audit_log_repo,
+        oauth_token_revoker=GoogleCalendarAdapter(),
+        token_decryptor=decrypt_token,
+        scrub_workflows=_scrub_workflows,
     )
+
+
+# Admin delivery inspection shares the account transaction session.
+def get_admin_outbox_use_case(
+    session: AsyncSession = Depends(get_account_db_session),
+    uow: AsyncUnitOfWork = Depends(get_account_uow),
+) -> AdminInspectOutboxUseCase:
+    return AdminInspectOutboxUseCase(SqlAlchemyAdminOutboxRepository(session), uow)
+
+
+def get_admin_update_catalog_use_case(
+    repo: BillingCatalogPort = Depends(get_billing_catalog_repository),
+    uow: AsyncUnitOfWork = Depends(get_account_uow),
+) -> AdminUpdateBillingCatalogUseCase:
+    return AdminUpdateBillingCatalogUseCase(repo, uow)
+
+
+def get_admin_acknowledge_ai_errors_use_case(
+    repo: AdminDashboardRepositoryPort = Depends(get_admin_dashboard_repository),
+    uow: AsyncUnitOfWork = Depends(get_account_uow),
+) -> AdminAcknowledgeAIErrorsUseCase:
+    return AdminAcknowledgeAIErrorsUseCase(repo, uow)

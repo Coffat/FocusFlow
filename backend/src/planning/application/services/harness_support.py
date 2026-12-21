@@ -10,6 +10,7 @@ from src.account.public_api import (
     LearnerMemoryItemSnapshotDTO,
     LearnerMemoryQueryPort,
     LearnerMemoryScope,
+    UserQueryPort,
 )
 from src.planning.application.knowledge.hybrid_retrieval import reciprocal_rank_fusion
 from src.planning.application.ports.knowledge_source_repository_port import (
@@ -70,20 +71,36 @@ async def load_planning_harness_context_inputs(
     roadmap_ids: Iterable[UUID] = (),
     milestones: Sequence[Any] = (),
     learner_memory_port: LearnerMemoryQueryPort | None = None,
+    user_query_port: UserQueryPort | None = None,
     knowledge_source_repo: KnowledgeSourceRepositoryPort | None = None,
     embedding_provider: EmbeddingProviderPort | None = None,
     rag_limit: int = 5,
     memory_limit: int = 8,
     mastery_limit: int = 12,
 ) -> PlanningHarnessContextInputs:
-    """Fetch LearnerMemory/ConceptMastery and Hybrid RAG chunks when enabled by config."""
+    """Fetch LearnerMemory/ConceptMastery and Hybrid RAG chunks when enabled by config & consent."""
     settings = get_settings()
     memories: tuple[LearnerMemoryItemSnapshotDTO, ...] = ()
     masteries: tuple[ConceptMasterySnapshotDTO, ...] = ()
     chunks: tuple[KnowledgeChunk, ...] = ()
     indexed_sources: tuple[KnowledgeSource, ...] = ()
 
-    if settings.learner_memory_enabled and learner_memory_port is not None:
+    user_memory_enabled = True
+    user_processing_restricted = False
+    if user_query_port is not None:
+        user_snapshot = await user_query_port.get_user_by_id(user_id)
+        if user_snapshot is not None:
+            user_memory_enabled = bool(getattr(user_snapshot, "learner_memory_enabled", True))
+            user_processing_restricted = bool(
+                getattr(user_snapshot, "processing_restricted", False)
+            )
+
+    if (
+        settings.learner_memory_enabled
+        and user_memory_enabled
+        and not user_processing_restricted
+        and learner_memory_port is not None
+    ):
         # Scope memory & mastery to this goal so another learning domain never leaks in.
         scope, concept_keys = build_goal_memory_scope(
             goal_id=goal_id, roadmap_ids=roadmap_ids, milestones=milestones

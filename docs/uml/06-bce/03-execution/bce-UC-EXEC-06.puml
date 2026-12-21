@@ -1,0 +1,21 @@
+@startuml bce-UC-EXEC-06
+!include ../../_style/focusflow.iuml
+left to right direction
+skinparam linetype polyline
+skinparam nodesep 30
+skinparam ranksep 60
+title BCE — UC-EXEC-06 Chia nhỏ công việc bằng AI
+actor "Người học" as ACT
+boundary "Tiêu điểm hôm nay" as B0
+control "Điều khiển\nChia nhỏ Task" as C0
+entity "Task" as E0
+entity "TaskDependency" as E1
+boundary "Cổng AI Harness\n(LLMProviderPort)" as X0
+actor "Nhà cung cấp LLM" as XA0 <<system>>
+ACT -- B0
+B0 -- C0
+C0 -- E0
+C0 -- E1
+C0 -- X0
+X0 -- XA0
+@enduml

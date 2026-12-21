@@ -1,6 +1,6 @@
 import asyncio
 import logging
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
@@ -143,6 +143,50 @@ def _safe_positive_int(raw: Any, default: int) -> int:
     except (TypeError, ValueError):
         return default
     return parsed if parsed >= 1 else default
+
+
+def _extract_valid_prerequisite_ids(
+    raw_deps: Any,
+    raw_seq_to_normalized_seq: dict[int, int],
+    seq_to_id: dict[int, UUID],
+    current_idx: int,
+) -> tuple[UUID, ...]:
+    """Resolve raw LLM dependency sequence orders to strictly earlier, unique prerequisite UUIDs.
+
+    Enforces ``norm_dep < current_idx`` so the persisted milestone graph is guaranteed to be
+    a cycle-free DAG with no self-loops or forward references.
+    """
+    if not isinstance(raw_deps, Iterable) or isinstance(raw_deps, (str, bytes, dict)):
+        return ()
+
+    resolved: list[UUID] = []
+    seen: set[UUID] = set()
+    for dep in raw_deps:
+        if isinstance(dep, bool):
+            continue
+        dep_int: int
+        if isinstance(dep, int):
+            dep_int = dep
+        elif isinstance(dep, str):
+            stripped = dep.strip()
+            if not (stripped.isascii() and stripped.isdigit()):
+                continue
+            dep_int = int(stripped)
+        else:
+            continue
+
+        norm_dep = raw_seq_to_normalized_seq.get(dep_int)
+        if norm_dep is None or norm_dep >= current_idx:
+            continue
+
+        prereq_id = seq_to_id.get(norm_dep)
+        if prereq_id is None or prereq_id in seen:
+            continue
+
+        seen.add(prereq_id)
+        resolved.append(prereq_id)
+
+    return tuple(resolved)
 
 
 def _deduplicate_milestone_required_concepts(
@@ -795,6 +839,17 @@ class ExecuteMilestoneGenerationUseCase:
                 for idx, item in enumerate(sorted_items, start=1)
             }
 
+            id_to_seq = {mid: seq for seq, mid in seq_to_id.items()}
+            prereq_ids_by_seq: dict[int, tuple[UUID, ...]] = {
+                idx: _extract_valid_prerequisite_ids(
+                    item.get("dependencies"),
+                    raw_seq_to_normalized_seq,
+                    seq_to_id,
+                    idx,
+                )
+                for idx, item in enumerate(sorted_items, start=1)
+            }
+
             prelim_dict: dict[str, Any] | None = None
             efforts_by_seq: dict[int, int] = {}
             if getattr(settings, "milestone_effort_allocator_enabled", True):
@@ -813,21 +868,8 @@ class ExecuteMilestoneGenerationUseCase:
                         **item,
                         "sequence_order": idx,
                         "milestone_id": str(generated_ids[idx - 1]),
-                        "dependencies": [
-                            raw_seq_to_normalized_seq[int(dep)]
-                            for dep in (item.get("dependencies") or [])
-                            if isinstance(dep, (int, str))
-                            and str(dep).isdigit()
-                            and int(dep) in raw_seq_to_normalized_seq
-                        ],
-                        "prerequisite_milestone_ids": [
-                            str(seq_to_id[raw_seq_to_normalized_seq[int(dep)]])
-                            for dep in (item.get("dependencies") or [])
-                            if isinstance(dep, (int, str))
-                            and str(dep).isdigit()
-                            and int(dep) in raw_seq_to_normalized_seq
-                            and raw_seq_to_normalized_seq[int(dep)] != idx
-                        ],
+                        "dependencies": [id_to_seq[pid] for pid in prereq_ids_by_seq[idx]],
+                        "prerequisite_milestone_ids": [str(pid) for pid in prereq_ids_by_seq[idx]],
                     }
                     for idx, item in enumerate(sorted_items, start=1)
                 ]
@@ -934,14 +976,7 @@ class ExecuteMilestoneGenerationUseCase:
                         for value in item.get("unverified_concepts", [])
                         if str(value).strip()
                     ),
-                    prerequisite_milestone_ids=tuple(
-                        seq_to_id[raw_seq_to_normalized_seq[int(dep)]]
-                        for dep in (item.get("dependencies") or [])
-                        if isinstance(dep, (int, str))
-                        and str(dep).isdigit()
-                        and int(dep) in raw_seq_to_normalized_seq
-                        and raw_seq_to_normalized_seq[int(dep)] != idx
-                    ),
+                    prerequisite_milestone_ids=prereq_ids_by_seq[idx],
                     status=MilestoneStatus.PENDING,
                     created_at=effective_now,
                     updated_at=effective_now,

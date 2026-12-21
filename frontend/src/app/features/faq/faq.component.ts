@@ -8,7 +8,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { ScrollRevealDirective } from '../../shared/directives/scroll-reveal.directive';
 import { AuthService } from '../../core/services/auth.service';
@@ -36,7 +36,7 @@ export interface FaqCategory {
 @Component({
   selector: 'app-faq',
   standalone: true,
-  imports: [FormsModule, FloatingNavbarComponent, LandingFooterComponent, ScrollRevealDirective],
+  imports: [FormsModule, RouterLink, FloatingNavbarComponent, LandingFooterComponent, ScrollRevealDirective],
   templateUrl: './faq.component.html',
   styleUrl: './faq.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -56,117 +56,117 @@ export class FaqComponent {
     q1: true, // First question open by default
   });
 
-  // 10 Core Questions grouped into 4 SRS v1.3 Categories
+  // 10 Core Questions grouped into 4 learner-friendly categories
   readonly faqCategories: readonly FaqCategory[] = [
     {
       id: 'engine',
-      badge: '01 / THUẬT TOÁN & ĐỘNG CƠ THÍCH ỨNG',
-      title: 'Thuật Toán & Động Cơ Thích Ứng',
-      subtitle: 'Triết lý phân rã khoa học Bloom DAG & cơ chế tự phục hồi kế hoạch',
+      badge: '01 · Lộ trình & xếp lịch',
+      title: 'Lộ trình & xếp lịch',
+      subtitle: 'Chia mục tiêu và xếp lịch theo giờ rảnh',
       questions: [
         {
           id: 'q1',
           orderNumber: '01.',
-          question: 'FocusFlow khác biệt như thế nào so với Notion hay Google Calendar thông thường?',
+          question: 'FocusFlow khác gì so với Notion hay Google Calendar thông thường?',
           answer:
-            'Notion yêu cầu bạn phải tự cấu hình thủ công mọi thứ; Google Calendar chỉ là lịch tĩnh, không tự biết phân rã bài học hay dời lịch khi bạn bận. FocusFlow là hệ thống điều phối chủ động (Active Orchestrator): vừa tự phân rã mục tiêu lớn thành cây tri thức DAG chuẩn khoa học, vừa xếp lịch học theo nhịp sinh học và tự động phục hồi kế hoạch khi có biến cố.',
-          tags: ['DAG Engine', 'Auto-Scheduling', 'Active Orchestration'],
+            'Tách riêng lộ trình học, lịch học theo giờ rảnh và hồ sơ thói quen; mọi đề xuất đều ở dạng bản nháp để bạn xem trước rồi mới bấm Áp dụng.',
+          tags: ['Lộ trình thông minh', 'Xếp lịch theo giờ rảnh', 'Bạn luôn làm chủ'],
         },
         {
           id: 'q2',
           orderNumber: '02.',
-          question: 'Thuật toán Domino Shift hoạt động như thế nào khi tôi bị ốm hoặc bận việc đột xuất?',
+          question: 'Khi tôi bận đột xuất hoặc cần nghỉ vài ngày thì lịch học sẽ xử lý ra sao?',
           answer:
-            'Khác với các ứng dụng to-do list dồn ứ việc sang ngày hôm sau gây quá tải tâm lý, Domino Shift coi lịch học như một chuỗi khối động lực học. Thuật toán tự động quét các khung giờ trống dự phòng trong tuần, tịnh tiến bài học bị lỡ sang thời điểm thích hợp nhất mà không vượt quá hạn mức giờ học tối đa mỗi ngày và không tăng chỉ số dời lịch quá đà.',
-          tags: ['Domino Shift v2.0', 'Zero-Guilt', 'Burnout Prevention'],
+            'Bài quá hạn không bao giờ bị tự dời — nằm ở mục "Bài cần chú ý" để bạn dời tay hoặc nhờ AI gợi ý lịch bù. Khi chủ động Tạm dừng lộ trình, các buổi sắp tới tự nối tiếp sau ngày quay lại mà không tính trì hoãn.',
+          tags: ['Tạm dừng & nối tiếp', 'Bài cần chú ý', 'Gợi ý lịch bù'],
         },
         {
           id: 'q3',
           orderNumber: '03.',
-          question: 'Cơ chế phân rã 2 cấp độ có chính xác với các môn kỹ thuật phức tạp (như Khóa luận CNTT)?',
+          question: 'FocusFlow có phù hợp để học các môn chuyên sâu hoặc làm đồ án, khóa luận không?',
           answer:
-            "Rất chính xác. Hệ thống áp dụng thang đo nhận thức Bloom's Taxonomy kết hợp mô hình phân cấp DAG (Directed Acyclic Graph). Mức 1 phân rã thành các Cột mốc năng lực (Milestones - ví dụ: Đặc tả SRS, Kiến trúc Hexagonal, Hiện thực Domain); Mức 2 phân rã thành các Nhiệm vụ nguyên tử (Tasks) có ước lượng số phiên Pomodoro 25 phút. Bạn hoàn toàn có quyền phê duyệt hoặc tinh chỉnh từng mốc trước khi bắt đầu.",
-          tags: ["Bloom's Taxonomy", 'Milestones & Tasks', 'Human-in-the-loop'],
+            'Có. FocusFlow chia mục tiêu theo 2 bước: duyệt cột mốc trước, rồi tách bài học 30–120 phút (tự tạo 15–240 phút) và hỗ trợ tải tài liệu PDF, DOCX, TXT hoặc đường dẫn.',
+          tags: ['Lộ trình 2 bước', 'Bài học 30–120 phút', 'Học từ tài liệu riêng'],
         },
         {
           id: 'q4',
           orderNumber: '04.',
-          question: 'Cổng kiểm định 3-Tier Validation Gate hoạt động ra sao để loại bỏ ảo giác của AI?',
+          question: 'Làm sao để yên tâm AI không xếp lịch vô lý, trùng giờ hay quá tải?',
           answer:
-            'Mọi lộ trình AI sinh ra đều phải trải qua 3 tầng chốt chặn tất định trước khi đến tay người học: Tầng 1 (JSON Schema Pydantic v2) kiểm tra cấu trúc dữ liệu nghiêm ngặt; Tầng 2 (DAG Cycle Check) kiểm tra thuật toán đồ thị không chu trình và không có nút cô lập; Tầng 3 (Workload Feasibility) đối chiếu tổng thời lượng với quỹ thời gian rảnh thực tế của bạn, ngăn chặn tình trạng nhồi nhét quá tải 12h/ngày.',
-          tags: ['3-Tier Validation', 'Anti-Hallucination', 'DAG Cycle Check'],
+            'Mọi bản nháp đều qua bộ kiểm tra tự động: thời lượng 30–120 phút, trần 720 phút/ngày, chống trùng giờ, khớp quỹ giờ rảnh (vượt nhẹ ≤ 30 phút có xác nhận) và đúng thứ tự bài học. Đổi giờ rảnh chỉ xếp lại lịch, không tốn lượt AI.',
+          tags: ['Kiểm tra lịch tự động', 'Không trùng giờ', 'Không tốn lượt AI'],
         },
       ],
     },
     {
       id: 'pedagogy',
-      badge: '02 / MÔI TRƯỜNG TẬP TRUNG & KỶ LUẬT SRL',
-      title: 'Môi Trường Tập Trung & Kỷ Luật SRL',
-      subtitle: 'Khoa học nhận thức Zimmerman & cơ chế kiểm chứng năng lực thực tế',
+      badge: '02 · Tập trung & ghi nhớ',
+      title: 'Tập trung & ghi nhớ',
+      subtitle: 'Phòng học tập trung và ghi chú đúc kết',
       questions: [
         {
           id: 'q5',
           orderNumber: '05.',
-          question: 'Tại sao FocusFlow bắt buộc phiên học tối thiểu MVS 10–15 phút?',
+          question: 'Phiên học nhanh 10–15 phút dùng khi nào và phòng học hỗ trợ những chế độ đồng hồ nào?',
           answer:
-            'Theo nguyên lý Khoa học Thần kinh Nhận thức (Cognitive Load Theory) và mô hình SRL của Zimmerman, não bộ cần ít nhất 10–15 phút để vượt qua "ma sát khởi động" (activation energy) và kích hoạt mạng lưới Attention Network. Các phiên học dưới 10 phút được xem là bị phân mảnh và không đủ để tạo ra trí nhớ làm việc (working memory) bền vững.',
-          tags: ['Minimum Viable Session', 'Cognitive Load', 'Zimmerman SRL'],
+            'Không bắt buộc — đó là chế độ phiên nhanh 10–15 phút cho ngày bận. Ngày thường bạn dùng Pomodoro (25/45/60/90 phút, tùy chỉnh 5–180 phút) hoặc đồng hồ bấm giờ.',
+          tags: ['Phiên nhanh 10–15 phút', 'Pomodoro 25/45/60/90p', 'Đồng hồ bấm giờ'],
         },
         {
           id: 'q6',
           orderNumber: '06.',
-          question: 'Cổng kiểm chứng TakeawayGuard (≥ 30 ký tự) ngăn chặn thói quen tự lừa dối như thế nào?',
+          question: 'Vì sao cuối buổi học FocusFlow yêu cầu viết ghi chú đúc kết tối thiểu 30 ký tự?',
           answer:
-            'Để hoàn thành một phiên Pomodoro, TakeawayGuard yêu cầu bạn đúc kết ít nhất 1 bài học cốt lõi (tối thiểu 30 ký tự và ít nhất 5 từ phân biệt). Thuật toán kiểm tra chống spam ký tự lặp và sao chép tiêu đề bài học. Đây là bước Phản tỉnh (Self-Reflection) bắt buộc trong chu trình SRL giúp củng cố tri thức thay vì chỉ bấm giờ thụ động.',
-          tags: ['TakeawayGuard', 'Active Recall', 'Self-Reflection'],
+            'Viết 1–2 câu đúc kết (tối thiểu 30 ký tự, 6 từ khác nhau, không lặp quá 5 ký tự) giúp bạn nhớ sâu hơn thay vì chỉ bấm hoàn thành cho xong. Bước kiểm tra này chạy tức thì, không tốn lượt AI.',
+          tags: ['Ghi chú đúc kết', 'Không tốn lượt AI', 'Chế độ Kiểm chứng'],
         },
         {
           id: 'q7',
           orderNumber: '07.',
-          question: 'Cơ chế Cầu dao STALLED kích hoạt khi nào và xử lý ra sao khi dời lịch ≥ 3 lần?',
+          question: 'Điều gì xảy ra nếu tôi cứ dời một bài học đi dời lại nhiều lần?',
           answer:
-            'Khi một nhiệm vụ bị hoãn hoặc dời lịch từ 3 lần trở lên, hệ thống sẽ tự động kích hoạt Cầu dao STALLED. Thay vì tiếp tục đẩy dời vô tận, FocusFlow đóng băng nhiệm vụ, yêu cầu phiên phân rã lại (Re-decomposition) thành các bước nhỏ hơn 15 phút hoặc kích hoạt phỏng vấn AI Grill-Me để tìm ra rào cản nhận thức thực sự.',
-          tags: ['Circuit Breaker', 'STALLED State', 'Anti-Procrastination'],
+            'Khi một bài bị dời từ 3 lần trở lên, FocusFlow tạm khóa dời tự do để nhắc bạn chọn cam kết học lại từ đầu hoặc chuyển tạm sang danh sách chờ (bài tự tạo tối thiểu 15 phút).',
+          tags: ['Cảnh báo hoãn từ 3 lần', 'Cam kết học lại', 'Danh sách chờ'],
         },
       ],
     },
     {
       id: 'calendar',
-      badge: '03 / ĐỒNG BỘ ĐA NỀN TẢNG & BẢO MẬT DỮ LIỆU',
-      title: 'Đồng Bộ Đa Nền Tảng & Bảo Mật Dữ Liệu',
-      subtitle: 'Chuẩn WebCal RFC 5545 và kiến trúc mã hóa không chia sẻ bên thứ 3',
+      badge: '03 · Đồng bộ & bảo mật',
+      title: 'Đồng bộ & bảo mật',
+      subtitle: 'Đồng bộ lịch cá nhân và bảo vệ dữ liệu',
       questions: [
         {
           id: 'q8',
           orderNumber: '08.',
-          question: 'Tôi có thể đồng bộ lịch học với Google Calendar hay Apple Calendar như thế nào?',
+          question: 'Tôi có thể đồng bộ lịch học với Google Calendar hay Apple Calendar không?',
           answer:
-            'Cực kỳ đơn giản chỉ với 1 cú click. FocusFlow cung cấp đường dẫn WebCal (.ics) đạt chuẩn RFC 5545. Bạn chỉ cần dán link này vào Google Calendar, Apple Calendar hoặc Outlook. Mọi phiên học mới hoặc các buổi học được Domino Shift dời lịch sẽ tự động cập nhật lên điện thoại của bạn sau vài giây. Token WebCal được băm SHA-256 bảo đảm an toàn.',
-          tags: ['WebCal RFC 5545', 'Google Calendar', 'Apple Calendar'],
+            'Có. Hỗ trợ đồng bộ 2 chiều gần tức thời với Google Calendar và đăng ký lịch cá nhân (.ics) cho Apple Calendar, Outlook (tự cập nhật theo chu kỳ ứng dụng lịch).',
+          tags: ['Google Calendar 2 chiều', 'Lịch cá nhân (.ics)', 'Apple Calendar & Outlook'],
         },
         {
           id: 'q9',
           orderNumber: '09.',
-          question: 'FocusFlow có lưu trữ thông tin riêng tư hay bán dữ liệu học tập của tôi không?',
+          question: 'FocusFlow bảo vệ quyền riêng tư và dữ liệu học tập của tôi như thế nào?',
           answer:
-            'Cam kết 100% KHÔNG. Dữ liệu học tập và ghi chú nháp của bạn được mã hóa đầu cuối với chuẩn AES-256. Hệ thống tuân thủ nghiêm ngặt chuẩn GDPR Điều 17 (Quyền được lãng quên — cho phép xóa sạch toàn bộ dữ liệu chỉ bằng 1 thao tác), không chia sẻ dữ liệu với bất kỳ bên thứ ba hay dùng để huấn luyện mô hình công cộng.',
-          tags: ['AES-256 Cloud', 'GDPR Article 17', 'Zero-Data-Brokers'],
+            'FocusFlow tuân thủ Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 & NĐ 356/2025/NĐ-CP, mã hóa phiên đăng nhập và ẩn danh thông tin cá nhân trước khi gửi AI. Bạn có thể xuất dữ liệu hoặc xóa tài khoản bất cứ lúc nào (xác thực mật khẩu hoặc mã 6 số qua email).',
+          tags: ['Luật Bảo vệ dữ liệu 91/2025/QH15', 'Ẩn danh thông tin', 'Xuất & xóa dữ liệu'],
         },
       ],
     },
     {
       id: 'pricing',
-      badge: '04 / GÓI GIÁ & KHỞI ĐẦU HỌC TẬP',
-      title: 'Gói Giá & Khởi Đầu Học Tập',
-      subtitle: 'Chính sách hỗ trợ sinh viên và lộ trình tiếp cận 30 giây',
+      badge: '04 · Tài khoản & bắt đầu',
+      title: 'Tài khoản & bắt đầu',
+      subtitle: 'Gói Miễn phí và cách bắt đầu nhanh',
       questions: [
         {
           id: 'q10',
           orderNumber: '10.',
-          question: 'Tôi có thể sử dụng FocusFlow hoàn toàn miễn phí không và bắt đầu như thế nào?',
+          question: 'Tôi có thể dùng FocusFlow miễn phí không và bắt đầu như thế nào?',
           answer:
-            'Có. Gói Sinh Viên (Free) hoàn toàn miễn phí trọn đời với đầy đủ tính năng cốt lõi: 3 lộ trình đồng thời, Pomodoro Zen Mode, thuật toán xếp lịch và đồng bộ lịch. Bạn chỉ cần nhấn nút "Bắt đầu ngay", nhập mục tiêu học tập và trả lời 3 câu hỏi nhanh về quỹ thời gian rảnh. AI sẽ lập tức phác thảo lộ trình mẫu cho bạn trong 30 giây.',
-          tags: ['Free Forever', '30s Onboarding', 'Hạn Ngạch 2 Pha'],
+            'Có. Gói Miễn phí có 30 lượt AI/tháng và tối đa 3 lộ trình song song, kèm đủ phòng học và đồng bộ lịch. Chỉ cần đăng ký, nhập mục tiêu, trả lời 0–3 câu hỏi ngắn và chọn giờ rảnh để nhận bản nháp lịch học.',
+          tags: ['Gói Miễn Phí', '30 lượt AI/tháng', 'Tối đa 3 lộ trình'],
         },
       ],
     },
@@ -175,11 +175,18 @@ export class FaqComponent {
   // Category Tab Items
   readonly categoryTabs: readonly { id: FaqCategoryId; label: string }[] = [
     { id: 'all', label: 'Tất cả câu hỏi' },
-    { id: 'engine', label: 'Động cơ Thích ứng' },
-    { id: 'pedagogy', label: 'Kỷ luật SRL & Tập trung' },
-    { id: 'calendar', label: 'Tích hợp Lịch & Bảo mật' },
-    { id: 'pricing', label: 'Gói Giá & Khởi đầu' },
+    { id: 'engine', label: 'Lộ trình & xếp lịch' },
+    { id: 'pedagogy', label: 'Tập trung & ghi nhớ' },
+    { id: 'calendar', label: 'Đồng bộ & bảo mật' },
+    { id: 'pricing', label: 'Tài khoản & bắt đầu' },
   ];
+
+  getCategoryCount(id: FaqCategoryId): number {
+    if (id === 'all') {
+      return this.faqCategories.reduce((acc, cat) => acc + cat.questions.length, 0);
+    }
+    return this.faqCategories.find((cat) => cat.id === id)?.questions.length ?? 0;
+  }
 
   // Filtered Categories based on search query and active tab
   readonly filteredFaqCategories = computed(() => {

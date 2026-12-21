@@ -1,4 +1,5 @@
-import { Component, OnInit, DestroyRef, inject, ChangeDetectionStrategy, signal } from '@angular/core';
+import { Component, OnInit, DestroyRef, ElementRef, inject, ChangeDetectionStrategy, signal, viewChild } from '@angular/core';
+import { CdkAutofill } from '@angular/cdk/text-field';
 import { FormBuilder, Validators, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -24,6 +25,7 @@ import {
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    CdkAutofill,
     ReactiveFormsModule,
     RouterLink,
     AuthCardComponent,
@@ -44,6 +46,8 @@ export class SignInComponent implements OnInit {
   readonly route = inject(ActivatedRoute);
   readonly router = inject(Router);
   readonly destroyRef = inject(DestroyRef);
+  private readonly emailInput = viewChild<ElementRef<HTMLInputElement>>('emailInput');
+  private readonly passwordInput = viewChild<ElementRef<HTMLInputElement>>('passwordInput');
 
   readonly signInForm = this.formBuilder.group({
     email: ['', [Validators.required, strictEmailValidator]],
@@ -145,7 +149,23 @@ export class SignInComponent implements OnInit {
     this.isPasswordVisible.update(v => !v);
   }
 
+  syncCredentialInputs(): void {
+    // Browser and password-manager autofill can update inputs without firing an input event.
+    const { email, password } = this.signInForm.controls;
+    const emailValue = this.emailInput()?.nativeElement.value;
+    const passwordValue = this.passwordInput()?.nativeElement.value;
+
+    if (emailValue !== undefined && emailValue !== email.value) {
+      email.setValue(emailValue, { emitModelToViewChange: false });
+    }
+    if (passwordValue !== undefined && passwordValue !== password.value) {
+      password.setValue(passwordValue, { emitModelToViewChange: false });
+    }
+  }
+
   signIn() {
+    this.syncCredentialInputs();
+
     if (this.signInForm.invalid) {
       this.signInForm.markAllAsTouched();
       return;

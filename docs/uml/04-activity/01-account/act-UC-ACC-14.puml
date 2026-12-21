@@ -1,0 +1,28 @@
+@startuml act-UC-ACC-14
+!include ../../_style/focusflow.iuml
+title UC-ACC-14 — Quản lý quyền riêng tư
+|Người học|
+start
+:Mở trang Quyền riêng tư;
+|Hệ thống FocusFlow|
+:Hiển thị mục đích xử lý, trạng thái đồng ý,\nphiên bản chính sách;
+|Người học|
+:Bật/tắt mục đích tùy chọn\nhoặc chọn "Xóa bộ nhớ AI" (kèm xác nhận);
+|Hệ thống FocusFlow|
+if (thao tác?) then ([bật/tắt mục đích])
+  partition "Một giao dịch" {
+    :Thêm UserConsent mới\n(mục đích, phiên bản, nguồn, IP băm);
+    :Cập nhật cài đặt riêng tư, ghi audit;
+  }
+else ([xóa bộ nhớ AI])
+  :Xóa learner_memory_items,\nhồ sơ về Cold Start, ghi audit;
+endif
+:Hiển thị cài đặt đã cập nhật;
+stop
+note right
+  Luồng 1a: tài khoản Google mới phải đồng ý
+  điều khoản + xác nhận ≥ 16 tuổi trước khi dùng
+  (AcceptConsentsUseCase); không đồng ý → không
+  được tiếp tục.
+end note
+@enduml

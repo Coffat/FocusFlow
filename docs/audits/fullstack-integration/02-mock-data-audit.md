@@ -148,6 +148,8 @@ Every identified finding is classified into one of four objective tiers:
 - **Impact**: Severe compliance violation. Users believe their account has been scheduled for deletion, but zero action occurs.
 - **Recommended Fix**: Implement backend DELETE endpoint (`DELETE /api/v1/account`) and call it from `SettingsService.deleteAccount()`, followed by `authService.signOut()` and navigation to `/`.
 - **Validation Steps**: Click "Xóa tài khoản vĩnh viễn"; verify DELETE request is sent and user is signed out immediately.
+
+> **Cập nhật 2026-12-19:** Backend đã triển khai `POST /api/v1/account/delete` (`DeleteAccountUseCase`, `FR-PROFILE-002`) với xác nhận mật khẩu, kiểm tra giao dịch chờ, ẩn danh hóa PII, phát `AccountDeletedEvent` và thu hồi token. Căn cứ pháp lý tại Việt Nam là **Luật 91/2025/QH15 & Nghị định 356/2025/NĐ-CP** (xem [docs/compliance/README.md](../../compliance/README.md)), thay cho tham chiếu lịch sử "GDPR Article 17".
 - **Confidence Level**: 100%
 
 ---

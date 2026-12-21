@@ -54,6 +54,20 @@ class UserORM(Base):
         nullable=True,
     )
     is_locked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    learner_memory_enabled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default=text("true")
+    )
+    analytics_consent_enabled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    processing_restricted: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    age_verified_16_plus: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    privacy_policy_version: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         default=lambda: datetime.now(UTC),
@@ -536,6 +550,7 @@ class PaymentTransactionORM(Base):
         default="PREMIUM_MONTHLY",
         server_default=text("'PREMIUM_MONTHLY'"),
     )
+    plan_snapshot: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
     amount_vnd: Mapped[int] = mapped_column(Integer, nullable=False)
     currency: Mapped[str] = mapped_column(String(10), nullable=False, default="VND")
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="PENDING")

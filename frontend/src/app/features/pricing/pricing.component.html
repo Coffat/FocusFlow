@@ -44,7 +44,7 @@
               ? 'px-4 sm:px-5 py-2 text-xs font-semibold rounded-xl sm:rounded-full bg-[var(--surface-container-lowest)] text-[var(--on-surface)] shadow-xs transition-all duration-200 cursor-pointer'
               : 'px-4 sm:px-5 py-2 text-xs font-medium rounded-xl sm:rounded-full text-[var(--on-surface-variant)] hover:text-[var(--on-surface)] transition-all duration-200 cursor-pointer'"
           >
-            Theo Tháng
+            Theo tháng
           </button>
 
           <button
@@ -55,9 +55,9 @@
               ? 'px-4 sm:px-5 py-2 text-xs font-semibold rounded-xl sm:rounded-full bg-[var(--surface-container-lowest)] text-[var(--on-surface)] shadow-xs transition-all duration-200 flex items-center gap-1.5 sm:gap-2 cursor-pointer'
               : 'px-4 sm:px-5 py-2 text-xs font-medium rounded-xl sm:rounded-full text-[var(--on-surface-variant)] hover:text-[var(--on-surface)] transition-all duration-200 flex items-center gap-1.5 sm:gap-2 cursor-pointer'"
           >
-            <span>Theo Năm (Tiết kiệm 17%)</span>
-            <span class="px-2 py-0.5 text-[10px] uppercase font-bold tracking-wide rounded-full bg-[var(--primary-soft)] text-[var(--primary)] border border-[var(--primary)]/25 whitespace-nowrap">
-              Tặng 2 Tháng
+            <span>Theo năm</span>
+            <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-[var(--primary-soft)] text-[var(--primary)] border border-[var(--primary)]/25 whitespace-nowrap">
+              Tặng 2 tháng
             </span>
           </button>
         </div>
@@ -84,7 +84,7 @@
     <div class="grid grid-cols-1 items-stretch gap-6 md:grid-cols-2">
 
       <!-- TIER 1: FREE FOREVER (GÓI CƠ BẢN MIỄN PHÍ) -->
-      <div class="flex min-w-0 flex-col justify-between rounded-2xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-5 sm:p-6 lg:p-8">
+      <div data-testid="pricing-tier-free" class="flex min-w-0 flex-col justify-between rounded-2xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-5 sm:p-6 lg:p-8">
         <div>
           <!-- Header Tag -->
           <div class="mb-3 flex min-h-8 flex-wrap items-center justify-between gap-x-2 gap-y-1 md:max-lg:min-h-12">
@@ -95,13 +95,13 @@
               @if (currentUserTier() === 'FREE') {
                 <span
                   data-testid="pricing-current-tier-free"
-                  class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[var(--primary-soft)] text-[var(--primary)] border border-[var(--primary)]/25"
+                  class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[var(--primary-soft)] text-[var(--primary)] border border-[var(--primary)]/25"
                 >
                   Gói hiện tại
                 </span>
               }
-              <span class="text-xs ff-tabular text-[var(--on-surface-variant)] px-2.5 py-1 rounded bg-[var(--surface-container)]">
-                GÓI 01
+              <span class="text-xs font-medium ff-tabular text-[var(--on-surface-variant)] px-2.5 py-1 rounded bg-[var(--surface-container)]">
+                Gói 01
               </span>
             </div>
           </div>
@@ -120,29 +120,33 @@
           </div>
 
           <!-- Feature List -->
-          <div class="text-xs font-semibold uppercase tracking-wider text-[var(--on-surface-variant)] mb-4 font-sans">
+          <div class="text-[13px] font-medium text-[var(--on-surface-variant)] mb-4">
             Đặc quyền bao gồm:
           </div>
-          <ul class="space-y-3.5 mb-8 text-xs sm:text-sm text-[var(--on-surface)]">
+          <ul class="space-y-3.5 mb-8 text-sm text-[var(--on-surface)] leading-relaxed">
             <li class="flex items-start gap-3">
               <span class="material-symbols-outlined text-[var(--primary)] text-base mt-0.5" aria-hidden="true">check</span>
-              <span><strong>Tối đa 3 lộ trình</strong> học tập kích hoạt đồng thời (ACTIVE)</span>
+              <span><strong>Tối đa 3 lộ trình song song</strong> cùng lúc</span>
             </li>
             <li class="flex items-start gap-3">
               <span class="material-symbols-outlined text-[var(--primary)] text-base mt-0.5" aria-hidden="true">check</span>
-              <span><strong>30 lượt AI / tháng</strong> (hạn ngạch phân rã &amp; cố vấn Bloom DAG)</span>
+              <span><strong>30 lượt AI / tháng</strong> lập lộ trình, xếp bù &amp; tổng kết</span>
             </li>
             <li class="flex items-start gap-3">
               <span class="material-symbols-outlined text-[var(--primary)] text-base mt-0.5" aria-hidden="true">check</span>
-              <span>Study Workspace Studio với <strong>Pomodoro &amp; MVS 10–15 phút</strong></span>
+              <span><strong>Pomodoro, Phiên nhanh 10–15p &amp; Bấm giờ</strong>, 5 khung cảnh &amp; 5 âm thanh nền</span>
             </li>
             <li class="flex items-start gap-3">
               <span class="material-symbols-outlined text-[var(--primary)] text-base mt-0.5" aria-hidden="true">check</span>
-              <span>Đồng bộ lịch <strong>WebCal (.ics) trên 1 thiết bị</strong> chính</span>
+              <span><strong>Bảo vệ tập trung, ghi chú 6 màu</strong> &amp; đúc kết <strong>&ge; 30 ký tự &amp; &ge; 6 từ phân biệt</strong></span>
             </li>
             <li class="flex items-start gap-3">
               <span class="material-symbols-outlined text-[var(--primary)] text-base mt-0.5" aria-hidden="true">check</span>
-              <span>Cổng kiểm định <strong>3-Tier Validation Gate</strong> &amp; TakeawayGuard</span>
+              <span><strong>Lịch rảnh linh hoạt / cố định</strong>, duyệt bản nháp &amp; tạm dừng không phạt</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <span class="material-symbols-outlined text-[var(--primary)] text-base mt-0.5" aria-hidden="true">check</span>
+              <span><strong>Chế độ kiểm chứng</strong>, đồng bộ <strong>Google Calendar 2 chiều</strong> &amp; <strong>lịch .ics</strong></span>
             </li>
             <li class="flex items-start gap-3">
               <span class="material-symbols-outlined text-[var(--primary)] text-base mt-0.5" aria-hidden="true">check</span>
@@ -155,17 +159,17 @@
         <button
           type="button"
           (click)="selectPlan('free')"
-          class="w-full min-h-12 py-3.5 px-6 rounded-full border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] text-[var(--on-surface)] font-semibold text-xs sm:text-sm font-sans hover:bg-[var(--surface-container-low)] hover:border-[var(--outline)] transition-all duration-200 cursor-pointer shadow-xs"
+          class="w-full min-h-12 py-3.5 px-6 rounded-full border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] text-[var(--on-surface)] font-semibold text-sm hover:bg-[var(--surface-container-low)] hover:border-[var(--outline)] transition-all duration-200 cursor-pointer shadow-xs"
         >
           {{ currentUserTier() === 'FREE' ? 'Vào Bảng điều khiển' : 'Bắt đầu miễn phí' }}
         </button>
       </div>
 
       <!-- TIER 2: PREMIUM / PRO (GÓI NÂNG CAO) -->
-      <div class="relative flex min-w-0 flex-col justify-between rounded-2xl border border-[var(--primary)] bg-[var(--surface-container-lowest)] p-5 sm:p-6 lg:p-8">
+      <div data-testid="pricing-tier-premium" class="relative flex min-w-0 flex-col justify-between rounded-2xl border border-[var(--primary)] bg-[var(--surface-container-lowest)] p-5 sm:p-6 lg:p-8">
         <!-- Elevated Capsule Badge -->
         <div class="absolute -top-3.5 left-1/2 -translate-x-1/2 whitespace-nowrap">
-          <span class="bg-[var(--primary)] text-[var(--on-primary)] text-[11px] font-semibold uppercase tracking-wider px-4 py-1.5 rounded-full shadow-xs font-sans">
+          <span class="bg-[var(--primary)] text-[var(--on-primary)] text-xs font-semibold px-4 py-1.5 rounded-full shadow-xs">
             Khuyên dùng • Phổ biến nhất
           </span>
         </div>
@@ -180,13 +184,13 @@
               @if (currentUserTier() === 'PREMIUM') {
                 <span
                   data-testid="pricing-current-tier-premium"
-                  class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[var(--primary)] text-[var(--on-primary)]"
+                  class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[var(--primary)] text-[var(--on-primary)]"
                 >
                   Gói hiện tại
                 </span>
               }
-              <span class="text-xs ff-tabular text-[var(--primary)] font-bold px-2.5 py-1 rounded bg-[var(--primary-soft)] border border-[var(--primary)]/25">
-                GÓI 02
+              <span class="text-xs ff-tabular text-[var(--primary)] font-semibold px-2.5 py-1 rounded bg-[var(--primary-soft)] border border-[var(--primary)]/25">
+                Gói 02
               </span>
             </div>
           </div>
@@ -203,44 +207,42 @@
             <span class="text-4xl sm:text-5xl font-bold text-[var(--on-surface)] tabular-nums ff-tabular">
               {{ premiumMonthlyPrice() }}
             </span>
-            <span class="text-xs sm:text-sm text-[var(--on-surface-variant)] font-sans">
+            <span class="text-sm text-[var(--on-surface-variant)]">
               {{ premiumBillingNote() }}
             </span>
           </div>
 
           <!-- Feature List -->
-          <div class="text-xs font-semibold uppercase tracking-wider text-[var(--on-surface-variant)] mb-4 font-sans">
-            Mọi quyền lợi của Gói Free, cùng với:
+          <div class="text-[13px] font-medium text-[var(--on-surface-variant)] mb-4">
+            Toàn bộ tính năng Gói miễn phí, mở rộng hạn mức gấp 5–10 lần:
           </div>
-          <ul class="space-y-3.5 mb-8 text-xs sm:text-sm text-[var(--on-surface)] font-medium">
+          <ul class="space-y-3.5 mb-8 text-sm text-[var(--on-surface)] font-medium leading-relaxed">
             <li class="flex items-start gap-3">
               <span class="material-symbols-outlined text-[var(--primary)] text-base mt-0.5" aria-hidden="true">check</span>
-              <span><strong>Tối đa {{ premiumMaxActiveRoadmaps() }} lộ trình ACTIVE</strong> học tập đồng thời</span>
+              <span><strong>Tối đa {{ premiumMaxActiveRoadmaps() }} lộ trình song song</strong> (gấp 5 lần gói miễn phí)</span>
             </li>
             <li class="flex items-start gap-3">
               <span class="material-symbols-outlined text-[var(--primary)] text-base mt-0.5" aria-hidden="true">check</span>
-              <span><strong>{{ premiumAiMonthlyLimit() }} lượt AI / tháng</strong> (ưu tiên 2-Stage SSE streaming độ trễ thấp)</span>
+              <span><strong>{{ premiumAiMonthlyLimit() }} lượt AI / tháng</strong> lập lộ trình, xếp bù &amp; tổng kết</span>
             </li>
             <li class="flex items-start gap-3">
               <span class="material-symbols-outlined text-[var(--primary)] text-base mt-0.5" aria-hidden="true">check</span>
-              <span>Động cơ <strong>Domino Shift tự động bù lịch</strong> không tiêu tốn hạn ngạch AI</span>
+              <span>Theo đuổi đồng thời nhiều môn học, chứng chỉ và đồ án dài hạn</span>
             </li>
             <li class="flex items-start gap-3">
               <span class="material-symbols-outlined text-[var(--primary)] text-base mt-0.5" aria-hidden="true">check</span>
-              <span>Chế độ kiểm chứng năng lực <strong>Prove Mode &amp; Weekly AI Review</strong></span>
+              <span>Đầy đủ xếp lịch linh hoạt, tạm dừng không tốn AI, kiểm chứng &amp; đồng bộ lịch</span>
             </li>
             <li class="flex items-start gap-3">
               <span class="material-symbols-outlined text-[var(--primary)] text-base mt-0.5" aria-hidden="true">check</span>
-              <span>Đồng bộ <strong>WebCal (.ics) trên đa thiết bị không giới hạn</strong></span>
+              <span>Thanh toán <strong>VietQR (PayOS)</strong> — cộng dồn thời hạn, không tự gia hạn ẩn</span>
             </li>
-            <li class="flex items-start gap-3">
-              <span class="material-symbols-outlined text-[var(--primary)] text-base mt-0.5" aria-hidden="true">check</span>
-              <span>Trọn bộ <strong>5 không gian âm thanh</strong> Focus Chamber chuyên biệt</span>
-            </li>
-            <li class="flex items-start gap-3">
-              <span class="material-symbols-outlined text-[var(--primary)] text-base mt-0.5" aria-hidden="true">check</span>
-              <span>Hỗ trợ học thuật <strong>ưu tiên qua email &amp; tài liệu chuyên sâu</strong></span>
-            </li>
+            @for (feature of selectedPremiumPlan()?.features ?? []; track $index) {
+              <li class="flex items-start gap-3">
+                <span class="material-symbols-outlined text-[var(--primary)] text-base mt-0.5" aria-hidden="true">check</span>
+                <span>{{ feature }}</span>
+              </li>
+            }
           </ul>
         </div>
 
@@ -248,9 +250,9 @@
         <button
           type="button"
           data-testid="pricing-select-premium-btn"
-          [disabled]="!checkoutEnabled()"
+          [disabled]="!checkoutEnabled() || !selectedPremiumPlan()"
           (click)="selectPlan('premium')"
-          class="w-full min-h-12 py-3.5 px-6 rounded-full bg-[var(--primary)] text-[var(--on-primary)] hover:bg-[var(--primary-container)] font-semibold text-xs sm:text-sm font-sans transition-all duration-200 shadow-sm hover:shadow-md cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:bg-[var(--primary)]"
+          class="w-full min-h-12 py-3.5 px-6 rounded-full bg-[var(--primary)] text-[var(--on-primary)] hover:bg-[var(--primary-container)] font-semibold text-sm transition-all duration-200 shadow-sm hover:shadow-md cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:bg-[var(--primary)]"
         >
           {{ premiumCtaLabel() }}
         </button>
@@ -265,7 +267,7 @@
   <section class="public-page-container mb-16 text-center">
     <div class="inline-flex items-start sm:items-center justify-center gap-3 py-3.5 px-5 sm:px-6 rounded-2xl sm:rounded-full bg-[var(--surface-container-low)] border border-[var(--outline-variant)] shadow-xs text-left max-w-full">
       <span class="material-symbols-outlined text-[var(--primary)] text-xl shrink-0 mt-0.5 sm:mt-0" aria-hidden="true">verified_user</span>
-      <p class="text-xs sm:text-sm text-[var(--on-surface)] font-sans leading-relaxed">
+      <p class="text-sm text-[var(--on-surface)] leading-relaxed">
         <strong>Minh bạch &amp; toàn quyền dữ liệu học tập.</strong> {{ transparencyNote() }}
       </p>
     </div>
@@ -276,28 +278,28 @@
        ====================================================================== -->
   <section class="public-page-container mb-20">
     <div class="border-b border-[var(--outline-variant)] pb-4 mb-8">
-      <span class="text-xs font-semibold uppercase tracking-wider text-[var(--on-surface-variant)] font-sans">
-        Đặc Tả Năng Lực Kỹ Thuật (SRS v1.3)
+      <span class="text-[13px] font-medium text-[var(--on-surface-variant)]">
+        Đối chiếu minh bạch giữa hai gói
       </span>
-      <h3 class="font-serif-headline text-2xl sm:text-3xl text-[var(--on-surface)] mt-1">
-        Bảng Đối Chiếu Năng Lực Chi Tiết
+      <h3 class="text-xl sm:text-2xl font-semibold tracking-[-0.015em] leading-[1.28] text-[var(--on-surface)] mt-1">
+        Bảng đối chiếu năng lực chi tiết
       </h3>
     </div>
 
     <div class="overflow-x-auto bg-[var(--surface-container-lowest)] border border-[var(--outline-variant)] rounded-2xl shadow-xs">
       <table class="w-full text-left border-collapse min-w-[640px]">
         <thead>
-          <tr class="border-b border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-xs font-semibold text-[var(--on-surface-variant)] uppercase tracking-wider font-sans">
-            <th class="py-4 px-6 w-1/2">Tính năng &amp; Phân hệ hệ thống</th>
-            <th class="py-4 px-4 w-1/4 text-center">Gói Miễn Phí (0đ)</th>
-            <th class="py-4 px-4 w-1/4 text-center text-[var(--primary)] font-bold">Gói Premium</th>
+          <tr class="border-b border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-[13px] font-semibold text-[var(--on-surface-variant)]">
+            <th class="py-4 px-6 w-1/2">Tính năng &amp; phân hệ</th>
+            <th class="py-4 px-4 w-1/4 text-center">Gói miễn phí (0đ)</th>
+            <th class="py-4 px-4 w-1/4 text-center text-[var(--primary)] font-semibold">Gói Premium</th>
           </tr>
         </thead>
-        <tbody class="divide-y divide-[var(--outline-variant)]/60 text-xs sm:text-sm font-sans">
+        <tbody class="divide-y divide-[var(--outline-variant)]/60 text-sm">
           @for (category of capabilityMatrix(); track category.title) {
             <!-- Category Header Row -->
             <tr class="bg-[var(--surface-container)]/60">
-              <td colspan="3" class="py-2.5 px-6 font-semibold text-xs tracking-wider uppercase text-[var(--on-surface-variant)]">
+              <td colspan="3" class="py-2.5 px-6 font-semibold text-[13px] text-[var(--on-surface-variant)]">
                 {{ category.title }}
               </td>
             </tr>
@@ -328,24 +330,24 @@
   <section class="public-page-container mb-20">
     <div class="bg-[var(--surface-container-low)] rounded-2xl border border-[var(--outline-variant)] p-6 sm:p-8 md:p-12 flex flex-col md:flex-row items-center justify-between gap-8 shadow-xs">
       <div class="max-w-xl">
-        <div class="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--on-surface-variant)] font-sans mb-2">
+        <div class="inline-flex items-center gap-2 text-[13px] font-medium text-[var(--on-surface-variant)] mb-2">
           <span class="material-symbols-outlined text-sm text-[var(--primary)]" aria-hidden="true">account_balance</span>
-          <span>Hợp Tác Đào Tạo &amp; Viện Nghiên Cứu</span>
+          <span>Hợp tác đào tạo &amp; viện nghiên cứu</span>
         </div>
-        <h3 class="font-serif-headline text-2xl sm:text-3xl text-[var(--on-surface)] mb-3">
-          Triển khai FocusFlow cho Giảng đường, Viện Nghiên cứu &amp; Phòng Lab
+        <h3 class="text-xl sm:text-2xl font-semibold tracking-[-0.015em] leading-[1.28] text-[var(--on-surface)] mb-3">
+          Triển khai FocusFlow cho giảng đường, viện nghiên cứu &amp; phòng lab
         </h3>
-        <p class="text-xs sm:text-sm text-[var(--on-surface-variant)] leading-relaxed font-sans">
-          Trang bị cho sinh viên, học viên cao học và nhóm nghiên cứu giải pháp quản lý tiến độ khoa học với bản quyền tập trung, hỗ trợ tích hợp schema giáo trình riêng và cam kết bảo mật cấp viện.
+        <p class="text-sm text-[var(--on-surface-variant)] leading-relaxed">
+          Bản quyền tập trung cho sinh viên và nhóm nghiên cứu, hỗ trợ tích hợp tài liệu giảng dạy riêng và bảo mật dữ liệu.
         </p>
       </div>
 
       <div class="shrink-0 w-full md:w-auto">
         <a
-          href="mailto:support@focusflow.edu.vn?subject=Yeu%20cau%20Hop%20tac%20Giang%20duong%20FocusFlow"
-          class="w-full md:w-auto min-h-12 px-6 py-3.5 rounded-full bg-[var(--primary)] text-[var(--on-primary)] font-semibold text-xs sm:text-sm font-sans hover:bg-[var(--primary-container)] transition-all duration-200 inline-flex items-center justify-center gap-2 shadow-xs cursor-pointer no-underline"
+          href="mailto:privacy@focusflow.example?subject=Yeu%20cau%20Hop%20tac%20Giang%20duong%20FocusFlow"
+          class="w-full md:w-auto min-h-12 px-6 py-3.5 rounded-full bg-[var(--primary)] text-[var(--on-primary)] font-semibold text-sm hover:bg-[var(--primary-container)] transition-all duration-200 inline-flex items-center justify-center gap-2 shadow-xs cursor-pointer no-underline"
         >
-          <span>Liên hệ Hợp tác Học thuật</span>
+          <span>Liên hệ hợp tác học thuật</span>
           <span class="material-symbols-outlined text-base" aria-hidden="true">arrow_forward</span>
         </a>
       </div>
@@ -358,11 +360,11 @@
   <section class="public-page-container mb-20">
     <div class="max-w-3xl mx-auto">
       <div class="text-center mb-10">
-        <span class="text-xs font-semibold uppercase tracking-wider text-[var(--on-surface-variant)] font-sans">
-          Giải Đáp Nhanh
+        <span class="text-[13px] font-medium text-[var(--on-surface-variant)]">
+          Giải đáp nhanh
         </span>
-        <h3 class="font-serif-headline text-2xl sm:text-3xl text-[var(--on-surface)] mt-1">
-          Câu Hỏi Thường Gặp Về Gói Học Phí
+        <h3 class="text-xl sm:text-2xl font-semibold tracking-[-0.015em] leading-[1.28] text-[var(--on-surface)] mt-1">
+          Câu hỏi thường gặp về gói học phí
         </h3>
       </div>
 
@@ -373,7 +375,7 @@
               type="button"
               [id]="'pricing-faq-btn-' + idx"
               (click)="toggleFaq(idx)"
-              class="w-full flex justify-between items-center text-left text-sm sm:text-base font-semibold text-[var(--on-surface)] hover:text-[var(--primary)] transition-colors cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] rounded-lg"
+              class="w-full flex justify-between items-center text-left text-base sm:text-lg font-semibold leading-snug text-[var(--on-surface)] hover:text-[var(--primary)] transition-colors cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] rounded-lg"
               [attr.aria-expanded]="isFaqOpen(idx)"
               [attr.aria-controls]="'pricing-faq-panel-' + idx"
             >
@@ -392,7 +394,7 @@
                 [id]="'pricing-faq-panel-' + idx"
                 role="region"
                 [attr.aria-labelledby]="'pricing-faq-btn-' + idx"
-                class="text-xs sm:text-sm text-[var(--on-surface-variant)] mt-3 pr-6 leading-relaxed font-sans animate-fadeIn"
+                class="text-sm text-[var(--on-surface-variant)] mt-3 pr-6 leading-relaxed animate-fadeIn"
               >
                 {{ faq.answer }}
               </p>

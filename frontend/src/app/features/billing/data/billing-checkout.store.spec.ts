@@ -115,6 +115,16 @@ describe('BillingCheckoutStore', () => {
     store = TestBed.inject(BillingCheckoutStore);
   });
 
+  it('chọn gói còn mở bán và không tạo checkout khi tất cả gói ngừng bán', () => {
+    billingServiceMock.getBillingConfig.mockReturnValue(of({ ...payosConfig, plans: [payosConfig.plans[1]] }));
+    store.loadConfig('PREMIUM_MONTHLY');
+    expect(store.selectedPlan()).toBe('PREMIUM_YEARLY');
+    billingServiceMock.getBillingConfig.mockReturnValue(of({ ...payosConfig, plans: [] }));
+    store.loadConfig();
+    store.createOrRefreshCheckout();
+    expect(billingServiceMock.createCheckout).not.toHaveBeenCalled();
+  });
+
   afterEach(() => {
     TestBed.resetTestingModule();
     vi.useRealTimers();

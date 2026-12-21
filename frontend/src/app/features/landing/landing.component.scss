@@ -5,7 +5,6 @@
   min-height: 100vh;
   background-color: #fcf9f8;
   color: #1c1b1b;
-  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -22,28 +21,6 @@
 .hairline-table td,
 .hairline-table th {
   border-bottom: 1px solid rgba(240, 237, 236, 0.95);
-}
-
-/* Subtle breathing pulsation for active nodes & indicator dots */
-@keyframes pulse-subtle {
-  0%, 100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.6;
-    transform: scale(1.08);
-  }
-}
-
-.breathing-dot {
-  animation: pulse-subtle 2.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-}
-
-/* Serif typography accents */
-.font-serif-headline {
-  font-family: var(--font-serif);
-  font-feature-settings: 'cv01' on, 'cv02' on;
 }
 
 /* Smooth transition for tabs and scenario steps */
@@ -94,12 +71,6 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
-  }
-
-  .breathing-dot {
-    animation: none !important;
-    opacity: 1 !important;
-    transform: none !important;
   }
 
   .animate-fade-in-up,

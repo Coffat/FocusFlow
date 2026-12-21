@@ -26,15 +26,15 @@ describe('EmailValidator', () => {
       expect(validateEmail('user@domain@sub.com').valid).toBe(false);
     });
 
-    it('should invalidate local part shorter than 2 chars or longer than 64 chars', () => {
-      expect(validateEmail('a@domain.com').valid).toBe(false);
+    it('should invalidate empty local parts or ones longer than 64 chars', () => {
+      expect(validateEmail('@domain.com').valid).toBe(false);
       expect(validateEmail('x'.repeat(65) + '@domain.com').valid).toBe(false);
     });
 
-    it('should invalidate local part with consecutive special characters or ending with special character', () => {
+    it('should invalidate consecutive or leading/trailing dots in the local part', () => {
+      expect(validateEmail('.john@domain.com').valid).toBe(false);
       expect(validateEmail('john..doe@domain.com').valid).toBe(false);
       expect(validateEmail('john.@domain.com').valid).toBe(false);
-      expect(validateEmail('john-@domain.com').valid).toBe(false);
     });
 
     it('should invalidate domain with consecutive dots or invalid hyphens', () => {
@@ -43,8 +43,8 @@ describe('EmailValidator', () => {
       expect(validateEmail('user@domain-.com').valid).toBe(false);
     });
 
-    it('should invalidate unrecognized TLD extensions', () => {
-      const result = validateEmail('user@domain.unrecognizedtld');
+    it('should invalidate numeric top-level domains', () => {
+      const result = validateEmail('user@domain.123');
       expect(result.valid).toBe(false);
       expect(result.errorKey).toBe('validation.emailInvalidTld');
     });
@@ -55,6 +55,8 @@ describe('EmailValidator', () => {
         'learner@focusflow.vn',
         'elena.smith@university.edu',
         'john_doe+test@gmail.com',
+        '  John.Doe+_Study-@GMAIL.COM\u00a0',
+        'a@x.domain.email',
         'researcher@oxford.ac.uk',
         'developer@startup.io',
         'ai_enthusiast@platform.ai'

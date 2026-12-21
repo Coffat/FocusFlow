@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { Dialog } from 'primeng/dialog';
+import { Drawer } from 'primeng/drawer';
 import {
   AlertTriangle,
   Archive,
@@ -52,7 +52,7 @@ function toLocalIsoDateTime(dateStr: string, timeStr: string): string | null {
   selector: 'ff-schedule-block-dialog',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Dialog, FormsModule, RouterLink, LucideAngularModule, TaskResourceListComponent],
+  imports: [Drawer, FormsModule, RouterLink, LucideAngularModule, TaskResourceListComponent],
   providers: [
     {
       provide: LUCIDE_ICONS,
@@ -73,22 +73,51 @@ function toLocalIsoDateTime(dateStr: string, timeStr: string): string | null {
       }),
     },
   ],
+  styles: [`
+    :host ::ng-deep .ff-schedule-drawer {
+      width: 440px;
+      max-width: 100vw;
+      background: var(--surface-container-lowest);
+      color: var(--on-surface);
+      border-left-width: 1px;
+      border-left-style: solid;
+      border-left-color: var(--outline-variant);
+      box-shadow: -8px 0 32px -12px rgba(27, 28, 28, 0.14);
+    }
+    @media (max-width: 639px) {
+      :host ::ng-deep .ff-schedule-drawer {
+        width: 100vw !important;
+        border-left-width: 0;
+      }
+    }
+    :host ::ng-deep .ff-schedule-drawer .p-drawer-header {
+      padding: 18px 20px 14px;
+      border-bottom-width: 1px;
+      border-bottom-style: solid;
+      border-bottom-color: var(--hairline);
+      align-items: flex-start;
+    }
+    :host ::ng-deep .ff-schedule-drawer .p-drawer-content {
+      padding: 16px 20px 20px;
+    }
+    :host ::ng-deep .ff-schedule-drawer .p-drawer-footer {
+      padding: 12px 20px 16px;
+      border-top-width: 1px;
+      border-top-style: solid;
+      border-top-color: var(--hairline);
+      background: var(--surface);
+    }
+  `],
   template: `
-    <p-dialog
+    <p-drawer
       [visible]="visible()"
       (visibleChange)="visibleChange.emit($event)"
+      position="right"
       [modal]="true"
-      [dismissableMask]="true"
       [closeOnEscape]="true"
-      [draggable]="false"
-      [resizable]="false"
-      [style]="{
-        width: 'min(94vw, 620px)',
-        maxHeight: '88vh',
-        background: 'var(--surface-container-lowest)',
-        color: 'var(--on-surface)'
-      }"
-      [contentStyle]="{ overflowY: 'auto' }"
+      [blockScroll]="true"
+      ariaCloseLabel="Đóng chi tiết buổi học"
+      styleClass="ff-schedule-drawer"
       data-testid="schedule-block-dialog"
     >
       <ng-template #header>
@@ -102,7 +131,7 @@ function toLocalIsoDateTime(dateStr: string, timeStr: string): string | null {
               ></span>
               <span class="text-[11px] font-medium uppercase tracking-wider text-[var(--on-surface-variant)] truncate">{{ b.roadmap_title }}</span>
             </div>
-            <h2 class="text-lg font-serif font-normal text-[var(--on-surface)] leading-snug">
+            <h2 class="text-lg font-semibold text-[var(--on-surface)] leading-snug">
               {{ b.task?.title ?? b.roadmap_title }}
             </h2>
           </div>
@@ -185,7 +214,7 @@ function toLocalIsoDateTime(dateStr: string, timeStr: string): string | null {
               @if (isStalled()) {
                 <div
                   role="status"
-                  class="p-3 rounded-lg border border-[var(--intelligence)]/35 bg-[var(--intelligence-soft)] text-xs text-[var(--intelligence)] flex items-start gap-2"
+                  class="p-3 rounded-lg border border-[var(--sched-slate,#475569)]/30 bg-[var(--sched-slate-soft,rgba(71,85,105,0.085))] text-xs text-[var(--sched-slate,#475569)] flex items-start gap-2"
                 >
                   <lucide-icon name="pause-circle" [size]="14" class="shrink-0 mt-0.5" aria-hidden="true"></lucide-icon>
                   <div>
@@ -221,7 +250,7 @@ function toLocalIsoDateTime(dateStr: string, timeStr: string): string | null {
                 (click)="startMvs.emit(b)"
                 data-testid="block-start-mvs-btn"
               >
-                <lucide-icon name="zap" [size]="14" class="text-[var(--intelligence)]" aria-hidden="true"></lucide-icon>
+                <lucide-icon name="zap" [size]="14" class="text-[var(--sched-amber,var(--warning))]" aria-hidden="true"></lucide-icon>
                 <span>Phiên học ngắn 15 phút</span>
               </button>
             </div>
@@ -275,12 +304,15 @@ function toLocalIsoDateTime(dateStr: string, timeStr: string): string | null {
 
           <!-- Reschedule Form Section -->
           @if (canMutate()) {
-            <section class="pt-4 space-y-3.5">
-              <div class="flex items-center justify-between">
-                <h3 class="text-[11px] font-medium uppercase tracking-wider text-[var(--on-surface-variant)] flex items-center gap-1.5">
+            <section class="pt-4 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="text-[11px] font-semibold uppercase tracking-wider text-[var(--on-surface-variant)] flex items-center gap-1.5 m-0 font-sans">
                   <lucide-icon name="calendar-clock" [size]="13" aria-hidden="true"></lucide-icon>
                   <span>Dời lịch thủ công</span>
                 </h3>
+                <span class="text-[11px] text-[var(--on-surface-variant)]/80">
+                  Cập nhật ngày &amp; khung giờ
+                </span>
               </div>
 
               @if (error(); as err) {
@@ -300,23 +332,25 @@ function toLocalIsoDateTime(dateStr: string, timeStr: string): string | null {
                 </div>
               }
 
-              <div class="space-y-3">
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div class="space-y-1">
-                    <label for="block-resched-date" class="block text-xs font-medium text-[var(--on-surface)]">
-                      Ngày mới
-                    </label>
-                    <input
-                      id="block-resched-date"
-                      type="date"
-                      [ngModel]="rescheduleDate()"
-                      (ngModelChange)="rescheduleDate.set($event)"
-                      class="w-full h-9 rounded-lg border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] text-[var(--on-surface)] px-3 text-xs ff-tabular focus:outline-none focus:border-[var(--primary)]"
-                    />
-                  </div>
+              <div class="rounded-xl border border-[var(--hairline)] bg-[var(--surface)]/55 p-3.5 space-y-3">
+                <!-- Row 1: Full-width Date Input -->
+                <div class="space-y-1">
+                  <label for="block-resched-date" class="block text-[11.5px] font-medium text-[var(--on-surface-variant)]">
+                    Ngày mới
+                  </label>
+                  <input
+                    id="block-resched-date"
+                    type="date"
+                    [ngModel]="rescheduleDate()"
+                    (ngModelChange)="rescheduleDate.set($event)"
+                    class="w-full h-9 rounded-lg border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] text-[var(--on-surface)] px-3 text-xs ff-tabular focus:outline-none focus:border-[var(--primary)]"
+                  />
+                </div>
 
-                  <div class="space-y-1">
-                    <label for="block-resched-start" class="block text-xs font-medium text-[var(--on-surface)]">
+                <!-- Row 2: Start & End Time Side-by-Side (2-column grid, never clips native pickers) -->
+                <div class="grid grid-cols-2 gap-3">
+                  <div class="space-y-1 min-w-0">
+                    <label for="block-resched-start" class="block text-[11.5px] font-medium text-[var(--on-surface-variant)]">
                       Giờ bắt đầu
                     </label>
                     <input
@@ -324,12 +358,12 @@ function toLocalIsoDateTime(dateStr: string, timeStr: string): string | null {
                       type="time"
                       [ngModel]="rescheduleStart()"
                       (ngModelChange)="rescheduleStart.set($event)"
-                      class="w-full h-9 rounded-lg border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] text-[var(--on-surface)] px-3 text-xs ff-tabular focus:outline-none focus:border-[var(--primary)]"
+                      class="w-full h-9 rounded-lg border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] text-[var(--on-surface)] px-2.5 text-xs ff-tabular focus:outline-none focus:border-[var(--primary)]"
                     />
                   </div>
 
-                  <div class="space-y-1">
-                    <label for="block-resched-end" class="block text-xs font-medium text-[var(--on-surface)]">
+                  <div class="space-y-1 min-w-0">
+                    <label for="block-resched-end" class="block text-[11.5px] font-medium text-[var(--on-surface-variant)]">
                       Giờ kết thúc
                     </label>
                     <input
@@ -337,13 +371,13 @@ function toLocalIsoDateTime(dateStr: string, timeStr: string): string | null {
                       type="time"
                       [ngModel]="rescheduleEnd()"
                       (ngModelChange)="rescheduleEnd.set($event)"
-                      class="w-full h-9 rounded-lg border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] text-[var(--on-surface)] px-3 text-xs ff-tabular focus:outline-none focus:border-[var(--primary)]"
+                      class="w-full h-9 rounded-lg border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] text-[var(--on-surface)] px-2.5 text-xs ff-tabular focus:outline-none focus:border-[var(--primary)]"
                     />
                   </div>
                 </div>
 
                 <div class="space-y-1">
-                  <label for="block-resched-reason" class="block text-xs font-medium text-[var(--on-surface)]">
+                  <label for="block-resched-reason" class="block text-[11.5px] font-medium text-[var(--on-surface-variant)]">
                     Lý do (tùy chọn)
                   </label>
                   <input
@@ -357,7 +391,7 @@ function toLocalIsoDateTime(dateStr: string, timeStr: string): string | null {
                 </div>
 
                 <!-- Soft Overflow confirmation -->
-                <label class="flex items-start gap-2 text-xs text-[var(--on-surface-variant)] cursor-pointer">
+                <label class="flex items-start gap-2 text-xs text-[var(--on-surface-variant)] cursor-pointer pt-0.5">
                   <input
                     type="checkbox"
                     data-testid="confirm-soft-overflow-checkbox"
@@ -373,14 +407,14 @@ function toLocalIsoDateTime(dateStr: string, timeStr: string): string | null {
                 <!-- STALLED commitment confirmation -->
                 @if (isStalled()) {
                   <label
-                    class="flex items-start gap-2 p-3 rounded-lg border border-[var(--intelligence)]/40 bg-[var(--intelligence-soft)] text-xs text-[var(--intelligence)] cursor-pointer"
+                    class="flex items-start gap-2 p-2.5 rounded-lg border border-[var(--sched-slate,#475569)]/30 bg-[var(--sched-slate-soft,rgba(71,85,105,0.085))] text-xs text-[var(--sched-slate,#475569)] cursor-pointer"
                   >
                     <input
                       type="checkbox"
                       data-testid="allow-stalled-commitment-checkbox"
                       [ngModel]="allowStalledCommitment()"
                       (ngModelChange)="allowStalledCommitment.set($event)"
-                      class="mt-0.5 h-4 w-4 accent-[var(--intelligence)] shrink-0"
+                      class="mt-0.5 h-4 w-4 accent-[var(--sched-slate,#475569)] shrink-0"
                     />
                     <span>
                       Tôi xác nhận cam kết hoàn thành nhiệm vụ đang trì hoãn ở khung giờ mới
@@ -395,7 +429,7 @@ function toLocalIsoDateTime(dateStr: string, timeStr: string): string | null {
 
       <ng-template #footer>
         @if (canMutate()) {
-          <div class="w-full pt-3 border-t border-[var(--outline-variant)] flex flex-wrap items-center justify-between gap-2">
+          <div class="w-full flex flex-wrap items-center justify-between gap-2">
             <button
               type="button"
               class="btn-pill-action outline"
@@ -419,7 +453,7 @@ function toLocalIsoDateTime(dateStr: string, timeStr: string): string | null {
           </div>
         }
       </ng-template>
-    </p-dialog>
+    </p-drawer>
   `,
 })
 export class ScheduleBlockDialogComponent {

@@ -9,6 +9,8 @@ export type AdminUserListDTO = components['schemas']['AdminUserListDTO'];
 export type AdminLockUserRequestDTO = components['schemas']['AdminLockUserRequestDTO'];
 export type AdminChangeTierRequestDTO = components['schemas']['AdminChangeTierRequestDTO'];
 export type AdminUpdateQuotaRequestDTO = components['schemas']['AdminUpdateQuotaRequestDTO'];
+export type AdminRevealPiiRequestDTO = components['schemas']['AdminRevealPiiRequestDTO'];
+export type AdminRevealPiiResponseDTO = components['schemas']['AdminRevealPiiResponseDTO'];
 
 export interface AdminUsersQueryParams {
   search?: string;
@@ -65,6 +67,12 @@ export class AdminUsersService {
 
   updateQuota(id: string, body: AdminUpdateQuotaRequestDTO): Observable<AdminUserDTO> {
     return this.http.patch<AdminUserDTO>(API_ENDPOINTS.ADMIN_USERS.QUOTA(id), body, {
+      withCredentials: true,
+    });
+  }
+
+  revealPii(id: string, body: AdminRevealPiiRequestDTO): Observable<AdminRevealPiiResponseDTO> {
+    return this.http.post<AdminRevealPiiResponseDTO>(API_ENDPOINTS.ADMIN_USERS.REVEAL_PII(id), body, {
       withCredentials: true,
     });
   }

@@ -22,7 +22,11 @@ import { SelectModule } from 'primeng/select';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { AppToastService } from '../../../core/services/app-toast.service';
-import { AdminUserDTO, AdminUsersService } from '../services/admin-users.service';
+import {
+  AdminRevealPiiResponseDTO,
+  AdminUserDTO,
+  AdminUsersService,
+} from '../services/admin-users.service';
 
 type UserAction = 'LOCK' | 'TIER' | 'QUOTA';
 
@@ -61,7 +65,7 @@ type UserAction = 'LOCK' | 'TIER' | 'QUOTA';
           </p>
         </div>
         @if (!loading() || total() > 0) {
-          <span class="admin-badge-pill font-mono ff-tabular" data-testid="admin-users-total-badge">
+          <span class="admin-badge-pill ff-tabular" data-testid="admin-users-total-badge">
             {{ total().toLocaleString('vi-VN') }} tài khoản
           </span>
         }
@@ -163,10 +167,10 @@ type UserAction = 'LOCK' | 'TIER' | 'QUOTA';
                     />
                   </td>
                   <td data-label="Gói" class="font-medium">{{ u.tier }}</td>
-                  <td data-label="Hạn ngạch AI" class="font-mono ff-tabular text-sm" [attr.data-testid]="'admin-user-quota-' + u.id">
+                  <td data-label="Hạn ngạch AI" class="ff-tabular text-sm" [attr.data-testid]="'admin-user-quota-' + u.id">
                     {{ u.quota ? u.quota.used_calls + ' / ' + u.quota.monthly_limit : '—' }}
                   </td>
-                  <td data-label="Lộ trình" class="font-mono ff-tabular text-sm" [attr.data-testid]="'admin-user-roadmaps-cell-' + u.id">
+                  <td data-label="Lộ trình" class="ff-tabular text-sm" [attr.data-testid]="'admin-user-roadmaps-cell-' + u.id">
                     {{ u.active_roadmaps }}
                   </td>
                   <td data-label="Trạng thái">
@@ -185,7 +189,7 @@ type UserAction = 'LOCK' | 'TIER' | 'QUOTA';
           </div>
 
           <nav class="admin-table-footer" aria-label="Phân trang người dùng">
-            <span class="font-mono ff-tabular" data-testid="admin-users-range">{{ rangeLabel() }}</span>
+            <span class="ff-tabular" data-testid="admin-users-range">{{ rangeLabel() }}</span>
             <span class="flex items-center gap-2">
               <p-button
                 size="small"
@@ -254,20 +258,115 @@ type UserAction = 'LOCK' | 'TIER' | 'QUOTA';
             <dt>Vai trò</dt><dd class="font-medium text-right" data-testid="admin-user-detail-role">{{ u.role }}</dd>
             <dt>Gói tài khoản</dt><dd class="font-medium text-right">{{ u.tier }}</dd>
             <dt>Trạng thái</dt><dd class="font-medium text-right">{{ u.is_locked ? 'Đã khóa' : 'Hoạt động' }}</dd>
-            <dt>Hạn ngạch đã dùng</dt><dd class="font-mono ff-tabular text-right" data-testid="admin-user-detail-quota">{{ u.quota ? u.quota.used_calls + ' / ' + u.quota.monthly_limit : '—' }}</dd>
-            <dt>Lộ trình đang học</dt><dd class="font-mono ff-tabular text-right" [attr.data-testid]="'admin-user-roadmaps-' + u.id">{{ u.active_roadmaps }}</dd>
-            <dt>Ngày tham gia</dt><dd class="font-mono ff-tabular text-right">{{ u.created_at | date: 'dd/MM/yyyy' }}</dd>
+            <dt>Hạn ngạch đã dùng</dt><dd class="ff-tabular text-right" data-testid="admin-user-detail-quota">{{ u.quota ? u.quota.used_calls + ' / ' + u.quota.monthly_limit : '—' }}</dd>
+            <dt>Lộ trình đang học</dt><dd class="ff-tabular text-right" [attr.data-testid]="'admin-user-roadmaps-' + u.id">{{ u.active_roadmaps }}</dd>
+            <dt>Ngày tham gia</dt><dd class="ff-tabular text-right">{{ u.created_at | date: 'dd/MM/yyyy' }}</dd>
           </dl>
 
-          @if (u.role !== 'ADMIN') {
-            <div class="flex flex-wrap gap-2 pt-1">
+          <div class="flex flex-wrap gap-2 pt-2">
+            <p-button
+              label="Xem PII"
+              size="small"
+              [rounded]="true"
+              [outlined]="true"
+              (onClick)="openRevealPii(u)"
+              data-testid="admin-user-detail-reveal-pii"
+            />
+            @if (u.role !== 'ADMIN') {
               <p-button label="Đổi gói" size="small" [rounded]="true" (onClick)="open(u, 'TIER')" />
               <p-button label="Hạn ngạch" size="small" [rounded]="true" [outlined]="true" (onClick)="open(u, 'QUOTA')" />
               <p-button [label]="u.is_locked ? 'Mở khóa' : 'Khóa'" size="small" [rounded]="true" [text]="true" (onClick)="open(u, 'LOCK')" />
-            </div>
-          }
+            }
+          </div>
         }
       </p-drawer>
+
+      <p-dialog
+        [visible]="revealTarget() !== null"
+        (visibleChange)="!$event && closeRevealPii()"
+        [modal]="true"
+        [closable]="!revealingPii()"
+        [closeOnEscape]="!revealingPii()"
+        header="Xem thông tin định danh cá nhân (PII)"
+        [style]="{ width: '28rem', maxWidth: '94vw' }"
+        data-testid="admin-reveal-pii-dialog"
+      >
+        @if (revealTarget(); as target) {
+          <div class="space-y-4">
+            <div class="p-3 rounded-xl border border-amber-500/40 bg-amber-500/10 text-xs text-[var(--on-surface)]">
+              <strong>Lưu ý kiểm toán:</strong> Thao tác xem PII đầy đủ sẽ được ghi lại vào nhật ký
+              kiểm toán cùng lý do bạn cung cấp. Dữ liệu sẽ tự động bị xóa khỏi hộp thoại khi đóng.
+            </div>
+
+            @if (!revealedPii()) {
+              <div class="space-y-2">
+                <label class="block text-xs font-medium text-[var(--on-surface)]" for="admin-reveal-pii-reason">
+                  Lý do truy cập (bắt buộc, tối thiểu 5 ký tự)
+                </label>
+                <input
+                  id="admin-reveal-pii-reason"
+                  pInputText
+                  class="w-full"
+                  type="text"
+                  placeholder="Ví dụ: Hỗ trợ đối soát giao dịch theo ticket #1234"
+                  [ngModel]="revealReason()"
+                  (ngModelChange)="revealReason.set($event)"
+                  data-testid="admin-reveal-pii-reason"
+                />
+              </div>
+            } @else {
+              @if (revealedPii(); as pii) {
+                <dl class="p-3.5 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] space-y-2 text-sm" data-testid="admin-reveal-pii-result">
+                  <div>
+                    <dt class="text-xs text-[var(--on-surface-variant)]">Họ và tên đầy đủ</dt>
+                    <dd class="font-medium text-[var(--on-surface)]" data-testid="admin-reveal-pii-name">{{ pii.full_name }}</dd>
+                  </div>
+                  <div>
+                    <dt class="text-xs text-[var(--on-surface-variant)]">Email đầy đủ</dt>
+                    <dd class="text-[var(--on-surface)] break-all" data-testid="admin-reveal-pii-email">{{ pii.email }}</dd>
+                  </div>
+                  <div>
+                    <dt class="text-xs text-[var(--on-surface-variant)]">Thời điểm ghi nhận</dt>
+                    <dd class="text-xs ff-tabular text-[var(--on-surface-variant)]">{{ pii.revealed_at | date: 'dd/MM/yyyy HH:mm:ss' }}</dd>
+                  </div>
+                </dl>
+              }
+            }
+
+            @if (revealError()) {
+              <p
+                class="p-3 rounded-xl border border-[var(--error)] bg-[var(--error-soft)] text-sm text-[var(--on-surface)]"
+                role="alert"
+                data-testid="admin-reveal-pii-error"
+              >
+                {{ revealError() }}
+              </p>
+            }
+          </div>
+        }
+        <ng-template #footer>
+          <p-button
+            [label]="revealedPii() ? 'Đóng & xóa khỏi màn hình' : 'Hủy'"
+            size="small"
+            [rounded]="true"
+            [disabled]="revealingPii()"
+            [text]="true"
+            (onClick)="closeRevealPii()"
+            data-testid="admin-reveal-pii-close"
+          />
+          @if (!revealedPii()) {
+            <p-button
+              label="Xác nhận xem PII"
+              size="small"
+              [rounded]="true"
+              [disabled]="revealReason().trim().length < 5 || revealingPii()"
+              [loading]="revealingPii()"
+              (onClick)="submitRevealPii()"
+              data-testid="admin-reveal-pii-submit"
+            />
+          }
+        </ng-template>
+      </p-dialog>
 
       <p-dialog
         [visible]="selected() !== null"
@@ -406,8 +505,15 @@ export class AdminUsersPanelComponent implements OnInit {
   readonly saving = signal(false);
   readonly dialogError = signal<string | null>(null);
 
+  readonly revealTarget = signal<AdminUserDTO | null>(null);
+  readonly revealReason = signal('');
+  readonly revealingPii = signal(false);
+  readonly revealError = signal<string | null>(null);
+  readonly revealedPii = signal<AdminRevealPiiResponseDTO | null>(null);
+
   private listRequest?: Subscription;
   private detailRequest?: Subscription;
+  private revealRequest?: Subscription;
 
   ngOnInit(): void {
     this.load();
@@ -510,6 +616,47 @@ export class AdminUsersPanelComponent implements OnInit {
 
   close(): void {
     this.selected.set(null);
+  }
+
+  openRevealPii(user: AdminUserDTO): void {
+    this.revealRequest?.unsubscribe();
+    this.revealTarget.set(user);
+    this.revealReason.set('');
+    this.revealError.set(null);
+    this.revealedPii.set(null);
+    this.revealingPii.set(false);
+  }
+
+  closeRevealPii(): void {
+    this.revealRequest?.unsubscribe();
+    this.revealTarget.set(null);
+    this.revealReason.set('');
+    this.revealError.set(null);
+    this.revealedPii.set(null);
+    this.revealingPii.set(false);
+  }
+
+  submitRevealPii(): void {
+    const target = this.revealTarget();
+    const reason = this.revealReason().trim();
+    if (!target || this.revealingPii() || reason.length < 5) {
+      return;
+    }
+    this.revealingPii.set(true);
+    this.revealError.set(null);
+    this.revealRequest = this.service
+      .revealPii(target.id, { reason })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => {
+          this.revealedPii.set(res);
+          this.revealingPii.set(false);
+        },
+        error: (err: HttpErrorResponse) => {
+          this.revealingPii.set(false);
+          this.revealError.set(this.messageOf(err));
+        },
+      });
   }
 
   submit(): void {

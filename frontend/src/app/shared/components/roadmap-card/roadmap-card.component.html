@@ -10,7 +10,7 @@
           {{ roadmap().title }}
         </h4>
       </div>
-      <span class="text-xs font-bold font-mono text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 shrink-0 ml-2">
+      <span class="text-xs font-semibold tabular-nums text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 shrink-0 ml-2">
         {{ progress() }}%
       </span>
     </div>
@@ -157,7 +157,7 @@
           <span class="text-neutral-500 font-medium">
             {{ status() === 'PAUSED' ? 'Tiến độ hiện tại:' : 'Tiến độ hoàn thành:' }}
           </span>
-          <span class="font-mono text-neutral-900 font-bold text-[13px]">
+          <span class="tabular-nums text-neutral-900 font-semibold text-[13px]">
             {{ progress() }}%
             <span class="text-neutral-400 font-normal text-xs">{{ taskRatio() }}</span>
           </span>
@@ -189,7 +189,7 @@
               <span>{{ completedDate() }}</span>
             } @else {
               <span>{{ formattedDate() }}</span>
-              <span class="text-emerald-700 font-mono font-semibold">{{ remainingDaysText() }}</span>
+              <span class="text-emerald-700 tabular-nums font-semibold">{{ remainingDaysText() }}</span>
             }
           </div>
         </div>
@@ -198,7 +198,7 @@
           <div class="text-neutral-400 truncate">
             {{ status() === 'COMPLETED' ? 'Tổng tích lũy:' : 'Quỹ thời gian:' }}
           </div>
-          <div class="font-mono font-medium text-neutral-800 mt-0.5 min-h-[1.25rem] flex items-center leading-tight">
+          <div class="tabular-nums font-medium text-neutral-800 mt-0.5 min-h-[1.25rem] flex items-center leading-tight">
             {{ timeCommitment() }}
           </div>
         </div>

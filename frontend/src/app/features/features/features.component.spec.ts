@@ -53,26 +53,33 @@ describe('FeaturesComponent', () => {
     const el = fixture.nativeElement as HTMLElement;
     const text = el.textContent ?? '';
 
-    expect(text).toContain('01 / Lập Lộ Trình & Tài Liệu');
-    expect(text).toContain('Khởi tạo Lộ trình Bám Sát Tài Liệu & Phỏng Vấn Mục Tiêu');
+    expect(text).toContain('Công Cụ Học Tập & Điều Phối Lịch Linh Hoạt');
+
+    expect(text).toContain('01 / Lập lộ trình & tài liệu');
+    expect(text).toContain('Khởi tạo lộ trình bám sát tài liệu & hỏi rõ mục tiêu');
     expect(el.querySelector('a[href="/how-it-works"]')).toBeTruthy();
 
-    expect(text).toContain('02 / Xếp Lịch Chính Xác');
-    expect(text).toContain('Lịch Linh Hoạt / Cố Định & Kiểm Duyệt 3 Lớp');
+    expect(text).toContain('02 / Xếp lịch chính xác');
+    expect(text).toContain('Xếp lịch theo giờ rảnh & kiểm tra 3 lớp');
     expect(text).toContain('Đổi giờ rảnh xếp lại lịch không tốn lượt AI');
 
-    expect(text).toContain('03 / Không Gian Học Tập');
-    expect(text).toContain('Đồng hồ Thời Gian Thực, Phiên Nhanh & Đúc Kết');
-    expect(text).toContain('Pomodoro 25:00 | Phiên nhanh 15:00 | Bấm giờ');
+    expect(text).toContain('03 / Không gian học tập');
+    expect(text).toContain('Đồng hồ tập trung, phiên nhanh & đúc kết');
+    expect(text).toContain('25 / 45 / 60 / 90p');
+    expect(text).toContain('10–15 phút');
+    expect(text).toContain('Lưu tự động mỗi 60s · Đúc kết ≥ 30 ký tự & ≥ 6 từ');
 
-    expect(text).toContain('04 / Môi Trường Tập Trung');
-    expect(text).toContain('Lá Chắn Tập Trung, Ghi Chú Nhanh & Âm Thanh Nền');
+    expect(text).toContain('04 / Môi trường tập trung');
+    expect(text).toContain('Bảo vệ tập trung, ghi chú dán & âm thanh nền');
 
-    expect(text).toContain('05 / Phục Hồi Thích Ứng');
-    expect(text).toContain('Dời Lịch An Toàn, Gỡ Bù Trễ Hạn & Chống Trì Hoãn');
+    expect(text).toContain('05 / Phục hồi thích ứng');
+    expect(text).toContain('Dời lịch an toàn, gỡ bù trễ hạn & chống trì hoãn');
+    expect(text).toContain('danh sách chờ');
+    expect(text).not.toContain('Backlog');
 
-    expect(text).toContain('06 / Kiểm Chứng & Đánh Giá');
-    expect(text).toContain('Chế Độ Kiểm Chứng, Hồ Sơ Năng Lực & Tổng Kết Tuần Bằng AI');
+    expect(text).toContain('06 / Kiểm chứng & đánh giá');
+    expect(text).toContain('Chế độ kiểm chứng, hồ sơ năng lực & tổng kết tuần bằng AI');
+    expect(text).toContain('Mục tiêu ≥ 70%');
 
     expect(text).not.toContain('pgvector');
     expect(text).not.toContain('tsvector');
@@ -87,29 +94,33 @@ describe('FeaturesComponent', () => {
   it('should default to thesis scenario and allow switching to certificate and language', () => {
     const el = fixture.nativeElement as HTMLElement;
 
+    expect(el.textContent).toContain('Phù hợp với từng bối cảnh tự học');
+    expect(el.textContent).toContain('Cách FocusFlow hỗ trợ');
+    expect(el.textContent).toContain('Sẵn sàng áp dụng');
+
     expect(component.activeDisciplineTab()).toBe('thesis');
-    expect(component.currentDiscipline().tabLabel).toBe('Đồ án & Nghiên cứu CNTT');
-    expect(el.textContent).toContain('Tài liệu cá nhân • Thứ tự logic • Kiểm chứng');
-    expect(el.textContent).toContain('Tóm tắt kiểm tra lộ trình');
-    expect(el.textContent).toContain('Phê duyệt 2 bước & Kiểm tra độ khả thi');
+    expect(component.currentDiscipline().tabLabel).toBe('Đồ án & nghiên cứu CNTT');
+    expect(el.textContent).toContain('Tài liệu cá nhân · Thứ tự logic · Kiểm chứng');
+    expect(el.textContent).toContain('Tài liệu đính kèm');
+    expect(el.textContent).toContain('Bạn luôn xem trước bản nháp và bấm Áp dụng trước khi lịch chính thức thay đổi.');
 
     component.setDiscipline('certificate');
     fixture.detectChanges();
 
     expect(component.activeDisciplineTab()).toBe('certificate');
-    expect(component.currentDiscipline().tabLabel).toBe('Chứng chỉ & Người đi làm');
-    expect(el.textContent).toContain('Lịch người đi làm • Thu gọn phạm vi • Phiên nhanh');
-    expect(el.textContent).toContain('Thông số phiên học linh hoạt');
-    expect(el.textContent).toContain('Bảo Toàn Nhịp Học Không Áp Lực');
+    expect(component.currentDiscipline().tabLabel).toBe('Chứng chỉ & người đi làm');
+    expect(el.textContent).toContain('Lịch người đi làm · Thu gọn phạm vi · Phiên nhanh');
+    expect(el.textContent).toContain('Phiên giữ nhịp ngày bận');
+    expect(el.textContent).toContain('0 lượt AI');
 
     component.setDiscipline('language');
     fixture.detectChanges();
 
     expect(component.activeDisciplineTab()).toBe('language');
-    expect(component.currentDiscipline().tabLabel).toBe('Ngoại ngữ & Tự học Dài hạn');
-    expect(el.textContent).toContain('Tập trung sâu • Âm thanh nền • Tổng kết tuần');
-    expect(el.textContent).toContain('Báo cáo tổng kết tuần');
-    expect(el.textContent).toContain('Khép Kín Chu Trình Tự Học Hiệu Quả');
+    expect(component.currentDiscipline().tabLabel).toBe('Ngoại ngữ & tự học dài hạn');
+    expect(el.textContent).toContain('Tập trung sâu · Âm thanh nền · Tổng kết tuần');
+    expect(el.textContent).toContain('Âm thanh tập trung');
+    expect(el.textContent).toContain('Tổng kết cuối tuần');
   });
 
   it('should navigate unauthenticated users to sign-up on getStarted()', () => {

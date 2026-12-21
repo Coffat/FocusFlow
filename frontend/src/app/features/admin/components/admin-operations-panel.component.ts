@@ -1,3 +1,4 @@
+import { AdminOutboxDialogComponent } from './admin-outbox-dialog.component';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -45,7 +46,7 @@ function detectCanvas2DSupport(): boolean {
   selector: 'app-admin-operations-panel',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, RouterLink, FormsModule, ButtonModule, ChartModule, SelectModule, TagModule],
+  imports: [AdminOutboxDialogComponent, DatePipe, RouterLink, FormsModule, ButtonModule, ChartModule, SelectModule, TagModule],
   styleUrl: './admin-page.scss',
   template: `
     <section class="admin-page" data-testid="admin-operations-panel" aria-labelledby="admin-ops-title">
@@ -101,15 +102,15 @@ function detectCanvas2DSupport(): boolean {
           <dl class="summary-grid overview-summary">
             <div class="!bg-[var(--primary-soft)] !border-[rgba(0,82,52,0.28)]">
               <dt class="font-medium text-[var(--primary)]">Người học</dt>
-              <dd class="font-mono ff-tabular !text-[var(--primary)]">{{ overview.users.total_users.toLocaleString('vi-VN') }}</dd>
+              <dd class="ff-tabular !text-[var(--primary)]">{{ overview.users.total_users.toLocaleString('vi-VN') }}</dd>
             </div>
             <div>
               <dt>Doanh thu tháng</dt>
-              <dd class="font-mono ff-tabular">{{ overview.payments.revenue_month_vnd.toLocaleString('vi-VN') }} ₫</dd>
+              <dd class="ff-tabular">{{ overview.payments.revenue_month_vnd.toLocaleString('vi-VN') }} ₫</dd>
             </div>
             <div>
               <dt>Lượt gọi AI · {{ overview.ai_usage.window_days }} ngày</dt>
-              <dd class="font-mono ff-tabular">{{ overview.ai_usage.total_calls.toLocaleString('vi-VN') }}</dd>
+              <dd class="ff-tabular">{{ overview.ai_usage.total_calls.toLocaleString('vi-VN') }}</dd>
             </div>
           </dl>
 
@@ -119,18 +120,21 @@ function detectCanvas2DSupport(): boolean {
                 <h2 class="text-sm text-[var(--on-surface)]">Cảnh báo hạ tầng</h2>
                 <p class="text-sm text-[var(--on-surface-variant)] mt-0.5">{{ dependencyAlertMessage() }}</p>
               </div>
+              @if (overview.health.outbox.failed_count > 0) {
+                <button class="admin-action admin-action--secondary" (click)="outboxOpen.set(true)">Xem lỗi Outbox</button>
+              }
             </section>
           }
 
-          @if (overview.ai_usage.error_calls > 0) {
+          @if ((overview.ai_usage.unread_error_calls ?? overview.ai_usage.error_calls) > 0) {
             <section class="attention">
               <div>
                 <h2 class="text-sm text-[var(--on-surface)]">Cần chú ý</h2>
                 <p class="text-sm text-[var(--on-surface-variant)] mt-0.5">
-                  {{ overview.ai_usage.error_calls }} lượt gọi AI gặp lỗi trong {{ overview.ai_usage.window_days }} ngày.
+                  {{ overview.ai_usage.unread_error_calls ?? overview.ai_usage.error_calls }} lượt gọi AI gặp lỗi chưa xem trong {{ overview.ai_usage.window_days }} ngày.
                 </p>
               </div>
-              <a class="admin-action" routerLink="/admin/telemetry" [queryParams]="{days: overview.ai_usage.window_days}">Xem thống kê AI →</a>
+              <a class="admin-action" routerLink="/admin/telemetry" [queryParams]="{days: overview.ai_usage.window_days, review_before: overview.generated_at}">Xem thống kê AI →</a>
             </section>
           }
 
@@ -224,7 +228,7 @@ function detectCanvas2DSupport(): boolean {
                   @for (m of group.cards; track m.id) {
                     <div class="ledger-row" [attr.data-testid]="'admin-ops-' + m.id">
                       <dt>{{ m.label }}</dt>
-                      <dd class="flex items-center gap-2 font-mono ff-tabular">
+                      <dd class="flex items-center gap-2 ff-tabular">
                         @if (m.status) {
                           <p-tag
                             [value]="m.value"
@@ -232,6 +236,9 @@ function detectCanvas2DSupport(): boolean {
                           />
                         } @else {
                           {{ m.value }}
+                        }
+                        @if (m.id === 'health-outbox' && overview.health.outbox.failed_count > 0) {
+                          <button class="underline text-xs font-sans" (click)="outboxOpen.set(true)">Xem lỗi</button>
                         }
                       </dd>
                       @if (m.hint) { <small>{{ m.hint }}</small> }
@@ -248,12 +255,18 @@ function detectCanvas2DSupport(): boolean {
           </p>
         }
       </div>
+      @if (outboxOpen()) {
+        <app-admin-outbox-dialog (closed)="outboxOpen.set(false)" (unreadChanged)="outboxUnread.set($event)" />
+      }
     </section>
   `,
 })
 export class AdminOperationsPanelComponent implements OnInit {
   private readonly service = inject(AdminDashboardService);
   private readonly destroyRef = inject(DestroyRef);
+
+  readonly outboxOpen = signal(false);
+  readonly outboxUnread = signal<number | null>(null);
 
   readonly chartsSupported = signal<boolean>(detectCanvas2DSupport());
 
@@ -270,7 +283,7 @@ export class AdminOperationsPanelComponent implements OnInit {
   readonly hasDependencyAlert = computed<boolean>(() => {
     const h = this.data()?.health;
     if (!h) return false;
-    return h.database.status !== 'ok' || h.redis.status !== 'ok' || h.outbox.failed_count > 0;
+    return h.database.status !== 'ok' || h.redis.status !== 'ok' || (this.outboxUnread() ?? h.outbox.failed_count) > 0;
   });
 
   readonly dependencyAlertMessage = computed<string>(() => {
@@ -279,7 +292,7 @@ export class AdminOperationsPanelComponent implements OnInit {
     const issues: string[] = [];
     if (h.database.status !== 'ok') issues.push('PostgreSQL đang gặp sự cố');
     if (h.redis.status !== 'ok') issues.push('Redis đang gặp sự cố');
-    if (h.outbox.failed_count > 0) issues.push(`Outbox có ${h.outbox.failed_count} sự kiện lỗi`);
+    if ((this.outboxUnread() ?? h.outbox.failed_count) > 0) issues.push(`Outbox có ${this.outboxUnread() ?? h.outbox.failed_count} sự kiện lỗi chưa xem`);
     return issues.join(' · ');
   });
 
@@ -521,6 +534,12 @@ export class AdminOperationsPanelComponent implements OnInit {
         next: (d) => {
           this.data.set(d);
           this.loading.set(false);
+          if (d.health.outbox.failed_count > 0) {
+            this.service.getOutboxFailures(1).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+              next: failures => this.outboxUnread.set(failures.unread_count),
+              error: () => this.outboxUnread.set(null),
+            });
+          } else { this.outboxUnread.set(0); }
         },
         error: () => {
           this.error.set('Không tải được số liệu vận hành. Vui lòng thử lại.');

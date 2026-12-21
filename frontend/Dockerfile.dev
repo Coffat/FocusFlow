@@ -19,5 +19,6 @@ EXPOSE 3000
 
 ENV BACKEND_URL=http://backend:8000
 
-# Run Angular dev server with polling for file watch compatibility across Docker mounts
-CMD ["pnpm", "exec", "ng", "serve", "--host", "0.0.0.0", "--port", "3000", "--poll", "2000"]
+# Refresh the mounted dependency volume after pulling code or switching branches.
+# Run Angular with polling for file watch compatibility across Docker mounts.
+CMD ["sh", "-c", "CI=true pnpm install --frozen-lockfile && exec pnpm exec ng serve --host 0.0.0.0 --port 3000 --poll 2000"]

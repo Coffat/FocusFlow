@@ -1,0 +1,77 @@
+@startuml dcd-02c-planning-roadmap
+!include ../_style/focusflow.iuml
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam nodesep 40
+skinparam ranksep 70
+show methods
+hide empty members
+title Design — planning · Vòng đời lộ trình & thích ứng (UC-PLAN-08, UC-ADAPT-01..03, UC-EVAL-03)
+package "application.use_cases" as UCS {
+  class ArchiveRoadmapUseCase <<UseCase>> {
+    +execute(user_id, roadmap_id) : None
+  }
+  class PauseRoadmapUseCase <<UseCase>> {
+    +execute(user_id, roadmap_id, dto) : PauseResumeRoadmapResult
+  }
+  class ResumeRoadmapUseCase <<UseCase>> {
+    +execute(user_id, roadmap_id, now) : PauseResumeRoadmapResult
+  }
+  class InitiateOverdueRecoveryUseCase <<UseCase>> {
+    +execute(user_id, roadmap_id, reason) : JobDTO
+  }
+  class ProposeRevisionBlockUseCase <<UseCase>> {
+    +execute(user_id, roadmap_id, concept_key) : ProposalDTO
+  }
+}
+package "application.services / ports" as SVC {
+  class DominoShiftOrchestrator {
+    +shift_for_pause(roadmap_id, start, end) : ShiftPlan
+    +shift_for_resume(roadmap_id, mode) : ShiftPlan
+  }
+  interface RoadmapRepositoryPort <<Port>> {
+    +get_for_update(user_id, id) : Roadmap
+    +save(roadmap) : None
+  }
+  interface "PauseRecordPort\n(evaluation public_api)" as PP <<Port>> {
+    +create(...) : PauseRecordDTO
+    +complete(id) : None
+  }
+  interface "DominoShiftEnginePort\n(evaluation public_api)" as DEP <<Port>> {
+    +shift(tasks, window, capacity, protected) : ShiftPlan
+  }
+  interface ActiveRoadmapCountQueryPort <<Port>> {
+    +count_active(user_id) : int
+  }
+}
+package "domain" as DOM {
+  class Roadmap <<AggregateRoot>> {
+    -status : RoadmapStatus
+    -weekly_reschedule_budget : int
+    -weekly_reschedule_used : int
+    +activate(now, tier, count, max) : None
+    +pause(now) : None
+    +complete(now) : None
+    +archive(now) : None
+    +weekly_reschedule_remaining() : int
+    +reset_weekly_reschedule_budget(week) : None
+  }
+  enum RoadmapStatus <<enumeration>> {
+    INITIALIZED
+    ACTIVE
+    PAUSED
+    COMPLETED
+    ARCHIVED
+  }
+}
+ArchiveRoadmapUseCase --> RoadmapRepositoryPort
+PauseRoadmapUseCase --> DominoShiftOrchestrator
+PauseRoadmapUseCase --> PP
+ResumeRoadmapUseCase --> DominoShiftOrchestrator
+ResumeRoadmapUseCase --> ActiveRoadmapCountQueryPort
+InitiateOverdueRecoveryUseCase --> RoadmapRepositoryPort
+ProposeRevisionBlockUseCase --> RoadmapRepositoryPort
+DominoShiftOrchestrator --> DEP
+RoadmapRepositoryPort ..> Roadmap
+Roadmap ..> RoadmapStatus
+@enduml

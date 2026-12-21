@@ -21,7 +21,7 @@ import { DemoSession } from './demo-session';
           <div class="segment">
             @for (minutes of [25,15]; track minutes) {
               <button [attr.aria-pressed]="s.duration() === minutes" [disabled]="s.running() || s.reviewing()"
-                (click)="s.reset(minutes)">{{ minutes === 25 ? 'Pomodoro' : 'MVS' }} · {{ minutes }} phút</button>
+                (click)="s.reset(minutes)">{{ minutes === 25 ? 'Pomodoro' : 'Phiên nhanh' }} · {{ minutes }} phút</button>
             }
           </div>
           <div class="dial">

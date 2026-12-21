@@ -43,6 +43,10 @@ export interface RegisterWithOtpParams {
   fullName: string;
   email: string;
   password: string;
+  termsPrivacyAccepted?: boolean;
+  ageConfirmed16Plus?: boolean;
+  analyticsConsent?: boolean;
+  policyVersion?: string;
   backendApiUrl?: string;
   mailpitApiUrl?: string;
   requestTimeoutMs?: number;
@@ -125,6 +129,10 @@ export async function registerUserWithOtp(
       full_name: params.fullName,
       email: params.email,
       password: params.password,
+      terms_privacy_accepted: params.termsPrivacyAccepted ?? true,
+      age_confirmed_16_plus: params.ageConfirmed16Plus ?? true,
+      analytics_consent: params.analyticsConsent ?? false,
+      ...(params.policyVersion ? { policy_version: params.policyVersion } : {}),
     },
     ...(params.requestTimeoutMs ? { timeout: params.requestTimeoutMs } : {}),
   });

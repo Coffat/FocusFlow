@@ -46,8 +46,9 @@ describe('FaqComponent', () => {
     expect(component.totalMatchingQuestions()).toBe(10);
 
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.textContent).toContain('Mọi Điều Bạn Cần Biết Về FocusFlow.');
-    expect(el.textContent).toContain('FocusFlow khác biệt như thế nào so với Notion hay Google Calendar thông thường?');
+    expect(el.querySelector('h1')?.textContent?.trim()).toBe('Mọi Điều Bạn Cần Biết Về FocusFlow.');
+    expect(el.textContent).toContain('Minh bạch về thuật toán, dữ liệu và triết lý học tập.');
+    expect(el.textContent).toContain('FocusFlow khác gì so với Notion hay Google Calendar thông thường?');
   });
 
   it('should filter questions by category tab', () => {
@@ -74,12 +75,12 @@ describe('FaqComponent', () => {
   });
 
   it('should filter questions realtime by search query and auto-open matching questions', () => {
-    component.updateSearchQuery('Domino Shift');
+    component.updateSearchQuery('tạm dừng');
     fixture.detectChanges();
 
     expect(component.totalMatchingQuestions()).toBeGreaterThanOrEqual(1);
     const matching = component.filteredFaqCategories();
-    expect(matching.some((c) => c.questions.some((q) => q.question.includes('Domino Shift')))).toBe(true);
+    expect(matching.some((c) => c.questions.some((q) => q.id === 'q2'))).toBe(true);
 
     // Auto-open should be true when search query is present
     expect(component.isQuestionOpen('q2')).toBe(true);

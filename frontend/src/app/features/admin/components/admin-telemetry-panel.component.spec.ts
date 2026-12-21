@@ -1,3 +1,4 @@
+import { AdminDashboardService } from '../services/admin-dashboard.service';
 import { provideRouter } from '@angular/router';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -137,6 +138,7 @@ describe('AdminTelemetryPanelComponent (UC-28)', () => {
       imports: [AdminTelemetryPanelComponent, NoopAnimationsModule],
       providers: [
         provideRouter([]),
+        { provide: AdminDashboardService, useValue: { acknowledgeAiErrors: vi.fn().mockReturnValue(of(undefined)) } },
         { provide: AdminTelemetryService, useValue: adminTelemetryServiceMock },
         { provide: AdminUsersService, useValue: adminUsersServiceMock },
       ],
@@ -281,6 +283,50 @@ describe('AdminTelemetryPanelComponent (UC-28)', () => {
     expect(adminTelemetryServiceMock.getAiQualityTelemetry).toHaveBeenLastCalledWith(
       expect.objectContaining({ userId: '550e8400-e29b-41d4-a716-446655440000' }),
     );
+  });
+
+  it('thu gọn trường ID và tự mở lại khi áp dụng giá trị không hợp lệ', () => {
+    fixture = TestBed.createComponent(AdminTelemetryPanelComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const toggle = el.querySelector<HTMLButtonElement>('[aria-controls="telemetry-advanced-filters"]');
+    expect(toggle?.getAttribute('aria-expanded')).toBe('false');
+    expect(el.querySelector('#admin-telemetry-user-id-input')).toBeNull();
+    toggle?.click();
+    fixture.detectChanges();
+    expect(el.querySelector('#admin-telemetry-user-id-input')).toBeTruthy();
+    component.onUserIdInputChange('invalid');
+    toggle?.click();
+    component.applyUserFilter();
+    fixture.detectChanges();
+    expect(toggle?.getAttribute('aria-expanded')).toBe('true');
+    expect(el.querySelector('[data-testid="admin-telemetry-userid-validation-error"]')).toBeTruthy();
+    expect(adminTelemetryServiceMock.getAiQualityTelemetry).toHaveBeenCalledTimes(1);
+  });
+
+  it('giữ phạm vi đã áp dụng khi thu gọn bộ lọc nâng cao và xóa được toàn bộ tra cứu', () => {
+    fixture = TestBed.createComponent(AdminTelemetryPanelComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const toggle = el.querySelector<HTMLButtonElement>('[aria-controls="telemetry-advanced-filters"]');
+    toggle?.click();
+    component.onRoadmapIdInputChange('660e8400-e29b-41d4-a716-446655440111');
+    component.applyUserFilter();
+    fixture.detectChanges();
+    toggle?.click();
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="telemetry-applied-filters"]')?.textContent).toContain(
+      '660e8400-e29b-41d4-a716-446655440111',
+    );
+    el.querySelector<HTMLButtonElement>('[data-testid="admin-telemetry-clear-filter-btn"]')?.click();
+    fixture.detectChanges();
+    expect(component.appliedRoadmapId()).toBeNull();
+    expect(el.querySelector('[data-testid="telemetry-applied-filters"]')).toBeNull();
+    expect(adminTelemetryServiceMock.getAiQualityTelemetry).toHaveBeenLastCalledWith({
+      windowDays: 30, allTime: false, userId: null, roadmapId: null,
+    });
   });
 
   it('hiển thị thông báo lỗi 403 / 500 thân thiện và cho phép bấm nút Thử lại', () => {

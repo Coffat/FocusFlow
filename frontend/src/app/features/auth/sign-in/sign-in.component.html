@@ -27,21 +27,29 @@
   }
 
   <!-- Credentials Form -->
-  <form [formGroup]="signInForm" (ngSubmit)="signIn()" class="space-y-5">
+  <form
+    [formGroup]="signInForm"
+    (change)="syncCredentialInputs()"
+    (focusout)="syncCredentialInputs()"
+    (ngSubmit)="signIn()"
+    class="space-y-5"
+  >
     <!-- Email Input Group -->
     <app-auth-form-field
-      label="Email học tập / làm việc"
+      label="Địa chỉ email"
       forId="work-email"
-      hint="Khuyến nghị email trường / tổ chức"
       prefixIcon="alternate_email"
       [errorMessage]="signInForm.get('email')?.touched && signInForm.get('email')?.errors ? (signInForm.get('email')?.errors?.['required'] ? 'Email không được để trống' : 'Vui lòng nhập định dạng email hợp lệ') : ''"
     >
       <input
+        #emailInput
         id="work-email"
+        name="username"
         type="email"
         formControlName="email"
-        placeholder="elena@institute.ac.uk"
-        autocomplete="email"
+        placeholder="ban@gmail.com"
+        autocomplete="username"
+        (cdkAutofill)="syncCredentialInputs()"
         class="w-full h-12 pl-11 pr-4 rounded-xl border border-outline-variant/80 bg-surface-container-lowest text-on-surface placeholder:text-secondary focus:border-on-surface focus:outline-none transition-colors font-sans text-base"
       />
     </app-auth-form-field>
@@ -60,11 +68,14 @@
       [errorMessage]="signInForm.get('password')?.touched && signInForm.get('password')?.errors?.['required'] ? 'Mật khẩu không được để trống' : ''"
     >
       <input
+        #passwordInput
         id="password"
+        name="password"
         [type]="isPasswordVisible() ? 'text' : 'password'"
         formControlName="password"
         placeholder="••••••••••••"
         autocomplete="current-password"
+        (cdkAutofill)="syncCredentialInputs()"
         class="w-full h-12 pl-11 pr-11 rounded-xl border border-outline-variant/80 bg-surface-container-lowest text-on-surface placeholder:text-secondary focus:border-on-surface focus:outline-none transition-colors font-sans text-base"
       />
     </app-auth-form-field>
@@ -88,7 +99,7 @@
       <button
         type="submit"
         [disabled]="isLoading()"
-        class="w-full h-12 sm:h-[50px] rounded-full bg-[#111111] hover:bg-primary-container text-surface-container-lowest font-sans text-base font-medium flex items-center justify-center gap-2.5 transition-all duration-150 active:scale-[0.99] cursor-pointer shadow-none disabled:opacity-50 group"
+        class="w-full h-12 sm:h-[50px] rounded-full bg-primary hover:bg-primary-container text-white font-sans text-base font-medium flex items-center justify-center gap-2.5 transition-all duration-150 active:scale-[0.99] cursor-pointer shadow-none disabled:opacity-50 group"
       >
         <span>{{ isLoading() ? 'Đang xác thực...' : 'Đăng nhập vào không gian học' }}</span>
         <span class="transition-transform duration-150 group-hover:translate-x-0.5">→</span>

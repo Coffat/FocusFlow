@@ -402,6 +402,12 @@ class UserSnapshotDTO:
     tier: str
     is_locked: bool
     timezone: str = "Asia/Ho_Chi_Minh"
+    max_active_roadmaps: int | None = None
+    learner_memory_enabled: bool = True
+    analytics_consent_enabled: bool = False
+    processing_restricted: bool = False
+    age_verified_16_plus: bool = False
+    privacy_policy_version: str | None = None
 
 
 class UserQueryPort(Protocol):
