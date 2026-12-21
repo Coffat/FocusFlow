@@ -94,17 +94,17 @@ const TARGET_POMODOROS_PER_DAY = 4;
         <header class="flex items-start justify-between gap-2">
           <div class="min-w-0">
             <h2
-              class="m-0 text-base font-medium tracking-[-0.015em]"
+              class="m-0 font-serif text-base font-medium tracking-[-0.015em]"
               style="color: var(--ws-text-primary, var(--on-surface));"
             >
               Phiên học hôm nay
             </h2>
-            @if (localDate()) {
+            @if (formattedLocalDate()) {
               <div
-                class="mt-0.5 text-[11px] font-medium uppercase tracking-[0.06em]"
+                class="mt-0.5 text-xs font-mono tabular-nums"
                 style="color: var(--ws-text-secondary, var(--on-surface-variant));"
               >
-                {{ localDate() }}
+                {{ formattedLocalDate() }}
               </div>
             }
           </div>
@@ -206,7 +206,7 @@ const TARGET_POMODOROS_PER_DAY = 4;
               {{ activeGoalTitle() }}
             </p>
             <span
-              class="shrink-0 text-xs font-semibold tabular-nums"
+              class="shrink-0 font-mono text-xs font-semibold tabular-nums"
               style="color: var(--ws-accent, #246B4A);"
             >
               {{ clampedPercentage() }}%
@@ -232,7 +232,7 @@ const TARGET_POMODOROS_PER_DAY = 4;
 
           <!-- Sessions & Minutes targets -->
           <div
-            class="flex items-center justify-between gap-2 text-[11px] tabular-nums"
+            class="flex items-center justify-between gap-2 text-[11px] font-mono tabular-nums"
             style="color: var(--ws-text-secondary, var(--on-surface-variant));"
           >
             <span>{{ completedPomodorosToday() }} / {{ targetPomodoros }} phiên</span>
@@ -249,13 +249,13 @@ const TARGET_POMODOROS_PER_DAY = 4;
       >
         <div class="flex items-center justify-between gap-2">
           <h3
-            class="m-0 text-sm font-medium tracking-[-0.01em]"
+            class="m-0 font-serif text-sm font-medium tracking-[-0.01em]"
             style="color: var(--ws-text-primary, var(--on-surface));"
           >
             Danh sách việc cần làm
           </h3>
           <span
-            class="text-[11px] tabular-nums"
+            class="font-mono text-[11px] tabular-nums"
             style="color: var(--ws-text-secondary, var(--on-surface-variant));"
           >
             {{ progress().completedCount }}/{{ progress().totalCount }}
@@ -279,7 +279,7 @@ const TARGET_POMODOROS_PER_DAY = 4;
                     Cần bổ sung ghi chú rút ra
                   </span>
                 </div>
-                <h4 id="left-panel-debt-heading" class="m-0 text-sm font-medium leading-snug text-[var(--on-surface)]">
+                <h4 id="left-panel-debt-heading" class="m-0 font-serif text-sm font-medium leading-snug text-[var(--on-surface)]">
                   Hoàn tất tóm tắt phiên trước
                 </h4>
                 <p class="m-0 text-[11px] leading-relaxed text-[var(--on-surface-variant)]">
@@ -357,20 +357,18 @@ const TARGET_POMODOROS_PER_DAY = 4;
           <ff-empty-state
             data-testid="workspace-empty-state"
             icon="calendar"
-            title="Chưa có nhiệm vụ nào cho hôm nay"
-            description="Hàng đợi hôm nay đang trống. Hãy chọn việc từ danh sách hoặc lập lịch học mới."
-            actionLabel="Mở Công việc"
+            surface="workspace"
+            title="Chưa có nhiệm vụ hôm nay"
+            description="Chọn bài từ danh sách nhiệm vụ hoặc mở lộ trình để xếp lịch học."
+            actionLabel="Chọn nhiệm vụ"
             actionRouterLink="/tasks"
             [compact]="true"
           >
             <a
               routerLink="/roadmaps"
-              appButton
-              variant="outline"
-              size="sm"
-              class="rounded-full"
+              class="inline-flex min-h-9 items-center justify-center rounded-full border border-[var(--ws-border,var(--outline-variant))] bg-transparent px-4 py-1.5 text-xs font-medium text-[var(--ws-text-primary,var(--on-surface))] no-underline transition-colors hover:border-[var(--ws-accent,var(--primary))]"
             >
-              Lập kế hoạch
+              Xem lộ trình
             </a>
           </ff-empty-state>
         } @else {
@@ -386,7 +384,7 @@ const TARGET_POMODOROS_PER_DAY = 4;
                 : 'border-[var(--ws-border,var(--outline-variant))] opacity-80 hover:opacity-100'"
             >
               <span>Tất cả</span>
-              <span class="tabular-nums opacity-80">{{ tasks().length }}</span>
+              <span class="font-mono opacity-80">{{ tasks().length }}</span>
             </button>
 
             <button
@@ -399,7 +397,7 @@ const TARGET_POMODOROS_PER_DAY = 4;
                 : 'border-[var(--ws-border,var(--outline-variant))] opacity-80 hover:opacity-100'"
             >
               <span>Cần làm</span>
-              <span class="tabular-nums opacity-80">{{ todoCount() }}</span>
+              <span class="font-mono opacity-80">{{ todoCount() }}</span>
             </button>
 
             <button
@@ -412,7 +410,7 @@ const TARGET_POMODOROS_PER_DAY = 4;
                 : 'border-[var(--ws-border,var(--outline-variant))] opacity-80 hover:opacity-100'"
             >
               <span>Quá hạn</span>
-              <span class="tabular-nums opacity-80">{{ overdueCount() }}</span>
+              <span class="font-mono opacity-80">{{ overdueCount() }}</span>
             </button>
           </div>
 
@@ -429,7 +427,7 @@ const TARGET_POMODOROS_PER_DAY = 4;
                     Đang học trong phiên
                   </span>
                   <span
-                    class="tabular-nums text-[11px]"
+                    class="font-mono text-[11px]"
                     style="color: var(--ws-text-secondary, var(--on-surface-variant));"
                   >
                     {{ filteredActiveTasks().length }}
@@ -509,7 +507,7 @@ const TARGET_POMODOROS_PER_DAY = 4;
                                 <span class="max-w-[140px] truncate">{{ task.roadmap_title }}</span>
                                 <span>&bull;</span>
                               }
-                              <span class="tabular-nums">{{ task.estimated_minutes }} phút</span>
+                              <span class="font-mono">{{ task.estimated_minutes }} phút</span>
                             </div>
                           </div>
                         </div>
@@ -544,7 +542,7 @@ const TARGET_POMODOROS_PER_DAY = 4;
                     Hàng đợi còn lại
                   </span>
                   <span
-                    class="tabular-nums text-[11px]"
+                    class="font-mono text-[11px]"
                     style="color: var(--ws-text-secondary, var(--on-surface-variant));"
                   >
                     {{ filteredRemainingTasks().length }}
@@ -617,7 +615,7 @@ const TARGET_POMODOROS_PER_DAY = 4;
                                 <span class="max-w-[140px] truncate">{{ task.roadmap_title }}</span>
                                 <span>&bull;</span>
                               }
-                              <span class="tabular-nums">{{ task.estimated_minutes }} phút</span>
+                              <span class="font-mono">{{ task.estimated_minutes }} phút</span>
                             </div>
                           </div>
                         </div>
@@ -710,7 +708,7 @@ const TARGET_POMODOROS_PER_DAY = 4;
                                 <span class="max-w-[140px] truncate">{{ task.roadmap_title }}</span>
                                 <span>&bull;</span>
                               }
-                              <span class="tabular-nums">{{ task.estimated_minutes }} phút</span>
+                              <span class="font-mono">{{ task.estimated_minutes }} phút</span>
                               @if (task.scheduled_date) {
                                 <span>&bull;</span>
                                 <span>{{ task.scheduled_date }}</span>
@@ -770,27 +768,27 @@ const TARGET_POMODOROS_PER_DAY = 4;
         @if (activeTool() === null) {
           <div class="mb-2 flex items-center justify-between">
             <h3
-              class="m-0 text-xs font-medium uppercase tracking-[0.06em]"
-              style="color: var(--ws-text-secondary, var(--on-surface-variant));"
+              class="m-0 font-serif text-sm font-medium"
+              style="color: var(--ws-text-primary, var(--on-surface));"
             >
               Công cụ nhanh
             </h3>
           </div>
 
-          <nav aria-label="Lưới công cụ không gian học" class="grid grid-cols-3 gap-2">
+          <nav aria-label="Lưới công cụ không gian học" class="grid grid-cols-2 gap-2">
             <!-- 1. Âm thanh -->
             <button
               type="button"
               (click)="toggleTool.emit('audio')"
               [attr.aria-expanded]="false"
               aria-label="Âm thanh & Nhạc nền"
-              class="relative flex min-h-[64px] flex-col items-center justify-center gap-1.5 rounded-lg border border-[var(--ws-border,var(--outline-variant))] p-2 text-[11px] font-medium transition-colors hover:border-[var(--ws-accent,var(--primary))]/60 cursor-pointer"
+              class="relative flex min-h-[44px] items-center justify-start gap-2 rounded-lg border border-[var(--ws-border,var(--outline-variant))] px-3 py-2 text-xs font-medium transition-colors hover:border-[var(--ws-accent,var(--primary))]/60 cursor-pointer"
             >
-              <lucide-icon [name]="isMuted() ? 'volume-x' : 'volume-2'" [size]="16" aria-hidden="true"></lucide-icon>
-              <span class="w-full truncate text-center leading-tight">Âm thanh</span>
+              <lucide-icon [name]="isMuted() ? 'volume-x' : 'volume-2'" [size]="15" class="shrink-0" aria-hidden="true"></lucide-icon>
+              <span class="truncate">Âm thanh</span>
               @if (isAnySoundPlaying() && !isMuted()) {
                 <span
-                  class="absolute right-2 top-2 h-2 w-2 rounded-full"
+                  class="ml-auto h-2 w-2 rounded-full shrink-0"
                   style="background: var(--ws-accent, #246B4A);"
                   aria-hidden="true"
                 ></span>
@@ -803,10 +801,10 @@ const TARGET_POMODOROS_PER_DAY = 4;
               (click)="toggleTool.emit('scene')"
               [attr.aria-expanded]="false"
               aria-label="Bối cảnh không gian"
-              class="relative flex min-h-[64px] flex-col items-center justify-center gap-1.5 rounded-lg border border-[var(--ws-border,var(--outline-variant))] p-2 text-[11px] font-medium transition-colors hover:border-[var(--ws-accent,var(--primary))]/60 cursor-pointer"
+              class="relative flex min-h-[44px] items-center justify-start gap-2 rounded-lg border border-[var(--ws-border,var(--outline-variant))] px-3 py-2 text-xs font-medium transition-colors hover:border-[var(--ws-accent,var(--primary))]/60 cursor-pointer"
             >
-              <lucide-icon name="palette" [size]="16" aria-hidden="true"></lucide-icon>
-              <span class="w-full truncate text-center leading-tight">Bối cảnh</span>
+              <lucide-icon name="palette" [size]="15" class="shrink-0" aria-hidden="true"></lucide-icon>
+              <span class="truncate">Bối cảnh</span>
             </button>
 
             <!-- 3. Chặn sao nhãng -->
@@ -815,13 +813,13 @@ const TARGET_POMODOROS_PER_DAY = 4;
               (click)="toggleTool.emit('shield')"
               [attr.aria-expanded]="false"
               aria-label="Chặn sao nhãng"
-              class="relative flex min-h-[64px] flex-col items-center justify-center gap-1.5 rounded-lg border border-[var(--ws-border,var(--outline-variant))] p-2 text-[11px] font-medium transition-colors hover:border-[var(--ws-accent,var(--primary))]/60 cursor-pointer"
+              class="relative flex min-h-[44px] items-center justify-start gap-2 rounded-lg border border-[var(--ws-border,var(--outline-variant))] px-3 py-2 text-xs font-medium transition-colors hover:border-[var(--ws-accent,var(--primary))]/60 cursor-pointer"
             >
-              <lucide-icon name="shield" [size]="16" aria-hidden="true"></lucide-icon>
-              <span class="w-full truncate text-center leading-tight">Chặn sao nhãng</span>
-              @if (tabGuardEnabled()) {
+              <lucide-icon name="shield" [size]="15" class="shrink-0" aria-hidden="true"></lucide-icon>
+              <span class="whitespace-nowrap">Chặn sao nhãng</span>
+              @if (tabGuardEnabled() && activeSession()) {
                 <span
-                  class="absolute right-1.5 top-1.5 rounded-full px-1 tabular-nums text-[9px] font-semibold"
+                  class="ml-auto rounded-full px-1.5 font-mono text-[10px] font-semibold shrink-0"
                   style="background: color-mix(in srgb, var(--ws-accent, #246B4A) 15%, transparent); color: var(--ws-accent, #246B4A);"
                   aria-hidden="true"
                 >
@@ -836,10 +834,10 @@ const TARGET_POMODOROS_PER_DAY = 4;
               (click)="toggleTool.emit('clock')"
               [attr.aria-expanded]="false"
               aria-label="Giao diện đồng hồ"
-              class="relative flex min-h-[64px] flex-col items-center justify-center gap-1.5 rounded-lg border border-[var(--ws-border,var(--outline-variant))] p-2 text-[11px] font-medium transition-colors hover:border-[var(--ws-accent,var(--primary))]/60 cursor-pointer"
+              class="relative flex min-h-[44px] items-center justify-start gap-2 rounded-lg border border-[var(--ws-border,var(--outline-variant))] px-3 py-2 text-xs font-medium transition-colors hover:border-[var(--ws-accent,var(--primary))]/60 cursor-pointer"
             >
-              <lucide-icon name="clock" [size]="16" aria-hidden="true"></lucide-icon>
-              <span class="w-full truncate text-center leading-tight">Đồng hồ</span>
+              <lucide-icon name="clock" [size]="15" class="shrink-0" aria-hidden="true"></lucide-icon>
+              <span class="truncate">Đồng hồ</span>
             </button>
 
             <!-- 5. Ghi chú nhanh -->
@@ -848,16 +846,16 @@ const TARGET_POMODOROS_PER_DAY = 4;
               (click)="toggleNotesPanel.emit()"
               [attr.aria-pressed]="notesPanelOpen()"
               aria-label="Ghi chú nhanh"
-              class="relative flex min-h-[64px] flex-col items-center justify-center gap-1.5 rounded-lg border p-2 text-[11px] font-medium transition-colors cursor-pointer"
+              class="relative col-span-2 flex min-h-[44px] items-center justify-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium transition-colors cursor-pointer"
               [class]="notesPanelOpen()
                 ? 'border-[var(--ws-accent,var(--primary))] bg-[var(--ws-accent,var(--primary))] text-[var(--on-primary)]'
                 : 'border-[var(--ws-border,var(--outline-variant))] hover:border-[var(--ws-accent,var(--primary))]/60'"
             >
-              <lucide-icon name="sticky-note" [size]="16" aria-hidden="true"></lucide-icon>
-              <span class="w-full truncate text-center leading-tight">Ghi chú nhanh</span>
+              <lucide-icon name="sticky-note" [size]="15" class="shrink-0" aria-hidden="true"></lucide-icon>
+              <span>Ghi chú nhanh</span>
               @if (notesCount() > 0) {
                 <span
-                  class="absolute right-1.5 top-1.5 inline-flex min-w-[1rem] items-center justify-center rounded-full px-1 text-[9px] font-semibold tabular-nums"
+                  class="inline-flex min-w-[1.25rem] items-center justify-center rounded-full px-1.5 text-[10px] font-semibold tabular-nums"
                   [class]="notesPanelOpen()
                     ? 'bg-[var(--on-primary)] text-[var(--ws-accent,var(--primary))]'
                     : 'bg-[var(--surface-container-high)] text-[var(--on-surface)]'"
@@ -919,6 +917,12 @@ export class WorkspaceLeftPanelComponent {
   readonly debtConfidence = signal<number>(3);
 
   readonly debtTakeawayCheck = computed(() => evaluateTakeawayCheck(this.debtTakeaway()));
+
+  readonly formattedLocalDate = computed<string>(() => {
+    const raw = this.localDate().trim();
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
+    return match ? `${match[3]}/${match[2]}/${match[1]}` : raw;
+  });
 
   readonly clampedPercentage = computed(() =>
     Math.max(0, Math.min(100, Math.round(this.progress().percentage)))
