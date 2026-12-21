@@ -150,7 +150,9 @@ const RULER_TICKS: readonly RulerTick[] = Array.from({ length: 29 }, (_, index) 
   styles: [
     `
       .font-editorial {
-        font-family: 'Newsreader', Georgia, serif;
+        font-family: var(--font-sans);
+        font-weight: 500;
+        letter-spacing: -0.03em;
         font-variant-numeric: tabular-nums;
       }
       .font-digital {
@@ -193,7 +195,7 @@ const RULER_TICKS: readonly RulerTick[] = Array.from({ length: 29 }, (_, index) 
         <div
           role="tablist"
           aria-label="Chế độ đồng hồ"
-          class="inline-flex flex-nowrap items-center justify-center gap-0.5 sm:gap-1 p-1 rounded-full bg-[var(--ws-surface-control,var(--surface-container-lowest,rgba(255,255,255,0.78)))] backdrop-blur-sm border border-[var(--ws-border,var(--outline-variant,#bfc9c0))] max-w-full overflow-x-auto"
+          class="inline-flex flex-wrap items-center justify-center gap-1 p-1 rounded-full bg-[var(--ws-surface-control,var(--surface-container-lowest,rgba(255,255,255,0.78)))] backdrop-blur-sm border border-[var(--ws-border,var(--outline-variant,#bfc9c0))]"
         >
           @for (tab of modeTabs; track tab.id) {
             @let locked = isTabLocked(tab.id);
@@ -207,7 +209,7 @@ const RULER_TICKS: readonly RulerTick[] = Array.from({ length: 29 }, (_, index) 
               [disabled]="locked"
               [title]="locked ? 'Đang trong phiên học' : tab.label"
               (click)="onTabClick(tab.id)"
-              class="inline-flex items-center gap-1 px-2.5 sm:px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap shrink-0 transition-colors"
+              class="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-full text-[12px] font-medium tracking-[0.01em] transition-colors"
               [class]="
                 active
                   ? 'bg-[var(--ws-text-primary,#111111)] text-[var(--ws-surface-control,#ffffff)]'
@@ -488,7 +490,7 @@ const RULER_TICKS: readonly RulerTick[] = Array.from({ length: 29 }, (_, index) 
                   <div class="absolute inset-0 flex flex-col items-center justify-center text-center px-6 gap-2">
                     <!-- Status Icon + Explicit Text Label -->
                     <div
-                      class="inline-flex items-center gap-1.5 text-xs font-medium"
+                      class="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.14em] font-medium"
                       [class]="ringStatusTextClass()"
                     >
                       <lucide-icon [name]="ringStatusIcon()" [size]="12" aria-hidden="true"></lucide-icon>
@@ -555,17 +557,9 @@ const RULER_TICKS: readonly RulerTick[] = Array.from({ length: 29 }, (_, index) 
                           </button>
                         }
                       } @else if (!activeSession()) {
-                        @if (selectedTaskCount() === 0 && !hasPendingTakeaway()) {
-                          <button
-                            type="button"
-                            (click)="chooseTask.emit()"
-                            class="hidden min-h-[44px] items-center justify-center rounded-full bg-[var(--ws-accent,#246B4A)] px-5 py-2 text-sm font-medium text-[var(--ws-accent-contrast,#ffffff)] hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 lg:inline-flex cursor-pointer"
-                          >Chọn nhiệm vụ</button>
-                        }
                         <button
                           type="button"
                           data-testid="start-session-btn"
-                          [class.lg:hidden]="selectedTaskCount() === 0 && !hasPendingTakeaway()"
                           [disabled]="!canStartSession() || isSubmitting()"
                           (click)="startSession.emit()"
                           class="inline-flex items-center justify-center gap-1.5 min-h-[44px] min-w-[44px] px-6 py-2 rounded-full bg-[var(--ws-accent,#246B4A)] hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed text-[var(--ws-accent-contrast,#ffffff)] text-xs sm:text-sm font-medium transition-opacity cursor-pointer"
@@ -632,19 +626,15 @@ const RULER_TICKS: readonly RulerTick[] = Array.from({ length: 29 }, (_, index) 
             role="status"
             aria-live="polite"
             data-testid="heartbeat-status-pill"
-            class="inline-flex items-center justify-center gap-1.5 text-xs"
+            class="inline-flex items-center justify-center gap-1.5 text-[11px] tracking-[0.02em]"
             [class]="heartbeatInlineClass()"
           >
             <span class="inline-block w-1.5 h-1.5 rounded-full" [class]="heartbeatDotClass()" aria-hidden="true"></span>
-            <span>{{ activeSession()?.session_mode }} · {{ heartbeatLabel() }}@if (focusScore() !== null) { · Tập trung {{ focusScore() }}/100 }</span>
+            <span>{{ activeSession()?.session_mode }} · {{ heartbeatLabel() }}</span>
           </p>
-        } @else if (activeTabMode() !== 'break' && (hasPendingTakeaway() || selectedTaskCount() === 0)) {
-          <p class="m-0 text-center text-xs text-[var(--ws-text-muted,#707972)]" [class.lg:hidden]="!hasPendingTakeaway()">
-            @if (hasPendingTakeaway()) {
-              Hoàn tất ghi chú rút ra của phiên trước để mở khóa phiên học mới.
-            } @else {
-              Chọn ít nhất 1 nhiệm vụ ở bảng bên để bắt đầu phiên học.
-            }
+        } @else if (focusScore() !== null) {
+          <p class="text-[11px] tracking-[0.02em] text-[var(--ws-text-muted,#707972)]">
+            Tập trung: {{ focusScore() }}/100
           </p>
         }
       </div>
@@ -816,6 +806,16 @@ const RULER_TICKS: readonly RulerTick[] = Array.from({ length: 29 }, (_, index) 
         </div>
       }
 
+      @if (!activeSession() && activeTabMode() !== 'break' && (hasPendingTakeaway() || selectedTaskCount() === 0)) {
+        <p class="text-center text-xs text-[var(--ws-text-muted,#707972)]">
+          @if (hasPendingTakeaway()) {
+            Hoàn tất ghi chú rút ra của phiên trước để mở khóa phiên học mới.
+          } @else {
+            Chọn ít nhất 1 nhiệm vụ học tập ở bảng bên để bắt đầu phiên học.
+          }
+        </p>
+      }
+
       <!-- Bottom Quote Pill or Focus Mode Exit Pill -->
       @if (focusMode()) {
         <button
@@ -873,7 +873,6 @@ export class WorkspaceClockComponent {
   readonly breakProgressPercentage = input<number>(0);
   readonly canStartSession = input.required<boolean>();
   readonly selectedTaskCount = input<number>(0);
-  readonly chooseTask = output<void>();
   readonly hasPendingTakeaway = input<boolean>(false);
   readonly focusScore = input<number | null>(null);
 

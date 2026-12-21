@@ -71,12 +71,12 @@ interface AnalyticsTabDefinition {
       <header class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div class="space-y-1 min-w-0">
           <h1
-            class="font-serif text-[28px] leading-[1.2] font-normal tracking-tight text-[var(--on-surface)]"
+            class="text-[28px] leading-[1.2] font-semibold tracking-tight text-[var(--on-surface)]"
           >
             Báo cáo học tập
           </h1>
           <p class="font-sans text-[13px] text-[var(--on-surface-variant)] leading-relaxed">
-            Thời gian học, tiến độ hoàn thành và lịch sử các phiên tập trung
+            Phân tích nhịp độ học tập, hiệu suất nhận thức và lịch sử phiên tập trung
           </p>
         </div>
 

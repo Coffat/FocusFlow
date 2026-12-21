@@ -2,29 +2,22 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  ElementRef,
   OnInit,
   computed,
   inject,
-  linkedSignal,
   signal,
-  viewChild,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Subject, switchMap, timer } from 'rxjs';
+import { Subject, debounceTime, distinctUntilChanged, switchMap } from 'rxjs';
 import { ConfirmationService } from 'primeng/api';
 import { Dialog } from 'primeng/dialog';
 import {
-  Calendar,
   LUCIDE_ICONS,
   LucideAngularModule,
   LucideIconProvider,
-  Pencil,
-  Play,
   Plus,
   RefreshCw,
-  Zap,
 } from 'lucide-angular';
 import { AppToastService } from '../../../core/services/app-toast.service';
 import { EmptyStateComponent } from '../../../shared/ui/empty-state/empty-state.component';
@@ -51,9 +44,8 @@ import { TaskRescheduleDialogComponent } from '../ui/task-reschedule-dialog.comp
 interface EmptyStateCopy {
   title: string;
   description: string;
+  showResetFilter: boolean;
 }
-
-const TASK_PAGE_SIZE = 20;
 
 @Component({
   selector: 'app-tasks-page',
@@ -78,12 +70,8 @@ const TASK_PAGE_SIZE = 20;
       provide: LUCIDE_ICONS,
       multi: true,
       useValue: new LucideIconProvider({
-        Calendar,
-        Pencil,
-        Play,
         Plus,
         RefreshCw,
-        Zap,
       }),
     },
   ],
@@ -92,8 +80,8 @@ const TASK_PAGE_SIZE = 20;
       <!-- Crisp Single-Row Header -->
       <header class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div class="min-w-0 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h1 class="font-serif text-[28px] font-normal tracking-tight leading-tight text-[var(--on-surface)]">
-            Danh sách nhiệm vụ
+          <h1 class="text-[28px] font-semibold tracking-tight leading-tight text-[var(--on-surface)]">
+            Hàng đợi học tập
           </h1>
           <span class="ff-tabular text-[13px] text-[var(--on-surface-variant)]">
             {{ store.tabCounts().all }} nhiệm vụ &middot; {{ store.tabCounts().overdue }} quá hạn
@@ -145,11 +133,12 @@ const TASK_PAGE_SIZE = 20;
         />
       }
 
+      <!-- Single Unified Linear Split-Pane Workspace -->
       <div
-        data-testid="tasks-workspace"
-        class="rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] overflow-hidden min-h-[540px] lg:min-h-0"
+        class="rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] overflow-hidden grid grid-cols-1 lg:grid-cols-12"
       >
-        <div class="min-w-0 flex flex-col">
+        <!-- Left Pane (7/12): Integrated Filter Bar + Inline Attention Strip + Flat Linear Queue -->
+        <div class="lg:col-span-7 min-w-0 flex flex-col lg:border-r lg:border-[var(--outline-variant)]">
           <ff-task-filter-bar
             [activeTab]="store.activeTab()"
             [tabCounts]="store.tabCounts()"
@@ -163,18 +152,20 @@ const TASK_PAGE_SIZE = 20;
             (roadmapChange)="onRoadmapChange($event)"
             (milestoneChange)="onMilestoneChange($event)"
             (searchChange)="onSearchInput($event)"
+            (clearAll)="onClearFilters()"
           />
 
           <ff-task-attention-card
-            [budgets]="store.activeBudgetRoadmaps()"
+            [summary]="store.attentionSummary()"
+            [recoveringRoadmapId]="store.recoveringRoadmapId()"
+            (quickFilter)="onTabChange($event)"
+            (triggerRecovery)="onTriggerOverdueRecovery($event)"
           />
 
           <!-- Flat Linear Task Queue -->
           <section
-            #taskList
             aria-label="Danh sách hàng đợi nhiệm vụ"
-            tabindex="-1"
-            class="flex-1 min-w-0 scroll-mt-24"
+            class="flex-1 min-w-0"
           >
             @if (store.loading() && store.displayedTasks().length === 0) {
               <!-- Skeleton Loaders -->
@@ -193,14 +184,28 @@ const TASK_PAGE_SIZE = 20;
               </div>
             } @else if (store.displayedTasks().length === 0) {
               <!-- Tab-specific Empty State -->
-              <div class="p-6 sm:p-10 flex items-center justify-center min-h-[380px] lg:min-h-60">
+              <div class="p-6 sm:p-8">
                 <ff-empty-state
                   data-testid="tasks-empty-state"
                   icon="check-circle-2"
-                  surface="plain"
                   [title]="emptyStateCopy().title"
                   [description]="emptyStateCopy().description"
-                />
+                  actionLabel="Tạo task thủ công"
+                  (actionClick)="openCreateDialog()"
+                >
+                  @if (emptyStateCopy().showResetFilter) {
+                    <button
+                      type="button"
+                      (click)="onClearFilters()"
+                      class="btn-pill-action outline"
+                    >
+                      Xem tất cả nhiệm vụ
+                    </button>
+                  }
+                  <a routerLink="/roadmaps" class="btn-pill-action outline">
+                    Xem Lộ trình học tập
+                  </a>
+                </ff-empty-state>
               </div>
             } @else {
               <div
@@ -208,15 +213,15 @@ const TASK_PAGE_SIZE = 20;
                 role="list"
                 aria-label="Các nhiệm vụ trong hàng đợi"
               >
-                @for (task of pageTasks(); track task.id) {
-                  <div #taskRow role="listitem">
+                @for (task of store.displayedTasks(); track task.id) {
+                  <div role="listitem">
                     <ff-task-queue-row
                       [task]="task"
                       [selected]="store.selectedTaskId() === task.id"
                       [showPriorityRank]="store.activeTab() === 'backlog'"
                       [submitting]="store.submitting()"
                       [launchingMvs]="store.launchingMvsTaskId() === task.id"
-                      (selectTask)="onSelectTask($event, taskRow)"
+                      (selectTask)="onSelectTask($event)"
                       (startMvs)="onStartMvs($event)"
                       (complete)="openCompleteDialog($event)"
                       (reopen)="onReopenTask($event)"
@@ -227,53 +232,49 @@ const TASK_PAGE_SIZE = 20;
                   </div>
                 }
               </div>
-              @if (pageCount() > 1) {
-                <nav aria-label="Phân trang nhiệm vụ" class="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--outline-variant)] px-4 py-3 text-sm">
-                  <span aria-live="polite" class="ff-tabular text-[var(--on-surface-variant)]">
-                    {{ pageStart() + 1 }}–{{ pageStart() + pageTasks().length }} / {{ store.displayedTasks().length }} nhiệm vụ
-                  </span>
-                  <div class="flex flex-wrap items-center gap-3">
-                    <button type="button" data-testid="tasks-previous-page" [disabled]="pageIndex() === 0"
-                      (click)="changePage(pageIndex() - 1)"
-                      class="btn-pill-action outline focus-visible:ring-2 focus-visible:ring-[var(--ring)]">
-                      Trang trước
-                    </button>
-                    <span class="ff-tabular">{{ pageIndex() + 1 }} / {{ pageCount() }}</span>
-                    <button type="button" data-testid="tasks-next-page" [disabled]="pageIndex() + 1 >= pageCount()"
-                      (click)="changePage(pageIndex() + 1)"
-                      class="btn-pill-action outline focus-visible:ring-2 focus-visible:ring-[var(--ring)]">
-                      Trang sau
-                    </button>
-                  </div>
-                </nav>
-              }
             }
           </section>
         </div>
+
+        <!-- Right Pane (5/12): Sticky Desktop Inspector -->
+        <aside class="hidden lg:block lg:col-span-5 min-w-0 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7.5rem)] overflow-y-auto">
+          <ff-task-inspector-panel
+            [task]="store.selectedTask()"
+            [resolvedPredecessors]="store.resolvedPredecessorsForSelected()"
+            [predecessorCandidates]="store.predecessorCandidatesForSelected()"
+            [dependencyMutating]="store.dependencyMutating()"
+            [dependencyError]="store.dependencyError()"
+            [launchingMvs]="store.launchingMvsTaskId() === store.selectedTask()?.id"
+            (editTask)="openEditDialog($event)"
+            (rescheduleTask)="openRescheduleDialog($event)"
+            (startMvs)="onStartMvs($event)"
+            (selectPredecessor)="onJumpToPredecessor($event)"
+            (addDependency)="onAddDependency($event)"
+            (removeDependency)="onRemoveDependency($event)"
+            (dismissDependencyError)="store.clearDependencyError()"
+          />
+        </aside>
       </div>
     </div>
 
+    <!-- Mobile / Tablet Inspector Dialog (< 1024px) -->
     <p-dialog
-      [visible]="inspectorOpen()"
-      (visibleChange)="inspectorOpen.set($event)"
-      (onHide)="onInspectorHide()"
-      closeAriaLabel="Đóng chi tiết nhiệm vụ"
+      [visible]="mobileInspectorOpen()"
+      (visibleChange)="onMobileInspectorVisibleChange($event)"
       [modal]="true"
-      [blockScroll]="true"
       [dismissableMask]="true"
       [closeOnEscape]="true"
       [draggable]="false"
       [resizable]="false"
       [style]="{
-        width: 'min(94vw, 680px)',
+        width: 'min(94vw, 520px)',
         maxHeight: '86vh',
         background: 'var(--surface-container-lowest)',
         color: 'var(--on-surface)'
       }"
       [contentStyle]="{ overflowY: 'auto' }"
-      styleClass="ff-task-detail"
       header="Chi tiết nhiệm vụ"
-      data-testid="task-inspector-dialog"
+      data-testid="mobile-inspector-dialog"
     >
       <ff-task-inspector-panel
         [task]="store.selectedTask()"
@@ -281,43 +282,16 @@ const TASK_PAGE_SIZE = 20;
         [predecessorCandidates]="store.predecessorCandidatesForSelected()"
         [dependencyMutating]="store.dependencyMutating()"
         [dependencyError]="store.dependencyError()"
+        [launchingMvs]="store.launchingMvsTaskId() === store.selectedTask()?.id"
+        [embedded]="true"
+        (editTask)="openEditDialog($event)"
+        (rescheduleTask)="openRescheduleDialog($event)"
+        (startMvs)="onStartMvs($event)"
         (selectPredecessor)="onJumpToPredecessor($event)"
         (addDependency)="onAddDependency($event)"
         (removeDependency)="onRemoveDependency($event)"
         (dismissDependencyError)="store.clearDependencyError()"
       />
-      <ng-template #footer>
-        @if (store.selectedTask(); as task) {
-          <div class="flex w-full flex-wrap items-center justify-between gap-3">
-            <div class="flex flex-wrap items-center gap-2">
-              <button type="button" data-testid="inspector-edit-btn" class="btn-pill-action ghost" (click)="openEditDialog(task)">
-                <lucide-icon name="pencil" [size]="14" aria-hidden="true" />
-                Chỉnh sửa
-              </button>
-              @if (task.status !== 'COMPLETED' && task.status !== 'CANCELLED') {
-                <button type="button" data-testid="inspector-reschedule-btn" class="btn-pill-action ghost" (click)="openRescheduleDialog(task)">
-                  <lucide-icon name="calendar" [size]="14" aria-hidden="true" />
-                  Dời lịch
-                </button>
-              }
-            </div>
-            @if (task.status !== 'COMPLETED' && task.status !== 'CANCELLED') {
-              <div class="flex flex-wrap items-center gap-2">
-                <button type="button" class="btn-pill-action ghost"
-                  [disabled]="store.launchingMvsTaskId() === task.id"
-                  (click)="onStartMvs(task)">
-                  <lucide-icon name="zap" [size]="14" aria-hidden="true" />
-                  {{ store.launchingMvsTaskId() === task.id ? 'Đang mở…' : 'Phiên ngắn 15 phút' }}
-                </button>
-                <a routerLink="/workspace" [queryParams]="{ taskId: task.id }" class="btn-pill-action primary">
-                  <lucide-icon name="play" [size]="14" aria-hidden="true" />
-                  Vào học
-                </a>
-              </div>
-            }
-          </div>
-        }
-      </ng-template>
     </p-dialog>
 
     <!-- Create / Edit Task Dialog -->
@@ -370,17 +344,7 @@ export class TasksPageComponent implements OnInit {
 
   // Local UI state for dialogs and debounced search
   readonly searchInputValue = signal<string>('');
-  readonly inspectorOpen = signal(false);
-  private readonly taskList = viewChild<ElementRef<HTMLElement>>('taskList');
-  private inspectorTrigger: HTMLButtonElement | null = null;
-
-  readonly pageCount = computed(() => Math.max(1, Math.ceil(this.store.displayedTasks().length / TASK_PAGE_SIZE)));
-  readonly pageIndex = linkedSignal<number, number>({
-    source: this.pageCount,
-    computation: (count, previous) => Math.min(previous?.value ?? 0, count - 1),
-  });
-  readonly pageStart = computed(() => this.pageIndex() * TASK_PAGE_SIZE);
-  readonly pageTasks = computed(() => this.store.displayedTasks().slice(this.pageStart(), this.pageStart() + TASK_PAGE_SIZE));
+  readonly mobileInspectorOpen = signal<boolean>(false);
 
   readonly formDialogOpen = signal<boolean>(false);
   readonly editingTask = signal<TaskResponse | null>(null);
@@ -398,7 +362,7 @@ export class TasksPageComponent implements OnInit {
       this.formDialogOpen() ||
       this.completeDialogOpen() ||
       this.rescheduleDialogOpen() ||
-      this.inspectorOpen()
+      this.mobileInspectorOpen()
   );
 
   readonly pageError = computed(() => (this.anyDialogOpen() ? null : this.store.error()));
@@ -414,37 +378,43 @@ export class TasksPageComponent implements OnInit {
         return {
           title: 'Không có nhiệm vụ quá hạn',
           description:
-            'Hiện tại bạn không có nhiệm vụ nào bị trễ so với lịch dự kiến.',
+            'Tuyệt vời! Hiện tại bạn không có nhiệm vụ nào bị trễ so với lịch dự kiến.',
+          showResetFilter: true,
         };
       case 'stalled':
         return {
           title: 'Không có nhiệm vụ đình trệ',
           description:
             'Không có nhiệm vụ nào bị dời lịch từ 3 lần trở lên cần can thiệp.',
+          showResetFilter: true,
         };
       case 'blocked':
         return {
           title: 'Không có nhiệm vụ bị chặn',
           description:
             'Tất cả nhiệm vụ đang sẵn sàng thực hiện hoặc chưa có điều kiện tiên quyết chưa xong.',
+          showResetFilter: true,
         };
       case 'backlog':
         return {
           title: 'Hàng chờ ưu tiên đang trống',
           description:
             'Không có nhiệm vụ nào đang chờ xếp lịch trong Hàng chờ.',
+          showResetFilter: true,
         };
       case 'scheduled':
         return {
           title: 'Chưa có nhiệm vụ đã lên lịch',
           description:
             'Hãy áp dụng đề xuất lịch học từ Lộ trình hoặc tự chọn ngày học cho nhiệm vụ trong Hàng chờ.',
+          showResetFilter: hasCustomFilter,
         };
       case 'completed':
         return {
           title: 'Chưa có nhiệm vụ hoàn thành',
           description:
             'Hoàn thành phiên học kèm ghi chú rút ra để tích lũy tiến độ và cập nhật hồ sơ năng lực.',
+          showResetFilter: hasCustomFilter,
         };
       case 'all':
       default:
@@ -453,8 +423,9 @@ export class TasksPageComponent implements OnInit {
             ? 'Không tìm thấy nhiệm vụ phù hợp'
             : 'Hàng đợi nhiệm vụ đang trống',
           description: hasCustomFilter
-            ? 'Thử đổi từ khóa hoặc chọn lộ trình, cột mốc khác.'
-            : 'Nhiệm vụ sẽ tự động xuất hiện khi bạn kích hoạt lộ trình, hoặc bấm "Thêm nhiệm vụ".',
+            ? 'Thử thay đổi từ khóa tìm kiếm hoặc đặt lại bộ lọc lộ trình / cột mốc.'
+            : 'Các nhiệm vụ sẽ tự động xuất hiện khi bạn kích hoạt Lộ trình học tập, hoặc bấm "Tạo task thủ công".',
+          showResetFilter: hasCustomFilter,
         };
     }
   });
@@ -462,10 +433,9 @@ export class TasksPageComponent implements OnInit {
   ngOnInit(): void {
     this.searchInput$
       .pipe(
-        switchMap((query) => {
-          if (query === '') return this.store.setSearchQuery('');
-          return timer(250).pipe(switchMap(() => this.store.setSearchQuery(query)));
-        }),
+        debounceTime(250),
+        distinctUntilChanged(),
+        switchMap((query) => this.store.setSearchQuery(query)),
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe();
@@ -504,7 +474,6 @@ export class TasksPageComponent implements OnInit {
   }
 
   onTabChange(tab: TaskFilterTab): void {
-    this.pageIndex.set(0);
     this.store
       .setActiveTab(tab)
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -512,7 +481,6 @@ export class TasksPageComponent implements OnInit {
   }
 
   onRoadmapChange(roadmapId: string): void {
-    this.pageIndex.set(0);
     this.store
       .setRoadmapFilter(roadmapId)
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -520,7 +488,6 @@ export class TasksPageComponent implements OnInit {
   }
 
   onMilestoneChange(milestoneId: string): void {
-    this.pageIndex.set(0);
     this.store
       .setMilestoneFilter(milestoneId)
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -528,29 +495,34 @@ export class TasksPageComponent implements OnInit {
   }
 
   onSearchInput(query: string): void {
-    this.pageIndex.set(0);
     this.searchInputValue.set(query);
+    if (query === '') {
+      this.store
+        .setSearchQuery('')
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe();
+      return;
+    }
     this.searchInput$.next(query);
   }
 
-  changePage(page: number): void {
-    this.pageIndex.set(page);
-    const list = this.taskList()?.nativeElement;
-    list?.focus({ preventScroll: true });
-    list?.scrollIntoView?.({ block: 'start' });
+  onClearFilters(): void {
+    this.searchInputValue.set('');
+    this.store
+      .clearFilters()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe();
   }
 
-  onSelectTask(task: TaskResponse, row?: HTMLElement): void {
-    this.inspectorTrigger = row?.querySelector<HTMLButtonElement>('[data-testid="task-row-select-btn"]') ?? null;
+  onSelectTask(task: TaskResponse): void {
     this.store.selectTask(task.id);
-    this.inspectorOpen.set(true);
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+      this.mobileInspectorOpen.set(true);
+    }
   }
 
-  onInspectorHide(): void {
-    this.store.selectTask(null);
-    const target = this.inspectorTrigger?.isConnected ? this.inspectorTrigger : this.taskList()?.nativeElement;
-    this.inspectorTrigger = null;
-    target?.focus();
+  onMobileInspectorVisibleChange(visible: boolean): void {
+    this.mobileInspectorOpen.set(visible);
   }
 
   onJumpToPredecessor(predecessorId: string): void {
@@ -811,6 +783,31 @@ export class TasksPageComponent implements OnInit {
     } else {
       executeRemove();
     }
+  }
+
+  // Overdue AI Recovery (UC-23 — creates DRAFT proposal, navigates to Roadmap Diff/Apply, NEVER auto-applies)
+  onTriggerOverdueRecovery(roadmapId: string): void {
+    this.store
+      .triggerOverdueRecovery(roadmapId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (ticket) => {
+          this.toast.info(
+            'Đã tạo bản nháp dời lịch AI',
+            'Đang chuyển sang màn so sánh thay đổi để bạn kiểm tra và bấm Áp dụng.'
+          );
+          void this.router.navigate(['/roadmaps', roadmapId], {
+            queryParams: { recoveryJobId: ticket.job_id },
+          });
+        },
+        error: (err: unknown) => {
+          const parsed = parseTaskApiError(err, 'Không thể khởi tạo bản nháp dời lịch AI.');
+          this.toast.error('Không thể tạo bản nháp AI', parsed.message, {
+            correlationId: parsed.correlationId,
+            retryAfterSeconds: parsed.retryAfterSeconds,
+          });
+        },
+      });
   }
 
   // Quick Launch MVS 10-15p session -> /workspace
