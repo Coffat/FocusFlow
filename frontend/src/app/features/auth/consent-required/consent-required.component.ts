@@ -56,7 +56,7 @@ function stripUrlQueryAndFragment(url: string): string {
             type="checkbox"
             formControlName="termsPrivacyAccepted"
             data-testid="consent-gate-terms"
-            class="w-4 h-4 mt-0.5 rounded border-outline-variant text-on-surface focus:ring-0 focus:ring-offset-0 bg-surface-container-lowest transition-colors cursor-pointer shrink-0 accent-[#111111]"
+            class="w-4 h-4 mt-0.5 rounded border-outline-variant text-on-surface focus:ring-0 focus:ring-offset-0 bg-surface-container-lowest transition-colors cursor-pointer shrink-0 accent-primary"
           />
           <span class="font-sans text-[13px] sm:text-sm text-secondary hover:text-on-surface transition-colors leading-snug">
             Tôi đã đọc và đồng ý với
@@ -82,7 +82,7 @@ function stripUrlQueryAndFragment(url: string): string {
             type="checkbox"
             formControlName="ageConfirmed16Plus"
             data-testid="consent-gate-age"
-            class="w-4 h-4 mt-0.5 rounded border-outline-variant text-on-surface focus:ring-0 focus:ring-offset-0 bg-surface-container-lowest transition-colors cursor-pointer shrink-0 accent-[#111111]"
+            class="w-4 h-4 mt-0.5 rounded border-outline-variant text-on-surface focus:ring-0 focus:ring-offset-0 bg-surface-container-lowest transition-colors cursor-pointer shrink-0 accent-primary"
           />
           <span class="font-sans text-[13px] sm:text-sm text-secondary hover:text-on-surface transition-colors leading-snug">
             Tôi xác nhận đủ 16 tuổi trở lên.
@@ -95,7 +95,7 @@ function stripUrlQueryAndFragment(url: string): string {
             type="checkbox"
             formControlName="analyticsConsent"
             data-testid="consent-gate-analytics"
-            class="w-4 h-4 mt-0.5 rounded border-outline-variant text-on-surface focus:ring-0 focus:ring-offset-0 bg-surface-container-lowest transition-colors cursor-pointer shrink-0 accent-[#111111]"
+            class="w-4 h-4 mt-0.5 rounded border-outline-variant text-on-surface focus:ring-0 focus:ring-offset-0 bg-surface-container-lowest transition-colors cursor-pointer shrink-0 accent-primary"
           />
           <span class="font-sans text-[13px] sm:text-sm text-secondary hover:text-on-surface transition-colors leading-snug">
             Tôi đồng ý cho phép phân tích ẩn danh để cải thiện chất lượng sản phẩm (tùy chọn).
@@ -107,7 +107,7 @@ function stripUrlQueryAndFragment(url: string): string {
             type="submit"
             data-testid="consent-gate-submit"
             [disabled]="isSubmitting() || consentForm.invalid"
-            class="w-full h-12 sm:h-[50px] rounded-full bg-[#111111] hover:bg-primary-container text-surface-container-lowest font-sans text-base font-medium flex items-center justify-center gap-2.5 transition-all duration-150 cursor-pointer disabled:opacity-50"
+            class="w-full h-12 sm:h-[50px] rounded-full bg-primary hover:bg-primary-container text-white font-sans text-base font-medium flex items-center justify-center gap-2.5 transition-all duration-150 cursor-pointer disabled:opacity-50"
           >
             <span>{{ isSubmitting() ? 'Đang lưu...' : 'Đồng ý và tiếp tục' }}</span>
             <span aria-hidden="true">→</span>
