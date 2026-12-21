@@ -75,26 +75,29 @@ interface TimezoneOption {
     },
   ],
   template: `
-    <div class="min-h-screen bg-[#FBF9F8] text-[#1B1C1C]">
-      <div class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+    <div class="min-h-screen bg-[#FBF9F8] text-[#1B1C1C] py-8 px-4 sm:px-6 lg:px-8">
+      <div class="max-w-7xl mx-auto space-y-8">
         <!-- Top Editorial Header -->
-        <header class="border-b border-[#EAE8E7] pb-5">
+        <header class="border-b border-[#EAE8E7] pb-6">
           <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div>
-              <h1 class="text-2xl sm:text-3xl font-serif font-bold text-[#1B1C1C] tracking-tight">
-                Hồ sơ người học
+              <span class="text-[11px] font-semibold tracking-widest uppercase text-[#246B4A]">
+                Hệ Thống Nhận Thức & Danh Tính Cá Nhân
+              </span>
+              <h1 class="text-3xl sm:text-4xl font-semibold text-[#1B1C1C] tracking-tight mt-1">
+                Hồ Sơ Người Học
               </h1>
-              <p class="text-sm text-[#656464] mt-1 max-w-2xl font-sans">
-                Cập nhật thông tin tài khoản, múi giờ và theo dõi thói quen học tập của bạn.
+              <p class="text-sm text-[#656464] mt-1.5 max-w-2xl font-sans">
+                Thông tin tài khoản, múi giờ học tập và hồ sơ thói quen tự học giúp AI hiểu rõ nhịp độ của bạn.
               </p>
             </div>
             <div
               data-testid="srl-state-badge"
-              class="flex items-center gap-2 text-xs text-[#656464] bg-white border border-[#EAE8E7] px-3 py-1.5 rounded-full self-start md:self-auto"
+              class="flex items-center gap-2 text-xs text-[#656464] bg-white border border-[#EAE8E7] px-3 py-1.5 rounded-full shadow-2xs self-start md:self-auto"
             >
               <span
                 class="w-2 h-2 rounded-full"
-                [ngClass]="isSrlColdStart() ? 'bg-amber-500' : 'bg-[#246B4A]'"
+                [ngClass]="isSrlColdStart() ? 'bg-amber-500' : 'bg-[#246B4A] animate-pulse'"
               ></span>
               <span>{{ isSrlColdStart() ? 'Thói quen: Chưa đủ dữ liệu' : 'Thói quen: Đang cá nhân hóa' }}</span>
             </div>
@@ -102,19 +105,19 @@ interface TimezoneOption {
         </header>
 
         <!-- 2-Column Master-Detail Layout -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           <!-- Left Column (lg:col-span-4): Identity Card & Sticky Index -->
-          <aside class="lg:col-span-4 space-y-4 lg:sticky lg:top-24">
+          <aside class="lg:col-span-4 space-y-6 lg:sticky lg:top-24">
             <!-- Identity Hero Card -->
-            <div class="bg-white rounded-2xl border border-[#EAE8E7] p-5 shadow-xs space-y-5">
+            <div class="bg-white rounded-xl border border-[#EAE8E7] p-6 shadow-2xs space-y-6">
               <div class="flex flex-col items-center text-center">
                 <!-- Monogram Avatar -->
-                <div class="w-16 h-16 rounded-full bg-[#246B4A]/10 text-[#246B4A] border border-[#246B4A]/25 font-bold text-xl flex items-center justify-center font-serif">
+                <div class="w-[72px] h-[72px] rounded-full bg-[#246B4A]/10 text-[#246B4A] border border-[#246B4A]/25 font-semibold text-2xl flex items-center justify-center shadow-2xs">
                   {{ userInitials() }}
                 </div>
 
                 <!-- Full Name & Badges -->
-                <h2 class="text-lg font-bold font-serif text-[#1B1C1C] tracking-tight mt-3">
+                <h2 class="text-xl font-semibold text-[#1B1C1C] tracking-tight mt-3">
                   {{ profile()?.full_name || 'Đang tải...' }}
                 </h2>
 
@@ -126,121 +129,133 @@ interface TimezoneOption {
                   </span>
                 </div>
 
-                <!-- Tier Pill -->
+                <!-- Tier & Role Pills -->
                 <div class="flex items-center gap-2 mt-3">
                   <span
-                    class="px-2.5 py-0.5 rounded-full text-xs font-semibold border"
+                    class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold tracking-wide uppercase border"
                     [ngClass]="{
                       'bg-emerald-50 text-[#246B4A] border-emerald-200': profile()?.tier === 'PRO' || profile()?.tier === 'PREMIUM',
                       'bg-neutral-100 text-[#555555] border-neutral-200': profile()?.tier !== 'PRO' && profile()?.tier !== 'PREMIUM'
                     }"
                   >
-                    {{ profile()?.tier === 'PRO' || profile()?.tier === 'PREMIUM' ? 'Gói Premium' : 'Gói Miễn phí' }}
+                    Gói {{ profile()?.tier || 'FREE' }}
+                  </span>
+                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-medium tracking-wide uppercase bg-neutral-50 text-[#656464] border border-[#EAE8E7]">
+                    Vai trò: {{ profile()?.role || 'user' }}
                   </span>
                 </div>
               </div>
 
               <!-- Metadata Divider -->
-              <div class="border-t border-[#EAE8E7] pt-4 space-y-2 text-xs">
+              <div class="border-t border-[#EAE8E7] pt-4 space-y-2.5 text-xs">
                 <div class="flex justify-between items-center text-[#656464]">
-                  <span>Múi giờ:</span>
-                  <span class="font-mono text-[#1B1C1C] font-medium">{{ profile()?.timezone || 'Asia/Ho_Chi_Minh' }}</span>
+                  <span>Múi giờ quy chuẩn:</span>
+                  <span class="text-[#1B1C1C] font-medium">{{ profile()?.timezone || 'Asia/Ho_Chi_Minh' }}</span>
                 </div>
                 <div class="flex justify-between items-center text-[#656464]">
-                  <span>Ngày tham gia:</span>
-                  <span class="font-mono text-[#1B1C1C] tabular-nums">{{ profile()?.created_at | date: 'dd/MM/yyyy' }}</span>
+                  <span>Ngày khởi tạo:</span>
+                  <span class="tabular-nums text-[#1B1C1C]">{{ profile()?.created_at | date: 'dd/MM/yyyy' }}</span>
                 </div>
               </div>
             </div>
 
             <!-- Sticky Section Navigation Index -->
-            <nav class="bg-white rounded-2xl border border-[#EAE8E7] p-4 shadow-xs" aria-label="Mục lục hồ sơ">
+            <nav class="bg-white rounded-xl border border-[#EAE8E7] p-5 shadow-2xs space-y-2" aria-label="Chỉ mục hồ sơ">
+              <span class="text-[11px] uppercase tracking-widest text-[#656464] font-semibold block mb-3">
+                Chỉ mục điều hướng
+              </span>
               <ul class="space-y-1 text-sm font-medium">
                 <li>
-                  <button
-                    type="button"
+                  <a
+                    href="#personal-info"
                     (click)="scrollToSection($event, 'personal-info')"
-                    class="w-full text-left flex items-center gap-2 px-3 py-2 rounded-lg text-[#1B1C1C] hover:bg-[#FBF9F8] hover:text-[#246B4A] transition-colors cursor-pointer"
+                    class="flex items-center gap-2 px-3 py-2 rounded-lg text-[#1B1C1C] hover:bg-[#FBF9F8] hover:text-[#246B4A] transition-colors"
                   >
-                    <span>Thông tin cá nhân &amp; múi giờ</span>
-                  </button>
+                    <span class="tabular-nums text-xs text-[#246B4A]">01</span>
+                    <span>Thông tin cá nhân & Múi giờ</span>
+                  </a>
                 </li>
                 <li>
-                  <button
-                    type="button"
+                  <a
+                    href="#srl-insights"
                     (click)="scrollToSection($event, 'srl-insights')"
-                    class="w-full text-left flex items-center gap-2 px-3 py-2 rounded-lg text-[#1B1C1C] hover:bg-[#FBF9F8] hover:text-[#246B4A] transition-colors cursor-pointer"
+                    class="flex items-center gap-2 px-3 py-2 rounded-lg text-[#1B1C1C] hover:bg-[#FBF9F8] hover:text-[#246B4A] transition-colors"
                   >
+                    <span class="tabular-nums text-xs text-[#246B4A]">02</span>
                     <span>Thói quen học tập</span>
-                  </button>
+                  </a>
                 </li>
                 <li>
-                  <button
-                    type="button"
+                  <a
+                    href="#learner-memory"
                     (click)="scrollToSection($event, 'learner-memory')"
-                    class="w-full text-left flex items-center gap-2 px-3 py-2 rounded-lg text-[#1B1C1C] hover:bg-[#FBF9F8] hover:text-[#246B4A] transition-colors cursor-pointer"
+                    class="flex items-center gap-2 px-3 py-2 rounded-lg text-[#1B1C1C] hover:bg-[#FBF9F8] hover:text-[#246B4A] transition-colors"
                   >
-                    <span>Ghi nhớ thói quen học</span>
-                  </button>
+                    <span class="tabular-nums text-xs text-[#246B4A]">03</span>
+                    <span>Ghi nhớ thói quen AI</span>
+                  </a>
                 </li>
                 <li>
-                  <button
-                    type="button"
+                  <a
+                    href="#danger-reset"
                     (click)="scrollToSection($event, 'danger-reset')"
-                    class="w-full text-left flex items-center gap-2 px-3 py-2 rounded-lg text-[#BA1A1A] hover:bg-rose-50 transition-colors cursor-pointer"
+                    class="flex items-center gap-2 px-3 py-2 rounded-lg text-[#BA1A1A] hover:bg-rose-50 transition-colors"
                   >
-                    <span>Đặt lại dữ liệu thói quen</span>
-                  </button>
+                    <span class="tabular-nums text-xs text-[#BA1A1A]">04</span>
+                    <span>Đặt lại dữ liệu học tập</span>
+                  </a>
                 </li>
               </ul>
             </nav>
           </aside>
 
           <!-- Right Column (lg:col-span-8): Content Sections -->
-          <div class="lg:col-span-8 space-y-6">
+          <main class="lg:col-span-8 space-y-8">
             <!-- Section 1: Thông tin cá nhân & Múi giờ -->
-            <section id="personal-info" class="bg-white rounded-2xl border border-[#EAE8E7] p-6 sm:p-7 shadow-xs space-y-5 scroll-mt-20">
+            <section id="personal-info" class="bg-white rounded-xl border border-[#EAE8E7] p-6 sm:p-8 shadow-2xs space-y-6 scroll-mt-24">
               <div class="border-b border-[#EAE8E7] pb-4">
-                <h2 class="text-xl font-serif font-bold text-[#1B1C1C] tracking-tight">
-                  Thông tin cá nhân &amp; múi giờ
-                </h2>
+                <span class="text-[11px] uppercase tracking-widest text-[#246B4A] font-semibold">
+                  Mục 01 / Cấu hình danh tính
+                </span>
+                <h3 class="text-xl sm:text-2xl font-semibold text-[#1B1C1C] tracking-tight mt-1">
+                  Thông tin cơ bản & Quy chuẩn thời gian
+                </h3>
                 <p class="text-xs sm:text-sm text-[#656464] mt-1">
-                  Múi giờ dùng để tính đúng khung giờ học và nhắc nhiệm vụ quá hạn.
+                  Múi giờ được dùng làm mốc để tính chính xác khung giờ học và nhắc nhiệm vụ quá hạn.
                 </p>
               </div>
 
-              <form [formGroup]="profileForm" (ngSubmit)="onSaveProfile()" class="space-y-4">
+              <form [formGroup]="profileForm" (ngSubmit)="onSaveProfile()" class="space-y-5">
                 <!-- Full Name Field -->
                 <div>
-                  <label for="full_name" class="block text-xs font-semibold text-[#1B1C1C] mb-1.5">
-                    Họ và tên
+                  <label for="full_name" class="block text-xs font-semibold uppercase tracking-wider text-[#1B1C1C] mb-1.5">
+                    Họ và tên người học
                   </label>
                   <input
                     id="full_name"
                     type="text"
                     formControlName="full_name"
-                    class="w-full px-3.5 py-2.5 rounded-xl border border-[#EAE8E7] bg-white text-sm text-[#1B1C1C] focus:outline-none focus:border-[#246B4A] transition-colors"
-                    placeholder="Nhập họ và tên"
+                    class="w-full px-3.5 py-2.5 rounded-lg border border-[#EAE8E7] bg-white text-sm text-[#1B1C1C] focus:outline-none focus:border-[#111111] transition-colors"
+                    placeholder="Nhập họ và tên đầy đủ..."
                   />
                   @if (profileForm.get('full_name')?.invalid && profileForm.get('full_name')?.touched) {
                     <p class="text-xs text-[#BA1A1A] mt-1.5 flex items-center gap-1">
                       <lucide-icon name="alert-triangle" [size]="12"></lucide-icon>
-                      <span>Họ và tên phải có từ 2 đến 100 ký tự.</span>
+                      <span>Họ và tên phải có độ dài từ 2 đến 100 ký tự.</span>
                     </p>
                   }
                 </div>
 
                 <!-- Timezone Field -->
                 <div>
-                  <label for="timezone" class="block text-xs font-semibold text-[#1B1C1C] mb-1.5">
-                    Múi giờ
+                  <label for="timezone" class="block text-xs font-semibold uppercase tracking-wider text-[#1B1C1C] mb-1.5">
+                    Múi giờ địa phương
                   </label>
                   <div class="relative">
                     <select
                       id="timezone"
                       formControlName="timezone"
-                      style="background-image: none;"
-                      class="w-full appearance-none px-3.5 py-2.5 pr-10 rounded-xl border border-[#EAE8E7] bg-white text-sm text-[#1B1C1C] font-mono focus:outline-none focus:border-[#246B4A] transition-colors cursor-pointer"
+                      class="w-full appearance-none px-3.5 py-2.5 pr-10 rounded-lg border border-[#EAE8E7] bg-white text-sm text-[#1B1C1C] focus:outline-none focus:border-[#111111] transition-colors"
                     >
                       @for (tz of timezoneOptions; track tz.value) {
                         <option [value]="tz.value">
@@ -252,26 +267,29 @@ interface TimezoneOption {
                       <lucide-icon name="clock" [size]="14"></lucide-icon>
                     </div>
                   </div>
+                  <p class="text-[11px] text-[#656464] mt-1.5">
+                    Tất cả các cảnh báo quá hạn và slot học trong tuần được căn chỉnh chính xác theo múi giờ này.
+                  </p>
                 </div>
 
                 <!-- Readonly Email Field -->
                 <div>
-                  <label class="block text-xs font-semibold text-[#656464] mb-1.5">
-                    Email đăng nhập
+                  <label class="block text-xs font-semibold uppercase tracking-wider text-[#656464] mb-1.5">
+                    Địa chỉ Email (Định danh đăng nhập)
                   </label>
                   <div class="relative">
                     <input
                       type="email"
                       [value]="profile()?.email || ''"
                       readonly
-                      class="w-full px-3.5 py-2.5 pl-9 rounded-xl border border-[#EAE8E7] bg-[#F5F3F3] text-sm text-[#656464] font-mono cursor-not-allowed select-all"
+                      class="w-full px-3.5 py-2.5 pl-9 rounded-lg border border-[#EAE8E7] bg-[#F5F3F3] text-sm text-[#656464] cursor-not-allowed select-all"
                     />
                     <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-[#656464]">
                       <lucide-icon name="lock" [size]="13"></lucide-icon>
                     </div>
                   </div>
                   <span class="text-[11px] text-[#656464] mt-1 block">
-                    Email đăng nhập không thể thay đổi để đảm bảo an toàn tài khoản.
+                    Không thể thay đổi vì lý do an toàn đăng nhập và bảo mật tài khoản.
                   </span>
                 </div>
 
@@ -280,28 +298,31 @@ interface TimezoneOption {
                   <button
                     type="submit"
                     [disabled]="profileForm.invalid || profileForm.pristine || profileService.profileSaving()"
-                    class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-semibold text-white bg-[#246B4A] hover:bg-[#1B5338] transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                    class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-semibold text-white bg-[#246B4A] hover:bg-[#1B5338] transition-colors disabled:opacity-40 disabled:cursor-not-allowed shadow-2xs"
                   >
                     @if (profileService.profileSaving()) {
                       <div class="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-                      <span>Đang lưu...</span>
+                      <span>Đang lưu thay đổi...</span>
                     } @else {
                       <lucide-icon name="check" [size]="13"></lucide-icon>
-                      <span>Lưu thay đổi</span>
+                      <span>Lưu thay đổi hồ sơ</span>
                     }
                   </button>
                 </div>
               </form>
             </section>
 
-            <!-- Section 2: Thói quen học tập -->
-            <section id="srl-insights" class="bg-white rounded-2xl border border-[#EAE8E7] p-6 sm:p-7 shadow-xs space-y-5 scroll-mt-20">
+            <!-- Section 2: Nhận thức Người học Zimmerman SRL -->
+            <section id="srl-insights" class="bg-white rounded-xl border border-[#EAE8E7] p-6 sm:p-8 shadow-2xs space-y-6 scroll-mt-24">
               <div class="border-b border-[#EAE8E7] pb-4">
-                <h2 class="text-xl font-serif font-bold text-[#1B1C1C] tracking-tight">
-                  Thói quen học tập
-                </h2>
+                <span class="text-[11px] uppercase tracking-widest text-[#246B4A] font-semibold">
+                  Mục 02 / Mô hình học tập tự điều chỉnh
+                </span>
+                <h3 class="text-xl sm:text-2xl font-semibold text-[#1B1C1C] tracking-tight mt-1">
+                  Hồ sơ Thói quen Học tập
+                </h3>
                 <p class="text-xs sm:text-sm text-[#656464] mt-1">
-                  Tổng hợp tự động từ lịch sử các phiên Pomodoro bạn đã hoàn thành.
+                  Các chỉ số thói quen học được tổng hợp liên tục qua lịch sử phiên học Pomodoro của bạn.
                 </p>
               </div>
 
@@ -319,13 +340,13 @@ interface TimezoneOption {
 
               <!-- 3 Metrics Grid -->
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <!-- Metric 1: Thời lượng tập trung tối ưu -->
-                <div class="bg-[#FBF9F8] rounded-xl border border-[#EAE8E7] p-4 space-y-1.5">
+                <!-- Metric 1: Thời lượng học tối ưu -->
+                <div class="bg-[#FBF9F8] rounded-xl border border-[#EAE8E7] p-4 space-y-2">
                   <div class="flex items-center justify-between text-[#656464]">
-                    <span class="text-xs font-medium">Thời lượng tập trung tối ưu</span>
-                    <lucide-icon name="clock" [size]="14" class="text-[#246B4A] shrink-0"></lucide-icon>
+                    <span class="text-[11px] font-semibold uppercase tracking-wider">Thời lượng tối ưu</span>
+                    <lucide-icon name="clock" [size]="14" class="text-[#246B4A]"></lucide-icon>
                   </div>
-                  <div class="text-2xl font-bold font-serif text-[#1B1C1C] tabular-nums" data-testid="srl-optimal-focus">
+                  <div class="text-2xl font-semibold tabular-nums text-[#1B1C1C]" data-testid="srl-optimal-focus">
                     @if (!isSrlColdStart() && srlProfile()?.optimal_focus_duration_mins !== null && srlProfile()?.optimal_focus_duration_mins !== undefined) {
                       {{ srlProfile()?.optimal_focus_duration_mins }} <span class="text-sm font-sans font-normal text-[#656464]">phút / phiên</span>
                     } @else {
@@ -333,17 +354,17 @@ interface TimezoneOption {
                     }
                   </div>
                   <p class="text-[11px] text-[#656464] leading-relaxed">
-                    Độ dài phiên giúp bạn duy trì tập trung ổn định nhất.
+                    Khung thời gian tập trung cao độ đạt hiệu quả hấp thụ kiến thức tốt nhất.
                   </p>
                 </div>
 
-                <!-- Metric 2: Độ lệch ước lượng -->
-                <div class="bg-[#FBF9F8] rounded-xl border border-[#EAE8E7] p-4 space-y-1.5">
+                <!-- Metric 2: Thiên kiến hoàn thành kế hoạch -->
+                <div class="bg-[#FBF9F8] rounded-xl border border-[#EAE8E7] p-4 space-y-2">
                   <div class="flex items-center justify-between text-[#656464]">
-                    <span class="text-xs font-medium">Độ lệch ước lượng</span>
-                    <lucide-icon name="compass" [size]="14" class="text-[#246B4A] shrink-0"></lucide-icon>
+                    <span class="text-[11px] font-semibold uppercase tracking-wider">Thiên kiến hoàn thành</span>
+                    <lucide-icon name="compass" [size]="14" class="text-[#246B4A]"></lucide-icon>
                   </div>
-                  <div class="text-2xl font-bold font-serif text-[#1B1C1C] tabular-nums" data-testid="srl-estimation-bias">
+                  <div class="text-2xl font-semibold tabular-nums text-[#1B1C1C]" data-testid="srl-estimation-bias">
                     @if (!isSrlColdStart() && srlProfile()?.estimation_bias_factor !== null && srlProfile()?.estimation_bias_factor !== undefined) {
                       {{ srlProfile()?.estimation_bias_factor | number: '1.2-2' }}x
                     } @else {
@@ -351,17 +372,17 @@ interface TimezoneOption {
                     }
                   </div>
                   <p class="text-[11px] text-[#656464] leading-relaxed">
-                    Tỷ lệ thời gian thực tế so với dự kiến ban đầu.
+                    Hệ số hiệu chỉnh tốc độ thực tế so với dự toán ban đầu của kế hoạch.
                   </p>
                 </div>
 
-                <!-- Metric 3: Khung giờ hiệu quả nhất -->
-                <div class="bg-[#FBF9F8] rounded-xl border border-[#EAE8E7] p-4 space-y-1.5">
+                <!-- Metric 3: Khung giờ hiệu suất cao -->
+                <div class="bg-[#FBF9F8] rounded-xl border border-[#EAE8E7] p-4 space-y-2">
                   <div class="flex items-center justify-between text-[#656464]">
-                    <span class="text-xs font-medium">Khung giờ hiệu quả nhất</span>
-                    <lucide-icon name="brain" [size]="14" class="text-[#246B4A] shrink-0"></lucide-icon>
+                    <span class="text-[11px] font-semibold uppercase tracking-wider">Khung giờ hiệu suất cao</span>
+                    <lucide-icon name="brain" [size]="14" class="text-[#246B4A]"></lucide-icon>
                   </div>
-                  <div class="text-base font-bold font-serif text-[#1B1C1C] leading-snug" data-testid="srl-peak-slots">
+                  <div class="text-base font-semibold text-[#1B1C1C] leading-snug" data-testid="srl-peak-slots">
                     @if (!isSrlColdStart()) {
                       {{ peakProductivityLabel() }}
                     } @else {
@@ -369,32 +390,38 @@ interface TimezoneOption {
                     }
                   </div>
                   <p class="text-[11px] text-[#656464] leading-relaxed">
-                    Thời điểm trong ngày bạn hoàn thành phiên học tốt nhất.
+                    Khung giờ trong ngày bạn duy trì độ tập trung và tỷ lệ hoàn thành phiên học tốt nhất.
                   </p>
                 </div>
               </div>
 
-              <p class="text-xs text-[#656464] bg-emerald-50/50 border border-emerald-200/70 rounded-xl px-4 py-3 leading-relaxed">
-                Hệ thống tự cập nhật các chỉ số này sau mỗi chu trình <strong>đặt mục tiêu</strong>, <strong>học với Pomodoro</strong> và <strong>đánh giá cuối phiên</strong>.
-              </p>
+              <div class="p-4 rounded-xl bg-emerald-50/60 border border-emerald-200/70 text-xs text-neutral-700 space-y-1">
+                <span class="font-semibold text-[#246B4A] block">Ghi chú về chu trình tự học 3 bước:</span>
+                <p class="text-[11px] leading-relaxed text-neutral-600">
+                  Chu trình <strong>Đặt mục tiêu</strong> &rarr; <strong>Tập trung học với Pomodoro</strong> &rarr; <strong>Tự đánh giá sau phiên</strong> được tự động tích lũy và cập nhật liên tục vào hồ sơ học viên.
+                </p>
+              </div>
             </section>
 
-            <!-- Section 3: Ghi nhớ thói quen học -->
-            <section id="learner-memory" class="bg-white rounded-2xl border border-[#EAE8E7] p-6 sm:p-7 shadow-xs space-y-5 scroll-mt-20">
+            <!-- Section 3: Bộ nhớ Cấu trúc hóa 4×3 -->
+            <section id="learner-memory" class="bg-white rounded-xl border border-[#EAE8E7] p-6 sm:p-8 shadow-2xs space-y-6 scroll-mt-24">
               <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#EAE8E7] pb-4">
                 <div>
-                  <h2 class="text-xl font-serif font-bold text-[#1B1C1C] tracking-tight">
-                    Ghi nhớ thói quen học
-                  </h2>
+                  <span class="text-[11px] uppercase tracking-widest text-[#246B4A] font-semibold">
+                    Mục 03 / Bộ nhớ nhận thức 4×3
+                  </span>
+                  <h3 class="text-xl sm:text-2xl font-semibold text-[#1B1C1C] tracking-tight mt-1">
+                    Bộ nhớ Học tập Cấu trúc hóa (Learner Memory)
+                  </h3>
                   <p class="text-xs sm:text-sm text-[#656464] mt-1">
-                    Các nhận định AI rút ra xuyên suốt quá trình học. Bạn có thể xác nhận hoặc bỏ qua từng mục.
+                    Duy trì độc lập xuyên suốt nhiều Roadmap. Bạn có toàn quyền xác nhận hoặc từ chối các suy luận tự động của AI.
                   </p>
                 </div>
 
                 <button
                   type="button"
                   (click)="reloadMemory()"
-                  class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border border-[#EAE8E7] bg-[#FBF9F8] hover:bg-neutral-100 transition-colors self-start sm:self-auto cursor-pointer"
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs border border-[#EAE8E7] bg-[#FBF9F8] hover:bg-neutral-100 transition-colors self-start sm:self-auto cursor-pointer"
                   title="Tải lại danh sách"
                 >
                   <lucide-icon name="rotate-ccw" [size]="12"></lucide-icon>
@@ -421,9 +448,9 @@ interface TimezoneOption {
 
               <!-- Memory List / Empty States -->
               @if (profileService.memoryLoading()) {
-                <div class="py-10 flex flex-col items-center justify-center space-y-3 text-center">
+                <div class="py-12 flex flex-col items-center justify-center space-y-3 text-center">
                   <div class="w-6 h-6 border-2 border-neutral-300 border-t-[#246B4A] rounded-full animate-spin"></div>
-                  <span class="text-xs text-[#656464]">Đang tải ghi nhận thói quen...</span>
+                  <span class="text-xs text-[#656464]">Đang truy xuất Learner Memory...</span>
                 </div>
               } @else if (profileService.memoryError(); as error) {
                 <div class="p-4 rounded-xl border border-rose-200 bg-rose-50/70 text-xs text-rose-800 flex items-center justify-between">
@@ -431,19 +458,19 @@ interface TimezoneOption {
                   <button
                     type="button"
                     (click)="reloadMemory()"
-                    class="font-semibold underline ml-3 cursor-pointer"
+                    class="font-semibold underline ml-3"
                   >
                     Thử lại
                   </button>
                 </div>
               } @else if (filteredMemories().length === 0) {
-                <div class="py-10 px-6 rounded-xl border border-dashed border-[#EAE8E7] bg-[#FBF9F8] text-center space-y-2">
+                <div class="py-12 px-6 rounded-xl border border-dashed border-[#EAE8E7] bg-[#FBF9F8] text-center space-y-2">
                   <div class="w-10 h-10 rounded-full bg-neutral-200/60 mx-auto flex items-center justify-center text-[#656464]">
                     <lucide-icon name="layers" [size]="18"></lucide-icon>
                   </div>
-                  <h4 class="text-sm font-semibold font-serif text-[#1B1C1C]">Chưa có ghi nhận nào</h4>
+                  <h4 class="text-sm font-semibold text-[#1B1C1C]">Chưa có bản ghi ký ức nào</h4>
                   <p class="text-xs text-[#656464] max-w-md mx-auto">
-                    Hệ thống sẽ tự động tổng hợp thói quen và nhịp học sau khi bạn hoàn thành các phiên Pomodoro.
+                    Hệ thống sẽ tự động tổng hợp thói quen và kỹ năng sau khi bạn hoàn thành các phiên học Pomodoro hoặc xác nhận trực tiếp.
                   </p>
                 </div>
               } @else {
@@ -453,11 +480,11 @@ interface TimezoneOption {
                       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div class="flex items-center gap-2 flex-wrap">
                           <span class="font-mono text-xs font-bold text-[#1B1C1C]">{{ item.memory_key }}</span>
-                          <span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold uppercase bg-neutral-200/80 text-neutral-800">
+                          <span class="px-2 py-0.5 rounded text-[10px] font-semibold uppercase bg-neutral-200/80 text-neutral-800">
                             {{ item.category }}
                           </span>
                           <span
-                            class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold uppercase border"
+                            class="px-2 py-0.5 rounded text-[10px] font-semibold uppercase border"
                             [ngClass]="{
                               'bg-emerald-50 text-[#246B4A] border-emerald-200': item.epistemic_level === 'EXPLICIT',
                               'bg-blue-50 text-blue-700 border-blue-200': item.epistemic_level === 'OBSERVED',
@@ -469,7 +496,7 @@ interface TimezoneOption {
                         </div>
 
                         <!-- Confidence Bar -->
-                        <div class="flex items-center gap-2 text-xs text-[#656464] tabular-nums">
+                        <div class="flex items-center gap-2 text-xs tabular-nums text-[#656464]">
                           <span>Độ tin cậy:</span>
                           <div class="w-16 h-1.5 rounded-full bg-neutral-200 overflow-hidden">
                             <div
@@ -477,20 +504,20 @@ interface TimezoneOption {
                               [style.width.%]="item.confidence * 100"
                             ></div>
                           </div>
-                          <span class="font-semibold text-[#1B1C1C]">{{ item.confidence * 100 | number: '1.0-0' }}%</span>
+                          <span class="font-bold text-[#1B1C1C]">{{ item.confidence * 100 | number: '1.0-0' }}%</span>
                         </div>
                       </div>
 
                       <!-- Raw Value Presentation -->
-                      <div class="bg-white p-3 rounded-lg border border-[#EAE8E7] font-mono text-xs text-[#1B1C1C] overflow-x-auto">
-                        <span class="text-[#656464] block text-[11px] font-sans font-medium mb-1">Chi tiết ghi nhận:</span>
-                        {{ formatValue(item.value) }}
+                      <div class="bg-white p-3 rounded-lg border border-[#EAE8E7] text-xs text-[#1B1C1C] overflow-x-auto">
+                        <span class="text-[#656464] block text-[10px] uppercase font-semibold mb-1">Dữ liệu quan trắc:</span>
+                        <span class="font-mono">{{ formatValue(item.value) }}</span>
                       </div>
 
                       <!-- Metadata & Actions -->
                       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1 text-xs">
                         <span class="text-[11px] text-[#656464] tabular-nums">
-                          Quan sát: {{ item.sample_size }} lần
+                          Mẫu quan sát: {{ item.sample_size }} lần
                         </span>
 
                         <div class="flex items-center gap-2">
@@ -508,7 +535,7 @@ interface TimezoneOption {
                             class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 transition-colors cursor-pointer"
                           >
                             <lucide-icon name="x-circle" [size]="12"></lucide-icon>
-                            <span>Không chính xác</span>
+                            <span>Từ chối inference</span>
                           </button>
                         </div>
                       </div>
@@ -518,29 +545,42 @@ interface TimezoneOption {
               }
             </section>
 
-            <!-- Section 4: Đặt lại dữ liệu thói quen -->
-            <section id="danger-reset" class="bg-white rounded-2xl border border-rose-200 p-6 sm:p-7 shadow-xs space-y-5 scroll-mt-20">
+            <!-- Section 4: Đặt lại Hồ sơ (Cold Start) -->
+            <section id="danger-reset" class="bg-white rounded-xl border border-rose-200 p-6 sm:p-8 shadow-2xs space-y-6 scroll-mt-24">
               <div class="border-b border-rose-100 pb-4">
-                <h2 class="text-xl font-serif font-bold text-[#1B1C1C] tracking-tight">
-                  Đặt lại dữ liệu thói quen
-                </h2>
+                <span class="text-[11px] uppercase tracking-widest text-[#BA1A1A] font-semibold">
+                  Mục 04 / Quản trị dữ liệu nhận thức
+                </span>
+                <h3 class="text-xl sm:text-2xl font-semibold text-[#1B1C1C] tracking-tight mt-1">
+                  Đặt Lại Dữ Liệu Thói Quen Học Tập
+                </h3>
                 <p class="text-xs sm:text-sm text-[#656464] mt-1">
-                  Xóa toàn bộ ghi nhận thói quen học để AI học lại từ đầu. Lộ trình, nhiệm vụ và lịch sử phiên Pomodoro của bạn vẫn được giữ nguyên.
+                  Đưa hồ sơ thói quen về trạng thái ban đầu (xóa toàn bộ ghi nhớ và mức độ nắm vững kiến thức, giữ nguyên lịch sử phiên học Pomodoro).
                 </p>
               </div>
 
-              <div class="flex justify-end">
+              <div class="rounded-xl border border-amber-200 bg-amber-50/70 p-4 text-xs text-amber-900 space-y-1">
+                <div class="flex items-center gap-2 font-semibold">
+                  <lucide-icon name="alert-triangle" [size]="14" class="text-amber-700"></lucide-icon>
+                  <span>Lưu ý khi đặt lại hồ sơ:</span>
+                </div>
+                <p class="leading-relaxed">
+                  Hành động này sẽ xóa sạch các nhận định thói quen đã thu thập. Trợ lý AI sẽ học lại nhịp độ của bạn từ đầu như người mới, nhưng dữ liệu lộ trình và nhiệm vụ của bạn hoàn toàn không bị ảnh hưởng.
+                </p>
+              </div>
+
+              <div class="flex justify-end pt-2">
                 <button
                   type="button"
                   (click)="onRequestReset()"
-                  class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-semibold text-rose-700 border border-rose-300 bg-rose-50 hover:bg-rose-100 transition-colors cursor-pointer"
+                  class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-semibold text-rose-700 border border-rose-300 bg-rose-50 hover:bg-rose-100 transition-colors shadow-2xs cursor-pointer"
                 >
                   <lucide-icon name="rotate-ccw" [size]="13"></lucide-icon>
-                  <span>Xóa dữ liệu thói quen</span>
+                  <span>Đặt lại hồ sơ về ban đầu</span>
                 </button>
               </div>
             </section>
-          </div>
+          </main>
         </div>
       </div>
     </div>

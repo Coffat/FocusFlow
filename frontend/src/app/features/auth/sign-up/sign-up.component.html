@@ -44,7 +44,7 @@
         id="fullname"
         type="text"
         formControlName="fullName"
-        placeholder="Elena Rostova"
+        placeholder="Nguyễn Minh An"
         autocomplete="name"
         class="w-full h-12 pl-11 pr-4 rounded-xl border border-outline-variant/80 bg-surface-container-lowest text-on-surface placeholder:text-secondary focus:border-on-surface focus:outline-none transition-colors font-sans text-base"
       />
@@ -92,7 +92,7 @@
     <!-- Password Strength Meter -->
     <app-password-strength-meter
       [strength]="passwordStrength()"
-      securityLabel="Mức độ bảo mật lưu trữ"
+      securityLabel="Độ mạnh mật khẩu"
       [strengthText]="strengthLabelKey()"
     />
 
@@ -176,7 +176,7 @@
       <button
         type="submit"
         [disabled]="isLoading() || signUpForm.invalid || !isPasswordValid || isPasswordMismatch"
-        class="w-full h-12 sm:h-[50px] rounded-full bg-[#111111] hover:bg-primary-container text-surface-container-lowest font-sans text-base font-medium flex items-center justify-center gap-2.5 transition-all duration-150 active:scale-[0.99] cursor-pointer shadow-none disabled:opacity-50 group"
+        class="w-full h-12 sm:h-[50px] rounded-full bg-primary hover:bg-primary-container text-white font-sans text-base font-medium flex items-center justify-center gap-2.5 transition-all duration-150 active:scale-[0.99] cursor-pointer shadow-none disabled:opacity-50 group"
       >
         <span>{{ isLoading() ? 'Đang gửi mã...' : 'Tiếp tục xác thực OTP' }}</span>
         <span class="transition-transform duration-150 group-hover:translate-x-0.5">→</span>
