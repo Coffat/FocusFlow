@@ -82,7 +82,7 @@ import { WebcalStatusResponseDTO } from '../models/schedule.model';
           <span class="text-[11px] font-medium uppercase tracking-wider text-[var(--on-surface-variant)] block mb-0.5">
             Kết nối &amp; Xuất lịch
           </span>
-          <h2 class="text-lg font-serif font-normal text-[var(--on-surface)]">
+          <h2 class="text-lg font-semibold text-[var(--on-surface)]">
             Đồng bộ lịch học FocusFlow
           </h2>
         </div>
@@ -199,7 +199,7 @@ import { WebcalStatusResponseDTO } from '../models/schedule.model';
                   readonly
                   [value]="url"
                   aria-label="Liên kết đồng bộ lịch riêng tư"
-                  class="flex-1 min-w-0 h-9 rounded-lg border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] text-[var(--on-surface)] px-3 text-xs ff-tabular"
+                  class="flex-1 min-w-0 h-9 rounded-lg border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] text-[var(--on-surface)] px-3 text-xs font-mono ff-tabular"
                 />
                 <button
                   type="button"

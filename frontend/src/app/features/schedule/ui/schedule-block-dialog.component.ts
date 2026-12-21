@@ -131,7 +131,7 @@ function toLocalIsoDateTime(dateStr: string, timeStr: string): string | null {
               ></span>
               <span class="text-[11px] font-medium uppercase tracking-wider text-[var(--on-surface-variant)] truncate">{{ b.roadmap_title }}</span>
             </div>
-            <h2 class="text-lg font-serif font-normal text-[var(--on-surface)] leading-snug">
+            <h2 class="text-lg font-semibold text-[var(--on-surface)] leading-snug">
               {{ b.task?.title ?? b.roadmap_title }}
             </h2>
           </div>
