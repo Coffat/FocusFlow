@@ -128,11 +128,14 @@ class LearnerProfileQueryAdapter(LearnerProfileQueryPort, LearnerMemoryQueryPort
 
     async def _is_memory_processing_allowed(self, user_id: UUID) -> bool:
         """PDPL: respect per-user opt-out (`learner_memory_enabled`) and `processing_restricted`."""
-        stmt = select(UserORM).where(UserORM.id == user_id)
-        user = (await self._session.execute(stmt)).scalar_one_or_none()
-        if user is None:
+        stmt = select(UserORM.learner_memory_enabled, UserORM.processing_restricted).where(
+            UserORM.id == user_id
+        )
+        row = (await self._session.execute(stmt)).one_or_none()
+        if row is None:
             return True
-        return bool(user.learner_memory_enabled) and not bool(user.processing_restricted)
+        memory_enabled, restricted = row
+        return bool(memory_enabled) and not bool(restricted)
 
     async def list_active_memory_items(
         self,
