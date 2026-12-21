@@ -19,7 +19,7 @@ import { ChangeDetectionStrategy, Component, output, signal } from '@angular/cor
   template: `
     <div class="scene">
       <div class="canvas">
-        <div class="eyebrow">Prove Mode · Kiến trúc sạch</div>
+        <div class="eyebrow">Kiểm chứng hiểu sâu · Kiến trúc sạch</div>
         <h3>Thử giải thích bằng lời của bạn</h3>
         <div class="questions">
           @for (item of questions; track item.prompt; let i = $index) {

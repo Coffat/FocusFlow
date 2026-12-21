@@ -76,7 +76,7 @@ export type ErrorStateTone = 'error' | 'warn' | 'info';
           <div class="min-w-0 flex-1">
             <div class="flex flex-wrap items-center gap-2">
               <h3
-                class="m-0 font-[var(--font-serif)] text-base font-medium leading-snug text-[var(--on-surface)] [text-wrap:balance]"
+                class="m-0 text-base font-semibold leading-snug text-[var(--on-surface)] [text-wrap:balance]"
               >
                 {{ title() }}
               </h3>
@@ -84,7 +84,7 @@ export type ErrorStateTone = 'error' | 'warn' | 'info';
               @if (showTechnicalCode() && code(); as errorCode) {
                 <span
                   data-testid="ff-error-code-tag"
-                  class="inline-flex items-center rounded-full border border-[var(--outline-variant)]/70 bg-[var(--surface-container-low)] px-2 py-0.5 font-[var(--font-mono)] text-[11px] font-medium tracking-wide text-[var(--on-surface-variant)]"
+                  class="inline-flex items-center rounded-full border border-[var(--outline-variant)]/70 bg-[var(--surface-container-low)] px-2 py-0.5 font-mono text-xs font-medium tracking-wide text-[var(--on-surface-variant)]"
                 >
                   {{ errorCode }}
                 </span>
@@ -136,16 +136,16 @@ export type ErrorStateTone = 'error' | 'warn' | 'info';
             }
 
             @if (correlationId(); as cid) {
-              <div class="mt-3 flex flex-wrap items-center gap-2 text-[11px] text-[var(--on-surface-variant)]">
+              <div class="mt-3 flex flex-wrap items-center gap-2 text-xs text-[var(--on-surface-variant)]">
                 <button
                   type="button"
                   (click)="copyCorrelationId(cid)"
                   [attr.aria-label]="'Sao chép mã hỗ trợ ' + cid"
                   data-testid="ff-error-copy-correlation-btn"
-                  class="inline-flex min-h-7 max-w-full cursor-pointer items-center gap-1.5 rounded px-1 py-0.5 text-[11px] text-[var(--on-surface-variant)] transition-colors duration-150 hover:text-[var(--on-surface)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
+                  class="inline-flex min-h-7 max-w-full cursor-pointer items-center gap-1.5 rounded px-1 py-0.5 text-xs text-[var(--on-surface-variant)] transition-colors duration-150 hover:text-[var(--on-surface)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
                 >
                   <span class="shrink-0">Mã hỗ trợ:</span>
-                  <code class="truncate font-[var(--font-mono)] text-[11px] text-[var(--on-surface)]">
+                  <code class="truncate font-mono text-xs text-[var(--on-surface)]">
                     {{ cid }}
                   </code>
                   <span aria-hidden="true" class="text-[var(--outline)]/70">·</span>
@@ -164,7 +164,7 @@ export type ErrorStateTone = 'error' | 'warn' | 'info';
 
                 <span
                   aria-live="polite"
-                  class="text-[11px] font-medium text-[var(--primary)]"
+                  class="text-xs font-medium text-[var(--primary)]"
                 >
                   @if (copied()) {
                     Đã sao chép
@@ -187,7 +187,7 @@ export type ErrorStateTone = 'error' | 'warn' | 'info';
 
           <div class="mt-4 flex flex-wrap items-center justify-center gap-2">
             <h3
-              class="m-0 font-[var(--font-serif)] text-lg font-medium leading-snug text-[var(--on-surface)] [text-wrap:balance] sm:text-xl"
+              class="m-0 text-lg font-semibold leading-snug text-[var(--on-surface)] [text-wrap:balance] sm:text-xl"
             >
               {{ title() }}
             </h3>
@@ -195,7 +195,7 @@ export type ErrorStateTone = 'error' | 'warn' | 'info';
             @if (showTechnicalCode() && code(); as errorCode) {
               <span
                 data-testid="ff-error-code-tag"
-                class="inline-flex items-center rounded-full border border-[var(--outline-variant)]/70 bg-[var(--surface-container-low)] px-2.5 py-0.5 font-[var(--font-mono)] text-[11px] font-medium tracking-wide text-[var(--on-surface-variant)]"
+                class="inline-flex items-center rounded-full border border-[var(--outline-variant)]/70 bg-[var(--surface-container-low)] px-2.5 py-0.5 font-mono text-xs font-medium tracking-wide text-[var(--on-surface-variant)]"
               >
                 {{ errorCode }}
               </span>
@@ -247,16 +247,16 @@ export type ErrorStateTone = 'error' | 'warn' | 'info';
           }
 
           @if (correlationId(); as cid) {
-            <div class="mt-5 flex flex-wrap items-center justify-center gap-2 text-[11px] text-[var(--on-surface-variant)]">
+            <div class="mt-5 flex flex-wrap items-center justify-center gap-2 text-xs text-[var(--on-surface-variant)]">
               <button
                 type="button"
                 (click)="copyCorrelationId(cid)"
                 [attr.aria-label]="'Sao chép mã hỗ trợ ' + cid"
                 data-testid="ff-error-copy-correlation-btn"
-                class="inline-flex min-h-7 max-w-full cursor-pointer items-center gap-1.5 rounded px-1.5 py-0.5 text-[11px] text-[var(--on-surface-variant)] transition-colors duration-150 hover:text-[var(--on-surface)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
+                class="inline-flex min-h-7 max-w-full cursor-pointer items-center gap-1.5 rounded px-1.5 py-0.5 text-xs text-[var(--on-surface-variant)] transition-colors duration-150 hover:text-[var(--on-surface)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
               >
                 <span class="shrink-0">Mã hỗ trợ:</span>
-                <code class="truncate font-[var(--font-mono)] text-[11px] text-[var(--on-surface)]">
+                <code class="truncate font-mono text-xs text-[var(--on-surface)]">
                   {{ cid }}
                 </code>
                 <span aria-hidden="true" class="text-[var(--outline)]/70">·</span>
@@ -275,7 +275,7 @@ export type ErrorStateTone = 'error' | 'warn' | 'info';
 
               <span
                 aria-live="polite"
-                class="text-[11px] font-medium text-[var(--primary)]"
+                class="text-xs font-medium text-[var(--primary)]"
               >
                 @if (copied()) {
                   Đã sao chép
