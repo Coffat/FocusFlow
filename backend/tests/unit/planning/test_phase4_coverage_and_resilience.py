@@ -30,7 +30,6 @@ from src.execution.public_api import (
 )
 from src.planning.application.dtos.planning_dtos import SseJobTicketDTO
 from src.planning.application.use_cases.proposal_management_use_cases import (
-    InitiateOverdueRecoveryUseCase,
     ReoptimizeScheduleProposalUseCase,
 )
 from src.planning.application.use_cases.roadmap_management_use_cases import (
@@ -63,6 +62,7 @@ from src.planning.domain.services.validation_types import (
 # ---------------------------------------------------------------------------
 # 1. Hybrid AvailabilityRuleEngine branch coverage
 # ---------------------------------------------------------------------------
+from tests.helpers.overdue_recovery import run_overdue_recovery
 
 
 def _build_profile(mode: AvailabilityMode, days: dict[str, DaySchedule]) -> AvailabilityProfile:
@@ -1007,16 +1007,19 @@ async def test_resilience_use_cases_pause_resume_reoptimize_and_overdue() -> Non
     assert reopt_view.proposal.proposal_type == ScheduleProposalType.SCHEDULE_ONLY_REOPTIMIZE
 
     sse_store = _FakeSseStore()
-    ticket = await InitiateOverdueRecoveryUseCase(
+    _, quota = await run_overdue_recovery(
         roadmap_repo=_FakeRoadmapRepo(resumed),
-        milestone_repo=_FakeMilestoneRepo([milestone]),  # type: ignore[arg-type]
-        proposal_repo=proposal_repo,  # type: ignore[arg-type]
-        availability_query_port=_FakeAvailabilityPort(),  # type: ignore[arg-type]
-        execution_sync_port=exec_port,  # type: ignore[arg-type]
-        sse_job_store=sse_store,  # type: ignore[arg-type]
-        uow=uow,  # type: ignore[arg-type]
-    ).execute(user_id=uid, roadmap_id=rid, now=now)
-    assert ticket.status == "COMPLETED"
+        milestone_repo=_FakeMilestoneRepo([milestone]),
+        proposal_repo=proposal_repo,
+        availability_query_port=_FakeAvailabilityPort(),
+        execution_sync_port=exec_port,
+        sse_job_store=sse_store,
+        uow=uow,
+        user_id=uid,
+        roadmap_id=rid,
+        now=now,
+    )
+    assert quota.outcome == "COMMITTED"
     assert len(proposal_repo.saved) == 2
 
     sanitized, score = QuantitativeFaithfulnessValidator.validate_or_sanitize(

@@ -607,6 +607,7 @@ class _FakeScheduleChangeLogPort:
         total_shifted_minutes: int = 0,
         diff_payload: dict[str, Any] | None = None,
         now: datetime | None = None,
+        disruption_category: str | None = None,
     ) -> ScheduleChangeLogEntryDTO:
         log_id = uuid7()
         payload = diff_payload or {}

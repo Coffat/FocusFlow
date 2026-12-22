@@ -392,6 +392,17 @@ def _build_structured_payload(
             return _prove_questions_payload(effective_prompt)
         return _build_clarification_questions(schema)
 
+    if "daily_load_percent" in props:
+        return {
+            "daily_load_percent": 80,
+            "session_minutes": 45,
+            "strategy_title": "Học bù nhẹ nhàng",
+            "placement_rationale": (
+                "Bạn vừa lỡ một vài buổi nên phần học bù được chia nhỏ. "
+                "Nhịp học nhẹ hơn giúp bạn quay lại đều đặn mà vẫn kịp mục tiêu."
+            ),
+        }
+
     if "tasks" in props:
         tasks, deps = _build_tasks_payload(effective_prompt)
         return {"tasks": tasks, "dependencies": deps}

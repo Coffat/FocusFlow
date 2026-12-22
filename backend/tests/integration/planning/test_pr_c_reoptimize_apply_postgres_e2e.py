@@ -24,6 +24,7 @@ from src.shared_kernel.infrastructure.database.session import async_session_fact
 from src.shared_kernel.infrastructure.outbox.models import OutboxEventORM
 from src.shared_kernel.infrastructure.sse import default_in_memory_sse_job_store
 from tests.helpers.llm_stubs import StubLLMAdapter
+from tests.helpers.overdue_recovery import CALM_STRATEGY
 
 
 @pytest.fixture
@@ -395,8 +396,12 @@ async def test_e2e_pr_c_reoptimize_and_overdue_recovery_postgres_roundtrip(
             t1_expected_start = t1_orm.scheduled_start
             t1_expected_end = t1_orm.scheduled_end
 
-        # 4. Run InitiateOverdueRecoveryUseCase (`POST /overdue-revise-jobs`)
-        rec_job = await client.post(f"/api/v1/roadmaps/{roadmap_id}/overdue-revise-jobs")
+        # 4. Run the AI overdue recovery (`POST /overdue-revise-jobs`)
+        app.dependency_overrides[get_llm_provider] = lambda: StubLLMAdapter([CALM_STRATEGY])
+        rec_job = await client.post(
+            f"/api/v1/roadmaps/{roadmap_id}/overdue-revise-jobs",
+            json={"disruption_category": "UNEXPECTED_BUSY"},
+        )
         assert rec_job.status_code == 202, rec_job.text
         rec_sse = await client.get(rec_job.json()["stream_url"])
         assert "event: completed" in rec_sse.text, rec_sse.text
@@ -438,6 +443,7 @@ async def test_e2e_pr_c_reoptimize_and_overdue_recovery_postgres_roundtrip(
             assert len(new_t2.learning_resources_json) == 1
             assert new_t2.learning_resources_json[0]["resource_id"] == "res-py-ctrl"
             assert new_t2.scheduled_date is not None and new_t2.scheduled_date >= today_vn
+            assert new_t2.reschedule_count == 1  # carried across the UUID rotation
 
             # Dependencies MUST survive UUID rotation in TaskDependencyORM!
             db_deps = list(
