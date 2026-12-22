@@ -1,7 +1,8 @@
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from sqlalchemy import func, select, text
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -9,6 +10,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from uuid6 import uuid7
 
+from src.account.public_api import create_user_query_port
 from src.evaluation.application.ports.intelligence_repository_port import (
     DuplicateWeeklyReviewConflictError,
     EvaluationIntelligenceRepositoryPort,
@@ -160,6 +162,16 @@ class SqlAlchemyEvaluationIntelligenceRepository(EvaluationIntelligenceRepositor
         row.graded_at = proof.graded_at
         await self._session.flush()
 
+    async def _resolve_zone(self, user_id: UUID, user_timezone: str | None) -> ZoneInfo:
+        name = (user_timezone or "").strip() or None
+        if not name:
+            snapshot = await create_user_query_port(self._session).get_user_by_id(user_id)
+            name = snapshot.timezone if snapshot is not None else None
+        try:
+            return ZoneInfo(name or "Asia/Ho_Chi_Minh")
+        except (ZoneInfoNotFoundError, ValueError):
+            return ZoneInfo("UTC")
+
     async def get_proof_metrics(
         self,
         user_id: UUID,
@@ -167,8 +179,9 @@ class SqlAlchemyEvaluationIntelligenceRepository(EvaluationIntelligenceRepositor
         milestone_ids: list[UUID],
         period_start: date,
         period_end: date,
+        user_timezone: str | None = None,
     ) -> dict[str, Any]:
-        """Graded proofs of the given milestones whose grading date falls inside the period."""
+        """Graded proofs of the given milestones whose local grading timestamp falls inside the period."""
         if not milestone_ids:
             return {
                 "proofs_count": 0,
@@ -176,9 +189,12 @@ class SqlAlchemyEvaluationIntelligenceRepository(EvaluationIntelligenceRepositor
                 "avg_proof_score": None,
                 "avg_proof_confidence": None,
             }
-        graded_day = func.date(
-            func.coalesce(MilestoneProofORM.graded_at, MilestoneProofORM.submitted_at)
+        tz = await self._resolve_zone(user_id, user_timezone)
+        start_dt = datetime.combine(period_start, time.min, tzinfo=tz).astimezone(UTC)
+        end_dt = datetime.combine(period_end + timedelta(days=1), time.min, tzinfo=tz).astimezone(
+            UTC
         )
+        graded_ts = func.coalesce(MilestoneProofORM.graded_at, MilestoneProofORM.submitted_at)
         stmt = select(
             func.count(MilestoneProofORM.id),
             func.count(MilestoneProofORM.id).filter(MilestoneProofORM.status == "PASSED"),
@@ -188,8 +204,8 @@ class SqlAlchemyEvaluationIntelligenceRepository(EvaluationIntelligenceRepositor
             MilestoneProofORM.user_id == user_id,
             MilestoneProofORM.milestone_id.in_(milestone_ids),
             MilestoneProofORM.score.is_not(None),
-            graded_day >= period_start,
-            graded_day <= period_end,
+            graded_ts >= start_dt,
+            graded_ts < end_dt,
         )
         row = (await self._session.execute(stmt)).one()
         return {
@@ -282,6 +298,7 @@ class SqlAlchemyEvaluationIntelligenceRepository(EvaluationIntelligenceRepositor
             review_cycle=row.review_cycle,
             action_items=list(row.action_items or []),
             action_followup=list(row.action_followup or []),
+            model_used=row.model_used,
         )
 
     async def get_weekly_review_for_period(
@@ -405,7 +422,9 @@ class SqlAlchemyEvaluationIntelligenceRepository(EvaluationIntelligenceRepositor
                 self._session.add(review)
                 await self._session.flush()
         except IntegrityError as exc:
-            existing = await self.get_weekly_review_for_period(roadmap_id, period_start, period_end)
+            existing = await self.get_weekly_review_for_period(
+                roadmap_id, period_start, period_end, cycle=review.review_cycle
+            )
             raise DuplicateWeeklyReviewConflictError(existing_review=existing) from exc
         return self._to_weekly_review(review)
 

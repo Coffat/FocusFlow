@@ -278,3 +278,12 @@ async def test_commit_reservation_uses_reservation_model_name_property() -> None
     log = usage_logs[0]
     assert log.model_name == "gemini-3.8-flash-high"
     assert log.estimated_cost_usd == Decimal("0.004500")
+
+
+def test_normalize_action_type_maps_monthly_review_to_ai_review_weekly() -> None:
+    from src.account.infrastructure.adapters.quota_facade_adapter import normalize_action_type
+
+    assert normalize_action_type("MONTHLY_REVIEW_SRL") == "AI_REVIEW_WEEKLY"
+    assert normalize_action_type("MONTHLY_REVIEW") == "AI_REVIEW_WEEKLY"
+    assert normalize_action_type("AI_REVIEW_MONTHLY") == "AI_REVIEW_WEEKLY"
+    assert normalize_action_type("WEEKLY_REVIEW_SRL") == "AI_REVIEW_WEEKLY"

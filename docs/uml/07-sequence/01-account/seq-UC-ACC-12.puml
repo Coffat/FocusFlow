@@ -3,32 +3,72 @@
 hide footbox
 autonumber
 title UC-ACC-12 — Làm mới hạn ngạch và hạ cấp gói hết hạn ⏱
-participant "Taskiq Scheduler" as S
-control ":ResetMonthlyAIQuotaUseCase" as RQ
-control ":DowngradeExpiredPremiumUsersUseCase" as DG
-control ":ExpirePendingPaymentsUseCase" as EP
-control ":ExpireStaleQuotaReservationsUseCase" as ER
-participant ":AIQuotaPort" as Q <<Port>>
-participant ":UserRepositoryPort" as UR <<Port>>
-participant ":PaymentTransactionRepositoryPort" as PT <<Port>>
-participant ":OutboxRepositoryPort" as OB <<Port>>
-control ":HandleUserDowngradedToFreeEventUseCase\n(planning)" as CON
+box "Presentation"
+  participant "Taskiq Scheduler" as S
+end box
+box "Application"
+  control ":ResetMonthlyAIQuotaUseCase" as RQ
+  control ":DowngradeExpiredPremiumUsersUseCase" as DG
+  control ":ExpirePendingPaymentsUseCase" as EP
+  control ":ExpireStaleQuotaReservationsUseCase" as ER
+  control ":HandleUserDowngradedToFreeEventUseCase\n(planning)" as CON
+end box
+box "Domain & Infrastructure"
+  participant ":AIQuotaPort" as Q <<Port>>
+  participant ":UserRepositoryPort" as UR <<Port>>
+  participant ":PaymentTransactionRepositoryPort" as PT <<Port>>
+  participant ":OutboxRepositoryPort" as OB <<Port>>
+end box
+
 S -> RQ : reset_monthly_ai_quotas()  [0 0 1 * *]
+activate RQ
 RQ -> Q : reset_cycle(used_calls=0, limit theo tier)
+activate Q
+deactivate Q
 RQ -> RQ : uow.commit()
+RQ --> S : ok
+deactivate RQ
+
 S -> DG : downgrade_expired_premium_users()  [10 0 * * *]
+activate DG
 DG -> UR : find_expired_premium(now)
+activate UR
+UR --> DG : expired_users
+deactivate UR
 loop mỗi tài khoản
   DG -> UR : downgrade_to_free(user_id)
+  activate UR
+  deactivate UR
   DG -> Q : set_monthly_limit(user_id, 30)
+  activate Q
+  deactivate Q
   DG -> OB : add(UserDowngradedToFree)
+  activate OB
+  deactivate OB
 end
 DG -> DG : uow.commit()
+DG --> S : ok
+deactivate DG
+
 OB ->> CON : UserDowngradedToFree
+activate CON
 CON -> CON : EDF giữ 3 lộ trình target_date sớm nhất,\nphần còn lại pause() (OS-04)
+deactivate CON
+
 S -> EP : sweep_expired_pending_payments()  [*/5]
+activate EP
 EP -> PT : expire_pending_before(now)
+activate PT
+deactivate PT
+EP --> S : ok
+deactivate EP
+
 S -> ER : sweep_expired_ai_quota_reservations()  [* * * * *]
+activate ER
 ER -> Q : expire_reservations_before(now)
+activate Q
+deactivate Q
 note right of ER : RESERVED → EXPIRED,\nhoàn reserved_calls (BUSR-10)
+ER --> S : ok
+deactivate ER
 @enduml

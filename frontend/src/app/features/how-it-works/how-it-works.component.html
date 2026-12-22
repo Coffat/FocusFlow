@@ -24,8 +24,7 @@
           </span>
         </div>
 
-        <!-- Main Headline in Newsreader Serif -->
-        <h1 class="public-page-heading font-serif-headline text-on-surface">
+        <h1 class="public-page-heading font-sans text-on-surface">
           Cách FocusFlow Kiến Tạo Lộ Trình&nbsp;&amp;
           <span class="block italic text-primary font-normal">Bảo Toàn Nhịp Độ Tự Học Chuyên Sâu</span>
         </h1>
@@ -43,14 +42,12 @@
             class="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border border-transparent bg-primary px-4 py-2 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             <span>Bắt đầu lộ trình ngay</span>
-            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
           </button>
           <a
             href="#architecture"
             (click)="scrollTo('architecture', $event)"
             class="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-outline-variant bg-surface-container-lowest px-4 py-2 text-sm font-semibold text-on-surface transition-colors hover:bg-surface-container-low focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
-            <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">account_tree</span>
             <span>Khám phá hành trình 4 bước</span>
           </a>
         </div>
@@ -142,11 +139,11 @@
                   </p>
                   <ul class="text-sm text-on-surface-variant space-y-2 pt-2">
                     <li class="flex items-center gap-2">
-                      <span class="material-symbols-outlined text-[16px] text-primary shrink-0">check_circle</span>
+                      <ff-icon name="check_circle" [size]="16" class="text-primary shrink-0" />
                       <span>Duyệt trước các cột mốc chính rồi mới tách thành từng bài học.</span>
                     </li>
                     <li class="flex items-center gap-2">
-                      <span class="material-symbols-outlined text-[16px] text-primary shrink-0">check_circle</span>
+                      <ff-icon name="check_circle" [size]="16" class="text-primary shrink-0" />
                       <span>Độc lập với giờ rảnh — tuần bận đột xuất vẫn giữ nguyên thứ tự.</span>
                     </li>
                   </ul>
@@ -180,11 +177,11 @@
                   </p>
                   <ul class="text-sm text-on-surface-variant space-y-2 pt-2">
                     <li class="flex items-center gap-2">
-                      <span class="material-symbols-outlined text-[16px] text-primary shrink-0">check_circle</span>
+                      <ff-icon name="check_circle" [size]="16" class="text-primary shrink-0" />
                       <span>AI chỉ tạo bản nháp; lịch chỉ lưu khi bạn bấm <strong class="text-on-surface font-semibold">Áp dụng</strong>.</span>
                     </li>
                     <li class="flex items-center gap-2">
-                      <span class="material-symbols-outlined text-[16px] text-primary shrink-0">check_circle</span>
+                      <ff-icon name="check_circle" [size]="16" class="text-primary shrink-0" />
                       <span>Đồng bộ 2 chiều Google Calendar và lịch cá nhân (.ics) cho Apple, Outlook.</span>
                     </li>
                   </ul>
@@ -221,11 +218,11 @@
                   </p>
                   <ul class="text-sm text-on-surface-variant space-y-2 pt-2">
                     <li class="flex items-center gap-2">
-                      <span class="material-symbols-outlined text-[16px] text-primary shrink-0">check_circle</span>
+                      <ff-icon name="check_circle" [size]="16" class="text-primary shrink-0" />
                       <span>Lưu xuyên suốt nhiều lộ trình — mục tiêu mới vẫn hiểu sẵn nhịp học.</span>
                     </li>
                     <li class="flex items-center gap-2">
-                      <span class="material-symbols-outlined text-[16px] text-primary shrink-0">check_circle</span>
+                      <ff-icon name="check_circle" [size]="16" class="text-primary shrink-0" />
                       <span>Gợi ý thời lượng buổi học hợp lý, không tự đổi đồng hồ đang chạy.</span>
                     </li>
                   </ul>
@@ -562,11 +559,11 @@
               1. Thứ tự bài học
             </div>
             <div class="col-span-12 sm:col-span-4 text-sm leading-relaxed text-primary-container font-medium flex items-start gap-2 mb-2 sm:mb-0">
-              <span class="material-symbols-outlined text-[16px] text-primary shrink-0 mt-1">check_circle</span>
+              <ff-icon name="check_circle" [size]="16" class="text-primary shrink-0 mt-1" />
               <span>Chia cột mốc rõ ràng, đi từ nền tảng đến nâng cao.</span>
             </div>
             <div class="col-span-12 sm:col-span-4 text-sm leading-relaxed text-on-surface-variant flex items-start gap-2">
-              <span class="material-symbols-outlined text-[16px] text-outline shrink-0 mt-1">cancel</span>
+              <ff-icon name="cancel" [size]="16" class="text-outline shrink-0 mt-1" />
               <span>Danh sách rời rạc, dễ học nhảy cóc gây hổng nền.</span>
             </div>
           </div>
@@ -577,11 +574,11 @@
               2. Đổi giờ rảnh
             </div>
             <div class="col-span-12 sm:col-span-4 text-sm leading-relaxed text-primary-container font-medium flex items-start gap-2 mb-2 sm:mb-0">
-              <span class="material-symbols-outlined text-[16px] text-primary shrink-0 mt-1">check_circle</span>
+              <ff-icon name="check_circle" [size]="16" class="text-primary shrink-0 mt-1" />
               <span>Cập nhật giờ rảnh xếp lại ngay, không tốn lượt AI.</span>
             </div>
             <div class="col-span-12 sm:col-span-4 text-sm leading-relaxed text-on-surface-variant flex items-start gap-2">
-              <span class="material-symbols-outlined text-[16px] text-outline shrink-0 mt-1">cancel</span>
+              <ff-icon name="cancel" [size]="16" class="text-outline shrink-0 mt-1" />
               <span>Lịch cứng nhắc, phải sửa tay hoặc hỏi lại từ đầu.</span>
             </div>
           </div>
@@ -592,11 +589,11 @@
               3. Kiểm soát lịch
             </div>
             <div class="col-span-12 sm:col-span-4 text-sm leading-relaxed text-primary-container font-medium flex items-start gap-2 mb-2 sm:mb-0">
-              <span class="material-symbols-outlined text-[16px] text-primary shrink-0 mt-1">check_circle</span>
+              <ff-icon name="check_circle" [size]="16" class="text-primary shrink-0 mt-1" />
               <span>Xem trước bản nháp, tự rà trùng giờ rồi mới Áp dụng.</span>
             </div>
             <div class="col-span-12 sm:col-span-4 text-sm leading-relaxed text-on-surface-variant flex items-start gap-2">
-              <span class="material-symbols-outlined text-[16px] text-outline shrink-0 mt-1">cancel</span>
+              <ff-icon name="cancel" [size]="16" class="text-outline shrink-0 mt-1" />
               <span>AI gợi ý cảm tính, dễ chồng chéo và quá tải ngày.</span>
             </div>
           </div>
@@ -607,11 +604,11 @@
               4. Giữ tập trung
             </div>
             <div class="col-span-12 sm:col-span-4 text-sm leading-relaxed text-primary-container font-medium flex items-start gap-2 mb-2 sm:mb-0">
-              <span class="material-symbols-outlined text-[16px] text-primary shrink-0 mt-1">check_circle</span>
+              <ff-icon name="check_circle" [size]="16" class="text-primary shrink-0 mt-1" />
               <span>Phòng học tĩnh lặng, đồng hồ chuẩn, khóa xao nhãng, sổ ghi tạm.</span>
             </div>
             <div class="col-span-12 sm:col-span-4 text-sm leading-relaxed text-on-surface-variant flex items-start gap-2">
-              <span class="material-symbols-outlined text-[16px] text-outline shrink-0 mt-1">cancel</span>
+              <ff-icon name="cancel" [size]="16" class="text-outline shrink-0 mt-1" />
               <span>Mở nhiều tab cùng lúc, dễ bị cuốn theo thông báo.</span>
             </div>
           </div>
@@ -622,11 +619,11 @@
               5. Khi lỡ buổi
             </div>
             <div class="col-span-12 sm:col-span-4 text-sm leading-relaxed text-primary-container font-medium flex items-start gap-2 mb-2 sm:mb-0">
-              <span class="material-symbols-outlined text-[16px] text-primary shrink-0 mt-1">check_circle</span>
+              <ff-icon name="check_circle" [size]="16" class="text-primary shrink-0 mt-1" />
               <span>Tạm dừng nối tiếp, gom bài lỡ, nhắc khi hoãn ≥ 3 lần.</span>
             </div>
             <div class="col-span-12 sm:col-span-4 text-sm leading-relaxed text-on-surface-variant flex items-start gap-2">
-              <span class="material-symbols-outlined text-[16px] text-outline shrink-0 mt-1">cancel</span>
+              <ff-icon name="cancel" [size]="16" class="text-outline shrink-0 mt-1" />
               <span>Bài quá hạn chất đống gây áp lực, dễ bỏ cuộc giữa chừng.</span>
             </div>
           </div>
@@ -637,11 +634,11 @@
               6. Ghi nhớ kiến thức
             </div>
             <div class="col-span-12 sm:col-span-4 text-sm leading-relaxed text-primary-container font-medium flex items-start gap-2 mb-2 sm:mb-0">
-              <span class="material-symbols-outlined text-[16px] text-primary shrink-0 mt-1">check_circle</span>
+              <ff-icon name="check_circle" [size]="16" class="text-primary shrink-0 mt-1" />
               <span>Đúc kết cuối buổi, kiểm chứng 3 câu, cập nhật hồ sơ học.</span>
             </div>
             <div class="col-span-12 sm:col-span-4 text-sm leading-relaxed text-on-surface-variant flex items-start gap-2">
-              <span class="material-symbols-outlined text-[16px] text-outline shrink-0 mt-1">cancel</span>
+              <ff-icon name="cancel" [size]="16" class="text-outline shrink-0 mt-1" />
               <span>Đọc thụ động tưởng đã hiểu, không kiểm tra nên nhanh quên.</span>
             </div>
           </div>
@@ -718,9 +715,7 @@
                       : 'bg-white/85 text-primary border-black/5'"
                     aria-hidden="true"
                   >
-                    <span class="material-symbols-outlined text-[20px]">
-                      {{ activeScene().icon }}
-                    </span>
+                    <ff-icon [name]="activeScene().icon" [size]="20" />
                   </div>
 
                   <div class="min-w-0">
@@ -759,9 +754,7 @@
                   class="w-11 h-11 rounded-full bg-primary hover:bg-primary-container text-white flex items-center justify-center shrink-0 transition-all duration-200 shadow-sm active:scale-95 cursor-pointer"
                   [attr.aria-label]="ambientAudio.isAnySoundPlaying() ? 'Tạm dừng toàn bộ âm thanh' : 'Phát thử âm thanh không gian'"
                 >
-                  <span class="material-symbols-outlined text-[22px]" aria-hidden="true">
-                    {{ ambientAudio.isAnySoundPlaying() ? 'pause' : 'play_arrow' }}
-                  </span>
+                  <ff-icon [name]="ambientAudio.isAnySoundPlaying() ? 'pause' : 'play_arrow'" [size]="22" />
                 </button>
               </div>
             </div>
@@ -784,9 +777,7 @@
                         ? 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border bg-primary text-white border-primary text-[13px] font-medium shadow-xs transition-all cursor-pointer'
                         : 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border bg-surface-container-low/70 text-on-surface border-outline-variant/60 hover:border-primary/40 text-[13px] font-medium transition-all cursor-pointer'"
                     >
-                      <span class="material-symbols-outlined text-[16px]" aria-hidden="true">
-                        {{ scene.icon }}
-                      </span>
+                      <ff-icon [name]="scene.icon" [size]="16" />
                       <span>{{ scene.label }}</span>
                     </button>
                   }
@@ -826,9 +817,7 @@
                         ? 'inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border bg-primary/10 border-primary/40 text-primary text-[13px] font-medium transition-all cursor-pointer'
                         : 'inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border bg-white border-outline-variant/60 text-on-surface hover:border-primary/40 text-[13px] font-normal transition-all cursor-pointer'"
                     >
-                      <span class="material-symbols-outlined text-[16px]" aria-hidden="true">
-                        {{ channel.active ? 'volume_up' : 'volume_off' }}
-                      </span>
+                      <ff-icon [name]="channel.active ? 'volume_up' : 'volume_off'" [size]="16" />
                       <span>{{ getChannelDisplayLabel(channel.id, channel.label) }}</span>
                     </button>
                   }
@@ -899,7 +888,6 @@
             class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-6 py-3 rounded-xl sm:rounded-full bg-primary hover:bg-primary-container text-white text-xs font-semibold font-sans transition-all duration-200 shadow-xs hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
           >
             <span>Bắt đầu ngay</span>
-            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
           </button>
         </div>
       </div>

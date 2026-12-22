@@ -6,10 +6,11 @@ start
 :Nhập tên mục tiêu, ngày mục tiêu;
 :Tạo các Milestone;
 repeat
+  |Người học|
   :Thêm Task (tên, 15–240 phút,\nngày học hoặc Backlog, phụ thuộc);
   :Chọn "Lưu và kích hoạt";
   |Hệ thống FocusFlow|
-  :<<include>> UC-PLAN-09 Kiểm định lịch học;
+  :«include» UC-PLAN-09 Kiểm định lịch học;<<procedure>>
   backward:Hiển thị vi phạm theo ngày / Task;
 repeat while (FAIL?) is ([có]) not ([PASS])
 partition "Một giao dịch" {

@@ -8,7 +8,7 @@
       class="flex-1 min-h-0 flex flex-col items-center justify-center p-6 sm:p-10 text-center space-y-6 bg-[#FFFFFF]"
     >
       <div class="relative w-12 h-12 flex items-center justify-center">
-        <div class="w-10 h-10 rounded-full border-2 border-[#246B4A]/20 border-t-[#246B4A] animate-spin"></div>
+        <div class="w-10 h-10 rounded-full border-2 border-[var(--primary)]/20 border-t-[var(--primary)] animate-spin"></div>
       </div>
 
       <div class="space-y-1.5 max-w-lg mx-auto">
@@ -24,11 +24,11 @@
       <div class="w-full max-w-md space-y-2">
         <div class="w-full h-1.5 bg-[#EAEAE6] rounded-full overflow-hidden">
           <div
-            class="h-full bg-[#246B4A] rounded-full transition-all duration-500 ease-out"
+            class="h-full bg-[var(--primary)] rounded-full transition-all duration-500 ease-out"
             [style.width.%]="step4ProgressPercent() > 0 ? step4ProgressPercent() : 8"
           ></div>
         </div>
-        <div class="flex items-center justify-end text-xs tabular-nums font-semibold text-[#246B4A]">
+        <div class="flex items-center justify-end text-xs tabular-nums font-semibold text-[var(--primary)]">
           <span>{{ step4ProgressPercent() }}%</span>
         </div>
       </div>
@@ -41,15 +41,14 @@
           <span
             [attr.data-testid]="'step4-inline-stage-' + stage.index"
             class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border transition-colors"
-            [class.bg-[#EBF3EE]]="isActive || isDone"
-            [class.border-[#246B4A]/30]="isActive || isDone"
-            [class.text-[#246B4A]]="isActive || isDone"
-            [class.bg-[#FAFAFA]]="!isActive && !isDone"
-            [class.border-[#EAEAE6]]="!isActive && !isDone"
-            [class.text-[#8E8E8A]]="!isActive && !isDone"
+            [ngClass]="
+              isActive || isDone
+                ? 'bg-[var(--primary-soft)] border-[var(--primary)]/30 text-[var(--primary)]'
+                : 'bg-[#FAFAFA] border-[#EAEAE6] text-[#8E8E8A]'
+            "
           >
             @if (isDone) {
-              <span class="text-[10px] font-semibold" aria-hidden="true">✓</span>
+              <lucide-icon name="check" [size]="14" aria-hidden="true" />
             }
             <span>{{ stage.label }}</span>
           </span>
@@ -65,7 +64,7 @@
         class="max-w-lg w-full rounded-xl border border-[#B91C1C]/30 bg-[#FBEBEB] p-6 text-[#B91C1C] space-y-4 text-center"
       >
         <div class="w-11 h-11 rounded-full bg-[#B91C1C]/10 text-[#B91C1C] mx-auto flex items-center justify-center">
-          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">error</span>
+          <lucide-icon name="circle-alert" [size]="20" aria-hidden="true" />
         </div>
         <div class="space-y-1.5">
           <h3 class="text-sm sm:text-base font-semibold">
@@ -81,9 +80,9 @@
             type="button"
             (click)="onGenerateProposal()"
             data-testid="step4-retry-btn"
-            class="px-5 py-2 rounded-full bg-[#246B4A] hover:bg-[#1B5338] text-white text-xs font-semibold transition-colors cursor-pointer inline-flex items-center gap-1.5"
+            class="px-5 py-2 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-container)] text-white text-xs font-semibold transition-colors cursor-pointer inline-flex items-center gap-1.5"
           >
-            <span class="material-symbols-outlined text-[15px]" aria-hidden="true">refresh</span>
+            <lucide-icon name="refresh-cw" [size]="16" aria-hidden="true" />
             <span>Thử lại</span>
           </button>
 
@@ -109,7 +108,7 @@
             <h2 class="text-base sm:text-lg font-semibold text-[#111111] tracking-tight truncate">
               Thời gian biểu đề xuất
             </h2>
-            <span class="tabular-nums text-xs font-medium text-[#246B4A] bg-[#EBF3EE] px-2.5 py-0.5 rounded-full border border-[#246B4A]/20 shrink-0">
+            <span class="tabular-nums text-xs font-medium text-[var(--primary)] bg-[var(--primary-soft)] px-2.5 py-0.5 rounded-full border border-[var(--primary)]/20 shrink-0">
               {{ editableTasks().length }} phiên • {{ totalPlannedHours() }}h
             </span>
           </div>
@@ -122,7 +121,7 @@
               data-testid="generate-proposal-btn"
               class="px-3.5 py-1.5 rounded-full bg-[#FFFFFF] hover:bg-[#F5F5F3] disabled:opacity-50 text-[#111111] border border-[#DCDCDC] text-xs font-medium transition-colors cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap"
             >
-              <span class="material-symbols-outlined text-[15px] text-[#246B4A]" aria-hidden="true">auto_awesome</span>
+              <lucide-icon name="sparkles" [size]="16" aria-hidden="true" class="text-[var(--primary)]" />
               <span>Tạo lại bằng AI</span>
             </button>
 
@@ -182,7 +181,7 @@
           <div class="flex flex-wrap items-center gap-1.5 text-[11px] tabular-nums">
             <span
               data-testid="scheduled-tasks-count"
-              class="px-2.5 py-0.5 rounded-full bg-[#EBF3EE] text-[#246B4A] font-medium"
+              class="px-2.5 py-0.5 rounded-full bg-[var(--primary-soft)] text-[var(--primary)] font-medium"
             >
               Đã xếp {{ scheduledTasksCount() }}
             </span>
@@ -190,7 +189,7 @@
             @if (unscheduledTasksCount() > 0) {
               <span
                 data-testid="unscheduled-tasks-count"
-                class="px-2.5 py-0.5 rounded-full bg-[#FDF6E7] text-[#B45309] font-medium border border-[#B45309]/30"
+                class="px-2.5 py-0.5 rounded-full bg-[var(--warning-soft)] text-[var(--warning)] font-medium border border-[var(--warning)]/30"
               >
                 Chưa xếp {{ unscheduledTasksCount() }}
               </span>
@@ -207,7 +206,7 @@
               data-testid="availability-source-badge"
               class="px-2.5 py-0.5 rounded-full bg-[#FAFAFA] text-[#555555] border border-[#EAEAE6] inline-flex items-center gap-1"
             >
-              <span class="material-symbols-outlined text-[13px] text-[#246B4A]" aria-hidden="true">schedule</span>
+              <lucide-icon name="clock" [size]="14" aria-hidden="true" class="text-[var(--primary)]" />
               <span>Nguồn: {{ availabilitySourceLabel() }}</span>
             </span>
           </div>
@@ -220,7 +219,7 @@
           data-testid="schedule-diff-note"
           class="px-3.5 py-2 rounded-lg bg-[#FAFAFA] border border-[#EAEAE6] text-xs text-[#555555] flex items-center gap-2"
         >
-          <span class="material-symbols-outlined text-[15px] text-[#246B4A]" aria-hidden="true">info</span>
+          <lucide-icon name="info" [size]="16" aria-hidden="true" class="text-[var(--primary)]" />
           <span>
             Đã giữ nguyên <strong>{{ diffSummary().preserved_completed_tasks_count }}</strong> phiên hoàn thành và thay thế <strong>{{ diffSummary().replaced_tasks_count }}</strong> phiên cũ.
           </span>
@@ -235,7 +234,7 @@
           class="bg-[#FBEBEB] border border-[#B91C1C]/30 rounded-xl p-4 text-[#B91C1C] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
         >
           <div class="flex items-start gap-2.5 text-xs">
-            <span class="material-symbols-outlined text-[18px] shrink-0 mt-0.5" aria-hidden="true">event_busy</span>
+            <lucide-icon name="calendar-x" [size]="18" aria-hidden="true" class="shrink-0 mt-0.5" />
             <div>
               <div class="font-bold">Không thể xếp lịch với hạn chót và quỹ giờ hiện tại</div>
               <p class="text-[11px] mt-0.5 leading-relaxed">
@@ -257,15 +256,15 @@
           role="region"
           aria-label="Cảnh báo nhiệm vụ chưa thể xếp lịch"
           data-testid="unscheduled-tasks-warning-box"
-          class="bg-[#FDF6E7] border border-[#B45309]/30 rounded-xl p-4 text-[#B45309] space-y-3"
+          class="bg-[var(--warning-soft)] border border-[var(--warning)]/30 rounded-xl p-4 text-[var(--warning)] space-y-3"
         >
           <div class="flex items-start gap-2 text-xs">
-            <span class="material-symbols-outlined text-[18px] shrink-0 mt-0.5" aria-hidden="true">inventory_2</span>
+            <lucide-icon name="archive" [size]="18" aria-hidden="true" class="shrink-0 mt-0.5" />
             <div class="space-y-0.5">
               <div class="font-bold">
                 Có {{ unscheduledTasksCount() }} nhiệm vụ chưa thể xếp lịch
               </div>
-              <p class="text-[11px] leading-relaxed text-[#78350F]">
+              <p class="text-[11px] leading-relaxed text-[var(--warning)]">
                 Đã xếp {{ (feasibility()?.schedulable_ratio ?? 0) * 100 | number:'1.0-0' }}% tổng khối lượng trước hạn chót. Vui lòng chọn cách xử lý phần còn lại trước khi áp dụng.
               </p>
             </div>
@@ -276,13 +275,13 @@
               @for (ut of unscheduledTasks(); track $index) {
                 <li
                   [attr.data-testid]="'unscheduled-task-item-' + $index"
-                  class="p-2.5 rounded-lg bg-white/80 border border-[#B45309]/20 text-[#111111] flex flex-col gap-1"
+                  class="p-2.5 rounded-lg bg-white/80 border border-[var(--warning)]/20 text-[#111111] flex flex-col gap-1"
                 >
                   <div class="font-semibold flex items-center justify-between gap-2">
                     <span class="truncate">{{ ut.title }}</span>
-                    <span class="tabular-nums text-[10px] text-[#B45309] shrink-0">{{ ut.estimated_minutes }} phút</span>
+                    <span class="tabular-nums text-[10px] text-[var(--warning)] shrink-0">{{ ut.estimated_minutes }} phút</span>
                   </div>
-                  <div class="text-[10px] text-[#78350F]">
+                  <div class="text-[10px] text-[var(--warning)]">
                     {{ formatUnscheduledReason(ut.unscheduled_reason) }}
                   </div>
                   <button
@@ -304,14 +303,14 @@
                 data-testid="partial-schedule-confirm-checkbox"
                 [ngModel]="confirmPartialSchedule()"
                 (ngModelChange)="onToggleConfirmPartialSchedule($event)"
-                class="mt-0.5 w-4 h-4 rounded accent-[#246B4A] cursor-pointer"
+                class="mt-0.5 w-4 h-4 rounded accent-[var(--primary)] cursor-pointer"
               />
               <span>Tôi đồng ý giữ lộ trình đầy đủ và đưa phần chưa xếp được vào Hàng chờ</span>
             </label>
             <button
               type="button"
               data-testid="fit-capacity-regenerate-btn"
-              class="px-3.5 py-1.5 rounded-full border border-[#B45309] text-[#78350F] hover:bg-[#B45309]/10 text-xs font-semibold cursor-pointer transition-colors"
+              class="px-3.5 py-1.5 rounded-full border border-[var(--warning)] text-[var(--warning)] hover:bg-[var(--warning-soft)] text-xs font-semibold cursor-pointer transition-colors"
               (click)="onRegenerateRoadmapFitCapacity()"
             >
               AI tạo lại theo quỹ giờ
@@ -327,7 +326,7 @@
           class="bg-[#FBEBEB] border border-[#B91C1C]/30 rounded-xl p-4 text-[#B91C1C] space-y-2"
         >
           <div class="flex items-center gap-2 text-xs font-bold">
-            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">gpp_bad</span>
+            <lucide-icon name="shield-x" [size]="16" aria-hidden="true" />
             <span>Phát hiện {{ violations().length }} xung đột lịch học</span>
           </div>
           <ul class="list-disc list-inside text-xs space-y-1">
@@ -343,33 +342,33 @@
       @if (judgeStatus() === 'REVIEW_PENDING') {
         <div
           data-testid="judge-status-review-pending-badge"
-          class="bg-[#FDF6E7] border border-[#B45309]/30 rounded-xl p-4 text-[#B45309] space-y-2.5"
+          class="bg-[var(--warning-soft)] border border-[var(--warning)]/30 rounded-xl p-4 text-[var(--warning)] space-y-2.5"
         >
           <div class="flex items-start gap-2 text-xs">
-            <span class="material-symbols-outlined text-[18px] shrink-0 mt-0.5" aria-hidden="true">hourglass_top</span>
+            <lucide-icon name="hourglass" [size]="18" aria-hidden="true" class="shrink-0 mt-0.5" />
             <div>
               <div class="font-bold">Chưa hoàn tất kiểm tra sư phạm tự động</div>
-              <p class="text-[11px] mt-0.5 leading-relaxed text-[#78350F]">
+              <p class="text-[11px] mt-0.5 leading-relaxed text-[var(--warning)]">
                 Quá trình đánh giá chất lượng lộ trình chưa hoàn tất kịp thời gian. Lịch học vẫn hợp lệ về khung giờ, vui lòng xác nhận nếu bạn muốn áp dụng ngay.
               </p>
             </div>
           </div>
 
           @if (advisoryWarnings().length > 0) {
-            <ul class="list-disc list-inside text-[11px] space-y-1 text-[#78350F]">
+            <ul class="list-disc list-inside text-[11px] space-y-1 text-[var(--warning)]">
               @for (warn of advisoryWarnings(); track $index) {
                 <li>{{ warn }}</li>
               }
             </ul>
           }
 
-          <label class="flex items-start gap-2.5 pt-2 border-t border-[#B45309]/20 text-xs font-semibold text-[#111111] cursor-pointer">
+          <label class="flex items-start gap-2.5 pt-2 border-t border-[var(--warning)]/20 text-xs font-semibold text-[#111111] cursor-pointer">
             <input
               type="checkbox"
               data-testid="judge-warnings-confirm-checkbox"
               [ngModel]="confirmWarnings() || confirmSoftOverflow()"
               (ngModelChange)="onToggleConfirmWarnings($event)"
-              class="mt-0.5 w-4 h-4 rounded accent-[#246B4A] cursor-pointer"
+              class="mt-0.5 w-4 h-4 rounded accent-[var(--primary)] cursor-pointer"
             />
             <span>Tôi đã kiểm tra và xác nhận áp dụng lịch học này</span>
           </label>
@@ -377,33 +376,33 @@
       } @else if (judgeStatus() === 'NEEDS_REVIEW') {
         <div
           data-testid="judge-status-needs-review-box"
-          class="bg-[#FDF6E7] border border-[#B45309]/30 rounded-xl p-4 text-[#B45309] space-y-2.5"
+          class="bg-[var(--warning-soft)] border border-[var(--warning)]/30 rounded-xl p-4 text-[var(--warning)] space-y-2.5"
         >
           <div class="flex items-start gap-2 text-xs">
-            <span class="material-symbols-outlined text-[18px] shrink-0 mt-0.5" aria-hidden="true">psychology_alt</span>
+            <lucide-icon name="brain-circuit" [size]="18" aria-hidden="true" class="shrink-0 mt-0.5" />
             <div>
               <div class="font-bold">Lưu ý về mật độ học tập</div>
-              <p class="text-[11px] mt-0.5 leading-relaxed text-[#78350F]">
+              <p class="text-[11px] mt-0.5 leading-relaxed text-[var(--warning)]">
                 Hệ thống phát hiện một số khuyến nghị về trình tự hoặc mật độ kiến thức. Vui lòng xem kỹ trước khi áp dụng.
               </p>
             </div>
           </div>
 
           @if (advisoryWarnings().length > 0) {
-            <ul data-testid="advisory-warnings-list" class="list-disc list-inside text-[11px] space-y-1 text-[#78350F]">
+            <ul data-testid="advisory-warnings-list" class="list-disc list-inside text-[11px] space-y-1 text-[var(--warning)]">
               @for (warn of advisoryWarnings(); track $index) {
                 <li>{{ warn }}</li>
               }
             </ul>
           }
 
-          <label class="flex items-start gap-2.5 pt-2 border-t border-[#B45309]/20 text-xs font-semibold text-[#111111] cursor-pointer">
+          <label class="flex items-start gap-2.5 pt-2 border-t border-[var(--warning)]/20 text-xs font-semibold text-[#111111] cursor-pointer">
             <input
               type="checkbox"
               data-testid="judge-warnings-confirm-checkbox"
               [ngModel]="confirmWarnings() || confirmSoftOverflow()"
               (ngModelChange)="onToggleConfirmWarnings($event)"
-              class="mt-0.5 w-4 h-4 rounded accent-[#246B4A] cursor-pointer"
+              class="mt-0.5 w-4 h-4 rounded accent-[var(--primary)] cursor-pointer"
             />
             <span>Tôi đã đọc các lưu ý trên và xác nhận áp dụng lịch học này</span>
           </label>
@@ -413,33 +412,33 @@
       @if (hasSoftOverflow()) {
         <div
           data-testid="soft-overflow-warning-box"
-          class="bg-[#FDF6E7] border border-[#B45309]/30 rounded-xl p-4 text-[#B45309] space-y-2.5"
+          class="bg-[var(--warning-soft)] border border-[var(--warning)]/30 rounded-xl p-4 text-[var(--warning)] space-y-2.5"
         >
           <div class="flex items-start gap-2 text-xs">
-            <span class="material-symbols-outlined text-[18px] shrink-0 mt-0.5" aria-hidden="true">warning</span>
+            <lucide-icon name="triangle-alert" [size]="18" aria-hidden="true" class="shrink-0 mt-0.5" />
             <div>
               <div class="font-bold">Cảnh báo tràn lịch nhẹ (≤ 30 phút cuối ngày)</div>
-              <p class="text-[11px] mt-0.5 leading-relaxed text-[#78350F]">
+              <p class="text-[11px] mt-0.5 leading-relaxed text-[var(--warning)]">
                 Một số phiên học cuối ngày vượt nhẹ khung giờ rảnh. Bạn cần xác nhận đồng ý trước khi áp dụng vào Lịch chính thức.
               </p>
             </div>
           </div>
 
           @if (softOverflowWarnings().length > 0) {
-            <ul class="list-disc list-inside text-[11px] space-y-1 text-[#78350F]">
+            <ul class="list-disc list-inside text-[11px] space-y-1 text-[var(--warning)]">
               @for (w of softOverflowWarnings(); track $index) {
                 <li>{{ w.task_title }} ({{ w.scheduled_date }}): +{{ w.overflow_minutes }} phút — {{ w.message }}</li>
               }
             </ul>
           }
 
-          <label class="flex items-start gap-2.5 pt-2 border-t border-[#B45309]/20 text-xs font-semibold text-[#111111] cursor-pointer">
+          <label class="flex items-start gap-2.5 pt-2 border-t border-[var(--warning)]/20 text-xs font-semibold text-[#111111] cursor-pointer">
             <input
               type="checkbox"
               data-testid="soft-overflow-confirm-checkbox"
               [ngModel]="confirmSoftOverflow()"
               (ngModelChange)="onToggleSoftOverflow($event)"
-              class="mt-0.5 w-4 h-4 rounded accent-[#246B4A] cursor-pointer"
+              class="mt-0.5 w-4 h-4 rounded accent-[var(--primary)] cursor-pointer"
             />
             <span>Tôi xác nhận chấp nhận cảnh báo tràn lịch nhẹ</span>
           </label>
@@ -452,8 +451,8 @@
           data-testid="tasks-empty-state"
           class="flex-1 min-h-[260px] flex flex-col items-center justify-center rounded-xl border border-dashed border-[#DCDCDC] bg-[#FAFAFA] p-8 text-center space-y-3"
         >
-          <div class="w-11 h-11 rounded-full bg-[#EBF3EE] text-[#246B4A] mx-auto flex items-center justify-center">
-            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">event_note</span>
+          <div class="w-11 h-11 rounded-full bg-[var(--primary-soft)] text-[var(--primary)] mx-auto flex items-center justify-center">
+            <lucide-icon name="calendar-check-2" [size]="20" aria-hidden="true" />
           </div>
           <p class="text-xs text-[#555555] max-w-md mx-auto leading-relaxed">
             Chưa có phiên học nào trong bản nháp đề xuất. Bấm <strong>"Tạo lại bằng AI"</strong> hoặc <strong>"+ Thêm phiên học"</strong> để bắt đầu.
@@ -507,12 +506,12 @@
                     [ngModel]="task.title"
                     (ngModelChange)="onTaskTitleChange(idx, $event)"
                     placeholder="Tiêu đề phiên học..."
-                    class="flex-1 text-xs sm:text-sm font-semibold text-[#111111] bg-[#FAFAFA] border border-[#DCDCDC] rounded-lg px-3 py-1.5 focus:bg-[#FFFFFF] focus:border-[#246B4A] focus:outline-none"
+                    class="flex-1 text-xs sm:text-sm font-semibold text-[#111111] bg-[#FAFAFA] border border-[#DCDCDC] rounded-lg px-3 py-1.5 focus:bg-[#FFFFFF] focus:border-[var(--primary)] focus:outline-none"
                   />
                 </div>
 
                 <div class="flex items-center gap-1 shrink-0">
-                  <span class="tabular-nums text-[11px] font-semibold px-2 py-0.5 rounded bg-[#EBF3EE] text-[#246B4A] border border-[#246B4A]/20">
+                  <span class="tabular-nums text-[11px] font-semibold px-2 py-0.5 rounded bg-[var(--primary-soft)] text-[var(--primary)] border border-[var(--primary)]/20">
                     {{ getPomodoroCount(task.estimated_minutes) }} Pomodoro
                   </span>
                   <button
@@ -542,7 +541,7 @@
                     aria-label="Xóa phiên học"
                     class="p-1 rounded text-[#B91C1C] hover:bg-[#FBEBEB] cursor-pointer"
                   >
-                    ✕
+                    <lucide-icon name="x" [size]="16" aria-hidden="true" />
                   </button>
                 </div>
               </div>
@@ -561,7 +560,7 @@
                     [attr.data-testid]="'task-minutes-input-' + idx"
                     [ngModel]="task.estimated_minutes"
                     (ngModelChange)="onTaskMinutesChange(idx, $event)"
-                    class="w-full tabular-nums text-xs text-[#111111] bg-[#FAFAFA] border border-[#DCDCDC] rounded-lg px-2.5 py-1.5 focus:bg-[#FFFFFF] focus:border-[#246B4A] focus:outline-none"
+                    class="w-full tabular-nums text-xs text-[#111111] bg-[#FAFAFA] border border-[#DCDCDC] rounded-lg px-2.5 py-1.5 focus:bg-[#FFFFFF] focus:border-[var(--primary)] focus:outline-none"
                   />
                 </div>
 
@@ -574,7 +573,7 @@
                     [attr.data-testid]="'task-date-input-' + idx"
                     [ngModel]="task.scheduled_date ?? ''"
                     (ngModelChange)="onTaskDateChange(idx, $event)"
-                    class="w-full tabular-nums text-xs text-[#111111] bg-[#FAFAFA] border border-[#DCDCDC] rounded-lg px-2.5 py-1.5 focus:bg-[#FFFFFF] focus:border-[#246B4A] focus:outline-none"
+                    class="w-full tabular-nums text-xs text-[#111111] bg-[#FAFAFA] border border-[#DCDCDC] rounded-lg px-2.5 py-1.5 focus:bg-[#FFFFFF] focus:border-[var(--primary)] focus:outline-none"
                   />
                 </div>
 
@@ -586,7 +585,7 @@
                     [attr.data-testid]="'task-type-select-' + idx"
                     [ngModel]="task.task_type || 'PRACTICE'"
                     (ngModelChange)="onTaskTypeChange(idx, $event)"
-                    class="w-full tabular-nums text-xs text-[#111111] bg-[#FAFAFA] border border-[#DCDCDC] rounded-lg px-2.5 py-1.5 focus:bg-[#FFFFFF] focus:border-[#246B4A] focus:outline-none"
+                    class="w-full tabular-nums text-xs text-[#111111] bg-[#FAFAFA] border border-[#DCDCDC] rounded-lg px-2.5 py-1.5 focus:bg-[#FFFFFF] focus:border-[var(--primary)] focus:outline-none"
                   >
                     <option value="THEORY">Lý thuyết</option>
                     <option value="PRACTICE">Thực hành</option>
@@ -628,7 +627,7 @@
                 <div class="text-xs font-semibold text-[#111111]">
                   {{ week.weekLabel }}
                 </div>
-                <div class="tabular-nums text-[11px] font-semibold text-[#246B4A]">
+                <div class="tabular-nums text-[11px] font-semibold text-[var(--primary)]">
                   Tổng tuần: {{ week.totalMinutes }} phút ({{ week.totalHours }} giờ)
                 </div>
               </div>
@@ -670,7 +669,7 @@
                               <span class="px-2 py-0.5 rounded bg-[var(--p-content-background,#FFFFFF)] border border-[var(--p-content-border-color,#DCDCDC)] text-[var(--p-text-color,#111111)]">
                                 {{ session.timeSlotLabel }}
                               </span>
-                              <span class="px-2 py-0.5 rounded bg-[#EBF3EE] text-[#246B4A] font-semibold">
+                              <span class="px-2 py-0.5 rounded bg-[var(--primary-soft)] text-[var(--primary)] font-semibold">
                                 {{ session.task.estimated_minutes }}p ({{ getPomodoroCount(session.task.estimated_minutes) }} Pomo)
                               </span>
                             </div>
@@ -729,10 +728,10 @@
         (click)="onApplyProposal()"
         [disabled]="isApplyDisabled()"
         data-testid="apply-proposal-btn"
-        class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full bg-[#246B4A] hover:bg-[#1B5338] disabled:opacity-50 text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
+        class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-container)] disabled:opacity-50 text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
       >
         <span>Áp dụng vào Lịch chính thức</span>
-        <span class="text-xs" aria-hidden="true">✓</span>
+        <lucide-icon name="check" [size]="16" aria-hidden="true" />
       </button>
     </div>
   </div>

@@ -518,7 +518,7 @@ class PlanningExecutionBridgeAdapter(PlanningExecutionBridgePort):
             return
 
         # Reopened or rescheduled (TODO / IN_PROGRESS with scheduled_date)
-        active_blocks = [b for b in blocks if b.status != "CANCELLED"]
+        active_blocks = [b for b in blocks if b.status not in ("CANCELLED", "COMPLETED")]
 
         if scheduled_start is not None and scheduled_end is not None:
             if active_blocks:
@@ -576,7 +576,7 @@ class PlanningExecutionBridgeAdapter(PlanningExecutionBridgePort):
                     block.updated_at = now
                     if calendar_active:
                         block.sync_status = "PENDING_SYNC"
-            if not active_blocks and blocks:
+            if not active_blocks and blocks and blocks[0].status == "CANCELLED":
                 # Reactivate previously cancelled block on Mode-A reschedule from backlog
                 latest = blocks[0]
                 delta_days = (scheduled_date - latest.block_date).days

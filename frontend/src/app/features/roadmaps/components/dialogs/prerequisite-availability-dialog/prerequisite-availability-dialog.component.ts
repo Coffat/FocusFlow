@@ -9,13 +9,36 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
+import {
+  ArrowRight,
+  CalendarDays,
+  Check,
+  LUCIDE_ICONS,
+  LucideAngularModule,
+  LucideIconProvider,
+  SlidersHorizontal,
+  X,
+} from 'lucide-angular';
 
 export type AvailabilitySetupOption = 'hybrid' | 'calendar';
 
 @Component({
   selector: 'app-prerequisite-availability-dialog',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, LucideAngularModule],
+  providers: [
+    {
+      provide: LUCIDE_ICONS,
+      multi: true,
+      useValue: new LucideIconProvider({
+        ArrowRight,
+        CalendarDays,
+        Check,
+        SlidersHorizontal,
+        X,
+      }),
+    },
+  ],
   templateUrl: './prerequisite-availability-dialog.component.html',
   styleUrl: './prerequisite-availability-dialog.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

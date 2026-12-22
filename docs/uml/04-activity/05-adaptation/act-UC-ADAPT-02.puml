@@ -1,18 +1,19 @@
 @startuml act-UC-ADAPT-02
 !include ../../_style/focusflow.iuml
 title UC-ADAPT-02 — Tiếp tục lộ trình
-|Người học|
+|Hệ thống FocusFlow|
 start
-if (trigger?) then ([Người học chọn "Tiếp tục"])
+if (nguồn kích hoạt?) then ([Sự kiện thời gian: hết ngày B])
+  :Sự kiện thời gian: hết ngày B;<<input>>
+  :Tự tiếp tục với ON_TIME_RESUME;
+else ([Người học chọn "Tiếp tục"])
+  |Người học|
   :Chọn "Tiếp tục lộ trình";
   |Hệ thống FocusFlow|
-else ([TimeEvent: hết ngày B])
-  |Hệ thống FocusFlow|
-  :Tự tiếp tục với ON_TIME_RESUME;
 endif
 if (đã đạt trần lộ trình ACTIVE?) then ([có])
   :Từ chối, gợi ý lưu trữ lộ trình khác\nhoặc nâng cấp; giữ PAUSED;
-  stop
+  end
 else ([chưa])
 endif
 switch (thời điểm so với B?)
@@ -24,7 +25,7 @@ case ([sau B])
   :LATE_RESUME: chỉ dời về sau;
 endswitch
 :Domino Shift theo chế độ;
-:<<include>> UC-PLAN-09 Kiểm định lịch học;
+:«include» UC-PLAN-09 Kiểm định lịch học;<<procedure>>
 partition "Một giao dịch" {
   :Roadmap → ACTIVE;
   :PauseRecord → COMPLETED;

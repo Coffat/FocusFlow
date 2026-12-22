@@ -108,7 +108,7 @@ type AdaptationTab = 'optimize' | 'pause' | 'history';
           <span class="text-[11px] font-medium uppercase tracking-wider text-[var(--on-surface-variant)] block mb-0.5">
             Điều phối &amp; Thích ứng
           </span>
-          <h2 class="text-lg font-serif font-normal text-[var(--on-surface)]">
+          <h2 class="text-lg font-sans font-normal text-[var(--on-surface)]">
             Điều chỉnh thời khóa biểu
           </h2>
         </div>

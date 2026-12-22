@@ -3,21 +3,29 @@
 title UC-ACC-11 — Xử lý kết quả thanh toán
 |Cổng thanh toán|
 start
-:Gửi webhook / IPN kèm chữ ký;
+:Gửi webhook / IPN kèm chữ ký;<<output>>
 |Hệ thống FocusFlow|
+:Nhận webhook / IPN;<<input>>
 :Kiểm tra chữ ký HMAC-SHA256;
-if (chữ ký không hợp lệ?) then ([có])
+if (chữ ký hợp lệ?) then ([không])
   :Từ chối 400/401, ghi audit;
-  stop
+  end
 else ([hợp lệ])
 endif
 :Tìm đơn theo transaction_ref;
-if (không tìm thấy?) then ([có])
+if (tìm thấy đơn?) then ([không])
   :Phản hồi lỗi, ghi audit;
-  stop
-elseif (đơn đã ở trạng thái cuối?) then ([có])
+  end
+else ([có])
+endif
+if (đơn đã ở trạng thái cuối?) then ([có])
   :Không thay đổi (lũy đẳng);
+  :Phản hồi 200 OK;<<output>>
+  |Cổng thanh toán|
+  :Nhận phản hồi 200 OK;<<input>>
+  stop
 else ([PENDING])
+  |Hệ thống FocusFlow|
   partition "Một giao dịch" {
     if (kết quả = thành công?) then ([có])
       :Đơn → PAID;
@@ -26,11 +34,17 @@ else ([PENDING])
     else ([thất bại / hủy])
       :Đơn → FAILED / CANCELLED, gói giữ nguyên;
     endif
-    :Ghi outbox (UserUpgraded / PaymentFailed);
+    :Phát outbox UserUpgraded / PaymentFailed;<<output>>
   }
-  :Tạo thông báo + email cho Người học (qua outbox);
+  split
+    :Phản hồi 200 OK;<<output>>
+    |Cổng thanh toán|
+    :Nhận phản hồi 200 OK;<<input>>
+    stop
+  split again
+    |Hệ thống FocusFlow|
+    :Consumer thông báo + gửi email\ncho Người học;<<output>>
+    end
+  end split
 endif
-:Phản hồi 200 OK;
-|Cổng thanh toán|
-stop
 @enduml

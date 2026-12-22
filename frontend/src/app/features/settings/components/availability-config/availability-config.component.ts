@@ -51,6 +51,7 @@ import {
 } from '../../../../core/models/availability.model';
 import { ButtonDirective } from '../../../../shared/ui/button/button.directive';
 import { BadgeDirective } from '../../../../shared/ui/badge/badge.directive';
+import { PageHeaderComponent } from '../../../../shared/ui/page-header/page-header.component';
 
 export interface CommonShift {
   readonly id: string;
@@ -69,7 +70,8 @@ export interface CommonShift {
     FormsModule,
     LucideAngularModule,
     ButtonDirective,
-    BadgeDirective
+    BadgeDirective,
+    PageHeaderComponent
   ],
   providers: [
     {

@@ -74,18 +74,20 @@
           class="whitespace-nowrap shrink-0 inline-flex items-center justify-center gap-1.5 bg-primary text-white hover:bg-primary-container px-2.5 sm:px-4 py-1.5 rounded-full text-xs font-semibold font-sans transition-colors duration-150 shadow-sm hover:shadow-[0_4px_20px_rgba(36,107,74,0.3)]"
         >
           <span>{{ dashboardLabel() }}</span>
-          <span class="material-symbols-outlined text-[15px]" aria-hidden="true">arrow_forward</span>
+          <ff-icon name="arrow_forward" [size]="15" />
         </a>
       } @else {
         <a
           [routerLink]="loginUrl()"
+          target="_self"
           class="whitespace-nowrap shrink-0 px-1.5 sm:px-3.5 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold transition-colors duration-150 font-sans text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low/80"
         >
           Đăng nhập
         </a>
         <a
           [routerLink]="registerUrl()"
-          class="whitespace-nowrap shrink-0 inline-flex items-center justify-center bg-on-surface text-white hover:bg-primary px-1.5 sm:px-4 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold font-sans transition-colors duration-150 shadow-sm hover:shadow-[0_4px_20px_rgba(36,107,74,0.3)]"
+          target="_self"
+          class="whitespace-nowrap shrink-0 inline-flex items-center justify-center bg-primary text-white hover:bg-primary-container px-1.5 sm:px-4 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold font-sans transition-colors duration-150 shadow-sm hover:shadow-[0_4px_20px_rgba(36,107,74,0.3)]"
         >
           Bắt đầu ngay
         </a>
@@ -99,9 +101,7 @@
         aria-label="Mở menu di động"
         [attr.aria-expanded]="mobileMenuOpen()"
       >
-        <span class="material-symbols-outlined text-[20px]">
-          {{ mobileMenuOpen() ? 'close' : 'menu' }}
-        </span>
+        <ff-icon [name]="mobileMenuOpen() ? 'close' : 'menu'" [size]="20" />
       </button>
     </div>
   </nav>
@@ -152,6 +152,7 @@
         } @else {
           <a
             [routerLink]="loginUrl()"
+            target="_self"
             (click)="closeMobileMenu()"
             class="text-sm font-medium text-on-surface-variant hover:text-on-surface px-3.5 py-1.5 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
           >
@@ -159,6 +160,7 @@
           </a>
           <a
             [routerLink]="registerUrl()"
+            target="_self"
             (click)="closeMobileMenu()"
             class="py-1.5 px-4 rounded-full bg-primary text-white hover:bg-primary-container text-sm font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
           >

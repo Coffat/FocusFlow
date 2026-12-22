@@ -1503,12 +1503,14 @@ class InMemEvaluationRepo:
         self.models_used_by_review_id[review.id] = model_used
 
     async def latest_weekly_review(
-        self, user_id: UUID, roadmap_id: UUID | None = None
+        self, user_id: UUID, roadmap_id: UUID | None = None, cycle: str = "WEEKLY"
     ) -> WeeklyReview | None:
         items = [
             r
             for r in self.reviews
-            if r.user_id == user_id and (roadmap_id is None or r.roadmap_id == roadmap_id)
+            if r.user_id == user_id
+            and r.review_cycle == cycle
+            and (roadmap_id is None or r.roadmap_id == roadmap_id)
         ]
         return max(items, key=lambda r: r.period_end) if items else None
 

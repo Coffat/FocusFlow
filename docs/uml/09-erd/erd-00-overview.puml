@@ -1,12 +1,20 @@
 @startuml erd-00-overview
 !include ../_style/focusflow.iuml
 hide circle
-skinparam linetype ortho
-skinparam nodesep 60
-skinparam ranksep 80
-title ERD tổng quan mức context — 40 bảng (15 · 10 · 5 · 4 · 6); chi tiết cột: erd-01 … erd-05
-entity "account (15)" as ACC #EEF2FF {
-  **users** (gốc)
+skinparam linetype polyline
+skinparam nodesep 75
+skinparam ranksep 75
+skinparam class {
+  BorderColor #1E3A8A
+  HeaderBackgroundColor #DBEAFE
+  FontSize 12
+  AttributeFontSize 11
+}
+
+title ERD tổng quan mức Bounded Context — 40 bảng (15 · 10 · 5 · 4 · 6)
+
+entity "account [15 bảng]" as ACC #EEF2FF {
+  **users** [bảng gốc]
   learner_profiles · learner_memory_items
   learner_concept_masteries
   availabilities · availability_slots
@@ -15,34 +23,52 @@ entity "account (15)" as ACC #EEF2FF {
   calendar_connections · webcal_tokens
   notifications · user_consents
 }
-entity "planning (10)" as PLAN #ECFDF5 {
+
+entity "planning [10 bảng]" as PLAN #ECFDF5 {
   goals · **roadmaps** · milestones
   knowledge_sources · knowledge_chunks
   learning_concepts · concept_prerequisites
   schedule_proposals · official_schedules
   schedule_blocks
 }
-entity "execution (5)" as EXE #FFF7ED {
-  **tasks** · task_dependencies
-  study_sessions · session_tasks · study_notes
-}
-entity "evaluation (4)" as EVAL #FDF2F8 {
-  milestone_proofs · ai_reviews
-  pause_records · schedule_change_logs
-}
-entity "shared_kernel (6)" as SK #F1F5F9 {
+
+entity "shared_kernel [6 bảng]" as SK #F1F5F9 {
   outbox_events · processed_events
   workflow_runs · workflow_step_executions
   ai_provider_configs · audit_logs
 }
-ACC ||--o{ PLAN : "users → goals, roadmaps,\nknowledge_sources, schedule_proposals"
-PLAN ||--o{ EXE : "roadmaps, milestones,\nofficial_schedules → tasks, study_sessions"
-ACC ||--o{ EXE : "users → study_sessions, study_notes"
-PLAN ||--o{ EVAL : "roadmaps, milestones →\nai_reviews, pause_records, milestone_proofs"
-EXE |o--o{ EVAL : "tasks → schedule_change_logs"
-ACC ||--o{ SK : "users → workflow_runs"
+
+entity "execution [5 bảng]" as EXE #FFF7ED {
+  **tasks** · task_dependencies
+  study_sessions · session_tasks · study_notes
+}
+
+entity "evaluation [4 bảng]" as EVAL #FDF2F8 {
+  milestone_proofs · ai_reviews
+  pause_records · schedule_change_logs
+}
+
+' ---- Planar 3-row layout: ACC (top) / PLAN + SK (mid) / EXE + EVAL (bottom) ----
+PLAN -[hidden]right- SK
+EXE -[hidden]right- EVAL
+
+' Cross-context physical FKs (dashed — no cross-context JOIN/ORM relationship)
+ACC ||..o{ PLAN : "  users → goals, roadmaps,\n  knowledge_sources, schedule_proposals  "
+ACC ||..o{ SK : "  users → workflow_runs\n  ai_usage_logs → workflow_step_executions  "
+ACC ||..o{ EXE : "  users → study_sessions,\n  study_notes  "
+ACC ||..o{ EVAL : "  users → milestone_proofs,\n  ai_reviews  "
+
+PLAN |o..o{ SK : "  goals, roadmaps\n  → workflow_runs  "
+PLAN ||..o{ EXE : "  roadmaps, milestones, official_schedules,\n  learning_concepts → tasks,\n  task_dependencies, study_sessions  "
+EXE |o..o{ PLAN : "  tasks → schedule_blocks  "
+PLAN ||..o{ EVAL : "  roadmaps, milestones, official_schedules →\n  milestone_proofs, ai_reviews,\n  pause_records, schedule_change_logs  "
+EXE |o..o{ EVAL : "  tasks → schedule_change_logs  "
+
 legend bottom
-  FK vật lý liên context chỉ để toàn vẹn dữ liệu; code không JOIN / relationship() chéo context.
-  audit_logs và ai_provider_configs cố ý không có FK tới users.
+  <b>Quy ước:</b> 40 bảng thuộc 5 Bounded Context (head Alembic 0026_pdpl_compliance).
+  Nét đứt (- - o{): khóa ngoại vật lý liên context trong PostgreSQL nhằm bảo toàn toàn vẹn tham chiếu;
+  tầng ứng dụng <b>không</b> JOIN hoặc dùng ORM relationship() chéo context (ADR-007).
+  <i>audit_logs</i>, <i>ai_provider_configs</i> và <i>billing_plan_versions</i> cố ý không có FK tới <i>users</i> / <i>payment_transactions</i>.
+  Chi tiết cột và khóa ngoại nội bộ từng context xem tại: <i>erd-01-account</i> … <i>erd-05-shared-kernel</i>.
 endlegend
 @enduml

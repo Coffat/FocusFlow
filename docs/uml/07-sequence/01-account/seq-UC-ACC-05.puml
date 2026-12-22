@@ -4,27 +4,54 @@ hide footbox
 autonumber
 title UC-ACC-05 — Cập nhật hồ sơ cá nhân
 actor "Người học" as A
-boundary "UI Hồ sơ" as UI
-boundary "account routers" as R
-control ":GetProfileUseCase" as GP
-control ":UpdateProfileUseCase" as UP
-participant ":UserRepositoryPort" as UR <<Port>>
+box "Presentation"
+  boundary "UI Hồ sơ" as UI
+  boundary "account routers" as R
+end box
+box "Application"
+  control ":GetProfileUseCase" as GP
+  control ":UpdateProfileUseCase" as UP
+end box
+box "Domain & Infrastructure"
+  participant ":UserRepositoryPort" as UR <<Port>>
+end box
+
 A -> UI : mở trang Hồ sơ
+activate UI
 UI -> R : get_profile()
+activate R
 R -> GP : execute(user_id)
+activate GP
 GP -> UR : find_by_id(user_id)
-GP --> UI : ProfileDTO
+activate UR
+UR --> GP : user
+deactivate UR
+GP --> R : ProfileDTO
+deactivate GP
+R --> UI : 200 ProfileDTO
+deactivate R
+deactivate UI
+
 A -> UI : sửa họ tên, múi giờ, tùy chọn
+activate UI
 UI -> R : update_profile(dto)
+activate R
 R -> UP : execute(user_id, dto)
+activate UP
 UP -> UP : validate(fullName 2–100, timezone ∈ IANA)
 alt không hợp lệ
   UP --> R : ValidationError
   R --> UI : 422
 else hợp lệ
   UP -> UR : update_profile(user_id, fullName, timezone, preferences)
+  activate UR
+  deactivate UR
   UP -> UP : uow.commit()
   UP --> R : ProfileDTO
   R --> UI : 200
 end
+deactivate UP
+deactivate R
+UI --> A : hiển thị hồ sơ cập nhật
+deactivate UI
 @enduml

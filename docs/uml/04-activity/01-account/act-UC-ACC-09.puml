@@ -9,7 +9,7 @@ start
 if (tài khoản có mật khẩu?) then ([không — đăng nhập Google])
   :Sinh OTP (giới hạn tần suất);
   |Dịch vụ email|
-  :Gửi mã OTP;
+  :Gửi mã OTP;<<output>>
 else ([có])
 endif
 |Người học|
@@ -17,20 +17,27 @@ endif
 |Hệ thống FocusFlow|
 if (xác minh đúng?) then ([không])
   :Từ chối;
-  stop
-elseif (có giao dịch PENDING?) then ([có])
+  end
+else ([đúng])
+endif
+if (có giao dịch PENDING?) then ([có])
   :Từ chối, đề nghị chờ giao dịch kết thúc;
-  stop
-else ([hợp lệ])
+  end
+else ([không])
 endif
 partition "Một giao dịch" {
   :Thu hồi OAuth, vô hiệu WebCal, kết nối lịch;
   :Ẩn danh PII và liên kết giao dịch;
-  :Ghi outbox AccountDeleted, ghi audit;
+  :Phát outbox AccountDeleted, ghi audit;<<output>>
 }
-:Consumer các context hủy Task tương lai,\nxóa dữ liệu học tập (idempotent);
-:Xóa cookie, thu hồi phiên;
-|Người học|
-:Về trang chủ với thông báo đã xóa;
-stop
+split
+  :Xóa cookie, thu hồi phiên;
+  |Người học|
+  :Về trang chủ với thông báo đã xóa;
+  stop
+split again
+  |Hệ thống FocusFlow|
+  :Consumer các context: hủy Task tương lai,\nxóa dữ liệu học tập (idempotent);
+  end
+end split
 @enduml

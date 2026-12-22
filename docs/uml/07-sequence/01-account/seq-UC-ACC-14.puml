@@ -4,45 +4,101 @@ hide footbox
 autonumber
 title UC-ACC-14 — Quản lý quyền riêng tư
 actor "Người học" as A
-boundary "UI Quyền riêng tư" as UI
-boundary "account routers" as R
-control ":AcceptConsentsUseCase" as AC
-control ":GetPrivacySettingsUseCase" as GS
-control ":UpdatePrivacySettingsUseCase" as US
-control ":PurgeAiMemoryUseCase" as PU
-participant ":UserConsentRepositoryPort" as CR <<Port>>
-entity ":UserConsent" as C
-participant ":UserRepositoryPort" as UR <<Port>>
-participant ":LearnerMemoryRepositoryPort" as MR <<Port>>
-participant ":AuditLogRepositoryPort" as AU <<Port>>
+box "Presentation"
+  boundary "UI Quyền riêng tư" as UI
+  boundary "account routers" as R
+end box
+box "Application"
+  control ":AcceptConsentsUseCase" as AC
+  control ":GetPrivacySettingsUseCase" as GS
+  control ":UpdatePrivacySettingsUseCase" as US
+  control ":PurgeAiMemoryUseCase" as PU
+end box
+box "Domain & Infrastructure"
+  participant ":UserConsentRepositoryPort" as CR <<Port>>
+  entity ":UserConsent" as C
+  participant ":UserRepositoryPort" as UR <<Port>>
+  participant ":LearnerMemoryRepositoryPort" as MR <<Port>>
+  participant ":AuditLogRepositoryPort" as AU <<Port>>
+end box
+
 opt tài khoản Google mới chưa đồng ý
   A -> UI : đồng ý điều khoản + xác nhận ≥ 16 tuổi
+  activate UI
   UI -> R : accept_privacy_consents(dto)
+  activate R
   R -> AC : execute(user_id, dto, ip_hash, ua)
+  activate AC
   AC -> C ** : create(purpose, granted, policy_version, source)
   AC -> CR : add(consents)
+  activate CR
+  deactivate CR
   AC -> AU : add(CONSENT_GRANTED)
-  AC --> UI : 201
+  activate AU
+  deactivate AU
+  AC --> R : ok
+  deactivate AC
+  R --> UI : 201
+  deactivate R
+  deactivate UI
 end
+
 A -> UI : mở trang Quyền riêng tư
+activate UI
 UI -> R : get_privacy_settings()
+activate R
 R -> GS : execute(user_id)
+activate GS
 GS -> CR : latest_by_purpose(user_id)
-GS --> UI : PrivacySettingsDTO
+activate CR
+CR --> GS : consents
+deactivate CR
+GS --> R : PrivacySettingsDTO
+deactivate GS
+R --> UI : 200 PrivacySettingsDTO
+deactivate R
+deactivate UI
+
 alt bật/tắt mục đích
+  A -> UI : thay đổi tùy chọn đồng ý
+  activate UI
   UI -> R : update_privacy_settings(dto)
+  activate R
   R -> US : execute(user_id, dto, ip_hash, ua)
+  activate US
   US -> CR : add(new consent records)
+  activate CR
+  deactivate CR
   US -> UR : update_preferences(user_id)
+  activate UR
+  deactivate UR
   US -> AU : add(PRIVACY_UPDATED)
+  activate AU
+  deactivate AU
   US -> US : uow.commit()
-  US --> UI : PrivacySettingsDTO
+  US --> R : PrivacySettingsDTO
+  deactivate US
+  R --> UI : 200 PrivacySettingsDTO
+  deactivate R
+  deactivate UI
 else xóa bộ nhớ AI
+  A -> UI : "Xóa bộ nhớ AI" + xác nhận
+  activate UI
   UI -> R : purge_ai_memory()
+  activate R
   R -> PU : execute(user_id)
+  activate PU
   PU -> MR : delete_all(user_id)
+  activate MR
+  deactivate MR
   PU -> AU : add(AI_MEMORY_PURGED)
+  activate AU
+  deactivate AU
   PU -> PU : uow.commit()
-  PU --> UI : 204
+  PU --> R : ok
+  deactivate PU
+  R --> UI : 204
+  deactivate R
+  deactivate UI
 end
 @enduml

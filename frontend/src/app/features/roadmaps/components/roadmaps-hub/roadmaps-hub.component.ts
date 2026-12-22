@@ -23,11 +23,18 @@ import { Dialog } from 'primeng/dialog';
 import {
   AlertTriangle,
   LUCIDE_ICONS,
+  LayoutGrid,
+  List,
   LucideAngularModule,
   LucideIconProvider,
   PauseCircle,
+  Plus,
+  Search,
+  SearchX,
+  X,
 } from 'lucide-angular';
 import { RoadmapService } from '../../services/roadmap.service';
+import { RoadmapReportService, RoadmapReportSummary } from '../../../../core/services/roadmap-report.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { AvailabilityService } from '../../../../core/services/availability.service';
 import { AppToastService } from '../../../../core/services/app-toast.service';
@@ -42,6 +49,7 @@ import {
 import { KpiCardComponent } from '../../../../shared/components/kpi-card/kpi-card.component';
 import { RoadmapCardComponent } from '../../../../shared/components/roadmap-card/roadmap-card.component';
 import { AlertBannerComponent } from '../../../../shared/ui/alert-banner/alert-banner.component';
+import { PageHeaderComponent } from '../../../../shared/ui/page-header/page-header.component';
 import {
   BlueprintEmptyStateComponent,
   DEFAULT_STARTER_TEMPLATES,
@@ -124,6 +132,7 @@ function extractErrorCode(err: unknown): string | null {
     FormsModule,
     Dialog,
     LucideAngularModule,
+    PageHeaderComponent,
     KpiCardComponent,
     RoadmapCardComponent,
     BlueprintEmptyStateComponent,
@@ -139,7 +148,13 @@ function extractErrorCode(err: unknown): string | null {
       multi: true,
       useValue: new LucideIconProvider({
         AlertTriangle,
+        LayoutGrid,
+        List,
         PauseCircle,
+        Plus,
+        Search,
+        SearchX,
+        X,
       }),
     },
   ],
@@ -149,6 +164,28 @@ function extractErrorCode(err: unknown): string | null {
 })
 export class RoadmapsHubComponent implements OnInit {
   readonly roadmapService = inject(RoadmapService);
+  private readonly analyticsService = inject(RoadmapReportService);
+  readonly reportRoadmapId = signal<string | null>(null);
+  readonly reportSummary = signal<RoadmapReportSummary | null>(null);
+  readonly reportLoading = signal(false);
+  readonly reportError = signal<string | null>(null);
+
+  openReport(roadmapId: string): void {
+    this.reportRoadmapId.set(roadmapId);
+    this.reportSummary.set(null);
+    this.reportError.set(null);
+    this.reportLoading.set(true);
+    this.analyticsService.getSummary(roadmapId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (summary) => {
+        if (this.reportRoadmapId() === roadmapId) this.reportSummary.set(summary);
+        this.reportLoading.set(false);
+      },
+      error: () => {
+        if (this.reportRoadmapId() === roadmapId) this.reportError.set('Không thể tải báo cáo. Vui lòng thử lại.');
+        this.reportLoading.set(false);
+      },
+    });
+  }
   readonly authService = inject(AuthService);
   readonly availabilityService = inject(AvailabilityService);
   private readonly route = inject(ActivatedRoute);
@@ -656,7 +693,6 @@ export class RoadmapsHubComponent implements OnInit {
         header: 'Xác nhận Lưu trữ Lộ trình',
         message:
           'Lưu trữ lộ trình này? Lộ trình sẽ chuyển sang chế độ chỉ đọc và không nhận thêm lịch học mới.',
-        icon: 'pi pi-exclamation-circle',
         acceptLabel: 'Lưu trữ',
         rejectLabel: 'Hủy bỏ',
         acceptButtonStyleClass: 'p-button-danger',

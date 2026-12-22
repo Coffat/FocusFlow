@@ -4,51 +4,110 @@ hide footbox
 autonumber
 title UC-EVAL-02 — Làm bài kiểm tra cột mốc (Prove Mode)
 actor "Người học" as A
-boundary "UI Prove Mode" as UI
-boundary "evaluation routers" as R
-control ":GenerateMilestoneProofUseCase" as GN
-control ":SubmitMilestoneProofUseCase" as SB
-participant ":ProveAttemptPolicy" as AP <<DomainService>>
-participant ":MilestoneEvidenceQueryPort\n(execution)" as EV <<Port>>
-participant ":AIExecutionManager" as AI
+box "Presentation"
+  boundary "UI Prove Mode" as UI
+  boundary "evaluation routers" as R
+end box
+box "Application"
+  control ":GenerateMilestoneProofUseCase" as GN
+  control ":SubmitMilestoneProofUseCase" as SB
+  participant ":AIExecutionManager" as AI
+end box
+box "Domain & Infrastructure"
+  participant ":ProveAttemptPolicy" as AP <<DomainService>>
+  participant ":MilestoneEvidenceQueryPort\n(execution)" as EV <<Port>>
+  participant ":ProveScoringPolicy" as SP <<DomainService>>
+  participant ":EvaluationIntelligence\nRepositoryPort" as IR <<Port>>
+  entity ":MilestoneProof" as MP
+  participant ":OutboxRepositoryPort" as OB <<Port>>
+end box
 participant "Nhà cung cấp LLM" as LLM <<system>>
-participant ":ProveScoringPolicy" as SP <<DomainService>>
-participant ":EvaluationIntelligence\nRepositoryPort" as IR <<Port>>
-entity ":MilestoneProof" as MP
-participant ":OutboxRepositoryPort" as OB <<Port>>
+
 A -> UI : "Kiểm chứng cột mốc"
+activate UI
 UI -> R : generate_milestone_proof(milestone_id)
+activate R
 R -> GN : execute(user_id, milestone_id)
+activate GN
 GN -> EV : completion_and_takeaways(milestone_id)
+activate EV
+EV --> GN : evidence
+deactivate EV
 GN -> IR : latest_proof(milestone_id)
+activate IR
+IR --> GN : last_proof
+deactivate IR
 GN -> AP : check_can_attempt(completion, last_proof, now)
+activate AP
+AP --> GN : attempt_decision
+deactivate AP
 alt không đủ điều kiện / cooldown 24 h / đã PROVEN
-  GN --> UI : 409 lý do
-else
+  GN --> R : ProveAttemptConflictError
+  R --> UI : 409 lý do
+else đủ điều kiện kiểm chứng
   GN -> AI : execute(AI_REVIEW_MILESTONE, ctx untrusted takeaways)
+  activate AI
   AI -> AI : quota.reserve()
   AI -> LLM : sinh 3 câu (khái niệm, ví dụ, vận dụng)
+  activate LLM
   LLM --> AI : questions + ground truth
+  deactivate LLM
+  AI --> GN : generated_questions
+  deactivate AI
   GN -> MP ** : create(READY, attempt_no, questions)
   GN -> IR : add(proof)
-  GN --> UI : câu hỏi (không đáp án)
+  activate IR
+  deactivate IR
+  GN --> R : ProofQuestionsDTO
+  R --> UI : 200 câu hỏi (không đáp án)
 end
+deactivate GN
+deactivate R
+deactivate UI
+
 A -> UI : trả lời, nộp bài
+activate UI
 UI -> R : submit_milestone_proof(proof_id, answers)
+activate R
 R -> SB : execute(user_id, proof_id, answers)
+activate SB
 SB -> SP : pre_score(answers) (trống / < 15 ký tự = 0)
+activate SP
+SP --> SB : pre_scores
+deactivate SP
 SB -> AI : execute(grading, answers, ground_truth)
+activate AI
 AI -> LLM : chấm ngữ nghĩa từng câu
+activate LLM
 alt lỗi / timeout
+  LLM --> AI : error / timeout
   AI -> AI : quota.release()
-  SB --> UI : giữ bài, cho thử lại
-else
+  AI --> SB : GradingUnavailableError
+  SB --> R : GradingUnavailableError
+  R --> UI : 503 giữ bài, cho thử lại
+else chấm điểm thành công
+  LLM --> AI : semantic_scores
+  AI --> SB : scores
   SB -> SP : decide(scores) [tổng ≥ 70 ∧ mỗi vai trò ≥ 40%]
+  activate SP
+  SP --> SB : PASSED | NEEDS_REVIEW
+  deactivate SP
   SB -> MP : grade(PASSED | NEEDS_REVIEW, mistakes, next_attempt_allowed_at)
-  AI -> AI : quota.commit()
+  activate MP
+  deactivate MP
+  SB -> AI : quota.commit()
   SB -> OB : add(MilestoneProofGraded)
+  activate OB
+  deactivate OB
   SB -> SB : uow.commit()
-  SB --> UI : điểm, nhận xét, lỗi sai
+  SB --> R : ProofResultDTO
+  R --> UI : 200 điểm, nhận xét, lỗi sai
+  UI --> A : hiển thị kết quả Prove Mode
 end
+deactivate LLM
+deactivate AI
+deactivate SB
+deactivate R
+deactivate UI
 note over OB : Consumers: planning (Milestone.record_proof_result),\naccount (MasteryPolicy, Leitner), execution (đúc kết VERIFIED/FLAGGED)
 @enduml

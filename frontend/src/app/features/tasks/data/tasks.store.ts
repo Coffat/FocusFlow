@@ -3,6 +3,7 @@ import { Observable, catchError, finalize, forkJoin, map, of, switchMap, tap, th
 import {
   AddTaskDependencyRequest,
   CompleteTaskRequest,
+  ReopenTaskRequest,
   CreateTaskRequest,
   MilestoneResponse,
   RoadmapRescheduleBudget,
@@ -397,8 +398,8 @@ export class TasksStore {
     );
   }
 
-  reopenTask(taskId: string): Observable<TaskResponse> {
-    return this.taskService.reopenTask(taskId).pipe(
+  reopenTask(taskId: string, payload: ReopenTaskRequest = { confirm_soft_overflow: false }): Observable<TaskResponse> {
+    return this.taskService.reopenTask(taskId, payload).pipe(
       tap((updated) => {
         this.syncTabServerTasksAfterMutation(updated);
       })

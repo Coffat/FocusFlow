@@ -4,29 +4,58 @@ hide footbox
 autonumber
 title UC-ACC-04 — Đổi mật khẩu
 actor "Người dùng\nđã đăng ký" as A
-boundary "UI Bảo mật" as UI
-boundary "auth_router" as R
-control ":ChangePasswordUseCase" as UC
-participant ":UserRepositoryPort" as UR <<Port>>
-participant ":PasswordHasher" as PH
-participant ":RefreshTokenRepositoryPort" as RT <<Port>>
-participant ":EmailServicePort" as EM <<Port>>
+box "Presentation"
+  boundary "UI Bảo mật" as UI
+  boundary "auth_router" as R
+end box
+box "Application"
+  control ":ChangePasswordUseCase" as UC
+end box
+box "Domain & Infrastructure"
+  participant ":UserRepositoryPort" as UR <<Port>>
+  participant ":PasswordHasher" as PH
+  participant ":RefreshTokenRepositoryPort" as RT <<Port>>
+  participant ":EmailServicePort" as EM <<Port>>
+end box
+
 A -> UI : mật khẩu hiện tại, mật khẩu mới ×2
+activate UI
 UI -> R : change_password(dto)
+activate R
 R -> UC : execute(user_id, current, new)
+activate UC
 UC -> UR : find_by_id(user_id)
+activate UR
+UR --> UC : user
+deactivate UR
 UC -> PH : verify(current, user.password_hash)
+activate PH
+PH --> UC : matched
+deactivate PH
 alt sai mật khẩu hiện tại
   UC --> R : InvalidCredentialsError
   R --> UI : 400
 else đúng
   UC -> UC : validatePasswordStrength(new) ∧ new ≠ current
   UC -> PH : hash(new)
+  activate PH
+  PH --> UC : newHash
+  deactivate PH
   UC -> UR : update_password(user_id, newHash)
+  activate UR
+  deactivate UR
   UC -> RT : revoke_all_except(current_family)
+  activate RT
+  deactivate RT
   UC -> UC : audit + uow.commit()
   UC -> EM : send_password_changed_email(email)
+  activate EM
+  deactivate EM
   UC --> R : ok
   R --> UI : 200
 end
+deactivate UC
+deactivate R
+UI --> A : thông báo kết quả
+deactivate UI
 @enduml

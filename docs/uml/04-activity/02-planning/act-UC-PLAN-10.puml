@@ -5,11 +5,12 @@ title UC-PLAN-10 — Quản lý công việc học tập
 start
 :Mở danh sách Task (lộ trình ACTIVE / PAUSED);
 repeat
+  |Người học|
   :Chọn thao tác: thêm/sửa Task,\nthêm/xóa tiên quyết, hủy Task;
   |Hệ thống FocusFlow|
   switch (thao tác?)
   case ([thêm / sửa Task])
-    :<<include>> UC-PLAN-09 Kiểm định lịch học;
+    :«include» UC-PLAN-09 Kiểm định lịch học;<<procedure>>
   case ([thêm tiên quyết A → B])
     :Kiểm tra không chu trình,\nB không xếp trước A;
   case ([xóa tiên quyết])

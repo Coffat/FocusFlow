@@ -1445,7 +1445,7 @@ describe('RoadmapPageComponent (WBS 6.3 3-Step AI Planning & Approval Workspace)
 
       const compiled = fixture.nativeElement as HTMLElement;
       expect(compiled.querySelector('.roadmap-workspace')).toBeTruthy();
-      expect(compiled.querySelector('.header-content')).toBeTruthy();
+      expect(compiled.querySelector('.ff-page-header')).toBeTruthy();
       expect(compiled.querySelector('.header-toolbar')).toBeTruthy();
       expect(compiled.querySelector('.portfolio-select')).toBeTruthy();
 

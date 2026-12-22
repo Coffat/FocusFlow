@@ -91,6 +91,8 @@ describe('AppNavbarComponent', () => {
 
   it('khởi tạo thành công AppNavbarComponent', () => {
     expect(component).toBeTruthy();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.app-navbar > div')?.classList.contains('rounded-full')).toBe(true);
   });
 
   it('hiển thị thương hiệu FocusFlow gọn gàng không khẩu hiệu thừa', () => {

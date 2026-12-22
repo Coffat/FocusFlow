@@ -10,6 +10,19 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import {
+  Check,
+  CircleAlert,
+  FileText,
+  LUCIDE_ICONS,
+  Link2,
+  LucideAngularModule,
+  LucideIconProvider,
+  Paperclip,
+  Sparkles,
+  TriangleAlert,
+  X,
+} from 'lucide-angular';
 import { AppConfirmService } from '../../../../../core/services/app-confirm.service';
 import {
   CreateRoadmapRequest,
@@ -53,7 +66,23 @@ function parseLocalDateIso(isoDate: string): Date | null {
 @Component({
   selector: 'app-goal-setup-dialog',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, LucideAngularModule],
+  providers: [
+    {
+      provide: LUCIDE_ICONS,
+      multi: true,
+      useValue: new LucideIconProvider({
+        Check,
+        CircleAlert,
+        FileText,
+        Link2,
+        Paperclip,
+        Sparkles,
+        TriangleAlert,
+        X,
+      }),
+    },
+  ],
   templateUrl: './goal-setup-dialog.component.html',
   styleUrl: './goal-setup-dialog.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

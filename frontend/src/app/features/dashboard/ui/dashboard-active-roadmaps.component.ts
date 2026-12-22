@@ -1,4 +1,11 @@
 import { Component, ChangeDetectionStrategy, input, output } from '@angular/core';
+import {
+  LUCIDE_ICONS,
+  LucideAngularModule,
+  LucideIconProvider,
+  Plus,
+  Route,
+} from 'lucide-angular';
 import { DashboardActiveRoadmap } from '../models/dashboard.model';
 import { RoadmapCardComponent } from '../../../shared/components/roadmap-card/roadmap-card.component';
 
@@ -6,14 +13,21 @@ import { RoadmapCardComponent } from '../../../shared/components/roadmap-card/ro
   selector: 'app-dashboard-active-roadmaps',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RoadmapCardComponent],
+  imports: [LucideAngularModule, RoadmapCardComponent],
+  providers: [
+    {
+      provide: LUCIDE_ICONS,
+      multi: true,
+      useValue: new LucideIconProvider({ Plus, Route }),
+    },
+  ],
   styles: [':host { display: block; width: 100%; }'],
   template: `
     <div class="bg-white border border-neutral-200/80 rounded-2xl p-6 shadow-xs">
       <!-- Section Header -->
       <div class="flex items-center justify-between mb-5">
         <div class="flex items-center gap-2">
-          <span class="material-symbols-outlined text-[20px] text-emerald-800" aria-hidden="true">alt_route</span>
+          <lucide-icon name="route" [size]="20" class="text-[var(--primary)]" aria-hidden="true"></lucide-icon>
           <h3 class="font-semibold text-base text-neutral-900">
             Lộ trình Đang theo đuổi
           </h3>
@@ -22,9 +36,9 @@ import { RoadmapCardComponent } from '../../../shared/components/roadmap-card/ro
           type="button"
           data-testid="dashboard-active-roadmaps-create-btn"
           (click)="onCreateRoadmap()"
-          class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-800 hover:text-emerald-950 transition-colors cursor-pointer bg-transparent border-none p-0"
+          class="inline-flex items-center gap-1 text-xs font-semibold text-[var(--primary)] hover:text-[var(--primary-container)] transition-colors cursor-pointer bg-transparent border-none p-0"
         >
-          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">add</span>
+          <lucide-icon name="plus" [size]="16" aria-hidden="true"></lucide-icon>
           <span>Khởi tạo Lộ trình Mới với AI</span>
         </button>
       </div>
@@ -42,7 +56,7 @@ import { RoadmapCardComponent } from '../../../shared/components/roadmap-card/ro
             <button
               type="button"
               (click)="onCreateRoadmap()"
-              class="font-semibold text-emerald-800 ml-1 hover:underline cursor-pointer bg-transparent border-none p-0"
+              class="font-semibold text-[var(--primary)] ml-1 hover:underline cursor-pointer bg-transparent border-none p-0"
             >
               Tạo Lộ trình Học tập Đầu tiên với AI
             </button>

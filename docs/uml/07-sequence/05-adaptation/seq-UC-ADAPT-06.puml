@@ -3,27 +3,56 @@
 hide footbox
 autonumber
 title UC-ADAPT-06 — Tổng hợp hồ sơ thói quen học tập ⏱
-participant "Taskiq / outbox event" as S
-boundary "aggregate_learner_srl_profile\n(account tasks)" as JOB
-control ":AggregateSrlProfileUseCase" as UC
-participant ":StudyExecutionQueryPort\n(execution)" as EQ <<Port>>
-participant ":EvaluationMetricsQueryPort\n(evaluation)" as VQ <<Port>>
-participant ":LearnerProfileRepositoryPort" as PR <<Port>>
-participant ":LearnerMemoryRepositoryPort" as MR <<Port>>
-participant ":LearnerMemoryScope" as LS <<DomainService>>
+box "Presentation"
+  participant "Taskiq / outbox event" as S
+  boundary "aggregate_learner_srl_profile\n(account tasks)" as JOB
+end box
+box "Application"
+  control ":AggregateSrlProfileUseCase" as UC
+end box
+box "Domain & Infrastructure"
+  participant ":StudyExecutionQueryPort\n(execution)" as EQ <<Port>>
+  participant ":EvaluationMetricsQueryPort\n(evaluation)" as VQ <<Port>>
+  participant ":LearnerProfileRepositoryPort" as PR <<Port>>
+  participant ":LearnerMemoryRepositoryPort" as MR <<Port>>
+  participant ":LearnerMemoryScope" as LS <<DomainService>>
+end box
+
 S -> JOB : 00:15 hằng ngày | StudySessionCompleted |\nMilestoneProofGraded | WeeklyReviewCompleted
+activate JOB
 JOB -> UC : execute(user_id)
+activate UC
 UC -> EQ : sessions_and_checkins(user_id, window)
+activate EQ
+EQ --> UC : execution_data
+deactivate EQ
 UC -> VQ : proofs_and_reviews(user_id, window)
+activate VQ
+VQ --> UC : evaluation_data
+deactivate VQ
 alt chưa đủ cỡ mẫu
   UC --> JOB : giữ Cold Start
-else
+else đủ cỡ mẫu thống kê
   UC -> UC : compute(optimal_focus, peak_slots,\nestimation_bias, weekly_completion)
   UC -> MR : list_by_user(user_id)
+  activate MR
+  MR --> UC : current_memories
+  deactivate MR
   UC -> LS : resolve_conflicts(observed, explicit, rejected)
+  activate LS
   note right of LS : INFERRED không ghi đè EXPLICIT;\nbỏ mục REJECTED
+  LS --> UC : resolved_memories
+  deactivate LS
   UC -> PR : upsert(profile)
+  activate PR
+  deactivate PR
   UC -> MR : upsert_many(OBSERVED / INFERRED)
+  activate MR
+  deactivate MR
   UC -> UC : uow.commit()
+  UC --> JOB : ok
 end
+deactivate UC
+JOB --> S : ok
+deactivate JOB
 @enduml

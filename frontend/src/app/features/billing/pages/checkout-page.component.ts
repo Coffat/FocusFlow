@@ -15,6 +15,8 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   AlertTriangle,
   ArrowLeft,
+  ArrowRight,
+  Ban,
   Calendar,
   Check,
   CheckCircle2,
@@ -35,24 +37,19 @@ import {
 } from 'lucide-angular';
 import { ConfirmationService } from 'primeng/api';
 import { ConfirmPopupModule } from 'primeng/confirmpopup';
-import { TagModule } from 'primeng/tag';
 import { AppToastService } from '../../../core/services/app-toast.service';
 import { AuthService } from '../../../core/services/auth.service';
 import {
   BillingPaymentMethod,
   BillingPlanCode,
   BillingPlanDTO,
+  PaymentMethodConfigDTO,
 } from '../../../core/services/billing.service';
 import { AlertBannerComponent } from '../../../shared/ui/alert-banner/alert-banner.component';
 import { ErrorStateComponent } from '../../../shared/ui/error-state/error-state.component';
+import { PageHeaderComponent } from '../../../shared/ui/page-header/page-header.component';
 import { formatVnd } from '../../../shared/utils/currency.util';
 import { BillingCheckoutStore } from '../data/billing-checkout.store';
-
-interface PaymentMethodVisualMeta {
-  readonly badge: string;
-  readonly flowHint: string;
-  readonly badgeClasses: string;
-}
 
 @Component({
   selector: 'app-checkout-page',
@@ -66,6 +63,8 @@ interface PaymentMethodVisualMeta {
       useValue: new LucideIconProvider({
         AlertTriangle,
         ArrowLeft,
+        ArrowRight,
+        Ban,
         Calendar,
         Check,
         CheckCircle2,
@@ -87,9 +86,9 @@ interface PaymentMethodVisualMeta {
     RouterLink,
     LucideAngularModule,
     ConfirmPopupModule,
-    TagModule,
     ErrorStateComponent,
     AlertBannerComponent,
+    PageHeaderComponent,
   ],
   templateUrl: './checkout-page.component.html',
   styleUrl: './checkout-page.component.scss',
@@ -105,6 +104,7 @@ export class CheckoutPageComponent implements OnInit {
   readonly formatVnd = formatVnd;
   readonly pendingPanelRef = viewChild<ElementRef<HTMLElement>>('pendingPanelRef');
 
+  readonly editingStep1 = signal<boolean>(false);
   readonly cancelledReturnNotice = signal<boolean>(false);
   readonly copiedField = signal<string | null>(null);
   readonly copyLiveMessage = signal<string>('');
@@ -118,8 +118,17 @@ export class CheckoutPageComponent implements OnInit {
   private lastScrolledTxId: string | null = null;
 
   readonly methodLabelMap: Record<BillingPaymentMethod, string> = {
-    VIETQR: 'VietQR (PayOS) — Chuyển khoản ngân hàng 24/7',
+    VIETQR: 'VietQR — Chuyển khoản ngân hàng 24/7',
   };
+
+  readonly activeStep = computed<1 | 2>(() =>
+    !this.store.activeTransaction() || this.editingStep1() ? 1 : 2,
+  );
+
+  readonly isCountdownUrgent = computed<boolean>(() => {
+    const remaining = this.store.remainingSeconds();
+    return remaining > 0 && remaining < 120;
+  });
 
   readonly currentUser = computed(() =>
     typeof this.authService.currentUser === 'function' ? this.authService.currentUser() : null,
@@ -140,7 +149,8 @@ export class CheckoutPageComponent implements OnInit {
       return null;
     }
     const plan = this.store.selectedPlanInfo();
-    const durationDays = plan?.duration_days ?? (this.store.selectedPlan() === 'PREMIUM_YEARLY' ? 365 : 30);
+    const durationDays =
+      plan?.duration_days ?? (this.store.selectedPlan() === 'PREMIUM_YEARLY' ? 365 : 30);
     const existingIso = this.currentUser()?.premiumExpiresAt;
     const existingMs = existingIso ? Date.parse(existingIso) : Number.NaN;
     const baseMs = !Number.isNaN(existingMs) && existingMs > Date.now() ? existingMs : Date.now();
@@ -160,7 +170,7 @@ export class CheckoutPageComponent implements OnInit {
     if (this.store.isPaid()) {
       return { step1: 'done', step2: 'done' };
     }
-    if (this.store.activeTransaction()) {
+    if (this.activeStep() === 2) {
       return { step1: 'done', step2: 'active' };
     }
     return { step1: 'active', step2: 'pending' };
@@ -171,15 +181,29 @@ export class CheckoutPageComponent implements OnInit {
     switch (status) {
       case 'PAID':
       case 'COMPLETED':
-        return 'Đã thanh toán thành công';
+        return 'Thanh toán thành công';
       case 'EXPIRED':
-        return 'Đơn thanh toán đã hết hạn (15 phút)';
+        return 'Giao dịch đã hết hạn';
       case 'CANCELLED':
-        return 'Đơn thanh toán đã bị hủy';
+        return 'Giao dịch đã được hủy';
       case 'FAILED':
-        return 'Giao dịch không thành công';
+        return 'Thanh toán không thành công';
       default:
         return 'Đang chờ thanh toán';
+    }
+  });
+
+  readonly activeStatusDescription = computed<string>(() => {
+    const status = this.store.activeTransaction()?.status;
+    switch (status) {
+      case 'EXPIRED':
+        return 'Mã VietQR có hiệu lực trong 15 phút đã hết hạn. Nếu bạn chưa hoàn tất chuyển khoản, tài khoản của bạn chưa bị trừ phí.';
+      case 'CANCELLED':
+        return 'Đơn thanh toán này đã được hủy theo yêu cầu. Bạn có thể tạo giao dịch mới hoặc chọn lại gói phù hợp bất cứ lúc nào.';
+      case 'FAILED':
+        return 'Giao dịch chưa thể hoàn tất từ phía ngân hàng hoặc cổng thanh toán. Vui lòng thử tạo giao dịch mới.';
+      default:
+        return 'Vui lòng quét mã VietQR hoặc chuyển khoản đúng thông tin để kích hoạt tự động.';
     }
   });
 
@@ -226,16 +250,21 @@ export class CheckoutPageComponent implements OnInit {
 
     this.store.loadConfig(preferredPlan);
     if (txId) {
+      this.editingStep1.set(false);
       this.store.resumeTransaction(txId);
     }
   }
 
-  methodVisualMeta(): PaymentMethodVisualMeta {
-    return {
-      badge: 'VietQR · PayOS',
-      flowHint: 'Quét mã QR ngân hàng · Xác nhận tự động 24/7',
-      badgeClasses: 'bg-[var(--primary-soft)] text-[var(--primary)] border-[var(--primary)]/25',
-    };
+  methodDisplayName(method?: PaymentMethodConfigDTO | null): string {
+    const raw = method?.display_name?.trim();
+    if (!raw) {
+      return this.methodLabelMap[method?.method ?? 'VIETQR'];
+    }
+    const cleaned = raw
+      .replace(/\s*\(?\bpayos\b\)?\s*/gi, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    return cleaned || this.methodLabelMap[method?.method ?? 'VIETQR'];
   }
 
   planDisplayName(planCode: string): string {
@@ -253,6 +282,20 @@ export class CheckoutPageComponent implements OnInit {
     const monthlyAmount =
       this.store.plans().find((p) => p.plan_code === 'PREMIUM_MONTHLY')?.amount_vnd ?? 99000;
     return Math.max(0, monthlyAmount * 12 - plan.amount_vnd);
+  }
+
+  goToStep1(): void {
+    if (this.store.isPaid()) {
+      return;
+    }
+    this.editingStep1.set(true);
+  }
+
+  goToStep2(): void {
+    if (!this.store.activeTransaction()) {
+      return;
+    }
+    this.editingStep1.set(false);
   }
 
   onPlanKeydown(event: KeyboardEvent, currentIndex: number): void {
@@ -285,6 +328,7 @@ export class CheckoutPageComponent implements OnInit {
     this.cancelledReturnNotice.set(false);
     this.qrImageError.set(false);
     this.lastScrolledTxId = null;
+    this.editingStep1.set(false);
     this.store.createOrRefreshCheckout();
   }
 

@@ -4,30 +4,60 @@ hide footbox
 autonumber
 title UC-EXEC-05 — Thực hiện phiên học tối thiểu (MVS)
 actor "Người học" as A
-boundary "UI Study Workspace" as UI
-boundary "execution routers" as R
-control ":StartStudySessionUseCase" as ST
-control ":FinalizeStudySessionUseCase" as FN
-entity ":StudySession" as S
-participant ":TakeawayGuard" as TG <<DomainService>>
-participant ":StudySessionRepositoryPort" as SR <<Port>>
+box "Presentation"
+  boundary "UI Study Workspace" as UI
+  boundary "execution routers" as R
+end box
+box "Application"
+  control ":StartStudySessionUseCase" as ST
+  control ":FinalizeStudySessionUseCase" as FN
+end box
+box "Domain & Infrastructure"
+  entity ":StudySession" as S
+  participant ":TakeawayGuard" as TG <<DomainService>>
+  participant ":StudySessionRepositoryPort" as SR <<Port>>
+end box
+
 A -> UI : "Bắt đầu nhanh 10 phút"
+activate UI
 UI -> R : start_study_session(task_ids, MVS)
+activate R
 R -> ST : execute(user_id, dto)
+activate ST
 ST -> S ** : create(IN_PROGRESS, MVS, planned=10)
 ST -> SR : add(session)
-ST --> UI : SessionDTO
+activate SR
+deactivate SR
+ST --> R : SessionDTO
+deactivate ST
+R --> UI : 201 SessionDTO
+deactivate R
+
 A -> UI : "Kết thúc" + đúc kết
 UI -> R : finalize_study_session(session_id, dto)
+activate R
 R -> FN : execute(user_id, session_id, dto)
+activate FN
 FN -> TG : validate(takeaway)
+activate TG
+TG --> FN : guard_result
+deactivate TG
 FN -> S : finalize(now, ...)
+activate S
 alt actual ≥ 10' ∧ đúc kết hợp lệ
   S -> S : status = PARTIAL_COMPLETED\n(COMPLETED nếu mọi Task xong)
-else
+else chưa đủ 10' hoặc thiếu đúc kết hợp lệ
   S -> S : status = CANCELLED (vẫn lưu actual_minutes)
 end
+deactivate S
 FN -> SR : save(session)
+activate SR
+deactivate SR
 FN -> FN : uow.commit()
-FN --> UI : kết quả phiên
+FN --> R : SessionResultDTO
+deactivate FN
+R --> UI : 200 kết quả phiên
+deactivate R
+UI --> A : hiển thị kết quả phiên MVS
+deactivate UI
 @enduml

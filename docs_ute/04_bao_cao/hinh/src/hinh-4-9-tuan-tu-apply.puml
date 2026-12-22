@@ -1,0 +1,94 @@
+@startuml hinh-4-9-tuan-tu-apply
+!include _style.iuml
+hide footbox
+autonumber
+
+actor "Người học" as A
+
+box "Presentation"
+  boundary "Angular UI" as UI
+  control "Planning Router" as R
+end box
+
+box "Application"
+  control "ApplyProposal\nUseCase" as AP
+  control "Bộ kiểm định\n(UC-PLAN-09)" as VG
+end box
+
+box "Domain & Infrastructure"
+  database "PostgreSQL\n(UoW + Outbox)" as DB
+  control "Taskiq\nEvent Bus" as BUS
+end box
+
+opt Chỉnh sửa nhanh trên bản nháp
+  A -> UI : Chỉnh ngày / thời lượng / thứ tự Task
+  activate UI
+  UI -> R : PATCH /proposals/{id}
+  activate R
+  R -> DB : Lưu chỉnh sửa (user_edit_count + 1)
+  activate DB
+  DB --> R : ProposalDTO
+  deactivate DB
+  R --> UI : 200 OK
+  deactivate R
+  deactivate UI
+end
+
+A -> UI : Chọn "Áp dụng" (cờ xác nhận nếu có)
+activate UI
+UI -> R : POST /proposals/{id}/apply (flags)
+activate R
+R -> AP : execute(user_id, proposal_id, flags)
+activate AP
+AP -> DB : SELECT ... FOR UPDATE\n(khóa Roadmap, Proposal, OfficialSchedule)
+activate DB
+DB --> AP : Bản ghi đã khóa dòng
+deactivate DB
+
+alt Không phải DRAFT / đã bị thay thế / sai user
+  AP --> R : ProposalConflictError / NotFoundError
+  R --> UI : 409 Conflict / 404 Not Found
+else Hợp lệ ở trạng thái DRAFT
+  AP -> VG : validate(blocks, tasks, FINAL)
+  activate VG
+  ref over VG : UC-PLAN-09 Kiểm định\n(Tầng 1 & Tầng 2)
+  VG --> AP : Kết quả kiểm định
+  deactivate VG
+
+  alt Vi phạm ràng buộc cứng (FAIL)
+    AP --> R : ScheduleValidationError(violations)
+    R --> UI : 422 Unprocessable Entity
+  else Soft Overflow / PARTIAL chưa xác nhận
+    AP --> R : ConfirmationRequired(minutes)
+    R --> UI : 409 Conflict (yêu cầu xác nhận)
+  else Kiểm định đạt (PASS)
+    group Giao dịch nguyên tử (AsyncUnitOfWork)
+      alt Loại REVISION_INSERT
+        AP -> DB : Chèn Task ôn tập & khối bảo vệ (is_protected)
+        activate DB
+        deactivate DB
+      else Loại INITIAL_SCHEDULE / REOPTIMIZE / AI_RECOVERY
+        AP -> DB : Ghi/gộp OfficialSchedule & thay khối tương lai\n(đồng bộ Task; nếu AI_RECOVERY:\ntrừ budget & tăng reschedule_count)
+        activate DB
+        deactivate DB
+      end
+      AP -> DB : Ghi ScheduleChangeLog, Proposal → APPLIED,\nkích hoạt Roadmap → ACTIVE
+      activate DB
+      deactivate DB
+      AP -> DB : Ghi OfficialScheduleApplied vào outbox_events\nvà COMMIT giao dịch
+      activate DB
+      DB --> AP : Commit thành công
+      deactivate DB
+    end
+    DB ->> BUS : Phát OfficialScheduleApplied\n(Outbox Relay)
+    activate BUS
+    deactivate BUS
+    AP --> R : AppliedScheduleDTO
+    R --> UI : 200 OK (AppliedScheduleDTO)
+  end
+end
+deactivate AP
+deactivate R
+UI --> A : Hiển thị lỗi / yêu cầu xác nhận /\nmở Lịch học chính thức
+deactivate UI
+@enduml

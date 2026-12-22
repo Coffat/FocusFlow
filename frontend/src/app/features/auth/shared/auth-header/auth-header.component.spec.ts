@@ -36,8 +36,8 @@ describe('AuthHeaderComponent', () => {
     componentRef.setInput('icon', 'verified_user');
     fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
-    const iconSpan = compiled.querySelector('.material-symbols-outlined');
-    expect(iconSpan?.textContent).toContain('verified_user');
+    const iconSpan = compiled.querySelector('ff-icon');
+    expect(iconSpan?.querySelector('svg')).toBeTruthy();
     expect(iconSpan?.classList.contains('text-primary')).toBe(true);
   });
 
@@ -48,7 +48,7 @@ describe('AuthHeaderComponent', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     const circleContainer = compiled.querySelector('.rounded-full.w-11.h-11');
     expect(circleContainer).toBeTruthy();
-    expect(circleContainer?.textContent).toContain('lock_reset');
+    expect(circleContainer?.querySelector('ff-icon svg')).toBeTruthy();
   });
 
   it('should toggle logo visibility based on showLogo input', () => {

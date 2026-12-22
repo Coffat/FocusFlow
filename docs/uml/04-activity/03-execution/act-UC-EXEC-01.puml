@@ -7,11 +7,11 @@ start
 |Hệ thống FocusFlow|
 :Xác định "hôm nay" theo múi giờ Người học;
 if (có phiên còn nợ đúc kết < 24 giờ?) then ([có])
-  :Yêu cầu bổ sung đúc kết trước\n(UC-EXEC-07 bước 5);
+  :Yêu cầu bổ sung đúc kết trước\n(UC-EXEC-07 bước 5);<<procedure>>
 else ([không])
 endif
 if (lộ trình DORMANT ≥ 7 ngày?) then ([có])
-  :Ẩn cảnh báo đỏ, mời Reset Ritual\n(UC-ADAPT-04);
+  :Ẩn cảnh báo đỏ, mời Reset Ritual\n(UC-ADAPT-04);<<procedure>>
 else ([không])
 endif
 if (có Task hôm nay không BLOCKED?) then ([có])
@@ -26,7 +26,7 @@ if (xem lịch tuần?) then ([có])
   :Hiển thị Task chính thức theo ngày / khung giờ;
 else ([bắt đầu học])
   |Người học|
-  :Chọn phiên chuẩn (UC-EXEC-04)\nhoặc MVS 10 phút (UC-EXEC-05);
+  :Chọn phiên chuẩn (UC-EXEC-04)\nhoặc MVS 10 phút (UC-EXEC-05);<<procedure>>
 endif
 stop
 @enduml

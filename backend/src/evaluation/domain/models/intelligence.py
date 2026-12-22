@@ -56,6 +56,7 @@ class WeeklyReview:
     action_items: list[dict[str, Any]] = field(default_factory=list)
     # How the PREVIOUS period's action items turned out: {id, text, status, actual_value?}
     action_followup: list[dict[str, Any]] = field(default_factory=list)
+    model_used: str | None = None
 
 
 # A weekly or monthly SRL review; the historical class name is kept for compatibility.

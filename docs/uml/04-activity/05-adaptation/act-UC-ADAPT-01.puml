@@ -4,16 +4,17 @@ title UC-ADAPT-01 — Tạm dừng lộ trình
 |Người học|
 start
 repeat
+  |Người học|
   :Chọn lộ trình ACTIVE và khoảng tạm dừng [A, B];
   |Hệ thống FocusFlow|
   :Kiểm tra A ≥ hôm nay, B ≥ A;
   backward:Báo lỗi;
 repeat while (khoảng ngày không hợp lệ?) is ([có]) not ([hợp lệ])
 :DominoShiftEngine: lấy Task chưa xong từ A,\ngiữ thứ tự, bỏ qua [A, B], xếp vào ngày khả dụng\n(block is_protected giữ nguyên);
-:<<include>> UC-PLAN-09 Kiểm định lịch học;
+:«include» UC-PLAN-09 Kiểm định lịch học;<<procedure>>
 if (FAIL do vượt năng lực?) then ([có])
   :Hủy thao tác, giữ nguyên trạng thái;
-  stop
+  end
 else ([PASS])
 endif
 partition "Một giao dịch" {

@@ -43,6 +43,22 @@ describe('FloatingNavbarComponent', () => {
     expect(el.textContent).toContain('Đăng nhập');
     expect(el.textContent).toContain('Bắt đầu ngay');
     expect(el.textContent).not.toContain('Vào Dashboard');
+
+    for (const label of ['Đăng nhập', 'Bắt đầu ngay']) {
+      const link = [...el.querySelectorAll('a')].find((anchor) => anchor.textContent?.trim() === label);
+      expect(link?.getAttribute('target')).toBe('_self');
+    }
+
+    component.toggleMobileMenu();
+    fixture.detectChanges();
+    for (const label of ['Đăng nhập', 'Bắt đầu ngay']) {
+      const links = [...el.querySelectorAll('a')].filter((anchor) => anchor.textContent?.trim() === label);
+      expect(links).toHaveLength(2);
+      expect(links.every((link) => link.getAttribute('target') === '_self')).toBe(true);
+    }
+
+    const startLink = [...el.querySelectorAll('a')].find((anchor) => anchor.textContent?.trim() === 'Bắt đầu ngay');
+    expect(startLink?.classList.contains('bg-primary')).toBe(true);
   });
 
   it('should render authenticated CTA when isAuthenticated is true', () => {

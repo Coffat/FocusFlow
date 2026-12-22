@@ -11,16 +11,18 @@ if (lựa chọn?) then ([tải .ics])
 else ([tạo / đặt lại WebCal])
   :Thu hồi token cũ (nếu có);
   :Sinh token 32 byte, lưu SHA-256,\ntrả URL đầy đủ một lần;
+  |Người học|
+  :Thêm URL vào ứng dụng lịch;
+  |Dịch vụ lịch ngoại vi|
+  :Định kỳ gọi URL WebCal;<<output>>
+  |Hệ thống FocusFlow|
+  :Nhận yêu cầu WebCal;<<input>>
+  if (băm token khớp và còn hiệu lực?) then ([có])
+    :Trả sự kiện OfficialSchedule,\ncập nhật last_used_at;
+    stop
+  else ([không])
+    :Trả 404, không trả dữ liệu;
+    end
+  endif
 endif
-|Người học|
-:Thêm URL vào ứng dụng lịch;
-|Dịch vụ lịch ngoại vi|
-:Định kỳ gọi URL WebCal;
-|Hệ thống FocusFlow|
-if (băm token khớp và còn hiệu lực?) then ([có])
-  :Trả sự kiện OfficialSchedule,\ncập nhật last_used_at;
-else ([không])
-  :Trả 404, không trả dữ liệu;
-endif
-stop
 @enduml

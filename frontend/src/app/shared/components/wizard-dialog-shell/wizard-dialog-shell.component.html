@@ -39,17 +39,15 @@
               (click)="onStepClick(item.step)"
               [attr.data-testid]="'wizard-step-btn-' + item.step"
               [attr.aria-current]="activeStep() === item.step ? 'step' : null"
-              class="px-3 py-1 rounded-full text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#246B4A] focus-visible:ring-offset-1"
-              [class.bg-[#EBF3EE]]="item.step < activeStep()"
-              [class.text-[#246B4A]]="item.step < activeStep()"
-              [class.font-semibold]="item.step <= activeStep()"
-              [class.bg-[#246B4A]]="item.step === activeStep()"
-              [class.text-white]="item.step === activeStep()"
-              [class.bg-[#F3F3F1]]="item.step > activeStep()"
-              [class.text-[#8E8E8A]]="item.step > activeStep()"
+              class="px-3 py-1 rounded-full text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-1"
+              [ngClass]="{
+                'bg-[var(--primary-soft)] text-[var(--primary)] font-semibold': item.step < activeStep(),
+                'bg-[var(--primary-container)] text-white font-semibold': item.step === activeStep(),
+                'bg-[#F3F3F1] text-[#8E8E8A]': item.step > activeStep()
+              }"
             >
               @if (item.step < activeStep()) {
-                <span class="text-[10px] font-semibold" aria-hidden="true">✓</span>
+                <lucide-icon name="check" [size]="14" aria-hidden="true" />
               }
               <span>{{ item.label }}</span>
             </button>
@@ -63,9 +61,9 @@
             (click)="onClose()"
             aria-label="Đóng hộp thoại"
             data-testid="wizard-close-btn"
-            class="w-8 h-8 rounded-full text-[#555555] hover:text-[#111111] hover:bg-[#F3F3F1] flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#246B4A]"
+            class="w-8 h-8 rounded-full text-[#555555] hover:text-[#111111] hover:bg-[#F3F3F1] flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
           >
-            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+            <lucide-icon name="x" [size]="18" aria-hidden="true" />
           </button>
         </div>
       </header>
@@ -76,9 +74,9 @@
           role="alert"
           aria-live="assertive"
           data-testid="wizard-error-banner"
-          class="bg-[#FBEBEB] border-b border-[#B91C1C]/30 text-[#B91C1C] px-6 py-3.5 flex items-start gap-3 text-xs shrink-0"
+          class="bg-[var(--error-soft)] border-b border-[var(--error)]/30 text-[var(--error)] px-6 py-3.5 flex items-start gap-3 text-xs shrink-0"
         >
-          <span class="material-symbols-outlined text-[18px] shrink-0 mt-0.5" aria-hidden="true">error</span>
+          <lucide-icon name="circle-alert" [size]="18" aria-hidden="true" class="shrink-0 mt-0.5" />
           <div class="flex-1 leading-relaxed">
             <span class="font-semibold block">Không thể hoàn tất thao tác máy chủ:</span>
             <span>{{ err }}</span>

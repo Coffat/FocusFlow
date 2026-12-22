@@ -1,22 +1,23 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Observable, catchError, finalize, forkJoin, map, of, tap } from 'rxjs';
-import { AppToastService } from '../../../core/services/app-toast.service';
 import { RoadmapStore } from '../../../core/stores/roadmap.store';
 import {
   AnalyticsApiError,
   AnalyticsDailyMetricResponse,
   AnalyticsSummaryResponse,
-  AnalyticsTabId,
+  AnalyticsTab,
   AnalyticsWeeklyResponse,
   ConceptMasteryListResponseDTO,
   DueConceptReviewDTO,
   EvidenceSessionItemResponse,
   EvidenceTimelineResponse,
   MilestoneProofSummaryDTO,
+  MonthlyReflectionFormValue,
   ScheduleChangeLogItemResponse,
   WeeklyReflectionFormValue,
   WeeklyReviewResponseDTO,
+  normalizeAnalyticsTab,
 } from '../models/analytics.model';
 import {
   AnalyticsService,
@@ -26,6 +27,7 @@ import {
 } from '../services/analytics.service';
 
 const EVIDENCE_PAGE_SIZE = 20;
+const MONTHLY_REVIEWS_LIMIT = 24;
 
 @Injectable({
   providedIn: 'root',
@@ -33,7 +35,6 @@ const EVIDENCE_PAGE_SIZE = 20;
 export class AnalyticsStore {
   private readonly api = inject(AnalyticsService);
   private readonly roadmapStore = inject(RoadmapStore);
-  private readonly appToast = inject(AppToastService);
 
   // Filters & navigation
   private readonly _selectedRoadmapId = signal<string | null>(null);
@@ -45,7 +46,7 @@ export class AnalyticsStore {
   readonly weekStart = computed<string>(() => getLocalMondayDate(this._weekOffset()));
   readonly weekEnd = computed<string>(() => addDaysIso(this.weekStart(), 6));
 
-  private readonly _activeTab = signal<AnalyticsTabId>('overview');
+  private readonly _activeTab = signal<AnalyticsTab>('overview');
   readonly activeTab = this._activeTab.asReadonly();
 
   readonly roadmaps = this.roadmapStore.roadmaps;
@@ -73,22 +74,61 @@ export class AnalyticsStore {
 
   private readonly _proofs = signal<MilestoneProofSummaryDTO[]>([]);
   readonly proofs = this._proofs.asReadonly();
+
+  // Monthly reviews state
   private readonly _monthlyReviews = signal<WeeklyReviewResponseDTO[]>([]);
-  readonly latestMonthlyReview = computed(() => this._monthlyReviews()[0] ?? null);
+  readonly monthlyReviews = this._monthlyReviews.asReadonly();
+
+  private readonly _selectedMonthlyReviewId = signal<string | null>(null);
+  readonly selectedMonthlyReviewId = this._selectedMonthlyReviewId.asReadonly();
+
+  readonly latestMonthlyReview = computed<WeeklyReviewResponseDTO | null>(
+    () => this._monthlyReviews()[0] ?? null
+  );
+
+  readonly selectedMonthlyReview = computed<WeeklyReviewResponseDTO | null>(() => {
+    const id = this._selectedMonthlyReviewId();
+    const list = this._monthlyReviews();
+    if (id) {
+      const matched = list.find((r) => r.id === id);
+      if (matched) return matched;
+    }
+    return list[0] ?? null;
+  });
+
+  private readonly _monthlyLoading = signal<boolean>(false);
+  readonly monthlyLoading = this._monthlyLoading.asReadonly();
+
+  private readonly _monthlyLoadError = signal<AnalyticsApiError | null>(null);
+  readonly monthlyLoadError = this._monthlyLoadError.asReadonly();
+
   private readonly _generatingMonthly = signal<boolean>(false);
   readonly generatingMonthly = this._generatingMonthly.asReadonly();
+
   private readonly _monthlyError = signal<AnalyticsApiError | null>(null);
   readonly monthlyError = this._monthlyError.asReadonly();
+
+  private readonly _monthlyGenerateSuccess = signal<boolean>(false);
+  readonly monthlyGenerateSuccess = this._monthlyGenerateSuccess.asReadonly();
+
+  // Due reviews state
   private readonly _dueReviews = signal<DueConceptReviewDTO[]>([]);
   readonly dueReviews = this._dueReviews.asReadonly();
+
   private readonly _dueReviewsLoading = signal<boolean>(false);
   readonly dueReviewsLoading = this._dueReviewsLoading.asReadonly();
 
+  private readonly _dueReviewsError = signal<AnalyticsApiError | null>(null);
+  readonly dueReviewsError = this._dueReviewsError.asReadonly();
+
+  // Weekly reviews state (derived latest from sorted list — avoids noisy 404 on /latest)
   private readonly _weeklyReviews = signal<WeeklyReviewResponseDTO[]>([]);
   readonly weeklyReviews = this._weeklyReviews.asReadonly();
 
-  private readonly _latestReview = signal<WeeklyReviewResponseDTO | null>(null);
-  readonly latestReview = this._latestReview.asReadonly();
+  readonly latestWeeklyReview = computed<WeeklyReviewResponseDTO | null>(
+    () => this._weeklyReviews()[0] ?? null
+  );
+  readonly latestReview = this.latestWeeklyReview;
 
   private readonly _selectedReviewId = signal<string | null>(null);
   readonly selectedReviewId = this._selectedReviewId.asReadonly();
@@ -149,6 +189,7 @@ export class AnalyticsStore {
   private proofsSeq = 0;
   private dueReviewsSeq = 0;
   private reviewsSeq = 0;
+  private _monthlyReqSeq = 0;
   private scheduleChangesSeq = 0;
 
   // Derived signals
@@ -159,7 +200,9 @@ export class AnalyticsStore {
       this._evidenceLoading() ||
       this._masteriesLoading() ||
       this._proofsLoading() ||
+      this._dueReviewsLoading() ||
       this._reviewsLoading() ||
+      this._monthlyLoading() ||
       this._scheduleChangesLoading()
   );
 
@@ -183,6 +226,10 @@ export class AnalyticsStore {
     () => this._conceptMasteries()?.illusion_of_competence_count ?? 0
   );
 
+  readonly masteryAttentionCount = computed<number>(
+    () => this.illusionOfCompetenceCount() + this._dueReviews().length
+  );
+
   readonly selectedReview = computed<WeeklyReviewResponseDTO | null>(() => {
     const id = this._selectedReviewId();
     const list = this._weeklyReviews();
@@ -190,11 +237,11 @@ export class AnalyticsStore {
       const matched = list.find((r) => r.id === id);
       if (matched) return matched;
     }
-    return this._latestReview() ?? list[0] ?? null;
+    return this.latestWeeklyReview();
   });
 
-  setActiveTab(tab: AnalyticsTabId): void {
-    this._activeTab.set(tab);
+  setActiveTab(tab: AnalyticsTab | string): void {
+    this._activeTab.set(normalizeAnalyticsTab(tab));
   }
 
   setSelectedRoadmap(roadmapId: string | null): void {
@@ -204,8 +251,13 @@ export class AnalyticsStore {
     }
     this._selectedRoadmapId.set(normalized);
     this._selectedReviewId.set(null);
+    this._selectedMonthlyReviewId.set(null);
     this._generateReviewError.set(null);
     this._generateReviewSuccess.set(false);
+    this._monthlyError.set(null);
+    this._monthlyLoadError.set(null);
+    this._monthlyGenerateSuccess.set(false);
+    this._dueReviewsError.set(null);
     this.loadScopedSections().subscribe();
   }
 
@@ -224,6 +276,10 @@ export class AnalyticsStore {
     this._selectedReviewId.set(reviewId);
   }
 
+  selectMonthlyReview(reviewId: string): void {
+    this._selectedMonthlyReviewId.set(reviewId);
+  }
+
   clearSummaryError(): void {
     this._summaryError.set(null);
   }
@@ -231,6 +287,11 @@ export class AnalyticsStore {
   clearGenerateReviewFeedback(): void {
     this._generateReviewError.set(null);
     this._generateReviewSuccess.set(false);
+  }
+
+  clearMonthlyFeedback(): void {
+    this._monthlyError.set(null);
+    this._monthlyGenerateSuccess.set(false);
   }
 
   refreshAll(forceRoadmaps = false): Observable<void> {
@@ -391,29 +452,110 @@ export class AnalyticsStore {
   }
 
   loadMonthlyReviews(): Observable<WeeklyReviewResponseDTO[] | null> {
-    return this.api.getMonthlyReviews(this._selectedRoadmapId()).pipe(
-      tap((res) => this._monthlyReviews.set(res ?? [])),
-      catchError(() => of(null))
+    const seq = ++this._monthlyReqSeq;
+    this._monthlyLoading.set(true);
+    this._monthlyLoadError.set(null);
+
+    return this.api.getMonthlyReviews(this._selectedRoadmapId(), MONTHLY_REVIEWS_LIMIT).pipe(
+      tap((res) => {
+        if (seq !== this._monthlyReqSeq) return;
+        const list = res ?? [];
+        this._monthlyReviews.set(list);
+        const currentSelected = this._selectedMonthlyReviewId();
+        if (!currentSelected || !list.some((r) => r.id === currentSelected)) {
+          this._selectedMonthlyReviewId.set(list[0]?.id ?? null);
+        }
+      }),
+      catchError((err: unknown) => {
+        if (seq === this._monthlyReqSeq) {
+          if (err instanceof HttpErrorResponse && err.status === 404) {
+            this._monthlyReviews.set([]);
+            this._selectedMonthlyReviewId.set(null);
+          } else {
+            this._monthlyLoadError.set(
+              parseAnalyticsApiError(err, 'Không thể tải lịch sử đánh giá tháng.')
+            );
+          }
+        }
+        return of(null);
+      }),
+      finalize(() => {
+        if (seq === this._monthlyReqSeq) {
+          this._monthlyLoading.set(false);
+        }
+      })
     );
+  }
+
+  retryMonthlyReviews(): Observable<WeeklyReviewResponseDTO[] | null> {
+    return this.loadMonthlyReviews();
   }
 
   /** Monthly review for the given calendar month (deterministic metrics; LLM phrases only). */
   generateMonthlyReview(
     roadmapId: string,
     year: number,
-    month: number
+    month: number,
+    reflection?: MonthlyReflectionFormValue | Record<string, unknown>,
+    previousActionMarks: Record<string, boolean> = {}
   ): Observable<WeeklyReviewResponseDTO | null> {
     if (!roadmapId || this._generatingMonthly()) {
       return of(null);
     }
     this._generatingMonthly.set(true);
     this._monthlyError.set(null);
-    return this.api.generateMonthlyReview({ roadmap_id: roadmapId, year, month }).pipe(
-      tap((created) =>
-        this._monthlyReviews.update((prev) => [created, ...prev.filter((r) => r.id !== created.id)])
-      ),
+    this._monthlyGenerateSuccess.set(false);
+
+    const cleanReflection: Record<string, unknown> = {};
+    if (reflection) {
+      for (const [key, raw] of Object.entries(reflection)) {
+        if (typeof raw === 'string' && raw.trim().length > 0) {
+          cleanReflection[key] = raw.trim();
+        }
+      }
+    }
+
+    const payload: {
+      roadmap_id: string;
+      year: number;
+      month: number;
+      reflection?: Record<string, unknown>;
+      previous_action_marks?: Record<string, boolean>;
+    } = {
+      roadmap_id: roadmapId,
+      year,
+      month,
+    };
+    if (Object.keys(cleanReflection).length > 0) {
+      payload.reflection = cleanReflection;
+    }
+    if (Object.keys(previousActionMarks).length > 0) {
+      payload.previous_action_marks = previousActionMarks;
+    }
+
+    return this.api.generateMonthlyReview(payload).pipe(
+      tap((created) => {
+        this._monthlyReviews.update((prev) => [created, ...prev.filter((r) => r.id !== created.id)]);
+        this._selectedMonthlyReviewId.set(created.id);
+        this._monthlyGenerateSuccess.set(true);
+      }),
       catchError((err: unknown) => {
-        this._monthlyError.set(parseAnalyticsApiError(err, 'Không thể tạo Đánh giá Tháng.'));
+        if (err instanceof HttpErrorResponse && err.status === 429) {
+          const parsed = parseAnalyticsApiError(err);
+          const isRateLimit = parsed.code === 'AI_RATE_LIMIT_EXCEEDED';
+          this._monthlyError.set({
+            code: parsed.code ?? 'QUOTA_EXHAUSTED',
+            status: 429,
+            message: isRateLimit
+              ? 'Hệ thống AI đang bận, vui lòng đợi giây lát rồi thử lại.'
+              : 'Bạn đã dùng hết lượt AI của gói hiện tại. Vui lòng nâng cấp gói hoặc thử lại sau khi hạn mức được làm mới.',
+            isOffline: false,
+            correlationId: parsed.correlationId,
+            retryAfterSeconds: parsed.retryAfterSeconds,
+          });
+        } else {
+          this._monthlyError.set(parseAnalyticsApiError(err, 'Không thể tạo Đánh giá Tháng.'));
+        }
         return of(null);
       }),
       finalize(() => this._generatingMonthly.set(false))
@@ -423,14 +565,22 @@ export class AnalyticsStore {
   loadDueReviews(): Observable<DueConceptReviewDTO[] | null> {
     const seq = ++this.dueReviewsSeq;
     this._dueReviewsLoading.set(true);
+    this._dueReviewsError.set(null);
+
     return this.api.getDueConceptReviews(this._selectedRoadmapId()).pipe(
       tap((res) => {
         if (seq === this.dueReviewsSeq) {
           this._dueReviews.set(res ?? []);
         }
       }),
-      // Non-critical widget: an error simply shows no due reviews.
-      catchError(() => of(null)),
+      catchError((err: unknown) => {
+        if (seq === this.dueReviewsSeq) {
+          this._dueReviewsError.set(
+            parseAnalyticsApiError(err, 'Không thể tải danh sách khái niệm đến hạn ôn tập.')
+          );
+        }
+        return of(null);
+      }),
       finalize(() => {
         if (seq === this.dueReviewsSeq) {
           this._dueReviewsLoading.set(false);
@@ -477,30 +627,21 @@ export class AnalyticsStore {
     this._reviewsError.set(null);
     const roadmapId = this._selectedRoadmapId();
 
-    return forkJoin({
-      list: this.api.getWeeklyReviews({ roadmapId, limit: 50 }),
-      latest: this.api.getLatestWeeklyReview(roadmapId).pipe(catchError(() => of(null))),
-    }).pipe(
-      tap(({ list, latest }) => {
+    return this.api.getWeeklyReviews({ roadmapId, limit: 50 }).pipe(
+      tap((list) => {
         if (seq !== this.reviewsSeq) return;
-        const merged = [...(list ?? [])];
-        if (latest && !merged.some((r) => r.id === latest.id)) {
-          merged.unshift(latest);
-        }
-        this._weeklyReviews.set(merged);
-        this._latestReview.set(latest ?? merged[0] ?? null);
+        const normalized = list ?? [];
+        this._weeklyReviews.set(normalized);
 
         const currentSelected = this._selectedReviewId();
-        if (!currentSelected || !merged.some((r) => r.id === currentSelected)) {
-          this._selectedReviewId.set((latest ?? merged[0])?.id ?? null);
+        if (!currentSelected || !normalized.some((r) => r.id === currentSelected)) {
+          this._selectedReviewId.set(normalized[0]?.id ?? null);
         }
       }),
-      map(() => this._weeklyReviews()),
       catchError((err: unknown) => {
         if (seq === this.reviewsSeq) {
           if (err instanceof HttpErrorResponse && err.status === 404) {
             this._weeklyReviews.set([]);
-            this._latestReview.set(null);
             this._selectedReviewId.set(null);
           } else {
             this._reviewsError.set(
@@ -589,7 +730,6 @@ export class AnalyticsStore {
       })
       .pipe(
         tap((created) => {
-          this._latestReview.set(created);
           this._weeklyReviews.update((prev) => [
             created,
             ...prev.filter((item) => item.id !== created.id),
@@ -604,7 +744,7 @@ export class AnalyticsStore {
               code: 'DUPLICATE_WEEKLY_REVIEW',
               status: 409,
               message:
-                'Đánh giá tuần cho lộ trình và khoảng thời gian này đã được tạo trước đó. Bạn có thể chọn xem lại trong kho lưu trữ bên cạnh.',
+                'Đánh giá tuần cho lộ trình và khoảng thời gian này đã được tạo trước đó. Bạn có thể chọn xem lại trong danh sách lịch sử bên cạnh.',
               isOffline: false,
               correlationId: parsed.correlationId,
             });

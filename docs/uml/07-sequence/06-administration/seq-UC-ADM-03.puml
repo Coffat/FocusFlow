@@ -4,42 +4,106 @@ hide footbox
 autonumber
 title UC-ADM-03 — Đối soát giao dịch thanh toán
 actor "Quản trị viên" as A
-boundary "Admin UI Giao dịch" as UI
-boundary "admin_billing_router" as R
-control ":AdminListBillingTransactionsUseCase" as LS
-control ":AdminGatewayReconcileUseCase" as GR
-control ":AdminReconcilePaymentUseCase" as MR
-control ":SettlePaymentTransactionUseCase" as ST
-participant ":PaymentGatewayPort" as GW <<Port>>
-participant ":PaymentTransactionRepositoryPort" as PT <<Port>>
-participant ":AuditLogRepositoryPort" as AU <<Port>>
+box "Presentation"
+  boundary "Admin UI Giao dịch" as UI
+  boundary "admin_billing_router" as R
+end box
+box "Application"
+  control ":AdminListBillingTransactionsUseCase" as LS
+  control ":AdminGatewayReconcileUseCase" as GR
+  control ":AdminReconcilePaymentUseCase" as MR
+  control ":SettlePaymentTransactionUseCase" as ST
+end box
+box "Domain & Infrastructure"
+  participant ":PaymentGatewayPort" as GW <<Port>>
+  participant ":PaymentTransactionRepositoryPort" as PT <<Port>>
+  participant ":AuditLogRepositoryPort" as AU <<Port>>
+end box
 participant "Cổng thanh toán" as PG <<system>>
+
 A -> UI : tra cứu
+activate UI
 UI -> R : list_transactions(filter)
+activate R
 R -> LS : execute(filter)
+activate LS
 LS -> PT : search(filter)
-LS --> UI : danh sách
+activate PT
+PT --> LS : transactions
+deactivate PT
+LS --> R : TransactionListDTO
+deactivate LS
+R --> UI : 200 danh sách
+deactivate R
+deactivate UI
+
 alt đối soát với cổng
   A -> UI : "Đối soát với cổng"
+  activate UI
   UI -> R : gateway_reconcile(tx_id)
+  activate R
   R -> GR : execute(admin_id, tx_id)
+  activate GR
   GR -> PT : get(tx_id)
+  activate PT
+  PT --> GR : tx
+  deactivate PT
   GR -> GW : get_payment_status(provider_order_id)
+  activate GW
   GW -> PG : truy vấn
+  activate PG
   alt lỗi / timeout
-    GR --> UI : 502 giữ nguyên
+    PG --> GW : lỗi / timeout
+    GW --> GR : PaymentGatewayError
+    GR --> R : PaymentGatewayError
+    R --> UI : 502 giữ nguyên
   else PAID
+    PG --> GW : PAID
+    GW --> GR : status = PAID
     GR -> ST : execute(ref, PAID, manual=True)
+    activate ST
     note right : dùng chung UC-ACC-11 (lũy đẳng)
+    ST --> GR : ok
+    deactivate ST
+    GR -> AU : add(PAYMENT_RECONCILED)
+    activate AU
+    deactivate AU
+    GR --> R : ok
+    R --> UI : 200
   else chưa thanh toán
+    PG --> GW : PENDING / FAILED
+    GW --> GR : status
     GR -> PT : update_status(tx_id, status)
+    activate PT
+    deactivate PT
+    GR -> AU : add(PAYMENT_RECONCILED)
+    activate AU
+    deactivate AU
+    GR --> R : ok
+    R --> UI : 200
   end
-  GR -> AU : add(PAYMENT_RECONCILED)
-  GR --> UI : 200
+  deactivate PG
+  deactivate GW
+  deactivate GR
+  deactivate R
+  deactivate UI
 else đối soát thủ công / hủy đơn
+  A -> UI : nhập mã sao kê / lý do
+  activate UI
   UI -> R : reconcile_payment(tx_id, bank_ref, reason) | cancel
+  activate R
   R -> MR : execute(admin_id, tx_id, dto)
+  activate MR
   MR -> PT : save(manual_reconciled, reconciled_by)
-  MR -> AU : add(...)
+  activate PT
+  deactivate PT
+  MR -> AU : add(PAYMENT_RECONCILED | PAYMENT_CANCELLED)
+  activate AU
+  deactivate AU
+  MR --> R : ok
+  deactivate MR
+  R --> UI : 200
+  deactivate R
+  deactivate UI
 end
 @enduml

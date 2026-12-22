@@ -7,7 +7,7 @@ start
 |Hệ thống FocusFlow|
 if (còn hạn ngạch?) then ([không])
   :Đề nghị tự chia thủ công (UC-PLAN-10);
-  stop
+  end
 else ([có])
 endif
 :RESERVE hạn ngạch;
@@ -19,7 +19,7 @@ repeat
 repeat while (không hợp lệ và còn lượt thử?) is ([có]) not ([không])
 if (hợp lệ?) then ([không / timeout])
   :RELEASE, báo lỗi;
-  stop
+  end
 else ([có])
 endif
 :Hiển thị các bước con;
@@ -28,11 +28,12 @@ endif
 |Hệ thống FocusFlow|
 if (xác nhận?) then ([hủy])
   :RELEASE, không tạo gì;
+  end
 else ([có])
   partition "Một giao dịch" {
     :Tạo Task con (parent_task_id),\nkế thừa phụ thuộc;
     :COMMIT hạn ngạch;
   }
+  stop
 endif
-stop
 @enduml

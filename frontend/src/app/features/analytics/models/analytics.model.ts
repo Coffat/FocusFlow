@@ -21,7 +21,24 @@ export type ScheduleChangeHistoryResponse = components['schemas']['ScheduleChang
 export type ScheduleChangeLogItemResponse = components['schemas']['ScheduleChangeLogItemResponse'];
 export type RoadmapResponse = components['schemas']['RoadmapResponse'];
 
-export type AnalyticsTabId = 'overview' | 'mastery' | 'review';
+export type AnalyticsTab = 'overview' | 'mastery' | 'weekly' | 'monthly';
+/** @deprecated Use AnalyticsTab instead. */
+export type AnalyticsTabId = AnalyticsTab;
+
+export function normalizeAnalyticsTab(raw: string | null | undefined): AnalyticsTab {
+  switch ((raw ?? '').trim().toLowerCase()) {
+    case 'mastery':
+      return 'mastery';
+    case 'weekly':
+    case 'review':
+      return 'weekly';
+    case 'monthly':
+      return 'monthly';
+    case 'overview':
+    default:
+      return 'overview';
+  }
+}
 
 export interface AnalyticsApiError {
   code: string | null;
@@ -37,4 +54,10 @@ export interface WeeklyReflectionFormValue {
   best_win: string;
   biggest_blocker: string;
   next_week_commitment: string;
+}
+
+export interface MonthlyReflectionFormValue {
+  best_win: string;
+  biggest_blocker: string;
+  next_month_commitment: string;
 }

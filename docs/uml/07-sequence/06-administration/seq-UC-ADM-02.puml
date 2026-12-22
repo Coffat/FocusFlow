@@ -4,39 +4,76 @@ hide footbox
 autonumber
 title UC-ADM-02 — Điều chỉnh gói và hạn ngạch người dùng
 actor "Quản trị viên" as A
-boundary "Admin UI Người dùng" as UI
-boundary "admin_users_router" as R
-control ":AdminChangeUserTierUseCase" as CT
-control ":AdminUpdateUserQuotaUseCase" as UQ
-participant ":UserRepositoryPort" as UR <<Port>>
-participant ":AIQuotaPort" as Q <<Port>>
-participant ":OutboxRepositoryPort" as OB <<Port>>
-participant ":AuditLogRepositoryPort" as AU <<Port>>
+box "Presentation"
+  boundary "Admin UI Người dùng" as UI
+  boundary "admin_users_router" as R
+end box
+box "Application"
+  control ":AdminChangeUserTierUseCase" as CT
+  control ":AdminUpdateUserQuotaUseCase" as UQ
+end box
+box "Domain & Infrastructure"
+  participant ":UserRepositoryPort" as UR <<Port>>
+  participant ":AIQuotaPort" as Q <<Port>>
+  participant ":OutboxRepositoryPort" as OB <<Port>>
+  participant ":AuditLogRepositoryPort" as AU <<Port>>
+end box
+
 alt đổi gói
   A -> UI : gói mới + lý do + xác nhận
+  activate UI
   UI -> R : change_tier(user_id, tier, reason)
+  activate R
   R -> CT : execute(admin_id, user_id, tier, reason)
+  activate CT
   CT -> UR : update_tier(user_id, tier)
+  activate UR
+  deactivate UR
   CT -> Q : set_monthly_limit(user_id, theo tier)
+  activate Q
+  deactivate Q
   opt hạ cấp FREE
     CT -> OB : add(UserDowngradedToFree)
+    activate OB
+    deactivate OB
     note right : planning: EDF giữ 3 lộ trình ACTIVE
   end
   CT -> AU : add(TIER_CHANGED)
+  activate AU
+  deactivate AU
   CT -> CT : uow.commit()
-  CT --> UI : 200
+  CT --> R : ok
+  deactivate CT
+  R --> UI : 200
+  deactivate R
+  deactivate UI
 else điều chỉnh hạn ngạch
   A -> UI : hạn mức mới / đặt lại + lý do
+  activate UI
   UI -> R : update_quota(user_id, limit, reset, reason)
+  activate R
   R -> UQ : execute(admin_id, user_id, dto)
+  activate UQ
   UQ -> Q : get(user_id)
+  activate Q
+  Q --> UQ : quota
+  deactivate Q
   alt limit < used_calls
-    UQ --> UI : 422
-  else
+    UQ --> R : InvalidQuotaLimitError
+    R --> UI : 422
+  else hạn mức hợp lệ
     UQ -> Q : update(limit, reset)
+    activate Q
+    deactivate Q
     UQ -> AU : add(QUOTA_UPDATED)
+    activate AU
+    deactivate AU
     UQ -> UQ : uow.commit()
-    UQ --> UI : 200
+    UQ --> R : ok
+    R --> UI : 200
   end
+  deactivate UQ
+  deactivate R
+  deactivate UI
 end
 @enduml

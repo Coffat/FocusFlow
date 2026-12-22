@@ -293,10 +293,14 @@ async def test_dashboard_summary_active_user_real_data() -> None:
             assert len(summary.schedule_blocks) >= 1
             assert any("Outbox Worker" in b.title for b in summary.schedule_blocks)
 
-            # AI insight check
+            # AI insight check (must not fabricate 10.0 or 08:30 - 10:30 when summary omits them)
             assert "Duy trì nhịp học đều" in summary.ai_insight.message
-            assert summary.ai_insight.efficiency_growth_pct == 10.0
-            assert summary.ai_insight.peak_hours == "08:30 - 10:30"
+            assert summary.ai_insight.efficiency_growth_pct == 0.0
+            assert summary.ai_insight.peak_hours == "--:--"
+            assert summary.latest_weekly_review is not None
+            assert summary.latest_weekly_review.review_cycle == "WEEKLY"
+            assert summary.latest_weekly_review.roadmap_title == roadmap.title
+            assert summary.latest_monthly_review is None
 
             # Adaptation status check (no overdue tasks)
             assert summary.adaptation_status.is_balanced is True

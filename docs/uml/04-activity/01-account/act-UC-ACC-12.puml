@@ -3,23 +3,29 @@
 title UC-ACC-12 — Làm mới hạn ngạch và hạ cấp gói hết hạn ⏱
 |Hệ thống FocusFlow|
 start
-switch (TimeEvent nào?)
+switch (Sự kiện thời gian?)
 case ([00:00 ngày 01])
+  :Sự kiện thời gian: 00:00 ngày 01;<<input>>
   :Chọn tài khoản cần làm mới;
   :used_calls = 0, monthly_limit theo gói,\ncycle_start / cycle_end mới;
 case ([00:10 hằng ngày])
+  :Sự kiện thời gian: 00:10 hằng ngày;<<input>>
   :Tìm tài khoản PREMIUM\ncó premium_expires_at < bây giờ;
-  :User → FREE, AIQuota 30 lượt,\nghi outbox UserDowngradedToFree;
+  :User → FREE, AIQuota 30 lượt;
+  :Phát outbox UserDowngradedToFree;<<output>>
   if (> 3 lộ trình ACTIVE?) then ([có])
     :Consumer planning giữ 3 lộ trình có\ntarget_date sớm nhất (EDF, OS-04),\nphần còn lại → PAUSED;
   else ([không])
   endif
+  :Gửi thông báo trong ứng dụng + email;<<output>>
   |Người học|
-  :Nhận thông báo trong ứng dụng + email;
+  :Nhận thông báo hạ cấp gói;<<input>>
   |Hệ thống FocusFlow|
 case ([mỗi 5 phút])
+  :Sự kiện thời gian: mỗi 5 phút;<<input>>
   :Đơn PENDING quá expires_at → EXPIRED;
 case ([mỗi phút])
+  :Sự kiện thời gian: mỗi phút;<<input>>
   :AIQuotaReservation RESERVED quá TTL → EXPIRED,\nhoàn reserved_calls (BUSR-10);
 endswitch
 stop

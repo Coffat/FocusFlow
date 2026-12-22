@@ -1,3 +1,4 @@
+import { AppIconComponent } from '../../shared/ui/app-icon/app-icon.component';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -71,7 +72,7 @@ const DEFAULT_BILLING_CONFIG: BillingConfigResponseDTO = {
 @Component({
   selector: 'app-pricing',
   standalone: true,
-  imports: [FloatingNavbarComponent, LandingFooterComponent],
+  imports: [AppIconComponent, FloatingNavbarComponent, LandingFooterComponent],
   templateUrl: './pricing.component.html',
   styleUrl: './pricing.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -170,7 +171,7 @@ export class PricingComponent {
 
   readonly transparencyNote = computed(() => {
     if (this.checkoutEnabled()) {
-      return 'Thanh toán VietQR (PayOS) không gia hạn ẩn; tự do xuất hoặc xóa dữ liệu theo Luật BVDLCN 91/2025/QH15.';
+      return 'Thanh toán VietQR không gia hạn ẩn; tự do xuất hoặc xóa dữ liệu theo Luật BVDLCN 91/2025/QH15.';
     }
     return 'Không cần thẻ trong Free Beta; tự do xuất hoặc xóa toàn bộ dữ liệu theo Luật BVDLCN 91/2025/QH15.';
   });
@@ -286,7 +287,7 @@ export class PricingComponent {
           ? 'Tôi có thể thanh toán gói Premium bằng cách nào?'
           : 'Giai đoạn Free Beta của FocusFlow nghĩa là gì?',
         answer: isPaid
-          ? 'Thanh toán trực tuyến qua VietQR (PayOS) từ mọi ứng dụng ngân hàng Việt Nam 24/7. Gói Premium kích hoạt tự động ngay sau khi xác nhận.'
+          ? 'Thanh toán trực tuyến qua VietQR từ mọi ứng dụng ngân hàng Việt Nam 24/7. Gói Premium kích hoạt tự động ngay sau khi xác nhận.'
           : 'Toàn bộ tính năng — gồm 3 lộ trình song song, 30 lượt AI / tháng, kiểm chứng và đồng bộ lịch — đều miễn phí. Thanh toán Premium sẽ mở sau thử nghiệm.',
       },
       {

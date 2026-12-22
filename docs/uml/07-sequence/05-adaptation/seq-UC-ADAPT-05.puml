@@ -3,30 +3,58 @@
 hide footbox
 autonumber
 title UC-ADAPT-05 — Cảnh báo công việc quá hạn ⏱
-participant "Taskiq Scheduler" as S
-boundary "sweep_overdue_tasks_and_anti_loop\n(execution tasks)" as JOB
-participant ":UserQueryPort" as UQ <<Port>>
-participant ":TaskRepositoryPort" as TR <<Port>>
-participant ":OutboxRepositoryPort" as OB <<Port>>
-boundary "_handle_overdue_task_alert_event\n(account tasks)" as H
-control ":PersistNotificationUseCase" as PN
-participant ":EmailServicePort" as EM <<Port>>
+box "Presentation"
+  participant "Taskiq Scheduler" as S
+  boundary "sweep_overdue_tasks_and_anti_loop\n(execution tasks)" as JOB
+  boundary "_handle_overdue_task_alert_event\n(account tasks)" as H
+end box
+box "Application"
+  control ":PersistNotificationUseCase" as PN
+end box
+box "Domain & Infrastructure"
+  participant ":UserQueryPort" as UQ <<Port>>
+  participant ":TaskRepositoryPort" as TR <<Port>>
+  participant ":OutboxRepositoryPort" as OB <<Port>>
+  participant ":EmailServicePort" as EM <<Port>>
+end box
 participant "Dịch vụ email" as MAIL <<system>>
+
 S -> JOB : [5,20,35,50 * * * *]
+activate JOB
 JOB -> UQ : users_past_local_0005(now)
+activate UQ
+UQ --> JOB : users
+deactivate UQ
 loop mỗi Người học
   JOB -> TR : list_overdue(user_id, local_today)\n(roadmap ACTIVE)
+  activate TR
+  TR --> JOB : overdue_tasks
+  deactivate TR
   JOB -> JOB : detect_dormant()
   opt có quá hạn ∧ chưa gửi hôm nay
     JOB -> OB : add(OverdueTaskAlertEvent, idempotency=user+date)
+    activate OB
+    deactivate OB
     note right : scheduled_date giữ nguyên (BUSR-06)
   end
 end
 JOB -> JOB : uow.commit()
+JOB --> S : ok
+deactivate JOB
+
 OB ->> H : OverdueTaskAlertEvent
+activate H
 H -> PN : execute(user_id, OVERDUE, payload)
+activate PN
+PN --> H : ok
+deactivate PN
 opt notification_preferences.email
   H -> EM : send_overdue_task_alert_email(...)
+  activate EM
   EM ->> MAIL : gửi (retry backoff)
+  activate MAIL
+  deactivate MAIL
+  deactivate EM
 end
+deactivate H
 @enduml

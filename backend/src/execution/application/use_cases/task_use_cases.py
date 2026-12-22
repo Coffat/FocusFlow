@@ -736,6 +736,10 @@ class ReopenTaskUseCase:
         *,
         user_id: UUID,
         task_id: UUID,
+        scheduled_date: date | None = None,
+        scheduled_start: datetime | None = None,
+        scheduled_end: datetime | None = None,
+        confirm_soft_overflow: bool = False,
         now: datetime | None = None,
     ) -> TaskViewDTO:
         effective_now = now or datetime.now(UTC)
@@ -746,7 +750,73 @@ class ReopenTaskUseCase:
                 raise TaskNotFoundError()
             await _verify_writable_for_task(self._bridge, user_id, task.roadmap_id)
 
+            today = await _resolve_user_today(self._user_query_port, user_id, effective_now)
+            if scheduled_date is not None:
+                if scheduled_date < today:
+                    raise ExecutionDomainError(
+                        message="Ngày học mới phải từ hôm nay trở đi.",
+                        code="REOPEN_SCHEDULE_IN_PAST",
+                    )
+                validation = await self._bridge.validate_manual_task_slot(
+                    user_id=user_id,
+                    roadmap_id=task.roadmap_id,
+                    task_id=task.id,
+                    scheduled_date=scheduled_date,
+                    scheduled_start=scheduled_start,
+                    scheduled_end=scheduled_end,
+                    estimated_minutes=task.estimated_minutes,
+                    confirm_soft_overflow=confirm_soft_overflow,
+                )
+                if not validation.is_valid:
+                    raise ScheduleSlotConflictError(
+                        violations=list(validation.violations),
+                        calendar_conflicts=list(validation.calendar_conflicts),
+                    )
+            elif scheduled_start is not None or scheduled_end is not None:
+                raise ExecutionDomainError(
+                    message="Cần chọn ngày học khi nhập khung giờ.",
+                    code="REOPEN_SCHEDULE_DATE_REQUIRED",
+                )
+
+            if scheduled_date is not None:
+                roadmap_tasks = await self._task_repo.list_by_roadmap_ids([task.roadmap_id])
+                dependencies = await self._task_repo.list_dependencies_by_roadmap_ids(
+                    [task.roadmap_id]
+                )
+                for dependency in dependencies:
+                    if not dependency.is_mandatory or dependency.successor_id != task.id:
+                        continue
+                    predecessor = next(
+                        (item for item in roadmap_tasks if item.id == dependency.predecessor_id),
+                        None,
+                    )
+                    if predecessor is None or predecessor.scheduled_date is None:
+                        raise ExecutionDomainError(
+                            message="Hãy xếp lịch nhiệm vụ tiền đề trước.",
+                            code="DEPENDENCY_TEMPORAL_ORDER_VIOLATION",
+                        )
+                    if predecessor.scheduled_date > scheduled_date or (
+                        predecessor.scheduled_date == scheduled_date
+                        and predecessor.scheduled_end is not None
+                        and scheduled_start is not None
+                        and predecessor.scheduled_end > scheduled_start
+                    ):
+                        raise ExecutionDomainError(
+                            message="Khung giờ học phải sau nhiệm vụ tiền đề.",
+                            code="DEPENDENCY_TEMPORAL_ORDER_VIOLATION",
+                        )
+
             task.reopen(effective_now)
+            if scheduled_date is None:
+                task.return_to_backlog(effective_now)
+            else:
+                task.reschedule(
+                    scheduled_date=scheduled_date,
+                    scheduled_start=scheduled_start,
+                    scheduled_end=scheduled_end,
+                    today=today,
+                    now=effective_now,
+                )
             saved = await self._task_repo.save(task)
 
             await self._bridge.sync_task_lifecycle_to_blocks(

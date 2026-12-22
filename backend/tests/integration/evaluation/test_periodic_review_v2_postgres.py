@@ -253,3 +253,107 @@ async def test_weekly_scoping_followup_loop_and_monthly_review(seeded: tuple[UUI
             f"/api/v1/evaluation/weekly-reviews?roadmap_id={roadmap_id}", headers=h
         )
         assert len(weekly.json()) == 2  # monthly never leaks into the weekly history
+
+
+@pytest.mark.asyncio
+async def test_get_proof_metrics_respects_user_timezone() -> None:
+    """Proof graded at 01:30 +07:00 on Nov 2 (Nov 1 18:30 UTC) must fall inside Nov 2..Nov 8 ICT."""
+    from src.evaluation.infrastructure.repositories.intelligence_repository import (
+        SqlAlchemyEvaluationIntelligenceRepository,
+    )
+
+    user_id, goal_id, roadmap_id, milestone_id = uuid7(), uuid7(), uuid7(), uuid7()
+    now = datetime.now(UTC)
+    async with async_session_factory() as s:
+        s.add(
+            UserORM(
+                id=user_id,
+                email=f"proof_tz_{user_id.hex}@focusflow.vn",
+                password_hash="argon2id$mockhash",
+                full_name="Proof TZ Learner",
+                timezone="Asia/Ho_Chi_Minh",
+                role="LEARNER",
+                tier="FREE",
+                is_locked=False,
+            )
+        )
+        await s.flush()
+        s.add(
+            GoalORM(
+                id=goal_id,
+                user_id=user_id,
+                title="TZ Proof",
+                raw_description="TZ Proof",
+                status="ACTIVE",
+                prior_knowledge_level="BEGINNER",
+                created_at=now,
+                updated_at=now,
+            )
+        )
+        await s.flush()
+        s.add(
+            RoadmapORM(
+                id=roadmap_id,
+                user_id=user_id,
+                goal_id=goal_id,
+                title="TZ Roadmap",
+                status="ACTIVE",
+                created_at=now,
+                updated_at=now,
+            )
+        )
+        await s.flush()
+        s.add(
+            MilestoneORM(
+                id=milestone_id,
+                roadmap_id=roadmap_id,
+                sequence_order=1,
+                title="M1",
+                status="IN_PROGRESS",
+                created_at=now,
+                updated_at=now,
+            )
+        )
+        await s.flush()
+        # 2026-11-01T18:30:00Z == 2026-11-02 01:30:00 +07:00
+        s.add(
+            MilestoneProofORM(
+                id=uuid7(),
+                milestone_id=milestone_id,
+                user_id=user_id,
+                questions=[],
+                status="PASSED",
+                score=88,
+                confidence=0.85,
+                graded_at=datetime(2026, 11, 1, 18, 30, tzinfo=UTC),
+                submitted_at=datetime(2026, 11, 1, 18, 30, tzinfo=UTC),
+            )
+        )
+        await s.commit()
+
+    try:
+        async with async_session_factory() as s:
+            repo = SqlAlchemyEvaluationIntelligenceRepository(s)
+            ict_metrics = await repo.get_proof_metrics(
+                user_id,
+                milestone_ids=[milestone_id],
+                period_start=date(2026, 11, 2),
+                period_end=date(2026, 11, 8),
+            )
+            assert ict_metrics["proofs_count"] == 1
+            assert ict_metrics["proofs_passed_count"] == 1
+            assert ict_metrics["avg_proof_score"] == 88.0
+
+            utc_metrics = await repo.get_proof_metrics(
+                user_id,
+                milestone_ids=[milestone_id],
+                period_start=date(2026, 11, 2),
+                period_end=date(2026, 11, 8),
+                user_timezone="UTC",
+            )
+            assert utc_metrics["proofs_count"] == 0
+    finally:
+        async with async_session_factory() as s:
+            await s.execute(delete(MilestoneProofORM).where(MilestoneProofORM.user_id == user_id))
+            await s.execute(delete(UserORM).where(UserORM.id == user_id))
+            await s.commit()

@@ -1,101 +1,71 @@
-@startuml
+@startuml hinh-4-6-erd-tong-quan
 !include _style.iuml
-skinparam linetype ortho
-skinparam nodesep 25
-skinparam ranksep 45
 hide circle
-hide empty members
+skinparam linetype polyline
+skinparam nodesep 75
+skinparam ranksep 75
 skinparam class {
   BorderColor #1F3864
-  BackgroundColor #FFFFFF
+  HeaderBackgroundColor #D9E2F3
+  FontColor #0F172A
   FontSize 13
+  AttributeFontSize 12
 }
-left to right direction
-package "account (13 bảng)" #EAF1FB {
-  entity users
-  entity learner_profiles
-  entity webcal_tokens
-  entity calendar_connections
-  entity availabilities
-  entity availability_slots
-  entity ai_quotas
-  entity ai_quota_reservations
-  entity ai_usage_logs
-  entity payment_transactions
-  entity learner_memory_items
-  entity learner_concept_masteries
-  entity notifications
+
+entity "account [15 bảng]" as ACC #EAF1FB {
+  **users** [bảng gốc]
+  learner_profiles · learner_memory_items
+  learner_concept_masteries
+  availabilities · availability_slots
+  ai_quotas · ai_quota_reservations · ai_usage_logs
+  payment_transactions · billing_plan_versions
+  calendar_connections · webcal_tokens
+  notifications · user_consents
 }
-package "planning (10 bảng)" #FDF2E6 {
-  entity goals
-  entity roadmaps
-  entity milestones
-  entity official_schedules
-  entity schedule_proposals
-  entity learning_concepts
-  entity concept_prerequisites
-  entity knowledge_sources
-  entity knowledge_chunks
-  entity schedule_blocks
+
+entity "planning [10 bảng]" as PLAN #EAF6EC {
+  goals · **roadmaps** · milestones
+  knowledge_sources · knowledge_chunks
+  learning_concepts · concept_prerequisites
+  schedule_proposals · official_schedules
+  schedule_blocks
 }
-package "execution (5 bảng)" #EAF6EC {
-  entity tasks
-  entity task_dependencies
-  entity study_sessions
-  entity session_tasks
-  entity study_notes
+
+entity "shared_kernel [6 bảng]" as SK #F1F5F9 {
+  outbox_events · processed_events
+  workflow_runs · workflow_step_executions
+  ai_provider_configs · audit_logs
 }
-package "evaluation (4 bảng)" #F3EAFB {
-  entity pause_records
-  entity ai_reviews
-  entity schedule_change_logs
-  entity milestone_proofs
+
+entity "execution [5 bảng]" as EXE #FDF2E6 {
+  **tasks** · task_dependencies
+  study_sessions · session_tasks · study_notes
 }
-package "shared_kernel (5 bảng)" #F1F5F9 {
-  entity outbox_events
-  entity processed_events
-  entity workflow_runs
-  entity workflow_step_executions
-  entity ai_provider_configs
+
+entity "evaluation [4 bảng]" as EVAL #F3EAFB {
+  milestone_proofs · ai_reviews
+  pause_records · schedule_change_logs
 }
-availability_slots }o--|| availabilities
-ai_quota_reservations }o--|| ai_quotas
-ai_reviews }o--|| milestones
-ai_reviews }o--|| roadmaps
-concept_prerequisites }o--|| learning_concepts
-concept_prerequisites }o--|| learning_concepts
-milestones }o--|| roadmaps
-official_schedules }o--|| roadmaps
-pause_records }o--|| roadmaps
-roadmaps }o--|| goals
-schedule_change_logs }o--|| roadmaps
-schedule_change_logs }o--|| official_schedules
-schedule_change_logs }o--|| tasks
-schedule_blocks }o--|| roadmaps
-schedule_blocks }o--|| official_schedules
-schedule_blocks }o--|| tasks
-schedule_proposals }o--|| roadmaps
-session_tasks }o--|| study_sessions
-session_tasks }o--|| tasks
-study_notes }o--|| study_sessions
-study_notes }o--|| tasks
-study_sessions }o--|| roadmaps
-task_dependencies }o--|| tasks
-task_dependencies }o--|| roadmaps
-task_dependencies }o--|| tasks
-tasks }o--|| learning_concepts
-tasks }o--|| milestones
-tasks }o--|| official_schedules
-tasks }o--|| tasks
-tasks }o--|| roadmaps
-knowledge_chunks }o--|| goals
-knowledge_chunks }o--|| knowledge_sources
-knowledge_sources }o--|| goals
-milestone_proofs }o--|| milestones
-processed_events }o--|| outbox_events
-workflow_runs }o--|| goals
-workflow_runs }o--|| roadmaps
-workflow_step_executions }o--|| ai_usage_logs
-workflow_step_executions }o--|| workflow_runs
-note "Không vẽ 21 khóa ngoại user_id → users\nđể sơ đồ dễ đọc; mọi bảng dữ liệu người học\nđều mang user_id để kiểm tra quyền sở hữu." as N1
+
+' ---- Planar 3-row layout fitting portrait A4 ----
+PLAN -[hidden]right- SK
+EXE -[hidden]right- EVAL
+
+ACC ||..o{ PLAN : "  users → goals, roadmaps,\n  knowledge_sources, schedule_proposals  "
+ACC ||..o{ SK : "  users → workflow_runs\n  ai_usage_logs → workflow_step_executions  "
+ACC ||..o{ EXE : "  users → study_sessions,\n  study_notes  "
+ACC ||..o{ EVAL : "  users → milestone_proofs,\n  ai_reviews  "
+
+PLAN |o..o{ SK : "  goals, roadmaps\n  → workflow_runs  "
+PLAN ||..o{ EXE : "  roadmaps, milestones, official_schedules,\n  learning_concepts → tasks,\n  task_dependencies, study_sessions  "
+EXE |o..o{ PLAN : "  tasks → schedule_blocks  "
+PLAN ||..o{ EVAL : "  roadmaps, milestones, official_schedules →\n  milestone_proofs, ai_reviews,\n  pause_records, schedule_change_logs  "
+EXE |o..o{ EVAL : "  tasks → schedule_change_logs  "
+
+legend bottom
+  <b>Chú giải:</b> 40 bảng thuộc 5 Bounded Context (Alembic head 0026_pdpl_compliance).
+  Đường nét đứt (- - o{): khóa ngoại vật lý liên context trong PostgreSQL chỉ để bảo toàn toàn vẹn tham chiếu;
+  tầng ứng dụng không JOIN hay dùng ORM relationship() chéo context (ADR-007).
+  Chi tiết cột và khóa ngoại nội bộ từng context được trình bày trong bộ sơ đồ erd-01 … erd-05.
+endlegend
 @enduml

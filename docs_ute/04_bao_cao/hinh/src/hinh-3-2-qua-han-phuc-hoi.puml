@@ -2,34 +2,40 @@
 !include _style.iuml
 |Tác vụ định kỳ|
 start
-:Quét nhiệm vụ theo múi giờ người học;
-if (scheduled_date < hôm nay\nvà chưa hoàn thành?) then (có)
-  :Gắn cờ OVERDUE (dẫn xuất),\ngiữ nguyên scheduled_date;
-  :Gửi email nhắc;
-else (không)
-  stop
+:Sự kiện thời gian: 00:05\ntheo múi giờ người học;<<input>>
+:Quét nhiệm vụ theo múi giờ;
+if (scheduled_date < hôm nay\nvà chưa hoàn thành?) then ([không])
+  end
+else ([có])
 endif
+:Gắn cờ OVERDUE (dẫn xuất),\ngiữ nguyên scheduled_date;
+:Gửi email & thông báo nhắc;<<output>>
 |Người học|
-if (Chọn cách xử lý) then (Dời lịch bằng AI)
+if (Chọn cách xử lý?) then ([Tạm dừng lộ trình])
   |FocusFlow|
-  if (Còn ngân sách dời lịch tuần\nvà reschedule_count < 3?) then (có)
-    :AI đề xuất chiến lược phục hồi;
-    :Bộ lập lịch tất định xếp lại\ntrong phạm vi 1 lộ trình;
-    :Cổng kiểm duyệt 3 tầng;\ntạo ScheduleProposal (DRAFT);
-    |Người học|
-    :Xem bảng khác biệt (diff);
-    if (Apply?) then (có)
-      |FocusFlow|
-      :Ghi lịch chính thức,\ntăng reschedule_count;
-    else (không)
-      :DISCARDED, lịch giữ nguyên;
-    endif
-  else (không)
+  :Roadmap → PAUSED;\nDomino Shift tịnh tiến lịch\n(không tăng reschedule_count);
+  stop
+else ([Dời lịch bằng AI])
+  |FocusFlow|
+  if (Còn ngân sách dời lịch tuần\nvà reschedule_count < 3?) then ([không])
     :Gắn cờ STALLED;\nmở can thiệp: chia nhỏ,\ncam kết lại hoặc bỏ;
+    end
+  else ([có])
   endif
-else (Tạm dừng lộ trình)
-  |FocusFlow|
-  :Roadmap PAUSED;\nDomino Shift tịnh tiến lịch\n(không tăng reschedule_count);
+  :AI đề xuất chiến lược phục hồi;
+  :Bộ lập lịch tất định xếp lại\ntrong phạm vi 1 lộ trình;
+  :Cổng kiểm duyệt 3 tầng\n(UC-PLAN-09);<<procedure>>
+  :Tạo ScheduleProposal (DRAFT);
+  |Người học|
+  :Xem bảng khác biệt (diff);
+  if (Áp dụng đề xuất?) then ([có])
+    |FocusFlow|
+    :Ghi lịch chính thức,\ntăng reschedule_count;
+    stop
+  else ([không])
+    |FocusFlow|
+    :Proposal → DISCARDED,\nlịch chính thức giữ nguyên;
+    end
+  endif
 endif
-stop
 @enduml

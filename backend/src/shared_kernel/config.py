@@ -220,7 +220,7 @@ class Settings(BaseSettings):
     ai_task_decomposer_timeout_seconds: float = 36.0
     ai_tool_call_timeout_seconds: float = 40.0
     tier3_judge_timeout_seconds: float = 10.0
-    ai_weekly_review_timeout_seconds: float = 10.5
+    ai_weekly_review_timeout_seconds: float = 35.0
     ai_prove_question_timeout_seconds: float = 20.0
     ai_prove_grader_timeout_seconds: float = 25.0
     # Prove Mode v2 governance (UC-20)

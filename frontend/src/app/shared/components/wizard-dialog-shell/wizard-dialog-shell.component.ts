@@ -6,6 +6,14 @@ import {
   output,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import {
+  Check,
+  CircleAlert,
+  LUCIDE_ICONS,
+  LucideAngularModule,
+  LucideIconProvider,
+  X,
+} from 'lucide-angular';
 
 export interface WizardStepItem {
   step: 1 | 2 | 3 | 4;
@@ -15,7 +23,18 @@ export interface WizardStepItem {
 @Component({
   selector: 'app-wizard-dialog-shell',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, LucideAngularModule],
+  providers: [
+    {
+      provide: LUCIDE_ICONS,
+      multi: true,
+      useValue: new LucideIconProvider({
+        Check,
+        CircleAlert,
+        X,
+      }),
+    },
+  ],
   templateUrl: './wizard-dialog-shell.component.html',
   styleUrl: './wizard-dialog-shell.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

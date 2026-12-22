@@ -4,11 +4,12 @@ title UC-EXEC-02 — Dời lịch công việc thủ công
 |Người học|
 start
 repeat
+  |Người học|
   :Chọn Task (hoặc Task trong Backlog),\nchọn ngày mới hoặc "Về Backlog",\ntùy chọn ghi nguyên nhân;
   |Hệ thống FocusFlow|
   if (Task STALLED (reschedule_count ≥ 3)\nvà không phải cam kết?) then ([có])
-    :Khóa dời tự do, đưa 3 lựa chọn:\nchia nhỏ bằng AI (<<extend>> UC-EXEC-06) /\ncam kết ngày mới / về Backlog;
-    stop
+    :Khóa dời tự do, đưa 3 lựa chọn:\nchia nhỏ bằng AI («extend» UC-EXEC-06) /\ncam kết ngày mới / về Backlog;
+    end
   else ([không])
   endif
   if (yêu cầu?) then ([về Backlog])
@@ -16,7 +17,7 @@ repeat
     stop
   else ([ngày mới])
   endif
-  :<<include>> UC-PLAN-09 Kiểm định lịch học;
+  :«include» UC-PLAN-09 Kiểm định lịch học;<<procedure>>
 repeat while (kết quả?) is ([FAIL / từ chối Soft Overflow:\ngiữ ngày cũ, hiển thị lý do]) not ([PASS])
 partition "Một giao dịch" {
   :Cập nhật scheduled_date;

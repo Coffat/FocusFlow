@@ -31,7 +31,7 @@
 
           <div class="header-meta-row">
             <span class="status-badge" [attr.data-status]="task.status">
-              <lucide-icon [name]="taskStatusIcon(task.status)" [size]="12" aria-hidden="true" />
+              <lucide-icon [name]="taskStatusIcon(task.status)" [size]="14" aria-hidden="true" />
               <span>{{ task.statusLabel }}</span>
             </span>
 
@@ -40,7 +40,7 @@
             }
 
             <span class="neutral-pill ff-tabular">
-              <lucide-icon name="clock" [size]="12" aria-hidden="true" />
+              <lucide-icon name="clock" [size]="14" aria-hidden="true" />
               <span>{{ task.estimatedMinutes }} phút</span>
             </span>
           </div>
@@ -61,14 +61,14 @@
           <span class="status-badge" [attr.data-status]="milestone.milestone.status">
             <lucide-icon
               [name]="milestoneStatusIcon(milestone.milestone.status)"
-              [size]="12"
+              [size]="14"
               aria-hidden="true"
             />
             <span>{{ milestone.statusLabel }}</span>
           </span>
 
           <span class="neutral-pill ff-tabular">
-            <lucide-icon name="clock" [size]="12" aria-hidden="true" />
+            <lucide-icon name="clock" [size]="14" aria-hidden="true" />
             <span>{{ formatEffort(milestone.milestone.estimated_effort_minutes) }}</span>
           </span>
         </div>
@@ -223,7 +223,7 @@
           <div class="form-field">
             <span class="field-label">Khung giờ xếp lịch</span>
             <div class="readonly-slot ff-tabular">
-              <lucide-icon name="clock" [size]="13" aria-hidden="true" />
+              <lucide-icon name="clock" [size]="14" aria-hidden="true" />
               <span>{{ formatTimeRange(task.scheduledStart, task.scheduledEnd) || 'Tự động tối ưu theo lịch rảnh' }}</span>
             </div>
           </div>
@@ -231,7 +231,7 @@
 
         @if (task.unscheduledReason || !task.scheduledDate) {
           <div class="warning-callout" role="status" data-testid="draft-task-unscheduled-warning">
-            <lucide-icon name="alert-triangle" [size]="15" aria-hidden="true" />
+            <lucide-icon name="alert-triangle" [size]="16" aria-hidden="true" />
             <span>
               {{ task.unscheduledReason || 'Phiên học này chưa được gán ngày học cụ thể trong đề xuất.' }}
             </span>
@@ -288,7 +288,7 @@
       @if (prerequisiteMilestones().length > 0) {
         <section class="content-section">
           <h3 class="section-heading">
-            <lucide-icon name="link-2" [size]="13" aria-hidden="true" />
+            <lucide-icon name="link-2" [size]="14" aria-hidden="true" />
             <span>Cột mốc tiên quyết</span>
           </h3>
           <div class="prereq-chips">
@@ -301,7 +301,7 @@
               >
                 <span class="ff-tabular">#{{ prereq.milestone.sequence_order }}</span>
                 <span>{{ prereq.milestone.title }}</span>
-                <lucide-icon name="arrow-right" [size]="12" aria-hidden="true" />
+                <lucide-icon name="arrow-right" [size]="14" aria-hidden="true" />
               </button>
             }
           </div>
@@ -336,7 +336,7 @@
         <section class="prove-banner" data-testid="dialog-prove-section">
           <div class="prove-banner__info">
             <div class="prove-banner__title">
-              <lucide-icon name="award" [size]="15" aria-hidden="true" />
+              <lucide-icon name="award" [size]="16" aria-hidden="true" />
               <span>Kiểm chứng kiến thức (Prove Mode)</span>
             </div>
             <p class="prove-banner__desc">
@@ -372,7 +372,7 @@
       <section class="content-section">
         <div class="section-heading-row">
           <h3 class="section-heading">
-            <lucide-icon name="flag" [size]="13" aria-hidden="true" />
+            <lucide-icon name="flag" [size]="14" aria-hidden="true" />
             <span>Danh sách phiên học ({{ milestone.totalTaskCount }})</span>
           </h3>
           @if (mode() === 'official' && milestone.totalTaskCount > 0) {
@@ -395,7 +395,7 @@
                   (click)="selectTask(milestone.id, task.id)"
                 >
                   <span class="child-task-row__icon" [attr.data-status]="task.status">
-                    <lucide-icon [name]="taskStatusIcon(task.status)" [size]="15" aria-hidden="true" />
+                    <lucide-icon [name]="taskStatusIcon(task.status)" [size]="16" aria-hidden="true" />
                   </span>
 
                   <div class="child-task-row__content">
@@ -411,7 +411,7 @@
 
                   <lucide-icon
                     name="chevron-right"
-                    [size]="15"
+                    [size]="16"
                     class="child-task-row__chevron"
                     aria-hidden="true"
                   />

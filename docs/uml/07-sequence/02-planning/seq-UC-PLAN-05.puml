@@ -4,35 +4,62 @@ hide footbox
 autonumber
 title UC-PLAN-05 — Áp dụng đề xuất lịch học
 actor "Người học" as A
-boundary "UI Đề xuất lịch" as UI
-boundary "planning routers" as R
-control ":UpdateScheduleProposalUseCase" as UP
-control ":ApplyScheduleProposalUseCase" as AP
-participant ":ScheduleProposalRepositoryPort" as PR <<Port>>
-entity ":ScheduleProposal" as P
-participant ":ProposalValidation\nGateOrchestrator" as VG
-participant ":OfficialScheduleRepositoryPort" as OR <<Port>>
-participant ":ScheduleBlockRepositoryPort" as BR <<Port>>
-participant ":PlanningExecutionBridgePort" as BRG <<Port>>
-participant ":ScheduleChangeLogPort" as CL <<Port>>
-entity ":Roadmap" as RM
-participant ":OutboxRepositoryPort" as OB <<Port>>
+box "Presentation"
+  boundary "UI Đề xuất lịch" as UI
+  boundary "planning routers" as R
+end box
+box "Application"
+  control ":UpdateScheduleProposalUseCase" as UP
+  control ":ApplyScheduleProposalUseCase" as AP
+  participant ":ProposalValidation\nGateOrchestrator" as VG
+end box
+box "Domain & Infrastructure"
+  participant ":ScheduleProposalRepositoryPort" as PR <<Port>>
+  entity ":ScheduleProposal" as P
+  participant ":OfficialScheduleRepositoryPort" as OR <<Port>>
+  participant ":ScheduleBlockRepositoryPort" as BR <<Port>>
+  participant ":PlanningExecutionBridgePort" as BRG <<Port>>
+  participant ":ScheduleChangeLogPort" as CL <<Port>>
+  entity ":Roadmap" as RM
+  participant ":OutboxRepositoryPort" as OB <<Port>>
+end box
+
 opt chỉnh Task
   A -> UI : sửa ngày / thời lượng / thứ tự
+  activate UI
   UI -> R : update_schedule_proposal(dto)
+  activate R
   R -> UP : execute(proposal_id, edits)
+  activate UP
   UP -> PR : save(proposal, user_edit_count+1)
+  activate PR
+  deactivate PR
+  UP --> R : ProposalDTO
+  deactivate UP
+  R --> UI : 200
+  deactivate R
+  deactivate UI
 end
+
 A -> UI : "Áp dụng" (confirm_soft_overflow?, confirm_partial?)
+activate UI
 UI -> R : apply_schedule_proposal(proposal_id, flags)
+activate R
 R -> AP : execute(user_id, proposal_id, flags)
+activate AP
 AP -> PR : get_for_update(user_id, proposal_id)
+activate PR
+PR --> AP : proposal
+deactivate PR
 alt không phải DRAFT / đã có bản mới
   AP --> R : ProposalConflictError
   R --> UI : 409
-else
+else là bản DRAFT hợp lệ
   AP -> VG : validate(blocks, tasks, FINAL)
+  activate VG
   ref over VG : UC-PLAN-09
+  VG --> AP : validation_result
+  deactivate VG
   alt FAIL
     AP --> R : ScheduleValidationError(violations)
     R --> UI : 422
@@ -42,23 +69,46 @@ else
   else PASS
     alt REVISION_INSERT
       AP -> BRG : insert_revision_tasks(blocks protected)
-    else khác
+      activate BRG
+      deactivate BRG
+    else loại đề xuất khác
       AP -> OR : upsert(roadmap_id) (Merge / Future Shift)
+      activate OR
+      deactivate OR
       AP -> BR : replace_future_blocks(schedule_id, blocks)
+      activate BR
+      deactivate BR
       AP -> BRG : sync_tasks(tasks)
+      activate BRG
+      deactivate BRG
       opt AI_RECOVERY
         AP -> RM : consumeWeeklyRescheduleBudget()
+        activate RM
+        deactivate RM
         AP -> BRG : increment_reschedule_count(task_ids)
+        activate BRG
+        deactivate BRG
       end
     end
     AP -> CL : record(AI_REPLAN | MANUAL_EDIT, diff)
+    activate CL
+    deactivate CL
     AP -> P : mark_applied(now)
+    activate P
+    deactivate P
     AP -> RM : activate(now, tier, active_count)
+    activate RM
+    deactivate RM
     AP -> OB : add(OfficialScheduleApplied)
+    activate OB
+    deactivate OB
     AP -> AP : uow.commit()
     AP --> R : AppliedScheduleDTO
     R --> UI : 200
     UI --> A : mở Lịch học chính thức
   end
 end
+deactivate AP
+deactivate R
+deactivate UI
 @enduml

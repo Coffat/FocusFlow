@@ -1,0 +1,88 @@
+@startuml hinh-3-3-uc-tong-quat
+!include _style.iuml
+left to right direction
+skinparam actorStyle stickman
+skinparam linetype polyline
+skinparam defaultTextAlignment center
+skinparam LineColor #1F3864
+skinparam nodesep 26
+skinparam ranksep 65
+skinparam actor {
+  BackgroundColor #FFFFFF
+  BorderColor #1F3864
+  FontColor #0F172A
+  FontStyle bold
+}
+skinparam usecase {
+  BackgroundColor #EAF1FB
+  BorderColor #1F3864
+  FontColor #0F172A
+}
+skinparam rectangle {
+  BackgroundColor #FFFFFF
+  BorderColor #1F3864
+  FontColor #1F3864
+  FontStyle bold
+}
+skinparam rectangle<<system>> {
+  BackgroundColor #F8FAFC
+  BorderColor #1F3864
+  FontColor #0F172A
+  FontStyle bold
+  StereotypeFontColor #475569
+  StereotypeFontSize 12
+}
+skinparam legendBackgroundColor #F8FAFC
+skinparam legendBorderColor #CBD5E1
+skinparam legendFontSize 12
+
+actor "Người dùng\nđã đăng ký" as RU <<abstract>>
+actor "Người học" as L
+actor "Khách" as G
+actor "Quản trị viên" as Ad
+
+rectangle "Hệ thống FocusFlow" {
+  usecase "Thực thi học tập\nvà đồng bộ lịch\n(P3 — UC-EXEC-01..10)" as S3
+  usecase "Lập kế hoạch lộ trình\n(P2 — UC-PLAN-01..10)" as S2
+  usecase "Đánh giá học tập\n(P4 — UC-EVAL-01..05)" as S4
+  usecase "Thích ứng lịch trình\n(P5 — UC-ADAPT-01..06)" as S5
+  usecase "Quản lý tài khoản\nvà gói dịch vụ\n(P1 — UC-ACC-01..14)" as S1
+  usecase "Quản trị hệ thống\n(P6 — UC-ADM-01..06)" as S6
+}
+
+rectangle "Dịch vụ lịch\nngoại vi" as CAL <<system>>
+rectangle "Dịch vụ email" as MAIL <<system>>
+rectangle "Cổng thanh toán" as PG <<system>>
+rectangle "Nhà cung cấp LLM" as LLM <<system>>
+
+L -up-|> RU
+Ad -up-|> RU
+
+L -- S3
+L -- S2
+L -- S4
+L -- S5
+RU -- S1
+G -- S1
+Ad -- S6
+
+S3 -- CAL
+S5 -- MAIL
+S1 -- MAIL
+S1 -- PG
+S6 -- PG
+
+MAIL -[hidden]- LLM
+PG -[hidden]- LLM
+
+S3 -- LLM
+S2 -- LLM
+S4 -- LLM
+S5 -- LLM
+S6 -- LLM
+
+legend bottom
+  6 phân hệ / 51 Use Case mức người dùng: P1 (14 UC), P2 (10 UC), P3 (10 UC), P4 (5 UC), P5 (6 UC), P6 (6 UC).
+  Chi tiết các Use Case và quan hệ «include»/«extend» được đặc tả ở các sơ đồ phân hệ.
+endlegend
+@enduml

@@ -7,7 +7,7 @@ Overdue task sweeping is owned exclusively by `src.execution.presentation.tasks`
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 import structlog
 
@@ -19,6 +19,7 @@ from src.evaluation.application.use_cases.quality_telemetry import (
 from src.evaluation.infrastructure.repositories.quality_telemetry_repository import (
     SqlAlchemyEvaluationQualityTelemetryRepository,
 )
+from src.evaluation.presentation.deps import build_scheduled_periodic_reviews_use_case
 from src.execution.public_api import create_execution_quality_telemetry_port
 from src.planning.public_api import create_planning_quality_telemetry_port
 from src.shared_kernel.infrastructure.database.session import async_session_factory
@@ -91,6 +92,66 @@ async def emit_daily_ai_quality_telemetry_snapshot(
             logger.info("ai_quality_telemetry_daily_snapshot", **payload)
 
     return {"windows": snapshots}
+
+
+async def _run_scheduled_periodic_reviews(
+    *,
+    cycle: Literal["WEEKLY", "MONTHLY"],
+    session_factory: Any = None,
+    now: datetime | None = None,
+    llm_provider: Any = None,
+    quota_port: Any = None,
+) -> dict[str, Any]:
+    session_maker = session_factory or async_session_factory
+    async with session_maker() as session:
+        use_case = await build_scheduled_periodic_reviews_use_case(
+            session,
+            session_factory=session_maker,
+            llm_provider=llm_provider,
+            quota_port=quota_port,
+        )
+        result = await use_case.execute(cycle=cycle, now=now)
+        payload = result.to_dict()
+        logger.info("scheduled_periodic_reviews_completed", **payload)
+        return payload
+
+
+# Hourly at :15 UTC so every IANA timezone enters Monday 01:00+ promptly.
+@broker.task(schedule=[{"cron": "15 * * * *"}])
+async def run_scheduled_weekly_reviews(
+    *,
+    session_factory: Any = None,
+    now: datetime | None = None,
+    llm_provider: Any = None,
+    quota_port: Any = None,
+) -> dict[str, Any]:
+    """Automatically generate Weekly SRL Reviews for eligible active roadmaps (quota-enforced)."""
+    return await _run_scheduled_periodic_reviews(
+        cycle="WEEKLY",
+        session_factory=session_factory,
+        now=now,
+        llm_provider=llm_provider,
+        quota_port=quota_port,
+    )
+
+
+# Hourly at :35 UTC so every IANA timezone enters day 1 01:00+ promptly.
+@broker.task(schedule=[{"cron": "35 * * * *"}])
+async def run_scheduled_monthly_reviews(
+    *,
+    session_factory: Any = None,
+    now: datetime | None = None,
+    llm_provider: Any = None,
+    quota_port: Any = None,
+) -> dict[str, Any]:
+    """Automatically generate Monthly SRL Reviews for eligible active roadmaps (quota-enforced)."""
+    return await _run_scheduled_periodic_reviews(
+        cycle="MONTHLY",
+        session_factory=session_factory,
+        now=now,
+        llm_provider=llm_provider,
+        quota_port=quota_port,
+    )
 
 
 @broker.task(schedule=[{"cron": "* * * * *"}])

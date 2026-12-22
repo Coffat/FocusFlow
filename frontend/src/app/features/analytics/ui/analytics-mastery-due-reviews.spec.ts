@@ -4,7 +4,7 @@ import { provideRouter } from '@angular/router';
 import { AnalyticsMasteryTabComponent } from './analytics-mastery-tab.component';
 import type { DueConceptReviewDTO } from '../models/analytics.model';
 
-describe('AnalyticsMasteryTabComponent — Intelligent Revision due list', () => {
+describe('AnalyticsMasteryTabComponent — Intelligent Revision due list & filters', () => {
   const due: DueConceptReviewDTO[] = [
     {
       concept_key: 'event-loop',
@@ -58,5 +58,62 @@ describe('AnalyticsMasteryTabComponent — Intelligent Revision due list', () =>
       '[data-testid="schedule-review-orphan"]'
     );
     expect(btn?.disabled).toBe(true);
+  });
+
+  it('shows dueReviewsError with retry and filters mastery rows by chip', () => {
+    const fixture = render();
+    fixture.componentRef.setInput('dueReviewsError', {
+      code: 'SERVER_ERROR',
+      status: 500,
+      message: 'Lỗi tải danh sách ôn tập',
+      isOffline: false,
+    });
+    fixture.componentRef.setInput('conceptMasteries', {
+      total: 2,
+      illusion_of_competence_count: 1,
+      items: [
+        {
+          id: 'cm-1',
+          concept_key: 'rxjs',
+          concept_name: 'RxJS Streams',
+          mastery_score: 0.4,
+          mastery_pct: 40,
+          status: 'NEEDS_REINFORCEMENT',
+          evidence_count: 2,
+          confidence_score: 0.85,
+          calibration_gap: 45,
+          is_illusion_of_competence: true,
+          updated_at: '2026-12-01T00:00:00Z',
+        },
+        {
+          id: 'cm-2',
+          concept_key: 'signals',
+          concept_name: 'Angular Signals',
+          mastery_score: 0.95,
+          mastery_pct: 95,
+          status: 'MASTERED',
+          evidence_count: 4,
+          confidence_score: 0.9,
+          calibration_gap: -5,
+          is_illusion_of_competence: false,
+          updated_at: '2026-12-01T00:00:00Z',
+        },
+      ],
+    });
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-testid="due-reviews-error"]')).toBeTruthy();
+    expect(el.querySelectorAll('[data-testid="concept-mastery-row"]')).toHaveLength(2);
+
+    el.querySelector<HTMLButtonElement>('[data-testid="mastery-filter-attention"]')?.click();
+    fixture.detectChanges();
+    expect(el.querySelectorAll('[data-testid="concept-mastery-row"]')).toHaveLength(1);
+    expect(el.textContent).toContain('RxJS Streams');
+
+    el.querySelector<HTMLButtonElement>('[data-testid="mastery-filter-solid"]')?.click();
+    fixture.detectChanges();
+    expect(el.querySelectorAll('[data-testid="concept-mastery-row"]')).toHaveLength(1);
+    expect(el.textContent).toContain('Angular Signals');
   });
 });

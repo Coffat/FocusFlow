@@ -320,7 +320,7 @@ describe('RoadmapWizardHostComponent', () => {
 
     const stage2 = compiled.querySelector('[data-testid="step4-inline-stage-2"]');
     expect(stage2).toBeTruthy();
-    expect(stage2?.className).toContain('text-[#246B4A]');
+    expect(stage2?.className).toContain('text-[var(--primary)]');
   });
 
   it('giữ nguyên Bước 3 khi 409 SCOPE_APPROVAL_REQUIRED và chuyển Bước 4 sau khi xác nhận FIT_CAPACITY', () => {

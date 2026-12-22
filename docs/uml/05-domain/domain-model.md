@@ -2,7 +2,8 @@
 
 > **Đầu vào**: đặc tả 51 UC (`../03-specification/`), SRS §12.
 > **Kỹ thuật**: gạch danh từ trong đặc tả → ứng viên lớp; động từ nối (có, gồm, đặt, xếp, ghi) → quan hệ; lọc theo Larman. Bội số hỏi hai chiều.
-> **Đầu ra**: 5 sơ đồ `domain-00` … `domain-04` (không phương thức, không kiểu kỹ thuật).
+> **Đầu ra**: `domain-class-core.drawio` (20 lớp lõi, 28 enumeration), `domain-class-support.drawio` (16 lớp phụ trợ + 5 lớp lõi nhắc lại, 16 enumeration), mỗi file có `.png` cùng tên; và context map `domain-00`.
+> **Ký hiệu**: `«entity»` có thuộc tính kèm kiểu; `«enumeration»` nền xanh nhạt; thoi đặc = composition (phần chết theo tổng thể); thoi rỗng = lớp giữ tham chiếu; nét đứt = phụ thuộc vào enumeration.
 
 ## 5.1 Ứng viên → Quyết định
 
@@ -52,7 +53,7 @@
 
 | Quan hệ | A → B | B → A |
 |---|---|---|
-| Goal – Roadmap | một Goal có 1..* Roadmap (tạo lại sau lưu trữ) | một Roadmap thuộc đúng 1 Goal |
+| Goal – Roadmap | một Goal có 0..* Roadmap (Goal tạo trước, làm rõ xong mới sinh Roadmap; tạo lại sau lưu trữ) | một Roadmap thuộc đúng 1 Goal |
 | Roadmap – OfficialSchedule | một Roadmap có 0..1 lịch chính thức (chưa Apply = 0) | một lịch thuộc đúng 1 Roadmap |
 | Roadmap – ScheduleProposal | 0..* (nhiều loại; tối đa 1 DRAFT thường) | 1 |
 | StudySession – Task | một phiên thực hiện 1..* Task | một Task có thể học qua 0..* phiên |
@@ -61,6 +62,7 @@
 
 ## 5.3 Kiểm tra (theo IBM/Larman)
 
-- Composition (thoi đặc) đặt ở phía tổng thể: Availability, AIQuota, KnowledgeSource, Roadmap, OfficialSchedule, StudySession, User (với dữ liệu cá nhân bị xóa theo User).
+- Composition (thoi đặc) đặt ở phía tổng thể: Availability, AIQuota, KnowledgeSource, Roadmap, OfficialSchedule, StudySession. Lớp trỏ tới User dùng thoi rỗng ở phía giữ tham chiếu.
 - Không có kế thừa trong domain: Learner/Administrator là vai trò (`role`).
-- Không có phương thức, không kiểu dữ liệu kỹ thuật.
+- Chỉ ghi phương thức truy vấn nghiệp vụ có thật trong `domain/` (`isOverdue`, `isStalled`, `isDueForReview`, `weeklyRescheduleRemaining`, `isGraded`, `isActive`).
+- `user_id`/`roadmap_id` lặp lại để kiểm quyền hoặc tăng tốc truy vấn (Roadmap, StudySession, MilestoneProof, KnowledgeSource, Task…) không vẽ thành quan hệ vì suy ra được qua Goal → Roadmap → Milestone.

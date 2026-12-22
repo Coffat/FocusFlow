@@ -7,12 +7,7 @@
   >
     <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
       <div class="flex items-start gap-2.5">
-        <span
-          class="material-symbols-outlined text-[20px] text-[var(--destructive)] shrink-0 mt-0.5"
-          aria-hidden="true"
-        >
-          event_busy
-        </span>
+        <lucide-icon name="calendar-x" [size]="20" aria-hidden="true" class="text-[var(--destructive)] shrink-0 mt-0.5" />
         <div class="space-y-1">
           <h3 class="text-sm sm:text-base font-semibold text-[var(--destructive)]">
             Không đủ quỹ thời gian khả dụng cho chặng học nền tảng
@@ -28,7 +23,7 @@
 
       @if (preliminaryFeasibility()?.hard_packable_capacity_minutes !== null && preliminaryFeasibility()?.hard_packable_capacity_minutes !== undefined) {
         <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs tabular-nums font-semibold border border-[var(--destructive)]/40 bg-[var(--destructive)]/10 text-[var(--destructive)] shrink-0">
-          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">schedule</span>
+          <lucide-icon name="clock" [size]="14" aria-hidden="true" />
           <span>Khả dụng: {{ formatMinutes(preliminaryFeasibility()?.hard_packable_capacity_minutes) }}</span>
         </span>
       }
@@ -48,7 +43,7 @@
     @if (earliestDateRange() || recommendedAdditionalWeeklyMinutes() > 0) {
       <div class="rounded-lg border border-[var(--border)] bg-[var(--secondary)]/50 p-3 space-y-2 text-xs">
         <p class="font-semibold text-[var(--foreground)] flex items-center gap-1.5">
-          <span class="material-symbols-outlined text-[16px] text-[var(--primary)]" aria-hidden="true">tune</span>
+          <lucide-icon name="sliders-horizontal" [size]="16" aria-hidden="true" class="text-[var(--primary)]" />
           <span>Gợi ý điều chỉnh để đủ khả năng xếp lịch:</span>
         </p>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[var(--foreground)]">
@@ -74,7 +69,7 @@
           routerLink="/availability"
           class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--accent)] text-[var(--foreground)] no-underline transition-colors"
         >
-          <span class="material-symbols-outlined text-[15px]" aria-hidden="true">calendar_month</span>
+          <lucide-icon name="calendar-days" [size]="16" aria-hidden="true" />
           <span>Mở cấu hình giờ rảnh</span>
         </a>
       </div>
@@ -96,18 +91,18 @@
             data-testid="scope-proposal-version-badge"
             class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] tabular-nums font-semibold border border-[var(--primary)]/30 bg-[var(--primary)]/10 text-[var(--primary)]"
           >
-            <span class="material-symbols-outlined text-[14px]" aria-hidden="true">verified_user</span>
+            <lucide-icon name="shield-check" [size]="14" aria-hidden="true" />
             <span>Đề xuất thu gọn vừa quỹ giờ &bull; v{{ effectiveVersion() }}</span>
           </span>
 
           @if (isScopeApproved()) {
             <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border border-[var(--primary)]/30 bg-[var(--primary)]/10 text-[var(--primary)]">
-              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">check_circle</span>
+              <lucide-icon name="circle-check" [size]="14" aria-hidden="true" />
               <span>Đã xác nhận phạm vi</span>
             </span>
           } @else {
-            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border border-amber-600/35 bg-amber-500/10 text-amber-800">
-              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">pending_actions</span>
+            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border border-[var(--warning)]/35 bg-[var(--warning-soft)] text-[var(--warning)]">
+              <lucide-icon name="clock" [size]="14" aria-hidden="true" />
               <span>Chờ người học xác nhận</span>
             </span>
           }
@@ -154,7 +149,7 @@
       <div class="rounded-lg border border-[var(--primary)]/25 bg-[var(--muted)]/30 p-3.5 space-y-2">
         <div class="flex items-center justify-between gap-2">
           <h4 class="text-xs font-semibold text-[var(--primary)] flex items-center gap-1.5">
-            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">check_circle</span>
+            <lucide-icon name="circle-check" [size]="16" aria-hidden="true" />
             <span>Nội dung giữ lại trong lịch ({{ keptScope().length }})</span>
           </h4>
         </div>
@@ -186,8 +181,8 @@
       <!-- Deferred Scope -->
       <div class="rounded-lg border border-[var(--border)] bg-[var(--muted)]/30 p-3.5 space-y-2">
         <div class="flex items-center justify-between gap-2">
-          <h4 class="text-xs font-semibold text-amber-800 flex items-center gap-1.5">
-            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">schedule</span>
+          <h4 class="text-xs font-semibold text-[var(--warning)] flex items-center gap-1.5">
+            <lucide-icon name="clock" [size]="16" aria-hidden="true" />
             <span>Nội dung tạm hoãn sau ({{ deferredScope().length }})</span>
           </h4>
         </div>
@@ -242,9 +237,9 @@
             data-testid="confirm-fit-capacity-approve-btn"
             [disabled]="!isConfirmedForCurrentVersion() || isReadOnly() || isBusy() || isStreaming()"
             (click)="onApproveFitCapacity()"
-            class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-[#246B4A] hover:bg-[#1B5338] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-semibold transition-colors cursor-pointer"
+            class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-container)] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-semibold transition-colors cursor-pointer"
           >
-            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">verified</span>
+            <lucide-icon name="badge-check" [size]="16" aria-hidden="true" />
             <span>Xác nhận thu gọn (v{{ effectiveVersion() }}) &amp; Phê duyệt</span>
           </button>
 
@@ -255,7 +250,7 @@
             (click)="onRegenerateFitCapacity()"
             class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--accent)] disabled:opacity-50 disabled:cursor-not-allowed text-[var(--foreground)] text-xs font-semibold transition-colors cursor-pointer"
           >
-            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">auto_awesome</span>
+            <lucide-icon name="sparkles" [size]="16" aria-hidden="true" />
             <span>Sinh lại chặng vừa quỹ giờ</span>
           </button>
         </div>
@@ -272,7 +267,7 @@
           (click)="onRegenerateFitCapacity()"
           class="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-full border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--accent)] disabled:opacity-50 disabled:cursor-not-allowed text-[var(--foreground)] text-xs font-medium transition-colors cursor-pointer"
         >
-          <span class="material-symbols-outlined text-[15px]" aria-hidden="true">refresh</span>
+          <lucide-icon name="refresh-cw" [size]="16" aria-hidden="true" />
           <span>Sinh lại vừa quỹ giờ</span>
         </button>
       </div>

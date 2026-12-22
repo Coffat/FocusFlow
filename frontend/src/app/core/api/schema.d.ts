@@ -4113,6 +4113,90 @@ export interface components {
              */
             deep_work_hours: number;
         };
+        /** DashboardPeriodicReviewSummaryDTO */
+        DashboardPeriodicReviewSummaryDTO: {
+            /**
+             * Id
+             * @description ID của bản tổng kết định kỳ
+             */
+            id: string;
+            /**
+             * Roadmap Id
+             * @description ID của lộ trình học tập
+             */
+            roadmap_id: string;
+            /**
+             * Roadmap Title
+             * @description Tên lộ trình học tập
+             */
+            roadmap_title: string;
+            /**
+             * Review Cycle
+             * @description Chu kỳ đánh giá (WEEKLY hoặc MONTHLY)
+             * @enum {string}
+             */
+            review_cycle: "WEEKLY" | "MONTHLY";
+            /**
+             * Period Start
+             * @description Ngày bắt đầu kỳ đánh giá (ISO date)
+             */
+            period_start: string;
+            /**
+             * Period End
+             * @description Ngày kết thúc kỳ đánh giá (ISO date)
+             */
+            period_end: string;
+            /**
+             * Generated At
+             * @description Thời điểm tạo bản tổng kết (ISO datetime)
+             */
+            generated_at: string;
+            /**
+             * Adherence Rate Pct
+             * @description Tỷ lệ tuân thủ kế hoạch trong kỳ (%)
+             */
+            adherence_rate_pct: number;
+            /**
+             * Total Study Hours
+             * @description Tổng số giờ học trong kỳ
+             */
+            total_study_hours: number;
+            /**
+             * Completed Tasks Count
+             * @description Số nhiệm vụ hoàn thành trong kỳ
+             */
+            completed_tasks_count: number;
+            /**
+             * Completed Sessions Count
+             * @description Số phiên học hoàn thành trong kỳ
+             */
+            completed_sessions_count: number;
+            /**
+             * Trend
+             * @description Xu hướng học tập so với kỳ trước (UP, DOWN, FLAT, UNKNOWN)
+             */
+            trend?: string | null;
+            /**
+             * Main Bottleneck
+             * @description Nút thắt chính được xác định trong kỳ
+             */
+            main_bottleneck?: string | null;
+            /**
+             * Strengths Summary
+             * @description Tóm tắt điểm mạnh trong kỳ
+             */
+            strengths_summary: string;
+            /**
+             * Bottlenecks Summary
+             * @description Tóm tắt điểm nghẽn trong kỳ
+             */
+            bottlenecks_summary: string;
+            /**
+             * Action Items Count
+             * @description Số cam kết hành động đề xuất cho kỳ tới
+             */
+            action_items_count: number;
+        };
         /** DashboardScheduleBlockDTO */
         DashboardScheduleBlockDTO: {
             /**
@@ -4212,6 +4296,10 @@ export interface components {
              * @description Lịch học trực quan phân bổ theo tuần
              */
             schedule_blocks: components["schemas"]["DashboardScheduleBlockDTO"][];
+            /** @description Tóm tắt bản tổng kết tuần gần nhất của người học */
+            latest_weekly_review?: components["schemas"]["DashboardPeriodicReviewSummaryDTO"] | null;
+            /** @description Tóm tắt bản tổng kết tháng gần nhất của người học */
+            latest_monthly_review?: components["schemas"]["DashboardPeriodicReviewSummaryDTO"] | null;
         };
         /** DashboardTodayQueueItemDTO */
         DashboardTodayQueueItemDTO: {
@@ -5958,6 +6046,20 @@ export interface components {
              * @default 2026-12-v1
              */
             policy_version: string;
+        };
+        /** ReopenTaskRequest */
+        ReopenTaskRequest: {
+            /** Scheduled Date */
+            scheduled_date?: string | null;
+            /** Scheduled Start */
+            scheduled_start?: string | null;
+            /** Scheduled End */
+            scheduled_end?: string | null;
+            /**
+             * Confirm Soft Overflow
+             * @default false
+             */
+            confirm_soft_overflow: boolean;
         };
         /** RequestPasswordResetOtpSchema */
         RequestPasswordResetOtpSchema: {
@@ -10878,7 +10980,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ReopenTaskRequest"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

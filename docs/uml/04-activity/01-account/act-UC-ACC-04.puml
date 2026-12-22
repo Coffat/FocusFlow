@@ -4,6 +4,7 @@ title UC-ACC-04 — Đổi mật khẩu
 |Người dùng đã đăng ký|
 start
 repeat
+  |Người dùng đã đăng ký|
   :Nhập mật khẩu hiện tại\nvà mật khẩu mới (hai lần);
   |Hệ thống FocusFlow|
   :Xác minh mật khẩu hiện tại;
@@ -16,8 +17,8 @@ repeat
 repeat while (sai mật khẩu hoặc mật khẩu mới không đạt?) is ([có]) not ([hợp lệ])
 partition "Một giao dịch" {
   :Lưu mật khẩu mới;
-  :Thu hồi các phiên khác;
-  :Ghi audit, phát email thông báo đổi mật khẩu;
+  :Thu hồi các phiên khác, ghi audit;
+  :Phát email thông báo đổi mật khẩu;<<output>>
 }
 |Người dùng đã đăng ký|
 :Nhận xác nhận thành công;

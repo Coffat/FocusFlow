@@ -4,45 +4,96 @@ hide footbox
 autonumber
 title UC-EXEC-08 — Kết nối Google Calendar
 actor "Người học" as A
-boundary "UI Đồng bộ lịch" as UI
-boundary "calendar_router" as R
-control ":InitiateGoogleCalendarAuthUseCase" as IN
-control ":HandleGoogleCalendarOAuth\nCallbackUseCase" as CB
-control ":DisconnectGoogleCalendarUseCase" as DC
-participant ":OAuthStateStorePort" as ST <<Port>>
-participant ":CalendarProviderPort\n(GoogleCalendarAdapter)" as GP <<Port>>
-participant ":CalendarConnectionRepositoryPort" as CR <<Port>>
-entity ":CalendarConnection" as CC
+box "Presentation"
+  boundary "UI Đồng bộ lịch" as UI
+  boundary "calendar_router" as R
+end box
+box "Application"
+  control ":InitiateGoogleCalendarAuthUseCase" as IN
+  control ":HandleGoogleCalendarOAuth\nCallbackUseCase" as CB
+  control ":DisconnectGoogleCalendarUseCase" as DC
+end box
+box "Domain & Infrastructure"
+  participant ":OAuthStateStorePort" as ST <<Port>>
+  participant ":CalendarProviderPort\n(GoogleCalendarAdapter)" as GP <<Port>>
+  participant ":CalendarConnectionRepositoryPort" as CR <<Port>>
+  entity ":CalendarConnection" as CC
+end box
 participant "Google Calendar" as G <<system>>
+
 A -> UI : "Kết nối Google Calendar"
+activate UI
 UI -> R : initiate_google_calendar_auth()
+activate R
 R -> IN : execute(user_id)
+activate IN
 IN -> ST : save(state, user_id, ttl)
+activate ST
+deactivate ST
 IN -> GP : build_authorization_url(state)
-IN --> UI : auth_url
+activate GP
+GP --> IN : auth_url
+deactivate GP
+IN --> R : auth_url
+deactivate IN
+R --> UI : 200 auth_url
+deactivate R
 UI -> G : chuyển hướng
+deactivate UI
+
 A -> G : đồng ý cấp quyền
+activate G
 G -> R : callback(code, state)
+activate R
 R -> CB : execute(code, state)
+activate CB
 CB -> ST : consume(state)
+activate ST
+ST --> CB : state_payload | None
+deactivate ST
 alt state không khớp / từ chối
   CB --> R : OAuthStateError
-  R --> UI : báo không kết nối được
-else
+  R --> UI : 400 báo không kết nối được
+else state hợp lệ
   CB -> GP : exchange_code(code)
+  activate GP
   GP -> G : token endpoint
   G --> GP : access + refresh token
+  GP --> CB : oauth_tokens
+  deactivate GP
   CB -> CC ** : create(ACTIVE, refresh_token_encrypted=Fernet)
   CB -> GP : watch_events(channel_id, token_hash)
+  activate GP
+  deactivate GP
   CB -> CR : add(connection)
+  activate CR
+  deactivate CR
   CB -> CB : uow.commit()
   CB ->> CB : enqueue đồng bộ lần đầu (UC-EXEC-09)
-  R --> UI : kết nối thành công
+  CB --> R : ok
+  R --> UI : 302 kết nối thành công
 end
+deactivate CB
+deactivate R
+deactivate G
+
 opt ngắt kết nối
+  A -> UI : "Ngắt kết nối"
+  activate UI
   UI -> R : disconnect_google_calendar()
+  activate R
   R -> DC : execute(user_id)
+  activate DC
   DC -> GP : revoke(token) + stop_channel()
+  activate GP
+  deactivate GP
   DC -> CR : delete(connection)
+  activate CR
+  deactivate CR
+  DC --> R : ok
+  deactivate DC
+  R --> UI : 204
+  deactivate R
+  deactivate UI
 end
 @enduml

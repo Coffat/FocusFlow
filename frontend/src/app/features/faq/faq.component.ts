@@ -1,3 +1,4 @@
+import { AppIconComponent } from '../../shared/ui/app-icon/app-icon.component';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -36,7 +37,7 @@ export interface FaqCategory {
 @Component({
   selector: 'app-faq',
   standalone: true,
-  imports: [FormsModule, RouterLink, FloatingNavbarComponent, LandingFooterComponent, ScrollRevealDirective],
+  imports: [AppIconComponent, FormsModule, RouterLink, FloatingNavbarComponent, LandingFooterComponent, ScrollRevealDirective],
   templateUrl: './faq.component.html',
   styleUrl: './faq.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -4,34 +4,71 @@ hide footbox
 autonumber
 title UC-ADAPT-02 — Tiếp tục lộ trình
 actor "Người học" as A
-boundary "UI / Taskiq (hết ngày B)" as UI
-boundary "planning routers" as R
-control ":ResumeRoadmapUseCase" as UC
-participant ":ActiveRoadmapCountQueryPort" as AC <<Port>>
-participant ":RoadmapRepositoryPort" as RR <<Port>>
-entity ":Roadmap" as RM
-participant ":PauseRecordPort" as PP <<Port>>
-participant ":DominoShiftOrchestrator" as DO
-participant ":ProposalValidation\nGateOrchestrator" as VG
-participant ":ScheduleChangeLogPort" as CL <<Port>>
+box "Presentation"
+  boundary "UI / Taskiq (hết ngày B)" as UI
+  boundary "planning routers" as R
+end box
+box "Application"
+  control ":ResumeRoadmapUseCase" as UC
+  participant ":DominoShiftOrchestrator" as DO
+  participant ":ProposalValidation\nGateOrchestrator" as VG
+end box
+box "Domain & Infrastructure"
+  participant ":ActiveRoadmapCountQueryPort" as AC <<Port>>
+  participant ":RoadmapRepositoryPort" as RR <<Port>>
+  entity ":Roadmap" as RM
+  participant ":PauseRecordPort" as PP <<Port>>
+  participant ":ScheduleChangeLogPort" as CL <<Port>>
+end box
+
 A -> UI : "Tiếp tục lộ trình"
+activate UI
 UI -> R : resume_roadmap(roadmap_id)
+activate R
 R -> UC : execute(user_id, roadmap_id, now)
+activate UC
 UC -> RR : get_for_update(user_id, roadmap_id)
+activate RR
+RR --> UC : roadmap
+deactivate RR
 UC -> AC : count_active(user_id)
+activate AC
+AC --> UC : active_count
+deactivate AC
 UC -> PP : active_record(roadmap_id)
+activate PP
+PP --> UC : pause_record
+deactivate PP
 UC -> UC : mode = EARLY | ON_TIME | LATE (so với B)
 UC -> DO : shift_for_resume(roadmap_id, mode)
+activate DO
 DO -> VG : validate(shifted)
+activate VG
+VG --> DO : validation_result
+deactivate VG
+DO --> UC : shifted_schedule
+deactivate DO
 UC -> RM : activate(now, tier, active_count)
+activate RM
 alt vượt trần ACTIVE
   RM --> UC : ActiveRoadmapLimitExceededError
-  UC --> R : 409, giữ PAUSED
-else
+  UC --> R : ActiveRoadmapLimitExceededError
+  R --> UI : 409, giữ PAUSED
+else trong giới hạn ACTIVE
+  RM --> UC : ok
   UC -> PP : complete(record_id)
+  activate PP
+  deactivate PP
   UC -> CL : record(DOMINO_SHIFT)
+  activate CL
+  deactivate CL
   UC -> UC : uow.commit()
   UC --> R : PauseResumeRoadmapResult
   R --> UI : 200 lịch đã căn chỉnh
+  UI --> A : hiển thị lịch đã tiếp tục
 end
+deactivate RM
+deactivate UC
+deactivate R
+deactivate UI
 @enduml

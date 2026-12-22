@@ -14,6 +14,8 @@ import {
   DashboardAiInsight,
   DashboardAdaptationStatus,
   DashboardScheduleBlock,
+  DashboardPeriodicReviewSummary,
+  DashboardPeriodicReviewSummaryDto,
 } from '../models/dashboard.model';
 import {
   normalizeTaskResources,
@@ -60,6 +62,8 @@ export const EMPTY_DASHBOARD_SUMMARY: DashboardSummary = {
     needsAttention: false,
     alertMessage: 'Lịch trình học tập hiện tại cân bằng.',
   },
+  latestWeeklyReview: null,
+  latestMonthlyReview: null,
   currentWeek: {
     weekNumber: 1,
     startDate: '',
@@ -75,6 +79,70 @@ export const EMPTY_DASHBOARD_SUMMARY: DashboardSummary = {
 };
 
 export const DEFAULT_DASHBOARD_SUMMARY = EMPTY_DASHBOARD_SUMMARY;
+
+function toSafeNumber(value: unknown, fallback = 0): number {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : fallback;
+}
+
+function mapPeriodicReviewSummary(
+  raw: unknown,
+  fallbackCycle: DashboardPeriodicReviewSummaryDto['review_cycle']
+): DashboardPeriodicReviewSummary | null {
+  if (!raw || typeof raw !== 'object') {
+    return null;
+  }
+
+  const r = raw as Partial<DashboardPeriodicReviewSummaryDto> & Record<string, unknown>;
+  const id = String(r.id ?? '').trim();
+  if (!id) {
+    return null;
+  }
+
+  const rawCycle = String(r.review_cycle ?? r['reviewCycle'] ?? fallbackCycle).toUpperCase();
+  const reviewCycle: DashboardPeriodicReviewSummaryDto['review_cycle'] =
+    rawCycle === 'MONTHLY' ? 'MONTHLY' : 'WEEKLY';
+
+  const rawTrend = r.trend;
+  const trend =
+    typeof rawTrend === 'string' && rawTrend.trim().length > 0
+      ? rawTrend.trim().toUpperCase()
+      : null;
+
+  const rawBottleneck = r.main_bottleneck ?? r['mainBottleneck'];
+  const mainBottleneck =
+    typeof rawBottleneck === 'string' && rawBottleneck.trim().length > 0
+      ? rawBottleneck.trim()
+      : null;
+
+  return {
+    id,
+    roadmapId: String(r.roadmap_id ?? r['roadmapId'] ?? ''),
+    roadmapTitle: String(r.roadmap_title ?? r['roadmapTitle'] ?? 'Lộ trình học tập'),
+    reviewCycle,
+    periodStart: String(r.period_start ?? r['periodStart'] ?? ''),
+    periodEnd: String(r.period_end ?? r['periodEnd'] ?? ''),
+    generatedAt: String(r.generated_at ?? r['generatedAt'] ?? ''),
+    adherenceRatePct: toSafeNumber(r.adherence_rate_pct ?? r['adherenceRatePct'], 0),
+    totalStudyHours: toSafeNumber(r.total_study_hours ?? r['totalStudyHours'], 0),
+    completedTasksCount: Math.max(
+      0,
+      Math.round(toSafeNumber(r.completed_tasks_count ?? r['completedTasksCount'], 0))
+    ),
+    completedSessionsCount: Math.max(
+      0,
+      Math.round(toSafeNumber(r.completed_sessions_count ?? r['completedSessionsCount'], 0))
+    ),
+    trend,
+    mainBottleneck,
+    strengthsSummary: String(r.strengths_summary ?? r['strengthsSummary'] ?? '').trim(),
+    bottlenecksSummary: String(r.bottlenecks_summary ?? r['bottlenecksSummary'] ?? '').trim(),
+    actionItemsCount: Math.max(
+      0,
+      Math.round(toSafeNumber(r.action_items_count ?? r['actionItemsCount'], 0))
+    ),
+  };
+}
 
 export function mapDashboardSummary(data: unknown): DashboardSummary {
   if (!data || typeof data !== 'object') {
@@ -244,8 +312,8 @@ export function mapDashboardSummary(data: unknown): DashboardSummary {
   // AI insight mapping
   const rawAi = (payload['ai_insight'] as Record<string, unknown>) ?? (payload['aiInsight'] as Record<string, unknown>) ?? {};
   const aiInsight: DashboardAiInsight = {
-    peakHourRange: String(rawAi['peak_hours'] ?? rawAi['peakHourRange'] ?? '09:00 - 11:30'),
-    efficiencyChange: Number(rawAi['efficiency_growth_pct'] ?? rawAi['efficiencyChange'] ?? 0),
+    peakHourRange: String(rawAi['peak_hours'] ?? rawAi['peakHourRange'] ?? '').trim(),
+    efficiencyChange: toSafeNumber(rawAi['efficiency_growth_pct'] ?? rawAi['efficiencyChange'], 0),
     suggestedBreak: String(rawAi['suggested_break'] ?? rawAi['suggestedBreak'] ?? '15 phút sau mỗi 2 phiên Pomodoro'),
     summary: String(rawAi['message'] ?? rawAi['summary'] ?? 'AI đồng bộ và theo dõi tiến độ học tập hàng ngày.'),
     recommendations: Array.isArray(rawAi['recommendations']) && rawAi['recommendations'].length > 0
@@ -263,6 +331,15 @@ export function mapDashboardSummary(data: unknown): DashboardSummary {
     alertMessage: String(rawAdapt['message'] ?? rawAdapt['alertMessage'] ?? 'Lịch trình học tập hiện tại cân bằng.'),
   };
 
+  const latestWeeklyReview = mapPeriodicReviewSummary(
+    payload['latest_weekly_review'] ?? payload['latestWeeklyReview'],
+    'WEEKLY'
+  );
+  const latestMonthlyReview = mapPeriodicReviewSummary(
+    payload['latest_monthly_review'] ?? payload['latestMonthlyReview'],
+    'MONTHLY'
+  );
+
   const currentWeek = (payload['current_week'] as DashboardSummary['currentWeek']) ??
     (payload['currentWeek'] as DashboardSummary['currentWeek']) ?? {
       weekNumber: 1,
@@ -278,6 +355,8 @@ export function mapDashboardSummary(data: unknown): DashboardSummary {
     scheduleBlocks,
     aiInsight,
     adaptationStatus,
+    latestWeeklyReview,
+    latestMonthlyReview,
     currentWeek,
     activeRoadmapTitle: activeRoadmaps[0]?.title ?? '',
     totalMilestones: Number(

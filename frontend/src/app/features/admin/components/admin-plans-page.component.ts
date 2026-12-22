@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DialogModule } from 'primeng/dialog';
+import { PageHeaderComponent } from '../../../shared/ui/page-header/page-header.component';
 import { AdminPlansService, BillingCatalog, ManagedBillingPlan } from '../services/admin-plans.service';
 
 type NumericPlanField = 'amount_vnd' | 'duration_days' | 'ai_monthly_limit' | 'max_active_roadmaps';
@@ -11,26 +12,28 @@ type NumericPlanField = 'amount_vnd' | 'duration_days' | 'ai_monthly_limit' | 'm
 @Component({
   selector: 'app-admin-plans-page', standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, FormsModule, DialogModule],
+  imports: [DatePipe, FormsModule, DialogModule, PageHeaderComponent],
   styleUrl: './admin-page.scss',
   template: `
     <section class="admin-page" aria-labelledby="admin-plans-title">
-      <header class="admin-head">
-        <div>
-          <h1 id="admin-plans-title">Gói đăng ký</h1>
-          <p>Quản lý giá bán, thời hạn và quyền lợi các gói Premium.</p>
-        </div>
-        @if (catalog(); as c) {
-          @if (editing()) {
-            <div class="flex gap-2">
-              <button class="admin-action admin-action--secondary" [disabled]="saving()" (click)="cancel()">Hủy</button>
-              <button class="admin-action" [disabled]="saving() || !validDraft() || !hasChanges()" (click)="confirmOpen.set(true)">Xem thay đổi</button>
-            </div>
-          } @else {
-            <button class="admin-action" (click)="startEdit()">Chỉnh sửa gói</button>
+      <div class="admin-head">
+        <ff-page-header
+          title="Gói đăng ký"
+          subtitle="Quản lý giá bán, thời hạn và quyền lợi các gói Premium."
+          headingId="admin-plans-title"
+        >
+          @if (catalog()) {
+            @if (editing()) {
+              <div ffPageHeaderActions class="flex flex-wrap items-center gap-2">
+                <button class="admin-action admin-action--secondary" [disabled]="saving()" (click)="cancel()">Hủy</button>
+                <button class="admin-action" [disabled]="saving() || !validDraft() || !hasChanges()" (click)="confirmOpen.set(true)">Xem thay đổi</button>
+              </div>
+            } @else {
+              <button ffPageHeaderActions class="admin-action" (click)="startEdit()">Chỉnh sửa gói</button>
+            }
           }
-        }
-      </header>
+        </ff-page-header>
+      </div>
       <div class="admin-body">
         @if (error(); as message) {
           <div role="alert" class="attention">

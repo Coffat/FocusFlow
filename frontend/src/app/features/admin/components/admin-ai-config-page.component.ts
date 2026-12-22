@@ -6,6 +6,7 @@ import { FormsModule } from '@angular/forms';
 import { forkJoin } from 'rxjs';
 import { ConfirmationService } from 'primeng/api';
 import { DialogModule } from 'primeng/dialog';
+import { PageHeaderComponent } from '../../../shared/ui/page-header/page-header.component';
 import {
   AdminAIConfigService,
   AIConfigRequest,
@@ -17,23 +18,23 @@ import {
 @Component({
   selector: 'ff-admin-ai-config-page',
   standalone: true,
-  imports: [DatePipe, FormsModule, DialogModule],
+  imports: [DatePipe, FormsModule, DialogModule, PageHeaderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './admin-page.scss',
   template: `
     <section class="admin-page" aria-labelledby="admin-ai-config-heading">
       <!-- Integrated Canvas Header -->
-      <header class="admin-head">
-        <div class="min-w-0">
-          <h1 id="admin-ai-config-heading">Cấu hình AI</h1>
-          <p>
-            Cấu hình mới áp dụng cho lượt chạy tiếp theo trong tối đa 15 giây. Lượt đang chạy giữ nguyên cấu hình.
-          </p>
-        </div>
-        <span class="admin-badge-pill">
-          Nguồn: {{ source() === 'DATABASE' ? 'Cơ sở dữ liệu' : 'Biến môi trường' }}
-        </span>
-      </header>
+      <div class="admin-head">
+        <ff-page-header
+          title="Cấu hình AI"
+          subtitle="Cấu hình mới áp dụng cho lượt chạy tiếp theo trong tối đa 15 giây. Lượt đang chạy giữ nguyên cấu hình."
+          headingId="admin-ai-config-heading"
+        >
+          <span ffPageHeaderActions class="admin-badge-pill">
+            Nguồn: {{ source() === 'DATABASE' ? 'Cơ sở dữ liệu' : 'Biến môi trường' }}
+          </span>
+        </ff-page-header>
+      </div>
 
       <div class="admin-body">
         @if (error()) {

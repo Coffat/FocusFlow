@@ -4,43 +4,90 @@ hide footbox
 autonumber
 title UC-EXEC-02 — Dời lịch công việc thủ công
 actor "Người học" as A
-boundary "UI Tiêu điểm / Lịch" as UI
-boundary "execution routers" as R
-control ":RescheduleTaskUseCase" as UC
-control ":BatchMoveToBacklogUseCase" as BB
-participant ":TaskRepositoryPort" as TR <<Port>>
-entity ":Task" as T
-participant ":ProposalValidation\nGateOrchestrator (planning)" as VG
-participant ":ExecutionScheduleSyncPort" as SY <<Port>>
-participant ":ScheduleChangeLogPort" as CL <<Port>>
+box "Presentation"
+  boundary "UI Tiêu điểm / Lịch" as UI
+  boundary "execution routers" as R
+end box
+box "Application"
+  control ":RescheduleTaskUseCase" as UC
+  control ":BatchMoveToBacklogUseCase" as BB
+  participant ":ProposalValidation\nGateOrchestrator (planning)" as VG
+end box
+box "Domain & Infrastructure"
+  participant ":TaskRepositoryPort" as TR <<Port>>
+  entity ":Task" as T
+  participant ":ExecutionScheduleSyncPort" as SY <<Port>>
+  participant ":ScheduleChangeLogPort" as CL <<Port>>
+end box
+
 A -> UI : chọn Task, ngày mới (+ nguyên nhân)
+activate UI
 UI -> R : reschedule_task(task_id, date, reason, commitment?)
+activate R
 R -> UC : execute(user_id, task_id, dto)
+activate UC
 UC -> TR : get(user_id, task_id)
+activate TR
+TR --> UC : task
+deactivate TR
 UC -> T : is_stalled()
+activate T
+T --> UC : is_stalled
+deactivate T
 alt STALLED và không phải cam kết
   UC --> R : TaskStalledInterventionRequiredError
   R --> UI : 409 → 3 lựa chọn (UC-EXEC-06 / cam kết / Backlog)
-else
+else đủ điều kiện dời lịch
   UC -> VG : validate(task @ new_date, MANUAL)
+  activate VG
+  VG --> UC : validation_result
+  deactivate VG
   alt FAIL
-    UC --> UI : 422 giữ ngày cũ
+    UC --> R : ScheduleValidationError
+    R --> UI : 422 giữ ngày cũ
   else SOFT_OVERFLOW chưa xác nhận
-    UC --> UI : 409 cần xác nhận
+    UC --> R : ConfirmationRequired
+    R --> UI : 409 cần xác nhận
   else PASS
     UC -> T : reschedule(date, start, end, today, now, allow_stalled_commitment)
+    activate T
     T --> UC : counted_overdue
+    deactivate T
     UC -> TR : save(task)
+    activate TR
+    deactivate TR
     UC -> SY : sync_block(task)
+    activate SY
+    deactivate SY
     UC -> CL : record(MANUAL_EDIT, reason, counts_toward_budget)
+    activate CL
+    deactivate CL
     UC -> UC : uow.commit()
-    UC --> UI : TaskDTO
+    UC --> R : TaskDTO
+    R --> UI : 200 TaskDTO
   end
 end
+deactivate UC
+deactivate R
+deactivate UI
+
 opt đưa về Backlog
+  A -> UI : chọn đưa về Backlog
+  activate UI
   UI -> R : move_to_backlog(task_ids)
+  activate R
   R -> BB : execute(user_id, task_ids)
+  activate BB
   BB -> T : return_to_backlog(now)
+  activate T
+  deactivate T
   BB -> TR : save_all()
+  activate TR
+  deactivate TR
+  BB --> R : ok
+  deactivate BB
+  R --> UI : 200
+  deactivate R
+  deactivate UI
 end
 @enduml

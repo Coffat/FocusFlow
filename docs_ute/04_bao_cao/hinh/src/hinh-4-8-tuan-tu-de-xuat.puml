@@ -1,0 +1,127 @@
+@startuml hinh-4-8-tuan-tu-de-xuat
+!include _style.iuml
+hide footbox
+autonumber
+
+actor "Người học" as A
+
+box "Presentation"
+  boundary "Angular UI" as UI
+  control "Planning Router" as R
+end box
+
+box "Application"
+  control "Worker / UseCase" as WK
+  control "AI Harness" as AI
+end box
+
+box "Domain & Infrastructure"
+  control "Bộ lập lịch\ntất định" as ENG
+  database "PostgreSQL /\nRedis" as DB
+end box
+
+participant "Nhà cung cấp LLM" as LLM <<system>>
+
+A -> UI : Chọn "Tạo đề xuất lịch"
+activate UI
+UI -> R : POST /proposals/generate-jobs
+activate R
+R -> DB : Kiểm tra hạn ngạch & tạo job
+activate DB
+DB --> R : job_id
+deactivate DB
+R ->> WK : Đẩy tác vụ nền (Taskiq)
+activate WK
+R --> UI : 202 Accepted (job_id)
+deactivate R
+
+UI -> R : GET /jobs/{job_id}/stream (SSE)
+activate R
+R --> UI : Kết nối luồng SSE
+deactivate R
+deactivate UI
+
+WK -> DB : Đọc năng lực rảnh hiệu dụng\n(trừ lộ trình khác & lịch bận Google)
+activate DB
+DB --> WK : effective_availability
+deactivate DB
+
+WK -> AI : Yêu cầu phân rã nhiệm vụ\n(ctx, RAG cô lập)
+activate AI
+AI -> DB : RESERVE hạn ngạch AI
+activate DB
+DB --> AI : Kết quả đặt chỗ hạn ngạch
+deactivate DB
+AI --> WK : Kết quả đặt chỗ (OK | Hết hạn ngạch)
+deactivate AI
+
+alt Hết hạn ngạch AI
+  WK ->> UI : SSE failed (hết hạn ngạch)
+  activate UI
+  UI --> A : Thông báo vượt hạn ngạch AI
+  deactivate UI
+else Đủ hạn ngạch AI
+  WK -> AI : Gọi LLM phân rã nhiệm vụ
+  activate AI
+  AI -> LLM : Gửi prompt\n(Milestone, Learner Model, RAG)
+  activate LLM
+  LLM --> AI : Task 30–120', phụ thuộc, trích dẫn
+  deactivate LLM
+  AI --> WK : Danh sách nhiệm vụ phân rã
+  deactivate AI
+
+  loop Tối đa 1 + 2 vòng tự sửa
+    WK -> ENG : allocate(tasks, availability, resilience)
+    activate ENG
+    ENG --> WK : ScheduleBlocks + feasibility
+    deactivate ENG
+    ref over WK, ENG : UC-PLAN-09 Kiểm định lịch học\n(Cổng 3 tầng)
+  end
+
+  alt FAIL / lỗi LLM / quá hạn 55 giây
+    WK -> AI : Hoàn hạn ngạch (RELEASE)
+    activate AI
+    AI -> DB : Cập nhật quota → RELEASED
+    activate DB
+    DB --> AI : Đã hoàn
+    deactivate DB
+    AI --> WK : ok
+    deactivate AI
+    WK ->> UI : SSE failed (lý do lỗi)
+    activate UI
+    UI --> A : Hiển thị lỗi và gợi ý thử lại
+    deactivate UI
+  else Kiểm định PASS
+    WK -> AI : Xác nhận hạn ngạch (COMMIT)
+    activate AI
+    AI -> DB : Cập nhật quota → COMMITTED
+    activate DB
+    DB --> AI : Đã xác nhận
+    deactivate DB
+    AI --> WK : ok
+    deactivate AI
+    WK -> DB : DRAFT cũ → DISCARDED;\nlưu ScheduleProposal(DRAFT) & commit
+    activate DB
+    DB --> WK : proposal_id
+    deactivate DB
+    WK ->> UI : SSE completed
+    activate UI
+    UI -> R : GET /proposals/current
+    activate R
+    R -> DB : Truy vấn bản nháp hiện hành
+    activate DB
+    DB --> R : ProposalDTO\n(FEASIBLE | PARTIAL | INFEASIBLE)
+    deactivate DB
+    R --> UI : 200 OK (ProposalDTO)
+    deactivate R
+    UI --> A : Hiển thị kèm nhãn "Bản đề xuất"
+    deactivate UI
+  end
+end
+deactivate WK
+
+note over WK, ENG
+  Khi AvailabilityUpdated (SCHEDULE_ONLY_REOPTIMIZE):
+  bỏ bước gọi LLM, chỉ chạy lại Bộ lập lịch tất định và giữ nguyên Roadmap.
+end note
+@enduml

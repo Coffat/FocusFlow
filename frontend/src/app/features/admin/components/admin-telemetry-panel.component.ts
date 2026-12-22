@@ -33,6 +33,7 @@ import {
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { TagModule } from 'primeng/tag';
+import { PageHeaderComponent } from '../../../shared/ui/page-header/page-header.component';
 import {
   AdminAIQualityTelemetryResponse,
   AdminTelemetryQueryParams,
@@ -90,7 +91,7 @@ const INSUFFICIENT_DATA_LABEL = 'Chưa đủ dữ liệu';
       }),
     },
   ],
-  imports: [DatePipe, FormsModule, LucideAngularModule, InputTextModule, SelectModule, TagModule],
+  imports: [DatePipe, FormsModule, LucideAngularModule, InputTextModule, SelectModule, TagModule, PageHeaderComponent],
   styleUrl: './admin-telemetry-panel.component.scss',
   template: `
     <section
@@ -99,26 +100,26 @@ const INSUFFICIENT_DATA_LABEL = 'Chưa đủ dữ liệu';
       class="admin-page"
     >
       <!-- Integrated Canvas Header -->
-      <header class="admin-head">
-        <div class="min-w-0">
-          <h1 id="admin-telemetry-heading">Giám sát</h1>
-          <p>
-            Đánh giá đề xuất của AI qua cách người học lập kế hoạch, thực hiện và ôn tập.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          data-testid="admin-telemetry-refresh-btn"
-          aria-label="Làm mới dữ liệu giám sát chất lượng AI"
-          [disabled]="loading()"
-          (click)="loadTelemetry()"
-          class="admin-action admin-action--secondary shrink-0"
+      <div class="admin-head">
+        <ff-page-header
+          title="Giám sát"
+          subtitle="Đánh giá đề xuất của AI qua cách người học lập kế hoạch, thực hiện và ôn tập."
+          headingId="admin-telemetry-heading"
         >
-          <lucide-icon name="refresh-cw" [size]="15" aria-hidden="true"></lucide-icon>
-          <span>Làm mới</span>
-        </button>
-      </header>
+          <button
+            ffPageHeaderActions
+            type="button"
+            data-testid="admin-telemetry-refresh-btn"
+            aria-label="Làm mới dữ liệu giám sát chất lượng AI"
+            [disabled]="loading()"
+            (click)="loadTelemetry()"
+            class="admin-action admin-action--secondary shrink-0"
+          >
+            <lucide-icon name="refresh-cw" [size]="16" aria-hidden="true"></lucide-icon>
+            <span>Làm mới</span>
+          </button>
+        </ff-page-header>
+      </div>
 
       <div class="admin-body">
         @if (acknowledgementError()) {
@@ -173,7 +174,7 @@ const INSUFFICIENT_DATA_LABEL = 'Chưa đủ dữ liệu';
                     (click)="searchUsers()"
                     class="admin-action admin-action--secondary !px-3.5 !min-h-[44px] text-xs shrink-0"
                   >
-                    <lucide-icon name="search" [size]="14" aria-hidden="true"></lucide-icon>
+                    <lucide-icon name="search" [size]="16" aria-hidden="true"></lucide-icon>
                     <span>{{ userSearching() ? 'Đang tìm…' : 'Tìm' }}</span>
                   </button>
                 </div>
@@ -224,7 +225,7 @@ const INSUFFICIENT_DATA_LABEL = 'Chưa đủ dữ liệu';
                   [attr.aria-expanded]="advancedFiltersOpen()"
                   (click)="advancedFiltersOpen.set(!advancedFiltersOpen())"
                 >
-                  <lucide-icon name="filter" [size]="15" aria-hidden="true" />
+                  <lucide-icon name="filter" [size]="16" aria-hidden="true" />
                   Lọc nâng cao
                   @if (advancedFilterCount()) {
                     <span class="telemetry-filter-count">{{ advancedFilterCount() }}</span>
@@ -238,7 +239,7 @@ const INSUFFICIENT_DATA_LABEL = 'Chưa đủ dữ liệu';
                   (click)="clearUserFilter()"
                   class="admin-action admin-action--secondary"
                 >
-                  <lucide-icon name="x" [size]="15" aria-hidden="true" />
+                  <lucide-icon name="x" [size]="16" aria-hidden="true" />
                   Xóa bộ lọc
                 </button>
               </div>
@@ -517,7 +518,7 @@ const INSUFFICIENT_DATA_LABEL = 'Chưa đủ dữ liệu';
                 >
                   <lucide-icon
                     name="info"
-                    [size]="15"
+                    [size]="16"
                     class="text-[var(--warning)] shrink-0 mt-0.5"
                     aria-hidden="true"
                   ></lucide-icon>

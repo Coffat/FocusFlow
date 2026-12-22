@@ -4,29 +4,66 @@ hide footbox
 autonumber
 title UC-PLAN-06 — Mô phỏng kịch bản What-if
 actor "Người học" as A
-boundary "UI Đề xuất lịch" as UI
-boundary "planning routers" as R
-control ":InitiateScheduleProposal\nGenerationUseCase" as IN
-control ":ExecuteScheduleProposal\nGenerationUseCase (Taskiq)" as EX
-participant ":EffectiveAvailabilityService" as EA
-participant ":SpatioTemporalRuleEngine" as ENG <<DomainService>>
-participant ":ProposalValidation\nGateOrchestrator" as VG
-participant ":ScheduleProposalRepositoryPort" as PR <<Port>>
+box "Presentation"
+  boundary "UI Đề xuất lịch" as UI
+  boundary "planning routers" as R
+end box
+box "Application"
+  control ":InitiateScheduleProposal\nGenerationUseCase" as IN
+  control ":ExecuteScheduleProposal\nGenerationUseCase (Taskiq)" as EX
+  participant ":EffectiveAvailabilityService" as EA
+  participant ":ProposalValidation\nGateOrchestrator" as VG
+end box
+box "Domain & Infrastructure"
+  participant ":SpatioTemporalRuleEngine" as ENG <<DomainService>>
+  participant ":ScheduleProposalRepositoryPort" as PR <<Port>>
+end box
+
 A -> UI : "Mô phỏng What-if" + giả định
+activate UI
 UI -> R : initiate_schedule_proposal_generation_job(roadmap_id, what_if)
+activate R
 R -> IN : execute(user_id, roadmap_id, WHAT_IF_SIMULATION, assumptions)
+activate IN
 IN ->> EX : enqueue(job_id)
-IN --> UI : 202
+activate EX
+IN --> R : job_id
+deactivate IN
+R --> UI : 202 job_id
+deactivate R
+
 EX -> EA : compute_with_override(assumptions)
+activate EA
 note right of EA : không ghi vào Availability thật
+EA --> EX : hypothetical_availability
+deactivate EA
 ref over EX : UC-PLAN-04 bước phân rã (AI Harness, quota)
 EX -> ENG : allocate(tasks, hypothetical_availability)
+activate ENG
+ENG --> EX : blocks, feasibility
+deactivate ENG
 EX -> VG : validate(...)
+activate VG
+VG --> EX : validation_result
+deactivate VG
 EX -> PR : add(ScheduleProposal DRAFT, WHAT_IF_SIMULATION)
+activate PR
+deactivate PR
 EX -> EX : uow.commit()
-EX -->> UI : SSE completed
+EX ->> UI : SSE completed
+deactivate EX
+
 UI -> R : get_current_schedule_proposal(roadmap_id)
-R --> UI : chênh lệch ngày hoàn thành, độ trượt, khả thi
+activate R
+R -> PR : get_current_draft(roadmap_id)
+activate PR
+PR --> R : proposal
+deactivate PR
+R --> UI : 200 chênh lệch ngày hoàn thành, độ trượt, khả thi
+deactivate R
+UI --> A : hiển thị kết quả mô phỏng
+deactivate UI
+
 opt dùng kịch bản
   ref over A, UI : UC-PLAN-05 Áp dụng đề xuất
 end

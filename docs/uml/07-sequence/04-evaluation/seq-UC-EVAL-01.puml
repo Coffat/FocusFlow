@@ -4,28 +4,67 @@ hide footbox
 autonumber
 title UC-EVAL-01 — Xem báo cáo tiến độ học tập
 actor "Người học" as A
-boundary "UI Tiến độ" as UI
-boundary "evaluation routers" as R
-control ":GetAnalyticsSummaryUseCase" as AS
-control ":GetEvidenceTimelineUseCase" as ET
-control ":ListConceptMasteriesUseCase" as CM
-participant ":EvaluationMetricsQueryPort" as MQ <<Port>>
-participant ":WeeklyExecutionMetricsQueryPort\n(execution public_api)" as EQ <<Port>>
-participant ":PauseRecordPort" as PP <<Port>>
-participant ":LearnerProfileQueryPort\n(account public_api)" as LQ <<Port>>
+box "Presentation"
+  boundary "UI Tiến độ" as UI
+  boundary "evaluation routers" as R
+end box
+box "Application"
+  control ":GetAnalyticsSummaryUseCase" as AS
+  control ":GetEvidenceTimelineUseCase" as ET
+  control ":ListConceptMasteriesUseCase" as CM
+end box
+box "Domain & Infrastructure"
+  participant ":EvaluationMetricsQueryPort" as MQ <<Port>>
+  participant ":WeeklyExecutionMetricsQueryPort\n(execution public_api)" as EQ <<Port>>
+  participant ":PauseRecordPort" as PP <<Port>>
+  participant ":LearnerProfileQueryPort\n(account public_api)" as LQ <<Port>>
+end box
+
 A -> UI : chọn lộ trình, khoảng thời gian
+activate UI
 UI -> R : get_analytics_summary(roadmap_id, range)
+activate R
 R -> AS : execute(user_id, roadmap_id, range)
+activate AS
 AS -> EQ : sessions_and_tasks(user_id, range)
+activate EQ
+EQ --> AS : metrics_raw
+deactivate EQ
 AS -> PP : paused_days(roadmap_id, range)
+activate PP
+PP --> AS : paused_days
+deactivate PP
 AS -> AS : compute(focus_hours, completion_rate,\nplan_adherence excl. PAUSED, WRLS)
-AS --> UI : AnalyticsSummaryDTO (rỗng → empty state)
+AS --> R : AnalyticsSummaryDTO
+deactivate AS
+R --> UI : 200 AnalyticsSummaryDTO (rỗng → empty state)
+deactivate R
+
 UI -> R : get_evidence_timeline(roadmap_id)
+activate R
 R -> ET : execute(user_id, roadmap_id)
+activate ET
 ET -> MQ : takeaways_and_proofs(user_id, roadmap_id)
-ET --> UI : dòng thời gian bằng chứng
+activate MQ
+MQ --> ET : timeline
+deactivate MQ
+ET --> R : EvidenceTimelineDTO
+deactivate ET
+R --> UI : 200 dòng thời gian bằng chứng
+deactivate R
+
 UI -> R : list_concept_masteries()
+activate R
 R -> CM : execute(user_id)
+activate CM
 CM -> LQ : concept_masteries(user_id)
-CM --> UI : mastery + next_review_at
+activate LQ
+LQ --> CM : masteries
+deactivate LQ
+CM --> R : ConceptMasteryListDTO
+deactivate CM
+R --> UI : 200 mastery + next_review_at
+deactivate R
+UI --> A : hiển thị báo cáo tiến độ
+deactivate UI
 @enduml

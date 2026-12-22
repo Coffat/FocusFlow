@@ -2,6 +2,20 @@ import { ChangeDetectionStrategy, Component, computed, input, output, signal } f
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import {
+  BadgeCheck,
+  CalendarDays,
+  CalendarX,
+  CircleCheck,
+  Clock,
+  LUCIDE_ICONS,
+  LucideAngularModule,
+  LucideIconProvider,
+  RefreshCw,
+  ShieldCheck,
+  SlidersHorizontal,
+  Sparkles,
+} from 'lucide-angular';
+import {
   FeasibilityScopeItem,
   PreliminaryFeasibility,
   PreliminaryFeasibilityReason,
@@ -12,7 +26,24 @@ import {
 @Component({
   selector: 'app-fit-capacity-scope-panel',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, LucideAngularModule, RouterLink],
+  providers: [
+    {
+      provide: LUCIDE_ICONS,
+      multi: true,
+      useValue: new LucideIconProvider({
+        BadgeCheck,
+        CalendarDays,
+        CalendarX,
+        CircleCheck,
+        Clock,
+        RefreshCw,
+        ShieldCheck,
+        SlidersHorizontal,
+        Sparkles,
+      }),
+    },
+  ],
   templateUrl: './fit-capacity-scope-panel.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

@@ -4,42 +4,89 @@ hide footbox
 autonumber
 title UC-ACC-07 — Quản lý bộ nhớ người học
 actor "Người học" as A
-boundary "UI Bộ nhớ học tập" as UI
-boundary "account routers" as R
-control ":ListLearnerMemoryUseCase" as LS
-control ":UpdateLearnerMemoryUseCase" as UP
-control ":ResetLearnerMemoryUseCase" as RS
-participant ":LearnerMemoryRepositoryPort" as MR <<Port>>
-entity ":LearnerMemoryItem" as M
-participant ":LearnerProfileRepositoryPort" as PR <<Port>>
+box "Presentation"
+  boundary "UI Bộ nhớ học tập" as UI
+  boundary "account routers" as R
+end box
+box "Application"
+  control ":ListLearnerMemoryUseCase" as LS
+  control ":UpdateLearnerMemoryUseCase" as UP
+  control ":ResetLearnerMemoryUseCase" as RS
+end box
+box "Domain & Infrastructure"
+  participant ":LearnerMemoryRepositoryPort" as MR <<Port>>
+  entity ":LearnerMemoryItem" as M
+  participant ":LearnerProfileRepositoryPort" as PR <<Port>>
+end box
+
 A -> UI : mở Bộ nhớ học tập
+activate UI
 UI -> R : list_learner_memory()
+activate R
 R -> LS : execute(user_id)
+activate LS
 LS -> MR : list_by_user(user_id)
-LS --> UI : nhóm PROFILE / BEHAVIORAL / KNOWLEDGE / INTERACTION
+activate MR
+MR --> LS : items
+deactivate MR
+LS --> R : MemoryGroupsDTO
+deactivate LS
+R --> UI : 200 nhóm PROFILE / BEHAVIORAL / KNOWLEDGE / INTERACTION
+deactivate R
+deactivate UI
+
 alt xác nhận / từ chối / sửa một mục
   A -> UI : chọn hành động
+  activate UI
   UI -> R : update_learner_memory(memory_id, action, value)
+  activate R
   R -> UP : execute(user_id, memory_id, action, value)
+  activate UP
   UP -> MR : get(user_id, memory_id)
+  activate MR
+  MR --> UP : item
+  deactivate MR
   note right : không thuộc user → 404 (IDOR)
   alt sửa giá trị
     UP -> M : edit(value) → EXPLICIT, CONFIRMED
+    activate M
+    deactivate M
   else xác nhận
     UP -> M : confirm()
+    activate M
+    deactivate M
   else từ chối
     UP -> M : reject()
+    activate M
+    deactivate M
   end
   UP -> MR : save(item)
+  activate MR
+  deactivate MR
   UP -> UP : uow.commit()
-  UP --> UI : MemoryItemDTO
+  UP --> R : MemoryItemDTO
+  deactivate UP
+  R --> UI : 200 MemoryItemDTO
+  deactivate R
+  deactivate UI
 else đặt lại toàn bộ
   A -> UI : "Đặt lại toàn bộ" + xác nhận
+  activate UI
   UI -> R : reset_learner_memory()
+  activate R
   R -> RS : execute(user_id)
+  activate RS
   RS -> MR : delete_inferred(user_id)
+  activate MR
+  deactivate MR
   RS -> PR : reset_to_cold_start(user_id)
+  activate PR
+  deactivate PR
   RS -> RS : uow.commit()
-  RS --> UI : 204
+  RS --> R : ok
+  deactivate RS
+  R --> UI : 204
+  deactivate R
+  deactivate UI
 end
 @enduml

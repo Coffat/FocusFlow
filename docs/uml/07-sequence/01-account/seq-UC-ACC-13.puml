@@ -4,26 +4,57 @@ hide footbox
 autonumber
 title UC-ACC-13 — Xuất dữ liệu cá nhân
 actor "Người học" as A
-boundary "UI Quyền riêng tư" as UI
-boundary "account routers" as R
-control ":ExportAccountDataUseCase" as UC
-participant ":UserRepositoryPort" as UR <<Port>>
-participant ":LearnerMemoryRepositoryPort" as MR <<Port>>
-participant ":PlanningReadQueryPort\n(planning public_api)" as PQ <<Port>>
-participant ":StudyExecutionQueryPort\n(execution public_api)" as EQ <<Port>>
-participant ":EvaluationIntelligenceRepositoryPort\n(qua public_api)" as VQ <<Port>>
-participant ":AuditLogRepositoryPort" as AU <<Port>>
+box "Presentation"
+  boundary "UI Quyền riêng tư" as UI
+  boundary "account routers" as R
+end box
+box "Application"
+  control ":ExportAccountDataUseCase" as UC
+end box
+box "Domain & Infrastructure"
+  participant ":UserRepositoryPort" as UR <<Port>>
+  participant ":LearnerMemoryRepositoryPort" as MR <<Port>>
+  participant ":PlanningReadQueryPort\n(planning public_api)" as PQ <<Port>>
+  participant ":StudyExecutionQueryPort\n(execution public_api)" as EQ <<Port>>
+  participant ":EvaluationIntelligenceRepositoryPort\n(qua public_api)" as VQ <<Port>>
+  participant ":AuditLogRepositoryPort" as AU <<Port>>
+end box
+
 A -> UI : "Xuất dữ liệu"
+activate UI
 UI -> R : export_account_data()
+activate R
 R -> UC : execute(user_id)
+activate UC
 UC -> UC : rateLimit(user_id)
 UC -> UR : find_by_id(user_id)
+activate UR
+UR --> UC : user_data
+deactivate UR
 UC -> MR : list_by_user(user_id)
+activate MR
+MR --> UC : memory_items
+deactivate MR
 UC -> PQ : export_for_user(user_id)
+activate PQ
+PQ --> UC : planning_data
+deactivate PQ
 UC -> EQ : export_for_user(user_id)
+activate EQ
+EQ --> UC : execution_data
+deactivate EQ
 UC -> VQ : export_for_user(user_id)
+activate VQ
+VQ --> UC : evaluation_data
+deactivate VQ
 UC -> UC : redactSecrets()
 UC -> AU : add(DATA_EXPORTED)
+activate AU
+deactivate AU
 UC --> R : AccountExportDTO
+deactivate UC
 R --> UI : 200 application/json (tải về)
+deactivate R
+UI --> A : tệp JSON dữ liệu cá nhân
+deactivate UI
 @enduml

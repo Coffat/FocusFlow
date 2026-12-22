@@ -4,51 +4,119 @@ hide footbox
 autonumber
 title UC-PLAN-10 — Quản lý công việc học tập
 actor "Người học" as A
-boundary "UI Danh sách Task" as UI
-boundary "execution routers" as R
-control ":CreateManualTaskUseCase /\n:UpdateTaskUseCase" as CU
-control ":AddTaskDependencyUseCase" as AD
-control ":DeleteTaskDependencyUseCase" as DD
-control ":DeleteTaskUseCase" as DT
-participant ":TaskRepositoryPort" as TR <<Port>>
-entity ":Task" as T
-participant ":DagCycleValidator" as DAG <<DomainService>>
-participant ":ExecutionScheduleSyncPort" as SY <<Port>>
-participant ":ProposalValidation\nGateOrchestrator (planning)" as VG
+box "Presentation"
+  boundary "UI Danh sách Task" as UI
+  boundary "execution routers" as R
+end box
+box "Application"
+  control ":CreateManualTaskUseCase /\n:UpdateTaskUseCase" as CU
+  control ":AddTaskDependencyUseCase" as AD
+  control ":DeleteTaskDependencyUseCase" as DD
+  control ":DeleteTaskUseCase" as DT
+  participant ":ProposalValidation\nGateOrchestrator (planning)" as VG
+end box
+box "Domain & Infrastructure"
+  participant ":TaskRepositoryPort" as TR <<Port>>
+  entity ":Task" as T
+  participant ":DagCycleValidator" as DAG <<DomainService>>
+  participant ":ExecutionScheduleSyncPort" as SY <<Port>>
+end box
+
 alt thêm / sửa Task
   A -> UI : tên, mô tả, 15–240', ngày, khái niệm
+  activate UI
   UI -> R : create_task | update_task
+  activate R
   R -> CU : execute(user_id, dto)
+  activate CU
   CU -> TR : get(user_id, task_id)
+  activate TR
+  TR --> CU : task
+  deactivate TR
   CU -> T : update_details(...) / create
+  activate T
+  deactivate T
   CU -> VG : validate(changed tasks, MANUAL)
+  activate VG
+  VG --> CU : validation_result
+  deactivate VG
   alt FAIL
-    CU --> UI : 422 Task gây lỗi
+    CU --> R : ScheduleValidationError
+    R --> UI : 422 Task gây lỗi
   else PASS
     CU -> TR : save(task)
+    activate TR
+    deactivate TR
     CU -> SY : record_change_if_date_changed(task)
+    activate SY
+    deactivate SY
     CU -> CU : uow.commit()
-    CU --> UI : TaskDTO
+    CU --> R : TaskDTO
+    R --> UI : 200 TaskDTO
   end
+  deactivate CU
+  deactivate R
+  deactivate UI
 else thêm tiên quyết A → B
+  A -> UI : chọn tiên quyết A → B
+  activate UI
   UI -> R : add_task_dependency(pred, succ)
+  activate R
   R -> AD : execute(user_id, pred, succ)
+  activate AD
   AD -> TR : list_dependencies(roadmap_id)
+  activate TR
+  TR --> AD : edges
+  deactivate TR
   AD -> DAG : validate_no_cycle(edges + new)
+  activate DAG
+  DAG --> AD : result
+  deactivate DAG
   alt chu trình hoặc B xếp trước A
-    AD --> UI : 422 ERR_CYCLIC_DEPENDENCY / ERR_DAG_VIOLATION
-  else
+    AD --> R : CyclicDependencyError | DagViolationError
+    R --> UI : 422 ERR_CYCLIC_DEPENDENCY / ERR_DAG_VIOLATION
+  else đồ thị DAG hợp lệ
     AD -> TR : add_dependency(dep)
-    AD --> UI : 201
+    activate TR
+    deactivate TR
+    AD --> R : ok
+    R --> UI : 201
   end
+  deactivate AD
+  deactivate R
+  deactivate UI
 else xóa tiên quyết
+  A -> UI : xóa tiên quyết
+  activate UI
   UI -> R : delete_task_dependency(id)
+  activate R
   R -> DD : execute(user_id, id)
+  activate DD
   DD -> TR : remove_dependency(id)
+  activate TR
+  deactivate TR
+  DD --> R : ok
+  deactivate DD
+  R --> UI : 204
+  deactivate R
+  deactivate UI
 else hủy Task
+  A -> UI : hủy Task
+  activate UI
   UI -> R : delete_task(id)
+  activate R
   R -> DT : execute(user_id, id)
+  activate DT
   DT -> T : cancel(now)
+  activate T
+  deactivate T
   DT -> TR : save(task)
+  activate TR
+  deactivate TR
+  DT --> R : ok
+  deactivate DT
+  R --> UI : 204
+  deactivate R
+  deactivate UI
 end
 @enduml

@@ -11,7 +11,7 @@ start
 |Hệ thống FocusFlow|
 if (URL an toàn (HTTPS, không IP nội bộ)?) then ([không])
   :Từ chối;
-  stop
+  end
 else ([có])
 endif
 |Nhà cung cấp LLM|
@@ -23,7 +23,7 @@ endif
 |Hệ thống FocusFlow|
 if (version khớp (khóa lạc quan)?) then ([không])
   :Trả 409, yêu cầu tải lại;
-  stop
+  end
 else ([có])
 endif
 partition "Một giao dịch" {

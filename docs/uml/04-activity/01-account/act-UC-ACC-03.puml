@@ -4,13 +4,14 @@ title UC-ACC-03 — Đặt lại mật khẩu
 |Người dùng đã đăng ký|
 start
 repeat
+  |Người dùng đã đăng ký|
   :Nhập email đã đăng ký;
   |Hệ thống FocusFlow|
   :Hiển thị thông báo trung lập\n"Nếu email tồn tại, mã đã được gửi";
   if (tài khoản tồn tại và không bị khóa?) then ([có])
     :Sinh OTP hạn 15 phút;
     |Dịch vụ email|
-    :Gửi mã OTP;
+    :Gửi mã OTP;<<output>>
   else ([không])
     |Hệ thống FocusFlow|
     :Không gửi thư (chống dò tài khoản);

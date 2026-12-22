@@ -1,6 +1,13 @@
 import { Component, ChangeDetectionStrategy, input, computed } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { LucideAngularModule, LUCIDE_ICONS, LucideIconProvider, Timer } from 'lucide-angular';
+import {
+  Focus,
+  LUCIDE_ICONS,
+  LucideAngularModule,
+  LucideIconProvider,
+  Play,
+  Timer,
+} from 'lucide-angular';
 import { DashboardTodayQueueItem } from '../models/dashboard.model';
 
 @Component({
@@ -13,7 +20,7 @@ import { DashboardTodayQueueItem } from '../models/dashboard.model';
     {
       provide: LUCIDE_ICONS,
       multi: true,
-      useValue: new LucideIconProvider({ Timer })
+      useValue: new LucideIconProvider({ Focus, Play, Timer })
     }
   ],
   template: `
@@ -24,7 +31,7 @@ import { DashboardTodayQueueItem } from '../models/dashboard.model';
         class="rounded-2xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-6"
       >
         <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
-          <h2 class="m-0 font-serif text-xl font-semibold text-[var(--on-surface)]">Hôm nay học gì?</h2>
+          <h2 class="m-0 font-sans text-xl font-semibold text-[var(--on-surface)]">Hôm nay học gì?</h2>
           <div class="flex flex-wrap gap-x-4 gap-y-2">
             <a routerLink="/tasks" class="rounded text-sm font-medium text-[var(--primary)] hover:underline focus-visible:ring-2 focus-visible:ring-[var(--ring)]">
               Xem nhiệm vụ
@@ -77,8 +84,8 @@ import { DashboardTodayQueueItem } from '../models/dashboard.model';
         <!-- Section Header -->
         <div class="flex items-center justify-between mb-5">
           <div class="flex items-center gap-2">
-            <span class="material-symbols-outlined text-[20px] text-emerald-800">center_focus_strong</span>
-            <h3 class="font-bold text-base text-neutral-900 font-serif">
+            <lucide-icon name="focus" [size]="20" class="text-[var(--primary)]" aria-hidden="true"></lucide-icon>
+            <h3 class="font-bold text-base text-neutral-900 font-sans">
               Hàng đợi Trọng tâm Hôm nay
             </h3>
           </div>
@@ -89,19 +96,19 @@ import { DashboardTodayQueueItem } from '../models/dashboard.model';
 
         <!-- Active Focus Task Card -->
         @if (activeTask(); as active) {
-          <div class="p-4 rounded-xl border-2 border-[#246B4A] bg-emerald-50/50 mb-4 shadow-xs">
+          <div class="p-4 rounded-xl border-2 border-[var(--primary)] bg-[var(--primary-soft)] mb-4 shadow-xs">
             <div class="flex items-center justify-between gap-2 mb-2">
-              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#005234] text-white">
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-300 animate-ping"></span>
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[var(--primary)] text-[var(--on-primary)]">
+                <span class="w-1.5 h-1.5 rounded-full bg-[var(--on-primary-container)] animate-ping"></span>
                 Phiên học Hiện tại
               </span>
-              <span class="text-xs font-mono font-bold text-[#005234]">
+              <span class="text-xs font-sans font-bold text-[var(--primary)]">
                 {{ active.scheduledTime }}
               </span>
             </div>
 
             <div class="mb-3">
-              <div class="text-[11px] font-mono font-bold text-emerald-800 mb-0.5">
+              <div class="text-[11px] font-sans font-bold text-[var(--primary)] mb-0.5">
                 {{ active.taskId }} &bull; {{ active.roadmapTitle }}
               </div>
               <h4 class="text-base font-bold text-neutral-900 leading-snug">
@@ -115,9 +122,9 @@ import { DashboardTodayQueueItem } from '../models/dashboard.model';
             <a
               routerLink="/workspace"
               [queryParams]="{ taskId: active.id }"
-              class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-[#005234] text-white text-xs font-bold hover:bg-[#246B4A] transition-all shadow-xs group cursor-pointer no-underline"
+              class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-[var(--primary)] text-[var(--on-primary)] text-xs font-bold hover:bg-[var(--primary-container)] transition-all shadow-xs group cursor-pointer no-underline"
             >
-              <span class="material-symbols-outlined text-[18px]">play_arrow</span>
+              <lucide-icon name="play" [size]="16" aria-hidden="true"></lucide-icon>
               <span>Vào học ngay (Start)</span>
               <span class="group-hover:translate-x-0.5 transition-transform">&rarr;</span>
             </a>
@@ -131,12 +138,12 @@ import { DashboardTodayQueueItem } from '../models/dashboard.model';
           </div>
 
           @for (task of upcomingTasks(); track task.id) {
-            <div class="p-3 rounded-xl border border-neutral-200/80 bg-neutral-50/50 flex items-center justify-between gap-3 hover:border-emerald-600/40 hover:bg-white transition-all">
+            <div class="p-3 rounded-xl border border-neutral-200/80 bg-neutral-50/50 flex items-center justify-between gap-3 hover:border-[var(--primary)]/40 hover:bg-white transition-all">
               <div class="min-w-0">
                 <div class="flex items-center gap-1.5 text-xs text-neutral-500 mb-0.5">
-                  <span class="font-mono font-bold text-neutral-800">{{ task.scheduledTime }}</span>
+                  <span class="font-sans font-bold text-neutral-800">{{ task.scheduledTime }}</span>
                   <span>&bull;</span>
-                  <span class="font-mono text-[11px] font-semibold text-neutral-600">{{ task.taskId }}</span>
+                  <span class="font-sans text-[11px] font-semibold text-neutral-600">{{ task.taskId }}</span>
                 </div>
                 <div class="font-semibold text-xs text-neutral-900 truncate">
                   {{ task.title }}
@@ -145,13 +152,13 @@ import { DashboardTodayQueueItem } from '../models/dashboard.model';
 
               <div class="flex items-center gap-2 shrink-0">
                 <span class="inline-flex items-center gap-1 text-[11px] font-medium text-neutral-600 bg-neutral-100 px-2 py-0.5 rounded-full border border-neutral-200/60">
-                  <lucide-icon name="timer" [size]="11" class="shrink-0 text-emerald-800" aria-hidden="true"></lucide-icon>
+                  <lucide-icon name="timer" [size]="14" class="shrink-0 text-[var(--primary)]" aria-hidden="true"></lucide-icon>
                   <span>{{ task.pomodoroCount }} phiên</span>
                 </span>
                 <a
                   routerLink="/workspace"
                   [queryParams]="{ taskId: task.id }"
-                  class="text-xs font-semibold text-emerald-800 hover:text-emerald-950 hover:underline no-underline"
+                  class="text-xs font-semibold text-[var(--primary)] hover:text-[var(--primary-container)] hover:underline no-underline"
                 >
                   Bắt đầu &rarr;
                 </a>

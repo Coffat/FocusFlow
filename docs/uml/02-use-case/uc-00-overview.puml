@@ -1,49 +1,67 @@
 @startuml uc-00-overview
 !include ../_style/focusflow.iuml
 left to right direction
+skinparam dpi 200
+skinparam actorStyle stickman
 skinparam linetype polyline
-skinparam nodesep 25
-skinparam ranksep 70
+skinparam nodesep 26
+skinparam ranksep 65
+skinparam rectangle<<system>> {
+  BackgroundColor #F8FAFC
+  BorderColor #334155
+  FontColor #0F172A
+  FontStyle bold
+  StereotypeFontColor #475569
+  StereotypeFontSize 11
+}
+
 title Use Case tổng quan — mức tóm tắt (summary-level), 6 phân hệ / 51 UC
 
-actor "Khách" as G
-actor "Người học" as L
-actor "Quản trị viên" as Ad
 actor "Người dùng\nđã đăng ký" as RU <<abstract>>
+actor "Người học" as L
+actor "Khách" as G
+actor "Quản trị viên" as Ad
 
 rectangle "Hệ thống FocusFlow" {
   usecase "Thực thi học tập\nvà đồng bộ lịch\n(P3 — UC-EXEC-01..10)" as S3
   usecase "Lập kế hoạch lộ trình\n(P2 — UC-PLAN-01..10)" as S2
   usecase "Đánh giá học tập\n(P4 — UC-EVAL-01..05)" as S4
   usecase "Thích ứng lịch trình\n(P5 — UC-ADAPT-01..06)" as S5
-  usecase "Quản trị hệ thống\n(P6 — UC-ADM-01..06)" as S6
   usecase "Quản lý tài khoản\nvà gói dịch vụ\n(P1 — UC-ACC-01..14)" as S1
+  usecase "Quản trị hệ thống\n(P6 — UC-ADM-01..06)" as S6
 }
 
-actor "Nhà cung cấp LLM" as LLM <<system>>
-actor "Cổng thanh toán" as PG <<system>>
-actor "Dịch vụ lịch\nngoại vi" as CAL <<system>>
-actor "Dịch vụ email" as MAIL <<system>>
+rectangle "Dịch vụ lịch\nngoại vi" as CAL <<system>>
+rectangle "Dịch vụ email" as MAIL <<system>>
+rectangle "Cổng thanh toán" as PG <<system>>
+rectangle "Nhà cung cấp LLM" as LLM <<system>>
 
 L -up-|> RU
 Ad -up-|> RU
-G -- S1
-RU -- S1
-L -- S2
+
 L -- S3
+L -- S2
 L -- S4
 L -- S5
+RU -- S1
+G -- S1
 Ad -- S6
-S1 -- PG
-S1 -- MAIL
-S2 -- LLM
-S3 -- LLM
+
 S3 -- CAL
+S5 -- MAIL
+S1 -- MAIL
+S1 -- PG
+S6 -- PG
+
+MAIL -[hidden]- LLM
+PG -[hidden]- LLM
+
+S3 -- LLM
+S2 -- LLM
 S4 -- LLM
 S5 -- LLM
-S5 -- MAIL
-S6 -- PG
 S6 -- LLM
+
 legend bottom
   Mỗi ô là một use case mức tóm tắt (Cockburn "kite"), gom các UC mức người dùng
   của phân hệ; chi tiết và quan hệ «include»/«extend» ở uc-01 … uc-06.

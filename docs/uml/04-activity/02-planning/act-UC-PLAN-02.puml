@@ -8,7 +8,7 @@ start
 :Kiểm tra định dạng, ≤ 20 MB;\nURL: phân giải DNS, chặn IP nội bộ (SSRF);
 if (hợp lệ?) then ([không])
   :Từ chối kèm lý do;
-  stop
+  end
 else ([có])
 endif
 :Tính content_hash;
@@ -17,21 +17,25 @@ if (trùng nguồn đã có?) then ([có])
   stop
 else ([không])
 endif
-:Tạo KnowledgeSource PENDING, đưa vào Taskiq,\nphản hồi "Đang xử lý";
-:(nền) PROCESSING: bóc tách, chia đoạn ngữ nghĩa;
-if (kết quả bóc tách?) then ([lỗi])
-  :→ FAILED;
-  stop
-elseif (nội dung nghi độc hại?) then ([có])
-  :→ QUARANTINED;
-  stop
+:Tạo KnowledgeSource PENDING,\nphản hồi "Đang xử lý";
+:Đưa tác vụ vào hàng đợi Taskiq;<<output>>
+:Nhận tác vụ nền (PROCESSING):\nbóc tách, chia đoạn ngữ nghĩa;<<input>>
+if (bóc tách thành công?) then ([không])
+  :KnowledgeSource → FAILED;
+  end
+else ([có])
+endif
+if (nội dung nghi độc hại?) then ([có])
+  :KnowledgeSource → QUARANTINED;
+  end
 else ([ổn])
 endif
 |Nhà cung cấp LLM|
 :Tạo vector nhúng 768 chiều;
 |Hệ thống FocusFlow|
 :Lưu KnowledgeChunk + tsvector, → INDEXED;
+:Gửi thông báo tài liệu sẵn sàng;<<output>>
 |Người học|
-:Nhận thông báo tài liệu sẵn sàng;
+:Nhận thông báo tài liệu sẵn sàng;<<input>>
 stop
 @enduml

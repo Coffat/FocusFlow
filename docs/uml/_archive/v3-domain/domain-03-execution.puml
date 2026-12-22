@@ -1,5 +1,5 @@
 @startuml domain-03-execution
-!include ../_style/focusflow.iuml
+!include ../../_style/focusflow.iuml
 title Domain — execution (thực thi học tập)
 hide methods
 class "Roadmap\n(planning)" as Roadmap #F1F5F9

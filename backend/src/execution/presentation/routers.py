@@ -52,6 +52,7 @@ from src.execution.presentation.schemas.execution_schemas import (
     FinalizeSessionRequest,
     HeartbeatSessionRequest,
     ParkingThoughtSchema,
+    ReopenTaskRequest,
     RescheduleTaskRequest,
     ResolveTakeawayRequest,
     SessionTaskResponse,
@@ -467,9 +468,18 @@ async def reopen_task(
     task_id: UUID,
     user_id: CurrentExecutionLearnerIdDep,
     use_case: ReopenTaskUseCaseDep,
+    request: ReopenTaskRequest | None = Body(default=None),
 ) -> TaskResponse | JSONResponse:
     try:
-        view = await use_case.execute(user_id=user_id, task_id=task_id)
+        choice = request or ReopenTaskRequest()
+        view = await use_case.execute(
+            user_id=user_id,
+            task_id=task_id,
+            scheduled_date=choice.scheduled_date,
+            scheduled_start=choice.scheduled_start,
+            scheduled_end=choice.scheduled_end,
+            confirm_soft_overflow=choice.confirm_soft_overflow,
+        )
         return _to_task_response(view)
     except DomainError as exc:
         return _handle_execution_error(exc)

@@ -408,6 +408,7 @@ class UserSnapshotDTO:
     processing_restricted: bool = False
     age_verified_16_plus: bool = False
     privacy_policy_version: str | None = None
+    deleted_at: datetime | None = None
 
 
 class UserQueryPort(Protocol):

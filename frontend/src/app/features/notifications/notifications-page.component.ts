@@ -35,6 +35,7 @@ import {
 } from '../../core/services/notification.service';
 import { EmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component';
 import { ErrorStateComponent } from '../../shared/ui/error-state/error-state.component';
+import { PageHeaderComponent } from '../../shared/ui/page-header/page-header.component';
 
 export type NotificationFilterTab = 'all' | 'unread';
 export type NotificationTimeGroupKey = 'today' | 'this_week' | 'earlier';
@@ -97,7 +98,7 @@ export function groupNotificationsByTime(
 @Component({
   selector: 'ff-notifications-page',
   standalone: true,
-  imports: [DatePipe, NgClass, LucideAngularModule, ErrorStateComponent, EmptyStateComponent],
+  imports: [DatePipe, NgClass, LucideAngularModule, ErrorStateComponent, EmptyStateComponent, PageHeaderComponent],
   providers: [
     {
       provide: LUCIDE_ICONS,

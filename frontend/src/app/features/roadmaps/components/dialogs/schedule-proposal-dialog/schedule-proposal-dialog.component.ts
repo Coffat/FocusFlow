@@ -10,6 +10,25 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import {
+  Archive,
+  BrainCircuit,
+  CalendarCheck2,
+  CalendarX,
+  Check,
+  CircleAlert,
+  Clock,
+  Hourglass,
+  Info,
+  LUCIDE_ICONS,
+  LucideAngularModule,
+  LucideIconProvider,
+  RefreshCw,
+  ShieldX,
+  Sparkles,
+  TriangleAlert,
+  X,
+} from 'lucide-angular';
 import { RoadmapService } from '../../../services/roadmap.service';
 import { MilestoneResponse, ProposedTaskItemSchema } from '../../../models/roadmap.model';
 import { CalendarIntegrationService } from '../../../../../core/services/calendar-integration.service';
@@ -105,9 +124,32 @@ function getDayOfWeekLabel(dateStr: string): string {
   imports: [
     CommonModule,
     FormsModule,
+    LucideAngularModule,
     TaskResourceListComponent,
     RoadmapTreeCanvasComponent,
     RoadmapNodeDetailDialogComponent,
+  ],
+  providers: [
+    {
+      provide: LUCIDE_ICONS,
+      multi: true,
+      useValue: new LucideIconProvider({
+        Archive,
+        BrainCircuit,
+        CalendarCheck2,
+        CalendarX,
+        Check,
+        CircleAlert,
+        Clock,
+        Hourglass,
+        Info,
+        RefreshCw,
+        ShieldX,
+        Sparkles,
+        TriangleAlert,
+        X,
+      }),
+    },
   ],
   templateUrl: './schedule-proposal-dialog.component.html',
   styleUrl: './schedule-proposal-dialog.component.scss',

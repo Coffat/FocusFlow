@@ -1,95 +1,166 @@
 @startuml erd-03-execution
 !include ../_style/focusflow.iuml
 hide circle
-skinparam linetype ortho
+skinparam linetype polyline
+skinparam nodesep 42
+skinparam ranksep 52
 skinparam class {
   HeaderBackgroundColor #DBEAFE
+  FontSize 12
+  AttributeFontSize 11
 }
-title ERD — execution (5 bảng)
-entity "roadmaps (planning)" as roadmaps #F1F5F9 {
+<style>
+classDiagram {
+  .external {
+    LineStyle 4
+    LineColor #94A3B8
+    BackgroundColor #F8FAFC
+    FontColor #475569
+  }
+}
+</style>
+skinparam class<<external>> {
+  BackgroundColor #F8FAFC
+  BorderColor #94A3B8
+  HeaderBackgroundColor #E2E8F0
+  FontColor #475569
+}
+
+title ERD — execution (5 bảng) · Crow's Foot
+
+entity "milestones (planning)" as ext_milestones <<external>> {
   * id : uuid <<PK>>
 }
-entity "milestones (planning)" as milestones #F1F5F9 {
+
+entity "official_schedules (planning)" as ext_os <<external>> {
   * id : uuid <<PK>>
 }
-entity "official_schedules (planning)" as os #F1F5F9 {
-  * id : uuid <<PK>>
-}
-entity "learning_concepts (planning)" as lc #F1F5F9 {
+
+entity "learning_concepts (planning)" as ext_lc <<external>> {
   * concept_id : varchar <<PK>>
 }
-entity "users (account)" as users #F1F5F9 {
+
+entity "roadmaps (planning)" as ext_roadmaps <<external>> {
   * id : uuid <<PK>>
 }
+
+entity "users (account)" as ext_users <<external>> {
+  * id : uuid <<PK>>
+}
+
 entity tasks {
   * id : uuid <<PK>>
+  --
   * roadmap_id : uuid <<FK>>
   * milestone_id : uuid <<FK>>
   official_schedule_id : uuid <<FK>> [SET NULL]
   parent_task_id : uuid <<FK>> [SET NULL]
   concept_id : varchar <<FK>> [SET NULL]
   * title : varchar
+  description : text
   * estimated_minutes : int
+  * learning_resources_json : jsonb
   scheduled_date : date
-  scheduled_start / scheduled_end : timestamptz
-  * status : varchar {TODO, IN_PROGRESS,\nCOMPLETED, CANCELLED}
+  scheduled_start : timestamptz
+  scheduled_end : timestamptz
+  * status : varchar {TODO, IN_PROGRESS, COMPLETED, CANCELLED}
   * task_kind : varchar {LEARNING, REVISION}
-  reschedule_count : int
+  * reschedule_count : int
   completed_at : timestamptz
 }
+
 entity task_dependencies {
   * id : uuid <<PK>>
+  --
   * predecessor_id : uuid <<FK>>
   * successor_id : uuid <<FK>>
   * roadmap_id : uuid <<FK>>
-  is_mandatory : boolean
-  .. UNIQUE(predecessor_id, successor_id) ..
+  * is_mandatory : boolean
+  .. UK: predecessor_id, successor_id ..
 }
+
 entity study_sessions {
   * id : uuid <<PK>>
+  --
   * user_id : uuid <<FK>>
   * roadmap_id : uuid <<FK>>
   * session_mode : varchar {STANDARD, MVS}
-  * status : varchar {IN_PROGRESS, COMPLETED,\nPARTIAL_COMPLETED, CANCELLED}
-  started_at / ended_at / last_heartbeat_at : timestamptz
-  planned_minutes / actual_minutes : int
-  pending_takeaway : boolean
-  checkin_* : [3 cột]
+  * status : varchar {IN_PROGRESS, COMPLETED, PARTIAL_COMPLETED, CANCELLED}
+  * started_at : timestamptz
+  ended_at : timestamptz
+  * last_heartbeat_at : timestamptz
+  * planned_minutes : int
+  * actual_minutes : int
+  * pending_takeaway : boolean
+  checkin_time_sufficiency : varchar
+  checkin_perceived_difficulty : smallint
+  checkin_focus_level : smallint
 }
+
 entity session_tasks {
   * id : uuid <<PK>>
+  --
   * session_id : uuid <<FK>> [CASCADE]
   * task_id : uuid <<FK>> [RESTRICT]
-  allocated_minutes / actual_minutes : int
-  status_after_session : varchar
+  * allocated_minutes : int
+  * actual_minutes : int
+  * status_after_session : varchar
+  notes : text
+  .. UK: session_id, task_id ..
 }
+
 entity study_notes {
   * id : uuid <<PK>>
+  --
   * user_id : uuid <<FK>>
   session_id : uuid <<FK>>
   task_id : uuid <<FK>> [SET NULL]
   * note_type : varchar {SCRATCHPAD, TAKEAWAY, GENERAL}
-  content : text
+  * content : text
   self_confidence : smallint
-  alignment_flag / verification_status : varchar
+  ai_evidence_score : numeric 4,2
+  * alignment_flag : varchar
+  * verification_status : varchar
+  .. UK: session_id, note_type ..
 }
-roadmaps ||--o{ tasks
-milestones ||--o{ tasks
-os |o--o{ tasks
-lc |o--o{ tasks
-tasks |o--o{ tasks : parent_task_id
-tasks ||--o{ task_dependencies : predecessor
-tasks ||--o{ task_dependencies : successor
-users ||--o{ study_sessions
-roadmaps ||--o{ study_sessions
-study_sessions ||--|{ session_tasks
+
+' ---- Zero-crossing planar layout (mirrored so tasks right-side is open for parent_task_id self-loop!) ----
+' Row 1 (external): ext_users | ext_roadmaps | ext_lc | ext_os | ext_milestones
+ext_users -[hidden]right- ext_roadmaps
+ext_roadmaps -[hidden]right- ext_lc
+ext_lc -[hidden]right- ext_os
+ext_os -[hidden]right- ext_milestones
+
+' Row 2: study_sessions (left) | task_dependencies (center, under ext_roadmaps) | tasks (right)
+ext_users ||..o{ study_sessions
+ext_roadmaps ||..o{ study_sessions
+ext_roadmaps ||..o{ task_dependencies
+ext_roadmaps ||..o{ tasks
+ext_lc |o..o{ tasks
+ext_os |o..o{ tasks
+ext_milestones ||..o{ tasks
+
+' Intra-context: task_dependencies <-> tasks (on LEFT of tasks), self-loop parent_task_id on RIGHT of tasks!
+study_sessions -[hidden]right- task_dependencies
+task_dependencies }o-right-|| tasks : "  predecessor_id  "
+task_dependencies }o-right-|| tasks : "  successor_id  "
+tasks |o--o{ tasks : "  parent_task_id  "
+
+' Row 3 & 4: session_tasks (under study_sessions) & study_notes (below session_tasks)
+study_sessions ||--o{ session_tasks
 tasks ||--o{ session_tasks
+session_tasks -[hidden]down- study_notes
 study_sessions |o--o{ study_notes
 tasks |o--o{ study_notes
-users ||--o{ study_notes
+ext_users ||..o{ study_notes
+
 note bottom of tasks
-  FK vật lý tới bảng planning chỉ để toàn vẹn dữ liệu;
-  code không JOIN / relationship() chéo context (đọc qua Query Port).
-  OVERDUE / BLOCKED / STALLED: dẫn xuất, không có cột.
+  OVERDUE / BLOCKED / STALLED là
+  trạng thái dẫn xuất từ ngày hạn
+  và phụ thuộc, không lưu thành cột.
 end note
+
+legend bottom
+  Nét liền: FK nội bộ context execution · Nét đứt: FK vật lý liên context (không JOIN — ADR-007) · * = NOT NULL · created_at / updated_at được giản lược.
+endlegend
 @enduml

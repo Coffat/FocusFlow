@@ -8,6 +8,21 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import {
+  Archive,
+  ArrowRight,
+  Check,
+  Ellipsis,
+  Eye,
+  Info,
+  LUCIDE_ICONS,
+  LucideAngularModule,
+  LucideIconProvider,
+  Pause,
+  Play,
+  Snowflake,
+  Star,
+} from 'lucide-angular';
 import { RoadmapResponse } from '../../../features/roadmaps/models/roadmap.model';
 import { DashboardActiveRoadmap } from '../../../features/dashboard/models/dashboard.model';
 
@@ -36,7 +51,25 @@ export type RoadmapCardInput = RoadmapResponse | DashboardActiveRoadmap | Generi
 @Component({
   selector: 'app-roadmap-card',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, LucideAngularModule, RouterLink],
+  providers: [
+    {
+      provide: LUCIDE_ICONS,
+      multi: true,
+      useValue: new LucideIconProvider({
+        Archive,
+        ArrowRight,
+        Check,
+        Ellipsis,
+        Eye,
+        Info,
+        Pause,
+        Play,
+        Snowflake,
+        Star,
+      }),
+    },
+  ],
   templateUrl: './roadmap-card.component.html',
   styleUrl: './roadmap-card.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -53,6 +86,7 @@ export class RoadmapCardComponent {
   readonly resumeRoadmap = output<string>();
   readonly archive = output<string>();
   readonly viewDetails = output<string>();
+  readonly viewReport = output<string>();
 
   readonly showMenu = signal<boolean>(false);
 
@@ -221,5 +255,10 @@ export class RoadmapCardComponent {
   onViewDetails(event?: MouseEvent): void {
     event?.stopPropagation();
     this.viewDetails.emit(this.roadmap().id);
+  }
+
+  onViewReport(event: MouseEvent): void {
+    event.stopPropagation();
+    this.viewReport.emit(this.roadmap().id);
   }
 }

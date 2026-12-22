@@ -183,7 +183,7 @@ describe('AdminBillingPanelComponent (UC-27)', () => {
     expect(el.querySelector('[data-testid="kpi-cancelled-count"]')?.textContent?.trim()).toBe('1');
     expect(component.methodOptions()).toEqual([
       { label: 'Tất cả phương thức', value: 'ALL' },
-      { label: 'VietQR (PayOS)', value: 'VIETQR' },
+      { label: 'VietQR', value: 'VIETQR' },
     ]);
     expect(el.querySelector('[data-testid="reconcile-btn-tx-exp-1"]')).toBeTruthy();
     expect(el.querySelector('[data-testid="reconcile-btn-tx-failed-3"]')).toBeTruthy();

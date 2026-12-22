@@ -3,42 +3,76 @@
 hide footbox
 autonumber
 title UC-PLAN-09 — Kiểm định lịch học «subfunction»
-control "UC gọi\n(PLAN-04/05/07/10,\nEXEC-02, ADAPT-01..04)" as C
-participant ":ProposalValidation\nGateOrchestrator" as VG
-participant ":Tier1SchemaValidator\n(tier1_schema)" as T1
-participant ":Tier2DeterministicValidator\n(tier2_deterministic)" as T2
-participant ":SpatioTemporalRuleEngine" as ENG <<DomainService>>
-participant ":WeeklyAvailabilityQueryPort" as AV <<Port>>
-participant ":DagCycleValidator\n(qua RoadmapTaskQueryPort)" as DAG <<DomainService>>
-participant ":ActiveRoadmapCountQueryPort" as AC <<Port>>
-participant ":Tier3PedagogyJudge\n(tier3_judge)" as T3
-participant ":AIExecutionManager" as AI
+box "Caller"
+  control "UC gọi\n(PLAN-04/05/07/10,\nEXEC-02, ADAPT-01..04)" as C
+end box
+box "Application"
+  participant ":ProposalValidation\nGateOrchestrator" as VG
+  participant ":Tier1SchemaValidator\n(tier1_schema)" as T1
+  participant ":Tier2DeterministicValidator\n(tier2_deterministic)" as T2
+  participant ":Tier3PedagogyJudge\n(tier3_judge)" as T3
+  participant ":AIExecutionManager" as AI
+end box
+box "Domain & Infrastructure"
+  participant ":SpatioTemporalRuleEngine" as ENG <<DomainService>>
+  participant ":WeeklyAvailabilityQueryPort" as AV <<Port>>
+  participant ":DagCycleValidator\n(qua RoadmapTaskQueryPort)" as DAG <<DomainService>>
+  participant ":ActiveRoadmapCountQueryPort" as AC <<Port>>
+end box
+
 C -> VG : validate(blocks, tasks, mode)
+activate C
+activate VG
 VG -> T1 : check_structure(blocks, tasks, user_id)
+activate T1
 alt vi phạm Tầng 1
   T1 --> VG : violations
   VG --> C : FAIL
-else
+else đạt Tầng 1
+  T1 --> VG : ok
   VG -> T2 : check(blocks, tasks)
+  activate T2
   T2 -> AV : get_weekly_capacity(user_id)
+  activate AV
+  AV --> T2 : capacity
+  deactivate AV
   T2 -> ENG : check_capacity_and_overlap(blocks, capacity, other_schedules)
+  activate ENG
+  ENG --> T2 : capacity_result
+  deactivate ENG
   T2 -> DAG : detect_cycle_and_order(tasks, deps)
+  activate DAG
+  DAG --> T2 : dag_result
+  deactivate DAG
   T2 -> T2 : check_duration_bounds(AI 30–120 | thủ công 15–240)
   T2 -> AC : count_active(user_id)
+  activate AC
+  AC --> T2 : active_count
+  deactivate AC
   T2 --> VG : violations, soft_overflow_minutes
+  deactivate T2
   alt vi phạm cứng
     VG --> C : FAIL (VALIDATION_OVERLOAD, ERR_DAG_VIOLATION, ...)
-  else
+  else đạt ràng buộc cứng
     opt mode = AI_PROPOSAL
       VG -> T3 : judge(plan) [timeout ≤ 5 s]
+      activate T3
       T3 -> AI : execute(pedagogy_judge)
+      activate AI
       alt lỗi / timeout
+        AI --> T3 : timeout / error
         T3 --> VG : skipped (fail-open)
-      else
+      else phản hồi hợp lệ
+        AI --> T3 : judge_result
         T3 --> VG : pedagogical_warnings
       end
+      deactivate AI
+      deactivate T3
     end
     VG --> C : PASS | PASS_WITH_SOFT_OVERFLOW(minutes)
   end
 end
+deactivate T1
+deactivate VG
+deactivate C
 @enduml

@@ -4,51 +4,105 @@ hide footbox
 autonumber
 title UC-PLAN-04 — Tạo đề xuất lịch học bằng AI
 actor "Người học" as A
-boundary "UI Đề xuất lịch" as UI
-boundary "planning routers" as R
-control ":InitiateScheduleProposal\nGenerationUseCase" as IN
-control ":ExecuteScheduleProposal\nGenerationUseCase (Taskiq)" as EX
-participant ":EffectiveAvailabilityService" as EA
-participant ":MilestoneScopedDecomposer" as DEC
-participant ":AIExecutionManager" as AI
+box "Presentation"
+  boundary "UI Đề xuất lịch" as UI
+  boundary "planning routers" as R
+end box
+box "Application"
+  control ":InitiateScheduleProposal\nGenerationUseCase" as IN
+  control ":ExecuteScheduleProposal\nGenerationUseCase (Taskiq)" as EX
+  participant ":EffectiveAvailabilityService" as EA
+  participant ":MilestoneScopedDecomposer" as DEC
+  participant ":AIExecutionManager" as AI
+  participant ":ProposalValidation\nGateOrchestrator" as VG
+end box
+box "Domain & Infrastructure"
+  participant ":SpatioTemporalRuleEngine" as ENG <<DomainService>>
+  participant ":ScheduleProposalRepositoryPort" as PR <<Port>>
+  entity ":ScheduleProposal" as P
+  participant ":SseJobPort" as SSE <<Port>>
+end box
 participant "Nhà cung cấp LLM" as LLM <<system>>
-participant ":SpatioTemporalRuleEngine" as ENG <<DomainService>>
-participant ":ProposalValidation\nGateOrchestrator" as VG
-participant ":ScheduleProposalRepositoryPort" as PR <<Port>>
-entity ":ScheduleProposal" as P
-participant ":SseJobPort" as SSE <<Port>>
+
 A -> UI : "Tạo đề xuất lịch"
+activate UI
 UI -> R : initiate_schedule_proposal_generation_job(roadmap_id)
+activate R
 R -> IN : execute(user_id, roadmap_id)
+activate IN
 IN -> AI : quota.check(user_id)
+activate AI
+AI --> IN : ok
+deactivate AI
 IN ->> EX : enqueue(job_id)
-IN --> UI : 202 job_id (SSE)
+activate EX
+IN --> R : job_id
+deactivate IN
+R --> UI : 202 job_id (SSE)
+deactivate R
+
 EX -> EA : compute(user_id, roadmap_id)
+activate EA
 note right of EA : trừ lịch lộ trình khác\nvà khoảng bận Google
+EA --> EX : effective_availability
+deactivate EA
 EX -> DEC : decompose(milestones, ctx)
+activate DEC
 DEC -> AI : execute(SCHEDULE_PROPOSAL, ctx)
+activate AI
 AI -> AI : quota.reserve()
 AI -> LLM : prompt
+activate LLM
 LLM --> AI : Task 30–120', phụ thuộc, tài liệu
+deactivate LLM
+AI --> DEC : raw_tasks
+DEC --> EX : decomposed_tasks
+deactivate DEC
+
 loop tối đa 1 + 2 vòng
   EX -> ENG : allocate(tasks, availability, resilience_rules)
+  activate ENG
   ENG --> EX : blocks, feasibility
+  deactivate ENG
   EX -> VG : validate(blocks, tasks, AI_PROPOSAL)
+  activate VG
   ref over VG : UC-PLAN-09
+  VG --> EX : validation_result
+  deactivate VG
 end
+
 alt FAIL / timeout 55 s
-  AI -> AI : quota.release()
+  EX -> AI : quota.release()
   EX -> SSE : publish(failed)
+  activate SSE
+  SSE ->> UI : sự kiện failed (SSE)
+  deactivate SSE
 else PASS
-  AI -> AI : quota.commit()
+  EX -> AI : quota.commit()
   EX -> PR : discard_current_draft(roadmap_id)
+  activate PR
+  deactivate PR
   EX -> P ** : create(DRAFT, INITIAL_SCHEDULE, data, warnings)
   EX -> PR : add(proposal)
+  activate PR
+  deactivate PR
   EX -> EX : uow.commit()
   EX -> SSE : publish(completed)
+  activate SSE
+  SSE ->> UI : sự kiện completed (SSE)
+  deactivate SSE
 end
-SSE -->> UI : sự kiện
+deactivate AI
+deactivate EX
+
 UI -> R : get_current_schedule_proposal(roadmap_id)
-R --> UI : ProposalDTO + FEASIBLE | PARTIAL | INFEASIBLE
+activate R
+R -> PR : get_current_draft(roadmap_id)
+activate PR
+PR --> R : proposal
+deactivate PR
+R --> UI : 200 ProposalDTO + FEASIBLE | PARTIAL | INFEASIBLE
+deactivate R
 UI --> A : nhãn "Bản đề xuất"
+deactivate UI
 @enduml

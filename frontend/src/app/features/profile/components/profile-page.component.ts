@@ -17,6 +17,7 @@ import {
   LucideIconProvider,
   User,
   Check,
+  ChevronDown,
   Lock,
   Shield,
   RotateCcw,
@@ -35,6 +36,7 @@ import { AppToastService } from '../../../core/services/app-toast.service';
 import { HasPendingChanges } from '../../../core/guards/pending-changes.guard';
 import { ProfileService } from '../services/profile.service';
 import type { LearnerMemoryResponseDTO } from '../models/profile.model';
+import { PageHeaderComponent } from '../../../shared/ui/page-header/page-header.component';
 
 interface TimezoneOption {
   value: string;
@@ -77,6 +79,7 @@ const MEMORY_CATEGORY_ALIASES: Readonly<Record<string, string>> = {
     DatePipe,
     DecimalPipe,
     LucideAngularModule,
+    PageHeaderComponent,
   ],
   providers: [
     {
@@ -85,6 +88,7 @@ const MEMORY_CATEGORY_ALIASES: Readonly<Record<string, string>> = {
       useValue: new LucideIconProvider({
         User,
         Check,
+        ChevronDown,
         Lock,
         Shield,
         RotateCcw,
@@ -101,31 +105,26 @@ const MEMORY_CATEGORY_ALIASES: Readonly<Record<string, string>> = {
     },
   ],
   template: `
-    <div class="min-h-screen bg-[#FBF9F8] text-[#1B1C1C]">
+    <div class="min-h-screen bg-[var(--surface)] text-[var(--on-surface)]">
       <div class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
         <!-- Top Editorial Header -->
-        <header class="border-b border-[#EAE8E7] pb-5">
-          <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
-            <div>
-              <h1 class="text-2xl sm:text-3xl font-serif font-bold text-[#1B1C1C] tracking-tight">
-                Hồ sơ người học
-              </h1>
-              <p class="text-sm text-[#656464] mt-1 max-w-2xl font-sans">
-                Cập nhật thông tin tài khoản, múi giờ và theo dõi thói quen học tập của bạn.
-              </p>
-            </div>
-            <div
-              data-testid="srl-state-badge"
-              class="flex items-center gap-2 text-xs text-[#656464] bg-white border border-[#EAE8E7] px-3 py-1.5 rounded-full self-start md:self-auto"
-            >
-              <span
-                class="w-2 h-2 rounded-full"
-                [ngClass]="isSrlColdStart() ? 'bg-amber-500' : 'bg-[#246B4A]'"
-              ></span>
-              <span>{{ isSrlColdStart() ? 'Thói quen: Chưa đủ dữ liệu' : 'Thói quen: Đang cá nhân hóa' }}</span>
-            </div>
+        <ff-page-header
+          title="Hồ sơ người học"
+          subtitle="Cập nhật thông tin tài khoản, múi giờ và theo dõi thói quen học tập của bạn."
+        >
+          <div
+            ffPageHeaderActions
+            data-testid="srl-state-badge"
+            class="inline-flex items-center gap-2 text-xs text-[var(--on-surface-variant)] bg-[var(--surface-container-lowest)] border border-[var(--outline-variant)] px-3 py-1.5 rounded-full"
+          >
+            <span
+              class="w-2 h-2 rounded-full"
+              [ngClass]="isSrlColdStart() ? 'bg-[var(--warning)]' : 'bg-[var(--primary)]'"
+              aria-hidden="true"
+            ></span>
+            <span>{{ isSrlColdStart() ? 'Thói quen: Chưa đủ dữ liệu' : 'Thói quen: Đang cá nhân hóa' }}</span>
           </div>
-        </header>
+        </ff-page-header>
 
         <!-- 2-Column Master-Detail Layout -->
         <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-[16rem_minmax(0,1fr)] xl:grid-cols-[18rem_minmax(0,1fr)]">
@@ -135,20 +134,20 @@ const MEMORY_CATEGORY_ALIASES: Readonly<Record<string, string>> = {
             <div class="bg-white rounded-2xl border border-[#EAE8E7] p-5 shadow-xs space-y-5">
               <div class="flex flex-col items-center text-center">
                 <!-- Monogram Avatar -->
-                <div class="w-16 h-16 rounded-full bg-[#246B4A]/10 text-[#246B4A] border border-[#246B4A]/25 font-bold text-xl flex items-center justify-center font-serif">
+                <div class="w-16 h-16 rounded-full bg-[#246B4A]/10 text-[#246B4A] border border-[#246B4A]/25 font-bold text-xl flex items-center justify-center font-sans">
                   {{ userInitials() }}
                 </div>
 
                 <!-- Full Name & Badges -->
-                <h2 class="mt-3 max-w-full break-words font-serif text-lg font-bold tracking-tight text-[#1B1C1C]">
+                <h2 class="mt-3 max-w-full break-words font-sans text-lg font-bold tracking-tight text-[#1B1C1C]">
                   {{ profile()?.full_name || 'Đang tải...' }}
                 </h2>
 
                 <!-- Email with verified check -->
-                <div class="mt-1 flex max-w-full items-center gap-1.5 text-xs text-[#656464]">
+                <div class="mt-1 flex max-w-full items-center gap-1.5 text-xs text-[var(--on-surface-variant)]">
                   <span class="min-w-0 [overflow-wrap:anywhere]">{{ profile()?.email || '' }}</span>
-                  <span class="inline-flex items-center text-[#246B4A]" title="Email đã xác thực">
-                    <lucide-icon name="check-circle-2" [size]="13" class="shrink-0"></lucide-icon>
+                  <span class="inline-flex items-center text-[var(--primary)]" title="Email đã xác thực">
+                    <lucide-icon name="check-circle-2" [size]="14" class="shrink-0" aria-hidden="true"></lucide-icon>
                   </span>
                 </div>
 
@@ -157,8 +156,8 @@ const MEMORY_CATEGORY_ALIASES: Readonly<Record<string, string>> = {
                   <span
                     class="px-2.5 py-0.5 rounded-full text-xs font-semibold border"
                     [ngClass]="{
-                      'bg-emerald-50 text-[#246B4A] border-emerald-200': profile()?.tier === 'PRO' || profile()?.tier === 'PREMIUM',
-                      'bg-neutral-100 text-[#555555] border-neutral-200': profile()?.tier !== 'PRO' && profile()?.tier !== 'PREMIUM'
+                      'bg-[var(--primary-soft)] text-[var(--primary)] border-[var(--primary)]/25': profile()?.tier === 'PRO' || profile()?.tier === 'PREMIUM',
+                      'bg-[var(--surface-container-low)] text-[var(--on-surface-variant)] border-[var(--outline-variant)]': profile()?.tier !== 'PRO' && profile()?.tier !== 'PREMIUM'
                     }"
                   >
                     {{ profile()?.tier === 'PRO' || profile()?.tier === 'PREMIUM' ? 'Gói Premium' : 'Gói Miễn phí' }}
@@ -170,11 +169,11 @@ const MEMORY_CATEGORY_ALIASES: Readonly<Record<string, string>> = {
               <div class="border-t border-[#EAE8E7] pt-4 space-y-2 text-xs">
                 <div class="flex justify-between items-center text-[#656464]">
                   <span>Múi giờ:</span>
-                  <span class="font-mono text-[#1B1C1C] font-medium">{{ profile()?.timezone || 'Asia/Ho_Chi_Minh' }}</span>
+                  <span class="font-sans text-[#1B1C1C] font-medium">{{ profile()?.timezone || 'Asia/Ho_Chi_Minh' }}</span>
                 </div>
                 <div class="flex justify-between items-center text-[#656464]">
                   <span>Ngày tham gia:</span>
-                  <span class="font-mono text-[#1B1C1C] tabular-nums">{{ profile()?.created_at | date: 'dd/MM/yyyy' }}</span>
+                  <span class="font-sans text-[#1B1C1C] tabular-nums">{{ profile()?.created_at | date: 'dd/MM/yyyy' }}</span>
                 </div>
               </div>
             </div>
@@ -217,7 +216,7 @@ const MEMORY_CATEGORY_ALIASES: Readonly<Record<string, string>> = {
               class="space-y-5 rounded-2xl border border-[#EAE8E7] bg-white p-6 shadow-xs sm:p-7"
             >
               <div class="border-b border-[#EAE8E7] pb-4">
-                <h2 class="text-xl font-serif font-bold text-[#1B1C1C] tracking-tight">
+                <h2 class="text-xl font-sans font-bold text-[#1B1C1C] tracking-tight">
                   Thông tin cá nhân &amp; múi giờ
                 </h2>
                 <p class="text-xs sm:text-sm text-[#656464] mt-1">
@@ -239,8 +238,8 @@ const MEMORY_CATEGORY_ALIASES: Readonly<Record<string, string>> = {
                     placeholder="Nhập họ và tên"
                   />
                   @if (profileForm.get('full_name')?.invalid && profileForm.get('full_name')?.touched) {
-                    <p class="text-xs text-[#BA1A1A] mt-1.5 flex items-center gap-1">
-                      <lucide-icon name="alert-triangle" [size]="12"></lucide-icon>
+                    <p class="text-xs text-[var(--error)] mt-1.5 flex items-center gap-1">
+                      <lucide-icon name="alert-triangle" [size]="14" aria-hidden="true"></lucide-icon>
                       <span>Họ và tên phải có từ 2 đến 100 ký tự.</span>
                     </p>
                   }
@@ -248,15 +247,14 @@ const MEMORY_CATEGORY_ALIASES: Readonly<Record<string, string>> = {
 
                 <!-- Timezone Field -->
                 <div class="min-w-0">
-                  <label for="timezone" class="block text-xs font-semibold text-[#1B1C1C] mb-1.5">
+                  <label for="timezone" class="block text-xs font-semibold text-[var(--on-surface)] mb-1.5">
                     Múi giờ
                   </label>
                   <div class="relative">
                     <select
                       id="timezone"
                       formControlName="timezone"
-                      style="background-image: none;"
-                      class="w-full appearance-none px-3.5 py-2.5 pr-10 rounded-xl border border-[#EAE8E7] bg-white text-sm text-[#1B1C1C] font-mono focus:outline-none focus:border-[#246B4A] transition-colors cursor-pointer"
+                      class="ff-native-select w-full px-3.5 py-2.5 pr-10 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] text-sm text-[var(--on-surface)] font-sans focus:outline-none focus:border-[var(--primary)] transition-colors cursor-pointer"
                     >
                       @for (tz of timezoneOptions; track tz.value) {
                         <option [value]="tz.value">
@@ -264,15 +262,15 @@ const MEMORY_CATEGORY_ALIASES: Readonly<Record<string, string>> = {
                         </option>
                       }
                     </select>
-                    <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[#656464]">
-                      <lucide-icon name="clock" [size]="14"></lucide-icon>
-                    </div>
+                    <span class="pointer-events-none absolute inset-y-0 right-3 inline-flex items-center justify-center text-[var(--on-surface-variant)]">
+                      <lucide-icon name="chevron-down" [size]="16" aria-hidden="true"></lucide-icon>
+                    </span>
                   </div>
                 </div>
 
                 <!-- Readonly Email Field -->
                 <div class="min-w-0 lg:col-span-full">
-                  <label for="profile-login-email" class="block text-xs font-semibold text-[#656464] mb-1.5">
+                  <label for="profile-login-email" class="block text-xs font-semibold text-[var(--on-surface-variant)] mb-1.5">
                     Email đăng nhập
                   </label>
                   <div class="relative">
@@ -282,29 +280,29 @@ const MEMORY_CATEGORY_ALIASES: Readonly<Record<string, string>> = {
                       [value]="profile()?.email || ''"
                       readonly
                       aria-describedby="profile-login-email-hint"
-                      class="w-full px-3.5 py-2.5 pl-9 rounded-xl border border-[#EAE8E7] bg-[#F5F3F3] text-sm text-[#656464] font-mono cursor-not-allowed select-all"
+                      class="w-full px-3.5 py-2.5 pl-9 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-sm text-[var(--on-surface-variant)] font-sans cursor-not-allowed select-all"
                     />
-                    <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-[#656464]">
-                      <lucide-icon name="lock" [size]="13"></lucide-icon>
-                    </div>
+                    <span class="pointer-events-none absolute inset-y-0 left-3 inline-flex items-center justify-center text-[var(--on-surface-variant)]">
+                      <lucide-icon name="lock" [size]="14" aria-hidden="true"></lucide-icon>
+                    </span>
                   </div>
-                  <span id="profile-login-email-hint" class="text-[11px] text-[#656464] mt-1 block">
+                  <span id="profile-login-email-hint" class="text-[11px] text-[var(--on-surface-variant)] mt-1 block">
                     Email đăng nhập không thể thay đổi để đảm bảo an toàn tài khoản.
                   </span>
                 </div>
 
                 <!-- Action Bar -->
-                <div class="flex items-center justify-end gap-3 border-t border-[#EAE8E7] pt-3 lg:col-span-full">
+                <div class="flex items-center justify-end gap-3 border-t border-[var(--outline-variant)] pt-3 lg:col-span-full">
                   <button
                     type="submit"
                     [disabled]="profileForm.invalid || profileForm.pristine || profileService.profileSaving()"
-                    class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-semibold text-white bg-[#246B4A] hover:bg-[#1B5338] transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                    class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-semibold text-[var(--on-primary)] bg-[var(--primary)] hover:bg-[var(--primary-container)] transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                   >
                     @if (profileService.profileSaving()) {
                       <div class="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
                       <span>Đang lưu...</span>
                     } @else {
-                      <lucide-icon name="check" [size]="13"></lucide-icon>
+                      <lucide-icon name="check" [size]="14" aria-hidden="true"></lucide-icon>
                       <span>Lưu thay đổi</span>
                     }
                   </button>
@@ -322,7 +320,7 @@ const MEMORY_CATEGORY_ALIASES: Readonly<Record<string, string>> = {
               class="space-y-5 rounded-2xl border border-[#EAE8E7] bg-white p-6 shadow-xs focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--primary)] sm:p-7"
             >
               <div class="border-b border-[#EAE8E7] pb-4">
-                <h2 class="text-xl font-serif font-bold text-[#1B1C1C] tracking-tight">
+                <h2 class="text-xl font-sans font-bold text-[#1B1C1C] tracking-tight">
                   Thói quen học tập
                 </h2>
                 <p class="text-xs sm:text-sm text-[#656464] mt-1">
@@ -333,9 +331,9 @@ const MEMORY_CATEGORY_ALIASES: Readonly<Record<string, string>> = {
               @if (isSrlColdStart()) {
                 <div
                   data-testid="srl-insufficient-data-banner"
-                  class="p-4 rounded-xl bg-amber-50/80 border border-amber-200 text-xs text-amber-900 flex items-start gap-3"
+                  class="p-4 rounded-xl bg-[var(--warning-soft)] border border-[var(--warning)]/30 text-xs text-[var(--on-surface)] flex items-start gap-3"
                 >
-                  <lucide-icon name="alert-triangle" [size]="16" class="text-amber-700 shrink-0 mt-0.5"></lucide-icon>
+                  <lucide-icon name="alert-triangle" [size]="16" class="text-[var(--warning)] shrink-0 mt-0.5" aria-hidden="true"></lucide-icon>
                   <p class="leading-relaxed">
                     Chưa đủ dữ liệu học tập ({{ srlProfile()?.total_completed_sessions ?? 0 }}/{{ srlProfile()?.min_sessions_required ?? 3 }} phiên hoàn thành). Hãy hoàn thành thêm phiên học để hệ thống tính toán chỉ số cá nhân hóa.
                   </p>
@@ -345,46 +343,46 @@ const MEMORY_CATEGORY_ALIASES: Readonly<Record<string, string>> = {
               <!-- 3 Metrics Grid -->
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <!-- Metric 1: Thời lượng tập trung tối ưu -->
-                <div class="bg-[#FBF9F8] rounded-xl border border-[#EAE8E7] p-4 space-y-1.5">
-                  <div class="flex items-center justify-between text-[#656464]">
+                <div class="bg-[var(--surface-container-low)] rounded-xl border border-[var(--outline-variant)] p-4 space-y-1.5">
+                  <div class="flex items-center justify-between text-[var(--on-surface-variant)]">
                     <span class="text-xs font-medium">Thời lượng tập trung tối ưu</span>
-                    <lucide-icon name="clock" [size]="14" class="text-[#246B4A] shrink-0"></lucide-icon>
+                    <lucide-icon name="clock" [size]="14" class="text-[var(--primary)] shrink-0" aria-hidden="true"></lucide-icon>
                   </div>
-                  <div class="text-2xl font-bold font-serif text-[#1B1C1C] tabular-nums" data-testid="srl-optimal-focus">
+                  <div class="text-2xl font-bold font-sans text-[var(--on-surface)] tabular-nums" data-testid="srl-optimal-focus">
                     @if (!isSrlColdStart() && srlProfile()?.optimal_focus_duration_mins !== null && srlProfile()?.optimal_focus_duration_mins !== undefined) {
-                      {{ srlProfile()?.optimal_focus_duration_mins }} <span class="text-sm font-sans font-normal text-[#656464]">phút / phiên</span>
+                      {{ srlProfile()?.optimal_focus_duration_mins }} <span class="text-sm font-sans font-normal text-[var(--on-surface-variant)]">phút / phiên</span>
                     } @else {
                       <span>—</span>
                     }
                   </div>
-                  <p class="text-[11px] text-[#656464] leading-relaxed">
+                  <p class="text-[11px] text-[var(--on-surface-variant)] leading-relaxed">
                     Độ dài phiên giúp bạn duy trì tập trung ổn định nhất.
                   </p>
                 </div>
 
                 <!-- Metric 2: Độ lệch ước lượng -->
-                <div class="bg-[#FBF9F8] rounded-xl border border-[#EAE8E7] p-4 space-y-1.5">
-                  <div class="flex items-center justify-between text-[#656464]">
+                <div class="bg-[var(--surface-container-low)] rounded-xl border border-[var(--outline-variant)] p-4 space-y-1.5">
+                  <div class="flex items-center justify-between text-[var(--on-surface-variant)]">
                     <span class="text-xs font-medium">Độ lệch ước lượng</span>
-                    <lucide-icon name="compass" [size]="14" class="text-[#246B4A] shrink-0"></lucide-icon>
+                    <lucide-icon name="compass" [size]="14" class="text-[var(--primary)] shrink-0" aria-hidden="true"></lucide-icon>
                   </div>
-                  <div class="text-2xl font-bold font-serif text-[#1B1C1C] tabular-nums" data-testid="srl-estimation-bias">
+                  <div class="text-2xl font-bold font-sans text-[var(--on-surface)] tabular-nums" data-testid="srl-estimation-bias">
                     @if (!isSrlColdStart() && srlProfile()?.estimation_bias_factor !== null && srlProfile()?.estimation_bias_factor !== undefined) {
                       {{ srlProfile()?.estimation_bias_factor | number: '1.2-2' }}x
                     } @else {
                       <span>—</span>
                     }
                   </div>
-                  <p class="text-[11px] text-[#656464] leading-relaxed">
+                  <p class="text-[11px] text-[var(--on-surface-variant)] leading-relaxed">
                     Tỷ lệ thời gian thực tế so với dự kiến ban đầu.
                   </p>
                 </div>
 
                 <!-- Metric 3: Khung giờ hiệu quả nhất -->
-                <div class="bg-[#FBF9F8] rounded-xl border border-[#EAE8E7] p-4 space-y-1.5">
-                  <div class="flex items-center justify-between text-[#656464]">
+                <div class="bg-[var(--surface-container-low)] rounded-xl border border-[var(--outline-variant)] p-4 space-y-1.5">
+                  <div class="flex items-center justify-between text-[var(--on-surface-variant)]">
                     <span class="text-xs font-medium">Khung giờ hiệu quả nhất</span>
-                    <lucide-icon name="brain" [size]="14" class="text-[#246B4A] shrink-0"></lucide-icon>
+                    <lucide-icon name="brain" [size]="14" class="text-[var(--primary)] shrink-0" aria-hidden="true"></lucide-icon>
                   </div>
                   <div class="text-base font-semibold text-[#1B1C1C] leading-snug" data-testid="srl-peak-slots">
                     @if (!isSrlColdStart()) {
@@ -414,7 +412,7 @@ const MEMORY_CATEGORY_ALIASES: Readonly<Record<string, string>> = {
             >
               <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#EAE8E7] pb-4">
                 <div>
-                  <h2 class="text-xl font-serif font-bold text-[#1B1C1C] tracking-tight">
+                  <h2 class="text-xl font-sans font-bold text-[#1B1C1C] tracking-tight">
                     Ghi nhớ thói quen học
                   </h2>
                   <p class="text-xs sm:text-sm text-[#656464] mt-1">
@@ -428,7 +426,7 @@ const MEMORY_CATEGORY_ALIASES: Readonly<Record<string, string>> = {
                   class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border border-[#EAE8E7] bg-[#FBF9F8] hover:bg-neutral-100 transition-colors self-start sm:self-auto cursor-pointer"
                   title="Tải lại danh sách"
                 >
-                  <lucide-icon name="rotate-ccw" [size]="12"></lucide-icon>
+                  <lucide-icon name="rotate-ccw" [size]="14" aria-hidden="true"></lucide-icon>
                   <span>Làm mới</span>
                 </button>
               </div>
@@ -471,7 +469,7 @@ const MEMORY_CATEGORY_ALIASES: Readonly<Record<string, string>> = {
               } @else if (filteredMemories().length === 0) {
                 <div class="py-10 px-6 rounded-xl border border-dashed border-[#EAE8E7] bg-[#FBF9F8] text-center space-y-2">
                   <div class="w-10 h-10 rounded-full bg-neutral-200/60 mx-auto flex items-center justify-center text-[#656464]">
-                    <lucide-icon name="layers" [size]="18"></lucide-icon>
+                    <lucide-icon name="layers" [size]="18" aria-hidden="true"></lucide-icon>
                   </div>
                   @if (profileService.learnerMemory().length === 0) {
                     <h3 class="text-sm font-semibold text-[var(--on-surface)]">Chưa có ghi nhận nào</h3>
@@ -558,7 +556,7 @@ const MEMORY_CATEGORY_ALIASES: Readonly<Record<string, string>> = {
               class="space-y-5 rounded-2xl border border-rose-200 bg-white p-6 shadow-xs sm:p-7"
             >
               <div class="border-b border-rose-100 pb-4">
-                <h2 class="text-xl font-serif font-bold text-[#1B1C1C] tracking-tight">
+                <h2 class="text-xl font-sans font-bold text-[#1B1C1C] tracking-tight">
                   Đặt lại dữ liệu thói quen
                 </h2>
                 <p class="text-xs sm:text-sm text-[#656464] mt-1">
@@ -570,9 +568,9 @@ const MEMORY_CATEGORY_ALIASES: Readonly<Record<string, string>> = {
                 <button
                   type="button"
                   (click)="onRequestReset()"
-                  class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-semibold text-rose-700 border border-rose-300 bg-rose-50 hover:bg-rose-100 transition-colors cursor-pointer"
+                  class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-semibold text-[var(--error)] border border-[var(--error)]/35 bg-[var(--error-soft)] hover:opacity-90 transition-colors cursor-pointer"
                 >
-                  <lucide-icon name="rotate-ccw" [size]="13"></lucide-icon>
+                  <lucide-icon name="rotate-ccw" [size]="14" aria-hidden="true"></lucide-icon>
                   <span>Xóa dữ liệu thói quen</span>
                 </button>
               </div>
@@ -778,7 +776,6 @@ export class ProfilePageComponent implements OnInit, HasPendingChanges {
       this.confirmationService.confirm({
         message: 'Bạn có chắc chắn muốn đặt lại hồ sơ về trạng thái ban đầu? Toàn bộ ghi nhớ thói quen và mức độ nắm vững kiến thức sẽ bị xóa bỏ.',
         header: 'Xác nhận đặt lại hồ sơ',
-        icon: 'pi pi-exclamation-triangle',
         acceptLabel: 'Xác nhận xóa',
         rejectLabel: 'Hủy',
         acceptButtonStyleClass: 'p-button-danger',

@@ -12,7 +12,7 @@ import {
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Subject, switchMap, timer } from 'rxjs';
+import { Subject, forkJoin, switchMap, timer } from 'rxjs';
 import { ConfirmationService } from 'primeng/api';
 import { Dialog } from 'primeng/dialog';
 import {
@@ -27,14 +27,19 @@ import {
   Zap,
 } from 'lucide-angular';
 import { AppToastService } from '../../../core/services/app-toast.service';
+import { AuthService } from '../../../core/services/auth.service';
+import { TaskReopenScheduleService } from '../../../core/services/task-reopen-schedule.service';
+import { ReopenSuggestion, dateInZone, suggestReopenSlots } from '../models/reopen-suggestion';
 import { EmptyStateComponent } from '../../../shared/ui/empty-state/empty-state.component';
 import { ErrorStateComponent } from '../../../shared/ui/error-state/error-state.component';
+import { PageHeaderComponent } from '../../../shared/ui/page-header/page-header.component';
 import { TasksStore } from '../data/tasks.store';
 import { parseTaskApiError } from '../services/task.service';
 import {
   CompleteTaskRequest,
   CreateTaskRequest,
   RescheduleTaskRequest,
+  ReopenTaskRequest,
   TaskApiError,
   TaskFilterTab,
   TaskResponse,
@@ -65,6 +70,7 @@ const TASK_PAGE_SIZE = 20;
     LucideAngularModule,
     ErrorStateComponent,
     EmptyStateComponent,
+    PageHeaderComponent,
     TaskFilterBarComponent,
     TaskQueueRowComponent,
     TaskAttentionCardComponent,
@@ -90,17 +96,12 @@ const TASK_PAGE_SIZE = 20;
   template: `
     <div class="mx-auto w-full max-w-7xl space-y-5 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
       <!-- Crisp Single-Row Header -->
-      <header class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div class="min-w-0 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h1 class="font-serif text-[28px] font-normal tracking-tight leading-tight text-[var(--on-surface)]">
-            Danh sách nhiệm vụ
-          </h1>
-          <span class="ff-tabular text-[13px] text-[var(--on-surface-variant)]">
-            {{ store.tabCounts().all }} nhiệm vụ &middot; {{ store.tabCounts().overdue }} quá hạn
-          </span>
-        </div>
+      <ff-page-header title="Danh sách nhiệm vụ">
+        <span ffPageHeaderMeta class="ff-tabular">
+          {{ store.tabCounts().all }} nhiệm vụ &middot; {{ store.tabCounts().overdue }} quá hạn
+        </span>
 
-        <div class="flex items-center gap-2 shrink-0">
+        <div ffPageHeaderActions class="flex items-center gap-2">
           <button
             type="button"
             data-testid="refresh-tasks-btn"
@@ -108,11 +109,11 @@ const TASK_PAGE_SIZE = 20;
             (click)="refreshAll()"
             aria-label="Làm mới danh sách nhiệm vụ"
             title="Làm mới danh sách"
-            class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] text-[var(--on-surface-variant)] hover:bg-[var(--surface-container-low)] hover:text-[var(--on-surface)] disabled:opacity-50 cursor-pointer transition-colors"
+            class="ff-icon-btn focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
           >
             <lucide-icon
               name="refresh-cw"
-              [size]="14"
+              [size]="18"
               [class.animate-spin]="store.loading()"
               aria-hidden="true"
             ></lucide-icon>
@@ -122,13 +123,13 @@ const TASK_PAGE_SIZE = 20;
             type="button"
             data-testid="open-create-task-btn"
             (click)="openCreateDialog()"
-            class="btn-pill-action primary min-h-9 px-4"
+            class="btn-pill-action primary px-4"
           >
-            <lucide-icon name="plus" [size]="14" aria-hidden="true"></lucide-icon>
+            <lucide-icon name="plus" [size]="16" aria-hidden="true"></lucide-icon>
             <span>Thêm nhiệm vụ</span>
           </button>
         </div>
-      </header>
+      </ff-page-header>
 
       <!-- Page-level Error Banner -->
       @if (pageError(); as err) {
@@ -291,12 +292,12 @@ const TASK_PAGE_SIZE = 20;
           <div class="flex w-full flex-wrap items-center justify-between gap-3">
             <div class="flex flex-wrap items-center gap-2">
               <button type="button" data-testid="inspector-edit-btn" class="btn-pill-action ghost" (click)="openEditDialog(task)">
-                <lucide-icon name="pencil" [size]="14" aria-hidden="true" />
+                <lucide-icon name="pencil" [size]="16" aria-hidden="true" />
                 Chỉnh sửa
               </button>
               @if (task.status !== 'COMPLETED' && task.status !== 'CANCELLED') {
                 <button type="button" data-testid="inspector-reschedule-btn" class="btn-pill-action ghost" (click)="openRescheduleDialog(task)">
-                  <lucide-icon name="calendar" [size]="14" aria-hidden="true" />
+                  <lucide-icon name="calendar" [size]="16" aria-hidden="true" />
                   Dời lịch
                 </button>
               }
@@ -306,11 +307,11 @@ const TASK_PAGE_SIZE = 20;
                 <button type="button" class="btn-pill-action ghost"
                   [disabled]="store.launchingMvsTaskId() === task.id"
                   (click)="onStartMvs(task)">
-                  <lucide-icon name="zap" [size]="14" aria-hidden="true" />
+                  <lucide-icon name="zap" [size]="16" aria-hidden="true" />
                   {{ store.launchingMvsTaskId() === task.id ? 'Đang mở…' : 'Phiên ngắn 15 phút' }}
                 </button>
                 <a routerLink="/workspace" [queryParams]="{ taskId: task.id }" class="btn-pill-action primary">
-                  <lucide-icon name="play" [size]="14" aria-hidden="true" />
+                  <lucide-icon name="play" [size]="16" aria-hidden="true" />
                   Vào học
                 </a>
               </div>
@@ -355,6 +356,42 @@ const TASK_PAGE_SIZE = 20;
       (submitReschedule)="onSubmitRescheduleTask($event)"
       (requestCancelTask)="confirmCancelTask($event)"
     />
+
+    <p-dialog header="Mở lại nhiệm vụ" [visible]="reopenDialogOpen()"
+      (visibleChange)="onReopenDialogVisibleChange($event)" [modal]="true"
+      [style]="{ width: 'min(94vw, 34rem)' }" data-testid="reopen-task-dialog">
+      @if (reopeningTask(); as task) {
+        <div class="space-y-4 text-sm text-[var(--on-surface)]">
+          <p><strong>{{ task.title }}</strong> đã hoàn thành. Bạn muốn học lại khi nào?</p>
+          <p class="text-[var(--on-surface-variant)]">Lịch cũ: {{ task.scheduled_date || 'Chưa xếp lịch' }}. Mở lại sẽ không giữ ngày đã qua.</p>
+          @if (reopenLoading()) {
+            <p role="status">Đang kiểm tra lịch học và giờ rảnh…</p>
+          } @else {
+            <label class="flex gap-2 items-start">
+              <input type="radio" name="reopen-choice" [checked]="selectedReopenSlot() === null"
+                (change)="selectedReopenSlot.set(null)" />
+              <span>Đưa vào Hàng chờ, xếp lịch sau</span>
+            </label>
+            @for (slot of reopenSuggestions(); track slot.startIso) {
+              <label class="flex gap-2 items-start">
+                <input type="radio" name="reopen-choice" [checked]="selectedReopenSlot()?.startIso === slot.startIso"
+                  (change)="selectedReopenSlot.set(slot)" />
+                <span>{{ slot.date }} · {{ slot.start }}–{{ slot.end }} <small>(theo giờ rảnh và lịch hiện có)</small></span>
+              </label>
+            }
+            @if (!reopenSuggestions().length) {
+              <p class="text-[var(--on-surface-variant)]">Chưa tìm thấy khung giờ phù hợp trong 2 tuần tới. Bạn có thể mở lại vào Hàng chờ rồi xếp lịch ở trang Lịch học.</p>
+            }
+          }
+          @if (reopenError(); as error) { <p role="alert" class="text-[var(--error)]">{{ error }}</p> }
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" class="btn-pill-action outline" (click)="onReopenDialogVisibleChange(false)">Để sau</button>
+            <button type="button" class="btn-pill-action primary" [disabled]="reopenLoading() || store.submitting()"
+              (click)="confirmReopenTask(task)">Xác nhận mở lại</button>
+          </div>
+        </div>
+      }
+    </p-dialog>
   `,
 })
 export class TasksPageComponent implements OnInit {
@@ -363,6 +400,8 @@ export class TasksPageComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly confirmationService = inject(ConfirmationService, { optional: true });
   private readonly toast = inject(AppToastService);
+  private readonly scheduleService = inject(TaskReopenScheduleService);
+  private readonly authService = inject(AuthService);
 
   private readonly searchInput$ = new Subject<string>();
 
@@ -392,6 +431,12 @@ export class TasksPageComponent implements OnInit {
   readonly reschedulingTask = signal<TaskResponse | null>(null);
 
   readonly dialogError = signal<TaskApiError | null>(null);
+  readonly reopenDialogOpen = signal(false);
+  readonly reopeningTask = signal<TaskResponse | null>(null);
+  readonly reopenLoading = signal(false);
+  readonly reopenError = signal<string | null>(null);
+  readonly reopenSuggestions = signal<ReopenSuggestion[]>([]);
+  readonly selectedReopenSlot = signal<ReopenSuggestion | null>(null);
 
   readonly anyDialogOpen = computed(
     () =>
@@ -657,11 +702,54 @@ export class TasksPageComponent implements OnInit {
   }
 
   onReopenTask(task: TaskResponse): void {
+    this.reopeningTask.set(task);
+    this.reopenDialogOpen.set(true);
+    this.reopenError.set(null);
+    this.reopenSuggestions.set([]);
+    this.selectedReopenSlot.set(null);
+    this.reopenLoading.set(true);
+    const timezone = this.authService.userTimezone();
+    const today = dateInZone(new Date(), timezone);
+    const monday = new Date(`${today}T00:00:00Z`);
+    monday.setUTCDate(monday.getUTCDate() - (monday.getUTCDay() + 6) % 7);
+    const nextMonday = new Date(monday);
+    nextMonday.setUTCDate(nextMonday.getUTCDate() + 7);
+    forkJoin([
+      this.scheduleService.getWeek(monday.toISOString().slice(0, 10)),
+      this.scheduleService.getWeek(nextMonday.toISOString().slice(0, 10)),
+    ]).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (weeks) => {
+        if (this.reopeningTask()?.id === task.id) {
+          this.reopenSuggestions.set(suggestReopenSlots(weeks, task.estimated_minutes, timezone));
+          this.reopenLoading.set(false);
+        }
+      },
+      error: () => {
+        this.reopenError.set('Không tải được lịch hiện tại. Bạn vẫn có thể mở lại vào Hàng chờ.');
+        this.reopenLoading.set(false);
+      },
+    });
+  }
+
+  onReopenDialogVisibleChange(visible: boolean): void {
+    this.reopenDialogOpen.set(visible);
+    if (!visible) this.reopeningTask.set(null);
+  }
+
+  confirmReopenTask(task: TaskResponse): void {
+    const slot = this.selectedReopenSlot();
+    const payload: ReopenTaskRequest = slot ? {
+      scheduled_date: slot.date,
+      scheduled_start: slot.startIso,
+      scheduled_end: slot.endIso,
+      confirm_soft_overflow: false,
+    } : { confirm_soft_overflow: false };
     this.store
-      .reopenTask(task.id)
+      .reopenTask(task.id, payload)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (reopened) => {
+          this.onReopenDialogVisibleChange(false);
           this.toast.info(
             'Đã mở lại nhiệm vụ',
             `"${reopened.title}" đã quay lại trạng thái cần học.`
@@ -669,6 +757,7 @@ export class TasksPageComponent implements OnInit {
         },
         error: (err: unknown) => {
           const parsed = parseTaskApiError(err, 'Không thể mở lại nhiệm vụ.');
+          this.reopenError.set(parsed.message);
           this.toast.error('Lỗi thao tác', parsed.message, {
             correlationId: parsed.correlationId,
             retryAfterSeconds: parsed.retryAfterSeconds,

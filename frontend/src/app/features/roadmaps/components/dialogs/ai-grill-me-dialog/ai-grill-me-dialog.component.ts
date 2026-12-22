@@ -9,6 +9,22 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import {
+  Circle,
+  CircleAlert,
+  CircleCheck,
+  CircleHelp,
+  FilePenLine,
+  LUCIDE_ICONS,
+  LucideAngularModule,
+  LucideIconProvider,
+  MessagesSquare,
+  RefreshCw,
+  Sparkles,
+  Square,
+  SquareCheck,
+  X,
+} from 'lucide-angular';
 import { RoadmapService } from '../../../services/roadmap.service';
 import {
   ClarificationAnswerItem,
@@ -75,7 +91,26 @@ export const STANDARD_PEDAGOGICAL_QUESTIONS: ClarificationQuestion[] = [
 @Component({
   selector: 'app-ai-grill-me-dialog',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, LucideAngularModule],
+  providers: [
+    {
+      provide: LUCIDE_ICONS,
+      multi: true,
+      useValue: new LucideIconProvider({
+        Circle,
+        CircleAlert,
+        CircleCheck,
+        CircleHelp,
+        FilePenLine,
+        MessagesSquare,
+        RefreshCw,
+        Sparkles,
+        Square,
+        SquareCheck,
+        X,
+      }),
+    },
+  ],
   templateUrl: './ai-grill-me-dialog.component.html',
   styleUrl: './ai-grill-me-dialog.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

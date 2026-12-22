@@ -1,12 +1,24 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
+  AlertTriangle,
   ArrowRight,
+  Award,
+  CheckCircle2,
+  Clock,
+  Compass,
   LUCIDE_ICONS,
   LucideAngularModule,
   LucideIconProvider,
+  RefreshCw,
 } from 'lucide-angular';
-import { EmptyStateComponent } from '../../../shared/ui/empty-state/empty-state.component';
 import { ErrorStateComponent } from '../../../shared/ui/error-state/error-state.component';
 import {
   AnalyticsApiError,
@@ -16,6 +28,8 @@ import {
   MilestoneProofSummaryDTO,
 } from '../models/analytics.model';
 import { formatLocalDateTime } from '../../../shared/utils/date-time';
+
+type MasteryFilter = 'all' | 'attention' | 'solid';
 
 const LEVEL_LABELS: Record<string, string> = {
   NOVICE: 'Mới bắt đầu',
@@ -28,42 +42,96 @@ const LEVEL_LABELS: Record<string, string> = {
   selector: 'app-analytics-mastery-tab',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, LucideAngularModule, ErrorStateComponent, EmptyStateComponent],
+  imports: [RouterLink, LucideAngularModule, ErrorStateComponent],
   providers: [
     {
       provide: LUCIDE_ICONS,
       multi: true,
       useValue: new LucideIconProvider({
+        AlertTriangle,
         ArrowRight,
+        Award,
+        CheckCircle2,
+        Clock,
+        Compass,
+        RefreshCw,
       }),
     },
   ],
   template: `
-    <div class="space-y-6">
-      <!-- 0. Intelligent Revision: concepts whose spaced review is due -->
-      @if (dueReviews().length > 0) {
+    <div class="space-y-5 lg:space-y-6">
+      <!-- 0. Due Spaced Reviews (Warm Amber Actionable Banner) -->
+      @if (dueReviewsError(); as err) {
+        <ff-error-state
+          data-testid="due-reviews-error"
+          title="Không thể tải danh sách đến hạn ôn tập"
+          [message]="err.message"
+          [code]="err.code"
+          [correlationId]="err.correlationId ?? null"
+          [compact]="true"
+          (retry)="retryDueReviews.emit()"
+        />
+      } @else if (dueReviews().length > 0) {
         <section
           data-testid="due-reviews-section"
-          class="rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] overflow-hidden"
+          class="overflow-hidden rounded-xl border bg-[var(--surface-container-lowest)]"
+          [style.border-color]="'color-mix(in srgb, var(--warning) 35%, var(--outline-variant))'"
           aria-labelledby="due-reviews-heading"
         >
-          <div class="border-b border-[var(--outline-variant)] px-4 py-4 sm:px-5">
-            <h2 id="due-reviews-heading" class="font-sans text-[15px] font-semibold text-[var(--on-surface)]">
-              Đến hạn ôn tập ({{ dueReviews().length }})
-            </h2>
-            <p class="text-[12px] text-[var(--on-surface-variant)] mt-0.5">
-              Buổi ôn kéo dài 20 phút. Bạn xác nhận trước khi thêm vào lịch.
-            </p>
+          <div
+            class="flex flex-wrap items-start justify-between gap-3 border-b px-5 py-4"
+            [style.background-color]="'var(--warning-soft)'"
+            [style.border-color]="'color-mix(in srgb, var(--warning) 22%, var(--outline-variant))'"
+          >
+            <div class="flex items-start gap-3">
+              <span
+                class="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-[var(--surface-container-lowest)] text-[var(--warning)]"
+                aria-hidden="true"
+              >
+                <lucide-icon name="clock" [size]="16" />
+              </span>
+              <div>
+                <h2 id="due-reviews-heading" class="font-sans text-[15px] font-semibold text-[var(--on-surface)]">
+                  Đến hạn ôn tập ({{ dueReviews().length }})
+                </h2>
+                <p class="mt-0.5 text-xs text-[var(--on-surface-variant)] leading-relaxed">
+                  Buổi ôn ngắt quãng kéo dài 20 phút. Hệ thống sẽ tạo bản nháp và chỉ thêm vào lịch sau khi bạn xác nhận.
+                </p>
+              </div>
+            </div>
           </div>
-          <ul class="divide-y divide-[var(--outline-variant)]">
+
+          @if (scheduleReviewError(); as schedErr) {
+            <div class="border-b border-[var(--hairline-subtle)] p-4">
+              <ff-error-state
+                data-testid="schedule-review-error"
+                title="Không thể lên lịch ôn tập"
+                [message]="schedErr.message"
+                [code]="schedErr.code"
+                [correlationId]="schedErr.correlationId ?? null"
+                [showRetry]="false"
+                [dismissible]="true"
+                [compact]="true"
+                (dismiss)="dismissScheduleReviewError.emit()"
+              />
+            </div>
+          }
+
+          <ul class="divide-y divide-[var(--hairline-subtle)]">
             @for (item of dueReviews(); track item.concept_key) {
-              <li class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 sm:px-5">
+              <li class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-5 py-3.5">
                 <div class="min-w-0">
-                  <p class="line-clamp-2 break-words text-sm font-medium text-[var(--on-surface)]" [title]="item.concept_name || item.concept_key">
+                  <p
+                    class="line-clamp-2 break-words text-sm font-medium text-[var(--on-surface)]"
+                    [title]="item.concept_name || item.concept_key"
+                  >
                     {{ item.concept_name || item.concept_key }}
                   </p>
-                  <p class="mt-1 text-xs text-[var(--on-surface-variant)]">
-                    {{ levelLabel(item.mastery_level) }} · đến hạn {{ formatTime(item.next_review_at) }}
+                  <p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--on-surface-variant)] ff-tabular">
+                    <span class="rounded-full bg-[var(--surface-container-low)] px-2 py-0.5 font-medium text-[var(--on-surface)]">
+                      {{ levelLabel(item.mastery_level) }}
+                    </span>
+                    <span>Đến hạn {{ formatTime(item.next_review_at) }}</span>
                   </p>
                 </div>
                 <button
@@ -71,9 +139,14 @@ const LEVEL_LABELS: Record<string, string> = {
                   [attr.data-testid]="'schedule-review-' + item.concept_key"
                   [disabled]="!item.roadmap_id || schedulingConceptKey() !== null"
                   (click)="scheduleReview.emit(item)"
-                  class="min-h-10 rounded-lg border border-[var(--outline-variant)] px-3 text-xs font-medium whitespace-nowrap text-[var(--on-surface)] hover:bg-[var(--surface-container-low)] focus-visible:outline-2 focus-visible:outline-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-50"
+                  class="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-4 text-xs font-medium whitespace-nowrap text-[var(--on-surface)] transition-colors duration-150 cursor-pointer hover:border-[var(--primary)] hover:bg-[var(--primary-soft)] hover:text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  {{ schedulingConceptKey() === item.concept_key ? 'Đang tìm giờ...' : 'Lên lịch ôn' }}
+                  @if (schedulingConceptKey() === item.concept_key) {
+                    <lucide-icon name="refresh-cw" [size]="13" class="animate-spin" aria-hidden="true" />
+                    <span>Đang tìm giờ...</span>
+                  } @else {
+                    <span>Lên lịch ôn</span>
+                  }
                 </button>
               </li>
             }
@@ -81,75 +154,107 @@ const LEVEL_LABELS: Record<string, string> = {
         </section>
       }
 
-      <!-- 1. Skill Mastery Matrix (Single-track Dual-Indicator Rows) -->
+      <!-- 1. Skill Mastery Matrix -->
       <section
-        class="rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] overflow-hidden"
+        class="overflow-hidden rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)]"
         aria-labelledby="mastery-matrix-heading"
       >
-        <div
-          class="px-6 py-4 border-b border-[var(--outline-variant)] flex flex-wrap items-center justify-between gap-3"
-        >
-          <h2
-            id="mastery-matrix-heading"
-            class="font-sans text-[15px] font-semibold text-[var(--on-surface)]"
-          >
-            Mức độ làm chủ kiến thức
-          </h2>
+        <div class="space-y-3 border-b border-[var(--outline-variant)] px-5 py-4">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="space-y-1">
+              <h2
+                id="mastery-matrix-heading"
+                class="font-sans text-[15px] font-semibold text-[var(--on-surface)]"
+              >
+                Mức độ làm chủ kiến thức
+              </h2>
+              <p class="max-w-2xl text-xs leading-relaxed text-[var(--on-surface-variant)]">
+                Đối chiếu kết quả kiểm chứng thực tế với mức độ tự tin của bạn. “Lệch tự tin” xuất hiện khi mức tự tin cao hơn kết quả thực tế.
+              </p>
+            </div>
 
-          <div
-            class="flex flex-wrap items-center gap-4 text-[12px] text-[var(--on-surface-variant)]"
-          >
-            <span class="inline-flex items-center gap-1.5">
-              <span
-                class="w-3 h-[2px] rounded-full shrink-0"
-                [style.background-color]="'var(--primary)'"
-                aria-hidden="true"
-              ></span>
-              <span>Điểm kiểm tra</span>
-            </span>
-            <span class="inline-flex items-center gap-1.5">
-              <span
-                class="w-2 h-2 rounded-full shrink-0"
-                [style.background-color]="'var(--intelligence)'"
-                aria-hidden="true"
-              ></span>
-              <span>Mức tự tin</span>
-            </span>
-
-            @if (conceptMasteries(); as cm) {
-              <span class="hidden sm:inline text-[var(--outline-variant)]" aria-hidden="true">
-                |
+            <div class="flex flex-wrap items-center gap-4 text-xs text-[var(--on-surface-variant)]">
+              <span class="inline-flex items-center gap-1.5">
+                <span
+                  class="h-1.5 w-3.5 rounded-full shrink-0"
+                  [style.background-color]="'var(--primary)'"
+                  aria-hidden="true"
+                ></span>
+                <span>Điểm kiểm chứng</span>
               </span>
-              <span class="tabular-nums">
-                <span data-testid="mastery-total-count">{{ cm.total }} khái niệm</span>
-                @if (cm.illusion_of_competence_count > 0) {
-                  <span data-testid="mastery-illusion-summary-badge">
-                    · {{ cm.illusion_of_competence_count }} lệch tự tin
-                  </span>
-                }
+              <span class="inline-flex items-center gap-1.5">
+                <span
+                  class="size-2.5 rounded-full border-2 border-[var(--surface-container-lowest)] bg-[var(--on-surface)] ring-1 ring-[var(--on-surface)] shrink-0"
+                  aria-hidden="true"
+                ></span>
+                <span>Mức tự tin</span>
               </span>
-            }
+            </div>
           </div>
+
+          @if (masteryItems().length > 0) {
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <!-- Interactive Filter Chips -->
+              <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Lọc khái niệm theo mức độ">
+                <button
+                  type="button"
+                  data-testid="mastery-filter-all"
+                  [attr.aria-pressed]="masteryFilter() === 'all'"
+                  (click)="masteryFilter.set('all')"
+                  [class]="filterChipClass(masteryFilter() === 'all')"
+                >
+                  <span>Tất cả</span>
+                  <span class="ff-tabular opacity-80" data-testid="mastery-total-count">{{ masteryItems().length }}</span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="mastery-filter-attention"
+                  [attr.aria-pressed]="masteryFilter() === 'attention'"
+                  (click)="masteryFilter.set('attention')"
+                  [class]="filterChipClass(masteryFilter() === 'attention')"
+                >
+                  <span>Cần chú ý</span>
+                  <span class="ff-tabular opacity-80">{{ attentionCount() }}</span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="mastery-filter-solid"
+                  [attr.aria-pressed]="masteryFilter() === 'solid'"
+                  (click)="masteryFilter.set('solid')"
+                  [class]="filterChipClass(masteryFilter() === 'solid')"
+                >
+                  <span>Đã vững</span>
+                  <span class="ff-tabular opacity-80">{{ solidCount() }}</span>
+                </button>
+              </div>
+
+              @if ((conceptMasteries()?.illusion_of_competence_count ?? 0) > 0) {
+                <span
+                  data-testid="mastery-illusion-summary-badge"
+                  class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ff-tabular"
+                  [style.background-color]="'var(--warning-soft)'"
+                  [style.color]="'var(--warning)'"
+                >
+                  <lucide-icon name="alert-triangle" [size]="13" aria-hidden="true" />
+                  <span>{{ conceptMasteries()?.illusion_of_competence_count }} lệch tự tin</span>
+                </span>
+              }
+            </div>
+          }
         </div>
 
-        <!-- Subtle Warm Notice Line when Illusion of Competence > 0 -->
+        <!-- Subtle Warm Notice Banner when Illusion of Competence > 0 -->
         @if ((conceptMasteries()?.illusion_of_competence_count ?? 0) > 0) {
           <div
             role="status"
             data-testid="illusion-of-competence-banner"
-            class="px-6 py-2.5 border-b border-[var(--outline-variant)] flex items-center gap-2.5 text-[12px] text-[var(--on-surface)]"
+            class="flex items-start gap-2.5 border-b border-[var(--outline-variant)] px-5 py-3 text-xs leading-relaxed text-[var(--on-surface)]"
             [style.background-color]="'var(--warning-soft)'"
           >
-            <span
-              class="w-1.5 h-1.5 rounded-full shrink-0"
-              [style.background-color]="'var(--warning)'"
-              aria-hidden="true"
-            ></span>
+            <lucide-icon name="alert-triangle" [size]="15" class="mt-0.5 shrink-0 text-[var(--warning)]" aria-hidden="true" />
             <span>
-              <span class="tabular-nums font-semibold">
-                {{ conceptMasteries()?.illusion_of_competence_count }}
-              </span>
-              chủ đề có độ tự tin cao hơn kết quả thực tế. Nên ôn lại trước khi qua cột mốc mới.
+              Có <strong class="ff-tabular font-semibold">{{ conceptMasteries()?.illusion_of_competence_count }}</strong>
+              chủ đề bạn đánh giá tự tin cao hơn kết quả kiểm chứng. Nên ôn tập lại trước khi chuyển sang cột mốc mới.
             </span>
           </div>
         }
@@ -168,63 +273,88 @@ const LEVEL_LABELS: Record<string, string> = {
         } @else if (masteriesLoading() && !conceptMasteries()) {
           <div class="divide-y divide-[var(--hairline-subtle)] animate-pulse">
             @for (slot of [0, 1, 2]; track slot) {
-              <div class="px-6 py-4 grid grid-cols-1 md:grid-cols-12 items-center gap-4">
-                <div class="md:col-span-4 space-y-1.5">
+              <div class="grid grid-cols-1 items-center gap-4 px-5 py-4 md:grid-cols-12">
+                <div class="space-y-1.5 md:col-span-4">
                   <div class="h-4 w-44 rounded bg-[var(--surface-container-high)]"></div>
                   <div class="h-3 w-24 rounded bg-[var(--surface-container-low)]"></div>
                 </div>
-                <div class="md:col-span-5">
-                  <div class="h-1 w-full rounded bg-[var(--surface-container-high)]"></div>
+                <div class="md:col-span-4">
+                  <div class="h-1.5 w-full rounded bg-[var(--surface-container-high)]"></div>
                 </div>
-                <div class="md:col-span-3 flex justify-end">
-                  <div class="h-4 w-16 rounded bg-[var(--surface-container-high)]"></div>
+                <div class="flex justify-end md:col-span-4">
+                  <div class="h-4 w-28 rounded bg-[var(--surface-container-high)]"></div>
                 </div>
               </div>
             }
           </div>
         } @else if (masteryItems().length === 0) {
-          <div class="p-5">
-            <ff-empty-state
-              data-testid="mastery-empty"
-              icon="compass"
-              title="Chưa có dữ liệu về mức độ nắm vững"
-              description="Khi bạn học và làm bài kiểm tra tại các cột mốc, kết quả sẽ được tổng hợp ở đây."
-              actionLabel="Xem lộ trình học"
-              actionRouterLink="/roadmaps"
-              [compact]="true"
-            />
+          <!-- Clean Borderless Inline Empty State -->
+          <div data-testid="mastery-empty" class="flex flex-col items-center justify-center px-5 py-10 text-center">
+            <div class="grid size-11 place-items-center rounded-full bg-[var(--primary-soft)] text-[var(--primary)]" aria-hidden="true">
+              <lucide-icon name="compass" [size]="20" />
+            </div>
+            <h3 class="mt-3 text-[15px] font-semibold text-[var(--on-surface)]">
+              Chưa có dữ liệu về mức độ làm chủ
+            </h3>
+            <p class="mt-1 max-w-md text-xs leading-relaxed text-[var(--on-surface-variant)]">
+              Khi bạn học và hoàn thành bài kiểm chứng tại các cột mốc, mức độ nắm vững từng khái niệm sẽ được tổng hợp tại đây.
+            </p>
+            <a
+              routerLink="/roadmaps"
+              class="mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[var(--outline-variant)] bg-[var(--surface-container-low)] px-5 py-2 text-xs font-medium text-[var(--on-surface)] no-underline transition-colors duration-150 hover:border-[var(--primary)] hover:bg-[var(--primary-soft)] hover:text-[var(--primary)]"
+            >
+              <span>Xem lộ trình học</span>
+              <lucide-icon name="arrow-right" [size]="14" aria-hidden="true" />
+            </a>
+          </div>
+        } @else if (filteredMasteryItems().length === 0) {
+          <div class="flex flex-col items-center justify-center px-5 py-8 text-center">
+            <p class="text-sm font-medium text-[var(--on-surface)]">
+              Không có khái niệm nào khớp bộ lọc này
+            </p>
+            <button
+              type="button"
+              (click)="masteryFilter.set('all')"
+              class="mt-3 inline-flex min-h-10 items-center rounded-full border border-[var(--outline-variant)] px-4 text-xs font-medium text-[var(--on-surface)] hover:bg-[var(--surface-container-low)] cursor-pointer"
+            >
+              Xem tất cả khái niệm
+            </button>
           </div>
         } @else {
           <ul
             class="divide-y divide-[var(--hairline-subtle)]"
             aria-label="Danh sách năng lực theo từng khái niệm"
           >
-            @for (item of masteryItems(); track item.id) {
+            @for (item of filteredMasteryItems(); track item.id) {
               <li
-                class="grid grid-cols-1 items-center gap-3 px-4 py-4 sm:px-5 md:grid-cols-12 md:gap-4"
+                class="grid grid-cols-1 items-center gap-3 px-5 py-4 md:grid-cols-12 md:gap-4"
                 data-testid="concept-mastery-row"
               >
-                <!-- Left: Concept Name + 6px dot + quiet status -->
-                <div class="md:col-span-4 min-w-0">
+                <!-- Left: Concept Name + Readable Level Badge -->
+                <div class="min-w-0 md:col-span-4">
                   <h3 class="break-words font-sans text-sm font-semibold text-[var(--on-surface)]">
                     {{ item.concept_name }}
                   </h3>
-                  <div
-                    class="mt-0.5 flex items-center gap-1.5 text-[11.5px] text-[var(--on-surface-variant)]"
-                  >
+                  <div class="mt-1 flex flex-wrap items-center gap-1.5">
                     <span
-                      class="w-1.5 h-1.5 rounded-full shrink-0"
-                      [style.background-color]="statusColor(item.status)"
-                      aria-hidden="true"
-                    ></span>
-                    <span>{{ statusLabel(item.status) }}</span>
+                      class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium"
+                      [style.background-color]="statusBg(item.status)"
+                      [style.color]="statusColor(item.status)"
+                    >
+                      <span
+                        class="size-1.5 rounded-full shrink-0"
+                        [style.background-color]="statusColor(item.status)"
+                        aria-hidden="true"
+                      ></span>
+                      <span>{{ statusLabel(item.status) }}</span>
+                    </span>
                   </div>
                 </div>
 
-                <!-- Middle: Single-track Dual-Indicator Bar (4px track + 8px royal-plum confidence marker) -->
+                <!-- Middle: Single-track Dual-Indicator Meter -->
                 <div class="md:col-span-4">
                   <div
-                    class="relative h-1 w-full rounded-full bg-[var(--surface-container-high)]"
+                    class="relative h-1.5 w-full rounded-full bg-[var(--surface-container-high)]"
                     role="progressbar"
                     [attr.aria-label]="'Năng lực ' + item.concept_name"
                     [attr.aria-valuenow]="Math.round(item.mastery_pct)"
@@ -238,9 +368,8 @@ const LEVEL_LABELS: Record<string, string> = {
                     ></div>
                     @if (hasNumber(item.confidence_score)) {
                       <span
-                        class="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-2 h-2 rounded-full ring-2 ring-[var(--surface-container-lowest)]"
+                        class="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 size-2.5 rounded-full bg-[var(--on-surface)] ring-2 ring-[var(--surface-container-lowest)]"
                         [style.left.%]="confidencePct(item.confidence_score)"
-                        [style.background-color]="'var(--intelligence)'"
                         [attr.title]="'Mức tự tin: ' + confidencePct(item.confidence_score) + '%'"
                         aria-hidden="true"
                       ></span>
@@ -248,12 +377,10 @@ const LEVEL_LABELS: Record<string, string> = {
                   </div>
                 </div>
 
-                <!-- Right: Tabular Mastery % + Quiet Delta / Lệch tự tin -->
-                <div
-                  class="flex flex-wrap items-center gap-x-3 gap-y-1 tabular-nums md:col-span-4 md:justify-end"
-                >
+                <!-- Right: Tabular Mastery % + Calibration Gap -->
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 ff-tabular md:col-span-4 md:justify-end">
                   <span class="text-xs text-[var(--on-surface-variant)]">
-                    Kiểm tra <strong class="font-semibold text-[var(--on-surface)]">{{ formatPct(item.mastery_pct) }}%</strong>
+                    Kiểm chứng <strong class="font-semibold text-[var(--on-surface)]">{{ formatPct(item.mastery_pct) }}%</strong>
                   </span>
                   @if (hasNumber(item.confidence_score)) {
                     <span class="text-xs text-[var(--on-surface-variant)]">
@@ -263,17 +390,21 @@ const LEVEL_LABELS: Record<string, string> = {
                   @if (item.is_illusion_of_competence) {
                     <span
                       data-testid="illusion-warning-badge"
-                      class="text-[12px] font-medium"
+                      class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium"
+                      [style.background-color]="'var(--warning-soft)'"
                       [style.color]="'var(--warning)'"
                     >
-                      @if (hasNumber(item.calibration_gap)) {
-                        {{ formatSignedGap(item.calibration_gap) }}
-                      }
-                      Lệch tự tin
+                      <lucide-icon name="alert-triangle" [size]="11" aria-hidden="true" />
+                      <span>
+                        @if (hasNumber(item.calibration_gap)) {
+                          {{ formatSignedGap(item.calibration_gap) }}
+                        }
+                        Lệch tự tin
+                      </span>
                     </span>
                   } @else if (hasNumber(item.calibration_gap)) {
-                    <span class="text-[12px] text-[var(--on-surface-variant)]">
-                      Chênh lệch {{ formatSignedGap(item.calibration_gap) }}
+                    <span class="text-xs text-[var(--on-surface-variant)]">
+                      Chênh {{ formatSignedGap(item.calibration_gap) }}
                     </span>
                   }
                 </div>
@@ -283,21 +414,19 @@ const LEVEL_LABELS: Record<string, string> = {
         }
       </section>
 
-      <!-- 2. Stripe-style Milestone Proof History Table -->
+      <!-- 2. Milestone Proof History Table (Prove Mode) -->
       <section
-        class="rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] overflow-hidden"
+        class="overflow-hidden rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)]"
         aria-labelledby="proof-history-heading"
       >
-        <div
-          class="px-6 py-4 border-b border-[var(--outline-variant)] flex items-baseline justify-between gap-2"
-        >
+        <div class="flex items-center justify-between gap-2 border-b border-[var(--outline-variant)] px-5 py-4">
           <h2
             id="proof-history-heading"
             class="font-sans text-[15px] font-semibold text-[var(--on-surface)]"
           >
-            Lịch sử kiểm chứng cột mốc
+            Lịch sử kiểm chứng cột mốc (Prove Mode)
           </h2>
-          <span class="text-[12px] tabular-nums text-[var(--on-surface-variant)] shrink-0">
+          <span class="shrink-0 rounded-full bg-[var(--surface-container-low)] px-2.5 py-0.5 text-xs font-medium ff-tabular text-[var(--on-surface-variant)]">
             {{ proofs().length }} bài kiểm chứng
           </span>
         </div>
@@ -305,7 +434,7 @@ const LEVEL_LABELS: Record<string, string> = {
         @if (proofsError(); as err) {
           <div class="p-5">
             <ff-error-state
-              title="Không thể tải kết quả kiểm tra"
+              title="Không thể tải kết quả kiểm chứng"
               [message]="err.message"
               [code]="err.code"
               [correlationId]="err.correlationId ?? null"
@@ -316,38 +445,44 @@ const LEVEL_LABELS: Record<string, string> = {
         } @else if (proofsLoading() && proofs().length === 0) {
           <div class="p-5 space-y-3 animate-pulse">
             @for (slot of [0, 1, 2]; track slot) {
-              <div class="h-11 w-full rounded bg-[var(--surface-container-low)]"></div>
+              <div class="h-11 w-full rounded-lg bg-[var(--surface-container-low)]"></div>
             }
           </div>
         } @else if (proofs().length === 0) {
-          <div class="p-5">
-            <ff-empty-state
-              data-testid="proofs-empty"
-              icon="award"
-              title="Chưa có bài kiểm tra nào"
-              description="Kết quả sẽ xuất hiện sau khi bạn hoàn thành bài kiểm tra kiến thức tại một cột mốc."
-              actionLabel="Xem lộ trình"
-              actionRouterLink="/roadmaps"
-              [compact]="true"
-            />
+          <!-- Clean Borderless Inline Empty State -->
+          <div data-testid="proofs-empty" class="flex flex-col items-center justify-center px-5 py-10 text-center">
+            <div class="grid size-11 place-items-center rounded-full bg-[var(--primary-soft)] text-[var(--primary)]" aria-hidden="true">
+              <lucide-icon name="award" [size]="20" />
+            </div>
+            <h3 class="mt-3 text-[15px] font-semibold text-[var(--on-surface)]">
+              Chưa có bài kiểm chứng nào
+            </h3>
+            <p class="mt-1 max-w-md text-xs leading-relaxed text-[var(--on-surface-variant)]">
+              Kết quả chấm điểm và độ lệch tự tin sẽ xuất hiện sau khi bạn hoàn thành kiểm chứng kiến thức tại một cột mốc.
+            </p>
+            <a
+              routerLink="/roadmaps"
+              class="mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[var(--outline-variant)] bg-[var(--surface-container-low)] px-5 py-2 text-xs font-medium text-[var(--on-surface)] no-underline transition-colors duration-150 hover:border-[var(--primary)] hover:bg-[var(--primary-soft)] hover:text-[var(--primary)]"
+            >
+              <span>Xem lộ trình</span>
+              <lucide-icon name="arrow-right" [size]="14" aria-hidden="true" />
+            </a>
           </div>
         } @else {
           <!-- Desktop Table (>= 768px) -->
           <div class="hidden md:block overflow-x-auto">
             <table
               class="w-full text-left border-collapse"
-              aria-label="Bảng kết quả kiểm tra kiến thức theo cột mốc"
+              aria-label="Bảng kết quả kiểm chứng kiến thức theo cột mốc"
             >
               <thead>
-                <tr
-                  class="border-b border-[var(--outline-variant)] text-xs font-medium text-[var(--on-surface-variant)]"
-                >
-                  <th scope="col" class="px-6 py-3">Cột mốc</th>
+                <tr class="border-b border-[var(--outline-variant)] bg-[var(--surface-container-low)]/50 text-xs font-medium text-[var(--on-surface-variant)]">
+                  <th scope="col" class="px-5 py-3">Cột mốc</th>
                   <th scope="col" class="px-4 py-3">Trạng thái</th>
                   <th scope="col" class="px-4 py-3 text-right">Điểm</th>
                   <th scope="col" class="px-4 py-3 text-right">Độ lệch</th>
                   <th scope="col" class="px-4 py-3 text-right">Ngày chấm</th>
-                  <th scope="col" class="px-6 py-3 text-right">
+                  <th scope="col" class="px-5 py-3 text-right">
                     <span class="sr-only">Hành động</span>
                   </th>
                 </tr>
@@ -356,36 +491,34 @@ const LEVEL_LABELS: Record<string, string> = {
                 @for (proof of proofs(); track proof.id) {
                   <tr
                     data-testid="proof-history-row"
-                    class="hover:bg-[var(--surface-container-low)]/60 transition-colors"
+                    class="transition-colors duration-150 hover:bg-[var(--surface-container-low)]/60"
                   >
-                    <td class="px-6 py-3.5 font-medium text-[var(--on-surface)] max-w-[300px]">
+                    <td class="max-w-[300px] px-5 py-3.5 font-medium text-[var(--on-surface)]">
                       <div class="truncate">
                         {{ proof.milestone_title || 'Cột mốc kiểm chứng' }}
                       </div>
                     </td>
                     <td class="px-4 py-3.5">
-                      <span class="inline-flex items-center gap-1.5 text-[12.5px] text-[var(--on-surface)]">
-                        <span
-                          class="w-1.5 h-1.5 rounded-full shrink-0"
-                          [style.background-color]="proofStatusColor(proof.status)"
-                          aria-hidden="true"
-                        ></span>
+                      <span
+                        class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium"
+                        [style.background-color]="proofStatusBg(proof.status)"
+                        [style.color]="proofStatusColor(proof.status)"
+                      >
+                        <lucide-icon [name]="proofStatusIcon(proof.status)" [size]="12" aria-hidden="true" />
                         <span>{{ proofStatusLabel(proof.status) }}</span>
                       </span>
                     </td>
                     <td
-                      class="px-4 py-3.5 text-right tabular-nums font-medium"
-                      [style.color]="
-                        isProofAttention(proof.status) ? 'var(--warning)' : 'var(--on-surface)'
-                      "
+                      class="px-4 py-3.5 text-right ff-tabular font-semibold"
+                      [style.color]="isProofAttention(proof.status) ? 'var(--warning)' : 'var(--on-surface)'"
                     >
                       @if (hasNumber(proof.verified_score)) {
                         {{ formatScore(proof.verified_score) }}%
                       } @else {
-                        <span class="text-[var(--on-surface-variant)] font-normal">—</span>
+                        <span class="font-normal text-[var(--on-surface-variant)]">—</span>
                       }
                     </td>
-                    <td class="px-4 py-3.5 text-right tabular-nums">
+                    <td class="px-4 py-3.5 text-right ff-tabular">
                       @if (hasNumber(proof.calibration_gap)) {
                         <span
                           [style.color]="
@@ -400,25 +533,21 @@ const LEVEL_LABELS: Record<string, string> = {
                         <span class="text-[var(--on-surface-variant)]">—</span>
                       }
                     </td>
-                    <td class="px-4 py-3.5 text-right tabular-nums text-[var(--on-surface-variant)]">
+                    <td class="px-4 py-3.5 text-right ff-tabular text-[var(--on-surface-variant)]">
                       {{ formatDate(proof.graded_at || proof.created_at) }}
                     </td>
-                    <td class="px-6 py-3.5 text-right">
+                    <td class="px-5 py-3.5 text-right">
                       <a
-                        [routerLink]="
-                          proof.roadmap_id ? ['/roadmaps', proof.roadmap_id] : ['/roadmaps']
-                        "
-                        class="inline-flex items-center gap-1 text-[12.5px] font-medium hover:underline"
-                        [style.color]="
-                          isProofAttention(proof.status) ? 'var(--warning)' : 'var(--primary)'
-                        "
+                        [routerLink]="proof.roadmap_id ? ['/roadmaps', proof.roadmap_id] : ['/roadmaps']"
+                        class="inline-flex min-h-9 items-center gap-1 rounded-full px-2.5 text-xs font-medium no-underline transition-colors hover:bg-[var(--surface-container-low)]"
+                        [style.color]="isProofAttention(proof.status) ? 'var(--warning)' : 'var(--primary)'"
                         [attr.aria-label]="
                           'Đi tới lộ trình để ôn tập hoặc kiểm chứng ' +
                           (proof.milestone_title || 'cột mốc')
                         "
                       >
                         <span>{{ isProofAttention(proof.status) ? 'Ôn tập' : 'Xem chi tiết' }}</span>
-                        <lucide-icon name="arrow-right" [size]="12" aria-hidden="true"></lucide-icon>
+                        <lucide-icon name="arrow-right" [size]="12" aria-hidden="true" />
                       </a>
                     </td>
                   </tr>
@@ -427,30 +556,26 @@ const LEVEL_LABELS: Record<string, string> = {
             </table>
           </div>
 
-          <!-- Mobile Card View (< 768px, zero horizontal overflow) -->
+          <!-- Mobile Card View (< 768px) -->
           <ul class="md:hidden divide-y divide-[var(--hairline-subtle)]">
             @for (proof of proofs(); track proof.id) {
-              <li class="px-5 py-4 space-y-2">
+              <li class="px-5 py-4 space-y-2.5">
                 <div class="flex items-start justify-between gap-3">
-                  <span class="text-[13px] font-semibold text-[var(--on-surface)]">
+                  <span class="text-sm font-semibold text-[var(--on-surface)]">
                     {{ proof.milestone_title || 'Cột mốc kiểm chứng' }}
                   </span>
-                  <span class="inline-flex items-center gap-1.5 text-[12px] shrink-0">
-                    <span
-                      class="w-1.5 h-1.5 rounded-full shrink-0"
-                      [style.background-color]="proofStatusColor(proof.status)"
-                      aria-hidden="true"
-                    ></span>
-                    <span class="text-[var(--on-surface)]">
-                      {{ proofStatusLabel(proof.status) }}
-                    </span>
+                  <span
+                    class="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium"
+                    [style.background-color]="proofStatusBg(proof.status)"
+                    [style.color]="proofStatusColor(proof.status)"
+                  >
+                    <lucide-icon [name]="proofStatusIcon(proof.status)" [size]="11" aria-hidden="true" />
+                    <span>{{ proofStatusLabel(proof.status) }}</span>
                   </span>
                 </div>
 
-                <div
-                  class="flex flex-wrap items-center justify-between gap-2 text-[12px] tabular-nums text-[var(--on-surface-variant)]"
-                >
-                  <div class="flex items-center gap-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs ff-tabular text-[var(--on-surface-variant)]">
+                  <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <span>
                       Điểm:
                       <strong class="text-[var(--on-surface)]">
@@ -472,16 +597,12 @@ const LEVEL_LABELS: Record<string, string> = {
                   </div>
 
                   <a
-                    [routerLink]="
-                      proof.roadmap_id ? ['/roadmaps', proof.roadmap_id] : ['/roadmaps']
-                    "
-                    class="inline-flex items-center gap-1 font-medium"
-                    [style.color]="
-                      isProofAttention(proof.status) ? 'var(--warning)' : 'var(--primary)'
-                    "
+                    [routerLink]="proof.roadmap_id ? ['/roadmaps', proof.roadmap_id] : ['/roadmaps']"
+                    class="inline-flex min-h-10 items-center gap-1 font-medium no-underline"
+                    [style.color]="isProofAttention(proof.status) ? 'var(--warning)' : 'var(--primary)'"
                   >
                     <span>{{ isProofAttention(proof.status) ? 'Ôn tập' : 'Xem chi tiết' }}</span>
-                    <lucide-icon name="arrow-right" [size]="12" aria-hidden="true"></lucide-icon>
+                    <lucide-icon name="arrow-right" [size]="12" aria-hidden="true" />
                   </a>
                 </div>
               </li>
@@ -503,8 +624,54 @@ export class AnalyticsMasteryTabComponent {
 
   readonly dueReviews = input<DueConceptReviewDTO[]>([]);
   readonly dueReviewsLoading = input<boolean>(false);
+  readonly dueReviewsError = input<AnalyticsApiError | null>(null);
   readonly schedulingConceptKey = input<string | null>(null);
+  readonly scheduleReviewError = input<AnalyticsApiError | null>(null);
+
   readonly scheduleReview = output<DueConceptReviewDTO>();
+  readonly retryDueReviews = output<void>();
+  readonly dismissScheduleReviewError = output<void>();
+  readonly retryMasteries = output<void>();
+  readonly retryProofs = output<void>();
+
+  protected readonly Math = Math;
+  protected readonly masteryFilter = signal<MasteryFilter>('all');
+
+  protected readonly masteryItems = computed<ConceptMasteryItemDTO[]>(
+    () => this.conceptMasteries()?.items ?? []
+  );
+
+  protected readonly attentionCount = computed<number>(
+    () =>
+      this.masteryItems().filter(
+        (i) => i.is_illusion_of_competence || i.status === 'NEEDS_REINFORCEMENT'
+      ).length
+  );
+
+  protected readonly solidCount = computed<number>(
+    () => this.masteryItems().filter((i) => i.status === 'MASTERED').length
+  );
+
+  protected readonly filteredMasteryItems = computed<ConceptMasteryItemDTO[]>(() => {
+    const items = this.masteryItems();
+    switch (this.masteryFilter()) {
+      case 'attention':
+        return items.filter(
+          (i) => i.is_illusion_of_competence || i.status === 'NEEDS_REINFORCEMENT'
+        );
+      case 'solid':
+        return items.filter((i) => i.status === 'MASTERED');
+      case 'all':
+      default:
+        return items;
+    }
+  });
+
+  protected filterChipClass(active: boolean): string {
+    return active
+      ? 'inline-flex min-h-9 items-center gap-1.5 rounded-full bg-[var(--on-surface)] px-3.5 text-xs font-medium text-[var(--inverse-on-surface)] transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]'
+      : 'inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-3.5 text-xs font-medium text-[var(--on-surface-variant)] transition-colors duration-150 cursor-pointer hover:border-[var(--outline)] hover:text-[var(--on-surface)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]';
+  }
 
   levelLabel(level: string | null | undefined): string {
     return level ? (LEVEL_LABELS[level] ?? level) : '';
@@ -513,15 +680,6 @@ export class AnalyticsMasteryTabComponent {
   formatTime(iso: string | null | undefined): string {
     return formatLocalDateTime(iso);
   }
-
-  readonly retryMasteries = output<void>();
-  readonly retryProofs = output<void>();
-
-  protected readonly Math = Math;
-
-  protected readonly masteryItems = computed<ConceptMasteryItemDTO[]>(
-    () => this.conceptMasteries()?.items ?? [],
-  );
 
   protected hasNumber(val: number | null | undefined): val is number {
     return typeof val === 'number' && !Number.isNaN(val);
@@ -569,9 +727,20 @@ export class AnalyticsMasteryTabComponent {
       case 'MASTERED':
         return 'var(--primary)';
       case 'DEVELOPING':
-        return 'var(--outline)';
+        return 'var(--on-surface-variant)';
       case 'NEEDS_REINFORCEMENT':
         return 'var(--warning)';
+    }
+  }
+
+  protected statusBg(status: ConceptMasteryItemDTO['status']): string {
+    switch (status) {
+      case 'MASTERED':
+        return 'var(--primary-soft)';
+      case 'DEVELOPING':
+        return 'var(--surface-container-low)';
+      case 'NEEDS_REINFORCEMENT':
+        return 'var(--warning-soft)';
     }
   }
 
@@ -604,10 +773,32 @@ export class AnalyticsMasteryTabComponent {
       case 'FAILED':
       case 'NEEDS_REVIEW':
         return 'var(--warning)';
-      case 'GRADED':
-        return 'var(--intelligence)';
       default:
         return 'var(--on-surface-variant)';
+    }
+  }
+
+  protected proofStatusBg(status: string): string {
+    switch (status.toUpperCase()) {
+      case 'PASSED':
+        return 'var(--primary-soft)';
+      case 'FAILED':
+      case 'NEEDS_REVIEW':
+        return 'var(--warning-soft)';
+      default:
+        return 'var(--surface-container-low)';
+    }
+  }
+
+  protected proofStatusIcon(status: string): string {
+    switch (status.toUpperCase()) {
+      case 'PASSED':
+        return 'check-circle-2';
+      case 'FAILED':
+      case 'NEEDS_REVIEW':
+        return 'alert-triangle';
+      default:
+        return 'clock';
     }
   }
 

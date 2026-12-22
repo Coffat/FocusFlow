@@ -17,6 +17,7 @@ import { ButtonModule } from 'primeng/button';
 import { ChartModule } from 'primeng/chart';
 import { SelectModule } from 'primeng/select';
 import { TagModule } from 'primeng/tag';
+import { PageHeaderComponent } from '../../../shared/ui/page-header/page-header.component';
 import {
   AdminDashboardService,
   AdminOperationsDashboardDTO,
@@ -46,44 +47,41 @@ function detectCanvas2DSupport(): boolean {
   selector: 'app-admin-operations-panel',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AdminOutboxDialogComponent, DatePipe, RouterLink, FormsModule, ButtonModule, ChartModule, SelectModule, TagModule],
+  imports: [AdminOutboxDialogComponent, DatePipe, RouterLink, FormsModule, ButtonModule, ChartModule, SelectModule, TagModule, PageHeaderComponent],
   styleUrl: './admin-page.scss',
   template: `
     <section class="admin-page" data-testid="admin-operations-panel" aria-labelledby="admin-ops-title">
-      <header class="admin-head">
-        <div>
-          <h1 id="admin-ops-title">
-            Tổng quan vận hành
-          </h1>
-          <p>
+      <div class="admin-head">
+        <ff-page-header title="Tổng quan vận hành" headingId="admin-ops-title">
+          <span ffPageHeaderMeta>
             @if (data(); as overview) {
               Cập nhật lúc {{ overview.generated_at | date: 'HH:mm, dd/MM/yyyy' }}
             } @else {
               Theo dõi người học, tiêu thụ AI, doanh thu và sức khỏe hạ tầng theo thời gian thực.
             }
-          </p>
-        </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <p-select
-            [options]="windowOptions"
-            optionLabel="label"
-            optionValue="value"
-            size="small"
-            [ngModel]="windowDays()"
-            (ngModelChange)="windowDays.set($event); load()"
-            ariaLabel="Khoảng thời gian thống kê AI"
-            data-testid="admin-ops-window"
-          />
-          <p-button
-            label="Làm mới"
-            size="small"
-            [rounded]="true"
-            [loading]="loading()"
-            (onClick)="load()"
-            data-testid="admin-ops-refresh"
-          />
-        </div>
-      </header>
+          </span>
+          <div ffPageHeaderActions class="flex flex-wrap items-center gap-2">
+            <p-select
+              [options]="windowOptions"
+              optionLabel="label"
+              optionValue="value"
+              size="small"
+              [ngModel]="windowDays()"
+              (ngModelChange)="windowDays.set($event); load()"
+              ariaLabel="Khoảng thời gian thống kê AI"
+              data-testid="admin-ops-window"
+            />
+            <p-button
+              label="Làm mới"
+              size="small"
+              [rounded]="true"
+              [loading]="loading()"
+              (onClick)="load()"
+              data-testid="admin-ops-refresh"
+            />
+          </div>
+        </ff-page-header>
+      </div>
 
       <div class="admin-body">
         @if (error(); as err) {

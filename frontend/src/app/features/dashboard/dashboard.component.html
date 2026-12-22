@@ -1,21 +1,20 @@
-<div class="dashboard-page-container max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex flex-col gap-6">
+<div class="dashboard-page-container max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-5 sm:py-6 flex flex-col gap-5">
   <!-- Top Bar: Title & Primary Create Roadmap CTA -->
-  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-    <div>
-      <h1 class="text-2xl sm:text-[28px] font-semibold tracking-tight text-neutral-900 font-serif">Tổng quan</h1>
-      <p class="text-xs sm:text-sm text-neutral-500 mt-0.5">Tiến độ, lịch học và các phiên tập trung của bạn</p>
-    </div>
-
+  <ff-page-header
+    title="Tổng quan"
+    subtitle="Tiến độ, lịch học và các phiên tập trung của bạn"
+  >
     <button
+      ffPageHeaderActions
       type="button"
       data-testid="dashboard-create-roadmap-btn"
       (click)="openCreateWizard(1)"
-      class="bg-[#246B4A] hover:bg-[#1B5338] text-white px-4 py-2 rounded-full text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors active:scale-[0.98] shrink-0 cursor-pointer self-start sm:self-auto"
+      class="btn-pill-action primary px-4 shrink-0 self-start sm:self-auto"
     >
       <lucide-icon name="plus" [size]="16" class="shrink-0" aria-hidden="true"></lucide-icon>
       <span>Tạo lộ trình</span>
     </button>
-  </div>
+  </ff-page-header>
 
   @if (isLoading()) {
     <app-skeleton-loader variant="card" />
@@ -47,21 +46,30 @@
           (openAdaptation)="openAdaptationModal()"
         />
       </ng-template>
+      <ng-template #periodicReviews>
+        <ff-dashboard-periodic-reviews
+          [weeklyReview]="s.latestWeeklyReview"
+          [monthlyReview]="s.latestMonthlyReview"
+        />
+      </ng-template>
 
       @if (isDesktop()) {
-        <div class="grid grid-cols-[minmax(0,7fr)_minmax(0,5fr)] items-start gap-6">
-          <div data-testid="dashboard-desktop-learning" class="flex min-w-0 flex-col gap-6">
+        <div class="grid grid-cols-[minmax(0,7fr)_minmax(0,5fr)] items-start gap-5">
+          <div data-testid="dashboard-desktop-learning" class="flex min-w-0 flex-col gap-5">
             <app-dashboard-today-queue [tasks]="s.todayQueue" [preview]="true" />
-            <ng-container [ngTemplateOutlet]="activity" />
+            <ng-container [ngTemplateOutlet]="periodicReviews" />
             <ng-container [ngTemplateOutlet]="roadmaps" />
           </div>
-          <div data-testid="dashboard-desktop-progress" class="flex min-w-0 flex-col gap-6">
+          <div data-testid="dashboard-desktop-progress" class="flex min-w-0 flex-col gap-5">
             <ng-container [ngTemplateOutlet]="progress" />
+            <ng-container [ngTemplateOutlet]="activity" />
             <ng-container [ngTemplateOutlet]="insights" />
           </div>
         </div>
       } @else {
-        <ng-container [ngTemplateOutlet]="progress" />
+        <app-dashboard-today-queue [tasks]="s.todayQueue" [preview]="true" />
+        <ng-container [ngTemplateOutlet]="activity" />
+        <ng-container [ngTemplateOutlet]="periodicReviews" />
         <app-dashboard-weekly-grid
           data-testid="dashboard-mobile-weekly-grid"
           [scheduleBlocks]="s.scheduleBlocks"
@@ -70,9 +78,8 @@
           [hasDominoShift]="s.adaptationStatus.hasDominoShift"
           (weekOffsetChange)="onWeekOffsetChange($event)"
         />
-        <ng-container [ngTemplateOutlet]="activity" />
+        <ng-container [ngTemplateOutlet]="progress" />
         <ng-container [ngTemplateOutlet]="roadmaps" />
-        <app-dashboard-today-queue [tasks]="s.todayQueue" />
         <ng-container [ngTemplateOutlet]="insights" />
       }
     }

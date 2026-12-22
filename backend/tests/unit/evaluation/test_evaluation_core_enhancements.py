@@ -207,12 +207,15 @@ class _FakeEvalRepo:
         self,
         user_id: UUID,
         roadmap_id: UUID | None = None,
+        cycle: str = "WEEKLY",
     ) -> WeeklyReview | None:
         self.last_latest_review_args = {"user_id": user_id, "roadmap_id": roadmap_id}
         items = [
             r
             for r in self.reviews
-            if r.user_id == user_id and (roadmap_id is None or r.roadmap_id == roadmap_id)
+            if r.user_id == user_id
+            and r.review_cycle == cycle
+            and (roadmap_id is None or r.roadmap_id == roadmap_id)
         ]
         items.sort(key=lambda r: r.generated_at, reverse=True)
         return items[0] if items else None

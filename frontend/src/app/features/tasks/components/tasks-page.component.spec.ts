@@ -6,6 +6,7 @@ import { Router, provideRouter } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { vi } from 'vitest';
 import { AppToastService } from '../../../core/services/app-toast.service';
+import { AuthService } from '../../../core/services/auth.service';
 import { TasksPageComponent } from './tasks-page.component';
 import { RoadmapResponse, TaskResponse } from '../models/task.model';
 
@@ -67,6 +68,7 @@ describe('TasksPageComponent', () => {
         provideHttpClientTesting(),
         provideNoopAnimations(),
         provideRouter([]),
+        { provide: AuthService, useValue: { userTimezone: () => 'Asia/Ho_Chi_Minh' } },
         { provide: ConfirmationService, useValue: mockConfirmationService },
         { provide: MessageService, useValue: mockMessageService },
       ],

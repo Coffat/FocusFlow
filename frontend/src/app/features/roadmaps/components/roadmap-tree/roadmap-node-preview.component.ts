@@ -68,7 +68,7 @@ const CURSOR_OFFSET = 18;
               }
             </span>
             <span class="status-pill" [attr.data-status]="node.milestone.status">
-              <lucide-icon [name]="milestoneStatusIcon(node.milestone.status)" [size]="12" aria-hidden="true" />
+              <lucide-icon [name]="milestoneStatusIcon(node.milestone.status)" [size]="14" aria-hidden="true" />
               <span>{{ node.statusLabel }}</span>
             </span>
           </div>
@@ -81,12 +81,12 @@ const CURSOR_OFFSET = 18;
 
           <div class="preview-metrics">
             <span class="metric-chip">
-              <lucide-icon name="clock" [size]="12" aria-hidden="true" />
+              <lucide-icon name="clock" [size]="14" aria-hidden="true" />
               <span>{{ formatEffort(node.milestone.estimated_effort_minutes) }}</span>
             </span>
             @if (node.totalTaskCount > 0) {
               <span class="metric-chip">
-                <lucide-icon name="flag" [size]="12" aria-hidden="true" />
+                <lucide-icon name="flag" [size]="14" aria-hidden="true" />
                 <span class="ff-tabular">{{ node.completedTaskCount }}/{{ node.totalTaskCount }} phiên học</span>
               </span>
             }
@@ -96,7 +96,7 @@ const CURSOR_OFFSET = 18;
                 [class.metric-chip--passed]="node.proveStatus === 'PASSED'"
                 [class.metric-chip--review]="node.proveStatus === 'NEEDS_REVIEW'"
               >
-                <lucide-icon name="award" [size]="12" aria-hidden="true" />
+                <lucide-icon name="award" [size]="14" aria-hidden="true" />
                 <span>
                   {{ node.proveStatus === 'PASSED' ? 'Đạt kiểm tra' : 'Cần ôn thêm' }}
                   @if (node.proveScore !== null && node.proveScore !== undefined) {
@@ -130,7 +130,7 @@ const CURSOR_OFFSET = 18;
               {{ task.taskTypeLabel || 'Phiên học' }} · Cột mốc #{{ payload.milestone.milestone.sequence_order }}
             </span>
             <span class="status-pill" [attr.data-status]="task.status">
-              <lucide-icon [name]="taskStatusIcon(task.status)" [size]="12" aria-hidden="true" />
+              <lucide-icon [name]="taskStatusIcon(task.status)" [size]="14" aria-hidden="true" />
               <span>{{ task.statusLabel }}</span>
             </span>
           </div>
@@ -143,12 +143,12 @@ const CURSOR_OFFSET = 18;
 
           <div class="preview-metrics">
             <span class="metric-chip">
-              <lucide-icon name="clock" [size]="12" aria-hidden="true" />
+              <lucide-icon name="clock" [size]="14" aria-hidden="true" />
               <span class="ff-tabular">{{ task.estimatedMinutes }} phút</span>
             </span>
             @if (task.scheduledDate) {
               <span class="metric-chip">
-                <lucide-icon name="calendar" [size]="12" aria-hidden="true" />
+                <lucide-icon name="calendar" [size]="14" aria-hidden="true" />
                 <span class="ff-tabular">
                   {{ task.scheduledDate }}
                   @if (formatRange(task.scheduledStart, task.scheduledEnd); as range) {
@@ -158,13 +158,13 @@ const CURSOR_OFFSET = 18;
               </span>
             } @else if (task.unscheduledReason) {
               <span class="metric-chip metric-chip--review">
-                <lucide-icon name="alert-triangle" [size]="12" aria-hidden="true" />
+                <lucide-icon name="alert-triangle" [size]="14" aria-hidden="true" />
                 <span>Chưa xếp lịch</span>
               </span>
             }
             @if (task.learningResources.length > 0) {
               <span class="metric-chip">
-                <lucide-icon name="book-open" [size]="12" aria-hidden="true" />
+                <lucide-icon name="book-open" [size]="14" aria-hidden="true" />
                 <span>{{ task.learningResources.length }} tài liệu</span>
               </span>
             }

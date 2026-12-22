@@ -1,7 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { BehaviorSubject } from 'rxjs';
 import { AnalyticsPageComponent } from './analytics-page.component';
 import { AnalyticsStore } from '../data/analytics.store';
 import { getLocalMondayDate } from '../services/analytics.service';
@@ -15,7 +16,7 @@ interface InitialMockOverrides {
   proofs?: unknown[];
   dueReviews?: unknown[];
   reviews?: unknown[];
-  latestReview?: Record<string, unknown> | null;
+  monthlyReviews?: unknown[];
   scheduleChanges?: Record<string, unknown>;
   roadmaps?: unknown[];
 }
@@ -25,11 +26,26 @@ describe('AnalyticsPageComponent', () => {
   let fixture: ComponentFixture<AnalyticsPageComponent>;
   let store: AnalyticsStore;
   let httpMock: HttpTestingController;
+  let queryParams$: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
 
   beforeEach(async () => {
+    queryParams$ = new BehaviorSubject(convertToParamMap({}));
+
     await TestBed.configureTestingModule({
       imports: [AnalyticsPageComponent],
-      providers: [AnalyticsStore, provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+      providers: [
+        AnalyticsStore,
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            queryParamMap: queryParams$.asObservable(),
+            snapshot: { queryParamMap: convertToParamMap({}) },
+          },
+        },
+      ],
     }).compileComponents();
 
     TestBed.inject(RoadmapStore).reset();
@@ -100,16 +116,12 @@ describe('AnalyticsPageComponent', () => {
     httpMock
       .expectOne('/api/v1/evaluation/concepts/due-reviews?limit=20')
       .flush(overrides.dueReviews ?? []);
-    httpMock.expectOne('/api/v1/evaluation/monthly-reviews?limit=6').flush([]);
-
-    httpMock.expectOne('/api/v1/evaluation/weekly-reviews?limit=50').flush(overrides.reviews ?? []);
-
-    const latestReq = httpMock.expectOne('/api/v1/evaluation/weekly-reviews/latest');
-    if (overrides.latestReview) {
-      latestReq.flush(overrides.latestReview);
-    } else {
-      latestReq.flush({ detail: 'Not found' }, { status: 404, statusText: 'Not Found' });
-    }
+    httpMock
+      .expectOne('/api/v1/evaluation/monthly-reviews?limit=24')
+      .flush(overrides.monthlyReviews ?? []);
+    httpMock
+      .expectOne('/api/v1/evaluation/weekly-reviews?limit=50')
+      .flush(overrides.reviews ?? []);
 
     httpMock.expectOne('/api/v1/planning/schedule-changes?limit=15').flush({
       items: [],
@@ -120,7 +132,7 @@ describe('AnalyticsPageComponent', () => {
     fixture.detectChanges();
   }
 
-  it('khởi tạo thành công và hiển thị empty state khi chưa có dữ liệu tuần', () => {
+  it('khởi tạo thành công, hiển thị 4 tab và snapshot tuần/tháng cùng empty state', () => {
     flushInitial();
     expect(component).toBeTruthy();
 
@@ -131,9 +143,25 @@ describe('AnalyticsPageComponent', () => {
     expect(el.textContent).toContain('Mục tiêu 90%');
     expect(el.querySelector('[data-testid="weekly-chart-empty"]')).toBeTruthy();
     expect(el.querySelector('[data-testid="evidence-timeline-empty"]')).toBeTruthy();
+    expect(el.querySelector('[data-testid="overview-weekly-snapshot"]')).toBeTruthy();
+    expect(el.querySelector('[data-testid="overview-monthly-snapshot"]')).toBeTruthy();
+    expect(el.querySelectorAll('[role="tab"]')).toHaveLength(4);
   });
 
-  it('hiển thị dải KPI editorial, biểu đồ 7 ngày, nhịp check-in và dòng thời gian bằng chứng', () => {
+  it('đồng bộ query param ?tab=review cũ sang tab weekly và ?tab=monthly sang tab monthly', () => {
+    queryParams$.next(convertToParamMap({ tab: 'review' }));
+    flushInitial();
+    expect(store.activeTab()).toBe('weekly');
+
+    queryParams$.next(convertToParamMap({ tab: 'monthly' }));
+    fixture.detectChanges();
+    expect(store.activeTab()).toBe('monthly');
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('[data-testid="monthly-review-tab"]')
+    ).toBeTruthy();
+  });
+
+  it('hiển thị bốn thẻ KPI đồng nhất và cho phép mở nhanh tab đánh giá tuần/tháng từ Tổng quan', () => {
     flushInitial({
       summary: {
         total_focused_hours: 24.5,
@@ -194,15 +222,23 @@ describe('AnalyticsPageComponent', () => {
     });
 
     const el = fixture.nativeElement as HTMLElement;
+    const kpiCards = el.querySelectorAll('app-analytics-kpi-strip .ff-analytics-kpi');
+    expect(kpiCards).toHaveLength(4);
+    expect([...kpiCards].every((card) => card.classList.contains('rounded-xl'))).toBe(true);
     expect(el.textContent).toContain('24.5');
     expect(el.textContent).toContain('95%');
     expect(el.textContent).toContain('Đạt mục tiêu');
     expect(el.textContent).toContain('88%');
-    expect(el.textContent).toContain('4');
+    expect(el.textContent).toContain('4 phiên');
+    expect(el.textContent).toContain('86/100');
     expect(el.textContent).toContain('120p');
     expect(el.textContent).toContain('4.5');
     expect(el.textContent).toContain('Hiểu rõ zoneless signals và linkedSignal');
     expect(el.querySelector('[data-testid="evidence-load-more-btn"]')).toBeTruthy();
+
+    el.querySelector<HTMLButtonElement>('[data-testid="overview-open-monthly-btn"]')?.click();
+    fixture.detectChanges();
+    expect(store.activeTab()).toBe('monthly');
   });
 
   it('phân trang dòng thời gian và cho mở chi tiết từng phiên', () => {
@@ -236,7 +272,7 @@ describe('AnalyticsPageComponent', () => {
     expect(el.querySelector('[aria-label="Phân trang phiên học"]')?.textContent).toContain('5–6 / 6');
   });
 
-  it('hiển thị cảnh báo Lệch tự tin (Illusion of Competence) và bảng Prove Mode ở Tab 2', () => {
+  it('hiển thị cảnh báo Lệch tự tin và bảng Prove Mode ở Tab 2 (Năng lực)', () => {
     flushInitial({
       masteries: {
         total: 2,
@@ -293,7 +329,7 @@ describe('AnalyticsPageComponent', () => {
     expect(el.textContent).toContain('+33%');
   });
 
-  it('gửi đầy đủ form Phản tư 3 bước ở Tab 3 và hiển thị bản Đánh giá Tuần mới tạo', () => {
+  it('gửi đầy đủ form Phản tư ở Tab 3 (Đánh giá tuần) và hiển thị bản tổng kết mới tạo', () => {
     flushInitial({
       roadmaps: [
         {
@@ -308,12 +344,13 @@ describe('AnalyticsPageComponent', () => {
       ],
     });
 
-    const reviewTabBtn = fixture.nativeElement.querySelector(
-      '[data-testid="analytics-tab-review"]'
+    const weeklyTabBtn = fixture.nativeElement.querySelector(
+      '[data-testid="analytics-tab-weekly"]'
     ) as HTMLButtonElement;
-    reviewTabBtn.click();
+    weeklyTabBtn.click();
     fixture.detectChanges();
 
+    // Composer is auto-open when 0 weekly reviews exist
     const bestWinInput = fixture.nativeElement.querySelector(
       '[data-testid="reflection-best-win-input"]'
     ) as HTMLTextAreaElement;
@@ -373,12 +410,11 @@ describe('AnalyticsPageComponent', () => {
     );
     expect(el.textContent).toContain('Ngân sách dời lịch tuần của lộ trình đã được đặt lại');
     expect(el.querySelectorAll('[data-testid="review-archive-item"]').length).toBe(1);
-    const weekly = el.querySelector('app-analytics-weekly-review-tab');
-    const monthly = el.querySelector('app-analytics-monthly-review-card');
-    expect(weekly?.nextElementSibling).toBe(monthly);
+    // Monthly review is no longer buried inside Weekly tab
+    expect(el.querySelector('[data-testid="monthly-review-tab"]')).toBeNull();
   });
 
-  it('hỗ trợ điều hướng bàn phím ArrowRight trên thanh 3 Tab', () => {
+  it('hỗ trợ điều hướng bàn phím ArrowRight qua đủ 4 tab', () => {
     flushInitial();
 
     const overviewTab = fixture.nativeElement.querySelector(
@@ -386,7 +422,20 @@ describe('AnalyticsPageComponent', () => {
     ) as HTMLButtonElement;
     overviewTab.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
     fixture.detectChanges();
-
     expect(store.activeTab()).toBe('mastery');
+
+    const masteryTab = fixture.nativeElement.querySelector(
+      '[data-testid="analytics-tab-mastery"]'
+    ) as HTMLButtonElement;
+    masteryTab.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    fixture.detectChanges();
+    expect(store.activeTab()).toBe('weekly');
+
+    const weeklyTab = fixture.nativeElement.querySelector(
+      '[data-testid="analytics-tab-weekly"]'
+    ) as HTMLButtonElement;
+    weeklyTab.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    fixture.detectChanges();
+    expect(store.activeTab()).toBe('monthly');
   });
 });

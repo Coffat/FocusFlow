@@ -7,7 +7,7 @@ start
 |Hệ thống FocusFlow|
 if (Task BLOCKED?) then ([có])
   :Vô hiệu nút bắt đầu,\nnêu Task tiền đề còn thiếu;
-  stop
+  end
 else ([không])
 endif
 :Tạo StudySession IN_PROGRESS (STANDARD),\nTask → IN_PROGRESS;
@@ -16,14 +16,14 @@ fork
   :Học: đồng hồ Pomodoro / Stopwatch,\nghi chú nháp, tick Task đã xong;
 fork again
   |Hệ thống FocusFlow|
-  :Nhận heartbeat 60 s,\ntự lưu ghi chú nháp;
+  :Nhận heartbeat 60 s,\ntự lưu ghi chú nháp;<<input>>
 end fork
 |Người học|
 :Chọn "Kết thúc" hoặc "Dừng sớm";
 |Hệ thống FocusFlow|
 if (dừng sớm?) then ([có])
   :Phân định theo OS-01:\n≥ 1 Task xong ∨ ≥ 50% → PARTIAL_COMPLETED,\nngược lại → CANCELLED; Task chưa xong → Backlog;
-  stop
+  end
 else ([kết thúc])
 endif
 repeat
@@ -36,7 +36,7 @@ partition "Một giao dịch" {
   :Phiên → COMPLETED, tính actual_minutes;
   :Lưu StudyNote TAKEAWAY (PENDING_PROVE), check-in;
   :Task đã tick → COMPLETED;
-  :Ghi outbox StudySessionCompleted;
+  :Phát outbox StudySessionCompleted;<<output>>
 }
 note right: Mất mạng > 5 phút: UC-EXEC-07
 stop

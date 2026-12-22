@@ -1,5 +1,5 @@
 @startuml domain-01-account
-!include ../_style/focusflow.iuml
+!include ../../_style/focusflow.iuml
 title Domain — account (khái niệm nghiệp vụ, không phương thức)
 hide methods
 left to right direction

@@ -30,6 +30,7 @@ class SqlAlchemyUserQueryAdapter(UserQueryPort):
             processing_restricted=bool(getattr(row, "processing_restricted", False)),
             age_verified_16_plus=bool(getattr(row, "age_verified_16_plus", False)),
             privacy_policy_version=getattr(row, "privacy_policy_version", None),
+            deleted_at=getattr(row, "deleted_at", None),
         )
 
     async def get_user_by_id(self, user_id: UUID) -> UserSnapshotDTO | None:

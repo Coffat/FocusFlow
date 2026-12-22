@@ -1,14 +1,28 @@
 import { Component, ChangeDetectionStrategy, input, output } from '@angular/core';
+import {
+  LUCIDE_ICONS,
+  LucideAngularModule,
+  LucideIconProvider,
+  SlidersHorizontal,
+} from 'lucide-angular';
 import { DashboardDataState } from '../models/dashboard.model';
 
 @Component({
   selector: 'app-dashboard-state-switcher',
   standalone: true,
+  imports: [LucideAngularModule],
+  providers: [
+    {
+      provide: LUCIDE_ICONS,
+      multi: true,
+      useValue: new LucideIconProvider({ SlidersHorizontal }),
+    },
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <aside aria-label="Mô phỏng trạng thái dữ liệu" class="w-full bg-[var(--surface-container-low,#f5f3f3)] border border-[var(--outline-variant,#bfc9c0)]/60 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs shadow-xs">
       <div class="flex items-center gap-2 text-[var(--on-surface-variant,#404942)] font-medium">
-        <span class="material-symbols-outlined text-[18px] text-[var(--primary,#005234)]">tune</span>
+        <lucide-icon name="sliders-horizontal" [size]="18" class="text-[var(--primary)]" aria-hidden="true"></lucide-icon>
         <span class="font-semibold text-[var(--on-surface,#1b1c1c)]">Mô phỏng dữ liệu (Data States):</span>
         <span class="hidden sm:inline text-[var(--secondary,#5f5e5e)]">Kiểm tra hiển thị giao diện theo các kịch bản của người học</span>
       </div>

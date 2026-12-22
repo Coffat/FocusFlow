@@ -3,7 +3,7 @@
 ' Mục tiêu: dễ đọc, in trắng-đen vẫn rõ, màu trung tính, không đổ bóng.
 ' Cách dùng: !include ../_style/focusflow.iuml hoặc ../../_style/focusflow.iuml (theo độ sâu thư mục)
 ' =====================================================================
-skinparam dpi 120
+skinparam dpi 200
 skinparam shadowing false
 skinparam roundCorner 8
 skinparam defaultFontName "Helvetica"
@@ -23,7 +23,7 @@ skinparam legendBorderColor #CBD5E1
 skinparam legendFontSize 11
 
 ' ---------- Use case ----------
-skinparam actorStyle awesome
+skinparam actorStyle stickman
 skinparam actor {
   BackgroundColor #FFFFFF
   BorderColor #1E3A8A
@@ -99,12 +99,27 @@ skinparam sequence {
   ActorBorderColor #1E3A8A
   LifeLineBorderColor #94A3B8
   LifeLineBackgroundColor #DBEAFE
+  BoxBackgroundColor #F8FAFC
+  BoxBorderColor #CBD5E1
+  BoxFontColor #334155
+  BoxFontStyle bold
   GroupBackgroundColor #F1F5F9
   GroupBorderColor #64748B
   GroupHeaderFontStyle bold
   DividerBackgroundColor #F1F5F9
   ReferenceBackgroundColor #F8FAFC
   MessageAlignment left
+}
+skinparam participant<<system>> {
+  BackgroundColor #F8FAFC
+  BorderColor #334155
+  FontColor #0F172A
+  FontStyle bold
+}
+skinparam entity<<external>> {
+  BackgroundColor #F8FAFC
+  BorderColor #94A3B8
+  HeaderBackgroundColor #E2E8F0
 }
 
 ' ---------- BCE (robustness) & Component ----------

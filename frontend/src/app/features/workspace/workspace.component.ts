@@ -234,7 +234,7 @@ import { WorkspaceToolPanelComponent } from './ui/workspace-tool-panel.component
               [class.text-emerald-100]="isDarkScene()"
             >
               <div class="flex items-start gap-2.5">
-                <lucide-icon name="check-circle-2" [size]="18" class="text-emerald-600 shrink-0 mt-0.5" aria-hidden="true"></lucide-icon>
+                <lucide-icon name="check-circle-2" [size]="18" class="shrink-0 mt-0.5" [class.text-[var(--primary)]]="!isDarkScene()" aria-hidden="true"></lucide-icon>
                 <div class="space-y-0.5">
                   <div class="text-sm font-semibold">Đã hoàn tất phiên học ({{ finished.actual_minutes }} phút)</div>
                   @if (finished.takeaway_content) {

@@ -4,51 +4,96 @@ hide footbox
 autonumber
 title UC-ACC-01 — Đăng ký tài khoản
 actor "Khách" as A
-boundary "UI Đăng ký" as UI
-boundary "auth_router" as R
-control ":RequestRegisterOtpUseCase" as RQ
-control ":VerifyRegisterOtpUseCase" as VF
-participant ":UserRepositoryPort" as UR <<Port>>
-participant ":OtpRepositoryPort" as OTP <<Port>>
-participant ":EmailServicePort" as EM <<Port>>
-participant ":PasswordHasher" as PH
-entity ":User" as U
-participant ":TokenProviderPort" as TP <<Port>>
+box "Presentation"
+  boundary "UI Đăng ký" as UI
+  boundary "auth_router" as R
+end box
+box "Application"
+  control ":RequestRegisterOtpUseCase" as RQ
+  control ":VerifyRegisterOtpUseCase" as VF
+end box
+box "Domain & Infrastructure"
+  participant ":UserRepositoryPort" as UR <<Port>>
+  participant ":OtpRepositoryPort" as OTP <<Port>>
+  participant ":EmailServicePort" as EM <<Port>>
+  participant ":PasswordHasher" as PH
+  entity ":User" as U
+  participant ":TokenProviderPort" as TP <<Port>>
+end box
 participant "Dịch vụ email" as MAIL <<system>>
+
 A -> UI : nhập họ tên, email, mật khẩu, múi giờ
+activate UI
 UI -> R : request_register_otp(dto)
+activate R
 R -> RQ : execute(dto)
+activate RQ
 RQ -> RQ : validatePasswordStrength(password)
 RQ -> UR : find_by_email(email)
-UR --> RQ : None
+activate UR
+UR --> RQ : User | None
+deactivate UR
 alt email đã tồn tại
   RQ --> R : EmailAlreadyExistsError
   R --> UI : 409
 else chưa tồn tại
   RQ -> OTP : get_cooldown_remaining(purpose, email)
+  activate OTP
+  deactivate OTP
   RQ -> OTP : generate_otp()
+  activate OTP
+  deactivate OTP
   RQ -> OTP : save_otp(purpose, email, otp, payload)
+  activate OTP
+  deactivate OTP
   RQ -> EM : send_otp_email(email, otp, purpose)
+  activate EM
   EM ->> MAIL : gửi mã (Taskiq)
+  activate MAIL
+  deactivate MAIL
+  deactivate EM
   RQ --> R : ok
   R --> UI : 202
 end
+deactivate RQ
+deactivate R
+deactivate UI
+
 A -> UI : nhập mã xác minh
+activate UI
 UI -> R : verify_register_otp(email, otp)
+activate R
 R -> VF : execute(email, otp)
+activate VF
 VF -> OTP : verify_otp(purpose, email, otp)
+activate OTP
+OTP --> VF : hợp lệ | không hợp lệ
+deactivate OTP
 alt mã sai hoặc hết hạn
   VF --> R : InvalidOtpError
   R --> UI : 400
 else hợp lệ
   VF -> PH : hash(password)
+  activate PH
+  PH --> VF : password_hash
+  deactivate PH
   VF -> U ** : create(email, hash, LEARNER, FREE)
   VF -> UR : add(user)
+  activate UR
+  deactivate UR
   VF -> UR : add_quota(user_id, 30)
+  activate UR
+  deactivate UR
   VF -> VF : uow.commit()
   VF -> TP : create_token_pair(user)
+  activate TP
+  TP --> VF : TokenPairDTO
+  deactivate TP
   VF --> R : TokenPairDTO
   R --> UI : 201 + Set-Cookie HttpOnly
   UI --> A : vào màn hình tạo mục tiêu
 end
+deactivate VF
+deactivate R
+deactivate UI
 @enduml

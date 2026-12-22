@@ -909,7 +909,9 @@ def build_seed_bundle(anchor_date: date, password_hash: str) -> dict[str, list[d
         ]
     )
 
-    # 18. ai_reviews (1 WEEKLY + 1 MILESTONE)
+    # 18. ai_reviews (1 WEEKLY + 1 MONTHLY + 1 MILESTONE)
+    prev_month_end = anchor_date.replace(day=1) - timedelta(days=1)
+    prev_month_start = prev_month_end.replace(day=1)
     rows["ai_reviews"].extend(
         [
             {
@@ -928,7 +930,13 @@ def build_seed_bundle(anchor_date: date, password_hash: str) -> dict[str, list[d
                     "planned_tasks_count": 6,
                     "overdue_tasks_count": 3,
                     "adherence_rate_pct": 80.3,
+                    "week_over_week_delta_pct": 12.5,
                     "peak_hours": "19:00-21:30",
+                    "insights": {
+                        "trend": "UP",
+                        "main_bottleneck": "OVERDUE",
+                        "positive_signal": "STUDY_TIME_UP",
+                    },
                 },
                 "strengths_feedback": "Duy trì nhịp độ học rất tốt vào khung giờ tối 19:00-21:30; ghi chú takeaway chính xác và cô đọng.",
                 "bottlenecks_feedback": "Có 3 task quá hạn trong 2 ngày gần nhất ở phần Redis Streams và Caching.",
@@ -936,13 +944,80 @@ def build_seed_bundle(anchor_date: date, password_hash: str) -> dict[str, list[d
                 "model_used": "gemini-2.5-pro",
                 "user_reflection_payload": {"mood": "FOCUSED", "note": "Cần chia nhỏ task Redis Streams hơn nữa."},
                 "action_items": [
-                    {"id": "act-1", "title": "Apply AI Recovery draft cho tuần tới", "done": False},
-                    {"id": "act-2", "title": "Hoàn thành takeaway cho session MVS ngày 17/12", "done": False},
+                    {
+                        "id": "a_overdue",
+                        "text": "Xử lý hết 3 nhiệm vụ đang quá hạn bằng bản đề xuất AI Recovery.",
+                        "metric_key": "overdue_tasks_count",
+                        "target_value": 0,
+                        "comparator": "<=",
+                    },
+                    {
+                        "id": "a_minutes",
+                        "text": "Học tối thiểu 300 phút và hoàn thành takeaway cho session MVS ngày 17/12.",
+                        "metric_key": "completed_minutes",
+                        "target_value": 300,
+                        "comparator": ">=",
+                    },
                 ],
                 "action_followup": [],
                 "generated_at": _ict_dt(anchor_date, -1, 22, 0, 0),
                 "created_at": _ict_dt(anchor_date, -1, 22, 0, 0),
                 "updated_at": _ict_dt(anchor_date, -1, 22, 0, 0),
+            },
+            {
+                "id": uuid4(),
+                "roadmap_id": rm1_id,
+                "user_id": user_id,
+                "milestone_id": None,
+                "review_cycle": "MONTHLY",
+                "period_start": prev_month_start,
+                "period_end": prev_month_end,
+                "quantitative_summary": {
+                    "cycle": "MONTHLY",
+                    "completed_sessions_count": 18,
+                    "completed_minutes": 960,
+                    "planned_minutes": 1080,
+                    "completed_tasks_count": 14,
+                    "planned_tasks_count": 16,
+                    "overdue_tasks_count": 1,
+                    "adherence_rate_pct": 87.5,
+                    "week_over_week_delta_pct": 15.2,
+                    "weekly_reviews_count": 4,
+                    "weekly_followup_rate_pct": 81.3,
+                    "proficient_concepts_count": 2,
+                    "proficient_concepts_delta": 1,
+                    "peak_hours": "19:00-21:30",
+                    "insights": {
+                        "trend": "UP",
+                        "main_bottleneck": "OVERDUE",
+                        "positive_signal": "STUDY_TIME_UP",
+                    },
+                },
+                "strengths_feedback": "Hoàn thành 18 phiên học (16.0 giờ) trong tháng với tỷ lệ tuân thủ 87.5% và hoàn thành đều đặn 4 bản tổng kết tuần.",
+                "bottlenecks_feedback": "Còn 1 nhiệm vụ tồn đọng vào tuần cuối tháng do ước lượng thời gian thực hành hơi ngắn.",
+                "action_recommendations": "Tăng thêm 15 phút đệm cho các nhiệm vụ thực hành hệ thống phân tán và duy trì kiểm tra kiến thức định kỳ cuối cột mốc.",
+                "model_used": "gemini-2.5-pro",
+                "user_reflection_payload": {"note": "Tháng này duy trì thói quen học buổi tối khá ổn định."},
+                "action_items": [
+                    {
+                        "id": "a_adherence",
+                        "text": "Duy trì tỷ lệ tuân thủ kế hoạch từ 85% trở lên trong tháng tới.",
+                        "metric_key": "adherence_rate_pct",
+                        "target_value": 85.0,
+                        "comparator": ">=",
+                    },
+                    {
+                        "id": "a_minutes",
+                        "text": "Đạt tối thiểu 1020 phút tập trung sâu trong tháng tới.",
+                        "metric_key": "completed_minutes",
+                        "target_value": 1020,
+                        "comparator": ">=",
+                    },
+                ],
+                "action_followup": [],
+                "generated_at": _ict_dt(prev_month_end, 0, 22, 30, 0),
+                "created_at": _ict_dt(prev_month_end, 0, 22, 30, 0),
+                "updated_at": _ict_dt(prev_month_end, 0, 22, 30, 0),
             },
             {
                 "id": uuid4(),
@@ -963,7 +1038,13 @@ def build_seed_bundle(anchor_date: date, password_hash: str) -> dict[str, list[d
                 "action_recommendations": "Tiếp tục áp dụng pattern này sang Roadmap Distributed Systems.",
                 "model_used": "gemini-2.5-pro",
                 "user_reflection_payload": {"confidence": 5},
-                "action_items": [{"id": "act-m2", "title": "Lưu snippet AsyncUnitOfWork làm template", "done": True}],
+                "action_items": [
+                    {
+                        "id": "act-m2",
+                        "text": "Lưu snippet AsyncUnitOfWork làm template tái sử dụng cho các lộ trình sau.",
+                        "metric_key": None,
+                    }
+                ],
                 "action_followup": [],
                 "generated_at": _ict_dt(anchor_date, -6, 21, 30, 0),
                 "created_at": _ict_dt(anchor_date, -6, 21, 30, 0),
@@ -1570,6 +1651,14 @@ def _validate_seed_bundle(rows: dict[str, list[dict[str, Any]]]) -> None:
             raise ValueError(f"learner_concept_masteries.last_evidence_type='{cm['last_evidence_type']}' invalid")
         if cm["mastery_level"] not in VALID_MASTERY_LEVELS:
             raise ValueError(f"learner_concept_masteries.mastery_level='{cm['mastery_level']}' invalid")
+
+    review_cycles = {ar["review_cycle"] for ar in rows["ai_reviews"]}
+    if not {"WEEKLY", "MONTHLY"}.issubset(review_cycles):
+        raise ValueError(f"ai_reviews must include both WEEKLY and MONTHLY cycles, got {review_cycles}")
+    for ar in rows["ai_reviews"]:
+        for item in ar.get("action_items", []):
+            if not isinstance(item, dict) or not str(item.get("text") or "").strip():
+                raise ValueError(f"ai_reviews.action_items entry must use non-empty 'text': {item}")
 
 
 async def run_seed(*, check_only: bool, anchor_date: date, database_url: str) -> None:

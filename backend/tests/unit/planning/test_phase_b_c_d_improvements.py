@@ -923,8 +923,10 @@ async def test_phase_d_prove_mode_and_weekly_review_llm_and_faithfulness_guard()
             self.reviews[review.id] = review
             self.saved_model_used = model_used
 
-        async def latest_weekly_review(self, uid: UUID) -> WeeklyReview | None:
-            del uid
+        async def latest_weekly_review(
+            self, uid: UUID, roadmap_id: UUID | None = None, cycle: str = "WEEKLY"
+        ) -> WeeklyReview | None:
+            del uid, roadmap_id, cycle
             return None
 
     class FakeOwnership:

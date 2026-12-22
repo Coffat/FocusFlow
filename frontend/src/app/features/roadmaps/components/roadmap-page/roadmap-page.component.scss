@@ -34,7 +34,6 @@
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  .material-symbols-outlined { font-size: 14px; }
 }
 
 .header-main-flex {
@@ -92,7 +91,7 @@
   width: 100%;
   max-width: 100%;
   min-width: 0;
-  height: 2.25rem;
+  height: 2.5rem;
   padding: 0 0.75rem;
   border: 1px solid var(--outline-variant);
   border-radius: 0.25rem;
@@ -128,7 +127,7 @@
 .sse-progress-card {
   background-color: #ffffff;
   border: 1px solid rgba(36, 107, 74, 0.3);
-  border-left: 4px solid #246B4A;
+  border-left: 4px solid var(--primary-container);
   border-radius: 1rem;
   padding: 1.25rem 1.5rem;
   margin-bottom: 1.5rem;
@@ -155,7 +154,7 @@
 .sse-stage-title {
   font-size: 0.8125rem;
   font-weight: 600;
-  color: #246B4A;
+  color: var(--primary-container);
 }
 
 .sse-metrics-cluster {
@@ -178,7 +177,7 @@
   font-family: var(--font-sans);
   font-size: 1.125rem;
   font-weight: 600;
-  color: #246B4A;
+  color: var(--primary-container);
 }
 
 .sse-message-text {
@@ -198,7 +197,7 @@
 
 .sse-meter-bar {
   height: 100%;
-  background: linear-gradient(90deg, #246B4A 0%, #10B981 100%);
+  background: linear-gradient(90deg, var(--primary-container) 0%, var(--primary) 100%);
   border-radius: 9999px;
   transition: width 300ms ease;
 }
@@ -212,7 +211,7 @@
   border-radius: 0.25rem;
   margin-bottom: 1.5rem;
   font-size: 0.8125rem;
-  .alert-left { display: flex; align-items: center; gap: 0.5rem; font-weight: 500; .material-symbols-outlined { font-size: 18px; } }
+  .alert-left { display: flex; align-items: center; gap: 0.5rem; font-weight: 500; }
   .alert-close { border: none; background: transparent; font-size: 0.75rem; cursor: pointer; text-decoration: underline; }
   &.error { background-color: rgba(186, 26, 26, 0.08); border: 1px solid var(--error); color: var(--error); .alert-close { color: var(--error); } }
   &.success { background-color: rgba(0, 82, 52, 0.08); border: 1px solid var(--primary); color: var(--primary); .alert-close { color: var(--primary); } }
@@ -253,7 +252,7 @@
     background-color: #ffffff;
     border-color: rgba(36, 107, 74, 0.25);
     box-shadow: 0 2px 8px rgba(0, 82, 52, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
-    .step-num { color: #246B4A; font-weight: 700; }
+    .step-num { color: var(--primary-container); font-weight: 700; }
     .step-title { color: #1b1c1c; font-weight: 600; }
   }
 }
@@ -329,7 +328,7 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  .material-symbols-outlined { font-size: 20px; color: var(--primary); }
+  lucide-icon { color: var(--primary); }
 }
 
 .card-desc {
@@ -465,7 +464,6 @@
   color: var(--secondary);
   cursor: pointer;
   transition: all 150ms ease;
-  .material-symbols-outlined { font-size: 16px; }
   &:hover:not(:disabled) {
     background-color: var(--surface-container-low);
     color: var(--on-surface);
@@ -489,7 +487,7 @@
   border-radius: 0.25rem;
   color: var(--secondary);
   font-size: 0.8125rem;
-  .material-symbols-outlined { font-size: 32px; color: var(--secondary); margin-bottom: 0.5rem; }
+  lucide-icon { color: var(--secondary); margin-bottom: 0.5rem; }
   p { margin: 0.25rem 0; }
 }
 
@@ -522,7 +520,6 @@
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    .material-symbols-outlined { font-size: 18px; }
   }
   .gate-text { font-size: 0.75rem; line-height: 1.25rem; color: var(--on-surface); margin: 0; }
 }
@@ -569,7 +566,6 @@
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    .material-symbols-outlined { font-size: 18px; }
   }
   .violations-list { margin: 0; padding-left: 1.25rem; font-size: 0.75rem; line-height: 1.25rem; }
 }
@@ -590,7 +586,6 @@
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    .material-symbols-outlined { font-size: 18px; }
   }
   .overflow-list { margin: 0; padding-left: 1.25rem; font-size: 0.75rem; line-height: 1.25rem; color: var(--on-surface); }
   .overflow-checkbox-label {
@@ -904,8 +899,7 @@
     align-items: center;
     gap: 0.375rem;
     color: var(--on-surface);
-    .material-symbols-outlined {
-      font-size: 1.125rem;
+    lucide-icon {
       color: var(--primary);
     }
     .chip-title {
@@ -1199,10 +1193,6 @@
 
     &:hover {
       text-decoration: underline;
-    }
-
-    .material-symbols-outlined {
-      font-size: 13px;
     }
   }
 

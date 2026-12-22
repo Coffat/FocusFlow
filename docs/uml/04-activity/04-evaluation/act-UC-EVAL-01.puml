@@ -8,7 +8,7 @@ start
 :Tổng hợp phiên học, Task chính thức,\nkết quả kiểm chứng (qua Query Port);
 if (có dữ liệu?) then ([không])
   :Trạng thái trống, gợi ý bắt đầu phiên học;
-  stop
+  end
 else ([có])
 endif
 :Tính giờ tập trung, tỷ lệ hoàn thành,\nPlan Adherence (loại trừ ngày PAUSED), WRLS;

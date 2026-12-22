@@ -1,5 +1,5 @@
 @startuml domain-02-planning
-!include ../_style/focusflow.iuml
+!include ../../_style/focusflow.iuml
 title Domain — planning (Roadmap = học gì; Schedule = học khi nào)
 hide methods
 class "User\n(account)" as User #F1F5F9

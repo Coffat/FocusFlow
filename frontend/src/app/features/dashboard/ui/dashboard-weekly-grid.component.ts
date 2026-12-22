@@ -144,13 +144,13 @@ function endMinutesOf(block: DashboardScheduleBlock): number {
             }
           </p>
           @if (hasDominoShift()) {
-            <p class="mt-1 text-[13px] text-amber-700">
+            <p class="mt-1 text-[13px] text-[var(--warning)]">
               Lịch đã tự động điều chỉnh — các buổi viền nét đứt đang chờ bạn xác nhận.
             </p>
           }
         </div>
 
-        <div class="flex items-center gap-1">
+        <div class="flex flex-wrap items-center gap-1">
           <button
             type="button"
             (click)="navigateWeek(-1)"
@@ -179,7 +179,7 @@ function endMinutesOf(block: DashboardScheduleBlock): number {
             <lucide-icon name="chevron-right" [size]="16" aria-hidden="true"></lucide-icon>
           </button>
 
-          <span class="w-px h-5 bg-neutral-200 mx-2" aria-hidden="true"></span>
+          <span class="hidden sm:block w-px h-5 bg-neutral-200 mx-2" aria-hidden="true"></span>
 
           <a
             routerLink="/settings"
@@ -192,9 +192,9 @@ function endMinutesOf(block: DashboardScheduleBlock): number {
           </a>
           <a
             routerLink="/schedule"
-            class="h-8 px-3 inline-flex items-center gap-1.5 rounded-md bg-[#005234] text-white text-[13px] font-medium hover:bg-[#246B4A] transition-colors no-underline whitespace-nowrap"
+            class="h-8 px-3 inline-flex items-center gap-1.5 rounded-md bg-[var(--primary)] text-[var(--on-primary)] text-[13px] font-medium hover:bg-[var(--primary-container)] transition-colors no-underline whitespace-nowrap"
           >
-            <lucide-icon name="plus" [size]="14" aria-hidden="true"></lucide-icon>
+            <lucide-icon name="plus" [size]="16" aria-hidden="true"></lucide-icon>
             Thêm slot học
           </a>
         </div>
@@ -202,7 +202,7 @@ function endMinutesOf(block: DashboardScheduleBlock): number {
 
       <!-- ============ State: Unscheduled ============ -->
       @if (currentState() === 'unscheduled') {
-        <div class="border-t border-neutral-100 px-6 py-14 text-center max-w-md mx-auto">
+        <div class="border-t border-neutral-100 px-6 py-8 text-center max-w-md mx-auto">
           <h3 class="text-lg font-semibold text-neutral-900">Chưa có buổi học nào được lên lịch</h3>
           <p class="mt-2 text-sm text-neutral-500 leading-relaxed">
             Lộ trình đã có các chặng mốc nhưng chưa có thời gian biểu. Để AI xếp các phiên học theo quỹ giờ rảnh của bạn.
@@ -210,7 +210,7 @@ function endMinutesOf(block: DashboardScheduleBlock): number {
           <div class="mt-6 flex flex-wrap items-center justify-center gap-2">
             <a
               routerLink="/roadmaps"
-              class="h-9 px-4 inline-flex items-center rounded-md bg-[#005234] text-white text-[13px] font-medium hover:bg-[#246B4A] transition-colors no-underline"
+              class="h-9 px-4 inline-flex items-center rounded-md bg-[var(--primary)] text-[var(--on-primary)] text-[13px] font-medium hover:bg-[var(--primary-container)] transition-colors no-underline"
             >
               Tự động xếp lịch với AI
             </a>
@@ -226,7 +226,7 @@ function endMinutesOf(block: DashboardScheduleBlock): number {
 
       <!-- ============ State: Empty Week ============ -->
       @else if (currentState() === 'empty-week' || (currentState() === 'normal' && scheduleBlocks().length === 0)) {
-        <div class="border-t border-neutral-100 px-6 py-14 text-center max-w-md mx-auto">
+        <div class="border-t border-neutral-100 px-6 py-8 text-center max-w-md mx-auto">
           <h3 class="text-lg font-semibold text-neutral-900">Tuần này chưa có lịch học</h3>
           <p class="mt-2 text-sm text-neutral-500 leading-relaxed">
             Không có buổi học nào trong tuần {{ weekNumber() }}.
@@ -234,7 +234,7 @@ function endMinutesOf(block: DashboardScheduleBlock): number {
           <div class="mt-6 flex flex-wrap items-center justify-center gap-2">
             <a
               routerLink="/schedule"
-              class="h-9 px-4 inline-flex items-center rounded-md bg-[#005234] text-white text-[13px] font-medium hover:bg-[#246B4A] transition-colors no-underline"
+              class="h-9 px-4 inline-flex items-center rounded-md bg-[var(--primary)] text-[var(--on-primary)] text-[13px] font-medium hover:bg-[var(--primary-container)] transition-colors no-underline"
             >
               Xếp lịch tuần này
             </a>
@@ -698,7 +698,7 @@ export class DashboardWeeklyGridComponent {
       case 'completed':
         return 'text-neutral-400';
       case 'domino_proposal':
-        return 'text-amber-700';
+        return 'text-[var(--warning)]';
       case 'university':
         return 'text-neutral-500';
       case 'upcoming':

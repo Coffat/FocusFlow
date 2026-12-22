@@ -4,29 +4,69 @@ hide footbox
 autonumber
 title UC-ACC-08 — Xem thông báo
 actor "Người học" as A
-boundary "UI Trung tâm thông báo" as UI
-boundary "account routers" as R
-control ":ListNotificationsUseCase" as LS
-control ":MarkNotificationReadUseCase" as MK
-control ":MarkAllNotificationsReadUseCase" as MA
-participant ":NotificationRepositoryPort" as NR <<Port>>
+box "Presentation"
+  boundary "UI Trung tâm thông báo" as UI
+  boundary "account routers" as R
+end box
+box "Application"
+  control ":ListNotificationsUseCase" as LS
+  control ":MarkNotificationReadUseCase" as MK
+  control ":MarkAllNotificationsReadUseCase" as MA
+end box
+box "Domain & Infrastructure"
+  participant ":NotificationRepositoryPort" as NR <<Port>>
+end box
+
 A -> UI : mở trung tâm thông báo
+activate UI
 UI -> R : list_notifications(page)
+activate R
 R -> LS : execute(user_id, page)
+activate LS
 LS -> NR : list_by_user(user_id, page)
+activate NR
+NR --> LS : notifications
+deactivate NR
 LS -> NR : count_unread(user_id)
-LS --> UI : NotificationPageDTO
+activate NR
+NR --> LS : unread_count
+deactivate NR
+LS --> R : NotificationPageDTO
+deactivate LS
+R --> UI : 200 NotificationPageDTO
+deactivate R
+deactivate UI
+
 alt chọn một thông báo
   A -> UI : chọn thông báo
+  activate UI
   UI -> R : mark_notification_read(id)
+  activate R
   R -> MK : execute(user_id, id)
+  activate MK
   MK -> NR : mark_read(user_id, id, now)
-  MK --> UI : 200
+  activate NR
+  deactivate NR
+  MK --> R : ok
+  deactivate MK
+  R --> UI : 200
+  deactivate R
   UI --> A : điều hướng resource_url
+  deactivate UI
 else đánh dấu tất cả
+  A -> UI : "Đánh dấu đã đọc tất cả"
+  activate UI
   UI -> R : mark_all_read()
+  activate R
   R -> MA : execute(user_id)
+  activate MA
   MA -> NR : mark_all_read(user_id, now)
-  MA --> UI : 200
+  activate NR
+  deactivate NR
+  MA --> R : ok
+  deactivate MA
+  R --> UI : 200
+  deactivate R
+  deactivate UI
 end
 @enduml
