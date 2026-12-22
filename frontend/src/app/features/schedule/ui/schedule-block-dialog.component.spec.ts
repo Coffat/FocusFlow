@@ -66,11 +66,12 @@ describe('ScheduleBlockDialogComponent', () => {
   });
 
   it('hiển thị hộp thoại chi tiết buổi học và đưa các nút hành động vào footer', () => {
-    fixture.componentRef.setInput('block', makeScheduleBlock());
+    fixture.componentRef.setInput('block', makeScheduleBlock({ sync_status: 'PENDING_SYNC' }));
     fixture.componentRef.setInput('visible', true);
     fixture.detectChanges();
 
     expect(document.querySelector('.ff-schedule-dialog[role="dialog"]')).toBeTruthy();
+    expect(document.querySelector('.ff-schedule-dialog')?.textContent).toContain('Chờ đồng bộ');
     expect(document.querySelector('[data-testid="block-move-backlog-btn"]')).toBeTruthy();
     expect(document.querySelector('#block-resched-date')).toBeNull();
     document.querySelector<HTMLButtonElement>('[data-testid="block-edit-time-btn"]')?.click();

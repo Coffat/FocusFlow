@@ -303,8 +303,14 @@ export function formatSyncStatusVi(syncStatus: string): string {
   switch (syncStatus.toUpperCase()) {
     case 'SYNCED':
       return 'Đã đồng bộ lịch ngoài';
+    case 'PENDING_SYNC':
     case 'PENDING':
       return 'Chờ đồng bộ';
+    case 'PENDING_REVIEW':
+      return 'Chờ xác nhận thay đổi';
+    case 'EXTERNAL_DELETED':
+      return 'Đã xóa trên lịch ngoài';
+    case 'SYNC_FAILED':
     case 'FAILED':
       return 'Lỗi đồng bộ';
     case 'NOT_SYNCED':
