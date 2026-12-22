@@ -16,7 +16,6 @@ import { KpiCardComponent, KpiTone, KpiTrend } from './kpi-card.component';
       [progress]="progress()"
       [subtitle]="subtitle()"
       [footerText]="footerText()"
-      [icon]="icon()"
     />
   `,
 })
@@ -30,7 +29,6 @@ class TestHostComponent {
   progress = signal<number | undefined>(70);
   subtitle = signal<string | undefined>('70% mục tiêu');
   footerText = signal<string | undefined>('Cam kết 12h/tuần');
-  icon = signal<string | undefined>('schedule');
 }
 
 describe('KpiCardComponent', () => {
@@ -70,10 +68,10 @@ describe('KpiCardComponent', () => {
     expect(bar.style.width).toBe('70%');
   });
 
-  it('đổi màu sắc theo tone amber', () => {
+  it('đổi màu thanh tiến độ theo tone amber', () => {
     host.tone.set('amber');
     fixture.detectChanges();
-    const iconContainer = fixture.nativeElement.querySelector('.w-7.h-7');
-    expect(iconContainer.className).toContain('text-amber-600');
+    const bar = fixture.nativeElement.querySelector('.h-full.rounded-full') as HTMLElement;
+    expect(bar.style.backgroundColor).toBe('rgb(217, 119, 6)');
   });
 });

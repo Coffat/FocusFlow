@@ -1,3 +1,4 @@
+import { AppIconComponent } from '../../ui/app-icon/app-icon.component';
 import { ChangeDetectionStrategy, Component, computed, model } from '@angular/core';
 
 export interface ScenarioSampleTask {
@@ -38,6 +39,7 @@ export type ScenarioId = 'thesis' | 'aws' | 'ai';
 @Component({
   selector: 'app-study-scenarios',
   standalone: true,
+  imports: [AppIconComponent],
   templateUrl: './study-scenarios.component.html',
   styleUrl: './study-scenarios.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

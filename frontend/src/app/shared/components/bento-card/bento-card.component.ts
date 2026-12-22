@@ -1,8 +1,10 @@
+import { AppIconComponent } from '../../ui/app-icon/app-icon.component';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
 @Component({
   selector: 'app-bento-card',
   standalone: true,
+  imports: [AppIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '[class]': 'hostClasses()',
@@ -17,7 +19,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
       }
       @if (icon()) {
         <div class="w-9 h-9 rounded-lg bg-surface-container flex items-center justify-center text-primary mb-5 border border-outline-variant/40">
-          <span class="material-symbols-outlined text-[20px]">{{ icon() }}</span>
+          <ff-icon [name]="icon()" [size]="20" />
         </div>
       }
       <h3 class="text-xl font-semibold leading-[1.3] tracking-[-0.015em] text-on-surface mb-2">{{ title() }}</h3>

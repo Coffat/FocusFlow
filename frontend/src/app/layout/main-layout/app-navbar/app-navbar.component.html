@@ -1,6 +1,6 @@
 <header class="app-navbar sticky top-3 sm:top-4 z-40 max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 w-full select-none">
   <!-- Floating Rounded Card Container -->
-  <div class="bg-white/95 backdrop-blur-md border border-neutral-200/80 rounded-2xl sm:rounded-3xl shadow-[0_4px_20px_-4px_rgba(0,0,0,0.06)] px-3 sm:px-4 lg:px-6 py-2.5 sm:py-3 flex items-center justify-between gap-2">
+  <div class="bg-white/95 backdrop-blur-md border border-neutral-200/80 rounded-full shadow-[0_4px_20px_-4px_rgba(0,0,0,0.06)] px-3 sm:px-4 lg:px-6 py-2.5 sm:py-3 flex items-center justify-between gap-2">
     <!-- Left: Brand Logo & Title -->
     <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
       <a [routerLink]="homeRoute()" class="flex items-center gap-2 sm:gap-2.5 no-underline group shrink-0" aria-label="FocusFlow Home">
@@ -26,9 +26,9 @@
       @for (item of navItems; track item.path) {
         <a
           [routerLink]="item.path"
-          routerLinkActive="text-[#246B4A] font-semibold bg-[#246B4A]/10 shadow-2xs"
+          routerLinkActive="text-[var(--primary)] font-semibold bg-[var(--primary-soft)] shadow-2xs"
           [routerLinkActiveOptions]="{ exact: item.path === '/dashboard' }"
-          class="text-neutral-600 hover:text-[#246B4A] hover:bg-neutral-100/70 px-2.5 lg:px-3 xl:px-3.5 py-1.5 rounded-full transition-colors no-underline text-center whitespace-nowrap"
+          class="text-neutral-600 hover:text-[var(--primary)] hover:bg-neutral-100/70 px-2.5 lg:px-3 xl:px-3.5 py-1.5 rounded-full transition-colors no-underline text-center whitespace-nowrap"
         >
           {{ item.label }}
         </a>
@@ -57,7 +57,7 @@
           title="Xem gói Premium và lịch sử thanh toán"
           class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-semibold bg-[var(--primary-soft)] text-[var(--primary)] border border-[var(--primary)]/25 hover:border-[var(--primary)] transition-colors no-underline whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
         >
-          <lucide-icon name="crown" [size]="13" class="text-[var(--warning)] shrink-0" aria-hidden="true"></lucide-icon>
+          <lucide-icon name="crown" [size]="14" class="text-[var(--warning)] shrink-0" aria-hidden="true"></lucide-icon>
           <span>Premium</span>
         </a>
       }
@@ -65,10 +65,10 @@
       <!-- Quick Action "Vào học" -->
       <a
         routerLink="/workspace"
-        class="hidden sm:inline-flex items-center gap-1.5 bg-[#246B4A] hover:bg-[#1B5338] text-white px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all shadow-sm hover:shadow active:scale-[0.98] no-underline whitespace-nowrap shrink-0"
+        class="hidden sm:inline-flex items-center gap-1.5 bg-[var(--primary)] hover:bg-[var(--primary-container)] text-[var(--on-primary)] px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all shadow-sm hover:shadow active:scale-[0.98] no-underline whitespace-nowrap shrink-0"
         title="Mở phòng học tập trung"
       >
-        <lucide-icon name="play" [size]="13" class="shrink-0 fill-current" aria-hidden="true"></lucide-icon>
+        <lucide-icon name="play" [size]="14" class="shrink-0 fill-current" aria-hidden="true"></lucide-icon>
         <span>Vào học</span>
       </a>
 
@@ -84,11 +84,11 @@
           class="relative p-2 text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100/80 rounded-full transition cursor-pointer flex items-center justify-center shrink-0"
           title="Thông báo"
         >
-          <lucide-icon name="bell" [size]="17" class="shrink-0" aria-hidden="true"></lucide-icon>
+          <lucide-icon name="bell" [size]="18" class="shrink-0" aria-hidden="true"></lucide-icon>
           @if (unreadCount() > 0) {
             <span
               data-testid="notification-unread-badge"
-              class="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold leading-none flex items-center justify-center shadow-xs"
+              class="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--error)] text-[var(--on-primary)] text-[10px] font-bold leading-none flex items-center justify-center shadow-xs"
             >
               {{ unreadCount() > 99 ? '99+' : unreadCount() }}
             </span>
@@ -105,7 +105,7 @@
             <!-- Popover Header -->
             <div class="px-4 py-3.5 border-b border-[var(--surface-container)] flex items-center justify-between gap-2 bg-[var(--surface-container-lowest)]">
               <div class="flex items-center gap-2 min-w-0">
-                <span class="font-serif text-base font-medium tracking-tight text-[var(--on-surface)]">Thông báo</span>
+                <span class="font-sans text-base font-medium tracking-tight text-[var(--on-surface)]">Thông báo</span>
                 @if (unreadCount() > 0) {
                   <span
                     data-testid="notification-popover-unread-pill"
@@ -123,7 +123,7 @@
                 [disabled]="unreadCount() === 0 || markingAllRead()"
                 class="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--primary)] hover:underline disabled:opacity-40 disabled:no-underline disabled:cursor-not-allowed cursor-pointer shrink-0 rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
               >
-                <lucide-icon name="check-check" [size]="13" aria-hidden="true"></lucide-icon>
+                <lucide-icon name="check-check" [size]="14" aria-hidden="true"></lucide-icon>
                 <span>Đánh dấu tất cả</span>
               </button>
             </div>
@@ -156,7 +156,7 @@
                     (click)="onRetryNotifications()"
                     class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium text-[var(--on-primary)] bg-[var(--primary)] hover:bg-[var(--primary-container)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
                   >
-                    <lucide-icon name="refresh-cw" [size]="12" aria-hidden="true"></lucide-icon>
+                    <lucide-icon name="refresh-cw" [size]="14" aria-hidden="true"></lucide-icon>
                     <span>Thử lại</span>
                   </button>
                 </div>
@@ -190,7 +190,7 @@
                       }"
                       aria-hidden="true"
                     >
-                      <lucide-icon [name]="meta.icon" [size]="15"></lucide-icon>
+                      <lucide-icon [name]="meta.icon" [size]="16" aria-hidden="true"></lucide-icon>
                     </span>
                     <div class="min-w-0 flex-1 space-y-0.5">
                       <div class="flex items-start justify-between gap-2">
@@ -242,7 +242,7 @@
                 class="w-full inline-flex items-center justify-center gap-1.5 py-0.5 text-xs font-medium text-[var(--on-surface)] hover:text-[var(--primary)] no-underline transition-colors rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
               >
                 <span>Xem tất cả thông báo</span>
-                <lucide-icon name="arrow-right" [size]="13" aria-hidden="true"></lucide-icon>
+                <lucide-icon name="arrow-right" [size]="14" aria-hidden="true"></lucide-icon>
               </a>
             </div>
           </div>
@@ -277,7 +277,7 @@
               [ngClass]="
                 isPremium()
                   ? 'avatar-circle--premium'
-                  : 'bg-[#246B4A]/10 text-[#246B4A] border border-[#246B4A]/20'
+                  : 'bg-[var(--primary-soft)] text-[var(--primary)] border border-[var(--primary)]/20'
               "
             >
               {{ userInitials() }}
@@ -297,8 +297,8 @@
           </span>
           <lucide-icon
             name="chevron-down"
-            [size]="13"
-            class="text-neutral-500 shrink-0 transition-transform duration-200"
+            [size]="14"
+            class="text-[var(--on-surface-variant)] shrink-0 transition-transform duration-200"
             [class.rotate-180]="isUserMenuOpen()"
             aria-hidden="true"
           ></lucide-icon>
@@ -323,7 +323,7 @@
                   [ngClass]="
                     isPremium()
                       ? 'avatar-circle--premium'
-                      : 'bg-[#246B4A]/10 text-[#246B4A] border border-[#246B4A]/25'
+                      : 'bg-[var(--primary-soft)] text-[var(--primary)] border border-[var(--primary)]/25'
                   "
                 >
                   {{ userInitials() }}
@@ -374,7 +374,7 @@
                 class="flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[var(--primary)] hover:bg-[var(--primary)]/10 rounded-xl transition-colors no-underline cursor-pointer"
                 role="menuitem"
               >
-                <lucide-icon name="shield" [size]="15" class="text-[var(--primary)] shrink-0" aria-hidden="true"></lucide-icon>
+                <lucide-icon name="shield" [size]="16" class="text-[var(--primary)] shrink-0" aria-hidden="true"></lucide-icon>
                 <span>Admin Portal</span>
               </a>
             }
@@ -385,7 +385,7 @@
               class="flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-neutral-700 hover:text-neutral-900 hover:bg-neutral-100/80 rounded-xl transition-colors no-underline cursor-pointer"
               role="menuitem"
             >
-              <lucide-icon name="user" [size]="15" class="text-neutral-500 shrink-0" aria-hidden="true"></lucide-icon>
+              <lucide-icon name="user" [size]="16" class="text-[var(--on-surface-variant)] shrink-0" aria-hidden="true"></lucide-icon>
               <span>Hồ sơ người học</span>
             </a>
 
@@ -395,7 +395,7 @@
               class="flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-neutral-700 hover:text-neutral-900 hover:bg-neutral-100/80 rounded-xl transition-colors no-underline cursor-pointer"
               role="menuitem"
             >
-              <lucide-icon name="settings" [size]="15" class="text-neutral-500 shrink-0" aria-hidden="true"></lucide-icon>
+              <lucide-icon name="settings" [size]="16" class="text-[var(--on-surface-variant)] shrink-0" aria-hidden="true"></lucide-icon>
               <span>Cài đặt hệ thống</span>
             </a>
 
@@ -405,7 +405,7 @@
               class="flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-neutral-700 hover:text-neutral-900 hover:bg-neutral-100/80 rounded-xl transition-colors no-underline cursor-pointer"
               role="menuitem"
             >
-              <lucide-icon name="clock" [size]="15" class="text-[#246B4A] shrink-0" aria-hidden="true"></lucide-icon>
+              <lucide-icon name="clock" [size]="16" class="text-[var(--primary)] shrink-0" aria-hidden="true"></lucide-icon>
               <span>Thời gian rảnh</span>
             </a>
 
@@ -417,7 +417,7 @@
               role="menuitem"
             >
               <span class="flex items-center gap-2.5 min-w-0">
-                <lucide-icon name="credit-card" [size]="15" class="text-[var(--warning)] shrink-0" aria-hidden="true"></lucide-icon>
+                <lucide-icon name="credit-card" [size]="16" class="text-[var(--warning)] shrink-0" aria-hidden="true"></lucide-icon>
                 <span class="truncate">Gói dịch vụ &amp; Thanh toán</span>
               </span>
               @if (!isPremium()) {
@@ -433,10 +433,10 @@
             <button
               type="button"
               (click)="onLogout()"
-              class="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50 rounded-xl transition-colors cursor-pointer text-left"
+              class="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[var(--error)] hover:bg-[var(--error-soft)] rounded-xl transition-colors cursor-pointer text-left"
               role="menuitem"
             >
-              <lucide-icon name="log-out" [size]="15" class="text-rose-500 shrink-0" aria-hidden="true"></lucide-icon>
+              <lucide-icon name="log-out" [size]="16" class="text-[var(--error)] shrink-0" aria-hidden="true"></lucide-icon>
               <span>Đăng xuất</span>
             </button>
           </div>
@@ -467,9 +467,9 @@
         <a
           [routerLink]="item.path"
           (click)="closeMobileMenu()"
-          routerLinkActive="text-[#246B4A] font-semibold bg-[#246B4A]/10"
+          routerLinkActive="text-[var(--primary)] font-semibold bg-[var(--primary-soft)]"
           [routerLinkActiveOptions]="{ exact: item.path === '/dashboard' }"
-          class="text-neutral-700 hover:text-[#246B4A] hover:bg-neutral-100/80 px-3 py-2 rounded-xl text-sm font-medium transition-colors no-underline flex items-center justify-between"
+          class="text-neutral-700 hover:text-[var(--primary)] hover:bg-neutral-100/80 px-3 py-2 rounded-xl text-sm font-medium transition-colors no-underline flex items-center justify-between"
         >
           <span>{{ item.label }}</span>
         </a>
@@ -478,11 +478,11 @@
         <a
           routerLink="/admin"
           (click)="closeMobileMenu()"
-          routerLinkActive="text-[#246B4A] font-semibold bg-[#246B4A]/10 shadow-2xs"
+          routerLinkActive="text-[var(--primary)] font-semibold bg-[var(--primary-soft)] shadow-2xs"
           data-testid="mobile-menu-admin-portal-link"
-          class="text-[#246B4A] hover:bg-[#246B4A]/10 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-colors no-underline flex items-center gap-2"
+          class="text-[var(--primary)] hover:bg-[var(--primary-soft)] px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-colors no-underline flex items-center gap-2"
         >
-          <lucide-icon name="shield" [size]="15" class="shrink-0" aria-hidden="true"></lucide-icon>
+          <lucide-icon name="shield" [size]="16" class="shrink-0" aria-hidden="true"></lucide-icon>
           <span>Admin Portal</span>
         </a>
       }

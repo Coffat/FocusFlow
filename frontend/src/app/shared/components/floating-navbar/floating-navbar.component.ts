@@ -1,3 +1,4 @@
+import { AppIconComponent } from '../../ui/app-icon/app-icon.component';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -20,7 +21,7 @@ export interface NavLink {
 @Component({
   selector: 'app-floating-navbar',
   standalone: true,
-  imports: [RouterLink],
+  imports: [AppIconComponent, RouterLink],
   templateUrl: './floating-navbar.component.html',
   styleUrl: './floating-navbar.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

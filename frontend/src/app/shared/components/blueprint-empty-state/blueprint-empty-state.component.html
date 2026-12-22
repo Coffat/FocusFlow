@@ -16,7 +16,7 @@
         [class.lg:col-span-6]="showPreview()"
       >
         <h2
-          class="m-0 font-serif text-2xl sm:text-3xl font-semibold text-[var(--on-surface)] tracking-tight leading-tight [text-wrap:balance]"
+          class="m-0 font-sans text-2xl sm:text-3xl font-semibold text-[var(--on-surface)] tracking-tight leading-tight [text-wrap:balance]"
         >
           {{ title() }}
         </h2>
@@ -50,7 +50,7 @@
           }
 
           @if (shortcutKey()) {
-            <span class="inline-flex items-center gap-1.5 text-xs text-[var(--on-surface-variant)] font-mono">
+            <span class="inline-flex items-center gap-1.5 text-xs text-[var(--on-surface-variant)] font-sans">
               <span>hoặc nhấn</span>
               <kbd
                 class="px-2 py-0.5 rounded-md bg-[var(--surface-container-low)] border border-[var(--outline-variant)] font-semibold text-[var(--on-surface)]"
@@ -206,7 +206,7 @@
                 />
               </span>
 
-              <span class="block font-serif text-base font-semibold text-[var(--on-surface)] tracking-tight leading-snug group-hover:text-[var(--primary)] transition-colors">
+              <span class="block font-sans text-base font-semibold text-[var(--on-surface)] tracking-tight leading-snug group-hover:text-[var(--primary)] transition-colors">
                 {{ tpl.title }}
               </span>
 
