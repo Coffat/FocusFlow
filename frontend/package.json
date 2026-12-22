@@ -58,6 +58,9 @@
       "esbuild",
       "lmdb",
       "msgpackr-extract"
-    ]
+    ],
+    "overrides": {
+      "parse5": ">=8.1.1"
+    }
   }
 }
