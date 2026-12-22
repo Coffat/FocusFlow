@@ -506,6 +506,7 @@ async def run_dynamic_subjob_pool[T, R](
     items: Sequence[T],
     worker_count: int,
     run_one: Callable[[T], Awaitable[R]],
+    priority: Callable[[T], int] | None = None,
     budget_clock: JobBudgetClock | None = None,
 ) -> list[R | BaseException]:
     """Run every item once with work-stealing semantics and ordered results.
@@ -519,8 +520,12 @@ async def run_dynamic_subjob_pool[T, R](
         return []
 
     queue: asyncio.Queue[tuple[int, T]] = asyncio.Queue()
-    for index, item in enumerate(items):
-        queue.put_nowait((index, item))
+    indices = list(range(len(items)))
+    if priority is not None and len(items) > worker_count:
+        # Start long sequential chains early. Keep original indices for ordered results.
+        indices.sort(key=lambda index: priority(items[index]), reverse=True)
+    for index in indices:
+        queue.put_nowait((index, items[index]))
 
     results: dict[int, R | BaseException] = {}
 
@@ -3499,6 +3504,7 @@ class MilestoneScopedTaskDecomposer:
             if pending_milestones
             else 0,
             run_one=_run_and_report,
+            priority=lambda m: len(batches_by_mid[m.id]),
             budget_clock=active_clock,
         )
         active_clock.llm_elapsed_seconds = max(0.0, active_clock.now_fn() - t_llm_start)

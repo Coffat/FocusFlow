@@ -102,3 +102,20 @@ async def test_dynamic_subjob_pool_keeps_processing_siblings_after_one_failure()
     assert sorted(executed) == list(range(5))
     assert isinstance(results[2], TimeoutError)
     assert [result for result in results if not isinstance(result, BaseException)] == [0, 1, 3, 4]
+
+
+@pytest.mark.asyncio
+async def test_longer_batch_chains_start_first_but_keep_result_order() -> None:
+    started: list[int] = []
+    batches = [1, 1, 3, 2]
+
+    async def run(index: int) -> int:
+        started.append(index)
+        await asyncio.sleep(0)
+        return index
+
+    results = await run_dynamic_subjob_pool(
+        items=list(range(4)), worker_count=2, run_one=run, priority=lambda i: batches[i]
+    )
+    assert started == [2, 3, 0, 1]
+    assert results == [0, 1, 2, 3]

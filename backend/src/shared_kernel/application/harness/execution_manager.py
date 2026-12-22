@@ -21,6 +21,7 @@ from src.shared_kernel.application.llm_port import (
     SchemaMismatchError,
     classify_ai_error,
     format_concise_schema_errors,
+    is_gateway_pool_unavailable,
     resolve_observable_error_category,
 )
 from src.shared_kernel.config import get_settings
@@ -207,6 +208,7 @@ def default_ai_retry_predicate(exc: Exception) -> bool:
     if (
         getattr(exc, "code", None) == "AI_SERVICE_UNAVAILABLE"
         or type(exc).__name__ == "AIServiceUnavailableError"
+        or is_gateway_pool_unavailable(exc)
     ):
         return False
 
