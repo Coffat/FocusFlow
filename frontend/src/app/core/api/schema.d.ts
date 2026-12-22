@@ -1549,7 +1549,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Initiate deterministic overdue-recovery DRAFT proposal job (UC-23) */
+        /** Reserve AI quota & initiate the overdue-recovery DRAFT proposal job (UC-23) */
         post: operations["initiate_overdue_recovery_job_api_v1_roadmaps__roadmap_id__overdue_revise_jobs_post"];
         delete?: never;
         options?: never;
@@ -4399,6 +4399,8 @@ export interface components {
             /** Deleted Concept Masteries */
             deleted_concept_masteries: number;
         };
+        /** @enum {string} */
+        DisruptionCategory: "UNEXPECTED_BUSY" | "HARDER_THAN_EXPECTED" | "LOW_ENERGY";
         /**
          * DominoShiftRoadmapResponse
          * @description Roadmap response enriched with deterministic Domino Shift summary for Pause/Resume.
@@ -5671,6 +5673,13 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /**
+         * OverdueRecoveryRequest
+         * @description Optional reason the learner fell behind (UC-23 step 3).
+         */
+        OverdueRecoveryRequest: {
+            disruption_category?: components["schemas"]["DisruptionCategory"] | null;
         };
         /** ParkingThoughtSchema */
         ParkingThoughtSchema: {
@@ -10325,13 +10334,19 @@ export interface operations {
     initiate_overdue_recovery_job_api_v1_roadmaps__roadmap_id__overdue_revise_jobs_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
             path: {
                 roadmap_id: string;
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["OverdueRecoveryRequest"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             202: {

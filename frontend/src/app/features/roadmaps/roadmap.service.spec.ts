@@ -4,6 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { Subject } from 'rxjs';
 import { mapRawTasksToProposedItems, RoadmapService } from './services/roadmap.service';
 import { AiSseService, AiStreamChunkEvent } from '../../core/services/ai-sse.service';
+import { AppToastService } from '../../core/services/app-toast.service';
 import { API_ENDPOINTS } from '../../core/constants/api-endpoints';
 import {
   ApplyScheduleProposalResponse,
@@ -379,7 +380,7 @@ describe('RoadmapService (WBS 6.3 AI Planning & Approval Store)', () => {
       advisory_warnings: [],
       diff_summary: {
         preserved_completed_tasks_count: 1,
-        replaced_tasks_count: 0,
+        replaceable_pending_tasks_count: 0,
         inserted_tasks_count: 1,
       },
       proposal_data: {},
@@ -475,7 +476,7 @@ describe('RoadmapService (WBS 6.3 AI Planning & Approval Store)', () => {
       advisory_warnings: [],
       diff_summary: {
         preserved_completed_tasks_count: 2,
-        replaced_tasks_count: 1,
+        replaceable_pending_tasks_count: 1,
         inserted_tasks_count: 1,
       },
       proposal_data: {},
@@ -638,7 +639,7 @@ describe('RoadmapService (WBS 6.3 AI Planning & Approval Store)', () => {
       advisory_warnings: [],
       diff_summary: {
         preserved_completed_tasks_count: 0,
-        replaced_tasks_count: 0,
+        replaceable_pending_tasks_count: 0,
         inserted_tasks_count: 1,
       },
       proposal_data: {},
@@ -1631,5 +1632,61 @@ describe('RoadmapService (WBS 6.3 AI Planning & Approval Store)', () => {
     expect(remaining.map(m => m.id)).toEqual(['ms-1', 'ms-3']);
     expect(remaining.map(m => m.sequence_order)).toEqual([1, 2]);
     expect(remaining[1].prerequisite_milestone_ids).toEqual(['ms-1']);
+  });
+
+  it('loadTaskProgress đếm task hoàn thành theo từng lộ trình từ API danh sách task', () => {
+    expect(service.taskProgress()).toBeNull();
+    service.loadTaskProgress();
+    httpTesting.expectOne(API_ENDPOINTS.TASKS.LIST).flush([
+      { roadmap_id: 'rm-1', status: 'COMPLETED' },
+      { roadmap_id: 'rm-1', status: 'SCHEDULED' },
+      { roadmap_id: 'rm-1', status: 'IN_PROGRESS' },
+      { roadmap_id: 'rm-2', status: 'COMPLETED' },
+    ]);
+
+    expect(service.taskProgress()?.get('rm-1')).toEqual({ completedTasks: 1, totalTasks: 3 });
+    expect(service.taskProgress()?.get('rm-2')).toEqual({ completedTasks: 1, totalTasks: 1 });
+  });
+
+  it('loadTaskProgress lỗi thì để tiến độ là chưa biết, không báo 0/0', () => {
+    service.loadTaskProgress();
+    httpTesting
+      .expectOne(API_ENDPOINTS.TASKS.LIST)
+      .flush('lỗi', { status: 500, statusText: 'Internal Server Error' });
+
+    expect(service.taskProgress()).toBeNull();
+  });
+
+  it('báo rõ tệp đính kèm bị máy chủ từ chối thay vì im lặng bỏ qua', () => {
+    const warn = vi.spyOn(TestBed.inject(AppToastService), 'warn');
+    let uploaded: unknown[] | undefined;
+    service
+      .uploadKnowledgeAttachments('goal-1', [
+        { id: 'a', kind: 'FILE', title: 'de-cuong.md', file: new File(['#'], 'de-cuong.md') },
+        { id: 'b', kind: 'URL', title: 'Docker Docs', url: 'https://docs.docker.com' },
+      ])
+      .subscribe(result => (uploaded = result));
+
+    httpTesting
+      .expectOne(API_ENDPOINTS.ROADMAPS.KNOWLEDGE_FILES('goal-1'))
+      .flush({ message: 'Định dạng tệp không hợp lệ.' }, { status: 422, statusText: 'Unprocessable' });
+    httpTesting.expectOne(API_ENDPOINTS.ROADMAPS.KNOWLEDGE_URLS('goal-1')).flush({ id: 'src-1' });
+
+    expect(uploaded).toEqual([{ id: 'src-1' }]);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0][1]).toContain('de-cuong.md');
+    expect(warn.mock.calls[0][1]).toContain('Định dạng tệp không hợp lệ.');
+    expect(warn.mock.calls[0][1]).not.toContain('Docker Docs');
+  });
+
+  it('không cảnh báo khi mọi tài liệu đính kèm tải lên thành công', () => {
+    const warn = vi.spyOn(TestBed.inject(AppToastService), 'warn');
+    service
+      .uploadKnowledgeAttachments('goal-1', [
+        { id: 'b', kind: 'URL', title: 'Docker Docs', url: 'https://docs.docker.com' },
+      ])
+      .subscribe();
+    httpTesting.expectOne(API_ENDPOINTS.ROADMAPS.KNOWLEDGE_URLS('goal-1')).flush({ id: 'src-1' });
+    expect(warn).not.toHaveBeenCalled();
   });
 });

@@ -118,9 +118,9 @@ describe('RoadmapCardComponent', () => {
   it('tính toán progress và taskRatio thực tế, không dùng số liệu mock hardcoded', () => {
     const cardInstance = fixture.debugElement.children[0].componentInstance as RoadmapCardComponent;
 
-    // Không có metrics -> trả về 0% và (0/0 Tasks)
-    expect(cardInstance.progress()).toBe(0);
-    expect(cardInstance.taskRatio()).toBe('(0/0 Tasks)');
+    // Không có metrics -> nói rõ chưa có số liệu, không báo 0% (0/0 Tasks)
+    expect(cardInstance.progressLabel()).toBe('—');
+    expect(cardInstance.taskRatio()).toBe('(Chưa có số liệu)');
 
     // Có metrics thực tế -> tính toán chuẩn xác
     host.roadmap.set({
@@ -134,6 +134,11 @@ describe('RoadmapCardComponent', () => {
 
     expect(cardInstance.progress()).toBe(75);
     expect(cardInstance.taskRatio()).toBe('(15/20 Tasks)');
+
+    // Một chữ số thập phân, cùng cách làm tròn với progress_pct của dashboard
+    host.roadmap.set({ id: 'rm-105', title: 'Backend', completedTasks: 3, totalTasks: 9 });
+    fixture.detectChanges();
+    expect(cardInstance.progressLabel()).toBe('33.3%');
   });
 
   it('không hiển thị dữ liệu giả hardcoded khi thiếu nextTaskTitle và description', () => {

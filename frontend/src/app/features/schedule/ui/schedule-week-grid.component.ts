@@ -157,7 +157,7 @@ function clampMinutes(mins: number, minMins: number, maxMins: number): number {
     }
     @media (max-width: 639px) {
       .timeline-viewport {
-        max-height: clamp(340px, calc(100dvh - 270px), 500px);
+        max-height: clamp(240px, calc(100dvh - 516px), 500px);
       }
     }
     .timeline-viewport:focus-visible {

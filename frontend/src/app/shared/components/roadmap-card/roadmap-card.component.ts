@@ -112,11 +112,17 @@ export class RoadmapCardComponent {
       typeof rm.totalTasks === 'number' &&
       rm.totalTasks > 0
     ) {
-      return Math.round((rm.completedTasks / rm.totalTasks) * 100);
+      return Math.round((rm.completedTasks / rm.totalTasks) * 1000) / 10;
     }
     const st = this.status();
     if (st === 'COMPLETED') return 100;
     return 0;
+  });
+
+  readonly progressLabel = computed<string>(() => {
+    const rm = this.roadmap();
+    const known = 'totalTasks' in rm || 'progressPercentage' in rm || this.status() === 'COMPLETED';
+    return known ? `${this.progress()}%` : '—';
   });
 
   readonly taskRatio = computed<string>(() => {
@@ -129,7 +135,7 @@ export class RoadmapCardComponent {
     ) {
       return `(${rm.completedTasks}/${rm.totalTasks} Tasks)`;
     }
-    return '(0/0 Tasks)';
+    return '(Chưa có số liệu)';
   });
 
   readonly tags = computed<string[]>(() => {

@@ -44,3 +44,13 @@ export function addDaysToIsoDateUtc(isoDate: string, days: number): string {
   const dt = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2] + days));
   return dt.toISOString().slice(0, 10);
 }
+
+const WEEKDAY_SHORT = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'] as const;
+
+/** "T7 26/12, 19:00" in the browser's local time zone; empty string for invalid input. */
+export function formatSessionTime(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${WEEKDAY_SHORT[d.getDay()]} ${pad(d.getDate())}/${pad(d.getMonth() + 1)}, ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}

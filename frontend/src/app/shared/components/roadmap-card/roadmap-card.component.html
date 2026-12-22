@@ -11,7 +11,7 @@
         </h4>
       </div>
       <span class="text-xs font-semibold tabular-nums text-[var(--primary)] bg-[var(--primary-soft)] px-2 py-0.5 rounded-full border border-[var(--primary)]/20 shrink-0 ml-2">
-        {{ progress() }}%
+        {{ progressLabel() }}
       </span>
     </div>
 
@@ -156,7 +156,7 @@
             {{ status() === 'PAUSED' ? 'Tiến độ hiện tại:' : 'Tiến độ hoàn thành:' }}
           </span>
           <span class="tabular-nums text-neutral-900 font-semibold text-[13px]">
-            {{ progress() }}%
+            {{ progressLabel() }}
             <span class="text-neutral-400 font-normal text-xs">{{ taskRatio() }}</span>
           </span>
         </div>

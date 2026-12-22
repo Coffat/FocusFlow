@@ -213,6 +213,9 @@ describe('RoadmapPageComponent (WBS 6.3 3-Step AI Planning & Approval Workspace)
     expect(document.querySelector('[data-testid="step-tab-1"]')).toBeTruthy();
     expect(document.querySelector('[data-testid="step-tab-4"]')).toBeTruthy();
     expect(document.querySelector('[data-testid="official-milestone-group-4"]')).toBeTruthy();
+    // Ngày chỉ có YYYY-MM-DD phải giữ nguyên, không lùi một ngày ở múi giờ UTC+7
+    expect(el.querySelector('time[datetime="2026-12-30"]')?.textContent).toBe('30/12/2026');
+    expect(document.querySelector('time[datetime="2026-11-15"]')?.textContent).toBe('15/11/2026');
     component.managementDrawerOpen.set(false);
     fixture.detectChanges();
 
@@ -600,7 +603,7 @@ describe('RoadmapPageComponent (WBS 6.3 3-Step AI Planning & Approval Workspace)
       advisory_warnings: [],
       diff_summary: {
         preserved_completed_tasks_count: 3,
-        replaced_tasks_count: 1,
+        replaceable_pending_tasks_count: 1,
         inserted_tasks_count: 1,
       },
       proposal_data: {},
@@ -655,6 +658,75 @@ describe('RoadmapPageComponent (WBS 6.3 3-Step AI Planning & Approval Workspace)
 
     expect(service.confirmSoftOverflow()).toBe(true);
     expect(applyBtn.disabled).toBe(false);
+  });
+
+  it('cho biết buổi nào giữ nguyên, buổi nào được dời và vì sao khi dời lịch', () => {
+    const draft = (movedTasks: unknown[]) =>
+      ({
+        id: 'prop-reopt',
+        roadmap_id: mockDetail.id,
+        user_id: 'u-1',
+        proposal_type: 'SCHEDULE_ONLY_REOPTIMIZE',
+        status: 'DRAFT',
+        tasks: [],
+        dependencies: [],
+        violations: [],
+        soft_overflow_warnings: [],
+        advisory_warnings: [],
+        diff_summary: {
+          preserved_completed_tasks_count: 0,
+          replaceable_pending_tasks_count: 45,
+          inserted_tasks_count: 45,
+          unchanged_tasks_count: 45 - movedTasks.length,
+          moved_tasks: movedTasks,
+          recovery: {
+            strategy_title: 'Học bù nhẹ nhàng',
+            placement_rationale: 'Bạn bận đột xuất nên giữ nhịp cũ.',
+            daily_load_percent: 80,
+            light_load_relaxed: false,
+            session_minutes: 45,
+            window_days: 14,
+            window_minutes_before: 600,
+            window_minutes_after: 690,
+            deadline_slip_days: 0,
+            weekly_reschedules_left_after_apply: 2,
+            next_session_start: '2026-12-28T19:00:00',
+          },
+        },
+        proposal_data: {},
+        applied_at: null,
+        created_at: '2026-10-30T08:00:00Z',
+        updated_at: '2026-10-30T08:00:00Z',
+      }) as unknown as NonNullable<ReturnType<typeof service.currentProposal>>;
+    service.currentProposal.set(
+      draft([
+        {
+          task_id: 't-1',
+          title: 'Viết Dockerfile',
+          old_start: '2026-12-26T08:30:00',
+          new_start: '2026-12-28T19:00:00',
+          reason: 'OUTSIDE_AVAILABILITY',
+        },
+      ])
+    );
+    service.setActiveStep(4);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const text = (id: string) => root.querySelector(`[data-testid="${id}"]`)?.textContent ?? '';
+    expect(text('diff-unchanged-count')).toContain('44 buổi');
+    expect(text('diff-moved-count')).toContain('1 buổi');
+    expect(text('moved-sessions-list')).toContain('T7 26/12, 08:30');
+    expect(text('moved-sessions-list')).toContain('T2 28/12, 19:00');
+    expect(text('moved-sessions-list')).toContain('Giờ cũ không còn rảnh');
+    expect(text('recovery-strategy')).toContain('Học bù nhẹ nhàng');
+    expect(text('recovery-strategy')).toContain('10 giờ → 11,5 giờ');
+    expect(text('recovery-strategy')).toContain('Không bị lùi');
+    expect(root.querySelector('[data-testid="diff-replaced-count"]')).toBeNull();
+
+    service.currentProposal.set(draft([]));
+    fixture.detectChanges();
+    expect(text('no-session-moved')).toContain('không cần dời buổi nào');
   });
 
   it('hiển thị Lịch học Chính thức (OfficialSchedule) theo từng Cột mốc ở Bước 4 và đóng SSE khi destroy', () => {

@@ -40,6 +40,7 @@ import { ErrorStateComponent } from '../../../shared/ui/error-state/error-state.
 import { PageHeaderComponent } from '../../../shared/ui/page-header/page-header.component';
 import { ScheduleStore } from '../data/schedule.store';
 import {
+  OverdueRevisePayload,
   PauseRoadmapSubmitPayload,
   RescheduleSubmitPayload,
   ResumeRoadmapSubmitPayload,
@@ -490,7 +491,7 @@ import { ScheduleSyncDialogComponent } from '../ui/schedule-sync-dialog.componen
       [pausedRoadmaps]="store.pausedRoadmaps()"
       [todayIncompleteCount]="store.todayIncompleteTaskIds().length"
       [hasStalledTodayTasks]="store.hasStalledTodayTasks()"
-      [overdueRoadmapCounts]="store.overdueRoadmapCounts()"
+      [overdueRoadmapCounts]="store.recoverableRoadmapCounts()"
       [changeLogs]="store.changeLogItems()"
       [activePauses]="store.activePauses()"
       [changesLoading]="store.changesLoading()"
@@ -784,6 +785,7 @@ export class SchedulePageComponent implements OnInit {
   openAdaptationDialog(): void {
     this.store.clearError();
     this.isAdaptationDialogOpen.set(true);
+    this.store.loadOverdueCounts();
     this.loadChanges();
   }
 
@@ -843,19 +845,19 @@ export class SchedulePageComponent implements OnInit {
       });
   }
 
-  onTriggerOverdueRevise(roadmapId: string): void {
+  onTriggerOverdueRevise({ roadmapId, disruptionCategory }: OverdueRevisePayload): void {
     this.store
-      .triggerOverdueRevise(roadmapId)
+      .triggerOverdueRevise(roadmapId, disruptionCategory)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
           this.isAdaptationDialogOpen.set(false);
           this.toast.info(
-            'Đã khởi tạo Phục hồi quá hạn bằng AI',
-            'AI đang tạo bản nháp để bạn kiểm duyệt trước khi áp dụng.',
+            'AI đang tìm cách học bù',
+            'Bạn sẽ xem bản nháp trước khi áp dụng.',
             { life: 4500 }
           );
-          this.router.navigate(['/roadmaps', roadmapId]);
+          this.router.navigate(['/roadmaps', roadmapId], { queryParams: { view: 'draft' } });
         },
         error: () => {
           // Shown in dialog error banner

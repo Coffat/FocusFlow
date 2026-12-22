@@ -1,8 +1,10 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, catchError, finalize, of, tap, throwError } from 'rxjs';
+import { AiSseService } from '../../../core/services/ai-sse.service';
 import { EntityInvalidationService } from '../../../core/services/entity-invalidation.service';
 import { RoadmapStore } from '../../../core/stores/roadmap.store';
 import {
+  DisruptionCategory,
   ActivePauseItemResponse,
   AvailabilityWindowResponse,
   BatchBacklogResponse,
@@ -46,6 +48,7 @@ import { ScheduleService, parseScheduleApiError } from '../services/schedule.ser
 })
 export class ScheduleStore {
   private readonly api = inject(ScheduleService);
+  private readonly aiSse = inject(AiSseService);
   private readonly roadmapStore = inject(RoadmapStore);
   private readonly entityInvalidation = inject(EntityInvalidationService);
 
@@ -255,6 +258,26 @@ export class ScheduleStore {
     }
     return counts;
   });
+
+  /** Overdue tasks of every week; the calendar only holds the week on screen. */
+  private readonly _allOverdueCounts = signal<Record<string, number> | null>(null);
+  readonly recoverableRoadmapCounts = computed<Record<string, number>>(
+    () => this._allOverdueCounts() ?? this.overdueRoadmapCounts()
+  );
+
+  loadOverdueCounts(): void {
+    this.api.getOverdueTasks().subscribe({
+      next: (tasks) => {
+        const counts: Record<string, number> = {};
+        for (const task of tasks) {
+          counts[task.roadmap_id] = (counts[task.roadmap_id] ?? 0) + 1;
+        }
+        this._allOverdueCounts.set(counts);
+      },
+      // Keep the counts of the visible week.
+      error: () => this._allOverdueCounts.set(null),
+    });
+  }
 
   readonly todayIncompleteTasks = computed<WeeklyScheduleItemResponse[]>(() => {
     const todayKey = formatLocalDateKey(new Date());
@@ -566,11 +589,22 @@ export class ScheduleStore {
     );
   }
 
-  triggerOverdueRevise(roadmapId: string): Observable<SseJobTicketResponse> {
+  triggerOverdueRevise(
+    roadmapId: string,
+    disruptionCategory: DisruptionCategory | null = null
+  ): Observable<SseJobTicketResponse> {
     this._submitting.set(true);
     this._error.set(null);
 
-    return this.api.triggerOverdueReviseJob(roadmapId).pipe(
+    return this.api.triggerOverdueReviseJob(roadmapId, disruptionCategory).pipe(
+      // The roadmap page picks the running job up from here and shows its progress.
+      tap((ticket) =>
+        this.aiSse.saveActiveJob(roadmapId, 'PROPOSAL', {
+          jobId: ticket.job_id,
+          streamUrl: ticket.stream_url,
+          isRecovery: true,
+        })
+      ),
       catchError((err: unknown) => {
         this._error.set(
           parseScheduleApiError(err, 'Không thể khởi tạo phiên phục hồi quá hạn bằng AI.')

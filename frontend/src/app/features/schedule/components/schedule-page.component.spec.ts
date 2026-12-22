@@ -119,6 +119,12 @@ describe('SchedulePageComponent', () => {
     const navSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
 
     component.openAdaptationDialog();
+    // Overdue sessions of earlier weeks count too, not only the week on screen.
+    httpMock.expectOne('/api/v1/tasks?overdue_only=true').flush([
+      { id: 't-1', roadmap_id: 'rm-1' },
+      { id: 't-2', roadmap_id: 'rm-1' },
+    ]);
+    expect(component.store.recoverableRoadmapCounts()['rm-1']).toBe(2);
     httpMock.expectOne('/api/v1/planning/schedule-changes?limit=30').flush({
       items: [],
       active_pauses: [],

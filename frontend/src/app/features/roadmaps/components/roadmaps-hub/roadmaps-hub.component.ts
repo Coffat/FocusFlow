@@ -324,8 +324,18 @@ export class RoadmapsHubComponent implements OnInit {
       : matches;
   });
 
+  readonly roadmapCards = computed(() => {
+    const progress = this.roadmapService.taskProgress();
+    return this.filteredRoadmaps().map(roadmap =>
+      progress
+        ? { ...roadmap, ...(progress.get(roadmap.id) ?? { completedTasks: 0, totalTasks: 0 }) }
+        : roadmap
+    );
+  });
+
   ngOnInit(): void {
     this.roadmapService.loadRoadmaps();
+    this.roadmapService.loadTaskProgress();
 
     const autoOpen = this.route.snapshot.queryParamMap.get('autoOpen');
     if (autoOpen === 'true') {
@@ -409,6 +419,7 @@ export class RoadmapsHubComponent implements OnInit {
     if (!this.roadmapService.loading()) {
       this.roadmapService.loadRoadmaps();
     }
+    this.roadmapService.loadTaskProgress();
   }
 
   onSelectTemplate(tpl: StarterTemplate): void {

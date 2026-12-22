@@ -24,6 +24,8 @@ import {
 } from 'lucide-angular';
 import {
   ActivePauseItemResponse,
+  DisruptionCategory,
+  OverdueRevisePayload,
   PauseRoadmapRequest,
   PauseRoadmapSubmitPayload,
   ResumeRoadmapSubmitPayload,
@@ -386,16 +388,41 @@ type AdaptationTab = 'optimize' | 'pause' | 'history';
                 </div>
 
                 <div class="pt-3 border-t border-[var(--hairline-subtle)] space-y-1.5">
+                  @if (selectedRoadmapOverdueCount() > 0) {
+                    <fieldset class="border-0 p-0 m-0 pb-3">
+                      <legend class="text-xs font-medium text-[var(--on-surface)] p-0 mb-1.5">
+                        Vì sao bạn bị trễ? <span class="font-normal text-[var(--on-surface-variant)]">(không bắt buộc)</span>
+                      </legend>
+                      <div class="flex flex-wrap gap-2">
+                        @for (reason of disruptionReasons; track reason.value) {
+                          <button
+                            type="button"
+                            class="px-3 py-1.5 rounded-full border text-xs cursor-pointer transition-colors"
+                            [class]="
+                              disruptionCategory() === reason.value
+                                ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--on-primary)]'
+                                : 'border-[var(--outline-variant)] bg-transparent text-[var(--on-surface)]'
+                            "
+                            [attr.aria-pressed]="disruptionCategory() === reason.value"
+                            [attr.data-testid]="'disruption-' + reason.value"
+                            (click)="toggleDisruption(reason.value)"
+                          >
+                            {{ reason.label }}
+                          </button>
+                        }
+                      </div>
+                    </fieldset>
+                  }
                   <button
                     type="button"
                     class="btn-pill-action outline w-full"
                     [disabled]="submitting() || !canTriggerOverdueRevise()"
-                    (click)="overdueRevise.emit(selectedActiveRoadmapId())"
+                    (click)="overdueRevise.emit({ roadmapId: selectedActiveRoadmapId(), disruptionCategory: disruptionCategory() })"
                     data-testid="adaptation-overdue-revise-btn"
                   >
                     <lucide-icon name="sparkles" [size]="13" class="text-[var(--sched-amber,var(--warning))]" aria-hidden="true"></lucide-icon>
                     <span>
-                      Phục hồi quá hạn bằng AI
+                      Dời lịch hợp lý bằng AI (1 lượt AI)
                       @if (selectedRoadmapOverdueCount() > 0) {
                         &middot; {{ selectedRoadmapOverdueCount() }} quá hạn
                       }
@@ -407,7 +434,7 @@ type AdaptationTab = 'optimize' | 'pause' | 'history';
                     </p>
                   } @else {
                     <p class="text-[11px] text-[var(--sched-amber,var(--warning))]">
-                      AI sẽ đề xuất phương án sắp xếp lại ở dạng Bản nháp để bạn kiểm duyệt trước khi áp dụng.
+                      AI xem lý do và các buổi học gần đây để chọn cách học bù, hệ thống xếp vào giờ rảnh. Bạn xem Bản nháp rồi mới áp dụng.
                     </p>
                   }
                 </div>
@@ -650,13 +677,20 @@ export class ScheduleAdaptationDialogComponent {
   readonly visibleChange = output<boolean>();
   readonly batchBacklog = output<boolean>();
   readonly reoptimize = output<string>();
-  readonly overdueRevise = output<string>();
+  readonly overdueRevise = output<OverdueRevisePayload>();
   readonly pauseRoadmap = output<PauseRoadmapSubmitPayload>();
   readonly resumeRoadmap = output<ResumeRoadmapSubmitPayload>();
   readonly refreshChanges = output<void>();
   readonly clearError = output<void>();
 
   readonly allowStalledBatch = signal<boolean>(false);
+
+  readonly disruptionReasons: readonly { value: DisruptionCategory; label: string }[] = [
+    { value: 'UNEXPECTED_BUSY', label: 'Bận đột xuất' },
+    { value: 'HARDER_THAN_EXPECTED', label: 'Bài khó hơn dự kiến' },
+    { value: 'LOW_ENERGY', label: 'Mệt, khó tập trung' },
+  ];
+  readonly disruptionCategory = signal<DisruptionCategory | null>(null);
 
   readonly selectedActiveRoadmapId = linkedSignal<RoadmapResponse[], string>({
     source: this.activeRoadmaps,
@@ -765,6 +799,10 @@ export class ScheduleAdaptationDialogComponent {
   readonly canTriggerOverdueRevise = computed<boolean>(() => {
     return Boolean(this.selectedActiveRoadmapId()) && this.selectedRoadmapOverdueCount() > 0;
   });
+
+  toggleDisruption(value: DisruptionCategory): void {
+    this.disruptionCategory.update((current) => (current === value ? null : value));
+  }
 
   getOverdueCount(roadmapId: string): number {
     return this.overdueRoadmapCounts()[roadmapId] ?? 0;
