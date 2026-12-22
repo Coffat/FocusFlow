@@ -257,7 +257,7 @@
                 class="pill-action pill-action--ghost"
                 data-testid="open-management-dialog-btn"
                 [attr.aria-expanded]="managementDialogOpen()"
-                (click)="openManagementDialog(hasScheduleDraft() ? 4 : undefined, hasScheduleDraft() ? 'draft' : undefined)"
+                (click)="openManagementDialog(hasOfficialSchedule() ? 4 : undefined, hasOfficialSchedule() ? 'official' : undefined)"
               >
                 <lucide-icon name="sliders-horizontal" [size]="14" aria-hidden="true" />
                 <span>Quản lý</span>
@@ -340,12 +340,12 @@
       [closeOnEscape]="true"
       [blockScroll]="true"
       closeAriaLabel="Đóng quản lý lộ trình"
-      styleClass="roadmap-management-dialog"
+      [styleClass]="reviewingRecovery() ? 'roadmap-management-dialog recovery-review' : 'roadmap-management-dialog'"
       data-testid="roadmap-management-dialog"
     >
       <ng-template #header let-titleId="ariaLabelledBy">
         <div class="dialog-header-stack">
-          <h2 [id]="titleId" class="dialog-title">Quản lý lộ trình</h2>
+          <h2 [id]="titleId" class="dialog-title">{{ reviewingRecovery() ? 'Xem lại lịch học bù' : 'Quản lý lộ trình' }}</h2>
           @if (selectedDetail(); as detail) {
             <p class="dialog-subtitle">{{ detail.title }}</p>
           }
@@ -353,29 +353,35 @@
       </ng-template>
 
       <div class="dialog-body-stack">
-        <nav
-          #planningTabsNav
-          role="tablist"
-          aria-label="Chi tiết lộ trình"
-          class="detail-tabs"
-        >
-          @for (tab of planningTabs; track tab.step) {
-            <button
-              type="button"
-              role="tab"
-              [id]="'roadmap-tab-' + tab.step"
-              [attr.data-testid]="'step-tab-' + tab.step"
-              [attr.aria-controls]="'roadmap-panel-' + tab.step"
-              [attr.aria-selected]="roadmapService.activeStep() === tab.step"
-              [attr.tabindex]="roadmapService.activeStep() === tab.step ? 0 : -1"
-              (click)="roadmapService.setActiveStep(tab.step)"
-              (keydown)="onPlanningTabKey($event, tab.step)"
-            >{{ tab.label }}</button>
-          }
-        </nav>
-
+        @if (!reviewingRecovery()) {
+          <nav
+            #planningTabsNav
+            role="tablist"
+            aria-label="Chi tiết lộ trình"
+            class="detail-tabs"
+          >
+            @for (tab of planningTabs; track tab.step) {
+              <button
+                type="button"
+                role="tab"
+                [id]="'roadmap-tab-' + tab.step"
+                [attr.data-testid]="'step-tab-' + tab.step"
+                [attr.aria-controls]="'roadmap-panel-' + tab.step"
+                [attr.aria-selected]="roadmapService.activeStep() === tab.step"
+                [attr.tabindex]="roadmapService.activeStep() === tab.step ? 0 : -1"
+                (click)="roadmapService.setActiveStep(tab.step)"
+                (keydown)="onPlanningTabKey($event, tab.step)"
+              >{{ tab.label }}</button>
+            }
+          </nav>
+        }
         <ng-container *ngTemplateOutlet="planningPanelsContent" />
       </div>
+      <ng-template #footer>
+        @if (reviewingRecovery()) {
+          <ng-container *ngTemplateOutlet="proposalActions" />
+        }
+      </ng-template>
     </p-dialog>
 
     <!-- Node Detail Dialog (Milestone & Task Inspection) -->
@@ -589,6 +595,64 @@
 
   <ng-container *ngTemplateOutlet="planningPanelsContent" />
   }
+
+  <ng-template #proposalActions>
+    @if (selectedDetail(); as detail) {
+      @if (roadmapService.currentProposal(); as proposal) {
+        <footer class="card-action-footer" [class.review-actions]="reviewingRecovery()">
+          <div class="text-xs text-[var(--secondary)]">
+            @if (roadmapService.canApplyProposal()) {
+              @if (!reviewingRecovery()) {
+                <span>Bản nháp đã sẵn sàng.</span>
+              }
+            } @else if (proposal.status !== 'DRAFT') {
+              <span class="text-[var(--error)] font-medium flex items-center gap-1">
+                <lucide-icon name="history" [size]="14" aria-hidden="true" />
+                <span>Bản nháp này đã có phiên bản mới. Vui lòng tải lại bản nháp hiện hành.</span>
+              </span>
+            } @else if (roadmapService.hasHardViolations()) {
+              <span class="text-[var(--error)] font-medium flex items-center gap-1">
+                <lucide-icon name="circle-alert" [size]="14" aria-hidden="true" />
+                <span>Vui lòng sửa các xung đột lịch học và bấm "Kiểm tra &amp; Lưu bản nháp" trước khi Áp dụng.</span>
+              </span>
+            } @else if (roadmapService.feasibilityStatus() === 'INFEASIBLE') {
+              <span class="text-[var(--error)] font-medium flex items-center gap-1">
+                <lucide-icon name="calendar-x" [size]="14" aria-hidden="true" />
+                <span>Quỹ thời gian hiện tại chưa đủ. Vui lòng tăng giờ rảnh hoặc điều chỉnh ngày hoàn thành.</span>
+              </span>
+            } @else if (roadmapService.hasSoftOverflow() && !roadmapService.confirmSoftOverflow()) {
+              <span class="text-[var(--warning)] font-medium flex items-center gap-1">
+                <lucide-icon name="triangle-alert" [size]="14" aria-hidden="true" />
+                <span>Vui lòng tích chọn xác nhận nới thêm tối đa 30 phút cuối ngày để mở khóa nút Áp dụng.</span>
+              </span>
+            } @else if (roadmapService.needsJudgeConfirmation() && !roadmapService.confirmWarnings() && !roadmapService.confirmSoftOverflow()) {
+              <span class="text-[var(--warning)] font-medium flex items-center gap-1">
+                <lucide-icon name="brain-circuit" [size]="14" aria-hidden="true" />
+                <span>Vui lòng tích chọn xác nhận lưu ý về nhịp độ học tập để mở khóa nút Áp dụng.</span>
+              </span>
+            } @else if (roadmapService.isPartialSchedule() && !roadmapService.confirmPartialSchedule()) {
+              <span class="text-[var(--warning)] font-medium flex items-center gap-1">
+                <lucide-icon name="clock" [size]="14" aria-hidden="true" />
+                <span>Vui lòng tích chọn xác nhận lịch xếp một phần (giữ phần còn lại trong Hàng chờ) để mở khóa nút Áp dụng.</span>
+              </span>
+            }
+          </div>
+          @if (reviewingRecovery()) {
+            <button type="button" class="btn-pill-action outline" (click)="managementDialogOpen.set(false)">Để sau</button>
+          }
+          <button
+            type="button"
+            data-testid="apply-proposal-btn"
+            [disabled]="!roadmapService.canApplyProposal()"
+            (click)="roadmapService.applyProposal(detail.id, proposal.id)"
+            class="btn-pill-action primary"
+          >
+            <span>{{ detailRouteId() ? 'Áp dụng lịch' : 'Áp dụng vào Lịch học chính thức' }}</span>
+          </button>
+        </footer>
+      }
+    }
+  </ng-template>
 
   <ng-template #planningPanelsContent>
   <!-- =================================================================== -->
@@ -1752,9 +1816,9 @@
     <!-- STEP 4: THỜI KHÓA BIỂU & KÍCH HOẠT LỊCH                             -->
     <!-- =================================================================== -->
     @case (4) {
-      <div class="space-y-6" [attr.role]="detailRouteId() ? 'tabpanel' : null" id="roadmap-panel-4" [attr.aria-labelledby]="detailRouteId() ? 'roadmap-tab-4' : null" [attr.tabindex]="detailRouteId() ? 0 : null" data-testid="step-4-panel">
+      <div [class.space-y-6]="!reviewingRecovery()" [attr.role]="detailRouteId() && !reviewingRecovery() ? 'tabpanel' : null" id="roadmap-panel-4" [attr.aria-labelledby]="detailRouteId() && !reviewingRecovery() ? 'roadmap-tab-4' : null" [attr.tabindex]="detailRouteId() ? 0 : null" data-testid="step-4-panel">
         @if (selectedDetail(); as detail) {
-          @if (detailRouteId() && hasOfficialSchedule() && hasScheduleDraft()) {
+          @if (!reviewingRecovery() && detailRouteId() && hasOfficialSchedule() && hasScheduleDraft()) {
             <div class="detail-schedule-switch" role="group" aria-label="Loại lịch học">
               <button type="button" [attr.aria-pressed]="scheduleView() === 'official'" (click)="scheduleView.set('official')">
                 Lịch chính thức
@@ -1768,7 +1832,7 @@
           @if (!detailRouteId() || scheduleView() === 'draft') {
             <ng-template #scheduleTimetable>
           <!-- Section 1: SpatioTemporal Allocation Timetable -->
-          <details class="detail-preview detail-timetable" [open]="!detailRouteId() || !roadmapService.currentProposal()">
+          <details class="detail-preview" [class.detail-timetable]="!reviewingRecovery()" [class.review-preview]="reviewingRecovery()" [open]="!detailRouteId() || !roadmapService.currentProposal()">
             <summary class="detail-disclosure">Chỉnh lịch theo nhiệm vụ</summary>
           <section class="arch-card" data-testid="spatiotemporal-schedule-panel">
             <div class="card-header-flex">
@@ -1896,89 +1960,26 @@
           <!-- Section 2: Validation, Diff Summary & Soft Overflow Gate Panel -->
           @if (roadmapService.currentProposal(); as proposal) {
             <section class="min-w-0" data-testid="validation-and-diff-panel">
-              <div class="card-header-flex">
-                <div>
-                  <h3 class="card-title">
-                    <lucide-icon name="arrow-left-right" [size]="18" aria-hidden="true" />
-                    <span>Bản nháp lịch học</span>
-                  </h3>
-                  <p class="card-desc">
-                    Xem lại các phiên học trước khi áp dụng lịch mới.
-                  </p>
-                </div>
-              </div>
-
-              <!-- Diff Summary Metrics -->
               @if (roadmapService.diffSummary().schedule_changes; as changes) {
-                @if (changes.recovery; as rec) {
-                  <section class="recovery-card" data-testid="recovery-strategy" aria-label="Cách học bù được đề xuất">
-                    <span class="metric-label">Cách học bù được đề xuất</span>
-                    <h4>{{ rec.title }}</h4>
-                    <p>{{ rec.rationale }}</p>
-                    <dl>
-                      <div>
-                        <dt>Tải mỗi ngày</dt>
-                        <dd>
-                          @if (rec.lightLoadRelaxed) {
-                            Bình thường, vì giảm tải thì không đủ chỗ
-                          } @else {
-                            {{ rec.dailyLoadPercent }}% trong {{ rec.windowDays }} ngày tới
-                          }
-                        </dd>
-                      </div>
-                      @if (roadmapService.recoveryDuration(); as duration) {
-                        <div><dt>Thời lượng mỗi phiên được dời</dt><dd data-testid="recovery-duration">{{ duration }}</dd></div>
-                      }
-                      <div>
-                        <dt>Giờ học {{ rec.windowDays }} ngày tới</dt>
-                        <dd>{{ formatHours(rec.windowMinutesBefore) }} → {{ formatHours(rec.windowMinutesAfter) }}</dd>
-                      </div>
-                      <div>
-                        <dt>Ngày học xong</dt>
-                        <dd>
-                          @if (rec.unscheduledCount > 0) {
-                            Chưa xác định, còn {{ rec.unscheduledCount }} bài chưa xếp được
-                          } @else if (rec.deadlineSlipDays > 0) {
-                            Lùi {{ rec.deadlineSlipDays }} ngày, vẫn trước ngày mục tiêu
-                          } @else {
-                            Không bị lùi
-                          }
-                        </dd>
-                      </div>
-                      <div><dt>Lượt dời còn lại tuần này</dt><dd>{{ rec.reschedulesLeft }} lượt sau khi áp dụng</dd></div>
-                      @if (rec.nextSessionStart) {
-                        <div><dt>Buổi học tiếp theo</dt><dd>{{ formatSessionTime(rec.nextSessionStart) }}</dd></div>
-                      }
-                    </dl>
-                  </section>
-                }
-                <div class="diff-metrics-grid">
-                  <div class="diff-metric-card">
-                    <span class="metric-label">Buổi học giữ nguyên giờ</span>
-                    <div data-testid="diff-unchanged-count" class="metric-count preserved">
-                      {{ changes.unchanged }} buổi
-                    </div>
-                  </div>
-                  <div class="diff-metric-card">
-                    <span class="metric-label">Buổi học cần dời</span>
-                    <div data-testid="diff-moved-count" class="metric-count replaced">
-                      {{ changes.moved.length }} buổi
-                    </div>
-                  </div>
+                <div class="change-summary">
+                  <h3>Dời <span data-testid="diff-moved-count">{{ changes.moved.length }} buổi</span></h3>
+                  <span><span data-testid="diff-unchanged-count">{{ changes.unchanged }} buổi</span> giữ nguyên</span>
                 </div>
                 @if (changes.moved.length > 0) {
                   <ul class="moved-sessions" data-testid="moved-sessions-list" aria-label="Các buổi học được dời">
                     @for (item of changes.moved; track item.taskId) {
                       <li class="moved-session">
-                        <span class="moved-title">{{ item.title }}</span>
+                        <div class="moved-title">
+                          <strong>{{ item.title }}</strong>
+                          @if (item.reason) {
+                            <span class="moved-reason">{{ item.reason }}</span>
+                          }
+                        </div>
                         <span class="moved-time">
                           <span class="moved-old">{{ item.oldStart ? formatSessionTime(item.oldStart) : 'Chưa có lịch' }}</span>
                           <lucide-icon name="arrow-right" [size]="14" aria-label="dời sang" />
                           <strong>{{ item.newStart ? formatSessionTime(item.newStart) : 'Chưa xếp được' }}</strong>
                         </span>
-                        @if (item.reason) {
-                          <span class="moved-reason">{{ item.reason }}</span>
-                        }
                       </li>
                     }
                   </ul>
@@ -1987,7 +1988,54 @@
                     Lịch hiện tại vẫn phù hợp với giờ rảnh và mức cam kết của bạn, không cần dời buổi nào.
                   </p>
                 }
+                @if (changes.recovery; as rec) {
+                  <section class="recovery-card" data-testid="recovery-strategy" aria-label="Thông tin học bù">
+                    <div class="recovery-facts">
+                      @if (roadmapService.recoveryDuration(); as duration) {
+                        <span><strong data-testid="recovery-duration">{{ duration }}</strong> mỗi phiên</span>
+                      }
+                      <span>Còn {{ rec.reschedulesLeft }} lượt sau khi áp dụng</span>
+                    </div>
+                    <details>
+                      <summary>Vì sao lịch thay đổi?</summary>
+                      <h4>{{ rec.title }}</h4>
+                      <p>{{ rec.rationale }}</p>
+                      <dl>
+                        <div>
+                          <dt>Tải mỗi ngày</dt>
+                          <dd>
+                            @if (rec.lightLoadRelaxed) {
+                              Bình thường, vì giảm tải thì không đủ chỗ
+                            } @else {
+                              {{ rec.dailyLoadPercent }}% trong {{ rec.windowDays }} ngày tới
+                            }
+                          </dd>
+                        </div>
+                        <div>
+                          <dt>Giờ học {{ rec.windowDays }} ngày tới</dt>
+                          <dd>{{ formatHours(rec.windowMinutesBefore) }} → {{ formatHours(rec.windowMinutesAfter) }}</dd>
+                        </div>
+                        <div>
+                          <dt>Ngày học xong</dt>
+                          <dd>
+                            @if (rec.unscheduledCount > 0) {
+                              Chưa xác định, còn {{ rec.unscheduledCount }} bài chưa xếp được
+                            } @else if (rec.deadlineSlipDays > 0) {
+                              Lùi {{ rec.deadlineSlipDays }} ngày, vẫn trước ngày mục tiêu
+                            } @else {
+                              Không bị lùi
+                            }
+                          </dd>
+                        </div>
+                        @if (rec.nextSessionStart) {
+                          <div><dt>Buổi học tiếp theo</dt><dd>{{ formatSessionTime(rec.nextSessionStart) }}</dd></div>
+                        }
+                      </dl>
+                    </details>
+                  </section>
+                }
               } @else {
+                <h3 class="card-title">Bản nháp lịch học</h3>
                 <div class="diff-metrics-grid">
                   <div class="diff-metric-card">
                     <span class="metric-label">Buổi học đã hoàn thành được giữ nguyên</span>
@@ -2250,61 +2298,12 @@
                 </div>
               }
 
-              <!-- Explicit Human-in-the-Loop Apply Button (BUSR-02) -->
-              <footer class="card-action-footer">
-                <div class="text-xs text-[var(--secondary)]">
-                  @if (roadmapService.canApplyProposal()) {
-                    <span class="text-[var(--primary)] font-semibold flex items-center gap-1">
-                      <lucide-icon name="badge-check" [size]="14" aria-hidden="true" />
-                      <span>Bản nháp đã sẵn sàng. Bạn có thể kích hoạt Lịch học chính thức.</span>
-                    </span>
-                  } @else if (proposal.status !== 'DRAFT') {
-                    <span class="text-[var(--error)] font-medium flex items-center gap-1">
-                      <lucide-icon name="history" [size]="14" aria-hidden="true" />
-                      <span>Bản nháp này đã có phiên bản mới. Vui lòng tải lại bản nháp hiện hành.</span>
-                    </span>
-                  } @else if (roadmapService.hasHardViolations()) {
-                    <span class="text-[var(--error)] font-medium flex items-center gap-1">
-                      <lucide-icon name="circle-alert" [size]="14" aria-hidden="true" />
-                      <span>Vui lòng sửa các xung đột lịch học và bấm "Kiểm tra &amp; Lưu bản nháp" trước khi Áp dụng.</span>
-                    </span>
-                  } @else if (roadmapService.feasibilityStatus() === 'INFEASIBLE') {
-                    <span class="text-[var(--error)] font-medium flex items-center gap-1">
-                      <lucide-icon name="calendar-x" [size]="14" aria-hidden="true" />
-                      <span>Quỹ thời gian hiện tại chưa đủ. Vui lòng tăng giờ rảnh hoặc điều chỉnh ngày hoàn thành.</span>
-                    </span>
-                  } @else if (roadmapService.hasSoftOverflow() && !roadmapService.confirmSoftOverflow()) {
-                    <span class="text-[var(--warning)] font-medium flex items-center gap-1">
-                      <lucide-icon name="triangle-alert" [size]="14" aria-hidden="true" />
-                      <span>Vui lòng tích chọn xác nhận nới thêm tối đa 30 phút cuối ngày để mở khóa nút Áp dụng.</span>
-                    </span>
-                  } @else if (roadmapService.needsJudgeConfirmation() && !roadmapService.confirmWarnings() && !roadmapService.confirmSoftOverflow()) {
-                    <span class="text-[var(--warning)] font-medium flex items-center gap-1">
-                      <lucide-icon name="brain-circuit" [size]="14" aria-hidden="true" />
-                      <span>Vui lòng tích chọn xác nhận lưu ý về nhịp độ học tập để mở khóa nút Áp dụng.</span>
-                    </span>
-                  } @else if (roadmapService.isPartialSchedule() && !roadmapService.confirmPartialSchedule()) {
-                    <span class="text-[var(--warning)] font-medium flex items-center gap-1">
-                      <lucide-icon name="clock" [size]="14" aria-hidden="true" />
-                      <span>Vui lòng tích chọn xác nhận lịch xếp một phần (giữ phần còn lại trong Hàng chờ) để mở khóa nút Áp dụng.</span>
-                    </span>
-                  }
-                </div>
-
-                <button
-                  type="button"
-                  data-testid="apply-proposal-btn"
-                  [disabled]="!roadmapService.canApplyProposal()"
-                  (click)="roadmapService.applyProposal(detail.id, proposal.id)"
-                  class="btn-pill-action primary"
-                >
-                  <lucide-icon name="rocket" [size]="18" aria-hidden="true" />
-                  <span>{{ detailRouteId() ? 'Áp dụng lịch' : 'Áp dụng vào Lịch học chính thức' }}</span>
-                </button>
-              </footer>
+              @if (!reviewingRecovery()) {
+                <ng-container *ngTemplateOutlet="proposalActions" />
+              }
               @if ((proposal.schedule_blocks?.length ?? 0) > 0) {
-                <details class="detail-preview" [open]="!detailRouteId() || (proposal.schedule_blocks?.length ?? 0) <= 10">
-                  <summary class="detail-disclosure">Các phiên học được xếp lịch</summary>
+                <details class="detail-preview" [class.review-preview]="reviewingRecovery()" [open]="!reviewingRecovery() && (!detailRouteId() || (proposal.schedule_blocks?.length ?? 0) <= 10)">
+                  <summary class="detail-disclosure">Xem toàn bộ lịch dự kiến</summary>
                   <div class="overflow-x-auto" data-testid="proposal-schedule-blocks">
                   <table class="w-full text-sm text-left">
                     <thead>

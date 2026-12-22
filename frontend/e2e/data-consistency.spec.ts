@@ -671,6 +671,8 @@ test.describe('P2A Cross-Feature Data Consistency E2E (Real Backend + PostgreSQL
     const blockDialog = page.getByTestId('schedule-block-dialog').getByRole('dialog');
     await expect(blockDialog).toBeVisible();
 
+    await expect(page.locator('#block-resched-date')).toBeHidden();
+    await blockDialog.getByRole('button', { name: 'Dời lịch', exact: true }).click();
     await page.locator('#block-resched-date').fill(tuesdayIso);
     await page.locator('#block-resched-start').fill('20:00');
     await page.locator('#block-resched-end').fill('21:00');

@@ -74,6 +74,7 @@ function toLocalIsoDateTime(dateStr: string, timeStr: string): string | null {
     },
   ],
   styles: [`
+    .btn-pill-action { min-height: 44px; border-radius: 0.5rem; }
     :host ::ng-deep .ff-schedule-dialog {
       width: min(34rem, calc(100vw - 1.5rem));
       max-height: calc(100dvh - 2rem);
@@ -98,7 +99,7 @@ function toLocalIsoDateTime(dateStr: string, timeStr: string): string | null {
       border-top-width: 1px;
       border-top-style: solid;
       border-top-color: var(--hairline);
-      background: var(--surface);
+      background: var(--surface-container-lowest);
     }
   `],
   template: `
@@ -123,7 +124,7 @@ function toLocalIsoDateTime(dateStr: string, timeStr: string): string | null {
                 [style.background-color]="accentColor()"
                 aria-hidden="true"
               ></span>
-              <span class="text-[11px] font-medium uppercase tracking-wider text-[var(--on-surface-variant)] truncate">{{ b.roadmap_title }}</span>
+              <span class="text-sm font-medium text-[var(--on-surface-variant)] truncate">{{ b.roadmap_title }}</span>
             </div>
             <h2 [id]="titleId" class="text-lg font-semibold text-[var(--on-surface)] leading-snug">
               {{ b.task?.title ?? b.roadmap_title }}
@@ -136,7 +137,7 @@ function toLocalIsoDateTime(dateStr: string, timeStr: string): string | null {
         <div class="divide-y divide-[var(--hairline)] pt-1 pb-2">
           <!-- Meta Summary Strip (flat hairline section) -->
           <div class="pb-4 space-y-2">
-            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
               <div class="flex items-center gap-1.5 font-medium text-[var(--on-surface)]">
                 <lucide-icon name="clock" [size]="14" class="text-[var(--primary)]" aria-hidden="true"></lucide-icon>
                 <span class="ff-tabular">{{ formattedDate() }}</span>
@@ -216,7 +217,7 @@ function toLocalIsoDateTime(dateStr: string, timeStr: string): string | null {
                       Nhiệm vụ đang đình trệ — đã dời {{ b.task?.reschedule_count ?? 3 }} lần
                     </div>
                     <p class="mt-0.5 opacity-90">
-                      Dời lịch tự động tạm khóa với bài học đã hoãn nhiều lần. Hãy thử bắt đầu Phiên học ngắn 15 phút để phá vỡ sức ì, hoặc xác nhận cam kết khi dời thủ công.
+                      Dời lịch tự động tạm khóa với bài học đã hoãn nhiều lần. Hãy thử bắt đầu Học nhanh 15 phút để phá vỡ sức ì, hoặc xác nhận cam kết khi dời thủ công.
                     </p>
                   </div>
                 </div>
@@ -224,91 +225,84 @@ function toLocalIsoDateTime(dateStr: string, timeStr: string): string | null {
             </div>
           }
 
-          <!-- Primary Study Actions -->
-          @if (canMutate()) {
-            <div class="py-4 flex flex-wrap items-center gap-2">
-              <a
-                [routerLink]="['/workspace']"
-                [queryParams]="{ taskId: b.task_id }"
-                class="btn-pill-action primary flex-1 no-underline"
-                data-testid="block-start-study-btn"
-              >
-                <lucide-icon name="play" [size]="14" aria-hidden="true"></lucide-icon>
-                <span>Vào học</span>
-              </a>
+          @if (!editingTime()) {
+            <!-- Primary Study Actions -->
+            @if (canMutate()) {
+              <div class="py-4 flex flex-wrap items-center gap-2">
+                <a
+                  [routerLink]="['/workspace']"
+                  [queryParams]="{ taskId: b.task_id }"
+                  class="btn-pill-action primary flex-1 no-underline"
+                  data-testid="block-start-study-btn"
+                >
+                  <lucide-icon name="play" [size]="14" aria-hidden="true"></lucide-icon>
+                  <span>Vào học</span>
+                </a>
 
-              <button
-                type="button"
-                class="btn-pill-action outline flex-1"
-                [disabled]="submitting()"
-                (click)="startMvs.emit(b)"
-                data-testid="block-start-mvs-btn"
-              >
-                <lucide-icon name="zap" [size]="14" class="text-[var(--sched-amber,var(--warning))]" aria-hidden="true"></lucide-icon>
-                <span>Phiên học ngắn 15 phút</span>
-              </button>
-            </div>
-          }
-
-          <!-- Placement Rationale -->
-          @if (b.placement_rationale) {
-            <section class="py-4 space-y-1.5">
-              <h3 class="text-[11px] font-medium uppercase tracking-wider text-[var(--on-surface-variant)]">Lý do sắp lịch</h3>
-              <p class="text-xs leading-relaxed text-[var(--on-surface-variant)]">
-                {{ b.placement_rationale }}
-              </p>
-            </section>
-          }
-
-          <!-- Learning Outcomes & Completion Criteria -->
-          @if ((b.task?.learning_outcomes?.length ?? 0) > 0 || b.task?.completion_criteria) {
-            <section class="py-4 space-y-2">
-              <h3 class="text-[11px] font-medium uppercase tracking-wider text-[var(--on-surface-variant)] flex items-center gap-1.5">
-                <lucide-icon name="target" [size]="12" aria-hidden="true"></lucide-icon>
-                <span>Mục tiêu đầu ra</span>
-              </h3>
-              <div class="space-y-2 text-xs text-[var(--on-surface)]">
-                @if ((b.task?.learning_outcomes?.length ?? 0) > 0) {
-                  <ul class="list-disc list-inside space-y-1 text-[var(--on-surface-variant)]">
-                    @for (outcome of b.task?.learning_outcomes ?? []; track $index) {
-                      <li>{{ outcome }}</li>
-                    }
-                  </ul>
-                }
-                @if (b.task?.completion_criteria) {
-                  <div class="pt-1.5 text-[var(--on-surface-variant)]">
-                    <span class="font-semibold text-[var(--on-surface)]">Tiêu chí hoàn thành: </span>
-                    {{ b.task?.completion_criteria }}
-                  </div>
-                }
+                <button
+                  type="button"
+                  class="btn-pill-action outline flex-1"
+                  [disabled]="submitting()"
+                  (click)="startMvs.emit(b)"
+                  data-testid="block-start-mvs-btn"
+                >
+                  <lucide-icon name="zap" [size]="14" class="text-[var(--sched-amber,var(--warning))]" aria-hidden="true"></lucide-icon>
+                  <span>Học nhanh 15 phút</span>
+                </button>
               </div>
-            </section>
-          }
+            }
 
-          <!-- Task Learning Resources -->
-          @if (hasTaskResources()) {
-            <section data-testid="block-task-resources" class="py-4 space-y-2">
-              <ff-task-resource-list
-                [resources]="b.task?.learning_resources"
-                mode="list"
-                heading="Tài liệu học tập"
-              />
-            </section>
-          }
+            <!-- Placement Rationale -->
+            @if (b.placement_rationale) {
+              <section class="py-4 space-y-1.5">
+                <h3 class="text-sm font-medium text-[var(--on-surface-variant)]">Lý do sắp lịch</h3>
+                <p class="text-xs leading-relaxed text-[var(--on-surface-variant)]">
+                  {{ b.placement_rationale }}
+                </p>
+              </section>
+            }
 
-          <!-- Reschedule Form Section -->
-          @if (canMutate()) {
-            <section class="pt-4 space-y-3">
-              <div class="flex items-center justify-between gap-2">
-                <h3 class="text-[11px] font-semibold uppercase tracking-wider text-[var(--on-surface-variant)] flex items-center gap-1.5 m-0 font-sans">
-                  <lucide-icon name="calendar-clock" [size]="13" aria-hidden="true"></lucide-icon>
-                  <span>Dời lịch thủ công</span>
+            <!-- Learning Outcomes & Completion Criteria -->
+            @if ((b.task?.learning_outcomes?.length ?? 0) > 0 || b.task?.completion_criteria) {
+              <section class="py-4 space-y-2">
+                <h3 class="text-sm font-medium text-[var(--on-surface-variant)] flex items-center gap-1.5">
+                  <lucide-icon name="target" [size]="12" aria-hidden="true"></lucide-icon>
+                  <span>Mục tiêu đầu ra</span>
                 </h3>
-                <span class="text-[11px] text-[var(--on-surface-variant)]/80">
-                  Cập nhật ngày &amp; khung giờ
-                </span>
-              </div>
+                <div class="space-y-2 text-xs text-[var(--on-surface)]">
+                  @if ((b.task?.learning_outcomes?.length ?? 0) > 0) {
+                    <ul class="list-disc list-inside space-y-1 text-[var(--on-surface-variant)]">
+                      @for (outcome of b.task?.learning_outcomes ?? []; track $index) {
+                        <li>{{ outcome }}</li>
+                      }
+                    </ul>
+                  }
+                  @if (b.task?.completion_criteria) {
+                    <div class="pt-1.5 text-[var(--on-surface-variant)]">
+                      <span class="font-semibold text-[var(--on-surface)]">Tiêu chí hoàn thành: </span>
+                      {{ b.task?.completion_criteria }}
+                    </div>
+                  }
+                </div>
+              </section>
+            }
 
+            <!-- Task Learning Resources -->
+            @if (hasTaskResources()) {
+              <section data-testid="block-task-resources" class="py-4 space-y-2">
+                <ff-task-resource-list
+                  [resources]="b.task?.learning_resources"
+                  mode="list"
+                  heading="Tài liệu học tập"
+                />
+              </section>
+            }
+
+          }
+
+          @if (canMutate() && editingTime()) {
+            <section class="pt-4 space-y-3">
+              <h3 class="font-semibold text-base">Chọn giờ học mới</h3>
               @if (error(); as err) {
                 <div
                   role="alert"
@@ -326,10 +320,10 @@ function toLocalIsoDateTime(dateStr: string, timeStr: string): string | null {
                 </div>
               }
 
-              <div class="rounded-xl border border-[var(--hairline)] bg-[var(--surface)]/55 p-3.5 space-y-3">
+              <div class="space-y-3">
                 <!-- Row 1: Full-width Date Input -->
-                <div class="space-y-1">
-                  <label for="block-resched-date" class="block text-[11.5px] font-medium text-[var(--on-surface-variant)]">
+                <div class="space-y-1 min-w-0">
+                  <label for="block-resched-date" class="block text-sm font-medium text-[var(--on-surface-variant)]">
                     Ngày mới
                   </label>
                   <input
@@ -337,14 +331,14 @@ function toLocalIsoDateTime(dateStr: string, timeStr: string): string | null {
                     type="date"
                     [ngModel]="rescheduleDate()"
                     (ngModelChange)="rescheduleDate.set($event)"
-                    class="w-full h-9 rounded-lg border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] text-[var(--on-surface)] px-3 text-xs ff-tabular focus:outline-none focus:border-[var(--primary)]"
+                    class="w-full h-11 min-w-0 rounded-lg border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] text-[var(--on-surface)] px-3 text-sm ff-tabular focus:outline-none focus:border-[var(--primary)]"
                   />
                 </div>
 
                 <!-- Row 2: Start & End Time Side-by-Side (2-column grid, never clips native pickers) -->
                 <div class="grid grid-cols-2 gap-3">
                   <div class="space-y-1 min-w-0">
-                    <label for="block-resched-start" class="block text-[11.5px] font-medium text-[var(--on-surface-variant)]">
+                    <label for="block-resched-start" class="block text-sm font-medium text-[var(--on-surface-variant)]">
                       Giờ bắt đầu
                     </label>
                     <input
@@ -352,12 +346,12 @@ function toLocalIsoDateTime(dateStr: string, timeStr: string): string | null {
                       type="time"
                       [ngModel]="rescheduleStart()"
                       (ngModelChange)="rescheduleStart.set($event)"
-                      class="w-full h-9 rounded-lg border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] text-[var(--on-surface)] px-2.5 text-xs ff-tabular focus:outline-none focus:border-[var(--primary)]"
+                      class="w-full h-11 min-w-0 rounded-lg border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] text-[var(--on-surface)] px-2.5 text-sm ff-tabular focus:outline-none focus:border-[var(--primary)]"
                     />
                   </div>
 
                   <div class="space-y-1 min-w-0">
-                    <label for="block-resched-end" class="block text-[11.5px] font-medium text-[var(--on-surface-variant)]">
+                    <label for="block-resched-end" class="block text-sm font-medium text-[var(--on-surface-variant)]">
                       Giờ kết thúc
                     </label>
                     <input
@@ -365,13 +359,13 @@ function toLocalIsoDateTime(dateStr: string, timeStr: string): string | null {
                       type="time"
                       [ngModel]="rescheduleEnd()"
                       (ngModelChange)="rescheduleEnd.set($event)"
-                      class="w-full h-9 rounded-lg border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] text-[var(--on-surface)] px-2.5 text-xs ff-tabular focus:outline-none focus:border-[var(--primary)]"
+                      class="w-full h-11 min-w-0 rounded-lg border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] text-[var(--on-surface)] px-2.5 text-sm ff-tabular focus:outline-none focus:border-[var(--primary)]"
                     />
                   </div>
                 </div>
 
                 <div class="space-y-1">
-                  <label for="block-resched-reason" class="block text-[11.5px] font-medium text-[var(--on-surface-variant)]">
+                  <label for="block-resched-reason" class="block text-sm font-medium text-[var(--on-surface-variant)]">
                     Lý do (tùy chọn)
                   </label>
                   <input
@@ -380,7 +374,7 @@ function toLocalIsoDateTime(dateStr: string, timeStr: string): string | null {
                     [ngModel]="rescheduleReason()"
                     (ngModelChange)="rescheduleReason.set($event)"
                     placeholder="Ví dụ: Bận họp đột xuất..."
-                    class="w-full h-9 rounded-lg border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] text-[var(--on-surface)] px-3 text-xs focus:outline-none focus:border-[var(--primary)]"
+                    class="w-full h-11 min-w-0 rounded-lg border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] text-[var(--on-surface)] px-3 text-xs focus:outline-none focus:border-[var(--primary)]"
                   />
                 </div>
 
@@ -423,28 +417,33 @@ function toLocalIsoDateTime(dateStr: string, timeStr: string): string | null {
 
       <ng-template #footer>
         @if (canMutate()) {
-          <div class="w-full flex flex-wrap items-center justify-between gap-2">
-            <button
-              type="button"
-              class="btn-pill-action outline"
-              [disabled]="submitting()"
-              (click)="onMoveToBacklog()"
-              data-testid="block-move-backlog-btn"
-            >
-              <lucide-icon name="archive" [size]="13" aria-hidden="true"></lucide-icon>
-              <span>Đưa về Hàng chờ</span>
-            </button>
-
-            <button
-              type="button"
-              class="btn-pill-action primary"
-              [disabled]="!canSubmitReschedule()"
-              (click)="onSubmitReschedule()"
-              data-testid="block-confirm-reschedule-btn"
-            >
-              <span>{{ submitting() ? 'Đang lưu...' : 'Xác nhận dời lịch' }}</span>
-            </button>
-          </div>
+          @if (editingTime()) {
+            <div class="flex w-full flex-wrap items-center justify-end gap-3">
+              <button type="button" class="btn-pill-action outline" [disabled]="submitting()" (click)="editingTime.set(false)">Quay lại</button>
+              <button type="button" class="btn-pill-action primary" [disabled]="!canSubmitReschedule()"
+                (click)="onSubmitReschedule()" data-testid="block-confirm-reschedule-btn">
+                {{ submitting() ? 'Đang lưu…' : 'Lưu giờ mới' }}
+              </button>
+            </div>
+          } @else {
+            <div class="w-full">
+              @if (error(); as err) {
+                <p role="alert" class="text-sm text-[var(--error)] mb-2">{{ err.message }}</p>
+              }
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <button type="button" class="flex items-center gap-2 text-sm min-h-11 cursor-pointer text-[var(--on-surface-variant)]"
+                  [disabled]="submitting()" (click)="onMoveToBacklog()" data-testid="block-move-backlog-btn">
+                  <lucide-icon name="archive" [size]="16" aria-hidden="true" />
+                  Đưa về Hàng chờ
+                </button>
+                <button type="button" class="btn-pill-action outline" [disabled]="submitting()"
+                  (click)="editingTime.set(true)" data-testid="block-edit-time-btn">
+                  <lucide-icon name="calendar-clock" [size]="16" aria-hidden="true" />
+                  Dời lịch
+                </button>
+              </div>
+            </div>
+          }
         }
       </ng-template>
     </p-dialog>
@@ -460,6 +459,11 @@ export class ScheduleBlockDialogComponent {
   readonly reschedule = output<RescheduleSubmitPayload>();
   readonly moveToBacklog = output<RescheduleSubmitPayload>();
   readonly startMvs = output<WeeklyScheduleItemResponse>();
+
+  readonly editingTime = linkedSignal({
+    source: () => [this.block()?.task_id, this.visible()] as const,
+    computation: () => false,
+  });
 
   readonly rescheduleDate = linkedSignal<WeeklyScheduleItemResponse | null, string>({
     source: this.block,
@@ -573,8 +577,8 @@ export class ScheduleBlockDialogComponent {
         scheduled_date: null,
         scheduled_start: null,
         scheduled_end: null,
-        reason: this.rescheduleReason().trim() || 'Đưa vào Hàng chờ từ Thời khóa biểu',
-        allow_stalled_commitment: this.allowStalledCommitment(),
+        reason: 'Đưa vào Hàng chờ từ Thời khóa biểu',
+        allow_stalled_commitment: false,
         confirm_soft_overflow: false,
       },
     });

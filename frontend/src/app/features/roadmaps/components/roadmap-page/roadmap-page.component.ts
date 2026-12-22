@@ -311,6 +311,13 @@ export class RoadmapPageComponent implements OnInit, HasPendingChanges {
     return 'draft';
   });
 
+  private readonly reviewRequested = signal(false);
+  readonly reviewingRecovery = computed(() =>
+    !!this.detailRouteId() && this.reviewRequested() &&
+    this.roadmapService.activeStep() === 4 && this.scheduleView() === 'draft' &&
+    !!this.roadmapService.diffSummary().schedule_changes?.recovery
+  );
+
   readonly totalOfficialMinutes = computed<number>(() => {
     const tasks = this.selectedDetail()?.scheduled_tasks ?? [];
     return tasks.reduce((acc, t) => acc + (t.estimated_minutes || 0), 0);
@@ -551,6 +558,7 @@ export class RoadmapPageComponent implements OnInit, HasPendingChanges {
   }
 
   openManagementDialog(step?: PlanningStep, view?: 'official' | 'draft'): void {
+    this.reviewRequested.set(view === 'draft');
     if (step) {
       this.roadmapService.setActiveStep(step);
     }

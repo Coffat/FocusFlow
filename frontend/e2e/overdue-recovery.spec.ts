@@ -83,11 +83,14 @@ test('chọn lý do trễ, theo dõi AI rồi xem cách học bù trước khi �
   await expect(card).toContainText('2 lượt sau khi áp dụng');
   await expect(page.getByTestId('diff-moved-count')).toContainText('1 buổi');
   await expect(page.getByTestId('recovery-duration')).toHaveText('45 phút');
-  const dialog = page.getByRole('dialog', { name: 'Quản lý lộ trình' });
+  const dialog = page.getByRole('dialog', { name: 'Xem lại lịch học bù' });
   await expect(dialog).toBeVisible();
   for (const width of [1440, 1024, 820, 768, 390, 375]) {
     await page.setViewportSize({ width, height: 900 });
-    await card.scrollIntoViewIfNeeded();
+    await expect(dialog.getByRole('tablist')).toHaveCount(0);
+    await expect(page.getByTestId('moved-sessions-list')).toBeInViewport();
+    await expect(page.getByTestId('apply-proposal-btn')).toBeInViewport();
+    await expect(card.locator('p')).toBeHidden();
     await expect.poll(() => dialog.evaluate(el => {
       const box = el.getBoundingClientRect();
       return Math.abs(box.left + box.width / 2 - window.innerWidth / 2);
@@ -96,4 +99,13 @@ test('chọn lý do trễ, theo dõi AI rồi xem cách học bù trước khi �
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     if (process.env['SHOTS']) await page.screenshot({ path: `${process.env['SHOTS']}/draft-${width}.png` });
   }
+  await card.getByText('Vì sao lịch thay đổi?').click();
+  await expect(card.locator('p')).toBeVisible();
+  await expect(page.getByTestId('apply-proposal-btn')).toBeInViewport();
+  await dialog.getByRole('button', { name: 'Để sau' }).click();
+  await page.getByTestId('open-management-dialog-btn').click();
+  await expect(page.getByRole('tab', { name: 'Lịch học' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByTestId('floating-draft-review-btn').click();
+  await expect(dialog).toBeVisible();
 });

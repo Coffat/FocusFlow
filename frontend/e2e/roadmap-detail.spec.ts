@@ -82,9 +82,10 @@ test('Roadmap Hub mở trực tiếp lịch chính thức, phân trang và thu g
     await page.setViewportSize({ width, height: 800 });
     await page.emulateMedia({ colorScheme: width === 768 ? 'dark' : 'light' });
     await page.getByTitle(view).click();
-    await page.getByRole('link', { name: view === 'Dạng lưới' ? 'Xem Timeline & Milestones' : 'Chi tiết →' }).click();
+    await page.getByRole('link', { name: view === 'Dạng lưới' ? 'Xem tiến độ và cột mốc' : 'Chi tiết →' }).click();
     await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible();
     await expect(page.getByTestId('go-to-workspace-btn')).toBeInViewport();
+    await page.getByTestId('open-management-dialog-btn').click();
     await expect(page.getByRole('tab', { name: 'Lịch học' })).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByTestId('spatiotemporal-schedule-panel')).toHaveCount(0);
 
@@ -116,6 +117,7 @@ test('Roadmap Hub mở trực tiếp lịch chính thức, phân trang và thu g
         .map(element => element.tagName.toLowerCase() + '.' + element.getAttribute('class'));
     });
     await expect.poll(overflow, { message: `Tràn ngang ở ${width}px` }).toEqual([]);
+    await page.keyboard.press('Escape');
     await page.getByTestId('back-to-roadmaps-hub').click();
   }
 });

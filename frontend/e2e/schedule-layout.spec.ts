@@ -86,5 +86,17 @@ test('lịch buổi tối, bộ lọc và chi tiết dùng được ở desktop 
   await page.getByTestId('view-mode-list').click();
   const details = page.getByRole('button', { name: 'Thực hành vòng lặp' });
   await details.click();
-  await expect(page.getByRole('complementary').getByRole('heading', { name: 'Thực hành vòng lặp' })).toBeVisible();
+  const dialog = page.getByRole('dialog', { name: 'Thực hành vòng lặp' });
+  await expect(dialog).toBeVisible();
+  for (const width of [375, 1024]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect(dialog.locator('#block-resched-date')).toHaveCount(0);
+    if (process.env['SHOTS']) await page.screenshot({ animations: 'disabled', path: `${process.env['SHOTS']}/session-${width}.png` });
+    await dialog.getByRole('button', { name: 'Dời lịch', exact: true }).click();
+    await expect(dialog.locator('#block-resched-date')).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Lưu giờ mới' })).toBeInViewport();
+    expect(await dialog.locator('.p-dialog-content').evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    if (process.env['SHOTS']) await page.screenshot({ animations: 'disabled', path: `${process.env['SHOTS']}/edit-${width}.png` });
+    await dialog.getByRole('button', { name: 'Quay lại' }).click();
+  }
 });

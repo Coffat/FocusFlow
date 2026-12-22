@@ -72,6 +72,10 @@ describe('ScheduleBlockDialogComponent', () => {
 
     expect(document.querySelector('.ff-schedule-dialog[role="dialog"]')).toBeTruthy();
     expect(document.querySelector('[data-testid="block-move-backlog-btn"]')).toBeTruthy();
+    expect(document.querySelector('#block-resched-date')).toBeNull();
+    document.querySelector<HTMLButtonElement>('[data-testid="block-edit-time-btn"]')?.click();
+    fixture.detectChanges();
+    expect(document.querySelector('#block-resched-date')).toBeTruthy();
     expect(document.querySelector('[data-testid="block-confirm-reschedule-btn"]')).toBeTruthy();
   });
 
