@@ -90,10 +90,11 @@ describe('SchedulePageComponent', () => {
   it('hiển thị empty state chuẩn Architectural Focus kèm CTA tới /roadmaps và /tasks khi tuần trống', () => {
     flushInitialLoad([]);
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('[data-testid="schedule-empty-state"]')).toBeTruthy();
+    const emptyState = el.querySelector('[data-testid="schedule-empty-state"]');
+    expect(emptyState).toBeTruthy();
     expect(el.textContent).toContain('Thời khóa biểu');
-    expect(el.textContent).toContain('Quản lý Lộ trình học');
-    expect(el.textContent).toContain('Mở danh sách Nhiệm vụ');
+    expect(emptyState?.querySelector('a[href="/roadmaps"]')).toBeTruthy();
+    expect(emptyState?.querySelector('a[href="/tasks"]')).toBeTruthy();
   });
 
   it('lọc thời khóa biểu theo chip Roadmap và chuyển đổi chế độ Tuần / Ngày / Danh sách', () => {

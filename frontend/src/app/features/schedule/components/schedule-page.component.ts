@@ -625,12 +625,14 @@ export class SchedulePageComponent implements OnInit {
         : mode === 'MODE_A'
           ? 'Quỹ giờ linh hoạt'
           : 'Khung giờ rảnh';
-    let tz = 'Giờ địa phương';
+    let tz = 'GMT+7';
     try {
       const resolved = Intl.DateTimeFormat().resolvedOptions().timeZone;
-      if (resolved) tz = resolved;
+      if (resolved) {
+        tz = resolved === 'Asia/Saigon' ? 'Asia/Ho_Chi_Minh' : resolved;
+      }
     } catch {
-      tz = 'Giờ địa phương';
+      tz = 'GMT+7';
     }
     return `${modeText} · ${tz}`;
   });

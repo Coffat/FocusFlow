@@ -131,7 +131,16 @@ describe('RoadmapPageComponent (WBS 6.3 3-Step AI Planning & Approval Workspace)
   afterEach(() => {
     httpTesting.verify();
   });
-  it('hiển thị canvas 2 tầng với cạnh DAG/tuần tự, mở dialog chi tiết Milestone/Task, drawer quản lý và trạng thái trống', () => {
+
+  it('hiển thị tiêu đề tạo mới thay cho tiêu đề của lộ trình đã chọn', () => {
+    component.showCreateForm.set(true);
+    fixture.detectChanges();
+
+    const title = (fixture.nativeElement as HTMLElement).querySelector('h1');
+    expect(title?.textContent?.trim()).toBe('Tạo lộ trình');
+  });
+
+  it('nối đúng các nhánh cột mốc và đồng bộ lựa chọn với lịch chính thức', () => {
     const root = mockDetail.milestones![0];
     const milestones = [
       root,
