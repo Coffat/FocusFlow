@@ -45,12 +45,6 @@ export interface FooterLink {
             }
           }
         </div>
-
-        <!-- Engine Status Pill -->
-        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-container-low border border-outline-variant/40 text-[13px] font-medium font-sans text-on-surface-variant whitespace-nowrap shrink-0">
-          <span class="w-2 h-2 rounded-full bg-primary-container"></span>
-          <span>{{ statusText() }}</span>
-        </div>
       </div>
     </footer>
   `,
@@ -61,7 +55,6 @@ export class LandingFooterComponent {
   readonly copyrightText = input<string>(
     '© 2026 FocusFlow — Nền tảng lập lộ trình và điều phối tự học thông minh.'
   );
-  readonly statusText = input<string>('Lộ trình cá nhân hóa • Xếp lịch thông minh');
   readonly links = input<FooterLink[]>([
     { label: 'Trang chủ', href: '/' },
     { label: 'Cách hoạt động', href: '/how-it-works' },

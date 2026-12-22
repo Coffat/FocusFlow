@@ -17,7 +17,7 @@ describe('LandingFooterComponent', () => {
     fixture.detectChanges();
   });
 
-  it('should render default brand logo, copyright, status pill, and 5 public links', () => {
+  it('should render default brand logo, copyright, and 5 public links without decorative status pill', () => {
     expect(component).toBeTruthy();
     const el = fixture.nativeElement as HTMLElement;
     expect(el.textContent).toContain('FocusFlow');
@@ -25,7 +25,7 @@ describe('LandingFooterComponent', () => {
     expect(el.textContent).toContain(
       '© 2026 FocusFlow — Nền tảng lập lộ trình và điều phối tự học thông minh.'
     );
-    expect(el.textContent).toContain('Lộ trình cá nhân hóa • Xếp lịch thông minh');
+    expect(el.textContent).not.toContain('Lộ trình cá nhân hóa • Xếp lịch thông minh');
 
     const anchorHrefs = Array.from(el.querySelectorAll('a')).map((a) => a.getAttribute('href'));
     expect(anchorHrefs).toEqual([
@@ -37,13 +37,11 @@ describe('LandingFooterComponent', () => {
     ]);
   });
 
-  it('should accept custom links and statusText', () => {
-    fixture.componentRef.setInput('statusText', 'Hệ thống hoạt động bình thường');
+  it('should accept custom links', () => {
     fixture.componentRef.setInput('links', [{ label: 'Liên hệ', href: '/contact' }]);
     fixture.detectChanges();
 
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.textContent).toContain('Hệ thống hoạt động bình thường');
     expect(el.textContent).toContain('Liên hệ');
     const link = el.querySelector('a');
     expect(link?.getAttribute('href')).toBe('/contact');
