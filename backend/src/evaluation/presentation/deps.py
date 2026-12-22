@@ -22,6 +22,11 @@ from src.account.public_api import (
     create_quota_facade,
     create_user_query_port,
 )
+from src.evaluation.application.dtos.intelligence import (
+    GenerateMonthlyReviewRequestDTO,
+    GenerateWeeklyReviewRequestDTO,
+    WeeklyReviewResponseDTO,
+)
 from src.evaluation.application.ports.intelligence_repository_port import (
     EvaluationIntelligenceRepositoryPort,
 )
@@ -32,6 +37,9 @@ from src.evaluation.application.use_cases.analytics import (
     GetAnalyticsSummaryUseCase,
     GetEvidenceTimelineUseCase,
     GetWeeklyAnalyticsUseCase,
+)
+from src.evaluation.application.use_cases.auto_periodic_reviews import (
+    RunScheduledPeriodicReviewsUseCase,
 )
 from src.evaluation.application.use_cases.dashboard_summary import (
     GetDashboardSummaryUseCase,
@@ -77,6 +85,7 @@ from src.planning.public_api import (
     create_planning_dashboard_query_port,
     create_planning_execution_bridge,
     create_planning_quality_telemetry_port,
+    create_planning_read_query_port,
 )
 from src.shared_kernel.application.audit import emit_audit_event
 from src.shared_kernel.application.event_bus import OutboxRepositoryPort
@@ -192,12 +201,15 @@ class _AutonomousEvaluationQuotaFacade(QuotaFacadePort):
     (e.g., GenerateWeeklyReviewUseCase) that close their read session before LLM execution.
     """
 
+    def __init__(self, session_factory: Any = None) -> None:
+        self._session_factory = session_factory or async_session_factory
+
     async def check_quota_available(
         self,
         user_id: UUID,
         min_credits: int = 1,
     ) -> bool:
-        async with async_session_factory() as session:
+        async with self._session_factory() as session:
             facade = create_quota_facade(session)
             available = await facade.check_quota_available(user_id, min_credits=min_credits)
             await session.commit()
@@ -210,7 +222,7 @@ class _AutonomousEvaluationQuotaFacade(QuotaFacadePort):
         cost: int = 1,
         ttl_seconds: int = 120,
     ) -> UUID:
-        async with async_session_factory() as session:
+        async with self._session_factory() as session:
             facade = create_quota_facade(session)
             reservation_id = await facade.reserve_quota(
                 user_id,
@@ -228,7 +240,7 @@ class _AutonomousEvaluationQuotaFacade(QuotaFacadePort):
         completion_tokens: int = 0,
         model_name: str = "gemini-3.8-flash",
     ) -> None:
-        async with async_session_factory() as session:
+        async with self._session_factory() as session:
             facade = create_quota_facade(session)
             await facade.commit_reservation(
                 reservation_id,
@@ -243,7 +255,7 @@ class _AutonomousEvaluationQuotaFacade(QuotaFacadePort):
         reservation_id: UUID,
         reason: str = "RELEASED",
     ) -> None:
-        async with async_session_factory() as session:
+        async with self._session_factory() as session:
             facade = create_quota_facade(session)
             await facade.release_reservation(reservation_id, reason=reason)
             await session.commit()
@@ -254,7 +266,7 @@ class _AutonomousEvaluationQuotaFacade(QuotaFacadePort):
         *,
         ttl_seconds: int = 120,
     ) -> bool:
-        async with async_session_factory() as session:
+        async with self._session_factory() as session:
             facade = create_quota_facade(session)
             extended = await facade.extend_reservation_ttl(
                 reservation_id,
@@ -264,7 +276,7 @@ class _AutonomousEvaluationQuotaFacade(QuotaFacadePort):
             return extended
 
     async def expire_stale_reservations(self, now: datetime | None = None) -> int:
-        async with async_session_factory() as session:
+        async with self._session_factory() as session:
             facade = create_quota_facade(session)
             count = await facade.expire_stale_reservations(now=now)
             await session.commit()
@@ -293,7 +305,7 @@ class _AutonomousEvaluationQuotaFacade(QuotaFacadePort):
         reservation_id: UUID | None = None,
         pricing_override: ModelPricingOverride | None = None,
     ) -> Any:
-        async with async_session_factory() as session:
+        async with self._session_factory() as session:
             facade = create_quota_facade(session)
             res = await facade.record_attempt_usage(
                 user_id=user_id,
@@ -323,8 +335,11 @@ def get_evaluation_quota_port() -> QuotaFacadePort:
 
 
 @asynccontextmanager
-async def _open_weekly_review_write_scope() -> AsyncGenerator[WeeklyReviewWriteScope, None]:
-    async with async_session_factory() as write_session:
+async def _open_weekly_review_write_scope(
+    session_factory: Any = None,
+) -> AsyncGenerator[WeeklyReviewWriteScope, None]:
+    maker = session_factory or async_session_factory
+    async with maker() as write_session:
         yield WeeklyReviewWriteScope(
             uow=SqlAlchemyUnitOfWork(write_session),
             repository=SqlAlchemyEvaluationIntelligenceRepository(write_session),
@@ -332,6 +347,118 @@ async def _open_weekly_review_write_scope() -> AsyncGenerator[WeeklyReviewWriteS
             workflow_repo=SqlAlchemyWorkflowRepository(write_session),
             outbox_repo=SqlAlchemyOutboxRepository(write_session),
         )
+
+
+class _ScopedWeeklyReviewGenerator:
+    """Runs GenerateWeeklyReviewUseCase in an isolated short-lived read/write session lifecycle."""
+
+    def __init__(
+        self,
+        *,
+        discovery_session: AsyncSession,
+        session_factory: Any,
+        llm_provider: LLMProviderPort,
+        quota_port: QuotaFacadePort,
+    ) -> None:
+        self._discovery_session = discovery_session
+        self._session_factory = session_factory
+        self._llm_provider = llm_provider
+        self._quota_port = quota_port
+
+    async def execute(
+        self,
+        user_id: UUID,
+        request: GenerateWeeklyReviewRequestDTO,
+    ) -> WeeklyReviewResponseDTO:
+        # Release any open discovery read transaction before external LLM execution.
+        await self._discovery_session.rollback()
+        async with self._session_factory() as exec_session:
+            use_case = GenerateWeeklyReviewUseCase(
+                SqlAlchemyEvaluationIntelligenceRepository(exec_session),
+                create_milestone_ownership_port(exec_session),
+                SqlAlchemyUnitOfWork(exec_session),
+                learner_memory_port=create_learner_memory_query_port(exec_session),
+                execution_metrics_port=create_weekly_execution_metrics_port(exec_session),
+                workflow_repo=SqlAlchemyWorkflowRepository(exec_session),
+                llm_provider=self._llm_provider,
+                quota_port=self._quota_port,
+                write_scope_factory=lambda: _open_weekly_review_write_scope(self._session_factory),
+                outbox_repo=SqlAlchemyOutboxRepository(exec_session),
+                planning_bridge=create_planning_execution_bridge(exec_session),
+            )
+            return await use_case.execute(user_id, request)
+
+
+class _ScopedMonthlyReviewGenerator:
+    """Runs GenerateMonthlyReviewUseCase in an isolated short-lived read/write session lifecycle."""
+
+    def __init__(
+        self,
+        *,
+        discovery_session: AsyncSession,
+        session_factory: Any,
+        llm_provider: LLMProviderPort,
+        quota_port: QuotaFacadePort,
+    ) -> None:
+        self._discovery_session = discovery_session
+        self._session_factory = session_factory
+        self._llm_provider = llm_provider
+        self._quota_port = quota_port
+
+    async def execute(
+        self,
+        user_id: UUID,
+        request: GenerateMonthlyReviewRequestDTO,
+    ) -> WeeklyReviewResponseDTO:
+        # Release any open discovery read transaction before external LLM execution.
+        await self._discovery_session.rollback()
+        async with self._session_factory() as exec_session:
+            use_case = GenerateMonthlyReviewUseCase(
+                SqlAlchemyEvaluationIntelligenceRepository(exec_session),
+                create_milestone_ownership_port(exec_session),
+                SqlAlchemyUnitOfWork(exec_session),
+                learner_memory_port=create_learner_memory_query_port(exec_session),
+                execution_metrics_port=create_weekly_execution_metrics_port(exec_session),
+                workflow_repo=SqlAlchemyWorkflowRepository(exec_session),
+                llm_provider=self._llm_provider,
+                quota_port=self._quota_port,
+                write_scope_factory=lambda: _open_weekly_review_write_scope(self._session_factory),
+                planning_bridge=create_planning_execution_bridge(exec_session),
+            )
+            return await use_case.execute(user_id, request)
+
+
+async def build_scheduled_periodic_reviews_use_case(
+    session: AsyncSession,
+    *,
+    session_factory: Any = None,
+    llm_provider: LLMProviderPort | None = None,
+    quota_port: QuotaFacadePort | None = None,
+) -> RunScheduledPeriodicReviewsUseCase:
+    """Composition root factory for Taskiq scheduled Weekly & Monthly review jobs."""
+    maker = session_factory or async_session_factory
+    resolved_llm = llm_provider if llm_provider is not None else await get_evaluation_llm_provider()
+    resolved_quota = (
+        quota_port if quota_port is not None else _AutonomousEvaluationQuotaFacade(maker)
+    )
+    return RunScheduledPeriodicReviewsUseCase(
+        planning_read_port=create_planning_read_query_port(session),
+        user_query_port=create_user_query_port(session),
+        intelligence_repo=SqlAlchemyEvaluationIntelligenceRepository(session),
+        weekly_metrics_port=create_weekly_execution_metrics_port(session),
+        weekly_review_generator=_ScopedWeeklyReviewGenerator(
+            discovery_session=session,
+            session_factory=maker,
+            llm_provider=resolved_llm,
+            quota_port=resolved_quota,
+        ),
+        monthly_review_generator=_ScopedMonthlyReviewGenerator(
+            discovery_session=session,
+            session_factory=maker,
+            llm_provider=resolved_llm,
+            quota_port=resolved_quota,
+        ),
+    )
 
 
 async def get_current_evaluation_learner_id(
@@ -607,12 +734,14 @@ def get_dashboard_summary_use_case(
     execution_port: ExecutionDashboardQueryPort = Depends(get_execution_dashboard_port),
     intelligence_repo: EvaluationIntelligenceRepositoryPort = Depends(get_intelligence_repository),
     user_query_port: UserQueryPort = Depends(get_evaluation_user_query_port),
+    planning_bridge: PlanningExecutionBridgePort = Depends(get_evaluation_planning_bridge),
 ) -> GetDashboardSummaryUseCase:
     return GetDashboardSummaryUseCase(
         planning_port,
         execution_port,
         intelligence_repo,
         user_query_port=user_query_port,
+        planning_bridge=planning_bridge,
     )
 
 

@@ -1,4 +1,5 @@
 from datetime import UTC, datetime, timedelta
+from typing import Any, Literal
 from uuid import UUID
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -8,6 +9,7 @@ from src.evaluation.application.dtos.dashboard_dtos import (
     DashboardAdaptationStatusDTO,
     DashboardAiInsightDTO,
     DashboardKpiDTO,
+    DashboardPeriodicReviewSummaryDTO,
     DashboardScheduleBlockDTO,
     DashboardSummaryResponseDTO,
     DashboardTodayQueueItemDTO,
@@ -16,8 +18,9 @@ from src.evaluation.application.dtos.dashboard_dtos import (
 from src.evaluation.application.ports.intelligence_repository_port import (
     EvaluationIntelligenceRepositoryPort,
 )
+from src.evaluation.domain.models.intelligence import WeeklyReview
 from src.execution.public_api import ExecutionDashboardQueryPort
-from src.planning.public_api import PlanningDashboardQueryPort
+from src.planning.public_api import PlanningDashboardQueryPort, PlanningExecutionBridgePort
 
 
 def _resolve_zoneinfo(user_timezone: str | None) -> ZoneInfo:
@@ -30,6 +33,69 @@ def _resolve_zoneinfo(user_timezone: str | None) -> ZoneInfo:
         return ZoneInfo("UTC")
 
 
+def _optional_float(value: Any) -> float | None:
+    if isinstance(value, bool) or value is None:
+        return None
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _safe_int(value: Any, default: int = 0) -> int:
+    if isinstance(value, bool) or value is None:
+        return default
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return default
+
+
+def _build_periodic_review_summary(
+    review: WeeklyReview,
+    roadmap_titles: dict[UUID, str],
+) -> DashboardPeriodicReviewSummaryDTO:
+    qs = review.quantitative_summary or {}
+    completed_minutes = _optional_float(qs.get("completed_minutes"))
+    if completed_minutes is not None:
+        total_study_hours = round(completed_minutes / 60.0, 1)
+    else:
+        total_study_hours = round(_optional_float(qs.get("total_study_hours")) or 0.0, 1)
+
+    adherence = _optional_float(qs.get("adherence_rate_pct"))
+    insights_raw = qs.get("insights")
+    insights_dict = insights_raw if isinstance(insights_raw, dict) else {}
+    raw_trend = insights_dict.get("trend") or qs.get("trend")
+    trend = str(raw_trend).strip() if isinstance(raw_trend, str) and raw_trend.strip() else None
+    raw_bottleneck = insights_dict.get("main_bottleneck") or qs.get("main_bottleneck")
+    main_bottleneck = (
+        str(raw_bottleneck).strip()
+        if isinstance(raw_bottleneck, str) and raw_bottleneck.strip()
+        else None
+    )
+    cycle: Literal["WEEKLY", "MONTHLY"] = (
+        "MONTHLY" if review.review_cycle == "MONTHLY" else "WEEKLY"
+    )
+    return DashboardPeriodicReviewSummaryDTO(
+        id=str(review.id),
+        roadmap_id=str(review.roadmap_id),
+        roadmap_title=roadmap_titles.get(review.roadmap_id, "Lộ trình học tập"),
+        review_cycle=cycle,
+        period_start=review.period_start.isoformat(),
+        period_end=review.period_end.isoformat(),
+        generated_at=review.generated_at.isoformat(),
+        adherence_rate_pct=round(adherence, 1) if adherence is not None else 0.0,
+        total_study_hours=total_study_hours,
+        completed_tasks_count=_safe_int(qs.get("completed_tasks_count"), 0),
+        completed_sessions_count=_safe_int(qs.get("completed_sessions_count"), 0),
+        trend=trend,
+        main_bottleneck=main_bottleneck,
+        strengths_summary=review.strengths_feedback or "",
+        bottlenecks_summary=review.bottlenecks_feedback or "",
+        action_items_count=len(review.action_items),
+    )
+
+
 class GetDashboardSummaryUseCase:
     """Use case cung cấp dữ liệu tổng quan bảng điều khiển (User Dashboard) từ dữ liệu thực tế."""
 
@@ -39,11 +105,13 @@ class GetDashboardSummaryUseCase:
         execution_port: ExecutionDashboardQueryPort,
         intelligence_repo: EvaluationIntelligenceRepositoryPort,
         user_query_port: UserQueryPort | None = None,
+        planning_bridge: PlanningExecutionBridgePort | None = None,
     ) -> None:
         self._planning_port = planning_port
         self._execution_port = execution_port
         self._intelligence_repo = intelligence_repo
         self._user_query_port = user_query_port
+        self._planning_bridge = planning_bridge
 
     async def execute(
         self,
@@ -97,7 +165,33 @@ class GetDashboardSummaryUseCase:
             now=effective_now,
         )
 
-        latest_weekly_review = await self._intelligence_repo.latest_weekly_review(user_id)
+        latest_weekly_review = await self._intelligence_repo.latest_weekly_review(
+            user_id, cycle="WEEKLY"
+        )
+        if latest_weekly_review is not None and latest_weekly_review.review_cycle != "WEEKLY":
+            latest_weekly_review = None
+
+        latest_monthly_review = await self._intelligence_repo.latest_weekly_review(
+            user_id, cycle="MONTHLY"
+        )
+        if latest_monthly_review is not None and latest_monthly_review.review_cycle != "MONTHLY":
+            latest_monthly_review = None
+
+        roadmap_titles: dict[UUID, str] = {r.id: r.title for r in active_roadmaps_raw}
+        missing_roadmap_ids = list(
+            dict.fromkeys(
+                review.roadmap_id
+                for review in (latest_weekly_review, latest_monthly_review)
+                if review is not None and review.roadmap_id not in roadmap_titles
+            )
+        )
+        if missing_roadmap_ids and self._planning_bridge is not None:
+            extra_contexts = await self._planning_bridge.get_roadmaps_context_by_ids(
+                missing_roadmap_ids
+            )
+            for rid, ctx in extra_contexts.items():
+                if ctx.user_id == user_id:
+                    roadmap_titles[rid] = ctx.title
 
         # 2. Build Core KPIs
         monthly_hours = round(kpi_stats.monthly_study_seconds / 3600.0, 1)
@@ -161,27 +255,37 @@ class GetDashboardSummaryUseCase:
             for q in today_queue_raw
         ]
 
-        # 6. Build AI Insight
-        if latest_weekly_review is not None:
+        # 6. Build AI Insight (prefer latest weekly review, fall back to latest monthly review)
+        primary_review = latest_weekly_review or latest_monthly_review
+        if primary_review is not None:
+            qs = primary_review.quantitative_summary or {}
             message = (
-                latest_weekly_review.strengths_feedback
-                or "Tiến độ học tập đang được duy trì ổn định."
+                primary_review.strengths_feedback or "Tiến độ học tập đang được duy trì ổn định."
             )
-            efficiency_growth_pct = float(
-                latest_weekly_review.quantitative_summary.get("efficiency_growth_pct", 10.0)
+            growth_val = _optional_float(qs.get("efficiency_growth_pct"))
+            if growth_val is None:
+                growth_val = _optional_float(qs.get("week_over_week_delta_pct"))
+            efficiency_growth_pct = round(growth_val, 1) if growth_val is not None else 0.0
+
+            raw_peak = qs.get("peak_hours")
+            peak_hours = (
+                str(raw_peak).strip() if isinstance(raw_peak, str) and raw_peak.strip() else "--:--"
             )
-            peak_hours = str(
-                latest_weekly_review.quantitative_summary.get("peak_hours", "08:30 - 10:30")
+            raw_model = primary_review.model_used or qs.get("model_used")
+            model_version = (
+                str(raw_model).strip()
+                if isinstance(raw_model, str) and raw_model.strip()
+                else "FocusFlow AI"
             )
             ai_insight = DashboardAiInsightDTO(
-                model_version="FocusFlow AI v2.4",
+                model_version=model_version,
                 message=message,
                 peak_hours=peak_hours,
                 efficiency_growth_pct=efficiency_growth_pct,
             )
         else:
             ai_insight = DashboardAiInsightDTO(
-                model_version="FocusFlow AI v2.4",
+                model_version="FocusFlow AI",
                 message=(
                     "Chưa đủ dữ liệu học tập (yêu cầu hoàn thành tối thiểu "
                     "buổi học đầu tiên để kích hoạt AI Insight)"
@@ -227,6 +331,17 @@ class GetDashboardSummaryUseCase:
             for b in schedule_blocks_raw
         ]
 
+        latest_weekly_summary = (
+            _build_periodic_review_summary(latest_weekly_review, roadmap_titles)
+            if latest_weekly_review is not None
+            else None
+        )
+        latest_monthly_summary = (
+            _build_periodic_review_summary(latest_monthly_review, roadmap_titles)
+            if latest_monthly_review is not None
+            else None
+        )
+
         return DashboardSummaryResponseDTO(
             kpi=kpi,
             study_distribution=study_distribution,
@@ -235,4 +350,6 @@ class GetDashboardSummaryUseCase:
             ai_insight=ai_insight,
             adaptation_status=adaptation_status,
             schedule_blocks=schedule_blocks,
+            latest_weekly_review=latest_weekly_summary,
+            latest_monthly_review=latest_monthly_summary,
         )

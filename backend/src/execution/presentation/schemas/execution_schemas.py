@@ -102,6 +102,13 @@ class CompleteTaskRequest(BaseModel):
     self_confidence: int | None = Field(default=None, ge=1, le=5)
 
 
+class ReopenTaskRequest(BaseModel):
+    scheduled_date: date | None = None
+    scheduled_start: datetime | None = None
+    scheduled_end: datetime | None = None
+    confirm_soft_overflow: bool = False
+
+
 class RescheduleTaskRequest(BaseModel):
     scheduled_date: date | None = None
     scheduled_start: datetime | None = None

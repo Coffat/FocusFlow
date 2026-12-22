@@ -119,8 +119,10 @@ class _InMemoryEvalRepo:
         self.reviews[review.id] = review
         self.saved_model_used = model_used
 
-    async def latest_weekly_review(self, user_id: UUID) -> WeeklyReview | None:
-        del user_id
+    async def latest_weekly_review(
+        self, user_id: UUID, roadmap_id: UUID | None = None, cycle: str = "WEEKLY"
+    ) -> WeeklyReview | None:
+        del user_id, roadmap_id, cycle
         return None
 
 

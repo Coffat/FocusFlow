@@ -610,6 +610,7 @@ async def test_execution_full_lifecycle_analytics_idor_and_concurrency_postgres(
         reopen_res = await client.post(f"/api/v1/tasks/{real_t1_id}/reopen")
         assert reopen_res.status_code == 200
         assert reopen_res.json()["status"] == "TODO"
+        assert reopen_res.json()["scheduled_date"] is None
 
         async with async_session_factory() as db:
             b_reopened = (
@@ -617,7 +618,7 @@ async def test_execution_full_lifecycle_analytics_idor_and_concurrency_postgres(
                     select(ScheduleBlockORM).where(ScheduleBlockORM.task_id == real_t1_id)
                 )
             ).scalar_one()
-            assert b_reopened.status == "PLANNED"
+            assert b_reopened.status == "COMPLETED"
 
         # Complete t1 again so t2 is unblocked, then test moving t3 to backlog
         re_comp = await client.post(f"/api/v1/tasks/{real_t1_id}/complete")

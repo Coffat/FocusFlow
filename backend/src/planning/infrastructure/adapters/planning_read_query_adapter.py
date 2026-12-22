@@ -9,9 +9,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.planning.infrastructure.orm.planning_orm import (
     LearningConceptORM,
+    RoadmapORM,
     ScheduleProposalORM,
 )
 from src.planning.public_api import (
+    ActiveRoadmapTargetDTO,
     PlanningReadQueryPort,
     register_planning_read_query_factory,
 )
@@ -59,6 +61,15 @@ class PlanningReadQueryAdapter(PlanningReadQueryPort):
         )
         rows = (await self._session.execute(stmt)).fetchall()
         return [row[0] for row in rows if isinstance(row[0], dict)]
+
+    async def list_active_roadmap_targets(self) -> list[ActiveRoadmapTargetDTO]:
+        stmt = (
+            select(RoadmapORM.id, RoadmapORM.user_id)
+            .where(RoadmapORM.status == "ACTIVE")
+            .order_by(RoadmapORM.id.asc())
+        )
+        rows = (await self._session.execute(stmt)).all()
+        return [ActiveRoadmapTargetDTO(roadmap_id=row[0], user_id=row[1]) for row in rows]
 
 
 def _planning_read_query_factory_impl(session: AsyncSession) -> PlanningReadQueryPort:

@@ -335,3 +335,40 @@ async def test_periodic_review_exposes_avg_mastery_pct_humanized_prompt_and_clea
     assert "0.5554" not in rendered
     assert "Chưa đạt (hệ thống ghi nhận)" in rendered
     assert "Lý thuyết" in rendered
+
+
+def test_generate_monthly_review_returns_409_on_duplicate_conflict() -> None:
+    from fastapi.testclient import TestClient
+
+    from src.evaluation.application.ports.intelligence_repository_port import (
+        DuplicateWeeklyReviewConflictError,
+    )
+    from src.evaluation.presentation.deps import (
+        get_current_evaluation_learner_id,
+        get_generate_monthly_review_use_case,
+    )
+    from src.main import app
+    from src.shared_kernel.config import Settings
+
+    assert Settings().ai_weekly_review_timeout_seconds == 35.0
+
+    class _ConflictUseCase:
+        async def execute(self, user_id: UUID, request: Any) -> Any:
+            del user_id, request
+            raise DuplicateWeeklyReviewConflictError("Bản tổng kết tháng đã tồn tại.")
+
+    user_id = uuid4()
+    roadmap_id = uuid4()
+    app.dependency_overrides[get_current_evaluation_learner_id] = lambda: user_id
+    app.dependency_overrides[get_generate_monthly_review_use_case] = lambda: _ConflictUseCase()
+    try:
+        client = TestClient(app)
+        resp = client.post(
+            "/api/v1/evaluation/monthly-reviews/generate-jobs",
+            json={"roadmap_id": str(roadmap_id), "year": 2026, "month": 11},
+        )
+        assert resp.status_code == 409
+        assert "Bản tổng kết tháng đã tồn tại." in resp.json()["detail"]
+    finally:
+        app.dependency_overrides.pop(get_current_evaluation_learner_id, None)
+        app.dependency_overrides.pop(get_generate_monthly_review_use_case, None)

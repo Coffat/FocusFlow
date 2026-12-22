@@ -424,6 +424,14 @@ def create_planning_execution_bridge(session: Any) -> PlanningExecutionBridgePor
     return res
 
 
+@dataclass(frozen=True, slots=True)
+class ActiveRoadmapTargetDTO:
+    """Read-only target for scheduled cross-context sweeps over ACTIVE roadmaps."""
+
+    roadmap_id: UUID
+    user_id: UUID
+
+
 class PlanningReadQueryPort(Protocol):
     """Minimal read-only query port for cross-context Planning lookups."""
 
@@ -438,6 +446,8 @@ class PlanningReadQueryPort(Protocol):
         *,
         limit: int = 3,
     ) -> list[dict[str, Any]]: ...
+
+    async def list_active_roadmap_targets(self) -> list[ActiveRoadmapTargetDTO]: ...
 
 
 _planning_read_query_factory: Any = None

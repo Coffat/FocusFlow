@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, Field
@@ -89,6 +89,31 @@ class DashboardScheduleBlockDTO(BaseModel):
     )
 
 
+class DashboardPeriodicReviewSummaryDTO(BaseModel):
+    id: str = Field(..., description="ID của bản tổng kết định kỳ")
+    roadmap_id: str = Field(..., description="ID của lộ trình học tập")
+    roadmap_title: str = Field(..., description="Tên lộ trình học tập")
+    review_cycle: Literal["WEEKLY", "MONTHLY"] = Field(
+        ..., description="Chu kỳ đánh giá (WEEKLY hoặc MONTHLY)"
+    )
+    period_start: str = Field(..., description="Ngày bắt đầu kỳ đánh giá (ISO date)")
+    period_end: str = Field(..., description="Ngày kết thúc kỳ đánh giá (ISO date)")
+    generated_at: str = Field(..., description="Thời điểm tạo bản tổng kết (ISO datetime)")
+    adherence_rate_pct: float = Field(..., description="Tỷ lệ tuân thủ kế hoạch trong kỳ (%)")
+    total_study_hours: float = Field(..., description="Tổng số giờ học trong kỳ")
+    completed_tasks_count: int = Field(..., description="Số nhiệm vụ hoàn thành trong kỳ")
+    completed_sessions_count: int = Field(..., description="Số phiên học hoàn thành trong kỳ")
+    trend: str | None = Field(
+        default=None, description="Xu hướng học tập so với kỳ trước (UP, DOWN, FLAT, UNKNOWN)"
+    )
+    main_bottleneck: str | None = Field(
+        default=None, description="Nút thắt chính được xác định trong kỳ"
+    )
+    strengths_summary: str = Field(..., description="Tóm tắt điểm mạnh trong kỳ")
+    bottlenecks_summary: str = Field(..., description="Tóm tắt điểm nghẽn trong kỳ")
+    action_items_count: int = Field(..., description="Số cam kết hành động đề xuất cho kỳ tới")
+
+
 class DashboardSummaryResponseDTO(BaseModel):
     kpi: DashboardKpiDTO = Field(..., description="Chỉ số hiệu suất học tập cốt lõi")
     study_distribution: list[DayStudyDistributionDTO] = Field(
@@ -108,4 +133,12 @@ class DashboardSummaryResponseDTO(BaseModel):
     )
     schedule_blocks: list[DashboardScheduleBlockDTO] = Field(
         ..., description="Lịch học trực quan phân bổ theo tuần"
+    )
+    latest_weekly_review: DashboardPeriodicReviewSummaryDTO | None = Field(
+        default=None,
+        description="Tóm tắt bản tổng kết tuần gần nhất của người học",
+    )
+    latest_monthly_review: DashboardPeriodicReviewSummaryDTO | None = Field(
+        default=None,
+        description="Tóm tắt bản tổng kết tháng gần nhất của người học",
     )

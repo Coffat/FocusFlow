@@ -20,6 +20,25 @@ from src.planning.public_api import get_latest_applied_proposal_data
 _TASK_TYPES: tuple[str, ...] = ("THEORY", "PRACTICE", "REVIEW", "PROJECT")
 
 
+def _is_full_calendar_month(period_start: date, period_end: date) -> bool:
+    if period_start.day != 1:
+        return False
+    next_day = period_end + timedelta(days=1)
+    return (
+        next_day.day == 1
+        and period_start.year == period_end.year
+        and period_start.month == period_end.month
+    )
+
+
+def _previous_period_start(period_start: date, period_end: date) -> date:
+    if _is_full_calendar_month(period_start, period_end):
+        prev_month_last = period_start - timedelta(days=1)
+        return prev_month_last.replace(day=1)
+    period_days = (period_end - period_start).days + 1
+    return period_start - timedelta(days=period_days)
+
+
 class WeeklyExecutionMetricsAdapter(WeeklyExecutionMetricsQueryPort):
     """Deterministic SQLAlchemy adapter reading weekly execution metrics for Evaluation."""
 
@@ -73,13 +92,18 @@ class WeeklyExecutionMetricsAdapter(WeeklyExecutionMetricsQueryPort):
         period_start: date,
         period_end: date,
         timezone: str | None = None,
+        now: datetime | None = None,
     ) -> WeeklyExecutionMetricsDTO:
         tz = await self._resolve_zone(user_id, timezone)
+        effective_now = now or datetime.now(UTC)
+        if effective_now.tzinfo is None:
+            effective_now = effective_now.replace(tzinfo=UTC)
+        local_today = effective_now.astimezone(tz).date()
+
         start_dt = datetime.combine(period_start, time.min, tzinfo=tz).astimezone(UTC)
         end_dt = datetime.combine(period_end + timedelta(days=1), time.min, tzinfo=tz).astimezone(
             UTC
         )
-        period_days = (period_end - period_start).days + 1
 
         sess_stmt = select(
             func.count(StudySessionORM.id),
@@ -95,7 +119,8 @@ class WeeklyExecutionMetricsAdapter(WeeklyExecutionMetricsQueryPort):
         completed_sessions_count = int(sess_row[0] or 0)
         completed_minutes = int(sess_row[1] or 0)
 
-        prev_start_dt = start_dt - timedelta(days=period_days)
+        prev_start_date = _previous_period_start(period_start, period_end)
+        prev_start_dt = datetime.combine(prev_start_date, time.min, tzinfo=tz).astimezone(UTC)
         prev_sess_stmt = select(
             func.coalesce(func.sum(StudySessionORM.actual_minutes), 0),
         ).where(
@@ -119,7 +144,11 @@ class WeeklyExecutionMetricsAdapter(WeeklyExecutionMetricsQueryPort):
                 1,
             )
 
-        task_stmt = select(TaskORM.status, TaskORM.estimated_minutes).where(
+        task_stmt = select(
+            TaskORM.status,
+            TaskORM.estimated_minutes,
+            TaskORM.scheduled_date,
+        ).where(
             TaskORM.roadmap_id == roadmap_id,
             TaskORM.status != "CANCELLED",
             TaskORM.scheduled_date >= period_start,
@@ -127,8 +156,10 @@ class WeeklyExecutionMetricsAdapter(WeeklyExecutionMetricsQueryPort):
         )
         task_rows = (await self._session.execute(task_stmt)).all()
         planned_tasks_count = len(task_rows)
-        completed_tasks_count = sum(1 for status_val, _ in task_rows if status_val == "COMPLETED")
-        planned_minutes = sum(int(est or 0) for _, est in task_rows)
+        completed_tasks_count = sum(
+            1 for status_val, _, _ in task_rows if status_val == "COMPLETED"
+        )
+        planned_minutes = sum(int(est or 0) for _, est, _ in task_rows)
 
         completed_task_stmt = select(
             TaskORM.id,
@@ -156,17 +187,25 @@ class WeeklyExecutionMetricsAdapter(WeeklyExecutionMetricsQueryPort):
                     task_type_breakdown[resolved_type]["completed_minutes"] += int(est_min or 0)
 
         open_statuses = ("TODO", "IN_PROGRESS")
-        overdue_stmt = select(func.count(TaskORM.id)).where(
-            TaskORM.roadmap_id == roadmap_id,
-            TaskORM.status.in_(open_statuses),
-            TaskORM.scheduled_date >= period_start,
-            TaskORM.scheduled_date <= period_end,
-        )
-        overdue_tasks_count = int((await self._session.execute(overdue_stmt)).scalar() or 0)
+        # Only incomplete tasks strictly before local_today are overdue; tasks on today or later
+        # inside an in-progress week/month are not overdue yet.
+        overdue_cutoff = min(period_end, local_today - timedelta(days=1))
+        if overdue_cutoff >= period_start:
+            overdue_stmt = select(func.count(TaskORM.id)).where(
+                TaskORM.roadmap_id == roadmap_id,
+                TaskORM.status.in_(open_statuses),
+                TaskORM.scheduled_date >= period_start,
+                TaskORM.scheduled_date <= overdue_cutoff,
+            )
+            overdue_tasks_count = int((await self._session.execute(overdue_stmt)).scalar() or 0)
+        else:
+            overdue_tasks_count = 0
+
+        backlog_cutoff = min(period_start - timedelta(days=1), local_today - timedelta(days=1))
         backlog_stmt = select(func.count(TaskORM.id)).where(
             TaskORM.roadmap_id == roadmap_id,
             TaskORM.status.in_(open_statuses),
-            TaskORM.scheduled_date < period_start,
+            TaskORM.scheduled_date <= backlog_cutoff,
         )
         backlog_overdue_tasks_count = int((await self._session.execute(backlog_stmt)).scalar() or 0)
         revision_stmt = select(func.count(TaskORM.id)).where(
@@ -180,11 +219,28 @@ class WeeklyExecutionMetricsAdapter(WeeklyExecutionMetricsQueryPort):
             (await self._session.execute(revision_stmt)).scalar() or 0
         )
 
+        # For in-progress periods, evaluate adherence against tasks due up to local_today (plus
+        # any future tasks already completed early) so upcoming tasks don't penalize adherence.
+        if period_end >= local_today:
+            due_rows = [
+                (status_val, est)
+                for status_val, est, sched_date in task_rows
+                if (sched_date is not None and sched_date <= local_today)
+                or status_val == "COMPLETED"
+            ]
+            adherence_denom_tasks = len(due_rows)
+            adherence_denom_minutes = sum(int(est or 0) for _, est in due_rows)
+        else:
+            adherence_denom_tasks = planned_tasks_count
+            adherence_denom_minutes = planned_minutes
+
         adherence_rate_pct: float | None = None
-        if planned_tasks_count > 0:
-            adherence_rate_pct = round((completed_tasks_count / planned_tasks_count) * 100.0, 1)
-        elif planned_minutes > 0:
-            adherence_rate_pct = round(min(100.0, (completed_minutes / planned_minutes) * 100.0), 1)
+        if adherence_denom_tasks > 0:
+            adherence_rate_pct = round((completed_tasks_count / adherence_denom_tasks) * 100.0, 1)
+        elif adherence_denom_minutes > 0:
+            adherence_rate_pct = round(
+                min(100.0, (completed_minutes / adherence_denom_minutes) * 100.0), 1
+            )
 
         return WeeklyExecutionMetricsDTO(
             completed_minutes=completed_minutes,

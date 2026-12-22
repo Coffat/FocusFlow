@@ -81,12 +81,14 @@ class EvaluationIntelligenceRepositoryPort(Protocol):
         roadmap_id: UUID,
         period_start: date,
         period_end: date,
+        cycle: str = "WEEKLY",
     ) -> WeeklyReview | None: ...
 
     async def latest_weekly_review(
         self,
         user_id: UUID,
         roadmap_id: UUID | None = None,
+        cycle: str = "WEEKLY",
     ) -> WeeklyReview | None: ...
 
     async def list_weekly_reviews(
