@@ -178,6 +178,12 @@ _SCHEMA_MESSAGE_MARKERS = (
 )
 
 
+def is_gateway_pool_unavailable(exc: BaseException) -> bool:
+    """CofHub returns 503 without a status number in the SDK exception text."""
+    status = getattr(exc, "status_code", None) or getattr(exc, "code", None)
+    return status == 503 and "all accounts failed or unhealthy" in str(exc).lower()
+
+
 def classify_ai_error(exc: BaseException) -> AIErrorCategory:
     """Classify an AI execution exception into the canonical 6-category taxonomy."""
     explicit_category = getattr(exc, "error_category", None)

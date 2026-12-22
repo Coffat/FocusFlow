@@ -2023,10 +2023,12 @@ async def test_litellm_adapter_measures_and_logs_latency_breakdown(
 
 
 @pytest.mark.asyncio
-async def test_litellm_adapter_records_retry_count_on_http500_recovery(
+@pytest.mark.parametrize("pool_unavailable", [False, True])
+async def test_litellm_adapter_recovers_once_and_records_retry(
+    pool_unavailable: bool,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Verify retry count is incremented and logged when an HTTP 500 error is retried and recovered."""
+    """Retry a broken stream once or move to the explicitly configured fallback."""
     import structlog.testing
     from google import genai
 
@@ -2042,6 +2044,12 @@ async def test_litellm_adapter_records_retry_count_on_http500_recovery(
         async def generate_content(self, *, model: str, contents: Any, config: Any) -> Any:
             nonlocal attempt
             attempt += 1
+            if pool_unavailable:
+                if attempt == 1:
+                    error = RuntimeError("Token error: All accounts failed or unhealthy.")
+                    setattr(error, "code", 503)
+                    raise error
+                assert model == "backup-low"
             if attempt == 1:
                 err = RuntimeError("HTTP 500 stream interrupted")
                 setattr(err, "status_code", 500)
@@ -2066,6 +2074,7 @@ async def test_litellm_adapter_records_retry_count_on_http500_recovery(
     adapter = LiteLLMAdapter()
     adapter._settings = SimpleNamespace(  # type: ignore[assignment]
         llm_provider="gemini",
+        llm_fallback_models="backup-low" if pool_unavailable else "",
         llm_thinking_control="model_suffix",
         llm_model="gemini-3.8-flash-medium",
         llm_model_low="gemini-3.8-flash-low",

@@ -645,6 +645,95 @@ describe('ScheduleProposalDialogComponent', () => {
     expect(component.availabilitySourceLabel()).toBe('Giờ rảnh cá nhân');
   });
 
+  describe('nhiệm vụ bị tách thành nhiều phiên', () => {
+    const block = (sequence: number, date: string, start: string, end: string) => ({
+      task_id: 't-split',
+      sequence_in_task: sequence,
+      block_date: date,
+      scheduled_start: `${date}T${start}:00+07:00`,
+      scheduled_end: `${date}T${end}:00+07:00`,
+      scheduled_duration_minutes: 50,
+    });
+
+    beforeEach(() => {
+      roadmapService.currentProposal.set({
+        id: 'prop-split',
+        roadmap_id: 'rm-1',
+        user_id: 'usr-1',
+        status: 'DRAFT',
+        is_valid: true,
+        has_soft_overflow: false,
+        judge_status: 'PASSED',
+        is_partial_schedule: false,
+        feasibility_verdict: 'VERIFIED_FEASIBLE',
+        schedule_completeness_status: 'FULL' as const,
+        scheduled_tasks_count: 1,
+        unscheduled_tasks_count: 0,
+        tasks: [],
+        schedule_blocks: [
+          block(2, '2026-12-25', '19:45', '20:35'),
+          block(1, '2026-12-24', '20:40', '21:30'),
+        ],
+        dependencies: [],
+        violations: [],
+        soft_overflow_warnings: [],
+        advisory_warnings: [],
+        diff_summary: {},
+        proposal_data: {},
+        applied_at: null,
+        created_at: '2026-12-22T00:00:00Z',
+        updated_at: '2026-12-22T00:00:00Z',
+      });
+      roadmapService.editableTasks.set([
+        {
+          task_id: 't-split',
+          title: 'Quản lý tag',
+          estimated_minutes: 100,
+          scheduled_date: '2026-12-24',
+          scheduled_start: '20:40',
+          scheduled_end: '20:35',
+          task_type: 'PRACTICE',
+        },
+      ]);
+    });
+
+    const text = (id: string) => {
+      fixture.detectChanges();
+      return (fixture.nativeElement as HTMLElement).querySelector(`[data-testid="${id}"]`)?.textContent?.trim();
+    };
+
+    it('Danh sách hiển thị đủ ngày giờ của từng phiên', () => {
+      component.viewMode.set('TIMELINE');
+      expect(text('task-timeslot-badge-0')).toBe(
+        'T5 24/12, 20:40 – 21:30 · T6 25/12, 19:45 – 20:35'
+      );
+    });
+
+    it('Lịch Tuần đặt từng phiên vào đúng ngày với thời lượng riêng', () => {
+      const days = component.weeklyBreakdown()[0].days;
+      expect(days.map(d => [d.date, d.totalMinutes, d.sessions[0].timeSlotLabel])).toEqual([
+        ['2026-12-24', 50, '20:40 – 21:30'],
+        ['2026-12-25', 50, '19:45 – 20:35'],
+      ]);
+      component.viewMode.set('CALENDAR');
+      const week = text('weekly-schedule-group-1');
+      expect(week).toContain('Phần 2/2 · ');
+      expect(week).not.toContain('20:40 – 20:35');
+    });
+
+    it('Cây lộ trình nhận đủ các phiên của nhiệm vụ', () => {
+      expect(component.treeMilestones()[0].tasks[0].splitSessionsLabel).toBe(
+        'T5 24/12, 20:40 – 21:30 · T6 25/12, 19:45 – 20:35'
+      );
+    });
+
+    it('sau khi sửa tay thì theo nhiệm vụ, không dùng các phiên cũ và không hiện giờ kết thúc sai', () => {
+      component.onTaskDateChange(0, '2026-12-28');
+      component.viewMode.set('TIMELINE');
+      expect(text('task-timeslot-badge-0')).toBe('2026-12-28 • từ 20:40');
+    });
+  });
+
   it('ưu tiên kiểm tra CalendarIntegrationService.isConnected() khi currentProposal là null hoặc thiếu availability_source_metadata', () => {
     roadmapService.currentProposal.set(null);
     mockCalendarService.isConnected.set(true);

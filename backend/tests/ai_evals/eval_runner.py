@@ -2183,7 +2183,6 @@ async def _evaluate_scenario(
                 result.clarifier_latencies_ms.append(
                     round((time.perf_counter() - c_t0) * 1000.0, 3)
                 )
-                trial_goal = clarified_goal
                 result.e2e_total_latencies_ms.append(
                     round((time.perf_counter() - e2e_t0) * 1000.0, 3)
                 )

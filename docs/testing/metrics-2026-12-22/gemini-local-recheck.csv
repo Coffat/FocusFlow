@@ -1,0 +1,4 @@
+case_id,generated_milestones_count,e2e_total_latency_ms,decomposer_passed_trials,judge_status,judge_error_category,clarifier_error_categories,milestone_planner_error_categories,decomposer_error_categories,weekly_error_category
+E13_ML_BEGINNER_WIDE_A,6,43325.161,1,PASSED,,[],[],[],
+E17_DB_DEVOPS_INTERMEDIATE_WIDE_A,6,46085.305,1,PASSED,,[],[],[],
+E18_DB_DEVOPS_ADVANCED_TIGHT_A,5,37180.058,1,REVIEW_PENDING,TIMEOUT,[],[],[],

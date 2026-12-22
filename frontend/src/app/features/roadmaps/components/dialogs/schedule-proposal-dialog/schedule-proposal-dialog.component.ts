@@ -49,6 +49,7 @@ import {
   RoadmapTreeTaskNode,
   buildDraftTreeMilestones,
 } from '../../roadmap-tree/roadmap-tree.models';
+import { TaskSessionSlot, formatSplitSessions, resolveTaskSessions } from '../../../utils/task-sessions';
 
 export interface ScheduleViewResourceItem {
   title: string;
@@ -64,8 +65,13 @@ export interface DailyScheduleGroup {
   sessions: Array<{
     task: ProposedTaskItemSchema;
     globalIndex: number;
+    /** Task index, plus the part number from the second session of a split task on. */
+    key: string;
     milestoneTitle: string;
     timeSlotLabel: string;
+    minutes: number;
+    /** "Phần 1/2 · " for a split task, otherwise empty. */
+    partLabel: string;
   }>;
 }
 
@@ -86,16 +92,6 @@ const VIETNAMESE_WEEKDAYS = [
   'Thứ Sáu',
   'Thứ Bảy',
 ] as const;
-
-function extractTimeHHmm(raw: string | null | undefined, fallback: string): string {
-  if (!raw || !raw.trim()) return fallback;
-  const trimmed = raw.trim();
-  const isoMatch = trimmed.match(/T(\d{2}:\d{2})/);
-  if (isoMatch) return isoMatch[1];
-  const hhmmMatch = trimmed.match(/^(\d{2}:\d{2})/);
-  if (hhmmMatch) return hhmmMatch[1];
-  return fallback;
-}
 
 function getMondayKey(dateStr: string): string {
   const parts = dateStr.split('-').map(Number);
@@ -292,7 +288,11 @@ export class ScheduleProposalDialogComponent implements OnInit {
       sourceMilestones = Array.from(syntheticMap.values());
     }
 
-    return buildDraftTreeMilestones(sourceMilestones, tasks);
+    return buildDraftTreeMilestones(
+      sourceMilestones,
+      tasks,
+      this.roadmapService.currentProposal()?.schedule_blocks ?? [],
+    );
   });
 
   readonly diffSummary = computed(() => this.roadmapService.diffSummary());
@@ -423,28 +423,26 @@ export class ScheduleProposalDialogComponent implements OnInit {
     const tasks = this.editableTasks();
     if (tasks.length === 0) return [];
 
-    const byWeek = new Map<string, Map<string, Array<{
-      task: ProposedTaskItemSchema;
-      globalIndex: number;
-      milestoneTitle: string;
-      timeSlotLabel: string;
-    }>>>();
+    const byWeek = new Map<string, Map<string, DailyScheduleGroup['sessions']>>();
 
     tasks.forEach((task, idx) => {
-      const dateKey = task.scheduled_date?.trim() || 'UNASSIGNED';
-      const weekKey = dateKey === 'UNASSIGNED' ? 'UNASSIGNED' : getMondayKey(dateKey);
-      if (!byWeek.has(weekKey)) {
-        byWeek.set(weekKey, new Map());
-      }
-      const dayMap = byWeek.get(weekKey)!;
-      if (!dayMap.has(dateKey)) {
-        dayMap.set(dateKey, []);
-      }
-      dayMap.get(dateKey)!.push({
-        task,
-        globalIndex: idx,
-        milestoneTitle: this.getMilestoneTitle(task),
-        timeSlotLabel: this.getTaskTimeSlotLabel(task),
+      const slots = this.getTaskSessions(task);
+      slots.forEach((slot, part) => {
+        const dateKey = slot.date ?? 'UNASSIGNED';
+        const weekKey = dateKey === 'UNASSIGNED' ? 'UNASSIGNED' : getMondayKey(dateKey);
+        const dayMap = byWeek.get(weekKey) ?? new Map<string, DailyScheduleGroup['sessions']>();
+        byWeek.set(weekKey, dayMap);
+        const sessions = dayMap.get(dateKey) ?? [];
+        dayMap.set(dateKey, sessions);
+        sessions.push({
+          task,
+          globalIndex: idx,
+          key: part === 0 ? `${idx}` : `${idx}-${part + 1}`,
+          milestoneTitle: this.getMilestoneTitle(task),
+          timeSlotLabel: slot.timeLabel,
+          minutes: slot.minutes,
+          partLabel: slots.length > 1 ? `Phần ${part + 1}/${slots.length} · ` : '',
+        });
       });
     });
 
@@ -456,7 +454,7 @@ export class ScheduleProposalDialogComponent implements OnInit {
         const sessions = dayMap.get(dateKey)!;
         sessions.sort((a, b) => a.timeSlotLabel.localeCompare(b.timeSlotLabel));
         const dayMinutes = sessions.reduce(
-          (acc, s) => acc + (Number(s.task.estimated_minutes) || 0),
+          (acc, s) => acc + s.minutes,
           0
         );
         return {
@@ -600,10 +598,15 @@ export class ScheduleProposalDialogComponent implements OnInit {
     return `Chặng #${seq}`;
   }
 
-  getTaskTimeSlotLabel(task: ProposedTaskItemSchema): string {
-    const start = extractTimeHHmm(task.scheduled_start, '19:00');
-    const end = extractTimeHHmm(task.scheduled_end, '20:00');
-    return `${start} – ${end}`;
+  private getTaskSessions(task: ProposedTaskItemSchema): TaskSessionSlot[] {
+    return resolveTaskSessions(task, this.roadmapService.currentProposal()?.schedule_blocks);
+  }
+
+  getTaskScheduleLabel(task: ProposedTaskItemSchema): string {
+    const sessions = this.getTaskSessions(task);
+    return sessions.length > 1
+      ? formatSplitSessions(sessions)
+      : `${sessions[0].date ?? 'Chưa gán ngày'} • ${sessions[0].timeLabel}`;
   }
 
   getTaskRawResources(task: ProposedTaskItemSchema): unknown[] {

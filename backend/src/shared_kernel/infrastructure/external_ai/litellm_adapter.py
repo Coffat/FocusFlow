@@ -28,6 +28,7 @@ from src.shared_kernel.application.llm_port import (
     UpstreamRequestTimeoutError,
     extract_upstream_model_from_response,
     format_concise_schema_errors,
+    is_gateway_pool_unavailable,
     resolve_observable_error_category,
 )
 from src.shared_kernel.config import Settings, get_settings
@@ -1129,7 +1130,8 @@ class LiteLLMAdapter(LLMProviderPort):
                                 total_retries += 1
                                 break_candidate = True
                         elif (
-                            "503" in err_str
+                            is_gateway_pool_unavailable(e)
+                            or "503" in err_str
                             or "UNAVAILABLE" in err_str
                             or "high demand" in err_str
                             or "RESOURCE_EXHAUSTED" in err_str
@@ -1963,7 +1965,8 @@ class LiteLLMAdapter(LLMProviderPort):
                         err_lower = err_str.lower()
                         last_err = exc
                         if (
-                            "500" in err_str
+                            is_gateway_pool_unavailable(exc)
+                            or "500" in err_str
                             or "503" in err_str
                             or "UNAVAILABLE" in err_str
                             or "high demand" in err_lower

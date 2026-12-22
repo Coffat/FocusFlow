@@ -630,6 +630,13 @@ def test_default_ai_retry_predicate_excludes_schema_mismatch_and_non_retryable()
     assert default_ai_retry_predicate(TypeError("wrong")) is False
     assert default_ai_retry_predicate(PermissionError("denied")) is False
 
+    class ExhaustedPoolError(RuntimeError):
+        code = 503
+
+    assert not default_ai_retry_predicate(
+        ExhaustedPoolError("Token error: All accounts failed or unhealthy.")
+    )
+
     # MUST retry
     assert default_ai_retry_predicate(TimeoutError("timeout")) is True
     assert default_ai_retry_predicate(RuntimeError("429 RESOURCE_EXHAUSTED")) is True

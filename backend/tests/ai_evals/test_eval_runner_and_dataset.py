@@ -1591,3 +1591,15 @@ async def test_eval_runner_milestone_scoped_decomposer_mode_invokes_scoped_decom
     assert report["stage_latency_stats"]["decomposer"]["count"] == 1
     assert report["stage_latency_stats"]["critics_judge_parallel"]["count"] == 1
     validate_eval_report_totals(report)
+
+
+@pytest.mark.asyncio
+async def test_failed_clarifier_is_counted_without_a_goal() -> None:
+    report = await run_planning_eval_suite(
+        dataset_path=HARD_6_GOALS_DATASET_PATH,
+        trials_per_goal=1,
+        live=False,
+        e2e=True,
+        clarifier_provider_factory=lambda _idx, _s: _ScriptedErrorLLM(TimeoutError("timeout")),
+    )
+    assert report["failed_runs"] == report["total_runs"] == 6
