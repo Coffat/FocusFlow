@@ -992,6 +992,32 @@ async def test_def02_overdue_recovery_pins_unaffected_future_tasks_and_cascades_
     assert overdue_start.date() >= date(2026, 11, 11)
     assert overdue_end <= dep_new_start
 
+    # Opening ?view=draft reads the embedded draft from roadmap detail.
+    from unittest.mock import AsyncMock
+
+    from src.planning.application.dtos.planning_dtos import RoadmapDetailDTO
+    from src.planning.presentation.routers import get_roadmap_detail
+    from src.planning.presentation.schemas.planning_schemas import RoadmapDetailResponse
+
+    detail = RoadmapDetailDTO(
+        roadmap=roadmap,
+        goal=None,
+        milestones=[m1],
+        official_schedule=schedule,
+        current_draft_proposal=draft,
+        scheduled_tasks=existing_tasks,
+    )
+    use_case = AsyncMock()
+    use_case.execute.return_value = detail
+    response = await get_roadmap_detail(rid, uid, use_case)
+    assert isinstance(response, RoadmapDetailResponse)
+    assert response.current_draft_proposal is not None
+    summary = response.current_draft_proposal.diff_summary
+    assert summary["moved_tasks_count"] == 2
+    assert summary["unchanged_tasks_count"] == 1
+    assert summary["recovery"]["strategy_title"] == "Học bù theo nhịp cũ"
+    assert summary["recovery"]["placement_rationale"]
+
 
 @pytest.mark.asyncio
 async def test_def02_reoptimize_partial_allowed_and_infeasible_blocked() -> None:

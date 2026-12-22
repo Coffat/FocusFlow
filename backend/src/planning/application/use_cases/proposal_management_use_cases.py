@@ -436,6 +436,34 @@ def summarize_schedule_changes(
     }
 
 
+def build_draft_view(
+    proposal: ScheduleProposal, current_tasks: Sequence[ExistingScheduledTaskDTO]
+) -> ScheduleProposalViewDTO:
+    """Compare a saved draft with the official schedule for both draft read endpoints."""
+    raw_tasks = proposal.proposal_data.get("tasks", [])
+    proposed_minutes = sum(
+        int(t.get("estimated_minutes", 0) or 0) for t in raw_tasks if isinstance(t, dict)
+    )
+
+    violations = list(proposal.proposal_data.get("validation_violations", []))
+    soft_warnings = list(proposal.proposal_data.get("soft_overflow_warnings", []))
+    advisories = [str(w) for w in proposal.proposal_data.get("advisory_warnings", [])]
+
+    return ScheduleProposalViewDTO(
+        proposal=proposal,
+        is_valid=len(violations) == 0,
+        violations=violations,
+        soft_overflow_warnings=soft_warnings,
+        advisory_warnings=advisories,
+        diff_summary={
+            **summarize_replaced_tasks(current_tasks, proposal.proposal_type),
+            **summarize_schedule_changes(current_tasks, proposal),
+            "proposed_tasks_count": len(raw_tasks),
+            "proposed_total_minutes": proposed_minutes,
+        },
+    )
+
+
 class GetCurrentScheduleProposalUseCase:
     """Retrieve the active DRAFT ScheduleProposal for a Roadmap with diff & warning metadata (UC-08)."""
 
@@ -464,32 +492,11 @@ class GetCurrentScheduleProposalUseCase:
         if proposal is None or proposal.user_id != user_id:
             raise ScheduleProposalNotFoundError()
 
-        raw_tasks = proposal.proposal_data.get("tasks", [])
-        proposed_minutes = sum(
-            int(t.get("estimated_minutes", 0) or 0) for t in raw_tasks if isinstance(t, dict)
-        )
-
         current_tasks: Sequence[ExistingScheduledTaskDTO] = ()
         if self._execution_sync_port is not None:
             current_tasks = await self._execution_sync_port.get_tasks_for_roadmaps([roadmap_id])
 
-        violations = list(proposal.proposal_data.get("validation_violations", []))
-        soft_warnings = list(proposal.proposal_data.get("soft_overflow_warnings", []))
-        advisories = [str(w) for w in proposal.proposal_data.get("advisory_warnings", [])]
-
-        return ScheduleProposalViewDTO(
-            proposal=proposal,
-            is_valid=len(violations) == 0,
-            violations=violations,
-            soft_overflow_warnings=soft_warnings,
-            advisory_warnings=advisories,
-            diff_summary={
-                **summarize_replaced_tasks(current_tasks, proposal.proposal_type),
-                **summarize_schedule_changes(current_tasks, proposal),
-                "proposed_tasks_count": len(raw_tasks),
-                "proposed_total_minutes": proposed_minutes,
-            },
-        )
+        return build_draft_view(proposal, current_tasks)
 
 
 class UpdateScheduleProposalUseCase:

@@ -39,6 +39,7 @@ from src.planning.application.use_cases.knowledge_source_use_cases import (
 from src.planning.application.use_cases.proposal_generation_use_cases import (
     build_proposal_completed_sse_data,
 )
+from src.planning.application.use_cases.proposal_management_use_cases import build_draft_view
 from src.planning.domain.exceptions.planning_exceptions import (
     ActiveStudySessionBlocksPauseError,
     AIExecutionError,
@@ -1134,7 +1135,9 @@ async def get_roadmap_detail(
                 for t in detail.scheduled_tasks
             ],
             current_draft_proposal=(
-                _to_proposal_response_from_domain(detail.current_draft_proposal)
+                _to_proposal_response(
+                    build_draft_view(detail.current_draft_proposal, detail.scheduled_tasks)
+                )
                 if detail.current_draft_proposal is not None
                 else None
             ),
