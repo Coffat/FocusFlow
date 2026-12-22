@@ -71,6 +71,8 @@ pnpm exec ng test --watch=false
 pnpm exec ng build --configuration production
 ```
 
+Dời lịch quá hạn (`OVERDUE_RECOVERY`, UC-23) tốn 1 lượt AI. AI chỉ chọn mức tải ngày, độ dài buổi học và viết lời giải thích; solver tất định quyết định mọi giờ học. Lỗi ở bất kỳ bước nào đều RELEASE lượt AI và không lưu bản nháp. Nếu lịch xếp được khác với chiến lược AI chọn, lời giải thích của AI được thay bằng câu do hệ thống tính.
+
 Golden AI dataset v2 có 120 scenario trên `PLAN_CREATION`, `OVERDUE_RECOVERY` và `WEEKLY_REVIEW`.
 CI chấm 10 metric bằng deterministic/code grader. EVAL-07 latency, EVAL-08 cost và memory precision
 từ phản hồi learner không được suy diễn từ CI; chúng chỉ lấy từ staging telemetry.
