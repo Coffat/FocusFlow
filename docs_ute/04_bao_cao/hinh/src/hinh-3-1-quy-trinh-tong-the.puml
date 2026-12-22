@@ -5,37 +5,38 @@ start
 :Đăng ký, đăng nhập;
 :Khai báo giờ rảnh\n(Mode A hoặc Mode B);
 :Nhập mục tiêu học tập;
-|FocusFlow (AI Harness)|
+|FocusFlow & AI Harness|
 :Giữ chỗ hạn ngạch AI (RESERVE);
 :Hỏi làm rõ mục tiêu;
 |Người học|
 :Trả lời hoặc bỏ qua câu hỏi;
-|FocusFlow (AI Harness)|
+|FocusFlow & AI Harness|
 :Sinh cột mốc (Milestone)\nvà kiểm tra lược đồ;
 |Người học|
 :Xem, chỉnh sửa, duyệt cột mốc;
-|FocusFlow (AI Harness)|
-:Phân rã nhiệm vụ, ước lượng công sức;
+|FocusFlow & AI Harness|
+:Phân rã nhiệm vụ,\nước lượng công sức;
 |Bộ lập lịch tất định|
-:Kiểm tra NC-1..NC-3, DAG tiên quyết;
-if (Khả thi?) then (có)
+:Kiểm tra NC-1..NC-3,\nDAG tiên quyết;
+if (Khả thi?) then ([có])
   :Xếp khối lịch (schedule_blocks);
-else (không)
+else ([không])
   :Đề xuất cắt phạm vi\n(FIT_CAPACITY);
 endif
-:Cổng kiểm duyệt 3 tầng;
-|FocusFlow (AI Harness)|
+|FocusFlow & AI Harness|
+:Cổng kiểm duyệt 3 tầng\n(UC-PLAN-09);<<procedure>>
 :Tạo ScheduleProposal (DRAFT);\nghi nhận hạn ngạch (COMMIT);
 |Người học|
-:Xem khác biệt, chỉnh sửa;
-if (Apply?) then (có)
-  |FocusFlow (AI Harness)|
+:Xem bảng khác biệt, chỉnh sửa;
+if (Áp dụng đề xuất?) then ([có])
+  |FocusFlow & AI Harness|
   :Ghi lịch chính thức;\nRoadmap chuyển ACTIVE;
   |Người học|
   :Học theo lịch, ghi Key Takeaway;
-else (không)
-  |FocusFlow (AI Harness)|
-  :Hủy bản nháp (DISCARDED);
+  stop
+else ([không])
+  |FocusFlow & AI Harness|
+  :Hủy bản nháp (DISCARDED),\nlịch chính thức giữ nguyên;
+  end
 endif
-stop
 @enduml
