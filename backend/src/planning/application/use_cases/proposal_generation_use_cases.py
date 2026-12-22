@@ -3,9 +3,11 @@ import copy
 import json
 import logging
 from collections.abc import Awaitable, Callable, Sequence
+from dataclasses import replace
 from datetime import UTC, datetime
 from typing import Any, Literal
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 from src.account.public_api import (
     AvailabilityQueryPort,
@@ -20,6 +22,7 @@ from src.execution.public_api import ExecutionScheduleSyncPort
 from src.planning.application.dtos.planning_dtos import (
     SseJobTicketDTO,
     TaskProposalLLMOutput,
+    weekly_commitment_minutes,
 )
 from src.planning.application.ports.knowledge_base_port import KnowledgeBasePort
 from src.planning.application.ports.knowledge_source_repository_port import (
@@ -98,7 +101,14 @@ from src.planning.domain.models.schedule import (
     ScheduleProposal,
     ScheduleProposalStatus,
 )
-from src.planning.domain.services.spatio_temporal_engine import SpatioTemporalRuleEngine
+from src.planning.domain.services.schedule_repair import (
+    next_quarter_hour,
+    weekly_commitment_warnings,
+)
+from src.planning.domain.services.spatio_temporal_engine import (
+    SpatioTemporalRuleEngine,
+    pace_adjusted_effort,
+)
 from src.planning.domain.services.validation_types import (
     AvailabilityConfigurationDTO,
     AvailabilitySlotDTO,
@@ -195,6 +205,7 @@ def build_availability_config_from_snapshot(
     )
     return AvailabilityConfigurationDTO(
         mode=snapshot.mode,
+        preferences=snapshot.preferences,
         daily_quota_minutes=quotas_map,
         default_daily_quota_minutes=default_cap,
         availability_slots=tuple(slots),
@@ -583,6 +594,23 @@ class ExecuteScheduleProposalGenerationUseCase:
                 require_all_approved_without_prelim=True,
             )
             total_milestones_count = len(milestones)
+            commitment_minutes = weekly_commitment_minutes(goal)
+            avail_config = replace(
+                avail_config,
+                weekly_commitment_minutes=commitment_minutes,
+                not_before=next_quarter_hour(effective_now.astimezone(ZoneInfo(user_tz))),
+            )
+            # The solver stretches each task by the learner's pace, so hand the AI a budget that
+            # lands back on the approved milestone effort after stretching.
+            milestones = [
+                replace(
+                    m,
+                    estimated_effort_minutes=pace_adjusted_effort(
+                        m.estimated_effort_minutes, float(learner_profile.estimation_bias_beta)
+                    ),
+                )
+                for m in milestones
+            ]
 
             await self._sse.append_event(
                 job_id=job_id,
@@ -1040,9 +1068,15 @@ class ExecuteScheduleProposalGenerationUseCase:
             normalized_data["feasibility_verdict"] = gate_result.feasibility_verdict
             normalized_data["schedule_completeness_status"] = completeness_status
             normalized_data["availability_source_metadata"] = effective_avail.source_metadata
-            if effective_avail.warnings:
+            schedule_warnings = [
+                *effective_avail.warnings,
+                *weekly_commitment_warnings(
+                    normalized_data.get("schedule_blocks") or [], commitment_minutes
+                ),
+            ]
+            if schedule_warnings:
                 existing_adv = list(normalized_data.get("advisory_warnings", []) or [])
-                for w in effective_avail.warnings:
+                for w in schedule_warnings:
                     if w not in existing_adv:
                         existing_adv.append(w)
                 normalized_data["advisory_warnings"] = existing_adv

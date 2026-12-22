@@ -9,6 +9,7 @@ from src.planning.application.dtos.planning_dtos import (
     ClarificationAnswerItem,
     ClarificationQuestion,
     ClarificationQuestionsResponse,
+    DisruptionCategory,
 )
 from src.planning.domain.services.validation_types import ScheduleCompletenessStatus
 
@@ -134,6 +135,12 @@ class UpdateMilestonesRequest(BaseModel):
 class MilestoneGenerationRequest(BaseModel):
     generation_strategy: Literal["FULL_SCOPE", "FIT_CAPACITY"] = "FULL_SCOPE"
     additional_context: str | None = Field(default=None, max_length=1000)
+
+
+class OverdueRecoveryRequest(BaseModel):
+    """Optional reason the learner fell behind (UC-23 step 3)."""
+
+    disruption_category: DisruptionCategory | None = None
 
 
 FactProvenanceValue = Literal[

@@ -36,7 +36,9 @@ from src.evaluation.public_api import (
     create_schedule_change_log_port,
 )
 from src.execution.public_api import (
+    ExecutionDashboardQueryPort,
     ExecutionScheduleSyncPort,
+    create_execution_dashboard_query_port,
     create_execution_schedule_sync_port,
 )
 from src.planning.application.knowledge import DocumentExtractor, SafeUrlFetcher, SemanticChunker
@@ -68,6 +70,7 @@ from src.planning.application.use_cases import (
     ArchiveRoadmapUseCase,
     CreateGoalAndRoadmapUseCase,
     ExecuteMilestoneGenerationUseCase,
+    ExecuteOverdueRecoveryUseCase,
     ExecuteScheduleProposalGenerationUseCase,
     GenerateClarificationQuestionsUseCase,
     GetCurrentScheduleProposalUseCase,
@@ -1238,6 +1241,7 @@ def get_resume_roadmap_use_case(
 
 
 def get_reoptimize_schedule_proposal_use_case(
+    goal_repo: GoalRepositoryPort = Depends(get_goal_repository),
     roadmap_repo: RoadmapRepositoryPort = Depends(get_roadmap_repository),
     milestone_repo: MilestoneRepositoryPort = Depends(get_milestone_repository),
     proposal_repo: ScheduleProposalRepositoryPort = Depends(get_schedule_proposal_repository),
@@ -1269,43 +1273,60 @@ def get_reoptimize_schedule_proposal_use_case(
         block_repo=block_repo,
         calendar_connection_query_port=effective_cal,
         schedule_repo=schedule_repo,
+        goal_repo=goal_repo,
     )
+
+
+def get_planning_execution_query_port(
+    session: AsyncSession = Depends(get_planning_db_session),
+) -> ExecutionDashboardQueryPort:
+    return create_execution_dashboard_query_port(session)
 
 
 def get_initiate_overdue_recovery_use_case(
     roadmap_repo: RoadmapRepositoryPort = Depends(get_roadmap_repository),
-    milestone_repo: MilestoneRepositoryPort = Depends(get_milestone_repository),
-    proposal_repo: ScheduleProposalRepositoryPort = Depends(get_schedule_proposal_repository),
-    availability_query_port: AvailabilityQueryPort = Depends(get_planning_availability_query_port),
     execution_sync_port: ExecutionScheduleSyncPort = Depends(get_planning_execution_sync_port),
+    user_query_port: UserQueryPort = Depends(get_planning_user_query_port),
+    quota_facade: QuotaFacadePort = Depends(get_planning_quota_facade),
     sse_job_store: SseJobPort = Depends(get_sse_job_store),
     uow: AsyncUnitOfWork = Depends(get_planning_uow),
-    learner_profile_port: LearnerProfileQueryPort = Depends(get_planning_learner_profile_port),
-    user_query_port: UserQueryPort = Depends(get_planning_user_query_port),
-    block_repo: ScheduleBlockRepositoryPort = Depends(get_schedule_block_repository),
-    schedule_repo: OfficialScheduleRepositoryPort = Depends(get_official_schedule_repository),
-    calendar_connection_query_port: CalendarConnectionQueryPort | None = Depends(
-        get_planning_calendar_connection_query_port
-    ),
 ) -> InitiateOverdueRecoveryUseCase:
-    effective_cal = (
-        calendar_connection_query_port
-        if isinstance(calendar_connection_query_port, CalendarConnectionQueryPort)
-        else None
-    )
     return InitiateOverdueRecoveryUseCase(
         roadmap_repo=roadmap_repo,
-        milestone_repo=milestone_repo,
-        proposal_repo=proposal_repo,
-        availability_query_port=availability_query_port,
         execution_sync_port=execution_sync_port,
+        user_query_port=user_query_port,
+        quota_facade=quota_facade,
         sse_job_store=sse_job_store,
         uow=uow,
-        learner_profile_port=learner_profile_port,
-        user_query_port=user_query_port,
-        block_repo=block_repo,
-        calendar_connection_query_port=effective_cal,
-        schedule_repo=schedule_repo,
+    )
+
+
+def get_execute_overdue_recovery_use_case(
+    session: AsyncSession,
+    *,
+    llm_provider: LLMProviderPort,
+    sse_job_store: SseJobPort,
+    uow: AsyncUnitOfWork,
+) -> ExecuteOverdueRecoveryUseCase:
+    """Worker-only composition; no route depends on it."""
+    return ExecuteOverdueRecoveryUseCase(
+        goal_repo=get_goal_repository(session),
+        roadmap_repo=get_roadmap_repository(session),
+        milestone_repo=get_milestone_repository(session),
+        proposal_repo=get_schedule_proposal_repository(session),
+        schedule_repo=get_official_schedule_repository(session),
+        block_repo=get_schedule_block_repository(session),
+        availability_query_port=get_planning_availability_query_port(session),
+        execution_sync_port=get_planning_execution_sync_port(session),
+        execution_query_port=get_planning_execution_query_port(session),
+        learner_profile_port=get_planning_learner_profile_port(session),
+        learner_memory_port=get_planning_learner_memory_port(session),
+        user_query_port=get_planning_user_query_port(session),
+        calendar_connection_query_port=get_planning_calendar_connection_query_port(session),
+        quota_facade=get_planning_quota_facade(session),
+        llm_provider=llm_provider,
+        sse_job_store=sse_job_store,
+        uow=uow,
     )
 
 

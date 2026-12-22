@@ -124,6 +124,7 @@ from src.planning.presentation.schemas.planning_schemas import (
     MilestoneListResponse,
     MilestoneResponse,
     OfficialScheduleResponse,
+    OverdueRecoveryRequest,
     PauseRoadmapRequest,
     PlanningConflictResponse,
     ProposeRevisionBlockRequest,
@@ -1293,22 +1294,27 @@ async def propose_revision_block(
     "/{roadmap_id}/overdue-revise-jobs",
     response_model=SseJobTicketResponse,
     status_code=status.HTTP_202_ACCEPTED,
-    summary="Initiate deterministic overdue-recovery DRAFT proposal job (UC-23)",
+    summary="Reserve AI quota & initiate the overdue-recovery DRAFT proposal job (UC-23)",
 )
 async def initiate_overdue_recovery_job(
     roadmap_id: UUID,
     user_id: CurrentLearnerIdDep,
     use_case: InitiateOverdueRecoveryUseCaseDep,
+    request: OverdueRecoveryRequest | None = None,
+    idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
 ) -> SseJobTicketResponse | JSONResponse:
     try:
-        ticket = await use_case.execute(user_id=user_id, roadmap_id=roadmap_id)
-        if not ticket.is_existing and ticket.status != "COMPLETED":
+        ticket = await use_case.execute(
+            user_id=user_id, roadmap_id=roadmap_id, idempotency_key=idempotency_key
+        )
+        if not ticket.is_existing:
             await dispatch_ai_roadmap_generation(
                 job_id=str(ticket.job_id),
                 reservation_id=str(ticket.reservation_id),
                 user_id=str(user_id),
                 roadmap_id=str(roadmap_id),
                 job_type=ticket.job_type,
+                additional_context=request.disruption_category if request is not None else None,
             )
         return _to_ticket_response(ticket)
     except DomainError as exc:

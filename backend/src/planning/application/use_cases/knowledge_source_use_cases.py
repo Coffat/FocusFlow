@@ -42,6 +42,8 @@ _ALLOWED_UPLOAD_TYPES: frozenset[KnowledgeSourceType] = frozenset(
         KnowledgeSourceType.TXT,
     }
 )
+# Markdown is plain text: it is stored and ingested as TXT.
+_MARKDOWN_SUFFIXES: frozenset[str] = frozenset({"md", "markdown"})
 
 
 class KnowledgeSourceNotFoundError(LookupError):
@@ -114,12 +116,16 @@ class CreateKnowledgeSourceUseCase:
 
         safe_filename = sanitize_filename(filename)
         suffix = Path(safe_filename).suffix.lower().lstrip(".")
+        if suffix in _MARKDOWN_SUFFIXES:
+            suffix = "txt"
         try:
             source_type = KnowledgeSourceType(suffix.upper())
         except ValueError as exc:
-            raise InvalidKnowledgeSourceError("Chỉ hỗ trợ tệp PDF, DOCX hoặc TXT") from exc
+            raise InvalidKnowledgeSourceError(
+                "Chỉ hỗ trợ tệp PDF, DOCX, TXT hoặc Markdown"
+            ) from exc
         if source_type not in _ALLOWED_UPLOAD_TYPES:
-            raise InvalidKnowledgeSourceError("Chỉ hỗ trợ tệp PDF, DOCX hoặc TXT")
+            raise InvalidKnowledgeSourceError("Chỉ hỗ trợ tệp PDF, DOCX, TXT hoặc Markdown")
 
         try:
             validate_uploaded_document(

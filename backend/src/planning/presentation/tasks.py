@@ -11,7 +11,9 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.evaluation.public_api import create_pause_record_port
+from src.planning.application.dtos.planning_dtos import DisruptionCategory
 from src.planning.application.ports.sse_job_port import SseJobPort, sanitize_sse_error_details
+from src.planning.application.use_cases.overdue_recovery_use_cases import OVERDUE_RECOVERY_JOB
 from src.planning.application.use_cases.roadmap_management_use_cases import (
     _resolve_learner_local_date,
 )
@@ -25,6 +27,7 @@ from src.planning.domain.models.roadmap import RoadmapStatus
 from src.planning.domain.models.schedule import ScheduleProposalStatus
 from src.planning.presentation.deps import (
     get_execute_milestone_generation_use_case,
+    get_execute_overdue_recovery_use_case,
     get_execute_schedule_proposal_generation_use_case,
     get_goal_repository,
     get_grounded_resource_discovery,
@@ -159,6 +162,18 @@ async def execute_ai_roadmap_generation(
                         job_type.split(":", 1)[1] if ":" in job_type else "FULL_SCOPE"
                     ),
                     additional_context=additional_context,
+                )
+            elif job_type == OVERDUE_RECOVERY_JOB:
+                recovery_uc = get_execute_overdue_recovery_use_case(
+                    session, llm_provider=llm_provider, sse_job_store=sse_store, uow=uow
+                )
+                execute_started = True
+                await recovery_uc.execute(
+                    job_id=UUID(job_id),
+                    user_id=UUID(user_id),
+                    roadmap_id=UUID(roadmap_id),
+                    reservation_id=UUID(reservation_id),
+                    disruption_category=cast("DisruptionCategory | None", additional_context),
                 )
             else:
                 proposal_repo = get_schedule_proposal_repository(session)

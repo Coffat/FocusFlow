@@ -3,6 +3,8 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, time
 from typing import Any, Literal
 
+from src.shared_kernel.domain.study_preferences import StudyPreferences
+
 NonSplittableSource = Literal["EXPLICIT_DTO", "DETERMINISTIC_RULE", "DEFAULT_SPLITTABLE"]
 FeasibilityVerdict = Literal[
     "VERIFIED_FEASIBLE",
@@ -101,6 +103,16 @@ class AvailabilityConfigurationDTO:
     availability_slots: Sequence[AvailabilitySlotDTO] = ()
     disabled_weekdays: frozenset[str] = field(default_factory=frozenset)
     timezone: str = "UTC"
+    preferences: StudyPreferences = StudyPreferences()
+    # Hours per calendar week the learner committed to for this roadmap. The solver exceeds it
+    # only when the deadline cannot be met otherwise.
+    weekly_commitment_minutes: int | None = None
+    # Local wall-clock moment before which nothing new may be placed.
+    not_before: datetime | None = None
+    # Adaptive Workload (FR-ADAPT-002): share of the daily cap new placements may use, up to and
+    # including `light_load_until`.
+    daily_load_percent: int = 100
+    light_load_until: date | None = None
 
 
 @dataclass(frozen=True, slots=True)

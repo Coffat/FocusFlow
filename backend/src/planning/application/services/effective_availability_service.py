@@ -25,6 +25,7 @@ from src.planning.domain.services.validation_types import (
     parse_iso_date,
     parse_iso_datetime,
 )
+from src.shared_kernel.domain.study_preferences import StudyPreferences
 
 logger = structlog.get_logger(__name__)
 
@@ -160,6 +161,7 @@ class GetEffectiveAvailabilityUseCase:
         )
         return AvailabilityConfigurationDTO(
             mode=norm_mode,
+            preferences=getattr(avail_snapshot, "preferences", StudyPreferences()),
             default_daily_quota_minutes=daily_cap,
             daily_quota_minutes=quota_map,
             availability_slots=tuple(slot_dtos),
@@ -609,6 +611,7 @@ class GetEffectiveAvailabilityUseCase:
             derived_quotas[wname] = total_day_mins
 
         google_config = AvailabilityConfigurationDTO(
+            preferences=base_config.preferences,
             mode="MODE_B",
             default_daily_quota_minutes=max(derived_quotas.values(), default=0),
             daily_quota_minutes=derived_quotas,
