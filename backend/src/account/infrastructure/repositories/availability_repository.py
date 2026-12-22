@@ -65,14 +65,19 @@ class SqlAlchemyAvailabilityRepository(AvailabilityRepositoryPort):
             min_session = int(quota_cfg.get("min_session_minutes", avail_orm.min_session_minutes))
             preferred = PreferredPeriod(quota_cfg.get("preferred_period", "ANY"))
 
-            allowed_slot_orm = next(
-                (s for s in all_slots if s.day_of_week == day_num and s.slot_type == "ALLOWED"),
-                None,
-            )
+            allowed_slots = [
+                s
+                for s in all_slots
+                if s.day_of_week == day_num
+                and s.slot_type == "ALLOWED"
+                and (s.is_active or not enabled)
+            ]
+            allowed_slot_orm = next(iter(allowed_slots), None)
             if allowed_slot_orm is not None:
                 allowed_window = AllowedWindow(
                     start=allowed_slot_orm.start_time.strftime("%H:%M"),
                     end=allowed_slot_orm.end_time.strftime("%H:%M"),
+                    energy_level=allowed_slot_orm.energy_level or "MEDIUM",
                 )
             else:
                 window_cfg: dict[str, str] = quota_cfg.get("allowed_window", {})
@@ -86,9 +91,12 @@ class SqlAlchemyAvailabilityRepository(AvailabilityRepositoryPort):
                     start_time=s.start_time,
                     end_time=s.end_time,
                     end_day_offset=s.end_day_offset,
+                    energy_level=s.energy_level or "MEDIUM",
                 )
                 for s in all_slots
-                if s.day_of_week == day_num and s.slot_type == "FIXED"
+                if s.day_of_week == day_num
+                and s.slot_type == "FIXED"
+                and (s.is_active or not enabled)
             ]
 
             days[day_name] = DaySchedule(
@@ -96,6 +104,14 @@ class SqlAlchemyAvailabilityRepository(AvailabilityRepositoryPort):
                 quota_hours=quota_hours,
                 time_slots=tuple(day_fixed_slots),
                 allowed_window=allowed_window,
+                additional_allowed_windows=tuple(
+                    AllowedWindow(
+                        start=s.start_time.strftime("%H:%M"),
+                        end=s.end_time.strftime("%H:%M"),
+                        energy_level=s.energy_level or "MEDIUM",
+                    )
+                    for s in allowed_slots[1:]
+                ),
                 preferred_period=preferred,
                 min_session_minutes=min_session,
             )
@@ -168,6 +184,7 @@ class SqlAlchemyAvailabilityRepository(AvailabilityRepositoryPort):
                     end_time=slot.end_time,
                     end_day_offset=slot.end_day_offset,
                     slot_type="FIXED",
+                    energy_level=slot.energy_level,
                     is_active=day_schedule.enabled,
                     created_at=profile.created_at,
                     updated_at=profile.updated_at,
@@ -175,20 +192,22 @@ class SqlAlchemyAvailabilityRepository(AvailabilityRepositoryPort):
                 self.session.add(slot_orm)
 
             # 2. ALLOWED window (Mode A)
-            s_t = parse_time_str(day_schedule.allowed_window.start)
-            e_t = parse_time_str(day_schedule.allowed_window.end)
-            allowed_orm = AvailabilitySlotORM(
-                availability_id=avail_orm.id,
-                day_of_week=day_num,
-                start_time=s_t,
-                end_time=e_t,
-                end_day_offset=0,
-                slot_type="ALLOWED",
-                is_active=day_schedule.enabled,
-                created_at=profile.created_at,
-                updated_at=profile.updated_at,
-            )
-            self.session.add(allowed_orm)
+            for allowed in (day_schedule.allowed_window, *day_schedule.additional_allowed_windows):
+                s_t = parse_time_str(allowed.start)
+                e_t = parse_time_str(allowed.end)
+                allowed_orm = AvailabilitySlotORM(
+                    availability_id=avail_orm.id,
+                    day_of_week=day_num,
+                    start_time=s_t,
+                    end_time=e_t,
+                    end_day_offset=0,
+                    slot_type="ALLOWED",
+                    energy_level=allowed.energy_level,
+                    is_active=day_schedule.enabled,
+                    created_at=profile.created_at,
+                    updated_at=profile.updated_at,
+                )
+                self.session.add(allowed_orm)
 
         await self.session.flush()
         return profile

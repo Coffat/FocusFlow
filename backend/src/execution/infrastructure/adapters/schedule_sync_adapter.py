@@ -69,6 +69,8 @@ class ExecutionScheduleSyncAdapter(ExecutionScheduleSyncPort):
                 learning_resources=tuple(
                     dict(r) for r in (row.learning_resources_json or []) if isinstance(r, dict)
                 ),
+                task_kind=row.task_kind,
+                reschedule_count=int(row.reschedule_count or 0),
             )
             for row in rows
         ]
@@ -161,6 +163,7 @@ class ExecutionScheduleSyncAdapter(ExecutionScheduleSyncPort):
         proposed_dependencies: Sequence[ProposedDependencySyncItemDTO],
         now: datetime,
         protected_task_ids: Sequence[UUID] = (),
+        rescheduled_task_ids: Sequence[UUID] = (),
     ) -> ScheduleSyncResultDTO:
         """Apply OS-03 Merge / Future Shift:
         - Preserves any existing tasks for `roadmap_id` with `status == 'COMPLETED'`.
@@ -177,6 +180,10 @@ class ExecutionScheduleSyncAdapter(ExecutionScheduleSyncPort):
         cancelled_task_ids: set[UUID] = set()
         non_completed_tasks: list[TaskORM] = []
         protected_ids = set(protected_task_ids)
+        # The rows are re-created below: carry the counter over or STALLED could never trigger.
+        reschedule_counts = {t.id: int(t.reschedule_count or 0) for t in existing_tasks}
+        for tid in rescheduled_task_ids:
+            reschedule_counts[tid] = reschedule_counts.get(tid, 0) + 1
 
         for task in existing_tasks:
             if task.status == "COMPLETED":
@@ -283,7 +290,7 @@ class ExecutionScheduleSyncAdapter(ExecutionScheduleSyncPort):
                 scheduled_end=item.scheduled_end,
                 status="TODO",
                 completed_at=None,
-                reschedule_count=0,
+                reschedule_count=reschedule_counts.get(item.task_id, 0),
                 task_kind=item.task_kind,
                 created_at=now,
                 updated_at=now,

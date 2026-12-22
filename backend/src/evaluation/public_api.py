@@ -4,6 +4,7 @@ from typing import Any, Literal, Protocol
 from uuid import UUID
 
 from src.shared_kernel.domain.events import DomainEvent
+from src.shared_kernel.domain.study_preferences import StudyPreferences
 
 __all__ = [
     "AIReviewGeneratedEvent",
@@ -67,6 +68,7 @@ class DominoAvailabilityInputDTO:
     slots_by_weekday: dict[int, tuple[DominoSlotWindowDTO, ...]] = field(default_factory=dict)
     allowed_window_start_minute: int | None = None
     allowed_window_end_minute: int | None = None
+    preferences: StudyPreferences = StudyPreferences()
 
 
 @dataclass(frozen=True, slots=True)

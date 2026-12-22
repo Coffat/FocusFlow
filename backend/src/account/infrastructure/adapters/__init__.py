@@ -34,11 +34,17 @@ from src.account.infrastructure.repositories.availability_repository import (
 from src.account.infrastructure.repositories.calendar_connection_repository import (
     SqlAlchemyCalendarConnectionRepository,
 )
+from src.account.infrastructure.repositories.learner_profile_repository import (
+    SqlAlchemyLearnerProfileRepository,
+)
 from src.account.public_api import register_account_port_factories
 
 
 def _create_availability_query(session: Any) -> SqlAlchemyAvailabilityQueryAdapter:
-    return SqlAlchemyAvailabilityQueryAdapter(repository=SqlAlchemyAvailabilityRepository(session))
+    return SqlAlchemyAvailabilityQueryAdapter(
+        repository=SqlAlchemyAvailabilityRepository(session),
+        learner_profiles=SqlAlchemyLearnerProfileRepository(session),
+    )
 
 
 def _create_weekly_availability_query(
