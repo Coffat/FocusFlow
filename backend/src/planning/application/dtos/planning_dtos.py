@@ -238,6 +238,33 @@ class ClarificationQuestionsLLMOutput(BaseModel):
         return data
 
 
+# TODO(spec): the SRS asks for a reason (UC-23) but does not name the codes.
+type DisruptionCategory = Literal["UNEXPECTED_BUSY", "HARDER_THAN_EXPECTED", "LOW_ENERGY"]
+
+
+class OverdueRecoveryStrategyLLMOutput(BaseModel):
+    """What the AI may decide for an overdue recovery; the solver decides every time slot."""
+
+    daily_load_percent: int = Field(
+        ...,
+        ge=50,
+        le=100,
+        description="Phần trăm trần học mỗi ngày được dùng khi xếp bù trong 14 ngày tới (50-100).",
+    )
+    session_minutes: int = Field(
+        ..., ge=25, le=90, description="Độ dài mỗi buổi học của các bài được dời (25-90 phút)."
+    )
+    strategy_title: str = Field(
+        ..., min_length=3, max_length=80, description="Tên ngắn của chiến lược, tiếng Việt."
+    )
+    placement_rationale: str = Field(
+        ...,
+        min_length=20,
+        max_length=600,
+        description="2-3 câu tiếng Việt giải thích vì sao chọn cách phục hồi này.",
+    )
+
+
 class ClarificationFollowupLLMOutput(BaseModel):
     """Pure LLM output schema for Goal Clarifier round-2 follow-up (strictly 1 question)."""
 
@@ -752,3 +779,11 @@ class RoadmapDetailDTO:
     official_schedule: OfficialSchedule | None
     current_draft_proposal: ScheduleProposal | None
     scheduled_tasks: list[ExistingScheduledTaskDTO] = field(default_factory=list)
+
+
+def weekly_commitment_minutes(goal: Goal | None) -> int | None:
+    """Weekly study time the learner committed to when describing the goal."""
+    if goal is None or not goal.clarification_context:
+        return None
+    hours = parse_clarification_context(goal.clarification_context).weekly_commitment_hours
+    return int(round(hours * 60)) if hours and hours > 0 else None

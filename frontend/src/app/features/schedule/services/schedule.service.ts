@@ -7,7 +7,9 @@ import { SKIP_GLOBAL_ERROR_TOAST } from '../../../core/interceptors/error.interc
 import {
   BatchBacklogRequest,
   BatchBacklogResponse,
+  DisruptionCategory,
   DominoShiftRoadmapResponse,
+  OverdueRecoveryRequest,
   PauseRoadmapRequest,
   RescheduleTaskRequest,
   ResumeRoadmapRequest,
@@ -174,6 +176,14 @@ export class ScheduleService {
     });
   }
 
+  getOverdueTasks(): Observable<TaskResponse[]> {
+    return this.http.get<TaskResponse[]>(API_ENDPOINTS.TASKS.LIST, {
+      params: new HttpParams().set('overdue_only', true),
+      withCredentials: true,
+      context: this.skipToastContext(),
+    });
+  }
+
   rescheduleTask(taskId: string, payload: RescheduleTaskRequest): Observable<TaskResponse> {
     return this.http.post<TaskResponse>(API_ENDPOINTS.TASKS.RESCHEDULE(taskId), payload, {
       withCredentials: true,
@@ -218,11 +228,19 @@ export class ScheduleService {
     );
   }
 
-  triggerOverdueReviseJob(roadmapId: string): Observable<SseJobTicketResponse> {
+  triggerOverdueReviseJob(
+    roadmapId: string,
+    disruptionCategory: DisruptionCategory | null = null
+  ): Observable<SseJobTicketResponse> {
+    const body: OverdueRecoveryRequest = { disruption_category: disruptionCategory };
     return this.http.post<SseJobTicketResponse>(
       API_ENDPOINTS.ROADMAPS.OVERDUE_REVISE(roadmapId),
-      {},
-      { withCredentials: true, context: this.skipToastContext() }
+      body,
+      {
+        withCredentials: true,
+        context: this.skipToastContext(),
+        headers: { 'Idempotency-Key': crypto.randomUUID() },
+      }
     );
   }
 

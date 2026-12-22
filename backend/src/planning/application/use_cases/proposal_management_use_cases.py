@@ -1,5 +1,6 @@
 import copy
-from collections.abc import Sequence
+from collections.abc import Awaitable, Callable, Sequence
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
@@ -21,11 +22,13 @@ from src.execution.public_api import (
 )
 from src.planning.application.dtos.planning_dtos import (
     ApplyScheduleProposalResultDTO,
+    DisruptionCategory,
     MilestoneInputItemDTO,
+    OverdueRecoveryStrategyLLMOutput,
     ProposedDependencyInputItemDTO,
     ProposedTaskInputItemDTO,
     ScheduleProposalViewDTO,
-    SseJobTicketDTO,
+    weekly_commitment_minutes,
 )
 from src.planning.application.ports.planning_repository_ports import (
     GoalRepositoryPort,
@@ -37,7 +40,6 @@ from src.planning.application.ports.planning_repository_ports import (
 from src.planning.application.ports.schedule_block_repository_port import (
     ScheduleBlockRepositoryPort,
 )
-from src.planning.application.ports.sse_job_port import SseJobPort
 from src.planning.application.services.effective_availability_service import (
     GetEffectiveAvailabilityUseCase,
 )
@@ -48,6 +50,12 @@ from src.planning.application.services.learning_quality import (
     FeasibilityStatus,
     assess_schedule_feasibility,
     validate_task_coverage,
+)
+from src.planning.application.services.overdue_recovery import (
+    RECOVERY_WINDOW_DAYS,
+    overdue_tasks,
+    summarize_recovery,
+    week_start_of,
 )
 from src.planning.application.services.preliminary_feasibility_service import (
     resolve_effective_milestones_for_proposal,
@@ -85,6 +93,11 @@ from src.planning.domain.models.schedule import (
     ScheduleProposalType,
 )
 from src.planning.domain.models.schedule_block import ScheduleBlock
+from src.planning.domain.services.schedule_repair import (
+    next_quarter_hour,
+    repair_schedule,
+    weekly_commitment_warnings,
+)
 from src.planning.domain.services.spatio_temporal_engine import (
     NonSplittableTaskClassifier,
     SpatioTemporalRuleEngine,
@@ -363,6 +376,66 @@ async def _build_completed_coverage_tasks(
     ]
 
 
+def summarize_replaced_tasks(
+    current_tasks: Sequence[ExistingScheduledTaskDTO],
+    proposal_type: ScheduleProposalType,
+) -> dict[str, int]:
+    """Count the roadmap sessions Apply would keep (COMPLETED) and replace (pending)."""
+    replaceable = sum(
+        1
+        for t in current_tasks
+        if t.status in ("TODO", "IN_PROGRESS") and t.task_kind != "REVISION"
+    )
+    return {
+        "preserved_completed_tasks_count": sum(1 for t in current_tasks if t.status == "COMPLETED"),
+        "replaceable_pending_tasks_count": (
+            0 if proposal_type is ScheduleProposalType.REVISION_INSERT else replaceable
+        ),
+    }
+
+
+def summarize_schedule_changes(
+    current_tasks: Sequence[ExistingScheduledTaskDTO],
+    proposal: ScheduleProposal,
+) -> dict[str, Any]:
+    """Old slot -> new slot for every pending session a re-schedule draft moves."""
+    if proposal.proposal_type not in (
+        ScheduleProposalType.SCHEDULE_ONLY_REOPTIMIZE,
+        ScheduleProposalType.AI_RECOVERY,
+    ):
+        return {}
+    reasons = proposal.proposal_data.get("move_reasons") or {}
+    recovery = proposal.proposal_data.get("recovery")
+    current = {str(t.task_id): t for t in current_tasks if t.status in ("TODO", "IN_PROGRESS")}
+    moved: list[dict[str, Any]] = []
+    unchanged = 0
+    for task in proposal.proposal_data.get("tasks", []):
+        before = current.get(str(task.get("task_id"))) if isinstance(task, dict) else None
+        if before is None:
+            continue
+        new_start = safe_parse_iso_datetime(task.get("scheduled_start"))
+        new_end = safe_parse_iso_datetime(task.get("scheduled_end"))
+        if new_start == before.scheduled_start and new_end == before.scheduled_end:
+            unchanged += 1
+            continue
+        moved.append(
+            {
+                "task_id": str(before.task_id),
+                "title": str(task.get("title") or before.title),
+                "old_start": before.scheduled_start.isoformat() if before.scheduled_start else None,
+                "new_start": new_start.isoformat() if new_start else None,
+                "reason": reasons.get(str(before.task_id)),
+            }
+        )
+    moved.sort(key=lambda m: (m["new_start"] is None, m["new_start"] or ""))
+    return {
+        "unchanged_tasks_count": unchanged,
+        "moved_tasks_count": len(moved),
+        "moved_tasks": moved,
+        **({"recovery": recovery} if recovery else {}),
+    }
+
+
 class GetCurrentScheduleProposalUseCase:
     """Retrieve the active DRAFT ScheduleProposal for a Roadmap with diff & warning metadata (UC-08)."""
 
@@ -396,14 +469,9 @@ class GetCurrentScheduleProposalUseCase:
             int(t.get("estimated_minutes", 0) or 0) for t in raw_tasks if isinstance(t, dict)
         )
 
-        preserved_completed = 0
-        replaceable_pending = 0
+        current_tasks: Sequence[ExistingScheduledTaskDTO] = ()
         if self._execution_sync_port is not None:
             current_tasks = await self._execution_sync_port.get_tasks_for_roadmaps([roadmap_id])
-            preserved_completed = sum(1 for t in current_tasks if t.status == "COMPLETED")
-            replaceable_pending = sum(
-                1 for t in current_tasks if t.status in ("TODO", "IN_PROGRESS")
-            )
 
         violations = list(proposal.proposal_data.get("validation_violations", []))
         soft_warnings = list(proposal.proposal_data.get("soft_overflow_warnings", []))
@@ -416,8 +484,8 @@ class GetCurrentScheduleProposalUseCase:
             soft_overflow_warnings=soft_warnings,
             advisory_warnings=advisories,
             diff_summary={
-                "preserved_completed_tasks_count": preserved_completed,
-                "replaceable_pending_tasks_count": replaceable_pending,
+                **summarize_replaced_tasks(current_tasks, proposal.proposal_type),
+                **summarize_schedule_changes(current_tasks, proposal),
                 "proposed_tasks_count": len(raw_tasks),
                 "proposed_total_minutes": proposed_minutes,
             },
@@ -734,6 +802,10 @@ class UpdateScheduleProposalUseCase:
             soft_overflow_warnings=[w.to_dict() for w in gate_result.soft_overflow_warnings],
             advisory_warnings=advisories,
             diff_summary={
+                **summarize_replaced_tasks(
+                    await self._execution_sync_port.get_tasks_for_roadmaps([roadmap_id]),
+                    saved_proposal.proposal_type,
+                ),
                 "proposed_tasks_count": len(normalized_payload["tasks"]),
                 "proposed_total_minutes": proposed_minutes,
             },
@@ -1466,6 +1538,21 @@ class ApplyScheduleProposalUseCase:
                 updated_at=effective_now,
             )
 
+            recovered_ids: tuple[UUID, ...] = ()
+            if locked_proposal.proposal_type is ScheduleProposalType.AI_RECOVERY:
+                local_today = effective_now.astimezone(ZoneInfo(user_tz)).date()
+                proposed_dates = {t.task_id: t.scheduled_date for t in sync_tasks}
+                recovered_ids = tuple(
+                    t.task_id
+                    for t in overdue_tasks(current_roadmap_tasks, local_today)
+                    if proposed_dates.get(t.task_id) is not None
+                    and t.task_id not in protected_task_ids
+                )
+                if recovered_ids:
+                    locked_roadmap.consume_weekly_reschedule(
+                        week_start_of(local_today), effective_now
+                    )
+
             locked_roadmap.activate(
                 effective_now,
                 tier=effective_tier,
@@ -1484,6 +1571,7 @@ class ApplyScheduleProposalUseCase:
                 proposed_dependencies=sync_deps,
                 now=effective_now,
                 protected_task_ids=tuple(protected_task_ids),
+                **({"rescheduled_task_ids": recovered_ids} if recovered_ids else {}),
             )
 
             current_tasks = await self._execution_sync_port.get_tasks_for_roadmaps([roadmap_id])
@@ -1621,7 +1709,9 @@ class ApplyScheduleProposalUseCase:
                 schedule_id=saved_schedule.id,
                 trigger_type=trigger_type,
                 reason=(
-                    "Áp dụng lịch học ban đầu"
+                    "Dời các bài quá hạn theo đề xuất phục hồi"
+                    if recovered_ids
+                    else "Áp dụng lịch học ban đầu"
                     if trigger_type == "INITIAL_APPLY"
                     else "Cập nhật lại lịch học từ đề xuất mới"
                 ),
@@ -1637,6 +1727,11 @@ class ApplyScheduleProposalUseCase:
                     "backlog_unscheduled_tasks_count": backlog_unscheduled_count,
                 },
                 now=effective_now,
+                disruption_category=(
+                    (normalized_data.get("recovery") or {}).get("disruption_category")
+                    if recovered_ids
+                    else None
+                ),
             )
 
             await self._uow.commit()
@@ -2017,6 +2112,10 @@ class SaveManualRoadmapPlanUseCase:
             soft_overflow_warnings=[w.to_dict() for w in gate_result.soft_overflow_warnings],
             advisory_warnings=advisories,
             diff_summary={
+                **summarize_replaced_tasks(
+                    await self._execution_sync_port.get_tasks_for_roadmaps([roadmap_id]),
+                    saved_proposal.proposal_type,
+                ),
                 "proposed_tasks_count": len(proposal_data.get("tasks", [])),
                 "proposed_total_minutes": proposed_minutes,
             },
@@ -2211,7 +2310,7 @@ def _needs_overdue_cascade(
     return False
 
 
-async def _build_reoptimized_draft_proposal(
+async def build_reoptimized_draft_proposal(
     *,
     user_id: UUID,
     roadmap_id: UUID,
@@ -2228,8 +2327,13 @@ async def _build_reoptimized_draft_proposal(
     block_repo: ScheduleBlockRepositoryPort | None = None,
     calendar_connection_query_port: CalendarConnectionQueryPort | None = None,
     schedule_repo: OfficialScheduleRepositoryPort | None = None,
+    goal_repo: GoalRepositoryPort | None = None,
     effective_now: datetime,
     only_overdue_and_incomplete: bool = False,
+    recovery_strategy: OverdueRecoveryStrategyLLMOutput | None = None,
+    disruption_category: DisruptionCategory | None = None,
+    source_job_id: UUID | None = None,
+    on_persist: Callable[[ScheduleProposal], Awaitable[None]] | None = None,
 ) -> ScheduleProposalViewDTO:
     """Shared deterministic schedule re-allocation for Reoptimize (0 credit) & Overdue Recovery (UC-23)."""
     roadmap = await roadmap_repo.get_by_id_for_user(roadmap_id, user_id)
@@ -2270,6 +2374,8 @@ async def _build_reoptimized_draft_proposal(
     if learner_profile_port is not None:
         profile = await learner_profile_port.get_learner_profile(user_id)
         pref_minutes = int(profile.opt_session_minutes)
+    if recovery_strategy is not None:
+        pref_minutes = recovery_strategy.session_minutes
 
     active_roadmaps = await roadmap_repo.list_by_user_id(user_id, status="ACTIVE")
     other_roadmaps = [r for r in active_roadmaps if r.id != roadmap_id]
@@ -2298,7 +2404,13 @@ async def _build_reoptimized_draft_proposal(
         existing_tasks=other_existing,
         exclude_roadmap_id=roadmap_id,
     )
-    avail_config = effective_avail.availability_config
+    goal = await goal_repo.get_by_id(roadmap.goal_id) if goal_repo is not None else None
+    commitment_minutes = weekly_commitment_minutes(goal)
+    avail_config = replace(
+        effective_avail.availability_config,
+        weekly_commitment_minutes=commitment_minutes,
+        not_before=next_quarter_hour(effective_now.astimezone(ZoneInfo(user_tz))),
+    )
     other_existing = list(effective_avail.effective_existing_tasks)
 
     # Recover task metadata from historical proposals (APPLIED first), fallback to ExistingScheduledTaskDTO & milestone
@@ -2432,13 +2544,57 @@ async def _build_reoptimized_draft_proposal(
         )
         return tasks_out, blocks_out, None
 
-    allocated_tasks, schedule_blocks, alloc_res = _run_solver(pinned_ids)
-    if only_overdue_and_incomplete and _needs_overdue_cascade(
-        allocated_tasks=allocated_tasks,
-        solver_deps=solver_deps,
-        pinned_ids=pinned_ids,
-        protected_ids=protected_task_ids,
-        overdue_descendant_ids=overdue_descendant_ids,
+    in_progress_ids = {t.task_id for t in incomplete_tasks if t.status == "IN_PROGRESS"}
+    repaired = (
+        repair_schedule(
+            _build_reopt_solver_items(
+                incomplete_tasks=incomplete_tasks,
+                pinned_ids={
+                    t.task_id
+                    for t in incomplete_tasks
+                    if t.task_id not in overdue_ids
+                    and (planned_blocks_by_task.get(t.task_id) or t.scheduled_start is not None)
+                },
+                planned_blocks_by_task=planned_blocks_by_task,
+                recovered_meta_by_id=recovered_meta_by_id,
+                user_tz=user_tz,
+            ),
+            replace(
+                avail_config,
+                daily_load_percent=recovery_strategy.daily_load_percent,
+                light_load_until=effective_today + timedelta(days=RECOVERY_WINDOW_DAYS - 1),
+            )
+            if recovery_strategy is not None
+            else avail_config,
+            start_date=effective_anchor,
+            target_date=roadmap.target_date,
+            dependencies=solver_deps,
+            existing_tasks=other_existing,
+            milestone_order_map=milestone_order_map,
+            preferred_session_minutes=pref_minutes,
+            protected_ids={
+                str(tid) for tid in protected_task_ids | (in_progress_ids - overdue_ids)
+            },
+        )
+        if hard_solver_v2_enabled
+        else None
+    )
+    alloc_res: Any
+    if repaired is not None:
+        alloc_res = repaired.allocation
+        allocated_tasks, schedule_blocks = alloc_res.tasks, alloc_res.schedule_blocks
+    else:
+        allocated_tasks, schedule_blocks, alloc_res = _run_solver(pinned_ids)
+    if (
+        repaired is None
+        and only_overdue_and_incomplete
+        and _needs_overdue_cascade(
+            allocated_tasks=allocated_tasks,
+            solver_deps=solver_deps,
+            pinned_ids=pinned_ids,
+            protected_ids=protected_task_ids,
+            overdue_descendant_ids=overdue_descendant_ids,
+        )
     ):
         cascaded_pins = pinned_ids - (overdue_descendant_ids - protected_task_ids)
         allocated_tasks, schedule_blocks, alloc_res = _run_solver(cascaded_pins)
@@ -2521,6 +2677,37 @@ async def _build_reoptimized_draft_proposal(
     proposal_data["source"] = proposal_type.value
     proposal_data["availability_mode"] = avail_config.mode
     proposal_data["availability_source_metadata"] = effective_avail.source_metadata
+    if repaired is not None:
+        proposal_data["move_reasons"] = dict(repaired.move_reasons)
+    if source_job_id is not None:
+        proposal_data["source_job_id"] = str(source_job_id)
+    if recovery_strategy is not None:
+        proposal_data["recovery"] = summarize_recovery(
+            strategy=recovery_strategy,
+            disruption_category=disruption_category,
+            light_load_relaxed=recovery_strategy.daily_load_percent < 100
+            and (repaired is None or repaired.light_load_relaxed),
+            unscheduled_count=len(proposal_data.get("unscheduled_tasks") or []),
+            before=roadmap_tasks,
+            after_blocks=proposal_data.get("schedule_blocks") or [],
+            today=effective_today,
+            timezone=user_tz,
+            reschedules_left_after_apply=max(
+                0, roadmap.weekly_reschedules_left_in(week_start_of(effective_today)) - 1
+            ),
+        )
+    advisories = list(
+        dict.fromkeys(
+            [
+                *gate_result.advisory_warnings,
+                *effective_avail.warnings,
+                *weekly_commitment_warnings(
+                    proposal_data.get("schedule_blocks") or [], commitment_minutes
+                ),
+            ]
+        )
+    )
+    proposal_data["advisory_warnings"] = advisories
     proposal = ScheduleProposal(
         id=generate_uuid7(),
         roadmap_id=roadmap_id,
@@ -2537,6 +2724,8 @@ async def _build_reoptimized_draft_proposal(
     async with uow:
         await proposal_repo.discard_existing_drafts(roadmap_id, effective_now)
         saved_proposal = await proposal_repo.save(proposal)
+        if on_persist is not None:
+            await on_persist(saved_proposal)
         await uow.commit()
 
     proposed_minutes = sum(
@@ -2544,10 +2733,6 @@ async def _build_reoptimized_draft_proposal(
         for t in proposal_data.get("tasks", [])
         if isinstance(t, dict)
     )
-    advisories = list(gate_result.advisory_warnings)
-    for w in effective_avail.warnings:
-        if w not in advisories:
-            advisories.append(w)
     return ScheduleProposalViewDTO(
         proposal=saved_proposal,
         is_valid=True,
@@ -2555,6 +2740,8 @@ async def _build_reoptimized_draft_proposal(
         soft_overflow_warnings=[w.to_dict() for w in gate_result.soft_overflow_warnings],
         advisory_warnings=advisories,
         diff_summary={
+            **summarize_replaced_tasks(roadmap_tasks, proposal_type),
+            **summarize_schedule_changes(roadmap_tasks, saved_proposal),
             "proposed_tasks_count": len(proposal_data.get("tasks", [])),
             "proposed_total_minutes": proposed_minutes,
             "proposal_type": proposal_type.value,
@@ -2579,6 +2766,7 @@ class ReoptimizeScheduleProposalUseCase:
         block_repo: ScheduleBlockRepositoryPort | None = None,
         calendar_connection_query_port: CalendarConnectionQueryPort | None = None,
         schedule_repo: OfficialScheduleRepositoryPort | None = None,
+        goal_repo: GoalRepositoryPort | None = None,
     ) -> None:
         self._roadmap_repo = roadmap_repo
         self._milestone_repo = milestone_repo
@@ -2591,6 +2779,7 @@ class ReoptimizeScheduleProposalUseCase:
         self._block_repo = block_repo
         self._calendar_connection_port = calendar_connection_query_port
         self._schedule_repo = schedule_repo
+        self._goal_repo = goal_repo
 
     async def execute(
         self,
@@ -2604,7 +2793,7 @@ class ReoptimizeScheduleProposalUseCase:
         if roadmap is None:
             raise RoadmapNotFoundError()
         anchor_date = max(effective_now.date(), roadmap.start_date or effective_now.date())
-        return await _build_reoptimized_draft_proposal(
+        return await build_reoptimized_draft_proposal(
             user_id=user_id,
             roadmap_id=roadmap_id,
             proposal_type=ScheduleProposalType.SCHEDULE_ONLY_REOPTIMIZE,
@@ -2620,102 +2809,6 @@ class ReoptimizeScheduleProposalUseCase:
             block_repo=self._block_repo,
             calendar_connection_query_port=self._calendar_connection_port,
             schedule_repo=self._schedule_repo,
+            goal_repo=self._goal_repo,
             effective_now=effective_now,
-        )
-
-
-class InitiateOverdueRecoveryUseCase:
-    """UC-23: Generate DRAFT overdue-recovery ScheduleProposal without auto-mutating OfficialSchedule."""
-
-    def __init__(
-        self,
-        *,
-        roadmap_repo: RoadmapRepositoryPort,
-        milestone_repo: MilestoneRepositoryPort,
-        proposal_repo: ScheduleProposalRepositoryPort,
-        availability_query_port: AvailabilityQueryPort,
-        execution_sync_port: ExecutionScheduleSyncPort,
-        sse_job_store: SseJobPort,
-        uow: AsyncUnitOfWork,
-        learner_profile_port: LearnerProfileQueryPort | None = None,
-        user_query_port: UserQueryPort | None = None,
-        block_repo: ScheduleBlockRepositoryPort | None = None,
-        calendar_connection_query_port: CalendarConnectionQueryPort | None = None,
-        schedule_repo: OfficialScheduleRepositoryPort | None = None,
-    ) -> None:
-        self._roadmap_repo = roadmap_repo
-        self._milestone_repo = milestone_repo
-        self._proposal_repo = proposal_repo
-        self._availability_port = availability_query_port
-        self._execution_sync_port = execution_sync_port
-        self._sse = sse_job_store
-        self._uow = uow
-        self._learner_profile_port = learner_profile_port
-        self._user_query_port = user_query_port
-        self._block_repo = block_repo
-        self._calendar_connection_port = calendar_connection_query_port
-        self._schedule_repo = schedule_repo
-
-    async def execute(
-        self,
-        *,
-        user_id: UUID,
-        roadmap_id: UUID,
-        now: datetime | None = None,
-    ) -> SseJobTicketDTO:
-        effective_now = now or datetime.now(UTC)
-        view = await _build_reoptimized_draft_proposal(
-            user_id=user_id,
-            roadmap_id=roadmap_id,
-            proposal_type=ScheduleProposalType.AI_RECOVERY,
-            start_date_anchor=effective_now.date(),
-            roadmap_repo=self._roadmap_repo,
-            milestone_repo=self._milestone_repo,
-            proposal_repo=self._proposal_repo,
-            availability_port=self._availability_port,
-            execution_sync_port=self._execution_sync_port,
-            uow=self._uow,
-            learner_profile_port=self._learner_profile_port,
-            user_query_port=self._user_query_port,
-            block_repo=self._block_repo,
-            calendar_connection_query_port=self._calendar_connection_port,
-            schedule_repo=self._schedule_repo,
-            effective_now=effective_now,
-            only_overdue_and_incomplete=True,
-        )
-
-        job_id = generate_uuid7()
-        reservation_id = generate_uuid7()
-        await self._sse.create_job(
-            job_id=job_id,
-            user_id=user_id,
-            roadmap_id=roadmap_id,
-            reservation_id=reservation_id,
-            job_type="OVERDUE_RECOVERY",
-            operation=f"OVERDUE_RECOVERY:{roadmap_id}",
-        )
-        await self._sse.append_event(
-            job_id=job_id,
-            event="completed",
-            status="COMPLETED",
-            data={
-                "stage": "COMPLETED",
-                "progress": 100,
-                "delta_text": "Đã tạo bản đề xuất sắp xếp lại các bài học quá hạn.",
-                "deltaText": "Đã tạo bản đề xuất sắp xếp lại các bài học quá hạn.",
-                "payload": {
-                    "proposal_id": str(view.proposal.id),
-                    "roadmap_id": str(roadmap_id),
-                    "status": view.proposal.status.value,
-                    "proposal_type": ScheduleProposalType.AI_RECOVERY.value,
-                },
-            },
-        )
-        return SseJobTicketDTO(
-            job_id=job_id,
-            reservation_id=reservation_id,
-            roadmap_id=roadmap_id,
-            job_type="OVERDUE_RECOVERY",
-            status="COMPLETED",
-            stream_url=f"/api/v1/roadmaps/jobs/{job_id}/stream",
         )

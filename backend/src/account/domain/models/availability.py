@@ -56,6 +56,7 @@ class TimeSlot(ValueObject):
     start_time: time
     end_time: time
     end_day_offset: int = 0
+    energy_level: str = "MEDIUM"
 
     def __post_init__(self) -> None:
         if self.end_day_offset not in (0, 1):
@@ -118,6 +119,7 @@ class TimeSlot(ValueObject):
 class AllowedWindow(ValueObject):
     start: str = "07:00"
     end: str = "23:00"
+    energy_level: str = "MEDIUM"
 
     def __post_init__(self) -> None:
         try:
@@ -148,6 +150,7 @@ class DaySchedule(ValueObject):
     allowed_window: AllowedWindow = field(default_factory=AllowedWindow)
     preferred_period: PreferredPeriod = PreferredPeriod.ANY
     min_session_minutes: int = 30
+    additional_allowed_windows: tuple[AllowedWindow, ...] = ()
 
     @property
     def total_slot_minutes(self) -> int:

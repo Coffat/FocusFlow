@@ -165,9 +165,11 @@ describe('ScheduleService', () => {
     expect(reoptReq.request.method).toBe('POST');
     reoptReq.flush({ id: 'prop-1', status: 'DRAFT' });
 
-    service.triggerOverdueReviseJob('rm-1').subscribe();
+    service.triggerOverdueReviseJob('rm-1', 'LOW_ENERGY').subscribe();
     const overdueReq = httpMock.expectOne('/api/v1/roadmaps/rm-1/overdue-revise-jobs');
     expect(overdueReq.request.method).toBe('POST');
+    expect(overdueReq.request.body).toEqual({ disruption_category: 'LOW_ENERGY' });
+    expect(overdueReq.request.headers.get('Idempotency-Key')).toBeTruthy();
     overdueReq.flush({ job_id: 'job-1', status: 'PENDING' });
 
     service.getScheduleChanges('rm-1', 30).subscribe();

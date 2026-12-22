@@ -14,7 +14,7 @@ from src.planning.application.use_cases.knowledge_source_use_cases import (
     CreateKnowledgeSourceUseCase,
 )
 from src.planning.domain.models.goal import Goal, GoalStatus
-from src.planning.domain.models.knowledge_source import KnowledgeSource
+from src.planning.domain.models.knowledge_source import KnowledgeSource, KnowledgeSourceType
 from src.planning.presentation.deps import (
     get_create_knowledge_source_use_case,
     get_current_learner_id,
@@ -135,6 +135,42 @@ async def test_upload_knowledge_file_validation_errors_return_422() -> None:
             data={"title": "Oversized"},
         )
         assert resp_big.status_code == 422
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("filename", "mime"),
+    [
+        ("de-cuong.md", "text/markdown"),
+        ("de-cuong.MD", "application/octet-stream"),
+        ("de-cuong.markdown", "text/x-markdown"),
+    ],
+)
+async def test_markdown_upload_is_ingested_as_plain_text(filename: str, mime: str) -> None:
+    user_id = uuid7()
+    goal_id = uuid7()
+    files = _FakeFileStore()
+    use_case = CreateKnowledgeSourceUseCase(
+        goal_repository=_FakeGoalRepo({(goal_id, user_id): _make_goal(user_id, goal_id)}),  # type: ignore[arg-type]
+        source_repository=_FakeKnowledgeSourceRepo(),  # type: ignore[arg-type]
+        file_store=files,
+        uow=_FakeUoW(),  # type: ignore[arg-type]
+        max_file_bytes=1024,
+    )
+
+    source = await use_case.create_file(
+        user_id=user_id,
+        goal_id=goal_id,
+        title="Đề cương",
+        filename=filename,
+        content=b"# Docker\n\n- image\n- container",
+        content_type=mime,
+    )
+
+    assert source.source_type is KnowledgeSourceType.TXT
+    assert source.source_uri.endswith(".txt")
+    assert source.provenance_metadata["original_filename"] == filename
+    assert list(files.saved) == [source.source_uri]
 
 
 @pytest.mark.asyncio

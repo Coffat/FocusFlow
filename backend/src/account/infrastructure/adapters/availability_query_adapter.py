@@ -4,6 +4,9 @@ from uuid import UUID
 from src.account.application.ports.availability_repository_port import (
     AvailabilityRepositoryPort,
 )
+from src.account.application.ports.learner_profile_repository_port import (
+    LearnerProfileRepositoryPort,
+)
 from src.account.domain.exceptions.availability import (
     ConcurrentAvailabilityModifiedException,
 )
@@ -16,18 +19,25 @@ from src.account.domain.models.availability import (
 from src.account.domain.services.hybrid_availability_rule_engine import (
     HybridAvailabilityRuleEngine,
 )
+from src.account.infrastructure.repositories.availability_repository import DAY_TO_INT
 from src.account.public_api import (
     AvailabilityGateResultDTO,
     AvailabilityQueryPort,
     AvailabilitySnapshotDTO,
     ProposedTaskBlockDTO,
 )
+from src.shared_kernel.domain.study_preferences import StudyPreferences, StudyWindow
 
 
 class SqlAlchemyAvailabilityQueryAdapter(AvailabilityQueryPort):
     """Implementation of AvailabilityQueryPort exposed to Planning and Evaluation contexts."""
 
-    def __init__(self, repository: AvailabilityRepositoryPort) -> None:
+    def __init__(
+        self,
+        repository: AvailabilityRepositoryPort,
+        learner_profiles: LearnerProfileRepositoryPort | None = None,
+    ) -> None:
+        self._learner_profiles = learner_profiles
         self._repository = repository
 
     async def get_active_availability(self, user_id: UUID) -> AvailabilitySnapshotDTO | None:
@@ -69,7 +79,44 @@ class SqlAlchemyAvailabilityQueryAdapter(AvailabilityQueryPort):
         allowed_window_start = first_window.start if first_window is not None else "07:00"
         allowed_window_end = first_window.end if first_window is not None else "23:00"
 
+        learner = (
+            await self._learner_profiles.get_by_user_id(user_id) if self._learner_profiles else None
+        )
+        peaks = learner.peak_productivity_slots if learner and not learner.is_cold_start else ()
+        windows: list[StudyWindow] = []
+        for name, day in profile.weekly_schedule.days.items():
+            if not day.enabled:
+                continue
+            weekday = DAY_TO_INT[name]
+            preferred = day.preferred_period.value
+            if profile.mode == AvailabilityMode.MODE_A:
+                for allowed in (day.allowed_window, *day.additional_allowed_windows):
+                    start = parse_time_str(allowed.start)
+                    end = parse_time_str(allowed.end)
+                    windows.append(
+                        StudyWindow(
+                            weekday,
+                            start.hour * 60 + start.minute,
+                            end.hour * 60 + end.minute,
+                            allowed.energy_level,
+                            preferred,
+                        )
+                    )
+            else:
+                for fixed in day.time_slots:
+                    minute = fixed.start_time.hour * 60 + fixed.start_time.minute
+                    windows.append(
+                        StudyWindow(
+                            weekday,
+                            minute,
+                            minute + fixed.duration_minutes,
+                            fixed.energy_level,
+                            preferred,
+                        )
+                    )
+
         return AvailabilitySnapshotDTO(
+            preferences=StudyPreferences(tuple(windows), peaks),
             user_id=profile.user_id,
             mode=profile.mode.value,
             daily_cap_minutes=daily_cap_minutes,

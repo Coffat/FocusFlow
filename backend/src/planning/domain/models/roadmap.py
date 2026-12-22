@@ -8,6 +8,7 @@ from src.planning.domain.exceptions.planning_exceptions import (
     ActiveRoadmapLimitExceededError,
     InvalidRoadmapStateTransitionError,
     PlanningDomainError,
+    RescheduleBudgetExhaustedError,
 )
 from src.shared_kernel.domain.base import AggregateRoot, generate_uuid7
 
@@ -85,6 +86,22 @@ class Roadmap(AggregateRoot):
         self.weekly_reschedule_used = 0
         if budget_week_start is not None:
             self.budget_week_start = budget_week_start
+        self.updated_at = now
+
+    def weekly_reschedules_left_in(self, week_start: date) -> int:
+        """Remaining overdue reschedules, treating a counter from an earlier week as reset."""
+        if self.budget_week_start is None or self.budget_week_start < week_start:
+            return self.weekly_reschedule_budget
+        return self.weekly_reschedule_remaining
+
+    def consume_weekly_reschedule(self, week_start: date, now: datetime) -> None:
+        """Spend one weekly overdue reschedule (BUSR-06, FR-ADAPT-002)."""
+        if self.weekly_reschedules_left_in(week_start) <= 0:
+            raise RescheduleBudgetExhaustedError()
+        if self.budget_week_start is None or self.budget_week_start < week_start:
+            self.weekly_reschedule_used = 0
+            self.budget_week_start = week_start
+        self.weekly_reschedule_used += 1
         self.updated_at = now
 
     @staticmethod

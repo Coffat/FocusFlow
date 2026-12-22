@@ -217,7 +217,7 @@
                   <div class="hud-meta-row">
                     @if (detail.target_date) {
                       <span class="hud-meta-item">
-                        Hạn <time [attr.datetime]="detail.target_date">{{ detail.target_date | date:'dd/MM/yyyy':'UTC' }}</time>
+                        Hạn <time [attr.datetime]="detail.target_date">{{ detail.target_date | date:'dd/MM/yyyy' }}</time>
                       </span>
                     }
                     @if (detail.target_date && roadmapService.milestones().length > 0) {
@@ -1908,37 +1908,115 @@
               </div>
 
               <!-- Diff Summary Metrics -->
-              <div class="diff-metrics-grid">
-                <div class="diff-metric-card">
-                  <span class="metric-label">Buổi học đã hoàn thành được giữ nguyên</span>
-                  <div
-                    data-testid="diff-preserved-count"
-                    class="metric-count preserved"
-                  >
-                    {{ roadmapService.diffSummary().preserved_completed_tasks_count }} nhiệm vụ
+              @if (roadmapService.diffSummary().schedule_changes; as changes) {
+                @if (changes.recovery; as rec) {
+                  <section class="recovery-card" data-testid="recovery-strategy" aria-label="Cách học bù được đề xuất">
+                    <span class="metric-label">Cách học bù được đề xuất</span>
+                    <h4>{{ rec.title }}</h4>
+                    <p>{{ rec.rationale }}</p>
+                    <dl>
+                      <div>
+                        <dt>Tải mỗi ngày</dt>
+                        <dd>
+                          @if (rec.lightLoadRelaxed) {
+                            Bình thường, vì giảm tải thì không đủ chỗ
+                          } @else {
+                            {{ rec.dailyLoadPercent }}% trong {{ rec.windowDays }} ngày tới
+                          }
+                        </dd>
+                      </div>
+                      <div><dt>Mỗi buổi học bù</dt><dd>Khoảng {{ rec.sessionMinutes }} phút</dd></div>
+                      <div>
+                        <dt>Giờ học {{ rec.windowDays }} ngày tới</dt>
+                        <dd>{{ formatHours(rec.windowMinutesBefore) }} → {{ formatHours(rec.windowMinutesAfter) }}</dd>
+                      </div>
+                      <div>
+                        <dt>Ngày học xong</dt>
+                        <dd>
+                          @if (rec.unscheduledCount > 0) {
+                            Chưa xác định, còn {{ rec.unscheduledCount }} bài chưa xếp được
+                          } @else if (rec.deadlineSlipDays > 0) {
+                            Lùi {{ rec.deadlineSlipDays }} ngày, vẫn trước ngày mục tiêu
+                          } @else {
+                            Không bị lùi
+                          }
+                        </dd>
+                      </div>
+                      <div><dt>Lượt dời còn lại tuần này</dt><dd>{{ rec.reschedulesLeft }} lượt sau khi áp dụng</dd></div>
+                      @if (rec.nextSessionStart) {
+                        <div><dt>Buổi học tiếp theo</dt><dd>{{ formatSessionTime(rec.nextSessionStart) }}</dd></div>
+                      }
+                    </dl>
+                  </section>
+                }
+                <div class="diff-metrics-grid">
+                  <div class="diff-metric-card">
+                    <span class="metric-label">Buổi học giữ nguyên giờ</span>
+                    <div data-testid="diff-unchanged-count" class="metric-count preserved">
+                      {{ changes.unchanged }} buổi
+                    </div>
+                  </div>
+                  <div class="diff-metric-card">
+                    <span class="metric-label">Buổi học cần dời</span>
+                    <div data-testid="diff-moved-count" class="metric-count replaced">
+                      {{ changes.moved.length }} buổi
+                    </div>
                   </div>
                 </div>
+                @if (changes.moved.length > 0) {
+                  <ul class="moved-sessions" data-testid="moved-sessions-list" aria-label="Các buổi học được dời">
+                    @for (item of changes.moved; track item.taskId) {
+                      <li class="moved-session">
+                        <span class="moved-title">{{ item.title }}</span>
+                        <span class="moved-time">
+                          <span class="moved-old">{{ item.oldStart ? formatSessionTime(item.oldStart) : 'Chưa có lịch' }}</span>
+                          <lucide-icon name="arrow-right" [size]="14" aria-label="dời sang" />
+                          <strong>{{ item.newStart ? formatSessionTime(item.newStart) : 'Chưa xếp được' }}</strong>
+                        </span>
+                        @if (item.reason) {
+                          <span class="moved-reason">{{ item.reason }}</span>
+                        }
+                      </li>
+                    }
+                  </ul>
+                } @else {
+                  <p class="card-desc" data-testid="no-session-moved">
+                    Lịch hiện tại vẫn phù hợp với giờ rảnh và mức cam kết của bạn, không cần dời buổi nào.
+                  </p>
+                }
+              } @else {
+                <div class="diff-metrics-grid">
+                  <div class="diff-metric-card">
+                    <span class="metric-label">Buổi học đã hoàn thành được giữ nguyên</span>
+                    <div
+                      data-testid="diff-preserved-count"
+                      class="metric-count preserved"
+                    >
+                      {{ roadmapService.diffSummary().preserved_completed_tasks_count }} nhiệm vụ
+                    </div>
+                  </div>
 
-                <div class="diff-metric-card">
-                  <span class="metric-label">Phiên chưa hoàn thành được thay thế</span>
-                  <div
-                    data-testid="diff-replaced-count"
-                    class="metric-count replaced"
-                  >
-                    {{ roadmapService.diffSummary().replaced_tasks_count }} nhiệm vụ
+                  <div class="diff-metric-card">
+                    <span class="metric-label">Phiên chưa hoàn thành được thay thế</span>
+                    <div
+                      data-testid="diff-replaced-count"
+                      class="metric-count replaced"
+                    >
+                      {{ roadmapService.diffSummary().replaced_tasks_count }} nhiệm vụ
+                    </div>
                   </div>
-                </div>
 
-                <div class="diff-metric-card">
-                  <span class="metric-label">Tổng số nhiệm vụ mới trong đề xuất</span>
-                  <div
-                    data-testid="diff-inserted-count"
-                    class="metric-count inserted"
-                  >
-                    {{ roadmapService.diffSummary().inserted_tasks_count }} nhiệm vụ
+                  <div class="diff-metric-card">
+                    <span class="metric-label">Tổng số nhiệm vụ mới trong đề xuất</span>
+                    <div
+                      data-testid="diff-inserted-count"
+                      class="metric-count inserted"
+                    >
+                      {{ roadmapService.diffSummary().inserted_tasks_count }} nhiệm vụ
+                    </div>
                   </div>
                 </div>
-              </div>
+              }
 
               <!-- Hard Violations Alert (Tier 1 / Tier 2) -->
               @if (roadmapService.proposalViolations().length > 0) {
@@ -2310,7 +2388,7 @@
                         <span class="detail-task-title">{{ task.title }}</span>
                         <span class="detail-task-meta">
                           @if (task.scheduled_date) {
-                            <time [attr.datetime]="task.scheduled_date">{{ task.scheduled_date | date:'dd/MM/yyyy':'UTC' }}</time>
+                            <time [attr.datetime]="task.scheduled_date">{{ task.scheduled_date | date:'dd/MM/yyyy' }}</time>
                           } @else {
                             Chưa xếp lịch
                           }

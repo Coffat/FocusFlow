@@ -9,7 +9,7 @@ import { signal } from '@angular/core';
 import { of, throwError } from 'rxjs';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { RoadmapsHubComponent } from './roadmaps-hub.component';
-import { RoadmapService } from '../../services/roadmap.service';
+import { RoadmapService, RoadmapTaskProgress } from '../../services/roadmap.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { AvailabilityService } from '../../../../core/services/availability.service';
 import { CalendarIntegrationService } from '../../../../core/services/calendar-integration.service';
@@ -35,6 +35,8 @@ describe('RoadmapsHubComponent', () => {
     roadmaps: ReturnType<typeof signal<RoadmapResponse[]>>;
     loading: ReturnType<typeof signal<boolean>>;
     loadRoadmaps: ReturnType<typeof vi.fn>;
+    taskProgress: ReturnType<typeof signal<ReadonlyMap<string, RoadmapTaskProgress> | null>>;
+    loadTaskProgress: ReturnType<typeof vi.fn>;
     pauseRoadmap: ReturnType<typeof vi.fn>;
     resumeRoadmap: ReturnType<typeof vi.fn>;
     archiveRoadmap: ReturnType<typeof vi.fn>;
@@ -110,6 +112,8 @@ describe('RoadmapsHubComponent', () => {
       roadmaps: roadmapsSignal,
       loading: loadingSignal,
       loadRoadmaps: vi.fn(),
+      taskProgress: signal<ReadonlyMap<string, RoadmapTaskProgress> | null>(null),
+      loadTaskProgress: vi.fn(),
       pauseRoadmap: vi.fn().mockReturnValue(of({ id: 'rm-1', status: 'PAUSED' })),
       resumeRoadmap: vi.fn().mockReturnValue(of({ id: 'rm-2', status: 'ACTIVE' })),
       archiveRoadmap: vi.fn(),
@@ -173,6 +177,24 @@ describe('RoadmapsHubComponent', () => {
     expect(component.activeCount()).toBe(1);
     expect(component.pausedCount()).toBe(1);
     expect(component.completedCount()).toBe(1);
+  });
+
+  it('hiển thị tiến độ task thật trên thẻ, giống số liệu ở dashboard', () => {
+    expect(mockRoadmapService.loadTaskProgress).toHaveBeenCalled();
+    mockRoadmapService.taskProgress.set(new Map([['rm-1', { completedTasks: 3, totalTasks: 9 }]]));
+    fixture.detectChanges();
+
+    const cards = (fixture.nativeElement as HTMLElement).querySelectorAll('app-roadmap-card');
+    expect(cards[0].textContent).toContain('33.3%');
+    expect(cards[0].textContent).toContain('(3/9 Tasks)');
+    // Đã tải xong nhưng lộ trình chưa có task nào
+    expect(cards[1].textContent).toContain('(0/0 Tasks)');
+  });
+
+  it('không hiện 0% (0/0 Tasks) khi chưa có số liệu tiến độ', () => {
+    const card = (fixture.nativeElement as HTMLElement).querySelector('app-roadmap-card');
+    expect(card?.textContent).not.toContain('0/0 Tasks');
+    expect(card?.textContent).toContain('Chưa có số liệu');
   });
 
   it('nên tính toán chữ cái đầu của người dùng chính xác', () => {

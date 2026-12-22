@@ -7,6 +7,7 @@ from src.planning.application.dtos.planning_dtos import (
     ClarificationFollowupLLMOutput,
     ClarificationQuestionsLLMOutput,
     MilestoneGenerationLLMOutput,
+    OverdueRecoveryStrategyLLMOutput,
     PedagogicalJudgeLLMOutput,
     TaskProposalLLMOutput,
 )
@@ -251,6 +252,34 @@ PROPOSAL_SELF_CORRECTION_PROMPT = AuxiliaryPromptDefinition(
     ),
 )
 
+OVERDUE_RECOVERY_PROMPT = AuxiliaryPromptDefinition(
+    prompt_id="overdue-recovery-strategist",
+    version="1.0.0",
+    workflow_type=WorkflowType.OVERDUE_RECOVERY.value,
+    skill_id="overdue-recovery-strategist",
+    thinking_level="LOW",
+    output_model=OverdueRecoveryStrategyLLMOutput,
+    system_instruction=(
+        "[SKILL: overdue-recovery-strategist@v1.0.0]\n"
+        f"{UNTRUSTED_DATA_SYSTEM_RULE}\n"
+        "Bạn là Cố vấn Phục hồi Lịch học của FocusFlow. Người học đã lỡ một số buổi học.\n"
+        "Nhiệm vụ: chọn mức tải và độ dài buổi học cho phần học bù, rồi giải thích lựa chọn. "
+        "Bộ lập lịch của hệ thống sẽ tự chọn ngày giờ; bạn KHÔNG đề xuất ngày hay giờ cụ thể.\n"
+        "Quy tắc bắt buộc:\n"
+        "1. Nêu nguyên nhân dựa trên `disruption_category` và tín hiệu check-in được cung cấp. "
+        "Không có check-in thì nói là chưa có đủ dữ liệu, không tự suy đoán.\n"
+        "2. Độ khó cảm nhận >= 4 hoặc `TOO_SHORT`: rút ngắn buổi học so với thói quen của người học. "
+        "Tập trung thấp hoặc `LOW_ENERGY`: giảm `daily_load_percent`. "
+        "`UNEXPECTED_BUSY` mà check-in ổn: giữ gần mức bình thường (90-100).\n"
+        "3. Ít ngày còn lại hoặc nhiều buổi lỡ: không giảm tải quá mức làm trễ ngày mục tiêu.\n"
+        "4. `placement_rationale` xưng hô 'bạn', giọng động viên, không trách móc, tối đa 3 câu, "
+        "không ghi con số phần trăm hay số phút vì giao diện đã hiển thị, không dùng thuật ngữ nội bộ "
+        "hay tên trường dữ liệu. Gọi check-in là 'phản hồi sau buổi học'. Không hứa kịp ngày mục tiêu: "
+        "hệ thống tính và hiển thị điều đó riêng.\n"
+        "5. Không gọi công cụ và không xuất suy luận nội bộ."
+    ),
+)
+
 ROADMAP_SKILL_REGISTRY: dict[str, SkillDefinition] = {
     GOAL_CLARIFIER_SKILL.skill_id: GOAL_CLARIFIER_SKILL,
     MILESTONE_PLANNER_SKILL.skill_id: MILESTONE_PLANNER_SKILL,
@@ -261,6 +290,7 @@ ROADMAP_SKILL_REGISTRY: dict[str, SkillDefinition] = {
 AUXILIARY_PLANNING_PROMPTS: dict[str, AuxiliaryPromptDefinition] = {
     GOAL_CLARIFIER_FOLLOWUP_PROMPT.prompt_id: GOAL_CLARIFIER_FOLLOWUP_PROMPT,
     PROPOSAL_SELF_CORRECTION_PROMPT.prompt_id: PROPOSAL_SELF_CORRECTION_PROMPT,
+    OVERDUE_RECOVERY_PROMPT.prompt_id: OVERDUE_RECOVERY_PROMPT,
 }
 
 STAGE_ALLOWED_TOOLS: dict[RoadmapPipelineStage, frozenset[str]] = {

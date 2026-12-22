@@ -29,6 +29,7 @@ EXPECTED_PRODUCTION_PROMPT_IDS: frozenset[str] = frozenset(
         "goal-clarifier-followup",
         "learning-milestone-planner",
         "learning-task-decomposer",
+        "overdue-recovery-strategist",
         "proposal-self-correction",
         "pedagogical-quality-judge",
         # Evaluation (4)
@@ -55,7 +56,7 @@ def test_production_prompt_inventory_is_one_to_one_with_registries() -> None:
     combined = build_combined_production_registry()
     combined_ids = {tpl.prompt_id for tpl in combined.list_templates()}
     assert combined_ids == EXPECTED_PRODUCTION_PROMPT_IDS
-    assert len(combined.list_templates()) == 11
+    assert len(combined.list_templates()) == 12
 
 
 def test_prompts_lock_matches_live_registry_and_detects_drift(tmp_path: Path) -> None:
@@ -64,7 +65,7 @@ def test_prompts_lock_matches_live_registry_and_detects_drift(tmp_path: Path) ->
     assert ok is True, msg
 
     lock_data = json.loads(DEFAULT_LOCK_PATH.read_text(encoding="utf-8"))
-    assert lock_data["prompt_count"] == 11
+    assert lock_data["prompt_count"] == 12
     assert {item["prompt_id"] for item in lock_data["prompts"]} == EXPECTED_PRODUCTION_PROMPT_IDS
 
     # Simulate drift: prompt checksum changes without updating lockfile -> check MUST fail

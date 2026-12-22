@@ -360,6 +360,8 @@ class ExistingScheduledTaskDTO:
     description: str | None = None
     concept_id: str | None = None
     learning_resources: tuple[dict[str, Any], ...] = ()
+    task_kind: str = "LEARNING"
+    reschedule_count: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -456,6 +458,7 @@ class ExecutionScheduleSyncPort(Protocol):
         proposed_dependencies: Sequence[ProposedDependencySyncItemDTO],
         now: datetime,
         protected_task_ids: Sequence[UUID] = (),
+        rescheduled_task_ids: Sequence[UUID] = (),
     ) -> ScheduleSyncResultDTO: ...
 
     async def insert_tasks(

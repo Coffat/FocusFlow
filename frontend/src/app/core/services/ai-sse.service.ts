@@ -69,6 +69,8 @@ export interface ActiveSseJobRecord {
   readonly streamUrl: string;
   readonly roadmapId: string;
   readonly stage: ActiveSseJobStage;
+  /** Set when the job reschedules overdue sessions instead of generating a new plan. */
+  readonly isRecovery?: boolean;
   readonly startedAt: number;
 }
 
@@ -118,7 +120,7 @@ export class AiSseService {
   saveActiveJob(
     roadmapId: string,
     stage: ActiveSseJobStage,
-    job: { jobId: string; streamUrl: string }
+    job: { jobId: string; streamUrl: string; isRecovery?: boolean }
   ): void {
     if (typeof sessionStorage === 'undefined' || !roadmapId || !job.streamUrl) {
       return;
@@ -128,6 +130,7 @@ export class AiSseService {
       streamUrl: job.streamUrl,
       roadmapId,
       stage,
+      ...(job.isRecovery ? { isRecovery: true } : {}),
       startedAt: Date.now(),
     };
     try {
@@ -166,6 +169,7 @@ export class AiSseService {
         streamUrl: parsed.streamUrl,
         roadmapId,
         stage,
+        ...(parsed.isRecovery === true ? { isRecovery: true } : {}),
         startedAt: parsed.startedAt,
       };
     } catch {

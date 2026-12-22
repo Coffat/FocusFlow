@@ -104,6 +104,7 @@ import {
   RoadmapTreeTaskNode,
   buildOfficialTreeMilestones,
 } from '../roadmap-tree/roadmap-tree.models';
+import { formatSessionTime } from '../../../../shared/utils/date-time';
 
 interface OfficialMilestoneTaskGroup {
   readonly milestone: MilestoneResponse;
@@ -202,6 +203,9 @@ interface OfficialDisplayPhaseGroup {
 })
 export class RoadmapPageComponent implements OnInit, HasPendingChanges {
   readonly roadmapService = inject(RoadmapService);
+  readonly formatSessionTime = formatSessionTime;
+  readonly formatHours = (minutes: number): string =>
+    `${(minutes / 60).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} giờ`;
   readonly availabilityService = inject(AvailabilityService);
   readonly proveModeService = inject(ProveModeService);
   private readonly route = inject(ActivatedRoute);
@@ -756,6 +760,11 @@ export class RoadmapPageComponent implements OnInit, HasPendingChanges {
     const stage = this.roadmapService.lastFailedStage();
     const roadmapId = this.selectedDetail()?.id;
     if (!stage) {
+      return;
+    }
+    if (this.roadmapService.isRecoveryJob()) {
+      // Generating a new plan here would replace the learner's roadmap; go back to the reschedule dialog.
+      void this.router.navigate(['/schedule'], { queryParams: { adapt: 'true' } });
       return;
     }
     if (!roadmapId) {

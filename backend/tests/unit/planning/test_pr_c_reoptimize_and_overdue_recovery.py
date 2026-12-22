@@ -22,7 +22,6 @@ from src.execution.public_api import (
 )
 from src.planning.application.use_cases.proposal_management_use_cases import (
     ApplyScheduleProposalUseCase,
-    InitiateOverdueRecoveryUseCase,
     ReoptimizeScheduleProposalUseCase,
     UpdateScheduleProposalUseCase,
 )
@@ -38,6 +37,7 @@ from src.planning.domain.models.schedule import (
     ScheduleProposalType,
 )
 from src.planning.domain.models.schedule_block import ScheduleBlock
+from tests.helpers.overdue_recovery import run_overdue_recovery
 
 
 class _FakeUow:
@@ -306,7 +306,9 @@ class _FakeExecutionSyncPort:
         proposed_dependencies: Sequence[ProposedDependencySyncItemDTO],
         now: datetime,
         protected_task_ids: Sequence[UUID] = (),
+        rescheduled_task_ids: Sequence[UUID] = (),
     ) -> ScheduleSyncResultDTO:
+        self.rescheduled_task_ids = tuple(rescheduled_task_ids)
         self.synced_tasks = list(proposed_tasks)
         self.synced_dependencies = list(proposed_dependencies)
         completed = [t for t in self.tasks if t.status == "COMPLETED"]
@@ -595,6 +597,9 @@ async def test_def02_reoptimize_preserves_metadata_dependencies_completed_covera
     assert [t["task_id"] for t in tasks_out] == [str(t1_id), str(t2_id)]
     # No double-scaling of estimation_bias_beta (remains 90, NOT 135)
     assert all(t["estimated_minutes"] == 90 for t in tasks_out)
+    # The draft view reports what Apply would keep (T0) and replace (T1, T2)
+    assert reopt_view.diff_summary["preserved_completed_tasks_count"] == 1
+    assert reopt_view.diff_summary["replaceable_pending_tasks_count"] == 2
     # Metadata preserved
     t1_out = tasks_out[0]
     assert t1_out["learning_objective"] == "Thành thạo for/while/if"
@@ -954,20 +959,23 @@ async def test_def02_overdue_recovery_pins_unaffected_future_tasks_and_cascades_
     exec_port = _FakeExecutionSyncPort(existing_tasks, existing_deps)
     proposal_repo = _FakeProposalRepo()
     sse_store = _FakeSseStore()
-    ticket = await InitiateOverdueRecoveryUseCase(
-        roadmap_repo=_FakeRoadmapRepo(roadmap),  # type: ignore[arg-type]
-        milestone_repo=_FakeMilestoneRepo([m1]),  # type: ignore[arg-type]
-        proposal_repo=proposal_repo,  # type: ignore[arg-type]
-        availability_query_port=_FakeAvailabilityPort(mode="MODE_B", slots=_slots_mon_wed_fri()),  # type: ignore[arg-type]
-        execution_sync_port=exec_port,  # type: ignore[arg-type]
-        sse_job_store=sse_store,  # type: ignore[arg-type]
-        uow=_FakeUow(),  # type: ignore[arg-type]
-        user_query_port=_FakeUserQueryPort(),  # type: ignore[arg-type]
-        block_repo=_FakeBlockRepo(blocks),  # type: ignore[arg-type]
-        schedule_repo=_FakeScheduleRepo(schedule),  # type: ignore[arg-type]
-    ).execute(user_id=uid, roadmap_id=rid, now=now)
+    _, quota = await run_overdue_recovery(
+        roadmap_repo=_FakeRoadmapRepo(roadmap),
+        milestone_repo=_FakeMilestoneRepo([m1]),
+        proposal_repo=proposal_repo,
+        availability_query_port=_FakeAvailabilityPort(mode="MODE_B", slots=_slots_mon_wed_fri()),
+        execution_sync_port=exec_port,
+        sse_job_store=sse_store,
+        uow=_FakeUow(),
+        user_query_port=_FakeUserQueryPort(),
+        block_repo=_FakeBlockRepo(blocks),
+        schedule_repo=_FakeScheduleRepo(schedule),
+        user_id=uid,
+        roadmap_id=rid,
+        now=now,
+    )
 
-    assert ticket.status == "COMPLETED"
+    assert quota.outcome == "COMMITTED"
     draft = await proposal_repo.get_current_draft(rid)
     assert draft is not None
     by_id = {t["task_id"]: t for t in draft.proposal_data["tasks"]}
@@ -1220,3 +1228,69 @@ async def test_def02_reoptimize_falls_back_by_title_and_existing_task_dto_withou
     assert by_id[str(t2_id)]["covered_outcome_ids"] == ["M2-O1"]
     assert by_id[str(t2_id)]["concept_ids"] == ["py-control-flow-functions"]
     assert by_id[str(t2_id)]["learning_resources"] == [dto_res]
+
+
+@pytest.mark.asyncio
+async def test_reoptimize_draft_lists_only_the_sessions_that_move() -> None:
+    uid, rid, m1_id = uuid7(), uuid7(), uuid7()
+    now = datetime(2026, 11, 10, 3, 0, tzinfo=UTC)  # Tuesday 10:00 +07:00
+    roadmap = Roadmap(
+        id=rid,
+        user_id=uid,
+        goal_id=uuid7(),
+        title="Minimal change",
+        status=RoadmapStatus.ACTIVE,
+        start_date=date(2026, 11, 2),
+        target_date=date(2026, 11, 30),
+        created_at=now,
+        updated_at=now,
+    )
+    milestone = Milestone(
+        id=m1_id,
+        roadmap_id=rid,
+        title="Chặng 1",
+        estimated_effort_minutes=180,
+        status=MilestoneStatus.APPROVED,
+        created_at=now,
+        updated_at=now,
+    )
+
+    def task(title: str, day: int) -> ExistingScheduledTaskDTO:
+        return ExistingScheduledTaskDTO(
+            task_id=uuid7(),
+            roadmap_id=rid,
+            milestone_id=m1_id,
+            title=title,
+            estimated_minutes=60,
+            scheduled_date=date(2026, 11, day),
+            scheduled_start=datetime(2026, 11, day, 12, 0, tzinfo=UTC),  # 19:00 +07:00
+            scheduled_end=datetime(2026, 11, day, 13, 0, tzinfo=UTC),
+            status="TODO",
+        )
+
+    # Friday is no longer free; Wednesday and next Monday still are.
+    tasks = [task("Wed", 11), task("Fri", 13), task("Mon", 16)]
+    slots = [
+        {
+            "day_of_week": day,
+            "start_time": "19:00",
+            "end_time": "21:00",
+            "end_day_offset": 0,
+            "is_active": True,
+        }
+        for day in ("monday", "wednesday", "thursday")
+    ]
+    view = await ReoptimizeScheduleProposalUseCase(
+        roadmap_repo=_FakeRoadmapRepo(roadmap),  # type: ignore[arg-type]
+        milestone_repo=_FakeMilestoneRepo([milestone]),  # type: ignore[arg-type]
+        proposal_repo=_FakeProposalRepo(),  # type: ignore[arg-type]
+        availability_query_port=_FakeAvailabilityPort(mode="MODE_B", slots=slots),  # type: ignore[arg-type]
+        execution_sync_port=_FakeExecutionSyncPort(tasks),  # type: ignore[arg-type]
+        uow=_FakeUow(),  # type: ignore[arg-type]
+        user_query_port=_FakeUserQueryPort(),  # type: ignore[arg-type]
+    ).execute(user_id=uid, roadmap_id=rid, now=now)
+
+    assert view.diff_summary["unchanged_tasks_count"] == 2
+    (moved,) = view.diff_summary["moved_tasks"]
+    assert moved["title"] == "Fri"
+    assert moved["reason"] == "OUTSIDE_AVAILABILITY"

@@ -339,7 +339,7 @@ describe('ScheduleProposalDialogComponent', () => {
       advisory_warnings: [],
       diff_summary: {
         preserved_completed_tasks_count: 2,
-        replaced_tasks_count: 1,
+        replaceable_pending_tasks_count: 1,
         inserted_tasks_count: 3,
       },
       proposal_data: {},

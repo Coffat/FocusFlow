@@ -1,12 +1,14 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Observable, Subscription, catchError, finalize, forkJoin, map, of, tap } from 'rxjs';
+import { components } from '../../../core/api/schema';
 import { API_ENDPOINTS } from '../../../core/constants/api-endpoints';
 import {
   AiSseService,
   AiStreamChunkEvent,
   SseStreamError,
 } from '../../../core/services/ai-sse.service';
+import { AppToastService } from '../../../core/services/app-toast.service';
 import { EntityInvalidationService } from '../../../core/services/entity-invalidation.service';
 import { RoadmapStore } from '../../../core/stores/roadmap.store';
 import {
@@ -55,6 +57,13 @@ import {
   UpdateScheduleProposalRequest,
   parsePreliminaryFeasibility,
 } from '../models/roadmap.model';
+
+type TaskResponse = components['schemas']['TaskResponse'];
+
+export interface RoadmapTaskProgress {
+  readonly completedTasks: number;
+  readonly totalTasks: number;
+}
 
 function createIdempotencyKey(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -205,6 +214,77 @@ export function mapRawDependenciesToProposedItems(
     }));
 }
 
+const MOVE_REASON_LABELS: Record<string, string> = {
+  OVERDUE_OR_UNSCHEDULED: 'Đã quá hạn hoặc chưa có lịch',
+  OUTSIDE_AVAILABILITY: 'Giờ cũ không còn rảnh',
+  WEEKLY_COMMITMENT_EXCEEDED: 'Tuần đó vượt số giờ cam kết',
+  PREREQUISITE_MOVED: 'Bài học trước đó được dời',
+};
+
+export interface MovedSession {
+  readonly taskId: string;
+  readonly title: string;
+  readonly oldStart: string | null;
+  readonly newStart: string | null;
+  readonly reason: string;
+}
+
+export interface RecoverySummary {
+  readonly title: string;
+  readonly rationale: string;
+  readonly dailyLoadPercent: number;
+  readonly lightLoadRelaxed: boolean;
+  readonly sessionMinutes: number;
+  readonly unscheduledCount: number;
+  readonly windowDays: number;
+  readonly windowMinutesBefore: number;
+  readonly windowMinutesAfter: number;
+  readonly deadlineSlipDays: number;
+  readonly reschedulesLeft: number;
+  readonly nextSessionStart: string | null;
+}
+
+export interface ScheduleChanges {
+  readonly recovery: RecoverySummary | null;
+  readonly unchanged: number;
+  readonly moved: readonly MovedSession[];
+}
+
+/** Read which sessions a re-schedule draft moves; `null` for drafts that create a new schedule. */
+export function parseScheduleChanges(raw: Record<string, unknown>): ScheduleChanges | null {
+  const moved = raw['moved_tasks'];
+  if (!Array.isArray(moved)) return null;
+  const text = (value: unknown): string | null => (typeof value === 'string' ? value : null);
+  const num = (value: unknown): number => (typeof value === 'number' ? value : 0);
+  const rec = raw['recovery'] as Record<string, unknown> | null | undefined;
+  return {
+    recovery: rec
+      ? {
+          title: text(rec['strategy_title']) ?? '',
+          rationale: text(rec['placement_rationale']) ?? '',
+          dailyLoadPercent: num(rec['daily_load_percent']),
+          lightLoadRelaxed: rec['light_load_relaxed'] === true,
+          sessionMinutes: num(rec['session_minutes']),
+          unscheduledCount: num(rec['unscheduled_count']),
+          windowDays: num(rec['window_days']),
+          windowMinutesBefore: num(rec['window_minutes_before']),
+          windowMinutesAfter: num(rec['window_minutes_after']),
+          deadlineSlipDays: num(rec['deadline_slip_days']),
+          reschedulesLeft: num(rec['weekly_reschedules_left_after_apply']),
+          nextSessionStart: text(rec['next_session_start']),
+        }
+      : null,
+    unchanged: Number(raw['unchanged_tasks_count'] ?? 0),
+    moved: (moved as Record<string, unknown>[]).map((item) => ({
+      taskId: text(item['task_id']) ?? '',
+      title: text(item['title']) ?? '',
+      oldStart: text(item['old_start']),
+      newStart: text(item['new_start']),
+      reason: MOVE_REASON_LABELS[text(item['reason']) ?? ''] ?? '',
+    })),
+  };
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -212,6 +292,7 @@ export class RoadmapService {
   private readonly http = inject(HttpClient);
   private readonly aiSseService = inject(AiSseService);
   private readonly roadmapStore = inject(RoadmapStore);
+  private readonly appToast = inject(AppToastService);
   private readonly entityInvalidation = inject(EntityInvalidationService);
 
   private activeSseSubscription: Subscription | null = null;
@@ -219,6 +300,10 @@ export class RoadmapService {
 
   // Core Planning Store Signals (WBS 6.3)
   readonly roadmaps = this.roadmapStore.roadmaps;
+  private readonly _taskProgress = signal<ReadonlyMap<string, RoadmapTaskProgress> | null>(null);
+  /** Task counts by roadmap id; null until loaded, or when the last load failed. */
+  readonly taskProgress = this._taskProgress.asReadonly();
+  private taskProgressSub: Subscription | null = null;
   readonly selectedRoadmapDetail = signal<RoadmapDetailResponse | null>(null);
   readonly milestones = signal<MilestoneResponse[]>([]);
   readonly editableMilestones = signal<MilestoneUpsertItemSchema[]>([]);
@@ -261,6 +346,9 @@ export class RoadmapService {
   readonly proposalCompletedCount = signal<number>(0);
   readonly lastApplyResult = signal<ApplyScheduleProposalResponse | null>(null);
   private onProposalCompletedCallback: (() => void) | null = null;
+  private readonly _recoveryJob = signal(false);
+  /** The current or last proposal job rescheduled overdue sessions (UC-23). */
+  readonly isRecoveryJob = this._recoveryJob.asReadonly();
 
   // AI Diagnostic Clarification Signals (FR-GOAL-002)
   readonly clarificationQuestions = signal<ClarificationQuestion[]>([]);
@@ -525,11 +613,13 @@ export class RoadmapService {
     preserved_completed_tasks_count: number;
     replaced_tasks_count: number;
     inserted_tasks_count: number;
+    schedule_changes: ScheduleChanges | null;
   }>(() => {
     const raw = this.currentProposal()?.diff_summary ?? {};
     return {
+      schedule_changes: parseScheduleChanges(raw),
       preserved_completed_tasks_count: Number(raw['preserved_completed_tasks_count'] ?? 0),
-      replaced_tasks_count: Number(raw['replaced_tasks_count'] ?? 0),
+      replaced_tasks_count: Number(raw['replaceable_pending_tasks_count'] ?? 0),
       inserted_tasks_count: Number(
         raw['inserted_tasks_count'] ?? this.editableTasks().length
       ),
@@ -1160,6 +1250,27 @@ export class RoadmapService {
       .subscribe();
   }
 
+  /** GET /roadmaps carries no task counts, so they are derived from the learner's task list. */
+  loadTaskProgress(): void {
+    this.taskProgressSub?.unsubscribe();
+    this.taskProgressSub = this.http
+      .get<TaskResponse[]>(API_ENDPOINTS.TASKS.LIST, { withCredentials: true })
+      .subscribe({
+        next: tasks => {
+          const progress = new Map<string, RoadmapTaskProgress>();
+          for (const task of tasks) {
+            const current = progress.get(task.roadmap_id);
+            progress.set(task.roadmap_id, {
+              completedTasks: (current?.completedTasks ?? 0) + (task.status === 'COMPLETED' ? 1 : 0),
+              totalTasks: (current?.totalTasks ?? 0) + 1,
+            });
+          }
+          this._taskProgress.set(progress);
+        },
+        error: () => this._taskProgress.set(null),
+      });
+  }
+
   loadRoadmapDetail(roadmapId: string, scheduleView?: 'official' | 'draft'): void {
     const seq = ++this.detailRequestSeq;
     this.loading.set(true);
@@ -1277,6 +1388,13 @@ export class RoadmapService {
     if (!goalId || items.length === 0) {
       return of([]);
     }
+    const failures: string[] = [];
+    const onFailure = (item: DraftKnowledgeAttachment) => (err: HttpErrorResponse) => {
+      failures.push(
+        `“${item.title}”: ${this.extractErrorMessage(err, 'Không thể tải tài liệu lên máy chủ.')}`
+      );
+      return of(null);
+    };
     const requests = items.slice(0, 3).map(item => {
       if (item.kind === 'FILE' && item.file) {
         const formData = new FormData();
@@ -1288,7 +1406,7 @@ export class RoadmapService {
             formData,
             { withCredentials: true }
           )
-          .pipe(catchError(() => of(null)));
+          .pipe(catchError(onFailure(item)));
       }
       if (item.kind === 'URL' && item.url) {
         const payload: CreateKnowledgeUrlRequest = {
@@ -1301,7 +1419,7 @@ export class RoadmapService {
             payload,
             { withCredentials: true }
           )
-          .pipe(catchError(() => of(null)));
+          .pipe(catchError(onFailure(item)));
       }
       return of(null);
     });
@@ -1311,6 +1429,13 @@ export class RoadmapService {
       tap(uploaded => {
         if (uploaded.length > 0) {
           this.knowledgeSources.set(uploaded);
+        }
+        if (failures.length > 0) {
+          this.appToast.warn(
+            'Không dùng được tài liệu đính kèm',
+            `${failures.join(' ')} Lộ trình vẫn được tạo nhưng AI sẽ không dựa vào tài liệu này.`,
+            { life: 12_000 }
+          );
         }
       })
     );
@@ -1735,6 +1860,7 @@ export class RoadmapService {
     this.freshCalendarConflicts.set([]);
     this.lastFailedRoadmapId = roadmapId;
     this.onProposalCompletedCallback = onCompleted ?? null;
+    this._recoveryJob.set(false);
 
     const idemKey = createIdempotencyKey();
     this.sseProgress.set({
@@ -1809,14 +1935,16 @@ export class RoadmapService {
     }
 
     this.lastFailedRoadmapId = roadmapId;
+    this._recoveryJob.set(activeJob.isRecovery === true);
     this.errorMessage.set(null);
     this._lastErrorCode.set(null);
     this._lastFailedStage.set(null);
     this.sseProgress.set({
       stage: 'STREAMING',
       progress: 25,
-      message:
-        activeJob.stage === 'MILESTONES'
+      message: activeJob.isRecovery
+        ? 'AI đang tìm cách học bù phù hợp với bạn...'
+        : activeJob.stage === 'MILESTONES'
           ? 'Đang kết nối lại tiến trình phân rã cột mốc AI...'
           : 'Đang kết nối lại tiến trình sinh đề xuất lịch học AI...',
       retryCount: 0,
@@ -2432,12 +2560,15 @@ export class RoadmapService {
         );
         this.loadRoadmapDetail(roadmapId);
       } else {
+        const recovery = this._recoveryJob();
         this.successMessage.set(
-          'AI đã tạo xong bản nháp đề xuất lịch học và hoàn tất kiểm tra!'
+          recovery
+            ? 'Đã có đề xuất dời lịch. Lịch hiện tại chỉ thay đổi khi bạn bấm Áp dụng.'
+            : 'AI đã tạo xong bản nháp đề xuất lịch học và hoàn tất kiểm tra!'
         );
-        this.activeStep.set(3);
+        this.activeStep.set(recovery ? 4 : 3);
         this.loadCurrentProposal(roadmapId);
-        this.loadRoadmapDetail(roadmapId);
+        this.loadRoadmapDetail(roadmapId, recovery ? 'draft' : undefined);
         this.proposalCompletedCount.update(c => c + 1);
         const cb = this.onProposalCompletedCallback;
         this.onProposalCompletedCallback = null;
@@ -2513,14 +2644,6 @@ export class RoadmapService {
   reoptimizeSchedule(roadmapId: string): Observable<ScheduleProposalResponse> {
     return this.http.post<ScheduleProposalResponse>(
       API_ENDPOINTS.ROADMAPS.REOPTIMIZE_SCHEDULE(roadmapId),
-      {},
-      { withCredentials: true }
-    );
-  }
-
-  triggerOverdueRecovery(id: string): Observable<unknown> {
-    return this.http.post(
-      API_ENDPOINTS.ROADMAPS.OVERDUE_REVISE(id),
       {},
       { withCredentials: true }
     );

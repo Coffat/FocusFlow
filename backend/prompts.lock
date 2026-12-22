@@ -1,5 +1,5 @@
 {
-  "prompt_count": 11,
+  "prompt_count": 12,
   "prompts": [
     {
       "prompt_checksum": "16d64ef6882fde0de286ee924210557a575c0c060eada45da2898361ce674a34",
@@ -48,6 +48,14 @@
       "skill_id": "monthly-review-advisor",
       "version": "1.1.0",
       "workflow_type": "WEEKLY_REVIEW"
+    },
+    {
+      "prompt_checksum": "9708f60596dd46487a1fc327d932a0b1bb626af3e9f8903f72cb49cb21d98e2b",
+      "prompt_id": "overdue-recovery-strategist",
+      "schema_checksum": "a390b0999847f2eb7a600992694916d389bffc9b4ce195f3dde11ab3751e9708",
+      "skill_id": "overdue-recovery-strategist",
+      "version": "1.0.0",
+      "workflow_type": "OVERDUE_RECOVERY"
     },
     {
       "prompt_checksum": "4e36a47067a26337872dc1e273af9bd3bcc59244cfdc1d75b79618f02381f048",

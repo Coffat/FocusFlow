@@ -23,6 +23,7 @@ import {
   PauseCircle,
   Trash2,
 } from 'lucide-angular';
+import { ReopenSuggestion, dateInZone, zonedDateTime } from '../models/reopen-suggestion';
 import { AppConfirmService } from '../../../core/services/app-confirm.service';
 import {
   RescheduleTaskRequest,
@@ -129,6 +130,20 @@ import {
             </div>
           }
 
+          @if (suggestionStatus()) {
+            <p role="status" class="text-sm">{{ suggestionStatus() }}</p>
+          } @else if (suggestions().length) {
+            <fieldset class="grid gap-2">
+              <legend class="mb-2 text-sm font-medium">Giờ học gợi ý</legend>
+              @for (slot of suggestions(); track slot.startIso) {
+                <button type="button" class="rounded-lg border border-[var(--hairline)] px-3 py-2 text-left text-sm hover:bg-[var(--surface-container)]"
+                  (click)="useSuggestion(slot)" [attr.aria-pressed]="selectedSlot() === slot">
+                  {{ slot.date }} · {{ slot.start }}–{{ slot.end }}{{ slot.end <= slot.start ? ' (hôm sau)' : '' }}
+                  <small class="block text-[var(--on-surface-variant)]">{{ slot.reason }}</small>
+                </button>
+              }
+            </fieldset>
+          }
           <!-- Date & Time form -->
           <div class="space-y-3">
             <div class="space-y-1">
@@ -274,6 +289,19 @@ export class TaskRescheduleDialogComponent {
 
   readonly visible = input<boolean>(false);
   readonly task = input<TaskResponse | null>(null);
+  readonly timezone = input('');
+  readonly suggestions = input<ReopenSuggestion[]>([]);
+  readonly suggestionStatus = input('');
+  protected readonly selectedSlot = computed(() => this.suggestions().find(slot =>
+    slot.date === this.scheduledDate() && slot.start === this.startTime() && slot.end === this.endTime()));
+
+  protected useSuggestion(slot: ReopenSuggestion): void {
+    this.scheduledDate.set(slot.date);
+    this.startTime.set(slot.start);
+    this.endTime.set(slot.end);
+    this.confirmSoftOverflow.set(false);
+  }
+
   readonly submitting = input<boolean>(false);
   readonly apiError = input<TaskApiError | null>(null);
 
@@ -305,7 +333,7 @@ export class TaskRescheduleDialogComponent {
   protected readonly isTimeRangeInvalid = computed(() => {
     const start = this.startTime();
     const end = this.endTime();
-    return Boolean(start && end && start >= end);
+    return !this.selectedSlot() && Boolean(start && end && start >= end);
   });
 
   protected readonly isDirty = computed<boolean>(() => {
@@ -339,10 +367,14 @@ export class TaskRescheduleDialogComponent {
       const target = this.task();
       if (open && target) {
         untracked(() => {
-          const today = new Date().toISOString().slice(0, 10);
+          const zone = this.timezone();
+          const today = zone ? dateInZone(new Date(), zone) : new Date().toISOString().slice(0, 10);
+          const clock = (value: string | null | undefined, fallback: string) => zone && value
+            ? new Intl.DateTimeFormat('en-GB', { timeZone: zone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(value))
+            : formatTimeInputFromIso(value, fallback);
           const date = target.scheduled_date ?? today;
-          const start = formatTimeInputFromIso(target.scheduled_start, '19:00');
-          const end = formatTimeInputFromIso(target.scheduled_end, '19:45');
+          const start = clock(target.scheduled_start, '19:00');
+          const end = clock(target.scheduled_end, '19:45');
           this.initialSnapshot.set({ date, start, end });
           this.scheduledDate.set(date);
           this.startTime.set(start);
@@ -389,12 +421,15 @@ export class TaskRescheduleDialogComponent {
       return;
     }
     const date = this.scheduledDate().trim();
+    const iso = (value: string) => this.timezone() && value
+      ? zonedDateTime(date, value, this.timezone()).toISOString() : toLocalIsoDateTime(date, value);
+    const selected = this.selectedSlot();
     this.submitReschedule.emit({
       taskId: task.id,
       payload: {
         scheduled_date: date,
-        scheduled_start: toLocalIsoDateTime(date, this.startTime()),
-        scheduled_end: toLocalIsoDateTime(date, this.endTime()),
+        scheduled_start: selected?.startIso ?? iso(this.startTime()),
+        scheduled_end: selected?.endIso ?? iso(this.endTime()),
         reason: this.reason().trim() || null,
         allow_stalled_commitment: this.allowStalledCommitment(),
         confirm_soft_overflow: this.confirmSoftOverflow(),

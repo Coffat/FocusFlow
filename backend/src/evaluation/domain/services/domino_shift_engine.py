@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import heapq
 from collections import defaultdict
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, timedelta
 from typing import Literal
 from uuid import UUID
@@ -65,6 +65,7 @@ class _ShiftUnit:
     has_time_bounds: bool
     duration_minutes: int
     is_protected: bool
+    priority: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -400,10 +401,37 @@ class DominoShiftEngine(DominoShiftEnginePort):
     """Pure Python deterministic Domino Shift Engine supporting Mode A, Mode B, DAG, DST, and Soft Overflow."""
 
     def compute_shift(self, request: DominoShiftRequestDTO) -> DominoShiftResultDTO:
+        preferred = self._compute_shift(request)
+        preferences = request.availability.preferences
+        if not preferences.has_preferences or (
+            preferred.status == "VALID" and not preferred.deadline_exceeded
+        ):
+            return preferred
+        # Retry once without soft ranking, preserving the same availability and pinned blocks.
+        chronological = self._compute_shift(
+            replace(
+                request,
+                availability=replace(request.availability, preferences=preferences.chronological()),
+            )
+        )
+
+        def cost(result: DominoShiftResultDTO) -> tuple[bool, bool, int, int, int]:
+            return (
+                result.status == "INVALID",
+                result.deadline_exceeded,
+                result.deadline_overrun_days,
+                result.remaining_minutes_after_target,
+                len(result.soft_overflow_warnings),
+            )
+
+        return min((preferred, chronological), key=cost)
+
+    def _compute_shift(self, request: DominoShiftRequestDTO) -> DominoShiftResultDTO:
         tz = _resolve_zone(request.availability.timezone)
         task_by_id: dict[UUID, DominoTaskInputDTO] = {t.task_id: t for t in request.tasks}
         task_index_by_id: dict[UUID, int] = {t.task_id: idx for idx, t in enumerate(request.tasks)}
 
+        prerequisites = {edge.predecessor_id for edge in request.dependencies if edge.is_mandatory}
         # 1. DAG cycle validation (always runs first)
         cycle_violation = _detect_dag_cycle(request.tasks, request.dependencies, task_index_by_id)
         if cycle_violation is not None:
@@ -464,6 +492,7 @@ class DominoShiftEngine(DominoShiftEnginePort):
                 eligible_units.append(
                     _ShiftUnit(
                         unit_id=f"block:{blk.block_id}",
+                        priority=blk.task_id in prerequisites,
                         is_block=True,
                         block=blk,
                         task=parent_task,
@@ -543,6 +572,7 @@ class DominoShiftEngine(DominoShiftEnginePort):
                 eligible_units.append(
                     _ShiftUnit(
                         unit_id=f"task:{task.task_id}",
+                        priority=task.task_id in prerequisites,
                         is_block=False,
                         block=None,
                         task=task,
@@ -1210,8 +1240,14 @@ class DominoShiftEngine(DominoShiftEnginePort):
                     else 0
                 )
                 day_occ = state.combined_timed_for_day(cur_day)
-                free_segs = _subtract_intervals(
-                    [(win_s, win_e)], day_occ, earliest_min=day_earliest
+                configured = availability.preferences.on_day(cur_day.weekday())
+                bounds = [(w.start, w.end) for w in configured] or [(win_s, win_e)]
+                free_segs = _subtract_intervals(bounds, day_occ, earliest_min=day_earliest)
+                free_segs = availability.preferences.rank(
+                    free_segs,
+                    cur_day.weekday(),
+                    unit.duration_minutes,
+                    priority=unit.priority or unit.is_protected,
                 )
                 for seg_s, seg_e in free_segs:
                     if seg_e - seg_s >= unit.duration_minutes:
@@ -1276,6 +1312,9 @@ class DominoShiftEngine(DominoShiftEnginePort):
             )
             day_occ = state.combined_timed_for_day(cur_day)
             free_segs = _subtract_intervals(day_slots, day_occ, earliest_min=day_earliest)
+            free_segs = availability.preferences.rank(
+                free_segs, weekday, duration, priority=unit.priority or unit.is_protected
+            )
             for seg_s, seg_e in free_segs:
                 if seg_e - seg_s >= duration:
                     return _UnitPlacement(

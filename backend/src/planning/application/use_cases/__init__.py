@@ -20,6 +20,10 @@ from src.planning.application.use_cases.milestone_use_cases import (
     InitiateMilestoneGenerationUseCase,
     UpdateMilestonesUseCase,
 )
+from src.planning.application.use_cases.overdue_recovery_use_cases import (
+    ExecuteOverdueRecoveryUseCase,
+    InitiateOverdueRecoveryUseCase,
+)
 from src.planning.application.use_cases.proposal_generation_use_cases import (
     ExecuteScheduleProposalGenerationUseCase,
     InitiateScheduleProposalGenerationUseCase,
@@ -29,7 +33,6 @@ from src.planning.application.use_cases.proposal_generation_use_cases import (
 from src.planning.application.use_cases.proposal_management_use_cases import (
     ApplyScheduleProposalUseCase,
     GetCurrentScheduleProposalUseCase,
-    InitiateOverdueRecoveryUseCase,
     ReoptimizeScheduleProposalUseCase,
     SaveManualRoadmapPlanUseCase,
     UpdateScheduleProposalUseCase,
@@ -67,6 +70,7 @@ __all__ = [
     "HandleMilestoneProofGradedEventUseCase",
     "HandleWeeklyReviewCompletedEventUseCase",
     "InitiateMilestoneGenerationUseCase",
+    "ExecuteOverdueRecoveryUseCase",
     "InitiateOverdueRecoveryUseCase",
     "InitiateScheduleProposalGenerationUseCase",
     "ListRoadmapsUseCase",

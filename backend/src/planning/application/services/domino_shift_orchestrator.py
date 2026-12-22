@@ -164,6 +164,7 @@ def _to_domino_availability(
 
     return DominoAvailabilityInputDTO(
         mode=domino_mode,
+        preferences=config.preferences,
         timezone=config.timezone or "Asia/Ho_Chi_Minh",
         default_daily_quota_minutes=max(0, int(config.default_daily_quota_minutes)),
         daily_quota_minutes=daily_quota_minutes,

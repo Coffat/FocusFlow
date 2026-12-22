@@ -333,4 +333,28 @@ describe('ScheduleAdaptationDialogComponent', () => {
       vi.useRealTimers();
     }
   });
+
+  it('gửi lý do trễ đã chọn và cho phép bỏ chọn', () => {
+    fixture.componentRef.setInput('overdueRoadmapCounts', { [activeRoadmap.id]: 2 });
+    component.activeTab.set('optimize');
+    fixture.detectChanges();
+    const sent: unknown[] = [];
+    component.overdueRevise.subscribe((payload) => sent.push(payload));
+    const query = (selector: string) =>
+      (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(selector);
+    const submit = () =>
+      Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button'))
+        .find((button) => button.textContent?.includes('1 lượt AI'))
+        ?.click();
+
+    query('[data-testid="disruption-LOW_ENERGY"]')?.click();
+    submit();
+    query('[data-testid="disruption-LOW_ENERGY"]')?.click();
+    submit();
+
+    expect(sent).toEqual([
+      { roadmapId: activeRoadmap.id, disruptionCategory: 'LOW_ENERGY' },
+      { roadmapId: activeRoadmap.id, disruptionCategory: null },
+    ]);
+  });
 });

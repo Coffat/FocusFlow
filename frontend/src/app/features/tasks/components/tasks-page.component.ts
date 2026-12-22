@@ -12,7 +12,7 @@ import {
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Subject, forkJoin, switchMap, timer } from 'rxjs';
+import { Subject, forkJoin, map, switchMap, timer } from 'rxjs';
 import { ConfirmationService } from 'primeng/api';
 import { Dialog } from 'primeng/dialog';
 import {
@@ -350,6 +350,9 @@ const TASK_PAGE_SIZE = 20;
     <ff-task-reschedule-dialog
       [visible]="rescheduleDialogOpen()"
       [task]="reschedulingTask()"
+      [suggestions]="moveSuggestions()"
+      [suggestionStatus]="moveStatus()"
+      [timezone]="authService.userTimezone()"
       [submitting]="store.submitting()"
       [apiError]="dialogError()"
       (visibleChange)="onRescheduleDialogVisibleChange($event)"
@@ -376,11 +379,11 @@ const TASK_PAGE_SIZE = 20;
               <label class="flex gap-2 items-start">
                 <input type="radio" name="reopen-choice" [checked]="selectedReopenSlot()?.startIso === slot.startIso"
                   (change)="selectedReopenSlot.set(slot)" />
-                <span>{{ slot.date }} · {{ slot.start }}–{{ slot.end }} <small>(theo giờ rảnh và lịch hiện có)</small></span>
+                <span>{{ slot.date }} · {{ slot.start }}–{{ slot.end }}{{ slot.end <= slot.start ? " (hôm sau)" : "" }} <small>({{ slot.reason }})</small></span>
               </label>
             }
-            @if (!reopenSuggestions().length) {
-              <p class="text-[var(--on-surface-variant)]">Chưa tìm thấy khung giờ phù hợp trong 2 tuần tới. Bạn có thể mở lại vào Hàng chờ rồi xếp lịch ở trang Lịch học.</p>
+            @if (!reopenSuggestions().length && !reopenError()) {
+              <p class="text-[var(--on-surface-variant)]">Chưa tìm thấy {{ task.estimated_minutes }} phút trống liên tục trong 14 ngày tới theo giờ rảnh và hạn mức học của bạn. Bạn có thể mở lại vào Hàng chờ rồi xếp lịch ở trang Lịch học.</p>
             }
           }
           @if (reopenError(); as error) { <p role="alert" class="text-[var(--error)]">{{ error }}</p> }
@@ -401,7 +404,7 @@ export class TasksPageComponent implements OnInit {
   private readonly confirmationService = inject(ConfirmationService, { optional: true });
   private readonly toast = inject(AppToastService);
   private readonly scheduleService = inject(TaskReopenScheduleService);
-  private readonly authService = inject(AuthService);
+  readonly authService = inject(AuthService);
 
   private readonly searchInput$ = new Subject<string>();
 
@@ -427,6 +430,8 @@ export class TasksPageComponent implements OnInit {
   readonly completeDialogOpen = signal<boolean>(false);
   readonly completingTask = signal<TaskResponse | null>(null);
 
+  readonly moveSuggestions = signal<ReopenSuggestion[]>([]);
+  readonly moveStatus = signal('');
   readonly rescheduleDialogOpen = signal<boolean>(false);
   readonly reschedulingTask = signal<TaskResponse | null>(null);
 
@@ -701,6 +706,30 @@ export class TasksPageComponent implements OnInit {
       });
   }
 
+  private loadSuggestions(task: TaskResponse, moving: boolean) {
+    const timezone = this.authService.userTimezone();
+    const today = dateInZone(new Date(), timezone);
+    const unlocksTask = this.store.tasks().some(other =>
+      other.status !== 'COMPLETED' && other.status !== 'CANCELLED' && other.predecessor_ids?.includes(task.id));
+    const nextWeek = new Date(`${today}T00:00:00Z`);
+    nextWeek.setUTCDate(nextWeek.getUTCDate() + 7);
+    return forkJoin([
+      this.scheduleService.getWeek(today),
+      this.scheduleService.getWeek(nextWeek.toISOString().slice(0, 10)),
+      this.scheduleService.getPeakPeriods(),
+    ]).pipe(
+      map(([current, next, peaks]) => suggestReopenSlots(
+        [current, next], task.estimated_minutes, timezone, new Date(), {
+          peaks,
+          priority: unlocksTask || task.priority_rank === 1 || (task.out_degree ?? 0) > 0 ||
+            task.is_overdue || task.reschedule_count > 0,
+          movingId: moving ? task.id : undefined,
+          originalStart: moving ? task.scheduled_start : null,
+        })),
+      takeUntilDestroyed(this.destroyRef),
+    );
+  }
+
   onReopenTask(task: TaskResponse): void {
     this.reopeningTask.set(task);
     this.reopenDialogOpen.set(true);
@@ -708,23 +737,14 @@ export class TasksPageComponent implements OnInit {
     this.reopenSuggestions.set([]);
     this.selectedReopenSlot.set(null);
     this.reopenLoading.set(true);
-    const timezone = this.authService.userTimezone();
-    const today = dateInZone(new Date(), timezone);
-    const monday = new Date(`${today}T00:00:00Z`);
-    monday.setUTCDate(monday.getUTCDate() - (monday.getUTCDay() + 6) % 7);
-    const nextMonday = new Date(monday);
-    nextMonday.setUTCDate(nextMonday.getUTCDate() + 7);
-    forkJoin([
-      this.scheduleService.getWeek(monday.toISOString().slice(0, 10)),
-      this.scheduleService.getWeek(nextMonday.toISOString().slice(0, 10)),
-    ]).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (weeks) => {
-        if (this.reopeningTask()?.id === task.id) {
-          this.reopenSuggestions.set(suggestReopenSlots(weeks, task.estimated_minutes, timezone));
-          this.reopenLoading.set(false);
-        }
+    this.loadSuggestions(task, false).subscribe({
+      next: slots => {
+        if (this.reopeningTask() !== task) return;
+        this.reopenSuggestions.set(slots);
+        this.reopenLoading.set(false);
       },
       error: () => {
+        if (this.reopeningTask()?.id !== task.id) return;
         this.reopenError.set('Không tải được lịch hiện tại. Bạn vẫn có thể mở lại vào Hàng chờ.');
         this.reopenLoading.set(false);
       },
@@ -771,6 +791,18 @@ export class TasksPageComponent implements OnInit {
     this.dialogError.set(null);
     this.reschedulingTask.set(task);
     this.rescheduleDialogOpen.set(true);
+    this.moveSuggestions.set([]);
+    this.moveStatus.set('Đang tìm giờ học phù hợp…');
+    this.loadSuggestions(task, true).subscribe({
+      next: slots => {
+        if (this.reschedulingTask() !== task) return;
+        this.moveSuggestions.set(slots);
+        this.moveStatus.set(slots.length ? '' : 'Chưa tìm thấy giờ khác trong 14 ngày tới. Bạn có thể nhập giờ bên dưới.');
+      },
+      error: () => {
+        if (this.reschedulingTask() === task) this.moveStatus.set('Không tải được lịch. Bạn vẫn có thể nhập giờ bên dưới.');
+      },
+    });
   }
 
   onRescheduleDialogVisibleChange(visible: boolean): void {

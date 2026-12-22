@@ -22,6 +22,8 @@ export type TaskResponse = components['schemas']['TaskResponse'];
 export type RoadmapResponse = components['schemas']['RoadmapResponse'];
 export type ScheduleProposalResponse = components['schemas']['ScheduleProposalResponse'];
 export type SseJobTicketResponse = components['schemas']['SseJobTicketResponse'];
+export type OverdueRecoveryRequest = components['schemas']['OverdueRecoveryRequest'];
+export type DisruptionCategory = NonNullable<OverdueRecoveryRequest['disruption_category']>;
 export type StartSessionRequest = components['schemas']['StartSessionRequest'];
 export type StudySessionResponse = components['schemas']['StudySessionResponse'];
 
@@ -72,6 +74,11 @@ export interface RoadmapAccentStyle {
 export interface RescheduleSubmitPayload {
   taskId: string;
   request: RescheduleTaskRequest;
+}
+
+export interface OverdueRevisePayload {
+  roadmapId: string;
+  disruptionCategory: DisruptionCategory | null;
 }
 
 export interface PauseRoadmapSubmitPayload {

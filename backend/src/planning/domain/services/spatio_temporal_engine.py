@@ -1,6 +1,7 @@
 import math
 import re
 from collections.abc import Callable, Mapping, Sequence
+from dataclasses import replace
 from datetime import date, datetime, time, timedelta
 from typing import Any
 from uuid import UUID
@@ -30,10 +31,41 @@ from src.planning.domain.services.validation_types import (
 AI_DURATION_STEP_MINUTES = 5
 
 
+_WEEKLY_CAP_RELAXATION_PERCENT = (100, 110, 125, 150, 200)
+
+
+def weekly_cap_ladder(commitment_minutes: int | None) -> tuple[int | None, ...]:
+    """Caps to try, tightest first; the last one is always unlimited."""
+    if commitment_minutes is None or commitment_minutes <= 0:
+        return (None,)
+    steps = (commitment_minutes * pct // 100 for pct in _WEEKLY_CAP_RELAXATION_PERCENT)
+    return (*steps, None)
+
+
 def _round_ai_effort_to_5m(minutes: float) -> int:
     """Round an AI block duration to the nearest 5-minute increment (half-up), clamped to [30, 120]."""
     rounded = int(math.floor((minutes / AI_DURATION_STEP_MINUTES) + 0.5)) * AI_DURATION_STEP_MINUTES
     return max(AI_BLOCK_MIN_MINUTES, min(AI_BLOCK_MAX_MINUTES, rounded))
+
+
+def clamp_pace(beta: float) -> float:
+    """Bounds applied to the learner's estimation bias before stretching task durations."""
+    return max(0.7, min(1.8, beta))
+
+
+def pace_adjusted_effort(effort_minutes: int, beta: float) -> int:
+    """Budget that returns to `effort_minutes` once the solver stretches it by the pace."""
+    if effort_minutes <= 0:
+        return effort_minutes
+    step = AI_DURATION_STEP_MINUTES
+    return max(AI_BLOCK_MIN_MINUTES, round(effort_minutes / clamp_pace(beta) / step) * step)
+
+
+def _light_cap(cap_minutes: int, load_percent: int) -> int:
+    """Scale a daily cap for Adaptive Workload, in 5-minute steps."""
+    if load_percent >= 100:
+        return cap_minutes
+    return cap_minutes * max(0, load_percent) // 100 // 5 * 5
 
 
 def _to_int(val: object, default: int = 0) -> int:
@@ -123,6 +155,20 @@ _PEAK_PERIOD_MINUTE_RANGES: dict[str, tuple[tuple[int, int], ...]] = {
     "EVENING": ((18 * 60, 23 * 60),),
     "NIGHT": ((23 * 60, 29 * 60), (0, 5 * 60)),
 }
+
+
+def _ready_priority(
+    task: Mapping[str, Any], milestone: int, successors: int, order: int, index: int
+) -> tuple[int, ...]:
+    rank = _to_int(task.get("priority_rank"))
+    return (
+        milestone,
+        rank if rank > 0 else 999_999,
+        -successors,
+        -_to_int(task.get("reschedule_count")),
+        order,
+        index,
+    )
 
 
 def _minute_to_peak_period(minute_of_day: int) -> str:
@@ -1277,6 +1323,12 @@ class SpatioTemporalRuleEngine:
             elif ex_date is not None and ex_mins > 0:
                 existing_used[ex_date] = existing_used.get(ex_date, 0) + ex_mins
 
+        if availability.not_before is not None:
+            nb = _in_user_timezone(availability.not_before, availability.timezone)
+            if nb is not None and (elapsed := nb.hour * 60 + nb.minute) > 0:
+                # Already elapsed time today is unusable but does not consume the daily quota.
+                existing_intervals.setdefault(nb.date(), []).append((0, elapsed))
+
         mode_upper = (availability.mode or "QUOTA").strip().upper()
         cap_ceiling = (
             min(MAX_DAILY_PLANNED_MINUTES, max(10, int(daily_workload_cap_minutes)))
@@ -1290,11 +1342,35 @@ class SpatioTemporalRuleEngine:
             "slots_by_day": slots_by_day,
             "existing_used": existing_used,
             "existing_intervals": existing_intervals,
+            "preferences": availability.preferences,
             "mode_b": mode_upper in ("FIXED_SLOTS", "MODE_B", "SLOTS"),
             "cap_ceiling": cap_ceiling,
             "default_quota": int(availability.default_daily_quota_minutes),
             "timezone": availability.timezone,
+            "weekly_cap": availability.weekly_commitment_minutes,
+            "daily_load_percent": availability.daily_load_percent,
+            "light_load_until": availability.light_load_until,
         }
+
+    @staticmethod
+    def _week_room(
+        ctx: Mapping[str, Any],
+        day: date,
+        daily_used: Mapping[date, int],
+        tentative: Mapping[date, int] | None = None,
+    ) -> int:
+        """Minutes this roadmap may still use in the calendar week of `day`."""
+        cap = ctx.get("weekly_cap")
+        if cap is None:
+            return 7 * MAX_DAILY_PLANNED_MINUTES
+        monday = day - timedelta(days=day.weekday())
+        other = ctx["existing_used"]
+        used = 0
+        for offset in range(7):
+            d = monday + timedelta(days=offset)
+            used += max(0, daily_used.get(d, 0) - other.get(d, 0))
+            used += (tentative or {}).get(d, 0)
+        return max(0, int(cap) - used)
 
     @staticmethod
     def _day_free_windows(
@@ -1312,6 +1388,12 @@ class SpatioTemporalRuleEngine:
             return [], 0, 0
 
         cap_ceiling: int = ctx["cap_ceiling"]
+        light_until = ctx.get("light_load_until")
+        load = (
+            ctx.get("daily_load_percent", 100)
+            if light_until is not None and cand_date <= light_until
+            else 100
+        )
         if ctx["mode_b"]:
             day_slots: list[tuple[int, int]] = list(ctx["slots_by_day"].get(wname, []))
             prev_wname = ctx["weekday_names"][(cand_date - timedelta(days=1)).weekday()]
@@ -1333,7 +1415,9 @@ class SpatioTemporalRuleEngine:
                     merged_slots[-1] = (prev_s, max(prev_e, cur_e))
                 else:
                     merged_slots.append((cur_s, cur_e))
-            raw_day_cap = min(cap_ceiling, sum(max(0, e - s) for s, e in merged_slots))
+            raw_day_cap = _light_cap(
+                min(cap_ceiling, sum(max(0, e - s) for s, e in merged_slots)), load
+            )
             rem_day_cap = max(0, raw_day_cap - used_today)
             if rem_day_cap <= 0:
                 return [], 0, raw_day_cap
@@ -1349,15 +1433,24 @@ class SpatioTemporalRuleEngine:
             ]
             return free, rem_day_cap, raw_day_cap
 
-        day_quota: int = min(
-            cap_ceiling,
-            ctx["quota_by_day"].get(wname, ctx["default_quota"]),
+        day_quota: int = _light_cap(
+            min(cap_ceiling, ctx["quota_by_day"].get(wname, ctx["default_quota"])), load
         )
         if day_quota <= 0:
             return [], 0, 0
         rem_day_cap = max(0, day_quota - used_today)
         if rem_day_cap <= 0:
             return [], 0, day_quota
+
+        configured = ctx["preferences"].on_day(cand_date.weekday())
+        if configured:
+            return (
+                _subtract_intervals(
+                    [(w.start, w.end) for w in configured], occupied, earliest_min=earliest_min
+                ),
+                rem_day_cap,
+                day_quota,
+            )
 
         # Mode A prefers learner's first peak period if configured, otherwise evening (19:00-24:00).
         peak_periods: tuple[str, ...] = tuple(ctx.get("peak_periods", ()))
@@ -2028,7 +2121,7 @@ class SpatioTemporalRuleEngine:
                 return (-downstream_cp.get(i, eff), -is_ns, -eff, m_seq, t_ord, i)
             if priority_mode == "LARGEST_NON_SPLITTABLE_FIRST":
                 return (-is_ns, -eff, -downstream_cp.get(i, eff), m_seq, t_ord, i)
-            return (m_seq, t_ord, i)
+            return _ready_priority(t_item, m_seq, len(succs_by_idx.get(i, ())), t_ord, i)
 
         unsched_set = set(unscheduled_indices)
         in_degree: dict[int, int] = {
@@ -2132,6 +2225,9 @@ class SpatioTemporalRuleEngine:
                         occupied=occ_today,
                         next_day_occupied=occ_next,
                     )
+                    rem_day_cap = min(
+                        rem_day_cap, cls._week_room(ctx, cand_date, daily_used, tentative_used_map)
+                    )
                     if not free_ivs or rem_day_cap <= 0:
                         break
 
@@ -2150,6 +2246,17 @@ class SpatioTemporalRuleEngine:
                             )
                         )
                         else free_ivs
+                    )
+                    candidate = cloned_tasks[idx]
+                    candidate_ivs = ctx["preferences"].rank(
+                        candidate_ivs,
+                        cand_date.weekday(),
+                        rem_effort,
+                        earliest=earliest_min,
+                        priority=bool(succs_by_idx.get(idx))
+                        or candidate.get("priority_rank") == 1
+                        or candidate.get("task_type") in ("PROJECT", "PRACTICE")
+                        or _to_int(candidate.get("reschedule_count")) > 0,
                     )
                     placed_in_day = False
                     for iv_s, iv_e in candidate_ivs:
@@ -2459,7 +2566,7 @@ class SpatioTemporalRuleEngine:
                 return (-downstream_cp.get(i, eff), -is_ns, -eff, m_seq, t_ord, i)
             if priority_mode == "LARGEST_NON_SPLITTABLE_FIRST":
                 return (-is_ns, -eff, -downstream_cp.get(i, eff), m_seq, t_ord, i)
-            return (m_seq, t_ord, i)
+            return _ready_priority(t_item, m_seq, len(succs_by_idx.get(i, ())), t_ord, i)
 
         unsched_set = set(unscheduled_indices)
         in_degree: dict[int, int] = {
@@ -2563,6 +2670,9 @@ class SpatioTemporalRuleEngine:
                 occupied=daily_intervals.get(cand_date, ()),
                 next_day_occupied=daily_intervals.get(cand_date + timedelta(days=1), ()),
             )
+            rem_day_hard_cap_init = min(
+                rem_day_hard_cap_init, cls._week_room(ctx, cand_date, daily_used)
+            )
             if rem_day_hard_cap_init <= 0:
                 continue
 
@@ -2587,6 +2697,7 @@ class SpatioTemporalRuleEngine:
                     occupied=daily_intervals.get(cand_date, ()),
                     next_day_occupied=daily_intervals.get(cand_date + timedelta(days=1), ()),
                 )
+                rem_day_hard_cap = min(rem_day_hard_cap, cls._week_room(ctx, cand_date, daily_used))
                 if not free_ivs or rem_day_hard_cap <= 0:
                     break
 
@@ -2635,6 +2746,17 @@ class SpatioTemporalRuleEngine:
                             )
                         )
                         else free_ivs
+                    )
+                    candidate = cloned_tasks[cand_idx]
+                    candidate_ivs = ctx["preferences"].rank(
+                        candidate_ivs,
+                        cand_date.weekday(),
+                        rem_eff,
+                        earliest=min_minute_on_min_date,
+                        priority=bool(succs_by_idx.get(cand_idx))
+                        or candidate.get("priority_rank") == 1
+                        or candidate.get("task_type") in ("PROJECT", "PRACTICE")
+                        or _to_int(candidate.get("reschedule_count")) > 0,
                     )
                     for iv_s, iv_e in candidate_ivs:
                         eff_s = max(iv_s, min_minute_on_min_date)
@@ -3317,11 +3439,58 @@ class SpatioTemporalRuleEngine:
         end_buffer_ratio: float = 0.12,
         max_consecutive_study_days: int = 5,
     ) -> ScheduleAllocationResult:
+        """Place sessions within the weekly commitment, relaxing it only to meet the deadline."""
+        result: ScheduleAllocationResult | None = None
+        for cap in weekly_cap_ladder(availability.weekly_commitment_minutes):
+            result = cls._allocate_task_sessions_once(
+                tasks,
+                replace(availability, weekly_commitment_minutes=cap),
+                start_date=start_date,
+                target_date=target_date,
+                dependencies=dependencies,
+                existing_tasks=existing_tasks,
+                milestone_order_map=milestone_order_map,
+                preferred_session_minutes=preferred_session_minutes,
+                estimation_bias_beta=estimation_bias_beta,
+                peak_productivity_slots=peak_productivity_slots,
+                daily_workload_cap_minutes=daily_workload_cap_minutes,
+                buffer_minutes_per_week=buffer_minutes_per_week,
+                include_weekly_buffers=include_weekly_buffers,
+                soft_pacing_v2_enabled=soft_pacing_v2_enabled,
+                end_buffer_ratio=end_buffer_ratio,
+                max_consecutive_study_days=max_consecutive_study_days,
+            )
+            if not result.unscheduled_diagnostics:
+                break
+        assert result is not None  # the ladder always ends with an uncapped attempt
+        return result
+
+    @classmethod
+    def _allocate_task_sessions_once(
+        cls,
+        tasks: Sequence[dict[str, Any]],
+        availability: AvailabilityConfigurationDTO,
+        *,
+        start_date: date,
+        target_date: date | None = None,
+        dependencies: Sequence[dict[str, Any]] | None = None,
+        existing_tasks: Sequence[Any] | None = None,
+        milestone_order_map: dict[str, int] | None = None,
+        preferred_session_minutes: int = 60,
+        estimation_bias_beta: float = 1.0,
+        peak_productivity_slots: Sequence[str] | Mapping[str, Any] | None = (),
+        daily_workload_cap_minutes: int | None = None,
+        buffer_minutes_per_week: int = 0,
+        include_weekly_buffers: bool = False,
+        soft_pacing_v2_enabled: bool = True,
+        end_buffer_ratio: float = 0.12,
+        max_consecutive_study_days: int = 5,
+    ) -> ScheduleAllocationResult:
         """Phase 1 Hard-Constraint Slot-Aware Solver + Phase 2 Soft Pacing with atomic fallback."""
         _ = (buffer_minutes_per_week, include_weekly_buffers)
         norm_peaks = _normalize_peak_periods(peak_productivity_slots)
         classifications = [NonSplittableTaskClassifier.classify(t) for t in tasks]
-        clamped_beta = max(0.7, min(1.8, float(estimation_bias_beta)))
+        clamped_beta = clamp_pace(float(estimation_bias_beta))
         effective_efforts: list[int] = []
         for t in tasks:
             raw_effort = _to_int(t.get("estimated_minutes"), 0)
@@ -3356,8 +3525,12 @@ class SpatioTemporalRuleEngine:
             allow_slot_sliver=False,
             peak_periods=norm_peaks,
         )
-        if best_unplaced and norm_peaks:
-            base_ctx = {**ctx, "peak_periods": ()}
+        if best_unplaced and (norm_peaks or availability.preferences.has_preferences):
+            base_ctx = {
+                **ctx,
+                "peak_periods": (),
+                "preferences": availability.preferences.chronological(),
+            }
             fb_tasks, fb_blocks, fb_unplaced = cls._run_phase1_session_pass(
                 tasks,
                 base_ctx,
@@ -3374,6 +3547,8 @@ class SpatioTemporalRuleEngine:
             )
             if len(fb_unplaced) < len(best_unplaced):
                 best_tasks, best_blocks, best_unplaced = fb_tasks, fb_blocks, fb_unplaced
+                ctx = base_ctx
+                norm_peaks = ()
         repairs_attempted = 0
 
         if not best_unplaced:
@@ -3672,6 +3847,7 @@ class SpatioTemporalRuleEngine:
             allow_slot_sliver=False,
         )
         if best_unplaced:
+            ctx["preferences"] = availability.preferences.chronological()
             nc_result = cls.verify_necessary_conditions(
                 cloned_tasks,
                 availability,
@@ -3874,12 +4050,12 @@ class SpatioTemporalRuleEngine:
                 if p_idx in in_degree and s_idx in in_degree:
                     in_degree[s_idx] += 1
 
-        def _sort_key(i: int) -> tuple[int, int, int]:
+        def _sort_key(i: int) -> tuple[int, ...]:
             t_item = cloned_tasks[i]
             mid = str(t_item.get("milestone_id") or "")
             m_seq = ms_order.get(mid, 999)
             t_ord = _to_int(t_item.get("task_order"), i)
-            return (m_seq, t_ord, i)
+            return _ready_priority(t_item, m_seq, len(succs_by_idx.get(i, ())), t_ord, i)
 
         ready = sorted([i for i, deg in in_degree.items() if deg == 0], key=_sort_key)
         ordered_unscheduled: list[int] = []
@@ -4267,7 +4443,7 @@ class SpatioTemporalRuleEngine:
         if session_limit < 10:
             return ([{**task, "scheduled_date": None} for task in tasks], [])
 
-        clamped_beta = max(0.7, min(1.8, float(estimation_bias_beta)))
+        clamped_beta = clamp_pace(float(estimation_bias_beta))
         expanded: list[dict[str, Any]] = []
         expanded_deps: list[dict[str, Any]] = []
         part_ids: dict[str, list[str]] = {}

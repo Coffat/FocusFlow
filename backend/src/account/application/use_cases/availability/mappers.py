@@ -182,7 +182,18 @@ def from_weekly_schedule_dto(
             else:
                 day_min_session = default_min_session_minutes
 
+        # The availability editor sends times only. Keep metadata for unchanged intervals.
+        additional: tuple[AllowedWindow, ...] = ()
+        if existing_day is not None:
+            previous = {slot.minute_range(): slot for slot in existing_day.time_slots}
+            slots = tuple(previous.get(slot.minute_range(), slot) for slot in slots)
+            old = existing_day.allowed_window
+            if (window.start, window.end) == (old.start, old.end):
+                window = old
+                additional = existing_day.additional_allowed_windows
+
         days[day_name] = DaySchedule(
+            additional_allowed_windows=additional,
             enabled=day_dto.enabled,
             quota_hours=quota_hours,
             time_slots=slots,

@@ -7,6 +7,7 @@ from uuid import UUID
 from src.shared_kernel.domain.events import DomainEvent
 from src.shared_kernel.domain.exceptions import DomainError
 from src.shared_kernel.domain.model_pricing import ModelPricingOverride
+from src.shared_kernel.domain.study_preferences import StudyPreferences
 
 __all__ = [
     "GOAL_SCOPED_MEMORY_KEY_BASES",
@@ -156,6 +157,7 @@ class AvailabilitySnapshotDTO:
     allowed_window_end: str = "23:00"
     min_session_minutes: int = 30
     is_persisted: bool = True
+    preferences: StudyPreferences = StudyPreferences()
 
 
 @dataclass(frozen=True)
