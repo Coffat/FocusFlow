@@ -450,26 +450,35 @@
   }
 }
 
-/* PrimeNG Management Drawer */
-:host ::ng-deep .roadmap-management-drawer {
-  width: min(760px, 94vw) !important;
-  background-color: var(--surface-container-lowest);
+/* PrimeNG Management Dialog */
+:host ::ng-deep .roadmap-management-dialog {
+  width: min(60rem, calc(100vw - 2rem));
+  max-height: min(90dvh, 58rem);
+  border: 1px solid var(--outline-variant);
+  border-radius: 1rem;
+  background: var(--surface-container-lowest);
   color: var(--on-surface);
-  border-left-width: 1px;
-  border-left-style: solid;
-  border-left-color: var(--outline-variant);
-  box-shadow: -12px 0 36px -14px color-mix(in srgb, var(--on-surface) 18%, transparent);
+  overflow: hidden;
+  box-shadow: 0 20px 64px color-mix(in srgb, var(--on-surface) 18%, transparent);
+  --dialog-gutter: clamp(1rem, 3vw, 2rem);
 
-  .p-drawer-header {
-    padding: 1rem 1.25rem 0.875rem;
-    border-bottom-width: 1px;
-    border-bottom-style: solid;
-    border-bottom-color: var(--outline-variant);
-    align-items: flex-start;
+  .p-dialog-header { padding: 1.25rem var(--dialog-gutter) 0.5rem; }
+  .p-dialog-content {
+    padding: 0 var(--dialog-gutter) 1.5rem;
+    overscroll-behavior: contain;
   }
 
-  .p-drawer-content {
-    padding: 1rem 1.25rem 2rem;
+  .detail-tabs {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background: var(--surface-container-lowest);
+  }
+
+  [data-testid='validation-and-diff-panel'] {
+    padding: 0;
+    border: none;
+    box-shadow: none;
   }
 
   .detail-editor-actions {
@@ -477,12 +486,12 @@
   }
 }
 
-.drawer-header-stack {
+.dialog-header-stack {
   min-width: 0;
   padding-right: 0.75rem;
 }
 
-.drawer-title {
+.dialog-title {
   margin: 0;
   font-family: var(--font-sans);
   font-size: 1.2rem;
@@ -491,7 +500,7 @@
   color: var(--on-surface);
 }
 
-.drawer-subtitle {
+.dialog-subtitle {
   margin: 0.2rem 0 0;
   font-size: 0.8125rem;
   color: var(--on-surface-variant, var(--secondary));
@@ -500,7 +509,7 @@
   white-space: nowrap;
 }
 
-.drawer-body-stack {
+.dialog-body-stack {
   min-width: 0;
 }
 
@@ -556,9 +565,13 @@
     width: calc(100% - 1rem);
   }
 
-  :host ::ng-deep .roadmap-management-drawer {
-    width: 100vw !important;
-    border-left-width: 0;
+  :host ::ng-deep .roadmap-management-dialog {
+    width: calc(100vw - 1rem);
+    max-height: calc(100dvh - 1rem);
+    .detail-tabs button { font-size: 0.8125rem; }
+    .moved-time { flex-wrap: wrap; }
+    .recovery-card dl { grid-template-columns: 1fr; }
+    .card-action-footer { flex-direction: column; align-items: stretch; }
   }
 }
 

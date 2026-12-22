@@ -65,15 +65,12 @@ describe('ScheduleBlockDialogComponent', () => {
     fixture = TestBed.createComponent(ScheduleBlockDialogComponent);
   });
 
-  it('hiển thị ngăn kéo bên phải (.p-drawer.p-drawer-right) và đưa các nút hành động vào footer', () => {
+  it('hiển thị hộp thoại chi tiết buổi học và đưa các nút hành động vào footer', () => {
     fixture.componentRef.setInput('block', makeScheduleBlock());
     fixture.componentRef.setInput('visible', true);
     fixture.detectChanges();
 
-    const drawer = document.querySelector('.p-drawer') as HTMLElement | null;
-    expect(drawer).toBeTruthy();
-    expect(drawer?.classList.contains('p-drawer-right')).toBe(true);
-    expect(drawer?.getAttribute('role')).toBeTruthy();
+    expect(document.querySelector('.ff-schedule-dialog[role="dialog"]')).toBeTruthy();
     expect(document.querySelector('[data-testid="block-move-backlog-btn"]')).toBeTruthy();
     expect(document.querySelector('[data-testid="block-confirm-reschedule-btn"]')).toBeTruthy();
   });

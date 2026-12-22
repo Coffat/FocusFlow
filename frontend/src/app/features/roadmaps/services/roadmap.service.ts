@@ -234,7 +234,6 @@ export interface RecoverySummary {
   readonly rationale: string;
   readonly dailyLoadPercent: number;
   readonly lightLoadRelaxed: boolean;
-  readonly sessionMinutes: number;
   readonly unscheduledCount: number;
   readonly windowDays: number;
   readonly windowMinutesBefore: number;
@@ -264,7 +263,6 @@ export function parseScheduleChanges(raw: Record<string, unknown>): ScheduleChan
           rationale: text(rec['placement_rationale']) ?? '',
           dailyLoadPercent: num(rec['daily_load_percent']),
           lightLoadRelaxed: rec['light_load_relaxed'] === true,
-          sessionMinutes: num(rec['session_minutes']),
           unscheduledCount: num(rec['unscheduled_count']),
           windowDays: num(rec['window_days']),
           windowMinutesBefore: num(rec['window_minutes_before']),
@@ -624,6 +622,23 @@ export class RoadmapService {
         raw['inserted_tasks_count'] ?? this.editableTasks().length
       ),
     };
+  });
+
+  // AI suggests a pacing preference. Only scheduled blocks define the actual duration.
+  readonly recoveryDuration = computed(() => {
+    const changes = this.diffSummary().schedule_changes;
+    if (!changes?.recovery) return null;
+
+    const moved = new Set(changes.moved.map(item => item.taskId));
+    const minutes = (this.currentProposal()?.schedule_blocks ?? [])
+      .filter(block => moved.has(block.task_id))
+      .map(block => block.scheduled_duration_minutes)
+      .filter(value => value > 0);
+    if (!minutes.length) return null;
+
+    const shortest = Math.min(...minutes);
+    const longest = Math.max(...minutes);
+    return shortest === longest ? `${shortest} phút` : `${shortest}–${longest} phút`;
   });
 
   readonly canApplyProposal = computed<boolean>(() => {

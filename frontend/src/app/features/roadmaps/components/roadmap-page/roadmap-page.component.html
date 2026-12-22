@@ -157,7 +157,7 @@
                     type="button"
                     class="btn-pill-action primary"
                     data-testid="canvas-setup-milestones-btn"
-                    (click)="openManagementDrawer(2)"
+                    (click)="openManagementDialog(2)"
                   >
                     <lucide-icon name="sparkles" [size]="16" aria-hidden="true" />
                     <span>Thiết lập cột mốc</span>
@@ -167,7 +167,7 @@
                   type="button"
                   class="btn-pill-action outline"
                   data-testid="canvas-open-goal-btn"
-                  (click)="openManagementDrawer(1)"
+                  (click)="openManagementDialog(1)"
                 >
                   Xem mục tiêu
                 </button>
@@ -240,12 +240,12 @@
 
           @if (detailIsReady() && selectedDetail(); as detail) {
             <div class="canvas-action-pill" data-testid="roadmap-canvas-hud-right">
-              @if (hasScheduleDraft() && !managementDrawerOpen()) {
+              @if (hasScheduleDraft() && !managementDialogOpen()) {
                 <button
                   type="button"
                   class="pill-action pill-action--draft"
                   data-testid="floating-draft-review-btn"
-                  (click)="openManagementDrawer(4, 'draft')"
+                  (click)="openManagementDialog(4, 'draft')"
                 >
                   <lucide-icon name="sparkles" [size]="14" aria-hidden="true" />
                   <span>Bản nháp</span>
@@ -255,16 +255,16 @@
               <button
                 type="button"
                 class="pill-action pill-action--ghost"
-                data-testid="open-management-drawer-btn"
-                [attr.aria-expanded]="managementDrawerOpen()"
-                (click)="openManagementDrawer(hasScheduleDraft() ? 4 : undefined, hasScheduleDraft() ? 'draft' : undefined)"
+                data-testid="open-management-dialog-btn"
+                [attr.aria-expanded]="managementDialogOpen()"
+                (click)="openManagementDialog(hasScheduleDraft() ? 4 : undefined, hasScheduleDraft() ? 'draft' : undefined)"
               >
                 <lucide-icon name="sliders-horizontal" [size]="14" aria-hidden="true" />
                 <span>Quản lý</span>
                 @if (isSseActive()) {
                   <span
                     class="hud-indicator-dot"
-                    data-testid="management-drawer-indicator"
+                    data-testid="management-dialog-indicator"
                     aria-hidden="true"
                   ></span>
                   <span class="sr-only">Tiến trình AI đang hoạt động</span>
@@ -331,27 +331,28 @@
       }
     </section>
 
-    <!-- PrimeNG Management Drawer (4 Planning Tabs) -->
-    <p-drawer
-      [(visible)]="managementDrawerOpen"
-      position="right"
+    <!-- PrimeNG Management Dialog (4 Planning Tabs) -->
+    <p-dialog
+      [(visible)]="managementDialogOpen"
+      [draggable]="false"
+      [resizable]="false"
       [modal]="true"
       [closeOnEscape]="true"
       [blockScroll]="true"
-      ariaCloseLabel="Đóng ngăn kéo quản lý lộ trình"
-      styleClass="roadmap-management-drawer"
-      data-testid="roadmap-management-drawer"
+      closeAriaLabel="Đóng quản lý lộ trình"
+      styleClass="roadmap-management-dialog"
+      data-testid="roadmap-management-dialog"
     >
-      <ng-template #header>
-        <div class="drawer-header-stack">
-          <h2 class="drawer-title">Quản lý lộ trình</h2>
+      <ng-template #header let-titleId="ariaLabelledBy">
+        <div class="dialog-header-stack">
+          <h2 [id]="titleId" class="dialog-title">Quản lý lộ trình</h2>
           @if (selectedDetail(); as detail) {
-            <p class="drawer-subtitle">{{ detail.title }}</p>
+            <p class="dialog-subtitle">{{ detail.title }}</p>
           }
         </div>
       </ng-template>
 
-      <div class="drawer-body-stack">
+      <div class="dialog-body-stack">
         <nav
           #planningTabsNav
           role="tablist"
@@ -375,7 +376,7 @@
 
         <ng-container *ngTemplateOutlet="planningPanelsContent" />
       </div>
-    </p-drawer>
+    </p-dialog>
 
     <!-- Node Detail Dialog (Milestone & Task Inspection) -->
     <ff-roadmap-node-detail-dialog
@@ -1894,7 +1895,7 @@
             }
           <!-- Section 2: Validation, Diff Summary & Soft Overflow Gate Panel -->
           @if (roadmapService.currentProposal(); as proposal) {
-            <section class="arch-card" data-testid="validation-and-diff-panel">
+            <section class="min-w-0" data-testid="validation-and-diff-panel">
               <div class="card-header-flex">
                 <div>
                   <h3 class="card-title">
@@ -1902,7 +1903,7 @@
                     <span>Bản nháp lịch học</span>
                   </h3>
                   <p class="card-desc">
-                    Kiểm tra tóm tắt thay đổi lịch học, các xung đột cần lưu ý và xác nhận nới giờ học (nếu có) trước khi Áp dụng.
+                    Xem lại các phiên học trước khi áp dụng lịch mới.
                   </p>
                 </div>
               </div>
@@ -1925,7 +1926,9 @@
                           }
                         </dd>
                       </div>
-                      <div><dt>Mỗi buổi học bù</dt><dd>Khoảng {{ rec.sessionMinutes }} phút</dd></div>
+                      @if (roadmapService.recoveryDuration(); as duration) {
+                        <div><dt>Thời lượng mỗi phiên được dời</dt><dd data-testid="recovery-duration">{{ duration }}</dd></div>
+                      }
                       <div>
                         <dt>Giờ học {{ rec.windowDays }} ngày tới</dt>
                         <dd>{{ formatHours(rec.windowMinutesBefore) }} → {{ formatHours(rec.windowMinutesAfter) }}</dd>

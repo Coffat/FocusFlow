@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { components } from '../src/app/core/api/schema';
 
 for (const width of [375, 1440]) {
-  test(`roadmap detail renders 2-tier canvas, detail dialog, and management drawer at ${width}px`, async ({
+  test(`roadmap detail renders 2-tier canvas, detail dialog, and management dialog at ${width}px`, async ({
     page,
   }, testInfo) => {
     await page.setViewportSize({ width, height: 900 });
@@ -93,15 +93,15 @@ for (const width of [375, 1440]) {
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
 
-    // Open Management Drawer and inspect Official Schedule tab
-    await page.getByTestId('open-management-drawer-btn').click();
+    // Open Management Dialog and inspect Official Schedule tab
+    await page.getByTestId('open-management-dialog-btn').click();
     await expect(page.getByTestId('step-tab-4')).toBeVisible();
     await page.getByTestId('step-tab-4').click();
     await expect(page.getByTestId('official-schedule-card')).toBeVisible();
   });
 }
 
-test('initialized roadmap renders onboarding card and drawer answers without interview metadata', async ({
+test('initialized roadmap renders onboarding card and dialog answers without interview metadata', async ({
   page,
 }, testInfo) => {
   const id = '018f0000-0000-7000-8000-000000000002';

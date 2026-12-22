@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { Drawer } from 'primeng/drawer';
+import { Dialog } from 'primeng/dialog';
 import {
   AlertTriangle,
   Archive,
@@ -52,7 +52,7 @@ function toLocalIsoDateTime(dateStr: string, timeStr: string): string | null {
   selector: 'ff-schedule-block-dialog',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Drawer, FormsModule, RouterLink, LucideAngularModule, TaskResourceListComponent],
+  imports: [Dialog, FormsModule, RouterLink, LucideAngularModule, TaskResourceListComponent],
   providers: [
     {
       provide: LUCIDE_ICONS,
@@ -74,33 +74,26 @@ function toLocalIsoDateTime(dateStr: string, timeStr: string): string | null {
     },
   ],
   styles: [`
-    :host ::ng-deep .ff-schedule-drawer {
-      width: 440px;
-      max-width: 100vw;
+    :host ::ng-deep .ff-schedule-dialog {
+      width: min(34rem, calc(100vw - 1.5rem));
+      max-height: calc(100dvh - 2rem);
       background: var(--surface-container-lowest);
       color: var(--on-surface);
-      border-left-width: 1px;
-      border-left-style: solid;
-      border-left-color: var(--outline-variant);
-      box-shadow: -8px 0 32px -12px rgba(27, 28, 28, 0.14);
+      border: 1px solid var(--outline-variant);
+      border-radius: 1rem;
+      overflow: hidden;
     }
-    @media (max-width: 639px) {
-      :host ::ng-deep .ff-schedule-drawer {
-        width: 100vw !important;
-        border-left-width: 0;
-      }
-    }
-    :host ::ng-deep .ff-schedule-drawer .p-drawer-header {
+    :host ::ng-deep .ff-schedule-dialog .p-dialog-header {
       padding: 18px 20px 14px;
       border-bottom-width: 1px;
       border-bottom-style: solid;
       border-bottom-color: var(--hairline);
       align-items: flex-start;
     }
-    :host ::ng-deep .ff-schedule-drawer .p-drawer-content {
+    :host ::ng-deep .ff-schedule-dialog .p-dialog-content {
       padding: 16px 20px 20px;
     }
-    :host ::ng-deep .ff-schedule-drawer .p-drawer-footer {
+    :host ::ng-deep .ff-schedule-dialog .p-dialog-footer {
       padding: 12px 20px 16px;
       border-top-width: 1px;
       border-top-style: solid;
@@ -109,18 +102,19 @@ function toLocalIsoDateTime(dateStr: string, timeStr: string): string | null {
     }
   `],
   template: `
-    <p-drawer
+    <p-dialog
       [visible]="visible()"
       (visibleChange)="visibleChange.emit($event)"
-      position="right"
+      [draggable]="false"
+      [resizable]="false"
       [modal]="true"
       [closeOnEscape]="true"
       [blockScroll]="true"
-      ariaCloseLabel="Đóng chi tiết buổi học"
-      styleClass="ff-schedule-drawer"
+      closeAriaLabel="Đóng chi tiết buổi học"
+      styleClass="ff-schedule-dialog"
       data-testid="schedule-block-dialog"
     >
-      <ng-template #header>
+      <ng-template #header let-titleId="ariaLabelledBy">
         @if (block(); as b) {
           <div class="min-w-0 pr-2">
             <div class="flex items-center gap-2 mb-1">
@@ -131,7 +125,7 @@ function toLocalIsoDateTime(dateStr: string, timeStr: string): string | null {
               ></span>
               <span class="text-[11px] font-medium uppercase tracking-wider text-[var(--on-surface-variant)] truncate">{{ b.roadmap_title }}</span>
             </div>
-            <h2 class="text-lg font-semibold text-[var(--on-surface)] leading-snug">
+            <h2 [id]="titleId" class="text-lg font-semibold text-[var(--on-surface)] leading-snug">
               {{ b.task?.title ?? b.roadmap_title }}
             </h2>
           </div>
@@ -453,7 +447,7 @@ function toLocalIsoDateTime(dateStr: string, timeStr: string): string | null {
           </div>
         }
       </ng-template>
-    </p-drawer>
+    </p-dialog>
   `,
 })
 export class ScheduleBlockDialogComponent {

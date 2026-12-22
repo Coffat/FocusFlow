@@ -532,16 +532,20 @@
   @media (min-width: 640px) { grid-template-columns: repeat(3, 1fr); }
 }
 
+.diff-metrics-grid:has(> :last-child:nth-child(2)) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  .diff-metric-card { border-radius: 0.625rem; padding: 0.75rem 1rem; }
+}
+
 .recovery-card {
   margin-bottom: 1.25rem;
   padding: 1rem;
-  border: 1px solid var(--primary);
-  border-radius: 0.25rem;
-  background-color: var(--surface-container-low);
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--primary) 5%, var(--surface-container-lowest));
   .metric-label { font-size: 0.75rem; color: var(--primary); }
   h4 { margin: 0.25rem 0; font-size: 1rem; font-weight: 600; color: var(--on-surface); }
   p { margin: 0 0 0.875rem; font-size: 0.875rem; line-height: 1.55; color: var(--on-surface); }
-  dl { display: grid; gap: 0.75rem 1.25rem; margin: 0; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); }
+  dl { display: grid; gap: 0.75rem 1.25rem; margin: 0; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); }
   dt { font-size: 0.75rem; color: var(--on-surface-variant); }
   dd { margin: 0.125rem 0 0; font-size: 0.8125rem; font-weight: 600; color: var(--on-surface); }
 }

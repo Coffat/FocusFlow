@@ -8,7 +8,7 @@ test('chọn lý do trễ, theo dõi AI rồi xem cách học bù trước khi �
   };
   const late = {
     id: 'late', task_id: 'late', title: 'Viết Dockerfile đầu tiên', roadmap_id: 'docker', roadmap_title: roadmap.title,
-    milestone_id: 'm1', status: 'TODO', is_overdue: true, estimated_minutes: 60, scheduled_date: '2020-01-06',
+    milestone_id: 'm1', status: 'TODO', is_overdue: true, estimated_minutes: 45, scheduled_date: '2020-01-06',
     scheduled_start: '2020-01-06T12:00:00Z', scheduled_end: '2020-01-06T13:00:00Z',
     predecessor_ids: [], reschedule_count: 0, learning_resources: [],
   };
@@ -17,13 +17,18 @@ test('chọn lý do trễ, theo dõi AI rồi xem cách học bù trước khi �
   const draft = {
     id: 'draft', roadmap_id: 'docker', status: 'DRAFT', is_valid: true, proposal_type: 'AI_RECOVERY',
     tasks: [{ ...late, scheduled_date: '2026-12-23' }], dependencies: [], violations: [],
+    schedule_blocks: [{
+      task_id: late.id, sequence_in_task: 1, block_date: '2026-12-23',
+      scheduled_start: '2026-12-23T19:00:00', scheduled_end: '2026-12-23T19:45:00',
+      scheduled_duration_minutes: 45,
+    }],
     diff_summary: {
       is_reschedule: true, unchanged_tasks_count: 28,
       moved_tasks: [{ task_id: 'late', title: late.title, old_start: '2026-12-15T19:00:00', new_start: '2026-12-23T19:00:00', reason: 'OVERDUE_OR_UNSCHEDULED' }],
       recovery: {
         strategy_title: 'Giảm tải và chia nhỏ buổi học',
         placement_rationale: 'Nội dung gần đây khó hơn dự kiến nên mỗi buổi được rút ngắn để bạn tiếp thu nhẹ nhàng hơn.',
-        daily_load_percent: 75, light_load_relaxed: false, session_minutes: 40, unscheduled_count: 0,
+        daily_load_percent: 75, light_load_relaxed: false, session_minutes: 25, unscheduled_count: 0,
         window_days: 14, window_minutes_before: 270, window_minutes_after: 330, deadline_slip_days: 0,
         weekly_reschedules_left_after_apply: 2, next_session_start: '2026-12-23T19:00:00',
       },
@@ -77,9 +82,17 @@ test('chọn lý do trễ, theo dõi AI rồi xem cách học bù trước khi �
   await expect(card).toContainText('75% trong 14 ngày tới');
   await expect(card).toContainText('2 lượt sau khi áp dụng');
   await expect(page.getByTestId('diff-moved-count')).toContainText('1 buổi');
-  for (const width of [1280, 375]) {
+  await expect(page.getByTestId('recovery-duration')).toHaveText('45 phút');
+  const dialog = page.getByRole('dialog', { name: 'Quản lý lộ trình' });
+  await expect(dialog).toBeVisible();
+  for (const width of [1440, 1024, 820, 768, 390, 375]) {
     await page.setViewportSize({ width, height: 900 });
     await card.scrollIntoViewIfNeeded();
+    await expect.poll(() => dialog.evaluate(el => {
+      const box = el.getBoundingClientRect();
+      return Math.abs(box.left + box.width / 2 - window.innerWidth / 2);
+    })).toBeLessThan(10);
+    expect(await dialog.locator('.p-dialog-content').evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     if (process.env['SHOTS']) await page.screenshot({ path: `${process.env['SHOTS']}/draft-${width}.png` });
   }

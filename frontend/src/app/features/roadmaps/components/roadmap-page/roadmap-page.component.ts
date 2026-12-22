@@ -14,7 +14,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ConfirmationService } from 'primeng/api';
-import { Drawer } from 'primeng/drawer';
+import { Dialog } from 'primeng/dialog';
 import {
   Archive,
   ArrowDown,
@@ -128,7 +128,7 @@ interface OfficialDisplayPhaseGroup {
     CommonModule,
     FormsModule,
     RouterLink,
-    Drawer,
+    Dialog,
     LucideAngularModule,
     PageHeaderComponent,
     AlertBannerComponent,
@@ -234,7 +234,7 @@ export class RoadmapPageComponent implements OnInit, HasPendingChanges {
   readonly collapsedOfficialPhases = signal<Record<string, boolean>>({});
   readonly detailRouteId = signal<string | null>(null);
   private readonly requestedScheduleView = signal<'official' | 'draft' | undefined>(undefined);
-  readonly managementDrawerOpen = signal<boolean>(false);
+  readonly managementDialogOpen = signal<boolean>(false);
   readonly detailDialogVisible = signal<boolean>(false);
   readonly activeDetailTarget = signal<RoadmapTreeDetailTarget>(null);
   readonly planningTabs: ReadonlyArray<{ step: PlanningStep; label: string }> = [
@@ -533,7 +533,7 @@ export class RoadmapPageComponent implements OnInit, HasPendingChanges {
         const view = this.route.snapshot.queryParamMap.get('view');
         this.requestedScheduleView.set(view === 'official' || view === 'draft' ? view : undefined);
         if (view === 'draft') {
-          this.openManagementDrawer(4, 'draft');
+          this.openManagementDialog(4, 'draft');
         } else if (this.detailIsReady() && view === 'official' && this.hasOfficialSchedule()) {
           this.roadmapService.setActiveStep(4);
           this.scheduleView.set('official');
@@ -550,14 +550,14 @@ export class RoadmapPageComponent implements OnInit, HasPendingChanges {
     }
   }
 
-  openManagementDrawer(step?: PlanningStep, view?: 'official' | 'draft'): void {
+  openManagementDialog(step?: PlanningStep, view?: 'official' | 'draft'): void {
     if (step) {
       this.roadmapService.setActiveStep(step);
     }
     if (view) {
       this.scheduleView.set(view);
     }
-    this.managementDrawerOpen.set(true);
+    this.managementDialogOpen.set(true);
   }
 
   onCanvasMilestoneClick(node: RoadmapTreeMilestoneNode): void {

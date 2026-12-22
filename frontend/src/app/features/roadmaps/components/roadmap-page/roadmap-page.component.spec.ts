@@ -206,17 +206,18 @@ describe('RoadmapPageComponent (WBS 6.3 3-Step AI Planning & Approval Workspace)
     component.detailDialogVisible.set(false);
     fixture.detectChanges();
 
-    // Open Management Drawer -> renders 4 planning tabs & official schedule panel
-    el.querySelector<HTMLButtonElement>('[data-testid="open-management-drawer-btn"]')?.click();
+    // Open Management Dialog -> renders 4 planning tabs & official schedule panel
+    el.querySelector<HTMLButtonElement>('[data-testid="open-management-dialog-btn"]')?.click();
     fixture.detectChanges();
-    expect(component.managementDrawerOpen()).toBe(true);
+    expect(component.managementDialogOpen()).toBe(true);
+    expect(document.querySelector('.roadmap-management-dialog[role="dialog"]')).toBeTruthy();
     expect(document.querySelector('[data-testid="step-tab-1"]')).toBeTruthy();
     expect(document.querySelector('[data-testid="step-tab-4"]')).toBeTruthy();
     expect(document.querySelector('[data-testid="official-milestone-group-4"]')).toBeTruthy();
     // Ngày chỉ có YYYY-MM-DD phải giữ nguyên, không lùi một ngày ở múi giờ UTC+7
     expect(el.querySelector('time[datetime="2026-12-30"]')?.textContent).toBe('30/12/2026');
     expect(document.querySelector('time[datetime="2026-11-15"]')?.textContent).toBe('15/11/2026');
-    component.managementDrawerOpen.set(false);
+    component.managementDialogOpen.set(false);
     fixture.detectChanges();
 
     // Fallback sequential edges when prerequisite_milestone_ids is empty
@@ -267,7 +268,7 @@ describe('RoadmapPageComponent (WBS 6.3 3-Step AI Planning & Approval Workspace)
     expect(setupBtn?.textContent).toContain('Thiết lập cột mốc');
     setupBtn?.click();
     fixture.detectChanges();
-    expect(component.managementDrawerOpen()).toBe(true);
+    expect(component.managementDialogOpen()).toBe(true);
     expect(service.activeStep()).toBe(2);
   });
 
@@ -669,6 +670,10 @@ describe('RoadmapPageComponent (WBS 6.3 3-Step AI Planning & Approval Workspace)
         proposal_type: 'SCHEDULE_ONLY_REOPTIMIZE',
         status: 'DRAFT',
         tasks: [],
+        schedule_blocks: [
+          { task_id: 't-1', sequence_in_task: 1, scheduled_duration_minutes: 45 },
+          { task_id: 'pinned', sequence_in_task: 1, scheduled_duration_minutes: 90 },
+        ],
         dependencies: [],
         violations: [],
         soft_overflow_warnings: [],
@@ -684,7 +689,7 @@ describe('RoadmapPageComponent (WBS 6.3 3-Step AI Planning & Approval Workspace)
             placement_rationale: 'Bạn bận đột xuất nên giữ nhịp cũ.',
             daily_load_percent: 80,
             light_load_relaxed: false,
-            session_minutes: 45,
+            session_minutes: 25,
             window_days: 14,
             window_minutes_before: 600,
             window_minutes_after: 690,
@@ -720,12 +725,15 @@ describe('RoadmapPageComponent (WBS 6.3 3-Step AI Planning & Approval Workspace)
     expect(text('moved-sessions-list')).toContain('T2 28/12, 19:00');
     expect(text('moved-sessions-list')).toContain('Giờ cũ không còn rảnh');
     expect(text('recovery-strategy')).toContain('Học bù nhẹ nhàng');
+    expect(text('recovery-duration')).toBe('45 phút');
+    expect(text('recovery-strategy')).not.toContain('25 phút');
     expect(text('recovery-strategy')).toContain('10 giờ → 11,5 giờ');
     expect(text('recovery-strategy')).toContain('Không bị lùi');
     expect(root.querySelector('[data-testid="diff-replaced-count"]')).toBeNull();
 
     service.currentProposal.set(draft([]));
     fixture.detectChanges();
+    expect(root.querySelector('[data-testid="recovery-duration"]')).toBeNull();
     expect(text('no-session-moved')).toContain('không cần dời buổi nào');
   });
 
