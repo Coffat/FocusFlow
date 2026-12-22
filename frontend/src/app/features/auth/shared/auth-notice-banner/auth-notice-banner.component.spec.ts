@@ -50,8 +50,8 @@ describe('AuthNoticeBannerComponent', () => {
     expect(banner).toBeTruthy();
     expect(banner?.textContent).toContain('Invalid credentials provided.');
 
-    const icon = compiled.querySelector('.material-symbols-outlined');
-    expect(icon?.textContent?.trim()).toBe('error');
+    const icon = compiled.querySelector('ff-icon');
+    expect(icon?.querySelector('svg')).toBeTruthy();
     expect(icon?.classList.contains('text-[var(--error)]')).toBe(true);
   });
 
@@ -65,8 +65,8 @@ describe('AuthNoticeBannerComponent', () => {
     expect(banner).toBeTruthy();
     expect(banner?.textContent).toContain('Verification code dispatched to your inbox.');
 
-    const icon = compiled.querySelector('.material-symbols-outlined');
-    expect(icon?.textContent?.trim()).toBe('info');
+    const icon = compiled.querySelector('ff-icon');
+    expect(icon?.querySelector('svg')).toBeTruthy();
   });
 
   it('should render success banner with check_circle icon and green theme', () => {
@@ -79,8 +79,8 @@ describe('AuthNoticeBannerComponent', () => {
     expect(banner).toBeTruthy();
     expect(banner?.textContent).toContain('Password reset instructions sent.');
 
-    const icon = compiled.querySelector('.material-symbols-outlined');
-    expect(icon?.textContent?.trim()).toBe('check_circle');
+    const icon = compiled.querySelector('ff-icon');
+    expect(icon?.querySelector('svg')).toBeTruthy();
     expect(icon?.classList.contains('text-[var(--primary)]')).toBe(true);
   });
 
@@ -96,8 +96,8 @@ describe('AuthNoticeBannerComponent', () => {
     expect(banner?.textContent).toContain('CRYPTOGRAPHIC SESSION LOCK:');
     expect(banner?.textContent).toContain('Active auth challenges expire after 10 minutes.');
 
-    const icon = compiled.querySelector('.material-symbols-outlined');
-    expect(icon?.textContent?.trim()).toBe('shield');
+    const icon = compiled.querySelector('ff-icon');
+    expect(icon?.querySelector('svg')).toBeTruthy();
     expect(icon?.classList.contains('text-primary')).toBe(true);
   });
 

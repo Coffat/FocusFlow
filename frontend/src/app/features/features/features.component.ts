@@ -1,3 +1,4 @@
+import { AppIconComponent } from '../../shared/ui/app-icon/app-icon.component';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -40,7 +41,7 @@ export interface WorkspaceTimerModeInfo {
 @Component({
   selector: 'app-features',
   standalone: true,
-  imports: [RouterLink, FloatingNavbarComponent, LandingFooterComponent, ScrollRevealDirective],
+  imports: [AppIconComponent, RouterLink, FloatingNavbarComponent, LandingFooterComponent, ScrollRevealDirective],
   templateUrl: './features.component.html',
   styleUrl: './features.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

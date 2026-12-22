@@ -1,3 +1,4 @@
+import { AppIconComponent } from '../../../../shared/ui/app-icon/app-icon.component';
 import {
   Component,
   ChangeDetectionStrategy,
@@ -14,7 +15,7 @@ import { CommonModule } from '@angular/common';
 @Component({
   selector: 'app-otp-input',
   standalone: true,
-  imports: [CommonModule],
+  imports: [AppIconComponent, CommonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="space-y-5">
@@ -52,7 +53,7 @@ import { CommonModule } from '@angular/common';
       <!-- Countdown & Resend action bar -->
       <div class="flex items-center justify-between py-1.5 font-sans text-[13px] sm:text-sm">
         <span class="text-secondary flex items-center gap-1.5">
-          <span class="material-symbols-outlined text-[15px] text-secondary">schedule</span>
+          <ff-icon name="schedule" [size]="15" class="text-secondary" />
           Chưa nhận được mã?
         </span>
         <div>

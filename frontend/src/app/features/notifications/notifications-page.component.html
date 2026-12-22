@@ -1,27 +1,22 @@
 <div class="min-h-[calc(100vh-8rem)] bg-[var(--surface)] text-[var(--on-surface)] py-6 sm:py-10 px-4 sm:px-6">
   <div class="max-w-3xl mx-auto space-y-6">
     <!-- Calm Editorial Header -->
-    <header class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-      <div class="min-w-0 space-y-1.5">
-        <h1 class="m-0 text-2xl sm:text-[30px] font-semibold tracking-tight text-[var(--on-surface)] leading-tight">
-          Thông báo
-        </h1>
-        <p class="m-0 text-sm text-[var(--on-surface-variant)] leading-relaxed">
-          Cập nhật về lộ trình, lịch học và phiên tập trung của bạn.
-        </p>
-      </div>
-
+    <ff-page-header
+      title="Thông báo"
+      subtitle="Cập nhật về lộ trình, lịch học và phiên tập trung của bạn."
+    >
       <button
+        ffPageHeaderActions
         type="button"
         data-testid="notifications-mark-all-btn"
         (click)="onMarkAllRead()"
         [disabled]="unreadCount() === 0 || markingAllRead()"
-        class="inline-flex min-h-9 shrink-0 self-start sm:self-auto cursor-pointer items-center gap-2 rounded-full border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-4 py-1.5 text-xs font-medium text-[var(--on-surface)] transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
+        class="btn-pill-action outline"
       >
-        <lucide-icon name="check-check" [size]="14" aria-hidden="true" />
+        <lucide-icon name="check-check" [size]="16" aria-hidden="true" />
         <span>{{ markingAllRead() ? 'Đang cập nhật...' : 'Đánh dấu đã đọc tất cả' }}</span>
       </button>
-    </header>
+    </ff-page-header>
 
     <!-- Soft Segmented Pill Switcher -->
     <div
@@ -160,7 +155,7 @@
                     }"
                     aria-hidden="true"
                   >
-                    <lucide-icon [name]="meta.icon" [size]="17" [strokeWidth]="1.75" />
+                    <lucide-icon [name]="meta.icon" [size]="18" aria-hidden="true" />
                   </div>
 
                   <!-- Center Content -->
@@ -219,7 +214,7 @@
                         (keydown.space)="$event.stopPropagation()"
                         class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] text-[var(--on-surface-variant)] transition-colors hover:border-[var(--primary)] hover:bg-[var(--primary-soft)] hover:text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
                       >
-                        <lucide-icon name="check" [size]="15" [strokeWidth]="2" aria-hidden="true" />
+                        <lucide-icon name="check" [size]="16" aria-hidden="true" />
                       </button>
                     } @else if (item.resource_url) {
                       <lucide-icon

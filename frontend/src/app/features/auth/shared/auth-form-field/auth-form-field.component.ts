@@ -1,10 +1,11 @@
+import { AppIconComponent } from '../../../../shared/ui/app-icon/app-icon.component';
 import { Component, ChangeDetectionStrategy, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 @Component({
   selector: 'app-auth-form-field',
   standalone: true,
-  imports: [RouterLink],
+  imports: [AppIconComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="space-y-2">
@@ -32,7 +33,7 @@ import { RouterLink } from '@angular/router';
       <div class="relative">
         @if (prefixIcon()) {
           <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-secondary">
-            <span class="material-symbols-outlined text-[20px]">{{ prefixIcon() }}</span>
+            <ff-icon [name]="prefixIcon()" [size]="20" />
           </div>
         }
 
@@ -46,7 +47,7 @@ import { RouterLink } from '@angular/router';
             class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-secondary hover:text-on-surface transition-colors cursor-pointer"
           >
             @if (suffixIcon()) {
-              <span class="material-symbols-outlined text-[20px]">{{ suffixIcon() }}</span>
+              <ff-icon [name]="suffixIcon()" [size]="20" />
             }
           </button>
         }

@@ -1,3 +1,4 @@
+import { AppIconComponent } from '../../shared/ui/app-icon/app-icon.component';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
@@ -18,7 +19,6 @@ import {
 
 export interface ArchitectureIntegrationItem {
   label: string;
-  icon: string;
 }
 
 export interface TestimonialItem {
@@ -33,6 +33,7 @@ export interface TestimonialItem {
   selector: 'app-landing',
   standalone: true,
   imports: [
+    AppIconComponent,
     RouterLink,
     FloatingNavbarComponent,
     LandingFooterComponent,
@@ -55,12 +56,12 @@ export class LandingComponent {
   readonly mobileMenuOpen = signal<boolean>(false);
 
   readonly architectureIntegrations: readonly ArchitectureIntegrationItem[] = [
-    { label: 'Chu trình học tập 6 bước', icon: 'autorenew' },
-    { label: 'Kiểm tra lộ trình 3 lớp', icon: 'verified_user' },
-    { label: 'Bám sát tài liệu cá nhân', icon: 'manage_search' },
-    { label: 'Phản hồi AI trực tiếp', icon: 'stream' },
-    { label: 'Đồng bộ Google Calendar', icon: 'event' },
-    { label: 'Đồng bộ lịch cá nhân (.ics)', icon: 'rss_feed' },
+    { label: 'Chu trình học tập 6 bước' },
+    { label: 'Kiểm tra lộ trình 3 lớp' },
+    { label: 'Bám sát tài liệu cá nhân' },
+    { label: 'Phản hồi AI trực tiếp' },
+    { label: 'Đồng bộ Google Calendar' },
+    { label: 'Đồng bộ lịch cá nhân (.ics)' },
   ];
 
   readonly testimonials: readonly TestimonialItem[] = [

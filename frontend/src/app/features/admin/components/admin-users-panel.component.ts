@@ -22,6 +22,7 @@ import { SelectModule } from 'primeng/select';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { AppToastService } from '../../../core/services/app-toast.service';
+import { PageHeaderComponent } from '../../../shared/ui/page-header/page-header.component';
 import {
   AdminRevealPiiResponseDTO,
   AdminUserDTO,
@@ -53,23 +54,23 @@ type UserAction = 'LOCK' | 'TIER' | 'QUOTA';
     SelectModule,
     TableModule,
     TagModule,
+    PageHeaderComponent,
   ],
   styleUrls: ['./admin-page.scss', './admin-users-panel.component.scss'],
   template: `
     <section class="admin-page" data-testid="admin-users-panel">
-      <header class="admin-head">
-        <div>
-          <h1>Người dùng</h1>
-          <p>
-            Khóa/mở khóa tài khoản, đổi gói và điều chỉnh hạn ngạch. Mọi thao tác đều ghi nhật ký.
-          </p>
-        </div>
-        @if (!loading() || total() > 0) {
-          <span class="admin-badge-pill ff-tabular" data-testid="admin-users-total-badge">
-            {{ total().toLocaleString('vi-VN') }} tài khoản
-          </span>
-        }
-      </header>
+      <div class="admin-head">
+        <ff-page-header
+          title="Người dùng"
+          subtitle="Khóa/mở khóa tài khoản, đổi gói và điều chỉnh hạn ngạch. Mọi thao tác đều ghi nhật ký."
+        >
+          @if (!loading() || total() > 0) {
+            <span ffPageHeaderActions class="admin-badge-pill ff-tabular" data-testid="admin-users-total-badge">
+              {{ total().toLocaleString('vi-VN') }} tài khoản
+            </span>
+          }
+        </ff-page-header>
+      </div>
 
       <div class="admin-body">
         <div class="admin-card--muted">
@@ -155,7 +156,7 @@ type UserAction = 'LOCK' | 'TIER' | 'QUOTA';
                         [attr.data-testid]="'admin-user-copy-id-' + u.id"
                         (click)="copyUserId(u.id, $event)"
                       >
-                        <lucide-icon name="copy" [size]="13" aria-hidden="true"></lucide-icon>
+                        <lucide-icon name="copy" [size]="14" aria-hidden="true"></lucide-icon>
                       </button>
                     </div>
                   </td>
@@ -252,7 +253,7 @@ type UserAction = 'LOCK' | 'TIER' | 'QUOTA';
                 data-testid="admin-user-detail-copy-id"
                 (click)="copyUserId(u.id, $event)"
               >
-                <lucide-icon name="copy" [size]="13" aria-hidden="true"></lucide-icon>
+                <lucide-icon name="copy" [size]="14" aria-hidden="true"></lucide-icon>
               </button>
             </dd>
             <dt>Vai trò</dt><dd class="font-medium text-right" data-testid="admin-user-detail-role">{{ u.role }}</dd>

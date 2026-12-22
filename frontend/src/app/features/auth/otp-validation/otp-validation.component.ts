@@ -1,3 +1,4 @@
+import { AppIconComponent } from '../../../shared/ui/app-icon/app-icon.component';
 import {
   Component,
   OnInit,
@@ -25,6 +26,7 @@ import {
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    AppIconComponent,
     RouterLink,
     AuthCardComponent,
     AuthHeaderComponent,

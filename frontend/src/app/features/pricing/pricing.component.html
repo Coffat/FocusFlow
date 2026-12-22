@@ -22,8 +22,7 @@
         </span>
       </div>
 
-      <!-- Main Headline in Newsreader Serif -->
-      <h1 class="public-page-heading mx-auto max-w-5xl font-serif-headline text-[var(--on-surface)]">
+      <h1 class="public-page-heading mx-auto max-w-5xl font-sans text-[var(--on-surface)]">
         Đầu Tư Cho Kiến Trúc Nhận Thức &amp;<br class="hidden sm:inline" />
         <span class="italic text-[var(--primary)] font-normal">Kỷ Luật Học Tập Dài Hạn</span>
       </h1>
@@ -70,7 +69,7 @@
           aria-live="polite"
           class="mx-auto mt-4 flex max-w-2xl items-center justify-center gap-2 rounded-xl border border-[var(--primary)]/25 bg-[var(--primary-soft)] px-4 py-2.5 font-sans text-xs text-[var(--on-surface)] sm:text-sm"
         >
-          <span class="material-symbols-outlined text-[var(--primary)] text-lg shrink-0" aria-hidden="true">info</span>
+          <ff-icon name="info" [size]="18" class="text-[var(--primary)] shrink-0" />
           <span class="font-medium">{{ billingStatusMessage() }}</span>
         </div>
       }
@@ -106,7 +105,7 @@
             </div>
           </div>
 
-          <h2 class="font-serif-headline text-2xl lg:text-3xl text-[var(--on-surface)] mb-2">
+          <h2 class="font-sans text-2xl lg:text-3xl text-[var(--on-surface)] mb-2">
             Gói Miễn Phí (Free)
           </h2>
           <p class="mb-4 text-sm leading-relaxed text-[var(--on-surface-variant)] md:min-h-12">
@@ -125,31 +124,31 @@
           </div>
           <ul class="space-y-3.5 mb-8 text-sm text-[var(--on-surface)] leading-relaxed">
             <li class="flex items-start gap-3">
-              <span class="material-symbols-outlined text-[var(--primary)] text-base mt-0.5" aria-hidden="true">check</span>
+              <ff-icon name="check" [size]="16" class="text-[var(--primary)] mt-0.5" />
               <span><strong>Tối đa 3 lộ trình song song</strong> cùng lúc</span>
             </li>
             <li class="flex items-start gap-3">
-              <span class="material-symbols-outlined text-[var(--primary)] text-base mt-0.5" aria-hidden="true">check</span>
+              <ff-icon name="check" [size]="16" class="text-[var(--primary)] mt-0.5" />
               <span><strong>30 lượt AI / tháng</strong> lập lộ trình, xếp bù &amp; tổng kết</span>
             </li>
             <li class="flex items-start gap-3">
-              <span class="material-symbols-outlined text-[var(--primary)] text-base mt-0.5" aria-hidden="true">check</span>
+              <ff-icon name="check" [size]="16" class="text-[var(--primary)] mt-0.5" />
               <span><strong>Pomodoro, Phiên nhanh 10–15p &amp; Bấm giờ</strong>, 5 khung cảnh &amp; 5 âm thanh nền</span>
             </li>
             <li class="flex items-start gap-3">
-              <span class="material-symbols-outlined text-[var(--primary)] text-base mt-0.5" aria-hidden="true">check</span>
+              <ff-icon name="check" [size]="16" class="text-[var(--primary)] mt-0.5" />
               <span><strong>Bảo vệ tập trung, ghi chú 6 màu</strong> &amp; đúc kết <strong>&ge; 30 ký tự &amp; &ge; 6 từ phân biệt</strong></span>
             </li>
             <li class="flex items-start gap-3">
-              <span class="material-symbols-outlined text-[var(--primary)] text-base mt-0.5" aria-hidden="true">check</span>
+              <ff-icon name="check" [size]="16" class="text-[var(--primary)] mt-0.5" />
               <span><strong>Lịch rảnh linh hoạt / cố định</strong>, duyệt bản nháp &amp; tạm dừng không phạt</span>
             </li>
             <li class="flex items-start gap-3">
-              <span class="material-symbols-outlined text-[var(--primary)] text-base mt-0.5" aria-hidden="true">check</span>
+              <ff-icon name="check" [size]="16" class="text-[var(--primary)] mt-0.5" />
               <span><strong>Chế độ kiểm chứng</strong>, đồng bộ <strong>Google Calendar 2 chiều</strong> &amp; <strong>lịch .ics</strong></span>
             </li>
             <li class="flex items-start gap-3">
-              <span class="material-symbols-outlined text-[var(--primary)] text-base mt-0.5" aria-hidden="true">check</span>
+              <ff-icon name="check" [size]="16" class="text-[var(--primary)] mt-0.5" />
               <span>Không yêu cầu thẻ tín dụng khi đăng ký</span>
             </li>
           </ul>
@@ -195,7 +194,7 @@
             </div>
           </div>
 
-          <h2 class="font-serif-headline text-2xl lg:text-3xl text-[var(--on-surface)] mb-2">
+          <h2 class="font-sans text-2xl lg:text-3xl text-[var(--on-surface)] mb-2">
             Gói Nâng Cao (Premium)
           </h2>
           <p class="mb-4 text-sm leading-relaxed text-[var(--on-surface-variant)] md:min-h-12">
@@ -218,28 +217,28 @@
           </div>
           <ul class="space-y-3.5 mb-8 text-sm text-[var(--on-surface)] font-medium leading-relaxed">
             <li class="flex items-start gap-3">
-              <span class="material-symbols-outlined text-[var(--primary)] text-base mt-0.5" aria-hidden="true">check</span>
+              <ff-icon name="check" [size]="16" class="text-[var(--primary)] mt-0.5" />
               <span><strong>Tối đa {{ premiumMaxActiveRoadmaps() }} lộ trình song song</strong> (gấp 5 lần gói miễn phí)</span>
             </li>
             <li class="flex items-start gap-3">
-              <span class="material-symbols-outlined text-[var(--primary)] text-base mt-0.5" aria-hidden="true">check</span>
+              <ff-icon name="check" [size]="16" class="text-[var(--primary)] mt-0.5" />
               <span><strong>{{ premiumAiMonthlyLimit() }} lượt AI / tháng</strong> lập lộ trình, xếp bù &amp; tổng kết</span>
             </li>
             <li class="flex items-start gap-3">
-              <span class="material-symbols-outlined text-[var(--primary)] text-base mt-0.5" aria-hidden="true">check</span>
+              <ff-icon name="check" [size]="16" class="text-[var(--primary)] mt-0.5" />
               <span>Theo đuổi đồng thời nhiều môn học, chứng chỉ và đồ án dài hạn</span>
             </li>
             <li class="flex items-start gap-3">
-              <span class="material-symbols-outlined text-[var(--primary)] text-base mt-0.5" aria-hidden="true">check</span>
+              <ff-icon name="check" [size]="16" class="text-[var(--primary)] mt-0.5" />
               <span>Đầy đủ xếp lịch linh hoạt, tạm dừng không tốn AI, kiểm chứng &amp; đồng bộ lịch</span>
             </li>
             <li class="flex items-start gap-3">
-              <span class="material-symbols-outlined text-[var(--primary)] text-base mt-0.5" aria-hidden="true">check</span>
-              <span>Thanh toán <strong>VietQR (PayOS)</strong> — cộng dồn thời hạn, không tự gia hạn ẩn</span>
+              <ff-icon name="check" [size]="16" class="text-[var(--primary)] mt-0.5" />
+              <span>Thanh toán <strong>VietQR</strong> — cộng dồn thời hạn, không tự gia hạn ẩn</span>
             </li>
             @for (feature of selectedPremiumPlan()?.features ?? []; track $index) {
               <li class="flex items-start gap-3">
-                <span class="material-symbols-outlined text-[var(--primary)] text-base mt-0.5" aria-hidden="true">check</span>
+                <ff-icon name="check" [size]="16" class="text-[var(--primary)] mt-0.5" />
                 <span>{{ feature }}</span>
               </li>
             }
@@ -266,7 +265,7 @@
        ====================================================================== -->
   <section class="public-page-container mb-16 text-center">
     <div class="inline-flex items-start sm:items-center justify-center gap-3 py-3.5 px-5 sm:px-6 rounded-2xl sm:rounded-full bg-[var(--surface-container-low)] border border-[var(--outline-variant)] shadow-xs text-left max-w-full">
-      <span class="material-symbols-outlined text-[var(--primary)] text-xl shrink-0 mt-0.5 sm:mt-0" aria-hidden="true">verified_user</span>
+      <ff-icon name="verified_user" [size]="20" class="text-[var(--primary)] shrink-0 mt-0.5 sm:mt-0" />
       <p class="text-sm text-[var(--on-surface)] leading-relaxed">
         <strong>Minh bạch &amp; toàn quyền dữ liệu học tập.</strong> {{ transparencyNote() }}
       </p>
@@ -331,7 +330,7 @@
     <div class="bg-[var(--surface-container-low)] rounded-2xl border border-[var(--outline-variant)] p-6 sm:p-8 md:p-12 flex flex-col md:flex-row items-center justify-between gap-8 shadow-xs">
       <div class="max-w-xl">
         <div class="inline-flex items-center gap-2 text-[13px] font-medium text-[var(--on-surface-variant)] mb-2">
-          <span class="material-symbols-outlined text-sm text-[var(--primary)]" aria-hidden="true">account_balance</span>
+          <ff-icon name="account_balance" [size]="14" class="text-[var(--primary)]" />
           <span>Hợp tác đào tạo &amp; viện nghiên cứu</span>
         </div>
         <h3 class="text-xl sm:text-2xl font-semibold tracking-[-0.015em] leading-[1.28] text-[var(--on-surface)] mb-3">
@@ -348,7 +347,6 @@
           class="w-full md:w-auto min-h-12 px-6 py-3.5 rounded-full bg-[var(--primary)] text-[var(--on-primary)] font-semibold text-sm hover:bg-[var(--primary-container)] transition-all duration-200 inline-flex items-center justify-center gap-2 shadow-xs cursor-pointer no-underline"
         >
           <span>Liên hệ hợp tác học thuật</span>
-          <span class="material-symbols-outlined text-base" aria-hidden="true">arrow_forward</span>
         </a>
       </div>
     </div>
@@ -380,13 +378,7 @@
               [attr.aria-controls]="'pricing-faq-panel-' + idx"
             >
               <span>{{ faq.question }}</span>
-              <span
-                class="material-symbols-outlined text-[var(--on-surface-variant)] transition-transform duration-200 shrink-0 ml-4"
-                [class.rotate-180]="isFaqOpen(idx)"
-                aria-hidden="true"
-              >
-                expand_more
-              </span>
+              <ff-icon name="expand_more" [size]="18" class="text-[var(--on-surface-variant)] transition-transform duration-200 shrink-0 ml-4" [class.rotate-180]="isFaqOpen(idx)" />
             </button>
 
             @if (isFaqOpen(idx)) {

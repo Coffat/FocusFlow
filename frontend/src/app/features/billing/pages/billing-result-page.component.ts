@@ -11,6 +11,8 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Subscription, take } from 'rxjs';
 import {
   AlertTriangle,
+  ArrowRight,
+  Ban,
   Check,
   CheckCircle2,
   Clock,
@@ -20,9 +22,9 @@ import {
   LucideAngularModule,
   LucideIconProvider,
   RefreshCw,
+  ShieldCheck,
   XCircle,
 } from 'lucide-angular';
-import { TagModule } from 'primeng/tag';
 import { normalizeApiError } from '../../../core/api/error-messages';
 import { AppToastService } from '../../../core/services/app-toast.service';
 import { AuthService } from '../../../core/services/auth.service';
@@ -60,17 +62,20 @@ export type BillingResultState =
       multi: true,
       useValue: new LucideIconProvider({
         AlertTriangle,
+        ArrowRight,
+        Ban,
         Check,
         CheckCircle2,
         Clock,
         Copy,
         Info,
         RefreshCw,
+        ShieldCheck,
         XCircle,
       }),
     },
   ],
-  imports: [RouterLink, LucideAngularModule, TagModule, ErrorStateComponent],
+  imports: [RouterLink, LucideAngularModule, ErrorStateComponent],
   templateUrl: './billing-result-page.component.html',
 })
 export class BillingResultPageComponent implements OnInit {
@@ -112,9 +117,9 @@ export class BillingResultPageComponent implements OnInit {
   readonly methodDisplay = computed<string>(() => {
     const method: BillingPaymentMethod | undefined = this.transaction()?.payment_method;
     if (method === 'VIETQR') {
-      return 'VietQR (PayOS — Chuyển khoản ngân hàng)';
+      return 'VietQR — Chuyển khoản ngân hàng';
     }
-    return 'VietQR (PayOS)';
+    return 'VietQR';
   });
 
   readonly planDisplay = computed<string>(() => {

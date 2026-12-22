@@ -2,6 +2,48 @@
   display: block;
 }
 
-.qr-quiet-zone {
-  box-shadow: 0 2px 10px rgba(27, 28, 28, 0.05);
+.qr-stage-frame {
+  position: relative;
+  box-shadow: 0 2px 12px rgba(27, 28, 28, 0.05);
+}
+
+.qr-corner {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border-color: var(--primary);
+  pointer-events: none;
+  opacity: 0.7;
+}
+
+.qr-corner--tl {
+  top: 8px;
+  left: 8px;
+  border-top: 2px solid var(--primary);
+  border-left: 2px solid var(--primary);
+  border-top-left-radius: 6px;
+}
+
+.qr-corner--tr {
+  top: 8px;
+  right: 8px;
+  border-top: 2px solid var(--primary);
+  border-right: 2px solid var(--primary);
+  border-top-right-radius: 6px;
+}
+
+.qr-corner--bl {
+  bottom: 8px;
+  left: 8px;
+  border-bottom: 2px solid var(--primary);
+  border-left: 2px solid var(--primary);
+  border-bottom-left-radius: 6px;
+}
+
+.qr-corner--br {
+  bottom: 8px;
+  right: 8px;
+  border-bottom: 2px solid var(--primary);
+  border-right: 2px solid var(--primary);
+  border-bottom-right-radius: 6px;
 }

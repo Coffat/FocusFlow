@@ -36,6 +36,7 @@ import { SelectModule } from 'primeng/select';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { TextareaModule } from 'primeng/textarea';
+import { PageHeaderComponent } from '../../../shared/ui/page-header/page-header.component';
 import {
   AdminBillingService,
   AdminBillingSummaryDTO,
@@ -48,7 +49,7 @@ interface FilterOption {
 }
 
 const METHOD_LABELS: Record<string, string> = {
-  VIETQR: 'VietQR (PayOS)',
+  VIETQR: 'VietQR',
 };
 
 @Component({
@@ -86,6 +87,7 @@ const METHOD_LABELS: Record<string, string> = {
     TableModule,
     TagModule,
     TextareaModule,
+    PageHeaderComponent,
   ],
   styleUrl: './admin-page.scss',
   template: `
@@ -94,25 +96,24 @@ const METHOD_LABELS: Record<string, string> = {
       class="admin-page"
     >
       <!-- Header -->
-      <header class="admin-head">
-        <div>
-          <h1>Thanh toán và đối soát</h1>
-          <p>
-            Theo dõi doanh thu và đối soát giao dịch đang chờ, hết hạn, thất bại hoặc đã hủy với sao kê ngân hàng.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          data-testid="admin-billing-refresh-btn"
-          [disabled]="loading()"
-          (click)="loadTransactions()"
-          class="admin-action admin-action--secondary"
+      <div class="admin-head">
+        <ff-page-header
+          title="Thanh toán và đối soát"
+          subtitle="Theo dõi doanh thu và đối soát giao dịch đang chờ, hết hạn, thất bại hoặc đã hủy với sao kê ngân hàng."
         >
-          <lucide-icon name="refresh-cw" [size]="14" aria-hidden="true"></lucide-icon>
-          <span>Làm mới</span>
-        </button>
-      </header>
+          <button
+            ffPageHeaderActions
+            type="button"
+            data-testid="admin-billing-refresh-btn"
+            [disabled]="loading()"
+            (click)="loadTransactions()"
+            class="admin-action admin-action--secondary"
+          >
+            <lucide-icon name="refresh-cw" [size]="16" aria-hidden="true"></lucide-icon>
+            <span>Làm mới</span>
+          </button>
+        </ff-page-header>
+      </div>
 
       <div class="admin-body">
         <!-- Revenue & Status KPI Cards (reflects active filters) -->
@@ -292,7 +293,7 @@ const METHOD_LABELS: Record<string, string> = {
                   aria-label="Lọc giao dịch"
                   class="admin-action shrink-0"
                 >
-                  <lucide-icon name="search" [size]="14" aria-hidden="true"></lucide-icon>
+                  <lucide-icon name="search" [size]="16" aria-hidden="true"></lucide-icon>
                   <span>Lọc</span>
                 </button>
               </div>
@@ -379,7 +380,6 @@ const METHOD_LABELS: Record<string, string> = {
                         <p-tag
                           [value]="statusLabel(tx.status)"
                           [severity]="statusSeverity(tx.status)"
-                          [icon]="statusPrimeIcon(tx.status)"
                         />
                         @if (tx.late_payment_reconciled) {
                           <p-tag value="Trễ hạn" severity="warn" />
@@ -401,7 +401,7 @@ const METHOD_LABELS: Record<string, string> = {
                           (click)="openDetailDrawer(tx)"
                           class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] text-[var(--on-surface)] hover:border-[var(--primary)] hover:bg-[var(--surface-container-low)] transition-colors cursor-pointer whitespace-nowrap"
                         >
-                          <lucide-icon name="eye" [size]="13" aria-hidden="true"></lucide-icon>
+                          <lucide-icon name="eye" [size]="14" aria-hidden="true"></lucide-icon>
                           <span>Chi tiết</span>
                         </button>
                         @if (canReconcile(tx)) {
@@ -411,7 +411,7 @@ const METHOD_LABELS: Record<string, string> = {
                             (click)="openReconcileDialog(tx)"
                             class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-[var(--primary)] text-[var(--on-primary)] hover:bg-[var(--primary-container)] transition-colors cursor-pointer whitespace-nowrap"
                           >
-                            <lucide-icon name="shield-check" [size]="13" aria-hidden="true"></lucide-icon>
+                            <lucide-icon name="shield-check" [size]="14" aria-hidden="true"></lucide-icon>
                             <span>Đối soát thủ công</span>
                           </button>
                         }
@@ -481,7 +481,6 @@ const METHOD_LABELS: Record<string, string> = {
               <p-tag
                 [value]="statusLabel(tx.status)"
                 [severity]="statusSeverity(tx.status)"
-                [icon]="statusPrimeIcon(tx.status)"
               />
             </div>
 
@@ -560,7 +559,7 @@ const METHOD_LABELS: Record<string, string> = {
                   (click)="closeDetailDrawer(); openReconcileDialog(tx)"
                   class="admin-action"
                 >
-                  <lucide-icon name="shield-check" [size]="14" aria-hidden="true"></lucide-icon>
+                  <lucide-icon name="shield-check" [size]="16" aria-hidden="true"></lucide-icon>
                   <span>Đối soát thủ công</span>
                 </button>
               </div>
@@ -586,7 +585,7 @@ const METHOD_LABELS: Record<string, string> = {
                 data-testid="reconcile-terminal-warning"
                 class="p-3.5 rounded-2xl border border-[rgba(180,83,9,0.25)] bg-[var(--warning-soft)] text-xs text-[var(--on-surface)] flex items-start gap-2.5"
               >
-                <lucide-icon name="alert-triangle" [size]="15" class="text-[var(--warning)] shrink-0 mt-0.5" aria-hidden="true"></lucide-icon>
+                <lucide-icon name="alert-triangle" [size]="16" class="text-[var(--warning)] shrink-0 mt-0.5" aria-hidden="true"></lucide-icon>
                 <span>
                   <strong>Khôi phục giao dịch trạng thái kết thúc ({{ tx.status }}):</strong>
                   Chỉ xác nhận khi bạn đã đối chiếu sao kê ngân hàng và chắc chắn tiền đã về tài khoản.
@@ -899,7 +898,6 @@ export class AdminBillingPanelComponent implements OnInit {
           ? 'Xác nhận khôi phục giao dịch kết thúc?'
           : 'Xác nhận đối soát giao dịch?',
         message: `Xác nhận giao dịch ${tx.transaction_ref} (mã sao kê ${trimmedBankRef}) chuyển sang trạng thái PAID và nâng cấp Premium cho người học?${terminalNote}`,
-        icon: 'pi pi-shield',
         acceptLabel: 'Xác nhận đối soát',
         rejectLabel: 'Kiểm tra lại',
         acceptButtonStyleClass: 'p-button-primary',
@@ -986,21 +984,6 @@ export class AdminBillingPanelComponent implements OnInit {
         return 'danger';
       default:
         return 'secondary';
-    }
-  }
-
-  statusPrimeIcon(status: string): string {
-    switch ((status || '').toUpperCase()) {
-      case 'PAID':
-      case 'COMPLETED':
-        return 'pi pi-check-circle';
-      case 'PENDING':
-        return 'pi pi-clock';
-      case 'EXPIRED':
-      case 'FAILED':
-        return 'pi pi-times-circle';
-      default:
-        return 'pi pi-ban';
     }
   }
 }

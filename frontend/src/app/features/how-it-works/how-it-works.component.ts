@@ -1,3 +1,4 @@
+import { AppIconComponent } from '../../shared/ui/app-icon/app-icon.component';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -47,6 +48,7 @@ export interface SceneOption {
   selector: 'app-how-it-works',
   standalone: true,
   imports: [
+    AppIconComponent,
     FormsModule,
     FloatingNavbarComponent,
     LandingFooterComponent,

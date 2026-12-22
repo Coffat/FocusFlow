@@ -96,8 +96,9 @@ describe('AuthFormFieldComponent', () => {
     fixture.detectChanges();
 
     const compiled = fixture.nativeElement as HTMLElement;
-    const icon = compiled.querySelector('.pointer-events-none .material-symbols-outlined');
-    expect(icon?.textContent?.trim()).toBe('alternate_email');
+    const icon = compiled.querySelector('.pointer-events-none ff-icon');
+    expect(icon?.querySelector('svg')).toBeTruthy();
+    expect(icon?.getAttribute('aria-hidden')).toBe('true');
   });
 
   it('should render suffix icon button and emit suffixClick on click', () => {
@@ -110,7 +111,7 @@ describe('AuthFormFieldComponent', () => {
     const button = compiled.querySelector('button');
     expect(button).toBeTruthy();
     expect(button?.getAttribute('aria-label')).toBe('Toggle password visibility');
-    expect(button?.querySelector('.material-symbols-outlined')?.textContent?.trim()).toBe('visibility');
+    expect(button?.querySelector('ff-icon svg')).toBeTruthy();
 
     button?.click();
     expect(hostComponent.suffixClicked).toBe(true);

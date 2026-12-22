@@ -1,15 +1,15 @@
+import { AppIconComponent } from '../../../../shared/ui/app-icon/app-icon.component';
 import { Component, ChangeDetectionStrategy, input, computed } from '@angular/core';
 
 @Component({
   selector: 'app-auth-notice-banner',
   standalone: true,
+  imports: [AppIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (message() || title()) {
       <div [class]="containerClasses()" [attr.role]="ariaRole()">
-        <span class="material-symbols-outlined" [class]="iconClasses()" aria-hidden="true">
-          {{ iconName() }}
-        </span>
+        <ff-icon [name]="iconName()" [size]="18" [class]="iconClasses()" />
         <div class="min-w-0 flex-1 leading-relaxed [text-wrap:pretty]">
           @if (title()) {
             @if (type() === 'session-lock') {

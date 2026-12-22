@@ -230,9 +230,22 @@ describe('BillingResultPageComponent', () => {
     const el = fixture.nativeElement as HTMLElement;
     const paidCard = el.querySelector('[data-testid="billing-result-paid"]');
     expect(paidCard?.textContent).toContain('99.000đ');
+    expect(paidCard?.textContent).not.toMatch(/payos/i);
     expect(el.querySelector('[data-testid="billing-result-premium-expiry"]')?.textContent).toContain(
       '27/12/2026',
     );
     expect(el.querySelector('[data-testid="billing-result-copy-ref-btn"]')).toBeTruthy();
+  });
+
+  it('phân biệt rõ trạng thái EXPIRED với role="alert" và thông điệp hết hạn 15 phút', async () => {
+    billingServiceMock.getTransactionByRef.mockReturnValue(of(makeTx('EXPIRED')));
+
+    await setup({ ref: 'FF-PM-RESULT1' });
+
+    const el = fixture.nativeElement as HTMLElement;
+    const panel = el.querySelector('[data-testid="billing-result-unsuccessful"]');
+    expect(panel?.getAttribute('role')).toBe('alert');
+    expect(panel?.textContent).toContain('Giao dịch đã hết hạn');
+    expect(panel?.textContent).toContain('15 phút');
   });
 });

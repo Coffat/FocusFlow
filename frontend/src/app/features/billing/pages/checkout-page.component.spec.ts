@@ -371,4 +371,40 @@ describe('CheckoutPageComponent', () => {
     );
     expect(fixture.componentInstance.store.selectedPlan()).toBe('PREMIUM_MONTHLY');
   });
+
+  it('tách biệt hoàn toàn Bước 1 và Bước 2, cho phép Đổi gói và Quay lại mã QR mà không hiển thị PayOS', async () => {
+    await setup(paidConfig);
+    const el = fixture.nativeElement as HTMLElement;
+
+    // Step 1 visible, Step 2 hidden, zero visible "PayOS" copy
+    expect(el.querySelector('[data-testid="checkout-step-1"]')).toBeTruthy();
+    expect(el.querySelector('[data-testid="checkout-pending-panel"]')).toBeNull();
+    expect(el.textContent).not.toMatch(/payos/i);
+
+    // Transition to Step 2
+    (el.querySelector('[data-testid="create-checkout-btn"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(el.querySelector('[data-testid="checkout-step-1"]')).toBeNull();
+    expect(el.querySelector('[data-testid="checkout-pending-panel"]')).toBeTruthy();
+    expect(el.querySelector('[data-testid="payos-checkout-link"]')?.textContent).toContain(
+      'Mở cổng thanh toán',
+    );
+    expect(el.textContent).not.toMatch(/payos/i);
+
+    // Click "Đổi gói" -> return to Step 1 with pending resume banner
+    (el.querySelector('[data-testid="checkout-change-plan-btn"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(el.querySelector('[data-testid="checkout-step-1"]')).toBeTruthy();
+    expect(el.querySelector('[data-testid="checkout-pending-panel"]')).toBeNull();
+    expect(el.querySelector('[data-testid="checkout-pending-resume-banner"]')).toBeTruthy();
+
+    // Click "Quay lại mã QR" -> back to Step 2
+    (el.querySelector('[data-testid="checkout-resume-qr-btn"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(el.querySelector('[data-testid="checkout-step-1"]')).toBeNull();
+    expect(el.querySelector('[data-testid="checkout-pending-panel"]')).toBeTruthy();
+  });
 });

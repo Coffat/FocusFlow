@@ -26,7 +26,7 @@
       appScrollReveal
       [revealDelay]="0"
       revealDirection="up"
-      class="public-page-heading mx-auto max-w-4xl font-serif-headline text-on-surface"
+      class="public-page-heading mx-auto max-w-4xl font-sans text-on-surface"
     >
       <span class="block">Lộ trình tự học thích ứng.</span>
       <span class="block text-primary">Xếp lịch theo đúng nhịp sống thực.</span>
@@ -55,15 +55,14 @@
           class="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-transparent bg-primary px-4 py-2 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           <span>{{ authService.isAdmin() ? 'Vào Admin Portal' : 'Vào Dashboard của bạn' }}</span>
-          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
         </a>
       } @else {
         <a
           routerLink="/sign-up"
+          target="_self"
           class="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-transparent bg-primary px-4 py-2 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           <span>Tạo lộ trình ngay — Hoàn toàn miễn phí</span>
-          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
         </a>
       }
       <a
@@ -77,7 +76,6 @@
         (click)="scrollTo('scenarios', $event)"
         class="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-outline-variant bg-surface-container-lowest px-4 py-2 text-sm font-semibold text-on-surface transition-colors hover:bg-surface-container-low focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
       >
-        <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">explore</span>
         <span>Khám phá kịch bản mẫu</span>
       </a>
     </div>
@@ -106,7 +104,6 @@
     <div class="flex flex-wrap items-center justify-center gap-3 md:gap-4">
       @for (item of architectureIntegrations; track item.label) {
         <div class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-white border border-outline-variant/50 text-[13px] font-medium text-on-surface shadow-[0_1px_4px_rgba(0,0,0,0.02)]">
-          <span class="material-symbols-outlined text-[15px] text-primary" aria-hidden="true">{{ item.icon }}</span>
           <span>{{ item.label }}</span>
         </div>
       }
@@ -150,18 +147,18 @@
           <div class="p-4 rounded-lg bg-surface-container-low border border-outline-variant/40 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-on-surface-variant">
               <span class="px-2 py-0.5 rounded bg-white border border-outline-variant/50 text-on-surface">Mục tiêu</span>
-              <span class="material-symbols-outlined text-[15px] text-outline-variant" aria-hidden="true">trending_flat</span>
+              <ff-icon name="trending_flat" [size]="15" class="text-outline-variant" />
               <span class="px-2 py-0.5 rounded bg-white border border-outline-variant/50 text-on-surface">Cột mốc</span>
-              <span class="material-symbols-outlined text-[15px] text-outline-variant" aria-hidden="true">trending_flat</span>
+              <ff-icon name="trending_flat" [size]="15" class="text-outline-variant" />
               <span class="px-2 py-0.5 rounded bg-primary/10 border border-primary/20 text-primary font-semibold tabular-nums">Bài học 30–120 phút</span>
             </div>
             <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-outline-variant/30 text-xs">
               <span class="inline-flex items-center gap-1.5 text-primary font-semibold">
-                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">verified</span>
+                <ff-icon name="verified" [size]="14" />
                 Thứ tự bài học: Hợp lệ
               </span>
               <span class="inline-flex items-center gap-1.5 text-on-surface-variant">
-                <span class="material-symbols-outlined text-[14px] text-primary" aria-hidden="true">manage_search</span>
+                <ff-icon name="manage_search" [size]="14" class="text-primary" />
                 Bám sát tài liệu cá nhân
               </span>
             </div>
@@ -188,7 +185,7 @@
             <div class="flex items-center justify-between gap-2 text-xs text-on-surface">
               <span class="text-on-surface-variant">Chờ bạn xác nhận</span>
               <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-primary-container text-white text-xs font-semibold">
-                <span class="material-symbols-outlined text-[13px]" aria-hidden="true">check</span>
+                <ff-icon name="check" [size]="13" />
                 Áp dụng
               </span>
             </div>
@@ -260,7 +257,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2 pt-3 text-xs text-on-surface-variant">
             <span>Khung giờ vàng: <strong class="text-on-surface font-semibold tabular-nums">19:30–21:30</strong></span>
             <span class="text-primary font-semibold tabular-nums flex items-center gap-1">
-              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">flag</span>
+              <ff-icon name="flag" [size]="14" />
               Hoãn &ge; 3 lần &rarr; Cam kết lại / Danh sách chờ
             </span>
           </div>
@@ -445,15 +442,14 @@
             class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-primary text-white hover:bg-primary-container px-8 py-3.5 rounded-full text-sm font-semibold font-sans transition-all duration-200 shadow-sm hover:scale-[1.02] active:scale-[0.98] hover:shadow-[0_4px_24px_rgba(36,107,74,0.3)] cursor-pointer"
           >
             <span>{{ authService.isAdmin() ? 'Vào Admin Portal' : 'Tiếp tục lộ trình của bạn' }}</span>
-            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
           </a>
         } @else {
           <a
             routerLink="/sign-up"
+            target="_self"
             class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-primary text-white hover:bg-primary-container px-8 py-3.5 rounded-full text-sm font-semibold font-sans transition-all duration-200 shadow-sm hover:scale-[1.02] active:scale-[0.98] hover:shadow-[0_4px_24px_rgba(36,107,74,0.3)] cursor-pointer"
           >
             <span>Bắt đầu ngay hôm nay — Hoàn toàn miễn phí</span>
-            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
           </a>
         }
       </div>

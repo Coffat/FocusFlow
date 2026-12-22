@@ -27,7 +27,9 @@ import {
   Copy,
   Lock,
   Trash2,
+  ArrowLeft,
   ArrowRight,
+  Ban,
   Volume2,
   VolumeX,
   RefreshCw,
@@ -54,6 +56,7 @@ import {
   PaymentTransactionDTO,
 } from '../../../core/services/billing.service';
 import { CalendarIntegrationService } from '../../../core/services/calendar-integration.service';
+import { PageHeaderComponent } from '../../../shared/ui/page-header/page-header.component';
 import { formatVnd } from '../../../shared/utils/currency.util';
 
 export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
@@ -70,6 +73,7 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
     DecimalPipe,
     LucideAngularModule,
     TagModule,
+    PageHeaderComponent,
   ],
   providers: [
     {
@@ -86,7 +90,9 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
         Copy,
         Lock,
         Trash2,
+        ArrowLeft,
         ArrowRight,
+        Ban,
         Volume2,
         VolumeX,
         RefreshCw,
@@ -108,37 +114,31 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
       <div class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
 
         <!-- Top Editorial Header -->
-        <header class="border-b border-[var(--outline-variant)] pb-5">
-          <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
-            <div>
-              <h1 class="text-2xl sm:text-3xl font-serif font-bold text-[var(--on-surface)] tracking-tight">
-                Cài đặt
-              </h1>
-              <p class="text-sm text-[var(--on-surface-variant)] mt-1 max-w-2xl font-sans leading-relaxed">
-                Tùy chỉnh đồng hồ Pomodoro, hạn mức AI, đồng bộ lịch và bảo mật tài khoản.
-              </p>
-            </div>
-            <div class="flex items-center flex-wrap gap-2">
-              @if (returnUrl()) {
-                <a
-                  [routerLink]="returnUrl()"
-                  data-testid="header-back-to-roadmap-link"
-                  class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-[var(--surface-container-lowest)] border border-[var(--outline-variant)] text-[var(--primary)] hover:bg-[var(--primary-soft)] hover:border-[var(--primary)]/40 transition-colors no-underline"
-                >
-                  <span>&larr; Quay lại Lộ trình</span>
-                </a>
-              }
+        <ff-page-header
+          title="Cài đặt"
+          subtitle="Tùy chỉnh đồng hồ Pomodoro, hạn mức AI, đồng bộ lịch và bảo mật tài khoản."
+        >
+          <div ffPageHeaderActions class="flex items-center flex-wrap gap-2">
+            @if (returnUrl()) {
               <a
-                routerLink="/availability"
-                class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-[var(--surface-container-lowest)] border border-[var(--outline-variant)] text-[var(--on-surface)] hover:text-[var(--primary)] hover:border-[var(--primary)]/40 hover:bg-[var(--surface-container-low)] transition-colors no-underline"
+                [routerLink]="returnUrl()"
+                data-testid="header-back-to-roadmap-link"
+                class="btn-pill-action outline text-[var(--primary)]"
               >
-                <lucide-icon name="calendar-clock" [size]="13" class="text-[var(--primary)]" aria-hidden="true"></lucide-icon>
-                <span>Thời gian rảnh</span>
-                <lucide-icon name="arrow-right" [size]="12" class="text-[var(--on-surface-variant)]" aria-hidden="true"></lucide-icon>
+                <lucide-icon name="arrow-left" [size]="16" aria-hidden="true" />
+                <span>Quay lại Lộ trình</span>
               </a>
-            </div>
+            }
+            <a
+              routerLink="/availability"
+              class="btn-pill-action outline"
+            >
+              <lucide-icon name="calendar-clock" [size]="16" class="text-[var(--primary)]" aria-hidden="true" />
+              <span>Thời gian rảnh</span>
+              <lucide-icon name="arrow-right" [size]="16" aria-hidden="true" />
+            </a>
           </div>
-        </header>
+        </ff-page-header>
 
         <!-- 4 Clean Horizontal Tabs Navigation (Swiss Modernism Layout) -->
         <nav
@@ -163,7 +163,7 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
               'text-[var(--on-surface-variant)] hover:text-[var(--on-surface)] hover:bg-[var(--surface-container-low)]': activeTab() !== 'general'
             }"
           >
-            <lucide-icon name="clock" [size]="15" aria-hidden="true"></lucide-icon>
+            <lucide-icon name="clock" [size]="16" aria-hidden="true"></lucide-icon>
             <span>Chung &amp; Không gian học</span>
           </button>
 
@@ -184,7 +184,7 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
               'text-[var(--on-surface-variant)] hover:text-[var(--on-surface)] hover:bg-[var(--surface-container-low)]': activeTab() !== 'ai'
             }"
           >
-            <lucide-icon name="sparkles" [size]="15" aria-hidden="true"></lucide-icon>
+            <lucide-icon name="sparkles" [size]="16" aria-hidden="true"></lucide-icon>
             <span>Gói, AI &amp; Thanh toán</span>
           </button>
 
@@ -205,7 +205,7 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
               'text-[var(--on-surface-variant)] hover:text-[var(--on-surface)] hover:bg-[var(--surface-container-low)]': activeTab() !== 'calendar'
             }"
           >
-            <lucide-icon name="calendar" [size]="15" aria-hidden="true"></lucide-icon>
+            <lucide-icon name="calendar" [size]="16" aria-hidden="true"></lucide-icon>
             <span>Lịch &amp; Tích hợp</span>
           </button>
 
@@ -226,7 +226,7 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
               'text-[var(--on-surface-variant)] hover:text-[var(--on-surface)] hover:bg-[var(--surface-container-low)]': activeTab() !== 'security'
             }"
           >
-            <lucide-icon name="shield" [size]="15" aria-hidden="true"></lucide-icon>
+            <lucide-icon name="shield" [size]="16" aria-hidden="true"></lucide-icon>
             <span>Tài khoản &amp; Bảo mật</span>
           </button>
         </nav>
@@ -271,8 +271,8 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                           <div class="flex items-center justify-between">
                             <span class="text-xl font-bold font-serif tabular-nums">{{ dur }} phút</span>
                             @if (preferences().defaultPomodoroDuration === dur) {
-                              <span class="w-5 h-5 rounded-full bg-[#246B4A] text-white flex items-center justify-center">
-                                <lucide-icon name="check" [size]="12"></lucide-icon>
+                              <span class="w-5 h-5 rounded-full bg-[var(--primary)] text-[var(--on-primary)] flex items-center justify-center">
+                                <lucide-icon name="check" [size]="14" aria-hidden="true"></lucide-icon>
                               </span>
                             }
                           </div>
@@ -335,7 +335,7 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                   <div class="flex items-center justify-between gap-4 pt-5 border-t border-[#EAE8E7]">
                     <div class="space-y-0.5">
                       <div class="flex items-center gap-2 text-sm font-semibold text-[#1B1C1C]">
-                        <lucide-icon [name]="preferences().soundEnabled ? 'volume-2' : 'volume-x'" [size]="16" class="text-[#246B4A]"></lucide-icon>
+                        <lucide-icon [name]="preferences().soundEnabled ? 'volume-2' : 'volume-x'" [size]="16" class="text-[var(--primary)]" aria-hidden="true"></lucide-icon>
                         <span>Âm thanh chuông báo</span>
                       </div>
                       <p class="text-xs text-[#656464]">
@@ -384,7 +384,7 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                       >
                         <lucide-icon
                           name="crown"
-                          [size]="12"
+                          [size]="14"
                           [ngClass]="isPremiumUser() ? 'text-[var(--warning)]' : 'text-[var(--on-surface-variant)]'"
                           aria-hidden="true"
                         ></lucide-icon>
@@ -431,7 +431,7 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                     (click)="onUpgradePlan()"
                     class="inline-flex min-h-10 items-center justify-center gap-2 px-5 py-2.5 rounded-full text-xs font-semibold bg-[var(--primary)] hover:bg-[var(--primary-container)] text-[var(--on-primary)] transition-colors cursor-pointer self-start sm:self-auto shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
                   >
-                    <lucide-icon name="sparkles" [size]="13" class="text-[var(--on-primary-container)]" aria-hidden="true"></lucide-icon>
+                    <lucide-icon name="sparkles" [size]="14" class="text-[var(--on-primary-container)]" aria-hidden="true"></lucide-icon>
                     <span>
                       @if (isPremiumUser()) {
                         Gia hạn gói Premium
@@ -464,7 +464,7 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                     class="inline-flex min-h-9 items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium border border-[var(--outline-variant)] bg-[var(--surface-container-low)] hover:border-[var(--primary)] text-[var(--on-surface)] transition-colors self-start sm:self-auto cursor-pointer disabled:opacity-50"
                     title="Làm mới số liệu hạn mức"
                   >
-                    <lucide-icon name="refresh-cw" [size]="13" aria-hidden="true"></lucide-icon>
+                    <lucide-icon name="refresh-cw" [size]="14" aria-hidden="true"></lucide-icon>
                     <span>Cập nhật</span>
                   </button>
                 </div>
@@ -503,7 +503,7 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                       (click)="reloadQuota()"
                       class="inline-flex min-h-9 items-center justify-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold text-[var(--on-primary)] bg-[var(--primary)] hover:bg-[var(--primary-container)] transition-colors cursor-pointer shrink-0 self-start sm:self-auto"
                     >
-                      <lucide-icon name="refresh-cw" [size]="13" aria-hidden="true"></lucide-icon>
+                      <lucide-icon name="refresh-cw" [size]="14" aria-hidden="true"></lucide-icon>
                       <span>Thử lại</span>
                     </button>
                   </div>
@@ -593,7 +593,7 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                       (click)="reloadQuota()"
                       class="inline-flex min-h-9 items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] hover:border-[var(--primary)] text-[var(--on-surface)] transition-colors cursor-pointer self-start sm:self-auto"
                     >
-                      <lucide-icon name="refresh-cw" [size]="13" aria-hidden="true"></lucide-icon>
+                      <lucide-icon name="refresh-cw" [size]="14" aria-hidden="true"></lucide-icon>
                       <span>Tải lại</span>
                     </button>
                   </div>
@@ -622,7 +622,7 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                     (click)="loadBillingTransactions()"
                     class="inline-flex min-h-9 items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium border border-[var(--outline-variant)] bg-[var(--surface-container-low)] hover:border-[var(--primary)] text-[var(--on-surface)] transition-colors self-start sm:self-auto cursor-pointer disabled:opacity-50"
                   >
-                    <lucide-icon name="refresh-cw" [size]="13" aria-hidden="true"></lucide-icon>
+                    <lucide-icon name="refresh-cw" [size]="14" aria-hidden="true"></lucide-icon>
                     <span>Làm mới</span>
                   </button>
                 </div>
@@ -663,7 +663,7 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                     data-testid="settings-billing-empty"
                     class="p-6 rounded-xl border border-dashed border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-center space-y-2"
                   >
-                    <lucide-icon name="credit-card" [size]="22" class="text-[var(--on-surface-variant)] mx-auto" aria-hidden="true"></lucide-icon>
+                    <lucide-icon name="credit-card" [size]="24" class="text-[var(--on-surface-variant)] mx-auto" aria-hidden="true"></lucide-icon>
                     <p class="text-sm font-semibold text-[var(--on-surface)]">Chưa có giao dịch thanh toán nào</p>
                     <p class="text-xs text-[var(--on-surface-variant)]">
                       Các đơn thanh toán nâng cấp hoặc gia hạn gói Premium sẽ hiển thị tại đây.
@@ -730,11 +730,12 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                           <div class="flex items-center justify-between gap-2 md:block min-w-0">
                             <span class="md:hidden text-[11px] text-[var(--on-surface-variant)]">Trạng thái</span>
                             <div class="flex flex-wrap items-center gap-1.5">
-                              <p-tag
-                                [value]="txStatusLabel(tx.status)"
-                                [severity]="txStatusSeverity(tx.status)"
-                                [icon]="txStatusIcon(tx.status)"
-                              />
+                              <p-tag [severity]="txStatusSeverity(tx.status)">
+                                <span class="inline-flex items-center gap-1">
+                                  <lucide-icon [name]="txStatusIcon(tx.status)" [size]="14" aria-hidden="true" />
+                                  <span>{{ txStatusLabel(tx.status) }}</span>
+                                </span>
+                              </p-tag>
                               @if (pendingExpired) {
                                 <span
                                   [attr.data-testid]="'settings-tx-expired-badge-' + tx.id"
@@ -800,9 +801,10 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                   <a
                     [routerLink]="returnUrl()"
                     data-testid="tab-back-to-roadmap-link"
-                    class="inline-flex items-center gap-1.5 text-xs font-semibold text-[#246B4A] hover:underline cursor-pointer no-underline"
+                    class="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--primary)] hover:underline cursor-pointer no-underline"
                   >
-                    <span>&larr; Quay lại Lộ trình</span>
+                    <lucide-icon name="arrow-left" [size]="14" aria-hidden="true" />
+                    <span>Quay lại Lộ trình</span>
                   </a>
                 </div>
 
@@ -810,15 +812,15 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                 @if (calendarService.isConnected()) {
                   <div
                     data-testid="calendar-success-banner"
-                    class="p-5 rounded-2xl border border-emerald-300 bg-white/95 sm:bg-emerald-50/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs"
+                    class="p-5 rounded-2xl border border-[var(--primary)]/30 bg-[var(--primary-soft)]/50 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs"
                   >
                     <div class="flex items-start gap-3.5">
-                      <div class="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center shrink-0 text-[#246B4A] shadow-2xs">
-                        <lucide-icon name="check-circle-2" [size]="20"></lucide-icon>
+                      <div class="ff-icon-tile ff-icon-tile--primary w-10 h-10 border border-[var(--primary)]/20 shadow-2xs">
+                        <lucide-icon name="check-circle-2" [size]="20" aria-hidden="true"></lucide-icon>
                       </div>
                       <div>
-                        <h4 class="text-sm font-bold text-[#1B1C1C]">Liên kết Google Calendar thành công</h4>
-                        <p class="text-xs text-[#404942] mt-0.5 leading-relaxed">
+                        <h4 class="text-sm font-bold text-[var(--on-surface)]">Liên kết Google Calendar thành công</h4>
+                        <p class="text-xs text-[var(--on-surface-variant)] mt-0.5 leading-relaxed">
                           Đã liên kết Google Calendar thành công! Bạn đã đủ điều kiện để AI lập lịch học tự động.
                         </p>
                       </div>
@@ -827,30 +829,31 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                       type="button"
                       data-testid="continue-to-roadmap-btn"
                       (click)="continueToRoadmap()"
-                      class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full text-xs font-semibold text-white bg-[#246B4A] hover:bg-[#1B5338] transition-colors shadow-2xs whitespace-nowrap cursor-pointer shrink-0"
+                      class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full text-xs font-semibold text-[var(--on-primary)] bg-[var(--primary)] hover:bg-[var(--primary-container)] transition-colors shadow-2xs whitespace-nowrap cursor-pointer shrink-0"
                     >
-                      <span>Tiếp tục tạo Lộ trình &rarr;</span>
+                      <span>Tiếp tục tạo Lộ trình</span>
+                      <lucide-icon name="arrow-right" [size]="14" aria-hidden="true" />
                     </button>
                   </div>
                 }
               }
 
               <!-- Quick Link Card to /availability -->
-              <div class="p-5 rounded-2xl border border-emerald-200 bg-emerald-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div class="p-5 rounded-2xl border border-[var(--primary)]/25 bg-[var(--primary-soft)]/50 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
                 <div class="space-y-1">
-                  <h3 class="text-sm font-bold font-serif text-[#1B1C1C]">
+                  <h3 class="text-sm font-semibold text-[var(--on-surface)]">
                     Thời gian rảnh hàng tuần
                   </h3>
-                  <p class="text-xs text-[#656464] max-w-xl">
+                  <p class="text-xs text-[var(--on-surface-variant)] max-w-xl">
                     Chỉnh số giờ học hoặc khung giờ cố định theo từng ngày để FocusFlow tự động xếp lịch.
                   </p>
                 </div>
                 <a
                   routerLink="/availability"
-                  class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold text-white bg-[#246B4A] hover:bg-[#1B5338] transition-colors whitespace-nowrap no-underline shrink-0"
+                  class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold text-[var(--on-primary)] bg-[var(--primary)] hover:bg-[var(--primary-container)] transition-colors shadow-2xs whitespace-nowrap no-underline shrink-0"
                 >
                   <span>Mở lịch rảnh</span>
-                  <lucide-icon name="arrow-right" [size]="12"></lucide-icon>
+                  <lucide-icon name="arrow-right" [size]="14" aria-hidden="true" />
                 </a>
               </div>
 
@@ -890,30 +893,28 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                       [disabled]="calendarService.isLoading()"
                       class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full text-xs font-semibold text-white bg-[#1A73E8] hover:bg-[#1557B0] transition-colors whitespace-nowrap cursor-pointer shrink-0 disabled:opacity-50"
                     >
-                      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zM9 14H7v-2h2v2zm4 0h-2v-2h2v2zm4 0h-2v-2h2v2zm-8 4H7v-2h2v2zm4 0h-2v-2h2v2zm4 0h-2v-2h2v2z"/>
-                      </svg>
+                      <lucide-icon name="calendar" [size]="18" aria-hidden="true" />
                       <span>{{ calendarService.isLoading() ? 'Đang chuẩn bị...' : 'Kết nối Google Calendar' }}</span>
                     </button>
                   </div>
                 } @else {
                   <!-- Connected State -->
-                  <div class="p-5 rounded-2xl border border-emerald-200 bg-emerald-50/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div class="p-5 rounded-2xl border border-[var(--primary)]/25 bg-[var(--primary-soft)]/50 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
                     <div class="flex items-start gap-4">
-                      <div class="w-11 h-11 rounded-xl bg-white border border-emerald-200 flex items-center justify-center shrink-0">
-                        <lucide-icon name="check" [size]="20" class="text-[#246B4A]"></lucide-icon>
+                      <div class="ff-icon-tile ff-icon-tile--primary w-12 h-12 border border-[var(--primary)]/20 shadow-2xs">
+                        <lucide-icon name="check" [size]="20" aria-hidden="true"></lucide-icon>
                       </div>
                       <div class="space-y-1">
                         <div class="flex items-center gap-2">
-                          <h3 class="text-sm font-bold text-[#1B1C1C]">Google Calendar đang hoạt động</h3>
-                          <span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-100 text-[#246B4A] border border-emerald-200">
+                          <h3 class="text-sm font-bold text-[var(--on-surface)]">Google Calendar đang hoạt động</h3>
+                          <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold tracking-wide uppercase bg-[var(--primary-soft)] text-[var(--primary)] border border-[var(--primary)]/25">
                             Đã kết nối
                           </span>
                         </div>
-                        <p class="text-xs text-[#656464]">
+                        <p class="text-xs text-[var(--on-surface-variant)]">
                           Lịch học FocusFlow và Google Calendar đang được đồng bộ tự động 2 chiều.
                           @if (calendarService.connection()?.last_synced_at) {
-                            <span class="ml-1 text-[11px] font-mono text-[#246B4A]">
+                            <span class="ml-1 text-[11px] tabular-nums text-[var(--primary)]">
                               (Đồng bộ gần nhất: {{ calendarService.connection()?.last_synced_at | date:'HH:mm dd/MM/yyyy' }})
                             </span>
                           }
@@ -924,9 +925,9 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                       type="button"
                       (click)="onDisconnectGoogleCalendar()"
                       [disabled]="calendarService.isLoading()"
-                      class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full border border-red-200 bg-white hover:bg-red-50 text-xs font-semibold text-[#BA1A1A] transition-colors cursor-pointer shrink-0 disabled:opacity-50"
+                      class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full border border-[var(--error)]/30 bg-[var(--surface-container-lowest)] hover:bg-[var(--error-soft)] text-xs font-semibold text-[var(--error)] transition-colors shadow-2xs cursor-pointer shrink-0 disabled:opacity-50"
                     >
-                      <lucide-icon name="trash-2" [size]="13"></lucide-icon>
+                      <lucide-icon name="trash-2" [size]="14" aria-hidden="true"></lucide-icon>
                       <span>{{ calendarService.isLoading() ? 'Đang xử lý...' : 'Ngắt kết nối' }}</span>
                     </button>
                   </div>
@@ -948,19 +949,19 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                   <div
                     role="alert"
                     data-testid="webcal-error-banner"
-                    class="p-4 rounded-xl border border-rose-200 bg-rose-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    class="p-4 rounded-xl border border-[var(--error)]/30 bg-[var(--error-soft)] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                   >
                     <div class="flex items-start gap-2.5">
-                      <lucide-icon name="alert-triangle" [size]="16" class="text-[#BA1A1A] shrink-0 mt-0.5"></lucide-icon>
-                      <p class="text-xs text-[#1B1C1C]">{{ errMsg }}</p>
+                      <lucide-icon name="alert-triangle" [size]="16" class="text-[var(--error)] shrink-0 mt-0.5" aria-hidden="true"></lucide-icon>
+                      <p class="text-xs text-[var(--on-surface)]">{{ errMsg }}</p>
                     </div>
                     <button
                       type="button"
                       data-testid="webcal-retry-btn"
                       (click)="reloadWebcalStatus()"
-                      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold text-white bg-[#246B4A] hover:bg-[#1B5338] transition-colors cursor-pointer shrink-0 self-start sm:self-auto"
+                      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold text-[var(--on-primary)] bg-[var(--primary)] hover:bg-[var(--primary-container)] transition-colors cursor-pointer shrink-0 self-start sm:self-auto"
                     >
-                      <lucide-icon name="refresh-cw" [size]="12"></lucide-icon>
+                      <lucide-icon name="refresh-cw" [size]="14" aria-hidden="true"></lucide-icon>
                       <span>Thử lại</span>
                     </button>
                   </div>
@@ -982,9 +983,9 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                           type="button"
                           data-testid="webcal-copy-btn"
                           (click)="onCopyWebcalUrl()"
-                          class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-semibold bg-[#246B4A] text-white hover:bg-[#1B5338] transition-colors shadow-2xs cursor-pointer"
+                          class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-semibold bg-[var(--primary)] text-[var(--on-primary)] hover:bg-[var(--primary-container)] transition-colors shadow-2xs cursor-pointer"
                         >
-                          <lucide-icon name="copy" [size]="13"></lucide-icon>
+                          <lucide-icon name="copy" [size]="14" aria-hidden="true"></lucide-icon>
                           <span>Sao chép</span>
                         </button>
                         <button
@@ -992,10 +993,10 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                           data-testid="webcal-rotate-btn"
                           [disabled]="webcalLoading()"
                           (click)="onResetWebcalToken()"
-                          class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-semibold border border-[#EAE8E7] bg-white text-[#656464] hover:text-[#1B1C1C] hover:bg-neutral-100 transition-colors shadow-2xs cursor-pointer disabled:opacity-50"
+                          class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-semibold border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] text-[var(--on-surface-variant)] hover:text-[var(--on-surface)] hover:bg-[var(--surface-container-low)] transition-colors shadow-2xs cursor-pointer disabled:opacity-50"
                           title="Tạo lại liên kết mới nếu bị lộ"
                         >
-                          <lucide-icon name="rotate-ccw" [size]="13"></lucide-icon>
+                          <lucide-icon name="rotate-ccw" [size]="14" aria-hidden="true"></lucide-icon>
                           <span>Tạo lại liên kết mới</span>
                         </button>
                         <button
@@ -1003,18 +1004,18 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                           data-testid="webcal-revoke-btn"
                           [disabled]="webcalLoading()"
                           (click)="onRevokeWebcalToken()"
-                          class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-semibold border border-rose-200 bg-white text-[#BA1A1A] hover:bg-rose-50 transition-colors shadow-2xs cursor-pointer disabled:opacity-50"
+                          class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-semibold border border-[var(--error)]/30 bg-[var(--surface-container-lowest)] text-[var(--error)] hover:bg-[var(--error-soft)] transition-colors shadow-2xs cursor-pointer disabled:opacity-50"
                         >
-                          <lucide-icon name="trash-2" [size]="13"></lucide-icon>
+                          <lucide-icon name="trash-2" [size]="14" aria-hidden="true"></lucide-icon>
                           <span>Thu hồi liên kết</span>
                         </button>
                       </div>
                     </div>
                     <div
                       data-testid="webcal-onetime-warning"
-                      class="p-3 rounded-xl border border-amber-200 bg-amber-50/70 text-xs text-amber-900 flex items-start gap-2"
+                      class="p-3 rounded-xl border border-[var(--warning)]/30 bg-[var(--warning-soft)] text-xs text-[var(--on-surface)] flex items-start gap-2"
                     >
-                      <lucide-icon name="alert-triangle" [size]="14" class="text-amber-700 shrink-0 mt-0.5"></lucide-icon>
+                      <lucide-icon name="alert-triangle" [size]="14" class="text-[var(--warning)] shrink-0 mt-0.5" aria-hidden="true"></lucide-icon>
                       <span>
                         Liên kết chỉ hiển thị một lần vì lý do bảo mật. Hãy sao chép và dán vào ứng dụng lịch của bạn ngay bây giờ.
                       </span>
@@ -1022,14 +1023,14 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                   } @else if (webcalStatus()?.has_active_token) {
                     <div
                       data-testid="webcal-active-status"
-                      class="p-4 rounded-xl border border-emerald-200 bg-emerald-50/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                      class="p-4 rounded-xl border border-[var(--primary)]/25 bg-[var(--primary-soft)]/50 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                     >
                       <div class="space-y-1">
-                        <div class="flex items-center gap-2 text-sm font-semibold text-[#1B1C1C]">
-                          <lucide-icon name="check-circle-2" [size]="16" class="text-[#246B4A]"></lucide-icon>
+                        <div class="flex items-center gap-2 text-sm font-semibold text-[var(--on-surface)]">
+                          <lucide-icon name="check-circle-2" [size]="16" class="text-[var(--primary)]" aria-hidden="true"></lucide-icon>
                           <span>Liên kết đồng bộ lịch đang hoạt động và được mã hóa bảo mật</span>
                         </div>
-                        <p class="text-xs text-[#656464]">
+                        <p class="text-xs text-[var(--on-surface-variant)]">
                           Vì lý do bảo mật, hệ thống không lưu trữ hay hiển thị lại URL gốc sau khi rời trang. Bạn có thể tạo lại liên kết mới bất cứ lúc nào.
                         </p>
                       </div>
@@ -1039,9 +1040,9 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                           data-testid="webcal-rotate-btn"
                           [disabled]="webcalLoading()"
                           (click)="onResetWebcalToken()"
-                          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border border-[#EAE8E7] bg-white text-[#1B1C1C] hover:border-[#246B4A] hover:text-[#246B4A] transition-colors cursor-pointer disabled:opacity-50"
+                          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] text-[var(--on-surface)] hover:border-[var(--primary)] hover:text-[var(--primary)] transition-colors cursor-pointer disabled:opacity-50"
                         >
-                          <lucide-icon name="rotate-ccw" [size]="13"></lucide-icon>
+                          <lucide-icon name="rotate-ccw" [size]="14" aria-hidden="true"></lucide-icon>
                           <span>Tạo lại liên kết mới</span>
                         </button>
                         <button
@@ -1049,9 +1050,9 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                           data-testid="webcal-revoke-btn"
                           [disabled]="webcalLoading()"
                           (click)="onRevokeWebcalToken()"
-                          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border border-rose-200 bg-white text-[#BA1A1A] hover:bg-rose-50 transition-colors cursor-pointer disabled:opacity-50"
+                          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border border-[var(--error)]/30 bg-[var(--surface-container-lowest)] text-[var(--error)] hover:bg-[var(--error-soft)] transition-colors cursor-pointer disabled:opacity-50"
                         >
-                          <lucide-icon name="trash-2" [size]="13"></lucide-icon>
+                          <lucide-icon name="trash-2" [size]="14" aria-hidden="true"></lucide-icon>
                           <span>Thu hồi liên kết</span>
                         </button>
                       </div>
@@ -1059,11 +1060,11 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                   } @else {
                     <div
                       data-testid="webcal-inactive-status"
-                      class="p-4 rounded-xl border border-dashed border-[#EAE8E7] bg-[#FBF9F8] flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                      class="p-4 rounded-xl border border-dashed border-[var(--outline-variant)] bg-[var(--surface-container-low)] flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                     >
                       <div class="space-y-0.5">
-                        <div class="text-sm font-semibold text-[#1B1C1C]">Chưa tạo liên kết đồng bộ lịch</div>
-                        <p class="text-xs text-[#656464]">
+                        <div class="text-sm font-semibold text-[var(--on-surface)]">Chưa tạo liên kết đồng bộ lịch</div>
+                        <p class="text-xs text-[var(--on-surface-variant)]">
                           Tạo một liên kết bảo mật riêng để đăng ký lịch học FocusFlow trên Apple Calendar hoặc Outlook.
                         </p>
                       </div>
@@ -1072,9 +1073,9 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                         data-testid="webcal-create-btn"
                         [disabled]="webcalLoading()"
                         (click)="onCreateWebcalToken()"
-                        class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-xs font-semibold text-white bg-[#246B4A] hover:bg-[#1B5338] transition-colors shadow-2xs cursor-pointer shrink-0 self-start sm:self-auto disabled:opacity-50"
+                        class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-xs font-semibold text-[var(--on-primary)] bg-[var(--primary)] hover:bg-[var(--primary-container)] transition-colors shadow-2xs cursor-pointer shrink-0 self-start sm:self-auto disabled:opacity-50"
                       >
-                        <lucide-icon name="sparkles" [size]="13"></lucide-icon>
+                        <lucide-icon name="sparkles" [size]="14" aria-hidden="true"></lucide-icon>
                         <span>{{ webcalLoading() ? 'Đang tạo...' : 'Tạo liên kết đồng bộ lịch' }}</span>
                       </button>
                     </div>
@@ -1136,20 +1137,20 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                     <div class="mt-2.5 p-3.5 rounded-xl bg-[#FBF9F8] border border-[#EAE8E7] space-y-1.5 text-xs">
                       <span class="text-xs text-[#656464] font-medium block mb-1">Yêu cầu mật khẩu:</span>
                       <div class="grid grid-cols-1 gap-x-4 gap-y-1.5 sm:grid-cols-2 lg:grid-cols-4">
-                        <div class="flex items-center gap-1.5" [class.text-[#246B4A]]="hasMinLength()" [class.text-[#656464]]="!hasMinLength()">
-                          <lucide-icon [name]="hasMinLength() ? 'check' : 'alert-triangle'" [size]="12"></lucide-icon>
+                        <div class="flex items-center gap-1.5" [class.text-[var(--primary)]]="hasMinLength()" [class.text-[var(--on-surface-variant)]]="!hasMinLength()">
+                          <lucide-icon [name]="hasMinLength() ? 'check' : 'alert-triangle'" [size]="14" aria-hidden="true"></lucide-icon>
                           <span>Tối thiểu 8 ký tự</span>
                         </div>
-                        <div class="flex items-center gap-1.5" [class.text-[#246B4A]]="hasUpper()" [class.text-[#656464]]="!hasUpper()">
-                          <lucide-icon [name]="hasUpper() ? 'check' : 'alert-triangle'" [size]="12"></lucide-icon>
+                        <div class="flex items-center gap-1.5" [class.text-[var(--primary)]]="hasUpper()" [class.text-[var(--on-surface-variant)]]="!hasUpper()">
+                          <lucide-icon [name]="hasUpper() ? 'check' : 'alert-triangle'" [size]="14" aria-hidden="true"></lucide-icon>
                           <span>Chứa chữ hoa (A–Z)</span>
                         </div>
-                        <div class="flex items-center gap-1.5" [class.text-[#246B4A]]="hasLower()" [class.text-[#656464]]="!hasLower()">
-                          <lucide-icon [name]="hasLower() ? 'check' : 'alert-triangle'" [size]="12"></lucide-icon>
+                        <div class="flex items-center gap-1.5" [class.text-[var(--primary)]]="hasLower()" [class.text-[var(--on-surface-variant)]]="!hasLower()">
+                          <lucide-icon [name]="hasLower() ? 'check' : 'alert-triangle'" [size]="14" aria-hidden="true"></lucide-icon>
                           <span>Chứa chữ thường (a–z)</span>
                         </div>
-                        <div class="flex items-center gap-1.5" [class.text-[#246B4A]]="hasNumberOrSpecial()" [class.text-[#656464]]="!hasNumberOrSpecial()">
-                          <lucide-icon [name]="hasNumberOrSpecial() ? 'check' : 'alert-triangle'" [size]="12"></lucide-icon>
+                        <div class="flex items-center gap-1.5" [class.text-[var(--primary)]]="hasNumberOrSpecial()" [class.text-[var(--on-surface-variant)]]="!hasNumberOrSpecial()">
+                          <lucide-icon [name]="hasNumberOrSpecial() ? 'check' : 'alert-triangle'" [size]="14" aria-hidden="true"></lucide-icon>
                           <span>Chứa số hoặc ký tự đặc biệt</span>
                         </div>
                       </div>
@@ -1169,8 +1170,8 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                       placeholder="Nhập lại mật khẩu mới"
                     />
                     @if (passwordsMismatch()) {
-                      <p class="text-xs text-[#BA1A1A] mt-1 flex items-center gap-1">
-                        <lucide-icon name="alert-triangle" [size]="12"></lucide-icon>
+                      <p class="text-xs text-[var(--error)] mt-1 flex items-center gap-1">
+                        <lucide-icon name="alert-triangle" [size]="14" aria-hidden="true"></lucide-icon>
                         <span>Mật khẩu xác nhận không khớp.</span>
                       </p>
                     }
@@ -1181,13 +1182,13 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                     <button
                       type="submit"
                       [disabled]="passwordForm.invalid || passwordsMismatch() || !isPasswordStrong() || settingsService.passwordSaving()"
-                      class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-semibold text-white bg-[#246B4A] hover:bg-[#1B5338] transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                      class="inline-flex items-center gap-2 px-6 py-2.5 rounded-full text-xs font-semibold text-[var(--on-primary)] bg-[var(--primary)] hover:bg-[var(--primary-container)] transition-colors disabled:opacity-40 disabled:cursor-not-allowed shadow-2xs cursor-pointer"
                     >
                       @if (settingsService.passwordSaving()) {
                         <div class="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
                         <span>Đang cập nhật...</span>
                       } @else {
-                        <lucide-icon name="lock" [size]="13"></lucide-icon>
+                        <lucide-icon name="lock" [size]="14" aria-hidden="true"></lucide-icon>
                         <span>Cập nhật mật khẩu</span>
                       }
                     </button>
@@ -1216,9 +1217,9 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                   <div
                     role="alert"
                     data-testid="pdpl-privacy-error"
-                    class="p-3.5 rounded-xl border border-rose-200 bg-rose-50/70 flex items-start gap-2.5 text-xs text-rose-900"
+                    class="p-3.5 rounded-xl border border-[var(--error)]/30 bg-[var(--error-soft)] flex items-start gap-2.5 text-xs text-[var(--on-surface)]"
                   >
-                    <lucide-icon name="alert-triangle" [size]="15" class="text-[#BA1A1A] shrink-0 mt-0.5"></lucide-icon>
+                    <lucide-icon name="alert-triangle" [size]="16" class="text-[var(--error)] shrink-0 mt-0.5" aria-hidden="true"></lucide-icon>
                     <span>{{ pErr }}</span>
                   </div>
                 }
@@ -1285,9 +1286,9 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                         data-testid="purge-ai-memory-btn"
                         [disabled]="settingsService.aiMemoryPurging()"
                         (click)="confirmPurgeAiMemory.set(true)"
-                        class="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold bg-white border border-amber-300 text-amber-900 hover:bg-amber-100 transition-colors cursor-pointer shrink-0 disabled:opacity-50"
+                        class="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold bg-[var(--surface-container-lowest)] border border-[var(--warning)]/40 text-[var(--warning)] hover:bg-[var(--warning-soft)] transition-colors cursor-pointer shrink-0 disabled:opacity-50"
                       >
-                        <lucide-icon name="trash-2" [size]="13"></lucide-icon>
+                        <lucide-icon name="trash-2" [size]="14" aria-hidden="true"></lucide-icon>
                         <span>Xóa bộ nhớ AI</span>
                       </button>
                     } @else {
@@ -1368,9 +1369,9 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                   <div
                     role="alert"
                     data-testid="gdpr-export-error"
-                    class="p-3.5 rounded-xl border border-rose-200 bg-rose-50/70 flex items-start gap-2.5 text-xs text-rose-900"
+                    class="p-3.5 rounded-xl border border-[var(--error)]/30 bg-[var(--error-soft)] flex items-start gap-2.5 text-xs text-[var(--on-surface)]"
                   >
-                    <lucide-icon name="alert-triangle" [size]="15" class="text-[#BA1A1A] shrink-0 mt-0.5"></lucide-icon>
+                    <lucide-icon name="alert-triangle" [size]="16" class="text-[var(--error)] shrink-0 mt-0.5" aria-hidden="true"></lucide-icon>
                     <span>{{ errMsg }}</span>
                   </div>
                 }
@@ -1391,7 +1392,7 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                       <div class="w-3.5 h-3.5 border-2 border-[#246B4A]/30 border-t-[#246B4A] rounded-full animate-spin"></div>
                       <span>Đang xuất dữ liệu...</span>
                     } @else {
-                      <lucide-icon name="download" [size]="13"></lucide-icon>
+                      <lucide-icon name="download" [size]="14" aria-hidden="true"></lucide-icon>
                       <span>Tải xuống dữ liệu</span>
                     }
                   </button>
@@ -1409,9 +1410,9 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                   </p>
                 </div>
 
-                <div class="rounded-xl border border-rose-200 bg-rose-50/60 p-4 text-xs text-rose-900 space-y-1">
-                  <div class="flex items-center gap-2 font-semibold">
-                    <lucide-icon name="alert-triangle" [size]="14" class="text-rose-700"></lucide-icon>
+                <div class="rounded-xl border border-[var(--error)]/30 bg-[var(--error-soft)] p-4 text-xs text-[var(--on-surface)] space-y-1">
+                  <div class="flex items-center gap-2 font-semibold text-[var(--error)]">
+                    <lucide-icon name="alert-triangle" [size]="14" class="text-[var(--error)]" aria-hidden="true"></lucide-icon>
                     <span>Hành động này không thể hoàn tác</span>
                   </div>
                   <p class="leading-relaxed">
@@ -1517,9 +1518,9 @@ export type SettingsTab = 'general' | 'ai' | 'calendar' | 'security';
                     [disabled]="!canDeleteAccount()"
                     [attr.aria-disabled]="!canDeleteAccount()"
                     (click)="onRequestDeleteAccount()"
-                    class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-semibold text-white bg-[#BA1A1A] transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                    class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-semibold text-white bg-[var(--error)] transition-colors shadow-2xs disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                   >
-                    <lucide-icon name="trash-2" [size]="13"></lucide-icon>
+                    <lucide-icon name="trash-2" [size]="14" aria-hidden="true"></lucide-icon>
                     <span>{{ deleting() ? 'Đang xóa...' : 'Xóa tài khoản vĩnh viễn' }}</span>
                   </button>
                 </div>
@@ -1762,7 +1763,6 @@ export class SettingsPageComponent implements OnInit, OnDestroy {
         message:
           'Bạn có chắc chắn muốn ngắt kết nối Google Calendar? Các sự kiện học tập tương lai sẽ không còn được tự động đồng bộ.',
         header: 'Xác nhận ngắt kết nối',
-        icon: 'pi pi-exclamation-triangle',
         acceptLabel: 'Ngắt kết nối',
         rejectLabel: 'Giữ liên kết',
         acceptButtonStyleClass: 'p-button-danger',
@@ -1884,7 +1884,6 @@ export class SettingsPageComponent implements OnInit, OnDestroy {
       this.confirmationService.confirm({
         message: `Bạn có chắc chắn muốn hủy đơn thanh toán ${tx.transaction_ref} không?`,
         header: 'Hủy đơn thanh toán',
-        icon: 'pi pi-exclamation-triangle',
         acceptLabel: 'Hủy đơn',
         rejectLabel: 'Giữ lại',
         acceptButtonStyleClass: 'p-button-danger',
@@ -1935,7 +1934,7 @@ export class SettingsPageComponent implements OnInit, OnDestroy {
   billingMethodLabel(method: BillingPaymentMethod): string {
     switch (method) {
       case 'VIETQR':
-        return 'VietQR (PayOS)';
+        return 'VietQR';
     }
   }
 
@@ -1978,14 +1977,14 @@ export class SettingsPageComponent implements OnInit, OnDestroy {
     switch ((status || '').toUpperCase()) {
       case 'PAID':
       case 'COMPLETED':
-        return 'pi pi-check-circle';
+        return 'check-circle-2';
       case 'PENDING':
-        return 'pi pi-clock';
+        return 'clock';
       case 'EXPIRED':
       case 'FAILED':
-        return 'pi pi-times-circle';
+        return 'x-circle';
       default:
-        return 'pi pi-ban';
+        return 'ban';
     }
   }
 
@@ -2027,7 +2026,6 @@ export class SettingsPageComponent implements OnInit, OnDestroy {
       this.confirmationService.confirm({
         message: 'Đặt lại liên kết sẽ ngắt kết nối tất cả ứng dụng lịch đang đồng bộ. Bạn có chắc chắn muốn tiếp tục?',
         header: 'Đặt lại liên kết đồng bộ lịch',
-        icon: 'pi pi-refresh',
         acceptLabel: 'Xác nhận tạo mới',
         rejectLabel: 'Hủy',
         accept: runRotate,
@@ -2047,7 +2045,6 @@ export class SettingsPageComponent implements OnInit, OnDestroy {
       this.confirmationService.confirm({
         message: 'Thu hồi liên kết sẽ ngắt đồng bộ tất cả ứng dụng lịch đang dùng liên kết hiện tại. Bạn có chắc chắn?',
         header: 'Thu hồi liên kết đồng bộ lịch',
-        icon: 'pi pi-exclamation-triangle',
         acceptLabel: 'Thu hồi liên kết',
         rejectLabel: 'Hủy',
         acceptButtonStyleClass: 'p-button-danger',

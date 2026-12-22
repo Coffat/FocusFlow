@@ -15,31 +15,8 @@
 
 /* Integrated canvas header */
 .admin-head {
-  padding: 20px 28px 18px;
-  border-bottom: 1px solid var(--outline-variant);
+  padding: 24px 28px 12px;
   background: var(--surface-container-lowest);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px 20px;
-}
-
-.admin-head h1 {
-  margin: 0;
-  font-size: clamp(1.25rem, 1.8vw, 1.5rem);
-  font-weight: 600;
-  line-height: 1.25;
-  letter-spacing: -0.02em;
-  color: var(--on-surface);
-}
-
-.admin-head p {
-  margin: 4px 0 0;
-  font-size: 0.875rem;
-  line-height: 1.5;
-  color: var(--on-surface-variant);
-  max-width: 72ch;
 }
 
 /* Main page body inside canvas */
@@ -461,7 +438,7 @@ details[open] > summary {
 
 @media (max-width: 640px) {
   .admin-head {
-    padding: 16px;
+    padding: 16px 16px 8px;
   }
 
   .admin-body {
