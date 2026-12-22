@@ -1,5 +1,5 @@
 @startuml domain-04-evaluation
-!include ../_style/focusflow.iuml
+!include ../../_style/focusflow.iuml
 title Domain — evaluation & shared_kernel (khái niệm nghiệp vụ)
 hide methods
 class "Roadmap\n(planning)" as Roadmap #F1F5F9

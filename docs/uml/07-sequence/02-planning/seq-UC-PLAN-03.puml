@@ -4,51 +4,112 @@ hide footbox
 autonumber
 title UC-PLAN-03 — Sinh cột mốc lộ trình bằng AI
 actor "Người học" as A
-boundary "UI Duyệt cột mốc" as UI
-boundary "planning routers" as R
-control ":InitiateMilestoneGenerationUseCase" as IN
-control ":ExecuteMilestoneGenerationUseCase\n(Taskiq)" as EX
-participant ":RoadmapContextBuilder" as CB
-participant ":AIExecutionManager" as AI
+box "Presentation"
+  boundary "UI Duyệt cột mốc" as UI
+  boundary "planning routers" as R
+end box
+box "Application"
+  control ":InitiateMilestoneGenerationUseCase" as IN
+  control ":ExecuteMilestoneGenerationUseCase\n(Taskiq)" as EX
+  participant ":RoadmapContextBuilder" as CB
+  participant ":AIExecutionManager" as AI
+  control ":UpdateMilestonesUseCase" as UM
+  control ":ApproveMilestonesUseCase" as AP
+end box
+box "Domain & Infrastructure"
+  participant ":SseJobPort" as SSE <<Port>>
+  entity ":Milestone" as MS
+  participant ":MilestoneRepositoryPort" as MR <<Port>>
+end box
 participant "Nhà cung cấp LLM" as LLM <<system>>
-participant ":SseJobPort" as SSE <<Port>>
-control ":UpdateMilestonesUseCase" as UM
-control ":ApproveMilestonesUseCase" as AP
-entity ":Milestone" as MS
-participant ":MilestoneRepositoryPort" as MR <<Port>>
+
 A -> UI : "Sinh cột mốc"
+activate UI
 UI -> R : initiate_milestone_generation_job(roadmap_id)
+activate R
 R -> IN : execute(user_id, roadmap_id)
+activate IN
 IN ->> EX : enqueue(job_id)
-IN --> UI : 202 job_id
+activate EX
+IN --> R : job_id
+deactivate IN
+R --> UI : 202 job_id
+deactivate R
+
 UI -> R : stream_ai_generation_job(job_id) (SSE)
+activate R
+R --> UI : mở kết nối SSE
+deactivate R
+
 EX -> CB : build(goal, clarification, learner_model, rag_chunks)
+activate CB
 note right of CB : RAG trong <untrusted_knowledge_context>
+CB --> EX : ctx
+deactivate CB
 EX -> AI : execute(ROADMAP_GENERATION, ctx)
+activate AI
 AI -> AI : quota.reserve()
 loop tối đa 1 + 2 vòng sửa
   AI -> LLM : prompt
+  activate LLM
   LLM --> AI : milestones (JSON)
+  deactivate LLM
   AI -> EX : validate_milestone_sequence()
 end
 alt vẫn vi phạm / timeout 55 s
   AI -> AI : quota.release()
+  AI --> EX : GenerationFailedError
   EX -> SSE : publish(failed)
+  activate SSE
+  SSE ->> UI : sự kiện failed (SSE)
+  deactivate SSE
 else hợp lệ
   AI -> AI : quota.commit()
+  AI --> EX : milestones
   EX -> MR : replace_draft(milestones PENDING)
+  activate MR
+  deactivate MR
   EX -> SSE : publish(completed)
+  activate SSE
+  SSE ->> UI : sự kiện completed (SSE)
+  deactivate SSE
 end
-SSE -->> UI : sự kiện
+deactivate AI
+deactivate EX
+deactivate UI
+
 A -> UI : thêm / sửa / sắp xếp
+activate UI
 UI -> R : update_milestones(list)
+activate R
 R -> UM : execute(roadmap_id, list)
+activate UM
 UM -> MR : save_all(list)
+activate MR
+deactivate MR
+UM --> R : MilestoneListDTO
+deactivate UM
+R --> UI : 200
+deactivate R
+deactivate UI
+
 A -> UI : "Duyệt cột mốc"
+activate UI
 UI -> R : approve_milestones(roadmap_id)
+activate R
 R -> AP : execute(user_id, roadmap_id)
+activate AP
 AP -> MS : approve(now)
+activate MS
+deactivate MS
 AP -> MR : save_all()
+activate MR
+deactivate MR
 AP -> AP : uow.commit()
-AP --> UI : APPROVED
+AP --> R : APPROVED
+deactivate AP
+R --> UI : 200 APPROVED
+deactivate R
+UI --> A : sẵn sàng sinh đề xuất lịch
+deactivate UI
 @enduml

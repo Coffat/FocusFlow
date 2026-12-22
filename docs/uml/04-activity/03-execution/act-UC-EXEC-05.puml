@@ -7,7 +7,7 @@ start
 |Hệ thống FocusFlow|
 if (Task BLOCKED?) then ([có])
   :Từ chối, nêu Task tiền đề;
-  stop
+  end
 else ([không])
 endif
 :Tạo phiên IN_PROGRESS,\nsession_mode = MVS, đồng hồ 10 phút;

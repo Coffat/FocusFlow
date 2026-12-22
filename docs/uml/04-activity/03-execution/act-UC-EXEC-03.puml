@@ -8,7 +8,7 @@ if (tick hoàn thành?) then ([có])
   :Kiểm tra quyền sở hữu và trạng thái;
   if (lộ trình ARCHIVED / COMPLETED\nhoặc Task CANCELLED?) then ([có])
     :Từ chối (chỉ đọc);
-    stop
+    end
   else ([không])
   endif
   :Task → COMPLETED, completed_at,\nreschedule_count = 0;

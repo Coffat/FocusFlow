@@ -8,16 +8,17 @@ start
 :Bộ lập lịch tất định tìm khung giờ trống\nsớm nhất (lộ trình ACTIVE);
 if (còn khung giờ trong cửa sổ cho phép?) then ([không])
   :Đề nghị tăng thời gian rảnh\nhoặc chọn ngày thủ công;
-  stop
+  end
 else ([có])
 endif
 :Tạo ScheduleProposal(DRAFT, REVISION_INSERT)\nvới 1 Task ôn 20 phút\n(không chiếm chỗ DRAFT thông thường);
 :Hiển thị bản nháp;
 |Người học|
 if (áp dụng?) then ([có])
-  :UC-PLAN-05 (chế độ INCREMENTAL);
+  :UC-PLAN-05 (chế độ INCREMENTAL);<<procedure>>
+  stop
 else ([không])
   :Bỏ qua, lịch chính thức không đổi;
+  end
 endif
-stop
 @enduml

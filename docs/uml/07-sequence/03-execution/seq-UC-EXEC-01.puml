@@ -4,36 +4,87 @@ hide footbox
 autonumber
 title UC-EXEC-01 — Xem lịch học và Tiêu điểm hôm nay
 actor "Người học" as A
-boundary "UI Trang chủ" as UI
-boundary "execution routers" as R
-control ":GetTodayFocusUseCase" as TF
-control ":GetWeeklyScheduleUseCase" as WS
-control ":GetBacklogTasksUseCase" as BL
-participant ":UserQueryPort" as UQ <<Port>>
-participant ":TaskRepositoryPort" as TR <<Port>>
-participant ":StudySessionRepositoryPort" as SR <<Port>>
-participant ":PlanningReadQueryPort" as PQ <<Port>>
-participant ":BacklogPriorityRanker" as RK <<DomainService>>
+box "Presentation"
+  boundary "UI Trang chủ" as UI
+  boundary "execution routers" as R
+end box
+box "Application"
+  control ":GetTodayFocusUseCase" as TF
+  control ":GetWeeklyScheduleUseCase" as WS
+  control ":GetBacklogTasksUseCase" as BL
+end box
+box "Domain & Infrastructure"
+  participant ":UserQueryPort" as UQ <<Port>>
+  participant ":TaskRepositoryPort" as TR <<Port>>
+  participant ":StudySessionRepositoryPort" as SR <<Port>>
+  participant ":PlanningReadQueryPort" as PQ <<Port>>
+  participant ":BacklogPriorityRanker" as RK <<DomainService>>
+end box
+
 A -> UI : mở trang chủ
+activate UI
 UI -> R : get_today_focus()
+activate R
 R -> TF : execute(user_id)
+activate TF
 TF -> UQ : get_timezone(user_id)
+activate UQ
+UQ --> TF : tz
+deactivate UQ
 TF -> TF : today = local_date(now, tz)
 TF -> SR : find_pending_takeaway(user_id)
+activate SR
+SR --> TF : pending_takeaway
+deactivate SR
 TF -> PQ : get_active_roadmaps(user_id)
+activate PQ
+PQ --> TF : active_roadmaps
+deactivate PQ
 TF -> TR : list_for_date(user_id, today)
+activate TR
+TR --> TF : today_tasks
+deactivate TR
 TF -> TR : list_overdue(user_id, today)
+activate TR
+TR --> TF : overdue_tasks
+deactivate TR
 TF -> TF : derive BLOCKED / OVERDUE / STALLED / DORMANT
-TF --> UI : next_task + lý do, needs_attention,\nweekly_budget_remaining, pending_takeaway
+TF --> R : TodayFocusDTO
+deactivate TF
+R --> UI : 200 next_task + lý do, needs_attention,\nweekly_budget_remaining, pending_takeaway
+deactivate R
+
 UI -> R : get_backlog_tasks()
+activate R
 R -> BL : execute(user_id)
+activate BL
 BL -> TR : list_backlog(user_id)
+activate TR
+TR --> BL : backlog_tasks
+deactivate TR
 BL -> RK : rank(tasks)
-BL --> UI : backlog đã xếp hạng
+activate RK
+RK --> BL : ranked_tasks
+deactivate RK
+BL --> R : BacklogDTO
+deactivate BL
+R --> UI : 200 backlog đã xếp hạng
+deactivate R
+
 opt xem lịch tuần
   UI -> R : get_weekly_schedule(week_start)
+  activate R
   R -> WS : execute(user_id, week_start)
+  activate WS
   WS -> TR : list_scheduled_between(user_id, range)
-  WS --> UI : Task theo ngày / khung giờ
+  activate TR
+  TR --> WS : scheduled_tasks
+  deactivate TR
+  WS --> R : WeeklyScheduleDTO
+  deactivate WS
+  R --> UI : 200 Task theo ngày / khung giờ
+  deactivate R
 end
+UI --> A : hiển thị Tiêu điểm & lịch học
+deactivate UI
 @enduml

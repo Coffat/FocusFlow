@@ -4,50 +4,105 @@ hide footbox
 autonumber
 title UC-EXEC-04 — Thực hiện phiên học tập trung
 actor "Người học" as A
-boundary "UI Study Workspace" as UI
-boundary "execution routers" as R
-control ":StartStudySessionUseCase" as ST
-control ":HeartbeatStudySessionUseCase" as HB
-control ":FinalizeStudySessionUseCase" as FN
-participant ":TaskRepositoryPort" as TR <<Port>>
-participant ":DagCycleValidator" as DAG <<DomainService>>
-entity ":StudySession" as S
-participant ":TakeawayGuard" as TG <<DomainService>>
-participant ":StudySessionRepositoryPort" as SR <<Port>>
-participant ":OutboxRepositoryPort" as OB <<Port>>
+box "Presentation"
+  boundary "UI Study Workspace" as UI
+  boundary "execution routers" as R
+end box
+box "Application"
+  control ":StartStudySessionUseCase" as ST
+  control ":HeartbeatStudySessionUseCase" as HB
+  control ":FinalizeStudySessionUseCase" as FN
+end box
+box "Domain & Infrastructure"
+  participant ":TaskRepositoryPort" as TR <<Port>>
+  participant ":DagCycleValidator" as DAG <<DomainService>>
+  entity ":StudySession" as S
+  participant ":TakeawayGuard" as TG <<DomainService>>
+  participant ":StudySessionRepositoryPort" as SR <<Port>>
+  participant ":OutboxRepositoryPort" as OB <<Port>>
+end box
+
 A -> UI : "Bắt đầu phiên học chuẩn"
+activate UI
 UI -> R : start_study_session(task_ids, STANDARD)
+activate R
 R -> ST : execute(user_id, dto)
+activate ST
 ST -> TR : get_many(user_id, task_ids)
+activate TR
+TR --> ST : tasks
+deactivate TR
 ST -> DAG : unmet_prerequisites(tasks)
+activate DAG
+DAG --> ST : unmet
+deactivate DAG
 alt BLOCKED
-  ST --> UI : 409 Task tiền đề còn thiếu
-else
+  ST --> R : BlockedTaskError
+  R --> UI : 409 Task tiền đề còn thiếu
+else đủ tiền đề
   ST -> S ** : create(IN_PROGRESS, STANDARD, planned_minutes)
   ST -> TR : mark_in_progress(tasks)
+  activate TR
+  deactivate TR
   ST -> SR : add(session)
+  activate SR
+  deactivate SR
   ST -> ST : uow.commit()
-  ST --> UI : SessionDTO (started_at)
+  ST --> R : SessionDTO (started_at)
+  R --> UI : 201 SessionDTO
 end
+deactivate ST
+deactivate R
+
 loop mỗi 60 giây
   UI -> R : heartbeat(session_id, scratchpad?)
+  activate R
   R -> HB : execute(user_id, session_id)
+  activate HB
   HB -> S : record_heartbeat(now)
+  activate S
+  deactivate S
   HB -> SR : save(session)
+  activate SR
+  deactivate SR
+  HB --> R : ok
+  deactivate HB
+  R --> UI : 204
+  deactivate R
 end
+
 A -> UI : tick Task xong, "Kết thúc", đúc kết, tự tin, check-in
 UI -> R : finalize_study_session(session_id, dto)
+activate R
 R -> FN : execute(user_id, session_id, dto)
+activate FN
 FN -> TG : validate(takeaway, task_title, task_description)
+activate TG
+TG --> FN : guard_result
+deactivate TG
 alt không đạt (ngắn / rác / trùng ≥ 85%)
-  FN --> UI : 422 lý do
+  FN --> R : TakeawayValidationError
+  R --> UI : 422 lý do
 else đạt
   FN -> S : finalize(now, completed_task_ids, takeaway, checkin)
+  activate S
   note right of S : dừng sớm: evaluate_early_stop_status()\n→ PARTIAL_COMPLETED | CANCELLED (OS-01)
+  deactivate S
   FN -> TR : complete(completed) / return_to_backlog(others)
+  activate TR
+  deactivate TR
   FN -> SR : save(session + StudyNote PENDING_PROVE)
+  activate SR
+  deactivate SR
   FN -> OB : add(StudySessionCompleted)
+  activate OB
+  deactivate OB
   FN -> FN : uow.commit()
-  FN --> UI : kết quả phiên
+  FN --> R : SessionResultDTO
+  R --> UI : 200 kết quả phiên
 end
+deactivate FN
+deactivate R
+UI --> A : hiển thị tổng kết phiên học
+deactivate UI
 @enduml

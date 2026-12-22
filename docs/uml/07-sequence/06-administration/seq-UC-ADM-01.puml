@@ -4,39 +4,82 @@ hide footbox
 autonumber
 title UC-ADM-01 — Khóa / mở khóa tài khoản người dùng
 actor "Quản trị viên" as A
-boundary "Admin UI Người dùng" as UI
-boundary "admin_users_router" as R
-control ":AdminListUsersUseCase" as LS
-control ":AdminRevealUserPiiUseCase" as PI
-control ":AdminSetUserLockUseCase" as LK
-participant ":UserRepositoryPort" as UR <<Port>>
-participant ":RefreshTokenRepositoryPort" as RT <<Port>>
-participant ":AuditLogRepositoryPort" as AU <<Port>>
+box "Presentation"
+  boundary "Admin UI Người dùng" as UI
+  boundary "admin_users_router" as R
+end box
+box "Application"
+  control ":AdminListUsersUseCase" as LS
+  control ":AdminRevealUserPiiUseCase" as PI
+  control ":AdminSetUserLockUseCase" as LK
+end box
+box "Domain & Infrastructure"
+  participant ":UserRepositoryPort" as UR <<Port>>
+  participant ":RefreshTokenRepositoryPort" as RT <<Port>>
+  participant ":AuditLogRepositoryPort" as AU <<Port>>
+end box
+
 A -> UI : tra cứu (email, trạng thái, gói)
+activate UI
 UI -> R : list_users(filter) [role = ADMIN]
+activate R
 R -> LS : execute(filter)
+activate LS
 LS -> UR : search(filter)
-LS --> UI : danh sách (PII che)
+activate UR
+UR --> LS : users
+deactivate UR
+LS --> R : UserListDTO (PII che)
+deactivate LS
+R --> UI : 200 danh sách (PII che)
+deactivate R
+
 opt xem PII đầy đủ
+  A -> UI : yêu cầu xem PII
   UI -> R : reveal_pii(user_id, reason)
+  activate R
   R -> PI : execute(admin_id, user_id, reason)
+  activate PI
   PI -> AU : add(PII_REVEALED)
-  PI --> UI : PII
+  activate AU
+  deactivate AU
+  PI --> R : UserPiiDTO
+  deactivate PI
+  R --> UI : 200 PII
+  deactivate R
 end
+deactivate UI
+
 A -> UI : "Khóa" / "Mở khóa" + lý do + xác nhận
+activate UI
 UI -> R : set_user_lock(user_id, locked, reason)
+activate R
 R -> LK : execute(admin_id, user_id, locked, reason)
+activate LK
 alt tự khóa mình / tài khoản đã xóa
   LK --> R : AdminUserActionError
   R --> UI : 409
-else
+else thao tác hợp lệ
   LK -> UR : get(user_id)
+  activate UR
+  UR --> LK : user
+  deactivate UR
   LK -> UR : set_locked(user_id, locked)
-  opt khóa
+  activate UR
+  deactivate UR
+  opt khóa tài khoản
     LK -> RT : revoke_all(user_id)
+    activate RT
+    deactivate RT
   end
   LK -> AU : add(USER_LOCKED|UNLOCKED, before, after, reason, ip)
+  activate AU
+  deactivate AU
   LK -> LK : uow.commit()
-  LK --> UI : 200
+  LK --> R : ok
+  R --> UI : 200
 end
+deactivate LK
+deactivate R
+deactivate UI
 @enduml

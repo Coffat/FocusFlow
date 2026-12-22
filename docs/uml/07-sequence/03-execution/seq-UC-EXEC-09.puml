@@ -4,43 +4,96 @@ hide footbox
 autonumber
 title UC-EXEC-09 — Đồng bộ thời gian bận từ lịch ngoại vi ⏱
 participant "Google Calendar" as G <<system>>
-boundary "calendar webhook /\nTaskiq Scheduler" as TRG
-control ":ProcessGoogleCalendar\nWebhookUseCase" as PW
-control ":ReconcileCalendarConnectionsUseCase" as RC
-participant ":CalendarConnectionRepositoryPort" as CR <<Port>>
-entity ":CalendarConnection" as CC
-participant ":CalendarProviderPort" as GP <<Port>>
-participant ":OutboxRepositoryPort" as OB <<Port>>
-control ":SyncScheduleBlocksToGoogleUseCase" as SY
-participant ":ScheduleBlockSyncPort" as BS <<Port>>
+box "Presentation"
+  boundary "calendar webhook /\nTaskiq Scheduler" as TRG
+end box
+box "Application"
+  control ":ProcessGoogleCalendar\nWebhookUseCase" as PW
+  control ":ReconcileCalendarConnectionsUseCase" as RC
+  control ":SyncScheduleBlocksToGoogleUseCase" as SY
+end box
+box "Domain & Infrastructure"
+  participant ":CalendarConnectionRepositoryPort" as CR <<Port>>
+  entity ":CalendarConnection" as CC
+  participant ":CalendarProviderPort" as GP <<Port>>
+  participant ":OutboxRepositoryPort" as OB <<Port>>
+  participant ":ScheduleBlockSyncPort" as BS <<Port>>
+end box
+
 alt push notification
   G -> TRG : POST notification(channel_id, token)
+  activate TRG
   TRG -> PW : execute(channel_id)
+  activate PW
 else định kỳ [0 */6 * * *]
   TRG -> RC : execute()
+  activate RC
   RC -> PW : execute(channel_id) cho mỗi kết nối ACTIVE
+  deactivate RC
 end
+
 PW -> CR : get_by_channel(channel_id)
+activate CR
+CR --> PW : connection
+deactivate CR
 PW -> GP : list_changes(sync_token)
+activate GP
 GP -> G : events.list(syncToken)
+activate G
+G --> GP : events | 410 | 401
+deactivate G
+GP --> PW : sync_result
+deactivate GP
+
 alt 410 Gone (syncToken hết hiệu lực)
   PW -> GP : full_sync()
+  activate GP
+  deactivate GP
 else 401 quyền bị thu hồi
   PW -> CC : mark_revoked()
+  activate CC
+  deactivate CC
   PW -> CR : save(cc)
+  activate CR
+  deactivate CR
   PW -> OB : add(CalendarRevoked) → thông báo
-else thay đổi
+  activate OB
+  deactivate OB
+else có thay đổi sự kiện
   PW -> CC : update_busy(intervals, new_sync_token)
+  activate CC
+  deactivate CC
   PW -> CR : save(cc)
+  activate CR
+  deactivate CR
   PW -> OB : add(AvailabilityUpdated)
+  activate OB
+  deactivate OB
   note right of OB : planning chỉ tạo DRAFT tối ưu lại\n(không sửa OfficialSchedule — BUSR-08)
 end
 PW -> PW : uow.commit()
+PW --> TRG : ok
+deactivate PW
+deactivate TRG
+
 == Outbound: đẩy lịch chính thức ==
+activate SY
 SY -> BS : changed_blocks(schedule_id)
+activate BS
+BS --> SY : blocks
+deactivate BS
 loop mỗi ScheduleBlock
   SY -> GP : upsert_event(block, etag)
+  activate GP
   GP -> G : events.insert / patch
+  activate G
+  G --> GP : event_id, etag
+  deactivate G
+  GP --> SY : synced
+  deactivate GP
 end
 SY -> BS : mark_synced(blocks)
+activate BS
+deactivate BS
+deactivate SY
 @enduml

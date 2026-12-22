@@ -18,13 +18,13 @@ endif
 |Hệ thống FocusFlow|
 if (tự khóa chính mình\nhoặc tài khoản đã xóa?) then ([có])
   :Từ chối;
-  stop
+  end
 else ([không])
 endif
 :Yêu cầu xác nhận;
 |Quản trị viên|
 if (xác nhận?) then ([không])
-  stop
+  end
 else ([có])
 endif
 |Hệ thống FocusFlow|

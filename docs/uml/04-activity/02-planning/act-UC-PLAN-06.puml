@@ -11,14 +11,15 @@ start
 |Nhà cung cấp LLM|
 :Phân rã / điều chỉnh Task;
 |Hệ thống FocusFlow|
-:<<include>> UC-PLAN-09 Kiểm định lịch học;
+:«include» UC-PLAN-09 Kiểm định lịch học;<<procedure>>
 :Lưu ScheduleProposal(DRAFT, WHAT_IF_SIMULATION);
 :Hiển thị chênh lệch: ngày hoàn thành,\nđộ trượt, chỉ số khả thi;
 |Người học|
 if (muốn dùng kịch bản?) then ([có])
-  :Thực hiện UC-PLAN-05;
+  :Thực hiện UC-PLAN-05;<<procedure>>
+  stop
 else ([không])
   :Đóng mô phỏng, lịch chính thức không đổi;
+  end
 endif
-stop
 @enduml

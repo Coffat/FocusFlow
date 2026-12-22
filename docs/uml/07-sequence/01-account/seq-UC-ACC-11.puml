@@ -4,43 +4,79 @@ hide footbox
 autonumber
 title UC-ACC-11 — Xử lý kết quả thanh toán (webhook)
 participant "Cổng thanh toán" as PG <<system>>
-boundary "webhook_router" as R
-participant ":PaymentGatewayPort" as GW <<Port>>
-control ":SettlePaymentTransactionUseCase" as UC
-participant ":PaymentTransactionRepositoryPort" as PT <<Port>>
-entity ":PaymentTransaction" as TX
-participant ":PaymentPolicy" as POL <<DomainService>>
-participant ":UserRepositoryPort" as UR <<Port>>
-participant ":AIQuotaPort" as Q <<Port>>
-participant ":OutboxRepositoryPort" as OB <<Port>>
+box "Presentation"
+  boundary "webhook_router" as R
+end box
+box "Application"
+  control ":SettlePaymentTransactionUseCase" as UC
+end box
+box "Domain & Infrastructure"
+  participant ":PaymentGatewayPort" as GW <<Port>>
+  participant ":PaymentTransactionRepositoryPort" as PT <<Port>>
+  entity ":PaymentTransaction" as TX
+  participant ":PaymentPolicy" as POL <<DomainService>>
+  participant ":UserRepositoryPort" as UR <<Port>>
+  participant ":AIQuotaPort" as Q <<Port>>
+  participant ":OutboxRepositoryPort" as OB <<Port>>
+end box
+
 PG -> R : POST webhook (payload, signature)
+activate R
 R -> GW : verify_webhook_signature(payload, sig)
+activate GW
+GW --> R : valid
+deactivate GW
 alt chữ ký sai (HMAC-SHA256)
   R -> R : audit
   R --> PG : 400
-else hợp lệ
+else chữ ký hợp lệ
   R -> UC : execute(transaction_ref, result)
+  activate UC
   UC -> PT : get_for_update(transaction_ref)
+  activate PT
+  PT --> UC : tx | None
+  deactivate PT
   alt không tìm thấy
     UC --> R : NotFound
     R --> PG : 404
   else đã ở trạng thái cuối
     UC --> R : no-op (lũy đẳng)
+    R --> PG : 200 OK
   else PENDING
     alt thành công
       UC -> TX : markPaid(paid_at, provider_txn_id)
+      activate TX
+      deactivate TX
       UC -> POL : compute_premium_expiry(plan_snapshot, now)
+      activate POL
+      POL --> UC : expires_at
+      deactivate POL
       UC -> UR : upgrade_to_premium(user_id, expires_at)
+      activate UR
+      deactivate UR
       UC -> Q : set_monthly_limit(user_id, 300)
+      activate Q
+      deactivate Q
       UC -> OB : add(UserUpgradedToPremium)
+      activate OB
+      deactivate OB
     else thất bại / hủy
       UC -> TX : markFailed() | markCancelled()
+      activate TX
+      deactivate TX
       UC -> OB : add(PaymentFailed)
+      activate OB
+      deactivate OB
     end
     UC -> PT : save(tx)
+    activate PT
+    deactivate PT
     UC -> UC : uow.commit()
+    UC --> R : ok
+    R --> PG : 200 OK
   end
-  R --> PG : 200 OK
+  deactivate UC
 end
+deactivate R
 note over OB : Consumer tạo Notification + email (Taskiq)
 @enduml

@@ -10,7 +10,7 @@ partition "Tầng 1 — Cấu trúc (tier1_schema)" {
 }
 if (vi phạm Tầng 1?) then ([có])
   :Trả FAIL + ConstraintViolation;
-  stop
+  end
 else ([không])
 endif
 partition "Tầng 2 — Ràng buộc cứng (tier2_deterministic)" {
@@ -31,7 +31,7 @@ if (vi phạm Tầng 2?) then ([có])
     :Đánh dấu PASS_WITH_SOFT_OVERFLOW\n(kèm số phút, BUSR-04);
   else ([khác])
     :Trả FAIL (VALIDATION_OVERLOAD,\nERR_DAG_VIOLATION, ERR_CYCLIC_DEPENDENCY,\nPLAN_INFEASIBLE…);
-    stop
+    end
   endif
 else ([không])
 endif

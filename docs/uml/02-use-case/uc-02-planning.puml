@@ -1,9 +1,20 @@
 @startuml uc-02-planning
 !include ../_style/focusflow.iuml
 left to right direction
-skinparam linetype ortho
-skinparam nodesep 25
-skinparam ranksep 70
+skinparam dpi 200
+skinparam actorStyle stickman
+skinparam linetype polyline
+skinparam nodesep 28
+skinparam ranksep 80
+skinparam rectangle<<system>> {
+  BackgroundColor #F8FAFC
+  BorderColor #334155
+  FontColor #0F172A
+  FontStyle bold
+  StereotypeFontColor #475569
+  StereotypeFontSize 11
+}
+
 title P2 — Lập kế hoạch lộ trình (UC-PLAN-01 … 10)
 
 actor "Người học" as L
@@ -19,8 +30,18 @@ rectangle "Hệ thống FocusFlow — planning" {
   usecase "UC-PLAN-02\nNạp tài liệu học tập" as P02
   usecase "UC-PLAN-01\nTạo mục tiêu học tập" as P01
   usecase "UC-PLAN-09\nKiểm định lịch học" as P09 <<subfunction>>
+
+  P08 -[hidden]right- P07
+  P07 -[hidden]right- P10
+  P10 -[hidden]right- P05
+  P05 -[hidden]right- P04
+  P04 -[hidden]right- P06
+  P06 -[hidden]right- P03
+  P03 -[hidden]right- P02
+  P02 -[hidden]right- P01
 }
-actor "Nhà cung cấp LLM" as LLM <<system>>
+
+rectangle "Nhà cung cấp LLM" as LLM <<system>>
 
 L -- P08
 L -- P07
@@ -31,11 +52,13 @@ L -- P06
 L -- P03
 L -- P02
 L -- P01
+
 P07 ..> P09 : <<include>>
 P10 ..> P09 : <<include>>
 P05 ..> P09 : <<include>>
 P04 ..> P09 : <<include>>
 P06 .> P04 : <<extend>>
+
 P04 -- LLM
 P06 -- LLM
 P03 -- LLM

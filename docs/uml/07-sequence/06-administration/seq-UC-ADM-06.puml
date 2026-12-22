@@ -4,31 +4,62 @@ hide footbox
 autonumber
 title UC-ADM-06 — Cấu hình danh mục gói dịch vụ
 actor "Quản trị viên" as A
-boundary "Admin UI Danh mục gói" as UI
-boundary "admin_plans_router" as R
-control ":AdminUpdateBillingCatalogUseCase" as UC
-participant ":BillingCatalogPort" as BC <<Port>>
-participant ":AuditLogRepositoryPort" as AU <<Port>>
+box "Presentation"
+  boundary "Admin UI Danh mục gói" as UI
+  boundary "admin_plans_router" as R
+end box
+box "Application"
+  control ":AdminUpdateBillingCatalogUseCase" as UC
+end box
+box "Domain & Infrastructure"
+  participant ":BillingCatalogPort" as BC <<Port>>
+  participant ":AuditLogRepositoryPort" as AU <<Port>>
+end box
+
 A -> UI : mở Danh mục gói
+activate UI
 UI -> R : get_catalog()
+activate R
 R -> BC : get_current() + history()
-R --> UI : phiên bản hiện hành
+activate BC
+BC --> R : catalog, history
+deactivate BC
+R --> UI : 200 phiên bản hiện hành
+deactivate R
+deactivate UI
+
 A -> UI : sửa giá / thời hạn / quota / số lộ trình + xác nhận
+activate UI
 UI -> R : update_catalog(catalog, expected_version)
+activate R
 R -> UC : execute(admin_id, catalog, expected_version)
+activate UC
 UC -> UC : validate(price > 0, limits ≥ FREE)
 alt không hợp lệ
-  UC --> UI : 422
-else
+  UC --> R : ValidationError
+  R --> UI : 422
+else tham số hợp lệ
   UC -> BC : get_current_version()
+  activate BC
+  BC --> UC : current_version
+  deactivate BC
   alt version lệch
-    UC --> UI : 409
-  else
+    UC --> R : OptimisticLockError
+    R --> UI : 409
+  else version khớp
     UC -> BC : add_version(version + 1, catalog, updated_by)
+    activate BC
+    deactivate BC
     UC -> AU : add(BILLING_CATALOG_UPDATED)
+    activate AU
+    deactivate AU
     UC -> UC : uow.commit()
-    UC --> UI : 200
+    UC --> R : BillingCatalogDTO
+    R --> UI : 200
   end
 end
+deactivate UC
+deactivate R
+deactivate UI
 note over BC : Đơn đã tạo giữ plan_snapshot
 @enduml

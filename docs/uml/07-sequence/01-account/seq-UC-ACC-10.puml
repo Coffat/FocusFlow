@@ -4,42 +4,77 @@ hide footbox
 autonumber
 title UC-ACC-10 — Nâng cấp gói Premium
 actor "Người học" as A
-boundary "UI Gói dịch vụ" as UI
-boundary "billing_router" as R
-control ":CreateBillingCheckoutUseCase" as UC
-participant ":BillingCatalogPort" as BC <<Port>>
-participant ":PaymentTransactionRepositoryPort" as PT <<Port>>
-entity ":PaymentTransaction" as TX
-participant ":PaymentGatewayRegistryPort" as REG <<Port>>
-participant ":PaymentGatewayPort\n(PayOSPaymentAdapter)" as GW <<Port>>
+box "Presentation"
+  boundary "UI Gói dịch vụ" as UI
+  boundary "billing_router" as R
+end box
+box "Application"
+  control ":CreateBillingCheckoutUseCase" as UC
+end box
+box "Domain & Infrastructure"
+  participant ":BillingCatalogPort" as BC <<Port>>
+  participant ":PaymentTransactionRepositoryPort" as PT <<Port>>
+  entity ":PaymentTransaction" as TX
+  participant ":PaymentGatewayRegistryPort" as REG <<Port>>
+  participant ":PaymentGatewayPort\n(PayOSPaymentAdapter)" as GW <<Port>>
+end box
 participant "Cổng thanh toán" as PG <<system>>
+
 A -> UI : chọn Premium + cổng
+activate UI
 UI -> R : create_checkout(plan_code, provider)
+activate R
 R -> UC : execute(user_id, plan_code, provider)
+activate UC
 UC -> BC : get_current_catalog()
+activate BC
+BC --> UC : catalog
+deactivate BC
 UC -> PT : find_open_pending(user_id)
+activate PT
+PT --> UC : existing_tx | None
+deactivate PT
 alt đã có đơn PENDING còn hạn
   UC --> R : CheckoutDTO (link cũ)
-else chưa có
+  R --> UI : 200 checkout_url / VietQR
+  UI --> A : chuyển sang trang thanh toán
+else chưa có đơn PENDING
   UC -> TX ** : create(PENDING, amount, expires=+15', plan_snapshot)
   UC -> PT : add(tx)
+  activate PT
+  deactivate PT
   UC -> REG : get(provider)
+  activate REG
   REG --> UC : gateway
+  deactivate REG
   UC -> GW : create_payment(tx)
+  activate GW
   GW -> PG : tạo phiên thanh toán
+  activate PG
   alt lỗi / timeout
     PG --> GW : lỗi
+    GW --> UC : PaymentGatewayError
     UC -> TX : markFailed(reason)
+    activate TX
+    deactivate TX
     UC --> R : PaymentGatewayError
     R --> UI : 502
   else thành công
     PG --> GW : checkout_url, qr_code
+    GW --> UC : checkout_data
     UC -> TX : attachCheckout(url, qr, provider_order_id)
+    activate TX
+    deactivate TX
     UC -> UC : uow.commit()
     UC --> R : CheckoutDTO
+    R --> UI : 201 checkout_url / VietQR
+    UI --> A : chuyển sang trang thanh toán
   end
+  deactivate PG
+  deactivate GW
 end
-R --> UI : 201 checkout_url / VietQR
-UI --> A : chuyển sang trang thanh toán
+deactivate UC
+deactivate R
+deactivate UI
 note over UI, UC : Hủy: CancelBillingTransactionUseCase → CANCELLED.\nKết quả thanh toán: UC-ACC-11.
 @enduml

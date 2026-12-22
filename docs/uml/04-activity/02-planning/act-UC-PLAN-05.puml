@@ -5,17 +5,20 @@ title UC-PLAN-05 — Áp dụng đề xuất lịch học
 start
 :Xem bản nháp và bảng so sánh với lịch hiện tại;
 repeat
+  |Người học|
   :Tùy chọn chỉnh Task (ngày, 15–240 phút, thứ tự),\nchọn "Áp dụng" hoặc "Hủy đề xuất";
   |Hệ thống FocusFlow|
-  if (lựa chọn?) then ([hủy])
+  if (lựa chọn?) then ([Hủy đề xuất])
     :Proposal → DISCARDED,\nlịch chính thức giữ nguyên;
-    stop
-  elseif (Proposal còn hiệu lực?) then ([không])
-    :Báo xung đột 409;
-    stop
-  else ([áp dụng])
+    end
+  else ([Áp dụng])
   endif
-  :<<include>> UC-PLAN-09 Kiểm định lịch học (lần cuối);
+  if (Proposal còn hiệu lực?) then ([không])
+    :Báo xung đột 409;
+    end
+  else ([có])
+  endif
+  :«include» UC-PLAN-09 Kiểm định lịch học (lần cuối);<<procedure>>
 repeat while (kết quả?) is ([FAIL / Soft Overflow chưa xác nhận:\nhiển thị vi phạm, xin xác nhận]) not ([PASS / đã xác nhận])
 partition "Một giao dịch (AsyncUnitOfWork)" {
   if (loại đề xuất?) then ([REVISION_INSERT])
@@ -26,7 +29,7 @@ partition "Một giao dịch (AsyncUnitOfWork)" {
   endif
   :Ghi ScheduleChangeLog; Proposal → APPLIED;
   :Roadmap INITIALIZED → ACTIVE (nếu lần đầu);
-  :Ghi outbox OfficialScheduleApplied;
+  :Phát outbox OfficialScheduleApplied;<<output>>
 }
 |Người học|
 :Mở Lịch học chính thức;

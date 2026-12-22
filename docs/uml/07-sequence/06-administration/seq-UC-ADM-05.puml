@@ -4,41 +4,86 @@ hide footbox
 autonumber
 title UC-ADM-05 — Cấu hình nhà cung cấp AI
 actor "Quản trị viên" as A
-boundary "Admin UI Cấu hình AI" as UI
-boundary "admin_ai_config_router" as R
-participant ":AIConfigRepositoryPort" as CR <<Port>>
-participant ":AIConfigResolver" as RS
-participant ":SafeUrlValidator" as SV
-participant ":LLMProviderPort\n(LiteLLMAdapter, probe)" as LP <<Port>>
-participant ":FernetEncryption" as EN
-participant ":AuditLogRepositoryPort" as AU <<Port>>
+box "Presentation"
+  boundary "Admin UI Cấu hình AI" as UI
+  boundary "admin_ai_config_router" as R
+end box
+box "Domain & Infrastructure"
+  participant ":AIConfigRepositoryPort" as CR <<Port>>
+  participant ":AIConfigResolver" as RS
+  participant ":SafeUrlValidator" as SV
+  participant ":LLMProviderPort\n(LiteLLMAdapter, probe)" as LP <<Port>>
+  participant ":FernetEncryption" as EN
+  participant ":AuditLogRepositoryPort" as AU <<Port>>
+end box
 participant "Nhà cung cấp LLM" as LLM <<system>>
+
 A -> UI : mở Cấu hình AI
+activate UI
 UI -> R : get_current()
+activate R
 R -> CR : get_active() + history()
-R --> UI : cấu hình (khóa che 4 ký tự cuối)
+activate CR
+CR --> R : active_config, history
+deactivate CR
+R --> UI : 200 cấu hình (khóa che 4 ký tự cuối)
+deactivate R
+deactivate UI
+
 A -> UI : sửa provider, URL, model, khóa, giá
+activate UI
 A -> UI : "Kiểm tra kết nối"
 UI -> R : test(config chưa lưu) [5 lần/phút]
+activate R
 R -> SV : validate(base_url) (HTTPS, không IP nội bộ)
-alt không an toàn
+activate SV
+SV --> R : valid
+deactivate SV
+alt URL không an toàn
   R --> UI : 422
-else
+else URL an toàn
   R -> LP : probe(config, timeout 15 s)
+  activate LP
   LP -> LLM : yêu cầu thử
-  R --> UI : kết quả (lỗi chuẩn hóa)
+  activate LLM
+  LLM --> LP : phản hồi / lỗi
+  deactivate LLM
+  LP --> R : probe_result
+  deactivate LP
+  R --> UI : 200 kết quả (lỗi chuẩn hóa)
 end
+deactivate R
+deactivate UI
+
 A -> UI : "Lưu"
+activate UI
 UI -> R : save(config, expected_version)
+activate R
 R -> CR : get_active_for_update()
+activate CR
+CR --> R : current_config
+deactivate CR
 alt version lệch
   R --> UI : 409 tải lại
-else
+else version khớp
   R -> EN : encrypt(api_key)
+  activate EN
+  EN --> R : encrypted_key
+  deactivate EN
   R -> CR : add_version(is_active=true)
+  activate CR
+  deactivate CR
   R -> CR : deactivate_previous()
+  activate CR
+  deactivate CR
   R -> AU : add(AI_CONFIG_UPDATED)
+  activate AU
+  deactivate AU
   R -> RS : invalidate_cache() (≤ 15 s)
+  activate RS
+  deactivate RS
   R --> UI : 200
 end
+deactivate R
+deactivate UI
 @enduml

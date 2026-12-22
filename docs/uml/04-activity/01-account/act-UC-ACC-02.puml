@@ -4,6 +4,7 @@ title UC-ACC-02 — Đăng nhập
 |Người dùng đã đăng ký|
 start
 repeat
+  |Người dùng đã đăng ký|
   :Nhập email + mật khẩu\nhoặc chọn "Đăng nhập với Google";
   |Hệ thống FocusFlow|
   if (phương thức?) then ([Google])
@@ -13,7 +14,7 @@ repeat
   endif
   if (tài khoản bị khóa?) then ([có])
     :Từ chối 403, hướng dẫn\nliên hệ Quản trị viên;
-    stop
+    end
   else ([không])
   endif
 repeat while (thông tin đúng?) is ([sai: báo lỗi, ghi audit]) not ([đúng])

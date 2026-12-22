@@ -1,19 +1,20 @@
 @startuml act-UC-PLAN-04
 !include ../../_style/focusflow.iuml
 title UC-PLAN-04 — Tạo đề xuất lịch học bằng AI
-|Người học|
-start
-:Chọn "Tạo đề xuất lịch";
-note right: Extension point: Cấu hình kịch bản\n→ UC-PLAN-06
 |Hệ thống FocusFlow|
-:Trả 202 + jobId, mở kênh SSE;
-:(Taskiq) Tính năng lực rảnh còn lại\n(trừ lịch lộ trình khác, khoảng bận ngoại vi);
-if (trigger = AvailabilityUpdated?) then ([có])
+start
+if (nguồn kích hoạt?) then ([Sự kiện AvailabilityUpdated])
+  :Nhận sự kiện AvailabilityUpdated;<<input>>
   :Loại SCHEDULE_ONLY_REOPTIMIZE:\nbỏ gọi LLM, giữ nguyên Roadmap;
-else ([Người học yêu cầu])
+else ([Người học yêu cầu thủ công])
+  |Người học|
+  :Chọn "Tạo đề xuất lịch";
+  note right: Extension point: Cấu hình kịch bản\n→ UC-PLAN-06
+  |Hệ thống FocusFlow|
+  :Trả 202 + jobId, mở kênh SSE;<<output>>
   if (còn hạn ngạch?) then ([không])
-    :Thông báo hết hạn ngạch;
-    stop
+    :Thông báo hết hạn ngạch;<<output>>
+    end
   else ([có])
   endif
   :RESERVE hạn ngạch;
@@ -21,32 +22,35 @@ else ([Người học yêu cầu])
   :Phân rã Milestone → Task 30–120 phút\nkèm phụ thuộc, tài liệu;
   |Hệ thống FocusFlow|
 endif
+:(Taskiq) Tính năng lực rảnh còn lại\n(trừ lịch lộ trình khác, khoảng bận ngoại vi);
 repeat
   :Bộ lập lịch tất định xếp Task vào ScheduleBlock\n(5 quy tắc Schedule Resilience);
-  :<<include>> UC-PLAN-09 Kiểm định lịch học;
+  :«include» UC-PLAN-09 Kiểm định lịch học;<<procedure>>
   backward:Gửi lỗi Tầng 1–2 để LLM tự sửa;
 repeat while (FAIL và còn ≤ 2 vòng?) is ([có]) not ([PASS hoặc hết vòng])
 if (FAIL hoặc timeout 55 s?) then ([có])
-  :RELEASE, không lưu bản nháp,\nSSE failed;
-  stop
+  :RELEASE, không lưu bản nháp;
+  :Phát SSE failed;<<output>>
+  end
 else ([PASS])
 endif
 partition "Một giao dịch" {
-  :COMMIT hạn ngạch;
+  :COMMIT hạn ngạch (nếu đã gọi LLM);
   :DRAFT cũ cùng lộ trình → DISCARDED;
   :Lưu ScheduleProposal(DRAFT)\nkèm feasibility, trích dẫn;
 }
-:SSE completed;
+:Phát SSE completed;<<output>>
 |Người học|
 :Xem bản nháp gắn nhãn "Bản đề xuất";
-switch (khả thi?)
-case ([FEASIBLE])
-case ([PARTIAL])
-  :Chọn: giữ phần dư ở Backlog /\nchỉnh Task / thu hẹp phạm vi;
-case ([INFEASIBLE])
+if (khả thi?) then ([INFEASIBLE])
   :Xem lý do, bản nháp không được Apply;
+  end
+else ([FEASIBLE / PARTIAL])
+  if (khả thi = PARTIAL?) then ([có])
+    :Chọn: giữ phần dư ở Backlog /\nchỉnh Task / thu hẹp phạm vi;
+  else ([FEASIBLE])
+  endif
+  :Có thể Apply qua UC-PLAN-05;<<procedure>>
   stop
-endswitch
-:Có thể Apply qua UC-PLAN-05;
-stop
+endif
 @enduml

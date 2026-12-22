@@ -15,7 +15,7 @@ case ([Xem chi tiết])
 case ([Sửa thông tin])
   if (lộ trình COMPLETED / ARCHIVED\nhoặc ngày ở quá khứ?) then ([có])
     :Từ chối, báo lý do;
-    stop
+    end
   else ([không])
     :Lưu thay đổi;
   endif
@@ -23,7 +23,7 @@ case ([Lưu trữ])
   partition "Một giao dịch" {
     :Roadmap → ARCHIVED;
     :Task chưa xong → CANCELLED, giải phóng slot;
-    :Ghi outbox (ngừng quét quá hạn);
+    :Phát outbox RoadmapArchived\n(ngừng quét quá hạn);<<output>>
   }
 endswitch
 :Cập nhật danh mục;

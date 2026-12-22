@@ -4,36 +4,89 @@ hide footbox
 autonumber
 title UC-ADM-04 — Giám sát vận hành và chất lượng AI
 actor "Quản trị viên" as A
-boundary "Admin Dashboard" as UI
-boundary "admin_dashboard_router /\nadmin_telemetry_router" as R
-control ":AdminGetOperationsDashboardUseCase" as DB
-control ":ComputeAdminAIQualityTelemetryUseCase" as QT
-control ":AdminInspectOutboxUseCase" as OX
-control ":AdminAcknowledgeAIErrorsUseCase" as AK
-participant ":AdminDashboardRepositoryPort" as DR <<Port>>
-participant ":AIUsageQueryPort" as UQ <<Port>>
-participant ":AdminOutboxPort" as OP <<Port>>
-participant ":AIExecutionManager\n(health / circuit)" as AI
+box "Presentation"
+  boundary "Admin Dashboard" as UI
+  boundary "admin_dashboard_router /\nadmin_telemetry_router" as R
+end box
+box "Application"
+  control ":AdminGetOperationsDashboardUseCase" as DB
+  control ":ComputeAdminAIQualityTelemetryUseCase" as QT
+  control ":AdminInspectOutboxUseCase" as OX
+  control ":AdminAcknowledgeAIErrorsUseCase" as AK
+  participant ":AIExecutionManager\n(health / circuit)" as AI
+end box
+box "Domain & Infrastructure"
+  participant ":AdminDashboardRepositoryPort" as DR <<Port>>
+  participant ":AIUsageQueryPort" as UQ <<Port>>
+  participant ":AdminOutboxPort" as OP <<Port>>
+end box
+
 A -> UI : chọn khoảng thời gian
+activate UI
 UI -> R : get_operations_dashboard(range)
+activate R
 R -> DB : execute(range)
+activate DB
 par
   DB -> DR : users_and_conversion(range)
+  activate DR
+  DR --> DB : user_stats
+  deactivate DR
+else
   DB -> UQ : ai_usage(range) (lượt, token, độ trễ, chi phí)
+  activate UQ
+  UQ --> DB : ai_usage_stats
+  deactivate UQ
+else
   DB -> DR : revenue(range)
+  activate DR
+  DR --> DB : revenue_stats
+  deactivate DR
+else
   DB -> AI : provider_health()
+  activate AI
+  AI --> DB : health_status
+  deactivate AI
 end
 DB -> DB : flag cost "chưa đầy đủ" nếu có model UNPRICED
-DB --> UI : DashboardDTO (≤ 500 ms)
+DB --> R : DashboardDTO (≤ 500 ms)
+deactivate DB
+R --> UI : 200 DashboardDTO
+deactivate R
+
 UI -> R : ai_quality_telemetry(range)
+activate R
 R -> QT : execute(range)
-QT --> UI : chỉ số chất lượng AI
+activate QT
+QT --> R : AIQualityTelemetryDTO
+deactivate QT
+R --> UI : 200 chỉ số chất lượng AI
+deactivate R
+
 opt xử lý sự cố
   UI -> R : list_outbox(FAILED)
+  activate R
   R -> OX : execute(filter)
+  activate OX
   OX -> OP : list(filter)
+  activate OP
+  OP --> OX : failed_events
+  deactivate OP
+  OX --> R : OutboxListDTO
+  deactivate OX
+  R --> UI : 200 danh sách outbox lỗi
+  deactivate R
+
   UI -> R : acknowledge_outbox(ids) | acknowledge_ai_errors(ids)
+  activate R
   R -> AK : execute(admin_id, ids)
+  activate AK
   note right : ghi audit_logs
+  AK --> R : ok
+  deactivate AK
+  R --> UI : 200
+  deactivate R
 end
+UI --> A : hiển thị bảng điều khiển vận hành
+deactivate UI
 @enduml

@@ -1,66 +1,123 @@
 @startuml erd-05-shared-kernel
 !include ../_style/focusflow.iuml
 hide circle
-skinparam linetype ortho
+skinparam linetype polyline
+skinparam nodesep 35
+skinparam ranksep 48
 skinparam class {
   HeaderBackgroundColor #DBEAFE
+  FontSize 12
+  AttributeFontSize 11
 }
-title ERD — shared_kernel (6 bảng)
-entity "users (account)" as users #F1F5F9 {
+<style>
+classDiagram {
+  .external {
+    LineStyle 4
+    LineColor #94A3B8
+    BackgroundColor #F8FAFC
+    FontColor #475569
+  }
+}
+</style>
+skinparam class<<external>> {
+  BackgroundColor #F8FAFC
+  BorderColor #94A3B8
+  HeaderBackgroundColor #E2E8F0
+  FontColor #475569
+}
+
+title ERD — shared_kernel (6 bảng) · Crow's Foot
+
+entity "users (account)" as ext_users <<external>> {
   * id : uuid <<PK>>
 }
-entity "goals / roadmaps (planning)" as gr #F1F5F9 {
+
+entity "goals (planning)" as ext_goals <<external>> {
   * id : uuid <<PK>>
 }
-entity "ai_usage_logs (account)" as aul #F1F5F9 {
+
+entity "roadmaps (planning)" as ext_roadmaps <<external>> {
   * id : uuid <<PK>>
 }
+
+entity "ai_usage_logs (account)" as ext_aul <<external>> {
+  * id : uuid <<PK>>
+}
+
 entity outbox_events {
   * id : uuid <<PK>>
+  --
   * aggregate_type : varchar
   * aggregate_id : uuid
   * event_type : varchar
   * payload : jsonb
   * status : varchar {PENDING, PUBLISHED, FAILED}
-  retry_count : int
+  * retry_count : int
   correlation_id : varchar
   published_at : timestamptz
 }
+
 entity processed_events {
   * event_id : uuid <<PK,FK>>
   * handler_name : varchar <<PK>>
-  processed_at : timestamptz
+  --
+  * processed_at : timestamptz
 }
+
 entity workflow_runs {
   * id : uuid <<PK>>
+  --
   * user_id : uuid <<FK>>
   goal_id : uuid <<FK>>
   roadmap_id : uuid <<FK>>
   * workflow_type : varchar
-  * status : varchar {RUNNING, PAUSED_WAITING_USER,\nCOMPLETED, FAILED, CANCELLED}
-  current_step : varchar
-  context_snapshot : jsonb
+  * current_step : varchar
+  * status : varchar
+  * context_snapshot : jsonb
+  error_detail : text
+  * started_at : timestamptz
+  paused_at : timestamptz
+  completed_at : timestamptz
 }
+
 entity workflow_step_executions {
   * id : uuid <<PK>>
+  --
   * workflow_run_id : uuid <<FK>>
   * step_name : varchar
-  step_order : smallint
-  * status : varchar {PENDING, RUNNING, WAITING_USER,\nCOMPLETED, FAILED, SKIPPED}
+  * step_order : smallint
+  * status : varchar
+  * input_summary : jsonb
+  * output_payload : jsonb
   ai_usage_log_id : uuid <<FK>> [SET NULL]
+  * retry_count : smallint
+  * started_at : timestamptz
+  completed_at : timestamptz
 }
+
 entity ai_provider_configs {
   * id : uuid <<PK>>
+  --
   * provider : varchar {gemini, openai, anthropic}
-  base_url / model / model_low/medium/high : varchar
+  * model : varchar
+  base_url : varchar
   api_key_encrypted : text [Fernet]
+  api_key_last4 : varchar
+  model_low : varchar
+  model_medium : varchar
+  model_high : varchar
+  input_price_per_million : numeric 18,8
+  cached_input_price_per_million : numeric 18,8
+  output_price_per_million : numeric 18,8
+  * thinking_control : varchar
   * is_active : boolean
   * version : int
-  input / cached_input / output_price_per_million : numeric 18,8
-  updated_by_user_id : uuid
+  * updated_by_user_id : uuid
 }
+
 entity audit_logs {
   * id : uuid <<PK>>
+  --
   actor_user_id : uuid
   target_user_id : uuid
   * action : varchar
@@ -69,13 +126,35 @@ entity audit_logs {
   reason : text
   metadata_json : jsonb
 }
+
+' ---- Ordering for balanced grid ----
+ext_users -[hidden]right- ext_goals
+ext_goals -[hidden]right- ext_roadmaps
+ext_roadmaps -[hidden]right- outbox_events
+
+' ---- Cross-context FKs (dashed) ----
+ext_users ||..o{ workflow_runs
+ext_goals |o..o{ workflow_runs
+ext_roadmaps |o..o{ workflow_runs
+ext_aul |o..o{ workflow_step_executions
+
+' ---- Intra-context FKs (solid) ----
 outbox_events ||--o{ processed_events
-users ||--o{ workflow_runs
-gr |o--o{ workflow_runs
-workflow_runs ||--|{ workflow_step_executions
-aul |o--o{ workflow_step_executions
+workflow_runs ||--o{ workflow_step_executions
+
+' ---- Standalone config & audit tables below ----
+processed_events -[hidden]down- audit_logs
+workflow_step_executions -[hidden]right- ai_provider_configs
+ai_provider_configs -[hidden]right- audit_logs
+
 note bottom of audit_logs
   Không FK tới users: nhật ký phải tồn tại sau khi
   tài khoản bị ẩn danh / xóa (BUSR-11, PDPL).
 end note
+
+legend bottom
+  Nét liền: FK nội bộ shared_kernel · Nét đứt: FK vật lý liên context (không JOIN — ADR-007) · * = NOT NULL · created_at / updated_at được giản lược.
+  Enum: workflow_runs.status {RUNNING, PAUSED_WAITING_USER, COMPLETED, FAILED, CANCELLED};
+  workflow_step_executions.status {PENDING, RUNNING, WAITING_USER, COMPLETED, FAILED, SKIPPED}.
+endlegend
 @enduml

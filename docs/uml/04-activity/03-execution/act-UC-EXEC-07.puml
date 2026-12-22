@@ -3,14 +3,14 @@
 title UC-EXEC-07 — Tự động chốt phiên học bị gián đoạn ⏱
 |Hệ thống FocusFlow|
 start
-:TimeEvent mỗi 60 giây;
+:Sự kiện thời gian: định kỳ mỗi 60 giây;<<input>>
 :Tìm phiên IN_PROGRESS có\nlast_heartbeat_at > 5 phút;
 while (còn phiên cần chốt?) is ([có])
   :ended_at = last_heartbeat_at,\ntính actual_minutes;
   if (≥ 1 Task xong hoặc ≥ 50% thời lượng?) then ([có])
-    :→ PARTIAL_COMPLETED;
+    :Phiên → PARTIAL_COMPLETED;
   else ([không])
-    :→ CANCELLED;
+    :Phiên → CANCELLED;
   endif
   :Task chưa xong → Backlog,\npending_takeaway = TRUE;
 endwhile ([hết])
@@ -25,6 +25,7 @@ if (nhập trong 24 giờ?) then ([có])
   endif
 else ([quá hạn / bỏ qua])
   |Hệ thống FocusFlow|
+  :Ghi nhận bỏ qua bổ sung đúc kết;
 endif
 :Xóa cờ pending_takeaway;
 stop

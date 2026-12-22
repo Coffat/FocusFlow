@@ -19,7 +19,7 @@ else ([không])
     :Trả lỗi / timeout;
     |Hệ thống FocusFlow|
     :Đơn → FAILED, báo thử lại sau;
-    stop
+    end
   else ([có])
     |Cổng thanh toán|
     :Trả checkout_url / VietQR;
@@ -32,8 +32,9 @@ endif
 |Hệ thống FocusFlow|
 if (kết quả?) then ([hủy])
   :Đơn → CANCELLED, gói giữ nguyên;
+  end
 else ([đã thanh toán])
   :Hiển thị chờ xác nhận\n(kết quả qua UC-ACC-11);
+  stop
 endif
-stop
 @enduml

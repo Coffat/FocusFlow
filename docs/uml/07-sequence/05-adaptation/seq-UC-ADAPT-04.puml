@@ -4,34 +4,69 @@ hide footbox
 autonumber
 title UC-ADAPT-04 — Khôi phục lộ trình gián đoạn (THIẾT KẾ ĐỀ XUẤT — chưa có use case riêng)
 actor "Người học" as A
-boundary "UI Reset Ritual" as UI
-boundary "planning routers" as R
-control ":InitiateResetRitualUseCase\n<<đề xuất>>" as UC
-participant ":RoadmapRepositoryPort" as RR <<Port>>
-entity ":Roadmap" as RM
-participant ":AIExecutionManager" as AI
+box "Presentation"
+  boundary "UI Reset Ritual" as UI
+  boundary "planning routers" as R
+end box
+box "Application"
+  control ":InitiateResetRitualUseCase\n<<đề xuất>>" as UC
+  participant ":AIExecutionManager" as AI
+  participant ":ProposalValidation\nGateOrchestrator" as VG
+end box
+box "Domain & Infrastructure"
+  participant ":RoadmapRepositoryPort" as RR <<Port>>
+  entity ":Roadmap" as RM
+  participant ":SpatioTemporalRuleEngine" as ENG <<DomainService>>
+  participant ":ScheduleProposalRepositoryPort" as PR <<Port>>
+end box
 participant "Nhà cung cấp LLM" as LLM <<system>>
-participant ":SpatioTemporalRuleEngine" as ENG <<DomainService>>
-participant ":ProposalValidation\nGateOrchestrator" as VG
-participant ":ScheduleProposalRepositoryPort" as PR <<Port>>
+
 A -> UI : nguyên nhân + hướng (Khởi động nhẹ / Thu hẹp)
+activate UI
 UI -> R : initiate_reset_ritual(roadmap_id, cause, direction)
+activate R
 R -> UC : execute(user_id, roadmap_id, dto)
+activate UC
 UC -> RR : get(user_id, roadmap_id)
+activate RR
+RR --> UC : roadmap
+deactivate RR
 UC -> UC : assert DORMANT (≥ 7 ngày, trừ PAUSED)
 UC -> AI : execute(OVERDUE_RECOVERY, ctx reset)
+activate AI
 AI -> AI : quota.reserve()
 AI -> LLM : kế hoạch theo hướng
+activate LLM
 alt lỗi / hết hạn ngạch
+  LLM --> AI : error
   AI -> AI : quota.release()
-  UC --> UI : gợi ý dời thủ công
-else
+  AI --> UC : ResetPlanError
+  UC --> R : ResetPlanError
+  R --> UI : 502 / 402 gợi ý dời thủ công
+else sinh kế hoạch thành công
+  LLM --> AI : reset_tasks
+  AI --> UC : reset_tasks
   UC -> ENG : allocate(...)
+  activate ENG
+  ENG --> UC : blocks
+  deactivate ENG
   UC -> VG : validate(...)
-  AI -> AI : quota.commit()
+  activate VG
+  VG --> UC : PASS
+  deactivate VG
+  UC -> AI : quota.commit()
   UC -> PR : add(DRAFT, POST_FAILURE_RESET)
-  UC --> UI : bản nháp
+  activate PR
+  deactivate PR
+  UC --> R : ProposalDTO
+  R --> UI : 201 bản nháp
 end
+deactivate LLM
+deactivate AI
+deactivate UC
+deactivate R
+deactivate UI
+
 A -> UI : Apply (UC-PLAN-05)
 note over RM : sau Apply: resetRitualCount + 1,\nxóa điều kiện DORMANT (last_study_activity_at)
 note over UC : TODO(spec): ScheduleProposalType.POST_FAILURE_RESET\nvà roadmaps.reset_ritual_count đã có, nhưng chưa có\nuse case khởi tạo riêng.

@@ -4,13 +4,14 @@ title UC-PLAN-01 — Tạo mục tiêu học tập
 |Người học|
 start
 repeat
+  |Người học|
   :Nhập mô tả mục tiêu, ngày mục tiêu,\nquỹ giờ/tuần, trình độ\n(tùy chọn đính kèm tài liệu → UC-PLAN-02);
   |Hệ thống FocusFlow|
   :Kiểm tra mô tả 10–500 ký tự,\nngày mục tiêu ở tương lai;
 repeat while (hợp lệ?) is ([không: báo lỗi]) not ([có])
 if (đã đạt trần lộ trình ACTIVE (OS-02)?) then ([có])
   :Từ chối, gợi ý lưu trữ lộ trình cũ\nhoặc nâng cấp gói;
-  stop
+  end
 else ([chưa])
 endif
 :Tạo Goal(ACTIVE) và Roadmap(INITIALIZED);
@@ -37,6 +38,6 @@ else ([không])
   :Giữ giả định mặc định (ASSUMED);
 endif
 |Người học|
-:Sang bước sinh cột mốc (UC-PLAN-03);
+:Sang bước sinh cột mốc (UC-PLAN-03);<<procedure>>
 stop
 @enduml

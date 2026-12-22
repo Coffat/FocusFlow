@@ -11,6 +11,7 @@ if (khôi phục phiên bản cũ?) then ([có])
   :Chọn phiên bản cũ;
 else ([sửa])
   repeat
+    |Quản trị viên|
     :Sửa giá VND, thời hạn, hạn ngạch AI,\nsố lộ trình ACTIVE;
     |Hệ thống FocusFlow|
     :Kiểm tra giá > 0, hạn mức ≥ FREE;
@@ -22,7 +23,7 @@ endif
 |Hệ thống FocusFlow|
 if (version lệch?) then ([có])
   :Trả 409, yêu cầu tải lại;
-  stop
+  end
 else ([khớp])
 endif
 :Lưu BillingPlanVersion (version + 1), ghi audit;

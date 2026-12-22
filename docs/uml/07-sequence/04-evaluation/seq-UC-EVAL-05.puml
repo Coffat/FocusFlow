@@ -4,31 +4,63 @@ hide footbox
 autonumber
 title UC-EVAL-05 — Xem đánh giá học tập tháng
 actor "Người học" as A
-boundary "UI Đánh giá tháng" as UI
-boundary "evaluation routers" as R
-control ":GenerateMonthlyReviewUseCase" as UC
-participant ":EvaluationIntelligence\nRepositoryPort" as IR <<Port>>
-participant ":ReviewInsights" as RI <<DomainService>>
-participant ":AIExecutionManager" as AI
+box "Presentation"
+  boundary "UI Đánh giá tháng" as UI
+  boundary "evaluation routers" as R
+end box
+box "Application"
+  control ":GenerateMonthlyReviewUseCase" as UC
+  participant ":AIExecutionManager" as AI
+end box
+box "Domain & Infrastructure"
+  participant ":EvaluationIntelligence\nRepositoryPort" as IR <<Port>>
+  participant ":ReviewInsights" as RI <<DomainService>>
+end box
 participant "Nhà cung cấp LLM" as LLM <<system>>
+
 A -> UI : "Tạo đánh giá tháng"
+activate UI
 UI -> R : generate_monthly_review(month)
+activate R
 R -> UC : execute(user_id, month)
+activate UC
 UC -> IR : find_review(user_id, MONTHLY, month)
+activate IR
+IR --> UC : existing | None
+deactivate IR
 alt đã tồn tại
-  UC --> UI : bản đã lưu
-else
+  UC --> R : existing_review
+  R --> UI : 200 bản đã lưu
+else chưa có đánh giá tháng
   UC -> RI : monthly_metrics(prev month, followup rate,\nprove pass/total, mastery delta)
+  activate RI
+  RI --> UC : monthly_metrics
+  deactivate RI
   UC -> AI : execute(AI_REVIEW, metrics)
+  activate AI
   AI -> AI : quota.reserve()
   AI -> LLM : diễn đạt
-  alt lỗi
+  activate LLM
+  alt lỗi / timeout
+    LLM --> AI : error
     AI -> AI : quota.release()
-  else
+    AI --> UC : fallback_summary
+  else thành công
+    LLM --> AI : narrative
     AI -> AI : quota.commit()
+    AI --> UC : narrative
   end
+  deactivate LLM
+  deactivate AI
   UC -> IR : add(AIReview MONTHLY)
+  activate IR
+  deactivate IR
   UC -> UC : uow.commit()
-  UC --> UI : AIReviewDTO
+  UC --> R : AIReviewDTO
+  R --> UI : 201 AIReviewDTO
 end
+deactivate UC
+deactivate R
+UI --> A : hiển thị đánh giá tháng
+deactivate UI
 @enduml

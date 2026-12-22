@@ -1,72 +1,148 @@
 @startuml erd-04-evaluation
 !include ../_style/focusflow.iuml
 hide circle
-skinparam linetype ortho
+skinparam linetype polyline
+skinparam nodesep 42
+skinparam ranksep 46
 skinparam class {
   HeaderBackgroundColor #DBEAFE
+  FontSize 12
+  AttributeFontSize 11
 }
-title ERD — evaluation (4 bảng)
-entity "roadmaps (planning)" as roadmaps #F1F5F9 {
+<style>
+classDiagram {
+  .external {
+    LineStyle 4
+    LineColor #94A3B8
+    BackgroundColor #F8FAFC
+    FontColor #475569
+  }
+}
+</style>
+skinparam class<<external>> {
+  BackgroundColor #F8FAFC
+  BorderColor #94A3B8
+  HeaderBackgroundColor #E2E8F0
+  FontColor #475569
+}
+
+title ERD — evaluation (4 bảng) · Crow's Foot
+
+entity "users (account)" as ext_users <<external>> {
   * id : uuid <<PK>>
 }
-entity "milestones (planning)" as milestones #F1F5F9 {
+
+entity "milestones (planning)" as ext_milestones <<external>> {
   * id : uuid <<PK>>
 }
-entity "tasks (execution)" as tasks #F1F5F9 {
+
+entity "roadmaps (planning)" as ext_roadmaps <<external>> {
   * id : uuid <<PK>>
 }
-entity "official_schedules (planning)" as os #F1F5F9 {
+
+entity "official_schedules (planning)" as ext_os <<external>> {
   * id : uuid <<PK>>
 }
-entity "users (account)" as users #F1F5F9 {
+
+entity "tasks (execution)" as ext_tasks <<external>> {
   * id : uuid <<PK>>
 }
+
 entity milestone_proofs {
   * id : uuid <<PK>>
+  --
   * milestone_id : uuid <<FK>>
   * user_id : uuid <<FK>>
   * attempt_no : int
-  * status : varchar {DRAFT, READY, SUBMITTED,\nPASSED, NEEDS_REVIEW}
-  questions / answers / question_scores : jsonb
+  * status : varchar
+  * questions : jsonb
+  * answers : jsonb
+  * question_meta : jsonb
+  * question_scores : jsonb
+  * answer_evidence : jsonb
   score : int
-  mistake_taxonomy_json : jsonb
-  next_attempt_allowed_at / graded_at : timestamptz
+  confidence : numeric 5,4
+  corrective_action : text
+  * mistake_taxonomy_json : jsonb
+  * takeaway_alignment : jsonb
+  * grounding_snapshot : jsonb
+  submitted_at : timestamptz
+  next_attempt_allowed_at : timestamptz
+  graded_at : timestamptz
 }
+
 entity ai_reviews {
   * id : uuid <<PK>>
+  --
   * roadmap_id : uuid <<FK>>
   * user_id : uuid <<FK>>
   milestone_id : uuid <<FK>>
   * review_cycle : varchar {WEEKLY, MONTHLY, MILESTONE}
-  period_start / period_end : date
-  quantitative_summary : jsonb
-  strengths / bottlenecks / action_recommendations : text
-  user_reflection_payload / action_items / action_followup : jsonb
+  period_start : date
+  period_end : date
+  * quantitative_summary : jsonb
+  * strengths_feedback : text
+  * bottlenecks_feedback : text
+  * action_recommendations : text
+  * action_items : jsonb
+  * action_followup : jsonb
+  * user_reflection_payload : jsonb
+  * model_used : varchar
+  * generated_at : timestamptz
 }
+
 entity pause_records {
   * id : uuid <<PK>>
+  --
   * roadmap_id : uuid <<FK>>
-  * pause_start_date / pause_end_date : date
-  shifted_days : int
+  * pause_start_date : date
+  * pause_end_date : date
+  * shifted_days : int
+  reason : text
   * status : varchar {ACTIVE, COMPLETED, CANCELLED}
 }
+
 entity schedule_change_logs {
   * id : uuid <<PK>>
+  --
   * roadmap_id : uuid <<FK>>
   schedule_id : uuid <<FK>> [SET NULL]
   task_id : uuid <<FK>> [SET NULL]
-  * trigger_type : varchar {DOMINO_SHIFT, MANUAL_EDIT,\nAI_REPLAN, CALENDAR_SYNC}
+  * trigger_type : varchar
+  reason : text
+  * affected_tasks_count : int
+  * total_shifted_minutes : int
+  * diff_payload : jsonb
   disruption_category : varchar
-  counts_toward_budget : boolean
-  diff_payload : jsonb
+  * counts_toward_budget : boolean
 }
-milestones ||--o{ milestone_proofs
-users ||--o{ milestone_proofs
-roadmaps ||--o{ ai_reviews
-users ||--o{ ai_reviews
-milestones |o--o{ ai_reviews
-roadmaps ||--o{ pause_records
-roadmaps ||--o{ schedule_change_logs
-os |o--o{ schedule_change_logs
-tasks |o--o{ schedule_change_logs
+
+' ---- Compact 2x2 grid with zero crossings & zero dead space ----
+' Row 1 (top): ext_users centered above milestone_proofs | ai_reviews
+ext_users ||..o{ milestone_proofs
+ext_users ||..o{ ai_reviews
+milestone_proofs -[hidden]right- ai_reviews
+
+' Row 3 (middle): ext_milestones | ext_roadmaps | ext_os | ext_tasks
+milestone_proofs }o..|| ext_milestones
+ai_reviews }o..o| ext_milestones
+ai_reviews }o..|| ext_roadmaps
+
+ext_milestones -[hidden]right- ext_roadmaps
+ext_roadmaps -[hidden]right- ext_os
+ext_os -[hidden]right- ext_tasks
+
+' Row 4 (bottom): pause_records | schedule_change_logs
+ext_roadmaps ||..o{ pause_records
+ext_roadmaps ||..o{ schedule_change_logs
+ext_os |o..o{ schedule_change_logs
+ext_tasks |o..o{ schedule_change_logs
+
+pause_records -[hidden]right- schedule_change_logs
+
+legend bottom
+  Tất cả 9 FK trong context evaluation đều là FK vật lý liên context (nét đứt, không JOIN — ADR-007) · * = NOT NULL · created_at / updated_at được giản lược.
+  Enum: milestone_proofs.status {DRAFT, READY, SUBMITTED, PASSED, NEEDS_REVIEW};
+  schedule_change_logs.trigger_type {DOMINO_SHIFT, MANUAL_EDIT, AI_REPLAN, CALENDAR_SYNC}.
+endlegend
 @enduml

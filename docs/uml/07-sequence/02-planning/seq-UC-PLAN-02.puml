@@ -4,49 +4,99 @@ hide footbox
 autonumber
 title UC-PLAN-02 — Nạp tài liệu học tập
 actor "Người học" as A
-boundary "UI Tài liệu" as UI
-boundary "planning routers" as R
-control ":CreateKnowledgeSourceUseCase" as CK
-participant ":SafeUrlFetcher" as SF
-participant ":KnowledgeSourceRepositoryPort" as KR <<Port>>
-entity ":KnowledgeSource" as KS
-participant ":KnowledgeFileStorePort" as FS <<Port>>
-control ":IngestKnowledgeSourceUseCase\n(Taskiq)" as IG
-participant ":DocumentExtractor" as DX
-participant ":SemanticChunker" as CH
-participant ":EmbeddingProviderPort" as EP <<Port>>
-participant ":KnowledgeBasePort" as KB <<Port>>
+box "Presentation"
+  boundary "UI Tài liệu" as UI
+  boundary "planning routers" as R
+end box
+box "Application"
+  control ":CreateKnowledgeSourceUseCase" as CK
+  control ":IngestKnowledgeSourceUseCase\n(Taskiq)" as IG
+end box
+box "Domain & Infrastructure"
+  participant ":SafeUrlFetcher" as SF
+  participant ":KnowledgeSourceRepositoryPort" as KR <<Port>>
+  entity ":KnowledgeSource" as KS
+  participant ":KnowledgeFileStorePort" as FS <<Port>>
+  participant ":DocumentExtractor" as DX
+  participant ":SemanticChunker" as CH
+  participant ":EmbeddingProviderPort" as EP <<Port>>
+  participant ":KnowledgeBasePort" as KB <<Port>>
+end box
+
 A -> UI : tải tệp / nhập URL
+activate UI
 UI -> R : upload_knowledge_source_file | add_knowledge_source_url
+activate R
 R -> CK : execute(user_id, goal_id, input)
+activate CK
 alt URL
   CK -> SF : validate_and_fetch(url)
+  activate SF
   note right of SF : DNS resolve, chặn IP nội bộ (SSRF)
+  SF --> CK : html_bytes
+  deactivate SF
 else tệp
   CK -> CK : validate(type ∈ PDF/DOCX/TXT, ≤ 20 MB)
   CK -> FS : store(file)
+  activate FS
+  FS --> CK : file_key
+  deactivate FS
 end
 CK -> KR : find_by_hash(goal_id, content_hash)
-alt trùng
-  CK --> UI : nguồn cũ
-else mới
+activate KR
+KR --> CK : existing | None
+deactivate KR
+alt trùng content_hash
+  CK --> R : existing_source
+  R --> UI : 200 nguồn cũ
+else nguồn mới
   CK -> KS ** : create(PENDING)
   CK -> KR : add(source)
+  activate KR
+  deactivate KR
   CK -> CK : uow.commit()
   CK ->> IG : enqueue(source_id)
-  CK --> UI : 202 "Đang xử lý"
+  activate IG
+  CK --> R : source_id (PENDING)
+  R --> UI : 202 "Đang xử lý"
 end
+deactivate CK
+deactivate R
+deactivate UI
+
 IG -> KS : mark_processing()
+activate KS
+deactivate KS
 IG -> DX : extract(file | html)
+activate DX
+DX --> IG : extracted_text
+deactivate DX
 alt lỗi bóc tách
   IG -> KS : mark_failed(detail)
+  activate KS
+  deactivate KS
 else nội dung nghi độc hại
   IG -> KS : quarantine(detail)
-else
+  activate KS
+  deactivate KS
+else nội dung sạch và hợp lệ
   IG -> CH : chunk(text)
+  activate CH
+  CH --> IG : chunks
+  deactivate CH
   IG -> EP : embed(chunks) (768 chiều)
+  activate EP
+  EP --> IG : vectors
+  deactivate EP
   IG -> KB : add_chunks(chunks, tsvector)
+  activate KB
+  deactivate KB
   IG -> KS : mark_indexed(chunk_count)
+  activate KS
+  deactivate KS
 end
 IG -> KR : save(source)
+activate KR
+deactivate KR
+deactivate IG
 @enduml

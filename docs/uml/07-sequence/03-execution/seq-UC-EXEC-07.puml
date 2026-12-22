@@ -3,37 +3,71 @@
 hide footbox
 autonumber
 title UC-EXEC-07 — Tự động chốt phiên học bị gián đoạn ⏱
-participant "Taskiq Scheduler" as S
-boundary "sweep_abandoned_study_sessions\n(execution tasks)" as JOB
-participant ":StudySessionRepositoryPort" as SR <<Port>>
-entity ":StudySession" as SS
-participant ":TaskRepositoryPort" as TR <<Port>>
 actor "Người học" as A
-boundary "UI Trang chủ" as UI
-boundary "execution routers" as R
-control ":ResolvePendingTakeawayUseCase" as RP
-participant ":TakeawayGuard" as TG <<DomainService>>
+box "Presentation"
+  participant "Taskiq Scheduler" as S
+  boundary "sweep_abandoned_study_sessions\n(execution tasks)" as JOB
+  boundary "UI Trang chủ" as UI
+  boundary "execution routers" as R
+end box
+box "Application"
+  control ":ResolvePendingTakeawayUseCase" as RP
+end box
+box "Domain & Infrastructure"
+  participant ":StudySessionRepositoryPort" as SR <<Port>>
+  entity ":StudySession" as SS
+  participant ":TaskRepositoryPort" as TR <<Port>>
+  participant ":TakeawayGuard" as TG <<DomainService>>
+end box
+
 S -> JOB : [* * * * *]
+activate JOB
 JOB -> SR : find_stale_in_progress(now - 5')
+activate SR
+SR --> JOB : stale_sessions
+deactivate SR
 loop mỗi phiên
   JOB -> SS : finalize(ended_at = last_heartbeat_at, auto=True)
+  activate SS
   SS -> SS : evaluate_early_stop_status()\n→ PARTIAL_COMPLETED | CANCELLED
   SS -> SS : pending_takeaway = True
+  deactivate SS
   JOB -> TR : return_to_backlog(unfinished)
+  activate TR
+  deactivate TR
   JOB -> SR : save(session)
+  activate SR
+  deactivate SR
 end
 JOB -> JOB : uow.commit()
+JOB --> S : ok
+deactivate JOB
+
 A -> UI : mở ứng dụng
+activate UI
 UI --> A : yêu cầu bổ sung đúc kết
 alt trong 24 giờ
   A -> UI : nhập đúc kết
   UI -> R : resolve_pending_takeaway(session_id, takeaway)
+  activate R
   R -> RP : execute(user_id, session_id, takeaway)
+  activate RP
   RP -> TG : validate(takeaway)
+  activate TG
+  TG --> RP : valid
+  deactivate TG
   RP -> SS : resolve_pending_takeaway(now)
+  activate SS
+  deactivate SS
   RP -> SR : save(session)
-  RP --> UI : phiên có thể nâng PARTIAL_COMPLETED
+  activate SR
+  deactivate SR
+  RP --> R : SessionDTO
+  deactivate RP
+  R --> UI : 200 phiên có thể nâng PARTIAL_COMPLETED
+  deactivate R
 else quá 24 giờ / bỏ qua
   note over SS : giữ trạng thái đã phân định, xóa cờ nợ
 end
+deactivate UI
 @enduml

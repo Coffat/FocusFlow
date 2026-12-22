@@ -4,29 +4,62 @@ hide footbox
 autonumber
 title UC-EVAL-03 — Lên lịch ôn tập khái niệm
 actor "Người học" as A
-boundary "UI Tiến độ / Prove" as UI
-boundary "planning routers" as R
-control ":ListDueConceptReviewsUseCase\n(evaluation)" as LD
-control ":ProposeRevisionBlockUseCase" as PR
-participant ":RevisionScheduling" as RS
-participant ":EffectiveAvailabilityService" as EA
-participant ":ScheduleProposalRepositoryPort" as SP <<Port>>
-entity ":ScheduleProposal" as P
-UI -> LD : execute(user_id) (khái niệm đến hạn)
-LD --> UI : danh sách
+box "Presentation"
+  boundary "UI Tiến độ / Prove" as UI
+  boundary "planning / evaluation routers" as R
+end box
+box "Application"
+  control ":ListDueConceptReviewsUseCase\n(evaluation)" as LD
+  control ":ProposeRevisionBlockUseCase" as PR
+  participant ":RevisionScheduling" as RS
+  participant ":EffectiveAvailabilityService" as EA
+end box
+box "Domain & Infrastructure"
+  participant ":ScheduleProposalRepositoryPort" as SP <<Port>>
+  entity ":ScheduleProposal" as P
+end box
+
+A -> UI : mở danh sách khái niệm đến hạn
+activate UI
+UI -> R : list_due_concept_reviews()
+activate R
+R -> LD : execute(user_id) (khái niệm đến hạn)
+activate LD
+LD --> R : danh sách
+deactivate LD
+R --> UI : 200 danh sách
+deactivate R
+deactivate UI
+
 A -> UI : "Lên lịch ôn" cho khái niệm
+activate UI
 UI -> R : propose_revision_block(roadmap_id, concept_key)
+activate R
 R -> PR : execute(user_id, roadmap_id, concept_key)
+activate PR
 PR -> EA : compute(user_id, roadmap_id)
+activate EA
+EA --> PR : effective_availability
+deactivate EA
 PR -> RS : earliest_free_slot(20', window)
+activate RS
+RS --> PR : slot | None
+deactivate RS
 alt không có khung trống
-  PR --> UI : 409 gợi ý tăng giờ rảnh / chọn ngày
-else
+  PR --> R : NoFreeSlotError
+  R --> UI : 409 gợi ý tăng giờ rảnh / chọn ngày
+else tìm thấy khung trống
   PR -> P ** : create(DRAFT, REVISION_INSERT, 1 Task REVISION 20')
   PR -> SP : add(proposal)
+  activate SP
+  deactivate SP
   note right : không thay DRAFT thông thường
   PR -> PR : uow.commit()
-  PR --> UI : bản nháp
+  PR --> R : ProposalDTO
+  R --> UI : 201 bản nháp
   ref over A, UI : UC-PLAN-05 (INCREMENTAL)
 end
+deactivate PR
+deactivate R
+deactivate UI
 @enduml

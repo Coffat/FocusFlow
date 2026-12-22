@@ -9,31 +9,31 @@ start
 :Chọn nguyên nhân gián đoạn chính;
 :Chọn hướng đi;
 if (hướng?) then ([Lưu trữ có chủ đích])
-  :Luồng lưu trữ của UC-PLAN-08;
+  :Luồng lưu trữ của UC-PLAN-08;<<procedure>>
   stop
 else ([Khởi động nhẹ 7 ngày /\nThu hẹp phạm vi])
-endif
-|Hệ thống FocusFlow|
-if (còn hạn ngạch?) then ([không])
-  :Đề nghị dời thủ công (UC-EXEC-02);
+  |Hệ thống FocusFlow|
+  if (còn hạn ngạch?) then ([không])
+    :Đề nghị dời thủ công (UC-EXEC-02);
+    end
+  else ([có])
+  endif
+  :RESERVE hạn ngạch;
+  |Nhà cung cấp LLM|
+  :Đề xuất kế hoạch theo hướng đã chọn;
+  |Hệ thống FocusFlow|
+  if (lỗi / timeout?) then ([có])
+    :RELEASE, cho thử lại hoặc dời thủ công;
+    end
+  else ([xong])
+  endif
+  :Bộ lập lịch tất định xếp lịch;
+  :«include» UC-PLAN-09 Kiểm định lịch học;<<procedure>>
+  :COMMIT, lưu ScheduleProposal(DRAFT, POST_FAILURE_RESET);
+  |Người học|
+  :Áp dụng qua UC-PLAN-05;<<procedure>>
+  |Hệ thống FocusFlow|
+  :Xóa cờ DORMANT, reset_ritual_count + 1;
   stop
-else ([có])
 endif
-:RESERVE hạn ngạch;
-|Nhà cung cấp LLM|
-:Đề xuất kế hoạch theo hướng đã chọn;
-|Hệ thống FocusFlow|
-if (lỗi / timeout?) then ([có])
-  :RELEASE, cho thử lại hoặc dời thủ công;
-  stop
-else ([xong])
-endif
-:Bộ lập lịch tất định xếp lịch;
-:<<include>> UC-PLAN-09 Kiểm định lịch học;
-:COMMIT, lưu ScheduleProposal(DRAFT, POST_FAILURE_RESET);
-|Người học|
-:Áp dụng qua UC-PLAN-05;
-|Hệ thống FocusFlow|
-:Xóa cờ DORMANT, reset_ritual_count + 1;
-stop
 @enduml

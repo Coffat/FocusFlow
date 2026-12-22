@@ -14,7 +14,7 @@ repeat
 repeat while (vi phạm và còn vòng sửa (≤ 2)?) is ([có]) not ([không])
 if (hợp lệ?) then ([không / timeout 55 s])
   :RELEASE, cho thử lại\nhoặc lập kế hoạch thủ công;
-  stop
+  end
 else ([có])
 endif
 :COMMIT, hiển thị bản nháp Milestone (PENDING);
@@ -26,6 +26,6 @@ repeat
 repeat while (danh sách hợp lệ?) is ([không: rỗng / sai thứ tự]) not ([có])
 :Lưu Milestones APPROVED;
 |Người học|
-:Sang UC-PLAN-04;
+:Sang UC-PLAN-04;<<procedure>>
 stop
 @enduml

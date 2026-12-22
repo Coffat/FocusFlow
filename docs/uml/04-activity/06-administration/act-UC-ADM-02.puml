@@ -5,6 +5,7 @@ title UC-ADM-02 — Điều chỉnh gói và hạn ngạch người dùng
 start
 :Chọn người dùng, chọn "Đổi gói"\nhoặc "Điều chỉnh hạn ngạch";
 repeat
+  |Quản trị viên|
   :Nhập giá trị mới và lý do;
   |Hệ thống FocusFlow|
   :Kiểm tra: hạn mức ≥ số lượt đã dùng,\ngói hợp lệ;
@@ -12,14 +13,14 @@ repeat
 repeat while (không hợp lệ?) is ([có]) not ([hợp lệ])
 |Quản trị viên|
 if (xác nhận?) then ([không])
-  stop
+  end
 else ([có])
 endif
 |Hệ thống FocusFlow|
 partition "Một giao dịch" {
   :Cập nhật tier / AIQuota;
   if (hạ cấp FREE?) then ([có])
-    :Ghi outbox UserDowngradedToFree;
+    :Phát outbox UserDowngradedToFree;<<output>>
   else ([không])
   endif
   :Ghi audit;
@@ -28,6 +29,6 @@ if (hạ cấp và > 3 lộ trình ACTIVE?) then ([có])
   :Consumer planning: EDF giữ 3 lộ trình,\nphần còn lại → PAUSED (OS-04);
 else ([không])
 endif
-:Thông báo Người học, hiển thị kết quả;
+:Gửi thông báo Người học, hiển thị kết quả;<<output>>
 stop
 @enduml

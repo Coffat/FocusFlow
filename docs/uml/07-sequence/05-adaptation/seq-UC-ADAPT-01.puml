@@ -4,37 +4,74 @@ hide footbox
 autonumber
 title UC-ADAPT-01 — Tạm dừng lộ trình
 actor "Người học" as A
-boundary "UI Tạm dừng" as UI
-boundary "planning routers" as R
-control ":PauseRoadmapUseCase" as UC
-participant ":RoadmapRepositoryPort" as RR <<Port>>
-entity ":Roadmap" as RM
-participant ":DominoShiftOrchestrator" as DO
-participant ":DominoShiftEnginePort\n(DominoShiftEngine)" as DE <<DomainService>>
-participant ":ProposalValidation\nGateOrchestrator" as VG
-participant ":PauseRecordPort\n(evaluation)" as PP <<Port>>
-participant ":ScheduleChangeLogPort" as CL <<Port>>
-participant ":PlanningExecutionBridgePort" as BRG <<Port>>
+box "Presentation"
+  boundary "UI Tạm dừng" as UI
+  boundary "planning routers" as R
+end box
+box "Application"
+  control ":PauseRoadmapUseCase" as UC
+  participant ":DominoShiftOrchestrator" as DO
+  participant ":ProposalValidation\nGateOrchestrator" as VG
+end box
+box "Domain & Infrastructure"
+  participant ":RoadmapRepositoryPort" as RR <<Port>>
+  entity ":Roadmap" as RM
+  participant ":DominoShiftEnginePort\n(DominoShiftEngine)" as DE <<DomainService>>
+  participant ":PauseRecordPort\n(evaluation)" as PP <<Port>>
+  participant ":ScheduleChangeLogPort" as CL <<Port>>
+  participant ":PlanningExecutionBridgePort" as BRG <<Port>>
+end box
+
 A -> UI : chọn [A, B]
+activate UI
 UI -> R : pause_roadmap(roadmap_id, A, B, reason)
+activate R
 R -> UC : execute(user_id, roadmap_id, dto)
+activate UC
 UC -> UC : validate(A ≥ today, B ≥ A)
 UC -> RR : get_for_update(user_id, roadmap_id)
+activate RR
+RR --> UC : roadmap
+deactivate RR
 UC -> DO : shift_for_pause(roadmap_id, A, B)
+activate DO
 DO -> BRG : unfinished_tasks_from(A)
+activate BRG
+BRG --> DO : tasks
+deactivate BRG
 DO -> DE : shift(tasks, pause_window, availability, protected_blocks)
+activate DE
 DE --> DO : new dates (giữ thứ tự)
+deactivate DE
 DO -> VG : validate(shifted, MANUAL)
+activate VG
+VG --> DO : validation_result
+deactivate VG
+DO --> UC : shift_result
+deactivate DO
 alt FAIL vượt năng lực
-  UC --> R : 422, giữ nguyên
+  UC --> R : ScheduleValidationError
+  R --> UI : 422, giữ nguyên
 else PASS
   UC -> RM : pause(now)
+  activate RM
+  deactivate RM
   UC -> PP : create(ACTIVE, A, B, shifted_days)
+  activate PP
+  deactivate PP
   UC -> BRG : apply_new_dates(tasks)
+  activate BRG
+  deactivate BRG
   note right : không tăng reschedule_count
   UC -> CL : record(DOMINO_SHIFT, counts_toward_budget=false)
+  activate CL
+  deactivate CL
   UC -> UC : uow.commit()
   UC --> R : PauseRoadmapResult(projected_end, delay_days)
   R --> UI : 200 lịch mới (+ cảnh báo vượt hạn)
+  UI --> A : hiển thị kết quả tạm dừng
 end
+deactivate UC
+deactivate R
+deactivate UI
 @enduml

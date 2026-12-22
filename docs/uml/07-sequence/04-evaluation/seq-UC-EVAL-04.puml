@@ -4,44 +4,93 @@ hide footbox
 autonumber
 title UC-EVAL-04 — Thực hiện đánh giá cuối tuần
 actor "Người học" as A
-boundary "UI Đánh giá tuần" as UI
-boundary "evaluation routers" as R
-control ":GenerateWeeklyReviewUseCase" as UC
-participant ":WeeklyExecutionMetricsQueryPort" as EQ <<Port>>
-participant ":ReviewInsights" as RI <<DomainService>>
-participant ":AIExecutionManager" as AI
+box "Presentation"
+  boundary "UI Đánh giá tuần" as UI
+  boundary "evaluation routers" as R
+end box
+box "Application"
+  control ":GenerateWeeklyReviewUseCase" as UC
+  participant ":AIExecutionManager" as AI
+end box
+box "Domain & Infrastructure"
+  participant ":WeeklyExecutionMetricsQueryPort" as EQ <<Port>>
+  participant ":ReviewInsights" as RI <<DomainService>>
+  participant ":QuantitativeFaithfulnessValidator" as QF
+  participant ":EvaluationIntelligence\nRepositoryPort" as IR <<Port>>
+  entity ":AIReview" as RV
+  participant ":OutboxRepositoryPort" as OB <<Port>>
+end box
 participant "Nhà cung cấp LLM" as LLM <<system>>
-participant ":QuantitativeFaithfulnessValidator" as QF
-participant ":EvaluationIntelligence\nRepositoryPort" as IR <<Port>>
-entity ":AIReview" as RV
-participant ":OutboxRepositoryPort" as OB <<Port>>
+
 A -> UI : mở Đánh giá tuần
+activate UI
 UI -> R : get_latest_weekly_review() / prepare
+activate R
 R -> UC : prepare(user_id, roadmap_id, week)
+activate UC
 UC -> EQ : weekly_metrics(user_id, week, tz)
+activate EQ
+EQ --> UC : metrics
+deactivate EQ
 UC -> RI : trend(±10%), bottleneck(), grade_followups(prev.action_items)
-UC --> UI : số liệu + 2–3 câu hỏi phản tư
+activate RI
+RI --> UC : insights
+deactivate RI
+UC --> R : WeeklyReviewDraftDTO
+deactivate UC
+R --> UI : 200 số liệu + 2–3 câu hỏi phản tư
+deactivate R
+deactivate UI
+
 A -> UI : trả lời phản tư, chọn ≤ 2 cam kết
+activate UI
 UI -> R : generate_weekly_review(dto)
+activate R
 R -> UC : execute(user_id, dto)
+activate UC
 UC -> AI : execute(AI_REVIEW_WEEKLY, metrics, reflection)
+activate AI
 AI -> AI : quota.reserve()
 AI -> LLM : diễn đạt nhận xét
+activate LLM
 alt lỗi / timeout
+  LLM --> AI : error / timeout
   AI -> AI : quota.release()
+  AI --> UC : fallback
   UC -> RI : deterministic_feedback()
-else
+  activate RI
+  RI --> UC : feedback
+  deactivate RI
+else phản hồi thành công
   LLM --> AI : nhận xét
+  AI --> UC : llm_feedback
   UC -> QF : validate(text, metrics)
-  alt mâu thuẫn số liệu
+  activate QF
+  QF --> UC : faithfulness_result
+  deactivate QF
+  opt mâu thuẫn số liệu
     UC -> RI : deterministic_feedback()
+    activate RI
+    RI --> UC : feedback
+    deactivate RI
   end
-  AI -> AI : quota.commit()
+  UC -> AI : quota.commit()
 end
+deactivate LLM
+deactivate AI
 UC -> RV ** : create(WEEKLY, summary, reflection, feedback, action_items)
 UC -> IR : add(review)
+activate IR
+deactivate IR
 UC -> OB : add(WeeklyReviewCompleted)
+activate OB
+deactivate OB
 UC -> UC : uow.commit()
-UC --> UI : AIReviewDTO
+UC --> R : AIReviewDTO
+deactivate UC
+R --> UI : 200 AIReviewDTO
+deactivate R
+UI --> A : hiển thị báo cáo đánh giá tuần
+deactivate UI
 note over UC : Không thay đổi lịch (BUSR-12)
 @enduml

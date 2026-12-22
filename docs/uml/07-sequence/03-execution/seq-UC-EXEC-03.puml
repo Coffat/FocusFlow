@@ -4,38 +4,80 @@ hide footbox
 autonumber
 title UC-EXEC-03 — Đánh dấu hoàn thành công việc
 actor "Người học" as A
-boundary "UI Tiêu điểm" as UI
-boundary "execution routers" as R
-control ":CompleteTaskUseCase" as CT
-control ":ReopenTaskUseCase" as RO
-participant ":TaskRepositoryPort" as TR <<Port>>
-entity ":Task" as T
-participant ":PlanningExecutionBridgePort\n(planning public_api)" as PB <<Port>>
-participant ":OutboxRepositoryPort" as OB <<Port>>
+box "Presentation"
+  boundary "UI Tiêu điểm" as UI
+  boundary "execution routers" as R
+end box
+box "Application"
+  control ":CompleteTaskUseCase" as CT
+  control ":ReopenTaskUseCase" as RO
+end box
+box "Domain & Infrastructure"
+  participant ":TaskRepositoryPort" as TR <<Port>>
+  entity ":Task" as T
+  participant ":PlanningExecutionBridgePort\n(planning public_api)" as PB <<Port>>
+  participant ":OutboxRepositoryPort" as OB <<Port>>
+end box
+
 alt tick hoàn thành
   A -> UI : tick
+  activate UI
   UI -> R : complete_task(task_id)
+  activate R
   R -> CT : execute(user_id, task_id)
+  activate CT
   CT -> TR : get(user_id, task_id)
+  activate TR
+  TR --> CT : task
+  deactivate TR
   CT -> PB : assert_roadmap_writable(roadmap_id)
+  activate PB
+  PB --> CT : writable_result
+  deactivate PB
   alt ARCHIVED / COMPLETED
-    CT --> UI : 409 chỉ đọc
-  else
+    CT --> R : RoadmapReadOnlyError
+    R --> UI : 409 chỉ đọc
+  else lộ trình đang hoạt động
     CT -> T : complete(now)
+    activate T
+    deactivate T
     CT -> TR : save(task)
+    activate TR
+    deactivate TR
     CT -> TR : count_remaining(roadmap_id)
+    activate TR
+    TR --> CT : remaining
+    deactivate TR
     opt không còn Task chưa xong
       CT -> OB : add(RoadmapAllTasksCompleted)
+      activate OB
+      deactivate OB
       note right : planning consumer → Roadmap.complete()
     end
     CT -> CT : uow.commit()
-    CT --> UI : TaskDTO + tiến độ
+    CT --> R : TaskDTO + tiến độ
+    R --> UI : 200 TaskDTO + tiến độ
   end
+  deactivate CT
+  deactivate R
+  deactivate UI
 else bỏ tick
+  A -> UI : bỏ tick
+  activate UI
   UI -> R : reopen_task(task_id)
+  activate R
   R -> RO : execute(user_id, task_id)
+  activate RO
   RO -> T : reopen(now)
+  activate T
+  deactivate T
   RO -> TR : save(task)
-  RO --> UI : TaskDTO
+  activate TR
+  deactivate TR
+  RO --> R : TaskDTO
+  deactivate RO
+  R --> UI : 200 TaskDTO
+  deactivate R
+  deactivate UI
 end
 @enduml

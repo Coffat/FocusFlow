@@ -12,21 +12,23 @@ if (hành động?) then ([Hủy đơn PENDING])
   :Đơn → CANCELLED, ghi audit;
   stop
 else ([Đối soát với cổng])
-endif
-|Hệ thống FocusFlow|
-:Gửi truy vấn trạng thái đơn;
-|Cổng thanh toán|
-:Trả trạng thái;
-|Hệ thống FocusFlow|
-if (cổng lỗi / timeout?) then ([có])
-  :Báo không đối soát được, giữ nguyên;
+  |Hệ thống FocusFlow|
+  :Gửi truy vấn trạng thái đơn;<<output>>
+  |Cổng thanh toán|
+  :Trả trạng thái;
+  |Hệ thống FocusFlow|
+  if (cổng lỗi / timeout?) then ([có])
+    :Báo không đối soát được, giữ nguyên;
+    end
+  else ([có phản hồi])
+  endif
+  if (đã thanh toán?) then ([có])
+    :SettlePaymentTransaction (dùng chung UC-ACC-11):\nPAID, kích hoạt Premium một lần (lũy đẳng);<<procedure>>
+  else ([chưa thanh toán])
+    :Giữ / chuyển trạng thái tương ứng,\nkhông cấp quyền lợi;
+  endif
+  :Ghi audit (manual_reconciled, lý do);
+  :Hiển thị kết quả;
   stop
-elseif (đã thanh toán?) then ([có])
-  :SettlePaymentTransaction (dùng chung UC-ACC-11):\nPAID, kích hoạt Premium một lần (lũy đẳng);
-else ([chưa thanh toán])
-  :Giữ / chuyển trạng thái tương ứng,\nkhông cấp quyền lợi;
 endif
-:Ghi audit (manual_reconciled, lý do);
-:Hiển thị kết quả;
-stop
 @enduml

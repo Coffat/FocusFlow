@@ -4,45 +4,96 @@ hide footbox
 autonumber
 title UC-EXEC-10 — Xuất lịch học sang ứng dụng lịch
 actor "Người học" as A
-boundary "UI Đồng bộ lịch" as UI
-boundary "calendar_router" as R
-control ":ExportUserCalendarIcsUseCase" as EX
-control ":RotateWebcalTokenUseCase" as RT
-control ":GetWebcalIcsFeedUseCase" as FD
-participant ":WebcalTokenRepositoryPort" as WR <<Port>>
-participant ":ScheduleBlockSyncPort\n(planning public_api)" as SB <<Port>>
-participant ":IcsBuilder" as IB <<DomainService>>
+box "Presentation"
+  boundary "UI Đồng bộ lịch" as UI
+  boundary "calendar_router" as R
+end box
+box "Application"
+  control ":ExportUserCalendarIcsUseCase" as EX
+  control ":RotateWebcalTokenUseCase" as RT
+  control ":GetWebcalIcsFeedUseCase" as FD
+end box
+box "Domain & Infrastructure"
+  participant ":WebcalTokenRepositoryPort" as WR <<Port>>
+  participant ":ScheduleBlockSyncPort\n(planning public_api)" as SB <<Port>>
+  participant ":IcsBuilder" as IB <<DomainService>>
+end box
 participant "Ứng dụng lịch" as CAL <<system>>
+
 alt tải .ics
   A -> UI : "Tải tệp .ics"
+  activate UI
   UI -> R : export_ics()
+  activate R
   R -> EX : execute(user_id)
+  activate EX
   EX -> SB : official_blocks(user_id)
+  activate SB
+  SB --> EX : blocks
+  deactivate SB
   EX -> IB : build(blocks) (RFC 5545)
-  EX --> UI : text/calendar
+  activate IB
+  IB --> EX : ics_content
+  deactivate IB
+  EX --> R : ics_content
+  deactivate EX
+  R --> UI : 200 text/calendar
+  deactivate R
+  UI --> A : tải tệp .ics
+  deactivate UI
 else tạo / đặt lại liên kết WebCal
   A -> UI : "Tạo liên kết" | "Đặt lại token" + xác nhận
+  activate UI
   UI -> R : rotate_webcal_token()
+  activate R
   R -> RT : execute(user_id)
+  activate RT
   RT -> WR : deactivate_current(user_id)
+  activate WR
+  deactivate WR
   RT -> RT : token = secrets.token_hex(32)
   RT -> WR : add(sha256(token))
+  activate WR
+  deactivate WR
   RT -> RT : uow.commit()
-  RT --> UI : URL đầy đủ (hiển thị một lần)
+  RT --> R : webcal_url
+  deactivate RT
+  R --> UI : 201 URL đầy đủ (hiển thị một lần)
+  deactivate R
+  deactivate UI
   A -> CAL : thêm URL
 end
+
 loop định kỳ
   CAL -> R : GET /webcal/{token}.ics
+  activate CAL
+  activate R
   R -> FD : execute(token)
+  activate FD
   FD -> WR : find_active_by_hash(sha256(token))
+  activate WR
+  WR --> FD : token_record | None
+  deactivate WR
   alt không có / đã thu hồi
     FD --> R : NotFound
     R --> CAL : 404
-  else
+  else token hợp lệ
     FD -> SB : official_blocks(user_id)
+    activate SB
+    SB --> FD : blocks
+    deactivate SB
     FD -> IB : build(blocks)
+    activate IB
+    IB --> FD : ics_content
+    deactivate IB
     FD -> WR : touch(last_used_at)
+    activate WR
+    deactivate WR
+    FD --> R : ics_content
     R --> CAL : 200 text/calendar
   end
+  deactivate FD
+  deactivate R
+  deactivate CAL
 end
 @enduml

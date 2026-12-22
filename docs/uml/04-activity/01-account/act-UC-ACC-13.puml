@@ -7,7 +7,7 @@ start
 |Hệ thống FocusFlow|
 if (vượt giới hạn tần suất?) then ([có])
   :Từ chối, báo thời điểm được xuất lại;
-  stop
+  end
 else ([không])
 endif
 fork

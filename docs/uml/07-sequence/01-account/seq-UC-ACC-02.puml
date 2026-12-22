@@ -4,24 +4,41 @@ hide footbox
 autonumber
 title UC-ACC-02 — Đăng nhập (kèm làm mới phiên và đăng xuất)
 actor "Người dùng\nđã đăng ký" as A
-boundary "UI Đăng nhập" as UI
-boundary "auth_router" as R
-control ":LoginUseCase" as LG
-control ":RefreshTokenUseCase" as RF
-participant ":UserRepositoryPort" as UR <<Port>>
-participant ":PasswordHasher" as PH
-participant ":SessionPolicy" as SP
-participant ":TokenProviderPort" as TP <<Port>>
-participant ":RefreshTokenRepositoryPort" as RT <<Port>>
-participant ":AuditLogRepositoryPort" as AU <<Port>>
+box "Presentation"
+  boundary "UI Đăng nhập" as UI
+  boundary "auth_router" as R
+end box
+box "Application"
+  control ":LoginUseCase" as LG
+  control ":RefreshTokenUseCase" as RF
+end box
+box "Domain & Infrastructure"
+  participant ":UserRepositoryPort" as UR <<Port>>
+  participant ":PasswordHasher" as PH
+  participant ":SessionPolicy" as SP
+  participant ":TokenProviderPort" as TP <<Port>>
+  participant ":RefreshTokenRepositoryPort" as RT <<Port>>
+  participant ":AuditLogRepositoryPort" as AU <<Port>>
+end box
+
 A -> UI : email, mật khẩu
+activate UI
 UI -> R : login(dto)
+activate R
 R -> LG : execute(email, password)
+activate LG
 LG -> UR : find_by_email(email)
+activate UR
+UR --> LG : User | None
+deactivate UR
 alt không tìm thấy hoặc sai mật khẩu
   LG -> PH : verify(password, hash)
+  activate PH
   PH --> LG : false
+  deactivate PH
   LG -> AU : add(LOGIN_FAILED)
+  activate AU
+  deactivate AU
   LG --> R : InvalidCredentialsError
   R --> UI : 401
 else tài khoản bị khóa
@@ -29,29 +46,63 @@ else tài khoản bị khóa
   R --> UI : 403
 else hợp lệ
   LG -> SP : session_ttl(role)
+  activate SP
   SP --> LG : 8h (ADMIN) | 7 ngày (LEARNER)
+  deactivate SP
   LG -> TP : create_token_pair(user, ttl)
+  activate TP
+  TP --> LG : TokenPairDTO
+  deactivate TP
   LG -> RT : save(family_id, token_hash)
+  activate RT
+  deactivate RT
   LG --> R : TokenPairDTO
   R --> UI : 200 + cookie HttpOnly
   UI --> A : Tiêu điểm hôm nay | Admin Portal
 end
+deactivate LG
+deactivate R
+deactivate UI
+
 == Luồng 4a: access token hết hạn ==
 UI -> R : refresh() (cookie refresh)
+activate UI
+activate R
 R -> RF : execute(refresh_token)
+activate RF
 RF -> RT : find(token_hash)
+activate RT
+RT --> RF : token_record
+deactivate RT
 alt token đã dùng lại (reuse)
   RF -> RT : revoke_family(family_id)
+  activate RT
+  deactivate RT
   RF --> R : TokenReuseDetectedError
   R --> UI : 401, yêu cầu đăng nhập lại
 else hợp lệ
   RF -> RT : rotate(old, new)
+  activate RT
+  deactivate RT
   RF -> TP : create_token_pair(user)
+  activate TP
+  TP --> RF : TokenPairDTO
+  deactivate TP
   RF --> R : TokenPairDTO
   R --> UI : 200 + cookie mới
 end
+deactivate RF
+deactivate R
+deactivate UI
+
 == Luồng 4b: đăng xuất ==
 UI -> R : logout()
+activate UI
+activate R
 R -> RT : revoke(token_hash)
+activate RT
+deactivate RT
 R --> UI : 204, xóa cookie
+deactivate R
+deactivate UI
 @enduml

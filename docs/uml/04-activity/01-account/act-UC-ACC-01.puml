@@ -4,19 +4,20 @@ title UC-ACC-01 — Đăng ký tài khoản
 |Khách|
 start
 repeat
+  |Khách|
   :Nhập họ tên, email, mật khẩu,\nxác nhận mật khẩu, múi giờ;
   |Hệ thống FocusFlow|
   :Kiểm tra định dạng email\nvà độ mạnh mật khẩu (BR-ACC-01);
 repeat while (dữ liệu hợp lệ?) is ([không]) not ([có])
 if (email đã tồn tại?) then ([có])
   :Báo "Email đã được sử dụng";
-  stop
+  end
 else ([chưa])
 endif
 repeat
   :Sinh mã OTP, lưu Redis (TTL),\nkiểm tra giới hạn tần suất gửi;
   |Dịch vụ email|
-  :Gửi mã xác minh tới hộp thư;
+  :Gửi mã xác minh tới hộp thư;<<output>>
   |Khách|
   :Nhập mã xác minh\n(hoặc yêu cầu gửi lại);
   |Hệ thống FocusFlow|
@@ -25,7 +26,7 @@ repeat while (mã đúng?) is ([sai / hết hạn / gửi lại]) not ([đúng])
 partition "Một giao dịch" {
   :Băm mật khẩu Argon2id;
   :Tạo User (LEARNER, FREE)\nvà AIQuota 30 lượt/tháng;
-  :Ghi outbox UserRegistered;
+  :Phát outbox UserRegistered;<<output>>
 }
 :Cấp access + refresh token (cookie HttpOnly);
 |Khách|

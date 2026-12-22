@@ -4,45 +4,104 @@ hide footbox
 autonumber
 title UC-PLAN-08 — Quản lý lộ trình
 actor "Người học" as A
-boundary "UI Danh mục lộ trình" as UI
-boundary "planning routers" as R
-control ":ListRoadmapsUseCase" as LS
-control ":GetRoadmapDetailUseCase" as GD
-control ":UpdateRoadmapUseCase" as UP
-control ":ArchiveRoadmapUseCase" as AR
-participant ":RoadmapRepositoryPort" as RR <<Port>>
-entity ":Roadmap" as RM
-participant ":PlanningExecutionBridgePort" as BRG <<Port>>
-participant ":OutboxRepositoryPort" as OB <<Port>>
+box "Presentation"
+  boundary "UI Danh mục lộ trình" as UI
+  boundary "planning routers" as R
+end box
+box "Application"
+  control ":ListRoadmapsUseCase" as LS
+  control ":GetRoadmapDetailUseCase" as GD
+  control ":UpdateRoadmapUseCase" as UP
+  control ":ArchiveRoadmapUseCase" as AR
+end box
+box "Domain & Infrastructure"
+  participant ":RoadmapRepositoryPort" as RR <<Port>>
+  entity ":Roadmap" as RM
+  participant ":PlanningExecutionBridgePort" as BRG <<Port>>
+  participant ":OutboxRepositoryPort" as OB <<Port>>
+end box
+
 A -> UI : mở danh mục
+activate UI
 UI -> R : list_roadmaps()
+activate R
 R -> LS : execute(user_id)
+activate LS
 LS -> RR : list_by_user(user_id)
-LS --> UI : lộ trình + tiến độ, ACTIVE/trần
+activate RR
+RR --> LS : roadmaps
+deactivate RR
+LS --> R : RoadmapListDTO
+deactivate LS
+R --> UI : 200 lộ trình + tiến độ, ACTIVE/trần
+deactivate R
+deactivate UI
+
 alt xem chi tiết
+  A -> UI : chọn lộ trình
+  activate UI
   UI -> R : get_roadmap_detail(id)
+  activate R
   R -> GD : execute(user_id, id)
-  GD --> UI : Milestone, Task, lịch sử thay đổi
+  activate GD
+  GD -> RR : get(user_id, id)
+  activate RR
+  RR --> GD : detail
+  deactivate RR
+  GD --> R : RoadmapDetailDTO
+  deactivate GD
+  R --> UI : 200 Milestone, Task, lịch sử thay đổi
+  deactivate R
+  deactivate UI
 else sửa thông tin
   A -> UI : tên / ngày mục tiêu
+  activate UI
   UI -> R : update_roadmap(id, dto)
+  activate R
   R -> UP : execute(user_id, id, dto)
+  activate UP
   UP -> RR : get(user_id, id)
+  activate RR
+  RR --> UP : roadmap
+  deactivate RR
   alt COMPLETED / ARCHIVED hoặc ngày quá khứ
     UP --> R : InvalidRoadmapStateTransitionError | ValidationError
-  else
+    R --> UI : 409 / 422
+  else trạng thái cho phép sửa
     UP -> RM : rename / changeTargetDate()
+    activate RM
+    deactivate RM
     UP -> RR : save(roadmap)
+    activate RR
+    deactivate RR
     UP -> UP : uow.commit()
+    UP --> R : RoadmapDTO
+    R --> UI : 200
   end
+  deactivate UP
+  deactivate R
+  deactivate UI
 else lưu trữ
   A -> UI : "Lưu trữ" + xác nhận
+  activate UI
   UI -> R : archive_roadmap(id)
+  activate R
   R -> AR : execute(user_id, id)
+  activate AR
   AR -> RM : archive(now)
+  activate RM
+  deactivate RM
   AR -> BRG : cancel_unfinished_tasks(roadmap_id)
+  activate BRG
+  deactivate BRG
   AR -> OB : add(RoadmapArchived)
+  activate OB
+  deactivate OB
   AR -> AR : uow.commit()
-  AR --> UI : 200
+  AR --> R : ok
+  deactivate AR
+  R --> UI : 200
+  deactivate R
+  deactivate UI
 end
 @enduml

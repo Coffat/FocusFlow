@@ -4,41 +4,71 @@ hide footbox
 autonumber
 title UC-EXEC-06 — Chia nhỏ công việc bằng AI (THIẾT KẾ ĐỀ XUẤT — chưa có trong code)
 actor "Người học" as A
-boundary "UI Tiêu điểm" as UI
-boundary "execution routers" as R
-control ":SplitTaskWithAIUseCase\n<<đề xuất>>" as UC
-participant ":TaskRepositoryPort" as TR <<Port>>
-entity ":Task" as T
-participant ":AIExecutionManager" as AI
+box "Presentation"
+  boundary "UI Tiêu điểm" as UI
+  boundary "execution routers" as R
+end box
+box "Application"
+  control ":SplitTaskWithAIUseCase\n<<đề xuất>>" as UC
+  participant ":AIExecutionManager" as AI
+end box
+box "Domain & Infrastructure"
+  participant ":TaskRepositoryPort" as TR <<Port>>
+  entity ":Task" as T
+  participant ":DagCycleValidator" as DAG <<DomainService>>
+end box
 participant "Nhà cung cấp LLM" as LLM <<system>>
-participant ":DagCycleValidator" as DAG <<DomainService>>
+
 A -> UI : "Chia nhỏ bằng AI"
+activate UI
 UI -> R : split_task_with_ai(task_id)
+activate R
 R -> UC : execute(user_id, task_id)
+activate UC
 UC -> TR : get(user_id, task_id)
+activate TR
+TR --> UC : task
+deactivate TR
 UC -> AI : execute(MILESTONE_BREAKDOWN, task ctx)
+activate AI
 AI -> AI : quota.reserve()
 alt hết hạn ngạch
   AI --> UC : QuotaExceeded
-  UC --> UI : 402 gợi ý chia thủ công
-else
+  UC --> R : QuotaExceededError
+  R --> UI : 402 gợi ý chia thủ công
+else đủ hạn ngạch
   AI -> LLM : prompt
+  activate LLM
   LLM --> AI : 2–3 bước (≤ 30')
+  deactivate LLM
   alt không hợp lệ sau 2 lần / timeout
     AI -> AI : quota.release()
-    UC --> UI : lỗi
-  else
-    UC --> UI : bản nháp bước con (giữ reservation)
+    AI --> UC : BreakdownError
+    UC --> R : BreakdownError
+    R --> UI : 502 lỗi
+  else đề xuất bước con hợp lệ
+    AI --> UC : draft_steps (giữ reservation)
+    UC --> R : SplitDraftDTO
+    R --> UI : 200 bản nháp bước con
     A -> UI : xem / sửa, xác nhận
     UI -> R : confirm_split(task_id, steps)
     R -> UC : confirm(user_id, task_id, steps)
     UC -> T ** : create subtasks(parent_task_id)
     UC -> DAG : inherit_dependencies(parent, subtasks)
+    activate DAG
+    deactivate DAG
     UC -> TR : save_all()
+    activate TR
+    deactivate TR
     UC -> AI : quota.commit()
     UC -> UC : uow.commit()
-    UC --> UI : subtasks
+    UC --> R : SubtaskListDTO
+    R --> UI : 201 subtasks
   end
 end
+deactivate AI
+deactivate UC
+deactivate R
+deactivate UI
 note over UC : TODO(spec): SRS FR-TASK-001 có micro-stepping\nnhưng backend chưa có use case; giá trị\nai_usage_logs.action_type = MILESTONE_BREAKDOWN đã có.
 @enduml

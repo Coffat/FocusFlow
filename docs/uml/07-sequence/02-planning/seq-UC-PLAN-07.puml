@@ -4,32 +4,59 @@ hide footbox
 autonumber
 title UC-PLAN-07 — Tạo lộ trình thủ công
 actor "Người học" as A
-boundary "UI Lộ trình thủ công" as UI
-boundary "planning routers" as R
-control ":SaveManualRoadmapPlanUseCase" as UC
-participant ":ProposalValidation\nGateOrchestrator" as VG
-participant ":RoadmapRepositoryPort" as RR <<Port>>
-participant ":MilestoneRepositoryPort" as MR <<Port>>
-participant ":OfficialScheduleRepositoryPort" as OR <<Port>>
-participant ":PlanningExecutionBridgePort" as BRG <<Port>>
-entity ":Roadmap" as RM
+box "Presentation"
+  boundary "UI Lộ trình thủ công" as UI
+  boundary "planning routers" as R
+end box
+box "Application"
+  control ":SaveManualRoadmapPlanUseCase" as UC
+  participant ":ProposalValidation\nGateOrchestrator" as VG
+end box
+box "Domain & Infrastructure"
+  participant ":RoadmapRepositoryPort" as RR <<Port>>
+  participant ":MilestoneRepositoryPort" as MR <<Port>>
+  participant ":OfficialScheduleRepositoryPort" as OR <<Port>>
+  participant ":PlanningExecutionBridgePort" as BRG <<Port>>
+  entity ":Roadmap" as RM
+end box
+
 A -> UI : mục tiêu, Milestone, Task (15–240'), phụ thuộc
+activate UI
 A -> UI : "Lưu và kích hoạt"
 UI -> R : save_manual_roadmap_plan(roadmap_id, plan)
+activate R
 R -> UC : execute(user_id, roadmap_id, plan)
+activate UC
 UC -> VG : validate(tasks, blocks, MANUAL)
+activate VG
 ref over VG : UC-PLAN-09 (không Tầng 3)
+VG --> UC : validation_result
+deactivate VG
 alt FAIL
   UC --> R : ScheduleValidationError
   R --> UI : 422 vi phạm theo ngày / Task
 else PASS
   UC -> MR : save_all(milestones APPROVED)
+  activate MR
+  deactivate MR
   UC -> BRG : create_tasks(tasks, dependencies)
+  activate BRG
+  deactivate BRG
   UC -> OR : create(roadmap_id, blocks)
+  activate OR
+  deactivate OR
   UC -> RM : activate(now, tier, active_count)
+  activate RM
+  deactivate RM
   UC -> RR : save(roadmap)
+  activate RR
+  deactivate RR
   UC -> UC : uow.commit()
   UC --> R : RoadmapDetailDTO
   R --> UI : 200
+  UI --> A : mở chi tiết lộ trình
 end
+deactivate UC
+deactivate R
+deactivate UI
 @enduml
