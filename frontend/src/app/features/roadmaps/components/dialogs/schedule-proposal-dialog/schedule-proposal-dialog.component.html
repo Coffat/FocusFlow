@@ -491,7 +491,7 @@
                   [attr.data-testid]="'task-timeslot-badge-' + idx"
                   class="px-2 py-0.5 rounded bg-[#FAFAFA] border border-[#DCDCDC] text-[#111111] font-semibold"
                 >
-                  {{ task.scheduled_date || 'Chưa gán ngày' }} • {{ getTaskTimeSlotLabel(task) }}
+                  {{ getTaskScheduleLabel(task) }}
                 </span>
               </div>
 
@@ -654,7 +654,7 @@
                     </div>
 
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
-                      @for (session of day.sessions; track session.globalIndex) {
+                      @for (session of day.sessions; track session.key) {
                         <div class="p-2.5 rounded-lg border border-[var(--p-content-border-color,#EAEAE6)] bg-[var(--p-surface-ground,#FAFAFA)] flex flex-col gap-2 text-xs">
                           <div class="flex flex-wrap items-center justify-between gap-2">
                             <div class="min-w-0 flex-1 space-y-0.5">
@@ -662,7 +662,7 @@
                                 #{{ session.globalIndex + 1 }} • {{ session.task.title }}
                               </div>
                               <div class="text-[11px] text-[var(--p-text-muted-color,#555555)] truncate">
-                                {{ session.milestoneTitle }}
+                                {{ session.partLabel }}{{ session.milestoneTitle }}
                               </div>
                             </div>
                             <div class="flex items-center gap-2 tabular-nums text-[11px] shrink-0">
@@ -670,14 +670,14 @@
                                 {{ session.timeSlotLabel }}
                               </span>
                               <span class="px-2 py-0.5 rounded bg-[var(--primary-soft)] text-[var(--primary)] font-semibold">
-                                {{ session.task.estimated_minutes }}p ({{ getPomodoroCount(session.task.estimated_minutes) }} Pomo)
+                                {{ session.minutes }}p ({{ getPomodoroCount(session.minutes) }} Pomo)
                               </span>
                             </div>
                           </div>
 
                           @if (hasTaskResources(session.task)) {
                             <div
-                              [attr.data-testid]="'weekly-task-resources-' + session.globalIndex"
+                              [attr.data-testid]="'weekly-task-resources-' + session.key"
                               class="pt-1.5 border-t border-[var(--p-content-border-color,#EAEAE6)]"
                             >
                               <ff-task-resource-list

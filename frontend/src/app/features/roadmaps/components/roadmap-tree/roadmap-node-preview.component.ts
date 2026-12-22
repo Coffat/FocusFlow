@@ -150,8 +150,12 @@ const CURSOR_OFFSET = 18;
               <span class="metric-chip">
                 <lucide-icon name="calendar" [size]="14" aria-hidden="true" />
                 <span class="ff-tabular">
-                  {{ task.scheduledDate }}
-                  @if (formatRange(task.scheduledStart, task.scheduledEnd); as range) {
+                  @if (task.splitSessionsLabel) {
+                    {{ task.splitSessionsLabel }}
+                  } @else {
+                    {{ task.scheduledDate }}
+                  }
+                  @if (!task.splitSessionsLabel && formatRange(task.scheduledStart, task.scheduledEnd); as range) {
                     · {{ range }}
                   }
                 </span>

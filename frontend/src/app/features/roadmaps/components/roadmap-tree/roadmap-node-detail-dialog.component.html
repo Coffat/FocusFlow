@@ -224,7 +224,7 @@
             <span class="field-label">Khung giờ xếp lịch</span>
             <div class="readonly-slot ff-tabular">
               <lucide-icon name="clock" [size]="14" aria-hidden="true" />
-              <span>{{ formatTimeRange(task.scheduledStart, task.scheduledEnd) || 'Tự động tối ưu theo lịch rảnh' }}</span>
+              <span>{{ task.splitSessionsLabel || formatTimeRange(task.scheduledStart, task.scheduledEnd) || 'Tự động tối ưu theo lịch rảnh' }}</span>
             </div>
           </div>
         </section>

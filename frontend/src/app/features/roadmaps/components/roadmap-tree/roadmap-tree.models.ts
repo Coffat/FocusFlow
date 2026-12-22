@@ -4,6 +4,8 @@ import type {
   ProposedTaskItemSchema,
   ScheduledTaskResponse,
 } from '../../models/roadmap.model';
+import type { components } from '../../../../core/api/schema';
+import { formatSessionRange, formatSplitSessions, resolveTaskSessions } from '../../utils/task-sessions';
 
 export type RoadmapTreeMode = 'official' | 'draft';
 
@@ -35,6 +37,8 @@ export interface RoadmapTreeTaskNode {
   readonly scheduledDate?: string | null;
   readonly scheduledStart?: string | null;
   readonly scheduledEnd?: string | null;
+  /** Every session of a task split over several blocks; null when it is a single session. */
+  readonly splitSessionsLabel?: string | null;
   readonly learningObjective?: string | null;
   readonly completionCriteria?: string | null;
   readonly learningResources: readonly LearningResourceSchema[];
@@ -140,7 +144,7 @@ export function formatTreeTimeRange(
   const startLabel = extractTimeLabel(start);
   const endLabel = extractTimeLabel(end);
   if (startLabel && endLabel) {
-    return `${startLabel} – ${endLabel}`;
+    return formatSessionRange(start, end) ?? `${startLabel} – ${endLabel}`;
   }
   return startLabel ?? endLabel ?? null;
 }
@@ -233,6 +237,7 @@ export function buildOfficialTreeMilestones(
 export function buildDraftTreeMilestones(
   milestones: readonly MilestoneResponse[],
   editableTasks: readonly ProposedTaskItemSchema[],
+  scheduleBlocks: readonly components['schemas']['ProposedScheduleBlockSchema'][] = [],
 ): RoadmapTreeMilestoneNode[] {
   const sortedMilestones = [...milestones].sort((a, b) => a.sequence_order - b.sequence_order);
   if (sortedMilestones.length === 0) {
@@ -272,6 +277,7 @@ export function buildDraftTreeMilestones(
         ? task.learning_resources
         : (task.resources ?? []);
 
+    const sessions = resolveTaskSessions(task, scheduleBlocks);
     const node: RoadmapTreeTaskNode = {
       id: uniqueId,
       milestoneId: targetMilestoneId,
@@ -285,6 +291,7 @@ export function buildDraftTreeMilestones(
       scheduledDate: task.scheduled_date ?? null,
       scheduledStart: task.scheduled_start ?? null,
       scheduledEnd: task.scheduled_end ?? null,
+      splitSessionsLabel: sessions.length > 1 ? formatSplitSessions(sessions) : null,
       learningObjective: task.learning_objective ?? null,
       completionCriteria: task.completion_criteria ?? null,
       learningResources: resources,
