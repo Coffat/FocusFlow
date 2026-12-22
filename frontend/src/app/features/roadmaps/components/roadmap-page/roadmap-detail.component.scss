@@ -580,7 +580,6 @@
   text-decoration: none;
 
   &:hover { color: var(--detail-text); }
-  .material-symbols-outlined { font-size: 1.125rem; }
 }
 
 .detail-heading-row, .detail-schedule-header, .detail-milestone-toolbar,
@@ -798,11 +797,11 @@
   list-style: none;
 
   &::-webkit-details-marker { display: none; }
-  > .material-symbols-outlined { font-size: 1.125rem; color: var(--detail-muted); }
+  > lucide-icon { color: var(--detail-muted); }
 }
 
 .roadmap-detail .detail-disclosure { cursor: pointer; }
-.roadmap-detail details[open] > .detail-disclosure > .material-symbols-outlined { rotate: 180deg; }
+.roadmap-detail details[open] > .detail-disclosure > lucide-icon { rotate: 180deg; }
 
 .detail-editor > .detail-disclosure,
 .detail-preview > .detail-disclosure {
@@ -830,7 +829,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
 
-  > .material-symbols-outlined { grid-column: 3; }
+  > lucide-icon { grid-column: 3; }
 }
 
 .roadmap-detail .detail-timetable > .detail-disclosure {

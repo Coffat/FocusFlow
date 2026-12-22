@@ -207,7 +207,7 @@ const TARGET_POMODOROS_PER_DAY = 4;
         >
           <header class="flex items-center gap-2">
             <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-[var(--ws-warning,var(--warning))]/10 text-[var(--ws-warning,var(--warning))]" aria-hidden="true">
-              <lucide-icon name="alert-triangle" [size]="15" />
+              <lucide-icon name="alert-triangle" [size]="16" aria-hidden="true" />
             </span>
             <div class="min-w-0">
               <h3 id="left-panel-debt-heading" class="panel-heading m-0 text-sm font-semibold leading-tight">
@@ -324,7 +324,7 @@ const TARGET_POMODOROS_PER_DAY = 4;
                 : 'text-[var(--ws-text-secondary,var(--on-surface-variant))] hover:bg-[var(--ws-surface-elevated,var(--surface-container-low))]'"
             >
               <span>Tất cả</span>
-              <span class="font-mono opacity-80">{{ tasks().length }}</span>
+              <span class="font-sans opacity-80">{{ tasks().length }}</span>
             </button>
 
             <button
@@ -337,7 +337,7 @@ const TARGET_POMODOROS_PER_DAY = 4;
                 : 'text-[var(--ws-text-secondary,var(--on-surface-variant))] hover:bg-[var(--ws-surface-elevated,var(--surface-container-low))]'"
             >
               <span>Cần làm</span>
-              <span class="font-mono opacity-80">{{ todoCount() }}</span>
+              <span class="font-sans opacity-80">{{ todoCount() }}</span>
             </button>
 
             <button
@@ -350,7 +350,7 @@ const TARGET_POMODOROS_PER_DAY = 4;
                 : 'text-[var(--ws-text-secondary,var(--on-surface-variant))] hover:bg-[var(--ws-surface-elevated,var(--surface-container-low))]'"
             >
               <span>Quá hạn</span>
-              <span class="font-mono opacity-80">{{ overdueCount() }}</span>
+              <span class="font-sans opacity-80">{{ overdueCount() }}</span>
             </button>
           </div>
 
@@ -367,7 +367,7 @@ const TARGET_POMODOROS_PER_DAY = 4;
                     Đang học trong phiên
                   </span>
                   <span
-                    class="font-mono text-[11px]"
+                    class="font-sans text-[11px]"
                     style="color: var(--ws-text-secondary, var(--on-surface-variant));"
                   >
                     {{ filteredActiveTasks().length }}
@@ -413,7 +413,7 @@ const TARGET_POMODOROS_PER_DAY = 4;
                               ? 'border-[var(--ws-accent,var(--primary))] bg-[var(--ws-accent,var(--primary))] text-[var(--on-primary)]'
                               : 'border-[var(--outline)] bg-transparent text-transparent hover:border-[var(--ws-accent,var(--primary))]'"
                           >
-                            <lucide-icon name="check" [size]="11" aria-hidden="true"></lucide-icon>
+                            <lucide-icon name="check" [size]="14" aria-hidden="true"></lucide-icon>
                           </button>
 
                           <div class="min-w-0 flex-1 space-y-0.5">
@@ -447,7 +447,7 @@ const TARGET_POMODOROS_PER_DAY = 4;
                                 <span class="max-w-[140px] truncate">{{ task.roadmap_title }}</span>
                                 <span>&bull;</span>
                               }
-                              <span class="font-mono">{{ task.estimated_minutes }} phút</span>
+                              <span class="font-sans">{{ task.estimated_minutes }} phút</span>
                             </div>
                           </div>
                         </div>
@@ -482,7 +482,7 @@ const TARGET_POMODOROS_PER_DAY = 4;
                     Hàng đợi còn lại
                   </span>
                   <span
-                    class="font-mono text-[11px]"
+                    class="font-sans text-[11px]"
                     style="color: var(--ws-text-secondary, var(--on-surface-variant));"
                   >
                     {{ filteredRemainingTasks().length }}
@@ -523,7 +523,7 @@ const TARGET_POMODOROS_PER_DAY = 4;
                               ? 'border-[var(--ws-accent,var(--primary))] bg-[var(--ws-accent,var(--primary))] text-[var(--on-primary)]'
                               : 'border-[var(--outline)] bg-transparent text-transparent hover:border-[var(--ws-accent,var(--primary))]'"
                           >
-                            <lucide-icon name="check" [size]="11" aria-hidden="true"></lucide-icon>
+                            <lucide-icon name="check" [size]="14" aria-hidden="true"></lucide-icon>
                           </button>
 
                           <div class="min-w-0 flex-1 space-y-0.5">
@@ -555,7 +555,7 @@ const TARGET_POMODOROS_PER_DAY = 4;
                                 <span class="max-w-[140px] truncate">{{ task.roadmap_title }}</span>
                                 <span>&bull;</span>
                               }
-                              <span class="font-mono">{{ task.estimated_minutes }} phút</span>
+                              <span class="font-sans">{{ task.estimated_minutes }} phút</span>
                             </div>
                           </div>
                         </div>
@@ -648,7 +648,7 @@ const TARGET_POMODOROS_PER_DAY = 4;
                                 <span class="max-w-[140px] truncate">{{ task.roadmap_title }}</span>
                                 <span>&bull;</span>
                               }
-                              <span class="font-mono">{{ task.estimated_minutes }} phút</span>
+                              <span class="font-sans">{{ task.estimated_minutes }} phút</span>
                               @if (task.scheduled_date) {
                                 <span>&bull;</span>
                                 <span>{{ task.scheduled_date }}</span>
@@ -672,7 +672,7 @@ const TARGET_POMODOROS_PER_DAY = 4;
                             ? 'border-[var(--ws-accent,var(--primary))] bg-[var(--ws-accent,var(--primary))] text-[var(--on-primary)]'
                             : 'border-[var(--ws-border,var(--outline-variant))] opacity-75 hover:border-[var(--ws-accent,var(--primary))] hover:opacity-100'"
                         >
-                          <lucide-icon name="check-circle-2" [size]="13" aria-hidden="true"></lucide-icon>
+                          <lucide-icon name="check-circle-2" [size]="14" aria-hidden="true"></lucide-icon>
                         </button>
                       </div>
 
@@ -775,7 +775,7 @@ const TARGET_POMODOROS_PER_DAY = 4;
               aria-label="Âm thanh & Nhạc nền"
               class="relative flex min-h-10 min-w-0 cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-left text-xs font-medium transition-colors hover:bg-[var(--ws-surface-elevated,var(--surface-container-low))] focus-visible:outline-2 focus-visible:outline-[var(--ws-accent,var(--primary))]"
             >
-              <lucide-icon [name]="isMuted() ? 'volume-x' : 'volume-2'" [size]="15" class="shrink-0" aria-hidden="true"></lucide-icon>
+              <lucide-icon [name]="isMuted() ? 'volume-x' : 'volume-2'" [size]="16" class="shrink-0" aria-hidden="true"></lucide-icon>
               <span class="truncate">Âm thanh</span>
               @if (isAnySoundPlaying() && !isMuted()) {
                 <span
@@ -794,7 +794,7 @@ const TARGET_POMODOROS_PER_DAY = 4;
               aria-label="Bối cảnh không gian"
               class="relative flex min-h-10 min-w-0 cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-left text-xs font-medium transition-colors hover:bg-[var(--ws-surface-elevated,var(--surface-container-low))] focus-visible:outline-2 focus-visible:outline-[var(--ws-accent,var(--primary))]"
             >
-              <lucide-icon name="palette" [size]="15" class="shrink-0" aria-hidden="true"></lucide-icon>
+              <lucide-icon name="palette" [size]="16" class="shrink-0" aria-hidden="true"></lucide-icon>
               <span class="truncate">Bối cảnh</span>
             </button>
 
@@ -806,11 +806,11 @@ const TARGET_POMODOROS_PER_DAY = 4;
               aria-label="Chặn sao nhãng"
               class="relative flex min-h-10 min-w-0 cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-left text-xs font-medium transition-colors hover:bg-[var(--ws-surface-elevated,var(--surface-container-low))] focus-visible:outline-2 focus-visible:outline-[var(--ws-accent,var(--primary))]"
             >
-              <lucide-icon name="shield" [size]="15" class="shrink-0" aria-hidden="true"></lucide-icon>
+              <lucide-icon name="shield" [size]="16" class="shrink-0" aria-hidden="true"></lucide-icon>
               <span class="min-w-0">Chặn sao nhãng</span>
               @if (tabGuardEnabled() && activeSession()) {
                 <span
-                  class="ml-auto rounded-full px-1.5 font-mono text-[10px] font-semibold shrink-0"
+                  class="ml-auto rounded-full px-1.5 font-sans text-[10px] font-semibold shrink-0"
                   style="background: color-mix(in srgb, var(--ws-accent, #246B4A) 15%, transparent); color: var(--ws-accent, #246B4A);"
                   aria-hidden="true"
                 >
@@ -827,7 +827,7 @@ const TARGET_POMODOROS_PER_DAY = 4;
               aria-label="Giao diện đồng hồ"
               class="relative flex min-h-10 min-w-0 cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-left text-xs font-medium transition-colors hover:bg-[var(--ws-surface-elevated,var(--surface-container-low))] focus-visible:outline-2 focus-visible:outline-[var(--ws-accent,var(--primary))]"
             >
-              <lucide-icon name="clock" [size]="15" class="shrink-0" aria-hidden="true"></lucide-icon>
+              <lucide-icon name="clock" [size]="16" class="shrink-0" aria-hidden="true"></lucide-icon>
               <span class="truncate">Đồng hồ</span>
             </button>
 
@@ -842,7 +842,7 @@ const TARGET_POMODOROS_PER_DAY = 4;
                 ? 'bg-[var(--ws-surface-elevated,var(--surface-container-low))] text-[var(--ws-accent,var(--primary))]'
                 : 'hover:bg-[var(--ws-surface-elevated,var(--surface-container-low))]'"
             >
-              <lucide-icon name="sticky-note" [size]="15" class="shrink-0" aria-hidden="true"></lucide-icon>
+              <lucide-icon name="sticky-note" [size]="16" class="shrink-0" aria-hidden="true"></lucide-icon>
               <span>Ghi chú nhanh</span>
               @if (notesCount() > 0) {
                 <span

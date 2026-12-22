@@ -99,6 +99,13 @@ describe('AnalyticsService', () => {
     expect(revListReq.request.withCredentials).toBe(true);
     revListReq.flush([]);
 
+    service.getMonthlyReviews('rm-1').subscribe();
+    const monthlyReq = httpMock.expectOne(
+      '/api/v1/evaluation/monthly-reviews?limit=24&roadmap_id=rm-1'
+    );
+    expect(monthlyReq.request.withCredentials).toBe(true);
+    monthlyReq.flush([]);
+
     service.getScheduleChanges({ roadmapId: 'rm-1', limit: 15 }).subscribe();
     const scReq = httpMock.expectOne('/api/v1/planning/schedule-changes?limit=15&roadmap_id=rm-1');
     expect(scReq.request.withCredentials).toBe(true);

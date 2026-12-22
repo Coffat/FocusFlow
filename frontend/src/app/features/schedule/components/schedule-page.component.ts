@@ -37,6 +37,7 @@ import { AppToastService } from '../../../core/services/app-toast.service';
 import { CalendarIntegrationService } from '../../../core/services/calendar-integration.service';
 import { EmptyStateComponent } from '../../../shared/ui/empty-state/empty-state.component';
 import { ErrorStateComponent } from '../../../shared/ui/error-state/error-state.component';
+import { PageHeaderComponent } from '../../../shared/ui/page-header/page-header.component';
 import { ScheduleStore } from '../data/schedule.store';
 import {
   PauseRoadmapSubmitPayload,
@@ -65,6 +66,7 @@ import { ScheduleSyncDialogComponent } from '../ui/schedule-sync-dialog.componen
     LucideAngularModule,
     ErrorStateComponent,
     EmptyStateComponent,
+    PageHeaderComponent,
     ScheduleWeekGridComponent,
     ScheduleListViewComponent,
     ScheduleBlockDialogComponent,
@@ -102,45 +104,40 @@ import { ScheduleSyncDialogComponent } from '../ui/schedule-sync-dialog.componen
         />
       }
 
-      <!-- Page Header aligned with Tasks & Analytics -->
-      <header class="flex items-start sm:items-end justify-between gap-4">
-        <div class="min-w-0">
-          <h1 class="text-[28px] font-semibold leading-tight tracking-tight text-[var(--on-surface)] m-0">
-            Thời khóa biểu
-          </h1>
-          @if (store.weeklyData() && !store.loading()) {
-            <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-[var(--on-surface-variant)]">
-              <span class="ff-tabular">
-                {{ store.completedBlocksCount() }}/{{ totalWeekBlocksCount() }} buổi đã xong
-              </span>
-              @if (rescheduleBudgetLabel(); as budget) {
-                <span class="opacity-45 select-none" aria-hidden="true">&middot;</span>
-                <span class="ff-tabular">{{ budget }}</span>
-              }
-              @if (totalOverdueCount() > 0) {
-                <span class="opacity-45 select-none" aria-hidden="true">&middot;</span>
-                <button
-                  type="button"
-                  class="schedule-overdue"
-                  (click)="openAdaptationDialog()"
-                >
-                  <span class="schedule-overdue-dot" aria-hidden="true"></span>
-                  <span class="ff-tabular">{{ totalOverdueCount() }} quá hạn</span>
-                </button>
-              }
-            </div>
-          }
-        </div>
+      <!-- Keep the title and actions on the same baseline; details stay below the title. -->
+      <ff-page-header title="Thời khóa biểu">
+        @if (store.weeklyData() && !store.loading()) {
+          <div ffPageHeaderMeta class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-[var(--on-surface-variant)]">
+            <span class="ff-tabular">
+              {{ store.completedBlocksCount() }}/{{ totalWeekBlocksCount() }} buổi đã xong
+            </span>
+            @if (rescheduleBudgetLabel(); as budget) {
+              <span class="opacity-45 select-none" aria-hidden="true">&middot;</span>
+              <span class="ff-tabular">{{ budget }}</span>
+            }
+            @if (totalOverdueCount() > 0) {
+              <span class="opacity-45 select-none" aria-hidden="true">&middot;</span>
+              <button
+                type="button"
+                class="schedule-overdue"
+                (click)="openAdaptationDialog()"
+              >
+                <span class="schedule-overdue-dot" aria-hidden="true"></span>
+                <span class="ff-tabular">{{ totalOverdueCount() }} quá hạn</span>
+              </button>
+            }
+          </div>
+        }
 
-        <div class="flex items-center gap-1.5 shrink-0">
+        <div ffPageHeaderActions class="flex shrink-0 items-center">
           <!-- Desktop action cluster (>=1024px) -->
-          <div class="hidden lg:flex items-center gap-1.5">
+          <div class="hidden lg:flex items-center gap-2">
             <a
               routerLink="/availability"
               class="schedule-utility-btn"
               [attr.title]="availabilityLinkLabel()"
             >
-              <lucide-icon name="clock" [size]="14" aria-hidden="true" />
+              <lucide-icon name="clock" [size]="16" aria-hidden="true" />
               <span>Giờ rảnh</span>
             </a>
             <button
@@ -150,7 +147,7 @@ import { ScheduleSyncDialogComponent } from '../ui/schedule-sync-dialog.componen
               (click)="openSyncDialog()"
               data-testid="open-sync-dialog-btn"
             >
-              <lucide-icon name="calendar-sync" [size]="14" aria-hidden="true" />
+              <lucide-icon name="calendar-sync" [size]="16" aria-hidden="true" />
               <span>{{ calendarService.isConnected() ? 'Đã đồng bộ' : 'Đồng bộ' }}</span>
             </button>
             <button
@@ -159,22 +156,22 @@ import { ScheduleSyncDialogComponent } from '../ui/schedule-sync-dialog.componen
               (click)="reloadCurrentWeek()"
               aria-label="Tải lại lịch"
               title="Tải lại lịch"
-              class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] text-[var(--on-surface-variant)] hover:bg-[var(--surface-container-low)] hover:text-[var(--on-surface)] disabled:opacity-50 cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+              class="ff-icon-btn focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
             >
               <lucide-icon
                 name="refresh-cw"
-                [size]="14"
+                [size]="18"
                 [class.animate-spin]="store.loading()"
                 aria-hidden="true"
               />
             </button>
             <button
               type="button"
-              class="btn-pill-action primary h-9 px-4 text-xs font-medium ml-1"
+              class="btn-pill-action primary h-10 px-4 text-sm font-medium ml-1"
               (click)="openAdaptationDialog()"
               data-testid="open-adaptation-dialog-btn"
             >
-              <lucide-icon name="sliders-horizontal" [size]="14" aria-hidden="true" />
+              <lucide-icon name="sliders-horizontal" [size]="16" aria-hidden="true" />
               <span>Điều chỉnh lịch</span>
               @if (store.pausedRoadmaps().length > 0) {
                 <span
@@ -190,39 +187,39 @@ import { ScheduleSyncDialogComponent } from '../ui/schedule-sync-dialog.componen
           <!-- Compact menu for tablet / mobile (<1024px) -->
           <button
             type="button"
-            class="inline-flex lg:hidden items-center justify-center gap-1.5 h-9 px-3 rounded-lg border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] text-xs font-medium text-[var(--on-surface)] hover:bg-[var(--surface-container-low)] cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+            class="inline-flex lg:hidden items-center justify-center gap-1.5 h-10 px-3 rounded-lg border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] text-xs font-medium text-[var(--on-surface)] hover:bg-[var(--surface-container-low)] cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
             (click)="options.toggle($event)"
             aria-haspopup="dialog"
           >
-            <lucide-icon name="sliders-horizontal" [size]="14" aria-hidden="true" />
+            <lucide-icon name="sliders-horizontal" [size]="16" aria-hidden="true" />
             <span>Tùy chọn</span>
           </button>
         </div>
+      </ff-page-header>
 
-        <p-popover #options ariaLabel="Tùy chọn lịch học">
-          <div class="schedule-menu-panel">
-            <a routerLink="/availability" (click)="options.hide()" [attr.title]="availabilityLinkLabel()">
-              <lucide-icon name="clock" [size]="15" aria-hidden="true" />
-              <span>Giờ rảnh</span>
-            </a>
-            <button type="button" (click)="options.hide(); openSyncDialog()">
-              <lucide-icon name="calendar-sync" [size]="15" aria-hidden="true" />
-              <span>{{ calendarService.isConnected() ? 'Đã kết nối Google Calendar' : 'Đồng bộ lịch' }}</span>
-            </button>
-            <button type="button" (click)="options.hide(); openAdaptationDialog()">
-              <lucide-icon name="sliders-horizontal" [size]="15" aria-hidden="true" />
-              <span>Điều chỉnh lịch</span>
-              @if (store.pausedRoadmaps().length > 0) {
-                <span class="ff-tabular">({{ store.pausedRoadmaps().length }})</span>
-              }
-            </button>
-            <button type="button" (click)="options.hide(); reloadCurrentWeek()" [disabled]="store.loading()">
-              <lucide-icon name="refresh-cw" [size]="15" aria-hidden="true" />
-              <span>Tải lại lịch</span>
-            </button>
-          </div>
-        </p-popover>
-      </header>
+      <p-popover #options ariaLabel="Tùy chọn lịch học">
+        <div class="schedule-menu-panel">
+          <a routerLink="/availability" (click)="options.hide()" [attr.title]="availabilityLinkLabel()">
+            <lucide-icon name="clock" [size]="16" aria-hidden="true" />
+            <span>Giờ rảnh</span>
+          </a>
+          <button type="button" (click)="options.hide(); openSyncDialog()">
+            <lucide-icon name="calendar-sync" [size]="16" aria-hidden="true" />
+            <span>{{ calendarService.isConnected() ? 'Đã kết nối Google Calendar' : 'Đồng bộ lịch' }}</span>
+          </button>
+          <button type="button" (click)="options.hide(); openAdaptationDialog()">
+            <lucide-icon name="sliders-horizontal" [size]="16" aria-hidden="true" />
+            <span>Điều chỉnh lịch</span>
+            @if (store.pausedRoadmaps().length > 0) {
+              <span class="ff-tabular">({{ store.pausedRoadmaps().length }})</span>
+            }
+          </button>
+          <button type="button" (click)="options.hide(); reloadCurrentWeek()" [disabled]="store.loading()">
+            <lucide-icon name="refresh-cw" [size]="16" aria-hidden="true" />
+            <span>Tải lại lịch</span>
+          </button>
+        </div>
+      </p-popover>
 
       <!-- Page-level Error Banner -->
       @if (pageError(); as err) {
@@ -309,12 +306,12 @@ import { ScheduleSyncDialogComponent } from '../ui/schedule-sync-dialog.componen
                     <option [value]="rm.id">{{ rm.title }}{{ rm.status === 'PAUSED' ? ' (Tạm dừng)' : '' }}</option>
                   }
                 </select>
-                <lucide-icon
-                  name="chevron-down"
-                  [size]="12"
+                <span
+                  class="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 inline-flex items-center justify-center text-[var(--on-surface-variant)]"
                   aria-hidden="true"
-                  class="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[var(--on-surface-variant)]"
-                />
+                >
+                  <lucide-icon name="chevron-down" [size]="14" aria-hidden="true" />
+                </span>
               </div>
             }
 
@@ -331,7 +328,7 @@ import { ScheduleSyncDialogComponent } from '../ui/schedule-sync-dialog.componen
                   [attr.data-testid]="'view-mode-' + tab.mode"
                   (click)="setViewMode(tab.mode)"
                 >
-                  <lucide-icon [name]="tab.icon" [size]="13" aria-hidden="true" />
+                  <lucide-icon [name]="tab.icon" [size]="14" aria-hidden="true" />
                   <span>{{ tab.label }}</span>
                 </button>
               }
@@ -412,7 +409,7 @@ import { ScheduleSyncDialogComponent } from '../ui/schedule-sync-dialog.componen
               actionRouterLink="/roadmaps"
             >
               <a routerLink="/tasks" class="btn-pill-action outline no-underline">
-                <lucide-icon name="check-circle-2" [size]="14" aria-hidden="true"></lucide-icon>
+                <lucide-icon name="check-circle-2" [size]="16" aria-hidden="true"></lucide-icon>
                 <span>Mở danh sách Nhiệm vụ</span>
               </a>
               @if (store.selectedRoadmapId()) {

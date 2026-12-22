@@ -36,10 +36,7 @@ test('lịch buổi tối, bộ lọc và chi tiết dùng được ở desktop 
   await page.goto('/schedule');
   await expect(page.getByTestId('view-mode-week')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('schedule-grid-block')).toBeInViewport();
-  await page.getByRole('button', { name: 'Tùy chọn' }).click();
   await expect(page.getByRole('link', { name: 'Giờ rảnh' })).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('link', { name: 'Giờ rảnh' })).toBeHidden();
   await page.getByTestId('view-mode-list').click();
   const dayFilter = page.getByRole('group', { name: 'Lọc lịch theo ngày' });
   await dayFilter.getByRole('button', { name: /^Thứ Ba/ }).click();
@@ -67,7 +64,11 @@ test('lịch buổi tối, bộ lọc và chi tiết dùng được ở desktop 
 
   await page.setViewportSize({ width: 375, height: 800 });
   await page.reload();
-  await expect(page.getByTestId('view-mode-week')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('view-mode-day')).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Tùy chọn' }).click();
+  await expect(page.getByRole('link', { name: 'Giờ rảnh' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByTestId('view-mode-week').click();
   const timeline = page.getByRole('region', { name: 'Khung giờ trong lịch' });
   await timeline.evaluate((element) => { element.scrollLeft = element.scrollWidth; });
   await expect(page.getByText('Giờ', { exact: true })).toBeInViewport();
@@ -85,5 +86,5 @@ test('lịch buổi tối, bộ lọc và chi tiết dùng được ở desktop 
   await page.getByTestId('view-mode-list').click();
   const details = page.getByRole('button', { name: 'Thực hành vòng lặp' });
   await details.click();
-  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(page.getByRole('complementary').getByRole('heading', { name: 'Thực hành vòng lặp' })).toBeVisible();
 });

@@ -1,7 +1,13 @@
-import { Component, ChangeDetectionStrategy, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { DayStudyDistribution } from '../models/dashboard.model';
 
-type TimeRange = '7days' | 'october' | 'q3';
+function formatHoursValue(hours: number): string {
+  if (!Number.isFinite(hours) || hours <= 0) {
+    return '0';
+  }
+  const rounded = Math.round(hours * 10) / 10;
+  return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+}
 
 @Component({
   selector: 'app-dashboard-activity-chart',
@@ -9,101 +15,110 @@ type TimeRange = '7days' | 'october' | 'q3';
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [':host { display: block; width: 100%; }'],
   template: `
-    <div class="bg-white border border-neutral-200/80 rounded-2xl p-6 shadow-xs">
+    <section
+      aria-labelledby="dashboard-activity-chart-heading"
+      data-testid="dashboard-activity-chart"
+      class="rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-5 sm:p-6"
+    >
       <!-- Header -->
-      <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+      <div class="mb-6 flex flex-wrap items-baseline justify-between gap-3">
         <div>
-          <div class="flex items-center gap-2">
-            <h3 class="font-semibold text-base text-neutral-900">
-              Phân bổ giờ học theo tuần
-            </h3>
-            <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
-              <span class="material-symbols-outlined text-[13px]">trending_up</span>
-              Đang tăng tốc
-            </span>
-          </div>
-          <p class="text-xs text-neutral-500 mt-0.5">
-            Dữ liệu tổng hợp tuần 42 &bull; Tháng 10 / 2026
+          <h3
+            id="dashboard-activity-chart-heading"
+            class="m-0 font-sans text-base sm:text-lg font-semibold tracking-tight text-[var(--on-surface)]"
+          >
+            Phân bổ giờ học theo tuần
+          </h3>
+          <p
+            data-testid="activity-chart-subtitle"
+            class="m-0 mt-0.5 text-xs sm:text-sm text-[var(--on-surface-variant)]"
+          >
+            Tổng hợp 7 ngày gần nhất &middot;
+            <span class="ff-tabular font-medium text-[var(--on-surface)]">{{ totalHoursText() }}</span>
           </p>
         </div>
 
-        <!-- Range Toggles -->
-        <div class="flex items-center gap-1 bg-neutral-100 p-0.5 rounded-xl border border-neutral-200/60 text-xs">
-          <button
-            type="button"
-            (click)="setRange('7days')"
-            class="px-2.5 py-1 rounded-lg font-medium transition-colors cursor-pointer"
-            [class]="activeRange() === '7days' ? 'bg-white text-neutral-900 font-semibold shadow-2xs' : 'text-neutral-500 hover:text-neutral-800'"
-          >
-            7 ngày qua
-          </button>
-          <button
-            type="button"
-            (click)="setRange('october')"
-            class="px-2.5 py-1 rounded-lg font-medium transition-colors cursor-pointer"
-            [class]="activeRange() === 'october' ? 'bg-white text-neutral-900 font-semibold shadow-2xs' : 'text-neutral-500 hover:text-neutral-800'"
-          >
-            Tháng 10
-          </button>
-          <button
-            type="button"
-            (click)="setRange('q3')"
-            class="px-2.5 py-1 rounded-lg font-medium transition-colors cursor-pointer"
-            [class]="activeRange() === 'q3' ? 'bg-white text-neutral-900 font-semibold shadow-2xs' : 'text-neutral-500 hover:text-neutral-800'"
-          >
-            Quý 3
-          </button>
-        </div>
+        <span
+          data-testid="activity-chart-total-badge"
+          class="inline-flex items-center rounded-full border border-[var(--outline-variant)] bg-[var(--surface-container-low)] px-3 py-1 ff-tabular text-xs font-medium text-[var(--on-surface)]"
+        >
+          {{ totalHoursText() }}
+        </span>
       </div>
 
       <!-- Pill Bar Chart Container with Guidelines -->
-      <div class="relative h-48 w-full flex flex-col justify-end pt-6 pb-2">
-        <!-- 4.0h Dashed Guideline -->
-        <div class="absolute left-0 right-0 top-6 border-b border-dashed border-neutral-200 flex items-center justify-end">
-          <span class="text-[10px] tabular-nums text-neutral-400 bg-white pl-1 -translate-y-1/2">
-            4.0h
+      <div class="relative flex h-48 w-full flex-col justify-end pt-6 pb-2">
+        <!-- Max Scale Dashed Guideline -->
+        <div
+          class="pointer-events-none absolute left-0 right-0 top-6 flex items-center justify-end border-b border-dashed border-[var(--hairline)]"
+        >
+          <span
+            class="-translate-y-1/2 bg-[var(--surface-container-lowest)] pl-1.5 ff-tabular text-[11px] text-[var(--on-surface-variant)]"
+          >
+            {{ maxScaleLabel() }}
           </span>
         </div>
 
-        <!-- 2.0h Dashed Guideline -->
-        <div class="absolute left-0 right-0 top-24 border-b border-dashed border-neutral-200 flex items-center justify-end">
-          <span class="text-[10px] tabular-nums text-neutral-400 bg-white pl-1 -translate-y-1/2">
-            2.0h
+        <!-- Mid Scale Dashed Guideline -->
+        <div
+          class="pointer-events-none absolute left-0 right-0 top-24 flex items-center justify-end border-b border-dashed border-[var(--hairline)]"
+        >
+          <span
+            class="-translate-y-1/2 bg-[var(--surface-container-lowest)] pl-1.5 ff-tabular text-[11px] text-[var(--on-surface-variant)]"
+          >
+            {{ midScaleLabel() }}
           </span>
         </div>
 
         <!-- 0.0h Baseline -->
-        <div class="absolute left-0 right-0 bottom-8 border-b border-neutral-200/80"></div>
+        <div
+          class="pointer-events-none absolute left-0 right-0 bottom-8 border-b border-[var(--outline-variant)]"
+        ></div>
 
         <!-- 7 Columns Grid -->
-        <div class="relative z-10 grid grid-cols-7 gap-2 h-36 items-end px-2">
+        <div class="relative z-10 grid h-36 grid-cols-7 items-end gap-2 px-2">
           @for (item of distribution(); track item.day) {
-            <div class="flex flex-col items-center h-full justify-end group">
-              <!-- Value tooltip / label on hover or for today -->
+            <div
+              tabindex="0"
+              [attr.aria-label]="item.fullDayName + ': ' + formatBarHours(item.hours) + ' giờ'"
+              class="group flex h-full flex-col items-center justify-end rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2"
+            >
+              <!-- Hover / Focus / Today Readout -->
               <span
-                class="text-[10px] tabular-nums mb-1 transition-opacity duration-150"
-                [class]="item.isToday ? 'opacity-100 font-bold text-[#246B4A]' : 'opacity-0 group-hover:opacity-100 text-neutral-500'"
+                class="mb-1 ff-tabular text-xs transition-opacity duration-150"
+                [class]="
+                  item.isToday
+                    ? 'opacity-100 font-semibold text-[var(--primary)]'
+                    : 'opacity-0 font-medium text-[var(--on-surface)] group-hover:opacity-100 group-focus-visible:opacity-100'
+                "
               >
-                {{ item.hours }}h
+                {{ formatBarHours(item.hours) }}h
               </span>
 
-              <!-- Pill Bar -->
-              <div class="w-5 sm:w-7 bg-neutral-100 rounded-full h-full flex flex-col justify-end p-0.5">
+              <!-- Pill Bar Track -->
+              <div
+                class="flex h-full w-5 sm:w-7 flex-col justify-end rounded-full bg-[var(--surface-container-low)] p-0.5 transition-colors duration-150 group-hover:bg-[var(--surface-container)]"
+              >
                 <div
-                  class="w-full rounded-full transition-all duration-300"
+                  class="w-full rounded-full transition-all duration-150"
                   [style.height.%]="getBarPercent(item.hours)"
-                  [class]="item.isToday
-                    ? 'shadow-xs'
-                    : 'bg-neutral-200 group-hover:bg-[#246B4A]/60'"
-                  [style.background-color]="item.isToday ? '#246B4A' : null"
+                  [class]="
+                    item.isToday
+                      ? 'bg-[var(--primary)]'
+                      : 'bg-[var(--surface-dim)] group-hover:bg-[var(--primary-container)] group-focus-visible:bg-[var(--primary-container)]'
+                  "
                 ></div>
               </div>
 
               <!-- Day Label -->
               <div class="mt-2 text-center">
                 <span
-                  class="text-xs transition-colors"
-                  [class]="item.isToday ? 'font-bold text-[#005234]' : 'font-medium text-neutral-500'"
+                  class="text-xs transition-colors duration-150"
+                  [class]="
+                    item.isToday
+                      ? 'font-semibold text-[var(--primary)]'
+                      : 'font-medium text-[var(--on-surface-variant)] group-hover:text-[var(--on-surface)]'
+                  "
                 >
                   {{ item.day }}
                 </span>
@@ -112,20 +127,41 @@ type TimeRange = '7days' | 'october' | 'q3';
           }
         </div>
       </div>
-    </div>
-  `
+    </section>
+  `,
 })
 export class DashboardActivityChartComponent {
   readonly distribution = input<DayStudyDistribution[]>([]);
 
-  readonly activeRange = signal<TimeRange>('october');
+  readonly totalHours = computed(() =>
+    this.distribution().reduce(
+      (sum, item) => sum + (Number.isFinite(item.hours) && item.hours > 0 ? item.hours : 0),
+      0
+    )
+  );
 
-  setRange(range: TimeRange): void {
-    this.activeRange.set(range);
+  readonly totalHoursText = computed(() => `${formatHoursValue(this.totalHours())} giờ`);
+
+  readonly maxScale = computed(() => {
+    const highest = this.distribution().reduce(
+      (max, item) => (Number.isFinite(item.hours) && item.hours > max ? item.hours : max),
+      0
+    );
+    return Math.max(4, Math.ceil(highest));
+  });
+
+  readonly maxScaleLabel = computed(() => `${this.maxScale().toFixed(1)}h`);
+  readonly midScaleLabel = computed(() => `${(this.maxScale() / 2).toFixed(1)}h`);
+
+  formatBarHours(hours: number): string {
+    return formatHoursValue(hours);
   }
 
   getBarPercent(hours: number): number {
-    // Max scale 5.0h
-    return Math.min(100, Math.round((hours / 5.0) * 100));
+    if (!Number.isFinite(hours) || hours <= 0) {
+      return 0;
+    }
+    const scale = this.maxScale();
+    return Math.min(100, Math.round((hours / scale) * 100));
   }
 }

@@ -63,10 +63,10 @@ const FILTER_TABS: readonly FilterTabDef[] = [
         <div class="relative flex-1 min-w-0">
           <label for="task-search-input" class="sr-only">Tìm kiếm nhiệm vụ</label>
           <span
-            class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--on-surface-variant)]"
+            class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 inline-flex items-center justify-center text-[var(--on-surface-variant)]"
             aria-hidden="true"
           >
-            <lucide-icon name="search" [size]="14"></lucide-icon>
+            <lucide-icon name="search" [size]="16" aria-hidden="true"></lucide-icon>
           </span>
           <input
             #searchField

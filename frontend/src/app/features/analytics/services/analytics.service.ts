@@ -139,8 +139,11 @@ export class AnalyticsService {
     });
   }
 
-  getMonthlyReviews(roadmapId?: string | null): Observable<WeeklyReviewResponseDTO[]> {
-    let params = new HttpParams().set('limit', '6');
+  getMonthlyReviews(
+    roadmapId?: string | null,
+    limit = 24
+  ): Observable<WeeklyReviewResponseDTO[]> {
+    let params = new HttpParams().set('limit', String(limit));
     if (roadmapId) {
       params = params.set('roadmap_id', roadmapId);
     }

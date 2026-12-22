@@ -67,7 +67,7 @@ import {
             class="inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--ws-border,var(--outline-variant))] px-2.5 py-0.5 text-[11px] font-semibold transition-opacity hover:opacity-80 cursor-pointer"
             style="color: var(--ws-accent, var(--primary));"
           >
-            <lucide-icon name="rotate-ccw" [size]="11" aria-hidden="true"></lucide-icon>
+            <lucide-icon name="rotate-ccw" [size]="14" aria-hidden="true"></lucide-icon>
             <span>Hoàn tác</span>
           </button>
         </div>
@@ -79,7 +79,7 @@ import {
           role="alert"
           class="flex items-start gap-2 rounded-xl border border-amber-500/50 bg-amber-50/90 px-3.5 py-2.5 text-xs text-amber-950"
         >
-          <lucide-icon name="alert-triangle" [size]="15" class="mt-0.5 shrink-0" aria-hidden="true"></lucide-icon>
+          <lucide-icon name="alert-triangle" [size]="16" class="mt-0.5 shrink-0" aria-hidden="true"></lucide-icon>
           <div class="min-w-0 flex-1 leading-relaxed">
             <span>Vượt giới hạn đồng bộ 10.000 ký tự — ghi chú vẫn lưu an toàn trên máy</span>
             <span class="ml-1.5 tabular-nums text-[11px] opacity-80">({{ formattedLength() }})</span>
@@ -164,7 +164,7 @@ import {
               class="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-medium text-[var(--on-primary)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
               style="background: var(--ws-accent, var(--primary));"
             >
-              <lucide-icon name="pin" [size]="12" aria-hidden="true"></lucide-icon>
+              <lucide-icon name="pin" [size]="14" aria-hidden="true"></lucide-icon>
               <span>Ghim</span>
             </button>
           </footer>
@@ -207,11 +207,11 @@ import {
               class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-opacity hover:opacity-90 cursor-pointer"
               style="background: var(--ws-surface-panel, var(--surface-container-lowest)); border: 1px solid var(--ws-border, var(--outline-variant)); color: var(--ws-text-primary, var(--on-surface)); backdrop-filter: var(--ws-panel-blur, blur(16px));"
             >
-              <lucide-icon name="layers" [size]="12" aria-hidden="true"></lucide-icon>
+              <lucide-icon name="layers" [size]="14" aria-hidden="true"></lucide-icon>
               <span>Tất cả ghi chú ({{ collectionNotes().length }})</span>
               <lucide-icon
                 [name]="collectionDrawerOpen() ? 'chevron-up' : 'chevron-down'"
-                [size]="12"
+                [size]="14"
                 aria-hidden="true"
               ></lucide-icon>
             </button>
@@ -256,7 +256,7 @@ import {
                           title="Bỏ ghim"
                           class="inline-flex items-center gap-1 rounded-full border border-[var(--ws-border,var(--outline-variant))] px-2 py-0.5 text-[10px] font-medium cursor-pointer"
                         >
-                          <lucide-icon name="pin-off" [size]="10" aria-hidden="true"></lucide-icon>
+                          <lucide-icon name="pin-off" [size]="14" aria-hidden="true"></lucide-icon>
                           <span>Bỏ ghim</span>
                         </button>
                       } @else {
@@ -268,7 +268,7 @@ import {
                           class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium text-[var(--on-primary)] cursor-pointer"
                           style="background: var(--ws-accent, var(--primary));"
                         >
-                          <lucide-icon name="pin" [size]="10" aria-hidden="true"></lucide-icon>
+                          <lucide-icon name="pin" [size]="14" aria-hidden="true"></lucide-icon>
                           <span>Ghim</span>
                         </button>
                       }
@@ -279,7 +279,7 @@ import {
                         aria-label="Xóa ghi chú"
                         class="inline-flex h-6 w-6 items-center justify-center rounded-full opacity-75 hover:text-[var(--error)] hover:opacity-100 cursor-pointer"
                       >
-                        <lucide-icon name="trash-2" [size]="12" aria-hidden="true"></lucide-icon>
+                        <lucide-icon name="trash-2" [size]="14" aria-hidden="true"></lucide-icon>
                       </button>
                     </div>
                   </div>

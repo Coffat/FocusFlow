@@ -11,7 +11,7 @@
       >
         <div class="sse-header-row">
           <div class="sse-stage-cluster">
-            <span class="material-symbols-outlined animate-spin text-[#246B4A]" aria-hidden="true">progress_activity</span>
+            <lucide-icon name="loader-circle" [size]="18" aria-hidden="true" class="animate-spin text-[var(--primary)]" />
             <span class="sse-stage-title">
               Tiến trình AI ({{ getSseStageLabel(roadmapService.sseProgress().stage) }})
             </span>
@@ -34,23 +34,23 @@
 
         <!-- Real-time 4-Stage Visual Pipeline -->
         <div class="sse-pipeline-steps flex items-center justify-between text-[11px] font-medium py-1">
-          <div class="flex items-center gap-1.5" [class.text-emerald-700]="roadmapService.sseProgress().stage === 'RESERVED' || roadmapService.sseProgress().progress >= 20" [class.text-neutral-400]="roadmapService.sseProgress().progress < 20">
-            <span class="w-2 h-2 rounded-full" [class.bg-emerald-600]="roadmapService.sseProgress().progress >= 20" [class.bg-neutral-300]="roadmapService.sseProgress().progress < 20"></span>
+          <div class="flex items-center gap-1.5" [ngClass]="roadmapService.sseProgress().stage === 'RESERVED' || roadmapService.sseProgress().progress >= 20 ? 'text-[var(--primary)]' : 'text-neutral-400'">
+            <span class="w-2 h-2 rounded-full" [ngClass]="roadmapService.sseProgress().progress >= 20 ? 'bg-[var(--primary)]' : 'bg-neutral-300'"></span>
             <span>1. Chuẩn bị</span>
           </div>
-          <div class="hidden sm:block h-0.5 flex-1 mx-2" [class.bg-emerald-500]="roadmapService.sseProgress().progress >= 50" [class.bg-neutral-200]="roadmapService.sseProgress().progress < 50"></div>
-          <div class="flex items-center gap-1.5" [class.text-emerald-700]="roadmapService.sseProgress().stage === 'STREAMING' || roadmapService.sseProgress().progress >= 50" [class.text-neutral-400]="roadmapService.sseProgress().progress < 50">
-            <span class="w-2 h-2 rounded-full" [class.bg-emerald-600]="roadmapService.sseProgress().progress >= 50" [class.bg-neutral-300]="roadmapService.sseProgress().progress < 50"></span>
+          <div class="hidden sm:block h-0.5 flex-1 mx-2" [ngClass]="roadmapService.sseProgress().progress >= 50 ? 'bg-[var(--primary)]' : 'bg-neutral-200'"></div>
+          <div class="flex items-center gap-1.5" [ngClass]="roadmapService.sseProgress().stage === 'STREAMING' || roadmapService.sseProgress().progress >= 50 ? 'text-[var(--primary)]' : 'text-neutral-400'">
+            <span class="w-2 h-2 rounded-full" [ngClass]="roadmapService.sseProgress().progress >= 50 ? 'bg-[var(--primary)]' : 'bg-neutral-300'"></span>
             <span>2. Tạo nội dung</span>
           </div>
-          <div class="hidden sm:block h-0.5 flex-1 mx-2" [class.bg-emerald-500]="roadmapService.sseProgress().progress >= 80" [class.bg-neutral-200]="roadmapService.sseProgress().progress < 80"></div>
-          <div class="flex items-center gap-1.5" [class.text-emerald-700]="roadmapService.sseProgress().stage === 'VALIDATING_TIER_1_2_3' || roadmapService.sseProgress().progress >= 80" [class.text-neutral-400]="roadmapService.sseProgress().progress < 80">
-            <span class="w-2 h-2 rounded-full" [class.bg-emerald-600]="roadmapService.sseProgress().progress >= 80" [class.bg-neutral-300]="roadmapService.sseProgress().progress < 80"></span>
+          <div class="hidden sm:block h-0.5 flex-1 mx-2" [ngClass]="roadmapService.sseProgress().progress >= 80 ? 'bg-[var(--primary)]' : 'bg-neutral-200'"></div>
+          <div class="flex items-center gap-1.5" [ngClass]="roadmapService.sseProgress().stage === 'VALIDATING_TIER_1_2_3' || roadmapService.sseProgress().progress >= 80 ? 'text-[var(--primary)]' : 'text-neutral-400'">
+            <span class="w-2 h-2 rounded-full" [ngClass]="roadmapService.sseProgress().progress >= 80 ? 'bg-[var(--primary)]' : 'bg-neutral-300'"></span>
             <span>3. Kiểm tra chất lượng</span>
           </div>
-          <div class="hidden sm:block h-0.5 flex-1 mx-2" [class.bg-emerald-500]="roadmapService.sseProgress().stage === 'COMPLETED' || roadmapService.sseProgress().progress === 100" [class.bg-neutral-200]="roadmapService.sseProgress().progress < 100"></div>
-          <div class="flex items-center gap-1.5" [class.text-emerald-700]="roadmapService.sseProgress().stage === 'COMPLETED' || roadmapService.sseProgress().progress === 100" [class.text-neutral-400]="roadmapService.sseProgress().progress < 100">
-            <span class="w-2 h-2 rounded-full" [class.bg-emerald-600]="roadmapService.sseProgress().progress === 100" [class.bg-neutral-300]="roadmapService.sseProgress().progress < 100"></span>
+          <div class="hidden sm:block h-0.5 flex-1 mx-2" [ngClass]="roadmapService.sseProgress().stage === 'COMPLETED' || roadmapService.sseProgress().progress === 100 ? 'bg-[var(--primary)]' : 'bg-neutral-200'"></div>
+          <div class="flex items-center gap-1.5" [ngClass]="roadmapService.sseProgress().stage === 'COMPLETED' || roadmapService.sseProgress().progress === 100 ? 'text-[var(--primary)]' : 'text-neutral-400'">
+            <span class="w-2 h-2 rounded-full" [ngClass]="roadmapService.sseProgress().progress === 100 ? 'bg-[var(--primary)]' : 'bg-neutral-300'"></span>
             <span>4. Hoàn thành</span>
           </div>
         </div>
@@ -88,7 +88,7 @@
               (click)="onRetryFailedAi()"
               class="inline-flex min-h-8 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[var(--primary)] px-3.5 py-1 text-xs font-medium text-[var(--on-primary)] transition-opacity duration-150 hover:opacity-90 disabled:opacity-50"
             >
-              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">refresh</span>
+              <lucide-icon name="refresh-cw" [size]="16" aria-hidden="true" />
               <span>Thử lại</span>
             </button>
           }
@@ -159,7 +159,7 @@
                     data-testid="canvas-setup-milestones-btn"
                     (click)="openManagementDrawer(2)"
                   >
-                    <lucide-icon name="sparkles" [size]="15" aria-hidden="true" />
+                    <lucide-icon name="sparkles" [size]="16" aria-hidden="true" />
                     <span>Thiết lập cột mốc</span>
                   </button>
                 }
@@ -198,7 +198,7 @@
               aria-label="Quay lại danh mục lộ trình"
               title="Quay lại danh mục lộ trình"
             >
-              <lucide-icon name="arrow-left" [size]="17" aria-hidden="true" />
+              <lucide-icon name="arrow-left" [size]="18" aria-hidden="true" />
             </a>
 
             @if (detailIsReady() && selectedDetail(); as detail) {
@@ -285,7 +285,7 @@
               @if (roadmapService.roadmaps().length > 1 || detail.status === 'ACTIVE' || detail.status === 'PAUSED') {
                 <details class="detail-menu">
                   <summary class="pill-action pill-action--icon" aria-label="Tùy chọn lộ trình">
-                    <lucide-icon name="more-horizontal" [size]="17" aria-hidden="true" />
+                    <lucide-icon name="more-horizontal" [size]="18" aria-hidden="true" />
                   </summary>
                   <div class="detail-menu-content">
                     @if (roadmapService.roadmaps().length > 1) {
@@ -390,59 +390,54 @@
     />
   } @else {
   <!-- Page Header & Portfolio Selector (UC-10) -->
-  <header class="page-header">
-    <div class="header-meta-row">
-      <a
-        routerLink="/roadmaps"
-        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-neutral-200/80 bg-white hover:bg-neutral-50 text-neutral-600 hover:text-neutral-900 text-xs font-medium transition shadow-2xs no-underline"
-        title="Quay lại Danh mục Lộ trình"
-        data-testid="back-to-roadmaps-hub"
-      >
-        <span class="material-symbols-outlined text-[16px]">arrow_back</span>
-        <span>Danh mục Lộ trình</span>
-      </a>
-
-      @if (selectedDetail(); as detail) {
-        <span
-          appBadge
-          [variant]="getStatusBadgeVariant(detail.status)"
-          data-testid="roadmap-status-badge"
-          class="system-badge"
+  <div class="page-header">
+    <ff-page-header
+      [title]="showCreateForm() || showOnboardingModal() ? 'Tạo lộ trình' : selectedDetail()?.title || 'Tạo lộ trình'"
+      [subtitle]="
+        showCreateForm() || showOnboardingModal()
+          ? 'Nhập mục tiêu, thời gian dự kiến và nội dung bạn muốn học.'
+          : selectedDetail()?.goal?.raw_description ||
+              selectedDetail()?.description ||
+              'Chia mục tiêu thành các cột mốc và xem đề xuất lịch học trước khi áp dụng.'
+      "
+    >
+      <div ffPageHeaderTop class="header-meta-row">
+        <a
+          routerLink="/roadmaps"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-neutral-200/80 bg-white hover:bg-neutral-50 text-neutral-600 hover:text-neutral-900 text-xs font-medium transition shadow-2xs no-underline"
+          title="Quay lại Danh mục Lộ trình"
+          data-testid="back-to-roadmaps-hub"
         >
-          <span class="material-symbols-outlined">flag</span>
-          <span>{{ getStatusLabel(detail.status) }}</span>
-        </span>
-        @if (detail.target_date) {
-          <span class="date-pill">
-            <span class="material-symbols-outlined">event</span>
-            <span>Ngày đích: {{ detail.target_date }}</span>
+          <lucide-icon name="arrow-left" [size]="16" aria-hidden="true" />
+          <span>Danh mục Lộ trình</span>
+        </a>
+
+        @if (selectedDetail(); as detail) {
+          <span
+            appBadge
+            [variant]="getStatusBadgeVariant(detail.status)"
+            data-testid="roadmap-status-badge"
+            class="system-badge"
+          >
+            <lucide-icon name="flag" [size]="16" aria-hidden="true" />
+            <span>{{ getStatusLabel(detail.status) }}</span>
+          </span>
+          @if (detail.target_date) {
+            <span class="date-pill">
+              <lucide-icon name="calendar-days" [size]="16" aria-hidden="true" />
+              <span>Ngày đích: {{ detail.target_date }}</span>
+            </span>
+          }
+        } @else {
+          <span class="system-badge">
+            <lucide-icon name="info" [size]="16" aria-hidden="true" />
+            <span>Chưa chọn lộ trình</span>
           </span>
         }
-      } @else {
-        <span class="system-badge">
-          <span class="material-symbols-outlined">info</span>
-          <span>Chưa chọn lộ trình</span>
-        </span>
-      }
-    </div>
-
-    <div class="header-main-flex">
-      <div class="header-content">
-        <h1 class="page-title">
-          {{ showCreateForm() || showOnboardingModal() ? 'Tạo lộ trình' : selectedDetail()?.title || 'Tạo lộ trình' }}
-        </h1>
-        <p class="page-subtitle">
-          {{
-            showCreateForm() || showOnboardingModal()
-              ? 'Nhập mục tiêu, thời gian dự kiến và nội dung bạn muốn học.'
-              : selectedDetail()?.goal?.raw_description || selectedDetail()?.description ||
-                'Chia mục tiêu thành các cột mốc và xem đề xuất lịch học trước khi áp dụng.'
-          }}
-        </p>
       </div>
 
       <!-- Portfolio Switcher & Actions Toolbar -->
-      <div class="header-toolbar">
+      <div ffPageHeaderActions class="header-toolbar">
         @if (roadmapService.roadmaps().length > 0) {
           <select
             id="roadmap-portfolio-select"
@@ -450,7 +445,7 @@
             aria-label="Chọn lộ trình học tập"
             [value]="selectedDetail()?.id ?? ''"
             (change)="onSelectRoadmap($event)"
-            class="portfolio-select"
+            class="portfolio-select h-10"
           >
             @for (rm of roadmapService.roadmaps(); track rm.id) {
               <option [value]="rm.id">
@@ -464,10 +459,10 @@
           type="button"
           data-testid="toggle-create-roadmap-btn"
           (click)="toggleCreateForm()"
-          class="btn-pill-action outline"
+          class="btn-pill-action outline h-10"
         >
-          <span class="material-symbols-outlined">add</span>
-          <span>Tạo Mục tiêu & Lộ trình mới</span>
+          <lucide-icon name="plus" [size]="16" aria-hidden="true" />
+          <span>Tạo Mục tiêu &amp; Lộ trình mới</span>
         </button>
 
         @if (selectedDetail(); as detail) {
@@ -477,21 +472,21 @@
               data-testid="archive-roadmap-btn"
               [disabled]="roadmapService.saving()"
               (click)="onArchiveRoadmap(detail.id)"
-              class="btn-pill-action ghost"
+              class="btn-pill-action ghost h-10"
             >
-              <span class="material-symbols-outlined">archive</span>
+              <lucide-icon name="archive" [size]="16" aria-hidden="true" />
               <span>Lưu trữ lộ trình</span>
             </button>
           }
         }
 
-        <a routerLink="/workspace" class="btn-pill-action primary">
+        <a routerLink="/workspace" class="btn-pill-action primary h-10">
           <span>Vào Phiên học</span>
-          <span class="material-symbols-outlined">arrow_forward</span>
+          <lucide-icon name="arrow-right" [size]="16" aria-hidden="true" />
         </a>
       </div>
-    </div>
-  </header>
+    </ff-page-header>
+  </div>
 
   <ng-container *ngTemplateOutlet="sseProgressBanner" />
   <ng-container *ngTemplateOutlet="alertBanners" />
@@ -607,7 +602,7 @@
             <div class="card-header-flex">
               <div>
                 <h2 class="card-title">
-                  <span class="material-symbols-outlined">flag</span>
+                  <lucide-icon name="flag" [size]="18" aria-hidden="true" />
                   <span>Khởi tạo mục tiêu học tập mới</span>
                 </h2>
                 <p class="card-desc">
@@ -672,13 +667,12 @@
                       [class.selected]="newPriorKnowledgeLevel() === lvl.value"
                     >
                       <div class="level-card-header">
-                        <span class="material-symbols-outlined level-icon">
-                          @switch (lvl.value) {
-                            @case ('BEGINNER') { school }
-                            @case ('INTERMEDIATE') { trending_up }
-                            @case ('ADVANCED') { military_tech }
-                          }
-                        </span>
+                        <lucide-icon
+                          [name]="lvl.value === 'BEGINNER' ? 'graduation-cap' : lvl.value === 'INTERMEDIATE' ? 'trending-up' : 'medal'"
+                          [size]="20"
+                          aria-hidden="true"
+                          class="level-icon"
+                        />
                         <span class="level-card-title">{{ lvl.label }}</span>
                       </div>
                       <p class="level-card-desc">{{ lvl.desc }}</p>
@@ -731,7 +725,7 @@
                 (click)="onCreateRoadmap()"
                 class="btn-pill-action primary"
               >
-                <span class="material-symbols-outlined">add_task</span>
+                <lucide-icon name="list-plus" [size]="18" aria-hidden="true" />
                 <span>Tạo Mục tiêu & Lộ trình</span>
               </button>
             </div>
@@ -743,7 +737,7 @@
           <section class="arch-card text-center py-12 px-6">
             <div class="max-w-md mx-auto space-y-4">
               <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-[var(--surface-container-high)] text-[var(--primary)] mb-2">
-                <span class="material-symbols-outlined text-3xl">route</span>
+                <lucide-icon name="route" [size]="20" aria-hidden="true" />
               </div>
               <h2 class="text-xl font-semibold text-[var(--on-surface)]">Chưa có Lộ trình Học tập</h2>
               <p class="text-sm text-[var(--secondary)]">
@@ -756,7 +750,7 @@
                   (click)="toggleCreateForm()"
                   class="btn-pill-action primary mx-auto inline-flex"
                 >
-                  <span class="material-symbols-outlined">add</span>
+                  <lucide-icon name="plus" [size]="18" aria-hidden="true" />
                   <span>Tạo Mục tiêu & Lộ trình mới</span>
                 </button>
               </div>
@@ -769,7 +763,7 @@
           @if (detailRouteId() && !roadmapService.milestones().length) {
             <section class="roadmap-start" data-testid="goal-overview-card">
               <div class="goal-node">
-                <span class="material-symbols-outlined" aria-hidden="true">flag</span>
+                <lucide-icon name="flag" [size]="18" aria-hidden="true" />
                 <div>
                   <small>Mục tiêu · {{ getKnowledgeLevelLabel(detail.goal?.prior_knowledge_level) }}</small>
                   <strong>{{ detail.goal?.title || detail.title }}</strong>
@@ -780,7 +774,7 @@
                 @if (!roadmapService.isReadOnlyRoadmap()) {
                   <p>Thêm cột mốc thủ công hoặc nhờ AI đề xuất để xem sơ đồ lộ trình.</p>
                   <button type="button" class="btn-pill-action primary mt-3" (click)="roadmapService.setActiveStep(2)">
-                    Thiết lập cột mốc <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+                    Thiết lập cột mốc <lucide-icon name="arrow-right" [size]="18" aria-hidden="true" />
                   </button>
                 }
               </div>
@@ -821,7 +815,7 @@
             <section class="arch-card text-center py-10" data-testid="clarification-loading-card">
               <div class="max-w-md mx-auto space-y-3">
                 <div class="inline-flex items-center justify-center w-14 h-14 rounded-full bg-[var(--surface-container-high)] text-[var(--primary)] mb-1">
-                  <span class="material-symbols-outlined text-3xl animate-spin">progress_activity</span>
+                  <lucide-icon name="loader-circle" [size]="20" aria-hidden="true" class="animate-spin" />
                 </div>
                 <h3 class="text-lg font-semibold text-[var(--on-surface)]">
                   AI đang phân tích mục tiêu & tạo câu hỏi phỏng vấn...
@@ -837,15 +831,15 @@
                 <div>
                   <div class="flex flex-wrap items-center gap-2 mb-1">
                     <span class="system-badge">
-                      <span class="material-symbols-outlined text-xs">quiz</span>
+                      <lucide-icon name="circle-help" [size]="14" aria-hidden="true" />
                       <span>Làm rõ mục tiêu cùng AI</span>
                     </span>
                     @if (roadmapService.clarificationStatus() === 'WAITING_FOLLOW_UP' || roadmapService.clarificationRound() >= 2) {
                       <span
                         data-testid="clarification-round-2-badge"
-                        class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-800 border border-amber-500/40"
+                        class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--warning-soft)] text-[var(--warning)] border border-[var(--warning)]/40"
                       >
-                        <span class="material-symbols-outlined text-[13px]" aria-hidden="true">forum</span>
+                        <lucide-icon name="messages-square" [size]="14" aria-hidden="true" />
                         <span>Vòng {{ roadmapService.clarificationRound() >= 2 ? roadmapService.clarificationRound() : 2 }}: Làm rõ bổ sung</span>
                       </span>
                     }
@@ -872,9 +866,9 @@
                   role="status"
                   aria-live="polite"
                   data-testid="clarification-round-2-banner"
-                  class="mb-4 p-3 rounded-lg border border-amber-500/40 bg-amber-500/10 text-amber-900 text-xs flex items-start gap-2"
+                  class="mb-4 p-3 rounded-lg border border-[var(--warning)]/40 bg-[var(--warning-soft)] text-[var(--on-surface)] text-xs flex items-start gap-2"
                 >
-                  <span class="material-symbols-outlined text-[18px] shrink-0 text-amber-700" aria-hidden="true">info</span>
+                  <lucide-icon name="info" [size]="18" aria-hidden="true" class="shrink-0 text-[var(--warning)]" />
                   <span>
                     Đã ghi nhận vòng 1. Vui lòng trả lời câu hỏi làm rõ bổ sung (Vòng {{ roadmapService.clarificationRound() >= 2 ? roadmapService.clarificationRound() : 2 }}) bên dưới để hoàn tất chẩn đoán mục tiêu.
                   </span>
@@ -905,9 +899,7 @@
                             class="option-chip-btn"
                             [class.selected]="userAnswers()[q.question_id] === opt.label"
                           >
-                            <span class="material-symbols-outlined text-xs">
-                              {{ userAnswers()[q.question_id] === opt.label ? 'check_circle' : 'radio_button_unchecked' }}
-                            </span>
+                            <lucide-icon [name]="userAnswers()[q.question_id] === opt.label ? 'circle-check' : 'circle'" [size]="14" aria-hidden="true" />
                             <span>{{ opt.label }}</span>
                           </button>
                         }
@@ -935,7 +927,7 @@
                   (click)="onSkipClarification()"
                   class="btn-pill-action outline"
                 >
-                  <span class="material-symbols-outlined">fast_forward</span>
+                  <lucide-icon name="fast-forward" [size]="18" aria-hidden="true" />
                   <span>Bỏ qua phỏng vấn</span>
                 </button>
 
@@ -946,7 +938,7 @@
                   (click)="onSubmitClarification(detail.goal_id)"
                   class="btn-pill-action primary"
                 >
-                  <span class="material-symbols-outlined">check</span>
+                  <lucide-icon name="check" [size]="18" aria-hidden="true" />
                   <span>
                     @if (roadmapService.clarificationStatus() === 'WAITING_FOLLOW_UP' || roadmapService.clarificationRound() >= 2) {
                       Xác nhận &amp; Hoàn tất chẩn đoán
@@ -994,7 +986,7 @@
                   (click)="onTriggerClarification(detail.goal_id)"
                   class="btn-pill-action ghost"
                 >
-                  <span class="material-symbols-outlined">refresh</span>
+                  <lucide-icon name="refresh-cw" [size]="18" aria-hidden="true" />
                   <span>Phỏng vấn lại</span>
                 </button>
 
@@ -1005,7 +997,7 @@
                   class="btn-pill-action primary"
                 >
                   <span>Sang Bước 2: Cột mốc kiến thức</span>
-                  <span class="material-symbols-outlined">arrow_forward</span>
+                  <lucide-icon name="arrow-right" [size]="18" aria-hidden="true" />
                 </button>
               </footer>
             </section>
@@ -1028,7 +1020,7 @@
                     (click)="onTriggerClarification(detail.goal_id)"
                     class="btn-pill-action primary"
                   >
-                    <span class="material-symbols-outlined">psychology</span>
+                    <lucide-icon name="brain" [size]="18" aria-hidden="true" />
                     <span>Bắt đầu phỏng vấn AI</span>
                   </button>
                   <button
@@ -1038,7 +1030,7 @@
                     class="btn-pill-action outline"
                   >
                     <span>Bỏ qua sang Cột mốc</span>
-                    <span class="material-symbols-outlined">arrow_forward</span>
+                    <lucide-icon name="arrow-right" [size]="18" aria-hidden="true" />
                   </button>
                 </div>
               </div>
@@ -1059,7 +1051,7 @@
             <div class="card-header-flex">
               <div>
                 <h2 class="card-title">
-                  <span class="material-symbols-outlined">timeline</span>
+                  <lucide-icon name="chart-no-axes-combined" [size]="18" aria-hidden="true" />
                   <span>Các cột mốc học tập</span>
                 </h2>
                 <p class="card-desc">
@@ -1079,7 +1071,7 @@
                   (click)="roadmapService.generateMilestonesWithAi(detail.id)"
                   class="btn-pill-action primary"
                 >
-                  <span class="material-symbols-outlined">auto_awesome</span>
+                  <lucide-icon name="sparkles" [size]="18" aria-hidden="true" />
                   <span>Sinh Cột Mốc bằng AI</span>
                 </button>
 
@@ -1090,7 +1082,7 @@
                   (click)="roadmapService.addEditableMilestone()"
                   class="btn-pill-action outline"
                 >
-                  <span class="material-symbols-outlined">add</span>
+                  <lucide-icon name="plus" [size]="18" aria-hidden="true" />
                   <span>Thêm cột mốc</span>
                 </button>
               </div>
@@ -1119,7 +1111,7 @@
                   (click)="roadmapService.enableManualPlanningMode()"
                   class="btn-pill-action outline"
                 >
-                  <span class="material-symbols-outlined">engineering</span>
+                  <lucide-icon name="wrench" [size]="18" aria-hidden="true" />
                   <span>Lập kế hoạch thủ công (Không dùng lượt AI)</span>
                 </button>
 
@@ -1135,7 +1127,7 @@
                     (click)="roadmapService.saveMilestones(detail.id)"
                     class="btn-pill-action outline"
                   >
-                    <span class="material-symbols-outlined">save</span>
+                    <lucide-icon name="save" [size]="18" aria-hidden="true" />
                     <span>Lưu chỉnh sửa cột mốc</span>
                   </button>
 
@@ -1152,7 +1144,7 @@
                     (click)="roadmapService.approveMilestones(detail.id)"
                     class="btn-pill-action primary"
                   >
-                    <span class="material-symbols-outlined">verified</span>
+                    <lucide-icon name="badge-check" [size]="18" aria-hidden="true" />
                     <span>Phê duyệt cột mốc</span>
                   </button>
 
@@ -1164,7 +1156,7 @@
                       class="btn-pill-action primary"
                     >
                       <span>{{ detailRouteId() ? 'Sang Nhiệm vụ' : 'Sang Bước 3: Sinh Nhiệm vụ chi tiết & Nguồn học' }}</span>
-                      <span class="material-symbols-outlined">arrow_forward</span>
+                      <lucide-icon name="arrow-right" [size]="18" aria-hidden="true" />
                     </button>
                   }
                 </div>
@@ -1179,7 +1171,7 @@
                 data-testid="empty-milestones-state"
                 class="empty-state-box"
               >
-                <span class="material-symbols-outlined">format_list_bulleted</span>
+                <lucide-icon name="list" [size]="18" aria-hidden="true" />
                 <p>Chưa có cột mốc nào cho lộ trình này.</p>
                 <p>
                   Hãy nhấn <strong>"Sinh Cột Mốc bằng AI"</strong> hoặc
@@ -1202,7 +1194,7 @@
                         @if (savedMs) {
                           <span class="detail-task-status">{{ getMilestoneStatusLabel(savedMs.status) }}</span>
                         }
-                        <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
+                        <lucide-icon name="chevron-down" [size]="18" aria-hidden="true" />
                       </summary>
                       <div class="item-top-row">
                       <div class="item-badge-cluster">
@@ -1223,15 +1215,15 @@
                             [attr.data-testid]="'milestone-scope-badge-' + idx"
                             class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border border-[var(--primary)]/30 bg-[var(--primary)]/10 text-[var(--primary)]"
                           >
-                            <span class="material-symbols-outlined text-[13px]" aria-hidden="true">check_circle</span>
+                            <lucide-icon name="circle-check" [size]="14" aria-hidden="true" />
                             <span>Trong phạm vi giữ lại</span>
                           </span>
                         } @else if (scopeStatus === 'DEFERRED') {
                           <span
                             [attr.data-testid]="'milestone-scope-badge-' + idx"
-                            class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border border-amber-600/35 bg-amber-500/10 text-amber-800"
+                            class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border border-[var(--warning)]/35 bg-[var(--warning-soft)] text-[var(--warning)]"
                           >
-                            <span class="material-symbols-outlined text-[13px]" aria-hidden="true">schedule</span>
+                            <lucide-icon name="clock" [size]="14" aria-hidden="true" />
                             <span>Tạm hoãn sau</span>
                           </span>
                         }
@@ -1252,7 +1244,7 @@
                           class="btn-icon-tiny"
                           title="Di chuyển lên"
                         >
-                          <span class="material-symbols-outlined">arrow_upward</span>
+                          <lucide-icon name="arrow-up" [size]="18" aria-hidden="true" />
                         </button>
                         <button
                           type="button"
@@ -1266,7 +1258,7 @@
                           class="btn-icon-tiny"
                           title="Di chuyển xuống"
                         >
-                          <span class="material-symbols-outlined">arrow_downward</span>
+                          <lucide-icon name="arrow-down" [size]="18" aria-hidden="true" />
                         </button>
                         <button
                           type="button"
@@ -1277,7 +1269,7 @@
                           class="btn-icon-tiny delete"
                           title="Xóa cột mốc"
                         >
-                          <span class="material-symbols-outlined">delete</span>
+                          <lucide-icon name="trash-2" [size]="18" aria-hidden="true" />
                         </button>
                       </div>
                     </div>
@@ -1372,7 +1364,7 @@
             >
               <div>
                 <h3 class="gate-title">
-                  <span class="material-symbols-outlined">warning</span>
+                  <lucide-icon name="triangle-alert" [size]="18" aria-hidden="true" />
                   <span>Bạn cần phê duyệt danh sách cột mốc trước</span>
                 </h3>
                 <p class="gate-text">
@@ -1385,7 +1377,7 @@
                   (click)="roadmapService.setActiveStep(2)"
                   class="btn-pill-action primary"
                 >
-                  <span class="material-symbols-outlined">arrow_back</span>
+                  <lucide-icon name="arrow-left" [size]="18" aria-hidden="true" />
                   <span>Quay lại Bước 2 để Phê duyệt Cột mốc</span>
                 </button>
                 <button
@@ -1394,7 +1386,7 @@
                   (click)="roadmapService.enableManualPlanningMode()"
                   class="btn-pill-action outline"
                 >
-                  <span class="material-symbols-outlined">engineering</span>
+                  <lucide-icon name="wrench" [size]="18" aria-hidden="true" />
                   <span>Lập kế hoạch thủ công (Không dùng lượt AI)</span>
                 </button>
               </div>
@@ -1406,7 +1398,7 @@
             <div class="card-header-flex">
               <div>
                 <h2 class="card-title">
-                  <span class="material-symbols-outlined">checklist</span>
+                  <lucide-icon name="list-checks" [size]="18" aria-hidden="true" />
                   <span>Chia nhiệm vụ theo cột mốc &amp; nguồn học tập</span>
                 </h2>
                 <p class="card-desc">
@@ -1427,7 +1419,7 @@
                   (click)="roadmapService.generateScheduleProposalWithAi(detail.id)"
                   class="btn-pill-action primary"
                 >
-                  <span class="material-symbols-outlined">auto_awesome</span>
+                  <lucide-icon name="sparkles" [size]="18" aria-hidden="true" />
                   <span>Sinh Nhiệm Vụ bằng AI</span>
                 </button>
 
@@ -1456,7 +1448,7 @@
                   (click)="roadmapService.enableManualPlanningMode()"
                   class="btn-pill-action outline"
                 >
-                  <span class="material-symbols-outlined">engineering</span>
+                  <lucide-icon name="wrench" [size]="18" aria-hidden="true" />
                   <span>Lập kế hoạch thủ công</span>
                 </button>
 
@@ -1467,7 +1459,7 @@
                   (click)="roadmapService.addEditableTask()"
                   class="btn-pill-action outline"
                 >
-                  <span class="material-symbols-outlined">add</span>
+                  <lucide-icon name="plus" [size]="18" aria-hidden="true" />
                   <span>Thêm nhiệm vụ</span>
                 </button>
 
@@ -1480,7 +1472,7 @@
                   class="btn-pill-action primary"
                 >
                   <span>{{ detailRouteId() ? 'Xem lịch đề xuất' : 'Chốt Nhiệm vụ & Sang Bước 4: Xếp Lịch' }}</span>
-                  <span class="material-symbols-outlined">arrow_forward</span>
+                  <lucide-icon name="arrow-right" [size]="18" aria-hidden="true" />
                 </button>
                 }
               </div>
@@ -1496,7 +1488,7 @@
                   (click)="onSaveAndValidateDraft(detail.id)"
                   class="btn-pill-action outline"
                 >
-                  <span class="material-symbols-outlined">search_check</span>
+                  <lucide-icon name="search-check" [size]="18" aria-hidden="true" />
                   <span>Kiểm tra &amp; Lưu bản nháp</span>
                 </button>
 
@@ -1508,7 +1500,7 @@
                   class="btn-pill-action primary"
                 >
                   <span>{{ detailRouteId() ? 'Xem lịch đề xuất' : 'Chốt Nhiệm vụ & Sang Bước 4: Xếp Lịch' }}</span>
-                  <span class="material-symbols-outlined">arrow_forward</span>
+                  <lucide-icon name="arrow-right" [size]="18" aria-hidden="true" />
                 </button>
               </footer>
             </ng-template>
@@ -1521,7 +1513,7 @@
                 data-testid="empty-proposal-tasks-state"
                 class="empty-state-box"
               >
-                <span class="material-symbols-outlined">checklist</span>
+                <lucide-icon name="list-checks" [size]="18" aria-hidden="true" />
                 <p>Chưa có nhiệm vụ học tập nào được phân rã.</p>
                 <p>
                   Nhấn <strong>"Sinh Nhiệm Vụ bằng AI"</strong> để AI tự động phân rã các cột mốc đã duyệt hoặc
@@ -1535,7 +1527,7 @@
                     (click)="roadmapService.generateScheduleProposalWithAi(detail.id)"
                     class="btn-pill-action primary inline-flex"
                   >
-                    <span class="material-symbols-outlined">auto_awesome</span>
+                    <lucide-icon name="sparkles" [size]="18" aria-hidden="true" />
                     <span>Sinh Nhiệm Vụ bằng AI ngay</span>
                   </button>
                 </div>
@@ -1576,7 +1568,7 @@
                           class="btn-icon-tiny"
                           title="Thêm nhiệm vụ vào chặng này"
                         >
-                          <span class="material-symbols-outlined">add</span>
+                          <lucide-icon name="plus" [size]="18" aria-hidden="true" />
                         </button>
                       </div>
                     </div>
@@ -1593,7 +1585,7 @@
                             <summary class="detail-disclosure">
                               <span>{{ task.title || 'Chưa đặt tên' }}</span>
                               <span class="detail-task-status">{{ task.estimated_minutes }} phút</span>
-                              <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
+                              <lucide-icon name="chevron-down" [size]="18" aria-hidden="true" />
                             </summary>
                             <div class="item-top-row">
                             <div class="flex items-center gap-2">
@@ -1618,7 +1610,7 @@
                               class="btn-icon-tiny delete"
                               title="Xóa nhiệm vụ"
                             >
-                              <span class="material-symbols-outlined">delete</span>
+                              <lucide-icon name="trash-2" [size]="18" aria-hidden="true" />
                             </button>
                           </div>
 
@@ -1781,7 +1773,7 @@
             <div class="card-header-flex">
               <div>
                 <h2 class="card-title">
-                  <span class="material-symbols-outlined">calendar_month</span>
+                  <lucide-icon name="calendar-days" [size]="18" aria-hidden="true" />
                   <span>Thời khóa biểu chi tiết</span>
                 </h2>
                 <p class="card-desc">
@@ -1800,7 +1792,7 @@
                   (click)="roadmapService.setActiveStep(3)"
                   class="btn-pill-action outline"
                 >
-                  <span class="material-symbols-outlined">arrow_back</span>
+                  <lucide-icon name="arrow-left" [size]="18" aria-hidden="true" />
                   <span>{{ detailRouteId() ? 'Sửa nhiệm vụ' : 'Quay lại Bước 3 để Sửa Nhiệm vụ' }}</span>
                 </button>
               </div>
@@ -1809,7 +1801,7 @@
             <!-- Timetable List / Grid -->
             @if (roadmapService.editableTasks().length === 0) {
               <div class="empty-state-box">
-                <span class="material-symbols-outlined">event_busy</span>
+                <lucide-icon name="calendar-x" [size]="18" aria-hidden="true" />
                 <p>Chưa có danh sách nhiệm vụ được phân bổ.</p>
                 <button
                   type="button"
@@ -1906,7 +1898,7 @@
               <div class="card-header-flex">
                 <div>
                   <h3 class="card-title">
-                    <span class="material-symbols-outlined">compare_arrows</span>
+                    <lucide-icon name="arrow-left-right" [size]="18" aria-hidden="true" />
                     <span>Bản nháp lịch học</span>
                   </h3>
                   <p class="card-desc">
@@ -1957,7 +1949,7 @@
                   class="hard-violations-box"
                 >
                   <div class="violations-title">
-                    <span class="material-symbols-outlined">cancel</span>
+                    <lucide-icon name="circle-x" [size]="18" aria-hidden="true" />
                     <span>Phát hiện {{ roadmapService.proposalViolations().length }} xung đột lịch học (chưa thể Áp dụng):</span>
                   </div>
                   <ul class="violations-list">
@@ -1986,7 +1978,7 @@
                 >
                   <div>
                     <div class="overflow-title">
-                      <span class="material-symbols-outlined">warning</span>
+                      <lucide-icon name="triangle-alert" [size]="18" aria-hidden="true" />
                       <span>Nới thêm tối đa 30 phút cuối ngày (Khung giờ cố định)</span>
                     </div>
                     <ul class="overflow-list">
@@ -2027,7 +2019,7 @@
                 >
                   <div>
                     <div class="overflow-title">
-                      <span class="material-symbols-outlined" aria-hidden="true">psychology_alt</span>
+                      <lucide-icon name="brain-circuit" [size]="18" aria-hidden="true" />
                       <span>
                         @if (roadmapService.judgeStatus() === 'REVIEW_PENDING') {
                           Chưa hoàn tất đánh giá chất lượng tự động
@@ -2072,7 +2064,7 @@
                   class="hard-violations-box"
                 >
                   <div class="violations-title">
-                    <span class="material-symbols-outlined" aria-hidden="true">event_busy</span>
+                    <lucide-icon name="calendar-x" [size]="18" aria-hidden="true" />
                     <span>Quỹ thời gian rảnh hiện tại không đủ để xếp lịch trước ngày hoàn thành mục tiêu.</span>
                   </div>
                 </div>
@@ -2085,7 +2077,7 @@
                 >
                   <div>
                     <div class="overflow-title">
-                      <span class="material-symbols-outlined" aria-hidden="true">schedule</span>
+                      <lucide-icon name="clock" [size]="18" aria-hidden="true" />
                       <span>
                         Lịch học mới xếp được một phần ({{ roadmapService.scheduledTasksCount() }} nhiệm vụ đã xếp,
                         {{ roadmapService.unscheduledTasksCount() }} nhiệm vụ chưa xếp lịch)
@@ -2132,7 +2124,7 @@
                   class="hard-violations-box"
                 >
                   <div class="violations-title">
-                    <span class="material-symbols-outlined" aria-hidden="true">event_busy</span>
+                    <lucide-icon name="calendar-x" [size]="18" aria-hidden="true" />
                     <span>Phát hiện xung đột mới với Google Calendar hoặc lộ trình đang học.</span>
                   </div>
                   <div class="pt-2">
@@ -2143,7 +2135,7 @@
                       (click)="roadmapService.generateScheduleProposalWithAi(detail.id)"
                       class="btn-pill-action outline text-xs"
                     >
-                      <span class="material-symbols-outlined" aria-hidden="true">refresh</span>
+                      <lucide-icon name="refresh-cw" [size]="18" aria-hidden="true" />
                       <span>Tạo lại đề xuất lịch học theo lịch rảnh mới</span>
                     </button>
                   </div>
@@ -2159,7 +2151,7 @@
                   class="hard-violations-box"
                 >
                   <div class="violations-title">
-                    <span class="material-symbols-outlined" aria-hidden="true">history</span>
+                    <lucide-icon name="history" [size]="18" aria-hidden="true" />
                     <span>Bản nháp đề xuất lịch học này đã bị thay thế bởi phiên bản mới hơn.</span>
                   </div>
                   <div class="pt-2">
@@ -2170,7 +2162,7 @@
                       (click)="roadmapService.loadCurrentProposal(detail.id)"
                       class="btn-pill-action outline text-xs"
                     >
-                      <span class="material-symbols-outlined" aria-hidden="true">sync</span>
+                      <lucide-icon name="refresh-ccw" [size]="18" aria-hidden="true" />
                       <span>Tải lại bản nháp hiện hành</span>
                     </button>
                   </div>
@@ -2182,37 +2174,37 @@
                 <div class="text-xs text-[var(--secondary)]">
                   @if (roadmapService.canApplyProposal()) {
                     <span class="text-[var(--primary)] font-semibold flex items-center gap-1">
-                      <span class="material-symbols-outlined text-sm">verified</span>
+                      <lucide-icon name="badge-check" [size]="14" aria-hidden="true" />
                       <span>Bản nháp đã sẵn sàng. Bạn có thể kích hoạt Lịch học chính thức.</span>
                     </span>
                   } @else if (proposal.status !== 'DRAFT') {
                     <span class="text-[var(--error)] font-medium flex items-center gap-1">
-                      <span class="material-symbols-outlined text-sm">history</span>
+                      <lucide-icon name="history" [size]="14" aria-hidden="true" />
                       <span>Bản nháp này đã có phiên bản mới. Vui lòng tải lại bản nháp hiện hành.</span>
                     </span>
                   } @else if (roadmapService.hasHardViolations()) {
                     <span class="text-[var(--error)] font-medium flex items-center gap-1">
-                      <span class="material-symbols-outlined text-sm">error</span>
+                      <lucide-icon name="circle-alert" [size]="14" aria-hidden="true" />
                       <span>Vui lòng sửa các xung đột lịch học và bấm "Kiểm tra &amp; Lưu bản nháp" trước khi Áp dụng.</span>
                     </span>
                   } @else if (roadmapService.feasibilityStatus() === 'INFEASIBLE') {
                     <span class="text-[var(--error)] font-medium flex items-center gap-1">
-                      <span class="material-symbols-outlined text-sm">event_busy</span>
+                      <lucide-icon name="calendar-x" [size]="14" aria-hidden="true" />
                       <span>Quỹ thời gian hiện tại chưa đủ. Vui lòng tăng giờ rảnh hoặc điều chỉnh ngày hoàn thành.</span>
                     </span>
                   } @else if (roadmapService.hasSoftOverflow() && !roadmapService.confirmSoftOverflow()) {
-                    <span class="text-amber-700 font-medium flex items-center gap-1">
-                      <span class="material-symbols-outlined text-sm">warning</span>
+                    <span class="text-[var(--warning)] font-medium flex items-center gap-1">
+                      <lucide-icon name="triangle-alert" [size]="14" aria-hidden="true" />
                       <span>Vui lòng tích chọn xác nhận nới thêm tối đa 30 phút cuối ngày để mở khóa nút Áp dụng.</span>
                     </span>
                   } @else if (roadmapService.needsJudgeConfirmation() && !roadmapService.confirmWarnings() && !roadmapService.confirmSoftOverflow()) {
-                    <span class="text-amber-700 font-medium flex items-center gap-1">
-                      <span class="material-symbols-outlined text-sm">psychology_alt</span>
+                    <span class="text-[var(--warning)] font-medium flex items-center gap-1">
+                      <lucide-icon name="brain-circuit" [size]="14" aria-hidden="true" />
                       <span>Vui lòng tích chọn xác nhận lưu ý về nhịp độ học tập để mở khóa nút Áp dụng.</span>
                     </span>
                   } @else if (roadmapService.isPartialSchedule() && !roadmapService.confirmPartialSchedule()) {
-                    <span class="text-amber-700 font-medium flex items-center gap-1">
-                      <span class="material-symbols-outlined text-sm">schedule</span>
+                    <span class="text-[var(--warning)] font-medium flex items-center gap-1">
+                      <lucide-icon name="clock" [size]="14" aria-hidden="true" />
                       <span>Vui lòng tích chọn xác nhận lịch xếp một phần (giữ phần còn lại trong Hàng chờ) để mở khóa nút Áp dụng.</span>
                     </span>
                   }
@@ -2225,7 +2217,7 @@
                   (click)="roadmapService.applyProposal(detail.id, proposal.id)"
                   class="btn-pill-action primary"
                 >
-                  <span class="material-symbols-outlined" aria-hidden="true">rocket_launch</span>
+                  <lucide-icon name="rocket" [size]="18" aria-hidden="true" />
                   <span>{{ detailRouteId() ? 'Áp dụng lịch' : 'Áp dụng vào Lịch học chính thức' }}</span>
                 </button>
               </footer>
@@ -2332,7 +2324,7 @@
                       <details class="detail-task" [attr.data-testid]="'official-task-item-' + task.task_id">
                         <summary class="detail-task-line detail-disclosure">
                           <ng-container *ngTemplateOutlet="taskHeading" />
-                          <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
+                          <lucide-icon name="chevron-down" [size]="18" aria-hidden="true" />
                         </summary>
                         <div class="detail-task-content">
                           @if (task.description) { <p>{{ task.description }}</p> }
@@ -2389,7 +2381,7 @@
                   data-testid="go-to-workspace-btn"
                   class="btn-pill-action primary"
                 >
-                  <span class="material-symbols-outlined">timer</span>
+                  <lucide-icon name="timer" [size]="18" aria-hidden="true" />
                   <span>Vào phiên học tập trung</span>
                 </a>
               </div>
@@ -2432,7 +2424,7 @@
               <!-- Official Scheduled Tasks List Grouped by Phase -> Milestone -->
               @if ((detail.scheduled_tasks?.length ?? 0) === 0) {
                 <div class="empty-state-box" data-testid="empty-official-schedule">
-                  <span class="material-symbols-outlined">event_busy</span>
+                  <lucide-icon name="calendar-x" [size]="18" aria-hidden="true" />
                   <p>Lộ trình đang chuyển trạng thái kích hoạt phiên học.</p>
                 </div>
               } @else {
@@ -2467,9 +2459,7 @@
                             <span class="tabular-nums">
                               {{ phase.milestones.length }} cột mốc &bull; {{ phase.totalTasks }} nhiệm vụ &bull; {{ formatEffort(phase.totalMinutes) }}
                             </span>
-                            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">
-                              {{ isOfficialPhaseCollapsed(phase.key) ? 'expand_more' : 'expand_less' }}
-                            </span>
+                            <lucide-icon [name]="isOfficialPhaseCollapsed(phase.key) ? 'chevron-down' : 'chevron-up'" [size]="18" aria-hidden="true" />
                           </div>
                         </button>
                       }
@@ -2508,7 +2498,7 @@
                                     type="button"
                                     data-testid="open-prove-mode-btn"
                                     (click)="openProveMode(group.milestone.id, group.milestone.title)"
-                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border border-[#246B4A]/30 bg-emerald-50/70 text-[#246B4A] hover:bg-[#246B4A] hover:text-white transition-colors cursor-pointer"
+                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border border-[var(--primary)]/30 bg-[var(--primary-soft)] text-[var(--primary)] hover:bg-[var(--primary)] hover:text-white transition-colors cursor-pointer"
                                   >
                                     <span>Kiểm tra kiến thức</span>
                                   </button>
@@ -2595,7 +2585,7 @@
       <!-- Modal Header -->
       <div class="modal-header">
         <div class="header-icon-badge">
-          <span class="material-symbols-outlined">tune</span>
+          <lucide-icon name="sliders-horizontal" [size]="18" aria-hidden="true" />
         </div>
         <div class="pr-8">
           <h2 id="onboarding-modal-title" class="modal-title">
@@ -2612,7 +2602,7 @@
           class="modal-close-btn"
           aria-label="Đóng popup cấu hình rảnh"
         >
-          <span class="material-symbols-outlined">close</span>
+          <lucide-icon name="x" [size]="18" aria-hidden="true" />
         </button>
       </div>
 
@@ -2622,7 +2612,7 @@
         <div class="onboard-card highlight-card">
           <div class="card-left-content">
             <div class="calendar-icon-box">
-              <span class="material-symbols-outlined">calendar_month</span>
+              <lucide-icon name="calendar-days" [size]="18" aria-hidden="true" />
             </div>
             <div class="card-texts">
               <h3 class="card-action-title">Liên kết Google Calendar</h3>
@@ -2638,7 +2628,7 @@
             (click)="onConnectGoogleCalendar()"
             class="btn-connect-google"
           >
-            <span class="material-symbols-outlined">sync</span>
+            <lucide-icon name="refresh-ccw" [size]="18" aria-hidden="true" />
             <span>Liên kết ngay</span>
           </button>
         </div>
@@ -2660,7 +2650,7 @@
             class="preset-chip-btn"
           >
             <div class="chip-icon-title">
-              <span class="material-symbols-outlined">work</span>
+              <lucide-icon name="briefcase" [size]="18" aria-hidden="true" />
               <span class="chip-title">Người đi làm bận rộn</span>
             </div>
             <span class="chip-hours-badge">13.5h/tuần</span>
@@ -2674,7 +2664,7 @@
             class="preset-chip-btn"
           >
             <div class="chip-icon-title">
-              <span class="material-symbols-outlined">school</span>
+              <lucide-icon name="graduation-cap" [size]="18" aria-hidden="true" />
               <span class="chip-title">Sinh viên đại học</span>
             </div>
             <span class="chip-hours-badge">15.5h/tuần</span>
@@ -2688,7 +2678,7 @@
             class="preset-chip-btn"
           >
             <div class="chip-icon-title">
-              <span class="material-symbols-outlined">rocket_launch</span>
+              <lucide-icon name="rocket" [size]="18" aria-hidden="true" />
               <span class="chip-title">Học tập trung toàn thời gian</span>
             </div>
             <span class="chip-hours-badge">36h/tuần</span>

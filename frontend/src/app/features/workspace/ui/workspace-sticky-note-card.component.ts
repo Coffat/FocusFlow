@@ -205,7 +205,7 @@ const DRAG_THRESHOLD_PX = 4;
       min-height: 210px;
       padding: 32px 20px 28px;
       border-radius: 16px;
-      font-family: 'Patrick Hand', 'Geist', cursive, sans-serif;
+      font-family: var(--font-sans);
       color: var(--ink);
       background:
         var(--grain),
@@ -278,7 +278,7 @@ const DRAG_THRESHOLD_PX = 4;
             class="mx-auto -mt-2 flex h-3.5 w-10 items-center justify-center rounded-full opacity-0 transition-opacity group-hover:opacity-65 focus:opacity-95 focus:outline-none focus:ring-1 focus:ring-[#34425f]/40 cursor-grab active:cursor-grabbing"
             style="color: var(--ink-soft);"
           >
-            <lucide-icon name="grip-horizontal" [size]="12" aria-hidden="true"></lucide-icon>
+            <lucide-icon name="grip-horizontal" [size]="14" aria-hidden="true"></lucide-icon>
           </div>
         }
 
@@ -385,10 +385,10 @@ const DRAG_THRESHOLD_PX = 4;
                       style="color: var(--ink);"
                     >
                       <span class="flex min-w-0 items-center gap-1.5">
-                        <lucide-icon name="globe" [size]="12" class="shrink-0 opacity-75" aria-hidden="true"></lucide-icon>
+                        <lucide-icon name="globe" [size]="14" class="shrink-0 opacity-75" aria-hidden="true"></lucide-icon>
                         <span class="truncate font-medium">{{ item.domain }}</span>
                       </span>
-                      <lucide-icon name="external-link" [size]="11" class="shrink-0 opacity-70" aria-hidden="true"></lucide-icon>
+                      <lucide-icon name="external-link" [size]="14" class="shrink-0 opacity-70" aria-hidden="true"></lucide-icon>
                     </a>
                   }
                 }
@@ -419,7 +419,7 @@ const DRAG_THRESHOLD_PX = 4;
                           class="h-3.5 w-3.5 shrink-0 rounded-sm"
                         />
                       } @else {
-                        <lucide-icon name="globe" [size]="13" class="shrink-0 opacity-75" aria-hidden="true"></lucide-icon>
+                        <lucide-icon name="globe" [size]="14" class="shrink-0 opacity-75" aria-hidden="true"></lucide-icon>
                       }
                       <span class="min-w-0 flex-1">
                         <span class="block truncate font-semibold leading-tight">{{ item.domain }}</span>
@@ -433,7 +433,7 @@ const DRAG_THRESHOLD_PX = 4;
                         }
                       </span>
                     </span>
-                    <lucide-icon name="external-link" [size]="11" class="shrink-0 opacity-70" aria-hidden="true"></lucide-icon>
+                    <lucide-icon name="external-link" [size]="14" class="shrink-0 opacity-70" aria-hidden="true"></lucide-icon>
                   </a>
                 }
               }
@@ -467,7 +467,7 @@ const DRAG_THRESHOLD_PX = 4;
                 style="color: var(--ink);"
               >
                 <span>Takeaway</span>
-                <lucide-icon name="arrow-right" [size]="9" aria-hidden="true"></lucide-icon>
+                <lucide-icon name="arrow-right" [size]="14" aria-hidden="true"></lucide-icon>
               </button>
             }
 
@@ -479,7 +479,7 @@ const DRAG_THRESHOLD_PX = 4;
               class="inline-flex h-5 w-5 items-center justify-center rounded-full transition-colors hover:bg-[#34425f]/10 hover:text-red-600 cursor-pointer"
               style="color: var(--ink-soft);"
             >
-              <lucide-icon name="trash-2" [size]="11" aria-hidden="true"></lucide-icon>
+              <lucide-icon name="trash-2" [size]="14" aria-hidden="true"></lucide-icon>
             </button>
           </div>
         </footer>

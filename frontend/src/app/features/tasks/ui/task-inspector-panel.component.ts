@@ -50,7 +50,7 @@ import { normalizeTaskResources } from '../../../shared/components/task-resource
     >
       @if (task(); as current) {
         <div class="space-y-2">
-          <h2 class="m-0 font-serif text-2xl font-medium leading-tight break-words text-[var(--on-surface)]">
+          <h2 class="m-0 font-sans text-2xl font-medium leading-tight break-words text-[var(--on-surface)]">
             {{ current.title }}
           </h2>
           @if (eyebrowPath()) {

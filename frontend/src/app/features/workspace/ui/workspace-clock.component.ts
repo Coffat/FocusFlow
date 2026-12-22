@@ -314,7 +314,7 @@ const RULER_TICKS: readonly RulerTick[] = Array.from({ length: 29 }, (_, index) 
                   class="inline-flex items-center gap-1 font-medium text-[var(--ws-accent,#246B4A)] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ws-accent,#246B4A)] rounded"
                 >
                   <span>Tài liệu</span>
-                  <lucide-icon name="external-link" [size]="11" aria-hidden="true"></lucide-icon>
+                  <lucide-icon name="external-link" [size]="14" aria-hidden="true"></lucide-icon>
                 </a>
               } @else if (hasMultipleResources()) {
                 <span aria-hidden="true">·</span>
@@ -326,9 +326,9 @@ const RULER_TICKS: readonly RulerTick[] = Array.from({ length: 29 }, (_, index) 
                   (click)="resourcesPopover.toggle($event)"
                   class="inline-flex items-center gap-1 font-medium text-[var(--ws-accent,#246B4A)] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ws-accent,#246B4A)] rounded cursor-pointer"
                 >
-                  <lucide-icon name="book-open" [size]="11" aria-hidden="true"></lucide-icon>
+                  <lucide-icon name="book-open" [size]="14" aria-hidden="true"></lucide-icon>
                   <span>Tài liệu ({{ activeTaskResources().length }})</span>
-                  <lucide-icon name="chevron-down" [size]="11" aria-hidden="true"></lucide-icon>
+                  <lucide-icon name="chevron-down" [size]="14" aria-hidden="true"></lucide-icon>
                 </button>
                 <p-popover #resourcesPopover>
                   <div
@@ -353,11 +353,11 @@ const RULER_TICKS: readonly RulerTick[] = Array.from({ length: 29 }, (_, index) 
                   (click)="toggleObjectiveDetails()"
                   class="inline-flex items-center gap-1 font-medium text-[var(--ws-text-primary,#1b1c1c)] hover:text-[var(--ws-accent,#246B4A)] cursor-pointer transition-colors"
                 >
-                  <lucide-icon name="target" [size]="11" aria-hidden="true"></lucide-icon>
+                  <lucide-icon name="target" [size]="14" aria-hidden="true"></lucide-icon>
                   <span>Mục tiêu &amp; Tiêu chí</span>
                   <lucide-icon
                     [name]="showObjectiveDetails() ? 'chevron-up' : 'chevron-down'"
-                    [size]="12"
+                    [size]="14"
                     aria-hidden="true"
                   ></lucide-icon>
                 </button>
@@ -540,7 +540,7 @@ const RULER_TICKS: readonly RulerTick[] = Array.from({ length: 29 }, (_, index) 
                     class="inline-flex items-center gap-1.5 text-xs font-medium"
                     [class]="ringStatusTextClass()"
                   >
-                    <lucide-icon [name]="ringStatusIcon()" [size]="12" aria-hidden="true"></lucide-icon>
+                    <lucide-icon [name]="ringStatusIcon()" [size]="14" aria-hidden="true"></lucide-icon>
                     <span>{{ ringStatusLabel() }}</span>
                   </div>
 
@@ -633,7 +633,7 @@ const RULER_TICKS: readonly RulerTick[] = Array.from({ length: 29 }, (_, index) 
                         (click)="openFinalize.emit(false)"
                         class="inline-flex items-center justify-center gap-1.5 min-h-[44px] min-w-[44px] px-3.5 py-2 rounded-full border border-[var(--ws-border,var(--outline-variant,#bfc9c0))] bg-[var(--ws-surface-control,transparent)] hover:bg-[var(--ws-surface-elevated,rgba(0,0,0,0.04))] text-[var(--ws-text-primary,#1b1c1c)] text-xs font-medium transition-colors cursor-pointer"
                       >
-                        <lucide-icon name="check-circle-2" [size]="13" aria-hidden="true"></lucide-icon>
+                        <lucide-icon name="check-circle-2" [size]="14" aria-hidden="true"></lucide-icon>
                         <span>Hoàn tất</span>
                       </button>
                     }
@@ -653,7 +653,7 @@ const RULER_TICKS: readonly RulerTick[] = Array.from({ length: 29 }, (_, index) 
             (click)="openFinalize.emit(true)"
             class="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 rounded-full bg-transparent hover:bg-[var(--ws-danger,#ba1a1a)]/10 text-[var(--ws-text-muted,#707972)] hover:text-[var(--ws-danger,#ba1a1a)] text-xs font-medium transition-colors cursor-pointer"
           >
-            <lucide-icon name="square" [size]="13" aria-hidden="true"></lucide-icon>
+            <lucide-icon name="square" [size]="14" aria-hidden="true"></lucide-icon>
             <span>Dừng sớm</span>
           </button>
         }
@@ -717,7 +717,7 @@ const RULER_TICKS: readonly RulerTick[] = Array.from({ length: 29 }, (_, index) 
                   : 'text-[var(--ws-text-muted,#707972)] hover:text-[var(--ws-text-primary,#1b1c1c)] hover:bg-[var(--ws-surface-elevated,var(--surface-container-low,#f4f5f4))]'
               "
             >
-              <lucide-icon name="coffee" [size]="12" aria-hidden="true"></lucide-icon>
+              <lucide-icon name="coffee" [size]="14" aria-hidden="true"></lucide-icon>
               <span>Nghỉ ngắn 5p</span>
             </button>
             <button
@@ -731,7 +731,7 @@ const RULER_TICKS: readonly RulerTick[] = Array.from({ length: 29 }, (_, index) 
                   : 'text-[var(--ws-text-muted,#707972)] hover:text-[var(--ws-text-primary,#1b1c1c)] hover:bg-[var(--ws-surface-elevated,var(--surface-container-low,#f4f5f4))]'
               "
             >
-              <lucide-icon name="coffee" [size]="12" aria-hidden="true"></lucide-icon>
+              <lucide-icon name="coffee" [size]="14" aria-hidden="true"></lucide-icon>
               <span>Nghỉ dài 15p</span>
             </button>
           </div>
@@ -775,7 +775,7 @@ const RULER_TICKS: readonly RulerTick[] = Array.from({ length: 29 }, (_, index) 
                   (click)="stopBreak.emit()"
                   class="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-[var(--ws-border,var(--outline-variant,#bfc9c0))] bg-transparent hover:border-[var(--ws-danger,#ba1a1a)] hover:text-[var(--ws-danger,#ba1a1a)] text-xs sm:text-sm font-medium transition-colors cursor-pointer"
                 >
-                  <lucide-icon name="square" [size]="13" aria-hidden="true"></lucide-icon>
+                  <lucide-icon name="square" [size]="14" aria-hidden="true"></lucide-icon>
                   <span>Kết thúc nghỉ</span>
                 </button>
               }
@@ -820,7 +820,7 @@ const RULER_TICKS: readonly RulerTick[] = Array.from({ length: 29 }, (_, index) 
                 (click)="openFinalize.emit(true)"
                 class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[var(--ws-border,var(--outline-variant,#bfc9c0))] bg-transparent hover:border-[var(--ws-danger,#ba1a1a)] hover:text-[var(--ws-danger,#ba1a1a)] text-xs sm:text-sm font-medium transition-colors cursor-pointer"
               >
-                <lucide-icon name="square" [size]="13" aria-hidden="true"></lucide-icon>
+                <lucide-icon name="square" [size]="14" aria-hidden="true"></lucide-icon>
                 <span>Dừng sớm</span>
               </button>
             }
@@ -835,7 +835,7 @@ const RULER_TICKS: readonly RulerTick[] = Array.from({ length: 29 }, (_, index) 
             (click)="exitFocusMode.emit()"
             class="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-full border border-[var(--ws-border,var(--outline-variant,#bfc9c0))] bg-[var(--ws-surface-control,var(--surface-container-lowest,rgba(255,255,255,0.8)))] hover:bg-[var(--ws-surface-elevated,var(--surface-container-low,#f4f5f4))] text-xs font-medium text-[var(--ws-text-primary,#1b1c1c)] transition-colors cursor-pointer"
           >
-            <lucide-icon name="minimize-2" [size]="13" aria-hidden="true"></lucide-icon>
+            <lucide-icon name="minimize-2" [size]="14" aria-hidden="true"></lucide-icon>
             <span>Thoát chế độ tập trung (Esc)</span>
           </button>
         } @else {
@@ -855,7 +855,7 @@ const RULER_TICKS: readonly RulerTick[] = Array.from({ length: 29 }, (_, index) 
             </span>
             <lucide-icon
               name="refresh-cw"
-              [size]="12"
+              [size]="14"
               class="shrink-0 opacity-55 transition-transform duration-200 group-hover:rotate-45 group-hover:opacity-100"
               aria-hidden="true"
             ></lucide-icon>

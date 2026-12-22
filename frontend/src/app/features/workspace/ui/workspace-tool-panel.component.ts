@@ -156,7 +156,7 @@ const CLOCK_STYLE_OPTIONS: readonly ClockStyleOption[] = [
                 >
                   <lucide-icon
                     [name]="isMuted() ? 'volume-x' : 'volume-2'"
-                    [size]="15"
+                    [size]="16"
                     aria-hidden="true"
                   ></lucide-icon>
                 </button>
@@ -211,7 +211,7 @@ const CLOCK_STYLE_OPTIONS: readonly ClockStyleOption[] = [
                 >
                   <lucide-icon
                     name="sparkles"
-                    [size]="12"
+                    [size]="14"
                     aria-hidden="true"
                   ></lucide-icon>
                   <span>
@@ -226,7 +226,7 @@ const CLOCK_STYLE_OPTIONS: readonly ClockStyleOption[] = [
                 >
                   <lucide-icon
                     name="palette"
-                    [size]="12"
+                    [size]="14"
                     aria-hidden="true"
                   ></lucide-icon>
                   <span>Khớp bối cảnh</span>
@@ -275,7 +275,7 @@ const CLOCK_STYLE_OPTIONS: readonly ClockStyleOption[] = [
                     >
                       <lucide-icon
                         [name]="channelIcon(ch.id)"
-                        [size]="13"
+                        [size]="14"
                         aria-hidden="true"
                       ></lucide-icon>
                     </button>
@@ -313,7 +313,7 @@ const CLOCK_STYLE_OPTIONS: readonly ClockStyleOption[] = [
                   >
                     <lucide-icon
                       name="music"
-                      [size]="12"
+                      [size]="14"
                       aria-hidden="true"
                     ></lucide-icon>
                     Nhạc Lo-fi (YouTube / Spotify)
@@ -433,7 +433,7 @@ const CLOCK_STYLE_OPTIONS: readonly ClockStyleOption[] = [
                   <div class="flex min-w-0 items-center gap-2">
                     <lucide-icon
                       name="lock"
-                      [size]="13"
+                      [size]="14"
                       class="shrink-0 text-[var(--ws-text-muted,var(--on-surface-variant))]"
                       aria-hidden="true"
                     ></lucide-icon>
@@ -461,7 +461,7 @@ const CLOCK_STYLE_OPTIONS: readonly ClockStyleOption[] = [
                 >
                   <lucide-icon
                     [name]="isFullscreen() ? 'minimize-2' : 'maximize-2'"
-                    [size]="13"
+                    [size]="14"
                     aria-hidden="true"
                   ></lucide-icon>
                   <span>
@@ -565,7 +565,7 @@ const CLOCK_STYLE_OPTIONS: readonly ClockStyleOption[] = [
                           >
                             <lucide-icon
                               name="x"
-                              [size]="11"
+                              [size]="14"
                               aria-hidden="true"
                             ></lucide-icon>
                           </button>
@@ -636,7 +636,7 @@ const CLOCK_STYLE_OPTIONS: readonly ClockStyleOption[] = [
                               @if (item.done) {
                                 <lucide-icon
                                   name="check"
-                                  [size]="11"
+                                  [size]="14"
                                   aria-hidden="true"
                                 ></lucide-icon>
                               }
@@ -657,7 +657,7 @@ const CLOCK_STYLE_OPTIONS: readonly ClockStyleOption[] = [
                           >
                             <lucide-icon
                               name="trash-2"
-                              [size]="12"
+                              [size]="14"
                               aria-hidden="true"
                             ></lucide-icon>
                           </button>
@@ -728,7 +728,7 @@ const CLOCK_STYLE_OPTIONS: readonly ClockStyleOption[] = [
                     >
                       <lucide-icon
                         name="check"
-                        [size]="12"
+                        [size]="14"
                         aria-hidden="true"
                       ></lucide-icon>
                     </span>

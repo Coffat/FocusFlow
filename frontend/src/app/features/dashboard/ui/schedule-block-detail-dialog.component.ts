@@ -67,32 +67,32 @@ import { normalizeTaskResources } from '../../../shared/components/task-resource
               <div class="mb-2">
                 @switch (b.type) {
                   @case ('live') {
-                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
-                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse"></span>
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[var(--primary-soft)] text-[var(--primary)] border border-[var(--primary)]/20">
+                      <span class="w-1.5 h-1.5 rounded-full bg-[var(--primary)] animate-pulse"></span>
                       <span>Đang diễn ra</span>
                     </span>
                   }
                   @case ('completed') {
-                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
-                      <lucide-icon name="check" [size]="12" class="stroke-[2.5] text-emerald-600"></lucide-icon>
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[var(--primary-soft)] text-[var(--primary)] border border-[var(--primary)]/20">
+                      <lucide-icon name="check" [size]="14" class="text-[var(--primary)]" aria-hidden="true"></lucide-icon>
                       <span>Đã hoàn thành</span>
                     </span>
                   }
                   @case ('domino_proposal') {
-                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">
-                      <lucide-icon name="zap" [size]="12" class="text-amber-600"></lucide-icon>
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[var(--warning-soft)] text-[var(--warning)] border border-[var(--warning)]/25">
+                      <lucide-icon name="zap" [size]="14" class="text-[var(--warning)]" aria-hidden="true"></lucide-icon>
                       <span>Đề xuất điều chỉnh lịch</span>
                     </span>
                   }
                   @case ('university') {
                     <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-neutral-100 text-neutral-700 border border-neutral-200">
-                      <lucide-icon name="graduation-cap" [size]="12" class="text-neutral-600"></lucide-icon>
+                      <lucide-icon name="graduation-cap" [size]="14" class="text-[var(--on-surface-variant)]" aria-hidden="true"></lucide-icon>
                       <span>Lịch cố định / Trường</span>
                     </span>
                   }
                   @default {
                     <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-neutral-100 text-neutral-700 border border-neutral-200">
-                      <lucide-icon name="clock" [size]="12" class="text-neutral-500"></lucide-icon>
+                      <lucide-icon name="clock" [size]="14" class="text-[var(--on-surface-variant)]" aria-hidden="true"></lucide-icon>
                       <span>Kế hoạch sắp tới</span>
                     </span>
                   }
@@ -112,7 +112,7 @@ import { normalizeTaskResources } from '../../../shared/components/task-resource
               class="w-8 h-8 rounded-full flex items-center justify-center text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100 transition-colors cursor-pointer shrink-0 mt-0.5"
               aria-label="Đóng"
             >
-              <lucide-icon name="x" [size]="18"></lucide-icon>
+              <lucide-icon name="x" [size]="18" aria-hidden="true"></lucide-icon>
             </button>
           </div>
 
@@ -121,8 +121,8 @@ import { normalizeTaskResources } from '../../../shared/components/task-resource
             <!-- Time Box -->
             <div class="bg-neutral-50 border border-neutral-200/60 rounded-xl p-3 flex items-center justify-between gap-3">
               <div class="flex items-center gap-2">
-                <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-800 flex items-center justify-center shrink-0">
-                  <lucide-icon name="calendar" [size]="16"></lucide-icon>
+                <div class="w-8 h-8 rounded-lg bg-[var(--primary-soft)] text-[var(--primary)] flex items-center justify-center shrink-0">
+                  <lucide-icon name="calendar" [size]="16" aria-hidden="true"></lucide-icon>
                 </div>
                 <div>
                   <div class="font-semibold text-neutral-900">
@@ -149,12 +149,12 @@ import { normalizeTaskResources } from '../../../shared/components/task-resource
               <!-- Roadmap Info -->
               <div class="p-3 rounded-xl border border-neutral-200/60 bg-white">
                 <div class="flex items-center gap-1.5 text-neutral-400 mb-1">
-                  <lucide-icon name="book-open" [size]="13"></lucide-icon>
+                  <lucide-icon name="book-open" [size]="14" aria-hidden="true"></lucide-icon>
                   <span class="text-[10px] font-bold uppercase tracking-wider">Lộ trình</span>
                 </div>
                 <div class="font-semibold text-neutral-900 truncate">
                   @if (b.code) {
-                    <span class="tabular-nums text-emerald-800 mr-1">{{ b.code }}</span>
+                    <span class="tabular-nums text-[var(--primary)] mr-1">{{ b.code }}</span>
                   }
                   <span>{{ getRoadmapName(b) }}</span>
                 </div>
@@ -163,7 +163,7 @@ import { normalizeTaskResources } from '../../../shared/components/task-resource
               <!-- Pomodoro Estimate -->
               <div class="p-3 rounded-xl border border-neutral-200/60 bg-white">
                 <div class="flex items-center gap-1.5 text-neutral-400 mb-1">
-                  <lucide-icon name="timer" [size]="13" class="text-emerald-700"></lucide-icon>
+                  <lucide-icon name="timer" [size]="14" class="text-[var(--primary)]" aria-hidden="true"></lucide-icon>
                   <span class="text-[10px] font-bold uppercase tracking-wider">Pomodoro</span>
                 </div>
                 <div class="font-semibold text-neutral-900">
@@ -210,9 +210,9 @@ import { normalizeTaskResources } from '../../../shared/components/task-resource
             <button
               type="button"
               (click)="onStart()"
-              class="px-4 py-2 rounded-xl bg-[#005234] hover:bg-[#246B4A] text-white text-xs font-semibold shadow-xs flex items-center gap-1.5 transition active:scale-95 cursor-pointer"
+              class="px-4 py-2 rounded-xl bg-[var(--primary)] hover:bg-[var(--primary-container)] text-[var(--on-primary)] text-xs font-semibold shadow-xs flex items-center gap-1.5 transition active:scale-95 cursor-pointer"
             >
-              <lucide-icon name="play" [size]="14" class="fill-white" aria-hidden="true"></lucide-icon>
+              <lucide-icon name="play" [size]="16" class="fill-current" aria-hidden="true"></lucide-icon>
               <span>Vào phòng học ngay</span>
             </button>
           </div>

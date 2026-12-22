@@ -1,4 +1,28 @@
+import type { components } from '../../../core/api/schema';
 import { LearningResourcePayload } from '../../../shared/components/task-resource-list/task-resource.utils';
+
+export type DashboardSummaryDto = components['schemas']['DashboardSummaryResponseDTO'];
+export type DashboardPeriodicReviewSummaryDto =
+  components['schemas']['DashboardPeriodicReviewSummaryDTO'];
+
+export interface DashboardPeriodicReviewSummary {
+  id: DashboardPeriodicReviewSummaryDto['id'];
+  roadmapId: DashboardPeriodicReviewSummaryDto['roadmap_id'];
+  roadmapTitle: DashboardPeriodicReviewSummaryDto['roadmap_title'];
+  reviewCycle: DashboardPeriodicReviewSummaryDto['review_cycle'];
+  periodStart: DashboardPeriodicReviewSummaryDto['period_start'];
+  periodEnd: DashboardPeriodicReviewSummaryDto['period_end'];
+  generatedAt: DashboardPeriodicReviewSummaryDto['generated_at'];
+  adherenceRatePct: DashboardPeriodicReviewSummaryDto['adherence_rate_pct'];
+  totalStudyHours: DashboardPeriodicReviewSummaryDto['total_study_hours'];
+  completedTasksCount: DashboardPeriodicReviewSummaryDto['completed_tasks_count'];
+  completedSessionsCount: DashboardPeriodicReviewSummaryDto['completed_sessions_count'];
+  trend: NonNullable<DashboardPeriodicReviewSummaryDto['trend']> | null;
+  mainBottleneck: NonNullable<DashboardPeriodicReviewSummaryDto['main_bottleneck']> | null;
+  strengthsSummary: DashboardPeriodicReviewSummaryDto['strengths_summary'];
+  bottlenecksSummary: DashboardPeriodicReviewSummaryDto['bottlenecks_summary'];
+  actionItemsCount: DashboardPeriodicReviewSummaryDto['action_items_count'];
+}
 
 export type DashboardDataState = 'normal' | 'new-user' | 'unscheduled' | 'empty-week';
 
@@ -100,6 +124,8 @@ export interface DashboardSummary {
   scheduleBlocks: DashboardScheduleBlock[];
   aiInsight: DashboardAiInsight;
   adaptationStatus: DashboardAdaptationStatus;
+  latestWeeklyReview: DashboardPeriodicReviewSummary | null;
+  latestMonthlyReview: DashboardPeriodicReviewSummary | null;
   currentWeek: {
     weekNumber: number;
     startDate: string;

@@ -4,6 +4,7 @@ export type TaskResponse = components['schemas']['TaskResponse'];
 export type CreateTaskRequest = components['schemas']['CreateTaskRequest'];
 export type UpdateTaskRequest = components['schemas']['UpdateTaskRequest'];
 export type CompleteTaskRequest = components['schemas']['CompleteTaskRequest'];
+export type ReopenTaskRequest = components['schemas']['ReopenTaskRequest'];
 export type RescheduleTaskRequest = components['schemas']['RescheduleTaskRequest'];
 export type TaskDependencyResponse = components['schemas']['TaskDependencyResponse'];
 export type AddTaskDependencyRequest = components['schemas']['AddTaskDependencyRequest'];

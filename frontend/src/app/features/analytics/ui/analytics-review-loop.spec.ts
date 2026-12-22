@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
-import { AnalyticsMonthlyReviewCardComponent } from './analytics-monthly-review-card.component';
+import { AnalyticsMonthlyReviewTabComponent } from './analytics-monthly-review-tab.component';
 import { AnalyticsWeeklyReviewTabComponent } from './analytics-weekly-review-tab.component';
 import type { WeeklyReviewResponseDTO } from '../models/analytics.model';
 
@@ -24,14 +24,23 @@ function review(overrides: Partial<WeeklyReviewResponseDTO>): WeeklyReviewRespon
   } as WeeklyReviewResponseDTO;
 }
 
-describe('SRL review loop UI', () => {
-  it('weekly tab shows follow-up + measurable commitments and emits the learner ticks', () => {
-    TestBed.configureTestingModule({ imports: [AnalyticsWeeklyReviewTabComponent] });
+describe('SRL review loop UI (Weekly & Monthly Tabs)', () => {
+  it('weekly tab collapses composer when reviews exist, toggles open, shows follow-up & commitments and emits ticks', () => {
+    TestBed.configureTestingModule({
+      imports: [AnalyticsWeeklyReviewTabComponent],
+      providers: [provideRouter([])],
+    });
     const fixture = TestBed.createComponent(AnalyticsWeeklyReviewTabComponent);
     const previous = review({
       id: 'rev-prev',
       action_items: [
-        { id: 'a_overdue', text: 'Hết quá hạn', metric_key: 'overdue_tasks_count', target_value: 0, comparator: '<=' },
+        {
+          id: 'a_overdue',
+          text: 'Hết quá hạn',
+          metric_key: 'overdue_tasks_count',
+          target_value: 0,
+          comparator: '<=',
+        },
         { id: 'a_llm_1', text: 'Viết takeaway mỗi buổi', metric_key: null },
       ],
     });
@@ -39,10 +48,19 @@ describe('SRL review loop UI', () => {
       id: 'rev-now',
       period_start: '2026-11-09',
       period_end: '2026-11-15',
-      quantitative_summary: { insights: { trend: 'DOWN', main_bottleneck: 'OVERDUE' }, action_followup_rate_pct: 50 },
+      quantitative_summary: {
+        insights: { trend: 'DOWN', main_bottleneck: 'OVERDUE' },
+        action_followup_rate_pct: 50,
+      },
       action_followup: [{ id: 'a_overdue', text: 'Hết quá hạn', status: 'AUTO_MET' }],
       action_items: [
-        { id: 'a_minutes', text: 'Học 150 phút', metric_key: 'completed_minutes', target_value: 150, comparator: '>=' },
+        {
+          id: 'a_minutes',
+          text: 'Học 150 phút',
+          metric_key: 'completed_minutes',
+          target_value: 150,
+          comparator: '>=',
+        },
       ],
     });
     fixture.componentRef.setInput('roadmaps', [{ id: 'rm-1', status: 'ACTIVE', title: 'R' }]);
@@ -54,16 +72,24 @@ describe('SRL review loop UI', () => {
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
 
-    expect(el.querySelector('[data-testid="review-insights"]')?.textContent).toContain('Thời lượng học giảm');
-    expect(el.querySelector('[data-testid="review-followup"]')?.textContent).toContain('Đạt (đo tự động)');
-    expect(el.querySelector('[data-testid="review-action-items"]')?.textContent).toContain('Mục tiêu: ≥ 150 phút học');
-    expect(el.querySelector('[data-testid="review-archive-item"]')?.textContent).not.toContain('Tuần đang xem');
-    const output = el.querySelector('[data-testid="weekly-review-content"]');
-    const form = el.querySelector('form');
-    expect(output && form && (output.compareDocumentPosition(form) & Node.DOCUMENT_POSITION_FOLLOWING)).toBeTruthy();
+    expect(el.querySelector('[data-testid="review-insights"]')?.textContent).toContain(
+      'Thời lượng học giảm'
+    );
+    expect(el.querySelector('[data-testid="review-followup"]')?.textContent).toContain(
+      'Đạt (đo tự động)'
+    );
+    expect(el.querySelector('[data-testid="review-action-items"]')?.textContent).toContain(
+      'Mục tiêu: ≥ 150 phút học'
+    );
+    // Composer starts collapsed when reviews exist
+    expect(el.querySelector('[data-testid="weekly-reflection-composer"]')).toBeNull();
 
-    // Latest previous review is `current` (ended before 2026-11-16) -> no self-report items there,
-    // so the fieldset only appears for reviews that carried free-text commitments.
+    // Open composer via primary toggle CTA
+    el.querySelector<HTMLButtonElement>('[data-testid="toggle-weekly-composer-btn"]')?.click();
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="weekly-reflection-composer"]')).toBeTruthy();
+
+    // Latest previous review is `current` -> no self-report items
     expect(el.querySelector('[data-testid="previous-commitments-fieldset"]')).toBeNull();
 
     fixture.componentRef.setInput('weeklyReviews', [previous]);
@@ -94,7 +120,7 @@ describe('SRL review loop UI', () => {
     expect(el.querySelector('a[href="/roadmaps"]')?.textContent).toContain('Tạo lộ trình');
   });
 
-  it('giới hạn mỗi trang lịch sử ở bốn bản và đặt lại trang khi đổi lộ trình', () => {
+  it('giới hạn mỗi trang lịch sử tuần ở bốn bản và đặt lại trang khi đổi lộ trình', () => {
     TestBed.configureTestingModule({
       imports: [AnalyticsWeeklyReviewTabComponent],
       providers: [provideRouter([])],
@@ -117,7 +143,7 @@ describe('SRL review loop UI', () => {
     expect(buttons?.[1].disabled).toBe(true);
 
     const selected: string[] = [];
-    fixture.componentInstance.selectReview.subscribe(id => selected.push(id));
+    fixture.componentInstance.selectReview.subscribe((id) => selected.push(id));
     rows()[0].click();
     expect(selected).toEqual(['review-5']);
 
@@ -127,30 +153,120 @@ describe('SRL review loop UI', () => {
     expect(controls?.textContent).toContain('1–4 / 6');
   });
 
-  it('monthly card shows commitment follow-through and emits the current month', () => {
-    TestBed.configureTestingModule({ imports: [AnalyticsMonthlyReviewCardComponent] });
-    const fixture = TestBed.createComponent(AnalyticsMonthlyReviewCardComponent);
-    fixture.componentRef.setInput('roadmapId', 'rm-1');
+  it('monthly tab displays 4 balanced metrics, labeled editorial sections, archive selection, and generates for chosen month + reflection', () => {
+    TestBed.configureTestingModule({
+      imports: [AnalyticsMonthlyReviewTabComponent],
+      providers: [provideRouter([])],
+    });
+    const fixture = TestBed.createComponent(AnalyticsMonthlyReviewTabComponent);
+    const novReview = review({
+      id: 'm-nov',
+      review_cycle: 'MONTHLY',
+      period_start: '2026-11-01',
+      period_end: '2026-11-30',
+      strengths_feedback: 'Giữ nhịp học buổi sáng ổn định suốt tháng 11.',
+      bottlenecks_feedback: 'Tuần cuối bị dồn deadline.',
+      action_recommendations: 'Dành 30 phút thứ Bảy để ôn tập bù.',
+      quantitative_summary: {
+        completed_minutes: 720,
+        adherence_rate_pct: 84,
+        weekly_followup_rate_pct: 75,
+        proofs_count: 2,
+        proofs_passed_count: 1,
+        proficient_concepts_delta: 2,
+        insights: { trend: 'UP', main_bottleneck: 'OVERDUE' },
+      },
+      action_items: [{ id: 'm_a_1', title: 'Hoàn tất 2 cột mốc cốt lõi' }],
+    });
+    const octReview = review({
+      id: 'm-oct',
+      review_cycle: 'MONTHLY',
+      period_start: '2026-10-01',
+      period_end: '2026-10-31',
+      strengths_feedback: 'Tháng 10 bắt đầu tốt.',
+    });
+
+    fixture.componentRef.setInput('roadmaps', [{ id: 'rm-1', status: 'ACTIVE', title: 'Angular Pro' }]);
+    fixture.componentRef.setInput('selectedRoadmapId', 'rm-1');
     fixture.componentRef.setInput('today', new Date(2026, 11, 3));
-    fixture.componentRef.setInput(
-      'review',
-      review({
-        review_cycle: 'MONTHLY',
-        period_start: '2026-11-01',
-        period_end: '2026-11-30',
-        quantitative_summary: { weekly_followup_rate_pct: 75, proofs_count: 2, proofs_passed_count: 1, proficient_concepts_delta: 2 },
-      })
-    );
+    fixture.componentRef.setInput('monthlyReviews', [novReview, octReview]);
+    fixture.componentRef.setInput('selectedReview', novReview);
     fixture.detectChanges();
+
     const el = fixture.nativeElement as HTMLElement;
-    const metrics = el.querySelector('[data-testid="monthly-review-metrics"]')?.textContent ?? '';
-    expect(metrics).toContain('75%');
-    expect(metrics).toContain('1/2');
-    expect(metrics).toContain('+2');
+    const metricsEl = el.querySelector('[data-testid="monthly-review-metrics"]');
+    expect(metricsEl?.querySelectorAll('dt')).toHaveLength(4);
+    const metricsText = metricsEl?.textContent ?? '';
+    expect(metricsText).toContain('12 giờ');
+    expect(metricsText).toContain('84%');
+    expect(metricsText).toContain('75%');
+    expect(metricsText).toContain('1/2 đạt');
+    expect(metricsText).toContain('+2 khái niệm thành thạo');
+
+    const contentText = el.querySelector('[data-testid="monthly-review-content"]')?.textContent ?? '';
+    expect(contentText).toContain('Điểm mạnh trong tháng');
+    expect(contentText).toContain('Điểm nghẽn chính');
+    expect(contentText).toContain('Đề xuất chiến lược tháng tới');
+    expect(contentText).toContain('Dành 30 phút thứ Bảy để ôn tập bù.');
+    expect(contentText).toContain('Hoàn tất 2 cột mốc cốt lõi');
+
+    // Archive selection
+    const selectedIds: string[] = [];
+    fixture.componentInstance.selectReview.subscribe((id) => selectedIds.push(id));
+    const archiveItems = el.querySelectorAll<HTMLButtonElement>('[data-testid="monthly-archive-item"]');
+    expect(archiveItems).toHaveLength(2);
+    archiveItems[1].click();
+    expect(selectedIds).toEqual(['m-oct']);
+
+    // Switch to previous month (Nov 2026) and open optional reflection
+    el.querySelector<HTMLButtonElement>('[data-testid="monthly-prev-month-btn"]')?.click();
+    el.querySelector<HTMLButtonElement>('[data-testid="toggle-monthly-reflection-btn"]')?.click();
+    fixture.detectChanges();
+
+    const bestWin = el.querySelector<HTMLTextAreaElement>('[data-testid="monthly-best-win-input"]');
+    bestWin!.value = 'Giữ chuỗi 20 ngày';
+    bestWin!.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
 
     const emitted: unknown[] = [];
     fixture.componentInstance.generate.subscribe((e) => emitted.push(e));
     el.querySelector<HTMLButtonElement>('[data-testid="generate-monthly-review-btn"]')?.click();
-    expect(emitted).toEqual([{ roadmapId: 'rm-1', year: 2026, month: 12 }]);
+    expect(emitted).toEqual([
+      {
+        roadmapId: 'rm-1',
+        year: 2026,
+        month: 11,
+        reflection: {
+          best_win: 'Giữ chuỗi 20 ngày',
+          biggest_blocker: '',
+          next_month_commitment: '',
+        },
+      },
+    ]);
+  });
+
+  it('monthly tab surfaces load error with retry action', () => {
+    TestBed.configureTestingModule({
+      imports: [AnalyticsMonthlyReviewTabComponent],
+      providers: [provideRouter([])],
+    });
+    const fixture = TestBed.createComponent(AnalyticsMonthlyReviewTabComponent);
+    fixture.componentRef.setInput('loadError', {
+      code: 'SERVER_ERROR',
+      status: 500,
+      message: 'Lỗi máy chủ',
+      isOffline: false,
+    });
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-testid="monthly-load-error"]')).toBeTruthy();
+
+    let retried = false;
+    fixture.componentInstance.retryLoad.subscribe(() => {
+      retried = true;
+    });
+    el.querySelector<HTMLButtonElement>('[data-testid="ff-error-retry-btn"]')?.click();
+    expect(retried).toBe(true);
   });
 });

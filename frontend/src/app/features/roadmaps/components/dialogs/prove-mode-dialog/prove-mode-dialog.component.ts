@@ -124,8 +124,8 @@ type RetryAction = 'loadLatest' | 'generate' | 'submit' | null;
           <!-- Header -->
           <div class="flex items-start justify-between gap-4 px-6 py-5 bg-white border-b border-[#EAE8E7] rounded-t-2xl">
             <div class="space-y-1 min-w-0">
-              <div class="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-widest text-[#246B4A] font-semibold">
-                <lucide-icon name="shield-check" [size]="14"></lucide-icon>
+              <div class="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-widest text-[var(--primary)] font-semibold">
+                <lucide-icon name="shield-check" [size]="14" aria-hidden="true"></lucide-icon>
                 <span>Kiểm tra kiến thức</span>
               </div>
               <h2
@@ -143,7 +143,7 @@ type RetryAction = 'loadLatest' | 'generate' | 'submit' | null;
               (click)="onClose()"
               class="p-2 rounded-xl text-[#656464] hover:text-[#1B1C1C] hover:bg-neutral-100 transition-colors cursor-pointer shrink-0"
             >
-              <lucide-icon name="x" [size]="18"></lucide-icon>
+              <lucide-icon name="x" [size]="18" aria-hidden="true"></lucide-icon>
             </button>
           </div>
 
@@ -165,7 +165,7 @@ type RetryAction = 'loadLatest' | 'generate' | 'submit' | null;
                       (click)="onRetry()"
                       class="inline-flex min-h-8 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[var(--primary)] px-3.5 py-1 text-xs font-medium text-[var(--on-primary)] transition-opacity duration-150 hover:opacity-90"
                     >
-                      <lucide-icon name="refresh-cw" [size]="13" aria-hidden="true"></lucide-icon>
+                      <lucide-icon name="refresh-cw" [size]="14" aria-hidden="true"></lucide-icon>
                       <span>{{ lastFailedAction() === 'submit' ? 'Thử chấm lại' : 'Thử lại' }}</span>
                     </button>
                   }
@@ -181,7 +181,7 @@ type RetryAction = 'loadLatest' | 'generate' | 'submit' | null;
                 data-testid="prove-loading-state"
                 class="p-8 rounded-2xl border border-[#EAE8E7] bg-white flex flex-col items-center justify-center gap-3 text-center"
               >
-                <div class="w-8 h-8 border-2 border-[#246B4A]/25 border-t-[#246B4A] rounded-full animate-spin"></div>
+                <div class="w-8 h-8 border-2 border-[var(--primary)]/25 border-t-[var(--primary)] rounded-full animate-spin"></div>
                 <p class="text-sm font-semibold text-[#1B1C1C]">
                   @if (phase() === 'loading') {
                     Đang tải trạng thái kiểm tra kiến thức...
@@ -203,8 +203,8 @@ type RetryAction = 'loadLatest' | 'generate' | 'submit' | null;
                 data-testid="prove-idle-state"
                 class="p-6 sm:p-8 rounded-2xl border border-[#EAE8E7] bg-white text-center space-y-4"
               >
-                <div class="w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-200 text-[#246B4A] flex items-center justify-center mx-auto">
-                  <lucide-icon name="book-open" [size]="22"></lucide-icon>
+                <div class="w-12 h-12 rounded-2xl bg-[var(--primary-soft)] border border-[var(--primary)]/25 text-[var(--primary)] flex items-center justify-center mx-auto">
+                  <lucide-icon name="book-open" [size]="20" aria-hidden="true"></lucide-icon>
                 </div>
                 <div class="space-y-1.5 max-w-md mx-auto">
                   <h3 class="text-base font-semibold text-[#1B1C1C]">
@@ -219,9 +219,9 @@ type RetryAction = 'loadLatest' | 'generate' | 'submit' | null;
                     type="button"
                     data-testid="prove-generate-btn"
                     (click)="onGenerateQuestions()"
-                    class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold text-white bg-[#246B4A] hover:bg-[#1B5338] transition-colors shadow-xs cursor-pointer"
+                    class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold text-white bg-[var(--primary)] hover:bg-[var(--primary-container)] transition-colors shadow-xs cursor-pointer"
                   >
-                    <lucide-icon name="sparkles" [size]="15"></lucide-icon>
+                    <lucide-icon name="sparkles" [size]="16" aria-hidden="true"></lucide-icon>
                     <span>Bắt đầu kiểm tra kiến thức</span>
                   </button>
                 </div>
@@ -242,7 +242,7 @@ type RetryAction = 'loadLatest' | 'generate' | 'submit' | null;
                           [attr.for]="'prove-answer-' + q.id"
                           class="text-sm font-semibold text-[#1B1C1C] leading-snug"
                         >
-                          <span class="text-xs tabular-nums text-[#246B4A] mr-1.5">Câu {{ idx + 1 }}.</span>
+                          <span class="text-xs tabular-nums text-[var(--primary)] mr-1.5">Câu {{ idx + 1 }}.</span>
                           {{ q.prompt }}
                         </label>
                       </div>
@@ -254,13 +254,13 @@ type RetryAction = 'loadLatest' | 'generate' | 'submit' | null;
                         (input)="onAnswerChange(q.id, $event)"
                         placeholder="Trình bày câu trả lời bằng ngôn ngữ của bạn..."
                         [attr.aria-describedby]="'prove-answer-hint-' + q.id"
-                        class="w-full px-3.5 py-2.5 rounded-xl border border-[#EAE8E7] bg-[#FBF9F8] text-sm text-[#1B1C1C] focus:outline-none focus:bg-white focus:border-[#246B4A] focus:ring-1 focus:ring-[#246B4A] transition-colors resize-y"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-[#EAE8E7] bg-[#FBF9F8] text-sm text-[#1B1C1C] focus:outline-none focus:bg-white focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-colors resize-y"
                       ></textarea>
                       @if (isAnswerTooShort(q.id)) {
                         <p
                           [id]="'prove-answer-hint-' + q.id"
                           [attr.data-testid]="'prove-answer-hint-' + idx"
-                          class="text-[11px] text-amber-800"
+                          class="text-[11px] text-[var(--warning)]"
                         >
                           Cần ít nhất {{ minAnswerChars }} ký tự — câu bỏ trống hoặc quá ngắn được 0 điểm.
                         </p>
@@ -280,7 +280,7 @@ type RetryAction = 'loadLatest' | 'generate' | 'submit' | null;
                     </label>
                     <span
                       data-testid="prove-confidence-value"
-                      class="px-2.5 py-0.5 rounded-full text-xs tabular-nums font-semibold bg-emerald-50 text-[#246B4A] border border-emerald-200"
+                      class="px-2.5 py-0.5 rounded-full text-xs tabular-nums font-semibold bg-[var(--primary-soft)] text-[var(--primary)] border border-[var(--primary)]/25"
                     >
                       {{ confidencePercent() }}%
                     </span>
@@ -294,7 +294,7 @@ type RetryAction = 'loadLatest' | 'generate' | 'submit' | null;
                     step="5"
                     [value]="confidencePercent()"
                     (input)="onConfidenceChange($event)"
-                    class="w-full accent-[#246B4A] cursor-pointer"
+                    class="w-full accent-[var(--primary)] cursor-pointer"
                   />
                   <div class="flex justify-between text-[11px] tabular-nums text-[#656464]">
                     <span>0% (Chưa chắc chắn)</span>
@@ -317,9 +317,9 @@ type RetryAction = 'loadLatest' | 'generate' | 'submit' | null;
                     data-testid="prove-submit-btn"
                     [disabled]="!hasAnyAnswer()"
                     (click)="onSubmitAnswers()"
-                    class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold text-white bg-[#246B4A] hover:bg-[#1B5338] transition-colors shadow-xs cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                    class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold text-white bg-[var(--primary)] hover:bg-[var(--primary-container)] transition-colors shadow-xs cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                   >
-                    <lucide-icon name="send" [size]="14"></lucide-icon>
+                    <lucide-icon name="send" [size]="14" aria-hidden="true"></lucide-icon>
                     <span>{{ lastFailedAction() === 'submit' ? 'Thử chấm lại' : 'Nộp bài kiểm tra' }}</span>
                   </button>
                 </div>
@@ -332,25 +332,23 @@ type RetryAction = 'loadLatest' | 'generate' | 'submit' | null;
                 <!-- Score Summary Card -->
                 <div
                   class="p-5 sm:p-6 rounded-2xl border bg-white space-y-4"
-                  [class.border-emerald-200]="r.status === 'PASSED'"
-                  [class.border-amber-200]="r.status !== 'PASSED'"
+                  [ngClass]="r.status === 'PASSED' ? 'border-[var(--primary)]/25' : 'border-[var(--warning)]/30'"
                 >
                   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div class="space-y-1">
                       <span
                         data-testid="prove-result-status"
                         class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold uppercase border"
-                        [class.bg-emerald-50]="r.status === 'PASSED'"
-                        [class.text-[#246B4A]]="r.status === 'PASSED'"
-                        [class.border-emerald-200]="r.status === 'PASSED'"
-                        [class.bg-amber-50]="r.status !== 'PASSED'"
-                        [class.text-amber-800]="r.status !== 'PASSED'"
-                        [class.border-amber-200]="r.status !== 'PASSED'"
+                        [ngClass]="
+                          r.status === 'PASSED'
+                            ? 'bg-[var(--primary-soft)] text-[var(--primary)] border-[var(--primary)]/25'
+                            : 'bg-[var(--warning-soft)] text-[var(--warning)] border-[var(--warning)]/30'
+                        "
                       >
                         <lucide-icon
                           [name]="r.status === 'PASSED' ? 'check-circle-2' : 'alert-triangle'"
-                          [size]="13"
-                        ></lucide-icon>
+                          [size]="14"
+                         aria-hidden="true"></lucide-icon>
                         <span>
                           {{ r.status === 'PASSED' ? 'Đã đạt chuẩn' : 'Cần ôn tập thêm' }}
                         </span>
@@ -401,9 +399,9 @@ type RetryAction = 'loadLatest' | 'generate' | 'submit' | null;
                   @if (r.corrective_action) {
                     <div
                       data-testid="prove-corrective-action"
-                      class="p-4 rounded-xl border border-emerald-200/80 bg-emerald-50/40 space-y-1"
+                      class="p-4 rounded-xl border border-[var(--primary)]/25 bg-[var(--primary-soft)] space-y-1"
                     >
-                      <span class="text-[11px] uppercase tracking-wider font-semibold text-[#246B4A] block">
+                      <span class="text-[11px] uppercase tracking-wider font-semibold text-[var(--primary)] block">
                         Gợi ý hành động tiếp theo
                       </span>
                       <p class="text-xs sm:text-sm text-[#1B1C1C] leading-relaxed">
@@ -418,7 +416,7 @@ type RetryAction = 'loadLatest' | 'generate' | 'submit' | null;
                         Nguyên nhân lỗ hổng:
                       </span>
                       @for (m of r.mistake_summary; track m) {
-                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--warning-soft)] text-[var(--warning)] border border-[var(--warning)]/30">
                           {{ mistakeText(m) }}
                         </span>
                       }
@@ -441,9 +439,9 @@ type RetryAction = 'loadLatest' | 'generate' | 'submit' | null;
                           type="button"
                           data-testid="prove-propose-revision-btn"
                           (click)="onProposeRevision()"
-                          class="inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs font-semibold text-white bg-[#246B4A] hover:bg-[#1B5338] transition-colors cursor-pointer"
+                          class="inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs font-semibold text-white bg-[var(--primary)] hover:bg-[var(--primary-container)] transition-colors cursor-pointer"
                         >
-                          <lucide-icon name="calendar-plus" [size]="14"></lucide-icon>
+                          <lucide-icon name="calendar-plus" [size]="14" aria-hidden="true"></lucide-icon>
                           <span>Đề xuất buổi ôn tập bù</span>
                         </button>
                       }
@@ -454,7 +452,7 @@ type RetryAction = 'loadLatest' | 'generate' | 'submit' | null;
                         <p role="status" class="text-xs text-[#656464]">Đang thêm buổi ôn vào lịch...</p>
                       }
                       @case ('applied') {
-                        <p data-testid="prove-revision-applied" class="text-xs sm:text-sm text-[#246B4A] font-semibold">
+                        <p data-testid="prove-revision-applied" class="text-xs sm:text-sm text-[var(--primary)] font-semibold">
                           Đã thêm buổi ôn tập vào lịch. Hoàn thành buổi ôn trước khi làm lại bài kiểm tra.
                         </p>
                       }
@@ -471,7 +469,7 @@ type RetryAction = 'loadLatest' | 'generate' | 'submit' | null;
                               type="button"
                               data-testid="prove-apply-revision-btn"
                               (click)="onApplyRevision()"
-                              class="inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs font-semibold text-white bg-[#246B4A] hover:bg-[#1B5338] transition-colors cursor-pointer"
+                              class="inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs font-semibold text-white bg-[var(--primary)] hover:bg-[var(--primary-container)] transition-colors cursor-pointer"
                             >
                               Áp dụng vào lịch
                             </button>
@@ -508,7 +506,7 @@ type RetryAction = 'loadLatest' | 'generate' | 'submit' | null;
                           </div>
                           <p class="text-xs text-[#656464] leading-relaxed">{{ fb.evidence }}</p>
                           @if (fb.mistake_category) {
-                            <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+                            <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[var(--warning-soft)] text-[var(--warning)] border border-[var(--warning)]/30">
                               {{ mistakeText(fb.mistake_category) }}
                             </span>
                           }
@@ -534,12 +532,11 @@ type RetryAction = 'loadLatest' | 'generate' | 'submit' | null;
                           </div>
                           <span
                             class="px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase shrink-0 border"
-                            [class.bg-emerald-50]="ev.is_addressed"
-                            [class.text-[#246B4A]]="ev.is_addressed"
-                            [class.border-emerald-200]="ev.is_addressed"
-                            [class.bg-rose-50]="!ev.is_addressed"
-                            [class.text-[#BA1A1A]]="!ev.is_addressed"
-                            [class.border-rose-200]="!ev.is_addressed"
+                            [ngClass]="
+                              ev.is_addressed
+                                ? 'bg-[var(--primary-soft)] text-[var(--primary)] border-[var(--primary)]/25'
+                                : 'bg-[var(--error-soft)] text-[var(--error)] border-[var(--error)]/25'
+                            "
                           >
                             {{ ev.is_addressed ? 'Đạt ý' : 'Còn thiếu' }}
                           </span>
@@ -557,9 +554,9 @@ type RetryAction = 'loadLatest' | 'generate' | 'submit' | null;
                       data-testid="prove-retake-btn"
                       [disabled]="retakeLocked()"
                       (click)="onGenerateQuestions()"
-                      class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full text-xs font-semibold border border-[#EAE8E7] bg-white text-[#1B1C1C] hover:border-[#246B4A] hover:text-[#246B4A] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                      class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full text-xs font-semibold border border-[#EAE8E7] bg-white text-[#1B1C1C] hover:border-[var(--primary)] hover:text-[var(--primary)] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                     >
-                      <lucide-icon name="refresh-cw" [size]="13"></lucide-icon>
+                      <lucide-icon name="refresh-cw" [size]="14" aria-hidden="true"></lucide-icon>
                       <span>
                         {{ retakeLocked() ? 'Làm lại sau ' + formatTime(r.next_attempt_allowed_at) : 'Làm bài kiểm tra mới' }}
                       </span>
@@ -568,7 +565,7 @@ type RetryAction = 'loadLatest' | 'generate' | 'submit' | null;
                   <button
                     type="button"
                     (click)="onClose()"
-                    class="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-full text-xs font-semibold text-white bg-[#246B4A] hover:bg-[#1B5338] transition-colors cursor-pointer"
+                    class="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-full text-xs font-semibold text-white bg-[var(--primary)] hover:bg-[var(--primary-container)] transition-colors cursor-pointer"
                   >
                     <span>Hoàn tất</span>
                   </button>

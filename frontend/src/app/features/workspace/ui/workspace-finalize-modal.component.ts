@@ -76,7 +76,7 @@ import {
                 @if (focusScore() !== null) {
                   <span>&bull;</span>
                   <span class="inline-flex items-center gap-1 text-[#005234] font-medium">
-                    <lucide-icon name="sparkles" [size]="12" aria-hidden="true"></lucide-icon>
+                    <lucide-icon name="sparkles" [size]="14" aria-hidden="true"></lucide-icon>
                     <span>Focus {{ focusScore() }}/100</span>
                   </span>
                 }
@@ -158,7 +158,7 @@ import {
             @if (usableStickyNotes().length > 0) {
               <div class="space-y-1.5">
                 <span class="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--muted-foreground,#404942)]">
-                  <lucide-icon name="sticky-note" [size]="12" aria-hidden="true"></lucide-icon>
+                  <lucide-icon name="sticky-note" [size]="14" aria-hidden="true"></lucide-icon>
                   <span>Chèn từ giấy note ghim:</span>
                 </span>
                 <div class="flex flex-wrap gap-1.5">

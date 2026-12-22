@@ -24,6 +24,7 @@ import { AvailabilityService } from '../../core/services/availability.service';
 import { AppToastService } from '../../core/services/app-toast.service';
 import { parseHttpErrorMessage } from '../../core/utils/error-parser.util';
 import { ErrorStateComponent } from '../../shared/ui/error-state/error-state.component';
+import { PageHeaderComponent } from '../../shared/ui/page-header/page-header.component';
 import { SkeletonLoaderComponent } from '../../shared/ui/skeleton-loader/skeleton-loader.component';
 import { DashboardService } from './services/dashboard.service';
 import { DashboardDataState } from './models/dashboard.model';
@@ -34,6 +35,7 @@ import { DashboardActivityChartComponent } from './ui/dashboard-activity-chart.c
 import { DashboardActiveRoadmapsComponent } from './ui/dashboard-active-roadmaps.component';
 import { DashboardTodayQueueComponent } from './ui/dashboard-today-queue.component';
 import { DashboardAiInsightsComponent } from './ui/dashboard-ai-insights.component';
+import { DashboardPeriodicReviewsComponent } from './ui/dashboard-periodic-reviews.component';
 import { StarterTemplate } from '../../shared/components/blueprint-empty-state/blueprint-empty-state.component';
 import { PlanningStep, PriorKnowledgeLevel } from '../roadmaps/models/roadmap.model';
 import { RoadmapService } from '../roadmaps/services/roadmap.service';
@@ -58,7 +60,9 @@ import { PrerequisiteAvailabilityDialogComponent } from '../roadmaps/components/
     DashboardActiveRoadmapsComponent,
     DashboardTodayQueueComponent,
     DashboardAiInsightsComponent,
+    DashboardPeriodicReviewsComponent,
     ErrorStateComponent,
+    PageHeaderComponent,
     SkeletonLoaderComponent,
     RoadmapWizardHostComponent,
     AdaptationModalDialogComponent,

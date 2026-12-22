@@ -87,12 +87,12 @@ describe('PrerequisiteAvailabilityDialogComponent', () => {
     expect(container.className).toContain('text-[#111111]');
 
     // 2. Micro-indicator header pill
-    const microIndicator = container.querySelector('span.rounded-full[class*="border-[#246B4A]/20"]') as HTMLElement;
+    const microIndicator = container.querySelector('span.rounded-full[class*="border-[var(--primary)]/20"]') as HTMLElement;
     expect(microIndicator).toBeTruthy();
-    expect(microIndicator.className).toContain('bg-[#EBF3EE]');
-    expect(microIndicator.className).toContain('text-[#246B4A]');
+    expect(microIndicator.className).toContain('bg-[var(--primary-soft)]');
+    expect(microIndicator.className).toContain('text-[var(--primary)]');
     expect(microIndicator.textContent).toContain('Lập lịch biểu thích ứng');
-    const dotGlyph = microIndicator.querySelector('span.rounded-full[class*="bg-[#246B4A]"]');
+    const dotGlyph = microIndicator.querySelector('span.rounded-full[class*="bg-[var(--primary)]"]');
     expect(dotGlyph).toBeTruthy();
 
     // 3. Title typography
@@ -107,8 +107,8 @@ describe('PrerequisiteAvailabilityDialogComponent', () => {
     const calendarCard = compiled.querySelector('[data-testid="option-card-calendar"]') as HTMLElement;
 
     expect(hybridCard.className).toContain('rounded-xl');
-    expect(hybridCard.className).toContain('border-[#246B4A]');
-    expect(hybridCard.className).toContain('bg-[#EBF3EE]/40');
+    expect(hybridCard.className).toContain('border-[var(--primary)]');
+    expect(hybridCard.className).toContain('bg-[var(--primary-soft)]');
 
     expect(calendarCard.className).toContain('rounded-xl');
     expect(calendarCard.className).toContain('border-[#DCDCDC]');
@@ -116,12 +116,12 @@ describe('PrerequisiteAvailabilityDialogComponent', () => {
 
     // Card 1 Icon box & Badge
     const hybridIcon = hybridCard.querySelector('.rounded-lg') as HTMLElement;
-    expect(hybridIcon.className).toContain('bg-[#EBF3EE]');
-    expect(hybridIcon.className).toContain('text-[#246B4A]');
+    expect(hybridIcon.className).toContain('bg-[var(--primary-soft)]');
+    expect(hybridIcon.className).toContain('text-[var(--primary)]');
 
     const hybridBadge = hybridCard.querySelector('span.rounded-full.uppercase') as HTMLElement;
-    expect(hybridBadge.className).toContain('bg-[#EBF3EE]');
-    expect(hybridBadge.className).toContain('text-[#246B4A]');
+    expect(hybridBadge.className).toContain('bg-[var(--primary-soft)]');
+    expect(hybridBadge.className).toContain('text-[var(--primary)]');
     expect(hybridBadge.textContent).toContain('Khuyên dùng');
 
     // Card 2 Icon box & Badge (Slate Blue #315F83 semantics)
@@ -135,9 +135,9 @@ describe('PrerequisiteAvailabilityDialogComponent', () => {
     expect(calendarBadge.textContent).toContain('Tự động 2 chiều');
 
     // 5. Radio Checkmark active vs inactive
-    const activeCheckmark = hybridCard.querySelector('.rounded-full[class*="bg-[#246B4A]"]') as HTMLElement;
+    const activeCheckmark = hybridCard.querySelector('.rounded-full[class*="bg-[var(--primary)]"]') as HTMLElement;
     expect(activeCheckmark).toBeTruthy();
-    expect(activeCheckmark.textContent).toContain('✓');
+    expect(activeCheckmark.querySelector('lucide-icon[name="check"]')).toBeTruthy();
 
     const inactiveCheckmark = calendarCard.querySelector('.rounded-full[class*="border-[#DCDCDC]"]') as HTMLElement;
     expect(inactiveCheckmark).toBeTruthy();
@@ -145,8 +145,8 @@ describe('PrerequisiteAvailabilityDialogComponent', () => {
     // 6. Primary and Secondary CTA Buttons
     const proceedBtn = compiled.querySelector('[data-testid="prerequisite-proceed-btn"]') as HTMLButtonElement;
     expect(proceedBtn.className).toContain('rounded-full');
-    expect(proceedBtn.className).toContain('bg-[#246B4A]');
-    expect(proceedBtn.className).toContain('hover:bg-[#1B5338]');
+    expect(proceedBtn.className).toContain('bg-[var(--primary)]');
+    expect(proceedBtn.className).toContain('hover:bg-[var(--primary-container)]');
     expect(proceedBtn.className).toContain('text-white');
 
     const cancelBtn = compiled.querySelector('[data-testid="prerequisite-cancel-btn"]') as HTMLButtonElement;
@@ -168,9 +168,9 @@ describe('PrerequisiteAvailabilityDialogComponent', () => {
     expect(calendarCard.getAttribute('aria-checked')).toBe('true');
 
     // When calendar selected, calendar gets active radio checkmark
-    const activeCheckmark = calendarCard.querySelector('.rounded-full[class*="bg-[#246B4A]"]') as HTMLElement;
+    const activeCheckmark = calendarCard.querySelector('.rounded-full[class*="bg-[var(--primary)]"]') as HTMLElement;
     expect(activeCheckmark).toBeTruthy();
-    expect(activeCheckmark.textContent).toContain('✓');
+    expect(activeCheckmark.querySelector('lucide-icon[name="check"]')).toBeTruthy();
 
     const hybridCard = compiled.querySelector('[data-testid="option-card-hybrid"]') as HTMLElement;
     hybridCard.click();

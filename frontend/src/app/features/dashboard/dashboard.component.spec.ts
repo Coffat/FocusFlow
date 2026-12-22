@@ -128,17 +128,91 @@ describe('DashboardComponent', () => {
 
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('app-dashboard-kpi-grid')).toBeTruthy();
+    expect(compiled.querySelector('[data-testid="kpi-mobile-analytics-link"]')?.getAttribute('href')).toBe('/analytics');
+    expect(compiled.querySelector('ff-dashboard-periodic-reviews')).toBeTruthy();
     expect(compiled.querySelector('app-dashboard-weekly-grid[data-testid="dashboard-mobile-weekly-grid"]')).toBeTruthy();
+    const mobileSections = [...compiled.querySelectorAll('.dashboard-page-container > app-dashboard-today-queue, .dashboard-page-container > app-dashboard-ai-insights, .dashboard-page-container > app-dashboard-weekly-grid, .dashboard-page-container > app-dashboard-kpi-grid, .dashboard-page-container > app-dashboard-active-roadmaps, .dashboard-page-container > app-dashboard-activity-chart, .dashboard-page-container > ff-dashboard-periodic-reviews')].map(section => section.tagName.toLowerCase());
+    expect(mobileSections).toEqual([
+      'app-dashboard-today-queue',
+      'app-dashboard-activity-chart',
+      'ff-dashboard-periodic-reviews',
+      'app-dashboard-weekly-grid',
+      'app-dashboard-kpi-grid',
+      'app-dashboard-active-roadmaps',
+      'app-dashboard-ai-insights',
+    ]);
     expect(compiled.querySelector('app-dashboard-empty-state')).toBeFalsy();
+    expect(compiled.querySelector('app-ai-insight-banner')).toBeNull();
+
+    service.summary.update(summary => ({
+      ...summary,
+      adaptationStatus: { ...summary.adaptationStatus, needsAttention: true },
+    }));
+    fixture.detectChanges();
+    expect(compiled.querySelector('app-ai-insight-banner')).toBeTruthy();
 
     desktopViewport.next({ matches: true });
     fixture.detectChanges();
 
     const learning = compiled.querySelector('[data-testid="dashboard-desktop-learning"]');
     const progress = compiled.querySelector('[data-testid="dashboard-desktop-progress"]');
-    expect(learning?.querySelector('app-dashboard-today-queue + app-dashboard-activity-chart + app-dashboard-active-roadmaps')).toBeTruthy();
-    expect(progress?.querySelector('app-dashboard-kpi-grid + app-dashboard-ai-insights')).toBeTruthy();
+    expect([...(learning?.children ?? [])].map(item => item.tagName.toLowerCase())).toEqual([
+      'app-dashboard-today-queue',
+      'ff-dashboard-periodic-reviews',
+      'app-dashboard-active-roadmaps',
+    ]);
+    expect([...(progress?.children ?? [])].map(item => item.tagName.toLowerCase())).toEqual([
+      'app-dashboard-kpi-grid',
+      'app-dashboard-activity-chart',
+      'app-dashboard-ai-insights',
+    ]);
     expect(compiled.querySelector('app-dashboard-weekly-grid')).toBeNull();
+  });
+
+  it('hiển thị phụ đề động cho biểu đồ hoạt động và ẩn chuỗi placeholder ở AI Insight banner', () => {
+    desktopViewport.next({ matches: true });
+    service.summary.set({
+      ...EMPTY_DASHBOARD_SUMMARY,
+      activeRoadmaps: [
+        {
+          id: 'rm-1',
+          title: 'IELTS Academic',
+          category: 'English',
+          progressPercentage: 40,
+          totalTasks: 20,
+          completedTasks: 8,
+          nextTaskTitle: 'Next',
+          deadline: '2026-12-31',
+        },
+      ],
+      studyDistribution: [
+        { day: 'T2', fullDayName: 'Thứ Hai', hours: 1.5, isToday: false },
+        { day: 'T3', fullDayName: 'Thứ Ba', hours: 2.0, isToday: true },
+      ],
+      aiInsight: {
+        peakHourRange: '--:--',
+        efficiencyChange: 0,
+        suggestedBreak: 'Nghỉ 5 phút',
+        summary: 'Đang theo dõi nhịp học tuần đầu tiên.',
+        recommendations: ['Duy trì khung giờ cố định mỗi ngày.'],
+      },
+    });
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const chartText = compiled.querySelector('[data-testid="dashboard-activity-chart"]')?.textContent ?? '';
+    expect(chartText).toContain('Tổng hợp 7 ngày gần nhất');
+    expect(chartText).toContain('3.5 giờ');
+    expect(chartText).not.toContain('tuần 42');
+    expect(chartText).not.toContain('Quý 3');
+
+    const aiCard = compiled.querySelector('[data-testid="dashboard-ai-insight-card"]')!;
+    expect(aiCard.textContent).not.toContain('--:--');
+    expect(aiCard.querySelector('[data-testid="ai-insight-peak-hours"]')).toBeNull();
+    expect(aiCard.querySelector('[data-testid="ai-insight-efficiency-badge"]')).toBeNull();
+    expect(
+      aiCard.querySelector<HTMLAnchorElement>('[data-testid="ai-insight-analytics-link"]')?.getAttribute('href')
+    ).toBe('/analytics?tab=weekly');
   });
 
   it('ưu tiên nhiệm vụ đang học, loại mục hoàn thành và giới hạn tóm tắt desktop', () => {

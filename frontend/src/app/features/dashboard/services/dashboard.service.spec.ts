@@ -77,6 +77,42 @@ describe('DashboardService', () => {
       message: 'Lịch trình cân bằng.',
       domino_shift_ready: true,
     },
+    latest_weekly_review: {
+      id: 'rev-week-1',
+      roadmap_id: 'rm-1',
+      roadmap_title: 'IELTS Academic 7.5',
+      review_cycle: 'WEEKLY' as const,
+      period_start: '2026-12-14',
+      period_end: '2026-12-20',
+      generated_at: '2026-12-20T21:00:00Z',
+      adherence_rate_pct: 88.5,
+      total_study_hours: 11.5,
+      completed_tasks_count: 9,
+      completed_sessions_count: 14,
+      trend: 'UP',
+      main_bottleneck: null,
+      strengths_summary: 'Duy trì đều các buổi sáng và hoàn thành bài Writing đúng hạn.',
+      bottlenecks_summary: 'Cuối tuần bị gián đoạn 1 phiên nghe.',
+      action_items_count: 2,
+    },
+    latest_monthly_review: {
+      id: 'rev-month-1',
+      roadmap_id: 'rm-1',
+      roadmap_title: 'IELTS Academic 7.5',
+      review_cycle: 'MONTHLY' as const,
+      period_start: '2026-12-01',
+      period_end: '2026-12-31',
+      generated_at: '2026-12-21T08:00:00Z',
+      adherence_rate_pct: 82.0,
+      total_study_hours: 42.5,
+      completed_tasks_count: 28,
+      completed_sessions_count: 54,
+      trend: 'FLAT',
+      main_bottleneck: 'Thiếu thời gian luyện Speaking',
+      strengths_summary: 'Hoàn thành ổn định 42.5 giờ học tích lũy trong tháng.',
+      bottlenecks_summary: 'Cần thêm 2 phiên luyện nói mỗi tuần.',
+      action_items_count: 3,
+    },
   };
 
   beforeEach(() => {
@@ -151,6 +187,42 @@ describe('DashboardService', () => {
       expect(data.activeRoadmaps[0].progressPercentage).toBe(70.0);
       expect(data.todayQueue.length).toBe(1);
       expect(data.todayQueue[0].status).toBe('active');
+      expect(data.latestWeeklyReview).toEqual({
+        id: 'rev-week-1',
+        roadmapId: 'rm-1',
+        roadmapTitle: 'IELTS Academic 7.5',
+        reviewCycle: 'WEEKLY',
+        periodStart: '2026-12-14',
+        periodEnd: '2026-12-20',
+        generatedAt: '2026-12-20T21:00:00Z',
+        adherenceRatePct: 88.5,
+        totalStudyHours: 11.5,
+        completedTasksCount: 9,
+        completedSessionsCount: 14,
+        trend: 'UP',
+        mainBottleneck: null,
+        strengthsSummary: 'Duy trì đều các buổi sáng và hoàn thành bài Writing đúng hạn.',
+        bottlenecksSummary: 'Cuối tuần bị gián đoạn 1 phiên nghe.',
+        actionItemsCount: 2,
+      });
+      expect(data.latestMonthlyReview).toEqual({
+        id: 'rev-month-1',
+        roadmapId: 'rm-1',
+        roadmapTitle: 'IELTS Academic 7.5',
+        reviewCycle: 'MONTHLY',
+        periodStart: '2026-12-01',
+        periodEnd: '2026-12-31',
+        generatedAt: '2026-12-21T08:00:00Z',
+        adherenceRatePct: 82.0,
+        totalStudyHours: 42.5,
+        completedTasksCount: 28,
+        completedSessionsCount: 54,
+        trend: 'FLAT',
+        mainBottleneck: 'Thiếu thời gian luyện Speaking',
+        strengthsSummary: 'Hoàn thành ổn định 42.5 giờ học tích lũy trong tháng.',
+        bottlenecksSummary: 'Cần thêm 2 phiên luyện nói mỗi tuần.',
+        actionItemsCount: 3,
+      });
     });
 
     const req = httpTesting.expectOne('/api/v1/evaluation/dashboard-summary');
@@ -172,6 +244,20 @@ describe('DashboardService', () => {
     expect(emptyResult.kpi.pomodoroTargetRate).toBe(0);
     expect(emptyResult.activeRoadmaps).toEqual([]);
     expect(emptyResult.todayQueue).toEqual([]);
+    expect(emptyResult.latestWeeklyReview).toBeNull();
+    expect(emptyResult.latestMonthlyReview).toBeNull();
+  });
+
+  it('mapDashboardSummary trả về null cho periodic reviews khi trường là null hoặc thiếu id', () => {
+    const mapped = mapDashboardSummary({
+      latest_weekly_review: null,
+      latest_monthly_review: {
+        roadmap_id: 'rm-1',
+        roadmap_title: 'Missing ID',
+      },
+    });
+    expect(mapped.latestWeeklyReview).toBeNull();
+    expect(mapped.latestMonthlyReview).toBeNull();
   });
 
   it('mapDashboardSummary ánh xạ learning_resources hợp lệ cho schedule_blocks và lọc bỏ URL không an toàn', () => {

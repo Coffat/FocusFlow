@@ -88,7 +88,7 @@
             (blur)="onNodeBlur(mNode.id)"
           >
             <span class="node-icon-box" aria-hidden="true">
-              <lucide-icon [name]="milestoneIcon(mNode, idx)" [size]="18" />
+              <lucide-icon [name]="milestoneIcon(mNode, idx)" [size]="18" aria-hidden="true" />
             </span>
 
             <div class="node-copy">
@@ -102,11 +102,11 @@
               </span>
             } @else if (isCompleted) {
               <span class="node-state node-state--done" aria-hidden="true">
-                <lucide-icon name="check" [size]="13" />
+                <lucide-icon name="check" [size]="14" aria-hidden="true" />
               </span>
             } @else {
               <span class="node-state node-state--locked" aria-hidden="true">
-                <lucide-icon name="lock" [size]="15" />
+                <lucide-icon name="lock" [size]="16" aria-hidden="true" />
               </span>
             }
           </button>
@@ -128,7 +128,7 @@
               <span class="ff-tabular">{{ mNode.data.totalTaskCount }}</span>
               <lucide-icon
                 [name]="mNode.expanded ? 'chevron-down' : 'chevron-right'"
-                [size]="11"
+                [size]="14"
                 aria-hidden="true"
               />
             </button>
@@ -162,7 +162,7 @@
           (blur)="onNodeBlur(tNode.id)"
         >
           <span class="task-icon-box" aria-hidden="true">
-            <lucide-icon [name]="taskIcon(tNode.data)" [size]="15" />
+            <lucide-icon [name]="taskIcon(tNode.data)" [size]="16" aria-hidden="true" />
           </span>
 
           <div class="task-copy">
@@ -176,15 +176,15 @@
             </span>
           } @else if (tNode.data.status === 'COMPLETED') {
             <span class="task-state task-state--done" aria-hidden="true">
-              <lucide-icon name="check" [size]="12" />
+              <lucide-icon name="check" [size]="14" aria-hidden="true" />
             </span>
           } @else if (tNode.data.status === 'OVERDUE' || tNode.data.status === 'UNSCHEDULED') {
             <span class="task-state task-state--warn" aria-hidden="true">
-              <lucide-icon name="alert-triangle" [size]="13" />
+              <lucide-icon name="alert-triangle" [size]="14" aria-hidden="true" />
             </span>
           } @else {
             <span class="task-state task-state--locked" aria-hidden="true">
-              <lucide-icon name="lock" [size]="13" />
+              <lucide-icon name="lock" [size]="14" aria-hidden="true" />
             </span>
           }
         </button>
@@ -212,7 +212,7 @@
       data-testid="tree-zoom-out"
       (click)="zoomOut()"
     >
-      <lucide-icon name="minus" [size]="15" aria-hidden="true" />
+      <lucide-icon name="minus" [size]="16" aria-hidden="true" />
     </button>
 
     <button
@@ -232,7 +232,7 @@
       data-testid="tree-zoom-in"
       (click)="zoomIn()"
     >
-      <lucide-icon name="plus" [size]="15" aria-hidden="true" />
+      <lucide-icon name="plus" [size]="16" aria-hidden="true" />
     </button>
 
     <span class="hud-divider" aria-hidden="true"></span>

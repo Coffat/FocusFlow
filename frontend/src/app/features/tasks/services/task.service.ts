@@ -8,6 +8,7 @@ import { RoadmapStore } from '../../../core/stores/roadmap.store';
 import {
   AddTaskDependencyRequest,
   CompleteTaskRequest,
+  ReopenTaskRequest,
   CreateTaskRequest,
   MilestoneResponse,
   RescheduleTaskRequest,
@@ -345,12 +346,12 @@ export class TaskService {
       );
   }
 
-  reopenTask(taskId: string): Observable<TaskResponse> {
+  reopenTask(taskId: string, payload: ReopenTaskRequest = { confirm_soft_overflow: false }): Observable<TaskResponse> {
     this.isSubmitting.set(true);
     this.errorState.set(null);
 
     return this.http
-      .post<TaskResponse>(API_ENDPOINTS.TASKS.REOPEN(taskId), {}, { withCredentials: true })
+      .post<TaskResponse>(API_ENDPOINTS.TASKS.REOPEN(taskId), payload, { withCredentials: true })
       .pipe(
         tap((updated) => {
           this.replaceTaskInSignals(updated);

@@ -26,6 +26,7 @@ import {
   SlidersHorizontal,
   Sparkles,
   Trash2,
+  X,
   Zap,
 } from 'lucide-angular';
 import { RoadmapService } from '../../../services/roadmap.service';
@@ -81,6 +82,7 @@ const UNASSIGNED_PHASE_NAME = 'Giai đoạn khác';
         SlidersHorizontal,
         Sparkles,
         Trash2,
+        X,
         Zap,
       }),
     },

@@ -8,57 +8,45 @@
   }
 
   <!-- PAGE HEADER -->
-  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-    <div>
-      <h1 class="text-2xl sm:text-[28px] font-semibold tracking-tight text-neutral-900 font-serif">
-        Lộ trình học tập
-      </h1>
-      <p class="text-xs sm:text-sm text-neutral-500 mt-0.5 leading-relaxed">
-        Quản lý mục tiêu, các chặng học và thư viện lộ trình mẫu.
-      </p>
-    </div>
-
-    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto shrink-0">
-      <!-- Primary Action: Forest Green Button -->
-      <button
-        type="button"
-        (click)="openCreateWizard(1)"
-        data-testid="hub-create-roadmap-btn"
-        class="w-full sm:w-auto justify-center bg-[#246B4A] hover:bg-[#1B5338] text-white px-4 py-2 rounded-full text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors active:scale-[0.98] shrink-0 cursor-pointer text-center"
-      >
-        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">add</span>
-        <span>Tạo lộ trình</span>
-      </button>
-    </div>
-  </div>
+  <ff-page-header
+    title="Lộ trình học tập"
+    subtitle="Quản lý mục tiêu, các chặng học và thư viện lộ trình mẫu."
+  >
+    <button
+      ffPageHeaderActions
+      type="button"
+      (click)="openCreateWizard(1)"
+      data-testid="hub-create-roadmap-btn"
+      class="btn-pill-action primary w-full sm:w-auto justify-center"
+    >
+      <lucide-icon name="plus" [size]="16" aria-hidden="true" />
+      <span>Tạo lộ trình</span>
+    </button>
+  </ff-page-header>
 
   <!-- KPI SUMMARY STRIP (4 COMPACT CARDS) -->
   <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
     <app-kpi-card
       label="Tổng lộ trình"
       [value]="totalCount()"
-      icon="alt_route"
       tone="moss"
     />
 
     <app-kpi-card
       label="Đang học"
       [value]="activeCount()"
-      icon="play_circle"
       tone="emerald"
     />
 
     <app-kpi-card
       label="Tạm dừng"
       [value]="pausedCount()"
-      icon="pause_circle"
       tone="amber"
     />
 
     <app-kpi-card
       label="Hoàn thành"
       [value]="completedCount()"
-      icon="task_alt"
       tone="slate"
     />
   </div>
@@ -66,8 +54,7 @@
   <!-- QUICK STARTER TEMPLATES STRIP (AWS, IELTS 7.5, FastAPI / System Design) -->
   @if (totalCount() > 0) {
     <div class="bg-[#FFFFFF] border border-[#DCDCDC] rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
-      <div class="flex items-center gap-2 text-xs text-[#555555]">
-        <span class="material-symbols-outlined text-[16px] text-[#246B4A]" aria-hidden="true">auto_stories</span>
+      <div class="flex items-center text-xs text-[#555555]">
         <span class="font-semibold text-[#111111]">Khởi tạo nhanh từ mẫu chuẩn:</span>
       </div>
       <div class="flex flex-wrap items-center gap-2">
@@ -76,10 +63,10 @@
             type="button"
             [attr.data-testid]="'hub-starter-template-btn-' + tpl.id"
             (click)="onSelectTemplate(tpl)"
-            class="px-3 py-1.5 rounded-full text-xs font-medium bg-[#FAFAFA] hover:bg-[#EBF3EE] text-[#111111] hover:text-[#246B4A] border border-[#DCDCDC] hover:border-[#246B4A]/40 transition-colors cursor-pointer inline-flex items-center gap-1.5"
+            class="px-3 py-1.5 rounded-full text-xs font-medium bg-[#FAFAFA] hover:bg-[var(--primary-soft)] text-[#111111] hover:text-[var(--primary)] border border-[#DCDCDC] hover:border-[var(--primary)]/40 transition-colors cursor-pointer inline-flex items-center gap-1.5"
           >
             <span>{{ tpl.title }}</span>
-            <span class="font-mono text-[10px] text-[#8E8E8A]">({{ tpl.hoursPerWeek }}h/tuần)</span>
+            <span class="font-sans text-[10px] text-[#8E8E8A]">({{ tpl.hoursPerWeek }}h/tuần)</span>
           </button>
         }
       </div>
@@ -113,7 +100,7 @@
         [class.text-neutral-600]="activeFilter() !== 'ACTIVE'"
         [class.hover:bg-neutral-200]="activeFilter() !== 'ACTIVE'"
       >
-        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+        <span class="w-2 h-2 rounded-full bg-[var(--primary)]"></span>
         <span>Đang học ({{ activeCount() }})</span>
       </button>
 
@@ -127,7 +114,7 @@
         [class.text-neutral-600]="activeFilter() !== 'PAUSED'"
         [class.hover:bg-neutral-200]="activeFilter() !== 'PAUSED'"
       >
-        <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+        <span class="w-2 h-2 rounded-full bg-[var(--warning)]"></span>
         <span>Tạm dừng ({{ pausedCount() }})</span>
       </button>
 
@@ -148,7 +135,9 @@
 
     <div class="flex items-center gap-2 sm:gap-3 w-full sm:w-auto">
       <div class="relative flex-1 sm:w-64 sm:flex-initial">
-        <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 text-[16px]" aria-hidden="true">search</span>
+        <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 inline-flex items-center justify-center text-[var(--on-surface-variant)]">
+          <lucide-icon name="search" [size]="16" aria-hidden="true" />
+        </span>
         <input
           type="text"
           [ngModel]="searchQuery()"
@@ -164,7 +153,7 @@
             data-testid="hub-clear-search-btn"
             class="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-700 transition-colors cursor-pointer inline-flex items-center justify-center"
           >
-            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>
+            <lucide-icon name="x" [size]="16" aria-hidden="true" />
           </button>
         }
       </div>
@@ -180,7 +169,7 @@
           [class.text-neutral-400]="viewMode() !== 'grid'"
           title="Dạng lưới"
         >
-          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">grid_view</span>
+          <lucide-icon name="layout-grid" [size]="18" aria-hidden="true" />
         </button>
         <button
           type="button"
@@ -192,7 +181,7 @@
           [class.text-neutral-400]="viewMode() !== 'list'"
           title="Dạng danh sách"
         >
-          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">format_list_bulleted</span>
+          <lucide-icon name="list" [size]="18" aria-hidden="true" />
         </button>
       </div>
     </div>
@@ -216,7 +205,7 @@
   @if (totalCount() > 0) {
     @if (filteredRoadmaps().length === 0) {
       <div class="text-center py-12 bg-white rounded-2xl border border-neutral-200">
-        <span class="material-symbols-outlined text-4xl text-neutral-400 mb-2" aria-hidden="true">search_off</span>
+        <lucide-icon name="search-x" [size]="20" aria-hidden="true" class="text-[var(--on-surface-variant)] mb-2" />
         <h3 class="font-bold text-base text-neutral-900">Không tìm thấy lộ trình phù hợp</h3>
         <p class="text-xs text-neutral-500 mt-1">
           Không có lộ trình nào khớp với bộ lọc hoặc từ khóa tìm kiếm "{{ searchQuery() }}".
@@ -233,6 +222,7 @@
             (pauseRoadmap)="onPauseRoadmap($event)"
             (resumeRoadmap)="onResumeRoadmap($event)"
             (archive)="onArchiveRoadmap($event)"
+            (viewReport)="openReport($event)"
           />
         }
       </div>
@@ -244,11 +234,30 @@
           <app-roadmap-card
             [roadmap]="roadmap"
             variant="compact"
+            (viewReport)="openReport($event)"
           />
         }
       </div>
     }
   }
+
+  <p-dialog header="Báo cáo tổng kết lộ trình" [visible]="reportRoadmapId() !== null"
+    (visibleChange)="reportRoadmapId.set($event ? reportRoadmapId() : null)"
+    [modal]="true" [style]="{ width: 'min(94vw, 540px)' }" data-testid="roadmap-report-dialog">
+    @if (reportLoading()) {
+      <p role="status">Đang tải kết quả học tập…</p>
+    } @else if (reportError()) {
+      <p role="alert">{{ reportError() }}</p>
+      <button type="button" (click)="openReport(reportRoadmapId()!)">Thử lại</button>
+    } @else if (reportSummary(); as summary) {
+      <div class="space-y-3 text-sm text-[var(--on-surface)]">
+        <p>Hoàn thành {{ summary.completed_tasks_count }}/{{ summary.total_tasks_count }} nhiệm vụ</p>
+        <p>Tỷ lệ hoàn thành: {{ summary.task_completion_rate }}%</p>
+        <p>Giờ tập trung: {{ summary.total_focused_hours }}</p>
+        <p>Mức bám sát kế hoạch: {{ summary.plan_adherence_rate }}%</p>
+      </div>
+    }
+  </p-dialog>
 
   <!-- 4-STEP ROADMAP CREATION WIZARD DIALOG HOST -->
   <app-roadmap-wizard-host
@@ -294,7 +303,7 @@
   >
     <ng-template #header>
       <div class="pr-4">
-        <h2 class="font-serif text-xl font-medium text-[var(--on-surface)]">
+        <h2 class="font-sans text-xl font-medium text-[var(--on-surface)]">
           Tạm dừng lộ trình học tập
         </h2>
       </div>
@@ -396,7 +405,7 @@
           class="rounded-xl border border-[var(--warning)] bg-[var(--warning-soft)] p-3.5 space-y-2.5"
         >
           <div class="flex items-start gap-2 text-xs font-semibold text-[var(--warning)]">
-            <lucide-icon name="alert-triangle" [size]="15" class="shrink-0 mt-0.5" aria-hidden="true"></lucide-icon>
+            <lucide-icon name="alert-triangle" [size]="16" class="shrink-0 mt-0.5" aria-hidden="true"></lucide-icon>
             <span>Nới thêm tối đa 30 phút cuối ngày — Cần bạn xác nhận</span>
           </div>
           @if (pauseSoftOverflowWarnings().length > 0) {
