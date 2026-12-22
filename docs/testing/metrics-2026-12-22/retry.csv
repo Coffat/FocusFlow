@@ -1,0 +1,4 @@
+case_id,generated_milestones_count,clarifier_latency_ms,milestone_planner_latency_ms,decomposer_latency_ms,e2e_total_latency_ms,decomposer_passed_trials,judge_status,clarifier_error_categories,milestone_planner_error_categories,decomposer_error_categories
+E13_ML_BEGINNER_WIDE_A,0,687.949,0.0,0.0,687.973,0,SKIPPED_NO_PROPOSAL,['GATEWAY_ERROR'],[],[]
+E17_DB_DEVOPS_INTERMEDIATE_WIDE_A,0,1427.079,0.0,0.0,1427.112,0,SKIPPED_NO_PROPOSAL,['GATEWAY_ERROR'],[],[]
+E18_DB_DEVOPS_ADVANCED_TIGHT_A,0,2003.195,0.0,0.0,2003.265,0,SKIPPED_NO_PROPOSAL,['GATEWAY_ERROR'],[],[]
