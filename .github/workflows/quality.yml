@@ -108,7 +108,15 @@ jobs:
           docker compose -f docker-compose.yml -f docker-compose.e2e.yml logs backend e2e-llm-stub frontend
           exit 1
       - name: Run deterministic E2E suite
-        run: pnpm exec playwright test e2e/auth.spec.ts e2e/availability.spec.ts e2e/fit_capacity_scope_approval.spec.ts e2e/p2a-data-consistency.spec.ts e2e/p2b1-study-data-integrity.spec.ts e2e/p2b2b-functional-integration.spec.ts e2e/roadmap-dashboard-sync.spec.ts
+        run: >-
+          pnpm exec playwright test --reporter=list,html
+          e2e/auth.spec.ts
+          e2e/availability.spec.ts
+          e2e/fit-capacity-scope-approval.spec.ts
+          e2e/data-consistency.spec.ts
+          e2e/study-session-integrity.spec.ts
+          e2e/p2b2b-functional-integration.spec.ts
+          e2e/roadmap-dashboard-sync.spec.ts
         working-directory: frontend
         env:
           PLAYWRIGHT_BASE_URL: http://127.0.0.1:3000
