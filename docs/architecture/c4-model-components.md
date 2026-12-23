@@ -276,7 +276,7 @@ flowchart LR
         IdempotentMW["IdempotentTaskMiddleware<br/>[Deduplication Guard]<br/>Kiểm tra & ghi nhận (event_id, handler) vào bảng processed_events"]
         
         OutboxTask["1. OutboxRelayTask<br/>[shared_kernel - Mỗi 5-10s]<br/>Quét outbox_events (PENDING) bằng FOR UPDATE SKIP LOCKED & đẩy vào Stream"]
-        SessionSweepTask["2. AbandonedSessionSweeperTask<br/>[execution - Mỗi 60s]<br/>Quét study_sessions mất heartbeat > 5m (OS-07), chốt trạng thái theo OS-01"]
+        SessionSweepTask["2. AbandonedSessionSweeperTask<br/>[execution - Mỗi 60s]<br/>Quét study_sessions mất heartbeat > 5m (OS-07), đóng CANCELLED, gắn pending_takeaway theo OS-01"]
         QuotaSweepTask["3. QuotaReservationSweeperTask<br/>[account - Mỗi 60s]<br/>Thu hồi ai_quota_reservations (RESERVED) quá hạn TTL 120s (expires_at < NOW()), hoàn trả Quota"]
         OverdueSweepTask["4. OverdueAntiLoopSweeperTask<br/>[evaluation - 00:05 UTC+7 hàng ngày]<br/>Quét tasks quá hạn (không tự sửa scheduled_date), gửi Email Notification & hiển thị Needs Attention + nút AI Reschedule"]
         ProfileAggTask["5. LearnerProfileAggregatorTask<br/>[account - Event-driven & Hàng tuần]<br/>Cập nhật learner_profiles (Velocity, Adherence) & kích hoạt sinh ai_reviews"]
@@ -340,7 +340,7 @@ flowchart LR
 | Tên Task Component | Vùng chứa (Container) | Chu kỳ Kích hoạt | Trách nhiệm & Đảm bảo Toàn vẹn (Idempotency) |
 | :--- | :--- | :--- | :--- |
 | **`OutboxRelayTask`** | Taskiq Worker + Scheduler | Mỗi 5–10 giây | Đọc `outbox_events` (`PENDING`) bằng `FOR UPDATE SKIP LOCKED`, đẩy vào `RedisStreamBroker` và đánh dấu `PUBLISHED`. |
-| **`AbandonedSessionSweeperTask`** | Taskiq Worker + Scheduler | Mỗi 60 giây | Quét `study_sessions` (`IN_PROGRESS`) ngừng gửi heartbeat $> 5$ phút (`OS-07`), phân định `PARTIAL_COMPLETED` / `CANCELLED` theo `OS-01`. |
+| **`AbandonedSessionSweeperTask`** | Taskiq Worker + Scheduler | Mỗi 60 giây | Quét `study_sessions` (`IN_PROGRESS`) ngừng gửi heartbeat $> 5$ phút (`OS-07`), đóng ở `CANCELLED` và gắn `pending_takeaway` nếu đạt `OS-01`. |
 | **`QuotaReservationSweeperTask`** | Taskiq Worker + Scheduler | Mỗi 60 giây | Quét `ai_quota_reservations` ở trạng thái **`'RESERVED'`** đã quá hạn TTL **`120 seconds (2 minutes)`** (`expires_at < NOW()`), chuyển sang `'EXPIRED'` và hoàn trả `reserved_calls` vào `ai_quotas`. |
 | **`OverdueAntiLoopSweeperTask`** (`Overdue Scanner`) | Taskiq Worker + Scheduler | Hàng ngày (`00:05 UTC+7`) | Quét các `tasks` quá hạn (`scheduled_date < CURRENT_DATE` và `status != 'COMPLETED'`). **Không tự động sửa ngầm `scheduled_date`**; gửi Email Notification tới email đăng ký của người học (qua `EmailNotificationPort` / SMTP Adapter) và hiển thị các task quá hạn trong mục `Needs Attention` kèm nút **"AI Reschedule (Dời lịch hợp lý)"** (`UC-23`: chạy Rolling-Horizon Overdue Recovery trong cửa sổ trượt 7–14 ngày, đi qua đủ 3 tầng `UC-12`, tăng `reschedule_count` và kích hoạt `STALLED` khi `>= 3` — `ADR-010`). |
 | **`LearnerProfileAggregatorTask`** | Taskiq Worker | Event-driven & Chủ Nhật 23:55 | Tiêu thụ `StudySessionCompletedEvent` / `MilestoneProofCompletedEvent` (qua `processed_events`), cập nhật `learner_profiles`, `learner_memory_items` (4×3), `learner_concept_masteries` và kích hoạt sinh báo cáo `ai_reviews`. |

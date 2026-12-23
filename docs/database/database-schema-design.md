@@ -1365,7 +1365,7 @@ Table workflow_step_executions {
 ### 3.3. Bounded Context 3 (`execution` — 5 Bảng): Nhiệm vụ (kèm Trích dẫn RAG), Tiên quyết DAG, Phiên học Pomodoro (kèm Daily Check-in), Liên kết Nhiệm vụ & Ghi chép
 23. `tasks`: Đầu việc học tập chi tiết Cấp 2 (15–240 phút). Cột `estimated_minutes` đại diện cho **nỗ lực ước tính bởi AI (`estimated_effort`)**, trong khi thời lượng phân bổ lịch cụ thể theo từng buổi được quản lý tại `schedule_blocks.scheduled_duration_minutes`. Bổ sung cột `learning_resources_json JSONB NOT NULL DEFAULT '[]'::jsonb` lưu danh sách trích dẫn nguồn từ Knowledge Engine (`source_id`, `chunk_id`, `section`, `page`, `relevance`).
 24. `task_dependencies`: Đồ thị có hướng không chu trình (DAG) quản lý quan hệ tiên quyết giữa các nhiệm vụ (`predecessor_id -> successor_id`, `is_mandatory`), kiểm định bởi `DagCycleValidator`.
-25. `study_sessions`: Phiên thực thi học tập Pomodoro/Stopwatch, hỗ trợ `session_mode` (`STANDARD`, `MVS`), `timer_mode` (`POMODORO`, `STOPWATCH`), lưu trữ thời gian thực học (`actual_minutes`), cờ nợ đúc kết `pending_takeaway`, mốc Heartbeat ping 60s gần nhất, và tích hợp 3 cột **Daily Learning Check-in** cuối phiên:
+25. `study_sessions`: Phiên thực thi học tập Pomodoro/Stopwatch, hỗ trợ `session_mode` (`STANDARD`, `MVS`), `timer_mode` (`POMODORO`, `STOPWATCH`), lưu trữ thời gian thực học (`actual_minutes`), cờ thiếu đúc kết `pending_takeaway`, mốc Heartbeat ping 60s gần nhất, và tích hợp 3 cột **Daily Learning Check-in** cuối phiên:
     - `checkin_time_sufficiency VARCHAR(20) NULL` (`'ENOUGH'`, `'TIGHT'`, `'INSUFFICIENT'`)
     - `checkin_perceived_difficulty VARCHAR(20) NULL` (`'EASY'`, `'AS_EXPECTED'`, `'HARDER'`)
     - `checkin_focus_level SMALLINT NULL` (`1..5`)
@@ -1633,9 +1633,11 @@ WHERE status = 'IN_PROGRESS'
   AND last_heartbeat_at < NOW() - INTERVAL '5 minutes'
 FOR UPDATE SKIP LOCKED;
 
--- Chốt trạng thái PARTIAL_COMPLETED hoặc CANCELLED theo quy tắc OS-01 tại StudySession.resolveInterruption()
+-- Phiên chưa có Key Takeaway nên đóng ở CANCELLED; pending_takeaway = TRUE khi đạt OS-01
+-- (interrupted_session_qualifies) để người học bổ sung sau
 UPDATE study_sessions
-SET status = :resolved_status,
+SET status = 'CANCELLED',
+    pending_takeaway = :qualifies_os01,
     ended_at = last_heartbeat_at,
     actual_minutes = GREATEST(0, EXTRACT(EPOCH FROM (last_heartbeat_at - started_at)) / 60)
 WHERE id = :session_id;

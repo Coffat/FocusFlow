@@ -23,7 +23,7 @@
 5. Người học chuyển sang xem lịch tuần; HT hiển thị Task chính thức theo ngày/khung giờ và trạng thái.
 
 **Luồng thay thế**
-- 3a. Có phiên trước bị chốt tự động còn nợ đúc kết (`pending_takeaway`): HT yêu cầu bổ sung đúc kết trước khi mở phiên mới — xem UC-EXEC-07.
+- 3a. Có phiên trước chưa kết thúc vì thiếu đúc kết (`pending_takeaway`): HT mời bổ sung đúc kết, không chặn phiên mới — xem UC-EXEC-07.
 - 3b. Lộ trình đang `DORMANT` (≥ 7 ngày không học): HT ẩn cảnh báo đỏ, mời thực hiện UC-ADAPT-04.
 - 3c. Không có Task hôm nay: HT hiển thị trạng thái trống và gợi ý lấy Task từ Backlog.
 
@@ -107,16 +107,17 @@
 3. HT tạo phiên `IN_PROGRESS` (`STANDARD`), chuyển Task sang `IN_PROGRESS`, mở không gian học (đồng hồ Pomodoro/Stopwatch, ghi chú nháp).
 4. Trong phiên, client gửi tín hiệu duy trì mỗi 60 giây; HT lưu ghi chú nháp tự động.
 5. Người học tick các Task đã xong và chọn “Kết thúc”.
-6. HT yêu cầu đúc kết (≥ 30 ký tự) và mức tự tin 1–5.
+6. HT yêu cầu đúc kết và mức tự tin 1–5, nêu rõ tại ô nhập: tối thiểu 30 ký tự và 6 từ khác nhau.
 7. Người học nhập đúc kết.
 8. HT kiểm tra chống đối phó (BR-EXEC-02).
 9. Người học trả lời check-in (đủ thời gian? độ khó? mức tập trung?).
 10. HT đóng phiên `COMPLETED`, tính số phút thực học, lưu đúc kết và check-in, đưa Task chưa xong về `TODO` với ngày học giữ nguyên, cập nhật hoạt động học gần nhất của lộ trình.
 
 **Luồng thay thế**
-- 5a. Người học dừng sớm: HT phân định trạng thái theo OS-01 — có ≥ 1 Task xong **hoặc** ≥ 50% thời lượng → `PARTIAL_COMPLETED`; ngược lại → `CANCELLED`. Task chưa xong về Backlog.
+- 5a. Người học dừng sớm: vẫn phải qua bước 6–8. Khi đúc kết hợp lệ, HT phân định trạng thái theo OS-01 — có ≥ 1 Task xong **hoặc** ≥ 50% thời lượng → `PARTIAL_COMPLETED`; ngược lại → `CANCELLED`. Task chưa xong về Backlog.
+- 6a. Người học chưa muốn viết đúc kết và chọn “Thoát phiên”: phiên chưa kết thúc và chưa được tính; quay lại trong 5 phút thì học tiếp, quá 5 phút thì xử lý theo UC-EXEC-07.
 - 4a. Tải lại trang / mất mạng < 5 phút: HT khôi phục không gian học, đồng hồ tính theo mốc thời gian.
-- 4b. Mất tín hiệu > 5 phút: HT xử lý theo UC-EXEC-07.
+- 4b. Mất tín hiệu > 5 phút: HT xử lý theo UC-EXEC-07. Khi hộp thoại kết thúc đang mở, client vẫn gửi tín hiệu dù đồng hồ đã dừng.
 
 **Luồng ngoại lệ**
 - 2a. Task `BLOCKED`: HT vô hiệu nút bắt đầu, nêu Task tiền đề còn thiếu; kết thúc.
@@ -142,12 +143,13 @@
 2. HT tạo phiên `IN_PROGRESS` với `session_mode = MVS`, đồng hồ 10 phút.
 3. Người học học và chọn “Kết thúc”.
 4. HT yêu cầu đúc kết và mức tự tin.
-5. Người học nhập đúc kết; HT kiểm tra chống đối phó.
+5. Người học nhập đúc kết; HT kiểm tra chống đối phó, không đạt thì chỉ lý do và giữ phiên.
 6. HT kiểm tra thời gian thực học ≥ 10 phút.
 7. HT đóng phiên `PARTIAL_COMPLETED` (hoặc `COMPLETED` nếu đã xong mọi Task), Task chưa xong về Backlog.
 
 **Luồng ngoại lệ**
-- 6a. Dưới 10 phút hoặc không có đúc kết hợp lệ: HT đóng phiên `CANCELLED`, vẫn lưu số phút.
+- 5a. Không viết đúc kết: Người học chỉ có thể “Thoát phiên” như UC-EXEC-04 luồng 6a.
+- 6a. Dừng sớm khi dưới 10 phút: HT đóng phiên `CANCELLED`, vẫn lưu đúc kết và số phút.
 
 **Truy vết**: UC-15, FR-SESSION-001, OS-01 (ngoại lệ MVS).
 
@@ -185,22 +187,24 @@
 
 | Mục | Nội dung |
 |---|---|
-| Mục tiêu | Bảo toàn kết quả học của Người học khi phiên bị bỏ dở do mất kết nối. |
+| Mục tiêu | Bảo toàn kết quả học của Người học khi phiên bị bỏ dở do thoát hoặc mất kết nối. |
 | Mức | System-Goal |
 | Actor thụ hưởng | Người học |
 | Trigger | TimeEvent mỗi 60 giây quét phiên `IN_PROGRESS`. |
-| Đảm bảo thành công | Phiên mất tín hiệu > 5 phút được đóng tại `last_heartbeat_at`, trạng thái theo OS-01, Task chưa xong về Backlog, gắn `pending_takeaway`. |
+| Đảm bảo thành công | Phiên mất tín hiệu > 5 phút được đóng tại `last_heartbeat_at` ở trạng thái `CANCELLED`, Task chưa xong về Backlog; phiên đạt OS-01 được gắn `pending_takeaway`. |
 
 **Luồng chính**
 1. HT tìm phiên `IN_PROGRESS` có tín hiệu cuối > 5 phút.
 2. HT đặt `ended_at = last_heartbeat_at`, tính số phút thực học.
-3. HT phân định `PARTIAL_COMPLETED` / `CANCELLED` theo OS-01.
-4. HT trả Task chưa xong về Backlog và gắn `pending_takeaway = TRUE`.
-5. Lần mở ứng dụng kế tiếp, HT yêu cầu Người học bổ sung đúc kết.
-6. Người học nhập đúc kết; HT kiểm tra, xóa cờ nợ và nâng phiên `CANCELLED` lên `PARTIAL_COMPLETED` nếu đủ ngưỡng thời lượng.
+3. HT đóng phiên `CANCELLED` vì chưa có đúc kết, trả Task chưa xong về Backlog.
+4. HT gắn `pending_takeaway = TRUE` nếu phiên đạt OS-01 (≥ 1 Task xong, ≥ 50% thời lượng, hoặc MVS ≥ 10 phút).
+5. Lần mở không gian học kế tiếp, HT hiển thị “Phiên trước chưa kết thúc” và mời bổ sung đúc kết.
+6. Người học nhập đúc kết; HT kiểm tra, xóa cờ, chuyển phiên sang `PARTIAL_COMPLETED` và phát `StudySessionCompletedEvent`.
 
 **Luồng thay thế**
-- 6a. Người học chưa bổ sung hoặc đúc kết không hợp lệ: giữ trạng thái đã phân định và cờ nợ; HT không cho mở phiên mới cho tới khi bổ sung (không giới hạn thời gian).
+- 4a. Phiên không đạt OS-01: không gắn cờ, không mời bổ sung.
+- 6a. Đúc kết không hợp lệ: HT chỉ lý do, giữ `CANCELLED` và cờ.
+- 6b. Người học bắt đầu phiên mới: HT xóa cờ, phiên cũ giữ `CANCELLED`.
 
 **Truy vết**: UC-16, FR-SESSION-003, OS-07.
 

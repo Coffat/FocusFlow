@@ -584,7 +584,7 @@
 ---
 
 #### 2.25. Bảng `study_sessions` (Phiên Thực thi Học tập Pomodoro / Stopwatch / MVS & Daily Check-in)
-* **Mục đích:** Quản lý buổi học tập trung, hỗ trợ Minimum Viable Session (10–15 phút), ghi nhận thời gian thực học, tín hiệu duy trì Heartbeat ping 60s, quản lý nợ Takeaway và thu thập 3 chỉ số **Daily Learning Check-in** cuối phiên.
+* **Mục đích:** Quản lý buổi học tập trung, hỗ trợ Minimum Viable Session (10–15 phút), ghi nhận thời gian thực học, tín hiệu duy trì Heartbeat ping 60s, quản lý cờ thiếu Takeaway và thu thập 3 chỉ số **Daily Learning Check-in** cuối phiên.
 * **Ánh xạ yêu cầu:** `FR-SESSION-001..003`, `BUSR-09`, `OS-01`, `OS-07`, `ASR-05`, `UC-14`, `UC-15`, `UC-16`, Mentor §7.2.
 
 | Cột | Kiểu Dữ liệu | Null | Mặc định | PK | FK | UQ | CHECK | Miền Giá trị Hợp lệ | Quy tắc Nghiệp vụ & Ý nghĩa |
@@ -599,7 +599,7 @@
 | `planned_minutes` | `INTEGER` | No | None | No | No | No | Yes | $> 0$ | Thời lượng dự kiến ban đầu (`chk_study_sessions_planned_min`). |
 | `actual_minutes` | `INTEGER` | No | `0` | No | No | No | Yes | $\ge 0$ | Thời gian thực học thực tế (tính đến gói Heartbeat ping cuối, `chk_study_sessions_actual_min`). |
 | `status` | `VARCHAR(20)` | No | `'IN_PROGRESS'` | No | No | No | Yes | `'IN_PROGRESS'`, `'COMPLETED'`, `'PARTIAL_COMPLETED'`, `'CANCELLED'` | Trạng thái phiên học (`chk_study_sessions_status`). |
-| `pending_takeaway` | `BOOLEAN` | No | `FALSE` | No | No | No | No | `TRUE`, `FALSE` | Cờ đánh dấu phiên bị Auto-close do rớt mạng còn nợ nhập Key Takeaway (`UC-16`). |
+| `pending_takeaway` | `BOOLEAN` | No | `FALSE` | No | No | No | No | `TRUE`, `FALSE` | Cờ đánh dấu phiên bị Auto-close do thoát hoặc rớt mạng, chưa có Key Takeaway nhưng đủ điều kiện `OS-01` (`UC-16`). Xóa khi bổ sung Takeaway hoặc bắt đầu phiên mới. |
 | `checkin_time_sufficiency` | `VARCHAR(20)` | Yes | None | No | No | No | Yes | `'ENOUGH'`, `'TIGHT'`, `'INSUFFICIENT'` | **Daily Check-in:** Cảm nhận của người học về quỹ thời gian của phiên (`chk_study_sessions_checkin_time`). |
 | `checkin_perceived_difficulty` | `VARCHAR(20)` | Yes | None | No | No | No | Yes | `'EASY'`, `'AS_EXPECTED'`, `'HARDER'` | **Daily Check-in:** Cảm nhận độ khó thực tế so với dự kiến (`chk_study_sessions_checkin_diff`). |
 | `checkin_focus_level` | `SMALLINT` | Yes | None | No | No | No | Yes | `1` đến `5` | **Daily Check-in:** Mức độ tập trung tự đánh giá trong phiên (`chk_study_sessions_checkin_focus`). |
@@ -941,7 +941,7 @@
 | `idx_tasks_concept_id` | `tasks` | `(concept_id)` | B-Tree Partial | `WHERE concept_id IS NOT NULL` | Liên kết và tổng hợp tiến độ hoàn thành các khái niệm tri thức. |
 | `idx_tasks_backlog_queue` | `tasks` | `(roadmap_id, milestone_id, reschedule_count DESC)` | B-Tree Partial | `WHERE scheduled_date IS NULL AND status IN ('TODO', 'IN_PROGRESS')` | Ưu tiên xếp lịch các task trôi dạt vào hàng đợi sắp tới dựa trên số lần bị hoãn (`BUSR-06`). |
 | `idx_roadmaps_dormant_scan` | `roadmaps` | `(status, last_study_activity_at)` | B-Tree Partial | `WHERE status = 'ACTIVE'` | Taskiq Sweeper quét nhanh các lộ trình bị bỏ quên $\ge 7$ ngày để kích hoạt quy trình Phục hồi Ngủ đông (`UC-24`, `UC-25`). |
-| `idx_study_sessions_pending_takeaway` | `study_sessions` | `(user_id, ended_at DESC)` | B-Tree Partial | `WHERE pending_takeaway = TRUE` | Chặn mở phiên mới khi người học nợ đúc kết Takeaways của phiên trước (`BUSR-04`). |
+| `idx_study_sessions_pending_takeaway` | `study_sessions` | `(user_id, ended_at DESC)` | B-Tree Partial | `WHERE pending_takeaway = TRUE` | Tìm phiên trước còn thiếu Takeaway để mời bổ sung; không chặn phiên mới (`BUSR-09`). |
 | `idx_milestone_proofs_milestone` | `milestone_proofs` | `(milestone_id, attempt_no DESC)` | B-Tree | Không | Tra cứu lịch sử các lượt nộp bài khảo sát năng lực của một mốc học tập. |
 | `idx_milestone_proofs_user_verdict` | `milestone_proofs` | `(user_id, proof_verdict, evaluated_at DESC)` | B-Tree | Không | Thống kê kết quả thẩm định năng lực Prove Mode của người học. |
 | `idx_learner_memory_items_user_cat` | `learner_memory_items` | `(user_id, memory_category, confirmation_status)` | B-Tree | Không | Truy vấn nhanh các nhận định trí nhớ người học theo danh mục và trạng thái xác nhận. |

@@ -39,7 +39,8 @@ Luồng AI 2 cấp, 2 chặng SSE mỗi cấp (chi tiết mẫu code ở `angula
 - Chọn ≥1 task đã có lịch trong ngày → "Start Session" (task `BLOCKED` vì tiền đề chưa xong ⇒ nút khóa kèm lý do và liên kết tới tiền đề). Chỉ 1 phiên `IN_PROGRESS`/người dùng: nếu đã có, đưa vào phiên đó (API trả 409 + id).
 - Pomodoro/Stopwatch, checklist task (tick tức thời, optimistic), Scratchpad Markdown, Key Takeaways; tự lưu ghi chú (debounce) và báo trạng thái lưu.
 - Heartbeat 60s (xem patterns §7). Mất kết nối: banner; không mất dữ liệu cục bộ chưa gửi (giữ ghi chú trong bộ nhớ và gửi lại).
-- Kết thúc/Dừng sớm: màn tóm tắt — số phút thực học (lấy từ server), task xong giữ nguyên, task chưa xong về Backlog "không phạt". Trạng thái phiên: `COMPLETED`/`PARTIAL_COMPLETED` (≥1 task xong hoặc ≥50% thời lượng dự kiến)/`CANCELLED`. Phiên đã đóng không mở lại; "Học tiếp" = tạo phiên mới.
+- Kết thúc/Dừng sớm: bắt buộc Key Takeaway, nêu rõ "ít nhất 30 ký tự và 6 từ khác nhau" tại ô nhập. "Thoát phiên" không cần ghi chú nhưng phiên chưa kết thúc. Thẻ "Phiên trước chưa kết thúc" không khóa nút bắt đầu.
+- Sau khi kết thúc: màn tóm tắt — số phút thực học (lấy từ server), task xong giữ nguyên, task chưa xong về Backlog "không phạt". Trạng thái phiên: `COMPLETED`/`PARTIAL_COMPLETED` (≥1 task xong hoặc ≥50% thời lượng dự kiến)/`CANCELLED`. Phiên đã đóng không mở lại; "Học tiếp" = tạo phiên mới.
 - a11y: phím tắt có thể truy cập, focus rõ; thông báo hết giờ bằng `aria-live`; không phát âm thanh tự động mà không có tùy chọn.
 
 ## 5. `calendar/` — UC-13, 17, 18

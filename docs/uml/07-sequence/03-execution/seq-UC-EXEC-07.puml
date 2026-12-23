@@ -27,10 +27,10 @@ activate SR
 SR --> JOB : stale_sessions
 deactivate SR
 loop mỗi phiên
-  JOB -> SS : finalize(ended_at = last_heartbeat_at, auto=True)
+  JOB -> SS : đóng phiên (ended_at = last_heartbeat_at)
   activate SS
-  SS -> SS : evaluate_early_stop_status()\n→ PARTIAL_COMPLETED | CANCELLED
-  SS -> SS : pending_takeaway = True
+  SS -> SS : status = CANCELLED (chưa có đúc kết)
+  SS -> SS : pending_takeaway =\ninterrupted_session_qualifies(...)
   deactivate SS
   JOB -> TR : return_to_backlog(unfinished)
   activate TR
@@ -45,7 +45,7 @@ deactivate JOB
 
 A -> UI : mở ứng dụng
 activate UI
-UI --> A : yêu cầu bổ sung đúc kết
+UI --> A : mời bổ sung đúc kết
 alt đã nhập đúc kết hợp lệ
   A -> UI : nhập đúc kết
   UI -> R : resolve_pending_takeaway(session_id, takeaway)
@@ -56,18 +56,21 @@ alt đã nhập đúc kết hợp lệ
   activate TG
   TG --> RP : valid
   deactivate TG
-  RP -> SS : resolve_pending_takeaway(now)
+  RP -> SS : resolve_pending_takeaway(now, has_completed_task)
   activate SS
+  note right of SS : CANCELLED → PARTIAL_COMPLETED,\nphát StudySessionCompletedEvent
   deactivate SS
   RP -> SR : save(session)
   activate SR
   deactivate SR
   RP --> R : SessionDTO
   deactivate RP
-  R --> UI : 200 (CANCELLED đủ ngưỡng → PARTIAL_COMPLETED)
+  R --> UI : 200 PARTIAL_COMPLETED
   deactivate R
-else chưa nhập / không hợp lệ
-  note over SS : giữ trạng thái và cờ nợ,\nchưa mở được phiên mới
+else đúc kết không hợp lệ
+  note over SS : giữ CANCELLED và cờ
+else bắt đầu phiên mới
+  note over SS : dismiss_pending_takeaway(now):\nxóa cờ, giữ CANCELLED
 end
 deactivate UI
 @enduml

@@ -71,7 +71,7 @@ loop mỗi 60 giây
   deactivate R
 end
 
-A -> UI : tick Task xong, "Kết thúc", đúc kết, tự tin, check-in
+A -> UI : tick Task xong, "Kết thúc" hoặc "Dừng sớm", đúc kết, tự tin, check-in
 UI -> R : finalize_study_session(session_id, dto)
 activate R
 R -> FN : execute(user_id, session_id, dto)
@@ -82,7 +82,7 @@ TG --> FN : guard_result
 deactivate TG
 alt không đạt (ngắn / rác / trùng ≥ 85%)
   FN --> R : TakeawayValidationError
-  R --> UI : 422 lý do
+  R --> UI : 422 lý do (phiên vẫn IN_PROGRESS)
 else đạt
   FN -> S : finalize(now, completed_task_ids, takeaway, checkin)
   activate S
@@ -105,5 +105,6 @@ end
 deactivate FN
 deactivate R
 UI --> A : hiển thị tổng kết phiên học
+note over A, UI : "Thoát phiên" (không đúc kết): UI ngừng heartbeat,\nkhông gọi finalize; quá 5 phút xử lý theo UC-EXEC-07
 deactivate UI
 @enduml
