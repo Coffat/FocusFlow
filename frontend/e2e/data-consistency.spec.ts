@@ -360,6 +360,12 @@ async function createManualDraftInWizard(
   return { roadmapId: createdBody.id };
 }
 
+/** The study workspace is a focus route without the global navbar; leave it via its back link. */
+async function leaveWorkspaceToDashboard(page: Page): Promise<void> {
+  await page.getByTestId('workspace-back-dashboard-btn').click();
+  await expect(page.getByRole('heading', { name: 'Tổng quan', exact: true })).toBeVisible();
+}
+
 async function clickNavbarLink(page: Page, label: string): Promise<void> {
   await page.locator('header.app-navbar nav').getByRole('link', { name: label }).click();
 }
@@ -534,6 +540,7 @@ test.describe('P2A Cross-Feature Data Consistency E2E (Real Backend + PostgreSQL
     expect(backendTasks.find((t) => t.id === taskId)?.status).toBe('COMPLETED');
 
     // Navigate via SPA navbar to /tasks and verify immediately shown as COMPLETED
+    await leaveWorkspaceToDashboard(page);
     await clickNavbarLink(page, 'Nhiệm vụ');
     await expect(page.getByRole('heading', { name: 'Danh sách nhiệm vụ' })).toBeVisible();
     await page.getByTestId('tab-completed').click();
@@ -622,8 +629,7 @@ test.describe('P2A Cross-Feature Data Consistency E2E (Real Backend + PostgreSQL
     expect(backendDashboard.active_roadmaps?.[0]?.completed_tasks ?? 0).toBeGreaterThanOrEqual(1);
 
     // Navigate via SPA to /dashboard & verify UI reflects completed task / session progress
-    await clickNavbarLink(page, 'Tổng quan');
-    await expect(page.getByRole('heading', { name: 'Tổng quan', exact: true })).toBeVisible();
+    await leaveWorkspaceToDashboard(page);
     await expect(
       page.locator('app-dashboard-active-roadmaps').getByText(roadmapTitle)
     ).toBeVisible();
@@ -720,6 +726,8 @@ test.describe('P2A Cross-Feature Data Consistency E2E (Real Backend + PostgreSQL
     const { roadmapId } = await seedActiveRoadmapWithTaskViaApi(request, {
       roadmapTitle,
       taskTitle,
+      // The adaptation banner only appears when the learner has an overdue task.
+      scheduledDate: formatLocalIsoDate(addLocalDays(new Date(), -1)),
     });
 
     await page.goto('/dashboard');

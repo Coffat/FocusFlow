@@ -108,7 +108,30 @@ jobs:
           docker compose -f docker-compose.yml -f docker-compose.e2e.yml logs backend e2e-llm-stub frontend
           exit 1
       - name: Run deterministic E2E suite
-        run: pnpm exec playwright test e2e/auth.spec.ts e2e/availability.spec.ts e2e/fit_capacity_scope_approval.spec.ts e2e/p2a-data-consistency.spec.ts e2e/p2b1-study-data-integrity.spec.ts e2e/p2b2b-functional-integration.spec.ts e2e/roadmap-dashboard-sync.spec.ts
+        run: |
+          specs=(
+            e2e/auth.spec.ts
+            e2e/availability.spec.ts
+            e2e/fit-capacity-scope-approval.spec.ts
+            e2e/data-consistency.spec.ts
+            e2e/study-session-integrity.spec.ts
+            e2e/p2b2b-functional-integration.spec.ts
+            e2e/roadmap-dashboard-sync.spec.ts
+            e2e/early-stop-and-pause.spec.ts
+          )
+          for spec in "${specs[@]}"; do
+            if [[ ! -f "$spec" ]]; then
+              echo "Missing E2E spec: $spec" >&2
+              exit 1
+            fi
+          done
+          selection="$(pnpm exec playwright test --list "${specs[@]}")"
+          echo "$selection" | tail -n 1
+          if [[ "$selection" != *"Total: 34 tests in 8 files"* ]]; then
+            echo "Expected 34 E2E tests in 8 files; check the CI spec list." >&2
+            exit 1
+          fi
+          pnpm exec playwright test --reporter=list,html "${specs[@]}"
         working-directory: frontend
         env:
           PLAYWRIGHT_BASE_URL: http://127.0.0.1:3000

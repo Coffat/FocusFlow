@@ -221,7 +221,7 @@ test.describe('Phase 3 Cross-Page E2E — Roadmap & Dashboard Real-Backend Sync'
     );
     await page.getByTestId('apply-proposal-btn').click();
     const applyRes = await applyResPromise;
-    expect(applyRes.status()).toBe(200);
+    expect(applyRes.status(), `Apply failed: ${await applyRes.text()}`).toBe(200);
 
     await expect(page.getByTestId('wizard-dialog-container')).toBeHidden();
 
