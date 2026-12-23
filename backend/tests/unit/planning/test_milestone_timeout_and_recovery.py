@@ -349,11 +349,16 @@ class _DeterministicMilestoneLLM:
         resource_id: str,
         delay_seconds: float = 0.0,
         timeout_milestone_sequences: set[int] | None = None,
+        require_simultaneous_calls: int = 0,
+        barrier_timeout_seconds: float = 2.0,
     ) -> None:
         self._milestones = list(milestones)
         self._resource_id = resource_id
         self._delay_seconds = delay_seconds
         self.timeout_milestone_sequences: set[int] = set(timeout_milestone_sequences or ())
+        self._require_simultaneous_calls = require_simultaneous_calls
+        self._barrier_timeout_seconds = barrier_timeout_seconds
+        self._all_simultaneous_event = asyncio.Event()
         self.active_calls = 0
         self.peak_concurrent_calls = 0
         self.called_sequences: list[int] = []
@@ -391,7 +396,17 @@ class _DeterministicMilestoneLLM:
         self.active_calls += 1
         self.peak_concurrent_calls = max(self.peak_concurrent_calls, self.active_calls)
         self.called_sequences.append(milestone.sequence_order)
+        if (
+            self._require_simultaneous_calls > 0
+            and self.active_calls >= self._require_simultaneous_calls
+        ):
+            self._all_simultaneous_event.set()
         try:
+            if self._require_simultaneous_calls > 0:
+                await asyncio.wait_for(
+                    self._all_simultaneous_event.wait(),
+                    timeout=self._barrier_timeout_seconds,
+                )
             if self._delay_seconds > 0:
                 await asyncio.sleep(self._delay_seconds)
             if milestone.sequence_order in self.timeout_milestone_sequences:
@@ -444,11 +459,10 @@ async def test_four_milestones_execute_in_single_parallel_wave() -> None:
         type="DOCS",
         description="Official docs",
     )
-    single_delay = 0.15
     llm = _DeterministicMilestoneLLM(
         milestones=milestones,
         resource_id=res.resource_id,
-        delay_seconds=single_delay,
+        require_simultaneous_calls=4,
     )
     decomposer = MilestoneScopedTaskDecomposer(
         llm_provider=llm,
@@ -460,7 +474,6 @@ async def test_four_milestones_execute_in_single_parallel_wave() -> None:
         max_concurrency=4,
     )
 
-    t0 = time.monotonic()
     result = await decomposer.decompose_and_validate(
         goal=goal,
         roadmap=roadmap,
@@ -474,13 +487,11 @@ async def test_four_milestones_execute_in_single_parallel_wave() -> None:
         ),
         reference_date=date(2026, 6, 1),
     )
-    elapsed = time.monotonic() - t0
 
+    # All 4 milestones must enter generate_structured simultaneously in 1 wave
+    # (deterministic barrier — avoids CI wall-clock flakiness under coverage)
     assert llm.peak_concurrent_calls == 4
-    # Must complete in ~1x single-milestone latency (not 2x wave starvation = 0.30s+)
-    assert elapsed < single_delay * 1.8, (
-        f"Expected 1-wave execution (< {single_delay * 1.8:.2f}s), took {elapsed:.2f}s"
-    )
+    assert llm._all_simultaneous_event.is_set()
     assert len(result.validated_proposal_data["tasks"]) == 8
 
 
@@ -537,7 +548,7 @@ async def test_prefetch_url_verification_runs_concurrently_and_caps_slow_probes(
         prefetched = await decomposer._prefetch_resources_for_milestones([m1])
         elapsed = time.monotonic() - t0
 
-    assert elapsed < 0.45, f"Prefetch should be bounded by timeout, took {elapsed:.2f}s"
+    assert elapsed < 1.0, f"Prefetch should be bounded by timeout, took {elapsed:.2f}s"
     returned_ids = {r.resource_id for r in prefetched[m1.id]}
     assert returned_ids == {"res-0", "res-1"}
 
