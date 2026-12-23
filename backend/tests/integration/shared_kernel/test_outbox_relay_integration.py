@@ -292,6 +292,7 @@ async def test_registered_context_handlers_dispatch_cleanly() -> None:
         payload={
             "user_id": str(user_id),
             "availability_mode": "MODE_B",
+            "occurred_at": "2026-12-23 11:17:09.123456+00:00",
         },
     )
 
@@ -315,6 +316,7 @@ async def test_registered_context_handlers_dispatch_cleanly() -> None:
             event_id=str(avail_event_id),
             user_id=str(user_id),
             availability_mode="MODE_B",
+            occurred_at="2026-12-23 11:17:09.123456+00:00",
         )
 
         async with async_session_factory() as session:

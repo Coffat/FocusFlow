@@ -82,8 +82,17 @@ class ScheduleProposalRepositoryPort(Protocol):
 
     async def list_by_roadmap_id(self, roadmap_id: UUID) -> list[ScheduleProposal]: ...
 
-    async def discard_existing_drafts(self, roadmap_id: UUID, now: datetime) -> int:
-        """Discard full-schedule DRAFTs only; REVISION_INSERT drafts are never touched."""
+    async def discard_existing_drafts(
+        self,
+        roadmap_id: UUID,
+        now: datetime,
+        *,
+        created_before: datetime | None = None,
+    ) -> int:
+        """Discard full-schedule DRAFTs only; REVISION_INSERT drafts are never touched.
+
+        `created_before` limits the discard to drafts created strictly before that instant.
+        """
         ...
 
     async def list_revision_drafts(self, roadmap_id: UUID) -> list[ScheduleProposal]: ...

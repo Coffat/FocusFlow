@@ -182,6 +182,13 @@ class UpdateRoadmapUseCase:
         if roadmap is None:
             raise RoadmapNotFoundError()
 
+        if roadmap.status in (RoadmapStatus.ARCHIVED, RoadmapStatus.COMPLETED):
+            raise InvalidRoadmapStateTransitionError(
+                current_status=roadmap.status.value,
+                target_status=status or roadmap.status.value,
+                message="Không thể chỉnh sửa lộ trình đã hoàn thành hoặc lưu trữ.",
+            )
+
         prev_title = roadmap.title
         prev_start = roadmap.start_date
         prev_target = roadmap.target_date

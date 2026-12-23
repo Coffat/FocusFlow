@@ -48,12 +48,12 @@ def test_four_versioned_skills_and_prompt_builders_contract() -> None:
     }
     expected_levels = {
         "goal-clarifier": "LOW",
-        "learning-milestone-planner": "MEDIUM",
+        "learning-milestone-planner": "LOW",
         "learning-task-decomposer": "LOW",
         "pedagogical-quality-judge": "LOW",
     }
     for skill in ROADMAP_SKILL_REGISTRY.values():
-        assert skill.version == "2.0.0"
+        assert skill.version == ("2.0.0" if skill == PEDAGOGICAL_JUDGE_SKILL else "2.1.0")
         assert skill.thinking_level == expected_levels[skill.skill_id]
         assert get_roadmap_skill(skill.skill_id) == skill
 
@@ -89,9 +89,9 @@ def test_four_versioned_skills_and_prompt_builders_contract() -> None:
         attempt_number=1,
     )
 
-    assert "[SKILL: goal-clarifier@v2.0.0]" in p1
-    assert "[SKILL: learning-milestone-planner@v2.0.0]" in p2
-    assert "[SKILL: learning-task-decomposer@v2.0.0]" in p3
+    assert "[SKILL: goal-clarifier@v2.1.0]" in p1
+    assert "[SKILL: learning-milestone-planner@v2.1.0]" in p2
+    assert "[SKILL: learning-task-decomposer@v2.1.0]" in p3
     assert "[SKILL: pedagogical-quality-judge@v2.0.0]" in p4
     assert "[SELF-CORRECTION RETRY ATTEMPT #1]" in p5
     assert "AI_BLOCK_DURATION_BOUNDS" in p5

@@ -866,7 +866,10 @@ class ExecuteScheduleProposalGenerationUseCase:
                 raw_opt_session = getattr(learner_profile, "opt_session_minutes", 60)
                 effective_pipeline_budget = calculate_batched_multi_wave_pipeline_budget(
                     milestones,
-                    concurrency=effective_max_concurrency,
+                    concurrency=min(
+                        effective_max_concurrency,
+                        int(runtime_settings.ai_pipeline_budget_concurrency),
+                    ),
                     opt_session_minutes=int(raw_opt_session if raw_opt_session is not None else 60),
                     max_tasks_per_subjob=int(
                         getattr(runtime_settings, "ai_max_tasks_per_subjob", 10)
@@ -1467,7 +1470,9 @@ class InitiateScheduleProposalGenerationUseCase:
             )
             wave_budget = calculate_batched_multi_wave_pipeline_budget(
                 approved_milestones,
-                concurrency=max_concurrency,
+                concurrency=min(
+                    max_concurrency, int(runtime_settings.ai_pipeline_budget_concurrency)
+                ),
                 max_tasks_per_subjob=int(getattr(runtime_settings, "ai_max_tasks_per_subjob", 10)),
                 max_minutes_per_subjob=int(
                     getattr(runtime_settings, "ai_max_milestone_minutes_per_subjob", 900)

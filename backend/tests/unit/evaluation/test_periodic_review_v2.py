@@ -197,7 +197,11 @@ async def test_monthly_review_aggregates_weekly_follow_through() -> None:
                 user_id=user_id,
                 period_start=start,
                 period_end=date.fromordinal(start.toordinal() + 6),
-                quantitative_summary={"action_followup_rate_pct": rate},
+                quantitative_summary={
+                    "action_followup_rate_pct": rate,
+                    "mastery_level_counts": {"MASTERED": 17},
+                    "note": "private",
+                },
                 strengths_feedback="",
                 bottlenecks_feedback="",
                 action_recommendations="",
@@ -221,7 +225,15 @@ async def test_monthly_review_aggregates_weekly_follow_through() -> None:
     res = await uc.execute(user_id, month)
     assert res.review_cycle == "MONTHLY"
     assert res.quantitative_summary["weekly_reviews_count"] == 2
+    from src.evaluation.application.use_cases.periodic_review import extract_allowed_numbers
+
+    weeks = res.quantitative_summary["weekly_metrics"]
+    assert 17 in extract_allowed_numbers(weeks)
+    assert all("note" not in week for week in weeks)
     assert res.quantitative_summary["weekly_followup_rate_pct"] == 75.0
+    assert sorted(
+        w["action_followup_rate_pct"] for w in res.quantitative_summary["weekly_metrics"]
+    ) == [50, 100]
     assert res.period_start == date(2026, 11, 1) and res.period_end == date(2026, 11, 30)
     assert res.action_items  # measurable next-month commitments
     assert repo.reviews[-1].review_cycle == "MONTHLY"

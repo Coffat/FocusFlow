@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
@@ -170,9 +170,17 @@ class _FakeProposalRepo(ScheduleProposalRepositoryPort):
                 return p
         return None
 
-    async def discard_existing_drafts(self, roadmap_id: UUID, now: datetime) -> int:
+    async def discard_existing_drafts(
+        self,
+        roadmap_id: UUID,
+        now: datetime,
+        *,
+        created_before: datetime | None = None,
+    ) -> int:
         cnt = 0
         for p in self.items.values():
+            if created_before is not None and p.created_at >= created_before:
+                continue
             if p.roadmap_id == roadmap_id and p.status == ScheduleProposalStatus.DRAFT:
                 p.mark_discarded(now)
                 cnt += 1
@@ -1228,6 +1236,60 @@ async def test_def06_outbox_availability_consumer_is_idempotent_and_skips_comple
     # Re-delivering the exact same event_id MUST be idempotent (0 refreshed)
     refreshed_2 = await consumer.execute(event_id=event_id, user_id=user_id, now=now)
     assert refreshed_2 == 0
+
+
+@pytest.mark.asyncio
+async def test_availability_consumer_only_discards_drafts_older_than_event(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Event giao trễ không được hủy bản nháp tạo sau lần đổi giờ rảnh."""
+    env = await _setup_fit_capacity_roadmap(monkeypatch)
+    occurred_at: datetime = env["now"]
+    user_id: UUID = env["user_id"]
+    roadmap: Roadmap = env["roadmap"]
+    proposal_repo: _FakeProposalRepo = env["proposal_repo"]
+    avail_port: _MutableAvailabilityPort = env["avail_port"]
+
+    older, newer = (
+        ScheduleProposal(
+            id=uuid7(),
+            roadmap_id=roadmap.id,
+            user_id=user_id,
+            proposal_data={"tasks": []},
+            status=ScheduleProposalStatus.DRAFT,
+            created_at=created_at,
+            updated_at=created_at,
+        )
+        for created_at in (
+            occurred_at - timedelta(seconds=1),
+            occurred_at + timedelta(seconds=1),
+        )
+    )
+    await proposal_repo.save(older)
+    await proposal_repo.save(newer)
+
+    avail_port.snapshot = _tight_availability(user_id, monday_hours=1)
+    consumer = HandleAvailabilityUpdatedEventUseCase(
+        roadmap_repo=env["roadmap_repo"],
+        milestone_repo=env["milestone_repo"],
+        proposal_repo=proposal_repo,
+        availability_query_port=avail_port,
+        outbox_repo=_FakeOutboxRepo(),  # type: ignore[arg-type]
+        uow=env["uow"],
+        goal_repo=env["goal_repo"],
+        execution_sync_port=env["exec_sync"],
+        user_query_port=_FakeUserQueryPort(),
+    )
+    refreshed = await consumer.execute(
+        event_id=uuid7(),
+        user_id=user_id,
+        occurred_at=occurred_at,
+        now=occurred_at + timedelta(seconds=5),
+    )
+
+    assert refreshed == 1
+    assert older.status == ScheduleProposalStatus.DISCARDED
+    assert newer.status == ScheduleProposalStatus.DRAFT
 
 
 @pytest.mark.asyncio

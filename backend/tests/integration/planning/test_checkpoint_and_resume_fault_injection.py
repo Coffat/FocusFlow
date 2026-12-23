@@ -553,7 +553,7 @@ def _build_5_milestone_fixture() -> tuple[
 
 
 @pytest.mark.asyncio
-async def test_timeout_is_not_retried_but_sibling_subjobs_still_finish() -> None:
+async def test_timeout_is_retried_once_and_sibling_subjobs_still_finish() -> None:
     user_id, goal, roadmap, milestones, avail = _build_5_milestone_fixture()
     failed_milestone = milestones[1]
     checkpoint_store = InMemoryMilestoneCheckpointStore()
@@ -586,8 +586,8 @@ async def test_timeout_is_not_retried_but_sibling_subjobs_still_finish() -> None
             reference_date=roadmap.start_date,
         )
 
-    assert llm.calls_by_milestone_id[failed_milestone.id] == 1
-    assert llm.total_decomposer_calls == len(milestones)
+    assert llm.calls_by_milestone_id[failed_milestone.id] == 2
+    assert llm.total_decomposer_calls == len(milestones) + 1
 
 
 @pytest.mark.asyncio

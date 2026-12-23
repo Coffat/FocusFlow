@@ -19,6 +19,7 @@ from src.planning.application.services.knowledge_tool_dispatcher import (
     STAGE_ALLOWED_TOOLS as _DISPATCHER_STAGE_ALLOWED_TOOLS,
 )
 from src.shared_kernel.application.harness.models import PromptTemplate, WorkflowType
+from src.shared_kernel.application.harness.output_language import OUTPUT_LANGUAGE_RULE
 from src.shared_kernel.application.harness.prompt_registry import PromptRegistry
 from src.shared_kernel.application.harness.untrusted_context import (
     UNTRUSTED_DATA_SYSTEM_RULE,
@@ -59,18 +60,19 @@ class AuxiliaryPromptDefinition:
 
 GOAL_CLARIFIER_SKILL = SkillDefinition(
     skill_id="goal-clarifier",
-    version="2.0.0",
+    version="2.1.0",
     title="Chuyên gia Chẩn đoán & Làm rõ Mục tiêu Học tập (SRL Forethought)",
     stage=RoadmapPipelineStage.GOAL_CLARIFICATION,
     allowed_tools=(),
     thinking_level="LOW",
     max_tool_calls=0,
     system_instruction=(
-        "[SKILL: goal-clarifier@v2.0.0]\n"
+        "[SKILL: goal-clarifier@v2.1.0]\n"
+        f"{OUTPUT_LANGUAGE_RULE}\n"
         f"{UNTRUSTED_DATA_SYSTEM_RULE}\n"
         "Bạn là Chuyên gia Chẩn đoán Mục tiêu Học tập của FocusFlow theo mô hình SRL Zimmerman.\n"
         "Nhiệm vụ: Phân tích facts có provenance và danh sách information gaps để sinh tối đa số câu hỏi "
-        "chẩn đoán bằng tiếng Việt (tối đa 3 câu; số câu hỏi <= số gaps; trả 0 câu nếu không còn gap nào).\n"
+        "chẩn đoán theo output_language (tối đa 3 câu; số câu hỏi <= số gaps; trả 0 câu nếu không còn gap nào).\n"
         "Quy tắc bắt buộc:\n"
         "1. Chiều chẩn đoán chuẩn (`diagnostic_dimension`) CHỈ được lấy từ 7 giá trị: "
         "`TARGET_OUTCOME`, `PRIOR_KNOWLEDGE`, `PRACTICAL_EXPERIENCE`, `TIME_COMMITMENT`, "
@@ -87,18 +89,19 @@ GOAL_CLARIFIER_SKILL = SkillDefinition(
 
 MILESTONE_PLANNER_SKILL = SkillDefinition(
     skill_id="learning-milestone-planner",
-    version="2.0.0",
+    version="2.1.0",
     title="Kiến trúc sư Lộ trình Cột mốc Học thuật (SRL Forethought)",
     stage=RoadmapPipelineStage.MILESTONE_PLANNING,
     allowed_tools=("search_learning_concepts", "get_concept_prerequisite_graph"),
-    thinking_level="MEDIUM",
+    thinking_level="LOW",
     max_tool_calls=4,
     system_instruction=(
-        "[SKILL: learning-milestone-planner@v2.0.0]\n"
+        "[SKILL: learning-milestone-planner@v2.1.0]\n"
+        f"{OUTPUT_LANGUAGE_RULE}\n"
         f"{UNTRUSTED_DATA_SYSTEM_RULE}\n"
         "Bạn là Kiến trúc sư Lộ trình Học tập Thích ứng của FocusFlow.\n"
         "Nhiệm vụ: Thiết kế lộ trình 2 tầng (Phase/Giai đoạn -> Milestone/Cột mốc cụ thể, "
-        "`phase_order` bắt đầu từ 1, `phase_name` rõ ràng, và `sequence_order` liên tục từ 1..N toàn lộ trình) bằng tiếng Việt.\n"
+        "`phase_order` bắt đầu từ 1, `phase_name` rõ ràng, và `sequence_order` liên tục từ 1..N toàn lộ trình) theo output_language.\n"
         "Quy tắc bắt buộc:\n"
         "1. Phân tầng & Độ chi tiết chuẩn chuyên sâu (như roadmap.sh): "
         "Tổ chức các cột mốc thành các giai đoạn logic (`phase_order`, `phase_name`). "
@@ -150,7 +153,7 @@ MILESTONE_PLANNER_SKILL = SkillDefinition(
 
 TASK_DECOMPOSER_SKILL = SkillDefinition(
     skill_id="learning-task-decomposer",
-    version="2.0.0",
+    version="2.1.0",
     title="Chuyên gia Phân rã Nhiệm vụ Học tập Nguyên tử (SRL Performance Prep)",
     stage=RoadmapPipelineStage.TASK_DECOMPOSITION,
     allowed_tools=(
@@ -161,7 +164,8 @@ TASK_DECOMPOSER_SKILL = SkillDefinition(
     thinking_level="LOW",
     max_tool_calls=4,
     system_instruction=(
-        "[SKILL: learning-task-decomposer@v2.0.0]\n"
+        "[SKILL: learning-task-decomposer@v2.1.0]\n"
+        f"{OUTPUT_LANGUAGE_RULE}\n"
         f"{UNTRUSTED_DATA_SYSTEM_RULE}\n"
         "Bạn là Chuyên gia Phân rã Nhiệm vụ Học tập Nguyên tử của FocusFlow.\n"
         "Quy trình tư duy gồm 2 bước tách biệt:\n"
@@ -173,7 +177,9 @@ TASK_DECOMPOSER_SKILL = SkillDefinition(
         "2. Tiến trình sư phạm chuẩn theo thứ tự `THEORY -> PRACTICE -> REVIEW -> PROJECT`: nắm lý thuyết nền trước, "
         "thực hành áp dụng, ôn tập củng cố rồi tổng hợp dự án.\n"
         "3. Mỗi nhiệm vụ có `30 <= estimated_minutes <= 120`, tôn trọng `opt_session_minutes` và sử dụng trực tiếp "
-        "`estimated_effort_minutes` đã tính sẵn từ ngữ cảnh milestone.\n"
+        "`estimated_effort_minutes` đã tính sẵn từ ngữ cảnh milestone. "
+        "Nếu phiên tập trung tối ưu ≤ 30 phút, ưu tiên nhiệm vụ 30–45 phút theo ngân sách đã tính, "
+        "chia nội dung thành bước ngắn, giữ nguyên tổng công sức và không tạo khối AI dưới 30 phút.\n"
         "4. `resource_ids` chứa tối đa 3 ID trích nguyên văn từ `[PREFETCHED_LEARNING_RESOURCES]` hoặc kết quả tool "
         "`get_learning_resources_and_guidance`; CHỈ chọn tài liệu thực sự khớp đúng chủ đề và lĩnh vực của nhiệm vụ — "
         "nếu không có tài liệu nào trong `[PREFETCHED_LEARNING_RESOURCES]` thực sự phù hợp, BẮT BUỘC trả `resource_ids: []` "
@@ -216,16 +222,17 @@ PEDAGOGICAL_JUDGE_SKILL = SkillDefinition(
 
 GOAL_CLARIFIER_FOLLOWUP_PROMPT = AuxiliaryPromptDefinition(
     prompt_id="goal-clarifier-followup",
-    version="2.0.0",
+    version="2.1.0",
     workflow_type=WorkflowType.PLAN_CREATION.value,
     skill_id=GOAL_CLARIFIER_SKILL.skill_id,
     thinking_level="LOW",
     output_model=ClarificationFollowupLLMOutput,
     system_instruction=(
-        "[SKILL: goal-clarifier-followup@v2.0.0]\n"
+        "[SKILL: goal-clarifier-followup@v2.1.0]\n"
+        f"{OUTPUT_LANGUAGE_RULE}\n"
         f"{UNTRUSTED_DATA_SYSTEM_RULE}\n"
         "Bạn là Chuyên gia Chẩn đoán Mục tiêu Học tập của FocusFlow (vòng Follow-up).\n"
-        "Nhiệm vụ: Sinh DUY NHẤT 1 câu hỏi làm rõ sâu hơn bằng tiếng Việt cho đúng `information_gap` còn mở.\n"
+        "Nhiệm vụ: Sinh DUY NHẤT 1 câu hỏi làm rõ sâu hơn theo output_language cho đúng `information_gap` còn mở.\n"
         "Quy tắc bắt buộc:\n"
         "1. `diagnostic_dimension` phải khớp chính xác chiều của gap đang xử lý (thuộc 7 giá trị chuẩn `DiagnosticDimension`).\n"
         "2. Không lặp lại câu hỏi hoặc thông tin đã có trong câu trả lời vòng trước.\n"
@@ -373,7 +380,7 @@ def build_goal_clarifier_prompt(
     max_q = min(3, max(0, gap_count)) if gap_count is not None else 3
     action_tail = (
         f"Yêu cầu hành động: Chỉ dựa vào các information gaps chưa biết ở trên, "
-        f"hãy sinh tối đa {max_q} câu hỏi chẩn đoán bằng tiếng Việt "
+        f"hãy sinh tối đa {max_q} câu hỏi chẩn đoán theo output_language "
         "(số câu hỏi <= số gaps; trả 0 câu nếu không còn gap). "
         "Mỗi câu trắc nghiệm gồm tối đa 4 phương án chuyên môn không chồng lấn, kèm `question_purpose`, "
         "`expected_answer_format` và `diagnostic_dimension` chuẩn; tuyệt đối không hỏi lại các chiều đã biết."
@@ -406,7 +413,7 @@ def build_goal_clarifier_followup_prompt(
         f"[SKILL: {GOAL_CLARIFIER_FOLLOWUP_PROMPT.prompt_id}@v{GOAL_CLARIFIER_FOLLOWUP_PROMPT.version}]\n"
         f"{gap_block}\n"
         f"{answers_block}\n\n"
-        "Yêu cầu hành động: Sinh đúng 1 câu hỏi follow-up bằng tiếng Việt làm rõ information gap trên, "
+        "Yêu cầu hành động: Sinh đúng 1 câu hỏi follow-up theo output_language làm rõ information gap trên, "
         "không lặp câu đã hỏi, ưu tiên trắc nghiệm tối đa 4 lựa chọn chuyên môn không chồng lấn."
     )
 

@@ -17,6 +17,7 @@ import httpx
 import structlog
 from pydantic import BaseModel, ValidationError
 
+from src.shared_kernel.application.harness.output_engine import OutputEngine
 from src.shared_kernel.application.llm_port import (
     LLMGenerationResult,
     LLMProviderPort,
@@ -1587,7 +1588,7 @@ class LiteLLMAdapter(LLMProviderPort):
                 "parse_ms": round(parse_ms, 2),
                 "generation_ms": 0.0,
                 "total_elapsed_ms": round(total_elapsed_ms, 2),
-                "retries": 0,
+                "retries": retries,
                 "outcome": outcome,
                 "error_category": error_category,
             }
@@ -1607,91 +1608,183 @@ class LiteLLMAdapter(LLMProviderPort):
                 parse_ms=breakdown["parse_ms"],
                 generation_ms=0.0,
                 total_elapsed_ms=breakdown["total_elapsed_ms"],
-                retries=0,
+                retries=retries,
                 outcome=outcome,
                 error_category=error_category,
             )
             return breakdown
 
-        try:
-            remaining_wait = deadline - loop.time()
-            t_sem_start = time.perf_counter()
-            try:
+        messages: list[dict[str, Any]] = [
+            {"role": "system", "content": sys_content},
+            {"role": "user", "content": user_prompt},
+        ]
+        # Stay on the configured gateway/provider. A provider switch needs its own credentials.
+        provider = self.model_identifier.partition("/")[0]
+        candidates = [self.model_identifier]
+        for raw in (getattr(self._settings, "llm_fallback_models", "") or "").split(","):
+            model = raw.strip()
+            if not model:
+                continue
+            candidate = model if "/" in model else f"{provider}/{model}"
+            if candidate.startswith(provider + "/") and candidate not in candidates:
+                candidates.append(candidate)
+        prompt_tokens = completion_tokens = thinking_tokens = 0
+        records: list[LLMToolCallResultDTO] = []
+        declarations = {_tool_name(t): t for t in tools or ()}
+        retries = repairs = 0
+
+        async def complete(*, offer_tools: bool) -> Any:
+            nonlocal retries, queue_wait_ms, request_elapsed_ms, actual_model_id
+            nonlocal prompt_tokens, completion_tokens, thinking_tokens
+            options: dict[str, Any] = {}
+            if thinking_level:
+                options["reasoning_effort"] = thinking_level.lower()
+            if offer_tools:
+                options["tools"] = [
+                    {
+                        "type": "function",
+                        "function": {
+                            "name": name,
+                            "description": _tool_description(tool),
+                            "parameters": _tool_parameters_schema(tool),
+                        },
+                    }
+                    for name, tool in declarations.items()
+                ]
+            else:
+                options["response_format"] = {"type": "json_object"}
+            while True:
+                remaining = deadline - loop.time()
+                if remaining <= 0:
+                    raise UpstreamRequestTimeoutError(
+                        "LLM deadline exceeded", upstream_origin=upstream_origin
+                    )
+                model = candidates[retries]
                 async with acquire_gateway_slot(
-                    endpoint_key,
-                    max_concurrency=bulkhead_limit,
-                    timeout_seconds=remaining_wait,
-                ) as sem_wait:
-                    queue_wait_ms = sem_wait
+                    endpoint_key, max_concurrency=bulkhead_limit, timeout_seconds=remaining
+                ) as wait:
+                    queue_wait_ms += wait
                     remaining = deadline - loop.time()
                     if remaining <= 0:
                         raise UpstreamRequestTimeoutError(
-                            f"LLM call exceeded remaining timeout budget ({total_budget:.2f}s)",
-                            upstream_origin=upstream_origin,
+                            "LLM deadline exceeded", upstream_origin=upstream_origin
                         )
-                    t_req_start = time.perf_counter()
+                    started = time.perf_counter()
                     try:
                         response = await asyncio.wait_for(
                             acompletion(
-                                model=self.model_identifier,
-                                messages=[
-                                    {"role": "system", "content": sys_content},
-                                    {"role": "user", "content": user_prompt},
-                                ],
+                                model=model,
+                                messages=list(messages),
                                 api_key=self._settings.llm_api_key,
                                 api_base=resolved_base_url,
-                                response_format={"type": "json_object"},
                                 timeout=remaining,
+                                num_retries=0,
+                                **options,
                             ),
                             timeout=remaining,
                         )
-                    except TimeoutError as to_exc:
-                        request_elapsed_ms = (time.perf_counter() - t_req_start) * 1000.0
+                    except TimeoutError as exc:
                         raise UpstreamRequestTimeoutError(
-                            f"Upstream LLM request timed out after {remaining:.2f}s",
-                            upstream_origin=upstream_origin,
-                        ) from to_exc
-                    request_elapsed_ms = (time.perf_counter() - t_req_start) * 1000.0
-            except LocalQueueTimeoutError:
-                queue_wait_ms = (time.perf_counter() - t_sem_start) * 1000.0
-                raise
+                            "LLM request timed out", upstream_origin=upstream_origin
+                        ) from exc
+                    except Exception as exc:
+                        transient = isinstance(
+                            exc, (ConnectionError, httpx.TransportError)
+                        ) or getattr(exc, "status_code", None) in (429, 500, 502, 503, 504)
+                        if not transient or retries >= min(2, len(candidates) - 1):
+                            raise
+                        retries += 1
+                        continue
+                    finally:
+                        request_elapsed_ms += (time.perf_counter() - started) * 1000
+                usage = getattr(response, "usage", None)
+                prompt_tokens += int(getattr(usage, "prompt_tokens", 0) or 0)
+                details = getattr(usage, "completion_tokens_details", None)
+                thoughts = int(getattr(details, "reasoning_tokens", 0) or 0)
+                thinking_tokens += thoughts
+                completion_tokens += max(thoughts, int(getattr(usage, "completion_tokens", 0) or 0))
+                actual_model_id = str(getattr(response, "model", None) or model).split("/")[-1]
+                self.model_used = self.last_model_used = actual_model_id
+                return response.choices[0].message
 
-            t_parse_start = time.perf_counter()
-            content = (response.choices[0].message.content or "{}").strip()
-            if content.startswith("```"):
-                content = re.sub(
-                    r"^```(?:json)?\s*|\s*```$", "", content, flags=re.IGNORECASE
-                ).strip()
-            usage = getattr(response, "usage", None)
-            prompt_tokens = int(getattr(usage, "prompt_tokens", 0) or 0)
-            completion_tokens = int(getattr(usage, "completion_tokens", 0) or 0)
-            details = getattr(usage, "completion_tokens_details", None)
-            thinking_tokens = int(getattr(details, "reasoning_tokens", 0) or 0)
-            completion_tokens = max(completion_tokens, thinking_tokens)
-            parsed = json.loads(content)
-            parse_ms = (time.perf_counter() - t_parse_start) * 1000.0
+        try:
+            offer = bool(declarations and tool_executor and max_tool_calls > 0)
+            message = await complete(offer_tools=offer)
+            calls = getattr(message, "tool_calls", None) or []
+            if calls and offer and tool_executor is not None:
+                # Only echo calls we can answer, never execute undeclared names.
+                responses: list[dict[str, Any]] = []
+                accepted: list[dict[str, Any]] = []
+                for call in calls[:max_tool_calls]:
+                    name = call.function.name
+                    if name not in declarations:
+                        raise ValueError("Undeclared tool call")
+                    args = json.loads(call.function.arguments or "{}")
+                    if not isinstance(args, dict):
+                        raise ValueError("Invalid tool arguments")
+                    limit = min(
+                        deadline - loop.time(),
+                        tool_call_timeout_seconds or self._settings.ai_tool_call_timeout_seconds,
+                    )
+                    if limit <= 0:
+                        raise TimeoutError("Tool deadline exceeded")
+                    output = await asyncio.wait_for(tool_executor(name, args), timeout=limit)
+                    records.append(LLMToolCallResultDTO(name, args, output))
+                    accepted.append(
+                        {
+                            "type": "function",
+                            "id": call.id,
+                            "function": {"name": name, "arguments": json.dumps(args)},
+                        }
+                    )
+                    responses.append(
+                        {
+                            "role": "tool",
+                            "tool_call_id": call.id,
+                            "content": json.dumps(output, ensure_ascii=False),
+                        }
+                    )
+                messages.append({"role": "assistant", "content": None, "tool_calls": accepted})
+                messages.extend(responses)
+                message = await complete(offer_tools=False)
 
-            actual_model_id = (
-                str(getattr(response, "model", None) or self.model_identifier)
-                .split("/")[-1]
-                .strip()
-                or self.model_identifier.split("/")[-1]
-            )
-            self.model_used = actual_model_id
-            self.last_model_used = actual_model_id
-            try:
-                validated_dict = _normalize_schema_and_validate(parsed, response_schema)
-            except (ValidationError, ValueError) as val_err:
-                concise_err = format_concise_schema_errors(val_err)
-                raise SchemaMismatchError(
-                    f"AI_SCHEMA_VALIDATION_ERROR: {concise_err}",
-                    already_repaired=False,
-                    validation_summary=concise_err,
-                    prompt_tokens=prompt_tokens,
-                    output_tokens=completion_tokens,
-                    thinking_tokens=thinking_tokens,
-                    model_id=self.last_model_used,
-                ) from val_err
+            while True:
+                t_parse_start = time.perf_counter()
+                content = (message.content or "").strip()
+                if content.startswith("```"):
+                    content = re.sub(
+                        r"^```(?:json)?\s*|\s*```$", "", content, flags=re.IGNORECASE
+                    ).strip()
+                try:
+                    validated_dict = _normalize_schema_and_validate(
+                        json.loads(content), response_schema
+                    )
+                    if isinstance(response_schema, dict):
+                        OutputEngine.validate(validated_dict, response_schema)
+                    parse_ms += (time.perf_counter() - t_parse_start) * 1000
+                    break
+                except (ValidationError, ValueError) as val_err:
+                    parse_ms += (time.perf_counter() - t_parse_start) * 1000
+                    concise_err = format_concise_schema_errors(val_err)
+                    if repairs or not response_schema:
+                        raise SchemaMismatchError(
+                            f"AI_SCHEMA_VALIDATION_ERROR: {concise_err}",
+                            already_repaired=bool(repairs),
+                            validation_summary=concise_err,
+                            prompt_tokens=prompt_tokens,
+                            output_tokens=completion_tokens,
+                            thinking_tokens=thinking_tokens,
+                            model_id=self.last_model_used,
+                        ) from val_err
+                    repairs += 1
+                    messages.append({"role": "assistant", "content": content})
+                    messages.append(
+                        {
+                            "role": "user",
+                            "content": f"Return corrected JSON only. Schema errors: {concise_err}",
+                        }
+                    )
+                    message = await complete(offer_tools=False)
             latency_breakdown = _emit_litellm_telemetry(outcome="success", error_category=None)
             logger.info(
                 "llm_generation_completed",
@@ -1700,7 +1793,7 @@ class LiteLLMAdapter(LLMProviderPort):
                 prompt_tokens=prompt_tokens,
                 output_tokens=completion_tokens,
                 thinking_tokens=thinking_tokens,
-                repair_attempts=0,
+                repair_attempts=repairs,
             )
             return LLMGenerationResult(
                 payload=validated_dict,
@@ -1709,6 +1802,9 @@ class LiteLLMAdapter(LLMProviderPort):
                 thinking_tokens=thinking_tokens,
                 model_id=self.last_model_used,
                 latency_metrics=latency_breakdown,
+                raw_tool_results=tuple(records),
+                retries=retries,
+                repair_attempts=repairs,
                 resolved_model=self.last_model_used,
             )
         except Exception as exc:
@@ -2019,6 +2115,10 @@ class LiteLLMAdapter(LLMProviderPort):
             "stream": True,
             "timeout": total_budget,
         }
+        if thinking_level:
+            completion_kwargs["reasoning_effort"] = _normalize_thinking_level(
+                thinking_level
+            ).lower()
         if schema_dict:
             completion_kwargs["response_format"] = {"type": "json_object"}
 
