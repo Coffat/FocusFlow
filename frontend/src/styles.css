@@ -151,6 +151,24 @@ lucide-icon svg.lucide {
   --text-label: 0.8125rem;
 }
 
+/* The root toast sits beside the workspace route, outside its scene variables. */
+app-root:has(.workspace-studio[data-ws-contrast='dark']) .ff-toast-card {
+  --surface-container-lowest: #1c2230;
+  --surface-container-low: #293244;
+  --on-surface: var(--inverse-on-surface);
+  --on-surface-variant: #b8c0cc;
+  --outline-variant: #465062;
+  --primary: var(--inverse-primary);
+  --warning: #f6ca72;
+  --error: #ffb4ab;
+  --primary-soft: color-mix(in srgb, var(--primary) 16%, transparent);
+  --warning-soft: color-mix(in srgb, var(--warning) 16%, transparent);
+  --error-soft: color-mix(in srgb, var(--error) 16%, transparent);
+  --ring: var(--primary);
+
+  box-shadow: 0 8px 24px -4px rgb(0 0 0 / 45%);
+}
+
 @layer base {
   *, *::before, *::after {
     box-sizing: border-box;
