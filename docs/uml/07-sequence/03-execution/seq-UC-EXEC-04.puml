@@ -88,8 +88,9 @@ else đạt
   activate S
   note right of S : dừng sớm: evaluate_early_stop_status()\n→ PARTIAL_COMPLETED | CANCELLED (OS-01)
   deactivate S
-  FN -> TR : complete(completed) / return_to_backlog(others)
+  FN -> TR : complete(completed); others → TODO
   activate TR
+  note right of TR : dừng sớm: return_to_backlog()\nkết thúc bình thường: giữ ngày học
   deactivate TR
   FN -> SR : save(session + StudyNote PENDING_PROVE)
   activate SR

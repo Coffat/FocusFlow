@@ -1,0 +1,23 @@
+// CFG của StudySession.evaluate_early_stop_status (N = 11, E = 14, V(G) = 5)
+digraph G {
+  graph [dpi=200, nodesep=0.35, ranksep=0.35, bgcolor=white];
+  node [fontname="Times New Roman", fontsize=14, style=filled, fillcolor="#EAF1FB", color="#1F3864", shape=box];
+  edge [fontname="Times New Roman", fontsize=13, color="#1F3864", arrowsize=0.8];
+  n0 [label="0. Bắt đầu", shape=oval];
+  n1 [label="1. Có nhiệm vụ\nhoàn thành?", shape=diamond, fillcolor="#FDF2E6", color="#B35C00"];
+  n2 [label="2. PARTIAL_COMPLETED"];
+  n3 [label="3. Chế độ\nSTANDARD?", shape=diamond, fillcolor="#FDF2E6", color="#B35C00"];
+  n4 [label="4. Phút học ≥ 50%\ndự kiến?", shape=diamond, fillcolor="#FDF2E6", color="#B35C00"];
+  n5 [label="5. PARTIAL_COMPLETED"];
+  n6 [label="6. CANCELLED"];
+  n7 [label="7. Phút học ≥ 10 và\nđúc kết hợp lệ?", shape=diamond, fillcolor="#FDF2E6", color="#B35C00"];
+  n8 [label="8. PARTIAL_COMPLETED"];
+  n9 [label="9. CANCELLED"];
+  n10 [label="10. Kết thúc", shape=oval];
+  n0 -> n1;
+  n1 -> n2 [label=" đúng"]; n1 -> n3 [label=" sai"];
+  n3 -> n4 [label=" đúng"]; n3 -> n7 [label=" sai"];
+  n4 -> n5 [label=" đúng"]; n4 -> n6 [label=" sai"];
+  n7 -> n8 [label=" đúng"]; n7 -> n9 [label=" sai"];
+  {n2 n5 n6 n8 n9} -> n10;
+}

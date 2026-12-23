@@ -194,12 +194,17 @@ class DaySchedule(ValueObject):
 class WeeklySchedule(ValueObject):
     days: Mapping[str, DaySchedule]
 
-    def calculate_total_weekly_hours(self, mode: AvailabilityMode) -> float:
+    def _exact_weekly_hours(self, mode: AvailabilityMode) -> float:
         if mode == AvailabilityMode.MODE_A:
-            total = sum(d.quota_hours for d in self.days.values() if d.enabled)
-            return round(total, 1)
-        total = sum(d.total_slot_minutes for d in self.days.values() if d.enabled) / 60.0
-        return round(total, 1)
+            return sum(d.quota_hours for d in self.days.values() if d.enabled)
+        return sum(d.total_slot_minutes for d in self.days.values() if d.enabled) / 60.0
+
+    def calculate_total_weekly_hours(self, mode: AvailabilityMode) -> float:
+        return round(self._exact_weekly_hours(mode), 1)
+
+    def calculate_total_weekly_minutes(self, mode: AvailabilityMode) -> int:
+        """Tổng phút rảnh mỗi tuần, không đi qua giá trị giờ đã làm tròn để hiển thị."""
+        return round(self._exact_weekly_hours(mode) * 60)
 
     def validate_invariants(self, mode: AvailabilityMode) -> None:
         for day_name, day_schedule in self.days.items():
@@ -208,10 +213,11 @@ class WeeklySchedule(ValueObject):
         if mode == AvailabilityMode.MODE_B:
             self._validate_overnight_slots()
 
-        total_hours = self.calculate_total_weekly_hours(mode)
+        # So ngưỡng trên giá trị chưa làm tròn: 0,95-0,99 giờ không được tính là 1,0 giờ.
+        total_hours = self._exact_weekly_hours(mode)
         if total_hours < 1.0:
             raise InsufficientWeeklyAvailabilityException(
-                total_hours=total_hours,
+                total_hours=round(total_hours, 2),
                 min_required=1.0,
             )
 

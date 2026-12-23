@@ -1,0 +1,45 @@
+@startuml tt-16-what-if
+!include _style.iuml
+hide footbox
+autonumber
+skinparam maxMessageSize 210
+actor "Người học" as U
+boundary "planning router" as R
+control "SimulateWhatIf\nUseCase" as W
+participant "ScheduleScenario" as SC
+participant "Bộ xếp lịch tất định" as SO
+participant "Repository + UoW" as DB
+U -> R : POST /roadmaps/{id}/what-if-simulations\n(daily_minutes, target_date)
+activate R
+R -> W : execute(...)
+activate W
+W -> DB : đọc Roadmap [đúng chủ sở hữu], bản nháp hiện có
+activate DB
+deactivate DB
+alt không ACTIVE, thiếu giả định, ngày mục tiêu đã qua,\nhoặc còn bản nháp loại khác chưa áp dụng
+  W --> R : 422 hoặc 409 (UNAPPLIED_DRAFT_EXISTS)
+else hợp lệ
+  W -> SO : build_reoptimized_draft_proposal\n(WHAT_IF_SIMULATION, scenario)
+  activate SO
+  SO -> SC : shape(giờ rảnh thật)
+  activate SC
+  SC --> SO : giờ rảnh theo giả định (không lưu)
+  deactivate SC
+  SO -> SO : xếp lại task chưa xong, kiểm tra ràng buộc cứng
+  activate SO
+  deactivate SO
+  SO -> SC : summarize(ScenarioOutcome)
+  activate SC
+  SC --> SO : ngày xong hiện tại, ngày xong dự kiến, độ lệch
+  deactivate SC
+  SO -> DB : lưu ScheduleProposal(DRAFT)
+  activate DB
+  deactivate DB
+  SO --> W : bản nháp
+  deactivate SO
+end
+deactivate W
+note over W, SO : Không gọi LLM, không giữ chỗ hạn ngạch
+R --> U : 201 + so sánh; lịch chính thức không đổi
+deactivate R
+@enduml

@@ -284,14 +284,14 @@ describe('RoadmapsHubComponent', () => {
   });
 
   it('nên mở PrimeNG Pause Dialog với ngày mặc định khi bấm tạm dừng lộ trình', () => {
-    expect(component.pauseDialogOpen()).toBe(false);
+    expect(component.lifecycleDialogs().pauseDialogOpen()).toBe(false);
     component.onPauseRoadmap('rm-1');
     fixture.detectChanges();
 
-    expect(component.pauseDialogOpen()).toBe(true);
-    expect(component.pauseRoadmapId()).toBe('rm-1');
-    expect(component.pauseRoadmapTitle()).toBe('Master FastAPI & Hexagonal Architecture');
-    expect(component.pauseDateValidationError()).toBeNull();
+    expect(component.lifecycleDialogs().pauseDialogOpen()).toBe(true);
+    expect(component.lifecycleDialogs().pauseRoadmapId()).toBe('rm-1');
+    expect(component.lifecycleDialogs().pauseRoadmapTitle()).toBe('Master FastAPI & Hexagonal Architecture');
+    expect(component.lifecycleDialogs().pauseDateValidationError()).toBeNull();
   });
 
   it('hỗ trợ xác nhận 2 bước Soft Overflow khi tạm dừng lộ trình từ Pause Dialog', () => {
@@ -341,34 +341,34 @@ describe('RoadmapsHubComponent', () => {
       );
 
     component.onPauseRoadmap('rm-1');
-    component.onConfirmPause();
+    component.lifecycleDialogs().onConfirmPause();
 
-    expect(component.pauseDialogOpen()).toBe(true);
-    expect(component.pauseSoftOverflowWarnings()).toHaveLength(1);
-    expect(component.isPauseSubmitDisabled()).toBe(true);
+    expect(component.lifecycleDialogs().pauseDialogOpen()).toBe(true);
+    expect(component.lifecycleDialogs().pauseSoftOverflowWarnings()).toHaveLength(1);
+    expect(component.lifecycleDialogs().isPauseSubmitDisabled()).toBe(true);
 
-    component.pauseSoftOverflowConfirmed.set(true);
-    expect(component.isPauseSubmitDisabled()).toBe(false);
+    component.lifecycleDialogs().pauseSoftOverflowConfirmed.set(true);
+    expect(component.lifecycleDialogs().isPauseSubmitDisabled()).toBe(false);
 
-    component.onConfirmPause();
+    component.lifecycleDialogs().onConfirmPause();
     expect(mockRoadmapService.pauseRoadmap).toHaveBeenLastCalledWith(
       'rm-1',
       expect.objectContaining({ confirm_soft_overflow: true })
     );
-    expect(component.pauseDialogOpen()).toBe(false);
+    expect(component.lifecycleDialogs().pauseDialogOpen()).toBe(false);
     expect(component.dominoOverrun()).not.toBeNull();
     expect(addSpy).not.toHaveBeenCalled();
   });
 
   it('nên mở AdaptationModalDialogComponent (SCR-08) khi bấm kích hoạt lại / tái cân bằng Domino Shift', () => {
-    expect(component.adaptationModalOpen()).toBe(false);
+    expect(component.lifecycleDialogs().adaptationModalOpen()).toBe(false);
     component.onResumeRoadmap('rm-2');
-    expect(component.adaptationModalOpen()).toBe(true);
-    expect(component.adaptationRoadmapId()).toBe('rm-2');
-    expect(component.adaptationRoadmapTitle()).toBe('AWS Certified Solutions Architect');
+    expect(component.lifecycleDialogs().adaptationModalOpen()).toBe(true);
+    expect(component.lifecycleDialogs().adaptationRoadmapId()).toBe('rm-2');
+    expect(component.lifecycleDialogs().adaptationRoadmapTitle()).toBe('AWS Certified Solutions Architect');
   });
 
-  it('không hiển thị nút header Mở lại & dời lịch và không fallback sang lộ trình ACTIVE khi gọi openAdaptationModal', () => {
+  it('không hiển thị nút header Mở lại & dời lịch và không fallback sang lộ trình ACTIVE khi kích hoạt lại', () => {
     roadmapsSignal.set([mockRoadmaps[0], mockRoadmaps[2]]);
     fixture.detectChanges();
 
@@ -377,13 +377,13 @@ describe('RoadmapsHubComponent', () => {
     const headerBtn = compiled.querySelector('[data-testid="hub-open-adaptation-btn"]');
     expect(headerBtn).toBeNull();
 
-    component.openAdaptationModal();
-    expect(component.adaptationModalOpen()).toBe(false);
-    expect(component.adaptationRoadmapId()).toBeNull();
+    component.onResumeRoadmap('khong-ton-tai');
+    expect(component.lifecycleDialogs().adaptationModalOpen()).toBe(false);
+    expect(component.lifecycleDialogs().adaptationRoadmapId()).toBeNull();
 
-    component.openAdaptationModal('rm-1');
-    expect(component.adaptationModalOpen()).toBe(false);
-    expect(component.adaptationRoadmapId()).toBeNull();
+    component.onResumeRoadmap('rm-1');
+    expect(component.lifecycleDialogs().adaptationModalOpen()).toBe(false);
+    expect(component.lifecycleDialogs().adaptationRoadmapId()).toBeNull();
   });
 
   it('409 SOFT_OVERFLOW_CONFIRMATION_REQUIRED với soft_overflow_warnings rỗng vẫn hiển thị checkbox xác nhận cho Pause và Resume', () => {
@@ -410,12 +410,12 @@ describe('RoadmapsHubComponent', () => {
 
     component.onPauseRoadmap('rm-1');
     fixture.detectChanges();
-    component.onConfirmPause();
+    component.lifecycleDialogs().onConfirmPause();
     fixture.detectChanges();
 
-    expect(component.pauseSoftOverflowRequired()).toBe(true);
-    expect(component.pauseSoftOverflowWarnings()).toHaveLength(0);
-    expect(component.isPauseSubmitDisabled()).toBe(true);
+    expect(component.lifecycleDialogs().pauseSoftOverflowRequired()).toBe(true);
+    expect(component.lifecycleDialogs().pauseSoftOverflowWarnings()).toHaveLength(0);
+    expect(component.lifecycleDialogs().isPauseSubmitDisabled()).toBe(true);
 
     const pauseCheckbox = document.querySelector(
       '[data-testid="hub-pause-soft-overflow-checkbox"]'
@@ -426,15 +426,15 @@ describe('RoadmapsHubComponent', () => {
     pauseCheckbox!.click();
     fixture.detectChanges();
 
-    expect(component.pauseSoftOverflowConfirmed()).toBe(true);
-    expect(component.isPauseSubmitDisabled()).toBe(false);
+    expect(component.lifecycleDialogs().pauseSoftOverflowConfirmed()).toBe(true);
+    expect(component.lifecycleDialogs().isPauseSubmitDisabled()).toBe(false);
 
-    component.onConfirmPause();
+    component.lifecycleDialogs().onConfirmPause();
     expect(mockRoadmapService.pauseRoadmap).toHaveBeenLastCalledWith(
       'rm-1',
       expect.objectContaining({ confirm_soft_overflow: true })
     );
-    expect(component.pauseSoftOverflowRequired()).toBe(false);
+    expect(component.lifecycleDialogs().pauseSoftOverflowRequired()).toBe(false);
 
     // Resume flow with empty soft_overflow_warnings
     mockRoadmapService.resumeRoadmap.mockReturnValueOnce(
@@ -452,15 +452,15 @@ describe('RoadmapsHubComponent', () => {
 
     component.onResumeRoadmap('rm-2');
     fixture.detectChanges();
-    component.onConfirmAdaptation({
+    component.lifecycleDialogs().onConfirmAdaptation({
       roadmapId: 'rm-2',
       strategy: 'DOMINO_SHIFT',
       confirmSoftOverflow: false,
     });
     fixture.detectChanges();
 
-    expect(component.adaptationSoftOverflowRequired()).toBe(true);
-    expect(component.adaptationSoftOverflowWarnings()).toHaveLength(0);
+    expect(component.lifecycleDialogs().adaptationSoftOverflowRequired()).toBe(true);
+    expect(component.lifecycleDialogs().adaptationSoftOverflowWarnings()).toHaveLength(0);
     expect(document.querySelector('[data-testid="adaptation-soft-overflow-panel"]')).toBeTruthy();
     expect(document.querySelector('[data-testid="adaptation-soft-overflow-checkbox"]')).toBeTruthy();
   });
@@ -579,7 +579,7 @@ describe('RoadmapsHubComponent', () => {
       );
 
       component.onResumeRoadmap('rm-2');
-      component.onConfirmAdaptation({
+      component.lifecycleDialogs().onConfirmAdaptation({
         roadmapId: 'rm-2',
         strategy: 'DOMINO_SHIFT',
         confirmSoftOverflow: false,
@@ -587,8 +587,8 @@ describe('RoadmapsHubComponent', () => {
 
       const target = roadmapsSignal().find(r => r.id === 'rm-2');
       expect(target?.status).toBe('PAUSED');
-      expect(component.adaptationModalOpen()).toBe(true);
-      expect(component.adaptationError()).toBe('Lỗi máy chủ khi kích hoạt lại lộ trình.');
+      expect(component.lifecycleDialogs().adaptationModalOpen()).toBe(true);
+      expect(component.lifecycleDialogs().adaptationError()).toBe('Lỗi máy chủ khi kích hoạt lại lộ trình.');
       expect(addSpy).not.toHaveBeenCalled();
     });
 
@@ -634,16 +634,16 @@ describe('RoadmapsHubComponent', () => {
         );
 
       component.onResumeRoadmap('rm-2');
-      component.onConfirmAdaptation({
+      component.lifecycleDialogs().onConfirmAdaptation({
         roadmapId: 'rm-2',
         strategy: 'DOMINO_SHIFT',
         confirmSoftOverflow: false,
       });
 
-      expect(component.adaptationModalOpen()).toBe(true);
-      expect(component.adaptationSoftOverflowWarnings()).toHaveLength(1);
+      expect(component.lifecycleDialogs().adaptationModalOpen()).toBe(true);
+      expect(component.lifecycleDialogs().adaptationSoftOverflowWarnings()).toHaveLength(1);
 
-      component.onConfirmAdaptation({
+      component.lifecycleDialogs().onConfirmAdaptation({
         roadmapId: 'rm-2',
         strategy: 'DOMINO_SHIFT',
         confirmSoftOverflow: true,
@@ -652,7 +652,7 @@ describe('RoadmapsHubComponent', () => {
       expect(mockRoadmapService.resumeRoadmap).toHaveBeenLastCalledWith('rm-2', {
         confirm_soft_overflow: true,
       });
-      expect(component.adaptationModalOpen()).toBe(false);
+      expect(component.lifecycleDialogs().adaptationModalOpen()).toBe(false);
     });
 
     it('executePause gặp lỗi HTTP -> giữ dialog mở, giữ nguyên trạng thái ACTIVE, chỉ hiện thông báo trong dialog (không toast trùng)', () => {
@@ -671,12 +671,12 @@ describe('RoadmapsHubComponent', () => {
       );
 
       component.onPauseRoadmap('rm-1');
-      component.onConfirmPause();
+      component.lifecycleDialogs().onConfirmPause();
 
       const target = roadmapsSignal().find(r => r.id === 'rm-1');
       expect(target?.status).toBe('ACTIVE');
-      expect(component.pauseDialogOpen()).toBe(true);
-      expect(component.pauseError()).toBe('Không thể tạm dừng lộ trình lúc này.');
+      expect(component.lifecycleDialogs().pauseDialogOpen()).toBe(true);
+      expect(component.lifecycleDialogs().pauseError()).toBe('Không thể tạm dừng lộ trình lúc này.');
       expect(addSpy).not.toHaveBeenCalled();
     });
 
@@ -789,12 +789,12 @@ describe('RoadmapsHubComponent', () => {
       component.onPauseRoadmap('rm-1');
       fixture.detectChanges();
 
-      expect(component.todayIso()).toBe('2026-12-20');
-      expect(component.pauseStartDate()).toBe('2026-12-20');
-      expect(component.pauseEndDate()).toBe('2026-12-27');
-      expect(component.pauseDateValidationError()).toBeNull();
+      expect(component.lifecycleDialogs().todayIso()).toBe('2026-12-20');
+      expect(component.lifecycleDialogs().pauseStartDate()).toBe('2026-12-20');
+      expect(component.lifecycleDialogs().pauseEndDate()).toBe('2026-12-27');
+      expect(component.lifecycleDialogs().pauseDateValidationError()).toBeNull();
 
-      component.onConfirmPause();
+      component.lifecycleDialogs().onConfirmPause();
 
       expect(mockRoadmapService.pauseRoadmap).toHaveBeenCalledWith('rm-1', {
         pause_start_date: '2026-12-20',

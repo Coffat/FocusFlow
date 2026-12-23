@@ -1,0 +1,84 @@
+skinparam dpi 200
+skinparam shadowing false
+skinparam roundCorner 8
+skinparam defaultFontName "Times New Roman"
+skinparam defaultFontSize 14
+skinparam ArrowColor #1F3864
+skinparam ArrowThickness 1.2
+skinparam BackgroundColor #FFFFFF
+skinparam noteBackgroundColor #FFFBEB
+skinparam noteBorderColor #B35C00
+skinparam state {
+  BackgroundColor #EAF1FB
+  BorderColor #1F3864
+  FontStyle bold
+  StartColor #1F3864
+  EndColor #1F3864
+}
+skinparam activity {
+  BackgroundColor #EAF1FB
+  BorderColor #1F3864
+  DiamondBackgroundColor #FDF2E6
+  DiamondBorderColor #B35C00
+}
+skinparam swimlane {
+  BorderColor #1F3864
+  TitleFontStyle bold
+  TitleFontSize 15
+}
+skinparam actorStyle stickman
+skinparam sequence {
+  ParticipantBackgroundColor #EAF1FB
+  ParticipantBorderColor #1F3864
+  ActorBackgroundColor #FFFFFF
+  ActorBorderColor #1F3864
+  LifeLineBorderColor #64748B
+  LifeLineBackgroundColor #D9E2F3
+  BoxBackgroundColor #F8FAFC
+  BoxBorderColor #94A3B8
+  BoxFontColor #1F3864
+  BoxFontStyle bold
+  GroupBackgroundColor #F1F5F9
+  GroupBorderColor #475569
+  GroupHeaderFontStyle bold
+  DividerBackgroundColor #F1F5F9
+  ReferenceBackgroundColor #F8FAFC
+  MessageAlignment left
+}
+skinparam participant<<system>> {
+  BackgroundColor #F8FAFC
+  BorderColor #334155
+  FontColor #0F172A
+  FontStyle bold
+}
+skinparam database {
+  BackgroundColor #F1F5F9
+  BorderColor #1F3864
+}
+skinparam legendBackgroundColor #F8FAFC
+skinparam legendBorderColor #CBD5E1
+skinparam legendFontSize 12
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #1F3864
+  HeaderBackgroundColor #D9E2F3
+  AttributeFontSize 12
+}
+skinparam class<<UseCase>> {
+  HeaderBackgroundColor #FDF2E6
+}
+skinparam class<<Port>> {
+  HeaderBackgroundColor #E7E6F7
+}
+skinparam class<<Adapter>> {
+  HeaderBackgroundColor #EDEDED
+}
+skinparam class<<Domain>> {
+  HeaderBackgroundColor #E2F0E2
+}
+skinparam package {
+  BackgroundColor #FBFCFE
+  BorderColor #94A3B8
+  FontStyle bold
+}
+hide circle

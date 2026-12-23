@@ -1,0 +1,36 @@
+@startuml act-UC-PLAN-05
+!include _style.iuml
+|Người học|
+start
+:Xem bản nháp và bảng so sánh với lịch hiện tại;
+repeat
+  |Người học|
+  :Tùy chọn chỉnh Task (ngày, 15–240 phút, thứ tự),\nchọn "Áp dụng" hoặc rời trang;
+  |Hệ thống FocusFlow|
+  if (lựa chọn?) then ([không áp dụng])
+    :Proposal vẫn là DRAFT tới khi có bản mới,\nlịch chính thức giữ nguyên;
+    end
+  else ([Áp dụng])
+  endif
+  if (Proposal còn hiệu lực?) then ([không])
+    :Báo xung đột 409;
+    end
+  else ([có])
+  endif
+  :«include» UC-PLAN-09 Kiểm định lịch học (lần cuối);<<procedure>>
+repeat while (kết quả?) is ([FAIL / Soft Overflow chưa xác nhận:\nhiển thị vi phạm, xin xác nhận]) not ([PASS / đã xác nhận])
+partition "Một giao dịch (AsyncUnitOfWork)" {
+  if (loại đề xuất?) then ([REVISION_INSERT])
+    :Chỉ thêm Task REVISION + block bảo vệ;
+  else ([khác])
+    :Tạo / cập nhật OfficialSchedule\n(Merge / Future Shift — OS-03);
+    :Nếu AI_RECOVERY: trừ 1 lượt ngân sách tuần,\ntăng reschedule_count;
+  endif
+  :Ghi ScheduleChangeLog; Proposal → APPLIED;
+  :Roadmap INITIALIZED → ACTIVE (nếu lần đầu);
+  :Phát outbox OfficialScheduleAppliedEvent;<<output>>
+}
+|Người học|
+:Mở Lịch học chính thức;
+stop
+@enduml

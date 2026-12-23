@@ -2,7 +2,7 @@
 
 # Kế hoạch kiểm thử FocusFlow
 
-Phạm vi chấm theo [Rubric CNPM v2](../Rubric_Do_An_Mon_Hoc_CNPM_v2.docx.md). Nguồn yêu cầu nghiệp vụ là [SRS v1.3](../srs/srs-v1.3.md). Các ca dưới đây áp dụng cho từng PR trong đợt cải tiến. Ghi kết quả thực thi cùng SHA của PR vào hồ sơ kiểm thử.
+Phạm vi chấm theo Rubric CNPM v2. Nguồn yêu cầu nghiệp vụ là [SRS v1.3](../srs/srs-v1.3.md). Các ca dưới đây áp dụng cho từng PR trong đợt cải tiến. Ghi kết quả thực thi cùng SHA của PR vào hồ sơ kiểm thử.
 
 | Tầng | Phạm vi | Bằng chứng |
 |---|---|---|

@@ -1,6 +1,6 @@
 # Kiểm thử FocusFlow
 
-Bộ bàn giao ngày **13/12/2026**, cập nhật truy vết use case ngày **14/12/2026**. Baseline UC hiện hành là [47 Use Cases lõi](../uml/use-case-specifications.md) theo mã `UC-ACC/PLAN/EXEC/ADAPT/ADM`; mã `UC-01..28` trong `docs/srs/srs-v1.3.md` (nội dung v1.4) chỉ dùng để đối chiếu. File Word chỉ tóm tắt; Excel chứa chi tiết. AGENTS.md và hai skill FocusFlow vẫn ghi 28 UC nên cần được cập nhật riêng; bộ QA chọn danh mục 47 UC vì đây là đặc tả use case chi tiết mới hơn, có ánh xạ 28→47 tại mục 3.0.
+Bộ bàn giao ngày **13/12/2026**, cập nhật truy vết use case ngày **14/12/2026**. Baseline UC hiện hành là [47 Use Cases lõi](../uml/03-specification/00-use-case-catalog.md) theo mã `UC-ACC/PLAN/EXEC/ADAPT/ADM`; mã `UC-01..28` trong `docs/srs/srs-v1.3.md` (nội dung v1.4) chỉ dùng để đối chiếu. File Word chỉ tóm tắt; Excel chứa chi tiết. AGENTS.md và hai skill FocusFlow vẫn ghi 28 UC nên cần được cập nhật riêng; bộ QA chọn danh mục 47 UC vì đây là đặc tả use case chi tiết mới hơn, có ánh xạ 28→47 tại mục 3.0.
 
 - [Excel testcase](outputs/focusflow-qa-2026-12-13/FocusFlow-Testcases.xlsx): 220 ca blackbox chức năng, 27 ca NFR/UAT/benchmark, 70 whitebox input vectors; ma trận 47 UC và 83 yêu cầu/quy tắc/chỉ số. Mỗi ca có UC hiện hành và mã SRS cũ nếu có.
 - [Word tóm tắt](outputs/focusflow-qa-2026-12-13/FocusFlow-BaoCaoKiemThu-TomTat.docx).
@@ -14,7 +14,7 @@ Ca thiết kế trong Blackbox/NFR có trạng thái `NOT RUN` cho tới khi ki�
 
 Whitebox 70 vectors chạy trên aggregate mới, thời gian cố định, không DB/Redis/LLM. Chúng phủ 54 đường của 19 CFG **ở mức statement**. AND/OR, conditional expressions và callee không mở rộng thành graph riêng. Không kết luận mọi condition/all-DU-path của toàn bộ dự án đã phủ. JSON trace được ràng buộc bằng hash source/helper/graph; evidence cũ không được coi là VERIFIED.
 
-Gate coverage hiện dùng tỷ lệ gộp statement và branch. XML cho phép xem branch riêng; scheduling engine chưa đạt tiêu chí 95% branch. Xem `QA-GATE-01`. Các số đo uptime/SUS/LLM thật/chi phí chưa có dữ liệu thực không được suy từ stub.
+Gate coverage hiện dùng tỷ lệ gộp statement và branch. XML cho phép xem branch riêng; scheduling engine chưa đạt tiêu chí 95% branch. Xem `QA-GATE-01`. Dữ liệu thực nghiệm khả dụng và SUS **Vòng 1** (`n = 10`, `TSR 94.0%`, `SUS 80.25`, `KPI-1` `4.88 phút`, `KPI-2` `92.5%`, `KPI-3` `92.6%`) đã được lưu trữ tại [docs/testing/uat-sus-report/](uat-sus-report/summary.md) (Vòng 2 chưa thực hiện); riêng các chỉ số vận hành sản xuất chưa có telemetry dài hạn như uptime thực tế (`NFR-AVAIL-001`), P95 latency LLM trả phí (`EVAL-07`) và chi phí token sản xuất (`EVAL-08`) vẫn không được suy diễn từ stub.
 
 ## Cấu trúc bộ test
 

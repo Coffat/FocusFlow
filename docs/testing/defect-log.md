@@ -51,3 +51,10 @@ Các lỗi đang mở từ các đợt trước được giữ nguyên trạng t
 | `DEF-QA-007` | PRODUCT | P2 | OPEN | `BB-FR-TASK-001-7F715000` | `POST /api/v1/tasks/{id}/complete` cho phép gọi lại (replay) trên task đã `COMPLETED` → trả `200` thay vì `400/409/422`. |
 | `DEF-QA-008` | PRODUCT | P2 | OPEN | `BB-NFR-UX-001-1E4F918D` | Responsive tablet `768px` bị tràn ngang (`scrollWidth 884..885px > 768px`) trên các trang `/roadmaps`, `/workspace`, `/schedule`, `/analytics`. |
 | `ENV-QA-001` | ENV | P2 | OPEN | `BB-FR-PROFILE-002-C0CD774B`, `BB-FR-QUOTA-002-F28C05D2`, `BB-FR-QUOTA-002-848740AD`, `BB-FR-QUOTA-002-8896460A` | Cấu hình QA Docker `FREE_BETA` vô hiệu hóa billing checkout (`422`) và thiếu biến môi trường secret webhook (`PAYOS_CHECKSUM_KEY`, `PAYMENT_WEBHOOK_SECRET` chưa đặt → `503`). |
+
+## Bộ hộp đen nghiệp vụ lõi 22/12/2026
+
+| ID | Mức độ | Trạng thái | Testcase | Mô tả |
+|---|---|---|---|---|
+| `DEF-T07` | Low | FIXED | `BB-AVL-05` (`backend/tests/integration/test_blackbox_core_flows.py`), `test_weekly_minimum_is_checked_before_rounding` | `PUT /api/v1/availabilities/me` nhận tổng tuần 0,99 giờ → `200` thay vì `422`. `WeeklySchedule.validate_invariants` so ngưỡng 1,0 giờ sau khi `calculate_total_weekly_hours` đã làm tròn một chữ số. Đã sửa: so ngưỡng trên tổng chưa làm tròn (cả Mode A và B); chưa commit. |
+| `DEF-T08` | Low | FIXED | `test_weekly_capacity_is_not_derived_from_rounded_hours` | `weekly_capacity_minutes` gửi sang Planning được tính từ tổng giờ đã làm tròn một chữ số (2,25 giờ → 132 phút thay vì 135). Đã sửa bằng `WeeklySchedule.calculate_total_weekly_minutes`; chưa commit. |

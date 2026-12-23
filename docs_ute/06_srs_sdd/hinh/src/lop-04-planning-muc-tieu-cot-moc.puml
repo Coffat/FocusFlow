@@ -1,0 +1,125 @@
+@startuml lop-04-planning-muc-tieu-cot-moc
+!include _style.iuml
+set separator none
+skinparam classAttributeIconSize 0
+skinparam nodesep 12
+skinparam ranksep 45
+hide empty members
+left to right direction
+package "planning.application.use_cases" {
+  class CreateGoalAndRoadmapUseCase <<UseCase>> {
+    +execute(user_id, title, …) : CreateGoalAndRoadmapRes…
+  }
+  class GenerateClarificationQuestionsUseCase <<UseCase>> {
+    +execute(user_id, goal_id, …) : ClarificationQuestionsR…
+    +get_state(user_id, goal_id) : ClarificationQuestionsR…
+  }
+  class ExecuteMilestoneGenerationUseCase <<UseCase>> {
+    +execute(job_id, user_id, …) : list[Milestone]
+  }
+  class ApproveMilestonesUseCase <<UseCase>> {
+    +execute(user_id, roadmap_id, …) : list[Milestone]
+  }
+}
+package "planning.application.services" {
+  class InformationGapAnalyzer <<Service>> {
+    +analyze(goal, provenance, …) : list[InformationGap]
+    +select_question_gaps(gaps, limit) : list[InformationGap]
+  }
+  class GetEffectiveAvailabilityUseCase <<Service>> {
+    +execute(user_id, start_date, …) : EffectiveAvailabilityRe…
+  }
+}
+package "planning.application.ports" {
+  interface GoalRepositoryPort <<Port>> {
+    +save(goal) : Goal
+    +get_by_id(goal_id) : Goal?
+    +get_by_id_for_user(goal_id, user_id) : Goal?
+  }
+  interface RoadmapRepositoryPort <<Port>> {
+    +save(roadmap) : Roadmap
+    +get_by_id_for_user(roadmap_id, user_id, …) : Roadmap?
+    +list_by_user_id(user_id, status, …) : list[Roadmap]
+    +count_active_by_user_id(user_id, exclude_roadmap_id) : int
+  }
+  interface MilestoneRepositoryPort <<Port>> {
+    +save_many(roadmap_id, milestones) : list[Milestone]
+    +list_by_roadmap_id(roadmap_id) : list[Milestone]
+    +approve_all_for_roadmap(roadmap_id, now) : list[Milestone]
+  }
+}
+package "planning.domain" {
+  class Goal <<Domain>> {
+    user_id : UUID
+    title : str
+    raw_description : str?
+    target_date : date?
+    status : GoalStatus
+    prior_knowledge_level : str
+    clarification_context : str?
+    created_at : datetime
+    … và 2 thuộc tính khác
+    +mark_completed(now) : None
+    +archive(now) : None
+    +update_clarification_context(context, now) : None
+    +update_clarification(clarification_context, now) : None
+  }
+  class Roadmap <<Domain>> {
+    user_id : UUID
+    goal_id : UUID
+    title : str
+    description : str?
+    status : RoadmapStatus
+    start_date : date?
+    target_date : date?
+    weekly_reschedule_budget : int
+    … và 8 thuộc tính khác
+    +reset_weekly_reschedule_budget(now, budget_week_start) : None
+    +weekly_reschedules_left_in(week_start) : int
+    +consume_weekly_reschedule(week_start, now) : None
+    +complete_reset_ritual(now) : None
+    +validate_active_limit(tier, current_active_count, …) : None
+    +activate(now, tier, …) : None
+    {method} … và 3 phương thức khác
+  }
+  class Milestone <<Domain>> {
+    roadmap_id : UUID
+    sequence_order : int
+    title : str
+    description : str?
+    phase_name : str?
+    phase_order : int?
+    learning_outcomes : tuple[str, ...]
+    completion_criteria : str?
+    … và 9 thuộc tính khác
+    +approve(now) : None
+    +reset_to_pending(now) : None
+    +progress_status(task_statuses) : MilestoneStatus
+    +record_proof_result(passed, now) : bool
+  }
+  enum MilestoneStatus <<enumeration>> {
+    PENDING
+    APPROVED
+    IN_PROGRESS
+    COMPLETED
+  }
+}
+ApproveMilestonesUseCase --> GoalRepositoryPort
+ApproveMilestonesUseCase --> MilestoneRepositoryPort
+ApproveMilestonesUseCase --> RoadmapRepositoryPort
+ApproveMilestonesUseCase ..> Milestone
+CreateGoalAndRoadmapUseCase --> GoalRepositoryPort
+CreateGoalAndRoadmapUseCase --> RoadmapRepositoryPort
+CreateGoalAndRoadmapUseCase ..> Goal
+CreateGoalAndRoadmapUseCase ..> Roadmap
+ExecuteMilestoneGenerationUseCase --> GoalRepositoryPort
+ExecuteMilestoneGenerationUseCase --> MilestoneRepositoryPort
+ExecuteMilestoneGenerationUseCase --> RoadmapRepositoryPort
+ExecuteMilestoneGenerationUseCase ..> GetEffectiveAvailabilityUseCase
+ExecuteMilestoneGenerationUseCase ..> Milestone
+GenerateClarificationQuestionsUseCase --> GoalRepositoryPort
+GenerateClarificationQuestionsUseCase ..> Goal
+GenerateClarificationQuestionsUseCase ..> InformationGapAnalyzer
+InformationGapAnalyzer ..> Goal
+Milestone o-- MilestoneStatus
+@enduml

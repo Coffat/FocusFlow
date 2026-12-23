@@ -1,0 +1,44 @@
+@startuml act-UC-ADAPT-04
+!include _style.iuml
+|Người học|
+start
+:Mở lộ trình không học từ 7 ngày;
+|Hệ thống FocusFlow|
+:Hiện lời mời khởi động lại,\nkhông trách móc;<<output>>
+|Người học|
+:Chọn nguyên nhân gián đoạn;
+if (hướng xử lý?) then ([lưu trữ])
+  :UC-PLAN-08 Lưu trữ;<<procedure>>
+  stop
+else ([tuần học nhẹ / bớt phạm vi])
+endif
+:Tùy chọn ngày mục tiêu mới;
+|Hệ thống FocusFlow|
+if (vẫn DORMANT, còn bài chưa xong,\ncòn hạn ngạch?) then ([không])
+  :Từ chối, không giữ chỗ hạn ngạch;
+  end
+else ([có])
+endif
+:RESERVE 1 lượt, trả 202 + jobId (SSE);
+|Nhà cung cấp LLM|
+:Chọn mức tải 14 ngày đầu, độ dài buổi,\nchặng nên để sau (tối đa 40 s);
+|Hệ thống FocusFlow|
+:Kiểm tra chặng để sau: không chặng nào còn lại\nphụ thuộc, giữ ít nhất 40% khối lượng;
+:Bộ xếp lịch tất định đặt khối giờ;
+if (lỗi hoặc không xếp được?) then ([có])
+  :RELEASE, không lưu bản nháp;
+  end
+else ([không])
+endif
+:COMMIT, lưu ScheduleProposal\n(DRAFT, POST_FAILURE_RESET);
+:Hiển thị kế hoạch, buổi học kế tiếp;<<output>>
+|Người học|
+if (áp dụng?) then ([có])
+  :UC-PLAN-05 (reset_ritual_count + 1,\nchặng để sau về Backlog);<<procedure>>
+  stop
+else ([không])
+  |Hệ thống FocusFlow|
+  :Lịch chính thức giữ nguyên;
+  end
+endif
+@enduml

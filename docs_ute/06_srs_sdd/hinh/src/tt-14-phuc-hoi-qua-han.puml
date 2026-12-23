@@ -1,0 +1,66 @@
+@startuml tt-14-phuc-hoi-qua-han
+!include _style.iuml
+hide footbox
+autonumber
+skinparam maxMessageSize 210
+actor "Người học" as U
+boundary "planning router" as R
+control "InitiateOverdue\nRecoveryUseCase" as IN
+participant "QuotaFacadePort" as Q
+queue "Taskiq worker" as T
+control "ExecuteOverdue\nRecoveryUseCase" as EX
+control "AIExecutionManager" as AI
+participant "Bộ xếp lịch tất định" as SO
+participant "Repository + UoW" as DB
+U -> R : POST /roadmaps/{id}/overdue-revise-jobs
+activate R
+R -> IN : execute(...)
+activate IN
+IN -> DB : đọc Roadmap, task quá hạn
+activate DB
+deactivate DB
+IN -> IN : ensure_recovery_allowed(roadmap, tasks, today)
+activate IN
+deactivate IN
+IN -> Q : reserve_quota (1 lượt)
+activate Q
+Q --> IN : reservation_id
+deactivate Q
+IN -> DB : commit()
+activate DB
+deactivate DB
+IN --> R : job_id
+deactivate IN
+R ->> T : đưa job vào hàng đợi
+R --> U : 202 + job_id
+deactivate R
+T -> EX : execute(...)
+activate EX
+EX -> AI : execute(chọn chiến lược, timeout 40 s)
+activate AI
+note right of AI : AI chỉ chọn chiến lược,\nkhông tự đặt ngày giờ
+AI --> EX : chiến lược phục hồi
+deactivate AI
+EX -> SO : build_reoptimized_draft_proposal(AI_RECOVERY)
+activate SO
+SO --> EX : khối lịch mới
+deactivate SO
+alt thành công
+  EX -> DB : lưu ScheduleProposal(DRAFT)
+  activate DB
+  deactivate DB
+  EX -> Q : commit_reservation
+  activate Q
+  deactivate Q
+  EX --> U : SSE: hoàn tất, chờ người học Apply
+else lỗi
+  EX -> DB : rollback()
+  activate DB
+  deactivate DB
+  EX -> Q : release_reservation
+  activate Q
+  deactivate Q
+  EX --> U : SSE: thất bại, lịch giữ nguyên
+end
+deactivate EX
+@enduml

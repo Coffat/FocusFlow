@@ -1,0 +1,48 @@
+@startuml act-UC-PLAN-09
+!include _style.iuml
+skinparam defaultFontSize 20
+skinparam activityFontSize 20
+skinparam arrowFontSize 20
+skinparam wrapWidth 330
+|Hệ thống FocusFlow|
+start
+:Nhận tập Task / ScheduleBlock dự kiến,\nlộ trình đích, Người học;
+partition "Tầng 1 — Cấu trúc (tier1_schema)" {
+  :Kiểm tra schema, định dạng ngày giờ;
+  :Task / Milestone thuộc đúng lộ trình và user_id;
+}
+partition "Tầng 2 — Ràng buộc cứng (tier2_deterministic)" {
+  fork
+    :Tổng thời lượng/ngày, /tuần ≤ Mode A;\nblock nằm trong khung Mode B (BUSR-03);
+  fork again
+    :Không trùng OfficialSchedule lộ trình khác\nvà khoảng bận ngoại vi (BUSR-05);
+  fork again
+    :DAG không chu trình, hậu kế không\nxếp trước tiền đề (DagCycleValidator);
+  fork again
+    :Thời lượng Task (AI 30–120, thủ công 15–240);
+  end fork
+}
+:Gộp vi phạm của Tầng 1 và Tầng 2;
+if (có vi phạm?) then ([có])
+  if (chỉ tràn cuối ngày Mode B 1–30 phút?) then ([có])
+    :Đánh dấu PASS_WITH_SOFT_OVERFLOW\n(kèm số phút, BUSR-04);
+  else ([khác])
+    :Trả FAIL (MODE_A_DAILY_QUOTA_EXCEEDED,\nTASK_TIME_OVERLAP, DEPENDENCY_CYCLE_DETECTED,\nPLAN_INFEASIBLE…);
+    end
+  endif
+else ([không])
+endif
+if (lịch do AI đề xuất?) then ([có])
+  partition "Tầng 3 — Tham vấn sư phạm (tier3_judge)" {
+    :Đánh giá nhẹ, timeout 10 s;
+    if (lỗi / timeout?) then ([có])
+      :Bỏ qua, ghi cảnh báo (fail-open);
+    else ([xong])
+      :Gắn pedagogical_warnings;
+    endif
+  }
+else ([thủ công])
+endif
+:Trả PASS / PASS_WITH_SOFT_OVERFLOW;
+stop
+@enduml

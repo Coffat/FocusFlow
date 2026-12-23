@@ -1,0 +1,64 @@
+@startuml uc-03-execution
+!include _style.iuml
+left to right direction
+skinparam dpi 200
+skinparam actorStyle stickman
+skinparam linetype polyline
+skinparam nodesep 24
+skinparam ranksep 75
+skinparam rectangle<<system>> {
+  BackgroundColor #F8FAFC
+  BorderColor #334155
+  FontColor #0F172A
+  FontStyle bold
+  StereotypeFontColor #475569
+  StereotypeFontSize 11
+}
+
+
+actor "Người học" as L
+
+rectangle "Hệ thống FocusFlow — execution / account" {
+  usecase "UC-EXEC-06\nChia nhỏ công việc bằng AI" as E06
+  usecase "UC-EXEC-02\nDời lịch công việc thủ công\n--\nextension points:\nTask bị STALLED" as E02
+  usecase "UC-EXEC-01\nXem lịch học và\nTiêu điểm hôm nay" as E01
+  usecase "UC-EXEC-03\nĐánh dấu hoàn thành công việc" as E03
+  usecase "UC-EXEC-04\nThực hiện phiên học tập trung" as E04
+  usecase "UC-EXEC-05\nThực hiện phiên học tối thiểu (MVS)" as E05
+  usecase "UC-EXEC-07 ⏱\nTự động chốt phiên học\nbị gián đoạn" as E07
+  usecase "UC-EXEC-08\nKết nối Google Calendar" as E08
+  usecase "UC-EXEC-09 ⏱\nĐồng bộ thời gian bận\ntừ lịch ngoại vi" as E09
+  usecase "UC-EXEC-10\nXuất lịch học sang\nứng dụng lịch" as E10
+  usecase "UC-PLAN-09\nKiểm định lịch học" as P09 <<subfunction>>
+}
+
+rectangle "Nhà cung cấp LLM" as LLM <<system>>
+rectangle "Dịch vụ lịch\nngoại vi" as CAL <<system>>
+
+L -- E06
+L -- E02
+L -- E01
+L -- E03
+L -- E04
+L -- E05
+L -- E07
+L -- E08
+L -- E09
+L -- E10
+
+E06 .> E02 : <<extend>>
+E02 ..> P09 : <<include>>
+
+E06 -- LLM
+E08 -- CAL
+E09 -- CAL
+E10 -- CAL
+P09 -[hidden]- LLM
+P09 -[hidden]- CAL
+
+legend bottom
+  extend tại "Task bị STALLED": reschedule_count ≥ 3
+  hoặc Task ≥ 60 phút, Người học chọn "Chia nhỏ bằng AI".
+  AI chỉ gợi ý; bước nhỏ được lưu sau khi Người học xác nhận.
+endlegend
+@enduml

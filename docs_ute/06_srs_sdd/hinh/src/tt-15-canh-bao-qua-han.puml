@@ -1,0 +1,44 @@
+@startuml tt-15-canh-bao-qua-han
+!include _style.iuml
+hide footbox
+autonumber
+skinparam maxMessageSize 210
+queue "Taskiq scheduler\n(phút 5, 20, 35, 50)" as T
+control "sweep_overdue_tasks\n_and_anti_loop" as SW
+database "PostgreSQL" as DB
+queue "relay_pending\n_outbox_events" as O
+control "PersistNotification\nUseCase" as N
+participant "EmailServicePort" as M
+actor "Người học" as U
+T -> SW : kích hoạt
+activate SW
+SW -> DB : người học đang ở 00:05–00:20 giờ địa phương
+activate DB
+deactivate DB
+SW -> DB : task chưa xong, scheduled_date < hôm nay,\nlộ trình ACTIVE
+activate DB
+deactivate DB
+opt bắt đầu tuần mới
+  SW -> DB : đặt lại ngân sách dời lịch tuần
+  activate DB
+  deactivate DB
+end
+SW -> DB : OverdueTaskAlertEvent (một lần/người/ngày),\nTaskStalledThresholdReachedEvent nếu dời ≥ 3 lần;\ncommit
+activate DB
+note right of DB : scheduled_date không bị thay đổi (BUSR-06)
+deactivate DB
+deactivate SW
+O -> DB : đọc outbox_events chưa phát
+activate DB
+deactivate DB
+O -> N : OverdueTaskAlertEvent
+activate N
+N -> DB : create_idempotent(thông báo)
+activate DB
+deactivate DB
+deactivate N
+O -> M : gửi email nhắc quá hạn
+activate M
+M --> U : email
+deactivate M
+@enduml

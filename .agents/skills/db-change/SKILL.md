@@ -42,7 +42,7 @@ cd backend && uv run alembic revision --autogenerate -m "short_description"
 
 - Regenerate the documentation DDL file `docs/database/schema.sql` from the migrated database using the dump script:
   ```bash
-  ./backend/scripts/dump_schema.sh
+  ./scripts/dump_schema.sh
   ```
 - Update `docs/database/data-dictionary.md` and `docs/database/database-schema-design.md` so the 24-table documentation stays in 100% sync.
 - Update ORM <-> Domain mapping methods in `backend/src/{context}/infrastructure/repositories/`.

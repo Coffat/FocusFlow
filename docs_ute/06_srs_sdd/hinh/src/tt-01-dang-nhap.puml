@@ -1,0 +1,78 @@
+@startuml tt-01-dang-nhap
+!include _style.iuml
+hide footbox
+autonumber
+skinparam maxMessageSize 210
+actor "Người dùng" as U
+boundary "auth_router" as R
+control "LoginUseCase" as LG
+control "RefreshTokenUseCase" as RF
+participant "UserRepositoryPort" as UR
+participant "PasswordHasher" as PH
+participant "TokenProviderPort" as TP
+participant "RefreshTokenRepositoryPort" as RT
+U -> R : POST /auth/login (email, mật khẩu)
+activate R
+R -> LG : execute(command)
+activate LG
+LG -> UR : find_by_email(email)
+activate UR
+UR --> LG : User hoặc None
+deactivate UR
+LG -> PH : verify_password(...)
+activate PH
+PH --> LG : đúng / sai
+deactivate PH
+alt sai email hoặc mật khẩu
+  LG --> R : InvalidCredentialsError
+  R --> U : 401
+else tài khoản bị khóa
+  LG --> R : AccountLockedError
+  R --> U : 403
+else hợp lệ
+  LG -> TP : create_access_token, create_refresh_token,\nhash_token
+  activate TP
+  TP --> LG : cặp token
+  deactivate TP
+  LG -> RT : lưu băm refresh token theo family_id
+  activate RT
+  deactivate RT
+  LG --> R : kết quả đăng nhập
+  deactivate LG
+  R --> U : 200 + cookie HttpOnly
+end
+deactivate R
+== Làm mới phiên (xoay vòng refresh token) ==
+U -> R : POST /auth/refresh
+activate R
+R -> RF : execute(command)
+activate RF
+RF -> TP : hash_token(refresh_token)
+activate TP
+TP --> RF : băm
+deactivate TP
+RF -> RT : inspect_refresh_token_atomic(băm)
+activate RT
+RT --> RF : trạng thái token
+deactivate RT
+alt token đã bị dùng lại
+  RF --> R : InvalidTokenError\n(cả family đã bị thu hồi)
+  R --> U : 401
+else hợp lệ
+  RF -> UR : tải người dùng, kiểm tra khóa
+  activate UR
+  UR --> RF : User
+  deactivate UR
+  RF -> TP : create_access_token, create_refresh_token
+  activate TP
+  TP --> RF : cặp token mới
+  deactivate TP
+  RF -> RT : rotate_refresh_token_atomic(cũ, mới)
+  activate RT
+  deactivate RT
+  RF --> R : cặp token mới
+  deactivate RF
+  R --> U : 200 + cookie mới
+end
+deactivate R
+@enduml

@@ -19,6 +19,7 @@ import {
 import { createDefaultSchedule } from '../../../../core/services/availability.service';
 import { AppToastService } from '../../../../core/services/app-toast.service';
 import { CalendarIntegrationService } from '../../../../core/services/calendar-integration.service';
+import { AuthService } from '../../../../core/services/auth.service';
 
 describe('RoadmapPageComponent (WBS 6.3 3-Step AI Planning & Approval Workspace)', () => {
   let component: RoadmapPageComponent;
@@ -100,6 +101,7 @@ describe('RoadmapPageComponent (WBS 6.3 3-Step AI Planning & Approval Workspace)
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: CalendarIntegrationService, useValue: mockCalendarService },
+        { provide: AuthService, useValue: { currentUser: signal(null) } },
       ],
     }).compileComponents();
 
@@ -130,6 +132,44 @@ describe('RoadmapPageComponent (WBS 6.3 3-Step AI Planning & Approval Workspace)
 
   afterEach(() => {
     httpTesting.verify();
+  });
+
+  it('tạm dừng rồi tiếp tục lộ trình ngay tại trang chi tiết và tải lại dữ liệu (UC-22)', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    component.detailRouteId.set(mockDetail.id);
+    service.selectedRoadmapDetail.set({ ...mockDetail, status: 'ACTIVE' });
+    fixture.detectChanges();
+
+    expect(el.querySelector('[data-testid="detail-resume-roadmap-btn"]')).toBeNull();
+    el.querySelector<HTMLButtonElement>('[data-testid="detail-pause-roadmap-btn"]')!.click();
+    fixture.detectChanges();
+    const dialogs = component.lifecycleDialogs();
+    expect(dialogs.pauseDialogOpen()).toBe(true);
+    expect(dialogs.pauseRoadmapTitle()).toBe(mockDetail.title);
+
+    dialogs.onConfirmPause();
+    httpTesting
+      .expectOne(API_ENDPOINTS.ROADMAPS.PAUSE(mockDetail.id))
+      .flush({ ...mockDetail, status: 'PAUSED' });
+    httpTesting
+      .expectOne(API_ENDPOINTS.ROADMAPS.DETAIL(mockDetail.id))
+      .flush({ ...mockDetail, status: 'PAUSED' });
+    fixture.detectChanges();
+
+    expect(dialogs.pauseDialogOpen()).toBe(false);
+    expect(el.querySelector('[data-testid="detail-pause-roadmap-btn"]')).toBeNull();
+    el.querySelector<HTMLButtonElement>('[data-testid="detail-resume-roadmap-btn"]')!.click();
+    expect(dialogs.adaptationModalOpen()).toBe(true);
+    expect(dialogs.adaptationRoadmapId()).toBe(mockDetail.id);
+  });
+
+  it('không tải lại chi tiết sau khi tạm dừng nếu bản nháp có chỉnh sửa chưa lưu', () => {
+    component.detailRouteId.set(mockDetail.id);
+    vi.spyOn(component, 'hasPendingChanges').mockReturnValue(true);
+
+    component.onLifecycleCompleted(null);
+
+    httpTesting.expectNone(API_ENDPOINTS.ROADMAPS.DETAIL(mockDetail.id));
   });
 
   it('hiển thị tiêu đề tạo mới thay cho tiêu đề của lộ trình đã chọn', () => {

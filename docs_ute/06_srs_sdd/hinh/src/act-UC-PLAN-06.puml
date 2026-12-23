@@ -1,0 +1,44 @@
+@startuml act-UC-PLAN-06
+!include _style.iuml
+|Người học|
+start
+:Chọn "Thử nhịp học khác" ở lộ trình;
+:Nhập số phút học mỗi ngày
+và/hoặc ngày mục tiêu muốn thử;<<input>>
+|Hệ thống FocusFlow|
+if (lộ trình ACTIVE, có giả định,\nngày mục tiêu sau hôm nay?) then ([không])
+  :Từ chối, nêu lý do;
+  end
+else ([có])
+endif
+if (còn bản nháp loại khác chưa áp dụng?) then ([có])
+  |Người học|
+  if (đồng ý thay bản nháp đó?) then ([không])
+    end
+  else ([có])
+  endif
+else ([không])
+endif
+|Hệ thống FocusFlow|
+:Dựng giờ rảnh theo giả định
+(không lưu vào cấu hình thật);
+:Bộ xếp lịch tất định xếp lại Task chưa xong
+(không gọi LLM);
+:Lưu ScheduleProposal(DRAFT, WHAT_IF_SIMULATION);
+:Hiển thị ngày xong hiện tại, ngày xong dự kiến,
+độ lệch, số bài chưa có chỗ;<<output>>
+if (vừa với giờ rảnh thật?) then ([không])
+  :Khóa nút Áp dụng, mời cập nhật giờ rảnh;
+  end
+else ([có])
+endif
+|Người học|
+if (dùng kịch bản này?) then ([có])
+  :UC-PLAN-05 Áp dụng;<<procedure>>
+  stop
+else ([không])
+  |Hệ thống FocusFlow|
+  :Lịch chính thức giữ nguyên;
+  end
+endif
+@enduml

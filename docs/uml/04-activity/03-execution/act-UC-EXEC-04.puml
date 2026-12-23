@@ -35,7 +35,7 @@ repeat while (đạt (BR-EXEC-02)?) is ([không: chỉ lý do]) not ([có])
 partition "Một giao dịch" {
   :Phiên → COMPLETED, tính actual_minutes;
   :Lưu StudyNote TAKEAWAY (PENDING_PROVE), check-in;
-  :Task đã tick → COMPLETED;
+  :Task đã tick → COMPLETED,\nTask chưa xong → TODO, giữ nguyên ngày học;
   :Phát outbox StudySessionCompleted;<<output>>
 }
 note right: Mất mạng > 5 phút: UC-EXEC-07

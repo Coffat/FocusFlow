@@ -1,0 +1,83 @@
+@startuml lop-05a-planning-sinh-de-xuat
+!include _style.iuml
+set separator none
+skinparam classAttributeIconSize 0
+skinparam nodesep 12
+skinparam ranksep 45
+hide empty members
+package "planning.application.use_cases" {
+  class ExecuteScheduleProposalGenerationUseCase <<UseCase>> {
+    +execute(job_id, user_id, …) : ScheduleProposal
+  }
+}
+package "planning.application.services" {
+  class MilestoneScopedTaskDecomposer <<Service>> {
+    +decompose_and_validate(goal, roadmap, …) : ValidationGateResultDTO
+  }
+  class ProposalValidationGateOrchestrator <<Service>> {
+    +validate_ai_milestones_tier1(milestones_data, prerequisite_graphs) : list[ConstraintViolatio…
+    +run_tier1_gate(proposal_data, valid_milestone_ids, …) : list[ConstraintViolatio…
+    +run_tier2_gate(proposal_data, availability, …) : tuple[list[ConstraintVi…
+    +run_tier3_pedagogical_judge(proposal_data, goal_title, …) : tuple[bool, float?, lis…
+    +validate_proposal(proposal_data, availability, …) : ValidationGateResultDTO
+    +build_self_correction_prompt(original_user_prompt, violations, …) : str
+    {method} … và 1 phương thức khác
+  }
+}
+package "planning.application.ports" {
+  interface ScheduleProposalRepositoryPort <<Port>> {
+    +save(proposal) : ScheduleProposal
+    +discard_existing_drafts(roadmap_id, now) : int
+  }
+  interface MilestoneRepositoryPort <<Port>> {
+    +list_by_roadmap_id(roadmap_id) : list[Milestone]
+  }
+}
+package "domain" {
+  class ScheduleProposal <<Domain>> {
+    roadmap_id : UUID
+    user_id : UUID
+    proposal_data : dict
+    proposal_type : ScheduleProposalType
+    original_proposal_data : dict
+    user_edit_count : int
+    pedagogical_warnings : list[dict]
+    status : ScheduleProposalStatus
+    applied_at : datetime?
+    created_at : datetime
+    updated_at : datetime
+    id : UUID
+    +mark_applied(now) : None
+    +mark_discarded(now) : None
+  }
+  enum ScheduleProposalStatus <<enumeration>> {
+    DRAFT
+    APPLIED
+    DISCARDED
+  }
+  class SpatioTemporalRuleEngine <<Domain>> {
+    +is_higher_or_equal_edf_priority(existing_target_date, current_target_date, …) : bool
+    +validate_mode_a_quota(tasks, availability, …) : list[ConstraintViolatio…
+    +validate_mode_b_slots(tasks, availability, …) : tuple[list[ConstraintVi…
+    +verify_necessary_conditions(tasks, availability, …) : NecessaryConditionCheck…
+    +allocate_task_sessions_with_diagnostics(tasks, availability, …) : ScheduleAllocationResult
+    +allocate_tasks_to_availability(tasks, availability, …) : list[dict]
+    {method} … và 3 phương thức khác
+  }
+  class DagCycleValidator <<Domain>> {
+    +validate(tasks, dependencies) : DagValidationResult
+    +assert_valid(tasks, dependencies) : DagValidationResult
+  }
+}
+ExecuteScheduleProposalGenerationUseCase --> MilestoneRepositoryPort
+ExecuteScheduleProposalGenerationUseCase --> ScheduleProposalRepositoryPort
+ExecuteScheduleProposalGenerationUseCase ..> MilestoneScopedTaskDecomposer
+ExecuteScheduleProposalGenerationUseCase ..> ProposalValidationGateOrchestrator
+ExecuteScheduleProposalGenerationUseCase ..> ScheduleProposal
+ExecuteScheduleProposalGenerationUseCase ..> SpatioTemporalRuleEngine
+MilestoneScopedTaskDecomposer ..> ProposalValidationGateOrchestrator
+MilestoneScopedTaskDecomposer ..> SpatioTemporalRuleEngine
+ProposalValidationGateOrchestrator ..> SpatioTemporalRuleEngine
+ScheduleProposal o-- ScheduleProposalStatus
+ProposalValidationGateOrchestrator ..> DagCycleValidator : Tầng 2
+@enduml

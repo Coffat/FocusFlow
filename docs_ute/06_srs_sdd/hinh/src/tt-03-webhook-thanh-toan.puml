@@ -1,0 +1,55 @@
+@startuml tt-03-webhook-thanh-toan
+!include _style.iuml
+hide footbox
+autonumber
+skinparam maxMessageSize 210
+participant "Cổng PayOS" as G
+boundary "billing_router" as R
+participant "PayOSPaymentAdapter" as AD
+control "SettlePayment\nTransactionUseCase" as UC
+participant "PaymentTransaction\nRepositoryPort" as PT
+participant "UserRepositoryPort" as UR
+participant "OutboxRepositoryPort" as OB
+participant "AsyncUnitOfWork" as W
+G -> R : POST /account/billing/webhooks/payos
+activate R
+R -> AD : verify_webhook(payload)
+activate AD
+AD --> R : sự kiện đã xác thực chữ ký
+deactivate AD
+alt chữ ký sai
+  R --> G : 401
+else chữ ký đúng
+  R -> UC : execute_gateway_event(event)
+  activate UC
+  UC -> PT : find_by_ref_for_update(mã đơn)
+  activate PT
+  PT --> UC : giao dịch (khóa dòng)
+  deactivate PT
+  UC -> UC : kiểm tra số tiền, tiền tệ,\nchuyển trạng thái hợp lệ
+  activate UC
+  deactivate UC
+  alt giao dịch đã PAID (webhook trùng)
+    UC --> R : không đổi gì (lũy đẳng)
+  else sai số tiền / chuyển trạng thái không hợp lệ
+    UC --> R : lỗi miền
+    R --> G : 422 / 409
+  else hợp lệ
+    UC -> PT : mark_paid(...)
+    activate PT
+    deactivate PT
+    UC -> UR : find_by_id_for_update, upgrade_user_to_premium
+    activate UR
+    deactivate UR
+    UC -> OB : add_events(UserUpgradedToPremiumEvent)
+    activate OB
+    deactivate OB
+    UC -> W : commit()
+    activate W
+    deactivate W
+    deactivate UC
+    R --> G : 200 OK
+  end
+end
+deactivate R
+@enduml

@@ -1,0 +1,27 @@
+@startuml act-UC-EXEC-01
+!include _style.iuml
+|Người học|
+start
+:Mở trang chủ;
+|Hệ thống FocusFlow|
+:Xác định "hôm nay" theo múi giờ Người học;
+if (có phiên còn nợ đúc kết?) then ([có])
+  :Yêu cầu bổ sung đúc kết trước\n(UC-EXEC-07 bước 5);<<procedure>>
+else ([không])
+endif
+if (có Task hôm nay không BLOCKED?) then ([có])
+  :Chọn Task tiếp theo + lý do học\n(Milestone, Task được mở khóa);
+else ([không])
+  :Trạng thái trống, gợi ý lấy Task từ Backlog;
+endif
+:Hiển thị Tiêu điểm hôm nay, "Cần chú ý"\n(OVERDUE, lượt dời còn trong tuần), Backlog;
+|Người học|
+if (xem lịch tuần?) then ([có])
+  |Hệ thống FocusFlow|
+  :Hiển thị Task chính thức theo ngày / khung giờ;
+else ([bắt đầu học])
+  |Người học|
+  :Chọn phiên chuẩn (UC-EXEC-04)\nhoặc MVS 10 phút (UC-EXEC-05);<<procedure>>
+endif
+stop
+@enduml

@@ -474,6 +474,15 @@
           <span>{{ item.label }}</span>
         </a>
       }
+      <a
+        routerLink="/availability"
+        (click)="closeMobileMenu()"
+        data-testid="mobile-menu-availability-link"
+        routerLinkActive="text-[var(--primary)] font-semibold bg-[var(--primary-soft)]"
+        class="text-neutral-700 hover:text-[var(--primary)] hover:bg-neutral-100/80 px-3 py-2 rounded-xl text-sm font-medium transition-colors no-underline flex items-center justify-between"
+      >
+        <span>Thời gian rảnh</span>
+      </a>
       @if (isAdmin()) {
         <a
           routerLink="/admin"

@@ -1,0 +1,6265 @@
+{
+ "pg_catalog.pg_namespace": {
+  "cols": [
+   {
+    "n": "oid",
+    "t": "OID",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "nspname",
+    "t": "VARCHAR(64) COLLATE \"C\"",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "nspowner",
+    "t": "OID",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   }
+  ],
+  "checks": [],
+  "uq": [],
+  "idx": []
+ },
+ "pg_catalog.pg_class": {
+  "cols": [
+   {
+    "n": "oid",
+    "t": "OID",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "relname",
+    "t": "VARCHAR(64) COLLATE \"C\"",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "relnamespace",
+    "t": "OID",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "reltype",
+    "t": "OID",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "reloftype",
+    "t": "OID",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "relowner",
+    "t": "OID",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "relam",
+    "t": "OID",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "relfilenode",
+    "t": "OID",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "reltablespace",
+    "t": "OID",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "relpages",
+    "t": "INTEGER",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "reltuples",
+    "t": "FLOAT",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "relallvisible",
+    "t": "INTEGER",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "reltoastrelid",
+    "t": "OID",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "relhasindex",
+    "t": "BOOLEAN",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "relisshared",
+    "t": "BOOLEAN",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "relpersistence",
+    "t": "CHAR",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "relkind",
+    "t": "CHAR",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "relnatts",
+    "t": "SMALLINT",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "relchecks",
+    "t": "SMALLINT",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "relhasrules",
+    "t": "BOOLEAN",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "relhastriggers",
+    "t": "BOOLEAN",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "relhassubclass",
+    "t": "BOOLEAN",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "relrowsecurity",
+    "t": "BOOLEAN",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "relforcerowsecurity",
+    "t": "BOOLEAN",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "relispopulated",
+    "t": "BOOLEAN",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "relreplident",
+    "t": "CHAR",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "relispartition",
+    "t": "BOOLEAN",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "relrewrite",
+    "t": "OID",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "reloptions",
+    "t": "TEXT[]",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   }
+  ],
+  "checks": [],
+  "uq": [],
+  "idx": []
+ },
+ "pg_catalog.pg_type": {
+  "cols": [
+   {
+    "n": "oid",
+    "t": "OID",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "typname",
+    "t": "VARCHAR(64) COLLATE \"C\"",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "typnamespace",
+    "t": "OID",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "typowner",
+    "t": "OID",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "typlen",
+    "t": "SMALLINT",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "typbyval",
+    "t": "BOOLEAN",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "typtype",
+    "t": "CHAR",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "typcategory",
+    "t": "CHAR",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "typispreferred",
+    "t": "BOOLEAN",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "typisdefined",
+    "t": "BOOLEAN",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "typdelim",
+    "t": "CHAR",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "typrelid",
+    "t": "OID",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "typelem",
+    "t": "OID",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "typarray",
+    "t": "OID",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "typinput",
+    "t": "REGCLASS",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "typoutput",
+    "t": "REGCLASS",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "typreceive",
+    "t": "REGCLASS",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "typsend",
+    "t": "REGCLASS",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "typmodin",
+    "t": "REGCLASS",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "typmodout",
+    "t": "REGCLASS",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "typanalyze",
+    "t": "REGCLASS",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "typalign",
+    "t": "CHAR",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "typstorage",
+    "t": "CHAR",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "typnotnull",
+    "t": "BOOLEAN",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "typbasetype",
+    "t": "OID",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "typtypmod",
+    "t": "INTEGER",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "typndims",
+    "t": "INTEGER",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "typcollation",
+    "t": "OID",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "typdefault",
+    "t": "TEXT",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   }
+  ],
+  "checks": [],
+  "uq": [],
+  "idx": []
+ },
+ "pg_catalog.pg_index": {
+  "cols": [
+   {
+    "n": "indexrelid",
+    "t": "OID",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "indrelid",
+    "t": "OID",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "indnatts",
+    "t": "SMALLINT",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "indnkeyatts",
+    "t": "SMALLINT",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "indisunique",
+    "t": "BOOLEAN",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "indnullsnotdistinct",
+    "t": "BOOLEAN",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "indisprimary",
+    "t": "BOOLEAN",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "indisexclusion",
+    "t": "BOOLEAN",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "indimmediate",
+    "t": "BOOLEAN",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "indisclustered",
+    "t": "BOOLEAN",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "indisvalid",
+    "t": "BOOLEAN",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "indcheckxmin",
+    "t": "BOOLEAN",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "indisready",
+    "t": "BOOLEAN",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "indislive",
+    "t": "BOOLEAN",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "indisreplident",
+    "t": "BOOLEAN",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "indkey",
+    "t": "SMALLINT[]",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "indcollation",
+    "t": "OID[]",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "indclass",
+    "t": "OID[]",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "indoption",
+    "t": "SMALLINT[]",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "indexprs",
+    "t": "TEXT COLLATE \"C\"",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "indpred",
+    "t": "TEXT COLLATE \"C\"",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   }
+  ],
+  "checks": [],
+  "uq": [],
+  "idx": []
+ },
+ "pg_catalog.pg_attribute": {
+  "cols": [
+   {
+    "n": "attrelid",
+    "t": "OID",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "attname",
+    "t": "VARCHAR(64) COLLATE \"C\"",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "atttypid",
+    "t": "OID",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "attstattarget",
+    "t": "INTEGER",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "attlen",
+    "t": "SMALLINT",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "attnum",
+    "t": "SMALLINT",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "attndims",
+    "t": "INTEGER",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "attcacheoff",
+    "t": "INTEGER",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "atttypmod",
+    "t": "INTEGER",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "attbyval",
+    "t": "BOOLEAN",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "attstorage",
+    "t": "CHAR",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "attalign",
+    "t": "CHAR",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "attnotnull",
+    "t": "BOOLEAN",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "atthasdef",
+    "t": "BOOLEAN",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "atthasmissing",
+    "t": "BOOLEAN",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "attidentity",
+    "t": "CHAR",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "attgenerated",
+    "t": "CHAR",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "attisdropped",
+    "t": "BOOLEAN",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "attislocal",
+    "t": "BOOLEAN",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "attinhcount",
+    "t": "INTEGER",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "attcollation",
+    "t": "OID",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   }
+  ],
+  "checks": [],
+  "uq": [],
+  "idx": []
+ },
+ "pg_catalog.pg_constraint": {
+  "cols": [
+   {
+    "n": "oid",
+    "t": "OID",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "conname",
+    "t": "VARCHAR(64) COLLATE \"C\"",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "connamespace",
+    "t": "OID",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "contype",
+    "t": "CHAR",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "condeferrable",
+    "t": "BOOLEAN",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "condeferred",
+    "t": "BOOLEAN",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "convalidated",
+    "t": "BOOLEAN",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "conrelid",
+    "t": "OID",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "contypid",
+    "t": "OID",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "conindid",
+    "t": "OID",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "conparentid",
+    "t": "OID",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "confrelid",
+    "t": "OID",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "confupdtype",
+    "t": "CHAR",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "confdeltype",
+    "t": "CHAR",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "confmatchtype",
+    "t": "CHAR",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "conislocal",
+    "t": "BOOLEAN",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "coninhcount",
+    "t": "INTEGER",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "connoinherit",
+    "t": "BOOLEAN",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "conkey",
+    "t": "SMALLINT[]",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "confkey",
+    "t": "SMALLINT[]",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   }
+  ],
+  "checks": [],
+  "uq": [],
+  "idx": []
+ },
+ "pg_catalog.pg_sequence": {
+  "cols": [
+   {
+    "n": "seqrelid",
+    "t": "OID",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "seqtypid",
+    "t": "OID",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "seqstart",
+    "t": "BIGINT",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "seqincrement",
+    "t": "BIGINT",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "seqmax",
+    "t": "BIGINT",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "seqmin",
+    "t": "BIGINT",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "seqcache",
+    "t": "BIGINT",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "seqcycle",
+    "t": "BOOLEAN",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   }
+  ],
+  "checks": [],
+  "uq": [],
+  "idx": []
+ },
+ "pg_catalog.pg_attrdef": {
+  "cols": [
+   {
+    "n": "oid",
+    "t": "OID",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "adrelid",
+    "t": "OID",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "adnum",
+    "t": "SMALLINT",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "adbin",
+    "t": "TEXT COLLATE \"C\"",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   }
+  ],
+  "checks": [],
+  "uq": [],
+  "idx": []
+ },
+ "pg_catalog.pg_description": {
+  "cols": [
+   {
+    "n": "objoid",
+    "t": "OID",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "classoid",
+    "t": "OID",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "objsubid",
+    "t": "INTEGER",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "description",
+    "t": "TEXT COLLATE \"C\"",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   }
+  ],
+  "checks": [],
+  "uq": [],
+  "idx": []
+ },
+ "pg_catalog.pg_enum": {
+  "cols": [
+   {
+    "n": "oid",
+    "t": "OID",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "enumtypid",
+    "t": "OID",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "enumsortorder",
+    "t": "FLOAT",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "enumlabel",
+    "t": "VARCHAR(64) COLLATE \"C\"",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   }
+  ],
+  "checks": [],
+  "uq": [],
+  "idx": []
+ },
+ "pg_catalog.pg_am": {
+  "cols": [
+   {
+    "n": "oid",
+    "t": "OID",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "amname",
+    "t": "VARCHAR(64) COLLATE \"C\"",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "amhandler",
+    "t": "REGCLASS",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "amtype",
+    "t": "CHAR",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   }
+  ],
+  "checks": [],
+  "uq": [],
+  "idx": []
+ },
+ "pg_catalog.pg_collation": {
+  "cols": [
+   {
+    "n": "oid",
+    "t": "OID",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "collname",
+    "t": "VARCHAR(64) COLLATE \"C\"",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "collnamespace",
+    "t": "OID",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "collowner",
+    "t": "OID",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "collprovider",
+    "t": "CHAR",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "collisdeterministic",
+    "t": "BOOLEAN",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "collencoding",
+    "t": "INTEGER",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "collcollate",
+    "t": "TEXT",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "collctype",
+    "t": "TEXT",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "colliculocale",
+    "t": "TEXT",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "collicurules",
+    "t": "TEXT",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "collversion",
+    "t": "TEXT",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   }
+  ],
+  "checks": [],
+  "uq": [],
+  "idx": []
+ },
+ "pg_catalog.pg_opclass": {
+  "cols": [
+   {
+    "n": "oid",
+    "t": "OID",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "opcmethod",
+    "t": "VARCHAR(64) COLLATE \"C\"",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "opcname",
+    "t": "VARCHAR(64) COLLATE \"C\"",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "opsnamespace",
+    "t": "OID",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "opsowner",
+    "t": "OID",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "opcfamily",
+    "t": "OID",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "opcintype",
+    "t": "OID",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "opcdefault",
+    "t": "BOOLEAN",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "opckeytype",
+    "t": "OID",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   }
+  ],
+  "checks": [],
+  "uq": [],
+  "idx": []
+ },
+ "pg_catalog.pg_inherits": {
+  "cols": [
+   {
+    "n": "inhrelid",
+    "t": "OID",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "inhparent",
+    "t": "OID",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "inhseqno",
+    "t": "INTEGER",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "inhdetachpending",
+    "t": "BOOLEAN",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   }
+  ],
+  "checks": [],
+  "uq": [],
+  "idx": []
+ },
+ "pg_catalog.pg_tablespace": {
+  "cols": [
+   {
+    "n": "oid",
+    "t": "OID",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "spcname",
+    "t": "VARCHAR(64) COLLATE \"C\"",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "spcowner",
+    "t": "OID",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "spcoptions",
+    "t": "TEXT[]",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   }
+  ],
+  "checks": [],
+  "uq": [],
+  "idx": []
+ },
+ "availabilities": {
+  "cols": [
+   {
+    "n": "id",
+    "t": "UUID",
+    "null": false,
+    "pk": true,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "user_id",
+    "t": "UUID",
+    "null": false,
+    "pk": false,
+    "fk": [
+     "users.id"
+    ],
+    "uq": false
+   },
+   {
+    "n": "mode",
+    "t": "VARCHAR(20)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "calendar_integration_mode",
+    "t": "VARCHAR(20)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "daily_quotas",
+    "t": "JSONB",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "min_session_minutes",
+    "t": "INTEGER",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "created_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "updated_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   }
+  ],
+  "checks": [
+   "calendar_integration_mode IN ('NONE', 'EXPORT_ICS', 'CONNECTED')",
+   "min_session_minutes BETWEEN 15 AND 120",
+   "mode IN ('MODE_A', 'MODE_B')"
+  ],
+  "uq": [
+   [
+    "user_id"
+   ]
+  ],
+  "idx": []
+ },
+ "availability_slots": {
+  "cols": [
+   {
+    "n": "id",
+    "t": "UUID",
+    "null": false,
+    "pk": true,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "availability_id",
+    "t": "UUID",
+    "null": false,
+    "pk": false,
+    "fk": [
+     "availabilities.id"
+    ],
+    "uq": false
+   },
+   {
+    "n": "day_of_week",
+    "t": "SMALLINT",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "start_time",
+    "t": "TIME WITHOUT TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "end_time",
+    "t": "TIME WITHOUT TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "end_day_offset",
+    "t": "SMALLINT",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "slot_type",
+    "t": "VARCHAR(20)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "energy_level",
+    "t": "VARCHAR(10)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "is_active",
+    "t": "BOOLEAN",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "created_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "updated_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   }
+  ],
+  "checks": [
+   "slot_type IN ('ALLOWED', 'FIXED')",
+   "end_day_offset = 1 OR end_time > start_time",
+   "end_day_offset IN (0, 1)",
+   "day_of_week BETWEEN 0 AND 6"
+  ],
+  "uq": [],
+  "idx": [
+   "idx_avail_slots_availability_day"
+  ]
+ },
+ "calendar_connections": {
+  "cols": [
+   {
+    "n": "id",
+    "t": "UUID",
+    "null": false,
+    "pk": true,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "user_id",
+    "t": "UUID",
+    "null": false,
+    "pk": false,
+    "fk": [
+     "users.id"
+    ],
+    "uq": false
+   },
+   {
+    "n": "provider",
+    "t": "VARCHAR(30)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "external_calendar_id",
+    "t": "VARCHAR(255)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "oauth_refresh_token_encrypted",
+    "t": "TEXT",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "sync_status",
+    "t": "VARCHAR(20)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "sync_token",
+    "t": "TEXT",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "channel_id",
+    "t": "VARCHAR(255)",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "resource_id",
+    "t": "VARCHAR(255)",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "channel_token_hash",
+    "t": "VARCHAR(64)",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "channel_expiration",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "source_calendars_json",
+    "t": "JSONB",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "sync_metadata_json",
+    "t": "JSONB",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "last_synced_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "error_detail",
+    "t": "TEXT",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "created_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "updated_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   }
+  ],
+  "checks": [
+   "sync_status IN ('ACTIVE', 'REVOKED', 'ERROR')",
+   "provider IN ('GOOGLE', 'OUTLOOK')"
+  ],
+  "uq": [
+   [
+    "user_id",
+    "provider"
+   ]
+  ],
+  "idx": [
+   "idx_calendar_connections_channel",
+   "idx_calendar_connections_user_status"
+  ]
+ },
+ "learner_memory_items": {
+  "cols": [
+   {
+    "n": "id",
+    "t": "UUID",
+    "null": false,
+    "pk": true,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "user_id",
+    "t": "UUID",
+    "null": false,
+    "pk": false,
+    "fk": [
+     "users.id"
+    ],
+    "uq": false
+   },
+   {
+    "n": "memory_key",
+    "t": "VARCHAR(160)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "value",
+    "t": "JSONB",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "category",
+    "t": "VARCHAR(30)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "epistemic_level",
+    "t": "VARCHAR(20)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "confidence",
+    "t": "FLOAT",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "sample_size",
+    "t": "INTEGER",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "evidence",
+    "t": "JSONB",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "observation_started_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "observation_ended_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "status",
+    "t": "VARCHAR(20)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "created_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "updated_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   }
+  ],
+  "checks": [
+   "sample_size >= 0",
+   "epistemic_level IN ('EXPLICIT', 'OBSERVED', 'INFERRED')",
+   "status IN ('PENDING', 'CONFIRMED', 'REJECTED')",
+   "confidence BETWEEN 0 AND 1"
+  ],
+  "uq": [
+   [
+    "user_id",
+    "memory_key"
+   ]
+  ],
+  "idx": [
+   "idx_learner_memory_context"
+  ]
+ },
+ "learner_concept_masteries": {
+  "cols": [
+   {
+    "n": "id",
+    "t": "UUID",
+    "null": false,
+    "pk": true,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "user_id",
+    "t": "UUID",
+    "null": false,
+    "pk": false,
+    "fk": [
+     "users.id"
+    ],
+    "uq": false
+   },
+   {
+    "n": "concept_key",
+    "t": "VARCHAR(160)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "mastery_score",
+    "t": "NUMERIC(5, 4)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "evidence_count",
+    "t": "INTEGER",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "last_evidence_type",
+    "t": "VARCHAR(40)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "mastery_level",
+    "t": "VARCHAR(16)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "next_review_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "review_interval_days",
+    "t": "INTEGER",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "consecutive_passes",
+    "t": "INTEGER",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "mistake_pattern_summary",
+    "t": "JSONB",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "created_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "updated_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   }
+  ],
+  "checks": [
+   "review_interval_days >= 0 AND consecutive_passes >= 0",
+   "mastery_score BETWEEN 0 AND 1",
+   "mastery_level IN ('NOVICE', 'DEVELOPING', 'PROFICIENT', 'MASTERED')",
+   "evidence_count > 0"
+  ],
+  "uq": [
+   [
+    "user_id",
+    "concept_key"
+   ]
+  ],
+  "idx": []
+ },
+ "notifications": {
+  "cols": [
+   {
+    "n": "id",
+    "t": "UUID",
+    "null": false,
+    "pk": true,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "user_id",
+    "t": "UUID",
+    "null": false,
+    "pk": false,
+    "fk": [
+     "users.id"
+    ],
+    "uq": false
+   },
+   {
+    "n": "event_id",
+    "t": "UUID",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "notification_type",
+    "t": "VARCHAR(64)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "title",
+    "t": "VARCHAR(200)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "content",
+    "t": "TEXT",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "resource_url",
+    "t": "VARCHAR(255)",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "is_read",
+    "t": "BOOLEAN",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "read_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "created_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "updated_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   }
+  ],
+  "checks": [],
+  "uq": [],
+  "idx": [
+   "uq_notifications_user_event_type",
+   "idx_notifications_user_unread"
+  ]
+ },
+ "user_consents": {
+  "cols": [
+   {
+    "n": "id",
+    "t": "UUID",
+    "null": false,
+    "pk": true,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "user_id",
+    "t": "UUID",
+    "null": false,
+    "pk": false,
+    "fk": [
+     "users.id"
+    ],
+    "uq": false
+   },
+   {
+    "n": "purpose",
+    "t": "VARCHAR(50)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "granted",
+    "t": "BOOLEAN",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "policy_version",
+    "t": "VARCHAR(32)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "source",
+    "t": "VARCHAR(40)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "ip_hash",
+    "t": "VARCHAR(64)",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "user_agent",
+    "t": "VARCHAR(255)",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "created_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   }
+  ],
+  "checks": [
+   "source IN ('REGISTER_FORM', 'GOOGLE_SSO', 'PRIVACY_SETTINGS', 'ACCOUNT_DELETED')",
+   "purpose IN ('TERMS_AND_PRIVACY', 'AGE_CONFIRMATION_16_PLUS', 'ANALYTICS', 'AI_MEMORY_PERSONALIZATION', 'PROCESSING_RESTRICTION')"
+  ],
+  "uq": [],
+  "idx": [
+   "idx_user_consents_user_created",
+   "idx_user_consents_user_purpose"
+  ]
+ },
+ "users": {
+  "cols": [
+   {
+    "n": "id",
+    "t": "UUID",
+    "null": false,
+    "pk": true,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "email",
+    "t": "VARCHAR(255)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": true
+   },
+   {
+    "n": "password_hash",
+    "t": "VARCHAR(255)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "full_name",
+    "t": "VARCHAR(100)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "timezone",
+    "t": "VARCHAR(50)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "role",
+    "t": "VARCHAR(20)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "tier",
+    "t": "VARCHAR(20)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "premium_expires_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "is_locked",
+    "t": "BOOLEAN",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "learner_memory_enabled",
+    "t": "BOOLEAN",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "analytics_consent_enabled",
+    "t": "BOOLEAN",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "processing_restricted",
+    "t": "BOOLEAN",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "age_verified_16_plus",
+    "t": "BOOLEAN",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "privacy_policy_version",
+    "t": "VARCHAR(32)",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "deleted_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "created_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "updated_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   }
+  ],
+  "checks": [
+   "tier IN ('FREE', 'PREMIUM')",
+   "role IN ('LEARNER', 'ADMIN')"
+  ],
+  "uq": [
+   [
+    "email"
+   ]
+  ],
+  "idx": [
+   "idx_users_premium_expires",
+   "ix_users_email"
+  ]
+ },
+ "ai_quotas": {
+  "cols": [
+   {
+    "n": "id",
+    "t": "UUID",
+    "null": false,
+    "pk": true,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "user_id",
+    "t": "UUID",
+    "null": false,
+    "pk": false,
+    "fk": [
+     "users.id"
+    ],
+    "uq": true
+   },
+   {
+    "n": "monthly_limit",
+    "t": "INTEGER",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "used_calls",
+    "t": "INTEGER",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "reserved_calls",
+    "t": "INTEGER",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "tokens_consumed",
+    "t": "BIGINT",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "cycle_start",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "cycle_end",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "created_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "updated_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   }
+  ],
+  "checks": [
+   "monthly_limit > 0",
+   "reserved_calls >= 0",
+   "used_calls + reserved_calls <= monthly_limit",
+   "cycle_end > cycle_start",
+   "used_calls >= 0",
+   "tokens_consumed >= 0"
+  ],
+  "uq": [
+   [
+    "user_id"
+   ],
+   [
+    "user_id"
+   ]
+  ],
+  "idx": []
+ },
+ "ai_quota_reservations": {
+  "cols": [
+   {
+    "n": "id",
+    "t": "UUID",
+    "null": false,
+    "pk": true,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "quota_id",
+    "t": "UUID",
+    "null": false,
+    "pk": false,
+    "fk": [
+     "ai_quotas.id"
+    ],
+    "uq": false
+   },
+   {
+    "n": "user_id",
+    "t": "UUID",
+    "null": false,
+    "pk": false,
+    "fk": [
+     "users.id"
+    ],
+    "uq": false
+   },
+   {
+    "n": "operation_type",
+    "t": "VARCHAR(50)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "status",
+    "t": "VARCHAR(20)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "tokens_reserved",
+    "t": "INTEGER",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "expires_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "created_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "resolved_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   }
+  ],
+  "checks": [
+   "status IN ('RESERVED', 'COMMITTED', 'RELEASED', 'EXPIRED')",
+   "tokens_reserved >= 0",
+   "(status = 'RESERVED' AND resolved_at IS NULL) OR (status != 'RESERVED' AND resolved_at IS NOT NULL)"
+  ],
+  "uq": [],
+  "idx": [
+   "idx_quota_reservations_user_status",
+   "idx_quota_reservations_cleanup"
+  ]
+ },
+ "ai_usage_logs": {
+  "cols": [
+   {
+    "n": "id",
+    "t": "UUID",
+    "null": false,
+    "pk": true,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "user_id",
+    "t": "UUID",
+    "null": false,
+    "pk": false,
+    "fk": [
+     "users.id"
+    ],
+    "uq": false
+   },
+   {
+    "n": "action_type",
+    "t": "VARCHAR(50)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "model_name",
+    "t": "VARCHAR(100)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "prompt_tokens",
+    "t": "INTEGER",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "completion_tokens",
+    "t": "INTEGER",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "total_tokens",
+    "t": "INTEGER",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "latency_ms",
+    "t": "INTEGER",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "estimated_cost_usd",
+    "t": "NUMERIC(12, 6)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "status",
+    "t": "VARCHAR(20)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "error_code",
+    "t": "VARCHAR(80)",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "error_message",
+    "t": "TEXT",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "idempotency_key",
+    "t": "VARCHAR(255)",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "audit_metadata",
+    "t": "JSONB",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "created_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   }
+  ],
+  "checks": [
+   "status IN ('SUCCESS', 'FAILED', 'RATE_LIMITED', 'TIMEOUT')",
+   "action_type IN ('ROADMAP_GENERATION', 'SCHEDULE_PROPOSAL', 'AI_REVIEW_WEEKLY', 'AI_REVIEW_MILESTONE', 'MILESTONE_BREAKDOWN', 'CHAT_ASSISTANT', 'KNOWLEDGE_INGESTION', 'WHAT_IF_SIMULATION', 'OVERDUE_RECOVERY', 'CONTINUOUS_LEARNING', 'GOAL_CLARIFICATION')",
+   "prompt_tokens >= 0 AND completion_tokens >= 0 AND total_tokens >= 0",
+   "latency_ms >= 0"
+  ],
+  "uq": [],
+  "idx": [
+   "uq_ai_usage_logs_idempotency_key",
+   "idx_ai_usage_logs_user_action"
+  ]
+ },
+ "learner_profiles": {
+  "cols": [
+   {
+    "n": "id",
+    "t": "UUID",
+    "null": false,
+    "pk": true,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "user_id",
+    "t": "UUID",
+    "null": false,
+    "pk": false,
+    "fk": [
+     "users.id"
+    ],
+    "uq": true
+   },
+   {
+    "n": "optimal_focus_duration_mins",
+    "t": "INTEGER",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "peak_productivity_slots",
+    "t": "JSONB",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "estimation_bias_factor",
+    "t": "NUMERIC(4, 2)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "weekly_completion_rate",
+    "t": "NUMERIC(5, 2)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "total_completed_sessions",
+    "t": "INTEGER",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "is_cold_start",
+    "t": "BOOLEAN",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "last_aggregated_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "created_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "updated_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   }
+  ],
+  "checks": [
+   "total_completed_sessions >= 0",
+   "weekly_completion_rate BETWEEN 0.00 AND 100.00",
+   "optimal_focus_duration_mins BETWEEN 15 AND 120",
+   "estimation_bias_factor BETWEEN 0.50 AND 2.00"
+  ],
+  "uq": [
+   [
+    "user_id"
+   ],
+   [
+    "user_id"
+   ]
+  ],
+  "idx": []
+ },
+ "webcal_tokens": {
+  "cols": [
+   {
+    "n": "id",
+    "t": "UUID",
+    "null": false,
+    "pk": true,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "user_id",
+    "t": "UUID",
+    "null": false,
+    "pk": false,
+    "fk": [
+     "users.id"
+    ],
+    "uq": true
+   },
+   {
+    "n": "token_hash",
+    "t": "VARCHAR(64)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": true
+   },
+   {
+    "n": "oauth_refresh_token_encrypted",
+    "t": "TEXT",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "external_calendar_id",
+    "t": "VARCHAR(255)",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "is_active",
+    "t": "BOOLEAN",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "last_used_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "rotated_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "created_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "updated_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   }
+  ],
+  "checks": [
+   "token_hash ~ '^[0-9a-f]{64}$'"
+  ],
+  "uq": [
+   [
+    "token_hash"
+   ],
+   [
+    "token_hash"
+   ],
+   [
+    "user_id"
+   ],
+   [
+    "user_id"
+   ]
+  ],
+  "idx": []
+ },
+ "payment_transactions": {
+  "cols": [
+   {
+    "n": "id",
+    "t": "UUID",
+    "null": false,
+    "pk": true,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "user_id",
+    "t": "UUID",
+    "null": false,
+    "pk": false,
+    "fk": [
+     "users.id"
+    ],
+    "uq": false
+   },
+   {
+    "n": "transaction_ref",
+    "t": "VARCHAR(100)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": true
+   },
+   {
+    "n": "gateway_provider",
+    "t": "VARCHAR(20)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "payment_method",
+    "t": "VARCHAR(20)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "plan_code",
+    "t": "VARCHAR(32)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "plan_snapshot",
+    "t": "JSONB",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "amount_vnd",
+    "t": "INTEGER",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "currency",
+    "t": "VARCHAR(10)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "status",
+    "t": "VARCHAR(20)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "expires_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "checkout_url",
+    "t": "TEXT",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "qr_code_url",
+    "t": "TEXT",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "qr_code_data",
+    "t": "TEXT",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "provider_order_id",
+    "t": "VARCHAR(100)",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "provider_txn_id",
+    "t": "VARCHAR(100)",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "payment_instructions",
+    "t": "JSONB",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "failure_reason",
+    "t": "VARCHAR(255)",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "webhook_signature_verified",
+    "t": "BOOLEAN",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "late_payment_reconciled",
+    "t": "BOOLEAN",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "manual_reconciled",
+    "t": "BOOLEAN",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "bank_ref_code",
+    "t": "VARCHAR(100)",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "reconciliation_reason",
+    "t": "TEXT",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "reconciled_by_admin_id",
+    "t": "UUID",
+    "null": true,
+    "pk": false,
+    "fk": [
+     "users.id"
+    ],
+    "uq": false
+   },
+   {
+    "n": "reconciled_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "paid_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "created_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "updated_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   }
+  ],
+  "checks": [
+   "gateway_provider IN ('PAYOS', 'MOMO', 'VNPAY')",
+   "payment_method IN ('VIETQR', 'MOMO', 'VNPAY')",
+   "status IN ('PENDING', 'PAID', 'FAILED', 'CANCELLED', 'EXPIRED', 'REFUNDED')",
+   "plan_code IN ('PREMIUM_MONTHLY', 'PREMIUM_YEARLY')",
+   "(status IN ('PAID', 'REFUNDED') AND paid_at IS NOT NULL) OR (status NOT IN ('PAID', 'REFUNDED') AND paid_at IS NULL)",
+   "amount_vnd > 0"
+  ],
+  "uq": [
+   [
+    "transaction_ref"
+   ],
+   [
+    "transaction_ref"
+   ]
+  ],
+  "idx": [
+   "uq_payment_transactions_provider_order",
+   "idx_payment_transactions_pending_expires"
+  ]
+ },
+ "outbox_events": {
+  "cols": [
+   {
+    "n": "id",
+    "t": "UUID",
+    "null": false,
+    "pk": true,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "aggregate_type",
+    "t": "VARCHAR(100)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "aggregate_id",
+    "t": "UUID",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "event_type",
+    "t": "VARCHAR(120)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "payload",
+    "t": "JSONB",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "status",
+    "t": "VARCHAR(20)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "retry_count",
+    "t": "INTEGER",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "correlation_id",
+    "t": "VARCHAR(64)",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "created_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "published_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   }
+  ],
+  "checks": [
+   "jsonb_typeof(payload) = 'object'",
+   "retry_count >= 0",
+   "(status = 'PUBLISHED' AND published_at IS NOT NULL) OR (status != 'PUBLISHED' AND published_at IS NULL)",
+   "status IN ('PENDING', 'PUBLISHED', 'FAILED')"
+  ],
+  "uq": [],
+  "idx": [
+   "idx_outbox_events_aggregate",
+   "idx_outbox_events_pending"
+  ]
+ },
+ "processed_events": {
+  "cols": [
+   {
+    "n": "event_id",
+    "t": "UUID",
+    "null": false,
+    "pk": true,
+    "fk": [
+     "outbox_events.id"
+    ],
+    "uq": false
+   },
+   {
+    "n": "handler_name",
+    "t": "VARCHAR(120)",
+    "null": false,
+    "pk": true,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "processed_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   }
+  ],
+  "checks": [],
+  "uq": [],
+  "idx": []
+ },
+ "billing_plan_versions": {
+  "cols": [
+   {
+    "n": "version",
+    "t": "INTEGER",
+    "null": false,
+    "pk": true,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "catalog",
+    "t": "JSONB",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "updated_by",
+    "t": "UUID",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "created_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   }
+  ],
+  "checks": [
+   "version > 0"
+  ],
+  "uq": [],
+  "idx": []
+ },
+ "audit_logs": {
+  "cols": [
+   {
+    "n": "id",
+    "t": "UUID",
+    "null": false,
+    "pk": true,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "actor_user_id",
+    "t": "UUID",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "target_user_id",
+    "t": "UUID",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "action",
+    "t": "VARCHAR(120)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "resource_type",
+    "t": "VARCHAR(80)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "resource_id",
+    "t": "VARCHAR(120)",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "reason",
+    "t": "TEXT",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "metadata_json",
+    "t": "JSONB",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "created_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   }
+  ],
+  "checks": [],
+  "uq": [],
+  "idx": [
+   "idx_audit_logs_action_created",
+   "idx_audit_logs_actor_created",
+   "idx_audit_logs_target_created"
+  ]
+ },
+ "ai_provider_configs": {
+  "cols": [
+   {
+    "n": "id",
+    "t": "UUID",
+    "null": false,
+    "pk": true,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "provider",
+    "t": "VARCHAR(30)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "model",
+    "t": "VARCHAR(200)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "base_url",
+    "t": "VARCHAR(2048)",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "api_key_encrypted",
+    "t": "TEXT",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "api_key_last4",
+    "t": "VARCHAR(4)",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "model_low",
+    "t": "VARCHAR(200)",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "model_medium",
+    "t": "VARCHAR(200)",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "model_high",
+    "t": "VARCHAR(200)",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "input_price_per_million",
+    "t": "NUMERIC(18, 8)",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "cached_input_price_per_million",
+    "t": "NUMERIC(18, 8)",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "output_price_per_million",
+    "t": "NUMERIC(18, 8)",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "thinking_control",
+    "t": "VARCHAR(30)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "is_active",
+    "t": "BOOLEAN",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "version",
+    "t": "INTEGER",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "updated_by_user_id",
+    "t": "UUID",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "created_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "updated_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   }
+  ],
+  "checks": [
+   "version > 0",
+   "thinking_control IN ('model_suffix','param')",
+   "provider IN ('gemini','openai','anthropic')",
+   "(input_price_per_million IS NULL AND cached_input_price_per_million IS NULL AND output_price_per_million IS NULL) OR (input_price_per_million IS NOT NULL AND input_price_per_million BETWEEN 0 AND 1000000 AND cached_input_price_per_million IS NOT NULL AND cached_input_price_per_million BETWEEN 0 AND 1000000 AND output_price_per_million IS NOT NULL AND output_price_per_million BETWEEN 0 AND 1000000)"
+  ],
+  "uq": [],
+  "idx": [
+   "uq_ai_provider_config_active"
+  ]
+ },
+ "workflow_runs": {
+  "cols": [
+   {
+    "n": "id",
+    "t": "UUID",
+    "null": false,
+    "pk": true,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "user_id",
+    "t": "UUID",
+    "null": false,
+    "pk": false,
+    "fk": [
+     "users.id"
+    ],
+    "uq": false
+   },
+   {
+    "n": "goal_id",
+    "t": "UUID",
+    "null": true,
+    "pk": false,
+    "fk": [
+     "goals.id"
+    ],
+    "uq": false
+   },
+   {
+    "n": "roadmap_id",
+    "t": "UUID",
+    "null": true,
+    "pk": false,
+    "fk": [
+     "roadmaps.id"
+    ],
+    "uq": false
+   },
+   {
+    "n": "workflow_type",
+    "t": "VARCHAR(40)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "current_step",
+    "t": "VARCHAR(60)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "status",
+    "t": "VARCHAR(25)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "context_snapshot",
+    "t": "JSONB",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "error_detail",
+    "t": "TEXT",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "started_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "paused_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "completed_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "created_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "updated_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   }
+  ],
+  "checks": [
+   "jsonb_typeof(context_snapshot) = 'object'",
+   "workflow_type IN ('PLAN_CREATION', 'SCHEDULE_GENERATION', 'OVERDUE_RECOVERY', 'WEEKLY_REVIEW', 'CONTINUOUS_LEARNING')",
+   "status IN ('RUNNING', 'PAUSED_WAITING_USER', 'COMPLETED', 'FAILED', 'CANCELLED')"
+  ],
+  "uq": [],
+  "idx": [
+   "idx_workflow_runs_roadmap_type",
+   "idx_workflow_runs_user_status",
+   "idx_workflow_runs_goal_id"
+  ]
+ },
+ "workflow_step_executions": {
+  "cols": [
+   {
+    "n": "id",
+    "t": "UUID",
+    "null": false,
+    "pk": true,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "workflow_run_id",
+    "t": "UUID",
+    "null": false,
+    "pk": false,
+    "fk": [
+     "workflow_runs.id"
+    ],
+    "uq": false
+   },
+   {
+    "n": "step_name",
+    "t": "VARCHAR(60)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "step_order",
+    "t": "SMALLINT",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "status",
+    "t": "VARCHAR(25)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "input_summary",
+    "t": "JSONB",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "output_payload",
+    "t": "JSONB",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "ai_usage_log_id",
+    "t": "UUID",
+    "null": true,
+    "pk": false,
+    "fk": [
+     "ai_usage_logs.id"
+    ],
+    "uq": false
+   },
+   {
+    "n": "retry_count",
+    "t": "SMALLINT",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "started_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "completed_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   }
+  ],
+  "checks": [
+   "jsonb_typeof(input_summary) = 'object'",
+   "retry_count >= 0",
+   "status IN ('PENDING', 'RUNNING', 'WAITING_USER', 'COMPLETED', 'FAILED', 'SKIPPED')",
+   "step_order >= 1",
+   "jsonb_typeof(output_payload) = 'object'"
+  ],
+  "uq": [],
+  "idx": [
+   "idx_workflow_step_executions_ai_log_id",
+   "idx_workflow_step_executions_run_order"
+  ]
+ },
+ "ai_reviews": {
+  "cols": [
+   {
+    "n": "id",
+    "t": "UUID",
+    "null": false,
+    "pk": true,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "roadmap_id",
+    "t": "UUID",
+    "null": false,
+    "pk": false,
+    "fk": [
+     "roadmaps.id"
+    ],
+    "uq": false
+   },
+   {
+    "n": "user_id",
+    "t": "UUID",
+    "null": false,
+    "pk": false,
+    "fk": [
+     "users.id"
+    ],
+    "uq": false
+   },
+   {
+    "n": "milestone_id",
+    "t": "UUID",
+    "null": true,
+    "pk": false,
+    "fk": [
+     "milestones.id"
+    ],
+    "uq": false
+   },
+   {
+    "n": "review_cycle",
+    "t": "VARCHAR(20)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "period_start",
+    "t": "DATE",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "period_end",
+    "t": "DATE",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "quantitative_summary",
+    "t": "JSONB",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "strengths_feedback",
+    "t": "TEXT",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "bottlenecks_feedback",
+    "t": "TEXT",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "action_recommendations",
+    "t": "TEXT",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "action_items",
+    "t": "JSONB",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "action_followup",
+    "t": "JSONB",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "user_reflection_payload",
+    "t": "JSONB",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "model_used",
+    "t": "VARCHAR(100)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "generated_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "created_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "updated_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   }
+  ],
+  "checks": [
+   "review_cycle IN ('WEEKLY', 'MONTHLY', 'MILESTONE')"
+  ],
+  "uq": [],
+  "idx": [
+   "idx_ai_reviews_user_id"
+  ]
+ },
+ "milestone_proofs": {
+  "cols": [
+   {
+    "n": "id",
+    "t": "UUID",
+    "null": false,
+    "pk": true,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "milestone_id",
+    "t": "UUID",
+    "null": false,
+    "pk": false,
+    "fk": [
+     "milestones.id"
+    ],
+    "uq": false
+   },
+   {
+    "n": "user_id",
+    "t": "UUID",
+    "null": false,
+    "pk": false,
+    "fk": [
+     "users.id"
+    ],
+    "uq": false
+   },
+   {
+    "n": "status",
+    "t": "VARCHAR(24)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "questions",
+    "t": "JSONB",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "answers",
+    "t": "JSONB",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "score",
+    "t": "INTEGER",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "confidence",
+    "t": "NUMERIC(5, 4)",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "corrective_action",
+    "t": "TEXT",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "created_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "submitted_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "attempt_no",
+    "t": "INTEGER",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "question_meta",
+    "t": "JSONB",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "question_scores",
+    "t": "JSONB",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "answer_evidence",
+    "t": "JSONB",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "mistake_taxonomy_json",
+    "t": "JSONB",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "takeaway_alignment",
+    "t": "JSONB",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "grounding_snapshot",
+    "t": "JSONB",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "next_attempt_allowed_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "graded_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   }
+  ],
+  "checks": [
+   "attempt_no >= 1",
+   "confidence IS NULL OR confidence BETWEEN 0 AND 1",
+   "status IN ('DRAFT', 'READY', 'SUBMITTED', 'PASSED', 'NEEDS_REVIEW')"
+  ],
+  "uq": [],
+  "idx": []
+ },
+ "pause_records": {
+  "cols": [
+   {
+    "n": "id",
+    "t": "UUID",
+    "null": false,
+    "pk": true,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "roadmap_id",
+    "t": "UUID",
+    "null": false,
+    "pk": false,
+    "fk": [
+     "roadmaps.id"
+    ],
+    "uq": false
+   },
+   {
+    "n": "pause_start_date",
+    "t": "DATE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "pause_end_date",
+    "t": "DATE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "shifted_days",
+    "t": "INTEGER",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "reason",
+    "t": "TEXT",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "status",
+    "t": "VARCHAR(20)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "created_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "updated_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   }
+  ],
+  "checks": [
+   "status IN ('ACTIVE', 'COMPLETED', 'CANCELLED')",
+   "pause_end_date >= pause_start_date",
+   "shifted_days = ((pause_end_date - pause_start_date) + 1)",
+   "shifted_days > 0"
+  ],
+  "uq": [],
+  "idx": [
+   "idx_pause_records_roadmap_id"
+  ]
+ },
+ "schedule_change_logs": {
+  "cols": [
+   {
+    "n": "id",
+    "t": "UUID",
+    "null": false,
+    "pk": true,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "roadmap_id",
+    "t": "UUID",
+    "null": false,
+    "pk": false,
+    "fk": [
+     "roadmaps.id"
+    ],
+    "uq": false
+   },
+   {
+    "n": "schedule_id",
+    "t": "UUID",
+    "null": true,
+    "pk": false,
+    "fk": [
+     "official_schedules.id"
+    ],
+    "uq": false
+   },
+   {
+    "n": "task_id",
+    "t": "UUID",
+    "null": true,
+    "pk": false,
+    "fk": [
+     "tasks.id"
+    ],
+    "uq": false
+   },
+   {
+    "n": "trigger_type",
+    "t": "VARCHAR(30)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "reason",
+    "t": "TEXT",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "affected_tasks_count",
+    "t": "INTEGER",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "total_shifted_minutes",
+    "t": "INTEGER",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "diff_payload",
+    "t": "JSONB",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "disruption_category",
+    "t": "VARCHAR(40)",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "counts_toward_budget",
+    "t": "BOOLEAN",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "created_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   }
+  ],
+  "checks": [
+   "jsonb_typeof(diff_payload) = 'object'",
+   "affected_tasks_count >= 0",
+   "trigger_type IN ('DOMINO_SHIFT', 'MANUAL_EDIT', 'AI_REPLAN', 'CALENDAR_SYNC')",
+   "total_shifted_minutes >= 0"
+  ],
+  "uq": [],
+  "idx": [
+   "idx_sched_change_logs_trigger",
+   "idx_sched_change_logs_roadmap_created"
+  ]
+ },
+ "study_sessions": {
+  "cols": [
+   {
+    "n": "id",
+    "t": "UUID",
+    "null": false,
+    "pk": true,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "user_id",
+    "t": "UUID",
+    "null": false,
+    "pk": false,
+    "fk": [
+     "users.id"
+    ],
+    "uq": false
+   },
+   {
+    "n": "roadmap_id",
+    "t": "UUID",
+    "null": false,
+    "pk": false,
+    "fk": [
+     "roadmaps.id"
+    ],
+    "uq": false
+   },
+   {
+    "n": "started_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "ended_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "planned_minutes",
+    "t": "INTEGER",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "actual_minutes",
+    "t": "INTEGER",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "status",
+    "t": "VARCHAR(20)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "last_heartbeat_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "session_mode",
+    "t": "VARCHAR(15)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "pending_takeaway",
+    "t": "BOOLEAN",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "checkin_time_sufficiency",
+    "t": "VARCHAR(15)",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "checkin_perceived_difficulty",
+    "t": "SMALLINT",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "checkin_focus_level",
+    "t": "SMALLINT",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "created_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "updated_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   }
+  ],
+  "checks": [
+   "(status = 'IN_PROGRESS' AND ended_at IS NULL) OR (status != 'IN_PROGRESS' AND ended_at IS NOT NULL)",
+   "status IN ('IN_PROGRESS', 'COMPLETED', 'PARTIAL_COMPLETED', 'CANCELLED')",
+   "session_mode IN ('STANDARD', 'MVS')",
+   "planned_minutes > 0",
+   "ended_at IS NULL OR ended_at >= started_at",
+   "actual_minutes >= 0"
+  ],
+  "uq": [],
+  "idx": [
+   "idx_study_sessions_roadmap_started",
+   "idx_study_sessions_user_started",
+   "idx_study_sessions_heartbeat",
+   "uq_study_sessions_user_active"
+  ]
+ },
+ "session_tasks": {
+  "cols": [
+   {
+    "n": "id",
+    "t": "UUID",
+    "null": false,
+    "pk": true,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "session_id",
+    "t": "UUID",
+    "null": false,
+    "pk": false,
+    "fk": [
+     "study_sessions.id"
+    ],
+    "uq": false
+   },
+   {
+    "n": "task_id",
+    "t": "UUID",
+    "null": false,
+    "pk": false,
+    "fk": [
+     "tasks.id"
+    ],
+    "uq": false
+   },
+   {
+    "n": "allocated_minutes",
+    "t": "INTEGER",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "actual_minutes",
+    "t": "INTEGER",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "status_after_session",
+    "t": "VARCHAR(20)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "notes",
+    "t": "TEXT",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "created_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "updated_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   }
+  ],
+  "checks": [
+   "status_after_session IN ('TODO', 'IN_PROGRESS', 'COMPLETED')",
+   "actual_minutes >= 0",
+   "allocated_minutes >= 0"
+  ],
+  "uq": [
+   [
+    "session_id",
+    "task_id"
+   ]
+  ],
+  "idx": [
+   "idx_session_tasks_session_id",
+   "idx_session_tasks_task_id"
+  ]
+ },
+ "study_notes": {
+  "cols": [
+   {
+    "n": "id",
+    "t": "UUID",
+    "null": false,
+    "pk": true,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "user_id",
+    "t": "UUID",
+    "null": false,
+    "pk": false,
+    "fk": [
+     "users.id"
+    ],
+    "uq": false
+   },
+   {
+    "n": "session_id",
+    "t": "UUID",
+    "null": true,
+    "pk": false,
+    "fk": [
+     "study_sessions.id"
+    ],
+    "uq": false
+   },
+   {
+    "n": "task_id",
+    "t": "UUID",
+    "null": true,
+    "pk": false,
+    "fk": [
+     "tasks.id"
+    ],
+    "uq": false
+   },
+   {
+    "n": "note_type",
+    "t": "VARCHAR(20)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "content",
+    "t": "TEXT",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "self_confidence",
+    "t": "SMALLINT",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "ai_evidence_score",
+    "t": "NUMERIC(4, 2)",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "alignment_flag",
+    "t": "VARCHAR(20)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "verification_status",
+    "t": "VARCHAR(25)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "created_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "updated_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   }
+  ],
+  "checks": [
+   "alignment_flag IN ('UNCHECKED', 'ALIGNED', 'SUPERFICIAL', 'OFF_TOPIC', 'CONTRADICTORY')",
+   "ai_evidence_score IS NULL OR (ai_evidence_score >= 1 AND ai_evidence_score <= 5)",
+   "self_confidence IS NULL OR (self_confidence >= 1 AND self_confidence <= 5)",
+   "verification_status IN ('PENDING_PROVE', 'VERIFIED', 'FLAGGED_SHALLOW', 'NEEDS_REVIEW')",
+   "note_type IN ('SCRATCHPAD', 'TAKEAWAY', 'GENERAL')"
+  ],
+  "uq": [
+   [
+    "session_id",
+    "note_type"
+   ]
+  ],
+  "idx": [
+   "idx_study_notes_user_session",
+   "idx_study_notes_task_id"
+  ]
+ },
+ "tasks": {
+  "cols": [
+   {
+    "n": "id",
+    "t": "UUID",
+    "null": false,
+    "pk": true,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "roadmap_id",
+    "t": "UUID",
+    "null": false,
+    "pk": false,
+    "fk": [
+     "roadmaps.id"
+    ],
+    "uq": false
+   },
+   {
+    "n": "milestone_id",
+    "t": "UUID",
+    "null": false,
+    "pk": false,
+    "fk": [
+     "milestones.id"
+    ],
+    "uq": false
+   },
+   {
+    "n": "official_schedule_id",
+    "t": "UUID",
+    "null": true,
+    "pk": false,
+    "fk": [
+     "official_schedules.id"
+    ],
+    "uq": false
+   },
+   {
+    "n": "parent_task_id",
+    "t": "UUID",
+    "null": true,
+    "pk": false,
+    "fk": [
+     "tasks.id"
+    ],
+    "uq": false
+   },
+   {
+    "n": "concept_id",
+    "t": "VARCHAR(120)",
+    "null": true,
+    "pk": false,
+    "fk": [
+     "learning_concepts.concept_id"
+    ],
+    "uq": false
+   },
+   {
+    "n": "title",
+    "t": "VARCHAR(255)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "description",
+    "t": "TEXT",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "estimated_minutes",
+    "t": "INTEGER",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "learning_resources_json",
+    "t": "JSONB",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "scheduled_date",
+    "t": "DATE",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "scheduled_start",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "scheduled_end",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "status",
+    "t": "VARCHAR(20)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "completed_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "reschedule_count",
+    "t": "INTEGER",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "task_kind",
+    "t": "VARCHAR(16)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "created_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "updated_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   }
+  ],
+  "checks": [
+   "(scheduled_start IS NULL AND scheduled_end IS NULL) OR (scheduled_start IS NOT NULL AND scheduled_end IS NOT NULL AND scheduled_end > scheduled_start)",
+   "estimated_minutes BETWEEN 15 AND 240",
+   "reschedule_count >= 0",
+   "(status = 'COMPLETED' AND completed_at IS NOT NULL) OR (status != 'COMPLETED' AND completed_at IS NULL)",
+   "status IN ('TODO', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED')",
+   "task_kind IN ('LEARNING', 'REVISION')"
+  ],
+  "uq": [],
+  "idx": [
+   "idx_tasks_roadmap_scheduled_date",
+   "idx_tasks_official_schedule_id",
+   "idx_tasks_overdue",
+   "idx_tasks_milestone_id",
+   "idx_tasks_scheduled_start"
+  ]
+ },
+ "task_dependencies": {
+  "cols": [
+   {
+    "n": "id",
+    "t": "UUID",
+    "null": false,
+    "pk": true,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "predecessor_id",
+    "t": "UUID",
+    "null": false,
+    "pk": false,
+    "fk": [
+     "tasks.id"
+    ],
+    "uq": false
+   },
+   {
+    "n": "successor_id",
+    "t": "UUID",
+    "null": false,
+    "pk": false,
+    "fk": [
+     "tasks.id"
+    ],
+    "uq": false
+   },
+   {
+    "n": "roadmap_id",
+    "t": "UUID",
+    "null": false,
+    "pk": false,
+    "fk": [
+     "roadmaps.id"
+    ],
+    "uq": false
+   },
+   {
+    "n": "is_mandatory",
+    "t": "BOOLEAN",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "created_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   }
+  ],
+  "checks": [
+   "predecessor_id <> successor_id"
+  ],
+  "uq": [
+   [
+    "predecessor_id",
+    "successor_id"
+   ]
+  ],
+  "idx": [
+   "idx_task_deps_predecessor",
+   "idx_task_deps_roadmap",
+   "idx_task_deps_successor"
+  ]
+ },
+ "knowledge_sources": {
+  "cols": [
+   {
+    "n": "id",
+    "t": "UUID",
+    "null": false,
+    "pk": true,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "user_id",
+    "t": "UUID",
+    "null": false,
+    "pk": false,
+    "fk": [
+     "users.id"
+    ],
+    "uq": false
+   },
+   {
+    "n": "goal_id",
+    "t": "UUID",
+    "null": false,
+    "pk": false,
+    "fk": [
+     "goals.id"
+    ],
+    "uq": false
+   },
+   {
+    "n": "source_type",
+    "t": "VARCHAR(20)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "title",
+    "t": "VARCHAR(255)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "source_uri",
+    "t": "TEXT",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "content_hash",
+    "t": "VARCHAR(64)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "ingestion_status",
+    "t": "VARCHAR(20)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "chunk_count",
+    "t": "INTEGER",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "provenance_metadata",
+    "t": "JSONB",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "error_detail",
+    "t": "TEXT",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "created_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "updated_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   }
+  ],
+  "checks": [
+   "ingestion_status IN ('PENDING', 'PROCESSING', 'INDEXED', 'FAILED', 'QUARANTINED')",
+   "jsonb_typeof(provenance_metadata) = 'object'",
+   "content_hash ~ '^[0-9a-f]{64}$'",
+   "chunk_count >= 0",
+   "source_type IN ('PDF', 'DOCX', 'TXT', 'URL')"
+  ],
+  "uq": [
+   [
+    "user_id",
+    "goal_id",
+    "content_hash"
+   ]
+  ],
+  "idx": [
+   "idx_knowledge_sources_goal_status"
+  ]
+ },
+ "knowledge_chunks": {
+  "cols": [
+   {
+    "n": "id",
+    "t": "UUID",
+    "null": false,
+    "pk": true,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "source_id",
+    "t": "UUID",
+    "null": false,
+    "pk": false,
+    "fk": [
+     "knowledge_sources.id"
+    ],
+    "uq": false
+   },
+   {
+    "n": "goal_id",
+    "t": "UUID",
+    "null": false,
+    "pk": false,
+    "fk": [
+     "goals.id"
+    ],
+    "uq": false
+   },
+   {
+    "n": "chunk_index",
+    "t": "INTEGER",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "section_title",
+    "t": "VARCHAR(255)",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "page_number",
+    "t": "INTEGER",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "content",
+    "t": "TEXT",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "token_count",
+    "t": "INTEGER",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "search_vector",
+    "t": "TSVECTOR",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "embedding",
+    "t": "VECTOR(768)",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "provenance_json",
+    "t": "JSONB",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "created_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   }
+  ],
+  "checks": [
+   "chunk_index >= 0",
+   "jsonb_typeof(provenance_json) = 'object'",
+   "page_number IS NULL OR page_number >= 1",
+   "token_count > 0"
+  ],
+  "uq": [
+   [
+    "source_id",
+    "chunk_index"
+   ]
+  ],
+  "idx": [
+   "idx_knowledge_chunks_goal_id"
+  ]
+ },
+ "goals": {
+  "cols": [
+   {
+    "n": "id",
+    "t": "UUID",
+    "null": false,
+    "pk": true,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "user_id",
+    "t": "UUID",
+    "null": false,
+    "pk": false,
+    "fk": [
+     "users.id"
+    ],
+    "uq": false
+   },
+   {
+    "n": "title",
+    "t": "TEXT",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "raw_description",
+    "t": "TEXT",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "target_date",
+    "t": "DATE",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "status",
+    "t": "VARCHAR(20)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "prior_knowledge_level",
+    "t": "VARCHAR(50)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "clarification_context",
+    "t": "TEXT",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "created_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "updated_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   }
+  ],
+  "checks": [
+   "status IN ('ACTIVE', 'COMPLETED', 'ARCHIVED')"
+  ],
+  "uq": [],
+  "idx": [
+   "idx_goals_user_id"
+  ]
+ },
+ "roadmaps": {
+  "cols": [
+   {
+    "n": "id",
+    "t": "UUID",
+    "null": false,
+    "pk": true,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "user_id",
+    "t": "UUID",
+    "null": false,
+    "pk": false,
+    "fk": [
+     "users.id"
+    ],
+    "uq": false
+   },
+   {
+    "n": "goal_id",
+    "t": "UUID",
+    "null": false,
+    "pk": false,
+    "fk": [
+     "goals.id"
+    ],
+    "uq": false
+   },
+   {
+    "n": "title",
+    "t": "VARCHAR(255)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "description",
+    "t": "TEXT",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "status",
+    "t": "VARCHAR(20)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "start_date",
+    "t": "DATE",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "target_date",
+    "t": "DATE",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "weekly_reschedule_budget",
+    "t": "SMALLINT",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "weekly_reschedule_used",
+    "t": "SMALLINT",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "budget_week_start",
+    "t": "DATE",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "last_study_activity_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "reset_ritual_count",
+    "t": "INTEGER",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "planning_metadata",
+    "t": "JSONB",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "created_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "updated_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   }
+  ],
+  "checks": [
+   "target_date IS NULL OR start_date IS NULL OR target_date >= start_date",
+   "status IN ('INITIALIZED', 'ACTIVE', 'PAUSED', 'COMPLETED', 'ARCHIVED')"
+  ],
+  "uq": [],
+  "idx": [
+   "idx_roadmaps_goal_id",
+   "idx_roadmaps_user_status"
+  ]
+ },
+ "milestones": {
+  "cols": [
+   {
+    "n": "id",
+    "t": "UUID",
+    "null": false,
+    "pk": true,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "roadmap_id",
+    "t": "UUID",
+    "null": false,
+    "pk": false,
+    "fk": [
+     "roadmaps.id"
+    ],
+    "uq": false
+   },
+   {
+    "n": "sequence_order",
+    "t": "INTEGER",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "title",
+    "t": "VARCHAR(255)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "description",
+    "t": "TEXT",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "phase_name",
+    "t": "VARCHAR(120)",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "phase_order",
+    "t": "INTEGER",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "learning_outcomes",
+    "t": "JSONB",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "completion_criteria",
+    "t": "TEXT",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "estimated_effort_minutes",
+    "t": "INTEGER",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "required_concepts",
+    "t": "JSONB",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "unverified_concepts",
+    "t": "JSONB",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "prerequisite_milestone_ids",
+    "t": "JSONB",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "status",
+    "t": "VARCHAR(20)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "proof_status",
+    "t": "VARCHAR(20)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "created_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "updated_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   }
+  ],
+  "checks": [
+   "sequence_order >= 1",
+   "status IN ('PENDING', 'APPROVED', 'IN_PROGRESS', 'COMPLETED')",
+   "phase_order IS NULL OR phase_order >= 1",
+   "proof_status IN ('UNVERIFIED', 'PENDING_REVIEW', 'PROVEN', 'NEEDS_REVIEW')"
+  ],
+  "uq": [
+   [
+    "roadmap_id",
+    "sequence_order"
+   ]
+  ],
+  "idx": []
+ },
+ "official_schedules": {
+  "cols": [
+   {
+    "n": "id",
+    "t": "UUID",
+    "null": false,
+    "pk": true,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "roadmap_id",
+    "t": "UUID",
+    "null": false,
+    "pk": false,
+    "fk": [
+     "roadmaps.id"
+    ],
+    "uq": true
+   },
+   {
+    "n": "total_sessions",
+    "t": "INTEGER",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "total_planned_minutes",
+    "t": "INTEGER",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "buffer_minutes_per_week",
+    "t": "INTEGER",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "recovery_window_days",
+    "t": "SMALLINT",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "daily_workload_cap_minutes",
+    "t": "INTEGER",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "stability_weight",
+    "t": "NUMERIC(4, 3)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "activated_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "created_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "updated_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   }
+  ],
+  "checks": [
+   "total_planned_minutes >= 0",
+   "total_sessions >= 0"
+  ],
+  "uq": [
+   [
+    "roadmap_id"
+   ],
+   [
+    "roadmap_id"
+   ]
+  ],
+  "idx": []
+ },
+ "schedule_proposals": {
+  "cols": [
+   {
+    "n": "id",
+    "t": "UUID",
+    "null": false,
+    "pk": true,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "roadmap_id",
+    "t": "UUID",
+    "null": false,
+    "pk": false,
+    "fk": [
+     "roadmaps.id"
+    ],
+    "uq": false
+   },
+   {
+    "n": "user_id",
+    "t": "UUID",
+    "null": false,
+    "pk": false,
+    "fk": [
+     "users.id"
+    ],
+    "uq": false
+   },
+   {
+    "n": "proposal_data",
+    "t": "JSONB",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "proposal_type",
+    "t": "VARCHAR(35)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "original_proposal_data",
+    "t": "JSONB",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "user_edit_count",
+    "t": "INTEGER",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "pedagogical_warnings",
+    "t": "JSONB",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "status",
+    "t": "VARCHAR(20)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "applied_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "created_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "updated_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   }
+  ],
+  "checks": [
+   "jsonb_typeof(proposal_data) = 'object'",
+   "status IN ('DRAFT', 'APPLIED', 'DISCARDED')"
+  ],
+  "uq": [],
+  "idx": [
+   "idx_schedule_proposals_roadmap_status",
+   "idx_schedule_proposals_user_id",
+   "uq_schedule_proposals_roadmap_draft"
+  ]
+ },
+ "learning_concepts": {
+  "cols": [
+   {
+    "n": "concept_id",
+    "t": "VARCHAR(120)",
+    "null": false,
+    "pk": true,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "title",
+    "t": "VARCHAR(255)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "summary",
+    "t": "TEXT",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "domain",
+    "t": "VARCHAR(100)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "difficulty_level",
+    "t": "VARCHAR(50)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "estimated_effort_minutes",
+    "t": "INTEGER",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "keywords",
+    "t": "JSONB",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "learning_outcomes",
+    "t": "JSONB",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "verification_status",
+    "t": "VARCHAR(30)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "version",
+    "t": "VARCHAR(20)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "created_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "updated_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   }
+  ],
+  "checks": [
+   "estimated_effort_minutes > 0",
+   "verification_status IN ('VERIFIED', 'UNVERIFIED', 'DEPRECATED')"
+  ],
+  "uq": [],
+  "idx": [
+   "idx_learning_concepts_domain_level"
+  ]
+ },
+ "concept_prerequisites": {
+  "cols": [
+   {
+    "n": "source_concept_id",
+    "t": "VARCHAR(120)",
+    "null": false,
+    "pk": true,
+    "fk": [
+     "learning_concepts.concept_id"
+    ],
+    "uq": false
+   },
+   {
+    "n": "prerequisite_concept_id",
+    "t": "VARCHAR(120)",
+    "null": false,
+    "pk": true,
+    "fk": [
+     "learning_concepts.concept_id"
+    ],
+    "uq": false
+   },
+   {
+    "n": "relation_type",
+    "t": "VARCHAR(30)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "rationale",
+    "t": "TEXT",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "created_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   }
+  ],
+  "checks": [
+   "relation_type IN ('REQUIRES', 'RECOMMENDED_BEFORE')",
+   "source_concept_id <> prerequisite_concept_id"
+  ],
+  "uq": [],
+  "idx": [
+   "idx_concept_prerequisites_source",
+   "idx_concept_prerequisites_prereq"
+  ]
+ },
+ "schedule_blocks": {
+  "cols": [
+   {
+    "n": "id",
+    "t": "UUID",
+    "null": false,
+    "pk": true,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "roadmap_id",
+    "t": "UUID",
+    "null": false,
+    "pk": false,
+    "fk": [
+     "roadmaps.id"
+    ],
+    "uq": false
+   },
+   {
+    "n": "official_schedule_id",
+    "t": "UUID",
+    "null": false,
+    "pk": false,
+    "fk": [
+     "official_schedules.id"
+    ],
+    "uq": false
+   },
+   {
+    "n": "task_id",
+    "t": "UUID",
+    "null": true,
+    "pk": false,
+    "fk": [
+     "tasks.id"
+    ],
+    "uq": false
+   },
+   {
+    "n": "sequence_in_task",
+    "t": "SMALLINT",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "block_type",
+    "t": "VARCHAR(20)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "block_date",
+    "t": "DATE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "start_time",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "end_time",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "scheduled_duration_minutes",
+    "t": "INTEGER",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "is_protected",
+    "t": "BOOLEAN",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "status",
+    "t": "VARCHAR(20)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "external_calendar_event_id",
+    "t": "VARCHAR(255)",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "etag",
+    "t": "VARCHAR(255)",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "sync_status",
+    "t": "VARCHAR(30)",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "last_synced_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "placement_rationale",
+    "t": "TEXT",
+    "null": true,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "created_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   },
+   {
+    "n": "updated_at",
+    "t": "TIMESTAMP WITH TIME ZONE",
+    "null": false,
+    "pk": false,
+    "fk": [],
+    "uq": false
+   }
+  ],
+  "checks": [
+   "scheduled_duration_minutes BETWEEN 10 AND 240",
+   "block_type IN ('STUDY', 'BUFFER', 'REVISION', 'RECOVERY')",
+   "status IN ('PLANNED', 'COMPLETED', 'MISSED', 'RESCHEDULED', 'CANCELLED')",
+   "sequence_in_task >= 1",
+   "end_time > start_time"
+  ],
+  "uq": [],
+  "idx": [
+   "idx_schedule_blocks_task_id",
+   "idx_schedule_blocks_roadmap_date",
+   "idx_schedule_blocks_external_event",
+   "idx_schedule_blocks_schedule_id"
+  ]
+ }
+}

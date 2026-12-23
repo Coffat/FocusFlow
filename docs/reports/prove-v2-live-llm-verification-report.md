@@ -1,7 +1,7 @@
 # FocusFlow — Báo cáo Kiểm thử LLM Thật & Xác minh E2E (Prove Mode v2, Revision Insert, Mastery, Weekly v3 / Monthly & Domino Overrun)
 
 - **Ngày thực hiện:** 2026-12-03 (`19:45–20:05 +07:00`)
-- **Commit / Branch:** `f8021e7` (`main`, Alembic head `0020_review_cycles_revision`)
+- **Commit / Branch:** `8dc1f3d` (`main`, PR #28, Alembic head `0020_review_cycles_revision`)
 - **Môi trường kiểm chứng:** Docker Compose stack (`focusflow-postgres` PostgreSQL 16 + pgvector, `focusflow-redis` Redis 7, `focusflow-mailpit`, `focusflow-backend` FastAPI + Taskiq worker/scheduler `:8000`, `focusflow-frontend` Angular 21 `:3000`)
 - **Gateway & Model AI thật:** `cobhub` gateway (`http://127.0.0.1:8045`) với `gemini-4-hydrogen-low` (cho `prove_grading_eval --live`) và `gemini-4-hydrogen-{low,medium,high}` (cho stack Docker E2E live)
 - **Tài khoản test cô lập:** `e2e.provev2.1796302640601@gmail.com` (Roadmap ID: `01a23bfb-2898-7c67-a55f-47c810e541b6`, không xóa hoặc thay đổi dữ liệu người dùng khác)

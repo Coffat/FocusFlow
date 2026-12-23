@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict U5GLaWY3EjbGYttjJBnqrugQDjh71JxKMfw1Oi7x3PCdGlKXCf3GMjnQYhRmi50
+\restrict nf08PRTiM4DuDqequPx1xCHze1vMDf7RAsdogIlhI2wqz0xNyna3xnhKeMleZPy
 
 -- Dumped from database version 16.15 (Debian 16.15-1.pgdg12+2)
 -- Dumped by pg_dump version 16.15 (Debian 16.15-1.pgdg12+2)
@@ -189,6 +189,23 @@ CREATE TABLE public.ai_usage_logs (
 
 CREATE TABLE public.alembic_version (
     version_num character varying(32) NOT NULL
+);
+
+
+--
+-- Name: audit_logs; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.audit_logs (
+    id uuid NOT NULL,
+    actor_user_id uuid,
+    target_user_id uuid,
+    action character varying(120) NOT NULL,
+    resource_type character varying(80) NOT NULL,
+    resource_id character varying(120),
+    reason text,
+    metadata_json jsonb,
+    created_at timestamp with time zone NOT NULL
 );
 
 
@@ -916,6 +933,25 @@ CREATE TABLE public.tasks (
 
 
 --
+-- Name: user_consents; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.user_consents (
+    id uuid NOT NULL,
+    user_id uuid NOT NULL,
+    purpose character varying(50) NOT NULL,
+    granted boolean NOT NULL,
+    policy_version character varying(32) NOT NULL,
+    source character varying(40) NOT NULL,
+    ip_hash character varying(64),
+    user_agent character varying(255),
+    created_at timestamp with time zone NOT NULL,
+    CONSTRAINT chk_user_consents_purpose CHECK (((purpose)::text = ANY ((ARRAY['TERMS_AND_PRIVACY'::character varying, 'AGE_CONFIRMATION_16_PLUS'::character varying, 'ANALYTICS'::character varying, 'AI_MEMORY_PERSONALIZATION'::character varying, 'PROCESSING_RESTRICTION'::character varying])::text[]))),
+    CONSTRAINT chk_user_consents_source CHECK (((source)::text = ANY ((ARRAY['REGISTER_FORM'::character varying, 'GOOGLE_SSO'::character varying, 'PRIVACY_SETTINGS'::character varying, 'ACCOUNT_DELETED'::character varying])::text[])))
+);
+
+
+--
 -- Name: users; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -932,6 +968,12 @@ CREATE TABLE public.users (
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     premium_expires_at timestamp with time zone,
     notification_preferences jsonb DEFAULT '{"overdue_task_alerts": true, "dormant_roadmap_reminders": true}'::jsonb NOT NULL,
+    learner_memory_enabled boolean DEFAULT true NOT NULL,
+    analytics_consent_enabled boolean DEFAULT false NOT NULL,
+    processing_restricted boolean DEFAULT false NOT NULL,
+    age_verified_16_plus boolean DEFAULT false NOT NULL,
+    privacy_policy_version character varying(32),
+    deleted_at timestamp with time zone,
     CONSTRAINT chk_users_role CHECK (((role)::text = ANY ((ARRAY['LEARNER'::character varying, 'ADMIN'::character varying])::text[]))),
     CONSTRAINT chk_users_tier CHECK (((tier)::text = ANY ((ARRAY['FREE'::character varying, 'PREMIUM'::character varying])::text[])))
 );
@@ -1058,6 +1100,14 @@ ALTER TABLE ONLY public.ai_usage_logs
 
 ALTER TABLE ONLY public.alembic_version
     ADD CONSTRAINT alembic_version_pkc PRIMARY KEY (version_num);
+
+
+--
+-- Name: audit_logs audit_logs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.audit_logs
+    ADD CONSTRAINT audit_logs_pkey PRIMARY KEY (id);
 
 
 --
@@ -1429,6 +1479,14 @@ ALTER TABLE ONLY public.webcal_tokens
 
 
 --
+-- Name: user_consents user_consents_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_consents
+    ADD CONSTRAINT user_consents_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: users users_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1486,6 +1544,27 @@ CREATE INDEX idx_ai_reviews_user_id ON public.ai_reviews USING btree (user_id);
 --
 
 CREATE INDEX idx_ai_usage_logs_user_action ON public.ai_usage_logs USING btree (user_id, action_type, created_at DESC);
+
+
+--
+-- Name: idx_audit_logs_action_created; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_audit_logs_action_created ON public.audit_logs USING btree (action, created_at);
+
+
+--
+-- Name: idx_audit_logs_actor_created; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_audit_logs_actor_created ON public.audit_logs USING btree (actor_user_id, created_at);
+
+
+--
+-- Name: idx_audit_logs_target_created; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_audit_logs_target_created ON public.audit_logs USING btree (target_user_id, created_at);
 
 
 --
@@ -1857,6 +1936,20 @@ CREATE INDEX idx_tasks_roadmap_scheduled_date ON public.tasks USING btree (roadm
 --
 
 CREATE INDEX idx_tasks_scheduled_start ON public.tasks USING btree (scheduled_start) WHERE (scheduled_start IS NOT NULL);
+
+
+--
+-- Name: idx_user_consents_user_created; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_user_consents_user_created ON public.user_consents USING btree (user_id, created_at);
+
+
+--
+-- Name: idx_user_consents_user_purpose; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_user_consents_user_purpose ON public.user_consents USING btree (user_id, purpose, created_at);
 
 
 --
@@ -2528,6 +2621,14 @@ ALTER TABLE ONLY public.tasks
 
 
 --
+-- Name: user_consents fk_user_consents_user; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_consents
+    ADD CONSTRAINT fk_user_consents_user FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
 -- Name: webcal_tokens fk_webcal_tokens_user; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2651,5 +2752,5 @@ ALTER TABLE ONLY public.workflow_step_executions
 -- PostgreSQL database dump complete
 --
 
-\unrestrict U5GLaWY3EjbGYttjJBnqrugQDjh71JxKMfw1Oi7x3PCdGlKXCf3GMjnQYhRmi50
+\unrestrict nf08PRTiM4DuDqequPx1xCHze1vMDf7RAsdogIlhI2wqz0xNyna3xnhKeMleZPy
 

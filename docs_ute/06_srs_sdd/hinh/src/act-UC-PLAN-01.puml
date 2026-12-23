@@ -1,0 +1,46 @@
+@startuml act-UC-PLAN-01
+!include _style.iuml
+skinparam defaultFontSize 20
+skinparam activityFontSize 20
+skinparam arrowFontSize 20
+skinparam wrapWidth 330
+|Người học|
+start
+repeat
+  |Người học|
+  :Nhập mô tả mục tiêu, ngày mục tiêu,\nquỹ giờ/tuần, trình độ\n(tùy chọn đính kèm tài liệu → UC-PLAN-02);
+  |Hệ thống FocusFlow|
+  :Kiểm tra tên mục tiêu 1–255 ký tự,\nquỹ giờ 0,5–80 giờ/tuần;
+repeat while (hợp lệ?) is ([không: báo lỗi]) not ([có])
+if (đã đạt trần lộ trình ACTIVE (OS-02)?) then ([có])
+  :Từ chối, gợi ý lưu trữ lộ trình cũ\nhoặc nâng cấp gói;
+  end
+else ([chưa])
+endif
+:Tạo Goal(ACTIVE) và Roadmap(INITIALIZED);
+:Hợp nhất facts, xác định ≤ 3 khoảng trống thông tin;
+if (cần hỏi làm rõ?) then ([không — facts đủ])
+  :Ghi NOT_REQUIRED (không gọi LLM);
+else ([có])
+  :RESERVE hạn ngạch;
+  |Nhà cung cấp LLM|
+  :Sinh 0–3 câu hỏi làm rõ (JSON schema);
+  |Hệ thống FocusFlow|
+  if (thành công?) then ([có])
+    :COMMIT hạn ngạch;
+  else ([lỗi / timeout sau 2 lần])
+    :RELEASE, không có câu hỏi;
+  endif
+endif
+if (có câu hỏi để hiển thị?) then ([có])
+  |Người học|
+  :Trả lời hoặc chọn bỏ qua;
+  |Hệ thống FocusFlow|
+  :Lưu ngữ cảnh ANSWERED / PARTIAL / SKIPPED\n(tối đa 1 lượt hỏi bổ sung);
+else ([không])
+  :Giữ giả định mặc định (ASSUMED);
+endif
+|Người học|
+:Sang bước sinh cột mốc (UC-PLAN-03);<<procedure>>
+stop
+@enduml

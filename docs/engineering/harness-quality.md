@@ -1,6 +1,6 @@
 # Harness Engineering và kiểm thử
 
-Nguồn nghiệp vụ là SRS v1.3; nguồn kỹ thuật là ADR-001..010. Schema Alembic (`0001..0010`) đã đồng bộ đủ 35 bảng đích theo SRS v1.3. Khi thay đổi nghiệp vụ, đối chiếu SRS; khi dùng bảng, kiểm migration và ORM thực tế.
+Nguồn nghiệp vụ là SRS v1.3; nguồn kỹ thuật là ADR-001..010. Schema Alembic hiện tại (`0001..0026_pdpl_compliance`) gồm 40 bảng (15 `account`, 10 `planning`, 5 `execution`, 4 `evaluation`, 6 `shared_kernel`), mở rộng từ nền 35 bảng đích của SRS v1.3. Khi thay đổi nghiệp vụ, đối chiếu SRS; khi dùng bảng, kiểm migration và ORM thực tế.
 
 ## Chạy cục bộ
 

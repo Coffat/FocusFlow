@@ -1,0 +1,77 @@
+@startuml tt-04-tao-muc-tieu
+!include _style.iuml
+hide footbox
+autonumber
+skinparam maxMessageSize 210
+actor "Người học" as U
+boundary "planning router" as R
+control "CreateGoalAnd\nRoadmapUseCase" as CG
+control "GenerateClarification\nQuestionsUseCase" as CQ
+control "SubmitClarification\nAnswersUseCase" as SA
+participant "InformationGap\nAnalyzer" as GA
+participant "QuotaFacadePort" as Q
+control "AIExecutionManager" as AI
+participant "Repository + UoW" as DB
+U -> R : gửi mục tiêu, hạn hoàn thành
+activate R
+R -> CG : execute(...)
+activate CG
+CG -> DB : count_active_by_user_id(user_id)
+activate DB
+DB --> CG : số lộ trình ACTIVE
+deactivate DB
+note right of CG : vượt trần gói (3 / 15) thì từ chối
+CG -> DB : lưu Goal, Roadmap(INITIALIZED), commit()
+activate DB
+deactivate DB
+CG --> R : goal, roadmap
+deactivate CG
+R --> U : 201
+deactivate R
+U -> R : POST /roadmaps/goals/{id}/clarify-questions
+activate R
+R -> CQ : execute(...)
+activate CQ
+CQ -> DB : đọc Goal, bộ nhớ người học, thời gian rảnh
+activate DB
+deactivate DB
+CQ -> GA : analyze, select_question_gaps
+activate GA
+GA --> CQ : khoảng trống thông tin
+deactivate GA
+alt không còn gì phải hỏi
+  CQ -> DB : lưu trạng thái NOT_REQUIRED, commit()
+  activate DB
+  deactivate DB
+  CQ --> R : không cần làm rõ (0 lượt AI)
+else cần hỏi
+  CQ -> Q : reserve_quota
+  activate Q
+  Q --> CQ : reservation_id
+  deactivate Q
+  CQ -> AI : execute(sinh câu hỏi)
+  activate AI
+  AI --> CQ : câu hỏi đã qua kiểm tra schema
+  deactivate AI
+  CQ -> Q : commit_reservation (lỗi: release_reservation)
+  activate Q
+  deactivate Q
+  CQ -> DB : lưu phiên làm rõ, commit()
+  activate DB
+  deactivate DB
+  CQ --> R : câu hỏi
+  deactivate CQ
+end
+R --> U : 200
+deactivate R
+U -> R : POST /roadmaps/goals/{id}/clarify-answers
+activate R
+R -> SA : execute(...)
+activate SA
+SA -> DB : Goal.update_clarification, cập nhật bộ nhớ, commit()
+activate DB
+deactivate DB
+deactivate SA
+R --> U : 200
+deactivate R
+@enduml

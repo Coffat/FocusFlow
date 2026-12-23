@@ -1,0 +1,110 @@
+@startuml lop-05b-planning-ap-dung
+!include _style.iuml
+set separator none
+skinparam classAttributeIconSize 0
+skinparam nodesep 12
+skinparam ranksep 45
+hide empty members
+left to right direction
+package "planning.application.use_cases" {
+  class ApplyScheduleProposalUseCase <<UseCase>> {
+    +execute(user_id, roadmap_id, …) : ApplyScheduleProposalRe…
+  }
+  class ReoptimizeScheduleProposalUseCase <<UseCase>> {
+    +execute(user_id, roadmap_id, …) : ScheduleProposalViewDTO
+  }
+  class IncrementalRevisionApplier <<UseCase>> {
+    +apply(user_id, roadmap, …) : ApplyScheduleProposalRe…
+  }
+}
+package "planning.application.ports" {
+  interface ScheduleProposalRepositoryPort <<Port>> {
+    +save(proposal) : ScheduleProposal
+    +get_by_id(proposal_id, for_update) : ScheduleProposal?
+  }
+  interface OfficialScheduleRepositoryPort <<Port>> {
+    +save(schedule) : OfficialSchedule
+    +get_by_roadmap_id(roadmap_id, for_update) : OfficialSchedule?
+  }
+  interface ScheduleBlockRepositoryPort <<Port>> {
+    +get_by_schedule_id(official_schedule_id, sync_status_in, …) : list[ScheduleBlock]
+    +list_by_roadmap_ids(roadmap_ids, for_update) : list[ScheduleBlock]
+    +save(block) : ScheduleBlock
+    +save_all(blocks) : list[ScheduleBlock]
+  }
+  interface ExecutionScheduleSyncPort <<Port>> {
+    +get_tasks_for_roadmaps(roadmap_ids, roadmap_target_dates) : list[ExistingScheduledT…
+    +sync_official_schedule_tasks(roadmap_id, official_schedule_id, …) : ScheduleSyncResultDTO
+    +insert_tasks(roadmap_id, official_schedule_id, …) : int
+  }
+}
+package "planning.domain" {
+  class ScheduleProposal <<Domain>> {
+    roadmap_id : UUID
+    user_id : UUID
+    proposal_data : dict
+    proposal_type : ScheduleProposalType
+    original_proposal_data : dict
+    user_edit_count : int
+    pedagogical_warnings : list[dict]
+    status : ScheduleProposalStatus
+    applied_at : datetime?
+    created_at : datetime
+    updated_at : datetime
+    id : UUID
+    +mark_applied(now) : None
+    +mark_discarded(now) : None
+  }
+  class OfficialSchedule <<Domain>> {
+    roadmap_id : UUID
+    total_sessions : int
+    total_planned_minutes : int
+    buffer_minutes_per_week : int
+    recovery_window_days : int
+    daily_workload_cap_minutes : int
+    stability_weight : float
+    activated_at : datetime
+    created_at : datetime
+    updated_at : datetime
+    id : UUID
+    +apply_metrics(user_id, total_sessions, …) : None
+  }
+  class ScheduleBlock <<Domain>> {
+    roadmap_id : UUID
+    official_schedule_id : UUID
+    task_id : UUID?
+    sequence_in_task : int
+    block_type : str
+    block_date : date
+    start_time : datetime
+    end_time : datetime
+    scheduled_duration_minutes : int
+    is_protected : bool
+    status : str
+    external_calendar_event_id : str?
+    … và 7 thuộc tính khác
+    +mark_synced(event_id, etag, …) : None
+    +mark_pending_review(etag, now) : None
+    +mark_external_deleted(now) : None
+    +is_echo(external_start, external_end) : bool
+  }
+}
+ApplyScheduleProposalUseCase --> ExecutionScheduleSyncPort
+ApplyScheduleProposalUseCase --> IncrementalRevisionApplier
+ApplyScheduleProposalUseCase --> OfficialScheduleRepositoryPort
+ApplyScheduleProposalUseCase --> ScheduleBlockRepositoryPort
+ApplyScheduleProposalUseCase --> ScheduleProposalRepositoryPort
+ApplyScheduleProposalUseCase ..> OfficialSchedule
+ApplyScheduleProposalUseCase ..> ScheduleBlock
+ApplyScheduleProposalUseCase ..> ScheduleProposal
+IncrementalRevisionApplier --> ExecutionScheduleSyncPort
+IncrementalRevisionApplier --> OfficialScheduleRepositoryPort
+IncrementalRevisionApplier --> ScheduleBlockRepositoryPort
+IncrementalRevisionApplier --> ScheduleProposalRepositoryPort
+IncrementalRevisionApplier ..> ScheduleBlock
+IncrementalRevisionApplier ..> ScheduleProposal
+ReoptimizeScheduleProposalUseCase --> ExecutionScheduleSyncPort
+ReoptimizeScheduleProposalUseCase --> OfficialScheduleRepositoryPort
+ReoptimizeScheduleProposalUseCase --> ScheduleBlockRepositoryPort
+ReoptimizeScheduleProposalUseCase --> ScheduleProposalRepositoryPort
+@enduml

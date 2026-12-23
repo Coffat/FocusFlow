@@ -1,0 +1,69 @@
+@startuml lop-06b-planning-kich-ban
+!include _style.iuml
+set separator none
+skinparam classAttributeIconSize 0
+skinparam nodesep 12
+skinparam ranksep 45
+hide empty members
+left to right direction
+package "planning.application.use_cases" {
+  class SimulateWhatIfUseCase <<UseCase>> {
+    +execute(user_id, roadmap_id, …) : ScheduleProposalViewDTO
+  }
+  class InitiateResetRitualUseCase <<UseCase>> {
+    +execute(user_id, roadmap_id, …) : SseJobTicketDTO
+  }
+  class ExecuteResetRitualUseCase <<UseCase>> {
+    +execute(job_id, user_id, …) : ScheduleProposal
+  }
+}
+package "planning.application.services" {
+  class ScheduleScenario <<Service>> {
+    +shape(availability) : AvailabilityConfigurati…
+  }
+  class ScenarioOutcome <<Service>> {
+  }
+  class RoadmapDormancyReader <<Service>> {
+    +read(user_id, roadmaps, …) : Mapping[UUID, DormancyD…
+  }
+  class DormancyDTO <<Service>> {
+  }
+  class ResetChoice <<Service>> {
+  }
+}
+package "cổng dùng chung" {
+  interface ScheduleProposalRepositoryPort <<Port>> {
+    +get_current_draft(roadmap_id) : ScheduleProposal?
+  }
+  interface ExecutionScheduleSyncPort <<Port>> {
+    +get_task_dependencies_for_roadmap(roadmap_id) : list[ExistingTaskDepend…
+  }
+  interface PauseRecordPort <<Port>> {
+    +list_past_pauses(roadmap_ids) : list[PauseRecordDTO]
+  }
+  interface QuotaFacadePort <<Port>> {
+    +commit_reservation(reservation_id, prompt_tokens, …) : None
+  }
+  interface SseJobPort <<Port>> {
+    +append_event(job_id, event, …) : SseEventRecord
+  }
+}
+ExecuteResetRitualUseCase --> ExecutionScheduleSyncPort
+ExecuteResetRitualUseCase --> QuotaFacadePort
+ExecuteResetRitualUseCase --> RoadmapDormancyReader
+ExecuteResetRitualUseCase --> ScheduleProposalRepositoryPort
+ExecuteResetRitualUseCase --> SseJobPort
+ExecuteResetRitualUseCase ..> ResetChoice
+InitiateResetRitualUseCase --> ExecutionScheduleSyncPort
+InitiateResetRitualUseCase --> QuotaFacadePort
+InitiateResetRitualUseCase --> RoadmapDormancyReader
+InitiateResetRitualUseCase --> SseJobPort
+InitiateResetRitualUseCase ..> ResetChoice
+RoadmapDormancyReader --> PauseRecordPort
+RoadmapDormancyReader ..> DormancyDTO
+ScheduleScenario --> ScenarioOutcome
+SimulateWhatIfUseCase --> ExecutionScheduleSyncPort
+SimulateWhatIfUseCase --> ScheduleProposalRepositoryPort
+SimulateWhatIfUseCase ..> ScheduleScenario
+ExecuteResetRitualUseCase ..> ScheduleScenario : build_reset_scenario()
+@enduml

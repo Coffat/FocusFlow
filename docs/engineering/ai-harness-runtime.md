@@ -5,7 +5,9 @@
 Runtime dùng chung nằm trong `shared_kernel/application/harness`. PostgreSQL là nguồn chân lý cho
 `workflow_runs` và `workflow_step_executions`; Redis chỉ giữ circuit state và kênh realtime. Mọi
 provider thật phải đi qua quota `RESERVE → COMMIT/RELEASE/EXPIRE`, structured-output validation và
-circuit breaker. CI dùng mock provider và deterministic embedding 768 chiều.
+circuit breaker. Production runtime (`backend/src/`) là zero-mock; unit/golden eval trong CI chạy
+offline bằng test stubs tại `backend/tests/helpers/` cùng deterministic embedding 768 chiều, còn
+E2E chạy qua container HTTP LLM stub `backend/tests/e2e_stub/server.py`.
 
 Các feature flag rollout theo thứ tự:
 
@@ -28,12 +30,13 @@ gate của increment tương ứng xanh.
     Tier 1 Schema/Bounds và Tier 2 `SpatioTemporalRuleEngine` + DAG acyclicity (fail-closed, tối đa
     2 vòng self-correction retry trong cùng quota reservation).
   - Hệ thống đã loại bỏ hoàn toàn `Dual Quality Critics` và `Quality Arbiter` khỏi runtime; khóa
-    prompt sản phẩm (`backend/prompts.lock`) gồm đúng 9 prompt (6 `planning` + 3 `evaluation`).
+    prompt sản phẩm (`backend/prompts.lock`) gồm đúng 12 prompt (7 `planning` + 4 `evaluation` + 1
+    `shared_kernel`).
 - **Tier 3 Pedagogical Judge (Advisory-Only & Offline Eval)**:
   - Mặc định tắt trên đường nóng production (`ENABLE_TIER3_JUDGE=false`, trả `judge_skipped=True` và
     `judge_status="SKIPPED"` để giữ tương thích ngược hợp đồng OpenAPI/Frontend).
   - Khi được bật tường minh (offline evaluation / sampling), Judge chạy với trần timeout độc lập
-    `<= 5s` (`TIER3_JUDGE_TIMEOUT_SECONDS=5.0`), cơ chế Fail-Open, chỉ đóng vai trò tham vấn mềm:
+    `<= 10s` (`TIER3_JUDGE_TIMEOUT_SECONDS=10.0`), cơ chế Fail-Open, chỉ đóng vai trò tham vấn mềm:
     không kích hoạt retry sinh lại lịch và không chặn thao tác `ApplyScheduleProposal`.
 - **Trạng thái nguồn ghi Learner Memory**:
   - `EXPLICIT` (`CONFIRMED`, `confidence=1.0`) được trích xuất tất định từ câu trả lời Clarification
@@ -79,6 +82,8 @@ từ phản hồi learner không được suy diễn từ CI; chúng chỉ lấy
 
 ## Schema
 
-Chuỗi migration Phase 1–4 đưa schema từ 28 lên đúng 35 bảng: 2 workflow, 2 knowledge và 3 learner
-intelligence. Kiểm cả upgrade database trống và downgrade/upgrade trước release. Không sửa trực tiếp
-`docs/database/schema.sql`; artifact này chỉ được sinh lại bằng script dump schema.
+Chuỗi migration Phase 1–4 đưa schema từ 28 lên 35 bảng (2 workflow, 2 knowledge và 3 learner
+intelligence), và các migration tiếp theo đến `0026_pdpl_compliance` nâng tổng schema hiện tại lên
+40 bảng (15 `account`, 10 `planning`, 5 `execution`, 4 `evaluation`, 6 `shared_kernel`). Kiểm cả
+upgrade database trống và downgrade/upgrade trước release. Không sửa trực tiếp
+`docs/database/schema.sql`; artifact này chỉ được sinh lại bằng script dump schema (`scripts/dump_schema.sh`).

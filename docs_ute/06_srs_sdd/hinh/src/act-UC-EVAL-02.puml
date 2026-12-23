@@ -1,0 +1,65 @@
+@startuml act-UC-EVAL-02
+!include _style.iuml
+skinparam defaultFontSize 20
+skinparam activityFontSize 20
+skinparam arrowFontSize 20
+skinparam wrapWidth 330
+|Người học|
+start
+:Chọn "Kiểm chứng cột mốc";
+|Hệ thống FocusFlow|
+if (đủ điều kiện: 100% Task xong, chưa PROVEN,\nhết thời gian chờ 24 h, còn hạn ngạch?) then ([không])
+  :Từ chối kèm lý do;
+  end
+else ([có])
+endif
+:RESERVE hạn ngạch;
+:Gửi đặc tả Task / khái niệm + đúc kết\n(dữ liệu không tin cậy);
+|Nhà cung cấp LLM|
+:Sinh 3 câu hỏi: khái niệm, ví dụ, vận dụng;
+|Hệ thống FocusFlow|
+if (LLM lỗi / timeout?) then ([có])
+  :RELEASE, cho phép thử lại;
+  end
+else ([xong])
+endif
+:Lưu đề (MilestoneProof READY),\nhiển thị câu hỏi không kèm đáp án;
+|Người học|
+:Trả lời và nộp bài;
+|Hệ thống FocusFlow|
+:Chấm sơ bộ tất định\n(trống / < 15 ký tự = 0 điểm);
+|Nhà cung cấp LLM|
+:Chấm ngữ nghĩa từng câu theo ground truth;
+|Hệ thống FocusFlow|
+if (LLM lỗi / timeout?) then ([có])
+  :RELEASE, giữ bài làm, cho phép thử lại;
+  end
+else ([xong])
+endif
+if (tổng ≥ 70 và mỗi vai trò ≥ 40%?) then ([ĐẠT])
+  :Proof PASSED, Milestone → PROVEN;
+else ([KHÔNG ĐẠT])
+  :Proof NEEDS_REVIEW, Milestone → NEEDS_REVIEW,\nnext_attempt_allowed_at = +24 h;
+endif
+partition "Một giao dịch" {
+  :Cập nhật mastery, lịch ôn Leitner;
+  :Lưu phân loại lỗi sai (4 nhóm), độ lệch tự tin;
+  :COMMIT hạn ngạch;
+  :Phát outbox MilestoneProofGradedEvent;<<output>>
+}
+split
+  :Consumer planning: cập nhật\nproof_status của Milestone;
+  end
+split again
+  :Consumer execution: đúc kết →\nVERIFIED / FLAGGED_SHALLOW;
+  end
+split again
+  |Người học|
+  :Xem điểm, nhận xét, lỗi sai;
+  if (kết quả cần ôn?) then ([có])
+    :«extend» UC-EVAL-03;<<procedure>>
+  else ([không])
+  endif
+  stop
+end split
+@enduml

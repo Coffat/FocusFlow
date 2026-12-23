@@ -33,7 +33,7 @@ Tài liệu này là mục lục và bản tóm tắt hiện trạng tuân thủ
 | **Nghị định 330** (xử phạt vi phạm hành chính về bảo vệ dữ liệu cá nhân) | Chế tài hành chính `[Bản nháp — chờ rà soát pháp lý: xác minh số hiệu đầy đủ & ngày hiệu lực trên Công báo]` | Rủi ro xử phạt khi thiếu DPIA/CTIA, chậm thông báo sự cố vi phạm dữ liệu, chuyển dữ liệu ra nước ngoài không hợp lệ hoặc không thực hiện quyền xóa/xuất dữ liệu của người dùng. |
 | **Pháp luật thuế và kế toán Việt Nam** | Hiện hành | Yêu cầu lưu trữ chứng từ giao dịch thanh toán (`payment_transactions` đã ẩn danh sau khi người dùng xóa tài khoản). |
 
-> **Lưu ý về thuật ngữ:** Một số tài liệu kiểm toán cũ trong `docs/audits/` và đặc tả `FR-PROFILE-002` dùng thuật ngữ "GDPR Điều 17 / Điều 20". Khi vận hành tại Việt Nam, căn cứ pháp lý chính là **Luật 91/2025/QH15 và Nghị định 356/2025/NĐ-CP**; các cơ chế kỹ thuật xuất/xóa dữ liệu tương ứng vẫn được duy trì.
+> **Lưu ý về thuật ngữ:** Đặc tả `FR-PROFILE-002` và một số ghi chú kiểm toán lịch sử trước đây dùng thuật ngữ "GDPR Điều 17 / Điều 20". Khi vận hành tại Việt Nam, căn cứ pháp lý chính là **Luật 91/2025/QH15 và Nghị định 356/2025/NĐ-CP**; các cơ chế kỹ thuật xuất/xóa dữ liệu tương ứng vẫn được duy trì.
 
 ---
 

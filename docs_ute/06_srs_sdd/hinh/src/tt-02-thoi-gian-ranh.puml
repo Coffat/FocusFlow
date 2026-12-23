@@ -1,0 +1,61 @@
+@startuml tt-02-thoi-gian-ranh
+!include _style.iuml
+hide footbox
+autonumber
+skinparam maxMessageSize 210
+actor "Người học" as U
+boundary "availability router" as R
+control "UpdateAvailability\nUseCase" as UC
+participant "AvailabilityProfile" as AP
+participant "Availability\nRepositoryPort" as RP
+participant "OutboxRepositoryPort\n+ AsyncUnitOfWork" as W
+queue "Outbox relay" as O
+control "HandleAvailabilityUpdated\nEventUseCase" as H
+participant "ScheduleProposal\nRepositoryPort" as PR
+U -> R : PUT /availabilities/me
+activate R
+R -> UC : execute(user_id, request)
+activate UC
+UC -> RP : get_by_user_id(user_id)
+activate RP
+RP --> UC : AvailabilityProfile
+deactivate RP
+UC -> AP : update_schedule(...)
+activate AP
+note right of AP : kiểm bất biến 0,5–14 giờ/ngày,\nkhung giờ không chồng lấn
+AP --> UC : thêm AvailabilityUpdatedEvent
+deactivate AP
+UC -> RP : save(profile)
+activate RP
+deactivate RP
+UC -> W : collect_events_from(profile), commit()
+activate W
+W --> UC : dữ liệu + outbox cùng giao dịch
+deactivate W
+UC --> R : AvailabilityResponseDTO
+deactivate UC
+R --> U : 200 OK
+deactivate R
+== Bất đồng bộ (planning) ==
+O -> H : AvailabilityUpdatedEvent
+activate H
+H -> W : is_event_processed(event_id)
+activate W
+W --> H : chưa xử lý
+deactivate W
+loop mỗi lộ trình chưa kết thúc
+  H -> H : tính lại chỉ số khả thi
+  activate H
+  deactivate H
+  opt chỉ số thay đổi
+    H -> PR : discard_existing_drafts(roadmap_id)
+    activate PR
+    deactivate PR
+  end
+end
+H -> W : mark_event_processed, commit()
+activate W
+deactivate W
+deactivate H
+note over U, R : Người học tự chọn tối ưu lại lịch qua\nPOST /roadmaps/{id}/reoptimize-schedule (0 lượt AI)
+@enduml

@@ -42,6 +42,27 @@ def test_tc_ws_02_total_below_1_hour_raises() -> None:
     assert exc_info.value.details["min_required"] == 1.0
 
 
+@pytest.mark.parametrize(
+    ("mode", "day"),
+    [
+        (AvailabilityMode.MODE_A, DaySchedule(enabled=True, quota_hours=0.99)),
+        (
+            AvailabilityMode.MODE_B,
+            DaySchedule(
+                enabled=True, quota_hours=0, time_slots=(TimeSlot.from_str("19:00", "19:59"),)
+            ),
+        ),
+    ],
+)
+def test_weekly_minimum_is_checked_before_rounding(
+    mode: AvailabilityMode, day: DaySchedule
+) -> None:
+    """DEF-T07: tổng tuần ngay dưới 1 giờ không được làm tròn thành hợp lệ."""
+    with pytest.raises(InsufficientWeeklyAvailabilityException) as exc_info:
+        WeeklySchedule(days={"monday": day}).validate_invariants(mode)
+    assert exc_info.value.details["total_hours"] < 1.0
+
+
 def test_tc_ws_03_mode_b_calculation_and_validation() -> None:
     days = {
         "monday": DaySchedule(

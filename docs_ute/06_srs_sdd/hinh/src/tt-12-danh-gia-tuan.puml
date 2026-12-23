@@ -1,0 +1,50 @@
+@startuml tt-12-danh-gia-tuan
+!include _style.iuml
+hide footbox
+autonumber
+skinparam maxMessageSize 210
+actor "Người học" as U
+boundary "evaluation router" as R
+control "GenerateWeekly\nReviewUseCase" as UC
+control "_PeriodicReview\nPipeline" as PL
+participant "WeeklyExecution\nMetricsQueryPort" as MQ
+control "AIExecutionManager" as AI
+participant "Repository + UoW" as DB
+queue "Outbox relay" as O
+control "HandleWeeklyReview\nCompletedEventUseCase" as H
+U -> R : POST /evaluation/weekly-reviews/generate-jobs\n(phản tư, cam kết)
+activate R
+R -> UC : execute(user_id, request)
+activate UC
+UC -> PL : chạy đường ống
+activate PL
+PL -> MQ : số liệu phiên học, task trong tuần
+activate MQ
+deactivate MQ
+PL -> DB : đánh giá kỳ trước
+activate DB
+deactivate DB
+PL -> PL : tính xu hướng, điểm nghẽn, cam kết cũ;\ndựng bản nhận xét tất định
+activate PL
+deactivate PL
+PL -> AI : execute(diễn đạt nhận xét)
+activate AI
+AI --> PL : bản nhận xét
+deactivate AI
+note right of PL : AI lỗi hoặc mâu thuẫn số liệu:\ndùng bản tất định
+PL -> DB : lưu ai_reviews, cập nhật bộ nhớ,\nWeeklyReviewCompletedEvent vào outbox, commit
+activate DB
+deactivate DB
+deactivate PL
+UC --> R : kết quả
+deactivate UC
+R --> U : 202
+deactivate R
+O -> H : WeeklyReviewCompletedEvent
+activate H
+H -> DB : đặt lại ngân sách dời lịch tuần
+activate DB
+deactivate DB
+deactivate H
+note over U, H : Đánh giá không thay đổi lịch học (BUSR-12)
+@enduml

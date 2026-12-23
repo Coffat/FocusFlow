@@ -1,0 +1,85 @@
+@startuml tt-09-phien-hoc
+!include _style.iuml
+hide footbox
+autonumber
+skinparam maxMessageSize 210
+actor "Người học" as U
+boundary "sessions router" as R
+control "Start / Heartbeat /\nFinalize use case" as UC
+participant "TakeawayGuard" as TG
+participant "StudySession" as SS
+participant "StudySession\nRepositoryPort" as ST
+participant "TaskRepositoryPort" as TK
+participant "PlanningExecution\nBridgePort" as BR
+participant "AsyncUnitOfWork" as W
+U -> R : POST /sessions/start (task_ids, session_mode)
+activate R
+R -> UC : StartStudySessionUseCase.execute
+activate UC
+UC -> ST : get_active_for_user,\nget_latest_pending_takeaway_for_user
+activate ST
+deactivate ST
+UC -> TK : list_by_ids, list_dependencies_by_roadmap_ids
+activate TK
+deactivate TK
+alt đang có phiên / còn nợ đúc kết / task bị khóa
+  UC --> R : ActiveSessionExistsError, PendingTakeawayRequiredError\nhoặc TaskBlockedError
+else hợp lệ
+  UC -> ST : lưu phiên IN_PROGRESS, upsert_session_task
+  activate ST
+  deactivate ST
+  UC -> TK : lưu Task.mark_in_progress
+  activate TK
+  deactivate TK
+  UC -> W : commit()
+  activate W
+  deactivate W
+end
+UC --> R : StudySessionViewDTO
+deactivate UC
+R --> U : 201
+deactivate R
+loop mỗi 60 giây
+  U -> R : POST /sessions/{id}/heartbeat
+  activate R
+  R -> UC : HeartbeatStudySessionUseCase.execute
+  activate UC
+  UC -> SS : record_heartbeat(now, actual_minutes)
+  activate SS
+  deactivate SS
+  UC -> ST : lưu phiên, ghi chú nháp; commit
+  activate ST
+  deactivate ST
+  deactivate UC
+  R --> U : 200
+  deactivate R
+end
+U -> R : POST /sessions/{id}/finalize
+activate R
+R -> UC : FinalizeStudySessionUseCase.execute
+activate UC
+UC -> TG : validate(takeaway, task_title, ...)
+activate TG
+TG --> UC : đạt, hoặc TakeawayValidationFailedError
+deactivate TG
+UC -> SS : finalize(...)
+activate SS
+SS --> UC : COMPLETED / PARTIAL_COMPLETED / CANCELLED
+deactivate SS
+UC -> TK : Task.complete hoặc return_to_backlog
+activate TK
+deactivate TK
+UC -> BR : sync_task_lifecycle_to_blocks,\nrecord_study_activity_and_check_completion
+activate BR
+deactivate BR
+UC -> ST : lưu đúc kết, phiên
+activate ST
+deactivate ST
+UC -> W : collect_events_from, commit()
+activate W
+deactivate W
+UC --> R : StudySessionViewDTO
+deactivate UC
+R --> U : 200
+deactivate R
+@enduml

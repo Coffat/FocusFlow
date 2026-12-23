@@ -95,5 +95,5 @@ Ngoài ra có dịch vụ một lần `migrate` (profile `migrate`) chạy `alem
 | :--- | :--- | :--- |
 | v1.0 | 29/09/2026 | Quyết định ban đầu đóng gói bằng Docker Compose. |
 | v2.0 | 25/10/2026 | 6 container (`worker`, `scheduler` tách riêng), Offline Defense Mode bằng adapter giả lập, Cloud PaaS cho UAT trên domain `.focusflow.vn`. |
-| v3.1 | 18/12/2026 | Ghi nhận staging đã triển khai và nghiệm thu đợt 1 (13/12/2026) tại `focusflow.coftech.dev`; CD tự động sau Quality trên `main`; embedding tự host qua Cloudflare Tunnel. Hợp nhất nội dung đề xuất `proposals/ADR-006-addendum-azure-vm-staging.md`. |
+| v3.1 | 18/12/2026 | Ghi nhận staging đã triển khai và nghiệm thu đợt 1 (13/12/2026) tại `focusflow.coftech.dev`; CD tự động sau Quality trên `main`; embedding tự host qua Cloudflare Tunnel (đã hợp nhất nội dung đề xuất phụ lục Azure VM staging vào ADR-006). |
 | v3.0 | 14/12/2026 | Đồng bộ với mã nguồn: 4 container, backend chạy API/worker/scheduler bằng Supervisord; bỏ adapter giả lập khỏi runtime (PR #30), stub chỉ trong `backend/tests/`; staging trên máy ảo Azure với Caddy, domain `staging-focusflow.coftech.dev`; CSDL 37 bảng. |

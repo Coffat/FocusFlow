@@ -1,0 +1,79 @@
+@startuml lop-10-evaluation-danh-gia
+!include _style.iuml
+set separator none
+skinparam classAttributeIconSize 0
+skinparam nodesep 12
+skinparam ranksep 45
+hide empty members
+left to right direction
+package "evaluation.application.use_cases" {
+  class GenerateWeeklyReviewUseCase <<UseCase>> {
+    +execute(user_id, request) : WeeklyReviewResponseDTO
+  }
+  class GenerateMonthlyReviewUseCase <<UseCase>> {
+    +execute(user_id, request) : WeeklyReviewResponseDTO
+  }
+  class RunScheduledPeriodicReviewsUseCase <<UseCase>> {
+    +execute(cycle, now) : AutoPeriodicReviewBatch…
+  }
+}
+package "đường ống dùng chung" {
+  class _PeriodicReviewPipeline <<Service>> {
+  }
+}
+package "cổng" {
+  interface EvaluationIntelligenceRepositoryPort <<Port>> {
+    +get_weekly_review_for_period(roadmap_id, period_start, …) : WeeklyReview?
+  }
+  interface WeeklyExecutionMetricsQueryPort <<Port>> {
+    +get_roadmap_period_metrics(user_id, roadmap_id, …) : WeeklyExecutionMetricsD…
+  }
+}
+package "evaluation.domain" {
+  class WeeklyReview <<Domain>> {
+    roadmap_id : UUID
+    user_id : UUID
+    period_start : date
+    period_end : date
+    quantitative_summary : dict
+    strengths_feedback : str
+    bottlenecks_feedback : str
+    action_recommendations : str
+    user_reflection_payload : dict
+    id : UUID
+    … và 5 thuộc tính khác
+  }
+  class ReviewInsights <<Domain>> {
+    trend : Trend
+    bottleneck : Bottleneck
+    positive_signal : str?
+    +as_dict() : dict
+  }
+  class QuantitativeFaithfulnessValidator <<Domain>> {
+    +sanitize_technical_jargon(text) : str
+    +extract_claim_numbers(narrative) : list[float]
+    +score_faithfulness(narrative, allowed_numbers) : tuple[int, int]
+    +compute_raw_faithfulness(narratives, allowed_numbers) : float
+    +validate_or_sanitize(narrative, allowed_numbers, …) : tuple[str, float]
+  }
+}
+GenerateMonthlyReviewUseCase --> EvaluationIntelligenceRepositoryPort
+GenerateMonthlyReviewUseCase --> WeeklyExecutionMetricsQueryPort
+GenerateMonthlyReviewUseCase --|> _PeriodicReviewPipeline
+GenerateMonthlyReviewUseCase ..> QuantitativeFaithfulnessValidator
+GenerateMonthlyReviewUseCase ..> ReviewInsights
+GenerateMonthlyReviewUseCase ..> WeeklyReview
+GenerateWeeklyReviewUseCase --> EvaluationIntelligenceRepositoryPort
+GenerateWeeklyReviewUseCase --> WeeklyExecutionMetricsQueryPort
+GenerateWeeklyReviewUseCase --|> _PeriodicReviewPipeline
+GenerateWeeklyReviewUseCase ..> QuantitativeFaithfulnessValidator
+GenerateWeeklyReviewUseCase ..> ReviewInsights
+GenerateWeeklyReviewUseCase ..> WeeklyReview
+RunScheduledPeriodicReviewsUseCase --> EvaluationIntelligenceRepositoryPort
+RunScheduledPeriodicReviewsUseCase --> WeeklyExecutionMetricsQueryPort
+_PeriodicReviewPipeline --> EvaluationIntelligenceRepositoryPort
+_PeriodicReviewPipeline --> WeeklyExecutionMetricsQueryPort
+_PeriodicReviewPipeline ..> QuantitativeFaithfulnessValidator
+_PeriodicReviewPipeline ..> ReviewInsights
+_PeriodicReviewPipeline ..> WeeklyReview
+@enduml

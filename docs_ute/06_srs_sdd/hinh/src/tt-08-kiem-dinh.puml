@@ -1,0 +1,54 @@
+@startuml tt-08-kiem-dinh
+!include _style.iuml
+hide footbox
+autonumber
+skinparam maxMessageSize 210
+control "Use case gọi" as C
+control "ProposalValidation\nGateOrchestrator" as VG
+participant "Tầng 1\n(schema)" as T1
+participant "Tầng 2\n(ràng buộc cứng)" as T2
+participant "SpatioTemporal\nRuleEngine" as SR
+participant "DagCycleValidator" as DG
+participant "Tầng 3\n(LLM tư vấn)" as T3
+C -> VG : validate_proposal(proposal_data, availability, ...)
+activate VG
+VG -> T1 : run_tier1_gate
+activate T1
+T1 --> VG : vi phạm schema
+deactivate T1
+VG -> T2 : run_tier2_gate
+activate T2
+alt Mode A
+  T2 -> SR : validate_mode_a_quota
+  activate SR
+  SR --> T2 : vi phạm hạn mức ngày
+  deactivate SR
+else Mode B
+  T2 -> SR : validate_mode_b_slots
+  activate SR
+  SR --> T2 : vi phạm khung giờ, phút tràn
+  deactivate SR
+end
+T2 -> DG : kiểm tra chu trình và thứ tự thời gian
+activate DG
+DG --> T2 : vi phạm phụ thuộc
+deactivate DG
+T2 --> VG : vi phạm cứng, cảnh báo tràn
+deactivate T2
+VG -> VG : gộp vi phạm của Tầng 1 và Tầng 2,\ntính tỷ lệ xếp được
+activate VG
+deactivate VG
+alt có vi phạm cứng hoặc tỷ lệ xếp được < 0,25
+  VG --> C : không đạt + danh sách mã vi phạm
+else tràn ≤ 30 phút, chưa xác nhận
+  VG --> C : cần xác nhận tràn mềm
+else đạt phần cứng
+  VG -> T3 : run_tier3_pedagogical_judge (timeout 10 s)
+  activate T3
+  T3 --> VG : nhận xét sư phạm
+  deactivate T3
+  note right of T3 : chỉ tư vấn; lỗi hoặc timeout\nkhông chặn đề xuất
+  VG --> C : ValidationGateResultDTO (đạt)
+end
+deactivate VG
+@enduml

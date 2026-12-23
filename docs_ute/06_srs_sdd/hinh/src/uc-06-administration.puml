@@ -1,0 +1,47 @@
+@startuml uc-06-administration
+!include _style.iuml
+left to right direction
+skinparam dpi 200
+skinparam actorStyle stickman
+skinparam linetype polyline
+skinparam nodesep 26
+skinparam ranksep 75
+skinparam rectangle<<system>> {
+  BackgroundColor #F8FAFC
+  BorderColor #334155
+  FontColor #0F172A
+  FontStyle bold
+  StereotypeFontColor #475569
+  StereotypeFontSize 11
+}
+
+
+actor "Quản trị viên" as Ad
+
+rectangle "Hệ thống FocusFlow — Admin Portal" {
+  usecase "UC-ADM-03\nĐối soát giao dịch thanh toán" as M03
+  usecase "UC-ADM-05\nCấu hình nhà cung cấp AI" as M05
+  usecase "UC-ADM-01\nKhóa / mở khóa tài khoản" as M01
+  usecase "UC-ADM-02\nĐiều chỉnh gói và hạn ngạch" as M02
+  usecase "UC-ADM-04\nGiám sát vận hành và chất lượng AI" as M04
+  usecase "UC-ADM-06\nCấu hình danh mục gói dịch vụ" as M06
+}
+
+rectangle "Cổng thanh toán" as PG <<system>>
+rectangle "Nhà cung cấp LLM" as LLM <<system>>
+
+Ad -- M03
+Ad -- M05
+Ad -- M01
+Ad -- M02
+Ad -- M04
+Ad -- M06
+
+M03 -- PG
+M05 -- LLM
+
+legend bottom
+  Mọi UC: role = ADMIN, phiên tuyệt đối 8 giờ, ghi audit_logs (BUSR-11);
+  không đọc nội dung học tập của Người học.
+endlegend
+@enduml

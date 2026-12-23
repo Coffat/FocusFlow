@@ -1,0 +1,40 @@
+@startuml act-UC-EVAL-04
+!include _style.iuml
+skinparam defaultFontSize 20
+skinparam activityFontSize 20
+skinparam arrowFontSize 20
+skinparam wrapWidth 330
+|Người học|
+start
+:Mở "Đánh giá tuần";
+|Hệ thống FocusFlow|
+:Tính số liệu tuần (múi giờ, phạm vi lộ trình),\nxu hướng ±10%, điểm nghẽn chính;
+:Chấm cam kết tuần trước\n(AUTO_MET / AUTO_MISSED);
+:Hiển thị số liệu + 2–3 câu hỏi phản tư;
+|Người học|
+:Trả lời phản tư;
+|Hệ thống FocusFlow|
+:RESERVE hạn ngạch;
+|Nhà cung cấp LLM|
+:Diễn đạt nhận xét từ số liệu đã tính;
+|Hệ thống FocusFlow|
+if (LLM lỗi / timeout?) then ([có])
+  :RELEASE, dùng văn bản tất định;
+else ([xong])
+  if (nhận xét mâu thuẫn số liệu\n(QuantitativeFaithfulnessValidator)?) then ([có])
+    :Thay bằng văn bản tất định;
+  else ([nhất quán])
+    :Giữ nhận xét AI;
+  endif
+endif
+|Người học|
+:Chọn tối đa 2 cam kết đo được cho tuần mới;
+|Hệ thống FocusFlow|
+partition "Một giao dịch" {
+  :Lưu AIReview(WEEKLY): số liệu, phản tư,\nnhận xét, action_items;
+  :COMMIT hạn ngạch (nếu đã gọi AI);
+  :Phát outbox WeeklyReviewCompletedEvent;<<output>>
+}
+note right: Không thay đổi lịch (BUSR-12)
+stop
+@enduml

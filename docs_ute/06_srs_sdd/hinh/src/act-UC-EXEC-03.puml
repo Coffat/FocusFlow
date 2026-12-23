@@ -1,0 +1,26 @@
+@startuml act-UC-EXEC-03
+!include _style.iuml
+|Người học|
+start
+if (tick hoàn thành?) then ([có])
+  |Hệ thống FocusFlow|
+  :Kiểm tra quyền sở hữu và trạng thái;
+  if (lộ trình ARCHIVED / COMPLETED\nhoặc Task CANCELLED?) then ([có])
+    :Từ chối (chỉ đọc);
+    end
+  else ([không])
+  endif
+  :Task → COMPLETED, completed_at,\nreschedule_count = 0;
+  :Cập nhật tiến độ lộ trình;
+  if (100% Task không hủy đã xong?) then ([có])
+    :Roadmap → COMPLETED, chúc mừng;
+  else ([chưa])
+  endif
+else ([bỏ tick])
+  |Hệ thống FocusFlow|
+  :Task → TODO, xóa completed_at,\ntính lại tiến độ;
+endif
+|Người học|
+:Xem tiến độ cập nhật;
+stop
+@enduml

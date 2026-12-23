@@ -1,0 +1,91 @@
+@startuml lop-09-evaluation-kiem-tra
+!include _style.iuml
+set separator none
+skinparam classAttributeIconSize 0
+skinparam nodesep 12
+skinparam ranksep 45
+hide empty members
+left to right direction
+package "evaluation.application.use_cases" {
+  class GenerateMilestoneProofUseCase <<UseCase>> {
+    +execute(user_id, milestone_id) : GenerateProofResponseDTO
+  }
+  class SubmitMilestoneProofUseCase <<UseCase>> {
+    +execute(user_id, milestone_id, …) : MilestoneProofResponseD…
+  }
+}
+package "cổng" {
+  interface EvaluationIntelligenceRepositoryPort <<Port>> {
+    +create_proof(milestone_id, user_id, …) : MilestoneProof
+    +get_owned_proof(proof_id, user_id) : MilestoneProof?
+    +save_proof(proof) : None
+  }
+  interface MilestoneEvidenceQueryPort <<Port>> {
+    +get_milestone_evidence(user_id, milestone_id, …) : MilestoneEvidenceDTO
+  }
+  interface MilestoneOwnershipQueryPort <<Port>> {
+    +get_milestone(milestone_id) : MilestoneOwnershipDTO?
+  }
+}
+package "evaluation.domain" {
+  class MilestoneProof <<Domain>> {
+    milestone_id : UUID
+    user_id : UUID
+    status : str
+    questions : list[dict]
+    answers : list[dict]
+    score : int?
+    confidence : float?
+    corrective_action : str?
+    id : UUID
+    created_at : datetime
+    … và 10 thuộc tính khác
+  }
+  class ProveAttemptPolicy <<Domain>> {
+    config : ProvePolicyConfig?
+    +cooldown_until(graded_at) : datetime
+    +decide(tasks, attempts, …) : ProveAttemptDecision
+  }
+  class ProveScoringPolicy <<Domain>> {
+    config : ProvePolicyConfig?
+    +is_answered(answer) : bool
+    +grade(specs, answers, …) : ProveVerdict
+  }
+  class ProvePolicyConfig <<Domain>> {
+    pass_threshold : int
+    retake_cooldown : timedelta
+    min_answer_chars : int
+    unaddressed_points_cap_ratio : float
+    min_role_ratio_to_pass : float
+  }
+  class ProveVerdict <<Domain>> {
+    total_score : int
+    status : ProveVerdictStatus
+    question_grades : tuple[QuestionGrade, …
+    concept_scores : Mapping[str, float]
+    mistake_categories : tuple[ProveMistakeCat…
+  }
+  enum ProveVerdictStatus <<enumeration>> {
+    PASSED
+    NEEDS_REVIEW
+  }
+}
+GenerateMilestoneProofUseCase --> EvaluationIntelligenceRepositoryPort
+GenerateMilestoneProofUseCase --> MilestoneEvidenceQueryPort
+GenerateMilestoneProofUseCase --> MilestoneOwnershipQueryPort
+GenerateMilestoneProofUseCase --> ProvePolicyConfig
+GenerateMilestoneProofUseCase ..> MilestoneProof
+GenerateMilestoneProofUseCase ..> ProveAttemptPolicy
+ProveAttemptPolicy ..> MilestoneProof
+ProveAttemptPolicy o-- ProvePolicyConfig
+ProveScoringPolicy ..> ProveVerdict
+ProveScoringPolicy o-- ProvePolicyConfig
+ProveVerdict o-- ProveVerdictStatus
+SubmitMilestoneProofUseCase --> EvaluationIntelligenceRepositoryPort
+SubmitMilestoneProofUseCase --> MilestoneOwnershipQueryPort
+SubmitMilestoneProofUseCase ..> MilestoneProof
+SubmitMilestoneProofUseCase ..> ProveAttemptPolicy
+SubmitMilestoneProofUseCase ..> ProvePolicyConfig
+SubmitMilestoneProofUseCase ..> ProveScoringPolicy
+SubmitMilestoneProofUseCase ..> ProveVerdict
+@enduml

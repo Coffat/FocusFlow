@@ -1,0 +1,98 @@
+@startuml lop-01-account-xac-thuc
+!include _style.iuml
+set separator none
+skinparam classAttributeIconSize 0
+skinparam nodesep 12
+skinparam ranksep 45
+hide empty members
+left to right direction
+package "account.application.use_cases" {
+  class VerifyRegisterOtpUseCase <<UseCase>> {
+    +execute(cmd) : AuthResultDTO
+  }
+  class LoginUseCase <<UseCase>> {
+    +execute(cmd) : AuthResultDTO
+  }
+  class RefreshTokenUseCase <<UseCase>> {
+    +execute(cmd) : AuthResultDTO
+  }
+  class ConfirmPasswordResetUseCase <<UseCase>> {
+    +execute(cmd) : str
+  }
+}
+package "account.application.ports" {
+  interface UserRepositoryPort <<Port>> {
+    +find_by_email(email) : Any?
+    +find_by_id(user_id) : Any?
+    +create_user_with_quota(user, quota) : Any
+    +update_password(user_id, password_hash) : None
+  }
+  interface OtpRepositoryPort <<Port>> {
+    +verify_and_consume_otp(purpose, identifier, …) : tuple[bool, str, dict]
+    +consume_reset_token(token) : str?
+  }
+  interface TokenProviderPort <<Port>> {
+    +create_access_token(user_id, email, …) : str
+    +create_refresh_token() : str
+    +hash_token(raw_token) : str
+  }
+  interface RefreshTokenRepositoryPort <<Port>> {
+    +save_refresh_token(token_hash, user_id, …) : None
+    +save_rotated_refresh_token(token_hash, user_id, …) : bool
+    +inspect_refresh_token_atomic(token_hash) : RefreshTokenInspectResu…
+    +rotate_refresh_token_atomic(old_token_hash, new_token_hash, …) : RefreshTokenRotateResult
+    +get_refresh_token(token_hash) : dict?
+    +revoke_refresh_token(token_hash) : None
+    {method} … và 2 phương thức khác
+  }
+}
+package "account.domain" {
+  class User <<Domain>> {
+    id : UUID
+    email : str
+    password_hash : str
+    full_name : str
+    timezone : str
+    role : str
+    tier : str
+    is_locked : bool
+    learner_memory_enabled : bool
+    … và 7 thuộc tính khác
+    +is_account_locked() : bool
+    +is_admin() : bool
+    +requires_consent() : bool
+  }
+  class PasswordHasher <<Domain>> {
+    +hash_password(password) : str
+    +verify_password(plain_password, hashed_password) : bool
+  }
+}
+package "account.infrastructure" {
+  class SqlAlchemyUserRepository <<Adapter>> {
+  }
+  class JwtTokenProvider <<Adapter>> {
+  }
+  class RefreshTokenRepository <<Adapter>> {
+  }
+}
+ConfirmPasswordResetUseCase --> OtpRepositoryPort
+ConfirmPasswordResetUseCase --> RefreshTokenRepositoryPort
+ConfirmPasswordResetUseCase --> UserRepositoryPort
+ConfirmPasswordResetUseCase ..> PasswordHasher
+LoginUseCase --> RefreshTokenRepositoryPort
+LoginUseCase --> TokenProviderPort
+LoginUseCase --> UserRepositoryPort
+LoginUseCase ..> PasswordHasher
+RefreshTokenUseCase --> RefreshTokenRepositoryPort
+RefreshTokenUseCase --> TokenProviderPort
+RefreshTokenUseCase --> UserRepositoryPort
+SqlAlchemyUserRepository ..> User
+VerifyRegisterOtpUseCase --> OtpRepositoryPort
+VerifyRegisterOtpUseCase --> RefreshTokenRepositoryPort
+VerifyRegisterOtpUseCase --> TokenProviderPort
+VerifyRegisterOtpUseCase --> UserRepositoryPort
+VerifyRegisterOtpUseCase ..> User
+SqlAlchemyUserRepository ..|> UserRepositoryPort
+JwtTokenProvider ..|> TokenProviderPort
+RefreshTokenRepository ..|> RefreshTokenRepositoryPort
+@enduml

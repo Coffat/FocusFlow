@@ -283,7 +283,7 @@
               }
 
               @if (roadmapService.roadmaps().length > 1 || detail.status === 'ACTIVE' || detail.status === 'PAUSED') {
-                <details class="detail-menu">
+                <details class="detail-menu" #detailMenu>
                   <summary class="pill-action pill-action--icon" aria-label="Tùy chọn lộ trình">
                     <lucide-icon name="more-horizontal" [size]="18" aria-hidden="true" />
                   </summary>
@@ -301,6 +301,30 @@
                           <option [value]="roadmap.id">{{ roadmap.title }}</option>
                         }
                       </select>
+                    }
+                    @if (detail.status === 'ACTIVE') {
+                      <button
+                        type="button"
+                        class="detail-menu-action detail-menu-action--neutral"
+                        data-testid="detail-pause-roadmap-btn"
+                        [disabled]="roadmapService.saving()"
+                        (click)="detailMenu.open = false; lifecycleDialogs().openPause(detail)"
+                      >
+                        <lucide-icon name="pause-circle" [size]="14" aria-hidden="true" />
+                        <span>Tạm dừng lộ trình</span>
+                      </button>
+                    }
+                    @if (detail.status === 'PAUSED') {
+                      <button
+                        type="button"
+                        class="detail-menu-action detail-menu-action--neutral"
+                        data-testid="detail-resume-roadmap-btn"
+                        [disabled]="roadmapService.saving()"
+                        (click)="detailMenu.open = false; lifecycleDialogs().openResume(detail)"
+                      >
+                        <lucide-icon name="play" [size]="14" aria-hidden="true" />
+                        <span>Tiếp tục lộ trình</span>
+                      </button>
                     }
                     @if (detail.status === 'ACTIVE' || detail.status === 'PAUSED') {
                       <button
@@ -323,8 +347,15 @@
       </header>
 
       <!-- Transient Floating Notices (only for live SSE progress or alert banners) -->
-      @if (isSseActive() || roadmapService.errorMessage() || roadmapService.successMessage()) {
+      @if (isSseActive() || roadmapService.errorMessage() || roadmapService.successMessage() || dominoOverrun()) {
         <div class="canvas-notices" data-testid="roadmap-canvas-notices">
+          @if (dominoOverrun(); as overrun) {
+            <ff-domino-outcome-notice
+              [overrun]="overrun"
+              (reoptimize)="onReoptimizeAfterOverrun($event)"
+              (dismiss)="dominoOverrun.set(null)"
+            />
+          }
           <ng-container *ngTemplateOutlet="sseProgressBanner" />
           <ng-container *ngTemplateOutlet="alertBanners" />
         </div>
@@ -2783,6 +2814,9 @@
       </div>
     </div>
   }
+
+  <!-- UC-22 Pause / Resume Dialogs -->
+  <app-roadmap-lifecycle-dialogs (completed)="onLifecycleCompleted($event)" />
 
   <!-- Prove Mode Modal (UC-20 / FR-REPORT-003) -->
   <app-prove-mode-dialog

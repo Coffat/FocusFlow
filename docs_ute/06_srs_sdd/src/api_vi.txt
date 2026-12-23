@@ -1,0 +1,151 @@
+Trạng thái context account|
+Trạng thái cổng quản trị|
+Xem hồ sơ người học|UC-ACC-05
+Cập nhật họ tên, múi giờ|UC-ACC-05
+Xuất dữ liệu cá nhân dạng JSON|UC-ACC-13
+Xem hạn ngạch AI|UC-ACC-12
+Đổi mật khẩu, thu hồi phiên|UC-ACC-04
+Xem cài đặt riêng tư và lịch sử đồng ý|UC-ACC-14
+Cập nhật lựa chọn riêng tư|UC-ACC-14
+Ghi nhận đồng ý bắt buộc|UC-ACC-14
+Xóa bộ nhớ AI và mức thành thạo|UC-ACC-14
+Gửi OTP xác nhận xóa tài khoản|UC-ACC-09
+Xóa tài khoản vĩnh viễn|UC-ACC-09
+Danh sách mục ghi nhớ|UC-ACC-07
+Xác nhận, từ chối, sửa mục ghi nhớ|UC-ACC-07
+Đặt lại bộ nhớ người học|UC-ACC-07
+Mức thành thạo khái niệm|UC-EVAL-01
+Danh sách thông báo|UC-ACC-08
+Đánh dấu tất cả đã đọc|UC-ACC-08
+Đánh dấu một thông báo đã đọc|UC-ACC-08
+Xem cấu hình thời gian rảnh|UC-ACC-06
+Cập nhật thời gian rảnh|UC-ACC-06
+Cấu hình đăng nhập công khai|UC-ACC-02
+Đăng nhập|UC-ACC-02
+Đăng nhập bằng Google|UC-ACC-02
+Đăng ký trực tiếp (chỉ dev/test)|UC-ACC-01
+Gửi OTP đăng ký|UC-ACC-01
+Gửi lại OTP đăng ký|UC-ACC-01
+Xác minh OTP, tạo tài khoản|UC-ACC-01
+Gửi OTP đặt lại mật khẩu|UC-ACC-03
+Xác minh OTP đặt lại|UC-ACC-03
+Đặt mật khẩu mới|UC-ACC-03
+Làm mới phiên (xoay vòng token)|UC-ACC-02
+Người dùng hiện tại|UC-ACC-02
+Đăng xuất|UC-ACC-02
+Chế độ thanh toán và danh mục gói|UC-ACC-10
+Tạo hoặc dùng lại đơn VietQR|UC-ACC-10
+Lịch sử giao dịch của người học|UC-ACC-10
+Xem giao dịch theo mã đơn|UC-ACC-10
+Xem giao dịch theo ID|UC-ACC-10
+Hủy đơn PENDING của mình|UC-ACC-10
+Nhận webhook PayOS|UC-ACC-11
+Nhận webhook thanh toán nội bộ có HMAC|UC-ACC-11
+Xem danh mục gói hiện hành|UC-ADM-06
+Cập nhật danh mục gói|UC-ADM-06
+Lịch sử danh mục gói|UC-ADM-06
+Danh sách giao dịch và doanh thu|UC-ADM-03
+Xác nhận thanh toán thủ công|UC-ADM-03
+Đối soát với cổng thanh toán|UC-ADM-03
+Xem cấu hình AI|UC-ADM-05
+Cập nhật cấu hình AI|UC-ADM-05
+Lịch sử cấu hình AI|UC-ADM-05
+Khôi phục cấu hình cũ|UC-ADM-05
+Kiểm tra kết nối|UC-ADM-05
+Danh sách người dùng (PII đã che)|UC-ADM-01
+Xem PII đầy đủ, bắt buộc nêu lý do|UC-ADM-01
+Chi tiết người dùng|UC-ADM-01
+Khóa, mở khóa|UC-ADM-01
+Đổi gói|UC-ADM-02
+Điều chỉnh hạn ngạch|UC-ADM-02
+Dashboard vận hành, AI, doanh thu|UC-ADM-04
+Sự kiện outbox lỗi|UC-ADM-04
+Xác nhận sự kiện lỗi đã xử lý|UC-ADM-04
+Xác nhận toàn bộ sự kiện lỗi|UC-ADM-04
+Xác nhận lỗi AI đã xử lý|UC-ADM-04
+Tạo URL cấp quyền Google|UC-EXEC-08
+Nhận chuyển hướng OAuth (GET)|UC-EXEC-08
+Nhận mã OAuth từ SPA (POST)|UC-EXEC-08
+Trạng thái kết nối lịch|UC-EXEC-08
+Ngắt kết nối lịch|UC-EXEC-08
+Trạng thái WebCal|UC-EXEC-10
+Thu hồi token WebCal|UC-EXEC-10
+Tạo hoặc đặt lại token WebCal|UC-EXEC-10
+Tải tệp .ics|UC-EXEC-10
+Nguồn WebCal chỉ đọc|UC-EXEC-10
+Nhận thông báo đẩy của Google Calendar|UC-EXEC-09
+Trạng thái context planning|
+Lịch sử thay đổi lịch, đợt tạm dừng|UC-ADAPT-01
+Tải tệp tài liệu|UC-PLAN-02
+Thêm URL tài liệu|UC-PLAN-02
+Danh sách nguồn của mục tiêu|UC-PLAN-02
+Trạng thái một nguồn|UC-PLAN-02
+Luồng SSE tiến trình tác vụ AI|UC-PLAN-03, 04
+Tạo mục tiêu và lộ trình|UC-PLAN-01
+Danh sách lộ trình|UC-PLAN-08
+Sinh câu hỏi làm rõ|UC-PLAN-01
+Gửi câu trả lời làm rõ|UC-PLAN-01
+Bỏ qua bước làm rõ|UC-PLAN-01
+Tiếp tục phiên làm rõ|UC-PLAN-01
+Chi tiết lộ trình|UC-PLAN-08
+Sửa thông tin lộ trình|UC-PLAN-08
+Lưu trữ lộ trình|UC-PLAN-08
+Tạm dừng lộ trình|UC-ADAPT-01
+Tiếp tục lộ trình|UC-ADAPT-02
+Tối ưu lại lịch, không dùng AI|UC-PLAN-04
+Mô phỏng nhịp học hoặc hạn khác|UC-PLAN-06
+Khởi động lại lộ trình gián đoạn|UC-ADAPT-04
+Tạo bản nháp ôn tập|UC-EVAL-03
+Tác vụ phục hồi quá hạn bằng AI|UC-ADAPT-03
+Tác vụ sinh cột mốc|UC-PLAN-03
+Thêm, sửa, xóa, sắp xếp cột mốc|UC-PLAN-03
+Duyệt cột mốc|UC-PLAN-03
+Tác vụ sinh đề xuất lịch|UC-PLAN-04
+Xem bản nháp hiện tại|UC-PLAN-05
+Sửa bản nháp|UC-PLAN-05
+Lưu lộ trình thủ công|UC-PLAN-07
+Áp dụng đề xuất|UC-PLAN-05
+Trạng thái context execution|
+Danh sách nhiệm vụ|UC-PLAN-10
+Tạo nhiệm vụ thủ công|UC-PLAN-10
+Hàng đợi Backlog đã xếp hạng|UC-EXEC-02
+Đưa nhiều nhiệm vụ về Backlog|UC-EXEC-02
+Lịch tuần|UC-EXEC-01
+Gợi ý chia nhỏ nhiệm vụ|UC-EXEC-06
+Lưu các bước nhỏ đã xác nhận|UC-EXEC-06
+Sửa nhiệm vụ|UC-PLAN-10
+Hủy nhiệm vụ|UC-PLAN-10
+Hoàn thành nhiệm vụ|UC-EXEC-03
+Mở lại nhiệm vụ|UC-EXEC-03
+Dời lịch nhiệm vụ|UC-EXEC-02
+Thêm phụ thuộc|UC-PLAN-10
+Xóa phụ thuộc|UC-PLAN-10
+Tiêu điểm hôm nay|UC-EXEC-01
+Danh sách ghi chú dán|UC-EXEC-04
+Tạo ghi chú dán|UC-EXEC-04
+Sửa ghi chú dán|UC-EXEC-04
+Xóa ghi chú dán|UC-EXEC-04
+Xem cấu hình không gian học|UC-ACC-05
+Lưu cấu hình không gian học|UC-ACC-05
+Phiên học đang chạy|UC-EXEC-04
+Bắt đầu phiên chuẩn hoặc MVS|UC-EXEC-04, 05
+Tín hiệu duy trì 60 giây|UC-EXEC-04
+Kết thúc phiên học|UC-EXEC-04, 05
+Bổ sung đúc kết còn nợ|UC-EXEC-07
+Trạng thái context evaluation|
+Tóm tắt cho trang chủ|UC-EVAL-01
+Lịch sử kiểm chứng|UC-EVAL-02
+Khái niệm đến hạn ôn|UC-EVAL-03
+Bài kiểm tra mới nhất của cột mốc|UC-EVAL-02
+Sinh bài kiểm tra|UC-EVAL-02
+Nộp bài kiểm tra|UC-EVAL-02
+Tạo đánh giá tuần|UC-EVAL-04
+Tạo đánh giá tháng|UC-EVAL-05
+Danh sách đánh giá tháng|UC-EVAL-05
+Danh sách đánh giá tuần|UC-EVAL-04
+Đánh giá tuần mới nhất|UC-EVAL-04
+Số liệu tổng hợp|UC-EVAL-01
+Số liệu 7 ngày|UC-EVAL-01
+Dòng thời gian bằng chứng học|UC-EVAL-01
+Chất lượng AI toàn hệ thống|UC-ADM-04
+Kiểm tra sức khỏe dịch vụ|

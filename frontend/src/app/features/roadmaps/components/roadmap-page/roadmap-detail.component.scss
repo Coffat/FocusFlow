@@ -718,6 +718,8 @@
   cursor: pointer;
 }
 
+.detail-menu-action--neutral { color: var(--detail-text); }
+
 .detail-tabs {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

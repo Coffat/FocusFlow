@@ -1,0 +1,30 @@
+@startuml act-UC-PLAN-03
+!include _style.iuml
+|Người học|
+start
+:Yêu cầu sinh cột mốc;
+|Hệ thống FocusFlow|
+:RESERVE hạn ngạch; dựng ngữ cảnh\n(Goal, làm rõ, Learner Model, RAG không tin cậy);
+repeat
+  |Nhà cung cấp LLM|
+  :Sinh danh sách Milestone theo schema;
+  |Hệ thống FocusFlow|
+  :Kiểm định tất định: đủ trường, thứ tự liên tục,\nkhông trùng khái niệm, đúng tiên quyết;
+repeat while (vi phạm và còn vòng sửa (≤ 2)?) is ([có]) not ([không])
+if (hợp lệ?) then ([không / timeout 55 s])
+  :RELEASE, cho thử lại\nhoặc lập kế hoạch thủ công;
+  end
+else ([có])
+endif
+:COMMIT, hiển thị bản nháp Milestone (PENDING);
+repeat
+  |Người học|
+  :Thêm / sửa / xóa / sắp xếp,\nchọn "Duyệt cột mốc";
+  |Hệ thống FocusFlow|
+  :Kiểm tra lại danh sách;
+repeat while (danh sách hợp lệ?) is ([không: rỗng / sai thứ tự]) not ([có])
+:Lưu Milestones APPROVED;
+|Người học|
+:Sang UC-PLAN-04;<<procedure>>
+stop
+@enduml

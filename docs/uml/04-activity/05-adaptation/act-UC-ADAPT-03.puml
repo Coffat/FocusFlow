@@ -38,9 +38,9 @@ endif
 if (áp dụng?) then ([có])
   :UC-PLAN-05 (trừ 1 lượt ngân sách,\ntăng reschedule_count);<<procedure>>
   stop
-else ([hủy])
+else ([không])
   |Hệ thống FocusFlow|
-  :Proposal → DISCARDED,\nlịch chính thức giữ nguyên;
+  :Proposal vẫn là DRAFT tới khi có bản mới,\nlịch chính thức giữ nguyên;
   end
 endif
 @enduml

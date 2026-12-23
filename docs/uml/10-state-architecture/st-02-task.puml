@@ -3,12 +3,13 @@
 title State — Task (tasks.status + điều kiện dẫn xuất)
 [*] --> TODO : tạo (AI Apply / thủ công / micro-step)
 TODO --> IN_PROGRESS : bắt đầu phiên học [không BLOCKED] / mark_in_progress()
-IN_PROGRESS --> TODO : phiên dừng / return_to_backlog() hoặc reschedule()
+IN_PROGRESS --> TODO : dừng sớm hoặc mất kết nối / return_to_backlog()
+IN_PROGRESS --> TODO : hết phiên, chưa xong / giữ nguyên ngày học
 IN_PROGRESS --> COMPLETED : tick xong trong phiên / complete()
 TODO --> COMPLETED : tick hoàn thành / complete()\n(reschedule_count = 0)
 COMPLETED --> TODO : bỏ tick / reopen()
-TODO --> CANCELLED : hủy / lưu trữ lộ trình / cancel()
-IN_PROGRESS --> CANCELLED : hủy / cancel()
+TODO --> CANCELLED : hủy / cancel()\nhoặc bị kế hoạch mới thay thế [đã có phiên học]
+IN_PROGRESS --> CANCELLED : hủy / cancel()\nhoặc bị kế hoạch mới thay thế
 CANCELLED --> [*]
 state TODO {
   [*] --> Scheduled

@@ -1,3 +1,4 @@
+' Bản cũ, không còn dùng. Hình 7.1 hiện vẽ bằng hinh-7-1-pipeline.py
 @startuml
 !include _style.iuml
 start

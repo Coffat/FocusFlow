@@ -1,0 +1,103 @@
+@startuml lop-06-planning-tam-dung-phuc-hoi
+!include _style.iuml
+set separator none
+skinparam classAttributeIconSize 0
+skinparam nodesep 12
+skinparam ranksep 45
+hide empty members
+left to right direction
+package "planning.application.use_cases" {
+  class PauseRoadmapUseCase <<UseCase>> {
+    +execute_with_summary(user_id, roadmap_id, …) : PauseResumeRoadmapResult
+    +execute(user_id, roadmap_id, …) : Roadmap
+  }
+  class ResumeRoadmapUseCase <<UseCase>> {
+    +execute_with_summary(user_id, roadmap_id, …) : PauseResumeRoadmapResult
+    +execute(user_id, roadmap_id, …) : Roadmap
+  }
+  class ExecuteOverdueRecoveryUseCase <<UseCase>> {
+    +execute(job_id, user_id, …) : ScheduleProposal
+  }
+}
+package "planning.application.services" {
+  class DominoShiftOrchestrator <<Service>> {
+    +execute(user_id, roadmap, …) : DominoShiftExecutionSum…
+  }
+}
+package "cổng dùng chung (public_api)" {
+  interface RoadmapRepositoryPort <<Port>> {
+    +save(roadmap) : Roadmap
+    +get_by_id_for_user(roadmap_id, user_id, …) : Roadmap?
+    +list_by_user_id(user_id, status, …) : list[Roadmap]
+    +count_active_by_user_id(user_id, exclude_roadmap_id) : int
+  }
+  interface PauseRecordPort <<Port>> {
+    +get_active_pause(roadmap_id) : PauseRecordDTO?
+    +create_active_pause(roadmap_id, pause_start_date, …) : PauseRecordDTO
+    +complete_active_pause(roadmap_id, actual_end_date, …) : PauseRecordDTO?
+  }
+  interface ScheduleChangeLogPort <<Port>> {
+    +log_schedule_change(roadmap_id, trigger_type, …) : ScheduleChangeLogEntryD…
+  }
+  interface DominoShiftEnginePort <<Port>> {
+    +compute_shift(request) : DominoShiftResultDTO
+  }
+  interface ExecutionScheduleSyncPort <<Port>> {
+    +get_tasks_for_roadmaps(roadmap_ids, roadmap_target_dates) : list[ExistingScheduledT…
+    +get_task_dependencies_for_roadmap(roadmap_id) : list[ExistingTaskDepend…
+    +apply_domino_task_schedule_updates(roadmap_id, updates, …) : int
+    +has_active_study_session(user_id, roadmap_id) : bool
+  }
+}
+package "domain" {
+  class Roadmap <<Domain>> {
+    user_id : UUID
+    goal_id : UUID
+    title : str
+    description : str?
+    status : RoadmapStatus
+    start_date : date?
+    target_date : date?
+    weekly_reschedule_budget : int
+    … và 8 thuộc tính khác
+    +reset_weekly_reschedule_budget(now, budget_week_start) : None
+    +weekly_reschedules_left_in(week_start) : int
+    +consume_weekly_reschedule(week_start, now) : None
+    +complete_reset_ritual(now) : None
+    +validate_active_limit(tier, current_active_count, …) : None
+    +activate(now, tier, …) : None
+    {method} … và 3 phương thức khác
+  }
+  enum RoadmapStatus <<enumeration>> {
+    INITIALIZED
+    ACTIVE
+    PAUSED
+    COMPLETED
+    ARCHIVED
+  }
+  class DominoShiftEngine <<Domain>> {
+    +compute_shift(request) : DominoShiftResultDTO
+    +find_earliest_slot(request) : DominoSlotPlacementDTO?
+  }
+}
+DominoShiftEngine ..|> DominoShiftEnginePort
+DominoShiftOrchestrator --> DominoShiftEnginePort
+DominoShiftOrchestrator --> ExecutionScheduleSyncPort
+DominoShiftOrchestrator ..> Roadmap
+ExecuteOverdueRecoveryUseCase --> ExecutionScheduleSyncPort
+ExecuteOverdueRecoveryUseCase --> RoadmapRepositoryPort
+PauseRoadmapUseCase --> ExecutionScheduleSyncPort
+PauseRoadmapUseCase --> PauseRecordPort
+PauseRoadmapUseCase --> RoadmapRepositoryPort
+PauseRoadmapUseCase --> ScheduleChangeLogPort
+PauseRoadmapUseCase ..> DominoShiftOrchestrator
+PauseRoadmapUseCase ..> Roadmap
+ResumeRoadmapUseCase --> ExecutionScheduleSyncPort
+ResumeRoadmapUseCase --> PauseRecordPort
+ResumeRoadmapUseCase --> RoadmapRepositoryPort
+ResumeRoadmapUseCase --> ScheduleChangeLogPort
+ResumeRoadmapUseCase ..> DominoShiftOrchestrator
+ResumeRoadmapUseCase ..> Roadmap
+Roadmap o-- RoadmapStatus
+DominoShiftEngine ..|> DominoShiftEnginePort
+@enduml

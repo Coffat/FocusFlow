@@ -1,0 +1,71 @@
+@startuml lop-12-uow-outbox
+!include _style.iuml
+set separator none
+skinparam classAttributeIconSize 0
+skinparam nodesep 12
+skinparam ranksep 45
+hide empty members
+left to right direction
+package "shared_kernel.application" {
+  interface AsyncUnitOfWork <<Port>> {
+    +collect_events_from(aggregate) : None
+    +commit() : None
+    +rollback() : None
+  }
+  interface OutboxRepositoryPort <<Port>> {
+    +add_events(events) : None
+    +is_event_processed(event_id, consumer_name) : bool
+    +mark_event_processed(event_id, consumer_name) : None
+  }
+  interface EmbeddingProviderPort <<Port>> {
+    +embed(texts, task_type) : list[list[float]]
+  }
+}
+package "shared_kernel.domain" {
+  class AggregateRoot <<Domain>> {
+    id : UUID
+    +add_domain_event(event) : None
+    +pull_domain_events() : list[DomainEvent]
+  }
+  class Entity <<Domain>> {
+    id : UUID
+  }
+  class DomainEvent <<Domain>> {
+    event_id : UUID
+    occurred_at : datetime
+    aggregate_type : str
+    aggregate_id : UUID
+    +to_payload() : dict
+  }
+}
+package "shared_kernel.infrastructure" {
+  class SqlAlchemyUnitOfWork <<Adapter>> {
+    +collect_events_from(aggregate) : None
+    +commit() : None
+    +rollback() : None
+    +close() : None
+  }
+  class SqlAlchemyOutboxRepository <<Adapter>> {
+    +add_events(events) : None
+    +is_event_processed(event_id, consumer_name) : bool
+    +mark_event_processed(event_id, consumer_name) : None
+    +list_unprocessed_events(event_type, consumer_name, …) : list[OutboxEventORM]
+    +acknowledge_failures(admin_id, event_ids) : None
+    +acknowledge_failures_before(admin_id, before) : None
+  }
+  class LiteLLMEmbeddingAdapter <<Adapter>> {
+    +embed(texts, task_type) : list[list[float]]
+  }
+  class LocalEmbeddingAdapter <<Adapter>> {
+    +embed(texts, task_type) : list[list[float]]
+  }
+}
+AggregateRoot --|> Entity
+AggregateRoot o-- DomainEvent
+LiteLLMEmbeddingAdapter ..|> EmbeddingProviderPort
+LocalEmbeddingAdapter ..|> EmbeddingProviderPort
+SqlAlchemyOutboxRepository ..> DomainEvent
+SqlAlchemyOutboxRepository ..|> OutboxRepositoryPort
+SqlAlchemyUnitOfWork ..> AggregateRoot
+SqlAlchemyUnitOfWork ..|> AsyncUnitOfWork
+@enduml

@@ -1,6 +1,6 @@
 # Danh mục 12 hồ sơ minh chứng Rubric v2
 
-Kiểm kê ngày 04/12/2026. “Có” chỉ xác nhận file tồn tại, không xác nhận đủ điều kiện Mức 4/5 hay chữ ký. Chưa xác minh quyền truy cập hội đồng, CI hoặc staging trong phiên này. Các ảnh ở thư mục khác không tự được tính thành minh chứng rubric-v2.
+Kiểm kê ban đầu ngày 04/12/2026; cập nhật mục 10 (minh chứng thực nghiệm người dùng Vòng 1) ngày 23/12/2026. “Có” chỉ xác nhận file tồn tại, không xác nhận đủ điều kiện Mức 4/5 hay chữ ký. Chưa xác minh quyền truy cập hội đồng, CI hoặc staging trong phiên kiểm kê ban đầu. Các ảnh ở thư mục khác không tự được tính thành minh chứng rubric-v2.
 
 | STT | Hồ sơ bắt buộc (Mục 8 Rubric) | File / nguồn hiện có | Trạng thái và phần còn thiếu |
 |---|---|---|---|
@@ -13,7 +13,7 @@ Kiểm kê ngày 04/12/2026. “Có” chỉ xác nhận file tồn tại, khôn
 | 7 | Static analysis, secret scan, convention | [Quality harness](../engineering/harness-quality.md), [Security](security/) | Static local xanh; có scan local 15 findings và duplication report, chưa có CI scan sạch |
 | 8 | Test plan, cases, code, coverage, defect log | [Test plan](../testing/test-plan.md), [Defects](../testing/defect-log.md), backend/tests, frontend/e2e | Có một phần; thiếu coverage FE và kết quả CI cuối xanh |
 | 9 | Pipeline, run/deploy history, URL staging | [Quality workflow](../../.github/workflows/quality.yml), [CD workflow](../../.github/workflows/deploy-staging.yml), [metadata GitHub](rubric-v2/github-metadata-2026-12-04.json) | Có CI/CD YAML; 0 deploy staging thành công theo API; chưa chạy workflow mới |
-| 10 | Thực nghiệm: tác vụ, người thật, dữ liệu, metric, cải tiến | [Bộ công cụ](../testing/usability/protocol.md) | Thiếu dữ liệu thật và báo cáo kết quả; template không phải minh chứng thực nghiệm |
+| 10 | Thực nghiệm: tác vụ, người thật, dữ liệu, metric, cải tiến | [Quy trình](../testing/usability/protocol.md), [Báo cáo Vòng 1](../testing/uat-sus-report/summary.md), [TC2.7](../../docs_ute/07_minh_chung/TC2.7_Bao-cao-thuc-nghiem-nguoi-dung.docx) | Đã có dữ liệu thật Vòng 1 (`n = 10`, `P01`–`P10`; 4 tệp dữ liệu gốc, TSR `94,0%`, SUS `80,25`, `KPI-1..3` đạt ngưỡng) và báo cáo TC2.7; Vòng 2 chưa thực hiện |
 | 11 | Kiểm tra trùng lặp luận văn và TLTK ngoại ngữ | Chưa xác minh file phù hợp | Thiếu |
 | 12 | Bài báo, giải thưởng, xác nhận sử dụng, sở hữu trí tuệ | Chưa xác minh file phù hợp | Thiếu |
 

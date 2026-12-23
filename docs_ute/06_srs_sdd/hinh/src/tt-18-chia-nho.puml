@@ -1,0 +1,67 @@
+@startuml tt-18-chia-nho
+!include _style.iuml
+hide footbox
+autonumber
+skinparam maxMessageSize 210
+actor "Người học" as U
+boundary "execution router" as R
+control "SuggestMicroSteps\nUseCase" as SG
+control "AIExecutionManager" as AI
+control "SplitTaskUseCase" as SP
+participant "Task" as T
+participant "Repository + UoW" as DB
+participant "PlanningExecution\nBridgePort" as BR
+U -> R : POST /tasks/{id}/micro-step-suggestions
+activate R
+R -> SG : execute(user_id, task_id)
+activate SG
+SG -> DB : đọc Task
+activate DB
+deactivate DB
+SG -> T : ensure_can_split()
+activate T
+deactivate T
+SG -> AI : execute(task-micro-stepper, timeout 30 s)
+activate AI
+note right of AI : RESERVE, gọi LLM,\nCOMMIT hoặc RELEASE
+AI --> SG : 2–3 bước, mỗi bước 15–30 phút
+deactivate AI
+SG --> R : MicroStepSuggestionDTO
+deactivate SG
+R --> U : 200, chưa lưu gì
+deactivate R
+U -> U : xem, sửa các bước
+activate U
+deactivate U
+U -> R : POST /tasks/{id}/micro-steps
+activate R
+R -> SP : execute(user_id, task_id, steps)
+activate SP
+SP -> DB : khóa Task (FOR UPDATE)
+activate DB
+deactivate DB
+SP -> T : hand_over_to_steps(phút của các bước)
+activate T
+T --> SP : còn phần dư hay không
+deactivate T
+SP -> BR : đọc khối lịch của chính Task
+activate BR
+BR --> SP : các khung giờ sắp tới
+deactivate BR
+SP -> SP : place_in_order(bước, khung giờ)
+activate SP
+deactivate SP
+SP -> DB : lưu bước nhỏ, Task gốc, phụ thuộc
+activate DB
+deactivate DB
+SP -> BR : sync_task_lifecycle_to_blocks(...)
+activate BR
+deactivate BR
+SP -> DB : ghi schedule_change_logs; commit()
+activate DB
+deactivate DB
+SP --> R : SplitTaskResultDTO
+deactivate SP
+R --> U : 201 + các bước và Task gốc
+deactivate R
+@enduml

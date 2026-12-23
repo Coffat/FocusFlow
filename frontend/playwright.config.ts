@@ -25,7 +25,7 @@ export default defineConfig({
     ? {}
     : {
         webServer: {
-          command: 'pnpm exec ng serve --port 4200 --proxy-config proxy.conf.json',
+          command: 'pnpm exec ng serve --port 4200 --proxy-config proxy.conf.js',
           url: baseURL,
           reuseExistingServer: !process.env['CI'],
           timeout: 120_000

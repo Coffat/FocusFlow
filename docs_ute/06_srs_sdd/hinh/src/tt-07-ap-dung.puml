@@ -1,0 +1,63 @@
+@startuml tt-07-ap-dung
+!include _style.iuml
+hide footbox
+autonumber
+skinparam maxMessageSize 210
+actor "Người học" as U
+boundary "planning router" as R
+control "ApplySchedule\nProposalUseCase" as AP
+control "IncrementalRevision\nApplier" as RV
+control "ProposalValidation\nGateOrchestrator" as VG
+participant "ExecutionSchedule\nSyncPort" as EX
+participant "Repository + UoW" as DB
+participant "CalendarSync\nFacadePort" as CA
+U -> R : POST .../proposals/{id}/apply\n(các cờ xác nhận, idempotency_key)
+activate R
+R -> AP : execute(...)
+activate AP
+AP -> DB : đọc Roadmap, ScheduleProposal theo user_id
+activate DB
+deactivate DB
+alt REVISION_INSERT
+  AP -> RV : apply(...)
+  activate RV
+  RV -> DB : chèn task ôn tập và block, mark_applied, commit()
+  activate DB
+  deactivate DB
+  deactivate RV
+  AP --> R : kết quả
+else đã áp dụng hoặc bị thay thế
+  AP --> R : kết quả cũ (lũy đẳng) hoặc ProposalSupersededError (409)
+else bản nháp DRAFT
+  AP -> DB : thời gian rảnh và lịch bận mới nhất
+  activate DB
+  deactivate DB
+  AP -> VG : validate_proposal(...)
+  activate VG
+  VG --> AP : vi phạm, phút tràn, cảnh báo
+  deactivate VG
+  alt vi phạm cứng
+    AP --> R : ProposalValidationGateError (422)
+  else xung đột lịch bận / chưa xác nhận PARTIAL, tràn mềm
+    AP --> R : 409, kèm thông tin cần xác nhận
+  else hợp lệ
+    AP -> DB : khóa dòng, tạo hoặc cập nhật OfficialSchedule,\nRoadmap.activate, trừ ngân sách nếu AI_RECOVERY
+    activate DB
+    deactivate DB
+    AP -> EX : sync_official_schedule_tasks(...)
+    activate EX
+    deactivate EX
+    AP -> DB : lưu ScheduleBlock, mark_applied,\nnhật ký đổi lịch, sự kiện outbox, commit()
+    activate DB
+    deactivate DB
+    AP -> CA : sync_schedule_blocks_to_google(...)
+    activate CA
+    CA --> AP : sau commit
+    deactivate CA
+    AP --> R : ApplyScheduleProposalResult
+    deactivate AP
+  end
+end
+R --> U : 200 / 409 / 422
+deactivate R
+@enduml

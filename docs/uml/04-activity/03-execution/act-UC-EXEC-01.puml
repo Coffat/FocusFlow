@@ -6,7 +6,7 @@ start
 :Mở trang chủ;
 |Hệ thống FocusFlow|
 :Xác định "hôm nay" theo múi giờ Người học;
-if (có phiên còn nợ đúc kết < 24 giờ?) then ([có])
+if (có phiên còn nợ đúc kết?) then ([có])
   :Yêu cầu bổ sung đúc kết trước\n(UC-EXEC-07 bước 5);<<procedure>>
 else ([không])
 endif

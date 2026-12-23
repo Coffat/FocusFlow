@@ -790,7 +790,14 @@ class ReopenTaskUseCase:
                         (item for item in roadmap_tasks if item.id == dependency.predecessor_id),
                         None,
                     )
-                    if predecessor is None or predecessor.scheduled_date is None:
+                    if predecessor is None:
+                        raise ExecutionDomainError(
+                            message="Hãy xếp lịch nhiệm vụ tiền đề trước.",
+                            code="DEPENDENCY_TEMPORAL_ORDER_VIOLATION",
+                        )
+                    if predecessor.scheduled_date is None:
+                        if predecessor.status == TaskStatus.COMPLETED:
+                            continue
                         raise ExecutionDomainError(
                             message="Hãy xếp lịch nhiệm vụ tiền đề trước.",
                             code="DEPENDENCY_TEMPORAL_ORDER_VIOLATION",
@@ -905,6 +912,7 @@ class RescheduleTaskUseCase:
             if scheduled_date is not None and deps:
                 dag_nodes: list[DagTaskNode] = []
                 node_dates: dict[UUID, date | None] = {}
+                node_statuses: dict[UUID, TaskStatus] = {}
                 for t in all_tasks:
                     if t.status == TaskStatus.CANCELLED:
                         continue
@@ -912,6 +920,7 @@ class RescheduleTaskUseCase:
                     eff_start = scheduled_start if t.id == task.id else t.scheduled_start
                     eff_end = scheduled_end if t.id == task.id else t.scheduled_end
                     node_dates[t.id] = eff_date
+                    node_statuses[t.id] = t.status
                     dag_nodes.append(
                         DagTaskNode(
                             task_id=t.id,
@@ -938,6 +947,7 @@ class RescheduleTaskUseCase:
                         d.successor_id == task.id
                         and d.predecessor_id in node_dates
                         and node_dates[d.predecessor_id] is None
+                        and node_statuses.get(d.predecessor_id) != TaskStatus.COMPLETED
                     ):
                         raise ExecutionDomainError(
                             message="Không thể xếp lịch nhiệm vụ khi nhiệm vụ tiền đề bắt buộc vẫn đang ở danh sách chờ.",

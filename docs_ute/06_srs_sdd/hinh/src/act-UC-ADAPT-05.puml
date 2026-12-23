@@ -1,0 +1,24 @@
+@startuml act-UC-ADAPT-05
+!include _style.iuml
+|Hệ thống FocusFlow|
+start
+:Sự kiện thời gian (cron 5,20,35,50 phút):\nxác định “hôm nay” theo múi giờ từng Người học;<<input>>
+while (còn Người học?) is ([có])
+  :Tìm Task status ≠ COMPLETED\n∧ scheduled_date < hôm nay, lộ trình ACTIVE;
+  if (có Task quá hạn?) then ([có])
+    if (đã gửi hôm nay (lũy đẳng)?) then ([chưa])
+      :Phát outbox OverdueTaskAlertEvent\n(scheduled_date giữ nguyên — BUSR-06);<<output>>
+      :Tạo thông báo trong ứng dụng;
+        |Dịch vụ email|
+        :Gửi danh sách Task quá hạn;<<output>>
+        note right: Lỗi → thử lại theo backoff
+        |Hệ thống FocusFlow|
+    else ([đã gửi])
+    endif
+  else ([không])
+  endif
+endwhile ([hết])
+|Người học|
+:Nhận cảnh báo (lịch không tự thay đổi);<<input>>
+stop
+@enduml

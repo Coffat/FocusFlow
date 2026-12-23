@@ -1,0 +1,74 @@
+@startuml tt-17-khoi-dong-lai
+!include _style.iuml
+hide footbox
+autonumber
+skinparam maxMessageSize 210
+actor "Người học" as U
+boundary "planning router" as R
+control "InitiateReset\nRitualUseCase" as IN
+participant "RoadmapDormancy\nReader" as DR
+participant "QuotaFacadePort" as Q
+queue "Taskiq worker" as T
+control "ExecuteReset\nRitualUseCase" as EX
+control "AIExecutionManager" as AI
+participant "Bộ xếp lịch tất định" as SO
+participant "Repository + UoW" as DB
+U -> R : POST /roadmaps/{id}/reset-ritual-jobs\n(strategy, disruption_category, target_date?)
+activate R
+R -> IN : execute(...)
+activate IN
+IN -> DR : read(roadmap, now)
+activate DR
+DR --> IN : is_dormant, idle_days
+deactivate DR
+IN -> IN : ensure_reset_allowed(...)
+activate IN
+deactivate IN
+IN -> Q : reserve_quota (1 lượt)
+activate Q
+Q --> IN : reservation_id
+deactivate Q
+IN --> R : job_id
+deactivate IN
+R ->> T : đưa job vào hàng đợi
+R --> U : 202 + job_id
+deactivate R
+T -> EX : execute(...)
+activate EX
+EX -> EX : kiểm tra lại điều kiện
+activate EX
+deactivate EX
+EX -> AI : execute(reset-ritual-coach, timeout 40 s)
+activate AI
+note right of AI : AI chọn mức tải, độ dài buổi,\nchặng nên để sau
+AI --> EX : ResetPlanLLMOutput
+deactivate AI
+opt RESCOPE
+  EX -> EX : choose_deferred_milestones(...)
+  activate EX
+  EX --> EX : chặng để sau, đã kiểm phụ thuộc
+  deactivate EX
+end
+EX -> SO : build_reoptimized_draft_proposal\n(POST_FAILURE_RESET, scenario)
+activate SO
+SO -> DB : lưu ScheduleProposal(DRAFT)
+activate DB
+deactivate DB
+SO -> Q : commit_reservation
+activate Q
+deactivate Q
+SO --> EX : bản nháp
+deactivate SO
+alt thành công
+  EX --> U : SSE: hoàn tất, chờ người học Apply
+else lỗi ở bất kỳ bước nào
+  EX -> DB : rollback()
+  activate DB
+  deactivate DB
+  EX -> Q : release_reservation
+  activate Q
+  deactivate Q
+  EX --> U : SSE: thất bại, lịch giữ nguyên
+end
+deactivate EX
+@enduml

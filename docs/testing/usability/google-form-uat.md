@@ -1,6 +1,6 @@
 # Google Form — Thực nghiệm người dùng FocusFlow (UAT)
 
-Trạng thái: biểu mẫu chuẩn bị, chưa có câu trả lời. Dán từng mục dưới đây vào Google Forms. Tạo **một form cho mỗi vòng** (tiêu đề ghi "Vòng 1"/"Vòng 2") để không trộn dữ liệu.
+Trạng thái: **Vòng 1 đã thu thập đủ 10 phản hồi thật** (`P01`–`P10`, `19/12/2026`), lưu trữ tại `docs/testing/uat-sus-report/Đánh giá trải nghiệm sử dụng FocusFlow — Vòng 1.csv`. **Vòng 2 chưa thực hiện.** Dán từng mục dưới đây vào Google Forms khi mở biểu mẫu vòng mới; tạo **một form cho mỗi vòng** (tiêu đề ghi "Vòng 1"/"Vòng 2") để không trộn dữ liệu.
 
 Cài đặt form: tắt "Thu thập địa chỉ email"; tắt "Giới hạn 1 câu trả lời" (không bắt đăng nhập Google); bật "Bắt buộc" cho mọi câu trừ phần C. Form **không** hỏi họ tên, email, số điện thoại, MSSV. Mã người tham gia do người điều phối cấp (P01, P02…), không tái sử dụng giữa các vòng.
 
@@ -58,8 +58,8 @@ Thêm dòng nhắc dưới phần C: *"Vui lòng không ghi tên, email hay thô
 
 ## Xuất và ghép dữ liệu
 
-1. Google Forms → Câu trả lời → Liên kết với Trang tính → Tải xuống CSV.
-2. Xóa cột "Dấu thời gian" nếu không cần; kiểm tra không có PII trong phần C (nếu có thì che trước khi lưu vào repo).
-3. Chép 10 điểm SUS vào `sus_q1..sus_q10` của **mọi dòng T1–T5** của đúng `participant_id` và `round` trong CSV kết quả (SUS chỉ tính một lần/người/vòng, `compute_metrics.py` kiểm tra điều này).
-4. Chạy: `python3 scripts/usability/compute_metrics.py docs/testing/usability/results-round1.csv`.
-5. Lưu CSV đã ẩn danh vào `docs/testing/usability/` với tên `form-sus-round{1|2}-YYYY-MM-DD.csv`.
+1. Google Forms → Câu trả lời → Liên kết với Trang tính → Tải xuống CSV và lưu bản ẩn danh vào `docs/testing/uat-sus-report/` (Vòng 1 đã lưu tại `docs/testing/uat-sus-report/Đánh giá trải nghiệm sử dụng FocusFlow — Vòng 1.csv`).
+2. Kiểm tra không có PII trong phần C trước khi lưu vào repo (giữ nguyên mã `P01..Pnn`).
+3. Chép 10 điểm SUS vào `sus_q1..sus_q10` của **mọi dòng T1–T5** của đúng `participant_id` và `round` trong CSV quan sát (Vòng 1 lưu tại `docs/testing/uat-sus-report/results-metrics.csv`; SUS chỉ tính một lần/người/vòng, `compute_metrics.py` kiểm tra điều này).
+4. Chạy đối chiếu metric Vòng 1: `python3 scripts/usability/compute_metrics.py docs/testing/uat-sus-report/results-metrics.csv`.
+5. Đối chiếu báo cáo tổng hợp tại `docs/testing/uat-sus-report/summary.md` và `docs/testing/uat-sus-report/findings.md` (Vòng 2 dùng cùng quy trình khi thực hiện).

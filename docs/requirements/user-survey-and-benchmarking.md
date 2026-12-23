@@ -4,7 +4,7 @@
 > **Chuyên ngành:** Công nghệ Phần mềm — Khoa Công nghệ Thông tin  
 > **Cấp độ tài liệu:** Báo cáo Nghiên cứu Tiền khả thi, Khảo sát Thực chứng & Phân tích Đối sánh (Research, Empirical Survey & Benchmarking Artifact)  
 > **Mã tài liệu:** `DOC-REQ-SURVEY-01`  
-> **Tài liệu liên kết:** `docs/requirements/problem-definition.md`, `docs/srs/srs-v1.0.md`, `docs_ute/04_wbs_deliverables/WBS 1.1 - Khảo sát nhu cầu tự học và nghiên cứu đối sánh giải pháp (Benchmarking).md`  
+> **Tài liệu liên kết:** `docs/requirements/problem-definition.md`, `docs/srs/srs-v1.3.md`, `docs_ute/04_wbs_deliverables/WBS 1.1 - Khảo sát nhu cầu tự học và nghiên cứu đối sánh giải pháp (Benchmarking).md`  
 > **Căn cứ đánh giá học thuật:** Khung Rubric Chấm Đồ án Tốt nghiệp / Khóa luận CNTT:
 > - **Tiêu chí TC1 (Mức 5):** "Tính cấp thiết rõ ràng; So sánh $\ge 3$ giải pháp hiện có, nêu rõ khoảng trống với phân tích thực tế khách quan; Xác định rõ $\ge 5$ mục tiêu/KPI cụ thể định lượng ngay từ đầu."
 > - **Tiêu chí TC2.1 (Mức 5):** "Đặc tả đầy đủ yêu cầu chức năng & $\ge 5$ yêu cầu phi chức năng định lượng."
@@ -459,7 +459,7 @@ Tài liệu **Khảo sát Nhu cầu Tự học & Nghiên cứu Đối sánh Gi�
 
 Toàn bộ các phát hiện thực chứng và khoảng trống chiến lược đã được tích hợp nhất quán vào:
 - **Tài liệu Định nghĩa Bài toán:** `docs/requirements/problem-definition.md`
-- **Tài liệu Đặc tả Yêu cầu Phần mềm:** `docs/srs/srs-v1.0.md`
+- **Tài liệu Đặc tả Yêu cầu Phần mềm:** `docs/srs/srs-v1.3.md`
 
 Bước kỹ thuật tiếp theo theo quy trình kỹ thuật phần mềm chuẩn mực: Tiến hành phân tích hệ thống chi tiết, xây dựng mô hình hóa đối tượng và biểu đồ quan hệ chức năng theo chuẩn UML 2.5 (`docs/uml/`) phục vụ thiết kế kiến trúc và cơ sở dữ liệu.
 
@@ -479,6 +479,6 @@ Tuân thủ quy chuẩn trích dẫn khoa học chính quy **IEEE Reference Styl
 8. [8] ISO/IEC/IEEE, "ISO/IEC/IEEE 29148:2018 Systems and software engineering — Life cycle processes — Requirements engineering," *ISO/IEC/IEEE Standard*, pp. 1–104, Nov. 2018.
 9. [9] J. Brooke, "SUS: A 'quick and dirty' usability scale," in *Usability Evaluation In Industry*, P. W. Jordan, B. Thomas, B. A. Weerdmeester, and I. L. McClelland, Eds., London, UK: Taylor & Francis, 1996, pp. 189–194.
 10. [10] B. Deshpande, C. Knoerle, and F. Dawson, "Internet Calendaring and Scheduling Core Object Specification (iCalendar)," *IETF RFC 5545*, Sep. 2009. [Online]. Available: https://datatracker.ietf.org/doc/html/rfc5545
-11. [11] FocusFlow Engineering Team, "FocusFlow Software Requirements Specification (SRS) v1.2," *Internal Technical Report*, `docs/srs/srs-v1.0.md`, Oct. 2026.
+11. [11] FocusFlow Engineering Team, "FocusFlow Software Requirements Specification (SRS) v1.3," *Internal Technical Report*, `docs/srs/srs-v1.3.md`, Oct. 2026.
 12. [12] FocusFlow Engineering Team, "FocusFlow Problem Definition & Requirements Discovery Document," *Internal Technical Report*, `docs/requirements/problem-definition.md`, Sep. 2026.
 

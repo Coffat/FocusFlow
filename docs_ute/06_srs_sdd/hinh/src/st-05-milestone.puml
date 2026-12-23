@@ -1,0 +1,19 @@
+@startuml st-05-milestone
+!include _style.iuml
+state "status" as S {
+  [*] --> PENDING : AI sinh / tạo thủ công
+  PENDING --> APPROVED : Người học duyệt / approve()
+  APPROVED --> PENDING : sửa lại danh sách / reset_to_pending()
+  APPROVED --> IN_PROGRESS : có Task đang học hoặc đã xong
+  IN_PROGRESS --> COMPLETED : mọi Task không hủy đã xong
+}
+state "proof_status" as P {
+  [*] --> UNVERIFIED
+  UNVERIFIED --> PROVEN : ĐẠT [tổng ≥ 70 ∧ mỗi vai trò ≥ 40%]
+  UNVERIFIED --> NEEDS_REVIEW : KHÔNG ĐẠT
+  NEEDS_REVIEW --> PROVEN : làm lại sau 24 h, ĐẠT
+  PROVEN --> [*]
+}
+note bottom of S : CSDL chỉ lưu PENDING, APPROVED;\nIN_PROGRESS, COMPLETED tính từ Task khi đọc\n— progress_status()
+note bottom of P : PROVEN không bị hạ cấp (BR-EVAL-01)\n— record_proof_result()
+@enduml

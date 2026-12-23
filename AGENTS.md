@@ -17,8 +17,8 @@ FocusFlow là hệ thống quản lý và điều phối học tập cá nhân h
 Cấu trúc repo (khớp theo thực tế nếu khác):
 ```
 backend/    src/{shared_kernel,account,planning,execution,evaluation}  tests/  alembic/
-frontend/   src/app/{core,shared,features/<9 slice>}
-docs/       requirements/ (SRS)  adr/  database/ (schema.sql)  uml/
+frontend/   src/app/{core,shared,features/<19 slice>}
+docs/       srs/  decisions/ (ADR)  requirements/  architecture/  database/ (schema.sql)  uml/
 ```
 
 ## 2. Skill — đọc trước khi làm
@@ -87,11 +87,11 @@ alembic upgrade head    # khi đổi schema; rồi diff với docs/database/sche
 
 Frontend (`frontend/`):
 ```bash
-npm run api:gen         # khi backend đổi OpenAPI
-npx ng lint
+pnpm run api:gen        # khi backend đổi OpenAPI
+pnpm exec ng lint
 pnpm exec ng test --watch=false
-npx ng build --configuration production
-npx playwright test     # khi đụng luồng chính
+pnpm exec ng build --configuration production
+pnpm exec playwright test # khi đụng luồng chính
 ```
 
 Chạy toàn hệ thống: `docker compose up --build`. Production runtime (`backend/src/`) không chứa mock/local_mock adapter; kiểm thử offline dùng test stubs trong `backend/tests/helpers/`, và E2E trỏ `LLM_BASE_URL` tới container `backend/tests/e2e_stub/server.py` (cổng `8090`).

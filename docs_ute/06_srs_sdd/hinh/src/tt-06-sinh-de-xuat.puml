@@ -1,0 +1,63 @@
+@startuml tt-06-sinh-de-xuat
+!include _style.iuml
+hide footbox
+autonumber
+skinparam maxMessageSize 210
+actor "Người học" as U
+boundary "planning router" as R
+control "InitiateSchedule\nProposalGeneration" as IN
+participant "QuotaFacadePort" as Q
+queue "Taskiq worker" as T
+control "ExecuteSchedule\nProposalGeneration" as EX
+control "MilestoneScoped\nTaskDecomposer" as DE
+control "ProposalValidation\nGateOrchestrator" as VG
+participant "Repository + UoW" as DB
+U -> R : POST /roadmaps/{id}/proposals/generate-jobs
+activate R
+R -> IN : execute(...)
+activate IN
+IN -> Q : reserve_quota
+activate Q
+Q --> IN : reservation_id
+deactivate Q
+IN --> R : job_id
+deactivate IN
+R ->> T : đưa job vào hàng đợi
+R --> U : 202 + job_id
+deactivate R
+T -> EX : execute(job_id, ...)
+activate EX
+EX -> DB : đọc Roadmap, cột mốc đã duyệt, hồ sơ,\nlịch của lộ trình khác, thời gian rảnh thực tế
+activate DB
+deactivate DB
+EX -> DE : decompose_and_validate(...)
+activate DE
+note right of DE : AI phân rã nhiệm vụ theo từng cột mốc;\nbộ xếp lịch tất định đặt khối giờ
+DE -> VG : kiểm định Tầng 1 + Tầng 2 (tự sửa nếu lỗi),\nTầng 3 tư vấn
+activate VG
+VG --> DE : ValidationGateResultDTO
+deactivate VG
+DE --> EX : kết quả hợp nhất
+deactivate DE
+alt đạt
+  EX -> DB : discard_existing_drafts,\nlưu ScheduleProposal(DRAFT)
+  activate DB
+  deactivate DB
+  EX -> Q : commit_reservation
+  activate Q
+  deactivate Q
+  EX -> DB : ghi workflow run, commit()
+  activate DB
+  deactivate DB
+  EX --> U : SSE: hoàn tất
+else PlanInfeasibleError / ProposalValidationGateError
+  EX -> DB : rollback()
+  activate DB
+  deactivate DB
+  EX -> Q : release_reservation
+  activate Q
+  deactivate Q
+  EX --> U : SSE: lý do thất bại
+end
+deactivate EX
+@enduml

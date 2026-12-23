@@ -1,4 +1,6 @@
-# Báo cáo thực nghiệm — CHƯA CÓ DỮ LIỆU
+# Mẫu báo cáo thực nghiệm người dùng (Template)
+
+> **Ghi chú:** Đây là mẫu dùng lại cho các vòng đánh giá tiếp theo (Vòng 2 hiện **chưa thực hiện**). Kết quả thực nghiệm **Vòng 1 đã hoàn thành (`n = 10`, `P01`–`P10`)** được lưu tại [summary.md](../uat-sus-report/summary.md), [findings.md](../uat-sus-report/findings.md) và báo cáo nộp [TC2.7_Bao-cao-thuc-nghiem-nguoi-dung.docx](../../../docs_ute/07_minh_chung/TC2.7_Bao-cao-thuc-nghiem-nguoi-dung.docx).
 
 ## Phương pháp
 

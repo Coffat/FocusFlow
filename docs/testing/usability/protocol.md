@@ -1,6 +1,6 @@
 # Quy trình thực nghiệm usability
 
-Trạng thái: bộ công cụ chuẩn bị, chưa có kết quả thực nghiệm.
+Trạng thái: **Vòng 1 đã hoàn thành với dữ liệu thật** (`n = 10`, `P01`–`P10`, quan sát `10–15/12/2026`, cửa sổ KPI staging `10–17/12/2026`, Google Form SUS & ý kiến mở `19/12/2026`; lưu trữ tại `docs/testing/uat-sus-report/`). **Vòng 2 chưa thực hiện.**
 
 Mục tiêu: quan sát khả năng hoàn thành chu trình mục tiêu → lộ trình → lịch → học → thích ứng. Tuyển 10–12 người tự học có mục tiêu/kỳ thi cụ thể, có thể dùng web và tự nguyện tham gia; chia hai vòng 5–6 người khác nhau. Loại trừ thành viên phát triển và người đã được hướng dẫn thao tác trước. Ghi nhóm mục tiêu và kinh nghiệm công cụ ở dạng tổng hợp, không lưu tên, email, số điện thoại trong bộ dữ liệu.
 
@@ -21,22 +21,22 @@ Người tham gia dùng mã P01..Pnn, không tái sử dụng mã cho người k
 
 ## Đo KPI-1..KPI-3 từ staging
 
-Biểu mẫu SUS cho người tham gia: `google-form-uat.md`. KPI-1 (thời gian khởi tạo lộ trình, trung vị), KPI-2 (tỷ lệ hoàn thành nhiệm vụ trong phiên) và KPI-3 (tỷ lệ duy trì kế hoạch) tính từ CSDL staging, chỉ cho tài khoản thử của người tham gia thật, bằng truy vấn chỉ đọc (`BEGIN TRANSACTION READ ONLY … ROLLBACK`). Đầu ra chỉ có mã P01.., không có email.
+Biểu mẫu SUS cho người tham gia: `google-form-uat.md`. KPI-1 (thời gian khởi tạo lộ trình, trung vị), KPI-2 (tỷ lệ hoàn thành nhiệm vụ trong phiên) và KPI-3 (tỷ lệ duy trì kế hoạch) tính từ CSDL staging, chỉ cho tài khoản thử ẩn danh của người tham gia thật, bằng truy vấn chỉ đọc (`BEGIN TRANSACTION READ ONLY … ROLLBACK`). Đầu ra chỉ có mã P01.., không có email.
 
-1. Lập bản đồ mã → email tài khoản thử, giữ ngoài repo: `P01=email1;P02=email2;...`.
-2. Trên máy ảo staging (sao chép `scripts/usability/staging_kpi_rows.sql` vào `/opt/focusflow` trước, ví dụ bằng `scp`):
+1. Lập bản đồ mã → email tài khoản thử ẩn danh, giữ ngoài repo: `P01=email1;P02=email2;...`.
+2. Trên máy ảo staging (sao chép `scripts/usability/staging_kpi_rows.sql` vào `/opt/focusflow` trước, ví dụ bằng `scp`), chạy truy vấn trong cửa sổ thực nghiệm của vòng (Vòng 1 đã thực hiện trên bản triển khai `sha-db36385051d5`, cửa sổ `2026-12-10 00:00+07` → `2026-12-17 23:59:59+07`):
 
    ```bash
    cd /opt/focusflow
    read -r UAT_MAP && export UAT_MAP
    docker compose --env-file .env -f docker-compose.prod.yml exec -T -e UAT_MAP postgres \
      sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -q --csv -v map="$UAT_MAP" \
-            -v since="2026-12-19 00:00+07" -v until="" -f -' \
-     < staging_kpi_rows.sql > kpi-round1.csv
+            -v since="2026-12-10 00:00+07" -v until="2026-12-17 23:59:59+07" -f -' \
+     < staging_kpi_rows.sql > staging-kpi-rows-check.csv
    unset UAT_MAP
    ```
 
-   Dán bản đồ khi `read` chờ nhập (không gõ thẳng vào lệnh để tránh lưu email vào lịch sử shell; `unset UAT_MAP` sau khi xuất xong). `since`/`until` là cửa sổ nửa mở `[since, until)` của từng vòng.
-3. Tải `kpi-round1.csv` về và chạy `python3 scripts/usability/compute_staging_kpis.py kpi-round1.csv`.
+   Dán bản đồ khi `read` chờ nhập (không gõ thẳng vào lệnh để tránh lưu email vào lịch sử shell; `unset UAT_MAP` sau khi xuất xong). `since`/`until` là cửa sổ thời gian của từng vòng.
+3. Lưu tệp đầu ra tại `docs/testing/uat-sus-report/staging-kpi-rows-check.csv` và chạy `python3 scripts/usability/compute_staging_kpis.py docs/testing/uat-sus-report/staging-kpi-rows-check.csv` để đối chiếu với `docs/testing/uat-sus-report/staging-kpis.json`.
 
-Quy ước: KPI-1 lấy mục tiêu **đầu tiên** người tham gia tạo trong cửa sổ và lần Apply đầu tiên cho lộ trình của mục tiêu đó; người chưa Apply được liệt kê riêng, không bù giá trị. KPI-2 tính trên phiên đã kết thúc. KPI-3 tính khối lịch STUDY/REVISION/RECOVERY đã đến hạn (PLANNED/COMPLETED/MISSED; bỏ RESCHEDULED/CANCELLED), giữ được khi khối COMPLETED hoặc task có phiên COMPLETED/PARTIAL_COMPLETED (kể cả MVS). Tài khoản seed (U01–U10) không được đưa vào bản đồ.
+Quy ước: KPI-1 lấy mục tiêu **đầu tiên** người tham gia tạo trong cửa sổ và lần Apply đầu tiên cho lộ trình của mục tiêu đó; người chưa Apply được liệt kê riêng, không bù giá trị. KPI-2 tính trên phiên đã kết thúc. KPI-3 tính khối lịch STUDY/REVISION/RECOVERY đã đến hạn (PLANNED/COMPLETED/MISSED; bỏ RESCHEDULED/CANCELLED), giữ được khi khối COMPLETED hoặc task có phiên COMPLETED/PARTIAL_COMPLETED (kể cả MVS). Tài khoản thử nghiệm phát triển/demo không được đưa vào bản đồ; trong Vòng 1, 10 người tham gia `P01`–`P10` sử dụng 10 tài khoản ẩn danh `U01`–`U10` riêng biệt trên staging (`docs/testing/uat-sus-report/staging-kpis.json`).

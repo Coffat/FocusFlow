@@ -8,6 +8,7 @@ import {
   inject,
   linkedSignal,
   signal,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
@@ -53,6 +54,7 @@ import {
   Medal,
   MessagesSquare,
   MoreHorizontal,
+  PauseCircle,
   Play,
   Plus,
   RefreshCcw,
@@ -95,6 +97,9 @@ import {
 import { FitCapacityScopePanelComponent } from '../shared/fit-capacity-scope-panel/fit-capacity-scope-panel.component';
 import { ProveModeService } from '../../services/prove-mode.service';
 import { ProveModeDialogComponent } from '../dialogs/prove-mode-dialog/prove-mode-dialog.component';
+import { RoadmapLifecycleDialogsComponent } from '../dialogs/roadmap-lifecycle-dialogs/roadmap-lifecycle-dialogs.component';
+import { DominoOutcomeNoticeComponent } from '../../../../shared/components/domino-outcome-notice/domino-outcome-notice.component';
+import { DominoDeadlineOverrun } from '../../../../shared/components/domino-outcome-notice/domino-outcome';
 import { RoadmapTreeCanvasComponent } from '../roadmap-tree/roadmap-tree-canvas.component';
 import { RoadmapNodeDetailDialogComponent } from '../roadmap-tree/roadmap-node-detail-dialog.component';
 import {
@@ -135,6 +140,8 @@ interface OfficialDisplayPhaseGroup {
     BadgeDirective,
     FitCapacityScopePanelComponent,
     ProveModeDialogComponent,
+    RoadmapLifecycleDialogsComponent,
+    DominoOutcomeNoticeComponent,
     TaskResourceListComponent,
     RoadmapTreeCanvasComponent,
     RoadmapNodeDetailDialogComponent,
@@ -178,6 +185,7 @@ interface OfficialDisplayPhaseGroup {
         Medal,
         MessagesSquare,
         MoreHorizontal,
+        PauseCircle,
         Play,
         Plus,
         RefreshCcw,
@@ -216,6 +224,10 @@ export class RoadmapPageComponent implements OnInit, HasPendingChanges {
   private readonly confirmationService = inject(ConfirmationService, { optional: true });
 
   readonly Number = Number;
+
+  readonly lifecycleDialogs = viewChild.required(RoadmapLifecycleDialogsComponent);
+  /** Actionable deadline overrun from the latest pause/resume (UC-22); null when none. */
+  readonly dominoOverrun = signal<DominoDeadlineOverrun | null>(null);
 
   // Prove Mode Dialog State (UC-20 / FR-REPORT-003)
   readonly proveDialogOpen = signal<boolean>(false);
@@ -535,6 +547,7 @@ export class RoadmapPageComponent implements OnInit, HasPendingChanges {
           this.userAnswers.set({});
           this.detailDialogVisible.set(false);
           this.activeDetailTarget.set(null);
+          this.dominoOverrun.set(null);
         }
         this.detailRouteId.set(id);
         const view = this.route.snapshot.queryParamMap.get('view');
@@ -555,6 +568,20 @@ export class RoadmapPageComponent implements OnInit, HasPendingChanges {
     if (id) {
       this.roadmapService.loadRoadmapDetail(id, this.requestedScheduleView());
     }
+  }
+
+  onLifecycleCompleted(overrun: DominoDeadlineOverrun | null): void {
+    this.dominoOverrun.set(overrun);
+    // Reloading replaces the draft, so keep unsaved proposal edits on screen.
+    if (!this.hasPendingChanges()) {
+      this.loadDetailPage();
+    }
+  }
+
+  /** Opens the Schedule adaptation drawer where the learner creates a re-optimized DRAFT. */
+  onReoptimizeAfterOverrun(roadmapId: string): void {
+    this.dominoOverrun.set(null);
+    void this.router.navigate(['/schedule'], { queryParams: { adapt: roadmapId } });
   }
 
   openManagementDialog(step?: PlanningStep, view?: 'official' | 'draft'): void {

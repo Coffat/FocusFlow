@@ -1,0 +1,64 @@
+@startuml tt-13-tam-dung
+!include _style.iuml
+hide footbox
+autonumber
+skinparam maxMessageSize 210
+actor "Người học" as U
+boundary "planning router" as R
+control "PauseRoadmap\nUseCase" as PA
+control "DominoShift\nOrchestrator" as DO
+participant "ExecutionSchedule\nSyncPort" as BR
+participant "DominoShiftEngine" as DE
+participant "Roadmap" as RM
+participant "PauseRecordPort,\nScheduleChangeLogPort" as EV
+participant "Repository + UoW" as DB
+U -> R : POST /roadmaps/{id}/pause (ngày, lý do)
+activate R
+R -> PA : execute(...)
+activate PA
+PA -> BR : has_active_study_session
+activate BR
+deactivate BR
+alt đang có phiên học
+  PA --> R : ActiveStudySessionBlocksPauseError
+  R --> U : 409
+else
+  PA -> DO : execute(...)
+  activate DO
+  DO -> BR : get_tasks_for_roadmaps, phụ thuộc
+  activate BR
+  deactivate BR
+  DO -> DB : khối lịch hiện có, thời gian rảnh thực tế
+  activate DB
+  deactivate DB
+  DO -> DE : compute_shift(...)
+  activate DE
+  DE --> DO : ngày mới (reschedule_count giữ nguyên)
+  deactivate DE
+  opt tràn mềm chưa xác nhận
+    DO --> R : SoftOverflowConfirmationRequiredError (409)
+  end
+  DO -> DB : save_all(ScheduleBlock)
+  activate DB
+  deactivate DB
+  DO -> BR : apply_domino_task_schedule_updates
+  activate BR
+  deactivate BR
+  DO --> PA : DominoShiftExecutionSummary
+  deactivate DO
+  PA -> RM : pause(...)
+  activate RM
+  RM --> PA : PAUSED
+  deactivate RM
+  PA -> EV : create_active_pause, log_schedule_change
+  activate EV
+  deactivate EV
+  PA -> DB : commit()
+  activate DB
+  deactivate DB
+  PA --> R : PauseResumeRoadmapResult
+  deactivate PA
+  R --> U : 200
+end
+deactivate R
+@enduml

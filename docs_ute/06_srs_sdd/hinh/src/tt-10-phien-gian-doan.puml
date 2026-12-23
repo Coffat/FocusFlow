@@ -1,0 +1,48 @@
+@startuml tt-10-phien-gian-doan
+!include _style.iuml
+hide footbox
+autonumber
+skinparam maxMessageSize 210
+queue "Taskiq scheduler\n(mỗi phút)" as T
+control "sweep_abandoned\n_study_sessions" as SW
+database "PostgreSQL" as DB
+actor "Người học" as U
+boundary "sessions router" as R
+control "ResolvePending\nTakeawayUseCase" as RS
+participant "TakeawayGuard" as TG
+T -> SW : kích hoạt
+activate SW
+SW -> DB : phiên IN_PROGRESS, tín hiệu cuối > 5 phút\n(FOR UPDATE SKIP LOCKED)
+activate DB
+DB --> SW : danh sách phiên
+deactivate DB
+loop mỗi phiên
+  SW -> SW : phân định trạng thái
+  activate SW
+  note right of SW : PARTIAL_COMPLETED nếu MVS ≥ 10 phút,\nhoặc ≥ 50% thời lượng, hoặc có task đã xong;\nngược lại CANCELLED
+  deactivate SW
+  SW -> DB : đóng phiên, pending_takeaway = true,\ntrả task về backlog,\nStudySessionAbandonedEvent vào outbox
+  activate DB
+  deactivate DB
+end
+SW -> DB : commit
+activate DB
+deactivate DB
+deactivate SW
+== Lần mở ứng dụng kế tiếp ==
+U -> R : POST /sessions/{id}/resolve-takeaway
+activate R
+R -> RS : execute(...)
+activate RS
+RS -> TG : validate(takeaway, ...)
+activate TG
+TG --> RS : đạt / không đạt
+deactivate TG
+RS -> DB : lưu đúc kết, resolve_pending_takeaway, commit
+activate DB
+deactivate DB
+RS --> R : StudySessionViewDTO
+deactivate RS
+R --> U : 200
+deactivate R
+@enduml

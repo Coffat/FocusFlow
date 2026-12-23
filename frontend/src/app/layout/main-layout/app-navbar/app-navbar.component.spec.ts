@@ -445,6 +445,21 @@ describe('AppNavbarComponent', () => {
       expect(proTierBadge?.getAttribute('href')).toBe('/settings?tab=billing');
     });
 
+    it('hiển thị Thời gian rảnh trong Mobile Menu và đóng menu khi nhấn', () => {
+      component.toggleMobileMenu();
+      fixture.detectChanges();
+
+      const link = (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>(
+        '[data-testid="mobile-menu-availability-link"]',
+      );
+      expect(link?.textContent?.trim()).toBe('Thời gian rảnh');
+      expect(link?.getAttribute('href')).toBe('/availability');
+
+      link?.click();
+      fixture.detectChanges();
+      expect(component.isMobileMenuOpen()).toBe(false);
+    });
+
     it('hiển thị liên kết nâng cấp/thanh toán trong Mobile Menu và đóng menu khi nhấn', () => {
       mockAuthService.currentUser.set({
         ...mockUser,

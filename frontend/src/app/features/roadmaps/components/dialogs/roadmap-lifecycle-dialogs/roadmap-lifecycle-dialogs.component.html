@@ -1,0 +1,201 @@
+<!-- SCR-08 RESUME DOMINO SHIFT MODAL DIALOG -->
+<app-adaptation-modal-dialog
+  [open]="adaptationModalOpen()"
+  mode="resume_domino"
+  [roadmapId]="adaptationRoadmapId()"
+  [roadmapTitle]="adaptationRoadmapTitle()"
+  [submitting]="adaptationSubmitting()"
+  [errorMessage]="adaptationError()"
+  [softOverflowRequired]="adaptationSoftOverflowRequired()"
+  [softOverflowWarnings]="adaptationSoftOverflowWarnings()"
+  (closeModal)="closeAdaptationModal()"
+  (confirmAdaptation)="onConfirmAdaptation($event)"
+/>
+
+<!-- UC-22 PAUSE ROADMAP DIALOG (DOMINO SHIFT + SOFT OVERFLOW) -->
+<p-dialog
+  [visible]="pauseDialogOpen()"
+  (visibleChange)="onPauseDialogVisibleChange($event)"
+  [modal]="true"
+  [dismissableMask]="!pauseSubmitting()"
+  [closeOnEscape]="!pauseSubmitting()"
+  [closable]="!pauseSubmitting()"
+  [draggable]="false"
+  [resizable]="false"
+  [style]="{
+    width: 'min(94vw, 540px)',
+    background: 'var(--surface-container-lowest)',
+    color: 'var(--on-surface)'
+  }"
+  data-testid="hub-pause-roadmap-dialog"
+>
+  <ng-template #header>
+    <div class="pr-4">
+      <h2 class="font-sans text-xl font-medium text-[var(--on-surface)]">
+        Tạm dừng lộ trình học tập
+      </h2>
+    </div>
+  </ng-template>
+
+  <div class="space-y-4 pt-1 text-[var(--on-surface)]">
+    <p class="text-xs sm:text-sm text-[var(--on-surface-variant)] leading-relaxed">
+      @if (pauseRoadmapTitle()) {
+        Lộ trình <strong class="text-[var(--on-surface)]">{{ pauseRoadmapTitle() }}</strong>
+      } @else {
+        Lộ trình đang chọn
+      }
+      sẽ tạm dừng trong khoảng thời gian dưới đây. Các buổi học từ ngày bắt đầu tạm dừng sẽ tự động
+      được đẩy lùi ra sau ngày học lại (không tính vào <strong>giới hạn dời lịch trong tuần</strong>).
+    </p>
+
+    @if (pauseError(); as errMsg) {
+      <div data-testid="hub-pause-error-banner">
+        <ff-alert-banner severity="error" [message]="errMsg" [compact]="true" />
+      </div>
+    }
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div class="space-y-1">
+        <label
+          for="hub-pause-start-date"
+          class="block text-xs font-medium text-[var(--on-surface-variant)]"
+        >
+          Ngày bắt đầu tạm dừng
+        </label>
+        <input
+          id="hub-pause-start-date"
+          type="date"
+          [min]="todayIso()"
+          [disabled]="pauseSubmitting()"
+          [ngModel]="pauseStartDate()"
+          (ngModelChange)="onPauseStartDateChange($event)"
+          data-testid="hub-pause-start-date"
+          class="w-full h-9 rounded-[4px] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] text-[var(--on-surface)] px-2.5 text-xs ff-tabular focus:outline-none focus:border-[var(--primary)]"
+        />
+      </div>
+
+      <div class="space-y-1">
+        <label
+          for="hub-pause-end-date"
+          class="block text-xs font-medium text-[var(--on-surface-variant)]"
+        >
+          Ngày kết thúc tạm dừng
+        </label>
+        <input
+          id="hub-pause-end-date"
+          type="date"
+          [min]="pauseStartDate() || todayIso()"
+          [disabled]="pauseSubmitting()"
+          [ngModel]="pauseEndDate()"
+          (ngModelChange)="onPauseEndDateChange($event)"
+          data-testid="hub-pause-end-date"
+          class="w-full h-9 rounded-[4px] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] text-[var(--on-surface)] px-2.5 text-xs ff-tabular focus:outline-none focus:border-[var(--primary)]"
+        />
+      </div>
+    </div>
+
+    @if (pauseDateValidationError(); as dateErr) {
+      <p
+        role="alert"
+        aria-live="polite"
+        data-testid="hub-pause-date-error"
+        class="text-xs text-[var(--error)] flex items-start gap-1.5"
+      >
+        <lucide-icon name="alert-triangle" [size]="14" class="shrink-0 mt-0.5" aria-hidden="true"></lucide-icon>
+        <span>{{ dateErr }}</span>
+      </p>
+    }
+
+    <div class="space-y-1">
+      <label
+        for="hub-pause-reason"
+        class="block text-xs font-medium text-[var(--on-surface-variant)]"
+      >
+        Lý do tạm dừng (tùy chọn)
+      </label>
+      <input
+        id="hub-pause-reason"
+        type="text"
+        [disabled]="pauseSubmitting()"
+        [ngModel]="pauseReason()"
+        (ngModelChange)="onPauseReasonChange($event)"
+        placeholder="Ví dụ: Đi công tác, ôn thi cuối kỳ..."
+        data-testid="hub-pause-reason"
+        class="w-full h-9 rounded-[4px] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] text-[var(--on-surface)] px-2.5 text-xs focus:outline-none focus:border-[var(--primary)]"
+      />
+    </div>
+
+    @if (isPauseSoftOverflowRequired()) {
+      <div
+        role="alert"
+        aria-live="polite"
+        data-testid="hub-pause-soft-overflow-panel"
+        class="rounded-xl border border-[var(--warning)] bg-[var(--warning-soft)] p-3.5 space-y-2.5"
+      >
+        <div class="flex items-start gap-2 text-xs font-semibold text-[var(--warning)]">
+          <lucide-icon name="alert-triangle" [size]="16" class="shrink-0 mt-0.5" aria-hidden="true"></lucide-icon>
+          <span>Nới thêm tối đa 30 phút cuối ngày — Cần bạn xác nhận</span>
+        </div>
+        @if (pauseSoftOverflowWarnings().length > 0) {
+          <ul class="list-disc pl-5 space-y-1 text-xs text-[var(--on-surface-variant)]">
+            @for (w of pauseSoftOverflowWarnings(); track w.task_index + '-' + w.scheduled_date) {
+              <li>
+                <strong class="text-[var(--on-surface)]">{{ w.task_title }}</strong>
+                @if (w.scheduled_date) {
+                  <span class="ff-tabular"> ({{ w.scheduled_date }})</span>
+                }
+                : <span class="ff-tabular font-semibold text-[var(--warning)]">+{{ w.overflow_minutes }} phút</span>
+                — {{ w.message }}
+              </li>
+            }
+          </ul>
+        }
+        <label class="flex items-start gap-2 text-xs text-[var(--on-surface)] cursor-pointer pt-1">
+          <input
+            type="checkbox"
+            data-testid="hub-pause-soft-overflow-checkbox"
+            [ngModel]="pauseSoftOverflowConfirmed()"
+            (ngModelChange)="pauseSoftOverflowConfirmed.set($event)"
+            class="mt-0.5 h-4 w-4 accent-[var(--warning)] shrink-0"
+          />
+          <span>
+            Tôi hiểu và đồng ý học thêm tối đa 30 phút cuối ngày để tự động điều chỉnh lịch khi tạm dừng.
+          </span>
+        </label>
+      </div>
+    }
+  </div>
+
+  <ng-template #footer>
+    <div class="w-full pt-3 border-t border-[var(--outline-variant)] flex flex-col sm:flex-row items-center justify-between gap-2.5">
+      <button
+        type="button"
+        class="btn-pill-action ghost w-full sm:w-auto"
+        [disabled]="pauseSubmitting()"
+        (click)="closePauseDialog()"
+        data-testid="hub-pause-cancel-btn"
+      >
+        Hủy bỏ
+      </button>
+
+      <button
+        type="button"
+        class="btn-pill-action primary w-full sm:w-auto"
+        [disabled]="isPauseSubmitDisabled()"
+        (click)="onConfirmPause()"
+        data-testid="hub-pause-confirm-btn"
+      >
+        <lucide-icon name="pause-circle" [size]="14" aria-hidden="true"></lucide-icon>
+        <span>
+          {{
+            pauseSubmitting()
+              ? 'Đang tạm dừng & dời lịch...'
+              : isPauseSoftOverflowRequired()
+                ? 'Xác nhận nới giờ & Tạm dừng'
+                : 'Xác nhận tạm dừng'
+          }}
+        </span>
+      </button>
+    </div>
+  </ng-template>
+</p-dialog>

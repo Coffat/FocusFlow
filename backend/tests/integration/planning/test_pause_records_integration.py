@@ -9,9 +9,11 @@ from sqlalchemy import delete, select
 from uuid6 import uuid7
 
 import src.account.infrastructure.orm  # noqa: F401
+import src.account.infrastructure.repositories.billing_catalog_repository  # noqa: F401
 import src.evaluation.infrastructure.orm  # noqa: F401
 import src.execution.infrastructure.orm  # noqa: F401
 import src.planning.infrastructure.orm  # noqa: F401
+import src.shared_kernel.infrastructure.audit.models  # noqa: F401
 import src.shared_kernel.infrastructure.external_ai.provider_config_repository  # noqa: F401
 import src.shared_kernel.infrastructure.outbox.models  # noqa: F401
 import src.shared_kernel.infrastructure.workflow.models  # noqa: F401
@@ -114,13 +116,15 @@ async def _cleanup_user(user_id: UUID) -> None:
         await session.commit()
 
 
-def test_base_metadata_registers_all_37_application_tables() -> None:
-    """Migration 0021 added ai_provider_configs, the 37th application table."""
+def test_base_metadata_registers_all_40_application_tables() -> None:
+    """Migration 0026_pdpl_compliance registers all 40 application tables."""
     tables = set(Base.metadata.tables.keys())
     assert "pause_records" in tables
     assert "notifications" in tables
     assert "ai_provider_configs" in tables
-    assert len(tables) == 37, f"Expected 37 application tables in Base.metadata, got {len(tables)}"
+    assert "audit_logs" in tables
+    assert "user_consents" in tables
+    assert len(tables) == 40, f"Expected 40 application tables in Base.metadata, got {len(tables)}"
 
 
 @pytest.mark.asyncio

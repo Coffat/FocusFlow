@@ -1,0 +1,11 @@
+@startuml st-09-knowledge-source
+!include _style.iuml
+[*] --> PENDING : tải tệp / nhập URL [qua kiểm tra SSRF, định dạng]
+PENDING --> PROCESSING : worker nhận / mark_processing()
+PROCESSING --> INDEXED : có ≥ 1 chunk + embedding / mark_indexed()
+PROCESSING --> FAILED : bóc tách lỗi / mark_failed()
+PROCESSING --> QUARANTINED : nội dung nghi độc hại / quarantine()
+INDEXED --> [*] : xóa nguồn (CASCADE chunks)
+FAILED --> [*]
+QUARANTINED --> [*]
+@enduml

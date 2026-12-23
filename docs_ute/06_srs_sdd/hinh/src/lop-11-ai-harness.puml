@@ -1,0 +1,97 @@
+@startuml lop-11-ai-harness
+!include _style.iuml
+set separator none
+skinparam classAttributeIconSize 0
+skinparam nodesep 12
+skinparam ranksep 45
+hide empty members
+left to right direction
+package "shared_kernel.application.harness" {
+  class AIExecutionManager <<Service>> {
+    +execute(user_id, operation_type, …) : AIExecutionResult
+    +execute_stream(user_id, operation_type, …) : AIExecutionResult
+  }
+  class ContextEngine <<Service>> {
+    +assemble(context) : AssembledContext
+  }
+  class PromptRegistry <<Service>> {
+    +schema_checksum_for(output_schema) : str
+    +checksum_for(prompt_id, version, …) : str
+    +register(template) : None
+    +get(prompt_id, version) : PromptTemplate
+    +latest(prompt_id) : PromptTemplate
+    +list_templates() : tuple[PromptTemplate, .…
+    {method} … và 1 phương thức khác
+  }
+  class OutputEngine <<Service>> {
+    +validate(payload, schema) : Any
+  }
+  class ToolRegistry <<Service>> {
+    +register(tool) : None
+    +declarations_for(stage) : list[LLMToolDeclaration…
+    +dispatch(stage, tool_name, …) : dict
+  }
+  class AIConfigResolver <<Service>> {
+    +resolve(source) : StoredAIProviderConfig?
+  }
+}
+package "planning.application.services" {
+  class RoadmapContextBuilder <<Service>> {
+    +extract_known_diagnostic_dimensions(goal) : list[str]
+    +build_clarification_context(goal, learner_profile, …) : str
+    +build_milestone_planning_context(goal, roadmap, …) : str
+    +prefetch_milestone_kb_evidence(knowledge_base, query_text, …) : tuple[list[LearningConc…
+    +compute_schedule_budget(availability, milestones, …) : dict
+    +build_task_decomposition_context(goal, roadmap, …) : str
+    {method} … và 3 phương thức khác
+  }
+  class KnowledgeToolDispatcher <<Service>> {
+    +get_allowed_tool_declarations() : list[LLMToolDeclaration…
+    +dispatch(tool_name, arguments) : dict
+  }
+}
+package "cổng" {
+  interface LLMProviderPort <<Port>> {
+    +generate_structured(system_prompt, user_prompt, …) : tuple[dict, int, int] |…
+    +stream_structured(system_prompt, user_prompt, …) : AsyncIterator[str]
+  }
+  interface AIQuotaPort <<Port>> {
+    +reserve_quota(user_id, operation_type, …) : UUID
+    +commit_reservation(reservation_id, prompt_tokens, …) : None
+    +release_reservation(reservation_id, reason) : None
+  }
+  interface WorkflowRepositoryPort <<Port>> {
+    +add_run(run) : None
+    +add_step(step) : None
+  }
+}
+package "shared_kernel.infrastructure" {
+  class CircuitBreakingLLMProvider <<Adapter>> {
+    +generate_structured(system_prompt, user_prompt, …) : tuple[dict, int, int] |…
+    +stream_structured(system_prompt, user_prompt, …) : AsyncIterator[str]
+  }
+  class LiteLLMAdapter <<Adapter>> {
+    +generate_structured(system_prompt, user_prompt, …) : LLMGenerationResult
+    +stream_structured(system_prompt, user_prompt, …) : AsyncIterator[str]
+  }
+  class SqlAlchemyWorkflowRepository <<Adapter>> {
+    +add_run(run) : None
+    +add_step(step) : None
+  }
+  class QuotaFacadeAdapter <<Adapter>> {
+  }
+}
+AIExecutionManager --> AIQuotaPort
+AIExecutionManager --> LLMProviderPort
+AIExecutionManager --> WorkflowRepositoryPort
+AIExecutionManager ..> OutputEngine
+CircuitBreakingLLMProvider ..|> LLMProviderPort
+LiteLLMAdapter ..|> LLMProviderPort
+RoadmapContextBuilder ..> ContextEngine
+SqlAlchemyWorkflowRepository ..|> WorkflowRepositoryPort
+KnowledgeToolDispatcher ..> ToolRegistry : đăng ký công cụ
+CircuitBreakingLLMProvider o-- LLMProviderPort : bọc
+QuotaFacadeAdapter ..> AIQuotaPort : dùng làm quota adapter
+note bottom of AIConfigResolver : provider_config_runtime.py gọi để chọn\ncấu hình AI đang hiệu lực
+note bottom of PromptRegistry : roadmap_skills.py và evaluation/prompts.py\nđăng ký prompt có phiên bản
+@enduml

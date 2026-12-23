@@ -1,0 +1,68 @@
+@startuml tt-11-kiem-tra-cot-moc
+!include _style.iuml
+hide footbox
+autonumber
+skinparam maxMessageSize 210
+actor "Người học" as U
+boundary "evaluation router" as R
+control "GenerateMilestone\nProofUseCase" as GE
+control "SubmitMilestone\nProofUseCase" as SU
+participant "ProveAttemptPolicy" as AT
+participant "ProveScoringPolicy" as SC
+control "AIExecutionManager" as AI
+participant "Repository + UoW" as DB
+U -> R : POST /evaluation/milestones/{id}/proofs/generate-jobs
+activate R
+R -> GE : execute(...)
+activate GE
+GE -> DB : get_milestone, get_milestone_evidence
+activate DB
+deactivate DB
+GE -> AT : decide(...)
+activate AT
+AT --> GE : cho phép / lý do chặn
+deactivate AT
+alt bị chặn (chưa xong task, còn cooldown 24 giờ, đã đạt...)
+  GE --> R : ProveAttemptBlockedError
+  R --> U : 409
+else được phép
+  GE -> AI : execute(sinh câu hỏi) — giữ và chốt quota
+  activate AI
+  AI --> GE : câu hỏi + đáp án chuẩn
+  deactivate AI
+  GE -> DB : create_proof, commit
+  activate DB
+  deactivate DB
+  GE --> R : đề bài (không kèm đáp án chuẩn)
+  deactivate GE
+  R --> U : 202 + đề bài
+end
+deactivate R
+U -> R : POST .../proofs/{proof_id}/submit
+activate R
+R -> SU : execute(...)
+activate SU
+SU -> DB : get_owned_proof
+activate DB
+DB --> SU : bài kiểm tra
+deactivate DB
+SU -> SC : is_answered (mỗi câu ≥ 15 ký tự)
+activate SC
+deactivate SC
+SU -> AI : execute(chấm từng câu theo rubric)
+activate AI
+AI --> SU : điểm thô từng câu
+deactivate AI
+SU -> SC : grade(...)
+activate SC
+note right of SC : thang 40/30/30; đạt khi tổng ≥ 70\nvà mỗi phần ≥ 40%
+SC --> SU : ProveVerdict
+deactivate SC
+SU -> DB : save_proof, cập nhật mức thành thạo,\nMilestoneProofGradedEvent vào outbox, commit
+activate DB
+deactivate DB
+SU --> R : kết quả
+deactivate SU
+R --> U : 200
+deactivate R
+@enduml

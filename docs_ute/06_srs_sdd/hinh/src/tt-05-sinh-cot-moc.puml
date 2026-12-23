@@ -1,0 +1,79 @@
+@startuml tt-05-sinh-cot-moc
+!include _style.iuml
+hide footbox
+autonumber
+skinparam maxMessageSize 210
+actor "Người học" as U
+boundary "planning router" as R
+control "InitiateMilestone\nGenerationUseCase" as IN
+participant "QuotaFacadePort" as Q
+participant "SseJobPort\n(Redis)" as S
+queue "Taskiq worker" as T
+control "ExecuteMilestone\nGenerationUseCase" as EX
+control "AIExecutionManager" as AI
+participant "Repository + UoW" as DB
+U -> R : POST /roadmaps/{id}/milestones/generate-jobs
+activate R
+R -> IN : execute(...)
+activate IN
+IN -> Q : reserve_quota
+activate Q
+Q --> IN : reservation_id
+deactivate Q
+IN -> S : create_job, append_event
+activate S
+S --> IN : job_id
+deactivate S
+IN -> DB : commit()
+activate DB
+deactivate DB
+IN --> R : job_id
+deactivate IN
+R ->> T : execute_ai_roadmap_generation
+R --> U : 202 + job_id
+deactivate R
+U -> S : mở luồng SSE theo job_id
+activate S
+deactivate S
+T -> EX : execute(job_id, ...)
+activate EX
+EX -> DB : đọc Goal, Roadmap, thời gian rảnh thực tế
+activate DB
+deactivate DB
+EX -> AI : execute_stream(sinh cột mốc)
+activate AI
+AI --> EX : danh sách cột mốc đúng schema
+deactivate AI
+EX -> S : append_event(tiến độ)
+activate S
+deactivate S
+alt thành công
+  EX -> DB : save_many(cột mốc PENDING),\ndiscard_existing_drafts
+  activate DB
+  deactivate DB
+  EX -> Q : commit_reservation
+  activate Q
+  deactivate Q
+  EX -> DB : commit()
+  activate DB
+  deactivate DB
+  EX -> S : append_event(hoàn tất)
+  activate S
+  deactivate S
+else lỗi hoặc quá thời gian
+  EX -> DB : rollback()
+  activate DB
+  deactivate DB
+  EX -> Q : release_reservation
+  activate Q
+  deactivate Q
+end
+deactivate EX
+U -> R : POST /roadmaps/{id}/milestones/approve
+activate R
+R -> DB : kiểm tra khả thi, Milestone.approve, commit()
+activate DB
+deactivate DB
+R --> U : 200 (hoặc 409 nếu thiếu năng lực thời gian)
+deactivate R
+@enduml

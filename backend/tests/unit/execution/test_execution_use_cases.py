@@ -26,6 +26,7 @@ from src.execution.application.use_cases.task_use_cases import (
     CompleteTaskUseCase,
     DeleteTaskUseCase,
     ListTasksUseCase,
+    ReopenTaskUseCase,
     RescheduleTaskUseCase,
 )
 from src.execution.domain.exceptions.execution_exceptions import (
@@ -760,3 +761,132 @@ async def test_sticky_notes_crud_idor_404_and_studio_config() -> None:
 
     # Studio config still intact after sticky note deletion
     assert (await get_cfg_uc.execute(user_id=owner_id)).scene == "library"
+
+
+@pytest.mark.asyncio
+async def test_reschedule_and_reopen_mandatory_predecessor_backlog_vs_completed() -> None:
+    now = datetime(2026, 11, 20, 10, 0, tzinfo=UTC)
+    uid, rid, mid = uuid7(), uuid7(), uuid7()
+
+    completed_pred = Task(
+        id=uuid7(),
+        roadmap_id=rid,
+        milestone_id=mid,
+        title="Completed unscheduled predecessor",
+        estimated_minutes=45,
+        status=TaskStatus.COMPLETED,
+        scheduled_date=None,
+        completed_at=now - timedelta(hours=1),
+        created_at=now,
+        updated_at=now,
+    )
+    pending_pred = Task(
+        id=uuid7(),
+        roadmap_id=rid,
+        milestone_id=mid,
+        title="Pending backlog predecessor",
+        estimated_minutes=45,
+        status=TaskStatus.TODO,
+        scheduled_date=None,
+        created_at=now,
+        updated_at=now,
+    )
+    succ_after_completed = Task(
+        id=uuid7(),
+        roadmap_id=rid,
+        milestone_id=mid,
+        title="Successor of completed predecessor",
+        estimated_minutes=45,
+        status=TaskStatus.TODO,
+        scheduled_date=date(2026, 11, 19),
+        created_at=now,
+        updated_at=now,
+    )
+    succ_after_pending = Task(
+        id=uuid7(),
+        roadmap_id=rid,
+        milestone_id=mid,
+        title="Successor of pending predecessor",
+        estimated_minutes=45,
+        status=TaskStatus.TODO,
+        scheduled_date=date(2026, 11, 19),
+        created_at=now,
+        updated_at=now,
+    )
+    completed_succ = Task(
+        id=uuid7(),
+        roadmap_id=rid,
+        milestone_id=mid,
+        title="Completed successor to reopen",
+        estimated_minutes=45,
+        status=TaskStatus.COMPLETED,
+        scheduled_date=date(2026, 11, 19),
+        completed_at=now - timedelta(minutes=30),
+        created_at=now,
+        updated_at=now,
+    )
+    deps = [
+        TaskDependency(
+            predecessor_id=completed_pred.id,
+            successor_id=succ_after_completed.id,
+            roadmap_id=rid,
+            is_mandatory=True,
+        ),
+        TaskDependency(
+            predecessor_id=pending_pred.id,
+            successor_id=succ_after_pending.id,
+            roadmap_id=rid,
+            is_mandatory=True,
+        ),
+        TaskDependency(
+            predecessor_id=completed_pred.id,
+            successor_id=completed_succ.id,
+            roadmap_id=rid,
+            is_mandatory=True,
+        ),
+    ]
+    task_repo = FakeTaskRepo(
+        [completed_pred, pending_pred, succ_after_completed, succ_after_pending, completed_succ],
+        deps=deps,
+    )
+    bridge = FakePlanningBridge(user_id=uid, roadmap_id=rid, slot_valid=True)
+    log_port = FakeChangeLogPort()
+    uow = FakeUow()
+
+    reschedule_uc = RescheduleTaskUseCase(
+        task_repo=task_repo,
+        planning_bridge=bridge,
+        schedule_change_log_port=log_port,
+        uow=uow,
+    )
+    target_day = date(2026, 11, 24)
+    rescheduled = await reschedule_uc.execute(
+        user_id=uid,
+        task_id=succ_after_completed.id,
+        scheduled_date=target_day,
+        now=now,
+    )
+    assert rescheduled.task.scheduled_date == target_day
+
+    with pytest.raises(ExecutionDomainError) as exc_pending:
+        await reschedule_uc.execute(
+            user_id=uid,
+            task_id=succ_after_pending.id,
+            scheduled_date=target_day,
+            now=now,
+        )
+    assert exc_pending.value.code == "DEPENDENCY_TEMPORAL_ORDER_VIOLATION"
+
+    reopen_uc = ReopenTaskUseCase(
+        task_repo=task_repo,
+        planning_bridge=bridge,
+        uow=uow,
+    )
+    reopened = await reopen_uc.execute(
+        user_id=uid,
+        task_id=completed_succ.id,
+        scheduled_date=target_day,
+        now=now,
+    )
+    assert reopened.task.status == TaskStatus.TODO
+    assert reopened.task.scheduled_date == target_day

@@ -7,7 +7,7 @@
 > **Tài liệu liên kết:** 
 > - [**`problem-definition.md`**](problem-definition.md) *(Định nghĩa bài toán & Cơ sở yêu cầu)*
 > - [**`user-survey-and-benchmarking.md`**](user-survey-and-benchmarking.md) *(Nghiên cứu đối sánh, dữ liệu thực chứng & Khảo sát)*
-> - [**`../srs/srs-v1.0.md`**](../srs/srs-v1.0.md) *(Đặc tả Yêu cầu Phần mềm v1.2 — Mục 4, Mục 9 EVAL-01 đến EVAL-05)*  
+> - [**`../srs/srs-v1.3.md`**](../srs/srs-v1.3.md) *(Đặc tả Yêu cầu Phần mềm v1.3 — Mục 4, Mục 9 EVAL-01 đến EVAL-05)*  
 > **Căn cứ đánh giá học thuật:** Khung Rubric Chấm Đồ án Tốt nghiệp CNTT:
 > - **Tiêu chí TC1 (Mức 5):** "Xác định rõ $\ge 5$ mục tiêu/KPI cụ thể định lượng ngay từ đầu; Phân tích thực tế khách quan."
 > - **Tiêu chí TC2.1 (Mức 5):** "Đặc tả các ràng buộc định lượng, đo lường được bằng công cụ kỹ thuật."
@@ -104,7 +104,7 @@ Hệ thống FocusFlow được định hướng bởi 5 mục tiêu nghiệp v�
 
 ## 3. Đặc tả Chi tiết 5 Chỉ số KPI Định lượng (Detailed KPI Specifications)
 
-Đáp ứng chuẩn **Rubric TC1 Mức 5** và liên kết chặt chẽ với các mã đánh giá `EVAL-01` đến `EVAL-05` trong [SRS v1.2](../srs/srs-v1.0.md#9-tiêu-chí-đánh-giá-dự-án--thử-nghiệm-evaluation-metrics--benchmarks):
+Đáp ứng chuẩn **Rubric TC1 Mức 5** và liên kết chặt chẽ với các mã đánh giá `EVAL-01` đến `EVAL-05` trong [SRS v1.3](../srs/srs-v1.3.md#9-tiêu-chí-đánh-giá-dự-án--thử-nghiệm-evaluation-metrics--benchmarks):
 
 ### 3.1 KPI 1 — Thời gian khởi tạo lộ trình (Plan Creation Time)
 *Mã truy vết SRS:* `EVAL-01` | *Mục tiêu liên kết:* `BG-01`, `BR-001`

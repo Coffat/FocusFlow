@@ -257,45 +257,66 @@ def f6():
 
 
 def f7():
+    """Khớp backend/src/planning/domain/models: stereotype, kiểu dữ liệu, chiều tham chiếu theo khóa ID."""
     f = Fig("hinh-4-7-lop-mien-planning", 704)
+    S, LH = 11, 15
+    A, B, C = (1, 166), (204, 166), (407, 177)          # (x, rộng) của ba cột
+    ROOT, ENT, VO = "«aggregate root»", "«entity»", "«value object»"
 
-    def cls(x, y, t, attrs, ops, c):
-        w = 157; h = 28 + 17 * len(attrs) + 7 + (17 * len(ops) + 7 if ops else 0)
-        f.rect(x, y, w, h, (WHITE[0], c[1]), 5, 1.5)
-        f.a.append(f'<path d="M{x},{y+26} V{y+5} q0,-5 5,-5 H{x+w-5} q5,0 5,5 V{y+26} z" fill="{c[0]}" stroke="{c[1]}" stroke-width="1.5"/>')
-        f.text(x + w / 2, y + 18, t, 13, True, maxw=w - 6); yy = y + 42
+    def cls(col, y, st, t, attrs, ops, c):
+        x, w = col; h = 37 + LH * len(attrs) + 6 + (LH * len(ops) + 6 if ops else 0)
+        f.rect(x, y, w, h, (WHITE[0], c[1]), 5, 1.4)
+        f.a.append(f'<path d="M{x},{y+35} V{y+5} q0,-5 5,-5 H{x+w-5} q5,0 5,5 V{y+35} z" fill="{c[0]}" stroke="{c[1]}" stroke-width="1.4"/>')
+        f.text(x + w / 2, y + 13, st, 10.5, color=MUTED); f.text(x + w / 2, y + 28, t, 12.5, True, maxw=w - 6); yy = y + 48
         for a in attrs:
-            f.text(x + 9, yy, a, 12, anchor="start", maxw=w - 14); yy += 17
+            f.text(x + 7, yy, a, S, anchor="start", maxw=w - 10); yy += LH
         if ops:
-            f.a.append(f'<path d="M{x},{yy-10} H{x+w}" stroke="{c[1]}"/>'); yy += 6
+            f.a.append(f'<path d="M{x},{yy-9} H{x+w}" stroke="{c[1]}"/>'); yy += 6
             for a in ops:
-                f.text(x + 9, yy, a, 12, anchor="start", maxw=w - 14); yy += 17
+                f.text(x + 7, yy, a, S, anchor="start", maxw=w - 10); yy += LH
         return y + h
-    A, B, C = 2, 214, 426
-    g = cls(A, 4, "Goal", ["title", "raw_description", "target_date", "status"], [], GREEN)
-    s = cls(A, 212, "KnowledgeSource", ["source_type", "source_uri", "ingestion_status"], [], GREEN)
-    kc = cls(A, 400, "KnowledgeChunk", ["content", "token_count", "embedding"], [], GREEN)
-    r = cls(B, 4, "Roadmap", ["title", "status", "start_date, target_date", "weekly_reschedule_used"], ["activate()", "pause()", "complete()"], BLUE)
-    m = cls(B, 212, "Milestone", ["sequence_order", "learning_outcomes", "completion_criteria", "status, proof_status"], ["approve()"], BLUE)
-    c = cls(B, 400, "LearningConcept", ["title, summary", "domain", "difficulty_level"], [], GREEN)
-    cls(B, 566, "ConceptPrerequisite", ["relation_type", "rationale"], [], GREEN)
-    p = cls(C, 4, "ScheduleProposal", ["proposal_type", "proposal_data", "status", "applied_at"], ["mark_applied()", "mark_discarded()"], ORANGE)
-    o = cls(C, 212, "OfficialSchedule", ["total_sessions", "total_planned_minutes", "recovery_window_days", "activated_at"], [], ORANGE)
-    cls(C, 400, "ScheduleBlock", ["task_id", "block_type", "block_date", "start_time, end_time", "is_protected", "status"], [], ORANGE)
-    def rel(pts, a, b, pa, pb, start=None):
-        f.line(pts, start=start, end=None); f.text(*pa, a, 12); f.text(*pb, b, 12)
-    rel([(159, 50), (B, 50)], "1", "0..*", (167, 44), (199, 44))
-    rel([(371, 50), (C, 50)], "1", "0..*", (379, 44), (411, 44))
-    rel([(371, 120), (398, 120), (398, 260), (C, 260)], "1", "0..1", (379, 114), (412, 254))
-    rel([(80, g), (80, 212)], "1", "0..*", (96, g + 16), (98, 206), "diaw")
-    rel([(80, s), (80, 400)], "1", "0..*", (96, s + 16), (98, 394), "dia")
-    rel([(292, r), (292, 212)], "1", "1..*", (308, r + 16), (310, 206), "dia")
-    rel([(292, m), (292, 400)], "0..*", "0..*", (310, m + 16), (310, 394))
-    rel([(504, o), (504, 400)], "1", "0..*", (520, o + 16), (522, 394), "dia")
-    rel([(265, c), (265, 566)], "1", "0..*", (257, c + 16), (247, 560)); rel([(320, c), (320, 566)], "1", "0..*", (328, c + 16), (338, 560))
-    f.label(222, 528, "nguồn", 12); f.label(368, 528, "tiên quyết", 12)
+    Y2, Y3, Y4 = 230, 456, 606
+    g = cls(A, 2, ROOT, "Goal", ["+ title: str", "+ raw_description: str [0..1]", "+ target_date: date [0..1]", "+ status: enum"],
+            ["+ update_clarification()", "+ mark_completed()", "+ archive()"], GREEN)
+    s = cls(A, Y2, ENT, "KnowledgeSource", ["+ goal_id: UUID", "+ source_type: enum", "+ source_uri: str [0..1]", "+ ingestion_status: enum"],
+            ["+ mark_processing()", "+ mark_indexed()", "+ mark_failed()", "+ quarantine()"], GREEN)
+    cls(A, Y3, ENT, "KnowledgeChunk", ["+ chunk_index: int", "+ content: str", "+ token_count: int", "+ embedding: float[*]"], [], GREEN)
+    r = cls(B, 2, ROOT, "Roadmap", ["+ goal_id: UUID", "+ status: enum", "+ target_date: date [0..1]", "+ weekly_reschedule_used: int"],
+            ["+ activate()", "+ pause()", "+ complete()", "+ archive()"], BLUE)
+    m = cls(B, Y2, ENT, "Milestone", ["+ sequence_order: int", "+ learning_outcomes: str[*]", "+ required_concepts: str[*]",
+            "+ status: enum", "+ proof_status: enum"], ["+ approve()", "+ mark_completed()", "+ record_proof_result()"], BLUE)
+    c = cls(B, Y3, ENT, "LearningConcept", ["+ concept_id: str", "+ title: str", "+ difficulty_level: str"], [], GREEN)
+    cls(B, Y4, VO, "ConceptPrerequisiteEdge", ["+ relation_type: enum", "+ rationale: str"], [], GREEN)
+    cls(C, 2, ROOT, "ScheduleProposal", ["+ roadmap_id: UUID", "+ proposal_type: enum", "+ proposal_data: dict", "+ status: enum", "+ applied_at: datetime [0..1]"],
+        ["+ mark_applied()", "+ mark_discarded()"], ORANGE)
+    o = cls(C, Y2, ROOT, "OfficialSchedule", ["+ roadmap_id: UUID", "+ total_sessions: int", "+ total_planned_minutes: int", "+ recovery_window_days: int",
+            "+ activated_at: datetime"], ["+ apply_metrics()"], ORANGE)
+    cls(C, Y3, ROOT, "ScheduleBlock", ["+ official_schedule_id: UUID", "+ task_id: UUID [0..1]", "+ block_type: str", "+ block_date: date",
+        "+ start_time: datetime", "+ end_time: datetime", "+ is_protected: bool", "+ status: str"],
+        ["+ mark_synced()", "+ mark_pending_review()", "+ mark_external_deleted()"], ORANGE)
+
+    def rel(pts, near, far, pn, pf, start=None, end="open"):
+        f.line(pts, start=start, end=end)
+        f.text(*pn[:2], near, S, anchor=pn[2]); f.text(*pf[:2], far, S, anchor=pf[2])
+    al, ar, bl, br, cl = 167, 203, 204, 370, 407
+    # Mũi tên đi từ lớp giữ khóa ID sang lớp được tham chiếu.
+    rel([(bl, 60), (al + 1, 60)], "0..*", "1", (bl - 3, 54, "end"), (al + 4, 54, "start"))
+    rel([(cl, 60), (br + 1, 60)], "0..*", "1", (cl - 3, 54, "end"), (br + 4, 54, "start"))
+    rel([(cl, 292), (389, 292), (389, 130), (br + 1, 130)], "0..1", "1", (cl - 2, 306, "end"), (br + 4, 124, "start"))
+    rel([(84, Y2), (84, g + 1)], "0..*", "1", (91, Y2 - 5, "start"), (91, g + 14, "start"))
+    rel([(84, s), (84, Y3)], "1", "0..*", (93, s + 14, "start"), (91, Y3 - 5, "start"), "dia", None)
+    rel([(287, r), (287, Y2)], "1", "0..*", (296, r + 14, "start"), (294, Y2 - 5, "start"), "dia", None)
+    rel([(287, m), (287, Y3 - 1)], "0..*", "0..*", (294, m + 14, "start"), (294, Y3 - 5, "start"))
+    rel([(495, Y3), (495, o + 1)], "0..*", "1", (502, Y3 - 5, "start"), (502, o + 14, "start"))
+    for x, role, side in ((250, "source", "end"), (324, "prerequisite", "start")):
+        d = -7 if side == "end" else 7
+        rel([(x, Y4), (x, c + 1)], "0..*", "1", (x + d, Y4 - 5, side), (x + d, c + 14, side))
+        f.text(x + d, (c + Y4) / 2 + 5, role, S, anchor=side, italic=True)
+    # Chú giải: góc trái dưới, phần còn trống.
     for i, (t, q) in enumerate((("Lộ trình: học gì", BLUE), ("Lịch học: học khi nào", ORANGE), ("Mục tiêu và tri thức", GREEN))):
-        f.rect(12 + i * 200, 676, 18, 18, q, 3); f.text(38 + i * 200, 690, t, 12.5, anchor="start")
+        f.rect(4, 592 + i * 21, 15, 15, q, 3); f.text(29, 604 + i * 21, t, 11.5, anchor="start")
+    f.line([(4, 667), (32, 667)], start="dia", end=None); f.text(40, 671, "Hợp thành", 11.5, anchor="start")
+    f.line([(4, 688), (31, 688)], end="open"); f.text(40, 692, "Tham chiếu bằng ID", 11.5, anchor="start")
     return f
 
 

@@ -1,0 +1,93 @@
+@startuml lop-07b-execution-chia-nho
+!include _style.iuml
+set separator none
+skinparam classAttributeIconSize 0
+skinparam nodesep 12
+skinparam ranksep 45
+hide empty members
+left to right direction
+package "execution.application.use_cases" {
+  class SuggestMicroStepsUseCase <<UseCase>> {
+    +execute(user_id, task_id) : MicroStepSuggestionDTO
+  }
+  class SplitTaskUseCase <<UseCase>> {
+    +execute(user_id, task_id, …) : SplitTaskResultDTO
+  }
+}
+package "cổng dùng chung" {
+  interface TaskRepositoryPort <<Port>> {
+    +get_by_id(task_id) : Task?
+    +get_by_id_for_update(task_id) : Task?
+    +list_by_roadmap_ids(roadmap_ids, status) : list[Task]
+    +list_dependencies_by_roadmap_ids(roadmap_ids) : list[TaskDependency]
+    +save(task) : Task
+    +add_dependency(dependency) : TaskDependency
+    {method} … và 1 phương thức khác
+  }
+  interface PlanningExecutionBridgePort <<Port>> {
+    +get_milestones_context(roadmap_ids) : dict[UUID, MilestoneExe…
+    +get_week_schedule_blocks(user_id, start_date, …) : list[ExecutionWeekSched…
+    +sync_task_lifecycle_to_blocks(task_id, roadmap_id, …) : None
+  }
+  interface ScheduleChangeLogPort <<Port>> {
+    +log_schedule_change(roadmap_id, trigger_type, …) : ScheduleChangeLogEntryD…
+  }
+  interface LLMProviderPort <<Port>> {
+    +generate_structured(system_prompt, user_prompt, …) : tuple[dict, int, int] |…
+    +stream_structured(system_prompt, user_prompt, …) : AsyncIterator[str]
+  }
+  interface QuotaFacadePort <<Port>> {
+    +check_quota_available(user_id, min_credits) : bool
+    +reserve_quota(user_id, operation_type, …) : UUID
+    +commit_reservation(reservation_id, prompt_tokens, …) : None
+    +release_reservation(reservation_id, reason) : None
+    +extend_reservation_ttl(reservation_id, ttl_seconds) : bool
+    +expire_stale_reservations(now) : int
+    {method} … và 1 phương thức khác
+  }
+}
+package "execution.domain" {
+  class Task <<Domain>> {
+    roadmap_id : UUID
+    milestone_id : UUID
+    official_schedule_id : UUID?
+    parent_task_id : UUID?
+    concept_id : str?
+    title : str
+    description : str?
+    estimated_minutes : int
+    learning_resources : list[dict[str, object…
+    … và 10 thuộc tính khác
+    +is_overdue(today) : bool
+    +is_stalled() : bool
+    +update_details(title, description, …) : None
+    +mark_in_progress(now) : None
+    +complete(now) : None
+    +reopen(now) : None
+    {method} … và 5 phương thức khác
+  }
+  class TaskDependency <<Domain>> {
+    id : UUID
+    predecessor_id : UUID
+    successor_id : UUID
+    roadmap_id : UUID
+    is_mandatory : bool
+    created_at : datetime
+  }
+  class StudySlot <<Domain>> {
+    day : date
+    start : datetime
+    end : datetime
+  }
+}
+SplitTaskUseCase --> PlanningExecutionBridgePort
+SplitTaskUseCase --> ScheduleChangeLogPort
+SplitTaskUseCase --> TaskRepositoryPort
+SplitTaskUseCase ..> StudySlot
+SplitTaskUseCase ..> Task
+SplitTaskUseCase ..> TaskDependency
+SuggestMicroStepsUseCase --> LLMProviderPort
+SuggestMicroStepsUseCase --> PlanningExecutionBridgePort
+SuggestMicroStepsUseCase --> QuotaFacadePort
+SuggestMicroStepsUseCase --> TaskRepositoryPort
+@enduml

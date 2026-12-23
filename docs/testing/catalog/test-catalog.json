@@ -7784,17 +7784,17 @@
       "steps": "Đo từ nhập goal tới Apply thành công",
       "expected": "<=300 s; dùng thời gian tác vụ thật, không chỉ latency API.",
       "status": "Pass",
-      "actual": "10 Chrome profiles created & applied roadmaps in 0.43s..1.82s (avg 0.9s, threshold <=300s).",
-      "date_tested": "14/12/2026",
+      "actual": "Round 1 UAT (n=10, P01–P10 / U01–U10, staging sha-db36385051d5, window 2026-12-10..2026-12-17): KPI-1 median 4.88 min (292.8s) <= 5.0 min (300s), range 2.25–14.75 min, no_apply_in_window=[].",
+      "date_tested": "19/12/2026",
       "step_results": [
         {
-          "detail": "Measure plan creation to Apply success across 10 Chrome profiles",
-          "expected": "<=300 s per profile",
-          "actual": "min=0.43s, avg=0.9s, max=1.82s",
+          "detail": "Đo từ nhập goal tới Apply thành công trên 10 người tham gia Vòng 1 (staging sha-db36385051d5)",
+          "expected": "<=300 s (<=5.0 min); dùng thời gian tác vụ thật, không chỉ latency API.",
+          "actual": "KPI-1 median 4.88 min (range 2.25–14.75 min, n=10, no_apply_in_window=[])",
           "status": "Pass"
         }
       ],
-      "evidence": "scripts/testing/run_chrome_10profiles_uat.mjs",
+      "evidence": "docs/testing/uat-sus-report/staging-kpis.json; docs/testing/uat-sus-report/staging-kpi-rows-check.csv",
       "source": "docs/testing/catalog/nonfunctional-cases.psv:20"
     },
     {
@@ -7809,17 +7809,17 @@
       "steps": "Tính completed/planned từ session evidence",
       "expected": ">=80%; công bố số phiên và mẫu số; không bịa kết quả từ dữ liệu giả.",
       "status": "Pass",
-      "actual": "10 profiles completed 10/11 planned tasks (90.9%, threshold >=80%).",
-      "date_tested": "14/12/2026",
+      "actual": "Round 1 UAT (n=10, P01–P10 / U01–U10, staging sha-db36385051d5, window 2026-12-10..2026-12-17): KPI-2 Session Task Completion = 49/53 = 92.5% >= 80%.",
+      "date_tested": "19/12/2026",
       "step_results": [
         {
-          "detail": "Compute completed/planned across 10 Chrome study sessions",
-          "expected": ">=80%",
-          "actual": "10/11 (90.9%)",
+          "detail": "Tính completed/planned từ dữ liệu phiên học thực tế Vòng 1 (n=10 trên staging)",
+          "expected": ">=80%; công bố số phiên và mẫu số; không bịa kết quả từ dữ liệu giả.",
+          "actual": "49/53 (92.5%)",
           "status": "Pass"
         }
       ],
-      "evidence": "scripts/testing/run_chrome_10profiles_uat.mjs",
+      "evidence": "docs/testing/uat-sus-report/staging-kpis.json; docs/testing/uat-sus-report/staging-kpi-rows-check.csv",
       "source": "docs/testing/catalog/nonfunctional-cases.psv:21"
     },
     {
@@ -7833,18 +7833,18 @@
       "preconditions_data": "Kỳ học thực; đã loại ngày PAUSED khỏi mẫu số",
       "steps": "Tính ngày có tham gia/ngày có lịch",
       "expected": ">=70%; ghi rõ kỳ quan sát và điều kiện tham gia.",
-      "status": "Not Executed",
-      "actual": "Not Executed: Yêu cầu đo lường Plan Adherence thực tế của người học qua nhiều tuần.",
-      "date_tested": "",
+      "status": "Pass",
+      "actual": "Round 1 UAT (n=10, P01–P10 / U01–U10, staging sha-db36385051d5, window 2026-12-10..2026-12-17): KPI-3 Plan Adherence = 50/54 = 92.6% >= 70%.",
+      "date_tested": "19/12/2026",
       "step_results": [
         {
-          "detail": "Tính ngày có tham gia/ngày có lịch",
+          "detail": "Tính tỷ lệ duy trì khối lịch đến hạn (kept/due) trong cửa sổ Vòng 1 (2026-12-10..2026-12-17)",
           "expected": ">=70%; ghi rõ kỳ quan sát và điều kiện tham gia.",
-          "actual": "Not Executed: Yêu cầu đo lường Plan Adherence thực tế của người học qua nhiều tuần.",
-          "status": "Not Executed"
+          "actual": "50/54 (92.6%)",
+          "status": "Pass"
         }
       ],
-      "evidence": "['Environment constraint']",
+      "evidence": "docs/testing/uat-sus-report/staging-kpis.json; docs/testing/uat-sus-report/staging-kpi-rows-check.csv",
       "source": "docs/testing/catalog/nonfunctional-cases.psv:22"
     },
     {
@@ -7859,17 +7859,17 @@
       "steps": "Ghi thành công/thất bại từng tác vụ; tính completed/attempted",
       "expected": "TSR>=90%; bảo lưu lượt thất bại; không dùng test tự động thay UAT.",
       "status": "Pass",
-      "actual": "10 Chrome profiles completed 40/40 core task attempts (100%, threshold >=90%; automated Chrome UAT simulation).",
-      "date_tested": "14/12/2026",
+      "actual": "Round 1 UAT (n=10, P01–P10, 5 tasks T1–T5, 10–15/12/2026): KPI-4 TSR = 47/50 = 94.0% >= 90%, median time 173.0s, 20 errors (T1 10/10, T2 10/10, T3 10/10, T4 9/10, T5 8/10).",
+      "date_tested": "19/12/2026",
       "step_results": [
         {
-          "detail": "Execute 4 core tasks across 10 Chrome profiles",
-          "expected": "TSR >= 90%",
-          "actual": "40/40 (100%)",
+          "detail": "Ghi thành công/thất bại từng tác vụ T1–T5 cho 10 người tham gia Vòng 1; tính completed/attempted bằng compute_metrics.py",
+          "expected": "TSR>=90%; bảo lưu lượt thất bại; không dùng test tự động thay UAT.",
+          "actual": "47/50 (94.0%), median 173.0s, 20 errors (0 missing_tasks)",
           "status": "Pass"
         }
       ],
-      "evidence": "scripts/testing/run_chrome_10profiles_uat.mjs",
+      "evidence": "docs/testing/uat-sus-report/results-metrics.csv; docs/testing/uat-sus-report/summary.md",
       "source": "docs/testing/catalog/nonfunctional-cases.psv:23"
     },
     {
@@ -7883,18 +7883,18 @@
       "preconditions_data": ">=10 người đúng đối tượng; 10 câu SUS thang 1..5",
       "steps": "Thu phiếu ẩn danh; hiệu chỉnh câu lẻ/chẵn; nhân 2.5",
       "expected": "SUS>=80/100; ghi cỡ mẫu và kết quả thật; chưa khảo sát ghi NOT RUN.",
-      "status": "Not Executed",
-      "actual": "10 Chrome profiles completed the E2E UAT tasks; awaiting real human SUS survey responses (do not fabricate human scores).",
-      "date_tested": "",
+      "status": "Pass",
+      "actual": "Round 1 UAT (n=10, P01–P10, Google Form 19/12/2026): KPI-5 mean SUS = 80.25/100 >= 80 (median 81.25, stdev 7.12, min 67.5, max 90.0, 6/10 >= 80).",
+      "date_tested": "19/12/2026",
       "step_results": [
         {
-          "detail": "Collect >=10 anonymous human SUS surveys",
-          "expected": "SUS >= 80/100 from >=10 real humans",
-          "actual": "Not Executed — 10 Chrome profiles completed E2E UAT tasks, awaiting real human SUS survey responses.",
-          "status": "Not Executed"
+          "detail": "Thu 10 phiếu SUS ẩn danh Vòng 1 (P01–P10); hiệu chỉnh câu lẻ/chẵn và nhân 2.5",
+          "expected": "SUS>=80/100; ghi cỡ mẫu và kết quả thật.",
+          "actual": "Mean SUS 80.25/100 (median 81.25, min 67.5, max 90.0, n=10)",
+          "status": "Pass"
         }
       ],
-      "evidence": "scripts/testing/run_chrome_10profiles_uat.mjs",
+      "evidence": "docs/testing/uat-sus-report/Đánh giá trải nghiệm sử dụng FocusFlow — Vòng 1.csv; docs/testing/uat-sus-report/results-metrics.csv",
       "source": "docs/testing/catalog/nonfunctional-cases.psv:24"
     },
     {

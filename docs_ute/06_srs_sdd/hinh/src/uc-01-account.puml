@@ -1,0 +1,86 @@
+@startuml uc-01-account
+!include _style.iuml
+left to right direction
+skinparam dpi 200
+skinparam actorStyle stickman
+skinparam linetype polyline
+skinparam nodesep 20
+skinparam ranksep 75
+skinparam rectangle<<system>> {
+  BackgroundColor #F8FAFC
+  BorderColor #334155
+  FontColor #0F172A
+  FontStyle bold
+  StereotypeFontColor #475569
+  StereotypeFontSize 11
+}
+
+
+actor "Khách" as Guest
+actor "Người dùng\nđã đăng ký" as RU <<abstract>>
+actor "Người học" as L
+
+Guest -[hidden]right- RU
+L -left-|> RU
+
+rectangle "Hệ thống FocusFlow — account" {
+  usecase "UC-ACC-01\nĐăng ký tài khoản" as A01
+  usecase "UC-ACC-03\nĐặt lại mật khẩu" as A03
+  usecase "UC-ACC-02\nĐăng nhập" as A02
+  usecase "UC-ACC-04\nĐổi mật khẩu" as A04
+  usecase "UC-ACC-09\nXóa tài khoản" as A09
+  usecase "UC-ACC-05\nCập nhật hồ sơ cá nhân" as A05
+  usecase "UC-ACC-06\nCấu hình thời gian rảnh" as A06
+  usecase "UC-ACC-07\nQuản lý bộ nhớ người học" as A07
+  usecase "UC-ACC-08\nXem thông báo" as A08
+  usecase "UC-ACC-13\nXuất dữ liệu cá nhân" as A13
+  usecase "UC-ACC-14\nQuản lý quyền riêng tư" as A14
+  usecase "UC-ACC-12 ⏱\nLàm mới hạn ngạch,\nhạ cấp gói hết hạn" as A12
+  usecase "UC-ACC-10\nNâng cấp gói Premium" as A10
+  usecase "UC-ACC-11\nXử lý kết quả thanh toán" as A11
+
+  A01 -[hidden]right- A03
+  A03 -[hidden]right- A02
+  A02 -[hidden]right- A04
+  A04 -[hidden]right- A09
+  A09 -[hidden]right- A05
+  A05 -[hidden]right- A06
+  A06 -[hidden]right- A07
+  A07 -[hidden]right- A08
+  A08 -[hidden]right- A13
+  A13 -[hidden]right- A14
+  A14 -[hidden]right- A12
+  A12 -[hidden]right- A10
+  A10 -[hidden]right- A11
+}
+
+rectangle "Dịch vụ email" as MAIL <<system>>
+rectangle "Cổng thanh toán" as PG <<system>>
+MAIL -[hidden]right- PG
+
+Guest -- A01
+RU -- A03
+RU -- A02
+RU -- A04
+L -- A09
+L -- A05
+L -- A06
+L -- A07
+L -- A08
+L -- A13
+L -- A14
+L -- A12
+L -- A10
+L -[hidden]- A11
+
+A01 -- MAIL
+A03 -- MAIL
+A09 -- MAIL
+A10 -- PG
+A11 -- PG
+
+legend bottom
+  Cổng thanh toán là actor CHÍNH của UC-ACC-11 (khởi xướng webhook/IPN).
+  UC-ACC-12 ⏱: TimeEvent, nối actor thụ hưởng (không dùng actor "Time").
+endlegend
+@enduml

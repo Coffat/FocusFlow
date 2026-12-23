@@ -156,7 +156,7 @@
 | Mức | User-Goal |
 | Actor chính | Người học |
 | Tiền điều kiện | Có `ScheduleProposal(DRAFT)` thuộc Người học (từ UC-PLAN-04/06, UC-ADAPT-03/04, UC-EVAL-03). |
-| Đảm bảo tối thiểu | `OfficialSchedule` không đổi nếu kiểm định thất bại hoặc Người học hủy. |
+| Đảm bảo tối thiểu | `OfficialSchedule` không đổi nếu kiểm định thất bại hoặc Người học không áp dụng. |
 | Đảm bảo thành công | Proposal `APPLIED`; `OfficialSchedule` được tạo/cập nhật theo chính sách Merge / Future Shift (OS-03); `ScheduleChangeLog` được ghi; Roadmap `ACTIVE`. |
 
 **Luồng chính**
@@ -172,7 +172,7 @@
 - 4b. Đề xuất `PARTIAL`: HT yêu cầu xác nhận `confirm_partial_schedule`, tính lại khả thi theo thời gian rảnh mới nhất.
 - 5a. Proposal loại phục hồi quá hạn (`AI_RECOVERY`): HT trừ 1 lượt ngân sách dời lịch tuần và tăng `reschedule_count` cho Task bị dời.
 - 5b. Proposal loại ôn tập (`REVISION_INSERT`, chế độ INCREMENTAL): HT chỉ **thêm** Task REVISION và block được bảo vệ, không ghi đè lịch hiện có.
-- 3a. Người học chọn “Hủy đề xuất”: HT chuyển Proposal `DISCARDED`; lịch chính thức giữ nguyên.
+- 3a. Người học không áp dụng: Proposal vẫn là `DRAFT`, lịch chính thức giữ nguyên; HT chuyển bản nháp sang `DISCARDED` khi có bản mới thay thế hoặc dữ liệu lập lịch (Milestone, thông tin lộ trình, thời gian rảnh) thay đổi.
 
 **Luồng ngoại lệ**
 - 4c. Vi phạm ràng buộc cứng (quá tải, DAG, trùng lịch, vượt trần lộ trình): HT từ chối với danh sách vi phạm; quay lại bước 2.
@@ -240,7 +240,7 @@
 | Mức | User-Goal |
 | Actor chính | Người học |
 | Tiền điều kiện | Đã đăng nhập. |
-| Đảm bảo thành công | Thông tin lộ trình được cập nhật hoặc lộ trình chuyển `ARCHIVED` (Task chưa xong → `CANCELLED`, giải phóng slot). |
+| Đảm bảo thành công | Thông tin lộ trình được cập nhật hoặc lộ trình chuyển `ARCHIVED` (chỉ đọc; Task giữ nguyên trạng thái và ngày học, không còn chiếm slot khi xếp lộ trình khác). |
 
 **Luồng chính**
 1. Người học mở danh mục lộ trình.
@@ -250,7 +250,7 @@
 5. HT lưu và cập nhật danh mục.
 
 **Luồng thay thế**
-- 3a. Người học chọn “Lưu trữ”: HT yêu cầu xác nhận; khi xác nhận, chuyển lộ trình `ARCHIVED`, hủy Task chưa xong, giải phóng slot lịch, ngừng quét quá hạn.
+- 3a. Người học chọn “Lưu trữ”: HT yêu cầu xác nhận; khi xác nhận, chuyển lộ trình `INITIALIZED`/`ACTIVE`/`PAUSED` sang `ARCHIVED` (chỉ đọc), giữ nguyên Task, không tính slot của lộ trình khi xếp lịch cho lộ trình khác, ngừng quét quá hạn.
 - 3b. Người học chỉ xem chi tiết (Milestone, Task, lịch sử thay đổi lịch).
 
 **Luồng ngoại lệ**

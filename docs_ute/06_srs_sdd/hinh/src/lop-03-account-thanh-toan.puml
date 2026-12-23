@@ -1,0 +1,81 @@
+@startuml lop-03-account-thanh-toan
+!include _style.iuml
+set separator none
+skinparam classAttributeIconSize 0
+skinparam nodesep 12
+skinparam ranksep 45
+hide empty members
+left to right direction
+package "account.application.use_cases" {
+  class CreateBillingCheckoutUseCase <<UseCase>> {
+    +execute(user_id, request, …) : CheckoutResponseDTO
+  }
+  class SettlePaymentTransactionUseCase <<UseCase>> {
+    +execute(transaction_id, transaction_ref, …) : BillingWebhookResponseD…
+    +execute_gateway_event(event, now) : BillingWebhookResponseD…
+  }
+  class AdminGatewayReconcileUseCase <<UseCase>> {
+    +execute(acting_admin_id, acting_user_role, …) : AdminGatewayReconcileRe…
+  }
+  class DowngradeExpiredPremiumUsersUseCase <<UseCase>> {
+    +execute(now, limit) : int
+  }
+}
+package "account.application.ports" {
+  interface PaymentTransactionRepositoryPort <<Port>> {
+    +find_active_pending_for_user_for_update(user_id) : list[PaymentTransaction…
+    +find_by_id(transaction_id) : PaymentTransactionRecor…
+    +find_by_id_for_update(transaction_id) : PaymentTransactionRecor…
+    +find_by_ref_for_update(transaction_ref) : PaymentTransactionRecor…
+    +find_by_provider_order_id_for_update(gateway_provider, provider_order_id) : PaymentTransactionRecor…
+    +create_pending(transaction_id, user_id, …) : PaymentTransactionRecor…
+    {method} … và 4 phương thức khác
+  }
+  interface PaymentGatewayRegistryPort <<Port>> {
+    +get_gateway(method) : PaymentGatewayPort
+    +get_gateway_by_provider(gateway_provider) : PaymentGatewayPort?
+  }
+  interface PaymentGatewayPort <<Port>> {
+    +create_checkout(transaction_id, transaction_ref, …) : PaymentCheckoutPayloadD…
+    +cancel_checkout(provider_order_id, reason) : None
+    +query_payment_status(transaction_ref, provider_order_id) : GatewayPaymentStatusDTO
+  }
+  interface BillingCatalogPort <<Port>> {
+    +current() : BillingCatalogDTO
+  }
+  interface UserRepositoryPort <<Port>> {
+    +find_by_id_for_update(user_id) : Any?
+    +upgrade_user_to_premium(user_id, premium_monthly_limit, …) : None
+    +find_expired_premium_users_for_update(now, limit) : list[Any]
+    +downgrade_user_to_free(user_id, free_monthly_limit) : None
+  }
+}
+package "account.infrastructure (Strategy + Registry)" {
+  class ConfiguredPaymentGatewayRegistry <<Adapter>> {
+    +get_gateway(method) : PaymentGatewayPort
+    +get_gateway_by_provider(gateway_provider) : PaymentGatewayPort?
+  }
+  class PayOSPaymentAdapter <<Adapter>> {
+  }
+  class SqlAlchemyPaymentTransactionRepository <<Adapter>> {
+    +find_active_pending_for_user_for_update(user_id) : list[PaymentTransaction…
+    +find_by_id(transaction_id) : PaymentTransactionRecor…
+    +find_by_id_for_update(transaction_id) : PaymentTransactionRecor…
+    +find_by_ref_for_update(transaction_ref) : PaymentTransactionRecor…
+    +find_by_provider_order_id_for_update(gateway_provider, provider_order_id) : PaymentTransactionRecor…
+    +create_pending(transaction_id, user_id, …) : PaymentTransactionRecor…
+    {method} … và 4 phương thức khác
+  }
+}
+AdminGatewayReconcileUseCase --> PaymentGatewayRegistryPort
+AdminGatewayReconcileUseCase --> PaymentTransactionRepositoryPort
+ConfiguredPaymentGatewayRegistry ..|> PaymentGatewayRegistryPort
+CreateBillingCheckoutUseCase --> BillingCatalogPort
+CreateBillingCheckoutUseCase --> PaymentGatewayRegistryPort
+CreateBillingCheckoutUseCase --> PaymentTransactionRepositoryPort
+DowngradeExpiredPremiumUsersUseCase --> UserRepositoryPort
+PayOSPaymentAdapter ..|> PaymentGatewayPort
+SettlePaymentTransactionUseCase --> PaymentTransactionRepositoryPort
+SettlePaymentTransactionUseCase --> UserRepositoryPort
+SqlAlchemyPaymentTransactionRepository ..|> PaymentTransactionRepositoryPort
+@enduml

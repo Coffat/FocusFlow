@@ -1,0 +1,37 @@
+@startuml act-UC-ADAPT-02
+!include _style.iuml
+|Hệ thống FocusFlow|
+start
+if (nguồn kích hoạt?) then ([Sự kiện thời gian: hết ngày B])
+  :Sự kiện thời gian: hết ngày B;<<input>>
+  :Tự tiếp tục với ON_TIME_RESUME;
+else ([Người học chọn "Tiếp tục"])
+  |Người học|
+  :Chọn "Tiếp tục lộ trình";
+  |Hệ thống FocusFlow|
+endif
+if (đã đạt trần lộ trình ACTIVE?) then ([có])
+  :Từ chối, gợi ý lưu trữ lộ trình khác\nhoặc nâng cấp; giữ PAUSED;
+  end
+else ([chưa])
+endif
+switch (thời điểm so với B?)
+case ([trước B])
+  :EARLY_RESUME: kéo sớm, giữ thứ tự;
+case ([đúng B])
+  :ON_TIME_RESUME;
+case ([sau B])
+  :LATE_RESUME: chỉ dời về sau;
+endswitch
+:Domino Shift theo chế độ;
+:Kiểm tra năng lực ngày và khung giờ\ntrong DominoShiftOrchestrator;
+partition "Một giao dịch" {
+  :Roadmap → ACTIVE;
+  :PauseRecord → COMPLETED;
+  :Cập nhật ngày Task, ghi ScheduleChangeLog;
+}
+:Cảnh báo quá hạn hoạt động lại;
+|Người học|
+:Xem lịch đã căn chỉnh / nhận thông báo;
+stop
+@enduml

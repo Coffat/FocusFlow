@@ -11,7 +11,7 @@
   * Thiết kế CSDL Chi tiết: [`docs/database/database-schema-design.md`](database-schema-design.md)
   * Quyết định Kiến trúc CSDL: [`docs/decisions/ADR-007-database-schema-and-persistence.md`](../decisions/ADR-007-database-schema-and-persistence.md)
   * Đặc tả Yêu cầu SRS v1.3: [`docs/srs/srs-v1.3.md`](../srs/srs-v1.3.md)
-  * Sơ đồ Lớp UML: [`docs/uml/domain-model/domain-class-diagram.puml`](../uml/domain-model/domain-class-diagram.puml) \| [`docs/uml/domain-model/domain-model.md`](../uml/domain-model/domain-model.md)
+  * Sơ đồ Lớp UML: [`docs/uml/05-domain/domain-class-core.drawio`](../uml/05-domain/domain-class-core.drawio) \| [`docs/uml/05-domain/domain-model.md`](../uml/05-domain/domain-model.md)
   * Sơ đồ CSDL DBML: [`docs/database/schema.dbml`](schema.dbml)
 
 ---
