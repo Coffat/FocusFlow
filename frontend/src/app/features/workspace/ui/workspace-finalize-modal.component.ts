@@ -97,12 +97,12 @@ const TIME_SUFFICIENCY_LABELS: Readonly<Record<TimeSufficiency, string>> = {
       [closeOnEscape]="!isSubmitting()"
       (closeRequested)="onRequestClose()"
     >
-      <div ffDialogHeaderMeta class="flex flex-wrap items-center gap-2 ff-tabular">
+      <div ffDialogHeaderMeta class="ff-tabular flex flex-wrap items-center gap-2 whitespace-nowrap">
         <span
           class="inline-flex items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-[var(--surface-container-low)] px-2.5 py-1 text-xs font-medium text-[var(--on-surface-variant)]"
         >
           <lucide-icon name="clock" [size]="13" aria-hidden="true" />
-          <span>Thời gian thực tế: {{ elapsedMinutes() }} phút</span>
+          <span>Đã học {{ elapsedMinutes() }} phút</span>
         </span>
 
         @if (focusScore() !== null) {
@@ -120,7 +120,7 @@ const TIME_SUFFICIENCY_LABELS: Readonly<Record<TimeSufficiency, string>> = {
             class="inline-flex items-center gap-1.5 rounded-full border border-[var(--warning)]/20 bg-[var(--warning-soft)] px-2.5 py-1 text-xs font-medium text-[var(--warning)]"
           >
             <lucide-icon name="alert-circle" [size]="13" aria-hidden="true" />
-            <span>Dừng sớm · Tiến độ vẫn được lưu</span>
+            <span>Tiến độ vẫn được lưu</span>
           </span>
         }
       </div>
@@ -214,7 +214,7 @@ const TIME_SUFFICIENCY_LABELS: Readonly<Record<TimeSufficiency, string>> = {
                 Ghi chú rút ra
               </label>
               <span
-                class="inline-flex items-center rounded-full border border-[var(--hairline)] bg-[var(--surface-container-low)] px-2 py-0.5 text-xs font-medium text-[var(--on-surface-variant)]"
+                class="inline-flex shrink-0 items-center rounded-full bg-[var(--warning)] px-2.5 py-0.5 text-xs font-semibold text-[var(--on-primary)]"
               >
                 Bắt buộc
               </span>
