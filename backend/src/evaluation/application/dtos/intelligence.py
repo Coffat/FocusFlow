@@ -23,7 +23,7 @@ class ProveQuestionItemSchema(BaseModel):
         ...,
         min_length=5,
         max_length=500,
-        description="Nội dung câu hỏi tự luận tiếng Việt gắn với cột mốc, nhiệm vụ hoặc khái niệm.",
+        description="Nội dung câu hỏi tự luận theo output_language gắn với cột mốc, nhiệm vụ hoặc khái niệm.",
     )
     role: ProveRoleLiteral | None = Field(
         default=None,
@@ -114,7 +114,7 @@ class ProveGradingLLMOutput(BaseModel):
     corrective_action: str | None = Field(
         default=None,
         max_length=500,
-        description="Hành động ôn tập ngắn gọn bằng tiếng Việt nếu người học còn lỗ hổng.",
+        description="Hành động ôn tập ngắn gọn theo output_language nếu người học còn lỗ hổng.",
     )
 
 

@@ -440,6 +440,7 @@ class TestStudySessionDomainOS01:
         s_mvs.resolve_pending_takeaway(now=t0 + timedelta(minutes=20))
         assert s_mvs.pending_takeaway is False
         assert s_mvs.status == SessionStatus.PARTIAL_COMPLETED
+        assert isinstance(s_mvs.pull_domain_events()[0], StudySessionCompletedEvent)
 
         # Qualifying STANDARD (>= 50% planned) -> PARTIAL_COMPLETED
         s_std = StudySession(
@@ -478,6 +479,12 @@ class TestStudySessionDomainOS01:
         s_short.resolve_pending_takeaway(now=t0 + timedelta(minutes=15))
         assert s_short.pending_takeaway is False
         assert s_short.status == SessionStatus.CANCELLED
+        assert s_short.pull_domain_events() == []
+
+        # The same short session counts when a task was completed in it
+        s_short.pending_takeaway = True
+        s_short.resolve_pending_takeaway(now=t0 + timedelta(minutes=16), has_completed_task=True)
+        assert s_short.status == SessionStatus.PARTIAL_COMPLETED
 
 
 class TestStickyNotesAndStudioConfigCodecs:

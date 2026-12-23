@@ -3637,13 +3637,13 @@ export interface components {
             id: string;
             /**
              * Text
-             * @description Nội dung câu hỏi ngắn gọn bằng tiếng Việt, đồng bộ với question.
+             * @description Nội dung câu hỏi ngắn gọn theo output_language, đồng bộ với question.
              * @default
              */
             text: string;
             /**
              * Question
-             * @description Nội dung câu hỏi ngắn gọn bằng tiếng Việt.
+             * @description Nội dung câu hỏi ngắn gọn theo output_language.
              * @default
              */
             question: string;

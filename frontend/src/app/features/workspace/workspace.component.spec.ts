@@ -63,6 +63,8 @@ describe('WorkspaceComponent', () => {
     component.studioStore.setNotesPanelOpen(false);
     component.studioStore.setClockStyle('editorial');
     component.studioStore.setScene('lofi-night');
+    // Mở hộp thoại kết thúc gửi heartbeat để phiên không tự đóng khi đang viết ghi chú
+    httpMock.match((req) => req.url.endsWith('/heartbeat'));
     httpMock.verify();
   });
 
@@ -228,7 +230,7 @@ describe('WorkspaceComponent', () => {
     expect(el.querySelector('[data-testid="workspace-error-banner"]')).toBeNull();
   });
 
-  it('tách ghi chú phiên trước khỏi nhiệm vụ và mở ô nhập từ đồng hồ', async () => {
+  it('phiên trước chưa kết thúc không chặn việc bắt đầu phiên mới', async () => {
     const debtSession: StudySessionResponse = {
       id: 'sess-debt-1',
       user_id: 'u-1',
@@ -236,7 +238,7 @@ describe('WorkspaceComponent', () => {
       started_at: '2026-11-18T01:00:00Z',
       planned_minutes: 25,
       actual_minutes: 20,
-      status: 'AUTO_CLOSED',
+      status: 'CANCELLED',
       last_heartbeat_at: '2026-11-18T01:20:00Z',
       session_mode: 'STANDARD',
       pending_takeaway: true,
@@ -260,19 +262,8 @@ describe('WorkspaceComponent', () => {
     const debtCard = el.querySelector('[data-testid="pending-takeaway-card"]');
     expect(debtCard).toBeTruthy();
     expect(debtCard?.closest('[aria-label="Danh sách việc cần làm"]')).toBeNull();
-    expect(el.querySelector('[data-testid="start-session-btn"]')).toBeNull();
-    expect(el.querySelector('[data-testid="workspace-timer-display"] [data-testid="focus-pending-takeaway-btn"]')).toBeTruthy();
-
-    component.studioStore.setLeftPanelCollapsed(true);
-    fixture.detectChanges();
-    expect(el.querySelector('[data-testid="pending-takeaway-card"]')).toBeNull();
-
-    el.querySelector<HTMLButtonElement>('[data-testid="focus-pending-takeaway-btn"]')?.click();
-    fixture.detectChanges();
-    await fixture.whenStable();
-
-    expect(component.studioStore.leftPanelCollapsed()).toBe(false);
-    expect(document.activeElement).toBe(el.querySelector('[data-testid="debt-takeaway-textarea"]'));
+    const startBtn = el.querySelector<HTMLButtonElement>('[data-testid="start-session-btn"]');
+    expect(startBtn?.disabled).toBe(false);
   });
 
   it('cho phép bắt đầu phiên học và mở hộp thoại hoàn tất phiên học', () => {
@@ -945,6 +936,13 @@ describe('WorkspaceComponent', () => {
     component.onAttemptSwitchOutsideTask(sampleTask);
     expect(component.switchTaskWarning()).toContain('Cần hoàn tất hoặc dừng sớm phiên hiện tại');
     expect(warnSpy).not.toHaveBeenCalled();
+
+    component.openFinalizeModal(true);
+    fixture.detectChanges();
+    const modal = fixture.nativeElement as HTMLElement;
+    expect(modal.querySelector('#finalize-takeaway-hint')?.textContent).toContain('điều bạn vừa học');
+    expect(modal.querySelector('#finalize-takeaway-input')?.getAttribute('aria-describedby'))
+      .toBe('finalize-takeaway-hint');
 
     // Finalize modal dirty close check
     component.openFinalizeModal(false);

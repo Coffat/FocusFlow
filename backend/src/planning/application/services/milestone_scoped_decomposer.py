@@ -93,6 +93,7 @@ from src.shared_kernel.application.harness.models import (
     WorkflowStepExecution,
     WorkflowType,
 )
+from src.shared_kernel.application.harness.output_language import localized_instruction
 from src.shared_kernel.application.harness.untrusted_context import (
     UntrustedBlockKind,
     format_untrusted_block,
@@ -266,6 +267,16 @@ def _pick_subphase_label(sub_index: int, sub_total: int) -> str:
     return middle_labels[(sub_index - 1) % len(middle_labels)]
 
 
+def _task_count_range(effort: int, preferred: int) -> tuple[int, int]:
+    # A 20–25 minute focus interval is not a valid AI block. Aim for 30–45
+    # minutes per task without inventing effort for a remainder under 30.
+    if preferred <= 30:
+        maximum = max(1, effort // 30)
+        return min(maximum, math.ceil(effort / 45)), maximum
+    minimum = max(2 if effort >= 60 else 1, math.ceil(effort / 120))
+    return minimum, max(minimum, math.ceil(effort / max(90, preferred)))
+
+
 def plan_milestone_outcome_batches(
     milestone: Milestone,
     *,
@@ -290,8 +301,7 @@ def plan_milestone_outcome_batches(
     raw_outcomes = tuple(str(out) for out in (getattr(milestone, "learning_outcomes", ()) or ()))
     all_outcome_ids = tuple(f"M{seq}-O{i + 1}" for i in range(len(raw_outcomes)))
 
-    min_m_tasks = max(2, math.ceil(milestone_effort / 120))
-    max_m_tasks = max(min_m_tasks, math.ceil(milestone_effort / max(90, effective_opt)))
+    min_m_tasks, max_m_tasks = _task_count_range(milestone_effort, effective_opt)
 
     if max_m_tasks <= effective_max_tasks and milestone_effort <= effective_max_minutes:
         return [
@@ -375,14 +385,9 @@ def plan_milestone_outcome_batches(
     batches: list[MilestoneOutcomeBatch] = []
     for b_idx in range(batch_count):
         b_effort = batch_efforts[b_idx]
-        b_min_tasks = min(
-            effective_max_tasks,
-            max(2 if b_effort >= 60 else 1, math.ceil(b_effort / 120)),
-        )
-        b_max_tasks = min(
-            effective_max_tasks,
-            max(b_min_tasks, math.ceil(b_effort / max(90, effective_opt))),
-        )
+        b_min_tasks, b_max_tasks = _task_count_range(b_effort, effective_opt)
+        b_min_tasks = min(effective_max_tasks, b_min_tasks)
+        b_max_tasks = min(effective_max_tasks, b_max_tasks)
         indices = batch_outcome_slices[b_idx]
         batches.append(
             MilestoneOutcomeBatch(
@@ -472,6 +477,7 @@ def calculate_batched_multi_wave_pipeline_budget(
         )
         for m in milestones
     ]
+    # Batches of one milestone run in parallel, but the ceiling still allows them to queue.
     total_batches, max_batches, _ = calculate_effective_subjob_waves(
         batches_list,
         concurrency=concurrency,
@@ -1178,6 +1184,7 @@ def reconcile_milestone_proposals(
     all_deps: list[dict[str, Any]] = []
     seen_edges: set[tuple[str, str]] = set()
     namespace_map: dict[tuple[int, str], str] = {}
+    seen_titles: set[str] = set()
 
     tasks_by_mid: dict[UUID, list[dict[str, Any]]] = {}
     internal_edges_by_mid: dict[UUID, list[tuple[str, str]]] = {}
@@ -1200,6 +1207,16 @@ def reconcile_milestone_proposals(
 
             t_copy["task_id"] = global_tid
             t_copy["milestone_id"] = str(milestone.id)
+            # Milestones are generated in parallel and cannot see each other's titles.
+            base_title = str(t_copy.get("title") or "").strip()
+            title, suffix = base_title, 1
+            while title and _normalize_task_title_key(title) in seen_titles:
+                part = f".{suffix}" if suffix > 1 else ""
+                title = f"{base_title} (Cột mốc {milestone.sequence_order}{part})"
+                suffix += 1
+            if title != base_title:
+                t_copy["title"] = title
+            seen_titles.add(_normalize_task_title_key(title))
             milestone_tasks.append(t_copy)
 
         internal_edges: list[tuple[str, str]] = []
@@ -1414,6 +1431,63 @@ class _MergedBatchState:
     canonical_batch_deps: list[dict[str, Any]]
 
 
+@dataclass(frozen=True, slots=True)
+class _BatchResult:
+    tasks: Sequence[dict[str, Any]]
+    dependencies: Sequence[dict[str, Any]]
+    advisories: Sequence[str]
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
+    thinking_tokens: int = 0
+    attempts_used: int = 0
+    retry_history: Sequence[dict[str, Any]] = ()
+    from_checkpoint: bool = False
+
+
+def _merge_batch_results(
+    results: Sequence[_BatchResult],
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Merge independently generated batches in outcome order and chain them.
+
+    Batches cannot reference each other's tasks because they run in parallel, so each batch's
+    sink tasks become prerequisites of the next batch's source tasks.
+    """
+    tasks: list[dict[str, Any]] = []
+    deps: list[dict[str, Any]] = []
+    previous_sinks: list[dict[str, Any]] = []
+    for batch_index, result in enumerate(results, start=1):
+        state = _merge_batch_into_milestone(
+            prior_tasks=tasks,
+            prior_deps=deps,
+            batch_tasks=result.tasks,
+            batch_deps=result.dependencies,
+            batch_index=batch_index,
+        )
+        tasks, deps = state.merged_tasks, state.merged_deps
+        if not state.canonical_batch_tasks:
+            continue
+        batch_ids = {str(t["task_id"]) for t in state.canonical_batch_tasks}
+        inner_edges = [
+            (str(d["predecessor_id"]), str(d["successor_id"]))
+            for d in state.canonical_batch_deps
+            if str(d["predecessor_id"]) in batch_ids and str(d["successor_id"]) in batch_ids
+        ]
+        existing_edges = {(str(d["predecessor_id"]), str(d["successor_id"])) for d in deps}
+        for source in _select_milestone_sources(state.canonical_batch_tasks, inner_edges):
+            for sink in previous_sinks:
+                edge = (str(sink["task_id"]), str(source["task_id"]))
+                if edge not in existing_edges:
+                    deps.append(
+                        {
+                            "predecessor_id": edge[0],
+                            "successor_id": edge[1],
+                            "is_mandatory": True,
+                        }
+                    )
+        previous_sinks = _select_milestone_sinks(state.canonical_batch_tasks, inner_edges)
+    return tasks, deps
+
+
 def _merge_batch_into_milestone(
     *,
     prior_tasks: Sequence[dict[str, Any]],
@@ -1547,6 +1621,8 @@ def _merge_batch_into_milestone(
             return
         if pred_id not in used_ids or succ_id not in used_ids:
             return
+        if succ_id in prior_ids and pred_id not in prior_ids:
+            return  # A later batch must never block an earlier one (would create a cycle).
         edge = (pred_id, succ_id)
         if edge in seen_dep_edges:
             return
@@ -2294,6 +2370,7 @@ class MilestoneScopedTaskDecomposer:
         start_date: date,
         reference_date: date,
         batch: MilestoneOutcomeBatch | None = None,
+        sibling_batches: Sequence[MilestoneOutcomeBatch] = (),
         previous_batch_tasks: Sequence[dict[str, Any]] = (),
         prompt_resource_cap: int | None = None,
     ) -> str:
@@ -2348,10 +2425,7 @@ class MilestoneScopedTaskDecomposer:
                 "fits_milestone_effort": True,
             }
         else:
-            min_m_tasks = max(2, math.ceil(milestone_effort / 120))
-            max_m_tasks = max(
-                min_m_tasks, math.ceil(milestone_effort / max(90, opt_session_minutes))
-            )
+            min_m_tasks, max_m_tasks = _task_count_range(milestone_effort, opt_session_minutes)
             rec_per_task = min(
                 120,
                 max(30, int(round(milestone_effort / max(1, max_m_tasks) / 15.0)) * 15),
@@ -2421,7 +2495,7 @@ class MilestoneScopedTaskDecomposer:
                 f"Learner Optimal Session Minutes: {getattr(learner_profile, 'opt_session_minutes', 45)}\n"
                 f"approved_milestones: {json.dumps(milestone_json, ensure_ascii=False)}"
             )
-            if is_multi_batch:
+            if is_multi_batch or opt_session_minutes <= 30:
                 structured_ctx = (
                     f"{structured_ctx}\n"
                     f"precomputed_schedule_budget: {json.dumps(scoped_budget, ensure_ascii=False)}"
@@ -2453,6 +2527,25 @@ class MilestoneScopedTaskDecomposer:
                 "dưới đây trong đúng phạm vi batch_effort_minutes:\n"
                 + json.dumps(batch_scope_payload, ensure_ascii=False)
             )
+            other_batches = [b for b in sibling_batches if b.batch_index != batch.batch_index]
+            if other_batches:
+                batch_blocks.append(
+                    "[SIBLING_BATCH_SCOPES]\n"
+                    "Các đợt khác của cùng cột mốc được sinh độc lập và sẽ tự động nối theo thứ tự "
+                    "batch_index. KHÔNG tạo nhiệm vụ thuộc phạm vi của chúng và KHÔNG tham chiếu "
+                    "task_id của chúng:\n"
+                    + json.dumps(
+                        [
+                            {
+                                "batch_index": b.batch_index,
+                                "phase_focus": b.phase_label,
+                                "outcomes": [sanitize_untrusted_text(out) for out in b.outcomes],
+                            }
+                            for b in other_batches
+                        ],
+                        ensure_ascii=False,
+                    )
+                )
             if batch.batch_index > 1 and previous_batch_tasks:
                 prev_tasks_payload = [
                     {
@@ -2535,10 +2628,6 @@ class MilestoneScopedTaskDecomposer:
         effective_start_date = start_date or roadmap.start_date or effective_ref_date
 
         settings = get_settings()
-        subjob_concurrency = calculate_dynamic_subjob_concurrency(
-            len(sorted_milestones),
-            ceiling=self._max_concurrency,
-        )
         min_retry_remaining = float(settings.ai_min_retry_remaining_seconds)
         finalization_reserve = float(settings.ai_proposal_finalize_reserve_seconds)
         max_tasks_per_subjob = max(2, int(getattr(settings, "ai_max_tasks_per_subjob", 10)))
@@ -2559,6 +2648,14 @@ class MilestoneScopedTaskDecomposer:
             )
             for m in sorted_milestones
         }
+        subjob_concurrency = calculate_dynamic_subjob_concurrency(
+            sum(len(batches_by_mid[m.id]) for m in sorted_milestones),
+            ceiling=self._max_concurrency,
+        )
+        # The time ceiling keeps the NFR-PERF-001 wave formula even with more parallel slots.
+        budget_concurrency = min(
+            subjob_concurrency, max(1, int(settings.ai_pipeline_budget_concurrency))
+        )
         base_budget_seconds = float(settings.ai_sse_pipeline_timeout_seconds)
         extra_seconds_per_wave = float(
             getattr(settings, "ai_multi_wave_extra_seconds_per_wave", 42.0)
@@ -2571,11 +2668,11 @@ class MilestoneScopedTaskDecomposer:
         else:
             total_all_batches, max_all_batches, _ = calculate_effective_subjob_waves(
                 [batches_by_mid[m.id] for m in sorted_milestones],
-                concurrency=subjob_concurrency,
+                concurrency=budget_concurrency,
             )
             effective_pipeline_timeout = calculate_multi_wave_pipeline_budget(
                 total_all_batches,
-                concurrency=subjob_concurrency,
+                concurrency=budget_concurrency,
                 base_budget_seconds=base_budget_seconds,
                 extra_seconds_per_wave=extra_seconds_per_wave,
                 max_budget_seconds=max_multi_wave_budget_seconds,
@@ -2597,7 +2694,11 @@ class MilestoneScopedTaskDecomposer:
 
         registry = build_planning_prompt_registry()
         decomposer_tpl = registry.latest(TASK_DECOMPOSER_SKILL.skill_id)
-        system_prompt = decomposer_tpl.system_template
+        system_prompt = localized_instruction(
+            decomposer_tpl.system_template,
+            goal.title if goal else roadmap.title,
+            (goal.raw_description if goal else roadmap.description) or "",
+        )
         response_schema: dict[str, Any] = TaskProposalLLMOutput.model_json_schema()
 
         prior_knowledge = goal.prior_knowledge_level if goal is not None else "BEGINNER"
@@ -2759,11 +2860,11 @@ class MilestoneScopedTaskDecomposer:
         if budget_clock is None and pipeline_timeout_seconds is None and pending_milestones:
             total_pending_batches, max_pending_batches, _ = calculate_effective_subjob_waves(
                 [batches_by_mid[m.id] for m in pending_milestones],
-                concurrency=subjob_concurrency,
+                concurrency=budget_concurrency,
             )
             pending_budget = calculate_multi_wave_pipeline_budget(
                 total_pending_batches,
-                concurrency=subjob_concurrency,
+                concurrency=budget_concurrency,
                 base_budget_seconds=base_budget_seconds,
                 extra_seconds_per_wave=extra_seconds_per_wave,
                 max_budget_seconds=max_multi_wave_budget_seconds,
@@ -2887,7 +2988,9 @@ class MilestoneScopedTaskDecomposer:
                             provider=self._llm,
                             quota=self._quota,
                             manage_quota=False,
-                            max_retries=0,
+                            max_retries=int(
+                                decomposer_timeout >= settings.ai_min_retry_remaining_seconds
+                            ),
                             timeout_seconds=decomposer_timeout,
                             tool_call_timeout_seconds=float(settings.ai_tool_call_timeout_seconds),
                             workflow_repo=buffered_wf if self._workflow_repo is not None else None,
@@ -3062,20 +3165,19 @@ class MilestoneScopedTaskDecomposer:
                 )
 
             # ------------------------------------------------------------------
-            # Multi-batch sequential execution for large milestones (>10 tasks or >900m)
+            # Large milestones (>10 tasks or >900m): independent batches run in parallel,
+            # bounded by llm_semaphore, then merge deterministically in outcome order.
             # ------------------------------------------------------------------
-            accumulated_tasks: list[dict[str, Any]] = []
-            accumulated_deps: list[dict[str, Any]] = []
-            m_prompt_tokens = 0
-            m_completion_tokens = 0
-            m_thinking_tokens = 0
-            m_attempts_used = 0
-            m_retry_history = []
-            m_advisories: list[str] = []
-            any_batch_from_llm = False
             m_fingerprint = fingerprints_by_mid[milestone.id]
 
-            for batch in milestone_batches:
+            async def _run_batch(
+                batch: MilestoneOutcomeBatch,
+                *,
+                repair_violations: Sequence[ConstraintViolationDTO] = (),
+                prior_tasks: Sequence[dict[str, Any]] = (),
+            ) -> _BatchResult:
+                nonlocal any_batch_checkpoint_saved
+                batch_wf = BufferedWorkflowRepo()
                 batch_spec = {
                     "batch_index": batch.batch_index,
                     "batch_total": batch.batch_total,
@@ -3089,7 +3191,7 @@ class MilestoneScopedTaskDecomposer:
                     batch_spec=batch_spec,
                 )
 
-                if effective_cp_store is not None:
+                if effective_cp_store is not None and not repair_violations:
                     cached_batch_payload = await effective_cp_store.get_checkpoint(batch_cp_key)
                     if cached_batch_payload is not None:
                         logger.info(
@@ -3105,16 +3207,6 @@ class MilestoneScopedTaskDecomposer:
                         cached_batch = deserialize_outcome(
                             cached_batch_payload, milestone=milestone
                         )
-                        merged_state = _merge_batch_into_milestone(
-                            prior_tasks=accumulated_tasks,
-                            prior_deps=accumulated_deps,
-                            batch_tasks=cached_batch.tasks,
-                            batch_deps=cached_batch.dependencies,
-                            batch_index=batch.batch_index,
-                        )
-                        accumulated_tasks = merged_state.merged_tasks
-                        accumulated_deps = merged_state.merged_deps
-                        m_advisories.extend(cached_batch.advisory_warnings)
                         any_batch_checkpoint_saved = True
                         if (
                             self._quota is not None
@@ -3139,9 +3231,13 @@ class MilestoneScopedTaskDecomposer:
                                 )
                             except Exception:
                                 pass
-                        continue
+                        return _BatchResult(
+                            tasks=cached_batch.tasks,
+                            dependencies=cached_batch.dependencies,
+                            advisories=cached_batch.advisory_warnings,
+                            from_checkpoint=True,
+                        )
 
-                any_batch_from_llm = True
                 base_batch_prompt = self._build_milestone_prompt(
                     milestone=milestone,
                     all_milestones=sorted_milestones,
@@ -3155,18 +3251,25 @@ class MilestoneScopedTaskDecomposer:
                     start_date=effective_start_date,
                     reference_date=effective_ref_date,
                     batch=batch,
-                    previous_batch_tasks=accumulated_tasks,
+                    sibling_batches=milestone_batches,
+                    previous_batch_tasks=prior_tasks,
                     prompt_resource_cap=prompt_resource_cap,
                 )
                 current_batch_prompt = base_batch_prompt
+                if repair_violations:
+                    current_batch_prompt = (
+                        ProposalValidationGateOrchestrator.build_self_correction_prompt(
+                            base_batch_prompt, list(repair_violations), attempt_number=1
+                        )
+                    )
                 batch_prompt_tokens = 0
                 batch_completion_tokens = 0
                 batch_thinking_tokens = 0
                 batch_retry_history: list[dict[str, Any]] = []
                 last_batch_violations: list[ConstraintViolationDTO] = []
-                batch_succeeded = False
+                max_batch_attempts = 1 if repair_violations else max_attempts_per_milestone
 
-                for attempt in range(1, max_attempts_per_milestone + 1):
+                for attempt in range(1, max_batch_attempts + 1):
                     async with llm_semaphore:
                         attempt_cap = float(settings.ai_task_decomposer_timeout_seconds)
                         decomposer_timeout = active_clock.compute_attempt_timeout(attempt_cap)
@@ -3194,10 +3297,12 @@ class MilestoneScopedTaskDecomposer:
                             provider=self._llm,
                             quota=self._quota,
                             manage_quota=False,
-                            max_retries=0,
+                            max_retries=int(
+                                decomposer_timeout >= settings.ai_min_retry_remaining_seconds
+                            ),
                             timeout_seconds=decomposer_timeout,
                             tool_call_timeout_seconds=float(settings.ai_tool_call_timeout_seconds),
-                            workflow_repo=buffered_wf if self._workflow_repo is not None else None,
+                            workflow_repo=batch_wf if self._workflow_repo is not None else None,
                         )
                         t_subjob_start = active_clock.now_fn()
                         try:
@@ -3314,44 +3419,18 @@ class MilestoneScopedTaskDecomposer:
                         memory_items=(),
                         concept_masteries=(),
                     )
-                    preview_state = _merge_batch_into_milestone(
-                        prior_tasks=accumulated_tasks,
-                        prior_deps=accumulated_deps,
-                        batch_tasks=stripped_tasks,
-                        batch_deps=b_deps,
-                        batch_index=batch.batch_index,
-                    )
                     batch_violations: list[ConstraintViolationDTO] = [
                         *batch_coverage,
                         *batch_tier1,
                         *batch_pedagogy.hard_violations,
                     ]
-                    if batch.batch_index == batch.batch_total:
-                        final_cov = validate_task_coverage(preview_state.merged_tasks, [milestone])
-                        final_ped = lint_task_pedagogy(
-                            preview_state.merged_tasks,
-                            [milestone],
-                            memory_items=mem_items,
-                            concept_masteries=concept_masteries,
-                        )
-                        batch_violations.extend(final_cov)
-                        batch_violations.extend(final_ped.hard_violations)
                     batch_violations = _deduplicate_violations(batch_violations)
 
                     if not batch_violations:
-                        accumulated_tasks = preview_state.merged_tasks
-                        accumulated_deps = preview_state.merged_deps
-                        m_prompt_tokens += batch_prompt_tokens
-                        m_completion_tokens += batch_completion_tokens
-                        m_thinking_tokens += batch_thinking_tokens
-                        m_attempts_used = max(m_attempts_used, attempt)
-                        m_retry_history.extend(batch_retry_history)
-                        m_advisories.extend(batch_pedagogy.advisory_warnings)
-
                         batch_outcome = MilestoneDecompositionOutcome(
                             milestone=milestone,
-                            tasks=tuple(preview_state.canonical_batch_tasks),
-                            dependencies=tuple(preview_state.canonical_batch_deps),
+                            tasks=tuple(stripped_tasks),
+                            dependencies=tuple(b_deps),
                             prompt_tokens=batch_prompt_tokens,
                             completion_tokens=batch_completion_tokens,
                             thinking_tokens=batch_thinking_tokens,
@@ -3366,9 +3445,17 @@ class MilestoneScopedTaskDecomposer:
                         if effective_cp_store is not None:
                             await effective_cp_store.set_checkpoint(batch_cp_key, batch_outcome)
                             any_batch_checkpoint_saved = True
-                        await _flush_buffered_workflow(buffered_wf)
-                        batch_succeeded = True
-                        break
+                        await _flush_buffered_workflow(batch_wf)
+                        return _BatchResult(
+                            tasks=batch_outcome.tasks,
+                            dependencies=batch_outcome.dependencies,
+                            advisories=batch_outcome.advisory_warnings,
+                            prompt_tokens=batch_prompt_tokens,
+                            completion_tokens=batch_completion_tokens,
+                            thinking_tokens=batch_thinking_tokens,
+                            attempts_used=attempt,
+                            retry_history=batch_retry_history,
+                        )
 
                     last_batch_violations = batch_violations
                     batch_retry_history.append(
@@ -3382,10 +3469,7 @@ class MilestoneScopedTaskDecomposer:
                         }
                     )
                     remaining_for_retry = active_clock.remaining_for_ai_seconds()
-                    if (
-                        attempt < max_attempts_per_milestone
-                        and remaining_for_retry >= min_retry_remaining
-                    ):
+                    if attempt < max_batch_attempts and remaining_for_retry >= min_retry_remaining:
                         if on_retry_callback is not None:
                             maybe_coro = on_retry_callback(attempt, batch_violations)
                             if asyncio.iscoroutine(maybe_coro):
@@ -3400,32 +3484,87 @@ class MilestoneScopedTaskDecomposer:
                         continue
                     break
 
-                if not batch_succeeded:
-                    raise ProposalValidationGateError(
-                        message=(
-                            f"Chưa thể chia nhỏ bài học phù hợp cho cột mốc {milestone.sequence_order} "
-                            f"('{milestone.title}'). Vui lòng thử lại hoặc thu gọn phạm vi cột mốc."
-                        ),
-                        code="AI_SCHEMA_VALIDATION_ERROR",
-                        violations=[v.to_dict() for v in last_batch_violations],
-                    )
+                raise ProposalValidationGateError(
+                    message=(
+                        f"Chưa thể chia nhỏ bài học phù hợp cho cột mốc {milestone.sequence_order} "
+                        f"('{milestone.title}'). Vui lòng thử lại hoặc thu gọn phạm vi cột mốc."
+                    ),
+                    code="AI_SCHEMA_VALIDATION_ERROR",
+                    violations=[v.to_dict() for v in last_batch_violations],
+                )
 
-            merged_coverage = validate_task_coverage(accumulated_tasks, [milestone])
-            merged_tier1 = run_tier1_gate(
-                {"tasks": accumulated_tasks, "dependencies": accumulated_deps},
-                valid_milestone_ids={milestone.id},
-                is_ai_generated=True,
-                allow_unscheduled_tasks=True,
+            # Let every batch finish so successful siblings keep their checkpoints for resume.
+            settled = await asyncio.gather(
+                *(_run_batch(batch) for batch in milestone_batches), return_exceptions=True
             )
-            merged_pedagogy = lint_task_pedagogy(
-                accumulated_tasks,
-                [milestone],
-                memory_items=mem_items,
-                concept_masteries=concept_masteries,
+            batch_results: list[_BatchResult] = []
+            for settled_result in settled:
+                if isinstance(settled_result, BaseException):
+                    raise settled_result
+                batch_results.append(settled_result)
+
+            def _validate_merged(
+                tasks: list[dict[str, Any]], deps: list[dict[str, Any]]
+            ) -> tuple[list[ConstraintViolationDTO], Any]:
+                pedagogy = lint_task_pedagogy(
+                    tasks,
+                    [milestone],
+                    memory_items=mem_items,
+                    concept_masteries=concept_masteries,
+                )
+                return (
+                    _deduplicate_violations(
+                        [
+                            *validate_task_coverage(tasks, [milestone]),
+                            *run_tier1_gate(
+                                {"tasks": tasks, "dependencies": deps},
+                                valid_milestone_ids={milestone.id},
+                                is_ai_generated=True,
+                                allow_unscheduled_tasks=True,
+                            ),
+                            *pedagogy.hard_violations,
+                        ]
+                    ),
+                    pedagogy,
+                )
+
+            accumulated_tasks, accumulated_deps = _merge_batch_results(batch_results)
+            merged_violations, merged_pedagogy = _validate_merged(
+                accumulated_tasks, accumulated_deps
             )
-            merged_violations = _deduplicate_violations(
-                [*merged_coverage, *merged_tier1, *merged_pedagogy.hard_violations]
-            )
+            discarded_results: list[_BatchResult] = []
+            if (
+                merged_violations
+                and max_attempts_per_milestone > 1
+                and active_clock.remaining_for_ai_seconds() >= min_retry_remaining
+            ):
+                # Whole-milestone rules only become visible after merging: repair the last batch
+                # once, this time with the preceding batches' tasks in its context.
+                if on_retry_callback is not None:
+                    maybe_coro = on_retry_callback(1, merged_violations)
+                    if asyncio.iscoroutine(maybe_coro):
+                        await maybe_coro
+                prior_tasks, _ = _merge_batch_results(batch_results[:-1])
+                repaired = await _run_batch(
+                    milestone_batches[-1],
+                    repair_violations=merged_violations,
+                    prior_tasks=prior_tasks,
+                )
+                discarded_results.append(batch_results[-1])
+                batch_results[-1] = repaired
+                accumulated_tasks, accumulated_deps = _merge_batch_results(batch_results)
+                merged_violations, merged_pedagogy = _validate_merged(
+                    accumulated_tasks, accumulated_deps
+                )
+
+            billed_results = [*batch_results, *discarded_results]
+            m_prompt_tokens = sum(r.prompt_tokens for r in billed_results)
+            m_completion_tokens = sum(r.completion_tokens for r in billed_results)
+            m_thinking_tokens = sum(r.thinking_tokens for r in billed_results)
+            m_attempts_used = max(r.attempts_used for r in billed_results) + len(discarded_results)
+            m_retry_history = [entry for r in billed_results for entry in r.retry_history]
+            m_advisories = [advisory for r in batch_results for advisory in r.advisories]
+            any_batch_from_llm = any(not r.from_checkpoint for r in billed_results)
             if merged_violations:
                 raise ProposalValidationGateError(
                     message=(

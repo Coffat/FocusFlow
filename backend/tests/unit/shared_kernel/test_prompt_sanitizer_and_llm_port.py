@@ -557,7 +557,6 @@ async def test_supports_native_structured_output_and_non_gemini_fallback_fail_sa
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """T3.3: Capability flag differentiates native Gemini vs non-Gemini fallback & invalid JSON fails safely."""
-    import json
     import sys
     import types as py_types
 
@@ -603,7 +602,7 @@ async def test_supports_native_structured_output_and_non_gemini_fallback_fail_sa
     )
     assert ok_res.payload["summary"] == "non-gemini"
 
-    # 2. Invalid fallback JSON must raise JSONDecodeError (fail-safe)
+    # 2. Invalid JSON is repaired once before a typed failure
     async def fake_acompletion_bad(**kwargs: Any) -> Any:
         del kwargs
         return SimpleNamespace(
@@ -614,12 +613,16 @@ async def test_supports_native_structured_output_and_non_gemini_fallback_fail_sa
     monkeypatch.setitem(
         sys.modules, "litellm", py_types.SimpleNamespace(acompletion=fake_acompletion_bad)
     )
-    with pytest.raises(json.JSONDecodeError):
+    from src.shared_kernel.application.llm_port import SchemaMismatchError
+
+    with pytest.raises(SchemaMismatchError) as failure:
         await openai_adapter.generate_structured(
             system_prompt="Sys",
             user_prompt="Plan",
             response_schema=SampleRoadmapOutput,
         )
+    assert failure.value.already_repaired
+    assert failure.value.prompt_tokens == 20
 
 
 @pytest.mark.asyncio

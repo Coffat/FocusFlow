@@ -17,7 +17,7 @@ Dùng `FakeUnitOfWork` ghi nhận `committed`/`collected_events`. Kiểm: IDOR (
 - Repository ↔ DB: mapping `availability_slots` ↔ `WeeklySchedule`, constraint (CHECK, partial unique `uq_user_single_active_session`, `uq_one_draft_per_roadmap`, deferrable sequence).
 - UoW: ghi nghiệp vụ + `outbox_events` trong một giao dịch; rollback khi lỗi ⇒ không có outbox mồ côi.
 - Concurrency quota: 10 request song song, còn 1 lượt ⇒ 1 thành công + 9 `QUOTA_EXHAUSTED`.
-- Sweeper: nhiều worker song song không xử lý trùng (`SKIP LOCKED`); phiên 5 phút không heartbeat được chốt đúng OS-01 với `ended_at = last_heartbeat_at`; reservation hết TTL chuyển `EXPIRED` và hoàn `reserved`.
+- Sweeper: nhiều worker song song không xử lý trùng (`SKIP LOCKED`); phiên 5 phút không heartbeat được đóng `CANCELLED`, gắn `pending_takeaway` đúng OS-01, với `ended_at = last_heartbeat_at`; reservation hết TTL chuyển `EXPIRED` và hoàn `reserved`.
 - Outbox relay → consumer → `processed_events` → cập nhật `learner_profiles` (eventual consistency).
 - Migration: `alembic upgrade head` trên DB trống, `downgrade` thử, diff với `schema.sql`.
 

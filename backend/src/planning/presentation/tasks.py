@@ -397,6 +397,7 @@ async def consume_availability_updated_event(
     event_id: str,
     user_id: str,
     availability_mode: str | None = None,
+    occurred_at: str | None = None,
 ) -> int:
     """Idempotent Taskiq consumer for `AvailabilityUpdatedEvent` refreshing preliminary feasibility."""
     _ = availability_mode
@@ -414,7 +415,11 @@ async def consume_availability_updated_event(
             user_query_port=get_planning_user_query_port(session),
             calendar_connection_query_port=get_planning_calendar_connection_query_port(session),
         )
-        return await uc.execute(event_id=UUID(event_id), user_id=UUID(user_id))
+        return await uc.execute(
+            event_id=UUID(event_id),
+            user_id=UUID(user_id),
+            occurred_at=_parse_iso_datetime(occurred_at),
+        )
 
 
 @broker.task
@@ -611,13 +616,21 @@ async def poll_planning_outbox_events(batch_size: int = 50) -> int:
                 user_query_port=get_planning_user_query_port(session),
                 calendar_connection_query_port=get_planning_calendar_connection_query_port(session),
             )
-            event_pairs = [
-                (ev.id, (ev.payload or {}).get("user_id"))
+            event_rows = [
+                (
+                    ev.id,
+                    (ev.payload or {}).get("user_id"),
+                    _parse_iso_datetime((ev.payload or {}).get("occurred_at")),
+                )
                 for ev in availability_events
                 if (ev.payload or {}).get("user_id")
             ]
-            for event_id, raw_uid in event_pairs:
-                await uc.execute(event_id=event_id, user_id=UUID(str(raw_uid)))
+            for event_id, raw_uid, occurred_at in event_rows:
+                await uc.execute(
+                    event_id=event_id,
+                    user_id=UUID(str(raw_uid)),
+                    occurred_at=occurred_at,
+                )
                 processed += 1
 
         weekly_review_events = await outbox_repo.list_unprocessed_events(
@@ -787,6 +800,7 @@ async def _handle_availability_updated_outbox_event(
         event_id=str(event_id),
         user_id=str(user_id),
         availability_mode=str(payload.get("availability_mode", "")),
+        occurred_at=str(payload.get("occurred_at") or "") or None,
     )
 
 

@@ -80,6 +80,7 @@ from src.planning.public_api import (
 from src.shared_kernel.application.event_bus import OutboxRepositoryPort
 from src.shared_kernel.application.harness.execution_manager import AIExecutionManager, AIQuotaPort
 from src.shared_kernel.application.harness.models import WorkflowStepStatus, WorkflowType
+from src.shared_kernel.application.harness.output_language import localized_instruction
 from src.shared_kernel.application.harness.prompt_registry import build_prompt_audit_metadata
 from src.shared_kernel.application.harness.workflow_port import WorkflowRepositoryPort
 from src.shared_kernel.application.llm_port import LLMProviderPort
@@ -317,7 +318,9 @@ class GenerateMilestoneProofUseCase:
                 exec_res = await manager.execute(
                     user_id=user_id,
                     operation_type="PROVE_MODE_GENERATION",
-                    system_prompt=prompt_tpl.system_template,
+                    system_prompt=localized_instruction(
+                        prompt_tpl.system_template, milestone.title, milestone.description or ""
+                    ),
                     user_prompt=build_prove_question_prompt(
                         milestone_title=milestone.title,
                         description=milestone.description,
@@ -584,7 +587,11 @@ class SubmitMilestoneProofUseCase:
                 exec_res = await manager.execute(
                     user_id=user_id,
                     operation_type="PROVE_MODE_ASSESSMENT",
-                    system_prompt=grader_tpl.system_template,
+                    system_prompt=localized_instruction(
+                        grader_tpl.system_template,
+                        milestone.title if milestone else "",
+                        (milestone.description if milestone else "") or "",
+                    ),
                     user_prompt=build_prove_grader_prompt(
                         items,
                         milestone_title=milestone.title if milestone else "",

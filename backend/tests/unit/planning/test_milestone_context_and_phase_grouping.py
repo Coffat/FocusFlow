@@ -190,7 +190,7 @@ def test_context_builder_always_extracts_step1_commitment_even_when_known() -> N
     assert "60..600" not in prompt
     assert "phase_order" in prompt and "phase_name" in prompt
     assert "KHÔNG chèn URL" in prompt or "learning_resources" in prompt
-    assert MILESTONE_PLANNER_SKILL.thinking_level == "MEDIUM"
+    assert MILESTONE_PLANNER_SKILL.thinking_level == "LOW"
 
 
 def test_effort_allocator_preserves_realistic_high_full_scope_efforts_and_removes_concept_cap() -> (
@@ -488,7 +488,7 @@ async def test_execute_milestone_generation_streams_previews_and_persists_phases
     assert "[USER_COMMITMENT_BUDGET]" in llm.captured_prompts[0]
     assert "weekly_commitment_hours: 10.0 h/tuần" in llm.captured_prompts[0]
     assert "hard_packable_capacity:" in llm.captured_prompts[0]
-    assert llm.captured_thinking_levels == ["MEDIUM"]
+    assert llm.captured_thinking_levels == ["LOW"]
 
     # 2. Saved milestones include phase_name, phase_order, and prerequisite UUIDs
     assert len(saved) == 3

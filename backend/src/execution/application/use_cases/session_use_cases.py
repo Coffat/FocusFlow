@@ -25,7 +25,6 @@ from src.execution.domain.exceptions.execution_exceptions import (
     ActiveSessionExistsError,
     ExecutionDomainError,
     InvalidSessionStateError,
-    PendingTakeawayRequiredError,
     SessionNotFoundError,
     TaskBlockedError,
     TaskNotFoundError,
@@ -228,7 +227,7 @@ class GetActiveSessionUseCase:
 
 
 class StartStudySessionUseCase:
-    """Start a STANDARD or MVS study session enforcing single-active, pending_takeaway, and DAG guards."""
+    """Start a STANDARD or MVS study session enforcing single-active and DAG guards."""
 
     def __init__(
         self,
@@ -268,9 +267,6 @@ class StartStudySessionUseCase:
                 raise ActiveSessionExistsError()
 
             pending = await self._session_repo.get_latest_pending_takeaway_for_user(user_id)
-            if pending is not None:
-                raise PendingTakeawayRequiredError(pending_session_id=str(pending.id))
-
             tasks = await self._task_repo.list_by_ids(unique_ids)
             task_map = {t.id: t for t in tasks}
             if len(task_map) != len(unique_ids):
@@ -351,6 +347,9 @@ class StartStudySessionUseCase:
                 updated_at=effective_now,
             )
             saved_session = await self._session_repo.save(new_session)
+            if pending is not None:
+                pending.dismiss_pending_takeaway(now=effective_now)
+                await self._session_repo.save(pending)
 
             session_tasks: list[SessionTask] = []
             for t in ordered_tasks:
@@ -482,21 +481,12 @@ class FinalizeStudySessionUseCase:
             combined_title = " ".join(t.title for t in tasks)
             combined_desc = " ".join(t.description for t in tasks if t.description)
 
-            has_valid_takeaway = False
-            if not early_stop:
-                TakeawayGuard.validate(
-                    takeaway,
-                    task_title=combined_title,
-                    task_description=combined_desc or None,
-                )
-                has_valid_takeaway = True
-            elif takeaway is not None and takeaway.strip():
-                TakeawayGuard.validate(
-                    takeaway,
-                    task_title=combined_title,
-                    task_description=combined_desc or None,
-                )
-                has_valid_takeaway = True
+            # Ending a session, early or not, always needs a note; leaving without one is an exit.
+            TakeawayGuard.validate(
+                takeaway,
+                task_title=combined_title,
+                task_description=combined_desc or None,
+            )
 
             checkin = DailyCheckin(
                 time_sufficiency=(
@@ -509,13 +499,19 @@ class FinalizeStudySessionUseCase:
             )
 
             session_task_id_set = {st.task_id for st in session_tasks}
-            completed_set = {tid for tid in completed_task_ids if tid in session_task_id_set}
+            # Tasks ticked COMPLETED while the session was running stay COMPLETED (FR-SESSION-003).
+            already_completed = {t.id for t in tasks if t.status == TaskStatus.COMPLETED}
+            cancelled = {t.id for t in tasks if t.status == TaskStatus.CANCELLED}
+            completed_set = (
+                {tid for tid in completed_task_ids if tid in session_task_id_set}
+                | already_completed
+            ) - cancelled
 
             new_status = session.finalize(
                 now=effective_now,
                 early_stop=early_stop,
                 has_completed_task=bool(completed_set),
-                has_valid_takeaway=has_valid_takeaway,
+                has_valid_takeaway=True,
                 checkin=checkin,
                 actual_minutes_override=actual_minutes,
             )
@@ -524,7 +520,12 @@ class FinalizeStudySessionUseCase:
                 task = task_map.get(st.task_id)
                 if task is None:
                     continue
-                if task.id in completed_set:
+                if task.id in already_completed:
+                    st.status_after_session = "COMPLETED"
+                    st.actual_minutes = session.actual_minutes
+                elif task.id in cancelled:
+                    st.status_after_session = "TODO"
+                elif task.id in completed_set:
                     task.complete(effective_now)
                     st.status_after_session = "COMPLETED"
                     st.actual_minutes = session.actual_minutes
@@ -581,7 +582,7 @@ class FinalizeStudySessionUseCase:
                     )
                 )
 
-            if has_valid_takeaway and takeaway is not None:
+            if takeaway is not None:
                 await self._session_repo.upsert_study_note(
                     StudyNote(
                         id=generate_uuid7(),
@@ -678,8 +679,14 @@ class ResolvePendingTakeawayUseCase:
                 )
             )
 
-            session.resolve_pending_takeaway(now=effective_now)
+            session.resolve_pending_takeaway(
+                now=effective_now,
+                has_completed_task=any(
+                    st.status_after_session == "COMPLETED" for st in session_tasks
+                ),
+            )
             saved = await self._session_repo.save(session)
+            self._uow.collect_events_from(session)
             view = await _build_session_view(self._session_repo, saved)
             await self._uow.commit()
             return view

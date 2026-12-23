@@ -15,6 +15,8 @@ Số liệu thô nằm trong `docs/testing/evidence/` (k6) và `artifacts/` (JUn
 | E2E Playwright (7 bộ CI) | 31 | 31/31 | stack Docker + LLM HTTP stub |
 | Hiệu năng k6 | 4 kịch bản | Đạt M2.11 | xem mục 3 |
 
+Số 31/31 là kết quả của [GitHub Actions run 51324856952](https://github.com/Coffat/FocusFlow/actions/runs/51324856952): log job `e2e` ghi 31 ca đạt trong 7 tệp. Một lệnh CI cũ tham chiếu 3 tên tệp trước khi đổi tên; Playwright chỉ chọn 19 ca trong 4 tệp và vẫn trả mã thành công. CI hiện kiểm tra sự tồn tại của cả 7 tệp và xác nhận Playwright chọn đủ 31 ca trước khi chạy, để không nhầm 19 ca được chọn với 31 ca của bộ kiểm thử.
+
 Bao phủ backend (toàn bộ test): câu lệnh 88,6%, nhánh 74,7% trên 37.492 dòng / 10.850 nhánh.
 Cổng CI (`scripts/quality-gates.sh backend-tests`, 3 module lõi): 95,45% ≥ 95%.
 Static gate: ruff, ruff format, `mypy --strict`, import-linter (5 kept, 0 broken) đều sạch.
@@ -60,7 +62,9 @@ chạy k6, bộ hộp đen và E2E liền nhau từ cùng một IP có thể g�
 | DEF-T02 | `LoginResponseSchema` trả `access_token` trong body, lệch tiêu chí UC-02 “100% token trong HttpOnly Cookie” | Medium | Đã sửa — bỏ `access_token`/`token_type` khỏi body (breaking cho client đọc token từ body), tái sinh `schema.d.ts` |
 | DEF-T03 | Test tích hợp khẳng định cứng 36 bảng/26 trigger; đếm bảng phụ thuộc thứ tự import | Low | Đã sửa |
 | DEF-T04 | 4 ca E2E ngoài CI (`e2e_full_workflow`, `p2b2a`) lệch UI hiện tại (`/403`, selector Prove, dialog WebCal) | Low | Mở — nợ test |
-| DEF-T05 | Lập kế hoạch AI p95 70,1 s (EXP-19) vượt NFR-PERF-001 | High | Mở |
-| DEF-T06 | Phiên tối ưu 20–25 phút xung đột `AI_BLOCK_MIN_MINUTES = 30` → PlanInfeasible bất định | Medium | Mở |
+| DEF-T05 | Lập kế hoạch AI p95 70,1 s (EXP-19) vượt NFR-PERF-001 | High | Còn mở. EXP-20 ngày 23/12 đo p95 38,3 giây trên 27/36 lượt hoàn tất, chưa đạt 35 giây. 9 lượt lỗi do gateway hết hạn mức. |
+| DEF-T06 | Phiên tối ưu 20–25 phút xung đột `AI_BLOCK_MIN_MINUTES = 30` → PlanInfeasible bất định | Medium | Đã sửa phân rã và giới hạn ngày liên tiếp. D08 và D13 tạo được lịch một phần, khối AI vẫn tối thiểu 30 phút theo SRS. |
+
+Chi tiết [kiểm tra sau sửa ngày 23/12](uat-sus-report/findings.md) và [kết quả từng lượt](uat-sus-report/retest-ai.csv). Dữ liệu EXP-19 ban đầu được giữ nguyên.
 
 Môi trường: lần chạy dùng Node 24 (`/usr/local/bin/node`) vì Node 26 của Homebrew trên máy thiếu `libllhttp.9.4.dylib`.

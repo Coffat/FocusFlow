@@ -1,103 +1,90 @@
-# Tổng Hợp Phát Hiện Khả Dụng, Lỗi Hệ Thống/AI & Trạng Thái Khắc Phục — Vòng 1 (`findings.md`)
+# UAT/SUS vòng 1 — kiểm tra sau sửa ngày 23/12/2026
 
-> Tổng hợp từ kết quả quan sát Vòng 1 ([results-metrics.csv](file:///Users/vuthang/Documents/FocusFlow/docs/testing/uat-sus-report/results-metrics.csv)), phản hồi mở Google Form (`Đánh giá trải nghiệm sử dụng FocusFlow — Vòng 1.csv`, `P01`–`P10`, `19/12/2026`), rà soát mã nguồn `backend/src/` + `frontend/src/`, đối chiếu [defect-log.md](file:///Users/vuthang/Documents/FocusFlow/docs/testing/defect-log.md), kết quả thực nghiệm 5 lớp `EXP-19` ([exp_19_five_layer_eval_report.md](file:///Users/vuthang/Documents/FocusFlow/docs/experiments/exp_19_five_layer_eval_report.md)) và đợt kiểm chứng thực tế trên staging `https://focusflow.coftech.dev` ngày `16/12/2026` và `19/12/2026`.
+**Đã xử lý 12/13 phát hiện trong phạm vi kiểm tra local.** M-07 còn mở: p95 lập kế hoạch đã giảm còn 38,3 giây nhưng chưa đạt mục tiêu 35 giây. Phần Monthly Review của M-07 đã qua 6/6 lượt thử.
 
----
+Bản kiểm tra là working tree dựa trên `6cd7fe4`. Mã `M` chỉ lỗi Major, `m` chỉ lỗi Minor. “Đã sửa” nghĩa là hành vi được kiểm tra trên bản local theo phạm vi ghi bên dưới. Chưa triển khai bản này lên staging và chưa đo lại SUS hay TSR với người tham gia mới.
 
-## 1. Phát hiện Mức độ Nghiêm trọng Cao (Major: `M-01` – `M-07`)
+Dữ liệu gốc nằm trong [kết quả tác vụ](results-metrics.csv) và [báo cáo vòng 1](summary.md). Số liệu ngày 16–19/12 thuộc bản staging cũ. Kết quả mới gồm kiểm tra trình duyệt, API và [thí nghiệm AI](retest-ai.csv) với dữ liệu giả lập. Xem thêm [sổ lỗi](../defect-log.md), [báo cáo kiểm thử tháng 12](../test-report-2026-12.md) và [EXP-19 gốc](../../experiments/exp_19_five_layer_eval_report.md).
 
-### M-01 · Nhiễu tài liệu IT cho mục tiêu phi-IT trong AI Resource Discovery *(AI Output Quality — **ĐÃ SỬA**)*
-- **Bằng chứng Vòng 1 & kiểm chứng:** Phản ánh của `P04` (ôn JLPT N3 gặp liên kết lập trình không liên quan tiếng Nhật), thực nghiệm `EXP-19` (`B2.4 = 1.82/5`), và tái hiện trực tiếp trên `https://focusflow.coftech.dev` ngày `16/12/2026` (mục tiêu kế toán quản trị trả về `6/6` link lập trình từ `realpython.com` và `postgresqltutorial.com`).
-- **Nguyên nhân gốc:** `KNOWN_CATALOG_DOMAINS` tại [learning_resource_discovery.py](file:///Users/vuthang/Documents/FocusFlow/backend/src/planning/application/services/learning_resource_discovery.py) ban đầu chỉ phủ CNTT và tiếng Anh nên với mục tiêu phi-IT, `infer_domain_context()` trả về tập rỗng và bỏ qua bộ lọc chéo ngành. Đồng thời, nhánh Tier 2 Grounded Resource Search fallback sang proxy không hỗ trợ grounding khi thiếu cấu hình provider tìm kiếm chuyên biệt.
-- **Khắc phục & xác minh (`18–19/12/2026`):** Commit `629c9c4` bổ sung bộ lọc chặn rò rỉ tài liệu IT chéo miền, mở rộng danh mục học liệu phi-IT và `746` dòng regression test; commit `0c01b2c` bổ sung chuỗi tìm kiếm Tier-2 (`Tavily → Exa → SearXNG → Gemini`). Kiểm chứng lại trên staging ngày `19/12/2026` với mục tiêu kế toán: **`40/40`** liên kết thuộc đúng miền kế toán/tài chính (`accountingcoach.com`, `corporatefinanceinstitute.com`, `ifrs.org`, `investopedia.com`, `mof.gov.vn`, `vbpl.vn`), **`0`** link IT.
+## 1. Các phát hiện Major
 
-### M-02 · Ép cứng ngôn ngữ tiếng Việt bất kể ngôn ngữ mục tiêu *(AI Language Drift — **CÒN MỞ**)*
-- **Vị trí xác minh:** [roadmap_skills.py](file:///Users/vuthang/Documents/FocusFlow/backend/src/planning/application/services/roadmap_skills.py#L71-L72), [planning_dtos.py](file:///Users/vuthang/Documents/FocusFlow/backend/src/planning/application/dtos/planning_dtos.py#L141), [prompts.py](file:///Users/vuthang/Documents/FocusFlow/backend/src/evaluation/application/prompts.py#L51).
-- **Nguyên nhân gốc:** System prompt và mô tả JSON schema ép `"bằng tiếng Việt"` / `"100% tiếng Việt"`, chưa có nhánh `output_language` theo ngôn ngữ mục tiêu (`EXP-19`: 100% EN→VI drift trên `279/279` tasks; xác minh lại trên staging ngày `19/12/2026` với mục tiêu tiếng Anh vẫn trả `3/3` câu hỏi làm rõ và `6/6` cột mốc bằng tiếng Việt).
-- **Khuyến nghị cho Vòng 2:** Tách tham số `output_language` trong Context Builder và Prompt Registry theo ngôn ngữ mục tiêu/tùy chọn người học.
+| Mã | Vấn đề ghi nhận | Kết quả sau sửa |
+|---|---|---|
+| **M-01** | P04 nhận liên kết lập trình khi ôn JLPT N3. Trước sửa, 6/6 liên kết cho mục tiêu kế toán là tài liệu IT. | **Đã sửa.** [Bộ lọc học liệu](../../../backend/src/planning/application/services/learning_resource_discovery.py) phân biệt miền kiến thức. [Test hồi quy](../../../backend/tests/unit/planning/test_m01_non_it_resource_filtering.py) có JLPT, kế toán và mục tiêu chưa có trong danh mục. Kết quả 40/40 link đúng miền kế toán thuộc lần kiểm tra staging 19/12. |
+| **M-02** | EXP-19 ghi nhận 279/279 nhiệm vụ với mục tiêu tiếng Anh bị chuyển sang tiếng Việt. | **Đã sửa cơ chế ép tiếng Việt.** [Quy tắc ngôn ngữ](../../../backend/src/shared_kernel/application/harness/output_language.py) dùng tiêu đề và mô tả để chọn `en`, `vi` hoặc yêu cầu theo ngôn ngữ mục tiêu khi chưa rõ. Áp dụng cho làm rõ, hỏi tiếp, tạo cột mốc, nhiệm vụ và Prove Mode. Kịch bản Rust tiếng Anh ở mức LOW có 8 cột mốc, 35 tiêu đề nhiệm vụ và câu hỏi Prove bằng tiếng Anh. Chưa chạy lại toàn bộ 279 nhiệm vụ hay hội thoại làm rõ trên staging. |
+| **M-03** | P03, P07, P10 gặp tràn ngang ở 768px. P10 không kịp áp dụng lịch học bù. | **Đã sửa.** Đo lại `scrollWidth = 753px` ở viewport 768px trên bốn trang của DEF-QA-008. Playwright kiểm tra thêm [hộp thoại học bù](../../../frontend/e2e/overdue-recovery.spec.ts) và [lịch học](../../../frontend/e2e/schedule-layout.spec.ts). |
+| **M-04** | P02 và P09 phải tìm giờ rảnh trong menu tài khoản khi làm T1. | **Đã sửa.** [Thanh điều hướng](../../../frontend/src/app/layout/main-layout/app-navbar/app-navbar.component.ts) có Thời gian rảnh trên desktop và mobile. [Dashboard chưa có lộ trình](../../../frontend/src/app/features/dashboard/ui/dashboard-empty-state.component.ts) có liên kết trực tiếp. Đã mở từ menu tới `/availability` ở 375, 768, 1024 và 1280px. |
+| **M-05** | P09 hết 6 phút ở T5 vì không tìm thấy Tạm dừng trên trang chi tiết. P02 cũng khó tìm thao tác điều chỉnh lịch. | **Đã sửa.** [Trang chi tiết](../../../frontend/src/app/features/roadmaps/components/roadmap-page/roadmap-page.component.html) mở Tạm dừng khi `ACTIVE` và Tiếp tục khi `PAUSED`. [Playwright](../../../frontend/e2e/roadmap-detail.spec.ts) mở đúng hai hộp thoại ở 375px. Kiểm tra này dùng dữ liệu dựng sẵn, chưa xác nhận lại đồng bộ lịch ngoài. |
+| **M-06** | UI bỏ trống giá trị 25 phút. Người học phiên 20–25 phút nhận nhiệm vụ dài hoặc lịch 13 ngày liên tiếp. | **Đã sửa giới hạn và giao diện.** Xem mục 3 về thời lượng, giới hạn ngày và kết quả D08, D13. |
+| **M-07** | EXP-19 đo p95 lập kế hoạch 70,09 giây. Tỷ lệ Monthly Review chuyển sang nội dung dự phòng là 38,5%. | **Đã sửa dữ liệu Monthly Review, còn mở DEF-T05.** [Monthly Review](../../../backend/src/evaluation/application/use_cases/periodic_review.py) đưa số liệu các tuần con theo thứ tự thời gian vào cả prompt và `allowed_numbers`, kể cả thống kê phân nhóm. Không chuyển ghi chú tự do. Xem mục 4 về độ trễ. |
 
-### M-03 · Vỡ layout ngang ở kích thước Tablet `768px` (`DEF-QA-008`) *(Responsive UI — **ĐÃ SỬA**)*
-- **Bằng chứng Vòng 1:** Ghi nhận trực tiếp ở `P03`, `P07`, `P10` (`TSR 768px = 86.7%`, `10` lỗi, SUS trung bình `75.83` — thấp nhất trong 3 viewport; `P10` thất bại T5 vì tràn ngang bản nháp `AI_RECOVERY` nên hết giờ trước khi bấm Apply).
-- **Nguyên nhân gốc:** Các grid/table container trên `/roadmaps`, `/workspace`, `/schedule` và `/analytics` bị tràn ngang (`scrollWidth 884–885px > 768px`), đối chiếu [defect-log.md](file:///Users/vuthang/Documents/FocusFlow/docs/testing/defect-log.md#L52).
-- **Khắc phục & xác minh (`19/12/2026`):** Kiểm chứng bằng Playwright headless trên cả local và staging xác nhận `scrollWidth <= innerWidth` (`0px` tràn ngang trang) trên cả `9/9` route tại `1280px` (`1265/1280`), `768px` (`753/768`) và `375px` (`360/375`); lưới `/schedule` cuộn gọn trong container riêng.
+## 2. Các phát hiện Minor
 
-### M-04 · Thiếu liên kết Thời gian rảnh trên thanh điều hướng chính & menu Mobile *(T1 Discoverability — **CÒN MỞ**)*
-- **Bằng chứng Vòng 1:** `P02` và `P09` gặp `errors = 1` ở T1 trên mobile `375px` và cùng phản ánh trong Google Form rằng mục *Thời gian rảnh* không nằm trên menu điều hướng điện thoại mà bị giấu trong menu tài khoản.
-- **Vị trí xác minh:** `frontend/src/app/layout/main-layout/app-navbar/app-navbar.component.ts` & `.html`. Trên desktop vẫn vào `/availability` qua dropdown avatar góc phải, nhưng mục này vắng mặt ở thanh điều hướng chính và menu trượt dọc `< 1024px`.
-- **Khuyến nghị cho Vòng 2:** Đưa liên kết *Thời gian rảnh* ra trực tiếp menu mobile và bổ sung CTA rõ ràng trên Dashboard cho người dùng mới.
+| Mã | Vấn đề ghi nhận | Kết quả sau sửa |
+|---|---|---|
+| **m-01** | P01, P05 và P10 khó nhận biết lịch nháp. | **Đã sửa.** Nhãn Bản nháp hiển thị khi xem lịch đề xuất. Test trang chi tiết xác nhận chưa có yêu cầu Apply trước khi người học xác nhận cảnh báo và bấm Áp dụng lịch. |
+| **m-02** | P06 và P09 phản ánh thuật ngữ khó hiểu. P08 cần gợi ý khi dừng sớm. P10 cần hướng dẫn bắt đầu. | **Đã sửa các vị trí được nêu.** Đổi nhãn cả trên [trang lỗi](../../../frontend/src/app/features/errors/error-page.component.ts), giải thích quỹ giờ linh hoạt và khung giờ cố định, thêm hướng dẫn 3 bước ở Dashboard trống. [Hộp thoại dừng sớm](../../../frontend/src/app/features/workspace/ui/workspace-finalize-modal.component.ts) hiển thị ô ghi chú kèm gợi ý một câu. |
+| **m-03** | Nút khóa dự phòng chỉ hiện thông báo tĩnh. | **Đã sửa giao diện.** [Màn hình OTP](../../../frontend/src/app/features/auth/otp-validation/otp-validation.component.html) chỉ cung cấp thao tác được hỗ trợ, gồm nhập mã và gửi lại OTP. Không có cơ chế đăng nhập bằng khóa dự phòng. |
+| **m-04** | Năm ca biên API DEF-QA-003 đến 007. | **Bốn lỗi đã sửa, một kỳ vọng sai.** Kết quả HTTP ở mục 3. |
+| **m-05** | Nhánh ngoài Gemini bỏ qua tools, thinking level, fallback và sửa JSON. | **Đã sửa và kiểm thử offline.** [LiteLLMAdapter](../../../backend/src/shared_kernel/infrastructure/external_ai/litellm_adapter.py) giới hạn tool theo khai báo, số lần và thời gian, truyền `reasoning_effort`, thử model dự phòng cùng provider khi lỗi tạm thời, sửa phản hồi sai schema tối đa một lần và cộng token. [Test adapter](../../../backend/tests/unit/shared_kernel/test_round_one_ai.py) dùng phản hồi mô phỏng. Chưa thử với provider ngoài Gemini thật. |
+| **m-06** | Một số tên icon lọt vào nội dung trình đọc màn hình. | **Đã sửa.** [AppIconComponent](../../../frontend/src/app/shared/ui/app-icon/app-icon.component.ts) đặt `aria-hidden="true"` trên host. Các tên ligature được báo không còn là văn bản của nút. Chưa đánh giá lại toàn bộ WCAG. |
 
-### M-05 · Luồng Tạm dừng / Khôi phục phân tán, thiếu nút Pause ở trang chi tiết lộ trình *(T5 Flow — **CÒN MỞ**)*
-- **Bằng chứng Vòng 1:** `P09` thất bại T5 (quá mốc 6 phút, `2` lỗi) vì mở trang chi tiết `/roadmaps/:id` trên `375px` nhưng không tìm thấy nút *Tạm dừng lộ trình* trong menu hành động; `P02` cũng lúng túng tìm nút điều chỉnh lịch (`errors = 1`).
-- **Vị trí xác minh:** [roadmap-page.component.html](file:///Users/vuthang/Documents/FocusFlow/frontend/src/app/features/roadmaps/components/roadmap-page/roadmap-page.component.html#L30-L53) — nút Tạm dừng chỉ có trên card ở `/roadmaps` và drawer *Thích ứng* ở `/schedule`, còn trang chi tiết `/roadmaps/:id` chỉ có nút `"Lưu trữ lộ trình"` (xác minh còn mở ngày `19/12/2026`).
-- **Khuyến nghị cho Vòng 2:** Bổ sung hành động *Tạm dừng lộ trình* ngay tại trang chi tiết `/roadmaps/:id` để thống nhất ở mọi điểm vào.
+## 3. Kiểm tra API và lịch học
 
-### M-06 · Xung đột phiên ngắn `< 30 phút` với rule `AI_BLOCK_MIN_MINUTES = 30` (`DEF-T06`) *(AI Scheduling — **CÒN MỞ MỘT PHẦN**)*
-- **Vị trí xác minh:** [planning_dtos.py](file:///Users/vuthang/Documents/FocusFlow/backend/src/planning/application/dtos/planning_dtos.py#L392-L397), [spatio_temporal_engine.py](file:///Users/vuthang/Documents/FocusFlow/backend/src/planning/domain/services/spatio_temporal_engine.py#L365), [milestone_scoped_decomposer.py](file:///Users/vuthang/Documents/FocusFlow/backend/src/planning/application/services/milestone_scoped_decomposer.py#L2587).
-- **Hiện tượng & xác minh (`19/12/2026`):** API `PUT /api/v1/availabilities/me` chấp nhận `min_session_minutes = 25` (`200 OK`), nhưng `<select>` trên `/availability` chỉ có các mốc `15, 30, 45, 60, 90, 120` nên hiển thị trống khi CSDL lưu `25`; đồng thời một số nhánh lập lịch có ràng buộc tối thiểu `30` phút và Tier-4 fallback (`S_hard`) bỏ qua `max_consecutive_study_days` (`EXP-19`: 13 ngày liên tiếp).
-- **Khuyến nghị cho Vòng 2:** Đồng bộ danh sách lựa chọn UI với biên domain (`25` phút cho Pomodoro), thống nhất rule tối thiểu giữa DTO và engine, và siết `max_consecutive_study_days` ở Tier-4 fallback.
+Kiểm tra FastAPI qua ASGI, thay dependency nhận diện người học bằng tài khoản kiểm thử. PostgreSQL 16 tạm chạy migration đến `0026_pdpl_compliance`. [Bộ test HTTP](../../../backend/tests/integration/test_blackbox_core_flows.py) có các ca kiểm tra sau sửa.
 
-### M-07 · Độ trễ AI Planning (`DEF-T05`) & Monthly Review fallback quá nhạy *(AI Reliability — **ỔN ĐỊNH LUỒNG ĐƠN / CÒN MỞ TẢI ĐỒNG THỜI**)*
-- **Vị trí xác minh:** [litellm_adapter.py](file:///Users/vuthang/Documents/FocusFlow/backend/src/shared_kernel/infrastructure/external_ai/litellm_adapter.py#L763), [periodic_review.py](file:///Users/vuthang/Documents/FocusFlow/backend/src/evaluation/application/use_cases/periodic_review.py#L466-L487), [review_insights.py](file:///Users/vuthang/Documents/FocusFlow/backend/src/evaluation/domain/services/review_insights.py#L203-L217).
-- **Hiện tượng & xác minh (`16 & 19/12/2026`):**
-  - Trong `EXP-19`, `p95` sinh lộ trình đạt `70.09s` (vượt `ai_sse_pipeline_timeout_seconds = 55.0s`) và các call site planning truyền `max_retries = 0`. Đo trực tiếp luồng đơn trên staging ngày `16/12` và `19/12/2026` cho kết quả ổn định dưới ngưỡng timeout (`Clarify 7.23s–9.31s`, `Milestones SSE 16.69s–20.63s`, `Proposal SSE 16.54s–17.97s`), nhưng chưa đo `p95` tải đồng thời thực tế.
-  - Monthly Review chưa nạp đủ chỉ số từng tuần con vào `allowed_numbers` khiến `QuantitativeFaithfulnessValidator` fallback quá nhạy (`38.5%` trong `EXP-19`).
+| Mã | Dữ liệu và kết quả |
+|---|---|
+| DEF-QA-003 | PATCH hồ sơ với ba dấu cách trả 422. Tên được cắt khoảng trắng hai đầu trước khi kiểm tra độ dài. |
+| DEF-QA-004 | Mode A nhận 12,05 và 14 giờ, từ chối 14,01 giờ với 422. [OS-06](../../srs/srs-v1.3.md#L2142) quy định 0,5–14 giờ/ngày. Trần 12 giờ trong test cũ là sai. |
+| DEF-QA-005 | Đề xuất thủ công 10 phút trả 422 với vi phạm `MANUAL_TASK_DURATION_OUT_OF_BOUNDS`. 15 phút trả 201 và tạo `DRAFT`. |
+| DEF-QA-006 | Sau khi lưu trữ, PATCH đổi tên trả 422. GET lại vẫn là `ARCHIVED` và giữ nguyên tên. Chặn cả sửa lộ trình `COMPLETED`. |
+| DEF-QA-007 | Khi còn nhiệm vụ khác, Complete lần đầu trả 200, lần hai trả 409 `INVALID_TASK_STATE`. Giá trị `completed_at` không đổi. |
+| DEF-QA-008 | Không thấy tràn ngang ở `/roadmaps`, `/workspace`, `/schedule`, `/analytics` tại 768px. Trình duyệt Chromium local dùng API mô phỏng. |
 
----
+**Thời lượng và ngày nghỉ.** [Trang Thời gian rảnh](../../../frontend/src/app/features/settings/components/availability-config/availability-config.component.html) hỗ trợ 25 phút và giữ cả giá trị tùy chọn từ API. Ưu tiên SRS v1.3 về khối AI 30–120 phút và thủ công 15–240 phút. ADR-009 cần đồng bộ cận dưới. [Bộ phân rã](../../../backend/src/planning/application/services/milestone_scoped_decomposer.py) khuyến nghị 30–45 phút cho người học phiên ngắn, giữ tổng công sức và giới hạn số nhiệm vụ mỗi lần sinh. Đây là khuyến nghị về độ dài nhiệm vụ, không bảo đảm mọi nhiệm vụ đều kéo dài đúng 25 phút.
 
-## 2. Phát hiện Mức độ Nhẹ / Trung bình (Minor: `m-01` – `m-06`)
+Khi bật tối ưu nhịp học mặc định, [engine](../../../backend/src/planning/domain/services/spatio_temporal_engine.py) kiểm tra số ngày liên tiếp từ lịch cơ sở để nhánh dự phòng cũng tuân thủ. Với 13 nhiệm vụ 60 phút trong 13 ngày, mỗi ngày chỉ rảnh 60 phút và giới hạn 5 ngày liên tiếp, engine giữ đủ 13 nhiệm vụ và báo phần chưa thể xếp. [Test hồi quy](../../../backend/tests/unit/planning/test_spatio_temporal_phase2_soft_optimization.py) kiểm cả trường hợp không còn ngày trống.
 
-### m-01 · Dialog Đề xuất Lịch (Bước 4 Wizard) thiếu nhãn `Bản nháp (DRAFT)` nổi bật *(**ĐÃ SỬA**)*
-- **Bằng chứng Vòng 1:** `P01`, `P05` (mất > 6 phút rà lại) và `P10` phản ánh tiêu đề Bước 4 chưa làm nổi bật trạng thái *Bản nháp*.
-- **Xác minh (`19/12/2026`):** `/roadmaps/:id?step=4` đã hiển thị rõ nhãn `"Bản nháp lịch học"` cạnh nút `"Áp dụng lịch"`, không tự áp dụng (`0` task chính thức trước khi người học bấm Apply).
+D08 (25 phút) và D13 (20 phút) đều tạo được bản nháp, không gặp lại `PlanInfeasibleError` trong hai lượt này. Cả hai có chuỗi dài nhất 5 ngày và không có nhiệm vụ bị chia qua ngày. D08 còn 18/52 nhiệm vụ chưa xếp, D13 còn 14/55. Cả 107 nhiệm vụ đều dài 30 phút. Hai lịch là **lịch một phần**, cần người học xác nhận trước khi áp dụng. Việc chia khối AI xuống dưới 30 phút cần thay đổi đặc tả.
 
-### m-02 · Thuật ngữ giao diện còn pha trộn Anh–Việt & dịch sát nghĩa *(**CÒN MỞ**)*
-- **Bằng chứng Vòng 1:** `P06` góp ý `"Cấu Hình Thời Gian Rảnh Lai"` (dịch thô từ *Hybrid*) đọc gượng; `P09` khựng trước nhãn pha trộn Anh–Việt (`"Roadmap Hub"`, `"Hàng đợi Task"`, `"Vào học (Pomodoro Timer)"`); `P10` đề xuất thêm hướng dẫn nhanh 3 bước cho người mới và `P08` đề xuất mở thẳng khung *Takeaway* kèm hướng dẫn 1 dòng khi bấm dừng phiên sớm.
-- **Vị trí xác minh:** [availability-config.component.html](file:///Users/vuthang/Documents/FocusFlow/frontend/src/app/features/settings/components/availability-config/availability-config.component.html#L12) và thanh điều hướng chính.
+## 4. Kiểm tra AI và điều kiện đóng M-07
 
-### m-03 · Nút `"Sử dụng khóa khôi phục dự phòng"` trên màn hình OTP chưa có luồng nhập thực tế *(**CÒN MỞ**)*
-- **Vị trí xác minh:** [otp-validation.component.html](file:///Users/vuthang/Documents/FocusFlow/frontend/src/app/features/auth/otp-validation/otp-validation.component.html#L53-L60) — hiện chỉ hiển thị thông báo tĩnh thay vì biểu mẫu nhập khóa khôi phục.
+Chạy [EXP-19](../../../scripts/experiments/exp_19_five_layer_roadmap_eval.py) với kịch bản tổng hợp, gateway Gemini thật trên máy local, hai kịch bản đồng thời mỗi đợt. Dữ liệu nghiệp vụ của thí nghiệm tách khỏi tài khoản người học. Bỏ qua kiểm tra HTTP của các URL. Cột thời gian là tổng tạo cột mốc và phân rã, không bao gồm bài kiểm tra hay báo cáo sau học.
 
-### m-04 · Các lỗ hổng validation biên Backend (`DEF-QA-003`..`007`) *(**1/5 ĐÃ SỬA, 4/5 CÒN MỞ**)*
-- **Vị trí xác minh:** [task.py](file:///Users/vuthang/Documents/FocusFlow/backend/src/execution/domain/models/task.py#L163-L169), [roadmap_management_use_cases.py](file:///Users/vuthang/Documents/FocusFlow/backend/src/planning/application/use_cases/roadmap_management_use_cases.py#L181-L232), [defect-log.md](file:///Users/vuthang/Documents/FocusFlow/docs/testing/defect-log.md#L47-L51).
-- **Trạng thái (`19/12/2026`):** `DEF-QA-005` (`10` phút manual proposal) **đã sửa** (`422 MANUAL_TASK_DURATION_OUT_OF_BOUNDS`). Còn mở 4 mục: `DEF-QA-003` (`full_name` toàn khoảng trắng → `200`), `DEF-QA-004` (`quota_hours: 12.05` → `200`), `DEF-QA-006` (`PATCH` roadmap `ARCHIVED` → `200`), `DEF-QA-007` (gọi lặp `/tasks/{id}/complete` ghi đè `completed_at`).
+| Kịch bản | MEDIUM | LOW |
+|---|---:|---:|
+| D01 Go, mục tiêu song ngữ | 55,65 giây | 51,16 giây |
+| D02 Rust, mục tiêu tiếng Anh | 51,93 giây | 46,01 giây |
 
-### m-05 · Nhánh adapter Non-Gemini bỏ qua `tools`, `thinking_level` và `retries` *(**CÒN MỞ**)*
-- **Vị trí xác minh:** [litellm_adapter.py](file:///Users/vuthang/Documents/FocusFlow/backend/src/shared_kernel/infrastructure/external_ai/litellm_adapter.py#L1505-L1723) — khi chuyển sang provider khác `gemini`, `generate_structured` đặt `retries = 0` và bỏ qua `llm_fallback_models`, `tools`, `thinking_level` cùng schema repair.
+D01 và D02 được đo trước lần tinh chỉnh cuối cho phiên ngắn. Sau tinh chỉnh, D08 và D13 chạy đồng thời ở LOW mất lần lượt 25,66 và 58,54 giây. Riêng D13 mất 11,85 giây để tạo cột mốc và 46,69 giây để phân rã, vượt trần 55 giây ngay cả khi chưa tính toàn bộ luồng SSE. Trong đợt chạy này, thời gian chờ dài nhất trước một yêu cầu đến mô hình là 13,28 giây với giới hạn 6 yêu cầu đồng thời. Các yêu cầu có thể chờ song song nên không cộng các khoảng chờ vào tổng thời gian. Cả sáu lượt kiểm tra Monthly Review đều dùng LLM và qua kiểm tra số liệu. Cả sáu lượt Prove Mode đều không đạt tiêu chí của bộ đánh giá. Chi phí ước tính từ bộ đo là 0,81 USD cho 91 lượt gọi, chưa đối chiếu hóa đơn.
 
-### m-06 · Thiếu `aria-hidden="true"` ở một số icon Material Symbols *(Accessibility — **CÒN MỞ**)*
-- **Vị trí xác minh (`19/12/2026`):** `check_circle` và `layers` trong `milestone-tree` và dialog `grill-me` đã có `aria-hidden="true"`, nhưng các icon `vpn_key`, `compare_arrows`, `rocket_launch` và một vị trí `check_circle` tại [roadmap-page.component.html](file:///Users/vuthang/Documents/FocusFlow/frontend/src/app/features/roadmaps/components/roadmap-page/roadmap-page.component.html#L712) vẫn thiếu `aria-hidden="true"`, khiến tên ligature lọt vào accessible text của nút.
+Cấu hình mặc định của bước tạo cột mốc là `LOW`, có thể cấu hình lại. Các bước lập kế hoạch cho phép thử lại khi lỗi tạm thời và còn ngân sách thời gian. Không tăng timeout để tính đạt. Hai ca D01, D02 đều đạt kiểm tra cột mốc, Weekly Review và Monthly Review ở cả hai đợt. D02 còn hai nhiệm vụ mà bộ đánh giá yêu cầu học liền bị chia qua ngày. Với Prove Mode, bộ đánh giá không chấp nhận kết quả chấm câu trả lời mẫu mạnh ở cả hai kịch bản. Vì vậy không ghi nhận đạt toàn bộ 5 lớp.
 
-*(Ghi chú bổ sung: Lỗi thời lượng task sinh ra bị lẻ như `61m`, `76m`, `82m` phát hiện ngày `16/12/2026` khi nhân `estimation_bias_factor` đã được sửa ở commit `0c01b2c` và kiểm chứng ngày `19/12/2026`: `26/26` task sinh mới đều tròn bội số `5` phút.)*
+### Tối ưu và đo lại độ trễ (EXP-20)
 
----
+Hai nguyên nhân chính là chờ slot và chạy nối tiếp. Giới hạn 6 yêu cầu đồng thời khiến các cột mốc từ thứ 7, hoặc kịch bản chạy cùng lúc, phải đợi thêm một đợt khoảng 12 giây. Các phần của một cột mốc lớn còn chạy lần lượt.
 
-## 3. Bảng Tổng Hợp Trạng Thái Khắc Phục & Kiểm Chứng (`19/12/2026`)
+- [Bộ phân rã](../../../backend/src/planning/application/services/milestone_scoped_decomposer.py) chạy song song các phần của một cột mốc, rồi gộp và nối phụ thuộc theo thứ tự cố định. Nếu kiểm tra toàn cột mốc không đạt, chỉ sinh lại phần cuối một lần.
+- Giới hạn đồng thời tăng từ 6 lên 12. Thử 24 không nhanh hơn, một số yêu cầu chậm lên 19–24 giây. Trần thời gian của job vẫn tính theo 6 slot như NFR-PERF-001, không tăng timeout.
+- Hai cột mốc sinh trùng tên nhiệm vụ không còn làm hỏng cả đề xuất. Tên trùng ở cột mốc sau được thêm “(Cột mốc N)”.
 
-Kiểm chứng trực tiếp trên staging `https://focusflow.coftech.dev` (`sha-db36385051d5`, `alembic_version = 0024_ai_provider_cfg_trigger`, `GET /api/health` trả `200 OK`) và môi trường local ngày `19/12/2026`, giữ nguyên toàn vẹn dữ liệu cửa sổ `10–17/12/2026` của `U01`–`U10` ([staging-kpi-rows-check.csv](file:///Users/vuthang/Documents/FocusFlow/docs/testing/uat-sus-report/staging-kpi-rows-check.csv)).
+[EXP-20](../../../scripts/experiments/exp_20_planning_latency.py) chạy 18 mục tiêu × 2 lượt, hai kịch bản đồng thời, gateway thật trên máy local. [Kết quả](../../experiments/exp_20_planning_latency/summary.json) có 27/36 lượt hoàn tất. 9 lượt cuối (D10–D18, lượt 2) lỗi 503 vì tài khoản gateway hết hạn mức. Chi phí ước tính của các lượt hoàn tất là 2,31 USD.
 
-| Mã | Mức độ | Vấn đề | Trạng thái (`19/12/2026`) | Bằng chứng kiểm chứng / Commit |
-|---|---|---|---|---|
-| **M-01** | Major | Nhiễu tài liệu IT cho mục tiêu phi-IT | **ĐÃ SỬA** | Commits `629c9c4`, `0c01b2c`; staging trả `40/40` link đúng miền kế toán/tài chính, `0` link IT |
-| **M-03** | Major | Tràn ngang Tablet `768px` (`DEF-QA-008`) | **ĐÃ SỬA** | `scrollWidth <= innerWidth` trên `9/9` route ở `1280px`, `768px`, `375px` |
-| **m-01** | Minor | Thiếu nhãn `Bản nháp` ở Bước 4 | **ĐÃ SỬA** | Hiển thị `"Bản nháp lịch học"` cạnh `"Áp dụng lịch"`, không auto-apply |
-| *(Bổ sung)* | Minor | Thời lượng task lẻ (`61m`, `76m`, `82m`) | **ĐÃ SỬA** | Commit `0c01b2c`; `26/26` task sinh mới tròn bội số `5` phút |
-| **m-04** | Minor | 5 lỗ hổng validation biên (`DEF-QA-003`..`007`) | **1/5 ĐÃ SỬA, 4/5 CÒN MỞ** | `DEF-QA-005` đã trả `422`; còn mở `DEF-QA-003, 004, 006, 007` |
-| **M-07** | Major | Độ trễ AI Planning & Monthly Review fallback | **ỔN ĐỊNH LUỒNG ĐƠN / CÒN MỞ** | Staging luồng đơn `7.23s–20.63s < 55s`; còn mở đo `p95` tải đồng thời & Monthly Review `allowed_numbers` |
-| **M-06** | Major | Xung đột `min_session_minutes = 25` & Tier-4 streak | **CÒN MỞ MỘT PHẦN** | API nhận `25`, nhưng `<select>` UI thiếu mốc `25` phút; còn rà soát Tier-4 `max_consecutive_study_days` |
-| **M-02** | Major | Ép tiếng Việt cho mục tiêu tiếng Anh | **CÒN MỞ** | Mục tiêu tiếng Anh trên staging vẫn trả `3/3` câu hỏi & `6/6` cột mốc tiếng Việt |
-| **M-04** | Major | Thiếu `/availability` ở thanh điều hướng & menu mobile | **CÒN MỞ** | Chưa có liên kết trực tiếp trong menu trượt `< 1024px` |
-| **M-05** | Major | Thiếu nút *Tạm dừng* trên `/roadmaps/:id` | **CÒN MỞ** | Trang chi tiết chỉ có `"Lưu trữ lộ trình"`, chưa có `"Tạm dừng lộ trình"` |
-| **m-02** | Minor | Pha trộn Anh–Việt, dịch sát nghĩa & UX Takeaway dừng sớm | **CÒN MỞ** | Còn `"Cấu Hình Thời Gian Rảnh Lai"`, `"Roadmap Hub"`, `"Hàng đợi Task"` |
-| **m-03** | Minor | Nút khóa khôi phục dự phòng OTP chưa hoạt động | **CÒN MỞ** | `/verify-otp` vẫn hiển thị nút thông báo tĩnh |
-| **m-05** | Minor | Adapter Non-Gemini bỏ qua `tools`/`retries` | **CÒN MỞ** | Chưa triển khai đầy đủ cho nhánh ngoài Gemini |
-| **m-06** | Minor | Thiếu `aria-hidden="true"` ở vài icon Material Symbols | **CÒN MỞ** | Còn ở `vpn_key`, `compare_arrows`, `rocket_launch` và 1 vị trí `check_circle` |
+| Tập so sánh | p50 | p95 | Lớn nhất | > 35 giây | ≥ 55 giây |
+|---|---:|---:|---:|---:|---:|
+| EXP-19, 21 lượt có ở cả hai lần đo | 42,5 giây | 63,0 giây | 67,7 giây | 14 | 6 |
+| EXP-20, cùng 21 lượt | 24,1 giây | 33,5 giây | 40,4 giây | 1 | 0 |
+| EXP-20, toàn bộ 27 lượt | 24,6 giây | 38,3 giây | 57,0 giây | 2 | 1 |
 
----
+Lượt 57,0 giây là D15 (JLPT N3, 14 cột mốc, 180 nhiệm vụ). Lượt này vượt trần 55 giây của EVAL-07 nhưng nằm trong ngân sách nhiều đợt của NFR-PERF-001. Hai yêu cầu cần được thống nhất cho lộ trình trên 6 cột mốc. Cả 16 lượt có tối đa 6 cột mốc đều dưới 31 giây. Kiểm tra cột mốc đạt 27/27, kiểm tra lịch đạt 24/27 (EXP-19: 23/26). Ba lượt không đạt đều có nhiệm vụ cần học liền bị chia qua ngày.
 
-## 4. Hạng mục ưu tiên đưa vào Vòng 2 (chưa thực hiện)
+**DEF-T05 còn mở.** Theo [EVAL-07](../../srs/srs-v1.3.md#L1887), mục tiêu p95 ≤ 35 giây và trần chấp nhận < 55 giây. p95 trên 27 lượt là 38,3 giây nên **chưa đạt**, và mẫu còn thiếu 9 lượt. Cần chạy tiếp với `--resume` khi gateway có hạn mức, sau đó đo trên bản triển khai đích. Giữ riêng số liệu SUS, TSR và nhận xét gốc khi thực hiện [vòng 2](../usability/protocol.md).
 
-Trước khi triển khai đánh giá người dùng Vòng 2 (nhóm người tham gia mới theo [protocol.md](file:///Users/vuthang/Documents/FocusFlow/docs/testing/usability/protocol.md)), nhóm ưu tiên hoàn tất các hạng mục còn mở có tác động lớn nhất tới TSR T5 và SUS (`Q2`, `Q6`, `Q10`):
+## 5. Kiểm tra hồi quy ngày 23/12/2026
 
-1. **Điều hướng & thao tác cốt lõi (`M-04`, `M-05`):** Bổ sung liên kết *Thời gian rảnh* trong menu mobile và nút *Tạm dừng lộ trình* ngay trong trang chi tiết `/roadmaps/:id`.
-2. **Nhất quán thuật ngữ & trải nghiệm người mới (`m-02`, `M-06`):** Việt hóa tự nhiên các nhãn còn pha trộn, thêm mốc `25` phút vào `<select>` thời lượng tối thiểu, mở thẳng khung *Takeaway* kèm gợi ý 1 dòng khi dừng phiên sớm và bổ sung hướng dẫn nhanh phân biệt Mode A/B.
-3. **Độ tin cậy AI, validation & a11y (`M-02`, `M-07`, `m-03`, `m-04`, `m-06`):** Hỗ trợ `output_language` theo ngôn ngữ mục tiêu, nạp đủ số liệu tuần con cho Monthly Review, đóng 4 lỗi validation `DEF-QA-003, 004, 006, 007`, xử lý nút khóa khôi phục OTP và bổ sung `aria-hidden="true"` còn thiếu.
+| Phạm vi | Kết quả |
+|---|---|
+| Backend | `backend-static` đạt. `backend-tests` có 1.633 ca đạt và 1 ca bỏ qua trong lượt chính, thêm 1 ca hiệu năng đạt ở lượt riêng. Chạy lại riêng 41 ca HTTP đều đạt. Số này đã nằm trong tổng backend. |
+| Frontend | `frontend-static` đạt lint, 1.131 ca Vitest và build production. Gói tải ban đầu vượt mức cảnh báo 47,67 kB. Kiểm tra hợp đồng OpenAPI đạt. |
+| Trình duyệt | 7/7 ca Playwright trong `roadmap-detail`, `overdue-recovery` và `schedule-layout` đạt với API mô phỏng. Kiểm tra bổ sung tại 768px ở 4 trang của DEF-QA-008 cũng đạt. Chưa chạy toàn bộ E2E trên staging. |

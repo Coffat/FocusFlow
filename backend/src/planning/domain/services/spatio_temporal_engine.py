@@ -2205,6 +2205,24 @@ class SpatioTemporalRuleEngine:
                 cand_date = min_date + timedelta(days=day_step)
                 earliest_min = min_minute_on_min_date if day_step == 0 else 0
 
+                # Phase 1 also backs Tier 4. Never bridge two runs across a recovery day.
+                limit = ctx.get("study_day_limit")
+                if (
+                    limit
+                    and not daily_used.get(cand_date)
+                    and not tentative_used_map.get(cand_date)
+                ):
+                    run = 1
+                    for direction in (-1, 1):
+                        adjacent = cand_date + timedelta(days=direction)
+                        while run <= limit and (
+                            daily_used.get(adjacent) or tentative_used_map.get(adjacent)
+                        ):
+                            run += 1
+                            adjacent += timedelta(days=direction)
+                    if run > limit:
+                        continue
+
                 # Apply tentative updates on same day while placing multiple chunks
                 while rem_effort > 0:
                     used_today = daily_used.get(cand_date, 0) + tentative_used_map.get(cand_date, 0)
@@ -3341,9 +3359,6 @@ class SpatioTemporalRuleEngine:
             tiers.append((True, False, False, True, max_streak_cfg, True))
             tiers.append((False, False, False, True, max_streak_cfg, True))
             tiers.append((False, False, False, True, max_streak_cfg, False))
-            if max_streak_cfg < 6:
-                tiers.append((False, False, False, True, 6, True))
-                tiers.append((False, False, False, True, 6, False))
         else:
             tiers.append((False, False, False, True, max_streak_cfg, True))
             tiers.append((False, False, False, True, max_streak_cfg, False))
@@ -3510,6 +3525,8 @@ class SpatioTemporalRuleEngine:
         )
         if norm_peaks:
             ctx["peak_periods"] = norm_peaks
+        if soft_pacing_v2_enabled:
+            ctx["study_day_limit"] = max(1, max_consecutive_study_days)
 
         best_tasks, best_blocks, best_unplaced = cls._run_phase1_session_pass(
             tasks,

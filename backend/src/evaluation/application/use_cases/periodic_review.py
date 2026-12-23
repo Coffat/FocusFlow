@@ -141,6 +141,17 @@ def extract_allowed_numbers(value: Any) -> list[float]:
     return nums
 
 
+def _weekly_metrics(summary: dict[str, Any]) -> dict[str, Any]:
+    """Keep measured values, including category counts, without forwarding free text."""
+    metrics: dict[str, Any] = {}
+    for key, value in summary.items():
+        if type(value) in (int, float):
+            metrics[key] = value
+        elif isinstance(value, dict) and key in ("mastery_level_counts", "task_type_breakdown"):
+            metrics[key] = _weekly_metrics(value)
+    return metrics
+
+
 def _reflection_answers_count(reflection: dict[str, Any]) -> int:
     return sum(
         1
@@ -804,6 +815,10 @@ class GenerateMonthlyReviewUseCase(_PeriodicReviewPipeline):
             **mastery,
             **proofs,
             "weekly_reviews_count": len(weekly),
+            "weekly_metrics": [
+                _weekly_metrics(week.quantitative_summary)
+                for week in sorted(weekly, key=lambda item: item.period_start)
+            ],
             "weekly_followup_rate_pct": round(sum(rates) / len(rates), 1) if rates else None,
             "proficient_concepts_count": proficient_now,
             "proficient_concepts_delta": (

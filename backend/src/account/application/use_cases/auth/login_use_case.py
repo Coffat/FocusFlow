@@ -98,6 +98,10 @@ class LoginUseCase:
             role=user_record.role,
             tier=user_record.tier,
             created_at=created_at_str,
+            requires_consent=(
+                not bool(getattr(user_record, "age_verified_16_plus", False))
+                or not getattr(user_record, "privacy_policy_version", None)
+            ),
         )
 
         return AuthResultDTO(

@@ -649,6 +649,8 @@ class CompleteTaskUseCase:
                 raise TaskNotFoundError()
             await _verify_writable_for_task(self._bridge, user_id, task.roadmap_id)
 
+            if task.status == TaskStatus.COMPLETED:
+                raise InvalidTaskStateError("Nhiệm vụ đã hoàn thành.")
             all_tasks = await self._task_repo.list_by_roadmap_ids([task.roadmap_id])
             deps = await self._task_repo.list_dependencies_by_roadmap_ids([task.roadmap_id])
             status_by_id = {t.id: t.status for t in all_tasks}

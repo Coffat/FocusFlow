@@ -63,8 +63,14 @@ class HandleAvailabilityUpdatedEventUseCase:
         *,
         event_id: UUID,
         user_id: UUID,
+        occurred_at: datetime | None = None,
         now: datetime | None = None,
     ) -> int:
+        """Refresh feasibility and discard drafts made stale by the availability change.
+
+        Delivery is asynchronous, so drafts created after `occurred_at` already reflect the
+        new availability and must survive. Messages without `occurred_at` discard every draft.
+        """
         effective_now = now or datetime.now(UTC)
 
         async with self._uow:
@@ -103,7 +109,9 @@ class HandleAvailabilityUpdatedEventUseCase:
                     await self._roadmap_repo.save(roadmap)
                     if refresh_res.milestones_dirty:
                         await self._milestone_repo.save_many(roadmap.id, milestones)
-                    await self._proposal_repo.discard_existing_drafts(roadmap.id, effective_now)
+                    await self._proposal_repo.discard_existing_drafts(
+                        roadmap.id, effective_now, created_before=occurred_at
+                    )
                     refreshed_count += 1
 
             await self._outbox_repo.mark_event_processed(event_id, self.CONSUMER_NAME)

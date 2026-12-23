@@ -1,0 +1,7 @@
+case_id,milestone_thinking,language,status,planning_ms,milestone_ms,decomposition_ms,milestones,tasks,max_study_streak,split_sensitive,tier1_violations,tier2_violations,milestone_pass,schedule_pass,prove_pass,weekly_pass,monthly_pass,monthly_used_llm,cost_estimate_usd
+D02_RUST_ASYNC_TOKIO,MEDIUM,en,COMPLETED,51927.86,19446.8,32481.06,8,33,2,2,0,0,True,False,False,True,True,True,0.126162
+D01_GO_DISTRIBUTED_SYSTEMS,MEDIUM,vi_en,COMPLETED,55645.84,23263.05,32382.79,10,62,5,0,0,0,True,True,False,True,True,True,0.1640017
+D02_RUST_ASYNC_TOKIO,LOW,en,COMPLETED,46010.84,12089.66,33921.18,8,35,2,2,0,0,True,False,False,True,True,True,0.1210848
+D01_GO_DISTRIBUTED_SYSTEMS,LOW,vi_en,COMPLETED,51155.48,14486.49,36668.99,8,59,5,0,0,0,True,True,False,True,True,True,0.1420498
+D08_BIOCHEM_METABOLISM,LOW,en,COMPLETED,25658.47,9902.33,15756.14,6,52,5,0,0,0,True,True,False,True,True,True,0.116516
+D13_GEOPOLITICS_MODERN_HIST,LOW,vi,COMPLETED,58539.04,11848.55,46690.49,8,55,5,0,0,0,True,True,False,True,True,True,0.1387527

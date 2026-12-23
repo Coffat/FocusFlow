@@ -280,8 +280,12 @@ def test_replay_r08_mode_a_handles_weekend_120m_splittable_and_unschedulable_pha
         soft_pacing_v2_enabled=True,
     )
     assert res_unsched_soft.feasibility_verdict == "EXPLICIT_UNSCHEDULABLE"
-    assert res_unsched_soft.tasks == res_unsched_hard.tasks
-    assert res_unsched_soft.schedule_blocks == res_unsched_hard.schedule_blocks
+    assert res_unsched_hard.feasibility_verdict == "EXPLICIT_UNSCHEDULABLE"
+    assert (
+        SpatioTemporalRuleEngine._max_consecutive_study_days(res_unsched_soft.schedule_blocks) <= 5
+    )
+    assert {t["task_id"] for t in res_unsched_soft.tasks} == {t["task_id"] for t in tasks_in}
+    assert any(d.task_id == "T30" for d in res_unsched_soft.unscheduled_diagnostics)
 
     # Case 2: Weekend 120m quota (util=0.719 <= 0.85, preserves T29=90m & T30=120m non-splittable)
     avail_g4_120 = AvailabilityConfigurationDTO(
@@ -414,7 +418,7 @@ def test_replay_mode_b_roadmaps_and_six_day_slot_streak_break(label: str) -> Non
 
 def test_tight_deadline_95_percent_utilization_gracefully_relaxes_and_passes_gates() -> None:
     # 19 x 60m = 1140m across 20 days x 60m = 1200m (95.0% utilization).
-    # Cannot fit end_buffer (2 days) or 3 recovery days without dropping tasks -> relaxes cleanly to valid schedule.
+    # Exercise end-buffer relaxation with an explicit limit allowing the 19-day chain.
     avail_60 = AvailabilityConfigurationDTO(mode="MODE_A", default_daily_quota_minutes=60)
     sd = date(2026, 11, 2)
     td = sd + timedelta(days=19)  # 20 days -> 1200m
@@ -430,6 +434,7 @@ def test_tight_deadline_95_percent_utilization_gracefully_relaxes_and_passes_gat
     res_soft = SpatioTemporalRuleEngine.allocate_task_sessions_with_diagnostics(
         tasks_95,
         avail_60,
+        max_consecutive_study_days=19,
         start_date=sd,
         target_date=td,
         dependencies=deps_95,
@@ -591,8 +596,13 @@ def test_fault_injection_revalidation_failure_falls_back_atomically_to_phase1_s_
     )
     assert calls >= 1
     assert res_fallback.feasibility_verdict == "VERIFIED_FEASIBLE"
-    assert res_fallback.tasks == res_hard.tasks
-    assert res_fallback.schedule_blocks == res_hard.schedule_blocks
+    assert SpatioTemporalRuleEngine._max_consecutive_study_days(res_fallback.schedule_blocks) <= 5
+    assert {t["task_id"]: t["estimated_minutes"] for t in res_fallback.tasks} == {
+        t["task_id"]: t["estimated_minutes"] for t in res_hard.tasks
+    }
+    _assert_orchestrator_hard_valid(
+        res_fallback.tasks, res_fallback.schedule_blocks, deps, avail, td
+    )
 
 
 @pytest.mark.asyncio
@@ -700,3 +710,18 @@ async def test_pr4_decomposer_timeout_36s_no_retry_on_timeout_and_fast_error_bud
             deterministic_allocation=True,
             max_retries=2,
         )
+
+
+def test_no_slack_does_not_bypass_study_streak() -> None:
+    start = date(2027, 1, 4)
+    result = SpatioTemporalRuleEngine.allocate_task_sessions_with_diagnostics(
+        [{"task_id": str(uuid4()), "title": "Study", "estimated_minutes": 60} for _ in range(13)],
+        AvailabilityConfigurationDTO(mode="MODE_A", default_daily_quota_minutes=60),
+        start_date=start,
+        target_date=start + timedelta(days=12),
+        max_consecutive_study_days=5,
+    )
+    assert SpatioTemporalRuleEngine._max_consecutive_study_days(result.schedule_blocks) <= 5
+    assert result.feasibility_verdict != "VERIFIED_FEASIBLE"
+    assert result.unscheduled_diagnostics
+    assert len(result.tasks) == 13

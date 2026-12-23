@@ -6,12 +6,12 @@ const title = 'Học phân tích dữ liệu';
 const description = 'Mục tiêu chi tiết chỉ xuất hiện trong tab Mục tiêu.';
 const taskDescription = 'Tóm tắt phương pháp kiểm chứng dữ liệu đầu vào.';
 
-async function mockRoadmap(page: Page) {
+async function mockRoadmap(page: Page, status: 'ACTIVE' | 'PAUSED' = 'ACTIVE') {
   const profile = {
     id: 'learner-detail', full_name: 'Người học', email: 'detail@example.test',
     timezone: 'Asia/Ho_Chi_Minh', role: 'LEARNER', tier: 'FREE',
   };
-  const roadmap = { id: roadmapId, title, description, status: 'ACTIVE', target_date: '2027-01-26' };
+  const roadmap = { id: roadmapId, title, description, status, target_date: '2027-01-26' };
   const milestones = [
     { id: 'intro', sequence_order: 1, title: 'Chuẩn bị', phase_name: 'Nền tảng', phase_order: 1, status: 'COMPLETED' },
     { id: 'practice', sequence_order: 2, title: 'Thực hành', phase_name: 'Ứng dụng', phase_order: 2, status: 'APPROVED' },
@@ -48,6 +48,10 @@ async function mockRoadmap(page: Page) {
     const pathname = new URL(route.request().url()).pathname;
     if (pathname === '/api/v1/auth/me' || pathname === '/api/v1/users/profile') {
       return route.fulfill({ json: profile });
+    }
+    if (pathname.includes('/notes')) return route.fulfill({ json: [] });
+    if (pathname === '/api/v1/tasks') {
+      return route.fulfill({ json: scheduledTasks });
     }
     if (pathname === '/api/v1/roadmaps') {
       return route.fulfill({ json: [roadmap] });
@@ -148,4 +152,41 @@ test('đường dẫn điều chỉnh mở bản nháp và áp dụng sau khi x�
   expect(applyRequests).toEqual([expect.objectContaining({
     confirm_soft_overflow: true, confirm_partial_schedule: true,
   })]);
+});
+
+for (const state of ['ACTIVE', 'PAUSED'] as const) {
+  test(`chi tiết lộ trình trên điện thoại mở đúng hộp thoại khi ${state}`, async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 800 });
+    await mockRoadmap(page, state);
+    await page.goto(`/roadmaps/${roadmapId}`);
+    await page.getByLabel('Tùy chọn lộ trình').click();
+    const pause = state === 'ACTIVE';
+    const action = page.getByTestId(pause ? 'detail-pause-roadmap-btn' : 'detail-resume-roadmap-btn');
+    await expect(action).toBeInViewport();
+    await action.click();
+    await expect(page.getByRole('dialog').last()).toContainText(
+      pause ? /Tạm dừng lộ trình/i : /Tiếp tục lộ trình/i,
+    );
+  });
+}
+
+test('đi thẳng từ điều hướng tới giờ rảnh và chọn phiên 25 phút', async ({ page }) => {
+  await mockRoadmap(page);
+  for (const width of [375, 768, 1024, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/roadmaps');
+    if (width < 1024) {
+      await page.getByLabel('Mở menu điều hướng').click();
+      await page.getByTestId('mobile-menu-availability-link').click();
+    } else {
+      const nav = page.getByRole('navigation', { name: 'Điều hướng chính' });
+      await expect(nav).toBeInViewport();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      await nav.getByRole('link', { name: 'Thời gian rảnh' }).click();
+    }
+    await expect(page).toHaveURL(/\/availability$/);
+    const select = page.getByTestId('min-session-select');
+    await select.selectOption('25');
+    await expect(select).toHaveValue('25');
+  }
 });

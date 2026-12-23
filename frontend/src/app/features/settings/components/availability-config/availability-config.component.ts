@@ -183,6 +183,11 @@ export class AvailabilityConfigComponent implements OnInit, HasPendingChanges {
     this.triggerConflictIfConnected();
   }
 
+  readonly sessionOptions = computed(() => {
+    const options = new Set([15, 25, 30, 45, 60, 90, 120, this.service.minSessionMinutes()]);
+    return [...options].sort((a, b) => a - b);
+  });
+
   onMinSessionChange(event: Event): void {
     const val = Number((event.target as HTMLSelectElement).value);
     this.service.setMinSessionMinutes(val);

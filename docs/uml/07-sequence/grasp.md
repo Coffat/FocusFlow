@@ -20,7 +20,7 @@
 | Điều phối một UC, mở/đóng giao dịch | `*UseCase` (`application`) | Controller (use case) | Một UC = một lớp; router và Taskiq task gọi cùng use case. |
 | Chuyển trạng thái Roadmap (`activate`, `pause`, `complete`, `archive`) | `Roadmap` | Information Expert | Roadmap giữ `status` và ngân sách dời lịch. |
 | Kiểm tra quá hạn / STALLED, dời lịch Task | `Task` (`is_overdue`, `is_stalled`, `reschedule`) | Information Expert | Task giữ `scheduled_date`, `reschedule_count`. |
-| Phân định PARTIAL_COMPLETED / CANCELLED | `StudySession.evaluate_early_stop_status` | Information Expert | Phiên có thời lượng và Task đã xong (OS-01). |
+| Phân định PARTIAL_COMPLETED / CANCELLED | `StudySession.evaluate_early_stop_status` | Information Expert | Phiên có thời lượng và Task đã xong (OS-01); chỉ xét khi đã có đúc kết hợp lệ. |
 | Tạo `ScheduleProposal`, `Milestone` | Use case sinh lịch / cột mốc | Creator | Use case gom dữ liệu khởi tạo (kết quả AI + kiểm định). |
 | Tạo `MilestoneProof` | `GenerateMilestoneProofUseCase` | Creator | Có câu hỏi + lần thử. |
 | Xếp Task vào khung giờ | `SpatioTemporalRuleEngine` | Pure Fabrication | Thuật toán tất định không thuộc entity nào; tách khỏi AI. |

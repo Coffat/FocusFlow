@@ -138,7 +138,9 @@ def audit_clarification_dimensions(
 class ClarificationQuestionLLMOutput(BaseModel):
     """Pure LLM output schema for a single clarification question (excludes server/session fields)."""
 
-    text: str = Field(..., min_length=1, description="Nội dung câu hỏi chẩn đoán bằng tiếng Việt.")
+    text: str = Field(
+        ..., min_length=1, description="Nội dung câu hỏi chẩn đoán theo output_language."
+    )
     question_type: Literal["single_choice", "multiple_choice", "text"] = Field(
         default="single_choice",
         description="Loại câu hỏi: single_choice | multiple_choice | text.",
@@ -206,7 +208,7 @@ class ClarificationQuestionsLLMOutput(BaseModel):
 
     questions: list[ClarificationQuestionLLMOutput] = Field(
         default_factory=list,
-        description="Danh sách 0..3 câu hỏi chẩn đoán tiếng Việt; 0 câu nếu không còn khoảng trống thông tin.",
+        description="Danh sách 0..3 câu hỏi chẩn đoán theo output_language; 0 câu nếu không còn khoảng trống thông tin.",
     )
     initial_assumptions: list[str] = Field(
         default_factory=list,
@@ -272,7 +274,7 @@ class ClarificationFollowupLLMOutput(BaseModel):
         ...,
         min_length=1,
         max_length=1,
-        description="Danh sách gồm ĐÚNG 1 câu hỏi follow-up bằng tiếng Việt.",
+        description="Danh sách gồm ĐÚNG 1 câu hỏi follow-up theo output_language.",
     )
 
     @model_validator(mode="before")
@@ -306,10 +308,10 @@ class MilestoneItemLLMOutput(BaseModel):
         default=None,
         min_length=2,
         max_length=120,
-        description="Tên giai đoạn/nhánh kiến thức (Phase/Track) súc tích bằng tiếng Việt (luôn điền cho mọi cột mốc).",
+        description="Tên giai đoạn/nhánh kiến thức (Phase/Track) súc tích theo output_language (luôn điền cho mọi cột mốc).",
     )
     title: str = Field(
-        ..., min_length=1, description="Tên cột mốc ngắn gọn, rõ ràng bằng tiếng Việt."
+        ..., min_length=1, description="Tên cột mốc ngắn gọn, rõ ràng theo output_language."
     )
     description: str = Field(
         default="",
@@ -387,7 +389,7 @@ class TaskItemLLMOutput(BaseModel):
         ..., min_length=1, description="UUID của cột mốc APPROVED chứa nhiệm vụ này."
     )
     title: str = Field(
-        ..., min_length=1, description="Tiêu đề nhiệm vụ học tập súc tích bằng tiếng Việt."
+        ..., min_length=1, description="Tiêu đề nhiệm vụ học tập súc tích theo output_language."
     )
     description: str = Field(
         default="", description="Mô tả nội dung cần học hoặc thực hành trong phiên."
@@ -450,7 +452,7 @@ class JudgeIssueLLMOutput(BaseModel):
         description="Nhóm lỗi sư phạm (vd: PREREQUISITE_ORDER, THEORY_PRACTICE_BALANCE, COGNITIVE_LOAD, CLARITY).",
     )
     message: str = Field(
-        ..., min_length=1, description="Mô tả cụ thể vấn đề sư phạm bằng tiếng Việt."
+        ..., min_length=1, description="Mô tả cụ thể vấn đề sư phạm theo output_language."
     )
     evidence: str | None = Field(
         default=None,
@@ -496,9 +498,10 @@ class ClarificationQuestion(BaseModel):
     )
     id: str = Field(default="q1", description="Mã định danh câu hỏi, đồng bộ với question_id.")
     text: str = Field(
-        default="", description="Nội dung câu hỏi ngắn gọn bằng tiếng Việt, đồng bộ với question."
+        default="",
+        description="Nội dung câu hỏi ngắn gọn theo output_language, đồng bộ với question.",
     )
-    question: str = Field(default="", description="Nội dung câu hỏi ngắn gọn bằng tiếng Việt.")
+    question: str = Field(default="", description="Nội dung câu hỏi ngắn gọn theo output_language.")
     placeholder: str = Field(
         default="Nhập câu trả lời của bạn...",
         description="Văn bản gợi ý placeholder cho người học.",

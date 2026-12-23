@@ -93,6 +93,7 @@ from src.planning.domain.services.validation_types import AvailabilityConfigurat
 from src.shared_kernel.application.embedding_port import EmbeddingProviderPort
 from src.shared_kernel.application.harness.execution_manager import AIExecutionManager
 from src.shared_kernel.application.harness.models import WorkflowType
+from src.shared_kernel.application.harness.output_language import localized_instruction
 from src.shared_kernel.application.harness.untrusted_context import (
     UntrustedBlockKind,
     format_untrusted_block,
@@ -348,7 +349,7 @@ class ExecuteMilestoneGenerationUseCase:
             )
 
             planner_tpl = build_planning_prompt_registry().latest(MILESTONE_PLANNER_SKILL.skill_id)
-            system_prompt = planner_tpl.system_template
+            system_prompt = localized_instruction(planner_tpl.system_template, raw_title, raw_desc)
             settings = get_settings()
 
             # Pre-LLM availability & Step 1 commitment budget resolution
@@ -574,7 +575,7 @@ class ExecuteMilestoneGenerationUseCase:
                     provider=self._llm,
                     quota=self._quota_facade,
                     manage_quota=False,
-                    max_retries=0,
+                    max_retries=int(remaining_seconds >= settings.ai_min_retry_remaining_seconds),
                     workflow_repo=self._workflow_repo,
                     timeout_seconds=min(
                         float(settings.ai_milestone_planner_timeout_seconds), remaining_seconds

@@ -101,6 +101,10 @@ class RegisterUseCase:
             role=saved_user.role,
             tier=saved_user.tier,
             created_at=created_at_str,
+            requires_consent=(
+                not bool(getattr(saved_user, "age_verified_16_plus", False))
+                or not getattr(saved_user, "privacy_policy_version", None)
+            ),
         )
 
         return AuthResultDTO(

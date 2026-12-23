@@ -256,7 +256,7 @@ test.describe('P2B1 — Study Data Integrity (Canonical Pomodoro & Real SRL Prof
         data: {
           early_stop: true,
           completed_task_ids: [],
-          takeaway: null,
+          takeaway: 'Phiên ngắn vẫn cần ghi chú trước khi kết thúc sớm buổi học.',
           actual_minutes: 1,
         },
       }
@@ -373,6 +373,7 @@ test.describe('P2B1 — Study Data Integrity (Canonical Pomodoro & Real SRL Prof
 
     await page.goto('/profile', { waitUntil: 'networkidle' });
 
+    await page.locator('#profile-tab-learning').click();
     const banner = page.getByTestId('srl-insufficient-data-banner');
     await expect(banner).toBeVisible({ timeout: 15000 });
     await expect(banner).toContainText(

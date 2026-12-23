@@ -155,7 +155,7 @@ timer(60_000, 60_000).pipe(
 ).subscribe(r => this.online.set(r !== null));
 fromEvent(document, 'visibilitychange').pipe(filter(() => !document.hidden), takeUntilDestroyed()).subscribe(() => this.sendHeartbeatNow());
 ```
-Quy tắc: `online=false` thì hiện banner "Mất kết nối — tiến độ sẽ được chốt tại lần đồng bộ gần nhất"; backend chốt sau 5 phút im lặng (OS-07). Khi quay lại và phiên đã bị chốt (API trả trạng thái khác `IN_PROGRESS`), hiển thị tóm tắt phiên (task xong giữ nguyên, task dở về Backlog) thay vì tiếp tục timer. Khi người dùng "Kết thúc"/"Dừng sớm": gọi API, dừng heartbeat, hiển thị tóm tắt.
+Quy tắc: `online=false` thì hiện banner "Mất kết nối — tiến độ sẽ được chốt tại lần đồng bộ gần nhất"; backend chốt sau 5 phút im lặng (OS-07). Khi quay lại và phiên đã bị chốt (API trả trạng thái khác `IN_PROGRESS`), hiển thị tóm tắt phiên (task xong giữ nguyên, task dở về Backlog) thay vì tiếp tục timer. Khi người dùng "Kết thúc"/"Dừng sớm": giữ heartbeat trong lúc hộp thoại ghi chú mở, gọi API finalize, dừng heartbeat, hiển thị tóm tắt. "Thoát phiên": dừng heartbeat, không gọi finalize.
 
 ## 8. Optimistic update (tick task, ≤500ms)
 

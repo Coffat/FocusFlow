@@ -172,9 +172,4 @@ export class OtpValidationComponent implements OnInit {
         }
       });
   }
-
-  onUseBackupKey() {
-    this.errorMessage.set('');
-    this.successMessage.set('Tính năng khóa dự phòng đang ở chế độ bảo vệ cục bộ.');
-  }
 }

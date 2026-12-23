@@ -15,7 +15,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { Title } from '@angular/platform-browser';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs';
 import {
@@ -353,7 +353,6 @@ import { WorkspaceToolPanelComponent } from './ui/workspace-tool-panel.component
               [breakProgressPercentage]="sessionService.breakProgressPercentage()"
               [canStartSession]="canStartSession()"
               [selectedTaskCount]="selectedTaskIds().length"
-              [hasPendingTakeaway]="sessionService.pendingTakeawaySession() !== null"
               [focusScore]="studioStore.focusScore()"
               [activeTask]="activeTask()"
               [milestoneContext]="milestoneContext()"
@@ -363,7 +362,6 @@ import { WorkspaceToolPanelComponent } from './ui/workspace-tool-panel.component
               (selectDuration)="onPlannedMinutesChange($event)"
               (startSession)="startStudySession()"
               (chooseTask)="focusTaskPanel()"
-              (showPendingTakeaway)="focusPendingTakeaway()"
               (pauseSession)="sessionService.pauseSession()"
               (resumeSession)="sessionService.resumeSession()"
               (openFinalize)="openFinalizeModal($event)"
@@ -400,7 +398,6 @@ import { WorkspaceToolPanelComponent } from './ui/workspace-tool-panel.component
               [breakProgressPercentage]="sessionService.breakProgressPercentage()"
               [canStartSession]="canStartSession()"
               [selectedTaskCount]="selectedTaskIds().length"
-              [hasPendingTakeaway]="sessionService.pendingTakeawaySession() !== null"
               [focusScore]="studioStore.focusScore()"
               [activeTask]="activeTask()"
               [milestoneContext]="milestoneContext()"
@@ -410,7 +407,6 @@ import { WorkspaceToolPanelComponent } from './ui/workspace-tool-panel.component
               (selectDuration)="onPlannedMinutesChange($event)"
               (startSession)="startStudySession()"
               (chooseTask)="focusTaskPanel()"
-              (showPendingTakeaway)="focusPendingTakeaway()"
               (pauseSession)="sessionService.pauseSession()"
               (resumeSession)="sessionService.resumeSession()"
               (openFinalize)="openFinalizeModal($event)"
@@ -613,7 +609,6 @@ import { WorkspaceToolPanelComponent } from './ui/workspace-tool-panel.component
                 [breakProgressPercentage]="sessionService.breakProgressPercentage()"
                 [canStartSession]="canStartSession()"
                 [selectedTaskCount]="selectedTaskIds().length"
-                [hasPendingTakeaway]="sessionService.pendingTakeawaySession() !== null"
                 [focusScore]="studioStore.focusScore()"
                 [activeTask]="activeTask()"
                 [milestoneContext]="milestoneContext()"
@@ -623,7 +618,6 @@ import { WorkspaceToolPanelComponent } from './ui/workspace-tool-panel.component
                 (selectDuration)="onPlannedMinutesChange($event)"
                 (startSession)="startStudySession()"
                 (chooseTask)="focusTaskPanel()"
-                (showPendingTakeaway)="focusPendingTakeaway()"
                 (pauseSession)="sessionService.pauseSession()"
                 (resumeSession)="sessionService.resumeSession()"
                 (openFinalize)="openFinalizeModal($event)"
@@ -730,6 +724,7 @@ import { WorkspaceToolPanelComponent } from './ui/workspace-tool-panel.component
         [errorMessage]="finalizeErrorMessage()"
         (closeModal)="closeFinalizeModal()"
         (submitFinalize)="onSubmitFinalize($event)"
+        (exitSession)="onExitSession()"
       />
     </div>
   `,
@@ -740,9 +735,9 @@ export class WorkspaceComponent implements OnInit, HasPendingChanges {
   readonly audioService = inject(AmbientAudioService);
 
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly injector = inject(Injector);
   private readonly taskPanel = viewChild<ElementRef<HTMLElement>>('taskPanel');
-  private readonly leftPanel = viewChild(WorkspaceLeftPanelComponent);
   private readonly destroyRef = inject(DestroyRef);
   private readonly titleService = inject(Title);
   private readonly appToast = inject(AppToastService);
@@ -786,11 +781,7 @@ export class WorkspaceComponent implements OnInit, HasPendingChanges {
         this.studioStore.isScratchpadOverLimit())
   );
 
-  readonly canStartSession = computed<boolean>(
-    () =>
-      this.selectedTaskIds().length > 0 &&
-      this.sessionService.pendingTakeawaySession() === null
-  );
+  readonly canStartSession = computed<boolean>(() => this.selectedTaskIds().length > 0);
 
   readonly finalizeErrorMessage = computed<string | null>(() =>
     this.finalizeModalOpen() ? (this.sessionService.errorState()?.message ?? null) : null
@@ -1065,10 +1056,7 @@ export class WorkspaceComponent implements OnInit, HasPendingChanges {
           );
         },
         error: () => {
-          if (
-            this.sessionService.errorState()?.code === 'PENDING_TAKEAWAY_REQUIRED' ||
-            this.sessionService.errorState()?.code === 'ACTIVE_SESSION_EXISTS'
-          ) {
+          if (this.sessionService.errorState()?.code === 'ACTIVE_SESSION_EXISTS') {
             this.refreshWorkspace();
           }
         },
@@ -1079,11 +1067,24 @@ export class WorkspaceComponent implements OnInit, HasPendingChanges {
     this.sessionService.clearError();
     this.isEarlyStop.set(earlyStop);
     this.finalizeModalOpen.set(true);
+    this.sessionService.setFinalizing(true);
   }
 
   closeFinalizeModal(): void {
     this.finalizeModalOpen.set(false);
+    this.sessionService.setFinalizing(false);
     this.sessionService.clearError();
+  }
+
+  onExitSession(): void {
+    this.closeFinalizeModal();
+    this.switchTaskWarning.set(null);
+    this.sessionService.exitSession();
+    this.appToast.info(
+      'Đã thoát phiên học',
+      'Phiên chưa kết thúc. Quay lại trong 5 phút để học tiếp.'
+    );
+    void this.router.navigate(['/dashboard']);
   }
 
   onSubmitFinalize(request: FinalizeSessionRequest): void {
@@ -1095,7 +1096,7 @@ export class WorkspaceComponent implements OnInit, HasPendingChanges {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
-          this.finalizeModalOpen.set(false);
+          this.closeFinalizeModal();
           this.switchTaskWarning.set(null);
           this.appToast.success(
             'Đã hoàn tất phiên học',
@@ -1152,8 +1153,8 @@ export class WorkspaceComponent implements OnInit, HasPendingChanges {
       .subscribe({
         next: () => {
           this.appToast.success(
-            'Đã hoàn tất ghi chú rút ra',
-            'Lịch sử phiên học đã được cập nhật.'
+            'Đã kết thúc phiên trước',
+            'Ghi chú và lịch sử phiên học đã được lưu.'
           );
           this.refreshWorkspace();
         },
@@ -1178,12 +1179,6 @@ export class WorkspaceComponent implements OnInit, HasPendingChanges {
   focusTaskPanel(): void {
     this.openLeftPanel();
     afterNextRender(() => this.taskPanel()?.nativeElement.focus(), { injector: this.injector });
-  }
-
-  focusPendingTakeaway(): void {
-    this.studioStore.setFocusMode(false);
-    this.openLeftPanel();
-    afterNextRender(() => this.leftPanel()?.focusTakeaway(), { injector: this.injector });
   }
 
   onMobileToggleNotes(): void {
