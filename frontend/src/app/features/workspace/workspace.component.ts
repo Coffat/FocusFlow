@@ -288,20 +288,18 @@ import { WorkspaceToolPanelComponent } from './ui/workspace-tool-panel.component
               <div
                 role="status"
                 data-testid="switch-task-warning-banner"
-                class="p-3 rounded-xl border border-amber-500/40 bg-amber-500/15 text-amber-950 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
-                [class.bg-amber-950/80]="isDarkScene()"
-                [class.text-amber-100]="isDarkScene()"
+                class="workspace-notice workspace-notice--warning flex shrink-0 flex-col gap-2.5 rounded-xl border p-3 sm:flex-row sm:items-center sm:justify-between"
               >
-                <div class="flex items-center gap-2 text-xs sm:text-sm">
-                  <lucide-icon name="alert-triangle" [size]="16" class="shrink-0" aria-hidden="true"></lucide-icon>
-                  <span>{{ warningMsg }}</span>
+                <div class="flex min-w-0 items-start gap-2.5 sm:items-center">
+                  <lucide-icon name="alert-triangle" [size]="18" class="mt-0.5 shrink-0 text-[var(--ws-notice-accent)] sm:mt-0" aria-hidden="true" />
+                  <p class="m-0 min-w-0 text-xs font-medium sm:text-sm">{{ warningMsg }}</p>
                 </div>
-                <div class="flex items-center gap-2 shrink-0">
+                <div class="flex shrink-0 flex-wrap items-center justify-end gap-2">
                   <button
                     type="button"
                     appButton
-                    variant="outline"
                     size="sm"
+                    class="min-h-11 sm:min-h-9"
                     data-testid="switch-task-end-session-btn"
                     (click)="onEndSessionFromWarning()"
                   >
@@ -312,6 +310,8 @@ import { WorkspaceToolPanelComponent } from './ui/workspace-tool-panel.component
                     appButton
                     variant="ghost"
                     size="sm"
+                    class="min-h-11 sm:min-h-9"
+                    data-testid="dismiss-switch-task-warning-btn"
                     (click)="dismissSwitchTaskWarning()"
                   >
                     Đóng

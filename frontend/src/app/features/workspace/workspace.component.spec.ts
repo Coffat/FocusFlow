@@ -1109,4 +1109,58 @@ describe('WorkspaceComponent', () => {
       window.dispatchEvent(new Event('resize'));
     }
   });
+
+  it('hiển thị banner cảnh báo chuyển nhiệm vụ theo token workspace-notice và đóng/kết thúc phiên đúng luồng', () => {
+    flushInitialLoad({
+      local_date: '2026-11-18',
+      active_session: null,
+      pending_takeaway_session: null,
+      focus_task: sampleTask,
+      today_queue: [sampleTask],
+      overdue_tasks_count: 1,
+    });
+
+    const overdueTask: TaskResponse = {
+      ...sampleTask,
+      id: 'task-overdue-1',
+      title: 'Ôn tập Index bị quá hạn',
+      is_overdue: true,
+    };
+    component.onAttemptSwitchOutsideTask(overdueTask);
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    const banner = el.querySelector('[data-testid="switch-task-warning-banner"]') as HTMLElement;
+    expect(banner).toBeTruthy();
+    expect(banner.closest('.workspace-clock-stage')?.closest('.workspace-grid')).toBeTruthy();
+    expect(banner.getAttribute('role')).toBe('status');
+    expect(banner.classList.contains('workspace-notice')).toBe(true);
+    expect(banner.classList.contains('workspace-notice--warning')).toBe(true);
+    expect(banner.className).not.toContain('text-amber-950');
+    expect(banner.textContent).toContain(
+      'Cần hoàn tất hoặc dừng sớm phiên hiện tại trước khi chuyển sang nhiệm vụ khác'
+    );
+
+    const dismissBtn = el.querySelector(
+      '[data-testid="dismiss-switch-task-warning-btn"]'
+    ) as HTMLButtonElement;
+    expect(dismissBtn.textContent?.trim()).toBe('Đóng');
+    dismissBtn.click();
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="switch-task-warning-banner"]')).toBeNull();
+
+    // Trigger again and click "Kết thúc phiên"
+    component.onAttemptSwitchOutsideTask(overdueTask);
+    fixture.detectChanges();
+    const endBtn = el.querySelector(
+      '[data-testid="switch-task-end-session-btn"]'
+    ) as HTMLButtonElement;
+    expect(endBtn.textContent?.trim()).toBe('Kết thúc phiên');
+    endBtn.click();
+    fixture.detectChanges();
+
+    expect(el.querySelector('[data-testid="switch-task-warning-banner"]')).toBeNull();
+    expect(component.finalizeModalOpen()).toBe(true);
+    expect(component.isEarlyStop()).toBe(true);
+  });
 });
