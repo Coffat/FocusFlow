@@ -92,7 +92,7 @@ FR-TASK-003|UC-PLAN-09|Self-cycle và cycle dài|EP|A→A; A→B→C→A trên d
 FR-TASK-003|UC-PLAN-09|DAG đa nhánh hợp lệ|EP|A→B, A→C, B→D, C→D; lịch theo thứ tự|Lưu dependencies và Apply|Thành công; không báo cycle giả khi hội tụ ở D.|UC-12
 FR-TASK-003|UC-EXEC-04|BLOCKED không được bắt đầu|Decision table|B có prerequisite A TODO; sau đó A COMPLETED|Start B trước/sau hoàn thành A|Trước bị chặn cả UI/API; sau được phép nếu các điều kiện phiên khác đúng.|UC-14
 FR-TASK-003|UC-PLAN-07|Dependency cross-owner|Security|Task A thuộc user 1; Task B thuộc user 2|User 1 nối A với B|404; không lộ B hoặc tạo liên kết chéo user.|UC-11
-FR-SESSION-001|UC-EXEC-01|Today Focus và takeaway còn thiếu|EP|Có task hôm nay; có pending_takeaway từ phiên trước|Mở dashboard rồi Start|Hiện task tiếp theo/lý do; mời bổ sung takeaway nhưng không chặn phiên mới; Start xóa pending_takeaway, phiên cũ giữ CANCELLED.|UC-13
+FR-SESSION-001|UC-EXEC-01|Today Focus và nợ takeaway|EP|Có task hôm nay; có pending_takeaway từ phiên trước|Mở dashboard rồi Start|Hiện task tiếp theo/lý do; mời bổ sung takeaway nhưng không chặn phiên mới; Start xóa pending_takeaway, phiên cũ giữ CANCELLED.|UC-13
 FR-SESSION-001|UC-EXEC-04|Start STANDARD và double-click|Concurrency|Task TODO hôm nay; chưa có phiên active|Gửi hai Start đồng thời|Chỉ một IN_PROGRESS/user; UI không mở hai timer; task thuộc đúng phiên.|UC-14
 FR-SESSION-001|UC-EXEC-04|MVS 10 và 15 phút|EP|Task effort 60; chọn MVS 10 hoặc 15|Bắt đầu phiên; xem task và session|planned_minutes=10/15; task effort gốc 60 không bị đổi thành 10/15.|UC-15
 FR-SESSION-001|UC-EXEC-04|Start task của user khác|Security|A đăng nhập; task thuộc B|Start bằng task_id B|404; không tạo session hoặc đổi status task B.|UC-14

@@ -12,7 +12,7 @@ CANCELLED --> CANCELLED : bắt đầu phiên mới\n/ dismiss_pending_takeaway(
 COMPLETED --> [*]
 PARTIAL_COMPLETED --> [*]
 CANCELLED --> [*]
-note bottom of IN_PROGRESS
+note right of PARTIAL_COMPLETED
   OS-01: ≥ 1 Task xong ∨ ≥ 50% thời lượng
   ∨ MVS ≥ 10 phút
 end note
