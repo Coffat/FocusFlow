@@ -12,6 +12,11 @@ class UpdateProfileRequestDTO(BaseModel):
     full_name: str = Field(..., min_length=2, max_length=100)
     timezone: str = Field(default="Asia/Ho_Chi_Minh")
 
+    @field_validator("full_name", mode="before")
+    @classmethod
+    def trim_name(cls, value: object) -> object:
+        return value.strip() if isinstance(value, str) else value
+
     @field_validator("timezone")
     @classmethod
     def validate_timezone(cls, v: str) -> str:
