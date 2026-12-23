@@ -315,4 +315,19 @@ describe('AuthService (Angular 21 Signals & HttpOnly Cookie Auth)', () => {
       expect(mockRouter.navigate).not.toHaveBeenCalled();
     }
   });
+
+  it('checkSession() trả ngay false không gọi /auth/me hay /auth/refresh ngay sau khi signOut()', () => {
+    service.setUser(mockUser);
+    service.signOut();
+    httpTesting.expectOne(AUTH_ENDPOINTS.LOGOUT).flush({});
+
+    let sessionResult: boolean | undefined;
+    service.checkSession().subscribe((res) => {
+      sessionResult = res;
+    });
+
+    expect(sessionResult).toBe(false);
+    httpTesting.expectNone(AUTH_ENDPOINTS.ME);
+    httpTesting.expectNone(AUTH_ENDPOINTS.REFRESH_TOKEN);
+  });
 });

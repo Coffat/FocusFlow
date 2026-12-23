@@ -71,12 +71,14 @@ export class AuthService {
   readonly isLoading = this._isLoading.asReadonly();
 
   private sessionCheck$: Observable<boolean> | null = null;
+  private sessionKnownLoggedOut = false;
 
   constructor() {
     this.initAuth();
   }
 
   setUser(user: UserProfile): void {
+    this.sessionKnownLoggedOut = false;
     this._currentUser.set(user);
   }
 
@@ -114,6 +116,9 @@ export class AuthService {
   checkSession(): Observable<boolean> {
     if (this._currentUser() !== null) {
       return of(true);
+    }
+    if (this.sessionKnownLoggedOut) {
+      return of(false);
     }
     if (this.sessionCheck$) {
       return this.sessionCheck$;
@@ -339,6 +344,7 @@ export class AuthService {
   }
 
   signOut(): void {
+    this.sessionKnownLoggedOut = true;
     this.http.post(AUTH_ENDPOINTS.LOGOUT, {}, { withCredentials: true }).pipe(
       catchError(() => of({}))
     ).subscribe();
@@ -369,6 +375,7 @@ export class AuthService {
   }
 
   handleSessionExpired(): void {
+    this.sessionKnownLoggedOut = true;
     this.clearSession();
     const currentPath = (this.router.url ?? '').split('?')[0].split('#')[0] || '/';
     if (AuthService.PUBLIC_ROUTES.has(currentPath) || currentPath.startsWith('/auth')) {
