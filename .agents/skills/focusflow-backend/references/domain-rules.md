@@ -17,7 +17,7 @@ Mục lục: 1. BUSR · 2. Quyết định OS-01..08 · 3. State machine · 4. Q
 - BUSR-12: AI Review không đổi lộ trình/lịch/task.
 
 ## 2. Quyết định đã phê duyệt
-- OS-01: phiên dừng sớm/mất mạng ⇒ `PARTIAL_COMPLETED` nếu có ≥1 task `COMPLETED` **hoặc** thực học ≥ **50%** thời lượng dự kiến; ngược lại `CANCELLED`.
+- OS-01 (SRS v1.7): kết thúc phiên, kể cả dừng sớm, **bắt buộc Key Takeaway hợp lệ** (thiếu ⇒ 422, giữ `IN_PROGRESS`). Có takeaway: `PARTIAL_COMPLETED` nếu ≥1 task `COMPLETED`, **hoặc** thực học ≥ **50%** thời lượng dự kiến, **hoặc** MVS ≥ 10 phút; ngược lại `CANCELLED`. Thoát/mất mạng không có takeaway ⇒ sweeper đóng `CANCELLED`, gắn `pending_takeaway` nếu đạt ngưỡng; bổ sung takeaway ⇒ `PARTIAL_COMPLETED`; bắt đầu phiên mới ⇒ xóa cờ, **không chặn**.
 - OS-02: Free = 3 roadmap ACTIVE + 30 lượt AI/tháng; Premium = 15 + 300. Reset quota ngày 01. Hạ cấp Premium→Free có >3 ACTIVE ⇒ giữ 3 roadmap có `target_date` sớm nhất (EDF), phần còn lại → `PAUSED` (giữ nguyên dữ liệu).
 - OS-03: Apply khi đã có OfficialSchedule ⇒ **Merge / Future Shift**: giữ task & phiên `COMPLETED` quá khứ; chỉ thay các task chưa hoàn thành bằng proposal mới.
 - OS-04: EDF.
@@ -42,7 +42,7 @@ Mục lục: 1. BUSR · 2. Quyết định OS-01..08 · 3. State machine · 4. Q
 - `PauseRecord(start,end)` hợp lệ. `DominoShiftEngine` (thuần) tính dịch chuyển theo số ngày khả dụng, kiểm qua UC-12, ghi `schedule_change_logs` (trước/sau, lý do, số ngày). Không tăng `reschedule_count`. Resume sớm/hết hạn ⇒ ACTIVE nếu chưa vượt trần gói.
 
 ## 6. Phiên học (UC-14/15/16)
-- Heartbeat `POST /api/v1/sessions/{id}/heartbeat` mỗi 60s ghi `actual_minutes` + `last_heartbeat_at`. Sweeper mỗi 60s quét `IN_PROGRESS` có `last_heartbeat_at < now()-5m`, áp OS-01, phát `StudySessionCompletedEvent` (outbox).
+- Heartbeat `POST /api/v1/sessions/{id}/heartbeat` mỗi 60s ghi `actual_minutes` + `last_heartbeat_at`. Sweeper mỗi 60s quét `IN_PROGRESS` có `last_heartbeat_at < now()-5m`, đóng `CANCELLED` + `pending_takeaway` theo OS-01, phát `StudySessionAbandonedEvent` (outbox). `StudySessionCompletedEvent` chỉ phát khi kết thúc phiên hoặc bổ sung takeaway.
 - Scratchpad/Key Takeaways lưu `study_notes`; ghi chú nháp bảo mật không đưa vào LLM.
 
 ## 7. Learner Profile (FR-PROFILE-001)

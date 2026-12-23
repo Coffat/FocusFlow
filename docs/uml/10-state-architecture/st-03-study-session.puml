@@ -4,13 +4,16 @@ title State — StudySession (study_sessions.status)
 [*] --> IN_PROGRESS : bắt đầu (STANDARD | MVS)
 IN_PROGRESS --> IN_PROGRESS : heartbeat 60 s / record_heartbeat()
 IN_PROGRESS --> COMPLETED : Kết thúc [đúc kết hợp lệ ∧ check-in]\n/ finalize()
-IN_PROGRESS --> PARTIAL_COMPLETED : dừng sớm [≥ 1 Task xong ∨ ≥ 50% thời lượng]
-IN_PROGRESS --> PARTIAL_COMPLETED : MVS [≥ 10' ∧ đúc kết hợp lệ]
-IN_PROGRESS --> CANCELLED : dừng sớm [không đạt OS-01]\nhoặc MVS < 10'
-IN_PROGRESS --> PARTIAL_COMPLETED : mất heartbeat > 5' [đạt OS-01]\n/ ended_at = last_heartbeat_at, pending_takeaway
-IN_PROGRESS --> CANCELLED : mất heartbeat > 5' [không đạt OS-01]\n/ pending_takeaway
-CANCELLED --> PARTIAL_COMPLETED : bổ sung đúc kết còn nợ\n[hợp lệ ∧ đủ ngưỡng thời lượng] / resolve_pending_takeaway()
+IN_PROGRESS --> PARTIAL_COMPLETED : dừng sớm [đúc kết hợp lệ ∧ đạt OS-01]\n/ finalize(early_stop)
+IN_PROGRESS --> CANCELLED : dừng sớm [đúc kết hợp lệ ∧ không đạt OS-01]
+IN_PROGRESS --> CANCELLED : thoát phiên hoặc mất kết nối, mất heartbeat > 5'\n/ ended_at = last_heartbeat_at,\npending_takeaway = đạt OS-01
+CANCELLED --> PARTIAL_COMPLETED : bổ sung đúc kết\n[pending_takeaway ∧ hợp lệ] / resolve_pending_takeaway()
+CANCELLED --> CANCELLED : bắt đầu phiên mới\n/ dismiss_pending_takeaway()
 COMPLETED --> [*]
 PARTIAL_COMPLETED --> [*]
 CANCELLED --> [*]
+note bottom of IN_PROGRESS
+  OS-01: ≥ 1 Task xong ∨ ≥ 50% thời lượng
+  ∨ MVS ≥ 10 phút
+end note
 @enduml

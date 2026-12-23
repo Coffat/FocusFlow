@@ -44,7 +44,8 @@ package "domain" as DOM {
     +record_heartbeat(now, minutes) : None
     +evaluate_early_stop_status(...) : SessionStatus
     +finalize(now, ...) : None
-    +resolve_pending_takeaway(now) : None
+    +resolve_pending_takeaway(now, has_completed_task) : None
+    +dismiss_pending_takeaway(now) : None
   }
   class SessionTask {
     -allocated_minutes

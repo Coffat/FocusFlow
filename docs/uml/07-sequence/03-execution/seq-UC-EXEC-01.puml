@@ -51,7 +51,7 @@ deactivate TR
 TF -> TF : derive BLOCKED / OVERDUE / STALLED / DORMANT
 TF --> R : TodayFocusDTO
 deactivate TF
-R --> UI : 200 next_task + lý do, needs_attention,\nweekly_budget_remaining, pending_takeaway
+R --> UI : 200 next_task + lý do, needs_attention,\nweekly_budget_remaining, pending_takeaway (không chặn phiên mới)
 deactivate R
 
 UI -> R : get_backlog_tasks()

@@ -366,7 +366,7 @@ Sử dụng **`import-linter`** trong `backend/pyproject.toml` làm cổng chặ
 - **Cơ chế vận hành:**
   1. Trong phiên học Pomodoro/Stopwatch, Angular SPA gửi Heartbeat mỗi **60 giây** cập nhật trực tiếp `actual_minutes` và `last_heartbeat_at = NOW()` vào bảng `study_sessions` (độ lệch dữ liệu tối đa $\le 60\text{s}$).
   2. Mỗi 60 giây, `TaskiqScheduler` kích hoạt `AbandonedSessionSweeperTask` trên `Taskiq Worker` quét các phiên `IN_PROGRESS` có `last_heartbeat_at < NOW() - INTERVAL '5 minutes'` bằng truy vấn `SELECT ... FOR UPDATE SKIP LOCKED`.
-  3. Áp dụng quy tắc `OS-01`: Nếu $\text{actual\_minutes} \ge 0.5 \times \text{planned\_minutes}$ hoặc có $\ge 1$ `session_tasks` hoàn tất $\to$ chốt `PARTIAL_COMPLETED`; ngược lại chốt `CANCELLED`, đặt `ended_at = last_heartbeat_at` và phát sự kiện `StudySessionAbandonedEvent`.
+  3. Phiên chưa có Key Takeaway nên đóng ở `CANCELLED`. Áp dụng quy tắc `OS-01`: nếu $\text{actual\_minutes} \ge 0.5 \times \text{planned\_minutes}$, có $\ge 1$ `session_tasks` hoàn tất, hoặc phiên MVS $\ge 10$ phút $\to$ gắn `pending_takeaway = TRUE` để người học bổ sung đúc kết (khi đó phiên thành `PARTIAL_COMPLETED`). Đặt `ended_at = last_heartbeat_at` và phát sự kiện `StudySessionAbandonedEvent`.
 
 ---
 
@@ -434,7 +434,7 @@ Hệ thống vận hành **6 tác vụ nền và định kỳ** thông qua `Task
 | Tên Task (Taskiq) | Bounded Context | Chu kỳ / Kích hoạt | Trách nhiệm & Cơ chế An toàn Đồng thời |
 | :--- | :--- | :--- | :--- |
 | **`OutboxRelayTask`** | `shared_kernel` | Định kỳ mỗi **5–10 giây** (hoặc trigger tức thời) | Quét bảng `outbox_events` (`status = 'PENDING'`) với `FOR UPDATE SKIP LOCKED`, đẩy sự kiện vào Redis Streams và cập nhật `PUBLISHED`. |
-| **`AbandonedSessionSweeperTask`** | `execution` | Định kỳ mỗi **60 giây** | Quét các phiên `study_sessions` (`IN_PROGRESS`) mất heartbeat $> 5$ phút (`OS-07`), phân định `PARTIAL_COMPLETED` / `CANCELLED` (`OS-01`) với `FOR UPDATE SKIP LOCKED`. |
+| **`AbandonedSessionSweeperTask`** | `execution` | Định kỳ mỗi **60 giây** | Quét các phiên `study_sessions` (`IN_PROGRESS`) mất heartbeat $> 5$ phút (`OS-07`), đóng ở `CANCELLED` và gắn `pending_takeaway` nếu đạt `OS-01`, với `FOR UPDATE SKIP LOCKED`. |
 | **`QuotaReservationSweeperTask`** | `account` | Định kỳ mỗi **60 giây** | Thu hồi các bản ghi `ai_quota_reservations` bị treo ở trạng thái **`'RESERVED'`** quá hạn TTL **`120 seconds (2 minutes)`** (`expires_at < NOW()`), chuyển sang `'EXPIRED'` và hoàn trả `reserved_calls` về `ai_quotas`. |
 | **`OverdueAntiLoopSweeperTask`** (`Overdue Scanner`) | `evaluation` | Định kỳ mỗi ngày (**00:05 UTC+7**) | Quét các `tasks` quá hạn (`scheduled_date < CURRENT_DATE` và `status != 'COMPLETED'`). **Không tự động sửa ngầm `scheduled_date`**; gửi Email Notification qua `EmailNotificationPort` (SMTP Adapter) tới email người dùng và đẩy cảnh báo vào mục `Needs Attention` trên Web kèm nút **"AI Reschedule (Dời lịch hợp lý)"** (`UC-23`: thực thi Rolling-Horizon Overdue Recovery trong cửa sổ trượt 7–14 ngày, đi qua đủ 3 tầng `UC-12`, tăng `reschedule_count`, chạm ngưỡng `>= 3` sẽ chuyển sang `STALLED` — `ADR-010`). |
 | **`LearnerProfileAggregatorTask`** | `account` | Event-driven (từ Outbox) & Hàng tuần (**Chủ Nhật 23:55**) | Lắng nghe `StudySessionCompletedEvent` / `MilestoneProofCompletedEvent`, cập nhật `learner_profiles`, `learner_memory_items` (4×3) và `learner_concept_masteries`, đồng thời kích hoạt sinh `ai_reviews`. |

@@ -2,16 +2,16 @@
 
 ## 1. Bối cảnh, Nguồn dữ liệu gốc & Hồ sơ người tham gia
 
-- **Phạm vi thực nghiệm:** Vòng 1 đánh giá khả dụng (`n = 10`, mã ẩn danh `P01`–`P10`), thực hiện theo quy trình tại [protocol.md](file:///Users/vuthang/Documents/FocusFlow/docs/testing/usability/protocol.md) và bộ 5 tác vụ tại [tasks.md](file:///Users/vuthang/Documents/FocusFlow/docs/testing/usability/tasks.md). **Vòng 2 chưa thực hiện.**
+- **Phạm vi thực nghiệm:** Vòng 1 đánh giá khả dụng (`n = 10`, mã ẩn danh `P01`–`P10`), thực hiện theo quy trình tại [protocol.md](../usability/protocol.md) và bộ 5 tác vụ tại [tasks.md](../usability/tasks.md). **Vòng 2 chưa thực hiện.**
 - **Mốc thời gian & phiên bản triển khai:**
   - Phiên quan sát tác vụ `T1`–`T5`: `10–15/12/2026`.
   - Cửa sổ dữ liệu CSDL staging (`KPI-1..KPI-3`): `2026-12-10 00:00+07` → `2026-12-17 23:59:59+07`, bản triển khai staging `sha-db36385051d5`.
   - Phiếu Google Form (thông tin phiên, 10 câu SUS và 3 câu hỏi mở): ghi nhận ngày `19/12/2026`.
 - **4 tệp dữ liệu gốc Vòng 1 (nguồn chuẩn duy nhất, không chứa PII):**
   1. `Đánh giá trải nghiệm sử dụng FocusFlow — Vòng 1.csv` — 10 phản hồi Google Form (`P01`–`P10`, `19/12/2026`): nhóm đối tượng, thiết bị, công cụ từng dùng, 10 mục SUS và 3 câu trả lời mở.
-  2. [results-metrics.csv](file:///Users/vuthang/Documents/FocusFlow/docs/testing/uat-sus-report/results-metrics.csv) — 50 dòng quan sát tác vụ (`P01`–`P10` × `T1`–`T5`: `success`, `time_sec`, `errors`, `sus_q1..sus_q10`, `notes`), đối khớp 100% điểm SUS với CSV Google Form.
-  3. [staging-kpi-rows-check.csv](file:///Users/vuthang/Documents/FocusFlow/docs/testing/uat-sus-report/staging-kpi-rows-check.csv) — 10 dòng chỉ số KPI trích xuất chỉ đọc từ CSDL staging cho 10 tài khoản ẩn danh `U01`–`U10` tương ứng `P01`–`P10`.
-  4. [staging-kpis.json](file:///Users/vuthang/Documents/FocusFlow/docs/testing/uat-sus-report/staging-kpis.json) — Tổng hợp `KPI-1`, `KPI-2`, `KPI-3` từ [staging-kpi-rows-check.csv](file:///Users/vuthang/Documents/FocusFlow/docs/testing/uat-sus-report/staging-kpi-rows-check.csv) (`staging_tag: sha-db36385051d5`, `U01–U10 on staging`).
+  2. [results-metrics.csv](results-metrics.csv) — 50 dòng quan sát tác vụ (`P01`–`P10` × `T1`–`T5`: `success`, `time_sec`, `errors`, `sus_q1..sus_q10`, `notes`), đối khớp 100% điểm SUS với CSV Google Form.
+  3. [staging-kpi-rows-check.csv](staging-kpi-rows-check.csv) — 10 dòng chỉ số KPI trích xuất chỉ đọc từ CSDL staging cho 10 tài khoản ẩn danh `U01`–`U10` tương ứng `P01`–`P10`.
+  4. [staging-kpis.json](staging-kpis.json) — Tổng hợp `KPI-1`, `KPI-2`, `KPI-3` từ [staging-kpi-rows-check.csv](staging-kpi-rows-check.csv) (`staging_tag: sha-db36385051d5`, `U01–U10 on staging`).
 
 ### 1.1 Phân bổ người tham gia (`n = 10`, `P01`–`P10` ↔ `U01`–`U10`)
 
@@ -33,17 +33,17 @@
 
 | Chỉ số | Tên & định nghĩa | Ngưỡng mục tiêu | Kết quả Vòng 1 | Nguồn xác minh | Kết luận |
 |---|---|---:|---|---|---|
-| **KPI-1** | Thời gian tạo kế hoạch đến khi Apply (trung vị) | `≤ 5.0 phút` | **4.88 phút** (`n = 10`, khoảng `2.25–14.75 phút`, `no_apply_in_window: []`) | [staging-kpis.json](file:///Users/vuthang/Documents/FocusFlow/docs/testing/uat-sus-report/staging-kpis.json) | **Đạt** |
-| **KPI-2** | Tỷ lệ hoàn thành nhiệm vụ trong phiên | `≥ 80.0%` | **92.5%** (`49 / 53`) | [staging-kpis.json](file:///Users/vuthang/Documents/FocusFlow/docs/testing/uat-sus-report/staging-kpis.json) | **Đạt** |
-| **KPI-3** | Tỷ lệ duy trì kế hoạch (Plan Adherence) | `≥ 70.0%` | **92.6%** (`50 / 54`) | [staging-kpis.json](file:///Users/vuthang/Documents/FocusFlow/docs/testing/uat-sus-report/staging-kpis.json) | **Đạt** |
-| **KPI-4** | Tỷ lệ hoàn thành tác vụ độc lập (TSR, `T1`–`T5`) | `≥ 90.0%` | **94.0%** (`47 / 50`; trung vị `173.0s`; `20` lỗi) | [results-metrics.csv](file:///Users/vuthang/Documents/FocusFlow/docs/testing/uat-sus-report/results-metrics.csv) | **Đạt** |
-| **KPI-5** | Điểm khả dụng hệ thống SUS (trung bình) | `≥ 80.0 / 100` | **80.25 / 100** (trung vị `81.25`, `SD = 7.12`, `6/10 ≥ 80`) | Google Form CSV & [results-metrics.csv](file:///Users/vuthang/Documents/FocusFlow/docs/testing/uat-sus-report/results-metrics.csv) | **Đạt sát ngưỡng (+0.25)** |
+| **KPI-1** | Thời gian tạo kế hoạch đến khi Apply (trung vị) | `≤ 5.0 phút` | **4.88 phút** (`n = 10`, khoảng `2.25–14.75 phút`, `no_apply_in_window: []`) | [staging-kpis.json](staging-kpis.json) | **Đạt** |
+| **KPI-2** | Tỷ lệ hoàn thành nhiệm vụ trong phiên | `≥ 80.0%` | **92.5%** (`49 / 53`) | [staging-kpis.json](staging-kpis.json) | **Đạt** |
+| **KPI-3** | Tỷ lệ duy trì kế hoạch (Plan Adherence) | `≥ 70.0%` | **92.6%** (`50 / 54`) | [staging-kpis.json](staging-kpis.json) | **Đạt** |
+| **KPI-4** | Tỷ lệ hoàn thành tác vụ độc lập (TSR, `T1`–`T5`) | `≥ 90.0%` | **94.0%** (`47 / 50`; trung vị `173.0s`; `20` lỗi) | [results-metrics.csv](results-metrics.csv) | **Đạt** |
+| **KPI-5** | Điểm khả dụng hệ thống SUS (trung bình) | `≥ 80.0 / 100` | **80.25 / 100** (trung vị `81.25`, `SD = 7.12`, `6/10 ≥ 80`) | Google Form CSV & [results-metrics.csv](results-metrics.csv) | **Đạt sát ngưỡng (+0.25)** |
 
 ---
 
 ## 3. Kiểm chứng Chỉ số CSDL Staging (`KPI-1`, `KPI-2`, `KPI-3`)
 
-Trích xuất qua truy vấn chỉ đọc [staging_kpi_rows.sql](file:///Users/vuthang/Documents/FocusFlow/scripts/usability/staging_kpi_rows.sql) trên môi trường staging (`sha-db36385051d5`, cửa sổ `2026-12-10 00:00+07` → `2026-12-17 23:59:59+07`) và tổng hợp bằng [compute_staging_kpis.py](file:///Users/vuthang/Documents/FocusFlow/scripts/usability/compute_staging_kpis.py). Toàn bộ `10/10` tài khoản ẩn danh `U01`–`U10` đều được tìm thấy (`accounts_not_found = []`) và có bản ghi Apply trong cửa sổ (`no_apply_in_window = []`).
+Trích xuất qua truy vấn chỉ đọc [staging_kpi_rows.sql](../../../scripts/usability/staging_kpi_rows.sql) trên môi trường staging (`sha-db36385051d5`, cửa sổ `2026-12-10 00:00+07` → `2026-12-17 23:59:59+07`) và tổng hợp bằng [compute_staging_kpis.py](../../../scripts/usability/compute_staging_kpis.py). Toàn bộ `10/10` tài khoản ẩn danh `U01`–`U10` đều được tìm thấy (`accounts_not_found = []`) và có bản ghi Apply trong cửa sổ (`no_apply_in_window = []`).
 
 | Mã người tham gia | Tài khoản staging | Tìm thấy | `KPI-1` (phút) | `KPI-2` (hoàn thành / dự kiến) | `KPI-3` (giữ lịch / đến hạn) |
 |---|---|---|---:|---:|---:|
@@ -63,14 +63,14 @@ Trích xuất qua truy vấn chỉ đọc [staging_kpi_rows.sql](file:///Users/v
 
 ## 4. Kết quả Hoàn thành Tác vụ (`KPI-4`: TSR, Thời gian & Lỗi)
 
-Tính trực tiếp từ [results-metrics.csv](file:///Users/vuthang/Documents/FocusFlow/docs/testing/uat-sus-report/results-metrics.csv) bằng lệnh `python3 scripts/usability/compute_metrics.py docs/testing/uat-sus-report/results-metrics.csv`:
+Tính trực tiếp từ [results-metrics.csv](results-metrics.csv) bằng lệnh `python3 scripts/usability/compute_metrics.py docs/testing/uat-sus-report/results-metrics.csv`:
 - **TSR tổng thể:** **`94.0%`** (`47/50` lượt thành công độc lập), đạt ngưỡng `≥ 90%`.
 - **Trung vị thời gian thực hiện:** **`173.0 giây`** (~2 phút 53 giây/tác vụ).
 - **Tổng số lỗi cản trở:** **`20` lỗi** (`0.40` lỗi/lượt). Không có tác vụ hay phiếu SUS bị thiếu (`missing_tasks = {}`, `missing_sus = []`).
 
 ### 4.1 Phân tích theo từng tác vụ (`T1`–`T5`)
 
-| Mã | Mô tả tác vụ ([tasks.md](file:///Users/vuthang/Documents/FocusFlow/docs/testing/usability/tasks.md)) | Số lượt | Thành công | TSR (%) | Trung vị thời gian (s) | Số lỗi | Ghi nhận chính |
+| Mã | Mô tả tác vụ ([tasks.md](../usability/tasks.md)) | Số lượt | Thành công | TSR (%) | Trung vị thời gian (s) | Số lỗi | Ghi nhận chính |
 |---|---|---:|---:|---:|---:|---:|---|
 | **T1** | Tạo tài khoản & lưu thời gian rảnh tuần | 10 | 10 | **100.0%** | 179.0 | 4 | Ổn định trên desktop; `P02`, `P09` mất nhịp tìm *Thời gian rảnh* trên mobile `375px`; `P06`, `P10` nhầm giữa Mode A/B trước khi lưu đúng. |
 | **T2** | Tạo mục tiêu & duyệt Milestones lộ trình | 10 | 10 | **100.0%** | 243.0 | 3 | Mất nhiều thời gian nhất do đọc câu hỏi làm rõ và duyệt danh sách cột mốc; `P09`, `P10` chững lại ở thuật ngữ pha trộn Anh–Việt và phân biệt bước duyệt cột mốc với xếp lịch. |
@@ -149,5 +149,6 @@ Tính trực tiếp từ [results-metrics.csv](file:///Users/vuthang/Documents/F
 ## 6. Kết luận & Kế hoạch Chuẩn bị Vòng 2
 
 - Ở Vòng 1 (`n = 10`), FocusFlow đạt toàn bộ `5/5` chỉ số nghiệm thu mục tiêu (**KPI-1 `4.88 phút`**, **KPI-2 `92.5%`**, **KPI-3 `92.6%`**, **KPI-4 TSR `94.0%`**, **KPI-5 SUS `80.25`**), tuy nhiên **SUS mới vượt ngưỡng `+0.25` điểm** và tập trung ma sát ở tablet `768px`, điều hướng mobile `375px`, luồng T5 và chất lượng tài liệu phi-IT.
-- Chi tiết các vấn đề phát hiện (`M-01`–`M-07`, `m-01`–`m-06`), các bản sửa đã kiểm chứng trên staging (`M-01`, `M-03`, `m-01`, làm tròn 5 phút, `DEF-QA-005`) và danh sách hạng mục còn mở được ghi đầy đủ trong [findings.md](file:///Users/vuthang/Documents/FocusFlow/docs/testing/uat-sus-report/findings.md).
-- **Bước tiếp theo cho Vòng 2 (chưa thực hiện):** Hoàn tất khắc phục các mục còn mở ảnh hưởng trực tiếp tới TSR T5 và SUS (`M-04`, `M-05`, `M-02`, `M-06`, `m-02`, `m-03`, `m-04`, `m-06`), sau đó tuyển nhóm người tham gia mới (`n = 5–6` trở lên, không trùng `P01`–`P10`) trên cùng 5 tác vụ `T1`–`T5` và so sánh mô tả trước–sau theo [protocol.md](file:///Users/vuthang/Documents/FocusFlow/docs/testing/usability/protocol.md).
+- Ngày 23/12/2026, nhóm kiểm tra lại 13 phát hiện trên bản local. Có 12 phát hiện đã xử lý trong phạm vi kiểm tra và một phát hiện còn mở. Các thay đổi gồm điều hướng giờ rảnh, thao tác tạm dừng và tiếp tục, hướng dẫn người mới, kiểm tra đầu vào và xử lý AI. [Kết quả sau sửa](findings.md) tách riêng bằng chứng tự động, [thử nghiệm với mô hình thật](retest-ai.csv) và số liệu người tham gia ban đầu.
+- **Còn mở** là độ trễ lập kế hoạch (M-07, DEF-T05). Sau tối ưu, EXP-20 đo p95 38,3 giây trên 27/36 lượt hoàn tất, chưa đạt mục tiêu 35 giây. Hai ca phiên ngắn tạo lịch một phần, cần kiểm tra người học có nhận biết phần chưa xếp và bước xác nhận hay không.
+- Vòng 2 cần nhóm mới không trùng P01–P10, cùng năm tác vụ và cách đo trong [quy trình](../usability/protocol.md). Đối chiếu riêng T1 trên điện thoại, T5 trên điện thoại và tablet, thời gian nhận biết bản nháp và phản hồi về phiên ngắn. Giữ nguyên dữ liệu vòng 1.

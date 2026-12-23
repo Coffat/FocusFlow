@@ -42,11 +42,12 @@ FN -> TG : validate(takeaway)
 activate TG
 TG --> FN : guard_result
 deactivate TG
+note over FN : đúc kết không hợp lệ: 422, phiên vẫn IN_PROGRESS
 FN -> S : finalize(now, ...)
 activate S
-alt actual ≥ 10' ∧ đúc kết hợp lệ
+alt actual ≥ 10'
   S -> S : status = PARTIAL_COMPLETED\n(COMPLETED nếu mọi Task xong)
-else chưa đủ 10' hoặc thiếu đúc kết hợp lệ
+else chưa đủ 10'
   S -> S : status = CANCELLED (vẫn lưu actual_minutes)
 end
 deactivate S

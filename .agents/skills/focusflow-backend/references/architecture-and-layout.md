@@ -112,7 +112,7 @@ Chú ý domain service nằm ở context sở hữu dữ liệu nhưng được 
 
 | Event | Phát bởi | Tiêu thụ bởi | Mục đích |
 |---|---|---|---|
-| `StudySessionCompletedEvent` | execution (kể cả sweeper chốt phiên `PARTIAL_COMPLETED`) | account (`UpdateLearnerProfileOnSessionCompletedHandler`) | cập nhật `learner_profiles` (D_opt, β_bias, peak slots) |
+| `StudySessionCompletedEvent` | execution (kết thúc phiên hoặc bổ sung takeaway còn thiếu; sweeper chỉ phát `StudySessionAbandonedEvent`) | account (`UpdateLearnerProfileOnSessionCompletedHandler`) | cập nhật `learner_profiles` (D_opt, β_bias, peak slots) |
 | `UserUpgradedToPremiumEvent` | account (webhook thanh toán) | account/others | nâng quota, mở trần lộ trình |
 | `OfficialScheduleAppliedEvent` | planning | execution (đồng bộ lịch ngoại vi), evaluation | outbound calendar sync, ghi `schedule_change_logs` |
 | `TaskStalledThresholdReachedEvent` | execution/evaluation | UI/notification | kích hoạt dialog can thiệp `STALLED` |

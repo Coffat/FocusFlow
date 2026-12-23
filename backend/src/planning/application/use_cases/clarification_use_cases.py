@@ -71,6 +71,7 @@ from src.shared_kernel.application.harness.models import (
     WorkflowStepStatus,
     WorkflowType,
 )
+from src.shared_kernel.application.harness.output_language import localized_instruction
 from src.shared_kernel.application.harness.workflow_port import WorkflowRepositoryPort
 from src.shared_kernel.application.llm_port import (
     AIErrorCategory,
@@ -614,6 +615,8 @@ class _ClarificationSessionMixin:
                 goal_id=goal_id,
                 session_id=session_id,
                 gap=follow_up_gap,
+                goal_title=updated_goal.title,
+                goal_description=updated_goal.raw_description or "",
                 prior_answers=accumulated_answers,
                 token_accumulator=follow_up_tokens,
             )
@@ -710,6 +713,8 @@ class _ClarificationSessionMixin:
         goal_id: UUID,
         session_id: UUID,
         gap: dict[str, Any],
+        goal_title: str = "",
+        goal_description: str = "",
         prior_answers: list[dict[str, Any]],
         token_accumulator: dict[str, int] | None = None,
     ) -> ClarificationQuestion | None:
@@ -810,7 +815,9 @@ class _ClarificationSessionMixin:
             ).execute(
                 user_id=user_id,
                 operation_type="GOAL_CLARIFICATION",
-                system_prompt=followup_tpl.system_template,
+                system_prompt=localized_instruction(
+                    followup_tpl.system_template, goal_title, goal_description
+                ),
                 user_prompt=prompt,
                 response_schema=ClarificationFollowupLLMOutput,
                 model_name=getattr(self._llm, "model_identifier", "gemini-3.8-flash"),
@@ -1231,7 +1238,9 @@ class GenerateClarificationQuestionsUseCase:
                 embedding_provider=self._embedding_provider,
             )
             assembled = RoadmapContextBuilder.assemble_harness_context(
-                system_instruction=clarifier_tpl.system_template,
+                system_instruction=localized_instruction(
+                    clarifier_tpl.system_template, goal.title, goal.raw_description or ""
+                ),
                 workflow_stage="GOAL_CLARIFICATION",
                 base_context_text=context_block,
                 learner_diagnostic=None,
@@ -1275,7 +1284,9 @@ class GenerateClarificationQuestionsUseCase:
                 exec_res = await exec_mgr.execute(
                     user_id=user_id,
                     operation_type="GOAL_CLARIFICATION",
-                    system_prompt=clarifier_tpl.system_template,
+                    system_prompt=localized_instruction(
+                        clarifier_tpl.system_template, goal.title, goal.raw_description or ""
+                    ),
                     user_prompt=user_prompt,
                     response_schema=ClarificationQuestionsLLMOutput,
                     model_name=getattr(self._llm, "model_identifier", "gemini-3.8-flash"),

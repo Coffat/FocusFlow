@@ -35,6 +35,16 @@ describe('AvailabilityConfigComponent', () => {
     fixture.detectChanges();
   });
 
+  it('giữ thời lượng đã lưu kể cả Pomodoro và giá trị tùy chọn', () => {
+    service.loading.set(false);
+    for (const minutes of [25, 35, 30]) {
+      service.minSessionMinutes.set(minutes);
+      fixture.detectChanges();
+      const select = (fixture.nativeElement as HTMLElement).querySelector<HTMLSelectElement>('#min-session-select');
+      expect(select?.value).toBe(String(minutes));
+    }
+  });
+
   it('khởi tạo component thành công và tải dữ liệu', () => {
     expect(component).toBeTruthy();
     expect(service.activeMode()).toBe('MODE_A');

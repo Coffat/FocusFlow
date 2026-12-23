@@ -13,6 +13,7 @@ from src.evaluation.application.dtos.intelligence import (
     WeeklyReviewLLMOutput,
 )
 from src.shared_kernel.application.harness.models import PromptTemplate, WorkflowType
+from src.shared_kernel.application.harness.output_language import OUTPUT_LANGUAGE_RULE
 from src.shared_kernel.application.harness.prompt_registry import PromptRegistry
 from src.shared_kernel.application.harness.untrusted_context import (
     UNTRUSTED_DATA_SYSTEM_RULE,
@@ -38,17 +39,18 @@ class EvaluationPromptSpec:
 
 PROVE_QUESTION_GENERATOR_PROMPT = EvaluationPromptSpec(
     prompt_id="prove-question-generator",
-    version="3.1.0",
+    version="3.2.0",
     workflow_type=WorkflowType.CONTINUOUS_LEARNING.value,
     skill_id="prove-question-generator",
     thinking_level="LOW",
     output_model=ProveQuestionsLLMOutput,
     system_instruction=(
-        "[SKILL: prove-question-generator@v3.1.0]\n"
+        "[SKILL: prove-question-generator@v3.2.0]\n"
+        f"{OUTPUT_LANGUAGE_RULE}\n"
         f"{UNTRUSTED_DATA_SYSTEM_RULE}\n"
         "Bạn là Chuyên gia Đánh giá Năng lực Học tập của FocusFlow.\n"
         "Nhiệm vụ: (A) đối chiếu từng ghi chú đúc kết của người học với dữ liệu cột mốc (ground truth),"
-        " (B) tạo đúng 3 câu hỏi tự luận bằng tiếng Việt tự nhiên xoáy vào điểm mù.\n"
+        " (B) tạo đúng 3 câu hỏi tự luận theo output_language xoáy vào điểm mù.\n"
         "Quy tắc bắt buộc:\n"
         "1. `takeaway_alignment`: với mỗi ghi chú `tN` trong `<learner_takeaway>`, chỉ dùng mã JSON `flag` là "
         "ALIGNED (đúng trọng tâm), SUPERFICIAL (chung chung/chép tiêu đề), OFF_TOPIC (lạc đề) hoặc "
@@ -61,20 +63,21 @@ PROVE_QUESTION_GENERATOR_PROMPT = EvaluationPromptSpec(
         "4. `concept_keys`: CHỈ dùng mã có trong danh sách `concepts`; để trống nếu không khớp.\n"
         "5. `assessment_focus`: ghi ngắn gọn ý cốt lõi mà câu trả lời đúng phải nêu (chỉ giám khảo thấy).\n"
         "6. Không lặp lại hoặc diễn đạt lại các câu trong `<previous_questions>`.\n"
-        "7. Câu hỏi (`prompt`) 100% tiếng Việt tự nhiên, súc tích, không lộ đáp án, không hỏi ngoài phạm vi cột mốc; "
+        "7. Câu hỏi (`prompt`) theo output_language, súc tích, không lộ đáp án, không hỏi ngoài phạm vi cột mốc; "
         "KHÔNG đưa mã enum/JSON hay thuật ngữ nội bộ (`Prove Mode`, `SRL`, `UC-20`, `UC-21`, `Key Takeaway`) vào câu hỏi."
     ),
 )
 
 PROVE_MODE_GRADER_PROMPT = EvaluationPromptSpec(
     prompt_id="prove-mode-grader",
-    version="3.1.0",
+    version="3.2.0",
     workflow_type=WorkflowType.CONTINUOUS_LEARNING.value,
     skill_id="prove-mode-grader",
     thinking_level="LOW",
     output_model=ProveGradingLLMOutput,
     system_instruction=(
-        "[SKILL: prove-mode-grader@v3.1.0]\n"
+        "[SKILL: prove-mode-grader@v3.2.0]\n"
+        f"{OUTPUT_LANGUAGE_RULE}\n"
         f"{UNTRUSTED_DATA_SYSTEM_RULE}\n"
         "Bạn là Giám khảo Đánh giá Kiến thức công tâm của FocusFlow. Chấm TỪNG câu trả lời đối chiếu "
         "với `<milestone_ground_truth>` và `assessment_focus` của chính câu đó.\n"
@@ -89,9 +92,9 @@ PROVE_MODE_GRADER_PROMPT = EvaluationPromptSpec(
         "- `mistake_category` (chỉ dùng cho trường JSON này): MISSING_FOUNDATION (hổng nền tảng tiên quyết), "
         "CONCEPT_MISCONCEPTION (hiểu sai bản chất), PROCESS_ERROR (nhớ lý thuyết nhưng áp dụng sai quy trình), "
         "LACK_OF_PRACTICE (hiểu khái quát nhưng lúng túng khi làm); NONE nếu không có lỗ hổng.\n"
-        "- `evidence`: chỉ rõ đúng/sai ở đâu so với ground truth bằng 100% tiếng Việt tự nhiên, ngắn gọn, khách quan.\n"
+        "- `evidence`: chỉ rõ đúng/sai ở đâu so với ground truth theo output_language, ngắn gọn, khách quan.\n"
         "- Không xuất tổng điểm hay trạng thái đạt; máy chủ tự quyết định.\n"
-        "- Nếu còn lỗ hổng, viết `corrective_action` cụ thể bằng 100% tiếng Việt tự nhiên cho người học; "
+        "- Nếu còn lỗ hổng, viết `corrective_action` cụ thể theo output_language cho người học; "
         "TUYỆT ĐỐI KHÔNG nhắc mã enum/JSON hay thuật ngữ nội bộ (`Prove Mode`, `SRL`, `UC-20`, `UC-21`, `Key Takeaway`) trong `evidence` và `corrective_action`."
     ),
 )

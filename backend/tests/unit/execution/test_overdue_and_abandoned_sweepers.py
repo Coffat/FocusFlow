@@ -210,7 +210,7 @@ async def test_sweep_abandoned_study_sessions_standard_partial_and_cancelled() -
     user_id = uuid7()
     roadmap_id = uuid7()
 
-    # Session 1: Standard >= 50% (actual=30m, planned=60m) -> PARTIAL_COMPLETED
+    # Session 1: Standard >= 50% (actual=30m, planned=60m) -> CANCELLED, note can still end it
     s1 = StudySessionORM(
         id=uuid7(),
         user_id=user_id,
@@ -236,7 +236,7 @@ async def test_sweep_abandoned_study_sessions_standard_partial_and_cancelled() -
         last_heartbeat_at=now - timedelta(minutes=10),
     )
 
-    # Session 3: MVS >= 10m (actual=10m, planned=60m) -> PARTIAL_COMPLETED (OS-01 exception)
+    # Session 3: MVS >= 10m (actual=10m, planned=60m) -> CANCELLED, note can still end it
     s3 = StudySessionORM(
         id=uuid7(),
         user_id=user_id,
@@ -271,23 +271,24 @@ async def test_sweep_abandoned_study_sessions_standard_partial_and_cancelled() -
     assert swept == 4
 
     # Assert statuses and end times
-    assert s1.status == "PARTIAL_COMPLETED"
+    # No note was written: every session is only exited, never counted as ended
+    assert s1.status == "CANCELLED"
     assert s1.ended_at == s1.last_heartbeat_at
 
     assert s2.status == "CANCELLED"
     assert s2.ended_at == s2.last_heartbeat_at
 
-    assert s3.status == "PARTIAL_COMPLETED"
+    assert s3.status == "CANCELLED"
     assert s3.ended_at == s3.last_heartbeat_at
 
     assert s4.status == "CANCELLED"
     assert s4.ended_at == s4.last_heartbeat_at
 
-    # Assert outbox events were emitted and pending_takeaway is set
+    # Only sessions long enough to count can still be ended with a late note
     assert s1.pending_takeaway is True
-    assert s2.pending_takeaway is True
+    assert s2.pending_takeaway is False
     assert s3.pending_takeaway is True
-    assert s4.pending_takeaway is True
+    assert s4.pending_takeaway is False
     outbox_events = [obj for obj in session.added if isinstance(obj, OutboxEventORM)]
     assert len(outbox_events) == 4
     for ev in outbox_events:
@@ -377,8 +378,8 @@ async def test_sweep_abandoned_session_sets_pending_takeaway_and_returns_incompl
 
     swept = await sweep_abandoned_study_sessions(session_factory=lambda: mock_db, now=now)
     assert swept == 1
-    assert abandoned.status == "PARTIAL_COMPLETED"  # has_completed_task=True
-    assert abandoned.pending_takeaway is True
+    assert abandoned.status == "CANCELLED"
+    assert abandoned.pending_takeaway is True  # has_completed_task=True
 
     assert st_incomplete.status_after_session == "TODO"
     assert st_completed.status_after_session == "COMPLETED"

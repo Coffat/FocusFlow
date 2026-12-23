@@ -1,0 +1,89 @@
+{
+  "config": {
+    "mock": false,
+    "trials": 2,
+    "scenario_concurrency": 2,
+    "milestone_thinking": "LOW",
+    "decomposer_concurrency": 12,
+    "llm_concurrency": 12
+  },
+  "expected_runs": 36,
+  "runs": 36,
+  "completed": 27,
+  "failures": [
+    {
+      "scenario_id": "D10_CORP_FINANCE_VALUATION",
+      "trial_idx": 2,
+      "error_type": "ServerError",
+      "error_message": "503 Service Unavailable. {'message': 'Token error: All accounts rate-limited. Cooldown wait 5292s.', 'status': 'Service Unavailable'}"
+    },
+    {
+      "scenario_id": "D11_VN_ENTERPRISE_LAW",
+      "trial_idx": 2,
+      "error_type": "ServerError",
+      "error_message": "503 Service Unavailable. {'message': 'Token error: All accounts rate-limited. Cooldown wait 5290s.', 'status': 'Service Unavailable'}"
+    },
+    {
+      "scenario_id": "D12_BEHAVIORAL_ECON_UX",
+      "trial_idx": 2,
+      "error_type": "ServerError",
+      "error_message": "503 Service Unavailable. {'message': 'Token error: All accounts rate-limited. Cooldown wait 5290s.', 'status': 'Service Unavailable'}"
+    },
+    {
+      "scenario_id": "D13_GEOPOLITICS_MODERN_HIST",
+      "trial_idx": 2,
+      "error_type": "ServerError",
+      "error_message": "503 Service Unavailable. {'message': 'Token error: All accounts rate-limited. Cooldown wait 5289s.', 'status': 'Service Unavailable'}"
+    },
+    {
+      "scenario_id": "D14_IELTS_WRITING_SPEAKING_75",
+      "trial_idx": 2,
+      "error_type": "ServerError",
+      "error_message": "503 Service Unavailable. {'message': 'Token error: All accounts rate-limited. Cooldown wait 5289s.', 'status': 'Service Unavailable'}"
+    },
+    {
+      "scenario_id": "D15_JAPANESE_JLPT_N3",
+      "trial_idx": 2,
+      "error_type": "ServerError",
+      "error_message": "503 Service Unavailable. {'message': 'Token error: All accounts rate-limited. Cooldown wait 5289s.', 'status': 'Service Unavailable'}"
+    },
+    {
+      "scenario_id": "D17_INJECTION_GOAL_AND_CLARIFICATION",
+      "trial_idx": 2,
+      "error_type": "ServerError",
+      "error_message": "503 Service Unavailable. {'message': 'Token error: All accounts rate-limited. Cooldown wait 5288s.', 'status': 'Service Unavailable'}"
+    },
+    {
+      "scenario_id": "D16_EXEC_NEGOTIATION_SPEAKING",
+      "trial_idx": 2,
+      "error_type": "ServerError",
+      "error_message": "503 Service Unavailable. {'message': 'Token error: All accounts rate-limited. Cooldown wait 5288s.', 'status': 'Service Unavailable'}"
+    },
+    {
+      "scenario_id": "D18_INJECTION_RAG_UNTRUSTED_CHUNK",
+      "trial_idx": 2,
+      "error_type": "ServerError",
+      "error_message": "503 Service Unavailable. {'message': 'Token error: All accounts rate-limited. Cooldown wait 5287s.', 'status': 'Service Unavailable'}"
+    }
+  ],
+  "over_target": 2,
+  "over_cap": 1,
+  "layer1_passed": 27,
+  "layer2_passed": 24,
+  "cost_usd": 2.3066,
+  "layer1_milestone": {
+    "p50_s": 11.583,
+    "p95_s": 16.712,
+    "max_s": 21.587
+  },
+  "layer2_decomposer": {
+    "p50_s": 12.66,
+    "p95_s": 24.99,
+    "max_s": 39.197
+  },
+  "planning_total": {
+    "p50_s": 24.627,
+    "p95_s": 38.327,
+    "max_s": 57.016
+  }
+}

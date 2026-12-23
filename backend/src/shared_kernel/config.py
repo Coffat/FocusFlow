@@ -246,8 +246,10 @@ class Settings(BaseSettings):
 
     enable_tier3_judge: bool = False
     decomposer_architecture_mode: Literal["monolithic", "milestone_scoped"] = "milestone_scoped"
-    ai_max_concurrent_llm_requests: int = 6
-    ai_decomposer_max_concurrency: int = 6
+    ai_max_concurrent_llm_requests: int = 12
+    ai_decomposer_max_concurrency: int = 12
+    # Waves used for the job time ceiling (NFR-PERF-001), independent of real parallelism.
+    ai_pipeline_budget_concurrency: int = Field(default=6, ge=1)
     ai_harness_v2_enabled: bool = True
     ai_circuit_breaker_enabled: bool = True
     clarification_engine_v2_enabled: bool = True
@@ -258,7 +260,7 @@ class Settings(BaseSettings):
     spatio_temporal_soft_end_buffer_ratio: float = 0.12
     spatio_temporal_soft_max_consecutive_days: int = 5
     milestone_effort_allocator_enabled: bool = True
-    ai_milestone_thinking_level: str = "MEDIUM"
+    ai_milestone_thinking_level: str = "LOW"
     ai_enable_grounded_resource_search: bool = True
     ai_grounded_resource_timeout_seconds: float = 10.0
     ai_grounded_resource_min_tier1_count: int = 3

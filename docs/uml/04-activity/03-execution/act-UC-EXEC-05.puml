@@ -13,10 +13,13 @@ endif
 :Tạo phiên IN_PROGRESS,\nsession_mode = MVS, đồng hồ 10 phút;
 |Người học|
 :Học và chọn "Kết thúc";
-:Nhập đúc kết và mức tự tin;
-|Hệ thống FocusFlow|
-:Kiểm tra chống đối phó;
-if (thực học ≥ 10 phút và đúc kết hợp lệ?) then ([có])
+repeat
+  |Người học|
+  :Nhập đúc kết và mức tự tin;
+  |Hệ thống FocusFlow|
+  :Kiểm tra chống đối phó;
+repeat while (đúc kết hợp lệ?) is ([không: giữ phiên]) not ([có])
+if (thực học ≥ 10 phút?) then ([có])
   if (mọi Task đã xong?) then ([có])
     :Phiên → COMPLETED;
   else ([chưa])

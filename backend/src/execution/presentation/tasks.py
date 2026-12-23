@@ -9,6 +9,10 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.account.public_api import create_user_query_port
+from src.execution.domain.models.study_session import (
+    SessionMode,
+    interrupted_session_qualifies,
+)
 from src.execution.infrastructure.orm.session_orm import SessionTaskORM, StudySessionORM
 from src.execution.infrastructure.orm.task_orm import TaskORM
 from src.execution.public_api import (
@@ -79,10 +83,8 @@ async def sweep_abandoned_study_sessions(
             swept_count = 0
 
             for s in abandoned_sessions:
-                # Rule OS-01:
-                # 1. Minimum Viable Session (MVS): actual_minutes >= 10
-                # 2. Standard Session: actual_minutes >= 0.5 * planned_minutes
-                # 3. Or at least one session task completed
+                # No note was written, so the learner only left: the session is never counted as
+                # ended here. If it meets OS-01, a later note upgrades it to PARTIAL_COMPLETED.
                 st_rows: list[SessionTaskORM] = []
                 try:
                     st_stmt = select(SessionTaskORM).where(SessionTaskORM.session_id == s.id)
@@ -92,22 +94,19 @@ async def sweep_abandoned_study_sessions(
 
                 has_completed_task = any(st.status_after_session == "COMPLETED" for st in st_rows)
 
-                is_partial = False
-                if s.session_mode == "MVS" and s.actual_minutes >= 10:
-                    is_partial = True
-                elif s.actual_minutes >= (0.5 * s.planned_minutes):
-                    is_partial = True
-                elif has_completed_task:
-                    is_partial = True
-
-                new_status = "PARTIAL_COMPLETED" if is_partial else "CANCELLED"
+                new_status = "CANCELLED"
                 end_time = (
                     s.last_heartbeat_at if s.last_heartbeat_at >= s.started_at else s.started_at
                 )
 
                 s.status = new_status
                 s.ended_at = end_time
-                s.pending_takeaway = True
+                s.pending_takeaway = interrupted_session_qualifies(
+                    session_mode=SessionMode(s.session_mode),
+                    actual_minutes=s.actual_minutes,
+                    planned_minutes=s.planned_minutes,
+                    has_completed_task=has_completed_task,
+                )
                 s.updated_at = current_time
 
                 incomplete_task_ids: list[UUID] = []

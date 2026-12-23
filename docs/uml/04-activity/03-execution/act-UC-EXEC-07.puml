@@ -7,26 +7,28 @@ start
 :Tìm phiên IN_PROGRESS có\nlast_heartbeat_at > 5 phút;
 while (còn phiên cần chốt?) is ([có])
   :ended_at = last_heartbeat_at,\ntính actual_minutes;
+  :Phiên → CANCELLED (chưa có đúc kết),\nTask chưa xong → Backlog;
   if (≥ 1 Task xong, ≥ 50% thời lượng,\nhoặc MVS ≥ 10 phút?) then ([có])
-    :Phiên → PARTIAL_COMPLETED;
+    :pending_takeaway = TRUE;
   else ([không])
-    :Phiên → CANCELLED;
+    :pending_takeaway = FALSE;
   endif
-  :Task chưa xong → Backlog,\npending_takeaway = TRUE;
 endwhile ([hết])
 |Người học|
-:Lần mở ứng dụng kế tiếp,\nđược yêu cầu bổ sung đúc kết\n(chưa bổ sung thì chưa mở được phiên mới);
+:Lần mở ứng dụng kế tiếp,\nđược mời bổ sung đúc kết;
+if (bắt đầu phiên mới, bỏ qua đúc kết?) then ([có])
+  |Hệ thống FocusFlow|
+  :Xóa cờ pending_takeaway,\ngiữ phiên cũ CANCELLED;
+  stop
+else ([không])
+endif
 repeat
   |Người học|
   :Nhập đúc kết;
   |Hệ thống FocusFlow|
   :TakeawayGuard kiểm tra đúc kết;
-repeat while (đúc kết hợp lệ?) is ([không: giữ cờ nợ]) not ([có])
-if (phiên CANCELLED và đủ ngưỡng thời lượng?) then ([có])
-  :Nâng phiên lên PARTIAL_COMPLETED;
-else ([không])
-  :Giữ trạng thái đã phân định;
-endif
-:Lưu đúc kết, xóa cờ pending_takeaway;
+repeat while (đúc kết hợp lệ?) is ([không: giữ cờ]) not ([có])
+:Lưu đúc kết, xóa cờ pending_takeaway,\nphiên → PARTIAL_COMPLETED;
+:Phát outbox StudySessionCompleted;<<output>>
 stop
 @enduml

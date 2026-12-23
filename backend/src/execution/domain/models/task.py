@@ -161,6 +161,8 @@ class Task(AggregateRoot):
         self.updated_at = now
 
     def complete(self, now: datetime) -> None:
+        if self.status == TaskStatus.COMPLETED:
+            raise InvalidTaskStateError("Nhiệm vụ đã hoàn thành.")
         if self.status == TaskStatus.CANCELLED:
             raise InvalidTaskStateError("Không thể hoàn thành nhiệm vụ đã bị hủy.")
         self.status = TaskStatus.COMPLETED

@@ -714,20 +714,13 @@ async def test_execution_full_lifecycle_analytics_idor_and_concurrency_postgres(
                     ended_at=now_utc - timedelta(minutes=5),
                     planned_minutes=25,
                     actual_minutes=20,
-                    status="PARTIAL_COMPLETED",
+                    status="CANCELLED",
                     last_heartbeat_at=now_utc - timedelta(minutes=5),
                     session_mode="STANDARD",
                     pending_takeaway=True,
                 )
             )
             await db.commit()
-
-        blocked_by_debt = await client.post(
-            "/api/v1/sessions/start",
-            json={"task_ids": [str(real_t2_id)], "session_mode": "STANDARD"},
-        )
-        assert blocked_by_debt.status_code == 409
-        assert blocked_by_debt.json()["code"] == "PENDING_TAKEAWAY_REQUIRED"
 
         resolved_res = await client.post(
             f"/api/v1/sessions/{debt_sid}/resolve-takeaway",
@@ -738,6 +731,7 @@ async def test_execution_full_lifecycle_analytics_idor_and_concurrency_postgres(
         )
         assert resolved_res.status_code == 200
         assert resolved_res.json()["pending_takeaway"] is False
+        assert resolved_res.json()["status"] == "PARTIAL_COMPLETED"
 
         # 13. Test sweep_abandoned_study_sessions against REAL Postgres with session_tasks.status_after_session
         stale_sid = uuid7()
@@ -751,7 +745,7 @@ async def test_execution_full_lifecycle_analytics_idor_and_concurrency_postgres(
                     started_at=now_sweep - timedelta(minutes=20),
                     ended_at=None,
                     planned_minutes=60,
-                    actual_minutes=5,  # < 50%, so ONLY SessionTaskORM.status_after_session='COMPLETED' makes it PARTIAL_COMPLETED
+                    actual_minutes=5,  # < 50%, so ONLY SessionTaskORM.status_after_session='COMPLETED' lets a late note end it
                     status="IN_PROGRESS",
                     last_heartbeat_at=now_sweep - timedelta(minutes=10),
                     session_mode="STANDARD",
@@ -781,7 +775,8 @@ async def test_execution_full_lifecycle_analytics_idor_and_concurrency_postgres(
             swept_row = (
                 await db.execute(select(StudySessionORM).where(StudySessionORM.id == stale_sid))
             ).scalar_one()
-            assert swept_row.status == "PARTIAL_COMPLETED"
+            assert swept_row.status == "CANCELLED"
+            assert swept_row.pending_takeaway is True
             assert swept_row.ended_at is not None
 
             swept_outbox = (

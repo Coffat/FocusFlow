@@ -32,7 +32,6 @@ from src.execution.application.use_cases.task_use_cases import (
 from src.execution.domain.exceptions.execution_exceptions import (
     ActiveSessionExistsError,
     ExecutionDomainError,
-    PendingTakeawayRequiredError,
     ScheduleSlotConflictError,
     TaskBlockedError,
     TaskHasActiveSuccessorsError,
@@ -495,7 +494,7 @@ async def test_session_guards_and_early_stop_backlog_return() -> None:
     task_repo = FakeTaskRepo([t1])
     bridge = FakePlanningBridge(user_id=uid, roadmap_id=rid)
 
-    # 1. Pending takeaway blocks start
+    # 1. An exited session never blocks the next one; starting drops its optional note request
     pending_sess = StudySession(
         id=uuid7(),
         user_id=uid,
@@ -503,7 +502,7 @@ async def test_session_guards_and_early_stop_backlog_return() -> None:
         started_at=now,
         ended_at=now,
         planned_minutes=30,
-        status=SessionStatus.PARTIAL_COMPLETED,
+        status=SessionStatus.CANCELLED,
         pending_takeaway=True,
         last_heartbeat_at=now,
         created_at=now,
@@ -513,11 +512,6 @@ async def test_session_guards_and_early_stop_backlog_return() -> None:
     start_uc = StartStudySessionUseCase(
         session_repo=sess_repo, task_repo=task_repo, planning_bridge=bridge, uow=FakeUow()
     )
-    with pytest.raises(PendingTakeawayRequiredError):
-        await start_uc.execute(user_id=uid, task_ids=[t1.id], now=now)
-
-    # 2. Clear pending, start MVS, then second start blocked by ACTIVE_SESSION_EXISTS
-    pending_sess.pending_takeaway = False
     started = await start_uc.execute(
         user_id=uid,
         task_ids=[t1.id],
@@ -527,15 +521,33 @@ async def test_session_guards_and_early_stop_backlog_return() -> None:
     )
     assert started.session.status == SessionStatus.IN_PROGRESS
     assert task_repo.tasks[t1.id].status == TaskStatus.IN_PROGRESS
+    exited = await sess_repo.get_by_id_for_update(pending_sess.id)
+    assert exited is not None
+    assert (exited.status, exited.pending_takeaway) == (SessionStatus.CANCELLED, False)
 
+    # 2. A second start is blocked by ACTIVE_SESSION_EXISTS
     with pytest.raises(ActiveSessionExistsError):
         await start_uc.execute(user_id=uid, task_ids=[t1.id], now=now)
 
-    # 3. Early stop MVS >= 10m with valid takeaway -> PARTIAL_COMPLETED & incomplete task returned to backlog
+    # 3. Early stop without a note is rejected and leaves the session open
     uow_fin = FakeUow()
     fin_uc = FinalizeStudySessionUseCase(
         session_repo=sess_repo, task_repo=task_repo, planning_bridge=bridge, uow=uow_fin
     )
+    for missing_note in (None, "   "):
+        with pytest.raises(ExecutionDomainError):
+            await fin_uc.execute(
+                user_id=uid,
+                session_id=started.session.id,
+                early_stop=True,
+                takeaway=missing_note,
+                now=now + timedelta(minutes=11),
+            )
+    still_open = await sess_repo.get_by_id_for_update(started.session.id)
+    assert still_open is not None
+    assert still_open.status == SessionStatus.IN_PROGRESS
+
+    # 4. Early stop MVS >= 10m with valid takeaway -> PARTIAL_COMPLETED & incomplete task returned to backlog
     finalized = await fin_uc.execute(
         user_id=uid,
         session_id=started.session.id,
@@ -549,6 +561,60 @@ async def test_session_guards_and_early_stop_backlog_return() -> None:
     assert task_repo.tasks[t1.id].status == TaskStatus.TODO
     assert task_repo.tasks[t1.id].scheduled_date is None
     assert len(uow_fin.events) == 1
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("early_stop", [True, False])
+@pytest.mark.parametrize("submit_task_id", [True, False])
+@pytest.mark.parametrize("mid_session_status", [TaskStatus.COMPLETED, TaskStatus.CANCELLED])
+async def test_finalize_keeps_tasks_closed_during_session(
+    early_stop: bool, submit_task_id: bool, mid_session_status: TaskStatus
+) -> None:
+    now = datetime(2026, 11, 18, 10, 0, tzinfo=UTC)
+    uid, rid = uuid7(), uuid7()
+    task = Task(
+        id=uuid7(),
+        roadmap_id=rid,
+        milestone_id=uuid7(),
+        title="Task 1",
+        estimated_minutes=60,
+        scheduled_date=date(2026, 11, 18),
+        created_at=now,
+        updated_at=now,
+    )
+    task_repo = FakeTaskRepo([task])
+    sess_repo = FakeSessionRepo([])
+    bridge = FakePlanningBridge(user_id=uid, roadmap_id=rid)
+    started = await StartStudySessionUseCase(
+        session_repo=sess_repo, task_repo=task_repo, planning_bridge=bridge, uow=FakeUow()
+    ).execute(user_id=uid, task_ids=[task.id], planned_minutes=60, now=now)
+
+    closed_at = now + timedelta(minutes=2)
+    closed = task_repo.tasks[task.id]
+    if mid_session_status == TaskStatus.COMPLETED:
+        closed.complete(closed_at)
+    else:
+        closed.cancel(closed_at)
+
+    result = await FinalizeStudySessionUseCase(
+        session_repo=sess_repo, task_repo=task_repo, planning_bridge=bridge, uow=FakeUow()
+    ).execute(
+        user_id=uid,
+        session_id=started.session.id,
+        early_stop=early_stop,
+        completed_task_ids=[task.id] if submit_task_id else [],
+        takeaway="Mình đã đọc xong phần khái niệm cốt lõi và ghi chú lại các bước tiếp theo.",
+        now=now + timedelta(minutes=5),
+    )
+
+    saved = task_repo.tasks[task.id]
+    assert saved.status == mid_session_status
+    if mid_session_status == TaskStatus.COMPLETED:
+        assert saved.completed_at == closed_at
+        expected = SessionStatus.PARTIAL_COMPLETED
+    else:
+        expected = SessionStatus.CANCELLED
+    assert result.session.status == (expected if early_stop else SessionStatus.COMPLETED)
 
 
 @pytest.mark.asyncio

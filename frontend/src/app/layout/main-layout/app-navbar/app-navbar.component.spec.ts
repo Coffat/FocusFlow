@@ -102,8 +102,9 @@ describe('AppNavbarComponent', () => {
     expect(el.textContent).not.toContain('Plan Smarter • Do Better');
   });
 
-  it('hiển thị đủ 5 tab điều hướng chính chuẩn hóa tiếng Việt', () => {
-    expect(component.navItems.length).toBe(5);
+  it('hiển thị đủ 6 tab điều hướng chính chuẩn hóa tiếng Việt', () => {
+    expect(component.navItems.length).toBe(6);
+    expect(component.navItems).toContainEqual({ path: '/availability', label: 'Thời gian rảnh' });
     const el = fixture.nativeElement as HTMLElement;
     expect(el.textContent).toContain('Tổng quan');
     expect(el.textContent).toContain('Lộ trình');

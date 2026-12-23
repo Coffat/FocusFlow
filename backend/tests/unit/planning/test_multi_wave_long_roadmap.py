@@ -511,8 +511,9 @@ def test_calculate_multi_wave_pipeline_budget_scales_linearly_to_cap(
 
 def test_multi_wave_config_defaults_and_sse_stream_timeout() -> None:
     cfg = Settings(_env_file=None)
-    assert cfg.ai_max_concurrent_llm_requests == 6
-    assert cfg.ai_decomposer_max_concurrency == 6
+    assert cfg.ai_max_concurrent_llm_requests == 12
+    assert cfg.ai_decomposer_max_concurrency == 12
+    assert cfg.ai_pipeline_budget_concurrency == 6
     assert cfg.ai_hard_timeout_seconds == 55.0
     assert cfg.ai_sse_pipeline_timeout_seconds == 55.0
     assert cfg.ai_multi_wave_extra_seconds_per_wave == 42.0
@@ -529,7 +530,7 @@ def test_multi_wave_config_defaults_and_sse_stream_timeout() -> None:
 
 
 # ---------------------------------------------------------------------------
-# 2. 16-Milestone 3-Wave Parallel Execution (concurrency=6) + Dynamic TTL & Heartbeat
+# 2. 16-Milestone 3-Wave Budget (12 parallel slots) + Dynamic TTL & Heartbeat
 # ---------------------------------------------------------------------------
 
 
@@ -594,8 +595,8 @@ async def test_16_milestone_three_wave_completes_with_dynamic_ttl_and_quota_hear
     assert op_type == "SCHEDULE_PROPOSAL_GEN"
     assert initial_ttl == 199
 
-    # Parallelism hit full wave concurrency=6 across 3 waves, all 16 milestones processed once
-    assert llm.peak_concurrency == 6
+    # Parallelism reaches the 12-slot cap; the TTL above keeps the 6-wide NFR-PERF-001 waves
+    assert llm.peak_concurrency == 12
     assert sorted(llm.called_sequences) == list(range(1, 17))
 
     # Quota heartbeat fired (and throttled so it did not spam 16 DB writes within <1s)
@@ -1432,6 +1433,15 @@ def test_plan_milestone_outcome_batches_normal_large_and_very_large() -> None:
         created_at=now,
         updated_at=now,
     )
+    for preferred in (20, 25):
+        short = plan_milestone_outcome_batches(m_normal, opt_session_minutes=preferred)
+        assert sum(batch.effort_minutes for batch in short) == 600
+        assert all(batch.max_tasks <= 10 for batch in short)
+        assert sum(batch.max_tasks for batch in short) == 20
+        assert all(
+            30 * batch.max_tasks <= batch.effort_minutes <= 45 * batch.min_tasks for batch in short
+        )
+
     normal_batches = plan_milestone_outcome_batches(
         m_normal,
         opt_session_minutes=60,
@@ -1772,11 +1782,9 @@ async def test_multi_batch_1800m_milestone_e2e_prerequisites_and_mid_milestone_c
                 )
 
             assert batch_idx == 2
-            assert "[PREVIOUS_BATCH_TASKS]" in user_prompt
-            prev_tail = user_prompt.split("[PREVIOUS_BATCH_TASKS]", 1)[1].strip()
-            prev_tasks = json.loads(prev_tail.splitlines()[1].strip())
-            assert [t["task_id"] for t in prev_tasks] == ["T1", "T2", "T3"]
-            assert prev_tasks[2]["covered_outcome_ids"] == ["M1-O3"]
+            # Batches run in parallel: scope of the siblings is known, their tasks are not.
+            assert "[SIBLING_BATCH_SCOPES]" in user_prompt
+            assert "[PREVIOUS_BATCH_TASKS]" not in user_prompt
 
             if self.fail_batch_2:
                 raise TimeoutError("Simulated timeout during Batch 2 of large milestone")
@@ -1785,7 +1793,7 @@ async def test_multi_batch_1800m_milestone_e2e_prerequisites_and_mid_milestone_c
                 payload={
                     "tasks": [
                         {
-                            "task_id": "T4",
+                            "task_id": "T1",
                             "milestone_id": str(large_milestone.id),
                             "title": "Tối ưu lập chỉ mục và truy vấn dữ liệu phân vùng",
                             "description": "Phân tích EXPLAIN ANALYZE cho bảng sự kiện lớn.",
@@ -1798,7 +1806,7 @@ async def test_multi_batch_1800m_milestone_e2e_prerequisites_and_mid_milestone_c
                             "resource_ids": [resource.resource_id],
                         },
                         {
-                            "task_id": "T5",
+                            "task_id": "T2",
                             "milestone_id": str(large_milestone.id),
                             "title": "Thiết lập giám sát độ trễ và cảnh báo lỗi tự động",
                             "description": "Thu thập metric p95/p99 và cấu hình ngưỡng cảnh báo.",
@@ -1811,7 +1819,7 @@ async def test_multi_batch_1800m_milestone_e2e_prerequisites_and_mid_milestone_c
                             "resource_ids": [resource.resource_id],
                         },
                         {
-                            "task_id": "T6",
+                            "task_id": "T3",
                             "milestone_id": str(large_milestone.id),
                             "title": "Dự án tổng hợp kiểm thử tải và nghiệm thu pipeline",
                             "description": "Chạy kịch bản stress test toàn tuyến và tổng kết báo cáo.",
@@ -1825,10 +1833,8 @@ async def test_multi_batch_1800m_milestone_e2e_prerequisites_and_mid_milestone_c
                         },
                     ],
                     "dependencies": [
-                        # Cross-batch prerequisite referencing Batch 1 sink T3!
-                        {"predecessor_id": "T3", "successor_id": "T4", "is_mandatory": True},
-                        {"predecessor_id": "T4", "successor_id": "T5", "is_mandatory": True},
-                        {"predecessor_id": "T5", "successor_id": "T6", "is_mandatory": True},
+                        {"predecessor_id": "T1", "successor_id": "T2", "is_mandatory": True},
+                        {"predecessor_id": "T2", "successor_id": "T3", "is_mandatory": True},
                     ],
                 },
                 prompt_tokens=170,
@@ -1871,7 +1877,7 @@ async def test_multi_batch_1800m_milestone_e2e_prerequisites_and_mid_milestone_c
             learner_profile=profile,
             reference_date=roadmap.start_date,
         )
-    assert llm_run1.called_batches == [1, 2]
+    assert llm_run1.called_batches == [1, 2, 2]  # Retry only the timed-out batch within its budget.
     assert exc_info.value.resumable is True
     assert len(checkpoint_store) == 1  # Batch 1 checkpoint saved!
 
@@ -1905,7 +1911,7 @@ async def test_multi_batch_1800m_milestone_e2e_prerequisites_and_mid_milestone_c
     covered_outcomes = {oid for task in merged_tasks for oid in task.get("covered_outcome_ids", [])}
     assert covered_outcomes == {"M1-O1", "M1-O2", "M1-O3", "M1-O4", "M1-O5", "M1-O6"}
     dep_edges = {(d["predecessor_id"], d["successor_id"]) for d in merged_deps}
-    assert ("T3", "T4") in dep_edges, "Cross-batch prerequisite T3 -> T4 must be preserved"
+    assert ("T3", "T4") in dep_edges, "Batch 1 sink must be linked to Batch 2 source"
     assert {("T1", "T2"), ("T2", "T3"), ("T3", "T4"), ("T4", "T5"), ("T5", "T6")} <= dep_edges
 
     # Run 3 (Full Resume): Entire milestone hits full-milestone checkpoint with 0 LLM calls!

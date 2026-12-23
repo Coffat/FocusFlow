@@ -402,7 +402,13 @@ class SqlAlchemyScheduleProposalRepository(ScheduleProposalRepositoryPort):
             updated_at=row.updated_at,
         )
 
-    async def discard_existing_drafts(self, roadmap_id: UUID, now: datetime) -> int:
+    async def discard_existing_drafts(
+        self,
+        roadmap_id: UUID,
+        now: datetime,
+        *,
+        created_before: datetime | None = None,
+    ) -> int:
         effective_now = _ensure_utc(now)
         stmt = (
             update(ScheduleProposalORM)
@@ -417,6 +423,8 @@ class SqlAlchemyScheduleProposalRepository(ScheduleProposalRepositoryPort):
                 updated_at=effective_now,
             )
         )
+        if created_before is not None:
+            stmt = stmt.where(ScheduleProposalORM.created_at < _ensure_utc(created_before))
         res = await self._session.execute(stmt)
         await self._session.flush()
         return int(res.rowcount or 0)  # type: ignore[attr-defined]

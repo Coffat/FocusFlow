@@ -100,4 +100,21 @@ describe('WorkspaceLeftPanelComponent', () => {
     expect(queueRes?.querySelector('ff-task-resource-list')).toBeTruthy();
     expect(queueRes?.textContent).toContain('Angular Signals Guide');
   });
+
+  it('nói rõ phiên trước chỉ mới thoát, cần bao nhiêu ký tự và được phép bỏ qua', () => {
+    fixture.componentRef.setInput('tasks', []);
+    fixture.componentRef.setInput('pendingTakeawaySession', {
+      ...mockSession,
+      status: 'CANCELLED',
+      pending_takeaway: true,
+    });
+    fixture.detectChanges();
+
+    const card = (fixture.nativeElement as HTMLElement).querySelector(
+      '[data-testid="pending-takeaway-card"]'
+    );
+    expect(card?.textContent).toContain('Phiên trước chưa kết thúc');
+    expect(card?.textContent).toContain('28/11/2026');
+    expect(card?.textContent).toContain('ít nhất 30 ký tự và 6 từ khác nhau');
+  });
 });

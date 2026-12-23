@@ -212,6 +212,38 @@ describe('WorkspaceSessionService', () => {
     expect(service.heartbeatStatus()).toBe('synced');
   });
 
+  it('exitSession() chỉ rời phiên: gửi heartbeat cuối, không gọi finalize và không mở lại phiên', () => {
+    service.hydrateActiveSession(makeSession({ id: 'sess-exit' }), true);
+
+    service.exitSession();
+    expect(service.activeSession()).toBeNull();
+    expect(service.isRunning()).toBe(false);
+
+    httpMock
+      .expectOne('/api/v1/sessions/sess-exit/heartbeat')
+      .flush(makeSession({ id: 'sess-exit' }));
+    httpMock.expectNone('/api/v1/sessions/sess-exit/finalize');
+    expect(service.activeSession()).toBeNull();
+  });
+
+  it('giữ heartbeat khi đang viết ghi chú kết thúc dù đồng hồ đã dừng', () => {
+    vi.useFakeTimers();
+    try {
+      service.hydrateActiveSession(makeSession({ id: 'sess-note' }), true);
+      service.pauseSession();
+      vi.advanceTimersByTime(60_000);
+      httpMock.expectNone('/api/v1/sessions/sess-note/heartbeat');
+
+      service.setFinalizing(true);
+      httpMock.expectOne('/api/v1/sessions/sess-note/heartbeat').flush(makeSession({ id: 'sess-note' }));
+      vi.advanceTimersByTime(60_000);
+      httpMock.expectOne('/api/v1/sessions/sess-note/heartbeat').flush(makeSession({ id: 'sess-note' }));
+      service.setFinalizing(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('finalizeSession() gửi POST /api/v1/sessions/{id}/finalize và xóa activeSession', () => {
     service.hydrateActiveSession(makeSession({ id: 'sess-fin' }), true);
 

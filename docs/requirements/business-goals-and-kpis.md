@@ -183,7 +183,7 @@ Hệ thống FocusFlow được định hướng bởi 5 mục tiêu nghiệp v�
 - **Điều kiện biên & Ngoại lệ:**
   - Không tính các ngày nghỉ theo cấu hình Availability của người dùng (những ngày quỹ giờ = 0h).
   - **Quy tắc nghiệm thu phiên học & Ngoại lệ MVS (Quy tắc `OS-01`):**
-    - *Phiên chuẩn (Standard Mode):* Theo quy tắc vận hành `OS-01`, một phiên học thông thường chỉ được xem là hợp lệ (`COMPLETED` hoặc `PARTIAL_COMPLETED`) khi `actual_minutes >= 0.5 * planned_minutes` hoặc hoàn thành tối thiểu 01 task. Nếu thoát trước mốc này, phiên bị đánh dấu `CANCELLED` và không được tính vào $D_{\text{attended}}$.
+    - *Phiên chuẩn (Standard Mode):* Theo quy tắc vận hành `OS-01`, một phiên học thông thường chỉ được xem là hợp lệ (`COMPLETED` hoặc `PARTIAL_COMPLETED`) khi có `Key Takeaway` hợp lệ và `actual_minutes >= 0.5 * planned_minutes` hoặc hoàn thành tối thiểu 01 task. Nếu dừng trước mốc này hoặc thoát mà không có `Key Takeaway`, phiên bị đánh dấu `CANCELLED` và không được tính vào $D_{\text{attended}}$.
     - *Ngoại lệ Minimum Viable Session (`session_mode = 'MVS'`):* Nhằm cứu vãn nhịp học trong những ngày kiệt sức hoặc thời gian biểu đột xuất, khi người học chọn chế độ MVS (phiên 10–15 phút), phiên học được ghi nhận hoàn thành hợp lệ (`status = 'PARTIAL_COMPLETED'`) và **được tính là 01 ngày có mặt hợp lệ ($D_{\text{attended}}$)** với điều kiện kép bắt buộc:
       1. Thời lượng thực học `actual_minutes >= 10` phút (xác thực qua nhịp Heartbeat định kỳ 60s);
       2. Người học bắt buộc nhập tối thiểu 01 `Key Takeaway` hợp lệ (vượt qua Tầng 1 Kiểm duyệt tất định: $\ge 30$ ký tự, $\ge 6$ từ riêng biệt, không copy-paste đề bài).

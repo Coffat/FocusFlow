@@ -324,6 +324,7 @@ export class WorkspaceSessionService {
   private pomodoroCountedForCurrentSession = false;
   private timerSubscription: Subscription | null = null;
   private heartbeatSubscription: Subscription | null = null;
+  private finalizing = false;
 
   private breakStartedAt: number | null = null;
   private breakPausedMs = 0;
@@ -559,6 +560,7 @@ export class WorkspaceSessionService {
       .pipe(
         tap((session) => {
           this._lastFinalizedSession.set(null);
+          this._pendingTakeawaySession.set(null);
           this.hydrateActiveSession(session, true);
         }),
         catchError((err: unknown) => {
@@ -592,6 +594,20 @@ export class WorkspaceSessionService {
     this.startCountdownTimer();
   }
 
+  /** Keep the session alive while the learner writes the closing note, even if the timer is paused. */
+  setFinalizing(finalizing: boolean): void {
+    this.finalizing = finalizing;
+    if (finalizing) {
+      this.sendHeartbeat().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
+    }
+  }
+
+  /** Leave without ending: the server closes the session as unfinished once heartbeats stop. */
+  exitSession(): void {
+    this.sendHeartbeat().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
+    this.resetLocalSessionState();
+  }
+
   sendHeartbeat(): Observable<StudySessionResponse | null> {
     const id = this.sessionId();
     if (!id) {
@@ -610,6 +626,7 @@ export class WorkspaceSessionService {
       })
       .pipe(
         tap((updated) => {
+          if (this.sessionId() !== id) return;
           this._activeSession.set(updated);
           this._heartbeatStatus.set('synced');
           this._lastHeartbeatAt.set(updated.last_heartbeat_at);
@@ -923,7 +940,7 @@ export class WorkspaceSessionService {
     this.heartbeatSubscription = interval(60000)
       .pipe(
         switchMap(() => {
-          if (!this.isRunning() || this.sessionId() !== sessionId) {
+          if ((!this.isRunning() && !this.finalizing) || this.sessionId() !== sessionId) {
             return of(null);
           }
           return this.sendHeartbeat();

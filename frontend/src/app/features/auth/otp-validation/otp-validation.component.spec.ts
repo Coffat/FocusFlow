@@ -214,13 +214,7 @@ describe('OtpValidationComponent', () => {
     });
   });
 
-  describe('Backup Key Notice', () => {
-    it('should show notice on onUseBackupKey', () => {
-      component.errorMessage.set('Some error');
-      component.onUseBackupKey();
-
-      expect(component.errorMessage()).toBe('');
-      expect(component.successMessage()).toBe('Tính năng khóa dự phòng đang ở chế độ bảo vệ cục bộ.');
-    });
+  it('không cung cấp khóa dự phòng khi đăng ký bằng OTP', () => {
+    expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('khóa khôi phục dự phòng');
   });
 });

@@ -36,7 +36,7 @@ Nhóm theo 6 phân hệ của bộ UML. Cột **UC** chỉ use case hiện thự
 | FR-SCHEDULE-001 | Hiển thị lịch chính thức, dời lịch thủ công | Thực thi | UC-EXEC-01, UC-EXEC-02 |
 | FR-SESSION-001 | Phiên học tập trung, Today Focus, MVS | Thực thi | UC-EXEC-01, UC-EXEC-04, UC-EXEC-05 |
 | FR-SESSION-002 | Bắt buộc đúc kết (anti-gaming), check-in | Thực thi | UC-EXEC-04, UC-EXEC-05 |
-| FR-SESSION-003 | Gián đoạn, phục hồi, tự chốt phiên, nợ đúc kết | Thực thi | UC-EXEC-04, UC-EXEC-07 |
+| FR-SESSION-003 | Dừng sớm, thoát, phục hồi, tự đóng phiên, bổ sung đúc kết | Thực thi | UC-EXEC-04, UC-EXEC-07 |
 | FR-CALENDAR-001 | Xuất tệp `.ics` | Thực thi | UC-EXEC-10 |
 | FR-CALENDAR-002 | Kết nối Google (inbound freeBusy), luồng WebCal (outbound) | Thực thi | UC-EXEC-08, UC-EXEC-09, UC-EXEC-10 |
 | FR-CALENDAR-003 | Đặt lại token WebCal | Thực thi | UC-EXEC-10 |

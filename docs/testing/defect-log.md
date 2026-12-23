@@ -40,16 +40,18 @@ E2E và PostgreSQL/Redis vẫn chờ Docker. Các test tool mới dùng FIXTURE,
 
 ## Đợt thực thi QA 14/12/2026 (API + Chrome 10-Profile UAT)
 
+Cập nhật 23/12/2026 theo [kiểm tra sau sửa UAT/SUS](uat-sus-report/findings.md). Trạng thái local chỉ phản ánh các ca đã chạy lại, không thay đổi kết quả thực thi lịch sử.
+
 Các lỗi đang mở từ các đợt trước được giữ nguyên trạng thái `OPEN`: `DEF-QA-001`, `DEF-QA-002`, `QA-GATE-01`.
 
 | ID | Loại | Mức độ | Trạng thái | Testcase / Phạm vi | Mô tả & Kết quả thực tế |
 |---|---|---|---|---|---|
-| `DEF-QA-003` | PRODUCT | P2 | OPEN | `BB-FR-AUTH-003-6C8D0049` | `PATCH /api/v1/account/profile` chấp nhận `full_name` chỉ chứa khoảng trắng (`"   "`) → trả `200` thay vì `422`. |
-| `DEF-QA-004` | PRODUCT | P2 | OPEN | `BB-FR-AVAIL-001-8D7F3EC6` | `PUT /api/v1/availabilities/me` chấp nhận `quota_hours: 12.05` (723 phút > tối đa 720 phút) → trả `200` thay vì `422`. |
-| `DEF-QA-005` | PRODUCT | P2 | OPEN | `BB-FR-PLAN-004-BFE14B0D` | `POST /api/v1/roadmaps/{id}/proposals/manual` chấp nhận `estimated_duration_minutes: 10` (< tối thiểu 30 phút) → trả `201` thay vì `422`. |
-| `DEF-QA-006` | PRODUCT | P2 | OPEN | `BB-FR-PLAN-006-6E7F0D05` | `PATCH /api/v1/roadmaps/{id}` cho phép chỉnh sửa roadmap ở trạng thái `ARCHIVED` → trả `200` thay vì `400/409/422`. |
-| `DEF-QA-007` | PRODUCT | P2 | OPEN | `BB-FR-TASK-001-7F715000` | `POST /api/v1/tasks/{id}/complete` cho phép gọi lại (replay) trên task đã `COMPLETED` → trả `200` thay vì `400/409/422`. |
-| `DEF-QA-008` | PRODUCT | P2 | OPEN | `BB-NFR-UX-001-1E4F918D` | Responsive tablet `768px` bị tràn ngang (`scrollWidth 884..885px > 768px`) trên các trang `/roadmaps`, `/workspace`, `/schedule`, `/analytics`. |
+| `DEF-QA-003` | PRODUCT | P2 | FIXED (local) | `BB-FR-AUTH-003-6C8D0049` | PATCH hồ sơ với tên toàn dấu cách trả 422 sau khi cắt khoảng trắng. |
+| `DEF-QA-004` | TESTCASE | P2 | CORRECTED | `BB-FR-AVAIL-001-8D7F3EC6` | OS-06 quy định 0,5–14 giờ/ngày. 12,05 và 14 giờ hợp lệ (200), 14,01 giờ trả 422. Bỏ kỳ vọng tối đa 12 giờ. |
+| `DEF-QA-005` | PRODUCT | P2 | FIXED (local) | `BB-FR-PLAN-004-BFE14B0D` | Đề xuất thủ công 10 phút trả 422 với MANUAL_TASK_DURATION_OUT_OF_BOUNDS. 15 phút tạo bản nháp (201). |
+| `DEF-QA-006` | PRODUCT | P2 | FIXED (local) | `BB-FR-PLAN-006-6E7F0D05` | PATCH đổi tên sau lưu trữ trả 422. GET lại giữ nguyên tên và trạng thái ARCHIVED. |
+| `DEF-QA-007` | PRODUCT | P2 | FIXED (local) | `BB-FR-TASK-001-7F715000` | Complete lặp khi lộ trình còn ACTIVE trả 409 INVALID_TASK_STATE và giữ nguyên completed_at. |
+| `DEF-QA-008` | PRODUCT | P2 | FIXED (local) | `BB-NFR-UX-001-1E4F918D` | Chromium ở 768px đo scrollWidth 753px trên /roadmaps, /workspace, /schedule và /analytics với API mô phỏng. |
 | `ENV-QA-001` | ENV | P2 | OPEN | `BB-FR-PROFILE-002-C0CD774B`, `BB-FR-QUOTA-002-F28C05D2`, `BB-FR-QUOTA-002-848740AD`, `BB-FR-QUOTA-002-8896460A` | Cấu hình QA Docker `FREE_BETA` vô hiệu hóa billing checkout (`422`) và thiếu biến môi trường secret webhook (`PAYOS_CHECKSUM_KEY`, `PAYMENT_WEBHOOK_SECRET` chưa đặt → `503`). |
 
 ## Bộ hộp đen nghiệp vụ lõi 22/12/2026

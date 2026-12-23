@@ -20,7 +20,6 @@ import {
   Clock,
   Coffee,
   ExternalLink,
-  Lock,
   Minimize2,
   Pause,
   Play,
@@ -139,7 +138,6 @@ const RULER_TICKS: readonly RulerTick[] = Array.from({ length: 29 }, (_, index) 
         Clock,
         Coffee,
         ExternalLink,
-        Lock,
         Minimize2,
         Pause,
         Play,
@@ -214,17 +212,7 @@ const RULER_TICKS: readonly RulerTick[] = Array.from({ length: 29 }, (_, index) 
       [class.pt-3]="showModePicker()"
     >
       <ng-template #readyAction>
-        @if (hasPendingTakeaway()) {
-          <button
-            type="button"
-            data-testid="focus-pending-takeaway-btn"
-            class="inline-flex min-h-11 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--ws-accent,var(--primary))]/25 bg-[var(--ws-surface-control,var(--surface))] px-5 text-xs font-medium text-[var(--ws-accent,var(--primary))] transition-colors hover:bg-[var(--ws-surface-elevated,var(--surface-container-low))] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ws-accent,var(--primary))] sm:text-sm"
-            (click)="showPendingTakeaway.emit()"
-          >
-            <lucide-icon name="lock" [size]="14" aria-hidden="true" />
-            Bổ sung ghi chú
-          </button>
-        } @else if (selectedTaskCount() === 0) {
+        @if (selectedTaskCount() === 0) {
           <button
             type="button"
             class="inline-flex min-h-11 cursor-pointer items-center rounded-full bg-[var(--ws-accent,var(--primary))] px-5 text-sm font-medium text-[var(--ws-accent-contrast,var(--on-primary))] hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ws-accent,var(--primary))]"
@@ -886,8 +874,6 @@ export class WorkspaceClockComponent {
   readonly canStartSession = input.required<boolean>();
   readonly selectedTaskCount = input<number>(0);
   readonly chooseTask = output<void>();
-  readonly showPendingTakeaway = output<void>();
-  readonly hasPendingTakeaway = input<boolean>(false);
   readonly focusScore = input<number | null>(null);
 
   readonly activeTask = input<TaskResponse | null>(null);
@@ -1062,7 +1048,7 @@ export class WorkspaceClockComponent {
       if (!this.activeBreakType()) return 'Sẵn sàng';
       return this.isBreakRunning() ? 'Đang nghỉ' : 'Tạm dừng';
     }
-    if (!this.activeSession()) return this.hasPendingTakeaway() ? 'Phiên đang khóa' : 'Sẵn sàng';
+    if (!this.activeSession()) return 'Sẵn sàng';
     return this.isRunning() ? 'Đang học' : 'Tạm dừng';
   });
 
@@ -1071,7 +1057,7 @@ export class WorkspaceClockComponent {
       if (!this.activeBreakType()) return 'coffee';
       return this.isBreakRunning() ? 'coffee' : 'pause';
     }
-    if (!this.activeSession()) return this.hasPendingTakeaway() ? 'lock' : 'clock';
+    if (!this.activeSession()) return 'clock';
     return this.isRunning() ? 'play' : 'pause';
   });
 
@@ -1082,9 +1068,7 @@ export class WorkspaceClockComponent {
         : 'text-[var(--ws-text-muted,#707972)]';
     }
     if (!this.activeSession()) {
-      return this.hasPendingTakeaway()
-        ? 'text-[var(--ws-warning,var(--warning))]'
-        : 'text-[var(--ws-text-muted,#707972)]';
+      return 'text-[var(--ws-text-muted,#707972)]';
     }
     return this.isRunning()
       ? 'text-[var(--ws-accent,#246B4A)]'
