@@ -13,7 +13,7 @@ PUR = {"notifications": "Thông báo trong ứng dụng của người học, si
 "audit_logs": "Nhật ký thao tác quản trị và thao tác nhạy cảm", "ai_provider_configs": "Các phiên bản cấu hình nhà cung cấp LLM; mỗi lúc một bản có hiệu lực", "calendar_connections": "Kết nối OAuth hai chiều với Google Calendar",
 "ai_usage_logs": "Nhật ký từng lượt gọi LLM: nghiệp vụ, token, độ trễ, chi phí, kết quả", "ai_reviews": "Đánh giá định kỳ tuần, tháng: số liệu tất định, nhận xét, phản tư và cam kết của người học", "tasks": "Nhiệm vụ học tập; estimated_minutes là công sức ước lượng, thời lượng xếp lịch nằm ở schedule_blocks",
 "schedule_blocks": "Khối thời gian cụ thể của một nhiệm vụ trên lịch; một nhiệm vụ có thể có nhiều khối", "learner_memory_items": "Mục ghi nhớ về người học theo 4 nhóm và 3 mức nhận thức, kèm độ tin cậy và xác nhận", "milestone_proofs": "Các lần làm bài kiểm tra cột mốc: đề, câu trả lời, điểm và kết quả",
-"study_sessions": "Phiên học chuẩn hoặc MVS, tín hiệu duy trì, nợ đúc kết và check-in cuối phiên", "study_notes": "Ghi chú nháp, đúc kết và ghi chú chung của người học", "outbox_events": "Sự kiện miền ghi cùng giao dịch nghiệp vụ, chờ chuyển tiếp", "processed_events": "Dấu vết sự kiện đã xử lý, bảo đảm mỗi handler chỉ xử lý một lần",
+"study_sessions": "Phiên học chuẩn hoặc MVS, tín hiệu duy trì, cờ thiếu đúc kết và check-in cuối phiên", "study_notes": "Ghi chú nháp, đúc kết và ghi chú chung của người học", "outbox_events": "Sự kiện miền ghi cùng giao dịch nghiệp vụ, chờ chuyển tiếp", "processed_events": "Dấu vết sự kiện đã xử lý, bảo đảm mỗi handler chỉ xử lý một lần",
 "workflow_runs": "Trạng thái bền vững của quy trình AI nhiều bước", "workflow_step_executions": "Điểm kiểm tra của từng bước trong một quy trình", "schedule_proposals": "Bản nháp đề xuất lịch do AI, bộ lập lịch hoặc người học tạo", "official_schedules": "Lịch chính thức đang áp dụng của lộ trình và cấu hình chống vỡ lịch",
 "roadmaps": "Lộ trình học tập, vòng đời và ngân sách dời lịch tuần", "milestones": "Cột mốc theo thứ tự của lộ trình và trạng thái kiểm chứng", "webcal_tokens": "Token nguồn lịch WebCal, chỉ lưu bản băm SHA-256", "payment_transactions": "Đơn nâng cấp Premium và kết quả đối soát", "knowledge_sources": "Tài liệu và URL người học nạp cho một mục tiêu",
 "knowledge_chunks": "Đoạn văn bản tách từ tài liệu, phục vụ truy xuất lai toàn văn và ngữ nghĩa", "learner_profiles": "Hồ sơ thói quen học tổng hợp từ phiên học", "ai_quotas": "Hạn ngạch lượt gọi AI theo tháng, có bộ đếm giữ chỗ", "ai_quota_reservations": "Từng lượt giữ chỗ hạn ngạch hai pha", "learner_concept_masteries": "Mức thành thạo từng khái niệm qua nhiều lộ trình và lịch ôn",
@@ -181,7 +181,7 @@ slot_type=Khung cho phép hoặc khung cố định
 energy_level=Mức năng lượng tự khai báo"""), **P("study_sessions", """actual_minutes=Số phút học thực tế
 last_heartbeat_at=Tín hiệu duy trì gần nhất
 session_mode=Phiên chuẩn hoặc tối thiểu
-pending_takeaway=Còn nợ đúc kết
+pending_takeaway=Còn thiếu đúc kết
 checkin_time_sufficiency=Check-in: đủ thời gian hay không
 checkin_perceived_difficulty=Check-in: độ khó cảm nhận
 checkin_focus_level=Check-in: mức tập trung"""), **P("study_notes", """content=Nội dung; đúc kết từ 30 ký tự

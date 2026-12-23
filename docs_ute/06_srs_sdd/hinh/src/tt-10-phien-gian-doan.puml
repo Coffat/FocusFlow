@@ -17,11 +17,11 @@ activate DB
 DB --> SW : danh sách phiên
 deactivate DB
 loop mỗi phiên
-  SW -> SW : phân định trạng thái
+  SW -> SW : interrupted_session_qualifies
   activate SW
-  note right of SW : PARTIAL_COMPLETED nếu MVS ≥ 10 phút,\nhoặc ≥ 50% thời lượng, hoặc có task đã xong;\nngược lại CANCELLED
+  note right of SW : đạt nếu MVS ≥ 10 phút,\nhoặc ≥ 50% thời lượng, hoặc có task đã xong
   deactivate SW
-  SW -> DB : đóng phiên, pending_takeaway = true,\ntrả task về backlog,\nStudySessionAbandonedEvent vào outbox
+  SW -> DB : đóng phiên CANCELLED,\npending_takeaway = kết quả trên,\ntrả task về backlog,\nStudySessionAbandonedEvent vào outbox
   activate DB
   deactivate DB
 end
@@ -38,7 +38,7 @@ RS -> TG : validate(takeaway, ...)
 activate TG
 TG --> RS : đạt / không đạt
 deactivate TG
-RS -> DB : lưu đúc kết, resolve_pending_takeaway, commit
+RS -> DB : lưu đúc kết, resolve_pending_takeaway\n(→ PARTIAL_COMPLETED), commit
 activate DB
 deactivate DB
 RS --> R : StudySessionViewDTO

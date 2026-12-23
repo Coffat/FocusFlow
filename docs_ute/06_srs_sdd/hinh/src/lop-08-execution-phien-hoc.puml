@@ -54,7 +54,8 @@ package "execution.domain" {
     +record_heartbeat(now, actual_minutes) : None
     +evaluate_early_stop_status(has_completed_task, has_valid_takeaway) : SessionStatus
     +finalize(now, early_stop, …) : SessionStatus
-    +resolve_pending_takeaway(now) : None
+    +resolve_pending_takeaway(now, has_completed_task) : None
+    +dismiss_pending_takeaway(now) : None
   }
   enum SessionStatus <<enumeration>> {
     IN_PROGRESS

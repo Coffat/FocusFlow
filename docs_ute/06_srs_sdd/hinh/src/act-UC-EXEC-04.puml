@@ -20,23 +20,28 @@ end fork
 |Người học|
 :Chọn "Kết thúc" hoặc "Dừng sớm";
 |Hệ thống FocusFlow|
-if (dừng sớm?) then ([có])
-  :Phân định theo OS-01:\n≥ 1 Task xong ∨ ≥ 50% → PARTIAL_COMPLETED,\nngược lại → CANCELLED; Task chưa xong → Backlog;
-  end
-else ([kết thúc])
-endif
+:Hiển thị yêu cầu đúc kết:\n≥ 30 ký tự, ≥ 6 từ khác nhau;
 repeat
   |Người học|
+  if (chưa muốn viết đúc kết?) then ([thoát phiên])
+    :Thoát phiên: phiên CHƯA kết thúc,\nquá 5 phút thì xử lý theo UC-EXEC-07;<<procedure>>
+    end
+  else ([viết])
+  endif
   :Nhập đúc kết (≥ 30 ký tự), mức tự tin 1–5,\ncheck-in (thời gian, độ khó, tập trung);
   |Hệ thống FocusFlow|
   :TakeawayGuard kiểm tra chống đối phó;
 repeat while (đạt (BR-EXEC-02)?) is ([không: chỉ lý do]) not ([có])
 partition "Một giao dịch" {
-  :Phiên → COMPLETED, tính actual_minutes;
+  if (dừng sớm?) then ([có])
+    :Phân định theo OS-01:\n≥ 1 Task xong ∨ ≥ 50% → PARTIAL_COMPLETED,\nngược lại → CANCELLED; Task chưa xong → Backlog;
+  else ([không])
+    :Phiên → COMPLETED,\nTask chưa xong → TODO, giữ nguyên ngày học;
+  endif
   :Lưu StudyNote TAKEAWAY (PENDING_PROVE), check-in;
-  :Task đã tick → COMPLETED,\nTask chưa xong → TODO, giữ nguyên ngày học;
+  :Tính actual_minutes, Task đã tick → COMPLETED;
   :Phát outbox StudySessionCompletedEvent;<<output>>
 }
-note right: Mất mạng > 5 phút: UC-EXEC-07
+note right: Thoát hoặc mất mạng > 5 phút: UC-EXEC-07
 stop
 @enduml

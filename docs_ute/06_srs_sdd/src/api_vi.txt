@@ -131,7 +131,7 @@ Phiên học đang chạy|UC-EXEC-04
 Bắt đầu phiên chuẩn hoặc MVS|UC-EXEC-04, 05
 Tín hiệu duy trì 60 giây|UC-EXEC-04
 Kết thúc phiên học|UC-EXEC-04, 05
-Bổ sung đúc kết còn nợ|UC-EXEC-07
+Bổ sung đúc kết còn thiếu|UC-EXEC-07
 Trạng thái context evaluation|
 Tóm tắt cho trang chủ|UC-EVAL-01
 Lịch sử kiểm chứng|UC-EVAL-02

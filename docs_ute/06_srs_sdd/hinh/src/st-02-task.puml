@@ -6,7 +6,7 @@ skinparam arrowFontSize 20
 skinparam wrapWidth 330
 [*] --> TODO : tạo (AI Apply / thủ công / bước nhỏ UC-EXEC-06)
 TODO --> IN_PROGRESS : bắt đầu phiên học [không BLOCKED] / mark_in_progress()
-IN_PROGRESS --> TODO : dừng sớm hoặc mất kết nối / return_to_backlog()
+IN_PROGRESS --> TODO : dừng sớm, thoát hoặc mất kết nối / return_to_backlog()
 IN_PROGRESS --> TODO : hết phiên, chưa xong / giữ nguyên ngày học
 IN_PROGRESS --> COMPLETED : tick xong trong phiên / complete()
 TODO --> COMPLETED : tick hoàn thành / complete()\n(reschedule_count = 0)
