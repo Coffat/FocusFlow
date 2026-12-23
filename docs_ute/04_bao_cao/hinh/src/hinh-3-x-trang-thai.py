@@ -71,7 +71,7 @@ def task():
     f.box(423, 80, 160, 180, "IN_PROGRESS", ["Đang học", "trong một phiên"], ORANGE)
     f.line([(200, 98), (422, 98)]); f.label(320, 91, "Bắt đầu phiên học", bg=False)
     f.line([(423, 136), (201, 136)]); f.label(320, 129, "Hết phiên, chưa xong", bg=False)
-    f.line([(423, 233), (201, 233)]); f.label(320, 211, "Dừng sớm hoặc mất kết\nnối, chưa xong", bg=False)
+    f.line([(423, 233), (201, 233)]); f.label(320, 211, "Dừng sớm, thoát hoặc\nmất kết nối, chưa xong", bg=False)
     f.box(190, 340, 200, 54, "COMPLETED", ["Đã xong, có thể mở lại"], GREEN)
     f.line([(100, 274), (100, 367), (189, 367)]); f.left(107, 312, "Hoàn thành")
     f.line([(205, 340), (205, 275)]); f.left(212, 312, "Bỏ đánh dấu")
@@ -92,10 +92,11 @@ def session():
     f.start(286, 10); f.line([(286, 18), (286, 49)]); f.left(294, 34, "Bắt đầu phiên thường hoặc MVS")
     f.box(196, 50, 180, 54, "IN_PROGRESS", ["Đang học"], ORANGE)
     f.line([(196, 77), (72, 77), (72, 249)]); f.left(79, 150, "Kết thúc phiên,\nđã nhập Takeaway\n(từ 30 ký tự)")
-    f.line([(286, 104), (286, 153)]); f.left(294, 132, "Dừng sớm hoặc mất kết nối quá 5 phút")
+    f.line([(286, 104), (286, 153)]); f.left(294, 132, "Dừng sớm, đã nhập Takeaway")
+    f.line([(376, 77), (553, 77), (553, 249)]); f.label(466, 54, "Thoát hoặc mất\nkết nối quá 5 phút", bg=False)
     f.a.append(f'<path d="M286,154 L304,172 L286,190 L268,172 z" fill="{NOTE[0]}" stroke="{NOTE[1]}" stroke-width="1.5"/>')
     f.line([(286, 190), (286, 249)]); f.left(294, 224, "Đạt ngưỡng")
-    f.line([(304, 172), (523, 172), (523, 249)]); f.label(414, 165, "Không đạt ngưỡng", bg=False)
+    f.line([(304, 172), (493, 172), (493, 249)]); f.label(400, 165, "Không đạt ngưỡng", bg=False)
     f.box(2, 250, 140, 54, "COMPLETED", ["Hoàn thành"], GREEN)
     f.box(196, 250, 180, 54, "PARTIAL_COMPLETED", ["Hoàn thành một phần"], BLUE)
     f.box(463, 250, 120, 54, "CANCELLED", ["Không tính kết quả"], RED)
@@ -105,7 +106,7 @@ def session():
     f.note(2, 372, 581, "Đạt ngưỡng khi có ít nhất một trong ba điều kiện", [
         "•  Có ít nhất 1 nhiệm vụ đã hoàn thành trong phiên",
         "•  Phiên thường: học từ 50% thời lượng dự kiến",
-        "•  Phiên MVS: học từ 10 phút và có Takeaway (nếu mất kết nối thì được bổ sung sau)"])
+        "•  Phiên MVS: học từ 10 phút"])
     return f
 
 

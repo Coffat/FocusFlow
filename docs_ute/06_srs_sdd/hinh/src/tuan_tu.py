@@ -391,9 +391,11 @@ UC -> ST : get_active_for_user,\\nget_latest_pending_takeaway_for_user
 return
 UC -> TK : list_by_ids, list_dependencies_by_roadmap_ids
 return
-alt đang có phiên / còn nợ đúc kết / task bị khóa
-  UC --> R : ActiveSessionExistsError, PendingTakeawayRequiredError\\nhoặc TaskBlockedError
+alt đang có phiên / task bị khóa
+  UC --> R : ActiveSessionExistsError hoặc TaskBlockedError
 else hợp lệ
+  UC -> SS : dismiss_pending_takeaway(now)\\nnếu phiên trước còn thiếu đúc kết
+  return
   UC -> ST : lưu phiên IN_PROGRESS, upsert_session_task
   return
   UC -> TK : lưu Task.mark_in_progress
@@ -416,7 +418,7 @@ end
 U -> R : POST /sessions/{id}/finalize
 R -> UC : FinalizeStudySessionUseCase.execute
 UC -> TG : validate(takeaway, task_title, ...)
-return đạt, hoặc TakeawayValidationFailedError
+return đạt, hoặc TakeawayValidationFailedError\\n(422, phiên vẫn IN_PROGRESS)
 UC -> SS : finalize(...)
 return COMPLETED / PARTIAL_COMPLETED / CANCELLED
 UC -> TK : Task.complete hoặc return_to_backlog
@@ -442,10 +444,10 @@ T -> SW : kích hoạt
 SW -> DB : phiên IN_PROGRESS, tín hiệu cuối > 5 phút\\n(FOR UPDATE SKIP LOCKED)
 return danh sách phiên
 loop mỗi phiên
-  SW -> SW : phân định trạng thái
-  note right of SW : PARTIAL_COMPLETED nếu MVS ≥ 10 phút,\\nhoặc ≥ 50% thời lượng, hoặc có task đã xong;\\nngược lại CANCELLED
+  SW -> SW : interrupted_session_qualifies
+  note right of SW : đạt nếu MVS ≥ 10 phút,\\nhoặc ≥ 50% thời lượng, hoặc có task đã xong
   return
-  SW -> DB : đóng phiên, pending_takeaway = true,\\ntrả task về backlog,\\nStudySessionAbandonedEvent vào outbox
+  SW -> DB : đóng phiên CANCELLED,\\npending_takeaway = kết quả trên,\\ntrả task về backlog,\\nStudySessionAbandonedEvent vào outbox
   return
 end
 SW -> DB : commit
@@ -456,7 +458,7 @@ U -> R : POST /sessions/{id}/resolve-takeaway
 R -> RS : execute(...)
 RS -> TG : validate(takeaway, ...)
 return đạt / không đạt
-RS -> DB : lưu đúc kết, resolve_pending_takeaway, commit
+RS -> DB : lưu đúc kết, resolve_pending_takeaway\\n(→ PARTIAL_COMPLETED), commit
 return
 return StudySessionViewDTO
 return 200

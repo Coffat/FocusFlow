@@ -22,9 +22,12 @@ deactivate ST
 UC -> TK : list_by_ids, list_dependencies_by_roadmap_ids
 activate TK
 deactivate TK
-alt đang có phiên / còn nợ đúc kết / task bị khóa
-  UC --> R : ActiveSessionExistsError, PendingTakeawayRequiredError\nhoặc TaskBlockedError
+alt đang có phiên / task bị khóa
+  UC --> R : ActiveSessionExistsError hoặc TaskBlockedError
 else hợp lệ
+  UC -> SS : dismiss_pending_takeaway(now)\nnếu phiên trước còn thiếu đúc kết
+  activate SS
+  deactivate SS
   UC -> ST : lưu phiên IN_PROGRESS, upsert_session_task
   activate ST
   deactivate ST
@@ -60,7 +63,7 @@ R -> UC : FinalizeStudySessionUseCase.execute
 activate UC
 UC -> TG : validate(takeaway, task_title, ...)
 activate TG
-TG --> UC : đạt, hoặc TakeawayValidationFailedError
+TG --> UC : đạt, hoặc TakeawayValidationFailedError\n(422, phiên vẫn IN_PROGRESS)
 deactivate TG
 UC -> SS : finalize(...)
 activate SS
