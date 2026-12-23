@@ -293,8 +293,12 @@ async def run_chained_e2e_trial(
     budget_tracker: BudgetTracker | None = None,
     url_cache: dict[str, dict[str, Any]] | None = None,
     skip_http_check: bool = False,
+    planning_only: bool = False,
 ) -> dict[str, Any]:
-    """Execute one full 5-layer closed-loop trial through real FocusFlow use cases."""
+    """Execute one full 5-layer closed-loop trial through real FocusFlow use cases.
+
+    ``planning_only`` stops after the applied schedule (EVAL-07 latency measurement).
+    """
     t_trial_start = time.perf_counter()
     scenario_id = str(scenario["scenario_id"])
     now = datetime(2026, 12, 14, 9, 0, tzinfo=UTC)
@@ -575,6 +579,31 @@ async def run_chained_e2e_trial(
                 cache=url_cache if url_cache is not None else {},
             )
             url_audit["skipped"] = False
+
+        if planning_only:
+            stage_latencies_ms["planning_total_ms"] = round(
+                stage_latencies_ms["layer1_milestone_ms"]
+                + stage_latencies_ms["layer2_decomposer_ms"],
+                2,
+            )
+            planning_telemetry = recorder.stage_summary()
+            return {
+                "status": "COMPLETED",
+                "scenario_id": scenario_id,
+                "trial_idx": trial_idx,
+                "latencies_ms": stage_latencies_ms,
+                "llm_telemetry": planning_telemetry,
+                "planning_cost_usd": round(
+                    sum(float(v.get("cost_usd", 0.0)) for v in planning_telemetry.values()), 8
+                ),
+                "milestone_count": len(approved_milestones),
+                "task_count": len(tasks_list),
+                "partial_schedule": partial_schedule_confirmed,
+                "audits": {
+                    "layer1_milestone": layer1_audit,
+                    "layer2_tasks_schedule": layer2_audit,
+                },
+            }
 
         # ------------------------------------------------------------------
         # Layer 3: Prove Mode (Generate + Paired Contrastive Grading)
