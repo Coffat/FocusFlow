@@ -8,8 +8,8 @@ ACTIVE --> PAUSED : tạm dừng [A ≥ hôm nay] / pause(), Domino Shift
 ACTIVE --> PAUSED : hạ cấp FREE [ngoài 3 lộ trình EDF] (OS-04)
 PAUSED --> ACTIVE : tiếp tục hoặc hết ngày B\n[số ACTIVE < trần gói] / activate()
 ACTIVE --> COMPLETED : Task không hủy cuối cùng xong / complete()
-ACTIVE --> ARCHIVED : lưu trữ / hủy Task chưa xong
-PAUSED --> ARCHIVED : lưu trữ
+ACTIVE --> ARCHIVED : lưu trữ / archive()
+PAUSED --> ARCHIVED : lưu trữ / archive()
 COMPLETED --> [*]
 ARCHIVED --> [*]
 state ACTIVE {
@@ -22,5 +22,5 @@ note right of ACTIVE
   DORMANT là điều kiện dẫn xuất (SRS §6.1),
   không phải giá trị của roadmaps.status.
 end note
-note bottom of COMPLETED : COMPLETED, ARCHIVED: bất biến (chỉ đọc)
+note bottom of COMPLETED : COMPLETED, ARCHIVED: bất biến (chỉ đọc);\nTask giữ nguyên trạng thái và ngày học
 @enduml

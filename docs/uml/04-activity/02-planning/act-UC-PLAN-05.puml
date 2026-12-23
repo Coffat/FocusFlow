@@ -6,10 +6,10 @@ start
 :Xem bản nháp và bảng so sánh với lịch hiện tại;
 repeat
   |Người học|
-  :Tùy chọn chỉnh Task (ngày, 15–240 phút, thứ tự),\nchọn "Áp dụng" hoặc "Hủy đề xuất";
+  :Tùy chọn chỉnh Task (ngày, 15–240 phút, thứ tự),\nchọn "Áp dụng" hoặc rời trang;
   |Hệ thống FocusFlow|
-  if (lựa chọn?) then ([Hủy đề xuất])
-    :Proposal → DISCARDED,\nlịch chính thức giữ nguyên;
+  if (lựa chọn?) then ([không áp dụng])
+    :Proposal vẫn là DRAFT tới khi có bản mới,\nlịch chính thức giữ nguyên;
     end
   else ([Áp dụng])
   endif

@@ -52,8 +52,8 @@ class SqlAlchemyAvailabilityQueryAdapter(AvailabilityQueryPort):
             if d.enabled
         ]
         daily_cap_minutes = max(daily_caps) if daily_caps else 0
-        weekly_capacity_minutes = int(
-            profile.weekly_schedule.calculate_total_weekly_hours(profile.mode) * 60
+        weekly_capacity_minutes = profile.weekly_schedule.calculate_total_weekly_minutes(
+            profile.mode
         )
         daily_quota_minutes = {
             day_name: int(round(d.quota_hours * 60)) if d.enabled else 0

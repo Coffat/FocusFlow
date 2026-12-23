@@ -84,7 +84,7 @@
 5. Bộ lập lịch tất định xếp lại Task, ưu tiên khung phục hồi (Recovery Window), giữ tối thiểu xáo trộn 48 giờ tới.
 6. HT thực hiện **UC-PLAN-09 Kiểm định lịch học**.
 7. HT chốt hạn ngạch, lưu `ScheduleProposal(DRAFT)` và hiển thị bảng so sánh.
-8. Người học quyết định qua UC-PLAN-05 (Apply trừ 1 lượt ngân sách, tăng `reschedule_count`) hoặc hủy.
+8. Người học quyết định qua UC-PLAN-05 (Apply trừ 1 lượt ngân sách, tăng `reschedule_count`) hoặc không áp dụng (bản nháp giữ `DRAFT`, lịch không đổi).
 
 **Luồng thay thế**
 - 2a. Task `STALLED` trong tập: HT tách riêng, đề nghị can thiệp 3 nhánh (UC-EXEC-02 luồng 1a).

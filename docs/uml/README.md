@@ -1,8 +1,8 @@
-# FocusFlow — Bộ mô hình phân tích & thiết kế UML (v3, 19/12/2026)
+# FocusFlow — Bộ mô hình phân tích & thiết kế UML (v3.1, 22/12/2026)
 
 Bộ sơ đồ được dựng lại theo quy trình 11 bước, mỗi sơ đồ **suy ra** từ bước trước (yêu cầu → use case → đặc tả → activity → domain → BCE → sequence → design class → ERD → state/kiến trúc → truy vết). Chuẩn: OMG UML 2.5.1, Cockburn (đặc tả), Larman (domain model, GRASP), Jacobson (BCE), ERD chân chim.
 
-Nguồn: SRS `docs/srs/srs-v1.3.md` (nội dung v1.4), đề xuất `docs/srs/proposals/2026-12-*.md`, code `backend/src/` và migration head `0026_pdpl_compliance` (40 bảng).
+Nguồn: SRS `docs/srs/srs-v1.3.md` (nội dung v1.6), đề xuất `docs/srs/proposals/2026-12-*.md`, code `backend/src/` và migration head `0026_pdpl_compliance` (40 bảng).
 
 ## 1. Thành phần
 
@@ -35,10 +35,10 @@ Nguồn: SRS `docs/srs/srs-v1.3.md` (nội dung v1.4), đề xuất `docs/srs/pr
 ## 3. Render lại
 
 ```bash
-cd docs/uml && find . -path ./_archive -prune -o -name '*.puml' -print | xargs java -jar ~/.plantuml/plantuml.jar -tpng
+cd docs/uml && find . -path ./_archive -prune -o -name '*.puml' -print | xargs java -DPLANTUML_LIMIT_SIZE=8192 -jar ~/.plantuml/plantuml.jar -tpng
 ```
 
-Cần Java 17+ và Graphviz. Thêm `-tsvg` để có ảnh vector.
+Cần Java 17+ và Graphviz. `PLANTUML_LIMIT_SIZE=8192` để ảnh rộng hơn 4096 px (vd. `seq-UC-EXEC-04`) không bị cắt. Thêm `-tsvg` để có ảnh vector.
 
 ## 4. Phát hiện cần chủ sở hữu tài liệu xử lý (không tự sửa — AGENTS §3, §8)
 
@@ -49,6 +49,8 @@ Cần Java 17+ và Graphviz. Thêm `-tsvg` để có ảnh vector.
 | 3 | Xóa tài khoản chấp nhận mật khẩu **hoặc** OTP; SRS chỉ nêu mật khẩu (C6). | SRS FR-PROFILE-002 |
 | 4 | `schema.sql` thiếu `user_consents`, `audit_logs`, `users.deleted_at` (C7). | Sinh lại từ `alembic upgrade head` |
 | 5 | SRS §3.2, §12 và một số tài liệu (`docs/architecture/*`, `docs/database/*`, `.agents/skills/srs-trace`, `.agents/skills/usecase-analyst`) còn trỏ đường dẫn UML cũ. | Thay bằng đường dẫn trong bảng §1 |
+
+**Cập nhật 22/12/2026** — khớp lại với code và SRS v1.6: lưu trữ lộ trình không hủy Task và không phát event; Người học không có thao tác hủy đề xuất (bản không áp dụng vẫn là `DRAFT` tới khi bị thay thế); đúc kết còn nợ không có hạn 24 giờ; kết thúc phiên bình thường thì Task chưa xong giữ ngày học.
 
 ## 5. Lưu trữ
 

@@ -10,8 +10,10 @@ boundary "Danh mục lộ trình" as B0
 control "Điều khiển\nQuản lý lộ trình" as C0
 entity "Roadmap" as E0
 entity "Task" as E1
+entity "Goal" as E2
 ACT -- B0
 B0 -- C0
 C0 -- E0
 C0 -- E1
+C0 -- E2
 @enduml

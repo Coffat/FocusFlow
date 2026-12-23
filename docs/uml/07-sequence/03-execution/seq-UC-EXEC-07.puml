@@ -46,7 +46,7 @@ deactivate JOB
 A -> UI : mở ứng dụng
 activate UI
 UI --> A : yêu cầu bổ sung đúc kết
-alt trong 24 giờ
+alt đã nhập đúc kết hợp lệ
   A -> UI : nhập đúc kết
   UI -> R : resolve_pending_takeaway(session_id, takeaway)
   activate R
@@ -64,10 +64,10 @@ alt trong 24 giờ
   deactivate SR
   RP --> R : SessionDTO
   deactivate RP
-  R --> UI : 200 phiên có thể nâng PARTIAL_COMPLETED
+  R --> UI : 200 (CANCELLED đủ ngưỡng → PARTIAL_COMPLETED)
   deactivate R
-else quá 24 giờ / bỏ qua
-  note over SS : giữ trạng thái đã phân định, xóa cờ nợ
+else chưa nhập / không hợp lệ
+  note over SS : giữ trạng thái và cờ nợ,\nchưa mở được phiên mới
 end
 deactivate UI
 @enduml

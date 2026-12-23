@@ -4,8 +4,7 @@ title State — ScheduleProposal (schedule_proposals.status)
 [*] --> DRAFT : AI / bộ lập lịch tạo\n[UC-PLAN-09 PASS]
 DRAFT --> DRAFT : Người học chỉnh / user_edit_count + 1
 DRAFT --> APPLIED : Người học Apply [kiểm định cuối PASS,\nđã xác nhận Soft Overflow / PARTIAL] / mark_applied()
-DRAFT --> DISCARDED : Người học hủy / mark_discarded()
-DRAFT --> DISCARDED : có DRAFT mới cùng lộ trình\n(trừ REVISION_INSERT)
+DRAFT --> DISCARDED : có DRAFT mới cùng lộ trình (trừ REVISION_INSERT)\nhoặc Milestone, thông tin lộ trình, giờ rảnh thay đổi\n/ discard_existing_drafts()
 APPLIED --> [*]
 DISCARDED --> [*]
 note right of APPLIED

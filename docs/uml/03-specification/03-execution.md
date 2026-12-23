@@ -23,7 +23,7 @@
 5. Người học chuyển sang xem lịch tuần; HT hiển thị Task chính thức theo ngày/khung giờ và trạng thái.
 
 **Luồng thay thế**
-- 3a. Có phiên trước bị chốt tự động còn nợ đúc kết (`pending_takeaway`): HT yêu cầu bổ sung đúc kết trước (trong 24 giờ) — xem UC-EXEC-07.
+- 3a. Có phiên trước bị chốt tự động còn nợ đúc kết (`pending_takeaway`): HT yêu cầu bổ sung đúc kết trước khi mở phiên mới — xem UC-EXEC-07.
 - 3b. Lộ trình đang `DORMANT` (≥ 7 ngày không học): HT ẩn cảnh báo đỏ, mời thực hiện UC-ADAPT-04.
 - 3c. Không có Task hôm nay: HT hiển thị trạng thái trống và gợi ý lấy Task từ Backlog.
 
@@ -98,7 +98,7 @@
 | Mức | User-Goal |
 | Actor chính | Người học |
 | Tiền điều kiện | Chọn ≥ 1 Task có lịch hôm nay, mọi Task tiền đề đã `COMPLETED`. |
-| Đảm bảo tối thiểu | Số phút thực học luôn được lưu; Task chưa xong trở về Backlog, không phạt. |
+| Đảm bảo tối thiểu | Số phút thực học luôn được lưu; Task chưa xong trở về `TODO`, không phạt. |
 | Đảm bảo thành công | Phiên `COMPLETED`; đúc kết (Key Takeaway) hợp lệ được lưu `PENDING_PROVE`; check-in hằng ngày được ghi. |
 
 **Luồng chính**
@@ -111,7 +111,7 @@
 7. Người học nhập đúc kết.
 8. HT kiểm tra chống đối phó (BR-EXEC-02).
 9. Người học trả lời check-in (đủ thời gian? độ khó? mức tập trung?).
-10. HT đóng phiên `COMPLETED`, tính số phút thực học, lưu đúc kết và check-in, cập nhật hoạt động học gần nhất của lộ trình.
+10. HT đóng phiên `COMPLETED`, tính số phút thực học, lưu đúc kết và check-in, đưa Task chưa xong về `TODO` với ngày học giữ nguyên, cập nhật hoạt động học gần nhất của lộ trình.
 
 **Luồng thay thế**
 - 5a. Người học dừng sớm: HT phân định trạng thái theo OS-01 — có ≥ 1 Task xong **hoặc** ≥ 50% thời lượng → `PARTIAL_COMPLETED`; ngược lại → `CANCELLED`. Task chưa xong về Backlog.
@@ -197,10 +197,10 @@
 3. HT phân định `PARTIAL_COMPLETED` / `CANCELLED` theo OS-01.
 4. HT trả Task chưa xong về Backlog và gắn `pending_takeaway = TRUE`.
 5. Lần mở ứng dụng kế tiếp, HT yêu cầu Người học bổ sung đúc kết.
-6. Người học nhập đúc kết trong 24 giờ; HT kiểm tra và có thể nâng phiên lên `PARTIAL_COMPLETED`.
+6. Người học nhập đúc kết; HT kiểm tra, xóa cờ nợ và nâng phiên `CANCELLED` lên `PARTIAL_COMPLETED` nếu đủ ngưỡng thời lượng.
 
 **Luồng thay thế**
-- 6a. Quá 24 giờ hoặc Người học bỏ qua: giữ trạng thái đã phân định, xóa cờ nợ.
+- 6a. Người học chưa bổ sung hoặc đúc kết không hợp lệ: giữ trạng thái đã phân định và cờ nợ; HT không cho mở phiên mới cho tới khi bổ sung (không giới hạn thời gian).
 
 **Truy vết**: UC-16, FR-SESSION-003, OS-07.
 

@@ -21,9 +21,7 @@ case ([Sửa thông tin])
   endif
 case ([Lưu trữ])
   partition "Một giao dịch" {
-    :Roadmap → ARCHIVED;
-    :Task chưa xong → CANCELLED, giải phóng slot;
-    :Phát outbox RoadmapArchived\n(ngừng quét quá hạn);<<output>>
+    :Roadmap, Goal → ARCHIVED (chỉ đọc),\nTask giữ nguyên trạng thái và ngày học;
   }
 endswitch
 :Cập nhật danh mục;
