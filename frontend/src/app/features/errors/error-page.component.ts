@@ -57,9 +57,9 @@ const VALID_ERROR_CODES = new Set<number>([403, 404, 500, 503]);
 
 const AUTHENTICATED_QUICK_LINKS: readonly QuickLinkItem[] = [
   { label: 'Tổng quan', path: '/dashboard' },
-  { label: 'Roadmap Hub', path: '/roadmaps' },
+  { label: 'Lộ trình', path: '/roadmaps' },
   { label: 'Thời khóa biểu', path: '/schedule' },
-  { label: 'Hàng đợi Task', path: '/tasks' },
+  { label: 'Nhiệm vụ', path: '/tasks' },
 ];
 
 const GUEST_QUICK_LINKS: readonly QuickLinkItem[] = [

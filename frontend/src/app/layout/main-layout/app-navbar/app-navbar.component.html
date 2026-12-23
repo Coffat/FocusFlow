@@ -28,7 +28,7 @@
           [routerLink]="item.path"
           routerLinkActive="text-[var(--primary)] font-semibold bg-[var(--primary-soft)] shadow-2xs"
           [routerLinkActiveOptions]="{ exact: item.path === '/dashboard' }"
-          class="text-neutral-600 hover:text-[var(--primary)] hover:bg-neutral-100/70 px-2.5 lg:px-3 xl:px-3.5 py-1.5 rounded-full transition-colors no-underline text-center whitespace-nowrap"
+          class="text-neutral-600 hover:text-[var(--primary)] hover:bg-neutral-100/70 px-2 xl:px-3 py-1.5 rounded-full transition-colors no-underline text-center whitespace-nowrap"
         >
           {{ item.label }}
         </a>
@@ -466,6 +466,7 @@
       @for (item of navItems; track item.path) {
         <a
           [routerLink]="item.path"
+          [attr.data-testid]="item.path === '/availability' ? 'mobile-menu-availability-link' : null"
           (click)="closeMobileMenu()"
           routerLinkActive="text-[var(--primary)] font-semibold bg-[var(--primary-soft)]"
           [routerLinkActiveOptions]="{ exact: item.path === '/dashboard' }"
@@ -474,15 +475,6 @@
           <span>{{ item.label }}</span>
         </a>
       }
-      <a
-        routerLink="/availability"
-        (click)="closeMobileMenu()"
-        data-testid="mobile-menu-availability-link"
-        routerLinkActive="text-[var(--primary)] font-semibold bg-[var(--primary-soft)]"
-        class="text-neutral-700 hover:text-[var(--primary)] hover:bg-neutral-100/80 px-3 py-2 rounded-xl text-sm font-medium transition-colors no-underline flex items-center justify-between"
-      >
-        <span>Thời gian rảnh</span>
-      </a>
       @if (isAdmin()) {
         <a
           routerLink="/admin"

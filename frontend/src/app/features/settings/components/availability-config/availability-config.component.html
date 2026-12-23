@@ -4,7 +4,7 @@
     <!-- Page Header -->
     <ff-page-header
       title="Thời gian rảnh để học"
-      subtitle="Thiết lập số giờ hoặc khung giờ rảnh mỗi tuần để FocusFlow xếp lịch học phù hợp mà không gây quá tải."
+      subtitle="Nếu giờ học thay đổi, hãy chọn quỹ giờ linh hoạt. Nếu bạn chỉ học được vào giờ nhất định, hãy chọn khung giờ cố định."
     >
       <button
         ffPageHeaderActions
@@ -236,17 +236,19 @@
               <select
                 id="min-session-select"
                 data-testid="min-session-select"
-                [value]="service.minSessionMinutes()"
+                aria-describedby="min-session-help"
                 (change)="onMinSessionChange($event)"
                 class="w-full px-3 py-2 rounded-lg border border-[#EAE8E7] bg-white text-xs text-[#1B1C1C] focus:outline-none focus:border-[#246B4A] cursor-pointer"
               >
-                <option [value]="15">15 phút — Học ngắn</option>
-                <option [value]="30">30 phút — Chuẩn Pomodoro (khuyên dùng)</option>
-                <option [value]="45">45 phút — Tập trung vừa</option>
-                <option [value]="60">60 phút — Khối học 1 giờ</option>
-                <option [value]="90">90 phút — Tập trung sâu</option>
-                <option [value]="120">120 phút — Chuyên đề 2 giờ</option>
+                @for (minutes of sessionOptions(); track minutes) {
+                  <option [value]="minutes" [selected]="minutes === service.minSessionMinutes()">
+                    {{ minutes }} phút{{ minutes === 25 ? ' — Pomodoro' : '' }}
+                  </option>
+                }
               </select>
+              <p id="min-session-help" class="mt-1 text-xs text-neutral-600">
+                Bạn có thể học phiên ngắn. Khi xếp lịch, AI tạo các khối học từ 30 đến 120 phút.
+              </p>
             </div>
 
             <div id="calendar-sync-section">

@@ -1,12 +1,10 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  ElementRef,
   computed,
   input,
   output,
   signal,
-  viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
@@ -211,24 +209,31 @@ const TARGET_POMODOROS_PER_DAY = 4;
             </span>
             <div class="min-w-0">
               <h3 id="left-panel-debt-heading" class="panel-heading m-0 text-sm font-semibold leading-tight">
-                Ghi chú của phiên trước
+                Phiên trước chưa kết thúc
               </h3>
               <p class="m-0 mt-0.5 text-[11px] tabular-nums text-[var(--ws-text-secondary,var(--on-surface-variant))]">
+                {{ debtDate(debt.started_at) }} ·
                 {{ debt.session_mode === 'MVS' ? 'Phiên ngắn' : 'Pomodoro' }} ·
                 {{ debt.actual_minutes }} / {{ debt.planned_minutes }} phút
               </p>
             </div>
           </header>
+          <p data-testid="pending-takeaway-reason" class="m-0 text-xs leading-relaxed">
+            Bạn đã thoát khi chưa viết ghi chú nên phiên này chưa được tính. Viết ghi chú để kết thúc phiên,
+            hoặc bắt đầu phiên mới để bỏ qua.
+          </p>
 
           <div class="space-y-2">
             <label for="debt-takeaway-input" class="block text-xs font-medium">
               Ghi chú rút ra
             </label>
+            <p id="debt-takeaway-rule" class="m-0 text-[11px] leading-relaxed text-[var(--ws-text-secondary,var(--on-surface-variant))]">
+              Cần ít nhất 30 ký tự và 6 từ khác nhau.
+            </p>
             <textarea
-              #debtTakeawayInput
               id="debt-takeaway-input"
               data-testid="debt-takeaway-textarea"
-              aria-describedby="debt-takeaway-criteria"
+              aria-describedby="debt-takeaway-rule debt-takeaway-criteria"
               rows="3"
               required
               [value]="debtTakeaway()"
@@ -238,7 +243,7 @@ const TARGET_POMODOROS_PER_DAY = 4;
             ></textarea>
             <div id="debt-takeaway-criteria" class="space-y-1 text-[11px] tabular-nums text-[var(--ws-text-secondary,var(--on-surface-variant))]">
               <p class="m-0" [class.text-[var(--ws-accent,var(--primary))]]="debtTakeawayCheck().isValid">
-                {{ debtTakeawayCheck().charCount }}/30 ký tự · {{ debtTakeawayCheck().distinctWordCount }}/6 từ riêng biệt
+                {{ debtTakeawayCheck().charCount }}/30 ký tự · {{ debtTakeawayCheck().distinctWordCount }}/6 từ khác nhau
               </p>
               @if (!debtTakeawayCheck().hasNoRepeatedChars) {
                 <p class="m-0 text-[var(--ws-danger,var(--error))]">Tránh lặp ký tự quá 5 lần</p>
@@ -272,7 +277,7 @@ const TARGET_POMODOROS_PER_DAY = 4;
             [disabled]="isSubmitting() || !debtTakeawayCheck().isValid"
             (click)="submitDebt(debt.id)"
           >
-            {{ isSubmitting() ? 'Đang lưu…' : 'Lưu ghi chú và mở khóa' }}
+            {{ isSubmitting() ? 'Đang lưu…' : 'Lưu và kết thúc phiên' }}
           </button>
         </section>
       }
@@ -873,6 +878,8 @@ export class WorkspaceLeftPanelComponent {
   readonly activeSession = input<StudySessionResponse | null>(null);
   readonly activeSessionTasks = input<TaskResponse[]>([]);
   readonly pendingTakeawaySession = input<StudySessionResponse | null>(null);
+  readonly debtDate = (startedAt: string): string =>
+    new Date(startedAt).toLocaleDateString('vi-VN');
   readonly selectedTaskIds = input.required<string[]>();
   readonly isSubmitting = input<boolean>(false);
   readonly togglingTaskId = input<string | null>(null);
@@ -904,7 +911,6 @@ export class WorkspaceLeftPanelComponent {
   protected readonly targetPomodoros = TARGET_POMODOROS_PER_DAY;
 
   readonly filterMode = signal<TaskFilterMode>('all');
-  private readonly debtInput = viewChild<ElementRef<HTMLTextAreaElement>>('debtTakeawayInput');
 
   readonly debtTakeaway = signal<string>('');
   readonly debtConfidence = signal<number>(3);
@@ -988,10 +994,6 @@ export class WorkspaceLeftPanelComponent {
   onToggleCompleteClick(event: Event, task: TaskResponse): void {
     event.stopPropagation();
     this.toggleTaskComplete.emit(task);
-  }
-
-  focusTakeaway(): void {
-    this.debtInput()?.nativeElement.focus();
   }
 
   onDebtTakeawayInput(event: Event): void {

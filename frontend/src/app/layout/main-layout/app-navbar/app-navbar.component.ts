@@ -118,6 +118,7 @@ export class AppNavbarComponent {
     { path: '/dashboard', label: 'Tổng quan' },
     { path: '/roadmaps', label: 'Lộ trình' },
     { path: '/schedule', label: 'Thời khóa biểu' },
+    { path: '/availability', label: 'Thời gian rảnh' },
     { path: '/tasks', label: 'Nhiệm vụ' },
     { path: '/analytics', label: 'Báo cáo' },
   ];

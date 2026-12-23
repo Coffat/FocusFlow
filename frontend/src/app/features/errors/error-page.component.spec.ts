@@ -105,7 +105,7 @@ describe('ErrorPageComponent', () => {
     expect(quickNav?.textContent).toContain('Trang chủ');
     expect(quickNav?.textContent).toContain('Tính năng');
     expect(quickNav?.textContent).toContain('Bảng giá');
-    expect(quickNav?.textContent).not.toContain('Roadmap Hub');
+    expect(quickNav?.textContent).not.toContain('Lộ trình');
   });
 
   it('should render authenticated CTA and authenticated quick links on 404', async () => {
@@ -121,9 +121,9 @@ describe('ErrorPageComponent', () => {
 
     const quickNav = el.querySelector('[data-testid="error-404-quick-links"]');
     expect(quickNav?.textContent).toContain('Tổng quan');
-    expect(quickNav?.textContent).toContain('Roadmap Hub');
+    expect(quickNav?.textContent).toContain('Lộ trình');
     expect(quickNav?.textContent).toContain('Thời khóa biểu');
-    expect(quickNav?.textContent).toContain('Hàng đợi Task');
+    expect(quickNav?.textContent).toContain('Nhiệm vụ');
   });
 
   it('should render Admin Portal primary CTA on 404 when authenticated as ADMIN', async () => {
