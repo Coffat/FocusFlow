@@ -267,7 +267,7 @@ async def test_task_transitions(
         pytest.param("STANDARD", 60, 29, False, True, "CANCELLED", id="BB-SES-03"),
         pytest.param("MVS", 15, 10, False, True, "PARTIAL_COMPLETED", id="BB-SES-04"),
         pytest.param("MVS", 15, 9, False, True, "CANCELLED", id="BB-SES-05"),
-        pytest.param("MVS", 15, 10, False, False, "CANCELLED", id="BB-SES-06"),
+        pytest.param("MVS", 15, 10, False, False, None, id="BB-SES-06"),
     ],
 )
 async def test_early_stop_decision_table(
@@ -277,7 +277,7 @@ async def test_early_stop_decision_table(
     elapsed: int,
     task_done: bool,
     takeaway: bool,
-    expected: str,
+    expected: str | None,
 ) -> None:
     session_id, task_id = await learner.start_session(mode, planned, elapsed)
     body: dict[str, object] = {"early_stop": True, "actual_minutes": elapsed}
@@ -286,6 +286,11 @@ async def test_early_stop_decision_table(
     if takeaway:
         body |= {"takeaway": VALID_TAKEAWAY, "self_confidence": 3}
     res = await learner.finalize(session_id, **body)
+    if expected is None:  # không có ghi chú thì chưa kết thúc được phiên
+        assert res.status_code == 422, res.text
+        active = await learner.client.get("/api/v1/sessions/active")
+        assert active.json()["id"] == session_id
+        return
     assert res.status_code == 200, res.text
     assert res.json()["status"] == expected
     assert res.json()["actual_minutes"] == elapsed
@@ -342,3 +347,31 @@ async def test_session_closed_state_is_immutable(learner: Learner) -> None:
     beat = await learner.client.post(f"/api/v1/sessions/{session_id}/heartbeat", json={})
     assert beat.status_code == 409, beat.text  # BB-SES-17
     assert (await learner.finalize(session_id, **done)).status_code == 409  # BB-SES-18
+
+
+async def test_round_one_blank_name(learner: Learner) -> None:
+    res = await learner.client.patch("/api/v1/account/profile", json={"full_name": "   "})
+    assert res.status_code == 422
+
+
+async def test_round_one_archive_is_immutable(learner: Learner) -> None:
+    url = f"/api/v1/roadmaps/{learner.roadmap_id}"
+    archived = await learner.client.post(url + "/archive")
+    assert archived.status_code == 200
+    res = await learner.client.patch(url, json={"title": "Đổi tên sau lưu trữ"})
+    assert res.status_code in (409, 422)
+    assert (await learner.client.get(url)).json()["title"] == archived.json()["title"]
+
+
+async def test_round_one_replay_while_roadmap_active(learner: Learner) -> None:
+    task = (await learner.create_task()).json()
+    assert (await learner.create_task(40)).status_code == 201
+    url = f"/api/v1/tasks/{task['id']}/complete"
+    first = await learner.client.post(url)
+    assert first.status_code == 200
+    assert (await learner.client.post(url)).status_code in (409, 422)
+    tasks = (await learner.client.get("/api/v1/tasks")).json()
+    assert (
+        next(t for t in tasks if t["id"] == task["id"])["completed_at"]
+        == first.json()["completed_at"]
+    )

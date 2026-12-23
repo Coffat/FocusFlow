@@ -366,6 +366,21 @@ class StudyNote:
         return changed
 
 
+def interrupted_session_qualifies(
+    *,
+    session_mode: SessionMode,
+    actual_minutes: int,
+    planned_minutes: int,
+    has_completed_task: bool,
+) -> bool:
+    """Whether an exited session can still count once its Key Takeaway is supplied (OS-01)."""
+    if has_completed_task:
+        return True
+    if session_mode == SessionMode.MVS and actual_minutes >= MVS_MIN_QUALIFYING_MINUTES:
+        return True
+    return planned_minutes > 0 and actual_minutes >= STANDARD_PARTIAL_RATIO * planned_minutes
+
+
 @dataclass
 class StudySession(AggregateRoot):
     """StudySession aggregate root enforcing SRS 6.3, OS-01, and OS-07."""
@@ -503,18 +518,29 @@ class StudySession(AggregateRoot):
 
         return new_status
 
-    def resolve_pending_takeaway(self, *, now: datetime) -> None:
+    def dismiss_pending_takeaway(self, *, now: datetime) -> None:
+        """Drop the optional note request; the session keeps its unfinished status."""
+        self.pending_takeaway = False
+        self.updated_at = now
+
+    def resolve_pending_takeaway(self, *, now: datetime, has_completed_task: bool = False) -> None:
         if not self.pending_takeaway:
             raise InvalidSessionStateError("Phiên học này không có ghi chú tổng kết cần bổ sung.")
-        if self.status == SessionStatus.CANCELLED:
-            qualifies_mvs = (
-                self.session_mode == SessionMode.MVS
-                and self.actual_minutes >= MVS_MIN_QUALIFYING_MINUTES
+        if self.status == SessionStatus.CANCELLED and interrupted_session_qualifies(
+            session_mode=self.session_mode,
+            actual_minutes=self.actual_minutes,
+            planned_minutes=self.planned_minutes,
+            has_completed_task=has_completed_task,
+        ):
+            self.status = SessionStatus.PARTIAL_COMPLETED
+            self.add_domain_event(
+                StudySessionCompletedEvent(
+                    aggregate_id=self.id,
+                    aggregate_type="StudySession",
+                    user_id=self.user_id,
+                    session_id=self.id,
+                    actual_duration_seconds=int(self.actual_minutes) * 60,
+                )
             )
-            qualifies_standard = (
-                self.planned_minutes > 0 and self.actual_minutes * 2 >= self.planned_minutes
-            )
-            if qualifies_mvs or qualifies_standard:
-                self.status = SessionStatus.PARTIAL_COMPLETED
         self.pending_takeaway = False
         self.updated_at = now

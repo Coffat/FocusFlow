@@ -95,20 +95,6 @@ class ActiveSessionExistsError(ExecutionDomainError):
         super().__init__(message=message, code="ACTIVE_SESSION_EXISTS")
 
 
-class PendingTakeawayRequiredError(ExecutionDomainError):
-    def __init__(
-        self,
-        message: str = "Vui lòng bổ sung tóm tắt bài học cho phiên bị gián đoạn trước đó trước khi mở phiên mới.",
-        *,
-        pending_session_id: str | None = None,
-    ) -> None:
-        super().__init__(
-            message=message,
-            code="PENDING_TAKEAWAY_REQUIRED",
-            details={"pending_session_id": pending_session_id} if pending_session_id else {},
-        )
-
-
 class SessionNotFoundError(ExecutionDomainError):
     def __init__(self, message: str = "Không tìm thấy phiên học.") -> None:
         super().__init__(message=message, code="SESSION_NOT_FOUND")
