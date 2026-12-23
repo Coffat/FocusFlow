@@ -372,9 +372,13 @@ describe('WorkspaceComponent', () => {
 
     const banner = el.querySelector('[data-testid="focus-return-banner"]');
     expect(banner).toBeTruthy();
+    expect(banner?.closest('.workspace-clock-stage')?.closest('.workspace-grid')).toBeTruthy();
+    expect(banner?.getAttribute('role')).toBe('status');
+    expect(banner?.textContent).toContain('Bạn vừa rời tab học');
     expect(banner?.textContent).toContain('1 lần sao nhãng');
 
     const dismissBtn = el.querySelector('[data-testid="dismiss-return-banner-btn"]') as HTMLButtonElement;
+    expect(dismissBtn.textContent?.trim()).toBe('Đã quay lại');
     dismissBtn.click();
     fixture.detectChanges();
 
@@ -975,6 +979,7 @@ describe('WorkspaceComponent', () => {
       id: 'sess-toast-1',
       actual_minutes: 25,
       status: 'COMPLETED',
+      takeaway_content: 'Đã hiểu cách bảo vệ bất biến của Aggregate.',
     });
     httpMock.expectOne('/api/v1/sessions/today-focus').flush({
       local_date: '2026-11-18',
@@ -992,6 +997,20 @@ describe('WorkspaceComponent', () => {
       'Đã hoàn tất phiên học',
       'Tiến độ và ghi chú rút ra của bạn đã được lưu.'
     );
+
+    fixture.detectChanges();
+    const banner = (fixture.nativeElement as HTMLElement).querySelector(
+      '[data-testid="session-finalized-banner"]'
+    );
+    expect(banner?.closest('.workspace-clock-stage')?.closest('.workspace-grid')).toBeTruthy();
+    expect(banner?.getAttribute('role')).toBe('status');
+    expect(banner?.textContent).toContain('Đã hoàn tất phiên học (25 phút)');
+    expect(banner?.textContent).toContain('Đúc kết: “Đã hiểu cách bảo vệ bất biến của Aggregate.”');
+    expect(banner?.querySelector('a')?.getAttribute('href')).toBe('/analytics');
+
+    banner?.querySelector('button')?.click();
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="session-finalized-banner"]')).toBeNull();
   });
 
   it('hiển thị bảng nhiệm vụ và ghi chú dạng modal căn giữa với role="dialog" trên mobile (< 1024px), đóng bằng backdrop hoặc Escape và không còn lớp trượt inset-y-0', () => {

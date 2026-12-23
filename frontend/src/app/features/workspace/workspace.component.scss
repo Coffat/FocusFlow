@@ -6,6 +6,11 @@
   scrollbar-color: color-mix(in srgb, var(--ws-text-secondary) 60%, transparent) transparent;
 }
 
+.workspace-grid .workspace-notices {
+  flex-shrink: 0;
+  margin-block: 0 0.75rem;
+}
+
 @media (min-width: 64rem) and (min-height: 40rem) {
   .workspace-studio {
     height: 100dvh;
@@ -28,6 +33,11 @@
     height: 100%;
   }
 
+  .workspace-grid .workspace-clock-frame {
+    flex: 1;
+    min-height: 0;
+  }
+
   .workspace-notices,
   .workspace-scroll-panel {
     overflow-y: auto;
@@ -36,7 +46,7 @@
   }
 
   .workspace-notices {
-    max-height: 20dvh;
+    max-height: min(15rem, 34dvh);
   }
 
   .workspace-scroll-panel {
@@ -54,6 +64,35 @@
   font-family: var(--font-sans);
 }
 
+.workspace-notice {
+  --border: color-mix(in srgb, var(--ws-notice-accent) 55%, var(--ws-notice-surface));
+  --foreground: var(--ws-text-primary);
+  --muted: color-mix(in srgb, var(--ws-notice-accent) 16%, var(--ws-notice-surface));
+  --primary: var(--ws-notice-accent);
+  --ring: var(--ws-notice-accent);
+
+  border-color: var(--border);
+  background-color: var(--ws-notice-surface);
+  color: var(--foreground);
+
+  // Update control colors with the notice surface when the scene changes.
+  :is(a, button) {
+    transition: none;
+  }
+}
+
+.workspace-notice--success {
+  --ws-notice-accent: var(--ws-accent);
+  --ws-notice-surface: var(--ws-success-notice-surface);
+  --primary-foreground: var(--ws-accent-contrast);
+}
+
+.workspace-notice--warning {
+  --ws-notice-accent: var(--ws-warning);
+  --ws-notice-surface: var(--ws-warning-notice-surface);
+  --primary-foreground: var(--ws-warning-contrast);
+}
+
 .workspace-studio[data-ws-contrast='light'] {
   --ws-surface-panel: rgba(255, 255, 255, 0.84);
   --ws-panel-blur: blur(16px);
@@ -67,6 +106,9 @@
   --ws-accent-contrast: #ffffff;
   --ws-danger: #ba1a1a;
   --ws-warning: #9a450c;
+  --ws-warning-contrast: #ffffff;
+  --ws-success-notice-surface: #e0f3e8;
+  --ws-warning-notice-surface: #fff0d6;
 
   --ws-note-cream: linear-gradient(165deg, #fff3a1 0%, #f7e479 100%);
   --ws-note-cream-border: rgba(202, 178, 72, 0.35);
@@ -95,6 +137,9 @@
   --ws-accent-contrast: #002112;
   --ws-danger: #ffb4ab;
   --ws-warning: #f6ca72;
+  --ws-warning-contrast: #291800;
+  --ws-success-notice-surface: #0e3325;
+  --ws-warning-notice-surface: #422b10;
 
   --ws-note-cream: linear-gradient(165deg, #f3e38b 0%, #e8d474 100%);
   --ws-note-cream-border: rgba(202, 178, 72, 0.32);
