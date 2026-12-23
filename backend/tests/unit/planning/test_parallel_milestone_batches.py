@@ -6,9 +6,10 @@ import asyncio
 import json
 from datetime import UTC, date, datetime
 from typing import Any
-from uuid import UUID, uuid7
+from uuid import UUID
 
 import pytest
+from uuid6 import uuid7
 
 from src.account.public_api import LearnerProfileDTO
 from src.planning.application.services.learning_quality import validate_task_coverage
