@@ -546,7 +546,11 @@ const TARGET_POMODOROS_PER_DAY = 4;
                                 </span>
                               }
                               @if (task.is_blocked) {
-                                <span appBadge variant="outline" class="rounded-[2px] border-amber-500/60 px-1.5 py-0 text-[10px] text-amber-700">
+                                <span
+                                  appBadge
+                                  variant="outline"
+                                  class="rounded-[2px] border-[var(--ws-warning,var(--warning))]/60 px-1.5 py-0 text-[10px] text-[var(--ws-warning,var(--warning))]"
+                                >
                                   Bị chặn
                                 </span>
                               }
@@ -771,14 +775,14 @@ const TARGET_POMODOROS_PER_DAY = 4;
         </header>
 
         @if (activeTool() === null) {
-          <nav aria-label="Lưới công cụ không gian học" class="grid grid-cols-2 gap-1">
+          <nav aria-label="Lưới công cụ không gian học" class="grid grid-cols-[minmax(max-content,1fr)_minmax(0,1fr)] gap-1">
             <!-- 1. Âm thanh -->
             <button
               type="button"
               (click)="toggleTool.emit('audio')"
               [attr.aria-expanded]="false"
               aria-label="Âm thanh & Nhạc nền"
-              class="relative flex min-h-10 min-w-0 cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-left text-xs font-medium transition-colors hover:bg-[var(--ws-surface-elevated,var(--surface-container-low))] focus-visible:outline-2 focus-visible:outline-[var(--ws-accent,var(--primary))]"
+              class="relative flex min-h-10 min-w-0 cursor-pointer items-center gap-1.5 rounded-lg px-1.5 py-2 text-left text-xs font-medium transition-colors hover:bg-[var(--ws-surface-elevated,var(--surface-container-low))] focus-visible:outline-2 focus-visible:outline-[var(--ws-accent,var(--primary))]"
             >
               <lucide-icon [name]="isMuted() ? 'volume-x' : 'volume-2'" [size]="16" class="shrink-0" aria-hidden="true"></lucide-icon>
               <span class="truncate">Âm thanh</span>
@@ -797,7 +801,7 @@ const TARGET_POMODOROS_PER_DAY = 4;
               (click)="toggleTool.emit('scene')"
               [attr.aria-expanded]="false"
               aria-label="Bối cảnh không gian"
-              class="relative flex min-h-10 min-w-0 cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-left text-xs font-medium transition-colors hover:bg-[var(--ws-surface-elevated,var(--surface-container-low))] focus-visible:outline-2 focus-visible:outline-[var(--ws-accent,var(--primary))]"
+              class="relative flex min-h-10 min-w-0 cursor-pointer items-center gap-1.5 rounded-lg px-1.5 py-2 text-left text-xs font-medium transition-colors hover:bg-[var(--ws-surface-elevated,var(--surface-container-low))] focus-visible:outline-2 focus-visible:outline-[var(--ws-accent,var(--primary))]"
             >
               <lucide-icon name="palette" [size]="16" class="shrink-0" aria-hidden="true"></lucide-icon>
               <span class="truncate">Bối cảnh</span>
@@ -809,13 +813,13 @@ const TARGET_POMODOROS_PER_DAY = 4;
               (click)="toggleTool.emit('shield')"
               [attr.aria-expanded]="false"
               aria-label="Chặn sao nhãng"
-              class="relative flex min-h-10 min-w-0 cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-left text-xs font-medium transition-colors hover:bg-[var(--ws-surface-elevated,var(--surface-container-low))] focus-visible:outline-2 focus-visible:outline-[var(--ws-accent,var(--primary))]"
+              class="relative flex min-h-10 min-w-0 cursor-pointer items-center gap-1.5 rounded-lg px-1.5 py-2 text-left text-xs font-medium transition-colors hover:bg-[var(--ws-surface-elevated,var(--surface-container-low))] focus-visible:outline-2 focus-visible:outline-[var(--ws-accent,var(--primary))]"
             >
               <lucide-icon name="shield" [size]="16" class="shrink-0" aria-hidden="true"></lucide-icon>
-              <span class="min-w-0">Chặn sao nhãng</span>
+              <span class="whitespace-nowrap">Chặn sao nhãng</span>
               @if (tabGuardEnabled() && activeSession()) {
                 <span
-                  class="ml-auto rounded-full px-1.5 font-sans text-[10px] font-semibold shrink-0"
+                  class="ml-auto shrink-0 rounded-full px-1 font-sans text-[10px] font-semibold tabular-nums"
                   style="background: color-mix(in srgb, var(--ws-accent, #246B4A) 15%, transparent); color: var(--ws-accent, #246B4A);"
                   aria-hidden="true"
                 >
@@ -830,7 +834,7 @@ const TARGET_POMODOROS_PER_DAY = 4;
               (click)="toggleTool.emit('clock')"
               [attr.aria-expanded]="false"
               aria-label="Giao diện đồng hồ"
-              class="relative flex min-h-10 min-w-0 cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-left text-xs font-medium transition-colors hover:bg-[var(--ws-surface-elevated,var(--surface-container-low))] focus-visible:outline-2 focus-visible:outline-[var(--ws-accent,var(--primary))]"
+              class="relative flex min-h-10 min-w-0 cursor-pointer items-center gap-1.5 rounded-lg px-1.5 py-2 text-left text-xs font-medium transition-colors hover:bg-[var(--ws-surface-elevated,var(--surface-container-low))] focus-visible:outline-2 focus-visible:outline-[var(--ws-accent,var(--primary))]"
             >
               <lucide-icon name="clock" [size]="16" class="shrink-0" aria-hidden="true"></lucide-icon>
               <span class="truncate">Đồng hồ</span>
@@ -842,7 +846,7 @@ const TARGET_POMODOROS_PER_DAY = 4;
               (click)="toggleNotesPanel.emit()"
               [attr.aria-pressed]="notesPanelOpen()"
               aria-label="Ghi chú nhanh"
-              class="relative col-span-2 flex min-h-10 cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[var(--ws-accent,var(--primary))]"
+              class="relative col-span-2 flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg px-1.5 py-2 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[var(--ws-accent,var(--primary))]"
               [class]="notesPanelOpen()
                 ? 'bg-[var(--ws-surface-elevated,var(--surface-container-low))] text-[var(--ws-accent,var(--primary))]'
                 : 'hover:bg-[var(--ws-surface-elevated,var(--surface-container-low))]'"
