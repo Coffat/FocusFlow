@@ -28,8 +28,8 @@ class ComputeStagingKpisTest(unittest.TestCase):
         result = kpis.compute_kpis(
             fixture_csv(
                 [
-                    ["P01", "t", "3.5", "4", "5", "3", "4"],
-                    ["P02", "t", "6", "8", "10", "7", "10"],
+                    ["P01", "t", "3.5", "4", "5", "39", "40"],
+                    ["P02", "t", "6", "8", "10", "58", "60"],
                     ["P03", "t", "4", "0", "0", "0", "0"],
                 ]
             )
@@ -39,7 +39,18 @@ class ComputeStagingKpisTest(unittest.TestCase):
         self.assertTrue(result["kpi1"]["meets_target"])
         self.assertEqual(result["kpi2"]["percent"], 80.0)
         self.assertTrue(result["kpi2"]["meets_target"])
-        self.assertEqual(result["kpi3"]["percent"], round(100 * 10 / 14, 1))
+        self.assertEqual(result["kpi3"]["percent"], 97.0)
+        self.assertTrue(result["kpi3"]["meets_target"])
+
+    def test_scheduling_coverage_below_target_fails(self):
+        result = kpis.compute_kpis(fixture_csv([["P01", "t", "2", "0", "0", "94", "100"]]))
+        self.assertFalse(result["kpi3"]["meets_target"])
+
+    def test_legacy_adherence_export_keeps_its_70_percent_target(self):
+        result = kpis.compute_kpis(
+            fixture_csv([["P01", "t", "2", "0", "0", "3", "4"]], header=kpis.LEGACY_COLUMNS)
+        )
+        self.assertEqual(result["kpi3"]["due"], 4)
         self.assertTrue(result["kpi3"]["meets_target"])
 
     def test_missing_account_and_missing_apply_are_reported_not_imputed(self):

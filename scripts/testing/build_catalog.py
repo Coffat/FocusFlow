@@ -65,7 +65,7 @@ def aggregate_e2e() -> None:
 
 
 def requirements() -> list[dict[str, object]]:
-    path = ROOT / "docs/srs/srs-v1.3.md"
+    path = ROOT / "docs/srs/srs.md"
     lines = path.read_text().splitlines()
     result = []
     pattern = re.compile(
@@ -78,7 +78,7 @@ def requirements() -> list[dict[str, object]]:
                 {
                     "id": match[1],
                     "title": match[2].removesuffix("**"),
-                    "source": f"docs/srs/srs-v1.3.md:{index + 1}",
+                    "source": f"docs/srs/srs.md:{index + 1}",
                 }
             )
     # OS/EVAL are table rows; retain the source text rather than inventing a title.
@@ -89,7 +89,7 @@ def requirements() -> list[dict[str, object]]:
                 {
                     "id": match[1],
                     "title": match[2],
-                    "source": f"docs/srs/srs-v1.3.md:{index + 1}",
+                    "source": f"docs/srs/srs.md:{index + 1}",
                 }
             )
     return result
@@ -639,7 +639,7 @@ def main() -> None:
             "NOT RUN: thiết kế testcase không đồng nghĩa đã thực thi"
         )
     source_hash = hashlib.sha256(
-        (ROOT / "docs/srs/srs-v1.3.md").read_bytes()
+        (ROOT / "docs/srs/srs.md").read_bytes()
     ).hexdigest()
     uc_source_hash = hashlib.sha256(
         (ROOT / "docs/uml/use-case-specifications.md").read_bytes()

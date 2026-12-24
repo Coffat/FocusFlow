@@ -36,7 +36,7 @@ Kiểm tra FastAPI qua ASGI, thay dependency nhận diện người học bằng
 | Mã | Dữ liệu và kết quả |
 |---|---|
 | DEF-QA-003 | PATCH hồ sơ với ba dấu cách trả 422. Tên được cắt khoảng trắng hai đầu trước khi kiểm tra độ dài. |
-| DEF-QA-004 | Mode A nhận 12,05 và 14 giờ, từ chối 14,01 giờ với 422. [OS-06](../../srs/srs-v1.3.md#L2142) quy định 0,5–14 giờ/ngày. Trần 12 giờ trong test cũ là sai. |
+| DEF-QA-004 | Mode A nhận 12,05 và 14 giờ, từ chối 14,01 giờ với 422. [OS-06](../../srs/srs.md#L2142) quy định 0,5–14 giờ/ngày. Trần 12 giờ trong test cũ là sai. |
 | DEF-QA-005 | Đề xuất thủ công 10 phút trả 422 với vi phạm `MANUAL_TASK_DURATION_OUT_OF_BOUNDS`. 15 phút trả 201 và tạo `DRAFT`. |
 | DEF-QA-006 | Sau khi lưu trữ, PATCH đổi tên trả 422. GET lại vẫn là `ARCHIVED` và giữ nguyên tên. Chặn cả sửa lộ trình `COMPLETED`. |
 | DEF-QA-007 | Khi còn nhiệm vụ khác, Complete lần đầu trả 200, lần hai trả 409 `INVALID_TASK_STATE`. Giá trị `completed_at` không đổi. |
@@ -79,7 +79,7 @@ Hai nguyên nhân chính là chờ slot và chạy nối tiếp. Giới hạn 6 
 
 Lượt 57,0 giây là D15 (JLPT N3, 14 cột mốc, 180 nhiệm vụ). Lượt này vượt trần 55 giây của EVAL-07 nhưng nằm trong ngân sách nhiều đợt của NFR-PERF-001. Hai yêu cầu cần được thống nhất cho lộ trình trên 6 cột mốc. Cả 16 lượt có tối đa 6 cột mốc đều dưới 31 giây. Kiểm tra cột mốc đạt 27/27, kiểm tra lịch đạt 24/27 (EXP-19: 23/26). Ba lượt không đạt đều có nhiệm vụ cần học liền bị chia qua ngày.
 
-**DEF-T05 còn mở.** Theo [EVAL-07](../../srs/srs-v1.3.md#L1887), mục tiêu p95 ≤ 35 giây và trần chấp nhận < 55 giây. p95 trên 27 lượt là 38,3 giây nên **chưa đạt**, và mẫu còn thiếu 9 lượt. Cần chạy tiếp với `--resume` khi gateway có hạn mức, sau đó đo trên bản triển khai đích. Giữ riêng số liệu SUS, TSR và nhận xét gốc khi thực hiện [vòng 2](../usability/protocol.md).
+**DEF-T05 còn mở.** Theo [EVAL-07](../../srs/srs.md#L1887), mục tiêu p95 ≤ 35 giây và trần chấp nhận < 55 giây. p95 trên 27 lượt là 38,3 giây nên **chưa đạt**, và mẫu còn thiếu 9 lượt. Cần chạy tiếp với `--resume` khi gateway có hạn mức, sau đó đo trên bản triển khai đích. Giữ riêng số liệu SUS, TSR và nhận xét gốc khi thực hiện [vòng 2](../usability/protocol.md).
 
 ## 5. Kiểm tra hồi quy ngày 23/12/2026
 

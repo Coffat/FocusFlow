@@ -55,41 +55,38 @@ k2 AS (
       AND s.ended_at >= params.t0 AND s.ended_at < params.t1
     GROUP BY u.participant_id
 ),
--- KPI-3: khối lịch chính thức đã đến hạn trong cửa sổ có phiên học hoàn thành (kể cả MVS)
-due AS (
-    SELECT u.participant_id, b.id, b.task_id, b.status
+-- KPI-3: nhiệm vụ của lộ trình đã Apply trong cửa sổ có ít nhất một khối trong lịch chính thức
+applied AS (
+    SELECT DISTINCT u.participant_id, sp.roadmap_id
     FROM u
     JOIN roadmaps r ON r.user_id = u.user_id
-    JOIN schedule_blocks b ON b.roadmap_id = r.id
+    JOIN schedule_proposals sp ON sp.roadmap_id = r.id AND sp.status = 'APPLIED'
     , params
-    WHERE b.block_type IN ('STUDY', 'REVISION', 'RECOVERY')
-      AND b.status IN ('PLANNED', 'COMPLETED', 'MISSED')
-      AND b.end_time >= params.t0 AND b.end_time < params.t1
+    WHERE sp.applied_at >= params.t0 AND sp.applied_at < params.t1
 ),
 k3 AS (
-    SELECT d.participant_id,
+    SELECT a.participant_id,
            count(*) FILTER (
-               WHERE d.status = 'COMPLETED' OR EXISTS (
-                   SELECT 1 FROM session_tasks st
-                   JOIN study_sessions s ON s.id = st.session_id
-                   , params
-                   WHERE st.task_id = d.task_id
-                     AND s.status IN ('COMPLETED', 'PARTIAL_COMPLETED')
-                     AND s.ended_at >= params.t0
-                     AND s.ended_at < params.t1
+               WHERE EXISTS (
+                   SELECT 1 FROM schedule_blocks b
+                   WHERE b.task_id = t.id
+                     AND b.block_type IN ('STUDY', 'REVISION', 'RECOVERY')
+                     AND b.status IN ('PLANNED', 'COMPLETED', 'MISSED')
                )
-           ) AS kept,
-           count(*) AS due
-    FROM due d
-    GROUP BY d.participant_id
+           ) AS scheduled,
+           count(*) AS total
+    FROM applied a
+    JOIN tasks t ON t.roadmap_id = a.roadmap_id
+    WHERE t.status <> 'CANCELLED'
+    GROUP BY a.participant_id
 )
 SELECT u.participant_id,
        (u.user_id IS NOT NULL) AS account_found,
        round(extract(epoch FROM (fa.apply_at - fg.goal_at)) / 60.0, 2) AS kpi1_minutes,
        COALESCE(k2.completed, 0) AS kpi2_completed,
        COALESCE(k2.planned, 0) AS kpi2_planned,
-       COALESCE(k3.kept, 0) AS kpi3_kept,
-       COALESCE(k3.due, 0) AS kpi3_due
+       COALESCE(k3.scheduled, 0) AS kpi3_scheduled,
+       COALESCE(k3.total, 0) AS kpi3_total
 FROM u
 LEFT JOIN first_goal fg USING (participant_id)
 LEFT JOIN first_apply fa USING (participant_id)

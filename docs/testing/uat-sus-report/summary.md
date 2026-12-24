@@ -41,6 +41,8 @@
 
 ---
 
+> **Ghi chú 24/12/2026:** `KPI-3` trong báo cáo này đo theo định nghĩa cũ (duy trì kế hoạch ≥ 70%). KPI-3 hiện hành là tỷ lệ nhiệm vụ được xếp lịch ≥ 95%, xem [báo cáo đo lại](summary-vong-1-do-lai.md); tính lại cho nhóm P01–P10 ngày 24/12/2026 được **100% (67/67)**, xem [số liệu](staging-kpi-rows-check-kpi3-moi.csv).
+
 ## 3. Kiểm chứng Chỉ số CSDL Staging (`KPI-1`, `KPI-2`, `KPI-3`)
 
 Trích xuất qua truy vấn chỉ đọc [staging_kpi_rows.sql](../../../scripts/usability/staging_kpi_rows.sql) trên môi trường staging (`sha-db36385051d5`, cửa sổ `2026-12-10 00:00+07` → `2026-12-17 23:59:59+07`) và tổng hợp bằng [compute_staging_kpis.py](../../../scripts/usability/compute_staging_kpis.py). Toàn bộ `10/10` tài khoản ẩn danh `U01`–`U10` đều được tìm thấy (`accounts_not_found = []`) và có bản ghi Apply trong cửa sổ (`no_apply_in_window = []`).
