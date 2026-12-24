@@ -1,0 +1,35 @@
+{
+  "config": {
+    "mock": false,
+    "trials": 1,
+    "scenario_concurrency": 2,
+    "milestone_thinking": "LOW",
+    "decomposer_concurrency": 12,
+    "llm_concurrency": 12
+  },
+  "expected_runs": 10,
+  "failed_attempts_before_resume": 0,
+  "runs": 10,
+  "completed": 10,
+  "failures": [],
+  "over_target": 2,
+  "over_cap": 0,
+  "layer1_passed": 10,
+  "layer2_passed": 10,
+  "cost_usd": 0.9263,
+  "layer1_milestone": {
+    "p50_s": 11.098,
+    "p95_s": 16.269,
+    "max_s": 18.618
+  },
+  "layer2_decomposer": {
+    "p50_s": 12.311,
+    "p95_s": 30.834,
+    "max_s": 36.148
+  },
+  "planning_total": {
+    "p50_s": 23.665,
+    "p95_s": 47.103,
+    "max_s": 54.766
+  }
+}
