@@ -1,0 +1,48 @@
+{
+  "cap_usd": 0.5,
+  "soft_stop_usd": 0.475,
+  "total_usd": 0.38045,
+  "remaining_usd": 0.11955,
+  "soft_stopped": false,
+  "capped": false,
+  "total_calls": 41,
+  "total_prompt_tokens": 188743,
+  "total_output_tokens": 98861,
+  "total_thinking_tokens": 30670,
+  "pricing_usd_per_1m": {
+    "input": 0.3,
+    "output_and_thinking": 2.5
+  },
+  "buckets_usd": {
+    "planning_usd": 0.38045,
+    "prove_usd": 0.0,
+    "review_usd": 0.0,
+    "judge_usd": 0.0,
+    "sim_usd": 0.0,
+    "other_usd": 0.0
+  },
+  "by_stage": {
+    "layer1_milestone": {
+      "calls": 2,
+      "prompt_tokens": 11576,
+      "output_tokens": 8017,
+      "thinking_tokens": 2533,
+      "usd": 0.0298478,
+      "errors": 0,
+      "models": {
+        "gemini-4-hydrogen-low": 2
+      }
+    },
+    "layer2_decomposer": {
+      "calls": 39,
+      "prompt_tokens": 177167,
+      "output_tokens": 90844,
+      "thinking_tokens": 28137,
+      "usd": 0.3506026,
+      "errors": 4,
+      "models": {
+        "gemini-4-hydrogen-low": 39
+      }
+    }
+  }
+}

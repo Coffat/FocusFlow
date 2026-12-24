@@ -256,6 +256,14 @@ class PreliminaryFeasibilityRefreshResult:
     drafts_discarded: int
 
 
+def solver_rest_day_limit() -> int | None:
+    """Study-day streak the scheduler will enforce, or `None` when soft pacing is off."""
+    settings = get_settings()
+    if not getattr(settings, "spatio_temporal_v2_soft_pacing_enabled", True):
+        return None
+    return int(getattr(settings, "spatio_temporal_soft_max_consecutive_days", 5))
+
+
 async def _resolve_live_capacity_inputs(
     *,
     user_id: UUID,
@@ -318,6 +326,7 @@ async def _resolve_live_capacity_inputs(
             start_date=effective_start,
             target_date=roadmap.target_date,
             existing_tasks=effective_existing,
+            max_consecutive_study_days=solver_rest_day_limit(),
         )
     return p_hard, avail_cfg, effective_existing
 
@@ -485,6 +494,7 @@ async def refresh_roadmap_preliminary_feasibility(
                 start_date=effective_start,
                 target_date=roadmap.target_date,
                 existing_tasks=effective_existing,
+                max_consecutive_study_days=solver_rest_day_limit(),
             )
     elif isinstance(prev_prelim, dict):
         raw_ph = prev_prelim.get("hard_packable_capacity_minutes")
@@ -588,6 +598,7 @@ async def refresh_roadmap_preliminary_feasibility(
         availability=avail_cfg,
         existing_tasks=effective_existing,
         user_target_commitment_minutes=resolved_user_commitment_min,
+        max_consecutive_study_days=solver_rest_day_limit(),
     )
 
     if not force_recompute and isinstance(prev_prelim, dict):
@@ -623,6 +634,7 @@ async def refresh_roadmap_preliminary_feasibility(
             availability=avail_cfg,
             existing_tasks=effective_existing,
             user_target_commitment_minutes=resolved_user_commitment_min,
+            max_consecutive_study_days=solver_rest_day_limit(),
         )
 
     prelim_dict = final_res.to_metadata_dict()

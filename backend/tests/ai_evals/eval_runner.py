@@ -45,6 +45,9 @@ from src.planning.application.services.clarification_gap_analysis import (
 from src.planning.application.services.milestone_scoped_decomposer import (
     MilestoneScopedTaskDecomposer,
 )
+from src.planning.application.services.preliminary_feasibility_service import (
+    solver_rest_day_limit,
+)
 from src.planning.application.services.roadmap_context_builder import (
     RoadmapContextBuilder,
 )
@@ -1894,6 +1897,7 @@ async def _run_e2e_stage2_milestone_planner(
             avail_dto_alloc,
             start_date=start_d,
             target_date=target_d,
+            max_consecutive_study_days=solver_rest_day_limit(),
         )
         allocator_inputs = [
             {
@@ -1928,6 +1932,7 @@ async def _run_e2e_stage2_milestone_planner(
             start_date=start_d,
             target_date=target_d,
             availability=avail_dto_alloc,
+            max_consecutive_study_days=solver_rest_day_limit(),
         )
         efforts_by_seq = {
             bd.sequence_order: (

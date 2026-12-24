@@ -10,7 +10,7 @@ import json
 import logging
 import math
 from collections.abc import Awaitable, Callable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime
 from typing import Any
 from uuid import UUID, uuid4
@@ -79,6 +79,7 @@ from src.planning.domain.models.knowledge_source import (
 from src.planning.domain.models.milestone import Milestone
 from src.planning.domain.models.roadmap import Roadmap
 from src.planning.domain.services.spatio_temporal_engine import SpatioTemporalRuleEngine
+from src.planning.domain.services.task_duration_fitter import fit_task_durations_to_window
 from src.planning.domain.services.validation_types import (
     AvailabilityConfigurationDTO,
     ConstraintViolationDTO,
@@ -87,7 +88,10 @@ from src.planning.domain.services.validation_types import (
     safe_parse_iso_date,
     safe_parse_iso_datetime,
 )
-from src.shared_kernel.application.harness.execution_manager import AIExecutionManager
+from src.shared_kernel.application.harness.execution_manager import (
+    AIExecutionManager,
+    HedgeBudget,
+)
 from src.shared_kernel.application.harness.models import (
     WorkflowRun,
     WorkflowStepExecution,
@@ -2780,6 +2784,8 @@ class MilestoneScopedTaskDecomposer:
             checkpoint_store if checkpoint_store is not None else self._checkpoint_store
         )
         granted_timeout_by_milestone_id: dict[UUID, float] = {}
+        hedge_after_seconds = float(getattr(settings, "ai_decomposer_hedge_after_seconds", 18.0))
+        hedge_budget = HedgeBudget(int(getattr(settings, "ai_decomposer_max_hedges_per_job", 4)))
 
         resolve_stage_model_fn = getattr(self._llm, "resolve_model_for_thinking_level", None)
         if callable(resolve_stage_model_fn):
@@ -3004,6 +3010,8 @@ class MilestoneScopedTaskDecomposer:
                             ),
                             timeout_seconds=decomposer_timeout,
                             tool_call_timeout_seconds=float(settings.ai_tool_call_timeout_seconds),
+                            hedge_after_seconds=hedge_after_seconds,
+                            hedge_budget=hedge_budget,
                             workflow_repo=buffered_wf if self._workflow_repo is not None else None,
                         )
                         t_subjob_start = active_clock.now_fn()
@@ -3313,6 +3321,8 @@ class MilestoneScopedTaskDecomposer:
                             ),
                             timeout_seconds=decomposer_timeout,
                             tool_call_timeout_seconds=float(settings.ai_tool_call_timeout_seconds),
+                            hedge_after_seconds=hedge_after_seconds,
+                            hedge_budget=hedge_budget,
                             workflow_repo=batch_wf if self._workflow_repo is not None else None,
                         )
                         t_subjob_start = active_clock.now_fn()
@@ -3767,6 +3777,19 @@ class MilestoneScopedTaskDecomposer:
             max_attempts_used = max(max_attempts_used, outcome.attempts_used)
 
         reconciled = reconcile_milestone_proposals(sorted_milestones, outcomes_by_mid)
+        reconciled = replace(
+            reconciled,
+            tasks=fit_task_durations_to_window(
+                reconciled.tasks,
+                usual_window_minutes=SpatioTemporalRuleEngine.usual_longest_window_minutes(
+                    availability,
+                    start_date=effective_start_date,
+                    target_date=roadmap.target_date,
+                    existing_tasks=existing_tasks,
+                    daily_workload_cap_minutes=daily_workload_cap_minutes,
+                ),
+            ),
+        )
         global_coverage_violations = validate_task_coverage(reconciled.tasks, sorted_milestones)
         if global_coverage_violations:
             raise ProposalValidationGateError(

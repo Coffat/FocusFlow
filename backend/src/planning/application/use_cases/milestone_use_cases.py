@@ -60,6 +60,7 @@ from src.planning.application.services.pedagogy_linter import lint_milestone_ped
 from src.planning.application.services.preliminary_feasibility_service import (
     _verify_preliminary_hash_matches,
     refresh_roadmap_preliminary_feasibility,
+    solver_rest_day_limit,
     verify_or_refresh_preliminary_feasibility_for_gate,
 )
 from src.planning.application.services.repo_lock import call_for_update
@@ -433,6 +434,7 @@ class ExecuteMilestoneGenerationUseCase:
                         start_date=effective_start,
                         target_date=effective_target,
                         existing_tasks=effective_existing,
+                        max_consecutive_study_days=solver_rest_day_limit(),
                     )
                 weekly_cap_min = SpatioTemporalRuleEngine.calculate_available_capacity_minutes(
                     avail_cfg,
@@ -895,6 +897,7 @@ class ExecuteMilestoneGenerationUseCase:
                     availability=avail_cfg,
                     existing_tasks=effective_existing,
                     user_target_commitment_minutes=user_target_commitment_minutes,
+                    max_consecutive_study_days=solver_rest_day_limit(),
                 )
                 prelim_dict = prelim_res.to_metadata_dict()
                 for bd in prelim_res.breakdowns:
