@@ -365,6 +365,19 @@ def _extract_raw_gen(
     )
 
 
+class HedgeBudget:
+    """Duplicate calls one job may still send, so a slow gateway is not hit with double traffic."""
+
+    def __init__(self, max_hedges: int) -> None:
+        self._remaining = max(0, int(max_hedges))
+
+    def try_acquire(self) -> bool:
+        if self._remaining <= 0:
+            return False
+        self._remaining -= 1
+        return True
+
+
 class AIExecutionManager:
     """Single quota-safe execution path for structured FocusFlow AI calls."""
 
@@ -381,6 +394,8 @@ class AIExecutionManager:
         workflow_repo: WorkflowRepositoryPort | None = None,
         manage_quota: bool = True,
         min_retry_remaining_seconds: float | None = None,
+        hedge_after_seconds: float | None = None,
+        hedge_budget: HedgeBudget | None = None,
     ) -> None:
         self._provider = provider
         self._quota: AIQuotaPort = quota if quota is not None else _NoOpQuotaAdapter()
@@ -392,12 +407,88 @@ class AIExecutionManager:
         self._workflow_repo = workflow_repo
         self._manage_quota = manage_quota and (quota is not None)
         self._min_retry_remaining_seconds = min_retry_remaining_seconds
+        self._hedge_after_seconds = hedge_after_seconds
+        self._hedge_budget = hedge_budget
 
     def _resolve_timeout_retry_floor(self) -> float:
         if self._min_retry_remaining_seconds is not None:
             return max(0.0, float(self._min_retry_remaining_seconds))
         configured = float(getattr(get_settings(), "ai_min_retry_remaining_seconds", 12.0))
         return min(max(0.0, configured), max(0.0, float(self._timeout_seconds)) * 0.25)
+
+    async def _generate_hedged(
+        self,
+        call_kwargs: dict[str, Any],
+        *,
+        timeout_seconds: float,
+        on_duplicate: Callable[[int, bool], Awaitable[None]],
+    ) -> Any:
+        """Call the provider; if it stalls, race one duplicate and return the first answer.
+
+        ``on_duplicate(latency_ms, answered)`` reports the extra call so usage logs stay honest.
+        """
+        loop = asyncio.get_running_loop()
+        started = loop.time()
+        deadline = started + timeout_seconds
+        hedge_after = float(self._hedge_after_seconds or 0.0)
+        can_hedge = (
+            hedge_after > 0
+            and self._hedge_budget is not None
+            and not call_kwargs.get("tools")
+            and timeout_seconds - hedge_after >= self._resolve_timeout_retry_floor()
+        )
+        if not can_hedge:
+            return await asyncio.wait_for(
+                self._provider.generate_structured(**call_kwargs), timeout=timeout_seconds
+            )
+
+        calls: set[asyncio.Task[Any]] = {
+            asyncio.ensure_future(self._provider.generate_structured(**call_kwargs))
+        }
+        hedge_started: float | None = None
+        answered = False
+        try:
+            pending = calls
+            done, pending = await asyncio.wait(pending, timeout=hedge_after)
+            if not done and self._hedge_budget is not None and self._hedge_budget.try_acquire():
+                hedge_started = loop.time()
+                logger.info(
+                    "ai_execution_hedge_dispatched",
+                    extra={"hedge_after_s": round(hedge_started - started, 3)},
+                )
+                duplicate = asyncio.ensure_future(
+                    self._provider.generate_structured(
+                        **{**call_kwargs, "timeout_seconds": deadline - hedge_started}
+                    )
+                )
+                calls = {*calls, duplicate}
+                pending = {*pending, duplicate}
+            first_error: BaseException | None = None
+            while True:
+                for call in done:
+                    error = call.exception()
+                    if error is None:
+                        answered = True
+                        return call.result()
+                    first_error = first_error or error
+                if not pending:
+                    assert first_error is not None
+                    raise first_error
+                done, pending = await asyncio.wait(
+                    pending,
+                    timeout=max(0.0, deadline - loop.time()),
+                    return_when=asyncio.FIRST_COMPLETED,
+                )
+                if not done:
+                    raise TimeoutError("AI execution exceeded the total timeout budget")
+        finally:
+            for call in calls:
+                call.cancel()
+            await asyncio.gather(*calls, return_exceptions=True)
+            if hedge_started is not None:
+                await on_duplicate(
+                    max(1, int(round((loop.time() - hedge_started) * 1000))), answered
+                )
 
     async def _safe_record_usage(
         self,
@@ -729,9 +820,31 @@ class AIExecutionManager:
                                 float(effective_tool_call_timeout), remaining_seconds
                             )
 
-                    raw_gen = await asyncio.wait_for(
-                        self._provider.generate_structured(**call_kwargs),
-                        timeout=remaining_seconds,
+                    async def _record_duplicate(
+                        latency_ms: int, answered: bool, attempt_no: int = attempt
+                    ) -> None:
+                        # One of the two calls was dropped; its token count is unknown.
+                        await self._safe_record_usage(
+                            user_id=user_id,
+                            action_type=operation_type,
+                            requested_model=model_name,
+                            latency_ms=latency_ms,
+                            status="FAILED" if answered else "TIMEOUT",
+                            usage_completeness="UNKNOWN",
+                            usage_source="UNKNOWN",
+                            error_code="HEDGE_SUPERSEDED" if answered else "HEDGE_UNANSWERED",
+                            attempt_no=max(step_order, attempt_no),
+                            idempotency_key=(
+                                f"{idempotency_key or f'{reservation_id}:{step_name or operation_type}'}"
+                                f":{max(step_order, attempt_no)}:hedge"
+                            ),
+                            reservation_id=reservation_id,
+                        )
+
+                    raw_gen = await self._generate_hedged(
+                        call_kwargs,
+                        timeout_seconds=remaining_seconds,
+                        on_duplicate=_record_duplicate,
                     )
                     payload, p_tok, c_tok, t_tok, m_id, adapter_repairs = _extract_raw_gen(
                         raw_gen, model_name, self._provider

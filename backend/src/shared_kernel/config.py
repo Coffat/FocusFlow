@@ -218,6 +218,10 @@ class Settings(BaseSettings):
     ai_clarifier_followup_timeout_seconds: float = 7.5
     ai_milestone_planner_timeout_seconds: float = 50.0
     ai_task_decomposer_timeout_seconds: float = 36.0
+    # A decomposer call still running after this long gets one parallel duplicate; the first
+    # answer wins. Without it a single hung call burns the whole 36s and fails the job. 0 = off.
+    ai_decomposer_hedge_after_seconds: float = Field(default=18.0, ge=0.0)
+    ai_decomposer_max_hedges_per_job: int = Field(default=4, ge=0)
     ai_tool_call_timeout_seconds: float = 40.0
     tier3_judge_timeout_seconds: float = 10.0
     ai_weekly_review_timeout_seconds: float = 35.0

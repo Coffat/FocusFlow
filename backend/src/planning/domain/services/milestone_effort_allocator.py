@@ -10,7 +10,10 @@ from datetime import date, timedelta
 from typing import Any, Literal
 
 from src.planning.domain.models.milestone import Milestone
-from src.planning.domain.services.spatio_temporal_engine import SpatioTemporalRuleEngine
+from src.planning.domain.services.spatio_temporal_engine import (
+    SpatioTemporalRuleEngine,
+    plan_rest_days,
+)
 from src.planning.domain.services.validation_types import (
     AI_BLOCK_MIN_MINUTES,
     AvailabilityConfigurationDTO,
@@ -475,6 +478,7 @@ class MilestoneEffortAllocator:
         target_date: date | None,
         availability: AvailabilityConfigurationDTO | None,
         existing_tasks: Sequence[Any] = (),
+        max_consecutive_study_days: int | None = None,
     ) -> dict[str, Any]:
         target_min_req = max(AI_BLOCK_MIN_MINUTES, minimum_defensible_total_minutes)
         target_max_req = max(target_min_req, estimated_total_minutes, llm_estimated_total_minutes)
@@ -485,9 +489,7 @@ class MilestoneEffortAllocator:
                 availability,
                 existing_tasks=existing_tasks,
             )
-            cum_cap = 0
-            min_date_found: date | None = None
-            max_date_found: date | None = None
+            minutes_by_day: dict[date, int] = {}
             for offset in range(730):
                 d = start_date + timedelta(days=offset)
                 free_ivs, rem_cap, _ = SpatioTemporalRuleEngine._day_free_windows(
@@ -498,7 +500,21 @@ class MilestoneEffortAllocator:
                     occupied=ctx["existing_intervals"].get(d, ()),
                 )
                 usable = sum(e - s for s, e in free_ivs if (e - s) >= AI_BLOCK_MIN_MINUTES)
-                cum_cap += min(rem_cap, usable)
+                minutes_by_day[d] = min(rem_cap, usable)
+            rest_days = (
+                plan_rest_days(
+                    minutes_by_day,
+                    busy_days={d for d, used in ctx["existing_used"].items() if used > 0},
+                    max_consecutive_study_days=max_consecutive_study_days,
+                )
+                if max_consecutive_study_days is not None
+                else set()
+            )
+            cum_cap = 0
+            min_date_found: date | None = None
+            max_date_found: date | None = None
+            for d, minutes in minutes_by_day.items():
+                cum_cap += 0 if d in rest_days else minutes
                 if min_date_found is None and cum_cap >= target_min_req:
                     min_date_found = d
                 if max_date_found is None and cum_cap >= target_max_req:
@@ -634,6 +650,7 @@ class MilestoneEffortAllocator:
         availability: AvailabilityConfigurationDTO | None = None,
         existing_tasks: Sequence[Any] = (),
         user_target_commitment_minutes: int | None = None,
+        max_consecutive_study_days: int | None = None,
     ) -> PreliminaryFeasibilityResult:
         """Compute 3-effort breakdown, preliminary feasibility zone, and versioned scope proposal."""
         if not milestones:
@@ -710,6 +727,17 @@ class MilestoneEffortAllocator:
             if p_hard is not None and p_hard > 0
             else (0 if p_hard == 0 else None)
         )
+        if b_soft and availability is not None and start_date is not None and target_date:
+            # A 40-minute day holds one 30-minute block, not 40 minutes of work. Aim for what
+            # whole blocks can fill, otherwise short-session learners get tasks left over.
+            _, minutes_by_day = SpatioTemporalRuleEngine.calculate_hard_packable_capacity(
+                availability,
+                start_date=start_date,
+                target_date=target_date,
+                existing_tasks=existing_tasks,
+                max_consecutive_study_days=max_consecutive_study_days,
+            )
+            b_soft = min(b_soft, sum(_floor_to_30(m) for m in minutes_by_day.values()))
 
         deps_map = cls._build_dependency_map(normalized_records)
         kept_seqs: set[int] = {int(r["sequence_order"]) for r in normalized_records}
@@ -758,6 +786,7 @@ class MilestoneEffortAllocator:
                 target_date=target_date,
                 availability=availability,
                 existing_tasks=existing_tasks,
+                max_consecutive_study_days=max_consecutive_study_days,
             )
         elif b_soft is not None and sum_est <= b_soft and sum_est <= p_hard:
             # Case 1A: Concise / comfortable fit <= 85% soft target -> NEVER inflate!
@@ -866,6 +895,7 @@ class MilestoneEffortAllocator:
                 target_date=target_date,
                 availability=availability,
                 existing_tasks=existing_tasks,
+                max_consecutive_study_days=max_consecutive_study_days,
             )
 
         breakdowns: list[MilestoneEffortBreakdown] = []

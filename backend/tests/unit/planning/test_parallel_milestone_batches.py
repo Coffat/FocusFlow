@@ -23,6 +23,7 @@ from src.planning.domain.models.milestone import Milestone, MilestoneStatus
 from src.planning.domain.models.roadmap import Roadmap, RoadmapStatus
 from src.planning.domain.services.validation_types import AvailabilityConfigurationDTO
 from src.shared_kernel.application.llm_port import LLMGenerationResult
+from src.shared_kernel.config import Settings
 
 NOW = datetime(2026, 12, 1, tzinfo=UTC)
 
@@ -173,6 +174,30 @@ async def test_whole_milestone_violation_repairs_only_the_last_batch() -> None:
     assert llm.repairs == 1
     assert len(data["tasks"]) == 6
     assert "idempotency" in data["tasks"][-1]["concept_ids"]
+
+
+class _StallOnceLLM(_BatchLLM):
+    stalled = False
+
+    async def generate_structured(self, *, user_prompt: str, **kwargs: Any) -> LLMGenerationResult:
+        if not self.stalled:
+            self.stalled = True
+            await asyncio.Event().wait()
+        return await super().generate_structured(user_prompt=user_prompt, **kwargs)
+
+
+@pytest.mark.asyncio
+async def test_one_hung_ai_call_does_not_fail_the_proposal(monkeypatch: pytest.MonkeyPatch) -> None:
+    settings = Settings(ai_decomposer_hedge_after_seconds=0.05)
+    monkeypatch.setattr(
+        "src.planning.application.services.milestone_scoped_decomposer.get_settings",
+        lambda: settings,
+    )
+    milestone = _milestone(uuid7(), 1, outcomes=6, effort=1800)
+    data = await asyncio.wait_for(
+        _decompose(_StallOnceLLM(milestone, parties=2), milestone), timeout=10
+    )
+    assert len(data["tasks"]) == 6
 
 
 def test_same_title_in_two_milestones_does_not_fail_the_job() -> None:

@@ -12,6 +12,7 @@ from pydantic import BaseModel, ValidationError
 from src.shared_kernel.application.harness.context_engine import ContextEngine
 from src.shared_kernel.application.harness.execution_manager import (
     AIExecutionManager,
+    HedgeBudget,
     default_ai_retry_predicate,
 )
 from src.shared_kernel.application.harness.models import (
@@ -1373,3 +1374,103 @@ def test_stage1_config_defaults_and_validators() -> None:
         Settings(_env_file=None, ai_grounded_resource_max_calls_per_job=0)  # type: ignore[call-arg]
     with pytest.raises(ValueError, match="ai_max_tasks_per_subjob"):
         Settings(_env_file=None, ai_max_tasks_per_subjob=0)  # type: ignore[call-arg]
+
+
+class _StallingProvider(_Provider):
+    """The first `stalled` calls never answer; later ones answer at once."""
+
+    def __init__(self, stalled: int) -> None:
+        super().__init__([])
+        self.stalled = stalled
+        self.cancelled = 0
+
+    async def generate_structured(
+        self, *args: object, **kwargs: object
+    ) -> tuple[dict[str, Any], int, int]:
+        del args, kwargs
+        self.calls += 1
+        if self.calls <= self.stalled:
+            try:
+                await asyncio.Event().wait()
+            except asyncio.CancelledError:
+                self.cancelled += 1
+                raise
+        return {"answer": "ok"}, 10, 4
+
+
+class _UsageQuota(_Quota):
+    def __init__(self) -> None:
+        super().__init__()
+        self.usage: list[dict[str, Any]] = []
+
+    async def record_attempt_usage(self, **kwargs: Any) -> None:
+        self.usage.append(kwargs)
+
+
+async def _run_hedged(
+    provider: _Provider, quota: _Quota, budget: HedgeBudget, *, hedge_after: float = 0.05
+) -> Any:
+    manager = AIExecutionManager(
+        provider=provider,
+        quota=quota,
+        timeout_seconds=0.4,
+        max_retries=1,
+        sleep=lambda _delay: asyncio.sleep(0),
+        hedge_after_seconds=hedge_after,
+        hedge_budget=budget,
+    )
+    return await manager.execute(
+        user_id=uuid4(),
+        operation_type="TASK_DECOMPOSITION",
+        system_prompt="sys",
+        user_prompt="usr",
+        response_schema=_Output,
+        model_name="mock",
+        thinking_level="LOW",
+    )
+
+
+@pytest.mark.asyncio
+async def test_stalled_call_is_rescued_by_one_duplicate() -> None:
+    """P21, UAT round 1: one hung call used the whole budget, so the retry never ran."""
+    provider, quota = _StallingProvider(stalled=1), _UsageQuota()
+    result = await _run_hedged(provider, quota, HedgeBudget(1))
+
+    assert result.value.answer == "ok"
+    assert (provider.calls, provider.cancelled) == (2, 1)
+    assert quota.committed == 1
+    assert [(u["status"], u["error_code"]) for u in quota.usage] == [
+        ("FAILED", "HEDGE_SUPERSEDED"),
+        ("SUCCESS", None),
+    ]
+    assert len({u["idempotency_key"] for u in quota.usage}) == 2
+
+
+@pytest.mark.asyncio
+async def test_hedging_stops_when_the_job_budget_is_spent() -> None:
+    provider, quota = _StallingProvider(stalled=9), _UsageQuota()
+    with pytest.raises(TimeoutError):
+        await _run_hedged(provider, quota, HedgeBudget(0))
+    assert (provider.calls, provider.cancelled) == (1, 1)
+
+
+@pytest.mark.asyncio
+async def test_two_stalled_calls_still_time_out_and_release_quota() -> None:
+    provider, quota = _StallingProvider(stalled=9), _UsageQuota()
+    with pytest.raises(TimeoutError):
+        await _run_hedged(provider, quota, HedgeBudget(4))
+    assert (provider.calls, provider.cancelled) == (2, 2)
+    assert quota.committed == 0
+    assert len(quota.released) == 1
+
+
+@pytest.mark.asyncio
+async def test_fast_answers_and_fast_errors_are_not_duplicated() -> None:
+    fast = _Provider([{"answer": "ok"}])
+    await _run_hedged(fast, _UsageQuota(), HedgeBudget(4))
+    assert fast.calls == 1
+
+    rejected = _Provider([PermissionError("no access")])
+    with pytest.raises(PermissionError):
+        await _run_hedged(rejected, _UsageQuota(), HedgeBudget(4))
+    assert rejected.calls == 1

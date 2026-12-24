@@ -1,6 +1,6 @@
 import math
 import re
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence, Set
 from dataclasses import replace
 from datetime import date, datetime, time, timedelta
 from typing import Any
@@ -59,6 +59,56 @@ def pace_adjusted_effort(effort_minutes: int, beta: float) -> int:
         return effort_minutes
     step = AI_DURATION_STEP_MINUTES
     return max(AI_BLOCK_MIN_MINUTES, round(effort_minutes / clamp_pace(beta) / step) * step)
+
+
+# Linked list of rest days, so extending a candidate plan stays O(1).
+type _RestChain = tuple[date, _RestChain] | None
+
+
+def plan_rest_days(
+    day_minutes: Mapping[date, int],
+    *,
+    busy_days: Set[date],
+    max_consecutive_study_days: int,
+) -> set[date]:
+    """Rest days that keep every study streak within the limit at the least cost in minutes.
+
+    `day_minutes` maps consecutive calendar days to usable minutes. `busy_days` already hold other
+    sessions, so they always count towards a streak and can not become rest days.
+    """
+    limit = max(1, max_consecutive_study_days)
+    # State: (streak length, streak contains a day we chose) -> (minutes kept, rest days so far).
+    best: dict[tuple[int, bool], tuple[int, _RestChain]] = {(0, False): (0, None)}
+    for day in sorted(day_minutes):
+        minutes = max(0, day_minutes[day])
+        step: dict[tuple[int, bool], tuple[int, _RestChain]] = {}
+
+        def offer(
+            state: tuple[int, bool],
+            kept: int,
+            chain: _RestChain,
+            step: dict[tuple[int, bool], tuple[int, _RestChain]] = step,
+        ) -> None:
+            if state not in step or kept > step[state][0]:
+                step[state] = (kept, chain)
+
+        for (streak, chosen), (kept, chain) in best.items():
+            if day in busy_days:
+                if streak < limit or not chosen:
+                    offer((min(limit, streak + 1), chosen), kept + minutes, chain)
+            elif minutes == 0:
+                offer((0, False), kept, chain)
+            else:
+                if streak < limit:
+                    offer((streak + 1, True), kept + minutes, chain)
+                offer((0, False), kept, (day, chain))
+        best = step
+    _, node = max(best.values(), key=lambda item: item[0])
+    rest_days: set[date] = set()
+    while node is not None:
+        rest_days.add(node[0])
+        node = node[1]
+    return rest_days
 
 
 def _light_cap(cap_minutes: int, load_percent: int) -> int:
@@ -2206,6 +2256,8 @@ class SpatioTemporalRuleEngine:
                 earliest_min = min_minute_on_min_date if day_step == 0 else 0
 
                 # Phase 1 also backs Tier 4. Never bridge two runs across a recovery day.
+                if cand_date in ctx.get("rest_days", ()) and not daily_used.get(cand_date):
+                    continue
                 limit = ctx.get("study_day_limit")
                 if (
                     limit
@@ -3566,6 +3618,45 @@ class SpatioTemporalRuleEngine:
                 best_tasks, best_blocks, best_unplaced = fb_tasks, fb_blocks, fb_unplaced
                 ctx = base_ctx
                 norm_peaks = ()
+        if best_unplaced and target_date is not None and "study_day_limit" in ctx:
+            # Resting greedily after N days can waste the learner's roomiest day (a free Saturday
+            # after Mon-Fri). Retry with the cheapest rest days, the ones effort budgets assume.
+            _, day_minutes = cls.calculate_hard_packable_capacity(
+                availability,
+                start_date=start_date,
+                target_date=target_date,
+                existing_tasks=existing_tasks,
+                daily_workload_cap_minutes=daily_workload_cap_minutes,
+            )
+            pinned_days = {d for t in tasks if (d := parse_iso_date(t.get("scheduled_date")))}
+            rest_ctx = {
+                **ctx,
+                "rest_days": plan_rest_days(
+                    day_minutes,
+                    busy_days=pinned_days | {d for d, used in ctx["existing_used"].items() if used},
+                    max_consecutive_study_days=ctx["study_day_limit"],
+                ),
+            }
+            for allow_sliver in (False, True):
+                rd_tasks, rd_blocks, rd_unplaced = cls._run_phase1_session_pass(
+                    tasks,
+                    rest_ctx,
+                    start_date=start_date,
+                    target_date=target_date,
+                    dependencies=dependencies,
+                    milestone_order_map=milestone_order_map,
+                    preferred_session_minutes=preferred_session_minutes,
+                    effective_efforts=effective_efforts,
+                    classifications=classifications,
+                    priority_mode="TOPOLOGICAL_DEFAULT",
+                    allow_slot_sliver=allow_sliver,
+                    peak_periods=norm_peaks,
+                )
+                if len(rd_unplaced) < len(best_unplaced):
+                    best_tasks, best_blocks, best_unplaced = rd_tasks, rd_blocks, rd_unplaced
+                    ctx = rest_ctx
+                if not best_unplaced:
+                    break
         repairs_attempted = 0
 
         if not best_unplaced:
@@ -4340,8 +4431,13 @@ class SpatioTemporalRuleEngine:
         existing_tasks: Sequence[Any] | None = None,
         daily_workload_cap_minutes: int | None = None,
         min_unit_minutes: int = AI_BLOCK_MIN_MINUTES,
+        max_consecutive_study_days: int | None = None,
     ) -> tuple[int, dict[date, int]]:
-        """Compute 100% hard slot-packable minutes and per-day map in `[start_date, target_date]`."""
+        """Compute 100% hard slot-packable minutes and per-day map in `[start_date, target_date]`.
+
+        With `max_consecutive_study_days`, the rest days the solver will enforce count as zero, so
+        effort budgets never promise time that can not be scheduled.
+        """
         ctx = cls._build_calendar_context(
             availability,
             existing_tasks=existing_tasks,
@@ -4372,7 +4468,48 @@ class SpatioTemporalRuleEngine:
                 sum_usable = sum(e - s for s, e in usable_ivs)
             day_packable_map[d] = min(rem_cap, sum_usable)
 
+        if max_consecutive_study_days is not None:
+            for rest_day in plan_rest_days(
+                day_packable_map,
+                busy_days={d for d, used in ctx["existing_used"].items() if used > 0},
+                max_consecutive_study_days=max_consecutive_study_days,
+            ):
+                day_packable_map[rest_day] = 0
+
         return sum(day_packable_map.values()), day_packable_map
+
+    @classmethod
+    def usual_longest_window_minutes(
+        cls,
+        availability: AvailabilityConfigurationDTO,
+        *,
+        start_date: date,
+        target_date: date | None,
+        existing_tasks: Sequence[Any] | None = None,
+        daily_workload_cap_minutes: int | None = None,
+    ) -> int:
+        """Longest single sitting on a typical (lower-median) study day; 0 without study days."""
+        ctx = cls._build_calendar_context(
+            availability,
+            existing_tasks=existing_tasks,
+            daily_workload_cap_minutes=daily_workload_cap_minutes,
+        )
+        end_date = target_date if target_date is not None else start_date + timedelta(days=29)
+        longest: list[int] = []
+        for offset in range(max(0, min(366, (end_date - start_date).days + 1))):
+            day = start_date + timedelta(days=offset)
+            free, room, _ = cls._day_free_windows(
+                ctx,
+                day,
+                earliest_min=0,
+                used_today=ctx["existing_used"].get(day, 0),
+                occupied=ctx["existing_intervals"].get(day, ()),
+                next_day_occupied=ctx["existing_intervals"].get(day + timedelta(days=1), ()),
+            )
+            window = min(room, max((e - s for s, e in free), default=0))
+            if window >= AI_BLOCK_MIN_MINUTES:
+                longest.append(window)
+        return sorted(longest)[(len(longest) - 1) // 2] if longest else 0
 
     @classmethod
     def allocate_task_sessions(
