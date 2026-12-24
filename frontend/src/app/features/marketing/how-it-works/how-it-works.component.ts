@@ -13,11 +13,11 @@ import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { ScrollRevealDirective } from '@shared/directives/scroll-reveal.directive';
 import { AuthService } from '@core/services/auth.service';
-import { AmbientAudioService } from '../../workspace/data/ambient-audio.service';
+import { AmbientAudioService } from '@core/services/ambient-audio.service';
 import {
   SoundChannelId,
   WorkspaceSceneId,
-} from '../../workspace/models/workspace.model';
+} from '@core/models/ambient-audio.model';
 import { FloatingNavbarComponent } from '@layout/public-layout/floating-navbar/floating-navbar.component';
 import { LandingFooterComponent } from '@layout/public-layout/landing-footer/landing-footer.component';
 

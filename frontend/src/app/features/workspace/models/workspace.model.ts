@@ -1,4 +1,21 @@
-import { components } from '../../../core/api/schema';
+import { components } from '@core/api/schema';
+import type {
+  SoundChannelId,
+  SoundChannelState,
+  WorkspaceSceneId,
+} from '@core/models/ambient-audio.model';
+import type {
+  MilestoneContextSummary,
+  SessionLifecycleState,
+} from '@core/models/workspace-session.model';
+
+export type {
+  MilestoneContextSummary,
+  SessionLifecycleState,
+  SoundChannelId,
+  SoundChannelState,
+  WorkspaceSceneId,
+};
 
 export type TodayFocusResponse = components['schemas']['TodayFocusResponse'];
 export type StudySessionResponse = components['schemas']['StudySessionResponse'];
@@ -19,18 +36,6 @@ export type TimeSufficiency = NonNullable<FinalizeSessionRequest['checkin_time_s
 // Client-only UI/Studio types (do not represent backend API contracts)
 export type TimerTabMode = 'pomodoro' | 'mvs' | 'stopwatch' | 'break';
 export type BreakType = 'short' | 'long';
-export type WorkspaceSceneId =
-  | 'architectural'
-  | 'lofi-night'
-  | 'rain'
-  | 'cafe'
-  | 'library';
-export type SessionLifecycleState =
-  | 'READY'
-  | 'FOCUSING'
-  | 'PAUSED'
-  | 'BREAK'
-  | 'COMPLETED';
 export type ClockStyleId = 'editorial' | 'ring' | 'flip' | 'minimal';
 export type ClockSize = 'md' | 'lg';
 export type StickyNoteColor =
@@ -40,7 +45,6 @@ export type StickyNoteColor =
   | 'blue'
   | 'amber'
   | 'lavender';
-export type SoundChannelId = 'rain' | 'cafe' | 'brown' | 'white' | 'fireplace';
 export type WorkspaceToolPopover = 'audio' | 'shield' | 'scene' | 'clock' | null;
 export type TaskFilterMode = 'all' | 'todo' | 'overdue';
 
@@ -68,21 +72,6 @@ export interface StickyNoteItem {
   posY?: number;
   zIndex?: number;
   serverSynced?: boolean;
-}
-
-export interface MilestoneContextSummary {
-  roadmapId: string;
-  milestoneId: string;
-  milestoneTitle?: string | null;
-  learningOutcomes: string[];
-  completionCriteria: string | null;
-}
-
-export interface SoundChannelState {
-  id: SoundChannelId;
-  label: string;
-  active: boolean;
-  volume: number; // 0..1
 }
 
 export interface ParkingThoughtItem {

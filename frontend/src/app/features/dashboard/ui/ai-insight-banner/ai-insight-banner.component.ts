@@ -42,7 +42,6 @@ export type AiInsightBannerType = 'insight' | 'domino_shift' | 'congratulation';
   ],
   templateUrl: './ai-insight-banner.component.html',
   styleUrl: './ai-insight-banner.component.scss',
-  styles: [':host { display: block; width: 100%; }'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AiInsightBannerComponent {

@@ -13,7 +13,7 @@ import { DashboardService, EMPTY_DASHBOARD_SUMMARY } from '../../data/dashboard.
 import { AvailabilityService } from '@core/services/availability.service';
 import { AppToastService } from '@core/services/app-toast.service';
 import { CalendarIntegrationService } from '@core/services/calendar-integration.service';
-import { RoadmapWizardHostComponent } from '../../../roadmaps/components/dialogs/roadmap-wizard-host/roadmap-wizard-host.component';
+import { RoadmapWizardHostComponent } from '@features/roadmaps/public-api';
 
 describe('DashboardComponent', () => {
   let component: DashboardComponent;

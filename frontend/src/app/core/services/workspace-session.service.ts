@@ -24,7 +24,7 @@ import { normalizeApiError } from '../api/error-messages';
 import type {
   MilestoneContextSummary,
   SessionLifecycleState,
-} from '../../features/workspace/models/workspace.model';
+} from '../models/workspace-session.model';
 
 export type TodayFocusResponse = components['schemas']['TodayFocusResponse'];
 export type StudySessionResponse = components['schemas']['StudySessionResponse'];

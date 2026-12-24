@@ -5,7 +5,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { HowItWorksComponent } from './how-it-works.component';
 import { AuthService, DefaultHomeRoute } from '@core/services/auth.service';
-import { AmbientAudioService } from '../../workspace/data/ambient-audio.service';
+import { AmbientAudioService } from '@core/services/ambient-audio.service';
 
 describe('HowItWorksComponent', () => {
   let component: HowItWorksComponent;

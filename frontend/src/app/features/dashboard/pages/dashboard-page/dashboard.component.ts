@@ -37,14 +37,15 @@ import { DashboardTodayQueueComponent } from '../../ui/dashboard-today-queue/das
 import { DashboardAiInsightsComponent } from '../../ui/dashboard-ai-insights/dashboard-ai-insights.component';
 import { DashboardPeriodicReviewsComponent } from '../../ui/dashboard-periodic-reviews/dashboard-periodic-reviews.component';
 import { StarterTemplate } from '@shared/ui/blueprint-empty-state/blueprint-empty-state.component';
-import { PlanningStep, PriorKnowledgeLevel } from '../../../roadmaps/models/roadmap.model';
-import { RoadmapService } from '../../../roadmaps/services/roadmap.service';
-import { RoadmapWizardHostComponent } from '../../../roadmaps/components/dialogs/roadmap-wizard-host/roadmap-wizard-host.component';
 import {
-  AdaptationConfirmEvent,
+  type AdaptationConfirmEvent,
   AdaptationModalDialogComponent,
-} from '../../../roadmaps/components/dialogs/adaptation-modal-dialog/adaptation-modal-dialog.component';
-import { PrerequisiteAvailabilityDialogComponent } from '../../../roadmaps/components/dialogs/prerequisite-availability-dialog/prerequisite-availability-dialog.component';
+  type PlanningStep,
+  PrerequisiteAvailabilityDialogComponent,
+  type PriorKnowledgeLevel,
+  RoadmapService,
+  RoadmapWizardHostComponent,
+} from '@features/roadmaps/public-api';
 
 @Component({
   selector: 'app-dashboard',
@@ -76,7 +77,7 @@ import { PrerequisiteAvailabilityDialogComponent } from '../../../roadmaps/compo
     },
   ],
   templateUrl: './dashboard.component.html',
-  styles: [':host { display: block; width: 100%; }'],
+  styleUrl: './dashboard.component.scss',
 })
 export class DashboardComponent implements OnInit {
   readonly authService = inject(AuthService);

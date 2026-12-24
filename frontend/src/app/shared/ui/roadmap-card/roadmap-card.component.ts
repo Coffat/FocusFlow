@@ -23,8 +23,9 @@ import {
   Snowflake,
   Star,
 } from 'lucide-angular';
-import { RoadmapResponse } from '../../../features/roadmaps/models/roadmap.model';
-import { DashboardActiveRoadmap } from '../../../features/dashboard/models/dashboard.model';
+import type { components } from '@core/api/schema';
+
+type RoadmapApiResponse = components['schemas']['RoadmapResponse'];
 
 export type RoadmapCardVariant = 'compact' | 'full';
 
@@ -43,10 +44,12 @@ export interface GenericRoadmapData {
   target_date?: string | null;
   created_at?: string;
   updated_at?: string;
+  updatedAt?: string;
+  commitmentHoursPerWeek?: number;
   tags?: string[];
 }
 
-export type RoadmapCardInput = RoadmapResponse | DashboardActiveRoadmap | GenericRoadmapData;
+export type RoadmapCardInput = RoadmapApiResponse | GenericRoadmapData;
 
 @Component({
   selector: 'app-roadmap-card',

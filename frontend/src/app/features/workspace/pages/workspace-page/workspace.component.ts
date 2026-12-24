@@ -35,7 +35,7 @@ import { AppToastService } from '@core/services/app-toast.service';
 import { WorkspaceSessionService } from '@core/services/workspace-session.service';
 import { ButtonDirective } from '@shared/ui/button/button.directive';
 import { ErrorStateComponent } from '@shared/ui/error-state/error-state.component';
-import { AmbientAudioService } from '../../data/ambient-audio.service';
+import { AmbientAudioService } from '@core/services/ambient-audio.service';
 import { WorkspaceStudioStore } from '../../data/workspace-studio.store';
 import {
   BreakType,
