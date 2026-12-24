@@ -23,7 +23,7 @@
           [attr.aria-pressed]="isActive"
           [attr.aria-current]="col.isToday ? 'date' : null"
           (click)="selectDay.emit(col.localDate)"
-          class="sched-day-strip-btn flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 min-w-0 rounded-lg border text-[11px] font-medium cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--primary)]"
+          class="sched-day-strip-btn flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 min-w-0 rounded-lg border text-xs font-medium cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--primary)]"
           [attr.aria-label]="col.fullLabel + ' ' + col.dateShort + (col.isToday ? ', hôm nay' : '') + ', ' + blockCount + ' buổi học' + (hasOverdue ? ', có nhiệm vụ quá hạn' : '')"
           [class]="
             isActive
@@ -31,7 +31,7 @@
               : 'bg-transparent text-[var(--on-surface-variant)] border-transparent hover:bg-[var(--surface-container-low)] hover:text-[var(--on-surface)]'
           "
         >
-          <span class="uppercase tracking-wide text-[10px]">{{ col.shortLabel }}</span>
+          <span class="uppercase tracking-wide text-xs">{{ col.shortLabel }}</span>
           <span
             class="ff-tabular inline-flex items-center justify-center w-6 h-6 rounded-full text-[13px] font-semibold leading-none"
             [class]="
@@ -61,7 +61,7 @@
   }
 
   @if (mode() === 'week') {
-    <p class="m-0 border-b border-[var(--hairline)] px-3 py-1.5 text-[11px] text-[var(--on-surface-variant)] min-[860px]:hidden">
+    <p class="m-0 border-b border-[var(--hairline)] px-3 py-1.5 text-xs text-[var(--on-surface-variant)] min-[860px]:hidden">
       Vuốt ngang để xem các ngày trong tuần
     </p>
   }
@@ -78,7 +78,7 @@
         <div
           class="sticky left-0 z-[1] px-2 py-2 border-r border-[var(--hairline-subtle)] bg-[var(--surface-container-lowest)] flex items-center justify-end"
         >
-          <span class="text-[10px] ff-tabular uppercase tracking-wider text-[var(--on-surface-variant)]/65">
+          <span class="text-xs ff-tabular uppercase tracking-wider text-[var(--on-surface-variant)]/65">
             Giờ
           </span>
         </div>
@@ -92,7 +92,7 @@
           >
             <div class="flex items-center justify-center gap-1.5 min-h-[24px]">
               <span
-                class="text-[11px] font-medium uppercase tracking-wide"
+                class="text-xs font-medium uppercase tracking-wide"
                 [class]="col.isToday ? 'text-[var(--primary)]' : 'text-[var(--on-surface-variant)]'"
               >
                 {{ mode() === 'day' ? col.fullLabel : col.shortLabel }}
@@ -169,7 +169,7 @@
 
           @if (currentTimeIndicator().visible) {
             <span
-              class="absolute right-1.5 -translate-y-1/2 px-1 py-0.5 rounded bg-[var(--surface-container-lowest)] text-[10px] font-semibold ff-tabular text-[var(--primary)] leading-none"
+              class="absolute right-1.5 -translate-y-1/2 px-1 py-0.5 rounded bg-[var(--surface-container-lowest)] text-xs font-semibold ff-tabular text-[var(--primary)] leading-none"
               [style.top.px]="currentTimeIndicator().topPx"
             >
               {{ currentTimeIndicator().timeString }}
@@ -238,7 +238,7 @@
                     <span class="text-[11.5px] font-medium leading-tight truncate min-w-0 flex-1">
                       {{ entry.item.task?.title ?? entry.item.roadmap_title }}
                     </span>
-                    <span class="ff-tabular text-[10px] opacity-75 shrink-0">
+                    <span class="ff-tabular text-xs opacity-75 shrink-0">
                       {{ entry.startTimeLabel }}
                     </span>
                     @if (entry.statusIcon) {
@@ -293,12 +293,12 @@
                       }
                     </div>
 
-                    <span class="ff-tabular text-[10px] leading-tight opacity-75 truncate w-full">
+                    <span class="ff-tabular text-xs leading-tight opacity-75 truncate w-full">
                       {{ entry.timeRange }}
                     </span>
 
                     @if (entry.heightPx >= 64 && entry.item.task?.title) {
-                      <span class="text-[10px] leading-tight opacity-65 truncate w-full mt-auto">
+                      <span class="text-xs leading-tight opacity-65 truncate w-full mt-auto">
                         {{ entry.item.roadmap_title }}
                       </span>
                     }
@@ -328,7 +328,7 @@
   <!-- Dynamic Compact Legend Footer (only shows items present in this week) -->
   @if (legendItems().length > 0) {
     <footer
-      class="px-4 py-2 border-t border-[var(--hairline)] bg-[var(--surface-container-low)]/40 text-[11px] text-[var(--on-surface-variant)] flex flex-wrap items-center gap-x-4 gap-y-1.5"
+      class="px-4 py-2 border-t border-[var(--hairline)] bg-[var(--surface-container-low)]/40 text-xs text-[var(--on-surface-variant)] flex flex-wrap items-center gap-x-4 gap-y-1.5"
       data-testid="schedule-grid-legend"
     >
       @for (item of legendItems(); track item.key) {
