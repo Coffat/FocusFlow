@@ -72,34 +72,35 @@ interface ApiProposalRecord {
   version: number;
 }
 
+const APP_TIMEZONE = 'Asia/Ho_Chi_Minh';
+
 function formatLocalIsoDate(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: APP_TIMEZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(date);
 }
 
 function addLocalDays(base: Date, deltaDays: number): Date {
-  const dt = new Date(base.getFullYear(), base.getMonth(), base.getDate() + deltaDays);
-  return dt;
+  const [y, m, d] = formatLocalIsoDate(base).split('-').map(Number);
+  return new Date(Date.UTC(y, (m || 1) - 1, (d || 1) + deltaDays, 12, 0, 0));
 }
 
 function getLocalMondayIso(offsetWeeks = 0): string {
-  const now = new Date();
-  const day = now.getDay();
+  const [y, m, d] = formatLocalIsoDate(new Date()).split('-').map(Number);
+  const todayUtcNoon = new Date(Date.UTC(y, (m || 1) - 1, d || 1, 12, 0, 0));
+  const day = todayUtcNoon.getUTCDay();
   const diffToMonday = day === 0 ? -6 : 1 - day;
   const monday = new Date(
-    now.getFullYear(),
-    now.getMonth(),
-    now.getDate() + diffToMonday + offsetWeeks * 7
+    Date.UTC(y, (m || 1) - 1, (d || 1) + diffToMonday + offsetWeeks * 7, 12, 0, 0)
   );
   return formatLocalIsoDate(monday);
 }
 
 function buildLocalIsoDateTime(dateStr: string, timeStr: string): string {
-  const [y, m, d] = dateStr.split('-').map(Number);
-  const [hh, mm] = timeStr.split(':').map(Number);
-  return new Date(y, (m || 1) - 1, d || 1, hh || 0, mm || 0, 0).toISOString();
+  return new Date(`${dateStr}T${timeStr}:00+07:00`).toISOString();
 }
 
 
@@ -655,7 +656,9 @@ test.describe('P2A Cross-Feature Data Consistency E2E (Real Backend + PostgreSQL
     // Schedule on Monday of current week, reschedule to Tuesday of current week (guaranteed same week)
     const mondayIso = getLocalMondayIso(0);
     const [y, m, d] = mondayIso.split('-').map(Number);
-    const tuesdayIso = formatLocalIsoDate(new Date(y, (m || 1) - 1, (d || 1) + 1));
+    const tuesdayIso = formatLocalIsoDate(
+      new Date(Date.UTC(y, (m || 1) - 1, (d || 1) + 1, 12, 0, 0))
+    );
 
     const { taskId } = await seedActiveRoadmapWithTaskViaApi(request, {
       roadmapTitle,
