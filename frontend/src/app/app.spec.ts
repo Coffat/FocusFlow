@@ -112,9 +112,9 @@ describe('App', () => {
     const dialog = document.querySelector('[data-testid="global-confirm-dialog"]');
     expect(dialog).toBeTruthy();
     expect(dialog?.getAttribute('data-tone')).toBe('danger');
-    expect(document.querySelector('[data-testid="global-confirm-header"]')?.textContent?.trim()).toBe(
-      'Xác nhận hủy nhiệm vụ?',
-    );
+    const title = dialog?.querySelector('[data-testid="global-confirm-header"]');
+    expect(title?.textContent?.trim()).toBe('Xác nhận hủy nhiệm vụ?');
+    expect(title?.previousElementSibling?.getAttribute('aria-hidden')).toBe('true');
     expect(document.querySelector('[data-testid="global-confirm-message"]')?.textContent?.trim()).toBe(
       'Nhiệm vụ sẽ chuyển sang trạng thái Đã hủy.',
     );

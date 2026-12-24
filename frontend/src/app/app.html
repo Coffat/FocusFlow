@@ -117,17 +117,26 @@
     <section
       data-testid="global-confirm-dialog"
       [attr.data-tone]="tone"
-      class="w-[min(27.5rem,calc(100vw-2rem))] rounded-3xl border border-[var(--outline-variant)]/80 bg-[var(--surface-container-lowest)] p-6 text-[var(--on-surface)] shadow-2xl"
+      class="w-[min(24rem,calc(100vw-2rem))] rounded-2xl border border-[var(--outline-variant)]/80 bg-[var(--surface-container-lowest)] p-4 text-[var(--on-surface)] shadow-2xl sm:p-5"
     >
-      <div class="flex items-start justify-between gap-3">
+      <div class="flex items-center gap-2.5">
         <div
-          class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full"
+          class="flex size-10 shrink-0 items-center justify-center rounded-full"
           [style.background-color]="getConfirmHaloBgVar(tone)"
           [style.color]="getConfirmAccentVar(tone)"
           aria-hidden="true"
         >
-          <lucide-icon [name]="getConfirmIcon(tone)" [size]="22" [strokeWidth]="1.75" />
+          <lucide-icon [name]="getConfirmIcon(tone)" [size]="18" [strokeWidth]="1.75" />
         </div>
+
+        <h2
+          ffConfirmTitle
+          id="ff-confirm-title"
+          data-testid="global-confirm-header"
+          class="m-0 min-w-0 flex-1 text-lg font-semibold leading-snug text-[var(--on-surface)] [text-wrap:balance]"
+        >
+          {{ confirmation?.header || 'Xác nhận thao tác' }}
+        </h2>
 
         @if (confirmation?.closable !== false) {
           <button
@@ -135,32 +144,23 @@
             data-testid="global-confirm-close-btn"
             (click)="onReject()"
             aria-label="Đóng hộp thoại xác nhận"
-            class="-mr-1 -mt-1 inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--on-surface-variant)] transition-[color,background-color] duration-150 hover:bg-[var(--surface-container-low)] hover:text-[var(--on-surface)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
+            class="-mr-1 -mt-1 inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center self-start rounded-full text-[var(--on-surface-variant)] transition-[color,background-color] duration-150 hover:bg-[var(--surface-container-low)] hover:text-[var(--on-surface)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
           >
             <lucide-icon name="x" [size]="16" [strokeWidth]="1.75" aria-hidden="true" />
           </button>
         }
       </div>
 
-      <h2
-        ffConfirmTitle
-        id="ff-confirm-title"
-        data-testid="global-confirm-header"
-        class="m-0 mt-4 text-xl font-semibold leading-snug text-[var(--on-surface)] [text-wrap:balance]"
-      >
-        {{ confirmation?.header || 'Xác nhận thao tác' }}
-      </h2>
-
       @if (confirmation?.message) {
         <p
           data-testid="global-confirm-message"
-          class="m-0 mt-2 text-sm leading-relaxed text-[var(--on-surface-variant)] [text-wrap:pretty]"
+          class="m-0 mt-2 text-sm leading-normal text-[var(--on-surface-variant)] [text-wrap:pretty]"
         >
           {{ confirmation?.message }}
         </p>
       }
 
-      <div class="mt-6 flex flex-wrap items-center justify-end gap-2.5">
+      <div class="mt-4 flex flex-wrap items-center justify-end gap-2">
         @if (confirmation?.rejectVisible !== false) {
           <button
             type="button"

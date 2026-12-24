@@ -92,7 +92,7 @@ describe('WorkspaceFinalizeModalComponent', () => {
     expect(el.querySelector('#finalize-dialog-title')?.textContent?.trim()).toBe(
       'Hoàn tất phiên học'
     );
-    expect(el.textContent).toContain('Thời gian thực tế: 25 phút');
+    expect(el.textContent).toContain('Đã học 25 phút');
     expect(el.textContent).toContain('Tập trung 92/100');
     expect(el.querySelector('[data-testid="early-stop-pill"]')).toBeNull();
     expect(el.querySelector('[data-testid="confirm-early-stop-checkbox"]')).toBeNull();
@@ -117,7 +117,7 @@ describe('WorkspaceFinalizeModalComponent', () => {
       'Kết thúc sớm phiên học'
     );
     expect(el.querySelector('[data-testid="early-stop-pill"]')?.textContent).toContain(
-      'Dừng sớm · Tiến độ vẫn được lưu'
+      'Tiến độ vẫn được lưu'
     );
     expect(el.querySelector('[data-testid="takeaway-requirement"]')?.textContent).toContain(
       'ít nhất 30 ký tự và 6 từ khác nhau'

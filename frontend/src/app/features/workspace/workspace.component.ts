@@ -194,128 +194,137 @@ import { WorkspaceToolPanelComponent } from './ui/workspace-tool-panel.component
         </div>
       }
 
-      @if (
-        sessionService.errorState() ||
-        sessionService.lastFinalizedSession() ||
-        studioStore.showReturnBanner() ||
-        switchTaskWarning()
-      ) {
-        <div class="workspace-notices relative z-20 mx-auto mt-3 flex w-full max-w-xl flex-col gap-2 px-3">
-          <!-- Global Error Banner -->
-          @if (sessionService.errorState(); as err) {
-            <ff-error-state
-              data-testid="workspace-error-banner"
-              [title]="
-                err.isOffline
-                  ? 'Mất kết nối mạng'
-                  : err.isTimeout
-                    ? 'Yêu cầu quá thời gian chờ'
-                    : 'Không thể thực hiện thao tác'
-              "
-              [message]="err.message"
-              [code]="err.code"
-              [correlationId]="err.correlationId"
-              retryLabel="Thử lại"
-              [showRetry]="true"
-              [dismissible]="true"
-              [compact]="true"
-              (retry)="refreshWorkspace()"
-              (dismiss)="sessionService.clearError()"
-            />
-          }
+      <ng-template #workspaceNotices>
+        @if (
+          sessionService.errorState() ||
+          sessionService.lastFinalizedSession() ||
+          studioStore.showReturnBanner() ||
+          switchTaskWarning()
+        ) {
+          <div class="workspace-notices relative z-20 mx-auto mt-3 flex w-full max-w-xl flex-col gap-2 px-3">
+            <!-- Global Error Banner -->
+            @if (sessionService.errorState(); as err) {
+              <ff-error-state
+                data-testid="workspace-error-banner"
+                [title]="
+                  err.isOffline
+                    ? 'Mất kết nối mạng'
+                    : err.isTimeout
+                      ? 'Yêu cầu quá thời gian chờ'
+                      : 'Không thể thực hiện thao tác'
+                "
+                [message]="err.message"
+                [code]="err.code"
+                [correlationId]="err.correlationId"
+                retryLabel="Thử lại"
+                [showRetry]="true"
+                [dismissible]="true"
+                [compact]="true"
+                (retry)="refreshWorkspace()"
+                (dismiss)="sessionService.clearError()"
+              />
+            }
 
-          <!-- Session Finalized Success Banner -->
-          @if (sessionService.lastFinalizedSession(); as finished) {
-            <div
-              role="status"
-              data-testid="session-finalized-banner"
-              class="p-3.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-900 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-              [class.bg-emerald-950/75]="isDarkScene()"
-              [class.text-emerald-100]="isDarkScene()"
-            >
-              <div class="flex items-start gap-2.5">
-                <lucide-icon name="check-circle-2" [size]="18" class="shrink-0 mt-0.5" [class.text-[var(--primary)]]="!isDarkScene()" aria-hidden="true"></lucide-icon>
-                <div class="space-y-0.5">
-                  <div class="text-sm font-semibold">Đã hoàn tất phiên học ({{ finished.actual_minutes }} phút)</div>
-                  @if (finished.takeaway_content) {
-                    <p class="text-xs opacity-90 line-clamp-2 m-0">Takeaway: "{{ finished.takeaway_content }}"</p>
-                  }
+            <!-- Session Finalized Success Banner -->
+            @if (sessionService.lastFinalizedSession(); as finished) {
+              <div
+                role="status"
+                data-testid="session-finalized-banner"
+                class="workspace-notice workspace-notice--success flex shrink-0 flex-col gap-2.5 rounded-xl border p-3 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div class="flex min-w-0 items-start gap-2.5">
+                  <lucide-icon name="check-circle-2" [size]="18" class="mt-0.5 shrink-0 text-[var(--ws-notice-accent)]" aria-hidden="true" />
+                  <div class="min-w-0 space-y-0.5">
+                    <p class="m-0 text-sm font-semibold text-[var(--ws-notice-accent)]">Đã hoàn tất phiên học ({{ finished.actual_minutes }} phút)</p>
+                    @if (finished.takeaway_content) {
+                      <p class="m-0 truncate text-xs">
+                        Đúc kết: “{{ finished.takeaway_content }}”
+                      </p>
+                    }
+                  </div>
+                </div>
+                <div class="flex shrink-0 flex-wrap items-center justify-end gap-2">
+                  <a routerLink="/analytics" appButton size="sm" class="min-h-11 sm:min-h-9">
+                    Xem phân tích
+                  </a>
+                  <button type="button" appButton variant="ghost" size="sm" class="min-h-11 sm:min-h-9" (click)="sessionService.clearFinalizedBanner()">
+                    Đóng
+                  </button>
                 </div>
               </div>
-              <div class="flex items-center gap-2 shrink-0">
-                <a routerLink="/analytics" appButton variant="outline" size="sm">Xem Phân tích</a>
-                <button type="button" appButton variant="ghost" size="sm" (click)="sessionService.clearFinalizedBanner()">
-                  Đóng
-                </button>
-              </div>
-            </div>
-          }
+            }
 
-          <!-- Focus Shield Return Banner -->
-          @if (studioStore.showReturnBanner()) {
-            <div
-              role="status"
-              data-testid="focus-return-banner"
-              class="p-3 rounded-xl border border-amber-500/40 bg-amber-500/15 text-amber-950 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
-              [class.bg-amber-950/80]="isDarkScene()"
-              [class.text-amber-100]="isDarkScene()"
-            >
-              <div class="flex items-center gap-2 text-xs sm:text-sm">
-                <lucide-icon name="shield-alert" [size]="16" class="shrink-0" aria-hidden="true"></lucide-icon>
-                <span>
-                  Bạn vừa rời khỏi tab học tập (tổng {{ studioStore.distractionCount() }} lần sao nhãng trong phiên).
-                </span>
-              </div>
-              <button
-                type="button"
-                appButton
-                variant="outline"
-                size="sm"
-                data-testid="dismiss-return-banner-btn"
-                (click)="studioStore.dismissReturnBanner()"
+            <!-- Focus Shield Return Banner -->
+            @if (studioStore.showReturnBanner()) {
+              <div
+                role="status"
+                data-testid="focus-return-banner"
+                class="workspace-notice workspace-notice--warning flex shrink-0 flex-col gap-2.5 rounded-xl border p-3 sm:flex-row sm:items-center sm:justify-between"
               >
-                Tôi đã quay lại tập trung
-              </button>
-            </div>
-          }
+                <div class="flex min-w-0 items-center gap-2.5">
+                  <lucide-icon name="shield-alert" [size]="18" class="shrink-0 text-[var(--ws-notice-accent)]" aria-hidden="true" />
+                  <div class="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
+                    <p class="m-0 text-sm font-semibold text-[var(--ws-notice-accent)]">Bạn vừa rời tab học</p>
+                    <p class="m-0 rounded-full bg-[var(--muted)] px-2 py-0.5 text-xs font-medium tabular-nums">
+                      {{ studioStore.distractionCount() }} lần sao nhãng
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  appButton
+                  size="sm"
+                  class="min-h-11 shrink-0 self-end sm:min-h-9 sm:self-auto"
+                  data-testid="dismiss-return-banner-btn"
+                  (click)="studioStore.dismissReturnBanner()"
+                >
+                  Đã quay lại
+                </button>
+              </div>
+            }
 
-          <!-- Switch Outside Task Warning Banner -->
-          @if (switchTaskWarning(); as warningMsg) {
-            <div
-              role="status"
-              data-testid="switch-task-warning-banner"
-              class="p-3 rounded-xl border border-amber-500/40 bg-amber-500/15 text-amber-950 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
-              [class.bg-amber-950/80]="isDarkScene()"
-              [class.text-amber-100]="isDarkScene()"
-            >
-              <div class="flex items-center gap-2 text-xs sm:text-sm">
-                <lucide-icon name="alert-triangle" [size]="16" class="shrink-0" aria-hidden="true"></lucide-icon>
-                <span>{{ warningMsg }}</span>
+            <!-- Switch Outside Task Warning Banner -->
+            @if (switchTaskWarning(); as warningMsg) {
+              <div
+                role="status"
+                data-testid="switch-task-warning-banner"
+                class="workspace-notice workspace-notice--warning flex shrink-0 flex-col gap-2.5 rounded-xl border p-3 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div class="flex min-w-0 items-start gap-2.5 sm:items-center">
+                  <lucide-icon name="alert-triangle" [size]="18" class="mt-0.5 shrink-0 text-[var(--ws-notice-accent)] sm:mt-0" aria-hidden="true" />
+                  <p class="m-0 min-w-0 text-xs font-medium sm:text-sm">{{ warningMsg }}</p>
+                </div>
+                <div class="flex shrink-0 flex-wrap items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    appButton
+                    size="sm"
+                    class="min-h-11 sm:min-h-9"
+                    data-testid="switch-task-end-session-btn"
+                    (click)="onEndSessionFromWarning()"
+                  >
+                    Kết thúc phiên
+                  </button>
+                  <button
+                    type="button"
+                    appButton
+                    variant="ghost"
+                    size="sm"
+                    class="min-h-11 sm:min-h-9"
+                    data-testid="dismiss-switch-task-warning-btn"
+                    (click)="dismissSwitchTaskWarning()"
+                  >
+                    Đóng
+                  </button>
+                </div>
               </div>
-              <div class="flex items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  appButton
-                  variant="outline"
-                  size="sm"
-                  data-testid="switch-task-end-session-btn"
-                  (click)="onEndSessionFromWarning()"
-                >
-                  Kết thúc phiên
-                </button>
-                <button
-                  type="button"
-                  appButton
-                  variant="ghost"
-                  size="sm"
-                  (click)="dismissSwitchTaskWarning()"
-                >
-                  Đóng
-                </button>
-              </div>
-            </div>
-          }
-        </div>
+            }
+          </div>
+        }
+      </ng-template>
+
+      @if (isInitialLoading() || studioStore.focusMode() || studioStore.leftPanelCollapsed()) {
+        <ng-container [ngTemplateOutlet]="workspaceNotices" />
       }
 
       <!-- Loading State -->
@@ -587,6 +596,7 @@ import { WorkspaceToolPanelComponent } from './ui/workspace-tool-panel.component
 
           <!-- Clock -->
           <section class="workspace-clock-stage flex min-w-0 flex-col items-center justify-center lg:col-start-2 lg:self-center">
+            <ng-container [ngTemplateOutlet]="workspaceNotices" />
             <div class="workspace-clock-frame w-full max-w-2xl">
               <ff-workspace-clock
                 [showModePicker]="isMobileDialogViewport()"
