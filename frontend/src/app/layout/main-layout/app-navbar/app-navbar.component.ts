@@ -103,6 +103,8 @@ export class AppNavbarComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly currentUser = this.authService.currentUser;
+  private readonly signingOutUser = signal<ReturnType<AuthService['currentUser']>>(null);
+  private readonly displayedUser = computed(() => this.currentUser() ?? this.signingOutUser());
   readonly notifications = this.notificationService.items;
   readonly unreadCount = this.notificationService.unreadCount;
   readonly notificationsLoading = this.notificationService.loading;
@@ -124,7 +126,7 @@ export class AppNavbarComponent {
   ];
 
   readonly userDisplayName = computed<string>(() => {
-    const user = this.currentUser();
+    const user = this.displayedUser();
     return user?.fullName || user?.email?.split('@')[0] || 'Người học';
   });
 
@@ -141,11 +143,11 @@ export class AppNavbarComponent {
   });
 
   readonly userEmail = computed<string>(() => {
-    return this.currentUser()?.email || '';
+    return this.displayedUser()?.email || '';
   });
 
   readonly userTier = computed<string>(() => {
-    const tier = this.currentUser()?.tier;
+    const tier = this.displayedUser()?.tier;
     return (tier || 'FREE').toUpperCase();
   });
 
@@ -279,12 +281,13 @@ export class AppNavbarComponent {
   }
 
   onLogout(): void {
+    this.signingOutUser.set(this.currentUser());
     this.closeUserMenu();
     this.closeMobileMenu();
     this.closeNotifications();
     this.authService.logout();
     this.appToast.info('Đã đăng xuất', 'Phiên làm việc của bạn đã kết thúc an toàn.');
-    this.router.navigate(['/sign-in']);
+    void this.router.navigate(['/sign-in']);
   }
 
   @HostListener('document:click', ['$event'])
