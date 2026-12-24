@@ -62,6 +62,13 @@ from src.planning.application.services.preliminary_feasibility_service import (
     verify_or_refresh_preliminary_feasibility_for_gate,
 )
 from src.planning.application.services.repo_lock import call_for_update
+from src.planning.application.services.schedule_scenario import (
+    TARGET_DATE_OVERRIDE_KEY,
+    ScenarioOutcome,
+    ScheduleScenario,
+    target_date_override,
+    with_target_date,
+)
 from src.planning.application.services.validation_gate import (
     ProposalValidationGateOrchestrator,
 )
@@ -202,6 +209,7 @@ _REOPTIMIZE_OR_RECOVERY_SOURCES = frozenset(
         "POST_FAILURE_RESET",
         "REOPTIMIZE_SCHEDULE",
         "OVERDUE_RECOVERY",
+        "WHAT_IF_SIMULATION",
     }
 )
 
@@ -213,6 +221,7 @@ def _is_reoptimize_or_recovery_proposal(proposal: ScheduleProposal) -> bool:
             ScheduleProposalType.SCHEDULE_ONLY_REOPTIMIZE,
             ScheduleProposalType.AI_RECOVERY,
             ScheduleProposalType.POST_FAILURE_RESET,
+            ScheduleProposalType.WHAT_IF_SIMULATION,
         }
         or str(proposal.proposal_data.get("source") or "") in _REOPTIMIZE_OR_RECOVERY_SOURCES
     )
@@ -402,10 +411,11 @@ def summarize_schedule_changes(
     if proposal.proposal_type not in (
         ScheduleProposalType.SCHEDULE_ONLY_REOPTIMIZE,
         ScheduleProposalType.AI_RECOVERY,
+        ScheduleProposalType.POST_FAILURE_RESET,
+        ScheduleProposalType.WHAT_IF_SIMULATION,
     ):
         return {}
     reasons = proposal.proposal_data.get("move_reasons") or {}
-    recovery = proposal.proposal_data.get("recovery")
     current = {str(t.task_id): t for t in current_tasks if t.status in ("TODO", "IN_PROGRESS")}
     moved: list[dict[str, Any]] = []
     unchanged = 0
@@ -432,7 +442,11 @@ def summarize_schedule_changes(
         "unchanged_tasks_count": unchanged,
         "moved_tasks_count": len(moved),
         "moved_tasks": moved,
-        **({"recovery": recovery} if recovery else {}),
+        **{
+            key: facts
+            for key in ("recovery", "what_if", "reset")
+            if (facts := proposal.proposal_data.get(key))
+        },
     }
 
 
@@ -552,6 +566,8 @@ class UpdateScheduleProposalUseCase:
                 code="INVALID_PROPOSAL_STATE_TRANSITION",
             )
 
+        roadmap = with_target_date(roadmap, target_date_override(proposal))
+
         milestones = await self._milestone_repo.list_by_roadmap_id(roadmap_id)
         kept_milestones = resolve_effective_milestones_for_proposal(
             roadmap,
@@ -610,7 +626,8 @@ class UpdateScheduleProposalUseCase:
             block_repo=self._block_repo,
             user_query_port=self._user_query_port,
             calendar_connection_query_port=self._calendar_connection_port,
-            uow=self._uow,
+            # Never store a scenario deadline before the learner applies it.
+            uow=self._uow if target_date_override(proposal) is None else None,
             preloaded_avail=avail_config,
             preloaded_existing_tasks=existing_tasks,
             raise_on_stale_fit_capacity=True,
@@ -1020,6 +1037,10 @@ class ApplyScheduleProposalUseCase:
                 user_id=user_id, roadmap=roadmap, proposal=proposal, now=effective_now
             )
 
+        # A scenario draft was built for its own deadline; validate it against that one.
+        new_target_date = target_date_override(proposal)
+        roadmap = with_target_date(roadmap, new_target_date)
+
         existing_schedule = await self._schedule_repo.get_by_roadmap_id(roadmap_id)
 
         # AC-10 Idempotency: Only return cached result if APPLIED proposal is NOT superseded
@@ -1096,7 +1117,8 @@ class ApplyScheduleProposalUseCase:
             block_repo=self._block_repo,
             user_query_port=self._user_query_port,
             calendar_connection_query_port=self._calendar_connection_port,
-            uow=self._uow,
+            # Never store a scenario deadline before the learner applies it.
+            uow=self._uow if target_date_override(proposal) is None else None,
             preloaded_avail=avail_config,
             preloaded_existing_tasks=existing_tasks,
             raise_on_stale_fit_capacity=True,
@@ -1450,6 +1472,8 @@ class ApplyScheduleProposalUseCase:
             locked_schedule = await call_for_update(
                 self._schedule_repo.get_by_roadmap_id, roadmap_id
             )
+            if locked_proposal.status == ScheduleProposalStatus.DRAFT:
+                locked_roadmap = with_target_date(locked_roadmap, new_target_date)
 
             if locked_proposal.status == ScheduleProposalStatus.APPLIED:
                 return await self._resolve_applied_proposal_idempotency(
@@ -1559,6 +1583,16 @@ class ApplyScheduleProposalUseCase:
                     locked_roadmap.consume_weekly_reschedule(
                         week_start_of(local_today), effective_now
                     )
+
+            if locked_proposal.proposal_type is ScheduleProposalType.POST_FAILURE_RESET:
+                locked_roadmap.complete_reset_ritual(effective_now)
+
+            if new_target_date is not None and self._goal_repo is not None:
+                goal = await self._goal_repo.get_by_id(locked_roadmap.goal_id)
+                if goal is not None:
+                    goal.target_date = new_target_date
+                    goal.updated_at = effective_now
+                    await self._goal_repo.save(goal)
 
             locked_roadmap.activate(
                 effective_now,
@@ -1718,6 +1752,10 @@ class ApplyScheduleProposalUseCase:
                 reason=(
                     "Dời các bài quá hạn theo đề xuất phục hồi"
                     if recovered_ids
+                    else "Khởi động lại lộ trình sau thời gian gián đoạn"
+                    if locked_proposal.proposal_type is ScheduleProposalType.POST_FAILURE_RESET
+                    else "Áp dụng kịch bản học giả định"
+                    if locked_proposal.proposal_type is ScheduleProposalType.WHAT_IF_SIMULATION
                     else "Áp dụng lịch học ban đầu"
                     if trigger_type == "INITIAL_APPLY"
                     else "Cập nhật lại lịch học từ đề xuất mới"
@@ -1737,7 +1775,7 @@ class ApplyScheduleProposalUseCase:
                 disruption_category=(
                     (normalized_data.get("recovery") or {}).get("disruption_category")
                     if recovered_ids
-                    else None
+                    else (normalized_data.get("reset") or {}).get("disruption_category")
                 ),
             )
 
@@ -2341,11 +2379,17 @@ async def build_reoptimized_draft_proposal(
     disruption_category: DisruptionCategory | None = None,
     source_job_id: UUID | None = None,
     on_persist: Callable[[ScheduleProposal], Awaitable[None]] | None = None,
+    scenario: ScheduleScenario | None = None,
 ) -> ScheduleProposalViewDTO:
-    """Shared deterministic schedule re-allocation for Reoptimize (0 credit) & Overdue Recovery (UC-23)."""
+    """Shared deterministic schedule re-allocation for Reoptimize (0 credit) & Overdue Recovery (UC-23).
+
+    With a `scenario` every movable session is placed again under its assumptions.
+    """
     roadmap = await roadmap_repo.get_by_id_for_user(roadmap_id, user_id)
     if roadmap is None:
         raise RoadmapNotFoundError()
+    if scenario is not None:
+        roadmap = with_target_date(roadmap, scenario.target_date)
 
     user_tz = "Asia/Ho_Chi_Minh"
     if user_query_port is not None:
@@ -2383,6 +2427,8 @@ async def build_reoptimized_draft_proposal(
         pref_minutes = int(profile.opt_session_minutes)
     if recovery_strategy is not None:
         pref_minutes = recovery_strategy.session_minutes
+    if scenario is not None and scenario.session_minutes is not None:
+        pref_minutes = scenario.session_minutes
 
     active_roadmaps = await roadmap_repo.list_by_user_id(user_id, status="ACTIVE")
     other_roadmaps = [r for r in active_roadmaps if r.id != roadmap_id]
@@ -2418,6 +2464,9 @@ async def build_reoptimized_draft_proposal(
         weekly_commitment_minutes=commitment_minutes,
         not_before=next_quarter_hour(effective_now.astimezone(ZoneInfo(user_tz))),
     )
+    current_avail_config = avail_config
+    if scenario is not None:
+        avail_config = scenario.shape(avail_config)
     other_existing = list(effective_avail.effective_existing_tasks)
 
     # Recover task metadata from historical proposals (APPLIED first), fallback to ExistingScheduledTaskDTO & milestone
@@ -2433,12 +2482,20 @@ async def build_reoptimized_draft_proposal(
         for idx, t in enumerate(incomplete_tasks)
     }
 
+    deferred_tasks = (
+        [t for t in incomplete_tasks if t.task_id in scenario.deferred_task_ids]
+        if scenario is not None
+        else []
+    )
+    deferred_ids = {t.task_id for t in deferred_tasks}
+    incomplete_tasks = [t for t in incomplete_tasks if t.task_id not in deferred_ids]
+
     # Fetch persisted TaskDependencyORM edges via ExecutionScheduleSyncPort
     dep_fn = getattr(execution_sync_port, "get_task_dependencies_for_roadmap", None)
     raw_existing_deps = list(await dep_fn(roadmap_id)) if callable(dep_fn) else []
     active_task_ids = {t.task_id for t in incomplete_tasks}
     completed_task_ids = {t.task_id for t in roadmap_tasks if t.status == "COMPLETED"}
-    all_roadmap_task_ids = active_task_ids | completed_task_ids
+    all_roadmap_task_ids = active_task_ids | completed_task_ids | deferred_ids
 
     solver_deps: list[dict[str, Any]] = []
     preserved_deps: list[dict[str, Any]] = []
@@ -2489,6 +2546,14 @@ async def build_reoptimized_draft_proposal(
             tasks_by_id=tasks_by_id,
             planned_blocks_by_task=planned_blocks_by_task,
         )
+    elif scenario is not None:
+        # Started sessions and applied revision work stay put unless their day has passed.
+        pinned_ids = set(protected_task_ids) | {
+            t.task_id
+            for t in incomplete_tasks
+            if t.task_id in future_non_overdue_ids
+            and (t.status == "IN_PROGRESS" or t.task_kind == "REVISION")
+        }
     else:
         pinned_ids = set(protected_task_ids)
 
@@ -2500,7 +2565,9 @@ async def build_reoptimized_draft_proposal(
 
     settings = get_settings()
     hard_solver_v2_enabled = bool(getattr(settings, "spatio_temporal_v2_hard_solver_enabled", True))
-    soft_pacing_v2_enabled = bool(getattr(settings, "spatio_temporal_v2_soft_pacing_enabled", True))
+    soft_pacing_v2_enabled = bool(
+        getattr(settings, "spatio_temporal_v2_soft_pacing_enabled", True)
+    ) and not (scenario is not None and scenario.packs_early)
     soft_end_buffer_ratio = float(getattr(settings, "spatio_temporal_soft_end_buffer_ratio", 0.12))
     soft_max_consecutive_days = int(
         getattr(settings, "spatio_temporal_soft_max_consecutive_days", 5)
@@ -2583,7 +2650,7 @@ async def build_reoptimized_draft_proposal(
                 str(tid) for tid in protected_task_ids | (in_progress_ids - overdue_ids)
             },
         )
-        if hard_solver_v2_enabled
+        if hard_solver_v2_enabled and scenario is None
         else None
     )
     alloc_res: Any
@@ -2592,6 +2659,16 @@ async def build_reoptimized_draft_proposal(
         allocated_tasks, schedule_blocks = alloc_res.tasks, alloc_res.schedule_blocks
     else:
         allocated_tasks, schedule_blocks, alloc_res = _run_solver(pinned_ids)
+    load_relaxed = False
+    if (
+        scenario is not None
+        and avail_config.daily_load_percent < 100
+        and any(safe_parse_iso_date(t.get("scheduled_date")) is None for t in allocated_tasks)
+    ):
+        # `_run_solver` reads the availability from this scope.
+        avail_config = replace(avail_config, daily_load_percent=100)
+        allocated_tasks, schedule_blocks, alloc_res = _run_solver(pinned_ids)
+        load_relaxed = True
     if (
         repaired is None
         and only_overdue_and_incomplete
@@ -2617,11 +2694,26 @@ async def build_reoptimized_draft_proposal(
                 if k not in ("scheduled_date", "scheduled_start", "scheduled_end"):
                     t_out.setdefault(k, v)
 
-    has_unscheduled_tasks = any(
-        safe_parse_iso_date(t.get("scheduled_date")) is None
+    solver_unscheduled_count = sum(
+        1
         for t in allocated_tasks
-        if isinstance(t, dict)
+        if isinstance(t, dict) and safe_parse_iso_date(t.get("scheduled_date")) is None
     )
+    if scenario is not None:
+        allocated_tasks = [
+            *allocated_tasks,
+            *(
+                {
+                    **recovered_meta_by_id[str(t.task_id)],
+                    "scheduled_date": None,
+                    "scheduled_start": None,
+                    "scheduled_end": None,
+                    "unscheduled_reason": scenario.deferred_reason,
+                }
+                for t in deferred_tasks
+            ),
+        ]
+    has_unscheduled_tasks = solver_unscheduled_count > 0 or bool(deferred_tasks)
 
     candidate_payload: dict[str, Any] = {
         "tasks": allocated_tasks,
@@ -2688,6 +2780,30 @@ async def build_reoptimized_draft_proposal(
         proposal_data["move_reasons"] = dict(repaired.move_reasons)
     if source_job_id is not None:
         proposal_data["source_job_id"] = str(source_job_id)
+    if scenario is not None:
+        if scenario.target_date is not None:
+            proposal_data[TARGET_DATE_OVERRIDE_KEY] = scenario.target_date.isoformat()
+        current_gate = await orchestrator.validate_proposal(
+            copy.deepcopy(candidate_payload),
+            availability=current_avail_config,
+            valid_milestone_ids=valid_mids if valid_mids else None,
+            existing_tasks=other_existing,
+            current_roadmap_target_date=roadmap.target_date,
+            is_ai_generated=False,
+            allow_unscheduled_tasks=has_unscheduled_tasks,
+        )
+        proposal_data[scenario.summary_key] = scenario.summarize(
+            ScenarioOutcome(
+                roadmap_tasks=roadmap_tasks,
+                schedule_blocks=proposal_data.get("schedule_blocks") or [],
+                unscheduled_count=solver_unscheduled_count,
+                fits_current_availability=current_gate.is_valid,
+                load_relaxed=load_relaxed,
+                availability_mode=avail_config.mode,
+                today=effective_today,
+                timezone=user_tz,
+            )
+        )
     if recovery_strategy is not None:
         proposal_data["recovery"] = summarize_recovery(
             strategy=recovery_strategy,

@@ -267,6 +267,41 @@ class OverdueRecoveryStrategyLLMOutput(BaseModel):
     )
 
 
+type ResetStrategy = Literal["LIGHT_REBOOT", "RESCOPE"]
+# FR-ADAPT-003 step 2: health, work or study, a plan that was too heavy, or avoidance.
+type ResetDisruptionCategory = Literal[
+    "LEGITIMATE_HEALTH", "LEGITIMATE_WORK_SCHOOL", "PLAN_OVERLOAD", "AVOIDANCE"
+]
+
+
+class ResetPlanLLMOutput(BaseModel):
+    """What the AI may suggest for a restart (UC-24); rules and the solver decide the rest."""
+
+    ramp_up_load_percent: int = Field(
+        ...,
+        ge=50,
+        le=100,
+        description="Phần trăm trần học mỗi ngày trong 14 ngày đầu sau khi quay lại (50-100).",
+    )
+    session_minutes: int = Field(
+        ..., ge=30, le=60, description="Độ dài mỗi buổi học khi quay lại (30-60 phút)."
+    )
+    deferred_milestone_orders: list[int] = Field(
+        default_factory=list,
+        max_length=20,
+        description="Số thứ tự các chặng nên để sau. Chỉ điền khi strategy là RESCOPE.",
+    )
+    plan_title: str = Field(
+        ..., min_length=3, max_length=80, description="Tên ngắn của kế hoạch, tiếng Việt."
+    )
+    rationale: str = Field(
+        ...,
+        min_length=20,
+        max_length=600,
+        description="2-3 câu tiếng Việt động viên và giải thích cách bắt đầu lại.",
+    )
+
+
 class ClarificationFollowupLLMOutput(BaseModel):
     """Pure LLM output schema for Goal Clarifier round-2 follow-up (strictly 1 question)."""
 

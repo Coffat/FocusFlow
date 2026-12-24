@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from datetime import UTC, date, datetime, timedelta
 from uuid import UUID
 
@@ -50,6 +51,16 @@ class PauseRecordAdapter(PauseRecordPort):
             select(PauseRecordORM)
             .where(PauseRecordORM.status == "ACTIVE")
             .order_by(PauseRecordORM.pause_end_date.asc(), PauseRecordORM.created_at.asc())
+        )
+        rows = list((await self._session.execute(stmt)).scalars().all())
+        return [_to_dto(row) for row in rows]
+
+    async def list_past_pauses(self, roadmap_ids: Sequence[UUID]) -> list[PauseRecordDTO]:
+        if not roadmap_ids:
+            return []
+        stmt = select(PauseRecordORM).where(
+            PauseRecordORM.roadmap_id.in_(list(roadmap_ids)),
+            PauseRecordORM.status == "COMPLETED",
         )
         rows = list((await self._session.execute(stmt)).scalars().all())
         return [_to_dto(row) for row in rows]

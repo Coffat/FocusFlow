@@ -1,4 +1,4 @@
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import StrEnum
@@ -90,13 +90,16 @@ class Milestone(Entity):
             self.status = MilestoneStatus.PENDING
             self.updated_at = now
 
-    def mark_in_progress(self, now: datetime) -> None:
-        self.status = MilestoneStatus.IN_PROGRESS
-        self.updated_at = now
-
-    def mark_completed(self, now: datetime) -> None:
-        self.status = MilestoneStatus.COMPLETED
-        self.updated_at = now
+    def progress_status(self, task_statuses: Collection[str]) -> MilestoneStatus:
+        """Learning progress read from the milestone's tasks; the stored status is only approval."""
+        counted = [s for s in task_statuses if s != "CANCELLED"]
+        if self.status == MilestoneStatus.PENDING or not counted:
+            return self.status
+        if all(s == "COMPLETED" for s in counted):
+            return MilestoneStatus.COMPLETED
+        if any(s in ("COMPLETED", "IN_PROGRESS") for s in counted):
+            return MilestoneStatus.IN_PROGRESS
+        return MilestoneStatus.APPROVED
 
     def record_proof_result(self, *, passed: bool, now: datetime) -> bool:
         """Apply a graded Prove Mode verdict. Returns True when the stored state changed.

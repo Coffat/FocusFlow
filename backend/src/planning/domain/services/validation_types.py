@@ -113,6 +113,10 @@ class AvailabilityConfigurationDTO:
     # including `light_load_until`.
     daily_load_percent: int = 100
     light_load_until: date | None = None
+    # Absolute minutes per day new placements may use, up to and including the `until` day
+    # (every day when `until` is empty).
+    daily_minutes_limit: int | None = None
+    daily_minutes_limit_until: date | None = None
 
 
 @dataclass(frozen=True, slots=True)

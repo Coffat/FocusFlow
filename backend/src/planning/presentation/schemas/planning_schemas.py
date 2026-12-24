@@ -10,6 +10,8 @@ from src.planning.application.dtos.planning_dtos import (
     ClarificationQuestion,
     ClarificationQuestionsResponse,
     DisruptionCategory,
+    ResetDisruptionCategory,
+    ResetStrategy,
 )
 from src.planning.domain.services.validation_types import ScheduleCompletenessStatus
 
@@ -143,6 +145,22 @@ class OverdueRecoveryRequest(BaseModel):
     disruption_category: DisruptionCategory | None = None
 
 
+class WhatIfSimulationRequest(BaseModel):
+    """Assumptions to try (UC-PLAN-06). At least one of the first two is needed."""
+
+    daily_minutes: int | None = Field(default=None, ge=30, le=480)
+    target_date: date | None = None
+    replace_existing_draft: bool = False
+
+
+class ResetRitualRequest(BaseModel):
+    """The learner's reason and direction for a restart (UC-24 steps 2 and 3)."""
+
+    strategy: ResetStrategy
+    disruption_category: ResetDisruptionCategory
+    target_date: date | None = None
+
+
 FactProvenanceValue = Literal[
     "USER_CONFIRMED",
     "USER_EXPLICIT",
@@ -238,6 +256,9 @@ class RoadmapResponse(BaseModel):
     weekly_reschedule_used: int = 0
     weekly_reschedule_remaining: int = 3
     budget_week_start: date | None = None
+    is_dormant: bool = False
+    idle_days: int = 0
+    reset_ritual_count: int = 0
     created_at: datetime
     updated_at: datetime
     goal: GoalResponse | None = None
@@ -507,6 +528,9 @@ class RoadmapDetailResponse(BaseModel):
     weekly_reschedule_used: int = 0
     weekly_reschedule_remaining: int = 3
     budget_week_start: date | None = None
+    is_dormant: bool = False
+    idle_days: int = 0
+    reset_ritual_count: int = 0
     created_at: datetime
     updated_at: datetime
     goal: GoalResponse | None = None

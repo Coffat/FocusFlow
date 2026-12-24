@@ -1400,6 +1400,8 @@ class SpatioTemporalRuleEngine:
             "weekly_cap": availability.weekly_commitment_minutes,
             "daily_load_percent": availability.daily_load_percent,
             "light_load_until": availability.light_load_until,
+            "daily_minutes_limit": availability.daily_minutes_limit,
+            "daily_minutes_limit_until": availability.daily_minutes_limit_until,
         }
 
     @staticmethod
@@ -1438,6 +1440,10 @@ class SpatioTemporalRuleEngine:
             return [], 0, 0
 
         cap_ceiling: int = ctx["cap_ceiling"]
+        day_limit = ctx.get("daily_minutes_limit")
+        limit_until = ctx.get("daily_minutes_limit_until")
+        if day_limit is None or (limit_until is not None and cand_date > limit_until):
+            day_limit = MAX_DAILY_PLANNED_MINUTES
         light_until = ctx.get("light_load_until")
         load = (
             ctx.get("daily_load_percent", 100)
@@ -1465,8 +1471,9 @@ class SpatioTemporalRuleEngine:
                     merged_slots[-1] = (prev_s, max(prev_e, cur_e))
                 else:
                     merged_slots.append((cur_s, cur_e))
-            raw_day_cap = _light_cap(
-                min(cap_ceiling, sum(max(0, e - s) for s, e in merged_slots)), load
+            raw_day_cap = min(
+                day_limit,
+                _light_cap(min(cap_ceiling, sum(max(0, e - s) for s, e in merged_slots)), load),
             )
             rem_day_cap = max(0, raw_day_cap - used_today)
             if rem_day_cap <= 0:
@@ -1483,8 +1490,11 @@ class SpatioTemporalRuleEngine:
             ]
             return free, rem_day_cap, raw_day_cap
 
-        day_quota: int = _light_cap(
-            min(cap_ceiling, ctx["quota_by_day"].get(wname, ctx["default_quota"])), load
+        day_quota: int = min(
+            day_limit,
+            _light_cap(
+                min(cap_ceiling, ctx["quota_by_day"].get(wname, ctx["default_quota"])), load
+            ),
         )
         if day_quota <= 0:
             return [], 0, 0

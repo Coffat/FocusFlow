@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from typing import Any, Literal, Protocol
@@ -414,6 +415,10 @@ class PauseRecordPort(Protocol):
     async def get_active_pause(self, roadmap_id: UUID) -> PauseRecordDTO | None: ...
 
     async def list_active_pauses(self) -> list[PauseRecordDTO]: ...
+
+    async def list_past_pauses(self, roadmap_ids: Sequence[UUID]) -> list[PauseRecordDTO]:
+        """Finished pauses, so time off is not counted as inactivity."""
+        ...
 
     async def create_active_pause(
         self,

@@ -996,6 +996,7 @@ async def test_def02_overdue_recovery_pins_unaffected_future_tasks_and_cascades_
     from unittest.mock import AsyncMock
 
     from src.planning.application.dtos.planning_dtos import RoadmapDetailDTO
+    from src.planning.application.services.dormancy_reader import DormancyDTO
     from src.planning.presentation.routers import get_roadmap_detail
     from src.planning.presentation.schemas.planning_schemas import RoadmapDetailResponse
 
@@ -1009,8 +1010,11 @@ async def test_def02_overdue_recovery_pins_unaffected_future_tasks_and_cascades_
     )
     use_case = AsyncMock()
     use_case.execute.return_value = detail
-    response = await get_roadmap_detail(rid, uid, use_case)
+    dormancy_reader = AsyncMock()
+    dormancy_reader.read.return_value = {rid: DormancyDTO(is_dormant=True, idle_days=8)}
+    response = await get_roadmap_detail(rid, uid, use_case, dormancy_reader)
     assert isinstance(response, RoadmapDetailResponse)
+    assert (response.is_dormant, response.idle_days) == (True, 8)
     assert response.current_draft_proposal is not None
     summary = response.current_draft_proposal.diff_summary
     assert summary["moved_tasks_count"] == 2

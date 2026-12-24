@@ -10,8 +10,10 @@ from jwt.exceptions import ExpiredSignatureError, PyJWTError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.account.public_api import (
+    QuotaFacadePort,
     UserQueryPort,
     WeeklyAvailabilityQueryPort,
+    create_autonomous_quota_facade,
     create_user_query_port,
     create_weekly_availability_query_port,
 )
@@ -23,6 +25,10 @@ from src.execution.application.ports.study_session_repository_port import (
     StudySessionRepositoryPort,
 )
 from src.execution.application.ports.task_repository_port import TaskRepositoryPort
+from src.execution.application.use_cases.micro_step_use_cases import (
+    SplitTaskUseCase,
+    SuggestMicroStepsUseCase,
+)
 from src.execution.application.use_cases.milestone_proof_graded_consumer import (
     HandleMilestoneProofGradedEventUseCase,
 )
@@ -65,10 +71,13 @@ from src.planning.public_api import (
     create_planning_execution_bridge,
 )
 from src.shared_kernel.application.event_bus import OutboxRepositoryPort
+from src.shared_kernel.application.llm_port import LLMProviderPort
 from src.shared_kernel.application.uow import AsyncUnitOfWork
 from src.shared_kernel.config import get_settings
 from src.shared_kernel.infrastructure.database.session import get_async_session
 from src.shared_kernel.infrastructure.database.sqlalchemy_uow import SqlAlchemyUnitOfWork
+from src.shared_kernel.infrastructure.external_ai.circuit_breaker import wrap_with_circuit_breaker
+from src.shared_kernel.infrastructure.external_ai.litellm_adapter import LiteLLMAdapter
 from src.shared_kernel.infrastructure.outbox.repository import SqlAlchemyOutboxRepository
 
 security_bearer = HTTPBearer(auto_error=False)
@@ -367,6 +376,56 @@ def get_delete_task_use_case(
     )
 
 
+async def get_execution_llm_provider() -> LLMProviderPort:
+    from src.shared_kernel.infrastructure.external_ai.provider_config_runtime import (
+        resolve_llm_settings,
+    )
+
+    settings = await resolve_llm_settings(get_settings())
+    provider: LLMProviderPort = LiteLLMAdapter(settings=settings)
+    if not settings.ai_circuit_breaker_enabled:
+        return provider
+    return wrap_with_circuit_breaker(provider, provider_name="litellm")
+
+
+def get_execution_quota_facade() -> QuotaFacadePort:
+    return create_autonomous_quota_facade()
+
+
+def get_suggest_micro_steps_use_case(
+    task_repo: TaskRepositoryPort = Depends(get_task_repository),
+    planning_bridge: PlanningExecutionBridgePort = Depends(get_execution_planning_bridge),
+    llm_provider: LLMProviderPort = Depends(get_execution_llm_provider),
+    quota_facade: QuotaFacadePort = Depends(get_execution_quota_facade),
+    uow: AsyncUnitOfWork = Depends(get_execution_uow),
+) -> SuggestMicroStepsUseCase:
+    return SuggestMicroStepsUseCase(
+        task_repo=task_repo,
+        planning_bridge=planning_bridge,
+        llm_provider=llm_provider,
+        quota_facade=quota_facade,
+        uow=uow,
+    )
+
+
+def get_split_task_use_case(
+    task_repo: TaskRepositoryPort = Depends(get_task_repository),
+    planning_bridge: PlanningExecutionBridgePort = Depends(get_execution_planning_bridge),
+    schedule_change_log_port: ScheduleChangeLogPort = Depends(
+        get_execution_schedule_change_log_port
+    ),
+    uow: AsyncUnitOfWork = Depends(get_execution_uow),
+    user_query_port: UserQueryPort = Depends(get_execution_user_query_port),
+) -> SplitTaskUseCase:
+    return SplitTaskUseCase(
+        task_repo=task_repo,
+        planning_bridge=planning_bridge,
+        schedule_change_log_port=schedule_change_log_port,
+        uow=uow,
+        user_query_port=user_query_port,
+    )
+
+
 def get_add_task_dependency_use_case(
     task_repo: TaskRepositoryPort = Depends(get_task_repository),
     planning_bridge: PlanningExecutionBridgePort = Depends(get_execution_planning_bridge),
@@ -525,6 +584,10 @@ UpdateTaskUseCaseDep = Annotated[UpdateTaskUseCase, Depends(get_update_task_use_
 CompleteTaskUseCaseDep = Annotated[CompleteTaskUseCase, Depends(get_complete_task_use_case)]
 ReopenTaskUseCaseDep = Annotated[ReopenTaskUseCase, Depends(get_reopen_task_use_case)]
 RescheduleTaskUseCaseDep = Annotated[RescheduleTaskUseCase, Depends(get_reschedule_task_use_case)]
+SuggestMicroStepsUseCaseDep = Annotated[
+    SuggestMicroStepsUseCase, Depends(get_suggest_micro_steps_use_case)
+]
+SplitTaskUseCaseDep = Annotated[SplitTaskUseCase, Depends(get_split_task_use_case)]
 DeleteTaskUseCaseDep = Annotated[DeleteTaskUseCase, Depends(get_delete_task_use_case)]
 AddTaskDependencyUseCaseDep = Annotated[
     AddTaskDependencyUseCase, Depends(get_add_task_dependency_use_case)

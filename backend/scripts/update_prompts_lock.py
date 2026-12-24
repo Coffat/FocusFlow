@@ -18,6 +18,7 @@ if str(BACKEND_ROOT) not in sys.path:
     sys.path.insert(0, str(BACKEND_ROOT))
 
 from src.evaluation.application.prompts import build_evaluation_prompt_registry  # noqa: E402
+from src.execution.application.prompts import build_execution_prompt_registry  # noqa: E402
 from src.planning.application.services.roadmap_skills import (  # noqa: E402
     build_planning_prompt_registry,
 )
@@ -32,6 +33,7 @@ def build_combined_production_registry() -> PromptRegistry:
     return PromptRegistry.merge(
         build_planning_prompt_registry(),
         build_evaluation_prompt_registry(),
+        build_execution_prompt_registry(),
         build_system_prompt_registry(),
     )
 
