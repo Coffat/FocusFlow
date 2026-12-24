@@ -1,0 +1,121 @@
+@use '../../styles/admin-page';
+
+.telemetry-layout {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+
+.telemetry-filters {
+  min-width: 0;
+  border: 1px solid var(--outline-variant);
+  border-radius: 12px;
+  background: var(--surface-container-lowest);
+  padding: 16px;
+}
+
+.telemetry-filter-bar {
+  display: grid;
+  grid-template-columns: 200px minmax(220px, 1fr) auto;
+  align-items: start;
+  gap: 16px;
+}
+
+.telemetry-search {
+  min-width: 0;
+}
+
+.telemetry-filter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 22px;
+}
+
+.telemetry-filters .admin-action {
+  min-height: 44px;
+  border-radius: 8px;
+  padding-inline: 12px;
+  white-space: nowrap;
+}
+
+.telemetry-filters input {
+  min-height: 44px;
+  border-radius: 8px;
+}
+
+.telemetry-filter-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  color: var(--primary);
+  background: var(--primary-soft);
+  font-size: 0.75rem;
+}
+
+.telemetry-advanced {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--outline-variant);
+}
+
+.telemetry-filter-hint {
+  margin: 0 0 12px;
+  color: var(--on-surface-variant);
+  font-size: 0.75rem;
+}
+
+.telemetry-advanced-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  align-items: start;
+  gap: 12px;
+}
+
+.telemetry-advanced-fields > button {
+  margin-top: 22px;
+}
+
+.telemetry-applied {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--outline-variant);
+  color: var(--on-surface-variant);
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 1100px) {
+  .telemetry-filter-bar {
+    grid-template-columns: 200px minmax(0, 1fr);
+  }
+
+  .telemetry-filter-actions {
+    grid-column: 1 / -1;
+    padding-top: 0;
+  }
+}
+
+@media (max-width: 680px) {
+  .telemetry-filter-bar,
+  .telemetry-advanced-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .telemetry-advanced-fields > button {
+    margin-top: 0;
+  }
+
+  .telemetry-filters {
+    padding: 14px;
+  }
+
+  .telemetry-filter-actions > button {
+    flex: 1;
+  }
+}

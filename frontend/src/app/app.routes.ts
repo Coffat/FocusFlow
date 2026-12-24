@@ -126,7 +126,7 @@ export const routes: Routes = [
       {
         path: 'availability',
         canDeactivate: [pendingChangesGuard],
-        loadComponent: () => import('./features/settings/components/availability-config/availability-config.component').then(m => m.AvailabilityConfigComponent)
+        loadComponent: () => import('./features/settings/pages/availability-config/availability-config.component').then(m => m.AvailabilityConfigComponent)
       },
       {
         path: 'tasks',
@@ -147,7 +147,7 @@ export const routes: Routes = [
       {
         path: 'checkout',
         loadComponent: () =>
-          import('./features/billing/pages/checkout-page.component').then(
+          import('./features/billing/pages/checkout-page/checkout-page.component').then(
             m => m.CheckoutPageComponent
           )
       },
@@ -159,7 +159,7 @@ export const routes: Routes = [
       {
         path: 'notifications',
         loadComponent: () =>
-          import('./features/notifications/notifications-page.component').then(
+          import('./features/notifications/pages/notifications-page/notifications-page.component').then(
             m => m.NotificationsPageComponent
           )
       }
