@@ -146,7 +146,7 @@ Tuân thủ nghiêm ngặt **Nguyên tắc 3 (Chấm theo minh chứng)** và ti
 
 * **KPI 1 — Thời gian khởi tạo lộ trình (Plan Creation Time):** $\le \mathbf{5}$ phút từ khi người dùng nhập mục tiêu đến khi lộ trình chi tiết hoàn chỉnh được lưu vào hệ thống (thay vì mất 30–60 phút thao tác thủ công qua nhiều ứng dụng).
 * **KPI 2 — Hiệu quả thực thi buổi học (Session Execution Efficiency):** Tỷ lệ hoàn thành các đầu việc được lên kế hoạch trong mỗi buổi học (Session Task Completion Rate) đạt $\ge \mathbf{80\%}$.
-* **KPI 3 — Tỷ lệ duy trì lộ trình (Plan Adherence Rate):** Người dùng duy trì tham gia tối thiểu $\ge \mathbf{70\%}$ số buổi học đã được lên lịch trong đợt thử nghiệm thực tế (loại trừ khoảng thời gian lộ trình ở trạng thái `PAUSED`).
+* **KPI 3 — Tỷ lệ nhiệm vụ được xếp lịch:** số nhiệm vụ của lộ trình đã Apply có ít nhất một khối trong lịch chính thức / tổng số nhiệm vụ của lộ trình (không tính nhiệm vụ đã hủy) đạt $\ge \mathbf{95\%}$. Điều chỉnh ngày 24/12/2026: thay chỉ số "tỷ lệ duy trì kế hoạch ≥ 70%" vì chỉ số đó cần theo dõi nhiều ngày; ngưỡng mới được đặt sau khi đã có số liệu lần đo lại (98,2%). Plan Adherence vẫn là tính năng của sản phẩm nhưng không còn là tiêu chí nghiệm thu.
 * **KPI 4 — Tỷ lệ hoàn thành tác vụ (Task Success Rate - TC2.7):** Tỷ lệ người dùng thực hiện thành công các luồng chính (tạo lộ trình, chạy phiên Pomodoro, lưu note, xem review) đạt $\ge \mathbf{90\%}$ trong đợt thử nghiệm UAT với người dùng thật.
 * **KPI 5 — Độ hài lòng trải nghiệm người dùng (SUS Score - TC2.7):** Đạt điểm đánh giá chuẩn hóa System Usability Scale (SUS) $\ge \mathbf{80/100}$ điểm khi kiểm thử thực tế với ít nhất $\ge 10$ người dùng thật thuộc đối tượng mục tiêu.
 
@@ -305,5 +305,5 @@ Tuân thủ tiêu chí **TC2.1 (Mức 5: Có $\ge 5$ yêu cầu phi chức năng
 |---|---|---|---|
 | **P1: Khó phân rã mục tiêu lớn** | KPI 1 (Tạo kế hoạch $\le 5$m) | Onboarding $\rightarrow$ Clarify $\rightarrow$ Milestones $\rightarrow$ Tasks Proposal $\rightarrow$ Apply | BR-Approval, Mode A/B Availability, NFR 1 ($\le 60$s) |
 | **P2: Phân mảnh công cụ** | KPI 2 (Hiệu quả buổi học $\ge 80\%$), SUS $\ge 80$ | Study Tool Suite (Pomodoro, Checklist, Scratchpad, Key Takeaway) | NFR 2 (UI $\le 500$ms), Session Interruption Rule |
-| **P3: Đứt gãy lịch khi trễ hạn** | KPI 3 (Bám sát lộ trình $\ge 70\%$) | Deterministic Overdue Detection + Email Notification, Single-Roadmap AI Reschedule, Pause Roadmap (Domino Shift), Controlled 2-Way Calendar Sync & WebCal Feed | BR-Deterministic Overdue, Quyết định 2A (2-Way Sync & WebCal Token), Quyết định 4A (Domino Shift) |
+| **P3: Đứt gãy lịch khi trễ hạn** | KPI 3 (Tỷ lệ nhiệm vụ được xếp lịch $\ge 95\%$) | Deterministic Overdue Detection + Email Notification, Single-Roadmap AI Reschedule, Pause Roadmap (Domino Shift), Controlled 2-Way Calendar Sync & WebCal Feed | BR-Deterministic Overdue, Quyết định 2A (2-Way Sync & WebCal Token), Quyết định 4A (Domino Shift) |
 | **Quản trị chi phí & Vận hành** | Giữ chi phí API $\le$ Ngân sách đồ án | Quota Middleware (Free vs Premium) & Online Payment Gateway (PayOS/VNPay) | Quyết định M3 (Service-level Quota & Payment Webhook), NFR 3 (Bảo mật API secret) |

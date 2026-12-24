@@ -1,6 +1,6 @@
 # Kiểm thử FocusFlow
 
-Bộ bàn giao ngày **13/12/2026**, cập nhật truy vết use case ngày **14/12/2026**. Baseline UC hiện hành là [47 Use Cases lõi](../uml/03-specification/00-use-case-catalog.md) theo mã `UC-ACC/PLAN/EXEC/ADAPT/ADM`; mã `UC-01..28` trong `docs/srs/srs-v1.3.md` (nội dung v1.4) chỉ dùng để đối chiếu. File Word chỉ tóm tắt; Excel chứa chi tiết. AGENTS.md và hai skill FocusFlow vẫn ghi 28 UC nên cần được cập nhật riêng; bộ QA chọn danh mục 47 UC vì đây là đặc tả use case chi tiết mới hơn, có ánh xạ 28→47 tại mục 3.0.
+Bộ bàn giao ngày **13/12/2026**, cập nhật truy vết use case ngày **14/12/2026**. Baseline UC hiện hành là [47 Use Cases lõi](../uml/03-specification/00-use-case-catalog.md) theo mã `UC-ACC/PLAN/EXEC/ADAPT/ADM`; mã `UC-01..28` trong `docs/srs/srs.md` (nội dung v1.4) chỉ dùng để đối chiếu. File Word chỉ tóm tắt; Excel chứa chi tiết. AGENTS.md và hai skill FocusFlow vẫn ghi 28 UC nên cần được cập nhật riêng; bộ QA chọn danh mục 47 UC vì đây là đặc tả use case chi tiết mới hơn, có ánh xạ 28→47 tại mục 3.0.
 
 - [Excel testcase](outputs/focusflow-qa-2026-12-13/FocusFlow-Testcases.xlsx): 220 ca blackbox chức năng, 27 ca NFR/UAT/benchmark, 70 whitebox input vectors; ma trận 47 UC và 83 yêu cầu/quy tắc/chỉ số. Mỗi ca có UC hiện hành và mã SRS cũ nếu có.
 - [Word tóm tắt](outputs/focusflow-qa-2026-12-13/FocusFlow-BaoCaoKiemThu-TomTat.docx).

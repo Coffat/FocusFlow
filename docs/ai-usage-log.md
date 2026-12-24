@@ -2,7 +2,7 @@
 
 - **Đề tài:** FocusFlow — Hệ thống hỗ trợ lập kế hoạch và thực thi lộ trình tự học thích ứng tích hợp AI
 - **Nhóm thực hiện:** Vũ Toàn Thắng (`CoffatDev`, 23110329) — Phan Đình Duẩn (`Dinh-Duan`, 23110192)
-- **Mốc thời gian đối chiếu:** `29/09/2026` – `23/12/2026` (13/13 tuần liên tiếp có commit kể từ khi khởi tạo repository; 109 commit thường / 139 commit kể cả merge, 61 Pull Request trên GitHub gồm 57 đã gộp và 4 đóng không gộp — khớp số liệu Bảng 5.4 trong báo cáo).
+- **Mốc thời gian đối chiếu:** `29/09/2026` – `23/12/2026` (13/13 tuần liên tiếp có commit kể từ khi khởi tạo repository; 111 commit thường / 141 commit kể cả merge — Vũ Toàn Thắng: 107 [75,9%], Phan Đình Duẩn: 34 [24,1%]; 64 Pull Request trên GitHub gồm 59 đã gộp, 4 đóng không gộp và 1 đang mở `#64`, trong đó 15/59 PR đã gộp có GitHub Review chính thức `APPROVED` — khớp số liệu Bảng 5.4 trong báo cáo).
 - **Mục tiêu tài liệu:** Kê khai minh bạch phạm vi sử dụng công cụ LLM / Agentic AI, phân định rõ phần sinh viên làm chủ và phần AI hỗ trợ, ghi nhận các lỗi/ảo giác AI đã phát hiện kèm mã commit sửa lỗi thật trên nhánh `main` (đáp ứng tiêu chí **TC2.3 Mức 5** và quy tắc **G3/G4** của Rubric CNPM v2).
 
 ---

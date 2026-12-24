@@ -160,6 +160,7 @@ class ProveScoringPolicy:
         specs: Sequence[ProveQuestionSpec],
         answers: Mapping[str, str],
         raw_grades: Mapping[str, RawQuestionGrade],
+        vietnamese: bool = True,
     ) -> ProveVerdict:
         cfg = self._config
         grades: list[QuestionGrade] = []
@@ -178,9 +179,15 @@ class ProveScoringPolicy:
                         mistake_category=None
                         if not answered
                         else ProveMistakeCategory.LACK_OF_PRACTICE,
-                        evidence="Chưa trả lời câu hỏi này."
-                        if not answered
-                        else "Không có kết quả chấm.",
+                        evidence=(
+                            ("Không có kết quả chấm." if answered else "Chưa trả lời câu hỏi này.")
+                            if vietnamese
+                            else (
+                                "No grading result."
+                                if answered
+                                else "This question was not answered."
+                            )
+                        ),
                         concept_keys=spec.concept_keys,
                     )
                 )

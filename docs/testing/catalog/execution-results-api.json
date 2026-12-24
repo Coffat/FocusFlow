@@ -5181,15 +5181,15 @@
   "BB-EVAL-03-2B38880D": {
     "overall_status": "Not Executed",
     "date_tested": "",
-    "actual": "Not Executed: Yêu cầu đo lường Plan Adherence thực tế của người học qua nhiều tuần.",
+    "actual": "Not Executed: Đo lường tỷ lệ nhiệm vụ được xếp lịch (Schedule Coverage) thực hiện ở phạm vi UAT / staging database query.",
     "evidence": [
       "Environment constraint"
     ],
     "step_results": [
       {
-        "detail": "Tính ngày có tham gia/ngày có lịch",
-        "expected": ">=70%; ghi rõ kỳ quan sát và điều kiện tham gia.",
-        "actual": "Not Executed: Yêu cầu đo lường Plan Adherence thực tế của người học qua nhiều tuần.",
+        "detail": "Tính tỷ lệ nhiệm vụ của lộ trình đã Apply có ít nhất một khối trong lịch chính thức (không tính nhiệm vụ đã hủy)",
+        "expected": ">=95% (Tỷ lệ nhiệm vụ được xếp lịch - Schedule Coverage).",
+        "actual": "Not Executed: Đo lường tỷ lệ nhiệm vụ được xếp lịch (Schedule Coverage) thực hiện ở phạm vi UAT / staging database query.",
         "status": "Not Executed"
       }
     ]

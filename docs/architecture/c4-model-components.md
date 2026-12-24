@@ -4,7 +4,7 @@
 **Tiêu chuẩn thiết kế:** Simon Brown C4 Model Specification, ISO/IEC/IEEE 42010, UML 2.5.1, Domain-Driven Design (DDD)  
 **Căn cứ đánh giá học thuật:** Khung Rubric Đồ án Tốt nghiệp CNTT — Tiêu chí TC2.1 & TC2.3 (Mức 5)  
 **Tài liệu liên kết nguồn:**
-- Đặc tả SRS v1.3 (28 Use Cases): [`docs/srs/srs-v1.3.md`](file:///Users/vuthang/Documents/FocusFlow/docs/srs/srs-v1.3.md)
+- Đặc tả SRS v1.3 (28 Use Cases): [`docs/srs/srs.md`](file:///Users/vuthang/Documents/FocusFlow/docs/srs/srs.md)
 - Kiến trúc chuyên sâu AI Harness: [`docs/architecture/ai-learning-intelligence-harness.md`](file:///Users/vuthang/Documents/FocusFlow/docs/architecture/ai-learning-intelligence-harness.md)
 - Kiến trúc tổng thể arc42 v3.2: [`docs/architecture/system-architecture.md`](file:///Users/vuthang/Documents/FocusFlow/docs/architecture/system-architecture.md)
 - Sơ đồ ca sử dụng: [`docs/uml/use-cases/UC_Master.drawio`](file:///Users/vuthang/Documents/FocusFlow/docs/uml/use-cases/UC_Master.drawio), [`docs/uml/use-case-specifications.md`](file:///Users/vuthang/Documents/FocusFlow/docs/uml/use-case-specifications.md)

@@ -1,6 +1,6 @@
 # Bước 1 — Thu thập và phân loại yêu cầu
 
-> **Đầu vào**: SRS v1.3 (nội dung v1.4 CCB, `docs/srs/srs-v1.3.md`), đề xuất `docs/srs/proposals/2026-12-*.md`, code đang chạy (`backend/src/*/presentation`, migration head `0026_pdpl_compliance`).
+> **Đầu vào**: SRS v1.3 (nội dung v1.4 CCB, `docs/srs/srs.md`), đề xuất `docs/srs/proposals/2026-12-*.md`, code đang chạy (`backend/src/*/presentation`, migration head `0026_pdpl_compliance`).
 > **Kỹ thuật**: tách mỗi câu thành một yêu cầu, gán loại FR / NFR / BR. NFR không thành use case; BR dùng ở đặc tả (bước 3), state machine (bước 10) và ràng buộc dữ liệu (bước 9).
 > **Đầu ra**: ba bảng dưới đây, là nguồn cho Use Case (bước 2) và ma trận truy vết (bước 11).
 

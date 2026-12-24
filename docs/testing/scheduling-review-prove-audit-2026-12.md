@@ -1,7 +1,7 @@
 # Báo cáo Kiểm tra & Đối chiếu SRS: Domino Shift, Gián đoạn, Dời/Tối ưu lịch, Review & Prove Mode
 
 - **Ngày kiểm tra**: 2026-12-16
-- **Chế độ kiểm tra**: Audit-only (không chỉnh sửa mã nguồn ứng dụng; dựng stack E2E cô lập + kiểm thử đơn vị/tích hợp + đối chiếu mã nguồn với `docs/srs/srs-v1.3.md` & `docs/srs/proposals/2026-12-srs-v1.4-outcome-loop.md`)
+- **Chế độ kiểm tra**: Audit-only (không chỉnh sửa mã nguồn ứng dụng; dựng stack E2E cô lập + kiểm thử đơn vị/tích hợp + đối chiếu mã nguồn với `docs/srs/srs.md` & `docs/srs/proposals/2026-12-srs-v1.4-outcome-loop.md`)
 - **Thư mục ảnh minh chứng**: [`docs/testing/evidence/audit-2026-12/`](evidence/audit-2026-12/) (16 ảnh chụp UI thật ở độ phân giải `1280×800`)
 
 ---

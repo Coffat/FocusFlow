@@ -569,6 +569,13 @@ class DominoShiftOrchestrator:
             for d in dependencies
         )
 
+        local_now = effective_now.astimezone(tz)
+        current_local_minute = (
+            local_now.hour * 60 + local_now.minute
+            if local_now.date() == current_local_date
+            else None
+        )
+
         request = DominoShiftRequestDTO(
             mode=mode,
             pause_start_date=pause_start_date,
@@ -581,6 +588,7 @@ class DominoShiftOrchestrator:
             availability=domino_availability,
             occupied_intervals=occupied_intervals,
             horizon_days=horizon_days,
+            current_local_minute=current_local_minute,
         )
         result = self._domino_engine.compute_shift(request)
 

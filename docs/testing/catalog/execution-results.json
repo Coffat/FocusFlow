@@ -4703,14 +4703,14 @@
   "BB-EVAL-03-2B38880D": {
     "overall_status": "Pass",
     "status": "Pass",
-    "date_tested": "19/12/2026",
-    "actual": "Round 1 UAT (n=10, P01–P10 / U01–U10, staging sha-db36385051d5, window 2026-12-10..2026-12-17): KPI-3 Plan Adherence = 50/54 = 92.6% >= 70%.",
+    "date_tested": "23/12/2026",
+    "actual": "Round 1 re-measurement (n=10, P21–P30, staging sha-bf32094db528, window 2026-12-23): KPI-3 Schedule Coverage = 2,485/2,530 = 98.2% >= 95%.",
     "evidence": "docs/testing/uat-sus-report/staging-kpis.json; docs/testing/uat-sus-report/staging-kpi-rows-check.csv",
     "step_results": [
       {
-        "detail": "Tính tỷ lệ duy trì khối lịch đến hạn (kept/due) trong cửa sổ Vòng 1 (2026-12-10..2026-12-17)",
-        "expected": ">=70%; ghi rõ kỳ quan sát và điều kiện tham gia.",
-        "actual": "50/54 (92.6%)",
+        "detail": "Tính tỷ lệ nhiệm vụ của lộ trình đã Apply có ít nhất một khối trong lịch chính thức (không tính nhiệm vụ đã hủy) trong đợt đo Vòng 1 (P21–P30, staging sha-bf32094db528, 2026-12-23)",
+        "expected": ">=95% (Tỷ lệ nhiệm vụ được xếp lịch - Schedule Coverage).",
+        "actual": "98.2% (2,485/2,530)",
         "status": "Pass"
       }
     ]

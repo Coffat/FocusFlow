@@ -16,10 +16,16 @@ REQUIRED_COLUMNS = (
     "kpi1_minutes",
     "kpi2_completed",
     "kpi2_planned",
-    "kpi3_kept",
-    "kpi3_due",
+    "kpi3_scheduled",
+    "kpi3_total",
 )
-TARGETS = {"kpi1_median_minutes": 5.0, "kpi2_percent": 80.0, "kpi3_percent": 70.0}
+TARGETS = {"kpi1_median_minutes": 5.0, "kpi2_percent": 80.0, "kpi3_percent": 95.0}
+
+
+# Vòng 1 gốc (P01–P10) đo KPI-3 cũ "duy trì kế hoạch" (khối đến hạn được giữ, >= 70%).
+# Vẫn đọc được để đối chiếu minh chứng đã nộp.
+LEGACY_COLUMNS = REQUIRED_COLUMNS[:5] + ("kpi3_kept", "kpi3_due")
+LEGACY_KPI3_TARGET = 70.0
 
 
 def _truthy(value: str) -> bool:
@@ -32,13 +38,15 @@ def _percent(numerator: int, denominator: int) -> float | None:
 
 def compute_kpis(stream: TextIO) -> dict[str, object]:
     reader = csv.DictReader(stream)
-    if reader.fieldnames != list(REQUIRED_COLUMNS):
+    legacy = reader.fieldnames == list(LEGACY_COLUMNS)
+    columns = LEGACY_COLUMNS if legacy else REQUIRED_COLUMNS
+    if reader.fieldnames != list(columns):
         raise ValueError(f"Expected columns {','.join(REQUIRED_COLUMNS)}")
     seen: set[str] = set()
     not_found: list[str] = []
     no_apply: list[str] = []
     minutes: list[float] = []
-    k2_done = k2_planned = k3_kept = k3_due = 0
+    k2_done = k2_planned = k3_scheduled = k3_total = 0
     for line, row in enumerate(reader, start=2):
         pid = row["participant_id"].strip()
         if not re.fullmatch(r"P\d{2,}", pid):
@@ -57,19 +65,19 @@ def compute_kpis(stream: TextIO) -> dict[str, object]:
             minutes.append(value)
         else:
             no_apply.append(pid)
-        counts = [int(row[c]) for c in REQUIRED_COLUMNS[3:]]
-        done, planned, kept, due = counts
-        if min(counts) < 0 or done > planned or kept > due:
+        counts = [int(row[c]) for c in columns[3:]]
+        done, planned, scheduled, total = counts
+        if min(counts) < 0 or done > planned or scheduled > total:
             raise ValueError(f"Line {line}: inconsistent counts")
         k2_done += done
         k2_planned += planned
-        k3_kept += kept
-        k3_due += due
+        k3_scheduled += scheduled
+        k3_total += total
     if not seen:
         raise ValueError("No participants; an empty export is not a study result")
     kpi1 = round(median(minutes), 2) if minutes else None
     kpi2 = _percent(k2_done, k2_planned)
-    kpi3 = _percent(k3_kept, k3_due)
+    kpi3 = _percent(k3_scheduled, k3_total)
     return {
         "participants": len(seen),
         "accounts_not_found": not_found,
@@ -86,10 +94,12 @@ def compute_kpis(stream: TextIO) -> dict[str, object]:
             "meets_target": None if kpi2 is None else kpi2 >= TARGETS["kpi2_percent"],
         },
         "kpi3": {
-            "kept": k3_kept,
-            "due": k3_due,
+            ("kept" if legacy else "scheduled"): k3_scheduled,
+            ("due" if legacy else "total"): k3_total,
             "percent": kpi3,
-            "meets_target": None if kpi3 is None else kpi3 >= TARGETS["kpi3_percent"],
+            "meets_target": None
+            if kpi3 is None
+            else kpi3 >= (LEGACY_KPI3_TARGET if legacy else TARGETS["kpi3_percent"]),
         },
     }
 

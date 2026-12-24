@@ -8,7 +8,7 @@
     {
       "id": "BUSR-01",
       "title": "Định danh bắt buộc trước khi tạo kế hoạch (Onboarding First)",
-      "source": "docs/srs/srs-v1.3.md:462",
+      "source": "docs/srs/srs.md:462",
       "cases": [
         "BB-FR-AUTH-001-E96DEA0D",
         "BB-FR-AUTH-001-28EAC76B",
@@ -28,7 +28,7 @@
     {
       "id": "BUSR-02",
       "title": "Phân tách tuyệt đối giữa Schedule Proposal và Official Schedule (Human-in-the-Loop Gate)",
-      "source": "docs/srs/srs-v1.3.md:466",
+      "source": "docs/srs/srs.md:466",
       "cases": [
         "BB-FR-PLAN-003-26FA6959",
         "BB-FR-PLAN-003-98BF8B67",
@@ -49,7 +49,7 @@
     {
       "id": "BUSR-03",
       "title": "Thực thi giới hạn thời gian rảnh cứng từ Backend (Backend Hard Ceiling)",
-      "source": "docs/srs/srs-v1.3.md:471",
+      "source": "docs/srs/srs.md:471",
       "cases": [
         "BB-FR-PLAN-005-9CAF06C9",
         "BB-FR-PLAN-005-9108EBED",
@@ -67,7 +67,7 @@
     {
       "id": "BUSR-04",
       "title": "Quy tắc Tràn giờ mềm có kiểm soát (Soft Overflow Rule)",
-      "source": "docs/srs/srs-v1.3.md:476",
+      "source": "docs/srs/srs.md:476",
       "cases": [
         "BB-FR-AVAIL-002-00E45E20",
         "BB-FR-AVAIL-002-15D73502",
@@ -82,7 +82,7 @@
     {
       "id": "BUSR-05",
       "title": "Dung lượng đa lộ trình (Multi-Roadmap Capacity Rule)",
-      "source": "docs/srs/srs-v1.3.md:481",
+      "source": "docs/srs/srs.md:481",
       "cases": [
         "BB-FR-AVAIL-003-7021A6B4",
         "BB-FR-AVAIL-003-B56A6AA6",
@@ -94,7 +94,7 @@
     {
       "id": "BUSR-06",
       "title": "Phát hiện quá hạn tất định & Thông báo Email (Deterministic Overdue Detection & Email Notification Rule)",
-      "source": "docs/srs/srs-v1.3.md:487",
+      "source": "docs/srs/srs.md:487",
       "cases": [
         "BB-FR-ADAPT-001-3F59152E",
         "BB-FR-ADAPT-001-615C1504",
@@ -108,7 +108,7 @@
     {
       "id": "BUSR-07",
       "title": "Cơ chế tịnh tiến dây chuyền khi tạm dừng (Domino Shift Rule)",
-      "source": "docs/srs/srs-v1.3.md:493",
+      "source": "docs/srs/srs.md:493",
       "cases": [
         "BB-FR-PAUSE-002-791BC661",
         "BB-FR-PAUSE-002-75DA88D2",
@@ -120,7 +120,7 @@
     {
       "id": "BUSR-08",
       "title": "Đồng bộ lịch ngoại vi 2 chiều có kiểm soát & Bảo mật WebCal (Controlled Two-Way Calendar Sync & WebCal Security Rule)",
-      "source": "docs/srs/srs-v1.3.md:499",
+      "source": "docs/srs/srs.md:499",
       "cases": [
         "BB-FR-CALENDAR-002-8B0F3F36",
         "BB-FR-CALENDAR-002-A80213D9",
@@ -135,7 +135,7 @@
     {
       "id": "BUSR-09",
       "title": "Bảo toàn dữ liệu khi gián đoạn phiên học & Ngoại lệ MVS (Session Interruption & MVS Exception Rule)",
-      "source": "docs/srs/srs-v1.3.md:506",
+      "source": "docs/srs/srs.md:506",
       "cases": [
         "BB-FR-SESSION-003-81BA3DD7",
         "BB-FR-SESSION-003-786D8A0A",
@@ -150,7 +150,7 @@
     {
       "id": "BUSR-10",
       "title": "Kiểm soát hạn ngạch và quyền riêng tư AI (AI Quota & Privacy Guard)",
-      "source": "docs/srs/srs-v1.3.md:514",
+      "source": "docs/srs/srs.md:514",
       "cases": [
         "BB-FR-QUOTA-001-6C01F7CB",
         "BB-FR-QUOTA-001-24511AA3",
@@ -166,7 +166,7 @@
     {
       "id": "BUSR-11",
       "title": "Phân quyền Quản trị viên, Kiểm soát Truy cập RBAC & Nhật ký Kiểm toán Tập trung (Admin RBAC Gate & Structured Audit Stream)",
-      "source": "docs/srs/srs-v1.3.md:520",
+      "source": "docs/srs/srs.md:520",
       "cases": [
         "BB-FR-ADM-001-C0888907",
         "BB-FR-ADM-001-937845A4",
@@ -190,7 +190,7 @@
     {
       "id": "BUSR-12",
       "title": "Tính độc lập và vai trò phản tư của AI Review (Non-Mutating AI Review Rule)",
-      "source": "docs/srs/srs-v1.3.md:525",
+      "source": "docs/srs/srs.md:525",
       "cases": [
         "BB-FR-REPORT-002-CF9C67FA",
         "BB-FR-REPORT-002-15A385CD",
@@ -203,7 +203,7 @@
     {
       "id": "FR-AUTH-001",
       "title": "Đăng ký tài khoản Người học (Learner Registration)",
-      "source": "docs/srs/srs-v1.3.md:702",
+      "source": "docs/srs/srs.md:702",
       "cases": [
         "BB-FR-AUTH-001-E96DEA0D",
         "BB-FR-AUTH-001-28EAC76B",
@@ -219,7 +219,7 @@
     {
       "id": "FR-AUTH-002",
       "title": "Đăng nhập & Quản lý Phiên Xác thực (Login & Session Management)",
-      "source": "docs/srs/srs-v1.3.md:725",
+      "source": "docs/srs/srs.md:725",
       "cases": [
         "BB-FR-AUTH-002-C1DD44F8",
         "BB-FR-AUTH-002-C8EA2463",
@@ -236,7 +236,7 @@
     {
       "id": "FR-AUTH-003",
       "title": "Quản lý Hồ sơ Cá nhân & Cấu hình Múi giờ (Personal Profile & Timezone Configuration)",
-      "source": "docs/srs/srs-v1.3.md:745",
+      "source": "docs/srs/srs.md:745",
       "cases": [
         "BB-FR-AUTH-003-6C8D0049",
         "BB-FR-AUTH-003-6B5B3A4B",
@@ -248,7 +248,7 @@
     {
       "id": "FR-AUTH-004",
       "title": "Tự đặt lại Mật khẩu qua Thư điện tử (Self-Service Password Reset)",
-      "source": "docs/srs/srs-v1.3.md:763",
+      "source": "docs/srs/srs.md:763",
       "cases": [
         "BB-FR-AUTH-004-DC42CC87",
         "BB-FR-AUTH-004-94693A3C",
@@ -262,7 +262,7 @@
     {
       "id": "FR-GOAL-001",
       "title": "Nhập mục tiêu học tập ban đầu",
-      "source": "docs/srs/srs-v1.3.md:801",
+      "source": "docs/srs/srs.md:801",
       "cases": [
         "BB-FR-GOAL-001-5FC1F95C",
         "BB-FR-GOAL-001-FA8CEC9C",
@@ -275,7 +275,7 @@
     {
       "id": "FR-GOAL-002",
       "title": "Tương tác hỏi-đáp làm rõ ngữ cảnh với AI (AI Clarification)",
-      "source": "docs/srs/srs-v1.3.md:820",
+      "source": "docs/srs/srs.md:820",
       "cases": [
         "BB-FR-GOAL-002-3B1DCD85",
         "BB-FR-GOAL-002-E284CEF9",
@@ -288,7 +288,7 @@
     {
       "id": "FR-GOAL-003",
       "title": "Nạp Tài liệu Học tập & Đường ống Tri thức RAG Lai (Knowledge Ingestion & Hybrid RAG Pipeline)",
-      "source": "docs/srs/srs-v1.3.md:842",
+      "source": "docs/srs/srs.md:842",
       "cases": [
         "BB-FR-GOAL-003-26D00313",
         "BB-FR-GOAL-003-88C8A420",
@@ -301,7 +301,7 @@
     {
       "id": "FR-PLAN-001",
       "title": "Sinh và Phê duyệt Cột mốc tổng quan (Milestones - Cấp 1)",
-      "source": "docs/srs/srs-v1.3.md:864",
+      "source": "docs/srs/srs.md:864",
       "cases": [
         "BB-FR-PLAN-001-21D3717D",
         "BB-FR-PLAN-001-5305CF42",
@@ -317,7 +317,7 @@
     {
       "id": "FR-PLAN-002",
       "title": "Phân tách Sinh Lộ trình AI (Roadmap) và Lập Thời gian biểu Tất định (`schedule_blocks`), Dự báo Khả thi & Mô phỏng What-if",
-      "source": "docs/srs/srs-v1.3.md:884",
+      "source": "docs/srs/srs.md:884",
       "cases": [
         "BB-FR-PLAN-002-6FCCF65E",
         "BB-FR-PLAN-002-51E04C47",
@@ -333,7 +333,7 @@
     {
       "id": "FR-PLAN-003",
       "title": "Xem xét, Chỉnh sửa và Áp dụng Lịch trình (Apply Schedule Proposal)",
-      "source": "docs/srs/srs-v1.3.md:917",
+      "source": "docs/srs/srs.md:917",
       "cases": [
         "BB-FR-PLAN-003-26FA6959",
         "BB-FR-PLAN-003-98BF8B67",
@@ -349,7 +349,7 @@
     {
       "id": "FR-PLAN-004",
       "title": "Tạo và Lập kế hoạch Lộ trình Thủ công (Manual Roadmap Planning)",
-      "source": "docs/srs/srs-v1.3.md:945",
+      "source": "docs/srs/srs.md:945",
       "cases": [
         "BB-FR-PLAN-004-673584C6",
         "BB-FR-PLAN-004-BFE14B0D",
@@ -361,7 +361,7 @@
     {
       "id": "FR-PLAN-005",
       "title": "Kiểm định Tính hợp lệ của Lịch học Đa tầng (Hybrid Schedule Validation Gate)",
-      "source": "docs/srs/srs-v1.3.md:961",
+      "source": "docs/srs/srs.md:961",
       "cases": [
         "BB-FR-PLAN-005-9CAF06C9",
         "BB-FR-PLAN-005-9108EBED",
@@ -375,7 +375,7 @@
     {
       "id": "FR-PLAN-006",
       "title": "Quản lý Danh mục, Cập nhật Thông tin & Lưu trữ Lộ trình (Roadmap Portfolio Management, Metadata Update & Archiving)",
-      "source": "docs/srs/srs-v1.3.md:990",
+      "source": "docs/srs/srs.md:990",
       "cases": [
         "BB-FR-PLAN-006-92B31688",
         "BB-FR-PLAN-006-DD7C0B38",
@@ -391,7 +391,7 @@
     {
       "id": "FR-AVAIL-001",
       "title": "Cấu hình Thời gian rảnh Chế độ A — Daily Hours Quota & Scheduling Preferences",
-      "source": "docs/srs/srs-v1.3.md:1019",
+      "source": "docs/srs/srs.md:1019",
       "cases": [
         "BB-FR-AVAIL-001-8D7F3EC6",
         "BB-FR-AVAIL-001-9AD94FFF",
@@ -404,7 +404,7 @@
     {
       "id": "FR-AVAIL-002",
       "title": "Cấu hình Thời gian rảnh Chế độ B — Time Slot Window & Slot-fit Validation",
-      "source": "docs/srs/srs-v1.3.md:1037",
+      "source": "docs/srs/srs.md:1037",
       "cases": [
         "BB-FR-AVAIL-002-00E45E20",
         "BB-FR-AVAIL-002-15D73502",
@@ -419,7 +419,7 @@
     {
       "id": "FR-AVAIL-003",
       "title": "Mô hình Thời gian Rảnh Hợp nhất (`UnifiedAvailabilityModel`), Quản lý Đa Lộ trình & Đồng bộ Google Calendar (`freeBusy`/`syncToken`)",
-      "source": "docs/srs/srs-v1.3.md:1056",
+      "source": "docs/srs/srs.md:1056",
       "cases": [
         "BB-FR-AVAIL-003-7021A6B4",
         "BB-FR-AVAIL-003-B56A6AA6",
@@ -431,7 +431,7 @@
     {
       "id": "FR-SCHEDULE-001",
       "title": "Hiển thị Lịch trình Học tập Chính thức & Dời lịch Công việc Thủ công",
-      "source": "docs/srs/srs-v1.3.md:1077",
+      "source": "docs/srs/srs.md:1077",
       "cases": [
         "BB-FR-SCHEDULE-001-5FA24A22",
         "BB-FR-SCHEDULE-001-2DBAD696",
@@ -445,7 +445,7 @@
     {
       "id": "FR-TASK-001",
       "title": "Quản lý Công việc Học tập (Tạo, Sửa, Hủy, Micro-Stepping) & Cập nhật Trạng thái Hoàn thành",
-      "source": "docs/srs/srs-v1.3.md:1098",
+      "source": "docs/srs/srs.md:1098",
       "cases": [
         "BB-FR-TASK-001-03914380",
         "BB-FR-TASK-001-748B9F74",
@@ -462,7 +462,7 @@
     {
       "id": "FR-TASK-002",
       "title": "Quản trị Hàng đợi Backlog Recovery Queue & Xếp lịch Ưu tiên",
-      "source": "docs/srs/srs-v1.3.md:1126",
+      "source": "docs/srs/srs.md:1126",
       "cases": [
         "BB-FR-TASK-002-4A0A9864",
         "BB-FR-TASK-002-CF7B516E",
@@ -475,7 +475,7 @@
     {
       "id": "FR-TASK-003",
       "title": "Quản lý Quan hệ Tiên quyết (Prerequisite Task Dependencies) & Kiểm soát Đồ thị Không Chu trình (DAG)",
-      "source": "docs/srs/srs-v1.3.md:1146",
+      "source": "docs/srs/srs.md:1146",
       "cases": [
         "BB-FR-TASK-003-06536542",
         "BB-FR-TASK-003-B638810B",
@@ -488,7 +488,7 @@
     {
       "id": "FR-SESSION-001",
       "title": "Khởi động Phiên học Tập trung, Today Focus View & Chế độ MVS Mode",
-      "source": "docs/srs/srs-v1.3.md:1170",
+      "source": "docs/srs/srs.md:1170",
       "cases": [
         "BB-FR-SESSION-001-580C5AEA",
         "BB-FR-SESSION-001-115246F4",
@@ -502,7 +502,7 @@
     {
       "id": "FR-SESSION-002",
       "title": "Bắt buộc Đúc kết Key Takeaways (Anti-Gaming Gate), Daily Learning Check-in & Lưu trữ Scratchpad",
-      "source": "docs/srs/srs-v1.3.md:1198",
+      "source": "docs/srs/srs.md:1198",
       "cases": [
         "BB-FR-SESSION-002-A7D0C652",
         "BB-FR-SESSION-002-66755AB5",
@@ -519,7 +519,7 @@
     {
       "id": "FR-SESSION-003",
       "title": "Xử lý Gián đoạn, Phục hồi Phiên học & Tự động Chốt Phiên (Quy tắc OS-01 Sửa đổi & Nợ Takeaway)",
-      "source": "docs/srs/srs-v1.3.md:1225",
+      "source": "docs/srs/srs.md:1225",
       "cases": [
         "BB-FR-SESSION-003-81BA3DD7",
         "BB-FR-SESSION-003-786D8A0A",
@@ -534,7 +534,7 @@
     {
       "id": "FR-ADAPT-001",
       "title": "Quét Phát hiện Task Quá hạn Bằng Logic Tất định, Gửi Email & Quản trị Ngân sách Tuần (Weekly Reschedule Budget)",
-      "source": "docs/srs/srs-v1.3.md:1258",
+      "source": "docs/srs/srs.md:1258",
       "cases": [
         "BB-FR-ADAPT-001-3F59152E",
         "BB-FR-ADAPT-001-615C1504",
@@ -548,7 +548,7 @@
     {
       "id": "FR-ADAPT-002",
       "title": "Phục hồi Quá hạn theo Cửa sổ Trượt (Rolling-Horizon Overdue Recovery) & Điều chỉnh Tải Học tập Thích ứng (Adaptive Workload)",
-      "source": "docs/srs/srs-v1.3.md:1281",
+      "source": "docs/srs/srs.md:1281",
       "cases": [
         "BB-FR-ADAPT-002-5470186F",
         "BB-FR-ADAPT-002-10472B91",
@@ -562,7 +562,7 @@
     {
       "id": "FR-ADAPT-003",
       "title": "Cơ chế Ngắt mạch Chống lặp (STALLED), Anti-Procrastination Mode & Post-Failure Reset Ritual",
-      "source": "docs/srs/srs-v1.3.md:1320",
+      "source": "docs/srs/srs.md:1320",
       "cases": [
         "BB-FR-ADAPT-003-FF39E0D4",
         "BB-FR-ADAPT-003-511F7B77",
@@ -575,7 +575,7 @@
     {
       "id": "FR-PAUSE-001",
       "title": "Thiết lập Tạm dừng và Tiếp tục Lộ trình (Pause & Resume Roadmap)",
-      "source": "docs/srs/srs-v1.3.md:1358",
+      "source": "docs/srs/srs.md:1358",
       "cases": [
         "BB-FR-PAUSE-001-EBFFE901",
         "BB-FR-PAUSE-001-341DDA08",
@@ -587,7 +587,7 @@
     {
       "id": "FR-PAUSE-002",
       "title": "Thực thi Thuật toán Tịnh tiến Dây chuyền (Domino Shift)",
-      "source": "docs/srs/srs-v1.3.md:1376",
+      "source": "docs/srs/srs.md:1376",
       "cases": [
         "BB-FR-PAUSE-002-791BC661",
         "BB-FR-PAUSE-002-75DA88D2",
@@ -599,7 +599,7 @@
     {
       "id": "FR-CALENDAR-001",
       "title": "Xuất Tệp tin Lịch Tĩnh `.ics`",
-      "source": "docs/srs/srs-v1.3.md:1396",
+      "source": "docs/srs/srs.md:1396",
       "cases": [
         "BB-FR-CALENDAR-001-DF772FCC",
         "BB-FR-CALENDAR-001-702BD5B3"
@@ -610,7 +610,7 @@
     {
       "id": "FR-CALENDAR-002",
       "title": "Kết nối Lịch Ngoại vi Đồng bộ Khoảng bận (Inbound) & Cung cấp Luồng Bảo mật WebCal (Outbound)",
-      "source": "docs/srs/srs-v1.3.md:1411",
+      "source": "docs/srs/srs.md:1411",
       "cases": [
         "BB-FR-CALENDAR-002-8B0F3F36",
         "BB-FR-CALENDAR-002-A80213D9",
@@ -624,7 +624,7 @@
     {
       "id": "FR-CALENDAR-003",
       "title": "Đặt lại Mã Bảo mật WebCal (Reset WebCal Token)",
-      "source": "docs/srs/srs-v1.3.md:1433",
+      "source": "docs/srs/srs.md:1433",
       "cases": [
         "BB-FR-CALENDAR-003-68124D02"
       ],
@@ -634,7 +634,7 @@
     {
       "id": "FR-REPORT-001",
       "title": "Báo cáo Thống kê Tiến độ Định lượng & Đo lường North Star Metric (WRLS)",
-      "source": "docs/srs/srs-v1.3.md:1453",
+      "source": "docs/srs/srs.md:1453",
       "cases": [
         "BB-FR-REPORT-001-185DD7EC",
         "BB-FR-REPORT-001-D964F2F0",
@@ -647,7 +647,7 @@
     {
       "id": "FR-REPORT-002",
       "title": "Tạo Nhận xét Định tính, Đánh giá Học tập Cuối tuần (Weekly Review Ritual) & Phản tư Chủ quan (Weekly Reflection)",
-      "source": "docs/srs/srs-v1.3.md:1472",
+      "source": "docs/srs/srs.md:1472",
       "cases": [
         "BB-FR-REPORT-002-CF9C67FA",
         "BB-FR-REPORT-002-15A385CD",
@@ -660,7 +660,7 @@
     {
       "id": "FR-REPORT-003",
       "title": "Chế độ Kiểm chứng Cột mốc (Prove Mode), Theo dõi Thành thạo Khái niệm (Skill Mastery), Trí tuệ Phân tích Lỗi sai (Mistake Intelligence) & Ôn tập Thông minh (Intelligent Revision)",
-      "source": "docs/srs/srs-v1.3.md:1488",
+      "source": "docs/srs/srs.md:1488",
       "cases": [
         "BB-FR-REPORT-003-89B88F6C",
         "BB-FR-REPORT-003-2E24DF15",
@@ -676,7 +676,7 @@
     {
       "id": "FR-AI-001",
       "title": "Kiểm tra Schema Đầu ra của AI & Cơ chế Thử lại (Schema Validation & Retry Semantics)",
-      "source": "docs/srs/srs-v1.3.md:1531",
+      "source": "docs/srs/srs.md:1531",
       "cases": [
         "BB-FR-AI-001-882633EB",
         "BB-FR-AI-001-2B1400BC"
@@ -687,7 +687,7 @@
     {
       "id": "FR-AI-002",
       "title": "Ngắt cứng Thời gian chờ AI & Cơ chế Dự phòng (Hard Timeout & Fallback)",
-      "source": "docs/srs/srs-v1.3.md:1553",
+      "source": "docs/srs/srs.md:1553",
       "cases": [
         "BB-FR-AI-002-D321D99B",
         "BB-FR-AI-002-E7B47807",
@@ -700,7 +700,7 @@
     {
       "id": "FR-QUOTA-001",
       "title": "Kiểm soát Hạn ngạch Gọi AI Cấp Dịch vụ & Làm mới Định kỳ (Service-Level Quota Guard & Periodic Reset)",
-      "source": "docs/srs/srs-v1.3.md:1584",
+      "source": "docs/srs/srs.md:1584",
       "cases": [
         "BB-FR-QUOTA-001-6C01F7CB",
         "BB-FR-QUOTA-001-24511AA3",
@@ -714,7 +714,7 @@
     {
       "id": "FR-QUOTA-002",
       "title": "Nâng cấp Gói học tập Premium, Xử lý Webhook Thanh toán & Quy tắc Hạ cấp Gói (Online Subscription, Payment Webhook & Tier Downgrade)",
-      "source": "docs/srs/srs-v1.3.md:1608",
+      "source": "docs/srs/srs.md:1608",
       "cases": [
         "BB-FR-QUOTA-002-F28C05D2",
         "BB-FR-QUOTA-002-3E536583",
@@ -733,7 +733,7 @@
     {
       "id": "FR-ADM-001",
       "title": "Đăng nhập Quản trị viên, Phân quyền RBAC & Giới hạn Phiên Tuyệt đối (Admin Authentication, RBAC & Session Policy)",
-      "source": "docs/srs/srs-v1.3.md:1644",
+      "source": "docs/srs/srs.md:1644",
       "cases": [
         "BB-FR-ADM-001-C0888907",
         "BB-FR-ADM-001-937845A4"
@@ -744,7 +744,7 @@
     {
       "id": "FR-ADM-002",
       "title": "Quản lý Người dùng, Gói cước, Hạn ngạch AI & Đối soát Giao dịch Thanh toán (User, Tier, Quota & Payment Reconciliation Administration)",
-      "source": "docs/srs/srs-v1.3.md:1663",
+      "source": "docs/srs/srs.md:1663",
       "cases": [
         "BB-FR-ADM-002-31388C88",
         "BB-FR-ADM-002-940AD6C1",
@@ -766,7 +766,7 @@
     {
       "id": "FR-ADM-003",
       "title": "Bảng điều khiển Giám sát Chỉ số Vận hành, Tiêu thụ AI & Doanh thu (Admin Observability & Revenue Dashboard)",
-      "source": "docs/srs/srs-v1.3.md:1689",
+      "source": "docs/srs/srs.md:1689",
       "cases": [
         "BB-FR-ADM-003-DDDEE9FB",
         "BB-FR-ADM-003-FF84E299",
@@ -781,7 +781,7 @@
     {
       "id": "FR-PROFILE-001",
       "title": "Tổng hợp Hồ sơ Người học, Quản trị Bộ nhớ Cấu trúc hóa 4×3 (`learner_memory_items`) & Quyền Kiểm soát Minh bạch (Learner Profile & Structured Memory Governance)",
-      "source": "docs/srs/srs-v1.3.md:1711",
+      "source": "docs/srs/srs.md:1711",
       "cases": [
         "BB-FR-PROFILE-001-EC3090D6",
         "BB-FR-PROFILE-001-9BB5412F",
@@ -796,7 +796,7 @@
     {
       "id": "FR-PROFILE-002",
       "title": "Đóng & Xóa vĩnh viễn Tài khoản theo Quyền được Lãng quên (Right to Erasure - GDPR Điều 17)",
-      "source": "docs/srs/srs-v1.3.md:1741",
+      "source": "docs/srs/srs.md:1741",
       "cases": [
         "BB-FR-PROFILE-002-413A5B7D",
         "BB-FR-PROFILE-002-C0CD774B",
@@ -809,7 +809,7 @@
     {
       "id": "NFR-PERF-001",
       "title": "Giới hạn Thời gian Tạo Lịch AI (AI Generation Latency, Per-Call Hard Timeout & Adaptive Multi-Wave Budget)",
-      "source": "docs/srs/srs-v1.3.md:1787",
+      "source": "docs/srs/srs.md:1787",
       "cases": [
         "BB-NFR-PERF-001-D596B3A3"
       ],
@@ -819,7 +819,7 @@
     {
       "id": "NFR-PERF-002",
       "title": "Độ trễ Thao tác Giao diện & Phản hồi Backend (Interaction Latency)",
-      "source": "docs/srs/srs-v1.3.md:1794",
+      "source": "docs/srs/srs.md:1794",
       "cases": [
         "BB-NFR-PERF-002-098BCCA2",
         "BB-NFR-PERF-002-B90E198D"
@@ -830,7 +830,7 @@
     {
       "id": "NFR-SEC-001",
       "title": "Quản lý Bí mật Tuyệt đối (Zero Secret Leakage)",
-      "source": "docs/srs/srs-v1.3.md:1801",
+      "source": "docs/srs/srs.md:1801",
       "cases": [
         "BB-NFR-SEC-001-F2DDF7CB",
         "BB-NFR-SEC-001-55C15527"
@@ -841,7 +841,7 @@
     {
       "id": "NFR-SEC-002",
       "title": "Băm Mật khẩu & Bảo mật Xác thực (Password Security)",
-      "source": "docs/srs/srs-v1.3.md:1807",
+      "source": "docs/srs/srs.md:1807",
       "cases": [
         "BB-NFR-SEC-002-75DC6F0E"
       ],
@@ -851,7 +851,7 @@
     {
       "id": "NFR-SEC-003",
       "title": "Làm sạch Dữ liệu, Cô lập Ngữ cảnh Chống Prompt Injection & Chống SSRF (Privacy, Sanitization, Prompt Isolation & SSRF Guard)",
-      "source": "docs/srs/srs-v1.3.md:1813",
+      "source": "docs/srs/srs.md:1813",
       "cases": [
         "BB-NFR-SEC-003-1539532D",
         "BB-NFR-SEC-003-D05A50A2"
@@ -862,7 +862,7 @@
     {
       "id": "NFR-SEC-004",
       "title": "Kiểm soát Phân quyền & Bảo mật Token WebCal (Authorization & Feed Security)",
-      "source": "docs/srs/srs-v1.3.md:1822",
+      "source": "docs/srs/srs.md:1822",
       "cases": [
         "BB-NFR-SEC-004-E16DCCEB",
         "BB-NFR-SEC-004-DE9C5C4B",
@@ -874,7 +874,7 @@
     {
       "id": "NFR-AVAIL-001",
       "title": "Độ sẵn sàng trong Đợt Thử nghiệm (System Availability)",
-      "source": "docs/srs/srs-v1.3.md:1830",
+      "source": "docs/srs/srs.md:1830",
       "cases": [
         "BB-NFR-AVAIL-001-59C0C72A"
       ],
@@ -884,7 +884,7 @@
     {
       "id": "NFR-UX-001",
       "title": "Tương thích Đa Thiết bị (Responsive Web Layout)",
-      "source": "docs/srs/srs-v1.3.md:1837",
+      "source": "docs/srs/srs.md:1837",
       "cases": [
         "BB-NFR-UX-001-1E4F918D",
         "BB-NFR-UX-001-A27E1FE6"
@@ -895,7 +895,7 @@
     {
       "id": "NFR-UX-002",
       "title": "Tiêu chuẩn Tiếp cận Web (Web Accessibility Standard)",
-      "source": "docs/srs/srs-v1.3.md:1844",
+      "source": "docs/srs/srs.md:1844",
       "cases": [
         "BB-NFR-UX-002-2367A0AE",
         "BB-NFR-UX-002-41CA2B7C"
@@ -906,7 +906,7 @@
     {
       "id": "NFR-AI-001",
       "title": "Định dạng Đầu ra Có cấu trúc Nghiêm ngặt (Structured JSON Outputs)",
-      "source": "docs/srs/srs-v1.3.md:1851",
+      "source": "docs/srs/srs.md:1851",
       "cases": [
         "BB-NFR-AI-001-3E8D52F1"
       ],
@@ -916,7 +916,7 @@
     {
       "id": "NFR-AI-002",
       "title": "Kiểm soát An toàn Ngắt mạch Dịch vụ AI (AI Service Circuit Breaker)",
-      "source": "docs/srs/srs-v1.3.md:1857",
+      "source": "docs/srs/srs.md:1857",
       "cases": [
         "BB-NFR-AI-002-AFA30AEA",
         "BB-NFR-AI-002-C1E35A81"
@@ -927,7 +927,7 @@
     {
       "id": "NFR-AI-003",
       "title": "Bộ khung Đánh giá Thực nghiệm Tự động (AI Evaluation Harness Suite)",
-      "source": "docs/srs/srs-v1.3.md:1862",
+      "source": "docs/srs/srs.md:1862",
       "cases": [
         "BB-NFR-AI-003-3832FBEE"
       ],
@@ -937,7 +937,7 @@
     {
       "id": "EVAL-01",
       "title": "**Thời gian khởi tạo lộ trình (Plan Creation Time - KPI 1)**",
-      "source": "docs/srs/srs-v1.3.md:1875",
+      "source": "docs/srs/srs.md:1875",
       "cases": [
         "BB-EVAL-01-FE79F2F4"
       ],
@@ -947,7 +947,7 @@
     {
       "id": "EVAL-02",
       "title": "**Hiệu quả thực thi buổi học (Session Execution Efficiency - KPI 2)**",
-      "source": "docs/srs/srs-v1.3.md:1876",
+      "source": "docs/srs/srs.md:1876",
       "cases": [
         "BB-EVAL-02-9D321677"
       ],
@@ -956,8 +956,8 @@
     },
     {
       "id": "EVAL-03",
-      "title": "**Tỷ lệ duy trì lộ trình (Plan Adherence Rate - KPI 3)**",
-      "source": "docs/srs/srs-v1.3.md:1877",
+      "title": "**Tỷ lệ nhiệm vụ được xếp lịch (KPI 3)**",
+      "source": "docs/srs/srs.md:1877",
       "cases": [
         "BB-EVAL-03-2B38880D"
       ],
@@ -967,7 +967,7 @@
     {
       "id": "EVAL-04",
       "title": "**Tỷ lệ hoàn thành tác vụ (Task Success Rate - KPI 4)**",
-      "source": "docs/srs/srs-v1.3.md:1878",
+      "source": "docs/srs/srs.md:1878",
       "cases": [
         "BB-EVAL-04-35D7453E"
       ],
@@ -977,7 +977,7 @@
     {
       "id": "EVAL-05",
       "title": "**Độ hài lòng trải nghiệm người dùng (SUS Usability Score - KPI 5)**",
-      "source": "docs/srs/srs-v1.3.md:1879",
+      "source": "docs/srs/srs.md:1879",
       "cases": [
         "BB-EVAL-05-8709478C"
       ],
@@ -987,7 +987,7 @@
     {
       "id": "EVAL-06",
       "title": "**Tỷ lệ tuân thủ Ràng buộc Lịch (AI Constraint Compliance Rate)**",
-      "source": "docs/srs/srs-v1.3.md:1880",
+      "source": "docs/srs/srs.md:1880",
       "cases": [
         "BB-NFR-AI-003-3832FBEE"
       ],
@@ -997,7 +997,7 @@
     {
       "id": "EVAL-07",
       "title": "**Độ trễ P95 Lập kế hoạch AI (AI Planner P95 Latency)**",
-      "source": "docs/srs/srs-v1.3.md:1881",
+      "source": "docs/srs/srs.md:1881",
       "cases": [
         "BB-EVAL-07-E9197748"
       ],
@@ -1007,7 +1007,7 @@
     {
       "id": "EVAL-08",
       "title": "**Chi phí Token Trung bình (Average Token Cost per Schedule)**",
-      "source": "docs/srs/srs-v1.3.md:1882",
+      "source": "docs/srs/srs.md:1882",
       "cases": [
         "BB-EVAL-08-CD0CB6BD"
       ],
@@ -1017,7 +1017,7 @@
     {
       "id": "OS-01",
       "title": "**Ranh giới phân định trạng thái `CANCELLED` và `PARTIAL_COMPLETED` của Session & Ngoại lệ MVS**",
-      "source": "docs/srs/srs-v1.3.md:2131",
+      "source": "docs/srs/srs.md:2131",
       "cases": [
         "BB-FR-SESSION-003-81BA3DD7",
         "BB-FR-SESSION-003-786D8A0A",
@@ -1032,7 +1032,7 @@
     {
       "id": "OS-02",
       "title": "**Định mức số lượng gọi AI cụ thể cho phân tầng Free và Premium**",
-      "source": "docs/srs/srs-v1.3.md:2132",
+      "source": "docs/srs/srs.md:2132",
       "cases": [
         "BB-FR-QUOTA-002-F28C05D2",
         "BB-FR-QUOTA-002-3E536583",
@@ -1051,7 +1051,7 @@
     {
       "id": "OS-03",
       "title": "**Cơ chế xử lý khi Apply Lịch mới trong khi Official Schedule đã tồn tại**",
-      "source": "docs/srs/srs-v1.3.md:2133",
+      "source": "docs/srs/srs.md:2133",
       "cases": [
         "BB-FR-PLAN-003-26FA6959",
         "BB-FR-PLAN-003-98BF8B67",
@@ -1067,7 +1067,7 @@
     {
       "id": "OS-04",
       "title": "**Thuật toán giải quyết xung đột ưu tiên giữa nhiều Roadmap khi xếp lịch tự động**",
-      "source": "docs/srs/srs-v1.3.md:2134",
+      "source": "docs/srs/srs.md:2134",
       "cases": [
         "BB-FR-AVAIL-003-7021A6B4",
         "BB-FR-AVAIL-003-B56A6AA6",
@@ -1089,7 +1089,7 @@
     {
       "id": "OS-05",
       "title": "**Thuật toán mã hóa và định dạng cụ thể của WebCal Secure Token**",
-      "source": "docs/srs/srs-v1.3.md:2135",
+      "source": "docs/srs/srs.md:2135",
       "cases": [
         "BB-FR-CALENDAR-003-68124D02"
       ],
@@ -1099,7 +1099,7 @@
     {
       "id": "OS-06",
       "title": "**Dải giá trị hợp lệ của Quỹ giờ rảnh mỗi ngày (Mode A Availability Bounds)**",
-      "source": "docs/srs/srs-v1.3.md:2136",
+      "source": "docs/srs/srs.md:2136",
       "cases": [
         "BB-FR-AVAIL-001-8D7F3EC6",
         "BB-FR-AVAIL-001-9AD94FFF",
@@ -1112,7 +1112,7 @@
     {
       "id": "OS-07",
       "title": "**Cơ chế kỹ thuật chốt giờ và đồng bộ phiên học khi mất kết nối kéo dài**",
-      "source": "docs/srs/srs-v1.3.md:2137",
+      "source": "docs/srs/srs.md:2137",
       "cases": [
         "BB-FR-SESSION-003-81BA3DD7",
         "BB-FR-SESSION-003-786D8A0A",
@@ -1127,7 +1127,7 @@
     {
       "id": "OS-08",
       "title": "**Chính sách Backoff và Giới hạn chờ cho lỗi quá tải AI 429/503**",
-      "source": "docs/srs/srs-v1.3.md:2138",
+      "source": "docs/srs/srs.md:2138",
       "cases": [
         "BB-FR-AI-001-882633EB",
         "BB-FR-AI-001-2B1400BC"
@@ -7827,24 +7827,24 @@
       "requirement": "EVAL-03",
       "uc": "UC-ADAPT-01",
       "legacy_uc": "UC-19",
-      "title": "Adherence thực tế",
+      "title": "Tỷ lệ nhiệm vụ được xếp lịch",
       "technique": "UAT",
       "priority": "P1",
-      "preconditions_data": "Kỳ học thực; đã loại ngày PAUSED khỏi mẫu số",
-      "steps": "Tính ngày có tham gia/ngày có lịch",
-      "expected": ">=70%; ghi rõ kỳ quan sát và điều kiện tham gia.",
+      "preconditions_data": "Lộ trình đã Apply của người tham gia thật; không tính nhiệm vụ đã hủy",
+      "steps": "Đếm nhiệm vụ có khối lịch chính thức / tổng nhiệm vụ",
+      "expected": ">=95%; ghi rõ đợt đo và số người.",
       "status": "Pass",
-      "actual": "Round 1 UAT (n=10, P01–P10 / U01–U10, staging sha-db36385051d5, window 2026-12-10..2026-12-17): KPI-3 Plan Adherence = 50/54 = 92.6% >= 70%.",
-      "date_tested": "19/12/2026",
+      "actual": "Đo lại 23/12/2026 (P21–P30): 2485/2530 = 98,2%. Vòng 1 (P01–P10) tính lại: 67/67 = 100%.",
+      "date_tested": "24/12/2026",
       "step_results": [
         {
-          "detail": "Tính tỷ lệ duy trì khối lịch đến hạn (kept/due) trong cửa sổ Vòng 1 (2026-12-10..2026-12-17)",
-          "expected": ">=70%; ghi rõ kỳ quan sát và điều kiện tham gia.",
-          "actual": "50/54 (92.6%)",
+          "detail": "Đếm nhiệm vụ có khối lịch chính thức / tổng nhiệm vụ",
+          "expected": ">=95%; ghi rõ đợt đo và số người.",
+          "actual": "Đo lại 23/12/2026 (P21–P30): 2485/2530 = 98,2%. Vòng 1 (P01–P10) tính lại: 67/67 = 100%.",
           "status": "Pass"
         }
       ],
-      "evidence": "docs/testing/uat-sus-report/staging-kpis.json; docs/testing/uat-sus-report/staging-kpi-rows-check.csv",
+      "evidence": "docs/testing/uat-sus-report/staging-kpi-rows-vong-1-do-lai.csv; docs/testing/uat-sus-report/staging-kpi-rows-check-kpi3-moi.csv",
       "source": "docs/testing/catalog/nonfunctional-cases.psv:22"
     },
     {

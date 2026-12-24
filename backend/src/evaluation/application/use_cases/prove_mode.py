@@ -80,7 +80,10 @@ from src.planning.public_api import (
 from src.shared_kernel.application.event_bus import OutboxRepositoryPort
 from src.shared_kernel.application.harness.execution_manager import AIExecutionManager, AIQuotaPort
 from src.shared_kernel.application.harness.models import WorkflowStepStatus, WorkflowType
-from src.shared_kernel.application.harness.output_language import localized_instruction
+from src.shared_kernel.application.harness.output_language import (
+    is_vietnamese_content,
+    localized_instruction,
+)
 from src.shared_kernel.application.harness.prompt_registry import build_prompt_audit_metadata
 from src.shared_kernel.application.harness.workflow_port import WorkflowRepositoryPort
 from src.shared_kernel.application.llm_port import LLMProviderPort
@@ -131,25 +134,33 @@ def _default_questions(milestone: MilestoneOwnershipDTO) -> list[dict[str, Any]]
     outcomes = [o for o in milestone.learning_outcomes if o.strip()]
     focus = "; ".join(outcomes[:3]) or (milestone.completion_criteria or milestone.title)
     concepts = list(_milestone_concepts(milestone))[:3]
+    if is_vietnamese_content(milestone.title, milestone.description or ""):
+        conceptual = f"Giải thích ý chính của {milestone.title} bằng lời của bạn."
+        example = "Nêu một lỗi thường gặp với nội dung này và cách bạn phát hiện, khắc phục nó."
+        application = "Áp dụng kiến thức này để giải quyết một tình huống mới mà bạn tự đặt ra."
+    else:
+        conceptual = f"Explain the main idea of {milestone.title} in your own words."
+        example = "Describe a common mistake with this topic and how you would detect and fix it."
+        application = "Apply this knowledge to solve a new situation that you define yourself."
     return [
         {
             "id": "q1",
             "role": ProveQuestionRole.CONCEPTUAL.value,
-            "prompt": f"Giải thích ý chính của {milestone.title} bằng lời của bạn.",
+            "prompt": conceptual,
             "concept_keys": concepts,
             "assessment_focus": focus,
         },
         {
             "id": "q2",
             "role": ProveQuestionRole.EXAMPLE.value,
-            "prompt": "Nêu một lỗi thường gặp với nội dung này và cách bạn phát hiện, khắc phục nó.",
+            "prompt": example,
             "concept_keys": concepts,
             "assessment_focus": focus,
         },
         {
             "id": "q3",
             "role": ProveQuestionRole.APPLICATION.value,
-            "prompt": "Áp dụng kiến thức này để giải quyết một tình huống mới mà bạn tự đặt ra.",
+            "prompt": application,
             "concept_keys": concepts,
             "assessment_focus": focus,
         },
@@ -646,7 +657,15 @@ class SubmitMilestoneProofUseCase:
             corrective_action = cleaned_action or None
             model_used = str(exec_res.model_id or "llm")
 
-        verdict = self._scoring.grade(specs=specs, answers=answers, raw_grades=raw_grades)
+        vietnamese = milestone is None or is_vietnamese_content(
+            milestone.title, milestone.description or ""
+        )
+        verdict = self._scoring.grade(
+            specs=specs,
+            answers=answers,
+            raw_grades=raw_grades,
+            vietnamese=vietnamese,
+        )
         now = self._clock()
         feedback = _question_feedback_payload(verdict)
 
@@ -660,7 +679,7 @@ class SubmitMilestoneProofUseCase:
         proof.answer_evidence = [
             {
                 "question_id": g.question_id,
-                "evidence": g.evidence or "Không có nhận xét.",
+                "evidence": g.evidence or ("Không có nhận xét." if vietnamese else "No feedback."),
                 "is_addressed": g.is_addressed,
             }
             for g in verdict.question_grades
@@ -676,6 +695,8 @@ class SubmitMilestoneProofUseCase:
         else:
             proof.corrective_action = corrective_action or (
                 "Ôn lại các ý chưa đạt ở từng câu, tạo buổi ôn tập bù rồi thử lại bài kiểm tra kiến thức."
+                if vietnamese
+                else "Review the points you missed, schedule a remediation session, then retake the check."
             )
             proof.next_attempt_allowed_at = self._attempts.cooldown_until(now)
         await self._repository.save_proof(proof)

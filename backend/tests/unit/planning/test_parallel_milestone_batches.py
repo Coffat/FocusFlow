@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+from dataclasses import replace
 from datetime import UTC, date, datetime
 from typing import Any
 from uuid import UUID
@@ -196,3 +197,30 @@ def test_same_title_in_two_milestones_does_not_fail_the_job() -> None:
         "Tổng kết và tự đánh giá (Cột mốc 2)",
     ]
     assert validate_task_coverage(result.tasks, [first, second]) == []
+
+
+def test_duplicate_suffix_follows_english_milestone_language() -> None:
+    roadmap_id = uuid7()
+    first, second = (_milestone(roadmap_id, seq, outcomes=1, effort=120) for seq in (1, 2))
+    first, second = (
+        replace(m, title=f"Ownership {m.sequence_order}", description="Borrowing basics")
+        for m in (first, second)
+    )
+    outcomes = {
+        m.id: MilestoneDecompositionOutcome(
+            milestone=m,
+            tasks=(_task(m, "T1", "Review and self-assess", 1),),
+            dependencies=(),
+            prompt_tokens=0,
+            completion_tokens=0,
+            thinking_tokens=0,
+            attempts_used=1,
+        )
+        for m in (first, second)
+    }
+    result = reconcile_milestone_proposals([first, second], outcomes)
+
+    assert [t["title"] for t in result.tasks] == [
+        "Review and self-assess",
+        "Review and self-assess (Milestone 2)",
+    ]

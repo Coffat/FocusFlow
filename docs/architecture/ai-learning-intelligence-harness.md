@@ -3,7 +3,7 @@
 **Dự án:** FocusFlow — Hệ thống Lập kế hoạch & Quản lý Học tập Cá nhân hóa Ứng dụng AI (*An adaptive AI-powered learning management system*)  
 **Tiêu chuẩn thiết kế:** Context-First Modular Monolith + Hexagonal Architecture (`ADR-001`), Zimmerman Self-Regulated Learning (SRL), Durable Workflow State, Hybrid RAG (`tsvector` + `pgvector`), Chuẩn hóa Cơ sở dữ liệu 3NF/BCNF (35 bảng PostgreSQL 16)  
 **Tài liệu liên kết nguồn:**
-- Đặc tả Yêu cầu Phần mềm (SRS v1.3 — 28 Use Cases): [`docs/srs/srs-v1.3.md`](file:///Users/vuthang/Documents/FocusFlow/docs/srs/srs-v1.3.md)
+- Đặc tả Yêu cầu Phần mềm (SRS v1.3 — 28 Use Cases): [`docs/srs/srs.md`](file:///Users/vuthang/Documents/FocusFlow/docs/srs/srs.md)
 - Kiến trúc Hệ thống Tổng thể (arc42 v3.2): [`docs/architecture/system-architecture.md`](file:///Users/vuthang/Documents/FocusFlow/docs/architecture/system-architecture.md)
 - Mô hình C4 & Thành phần (C4 v3.2): [`docs/architecture/c4-model-components.md`](file:///Users/vuthang/Documents/FocusFlow/docs/architecture/c4-model-components.md)
 - Thiết kế CSDL Vật lý (35 bảng 3NF/BCNF): [`docs/database/schema.sql`](file:///Users/vuthang/Documents/FocusFlow/docs/database/schema.sql), [`docs/database/database-schema-design.md`](file:///Users/vuthang/Documents/FocusFlow/docs/database/database-schema-design.md), [`docs/database/data-dictionary.md`](file:///Users/vuthang/Documents/FocusFlow/docs/database/data-dictionary.md)

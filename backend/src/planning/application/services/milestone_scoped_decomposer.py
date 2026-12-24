@@ -93,7 +93,10 @@ from src.shared_kernel.application.harness.models import (
     WorkflowStepExecution,
     WorkflowType,
 )
-from src.shared_kernel.application.harness.output_language import localized_instruction
+from src.shared_kernel.application.harness.output_language import (
+    is_vietnamese_content,
+    localized_instruction,
+)
 from src.shared_kernel.application.harness.untrusted_context import (
     UntrustedBlockKind,
     format_untrusted_block,
@@ -1210,9 +1213,16 @@ def reconcile_milestone_proposals(
             # Milestones are generated in parallel and cannot see each other's titles.
             base_title = str(t_copy.get("title") or "").strip()
             title, suffix = base_title, 1
+            label = (
+                "Cột mốc"
+                if is_vietnamese_content(
+                    base_title, milestone.title, getattr(milestone, "description", "") or ""
+                )
+                else "Milestone"
+            )
             while title and _normalize_task_title_key(title) in seen_titles:
                 part = f".{suffix}" if suffix > 1 else ""
-                title = f"{base_title} (Cột mốc {milestone.sequence_order}{part})"
+                title = f"{base_title} ({label} {milestone.sequence_order}{part})"
                 suffix += 1
             if title != base_title:
                 t_copy["title"] = title
@@ -1574,11 +1584,12 @@ def _merge_batch_into_milestone(
                 batch_local_to_merged[raw_tid] = str(existing_task["task_id"])
                 continue
 
-            disambiguated_title = f"{raw_title} (Phần {batch_index})"
+            label = "Phần" if is_vietnamese_content(raw_title) else "Part"
+            disambiguated_title = f"{raw_title} ({label} {batch_index})"
             disambiguated_norm = _normalize_task_title_key(disambiguated_title)
             suffix_counter = 2
             while disambiguated_norm in seen_title_to_idx:
-                disambiguated_title = f"{raw_title} (Phần {batch_index}.{suffix_counter})"
+                disambiguated_title = f"{raw_title} ({label} {batch_index}.{suffix_counter})"
                 disambiguated_norm = _normalize_task_title_key(disambiguated_title)
                 suffix_counter += 1
             t_copy["title"] = disambiguated_title

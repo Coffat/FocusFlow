@@ -1,6 +1,6 @@
 # Mâu thuẫn SRS v1.3, ADR và trạng thái triển khai
 
-Nguồn nghiệp vụ hiện hành: `docs/srs/srs-v1.3.md` (03/11/2026, UC-01..UC-28, 35 bảng đích). ADR-001..010 quyết định kỹ thuật. Skill cũ từng dựa vào SRS v1.2/24 bảng; số UC và mô hình dữ liệu đó không còn là nguồn chuẩn.
+Nguồn nghiệp vụ hiện hành: `docs/srs/srs.md` (03/11/2026, UC-01..UC-28, 35 bảng đích). ADR-001..010 quyết định kỹ thuật. Skill cũ từng dựa vào SRS v1.2/24 bảng; số UC và mô hình dữ liệu đó không còn là nguồn chuẩn.
 
 ## Quy tắc phân xử
 

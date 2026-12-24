@@ -1,7 +1,7 @@
 # FocusFlow — Danh mục Use Case chuẩn hóa
 
 > Phiên bản UML: **v3 (19/12/2026)** — bổ sung UC-ACC-13, UC-ACC-14 (PDPL, migration 0026) và UC-ADM-06 (danh mục gói) vào bộ v2.
-> Căn cứ: SRS `docs/srs/srs-v1.3.md` (nội dung v1.4 CCB), đề xuất `docs/srs/proposals/2026-12-srs-v1.4-outcome-loop.md`, `docs/srs/proposals/2026-12-admin-ai-provider-config.md`, API thực tế trong `backend/src/*/presentation`.
+> Căn cứ: SRS `docs/srs/srs.md` (nội dung v1.4 CCB), đề xuất `docs/srs/proposals/2026-12-srs-v1.4-outcome-loop.md`, `docs/srs/proposals/2026-12-admin-ai-provider-config.md`, API thực tế trong `backend/src/*/presentation`.
 > Chuẩn: OMG UML 2.5.1 Clause 18, Cockburn *Writing Effective Use Cases* (mức User-Goal 🌊 / Subfunction 🐟).
 
 ## 1. Nguyên tắc chuẩn hóa

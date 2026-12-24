@@ -464,7 +464,7 @@ Kết quả từ `part_1_live_capability_probe` trong [exp_09_judge_and_quality_
 
 - **Kiểm tra lịch sử `cd5989b~1..HEAD`:** `0` file `.env` thật được commit (chỉ có `.env.example`); không có API key/secret/PII thật bị lộ (`AIza...` chỉ xuất hiện 1 lần làm chuỗi giả lập trong `test_embedding_adapter.py`, `antigravity-proxy-key` là placeholder test).
 - **Phân tách `150` files trong checkpoint `cd5989b` thành 7 PR độc lập** (chi tiết từng đường dẫn xem [checkpoint_pr_breakdown.md](file:///Users/vuthang/Documents/FocusFlow/docs/experiments/checkpoint_pr_breakdown.md)):
-  - **PR1 (4 files):** Docs, Plans, SRS & Reports (`ai-prompt-hardening-plan.md`, `live-real-test-report.md`, `prompt-md-decision-metrics.md`, `srs-v1.3.md`).
+  - **PR1 (4 files):** Docs, Plans, SRS & Reports (`ai-prompt-hardening-plan.md`, `live-real-test-report.md`, `prompt-md-decision-metrics.md`, `srs.md`).
   - **PR2 (4 files):** DB Migrations `0011–0012` & ORM Models (`user_orm.py`, `planning_orm.py`).
   - **PR3 (23 files):** Shared Kernel AI Harness, `prompts.lock`, `litellm_adapter`, `embedding_adapter`, Docker/env config.
   - **PR4 (37 files):** Planning Domain, `validation_gate/` package, Critics, Clarification Gap Analysis, Use Cases & Presentation.

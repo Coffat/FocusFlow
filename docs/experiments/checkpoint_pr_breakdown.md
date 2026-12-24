@@ -26,7 +26,7 @@ _Cập nhật SRS v1.3, kế hoạch AI prompt hardening, báo cáo baseline/met
 | `A` | `docs/plans/ai-prompt-hardening-plan.md` |
 | `A` | `docs/reports/live-real-test-report.md` |
 | `A` | `docs/reports/prompt-md-decision-metrics.md` |
-| `M` | `docs/srs/srs-v1.3.md` |
+| `M` | `docs/srs/srs.md` |
 
 ## PR2 — DB Migrations & ORM Models (4 files)
 

@@ -9,7 +9,7 @@ Kiểm kê ban đầu ngày 04/12/2026; cập nhật mục 10 (minh chứng th�
 | 3 | Cam kết sản phẩm và metric trước mốc 50% | [Phạm vi](../../docs_ute/01_charter_sow/FocusFlow_PhamVi.md) | Cần chữ ký; chưa xác minh ngày chốt và bản cam kết |
 | 4 | Repo đủ lịch sử, hội đồng có quyền | [Coffat/FocusFlow](https://github.com/Coffat/FocusFlow) | Có URL và lịch sử local; thiếu xác minh quyền hội đồng |
 | 5 | Nhật ký sử dụng AI | [AI usage log](../ai-usage-log.md) | Có; chưa đủ ≥5 lỗi đã sửa có commit đối soát |
-| 6 | SRS/SDD và sơ đồ thiết kế | [SRS](../srs/srs-v1.3.md), [Architecture](../architecture/), [Deployment SVG](../architecture/images/deployment-diagram.svg) | Có sơ đồ theo code; chưa đối soát staging đã triển khai |
+| 6 | SRS/SDD và sơ đồ thiết kế | [SRS](../srs/srs.md), [Architecture](../architecture/), [Deployment SVG](../architecture/images/deployment-diagram.svg) | Có sơ đồ theo code; chưa đối soát staging đã triển khai |
 | 7 | Static analysis, secret scan, convention | [Quality harness](../engineering/harness-quality.md), [Security](security/) | Static local xanh; có scan local 15 findings và duplication report, chưa có CI scan sạch |
 | 8 | Test plan, cases, code, coverage, defect log | [Test plan](../testing/test-plan.md), [Defects](../testing/defect-log.md), backend/tests, frontend/e2e | Có một phần; thiếu coverage FE và kết quả CI cuối xanh |
 | 9 | Pipeline, run/deploy history, URL staging | [Quality workflow](../../.github/workflows/quality.yml), [CD workflow](../../.github/workflows/deploy-staging.yml), [metadata GitHub](rubric-v2/github-metadata-2026-12-04.json) | Có CI/CD YAML; 0 deploy staging thành công theo API; chưa chạy workflow mới |

@@ -1,0 +1,30 @@
+{
+  "note": "P21–P30. Đối chiếu tài khoản bằng mã ở ô Họ và tên.",
+  "staging_tag": "sha-bf32094db528",
+  "window": {
+    "since": "2026-12-23 00:00+07",
+    "until": "2026-12-24 00:00+07"
+  },
+  "kpis": {
+    "participants": 10,
+    "accounts_not_found": [],
+    "kpi1": {
+      "n": 10,
+      "median_minutes": 2.57,
+      "no_apply_in_window": [],
+      "meets_target": true
+    },
+    "kpi2": {
+      "completed": 10,
+      "planned": 11,
+      "percent": 90.9,
+      "meets_target": true
+    },
+    "kpi3": {
+      "scheduled": 2485,
+      "total": 2530,
+      "percent": 98.2,
+      "meets_target": true
+    }
+  }
+}

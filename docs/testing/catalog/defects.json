@@ -19,13 +19,13 @@
     "severity": "P2",
     "status": "OPEN",
     "title": "Tên file SRS v1.3 nhưng nội dung ghi v1.4",
-    "requirement": "AGENTS.md mục3; docs/srs/srs-v1.3.md:2",
+    "requirement": "AGENTS.md mục3; docs/srs/srs.md:2",
     "preconditions": "Checkout hiện tại.",
     "steps": "Đối chiếu AGENTS.md, tên SRS và lịch sử phiên bản trong tài liệu.",
     "expected": "Một baseline có tên và phiên bản thống nhất.",
     "actual": "Bộ QA dùng nội dung hiện hành, ghi SHA256 và commit kèm dirty state; chưa tự sửa SRS/ADR.",
     "evidence": "docs/testing/catalog/test-catalog.json",
-    "source": "docs/srs/srs-v1.3.md:2"
+    "source": "docs/srs/srs.md:2"
   },
   {
     "id": "SPEC-02",
@@ -39,7 +39,7 @@
     "expected": "Baseline nghiệp vụ và hợp đồng auth thống nhất; testcase SRS không tự chuyển thành OTP để có PASS.",
     "actual": "Automated tests kiểm chứng OTP đang triển khai; testcase theo SRS vẫn NOT RUN và mang ghi chú drift, không kết luận tuân thủ SRS chỉ từ E2E OTP xanh.",
     "evidence": "frontend/e2e/auth.spec.ts; backend/src/account/presentation/auth_router.py",
-    "source": "docs/srs/srs-v1.3.md:702"
+    "source": "docs/srs/srs.md:702"
   },
   {
     "id": "SPEC-03",
