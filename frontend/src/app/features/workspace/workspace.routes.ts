@@ -5,6 +5,6 @@ export const WORKSPACE_ROUTES: Routes = [
   {
     path: '',
     canDeactivate: [pendingChangesGuard],
-    loadComponent: () => import('./workspace.component').then(m => m.WorkspaceComponent)
+    loadComponent: () => import('./pages/workspace-page/workspace.component').then(m => m.WorkspaceComponent)
   }
 ];

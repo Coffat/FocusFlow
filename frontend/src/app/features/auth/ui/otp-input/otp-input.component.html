@@ -1,0 +1,56 @@
+<div class="space-y-5">
+  <div class="flex items-center justify-between mb-2.5">
+    <label class="font-sans text-[13px] uppercase tracking-wider text-secondary font-medium">
+      {{ label() }}
+    </label>
+    @if (isAutoFilled()) {
+      <span class="text-[13px] text-primary font-medium">Đã nhận diện mã</span>
+    }
+  </div>
+
+  <!-- 6-digit grid container -->
+  <div class="grid grid-cols-6 gap-2.5 sm:gap-3.5">
+    @for (item of digits(); track $index) {
+      <input
+        #inputBox
+        type="text"
+        inputmode="numeric"
+        pattern="[0-9]*"
+        maxlength="1"
+        [value]="item"
+        [disabled]="disabled()"
+        (input)="onInput($event, $index)"
+        (keydown)="onKeyDown($event, $index)"
+        (paste)="onPaste($event)"
+        [placeholder]="placeholder()"
+        class="w-full h-14 sm:h-16 text-center font-mono text-2xl sm:text-3xl font-medium bg-surface-container-lowest border border-outline-variant/80 rounded-xl text-on-surface focus:border-on-surface focus:ring-1 focus:ring-on-surface focus:bg-white transition-all outline-none disabled:opacity-50 disabled:cursor-not-allowed shadow-2xs"
+        [class.border-on-surface]="item !== ''"
+        [attr.aria-label]="'Chữ số OTP ' + ($index + 1)"
+      />
+    }
+  </div>
+
+  <!-- Countdown & Resend action bar -->
+  <div class="flex items-center justify-between py-1.5 font-sans text-[13px] sm:text-sm">
+    <span class="text-secondary flex items-center gap-1.5">
+      <ff-icon name="schedule" [size]="15" class="text-secondary" />
+      Chưa nhận được mã?
+    </span>
+    <div>
+      @if (timerSeconds() > 0) {
+        <span data-testid="otp-resend-timer" class="tabular-nums text-secondary font-medium">
+          Gửi lại sau {{ formattedTimer() }}
+        </span>
+      } @else {
+        <button
+          type="button"
+          (click)="onResend()"
+          [disabled]="disabled()"
+          class="text-primary hover:underline font-semibold cursor-pointer disabled:opacity-50"
+        >
+          Gửi lại mã ngay
+        </button>
+      }
+    </div>
+  </div>
+</div>

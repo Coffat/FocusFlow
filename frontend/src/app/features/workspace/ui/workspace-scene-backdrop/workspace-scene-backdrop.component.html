@@ -1,0 +1,40 @@
+@if (scene() === 'architectural') {
+  <div class="absolute inset-0 bg-[var(--surface)]"></div>
+  <div class="ff-arch-grid absolute inset-0 opacity-35"></div>
+} @else {
+  @let meta = sceneMeta();
+  <div
+    class="absolute inset-0"
+    [style.background]="meta.fallbackGradient"
+  ></div>
+
+  @if (meta.imageUrl && !hasImageError(meta.id)) {
+    <img
+      [src]="meta.imageUrl"
+      decoding="async"
+      loading="eager"
+      alt=""
+      (error)="onImageError(meta.id)"
+      class="absolute inset-0 h-full w-full object-cover transition-opacity duration-500"
+    />
+  }
+
+  <div
+    class="absolute inset-0"
+    [style.background]="meta.scrimRgba"
+  ></div>
+
+  @if (scene() === 'rain') {
+    <canvas
+      #rainCanvas
+      class="absolute inset-0 block h-full w-full opacity-75"
+    ></canvas>
+  }
+}
+
+<div
+  class="absolute inset-0 transition-opacity duration-300"
+  [class.bg-black/30]="zenDimmed()"
+  [class.opacity-100]="zenDimmed()"
+  [class.opacity-0]="!zenDimmed()"
+></div>

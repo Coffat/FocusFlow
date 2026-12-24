@@ -1,8 +1,8 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
 import { adminGuard } from './core/guards/admin.guard';
-import { guestGuard } from './core/guards/guest.guard';
 import { pendingChangesGuard } from './core/guards/pending-changes.guard';
+import { AUTH_ROOT_ROUTES } from './features/auth/auth.routes';
 
 export const routes: Routes = [
   {
@@ -39,63 +39,12 @@ export const routes: Routes = [
   {
     path: '',
     loadComponent: () => import('./layout/auth-layout/auth-layout.component').then(m => m.AuthLayoutComponent),
-    children: [
-      {
-        path: 'sign-in',
-        canActivate: [guestGuard],
-        loadComponent: () => import('./features/auth/sign-in/sign-in.component').then(m => m.SignInComponent)
-      },
-      {
-        path: 'sign-up',
-        canActivate: [guestGuard],
-        loadComponent: () => import('./features/auth/sign-up/sign-up.component').then(m => m.SignUpComponent)
-      },
-      {
-        path: 'forgot-password',
-        loadComponent: () => import('./features/auth/forgot-password/forgot-password.component').then(m => m.ForgotPasswordComponent)
-      },
-      {
-        path: 'verify-otp',
-        loadComponent: () => import('./features/auth/otp-validation/otp-validation.component').then(m => m.OtpValidationComponent)
-      },
-      {
-        path: 'otp-validation',
-        redirectTo: 'verify-otp'
-      }
-    ]
+    children: AUTH_ROOT_ROUTES
   },
   {
     path: 'auth',
     loadComponent: () => import('./layout/auth-layout/auth-layout.component').then(m => m.AuthLayoutComponent),
-    children: [
-      {
-        path: '',
-        redirectTo: 'sign-in',
-        pathMatch: 'full'
-      },
-      {
-        path: 'login',
-        redirectTo: 'sign-in'
-      },
-      {
-        path: 'sign-in',
-        canActivate: [guestGuard],
-        loadComponent: () => import('./features/auth/sign-in/sign-in.component').then(m => m.SignInComponent)
-      },
-      {
-        path: 'sign-up',
-        canActivate: [guestGuard],
-        loadComponent: () => import('./features/auth/sign-up/sign-up.component').then(m => m.SignUpComponent)
-      },
-      {
-        path: 'forgot-password',
-        loadComponent: () => import('./features/auth/forgot-password/forgot-password.component').then(m => m.ForgotPasswordComponent)
-      },
-      {
-        path: 'verify-otp',
-        loadComponent: () => import('./features/auth/otp-validation/otp-validation.component').then(m => m.OtpValidationComponent)
-      }
-    ]
+    loadChildren: () => import('./features/auth/auth.routes').then(m => m.AUTH_ROUTES)
   },
   {
     path: 'admin',
@@ -109,7 +58,7 @@ export const routes: Routes = [
     children: [
       {
         path: 'dashboard',
-        loadComponent: () => import('./features/dashboard/dashboard.component').then(m => m.DashboardComponent)
+        loadComponent: () => import('./features/dashboard/pages/dashboard-page/dashboard.component').then(m => m.DashboardComponent)
       },
       {
         path: 'roadmaps',

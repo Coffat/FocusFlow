@@ -1,0 +1,18 @@
+@if (message() || title()) {
+  <div [class]="containerClasses()" [attr.role]="ariaRole()">
+    <ff-icon [name]="iconName()" [size]="18" [class]="iconClasses()" />
+    <div class="min-w-0 flex-1 leading-relaxed [text-wrap:pretty]">
+      @if (title()) {
+        @if (type() === 'session-lock') {
+          <span class="font-semibold text-[var(--on-surface)]">{{ title() }}: </span>
+        } @else {
+          <div class="mb-0.5 font-semibold text-[var(--on-surface)]">{{ title() }}</div>
+        }
+      }
+      @if (message()) {
+        <span>{{ message() }}</span>
+      }
+      <ng-content />
+    </div>
+  </div>
+}

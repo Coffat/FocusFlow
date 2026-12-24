@@ -1,0 +1,251 @@
+<article
+  #cardEl
+  [attr.data-note-id]="note().id"
+  (pointerdown)="onPointerDown($event)"
+  class="note group"
+  [class.w-[220px]]="draggableMode()"
+  [class.w-full]="!draggableMode()"
+  [class.pointer-events-auto]="draggableMode()"
+  [class.cursor-grab]="draggableMode() && !isDragging()"
+  [class.is-dragging]="isDragging()"
+  [style.position]="draggableMode() ? 'absolute' : 'relative'"
+  [style.left.px]="draggableMode() ? resolvedPosition().x : null"
+  [style.top.px]="draggableMode() ? resolvedPosition().y : null"
+  [style.z-index]="draggableMode() ? (note().zIndex ?? index() + 1) : null"
+  [style.--paper]="palette().paper"
+  [style.--paper-dark]="palette().paperDark"
+  [style.--fold-light]="palette().foldLight"
+  [style.--fold]="palette().fold"
+  [style.--tilt]="palette().tilt"
+  [style.--tape]="palette().tapeTilt"
+>
+  <!-- Washi-tape Unpin Hit Target -->
+  <button
+    type="button"
+    (click)="unpin.emit(note().id)"
+    aria-label="Bỏ ghim ghi chú"
+    title="Bỏ ghim ghi chú"
+    class="absolute -top-3 left-1/2 z-10 flex h-6 w-[82px] -translate-x-1/2 items-center justify-center rounded-md border-0 bg-transparent p-0 text-[10px] font-medium text-[#34425f] opacity-0 transition-opacity group-hover:opacity-85 focus:opacity-100 cursor-pointer"
+  >
+    <span class="rounded bg-white/75 px-1.5 py-0.5 leading-none shadow-xs">Bỏ ghim</span>
+  </button>
+
+  <div class="paper flex flex-col gap-1.5">
+    <!-- Keyboard-accessible Drag Handle (Desktop) -->
+    @if (draggableMode()) {
+      <div
+        role="button"
+        tabindex="0"
+        aria-label="Kéo để di chuyển ghi chú"
+        title="Kéo hoặc dùng phím mũi tên để di chuyển"
+        (keydown)="onDragHandleKeyDown($event)"
+        class="mx-auto -mt-2 flex h-3.5 w-10 items-center justify-center rounded-full opacity-0 transition-opacity group-hover:opacity-65 focus:opacity-95 focus:outline-none focus:ring-1 focus:ring-[#34425f]/40 cursor-grab active:cursor-grabbing"
+        style="color: var(--ink-soft);"
+      >
+        <lucide-icon name="grip-horizontal" [size]="14" aria-hidden="true"></lucide-icon>
+      </div>
+    }
+
+    <!-- Editable Title -->
+    <input
+      type="text"
+      data-testid="pinned-note-title-input"
+      [value]="note().title"
+      (input)="onTitleInput($event)"
+      placeholder="Chưa có tiêu đề"
+      aria-label="Tiêu đề ghi chú"
+      class="w-full border-0 bg-transparent p-0 text-[18px] font-normal leading-snug placeholder:opacity-55 focus:outline-none"
+      style="color: var(--ink);"
+    />
+
+    <!-- Click-to-edit inline content -->
+    @if (isEditing()) {
+      <div class="space-y-1.5">
+        <textarea
+          rows="3"
+          [value]="note().content"
+          (input)="onContentInput($event)"
+          (keydown.escape)="stopEdit.emit()"
+          placeholder="Nội dung ghi chú..."
+          aria-label="Nội dung ghi chú"
+          class="w-full resize-y border-0 bg-transparent p-0 text-[15px] leading-relaxed placeholder:opacity-60 focus:outline-none"
+          style="color: var(--ink);"
+        ></textarea>
+        <div class="flex justify-end">
+          <button
+            type="button"
+            (click)="stopEdit.emit()"
+            class="rounded bg-[#34425f]/10 px-2 py-0.5 font-sans text-[11px] font-medium hover:opacity-85 cursor-pointer"
+            style="color: var(--ink);"
+          >
+            Xong
+          </button>
+        </div>
+      </div>
+    } @else {
+      <div
+        role="button"
+        tabindex="0"
+        (click)="onContentClick()"
+        (keydown.enter)="startEdit.emit(note().id)"
+        aria-label="Nhấn để chỉnh sửa nội dung ghi chú"
+        class="min-h-[2.25rem] whitespace-pre-wrap break-words text-[15px] leading-relaxed cursor-text"
+        [style.color]="note().content ? 'var(--ink)' : 'var(--ink-soft)'"
+      >
+        {{ note().content || 'Nhấn để viết nội dung...' }}
+      </div>
+    }
+
+    <!-- Rich Media Previews -->
+    @if (previews().length > 0) {
+      <div class="flex flex-col gap-1.5 font-sans" data-testid="note-media-previews">
+        @for (item of previews(); track item.url) {
+          @switch (item.kind) {
+            @case ('youtube') {
+              <a
+                [href]="item.url"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="group relative block overflow-hidden rounded-lg border border-black/10 bg-black/20 no-underline"
+              >
+                <img
+                  [src]="item.thumbnailUrl"
+                  alt="YouTube thumbnail"
+                  loading="lazy"
+                  class="h-24 w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
+                />
+                <div class="absolute inset-0 flex items-center justify-center bg-black/25 transition-colors group-hover:bg-black/35">
+                  <span class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-red-600 text-white shadow-md">
+                    <lucide-icon name="play" [size]="14" aria-hidden="true"></lucide-icon>
+                  </span>
+                </div>
+                <span class="absolute bottom-1 left-1 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                  YouTube
+                </span>
+              </a>
+            }
+            @case ('image') {
+              @if (!isMediaFailed(item.url)) {
+                <a
+                  [href]="item.url"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="block overflow-hidden rounded-lg border border-black/10"
+                >
+                  <img
+                    [src]="item.url"
+                    [alt]="item.domain"
+                    loading="lazy"
+                    (error)="markMediaFailed(item.url)"
+                    class="max-h-28 w-full rounded-lg object-cover"
+                  />
+                </a>
+              } @else {
+                <a
+                  [href]="item.url"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="flex items-center justify-between gap-2 rounded-lg border border-black/10 bg-white/45 px-2 py-1 text-[11px] no-underline hover:opacity-85"
+                  style="color: var(--ink);"
+                >
+                  <span class="flex min-w-0 items-center gap-1.5">
+                    <lucide-icon name="globe" [size]="14" class="shrink-0 opacity-75" aria-hidden="true"></lucide-icon>
+                    <span class="truncate font-medium">{{ item.domain }}</span>
+                  </span>
+                  <lucide-icon name="external-link" [size]="14" class="shrink-0 opacity-70" aria-hidden="true"></lucide-icon>
+                </a>
+              }
+            }
+            @case ('video') {
+              <video
+                controls
+                preload="metadata"
+                class="max-h-28 w-full rounded-lg bg-black/20"
+              >
+                <source [src]="item.url" />
+              </video>
+            }
+            @case ('link') {
+              <a
+                [href]="item.url"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="flex items-center justify-between gap-2 rounded-lg border border-black/10 bg-white/45 px-2 py-1 text-[11px] no-underline transition-opacity hover:opacity-85"
+                style="color: var(--ink);"
+              >
+                <span class="flex min-w-0 items-center gap-1.5">
+                  @if (!isMediaFailed(item.faviconUrl)) {
+                    <img
+                      [src]="item.faviconUrl"
+                      [alt]="item.domain"
+                      loading="lazy"
+                      (error)="markMediaFailed(item.faviconUrl)"
+                      class="h-3.5 w-3.5 shrink-0 rounded-sm"
+                    />
+                  } @else {
+                    <lucide-icon name="globe" [size]="14" class="shrink-0 opacity-75" aria-hidden="true"></lucide-icon>
+                  }
+                  <span class="min-w-0 flex-1">
+                    <span class="block truncate font-semibold leading-tight">{{ item.domain }}</span>
+                    @if (item.displayPath) {
+                      <span
+                        class="block truncate text-[10px] leading-tight"
+                        style="color: var(--ink-soft);"
+                      >
+                        {{ item.displayPath }}
+                      </span>
+                    }
+                  </span>
+                </span>
+                <lucide-icon name="external-link" [size]="14" class="shrink-0 opacity-70" aria-hidden="true"></lucide-icon>
+              </a>
+            }
+          }
+        }
+      </div>
+    }
+
+    <!-- Card Footer (hidden at rest, visible on hover or focus-within) -->
+    <footer class="mt-auto flex flex-wrap items-center justify-between gap-1 pt-1.5 font-sans opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100 focus-within:opacity-100">
+      <div class="flex items-center gap-1" role="group" aria-label="Đổi màu ghi chú">
+        @for (colorOpt of colorOptions; track colorOpt.id) {
+          <button
+            type="button"
+            (click)="changeColor.emit({ id: note().id, color: colorOpt.id })"
+            [attr.aria-label]="colorOpt.label"
+            [attr.aria-pressed]="note().color === colorOpt.id"
+            class="h-3 w-3 rounded-full border transition-transform cursor-pointer"
+            [class]="colorOpt.dotClass"
+            [class.ring-2]="note().color === colorOpt.id"
+            [class.ring-[#34425f]]="note().color === colorOpt.id"
+          ></button>
+        }
+      </div>
+
+      <div class="flex items-center gap-1">
+        @if (hasActiveSession()) {
+          <button
+            type="button"
+            (click)="copyToTakeaway.emit(note())"
+            class="inline-flex items-center gap-0.5 rounded-full border border-[#34425f]/15 bg-[#34425f]/8 px-1.5 py-0.5 text-[10px] font-medium transition-opacity hover:opacity-85 cursor-pointer"
+            style="color: var(--ink);"
+          >
+            <span>Takeaway</span>
+            <lucide-icon name="arrow-right" [size]="14" aria-hidden="true"></lucide-icon>
+          </button>
+        }
+
+        <button
+          type="button"
+          (click)="deleteNote.emit(note().id)"
+          aria-label="Xóa ghi chú"
+          title="Xóa"
+          class="inline-flex h-5 w-5 items-center justify-center rounded-full transition-colors hover:bg-[#34425f]/10 hover:text-red-600 cursor-pointer"
+          style="color: var(--ink-soft);"
+        >
+          <lucide-icon name="trash-2" [size]="14" aria-hidden="true"></lucide-icon>
+        </button>
+      </div>
+    </footer>
+  </div>
+</article>
