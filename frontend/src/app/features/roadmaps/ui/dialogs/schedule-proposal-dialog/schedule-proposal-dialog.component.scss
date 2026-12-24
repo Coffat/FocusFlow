@@ -16,6 +16,7 @@
 }
 
 .view-switcher__tab {
+  min-height: 2rem;
   padding: 0.25rem 0.75rem;
   border-radius: 9999px;
   border: none;
@@ -38,9 +39,20 @@
 }
 
 .schedule-tree-frame {
-  height: clamp(380px, 52vh, 560px);
+  flex: none;
+  height: clamp(380px, 52dvh, 560px);
   border-radius: 14px;
   border: 1px solid var(--outline-variant);
   background: var(--surface-container-lowest);
   overflow: hidden;
+}
+
+@media (max-width: 767px) {
+  .view-switcher__tab {
+    min-height: 2.75rem;
+  }
+
+  .schedule-tree-frame {
+    height: clamp(18rem, 54dvh, 26rem);
+  }
 }

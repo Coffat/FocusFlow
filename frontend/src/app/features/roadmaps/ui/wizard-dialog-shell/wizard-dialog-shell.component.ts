@@ -1,9 +1,12 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   HostListener,
+  afterRenderEffect,
   input,
   output,
+  viewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
@@ -48,6 +51,7 @@ export class WizardDialogShellComponent {
 
   readonly closeDialog = output<void>();
   readonly stepChange = output<1 | 2 | 3 | 4>();
+  private readonly stepper = viewChild<ElementRef<HTMLElement>>('stepper');
 
   readonly steps: readonly WizardStepItem[] = [
     { step: 1, label: '1. Mục tiêu' },
@@ -55,6 +59,23 @@ export class WizardDialogShellComponent {
     { step: 3, label: '3. Cột mốc' },
     { step: 4, label: '4. Lịch học' },
   ];
+
+  constructor() {
+    afterRenderEffect(() => {
+      const activeStep = this.activeStep();
+      const stepper = this.stepper()?.nativeElement;
+      const button = stepper?.querySelector<HTMLElement>(`[data-testid="wizard-step-btn-${activeStep}"]`);
+      if (!stepper || !button) return;
+
+      const track = stepper.getBoundingClientRect();
+      const current = button.getBoundingClientRect();
+      if (current.left < track.left) {
+        stepper.scrollLeft += current.left - track.left;
+      } else if (current.right > track.right) {
+        stepper.scrollLeft += current.right - track.right;
+      }
+    });
+  }
 
   @HostListener('document:keydown.escape')
   onEscapeKey(): void {

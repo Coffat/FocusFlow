@@ -45,7 +45,7 @@
                   [style.width.%]="sseProgress().progress"
                 ></div>
               </div>
-              <div class="flex items-center justify-between gap-2 text-[11px] tabular-nums text-[var(--p-text-muted-color,#777773)]">
+              <div class="flex items-center justify-between gap-2 text-xs tabular-nums text-[var(--p-text-muted-color,#777773)]">
                 <span data-testid="stream-stage-hero-badge" class="truncate">{{ currentStageBadgeText() }}</span>
                 <span class="font-semibold text-[var(--primary)] shrink-0">{{ sseProgress().progress }}%</span>
               </div>
@@ -72,7 +72,7 @@
                         Giai đoạn {{ group.phaseOrder }}: {{ group.phaseName }}
                       </span>
                     </div>
-                    <div class="flex items-center gap-2 text-[11px] tabular-nums text-[var(--p-text-muted-color,#555555)] shrink-0">
+                    <div class="flex items-center gap-2 text-xs tabular-nums text-[var(--p-text-muted-color,#555555)] shrink-0">
                       <span>{{ group.items.length }} cột mốc</span>
                       <span aria-hidden="true">•</span>
                       <span class="font-semibold text-[var(--primary)]">~{{ group.totalHours }}h</span>
@@ -171,7 +171,7 @@
                 [style.width.%]="sseProgress().progress"
               ></div>
             </div>
-            <div class="flex items-center justify-between gap-2 text-[11px] tabular-nums text-[var(--p-text-muted-color,#8E8E8A)] whitespace-nowrap">
+            <div class="flex items-center justify-between gap-2 text-xs tabular-nums text-[var(--p-text-muted-color,#8E8E8A)] whitespace-nowrap">
               <span data-testid="stream-stage-hero-badge" class="truncate">{{ currentStageBadgeText() }}</span>
               <span class="font-semibold text-[var(--primary)] shrink-0">{{ sseProgress().progress }}%</span>
             </div>
@@ -290,7 +290,7 @@
               <button
                 type="button"
                 (click)="toggleAdditionalContext()"
-                class="inline-flex items-center gap-1 text-[11px] text-[var(--p-text-muted-color,#777773)] hover:text-[var(--p-text-color,#111111)] cursor-pointer"
+                class="inline-flex items-center gap-1 text-xs text-[var(--p-text-muted-color,#777773)] hover:text-[var(--p-text-color,#111111)] cursor-pointer"
               >
                 <span>Thu gọn</span>
                 <lucide-icon name="x" [size]="14" aria-hidden="true" />
@@ -431,7 +431,7 @@
                       class="text-[var(--p-text-muted-color,#555555)] shrink-0"
                       aria-hidden="true"
                     />
-                    <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] tabular-nums font-semibold bg-[var(--primary-soft)] text-[var(--primary)] border border-[var(--primary)]/20 shrink-0">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs tabular-nums font-semibold bg-[var(--primary-soft)] text-[var(--primary)] border border-[var(--primary)]/20 shrink-0">
                       Giai đoạn {{ group.phaseOrder }}
                     </span>
                     <span class="text-xs sm:text-sm font-semibold text-[var(--p-text-color,#111111)] truncate">
@@ -442,13 +442,13 @@
                   <div class="flex items-center gap-2 shrink-0">
                     <span
                       [attr.data-testid]="'milestone-phase-count-' + group.phaseOrder"
-                      class="tabular-nums text-[11px] text-[var(--p-text-muted-color,#555555)] bg-[var(--p-surface-0,#FFFFFF)] px-2 py-0.5 rounded-full border border-[var(--p-content-border-color,#DCDCDC)]"
+                      class="tabular-nums text-xs text-[var(--p-text-muted-color,#555555)] bg-[var(--p-surface-0,#FFFFFF)] px-2 py-0.5 rounded-full border border-[var(--p-content-border-color,#DCDCDC)]"
                     >
                       {{ group.entries.length }} cột mốc
                     </span>
                     <span
                       [attr.data-testid]="'milestone-phase-hours-' + group.phaseOrder"
-                      class="tabular-nums text-[11px] font-semibold text-[var(--primary)] bg-[var(--primary-soft)] px-2 py-0.5 rounded-full border border-[var(--primary)]/20"
+                      class="tabular-nums text-xs font-semibold text-[var(--primary)] bg-[var(--primary-soft)] px-2 py-0.5 rounded-full border border-[var(--primary)]/20"
                     >
                       {{ group.totalHours }}h
                     </span>
@@ -477,7 +477,7 @@
                         [attr.data-testid]="'editable-milestone-card-' + idx"
                         class="rounded-xl border border-[var(--p-content-border-color,#EAEAE6)] bg-[var(--p-surface-0,#FFFFFF)] p-4 space-y-3.5 hover:border-[var(--primary)]/40 transition-all"
                       >
-                        <div class="flex items-center justify-between gap-2.5">
+                        <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                           <div class="flex items-center gap-2.5 flex-1 min-w-0">
                             <span class="w-6 h-6 rounded-md bg-[var(--primary-soft)] text-[var(--primary)] tabular-nums text-xs font-semibold flex items-center justify-center shrink-0 border border-[var(--primary)]/20">
                               {{ idx + 1 }}
@@ -494,7 +494,7 @@
                             @if (scopeStatus === 'KEPT') {
                               <span
                                 [attr.data-testid]="'dialog-milestone-scope-badge-' + idx"
-                                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border border-[var(--primary)]/30 bg-[var(--primary-soft)] text-[var(--primary)] shrink-0"
+                                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border border-[var(--primary)]/30 bg-[var(--primary-soft)] text-[var(--primary)] shrink-0"
                               >
                                 <lucide-icon name="check-circle-2" [size]="14" aria-hidden="true" />
                                 <span>Giữ lại</span>
@@ -502,7 +502,7 @@
                             } @else if (scopeStatus === 'DEFERRED') {
                               <span
                                 [attr.data-testid]="'dialog-milestone-scope-badge-' + idx"
-                                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border border-[var(--warning)]/35 bg-[var(--warning-soft)] text-[var(--warning)] shrink-0"
+                                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border border-[var(--warning)]/35 bg-[var(--warning-soft)] text-[var(--warning)] shrink-0"
                               >
                                 <lucide-icon name="clock" [size]="14" aria-hidden="true" />
                                 <span>Tạm hoãn sau</span>
@@ -517,7 +517,7 @@
                               [disabled]="idx === 0"
                               [attr.data-testid]="'milestone-up-btn-' + idx"
                               aria-label="Di chuyển cột mốc lên"
-                              class="p-1.5 rounded-md text-[var(--p-text-muted-color,#777773)] hover:text-[var(--p-text-color,#111111)] hover:bg-[var(--p-surface-100,#F5F5F3)] disabled:opacity-30 cursor-pointer transition-colors"
+                              class="inline-grid size-11 place-items-center rounded-md text-[var(--on-surface-variant)] hover:bg-[var(--surface-container-low)] hover:text-[var(--on-surface)] disabled:opacity-30 cursor-pointer transition-colors"
                             >
                               <lucide-icon name="arrow-up" [size]="14" aria-hidden="true" />
                             </button>
@@ -527,7 +527,7 @@
                               [disabled]="idx === editableMilestones().length - 1"
                               [attr.data-testid]="'milestone-down-btn-' + idx"
                               aria-label="Di chuyển cột mốc xuống"
-                              class="p-1.5 rounded-md text-[var(--p-text-muted-color,#777773)] hover:text-[var(--p-text-color,#111111)] hover:bg-[var(--p-surface-100,#F5F5F3)] disabled:opacity-30 cursor-pointer transition-colors"
+                              class="inline-grid size-11 place-items-center rounded-md text-[var(--on-surface-variant)] hover:bg-[var(--surface-container-low)] hover:text-[var(--on-surface)] disabled:opacity-30 cursor-pointer transition-colors"
                             >
                               <lucide-icon name="arrow-down" [size]="14" aria-hidden="true" />
                             </button>
@@ -589,7 +589,7 @@
                 [attr.data-testid]="'editable-milestone-card-' + idx"
                 class="rounded-xl border border-[var(--p-content-border-color,#EAEAE6)] bg-[var(--p-surface-0,#FFFFFF)] p-4 sm:p-5 space-y-4 shadow-2xs hover:border-[var(--primary)]/40 transition-all"
               >
-                <div class="flex items-center justify-between gap-3">
+                <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                   <div class="flex items-center gap-2.5 flex-1 min-w-0">
                     <span class="w-6 h-6 rounded-md bg-[var(--primary-soft)] text-[var(--primary)] tabular-nums text-xs font-semibold flex items-center justify-center shrink-0 border border-[var(--primary)]/20">
                       {{ idx + 1 }}
@@ -606,7 +606,7 @@
                     @if (scopeStatus === 'KEPT') {
                       <span
                         [attr.data-testid]="'dialog-milestone-scope-badge-' + idx"
-                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border border-[var(--primary)]/30 bg-[var(--primary-soft)] text-[var(--primary)] shrink-0"
+                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border border-[var(--primary)]/30 bg-[var(--primary-soft)] text-[var(--primary)] shrink-0"
                       >
                         <lucide-icon name="check-circle-2" [size]="14" aria-hidden="true" />
                         <span>Giữ lại</span>
@@ -614,7 +614,7 @@
                     } @else if (scopeStatus === 'DEFERRED') {
                       <span
                         [attr.data-testid]="'dialog-milestone-scope-badge-' + idx"
-                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border border-[var(--warning)]/35 bg-[var(--warning-soft)] text-[var(--warning)] shrink-0"
+                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border border-[var(--warning)]/35 bg-[var(--warning-soft)] text-[var(--warning)] shrink-0"
                       >
                         <lucide-icon name="clock" [size]="14" aria-hidden="true" />
                         <span>Tạm hoãn sau</span>
@@ -630,7 +630,7 @@
                       [disabled]="idx === 0"
                       [attr.data-testid]="'milestone-up-btn-' + idx"
                       aria-label="Di chuyển cột mốc lên"
-                      class="p-1.5 rounded-md text-[var(--p-text-muted-color,#777773)] hover:text-[var(--p-text-color,#111111)] hover:bg-[var(--p-surface-100,#F5F5F3)] disabled:opacity-30 cursor-pointer transition-colors"
+                      class="inline-grid size-11 place-items-center rounded-md text-[var(--on-surface-variant)] hover:bg-[var(--surface-container-low)] hover:text-[var(--on-surface)] disabled:opacity-30 cursor-pointer transition-colors"
                     >
                       <lucide-icon name="arrow-up" [size]="14" aria-hidden="true" />
                     </button>
@@ -640,7 +640,7 @@
                       [disabled]="idx === editableMilestones().length - 1"
                       [attr.data-testid]="'milestone-down-btn-' + idx"
                       aria-label="Di chuyển cột mốc xuống"
-                      class="p-1.5 rounded-md text-[var(--p-text-muted-color,#777773)] hover:text-[var(--p-text-color,#111111)] hover:bg-[var(--p-surface-100,#F5F5F3)] disabled:opacity-30 cursor-pointer transition-colors"
+                      class="inline-grid size-11 place-items-center rounded-md text-[var(--on-surface-variant)] hover:bg-[var(--surface-container-low)] hover:text-[var(--on-surface)] disabled:opacity-30 cursor-pointer transition-colors"
                     >
                       <lucide-icon name="arrow-down" [size]="14" aria-hidden="true" />
                     </button>
@@ -695,24 +695,24 @@
   </div>
 
   <!-- PART C: PINNED STICKY ACTION FOOTER -->
-  <div class="px-4 sm:px-8 py-3.5 bg-[var(--p-surface-0,#FFFFFF)] border-t border-[var(--p-content-border-color,#EAEAE6)] flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
+  <div class="grid grid-cols-2 sm:flex sm:justify-between shrink-0 items-center gap-2 border-t border-[var(--outline-variant)] bg-[var(--surface)] px-4 py-2 sm:px-8 sm:py-3.5">
     <button
       type="button"
       (click)="onBack()"
       data-testid="milestone-back-btn"
-      class="w-full sm:w-auto px-4 py-2 rounded-full text-xs font-medium text-[var(--p-text-muted-color,#555555)] hover:text-[var(--p-text-color,#111111)] hover:bg-[var(--p-surface-100,#F3F3F1)] transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5"
+      class="min-h-11 rounded-full px-2 sm:px-4 text-xs font-medium text-[var(--p-text-muted-color,#555555)] hover:text-[var(--p-text-color,#111111)] hover:bg-[var(--p-surface-100,#F3F3F1)] transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5"
     >
       <span aria-hidden="true">←</span>
       <span>Quay lại Bước 2</span>
     </button>
 
-    <div class="flex flex-col sm:flex-row items-center gap-2.5 w-full sm:w-auto">
+    <div class="contents sm:flex sm:flex-wrap sm:items-center sm:justify-end sm:gap-2.5">
       <button
         type="button"
         (click)="onSaveMilestones()"
         [disabled]="roadmapService.saving() || roadmapService.isGeneratingStream()"
         data-testid="save-milestones-btn"
-        class="w-full sm:w-auto px-4 py-2 rounded-full text-xs font-semibold text-[var(--p-text-color,#111111)] bg-[var(--p-surface-0,#FFFFFF)] hover:bg-[var(--p-surface-100,#F3F3F1)] border border-[var(--p-content-border-color,#DCDCDC)] disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer shadow-2xs"
+        class="min-h-11 rounded-full px-2 sm:px-4 text-xs font-semibold text-[var(--p-text-color,#111111)] bg-[var(--p-surface-0,#FFFFFF)] hover:bg-[var(--p-surface-100,#F3F3F1)] border border-[var(--p-content-border-color,#DCDCDC)] disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer shadow-2xs"
       >
         Lưu chỉnh sửa Cột mốc
       </button>
@@ -727,7 +727,7 @@
           roadmapService.isPreliminaryUnschedulable()
         "
         data-testid="approve-milestones-btn"
-        class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-container)] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer shadow-xs"
+        class="col-span-2 inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-3 py-2 sm:px-6 bg-[var(--primary)] hover:bg-[var(--primary-container)] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer shadow-xs"
       >
         <span>Phê duyệt Cột mốc Cấp 1 &amp; Xếp lịch</span>
         <span class="text-xs" aria-hidden="true">→</span>
