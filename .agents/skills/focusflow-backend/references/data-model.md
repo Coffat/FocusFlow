@@ -12,7 +12,7 @@ SRS v1.3 §12 và `docs/database/schema.sql` mô tả **35 bảng đích**: 12 `
 | evaluation (3) | `pause_records`, `ai_reviews`, `schedule_change_logs` |
 | shared_kernel (2) | `outbox_events`, `processed_events` |
 
-Các bảng Learner Memory, mastery, workflow và proof thuộc thiết kế SRS v1.3 nhưng chưa có đầy đủ trong migrations. Đối chiếu `docs/srs/srs-v1.3.md` và `docs/database/schema.sql` khi triển khai; thay đổi schema phải qua Alembic.
+Các bảng Learner Memory, mastery, workflow và proof thuộc thiết kế SRS v1.3 nhưng chưa có đầy đủ trong migrations. Đối chiếu `docs/srs/srs.md` và `docs/database/schema.sql` khi triển khai; thay đổi schema phải qua Alembic.
 
 ## 2. Quy ước
 

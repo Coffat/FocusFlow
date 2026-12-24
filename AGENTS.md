@@ -33,7 +33,7 @@ Nếu skill chưa được cài, đọc trực tiếp `focusflow-*/SKILL.md` và
 
 ## 3. Nguồn chân lý và cách xử lý mâu thuẫn
 
-1. Yêu cầu nghiệp vụ, hành vi quan sát được, state machine, số Use Case: **SRS v1.3** (`docs/srs/srs-v1.3.md`, `UC-01..UC-28`).
+1. Yêu cầu nghiệp vụ, hành vi quan sát được, state machine, số Use Case: **SRS v1.3** (`docs/srs/srs.md`, `UC-01..UC-28`).
 2. Cách làm kỹ thuật (thư viện, kiến trúc, hạ tầng): **ADR-001..010**.
 3. Hai nguồn lệch nhau: xem `references/spec-conflicts.md` trong skill, áp dụng cách giải quyết đã ghi, và **nói rõ với người dùng** bạn đã chọn gì, vì sao, tài liệu nào cần cập nhật. Không im lặng chọn.
 4. Chỗ SRS/ADR chưa quy định: đề xuất tối thiểu hợp lý, đánh dấu `TODO(spec)`, hỏi người dùng nếu liên quan tiền, quota, xóa dữ liệu hoặc quyền truy cập.

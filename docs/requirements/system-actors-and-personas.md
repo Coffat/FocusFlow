@@ -8,7 +8,7 @@
 > - [**`problem-definition.md`**](problem-definition.md) *(Định nghĩa bài toán & Ranh giới hệ thống)*
 > - [**`user-survey-and-benchmarking.md`**](user-survey-and-benchmarking.md) *(Khảo sát nhu cầu tự học & Đối sánh giải pháp)*
 > - [**`business-goals-and-kpis.md`**](business-goals-and-kpis.md) *(Hệ thống Mục tiêu & 5 KPI định lượng)*
-> - [**`../srs/srs-v1.3.md`**](../srs/srs-v1.3.md) *(Đặc tả Yêu cầu Phần mềm v1.4 — Mục 3.1 Tác nhân hệ thống: 8 Tác nhân Chuẩn hóa `ACT-00`..`ACT-07`)*  
+> - [**`../srs/srs.md`**](../srs/srs.md) *(Đặc tả Yêu cầu Phần mềm v1.4 — Mục 3.1 Tác nhân hệ thống: 8 Tác nhân Chuẩn hóa `ACT-00`..`ACT-07`)*  
 > **Căn cứ đánh giá học thuật:** Khung Rubric Chấm Đồ án Tốt nghiệp CNTT:
 > - **Tiêu chí TC1 (Mức 5):** "Xác định rõ người dùng mục tiêu, các bên liên quan và phân tích bối cảnh khách quan."
 > - **Tiêu chí TC2.1 (Mức 5):** "Mô hình hóa tác nhân, phân quyền và ranh giới hệ thống chuẩn mực."
@@ -74,7 +74,7 @@ Nhiều Personas khác nhau ngoài đời thực (Sinh viên năm cuối, Kỹ s
 
 ## 2. Đặc tả Chi tiết 8 Tác nhân Hệ thống Chuẩn hóa (`ACT-00`..`ACT-07`)
 
-Theo chuẩn cơ sở được phê duyệt bởi Hội đồng Kiểm soát Thay đổi (CCB) trong [SRS v1.4 (Mục 3.1)](../srs/srs-v1.3.md#31-các-tác-nhân-hệ-thống-system-actors), hệ thống FocusFlow được chuẩn hóa trên **8 Tác nhân Hệ thống (`ACT-00` đến `ACT-07`)** (gồm 01 tác nhân trừu tượng, 03 tác nhân con người cụ thể, và 04 tác nhân hệ thống/dịch vụ ngoại vi):
+Theo chuẩn cơ sở được phê duyệt bởi Hội đồng Kiểm soát Thay đổi (CCB) trong [SRS v1.4 (Mục 3.1)](../srs/srs.md#31-các-tác-nhân-hệ-thống-system-actors), hệ thống FocusFlow được chuẩn hóa trên **8 Tác nhân Hệ thống (`ACT-00` đến `ACT-07`)** (gồm 01 tác nhân trừu tượng, 03 tác nhân con người cụ thể, và 04 tác nhân hệ thống/dịch vụ ngoại vi):
 
 ### 2.0 `ACT-00`: Khách vãng lai (Guest / Anonymous User - Primary Human Actor)
 - **Bản chất:** Người dùng chưa đăng ký hoặc chưa đăng nhập vào hệ thống.

@@ -34,7 +34,7 @@ d.h2("Đối tượng đọc")
 d.ul("**Giảng viên hướng dẫn và hội đồng:** đối chiếu phạm vi, tiêu chí chấp nhận với sản phẩm chạy thật.", "**Nhóm phát triển:** căn cứ để thiết kế, lập trình và xác định khi nào một chức năng hoàn thành.", "**Người kiểm thử:** nguồn để viết ca kiểm thử từ tiêu chí Given/When/Then ở Chương 4.")
 d.h2("Tài liệu tham chiếu")
 d.table("Tài liệu tham chiếu", ["Tài liệu", "Vị trí", "Vai trò"], [
-    ["SRS v1.3 (nội dung v1.4 đã duyệt ngày 05/11/2026)", "docs/srs/srs-v1.3.md", "Nguồn chân lý về nghiệp vụ: 28 use case cấp yêu cầu, FR, NFR, BUSR"],
+    ["SRS v1.3 (nội dung v1.4 đã duyệt ngày 05/11/2026)", "docs/srs/srs.md", "Nguồn chân lý về nghiệp vụ: 28 use case cấp yêu cầu, FR, NFR, BUSR"],
     ["Bộ tài liệu UML", "docs/uml/", "Danh mục 51 use case chi tiết, sơ đồ, ma trận truy vết"],
     ["ADR-001 đến ADR-010", "docs/decisions/", "Nguồn chân lý về quyết định kỹ thuật"],
     ["Báo cáo tiểu luận FocusFlow", "docs_ute/04_bao_cao/BaoCao-FocusFlow.docx", "Khảo sát nhu cầu, kết quả kiểm thử, triển khai và thực nghiệm"],

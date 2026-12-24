@@ -2,7 +2,7 @@
 
 Bộ sơ đồ được dựng lại theo quy trình 11 bước, mỗi sơ đồ **suy ra** từ bước trước (yêu cầu → use case → đặc tả → activity → domain → BCE → sequence → design class → ERD → state/kiến trúc → truy vết). Chuẩn: OMG UML 2.5.1, Cockburn (đặc tả), Larman (domain model, GRASP), Jacobson (BCE), ERD chân chim.
 
-Nguồn: SRS `docs/srs/srs-v1.3.md` (nội dung v1.7), đề xuất `docs/srs/proposals/2026-12-*.md`, code `backend/src/` và migration head `0026_pdpl_compliance` (40 bảng).
+Nguồn: SRS `docs/srs/srs.md` (nội dung v1.7), đề xuất `docs/srs/proposals/2026-12-*.md`, code `backend/src/` và migration head `0026_pdpl_compliance` (40 bảng).
 
 ## 1. Thành phần
 

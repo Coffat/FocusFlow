@@ -5,7 +5,7 @@
 **Căn cứ đánh giá học thuật:** Khung Rubric Đồ án Tốt nghiệp CNTT — Tiêu chí TC1, TC2.1 & TC2.3 (Mức 5)  
 **Tài liệu liên kết nguồn:**
 - Định nghĩa bài toán & Yêu cầu: [`docs/requirements/problem-definition.md`](file:///Users/vuthang/Documents/FocusFlow/docs/requirements/problem-definition.md), [`docs/requirements/business-goals-and-kpis.md`](file:///Users/vuthang/Documents/FocusFlow/docs/requirements/business-goals-and-kpis.md)
-- Đặc tả yêu cầu phần mềm (SRS v1.3 — 28 Use Cases): [`docs/srs/srs-v1.3.md`](file:///Users/vuthang/Documents/FocusFlow/docs/srs/srs-v1.3.md)
+- Đặc tả yêu cầu phần mềm (SRS v1.3 — 28 Use Cases): [`docs/srs/srs.md`](file:///Users/vuthang/Documents/FocusFlow/docs/srs/srs.md)
 - Kiến trúc chuyên sâu AI Harness: [`docs/architecture/ai-learning-intelligence-harness.md`](file:///Users/vuthang/Documents/FocusFlow/docs/architecture/ai-learning-intelligence-harness.md)
 - Sơ đồ ca sử dụng & Luồng nghiệp vụ: [`docs/uml/use-cases/UC_Master.drawio`](file:///Users/vuthang/Documents/FocusFlow/docs/uml/use-cases/UC_Master.drawio), [`docs/uml/use-case-specifications.md`](file:///Users/vuthang/Documents/FocusFlow/docs/uml/use-case-specifications.md)
 - Biểu đồ Lớp (Domain Model & DCD): [`docs/uml/class-diagrams.md`](file:///Users/vuthang/Documents/FocusFlow/docs/uml/class-diagrams.md)
@@ -56,7 +56,7 @@ Hệ thống được thiết kế để thỏa mãn 5 chỉ số KPI định l�
 | :--- | :--- | :--- | :--- |
 | **KPI 1** | Thời gian khởi tạo lộ trình (*Plan Creation Time*) | $\le \mathbf{5}$ phút | Tự động hóa quá trình phân rã mục tiêu 2 cấp (Milestones $\to$ Tasks) thay vì mất 30–60 phút thủ công. |
 | **KPI 2** | Hiệu quả thực thi buổi học (*Session Execution Efficiency*) | $\ge \mathbf{80\%}$ | Tỷ lệ hoàn thành các đầu việc được lên lịch trong mỗi phiên học Pomodoro/Stopwatch. |
-| **KPI 3** | Tỷ lệ duy trì lộ trình (*Plan Adherence Rate*) | $\ge \mathbf{70\%}$ | Tỷ lệ số buổi học tham gia thực tế trên tổng số buổi đã lên lịch (loại trừ thời gian `PAUSED`). |
+| **KPI 3** | Tỷ lệ nhiệm vụ được xếp lịch (*Schedule Coverage*) | $\ge \mathbf{95\%}$ | Số nhiệm vụ của lộ trình đã Apply có ít nhất một khối trong lịch chính thức / tổng số nhiệm vụ của lộ trình (không tính nhiệm vụ đã hủy). |
 | **KPI 4** | Tỷ lệ hoàn thành tác vụ (*Task Success Rate*) | $\ge \mathbf{90\%}$ | Người dùng hoàn thành luồng chính (tạo lộ trình, chạy Pomodoro, lưu ghi chú, xem báo cáo SRL). |
 | **KPI 5** | Điểm trải nghiệm người dùng (*SUS Usability Score*) | $\ge \mathbf{80/100}$ | Đánh giá độ khả dụng theo bảng câu hỏi chuẩn hóa System Usability Scale trên $\ge 10$ người dùng. |
 

@@ -10,7 +10,7 @@
   * Tập lệnh DDL: [`docs/database/schema.sql`](schema.sql)
   * Thiết kế CSDL Chi tiết: [`docs/database/database-schema-design.md`](database-schema-design.md)
   * Quyết định Kiến trúc CSDL: [`docs/decisions/ADR-007-database-schema-and-persistence.md`](../decisions/ADR-007-database-schema-and-persistence.md)
-  * Đặc tả Yêu cầu SRS v1.3: [`docs/srs/srs-v1.3.md`](../srs/srs-v1.3.md)
+  * Đặc tả Yêu cầu SRS v1.3: [`docs/srs/srs.md`](../srs/srs.md)
   * Sơ đồ Lớp UML: [`docs/uml/05-domain/domain-class-core.drawio`](../uml/05-domain/domain-class-core.drawio) \| [`docs/uml/05-domain/domain-model.md`](../uml/05-domain/domain-model.md)
   * Sơ đồ CSDL DBML: [`docs/database/schema.dbml`](schema.dbml)
 

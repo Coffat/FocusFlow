@@ -74,7 +74,7 @@ Không dùng các test/eval cũ, kết quả test suite, screenshot cũ hoặc n
 
 | Phase | Trạng thái | Điều kiện còn thiếu |
 |---|---|---|
-| 0 — Snapshot/preregistration | Một phần | Chưa có working tree sạch/bất biến; cần xác nhận baseline SRS vì bản được trỏ là `srs-v1.3.md` nhưng nội dung version không đồng nhất theo phát hiện trong plan. |
+| 0 — Snapshot/preregistration | Một phần | Chưa có working tree sạch/bất biến; cần xác nhận baseline SRS vì bản được trỏ là `srs.md` nhưng nội dung version không đồng nhất theo phát hiện trong plan. |
 | 1 — Recorder integrity | Chưa chạy | Cần cài dependency/runtime trong môi trường cô lập và tạo recorder riêng cho experiment; chưa xác nhận completeness bằng run mới. |
 | 2 — Dataset/rubric pilot | Chưa chạy | Chưa có dataset mới đã khóa, pilot outputs hoặc hai raters. |
 | 3 — Critics/judge ablation | Bị chặn | Cần provider/gateway sandbox, quota cap, batch size đã duyệt và human rating. |

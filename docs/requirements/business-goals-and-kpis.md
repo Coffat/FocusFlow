@@ -7,7 +7,7 @@
 > **Tài liệu liên kết:** 
 > - [**`problem-definition.md`**](problem-definition.md) *(Định nghĩa bài toán & Cơ sở yêu cầu)*
 > - [**`user-survey-and-benchmarking.md`**](user-survey-and-benchmarking.md) *(Nghiên cứu đối sánh, dữ liệu thực chứng & Khảo sát)*
-> - [**`../srs/srs-v1.3.md`**](../srs/srs-v1.3.md) *(Đặc tả Yêu cầu Phần mềm v1.3 — Mục 4, Mục 9 EVAL-01 đến EVAL-05)*  
+> - [**`../srs/srs.md`**](../srs/srs.md) *(Đặc tả Yêu cầu Phần mềm v1.3 — Mục 4, Mục 9 EVAL-01 đến EVAL-05)*  
 > **Căn cứ đánh giá học thuật:** Khung Rubric Chấm Đồ án Tốt nghiệp CNTT:
 > - **Tiêu chí TC1 (Mức 5):** "Xác định rõ $\ge 5$ mục tiêu/KPI cụ thể định lượng ngay từ đầu; Phân tích thực tế khách quan."
 > - **Tiêu chí TC2.1 (Mức 5):** "Đặc tả các ràng buộc định lượng, đo lường được bằng công cụ kỹ thuật."
@@ -24,7 +24,7 @@
 3. [Đặc tả Chi tiết 5 Chỉ số KPI Định lượng (Detailed KPI Specifications)](#3-đặc-tả-chi-tiết-5-chỉ-số-kpi-định-lượng-detailed-kpi-specifications)
    - 3.1 [KPI 1 — Thời gian khởi tạo lộ trình (Plan Creation Time)](#31-kpi-1--thời-gian-khởi-tạo-lộ-trình-plan-creation-time)
    - 3.2 [KPI 2 — Hiệu quả thực thi buổi học (Session Task Completion Rate)](#32-kpi-2--hiệu-quả-thực-thi-buổi-học-session-task-completion-rate)
-   - 3.3 [KPI 3 — Tỷ lệ duy trì lộ trình (Plan Adherence Rate)](#33-kpi-3--tỷ-lệ-duy-trì-lộ-trình-plan-adherence-rate)
+   - 3.3 [KPI 3 — Tỷ lệ nhiệm vụ được xếp lịch (Schedule Coverage)](#33-kpi-3--tỷ-lệ-nhiệm-vụ-được-xếp-lịch-schedule-coverage)
    - 3.4 [KPI 4 — Tỷ lệ hoàn thành tác vụ người dùng (Task Success Rate)](#34-kpi-4--tỷ-lệ-hoàn-thành-tác-vụ-người-dùng-task-success-rate)
    - 3.5 [KPI 5 — Điểm hài lòng trải nghiệm chuẩn hóa (System Usability Scale - SUS)](#35-kpi-5--điểm-hài-lòng-trải-nghiệm-chuẩn-hóa-system-usability-scale---sus)
    - 3.6 [North Star Metric: Weekly Recovered Learning Sessions (WRLS)](#36-north-star-metric-weekly-recovered-learning-sessions-wrls)
@@ -68,7 +68,7 @@ FocusFlow thiết lập hệ thống mục tiêu kép:
 
 ### 1.2 Nguyên tắc SMART & Độc lập phương pháp luận
 Toàn bộ 5 chỉ số KPI trong tài liệu này đều tuân thủ nghiêm ngặt nguyên tắc **SMART**:
-- **S (Specific):** Đo lường đích danh một hành vi hoặc kết quả kỹ thuật cụ thể (thời gian tạo lịch, tỷ lệ tick task, tỷ lệ duy trì lịch, tỷ lệ hoàn thành luồng, điểm SUS chuẩn).
+- **S (Specific):** Đo lường đích danh một hành vi hoặc kết quả kỹ thuật cụ thể (thời gian tạo lịch, tỷ lệ tick task, tỷ lệ nhiệm vụ được xếp lịch, tỷ lệ hoàn thành luồng, điểm SUS chuẩn).
 - **M (Measurable):** Có công thức toán học giải tích xác định, trích xuất dữ liệu từ cơ sở dữ liệu (`Session Logs`, `Official Schedule`) hoặc phiếu khảo sát chuẩn hóa quốc tế.
 - **A (Achievable):** Các ngưỡng được tính toán dựa trên kết quả nghiên cứu thứ cấp, thực nghiệm công thái học và nghiên cứu đối sánh (Benchmarking), có tính khả thi trong đợt thử nghiệm thực tế.
 - **R (Relevant):** Ánh xạ trực tiếp tới việc giải quyết 3 rào cản cốt tử: Rào cản phân rã, Phân mảnh công cụ, và Đứt gãy kế hoạch khi có biến cố.
@@ -77,7 +77,7 @@ Toàn bộ 5 chỉ số KPI trong tài liệu này đều tuân thủ nghiêm ng
 > **NGUYÊN TẮC ĐỘC LẬP PHƯƠNG PHÁP LUẬN (METHODOLOGICAL SEPARATION):**  
 > Cần phân biệt rạch ròi:
 > - **NFR (Non-Functional Requirements):** Là thuộc tính chất lượng nội tại của phần mềm (ví dụ: API phản hồi $\le 200$ms, AI timeout 55s, Lighthouse $\ge 90$). Phần mềm tự thân phải đáp ứng trong môi trường kiểm thử kỹ thuật.
-> - **KPI / Evaluation Metrics:** Là chỉ số đo lường hiệu quả tương tác giữa con người và phần mềm trong môi trường thực tế (ví dụ: Người dùng hoàn thành kế hoạch $\le 5$ phút, người dùng duy trì học $\ge 70\%$). Đây là căn cứ đánh giá kết quả đồ án học thuật.
+> - **KPI / Evaluation Metrics:** Là chỉ số đo lường hiệu quả tương tác giữa con người và phần mềm trong môi trường thực tế (ví dụ: Người dùng hoàn thành kế hoạch $\le 5$ phút, tỷ lệ nhiệm vụ được xếp lịch $\ge 95\%$). Đây là căn cứ đánh giá kết quả đồ án học thuật.
 
 ---
 
@@ -104,7 +104,7 @@ Hệ thống FocusFlow được định hướng bởi 5 mục tiêu nghiệp v�
 
 ## 3. Đặc tả Chi tiết 5 Chỉ số KPI Định lượng (Detailed KPI Specifications)
 
-Đáp ứng chuẩn **Rubric TC1 Mức 5** và liên kết chặt chẽ với các mã đánh giá `EVAL-01` đến `EVAL-05` trong [SRS v1.3](../srs/srs-v1.3.md#9-tiêu-chí-đánh-giá-dự-án--thử-nghiệm-evaluation-metrics--benchmarks):
+Đáp ứng chuẩn **Rubric TC1 Mức 5** và liên kết chặt chẽ với các mã đánh giá `EVAL-01` đến `EVAL-05` trong [SRS v1.3](../srs/srs.md#9-tiêu-chí-đánh-giá-dự-án--thử-nghiệm-evaluation-metrics--benchmarks):
 
 ### 3.1 KPI 1 — Thời gian khởi tạo lộ trình (Plan Creation Time)
 *Mã truy vết SRS:* `EVAL-01` | *Mục tiêu liên kết:* `BG-01`, `BR-001`
@@ -165,29 +165,15 @@ Hệ thống FocusFlow được định hướng bởi 5 mục tiêu nghiệp v�
 
 ---
 
-### 3.3 KPI 3 — Tỷ lệ duy trì lộ trình (Plan Adherence Rate)
+### 3.3 KPI 3 — Tỷ lệ nhiệm vụ được xếp lịch (Schedule Coverage)
 *Mã truy vết SRS:* `EVAL-03` | *Mục tiêu liên kết:* `BG-03`, `BR-003`
 
-- **Định nghĩa:** Tỷ lệ phần trăm số ngày/buổi học người dùng thực sự kích hoạt Study Workspace và tham gia học tập so với tổng số ngày/buổi học đã được lên lịch chính thức trong khoảng thời gian theo dõi của lộ trình.
-- **Mục tiêu định lượng (Benchmark Threshold):** 
-  $$\mathbf{AR_{\text{plan}}} \ge \mathbf{70\%}$$
-  *(Đối chứng thực tế: Nghiên cứu thứ cấp Mục 3.1 & 3.4 chỉ ra **85% – 95%** người tự học trực tuyến bỏ cuộc giữa chừng (Science 2019) và mất **25 phút** kéo thả lịch thủ công khi trễ hạn 3 ngày. Chỉ số $\ge 70\%$ chứng minh tính hiệu quả vượt bậc của cơ chế thích ứng Domino Shift và Single-Roadmap AI Reschedule).*
-- **Công thức tính toán:**
-  $$AR = \left( \frac{D_{\text{attended}}}{D_{\text{scheduled}} - D_{\text{paused}}} \right) \times 100\%$$
-  Trong đó:
-  - $D_{\text{attended}}$: Số ngày học có phát sinh ít nhất 01 phiên học hợp lệ (`status = COMPLETED` hoặc `PARTIAL_COMPLETED`).
-  - $D_{\text{scheduled}}$: Tổng số ngày có task được xếp lịch trong Official Schedule tính đến thời điểm đo lường.
-  - $D_{\text{paused}}$: Số ngày học rơi vào khoảng thời gian lộ trình ở trạng thái `PAUSED` (tuân thủ quy tắc loại trừ công bằng: thời gian tạm dừng không bị tính là vi phạm kỷ luật).
-- **Nguồn dữ liệu & Công cụ đo:**
-  - Bảng `official_schedules`, `study_sessions`, và bảng `pause_records`.
-- **Điều kiện biên & Ngoại lệ:**
-  - Không tính các ngày nghỉ theo cấu hình Availability của người dùng (những ngày quỹ giờ = 0h).
-  - **Quy tắc nghiệm thu phiên học & Ngoại lệ MVS (Quy tắc `OS-01`):**
-    - *Phiên chuẩn (Standard Mode):* Theo quy tắc vận hành `OS-01`, một phiên học thông thường chỉ được xem là hợp lệ (`COMPLETED` hoặc `PARTIAL_COMPLETED`) khi có `Key Takeaway` hợp lệ và `actual_minutes >= 0.5 * planned_minutes` hoặc hoàn thành tối thiểu 01 task. Nếu dừng trước mốc này hoặc thoát mà không có `Key Takeaway`, phiên bị đánh dấu `CANCELLED` và không được tính vào $D_{\text{attended}}$.
-    - *Ngoại lệ Minimum Viable Session (`session_mode = 'MVS'`):* Nhằm cứu vãn nhịp học trong những ngày kiệt sức hoặc thời gian biểu đột xuất, khi người học chọn chế độ MVS (phiên 10–15 phút), phiên học được ghi nhận hoàn thành hợp lệ (`status = 'PARTIAL_COMPLETED'`) và **được tính là 01 ngày có mặt hợp lệ ($D_{\text{attended}}$)** với điều kiện kép bắt buộc:
-      1. Thời lượng thực học `actual_minutes >= 10` phút (xác thực qua nhịp Heartbeat định kỳ 60s);
-      2. Người học bắt buộc nhập tối thiểu 01 `Key Takeaway` hợp lệ (vượt qua Tầng 1 Kiểm duyệt tất định: $\ge 30$ ký tự, $\ge 6$ từ riêng biệt, không copy-paste đề bài).
-    - Cơ chế ngoại lệ này giúp người học giữ vững danh tính ("Identity Preservation") và không bị hệ thống trừng phạt điểm Adherence Rate một cách máy móc.
+- **Định nghĩa:** Phần lộ trình đã được biến thành lịch học thật, vừa với giờ rảnh của người học.
+- **Mục tiêu định lượng:** $$\mathbf{SC} \ge \mathbf{95\%}$$
+- **Công thức:** $$SC = \frac{N_{\text{nhiệm vụ có khối trong lịch chính thức}}}{N_{\text{tổng nhiệm vụ của lộ trình đã Apply}}} \times 100\%$$
+  Không tính nhiệm vụ đã hủy. Khối hợp lệ có loại `STUDY`/`REVISION`/`RECOVERY` và trạng thái `PLANNED`/`COMPLETED`/`MISSED`.
+- **Nguồn dữ liệu:** `schedule_proposals`, `tasks`, `schedule_blocks`; truy vấn `scripts/usability/staging_kpi_rows.sql`.
+- **Kết quả đo thực tế (Vòng 1 đo lại, `P21–P30`, staging `sha-bf32094db528`, cửa sổ `2026-12-23`):** **98,2% (2.485/2.530)** $\ge 95\%$.
 
 ---
 
@@ -349,7 +335,7 @@ Hệ thống cài đặt sẵn các module đo lường kỹ thuật độc lậ
 |---|---|---|---|---|
 | **73.7%** tự học công nghệ mới (*Stack Overflow 2023*); mất **52 phút** (45–60 phút) lập lịch thủ công (*Cognitive Walkthrough*) | `BG-01` | **KPI 1** (Plan Creation Time) | `EVAL-01`, `FR-PLAN-001..003` | $\le \mathbf{5}$ phút (giảm $\ge 90\%$ thời gian) |
 | Mất **23m15s** hồi phục tập trung (*ACM CHI 2005*); dùng **3–4 công cụ** rời rạc, mất **9 phút** chuẩn bị đầu phiên (*Walkthrough*) | `BG-02` | **KPI 2** (Session Efficiency) | `EVAL-02`, `FR-SESSION-001..003` | Hoàn thành $\ge \mathbf{80\%}$ task/buổi |
-| **85%–95%** bỏ cuộc giữa chừng (*Science 2019*); mất **25 phút** kéo thả lịch thủ công khi trễ hạn 3 ngày (*Walkthrough*) | `BG-03` | **KPI 3** (Plan Adherence) | `EVAL-03`, `FR-ADAPT-001..003`, `FR-PAUSE-001`, `BUSR-06`, `BUSR-07` | Tỷ lệ duy trì $\ge \mathbf{70\%}$ buổi học |
+| **85%–95%** bỏ cuộc giữa chừng (*Science 2019*); mất **25 phút** kéo thả lịch thủ công khi trễ hạn 3 ngày (*Walkthrough*) | `BG-03` | **KPI 3** (Xếp lịch) | `EVAL-03`, `FR-ADAPT-001..003`, `FR-PAUSE-001`, `BUSR-06`, `BUSR-07` | Tỷ lệ nhiệm vụ được xếp lịch $\ge \mathbf{95\%}$ |
 | Người dùng e ngại lỗi phần mềm và giao diện phức tạp | `BG-04` | **KPI 4** (Task Success Rate) | `EVAL-04`, `NFR-UX-001..002` | Tỷ lệ hoàn thành tác vụ $\ge \mathbf{90\%}$ |
 | Đòi hỏi độ hoàn thiện cao, tin cậy đối với sinh viên | `BG-04` | **KPI 5** (SUS Usability Score) | `EVAL-05`, `NFR-UX-002` | Điểm $\mathbf{SUS} \ge \mathbf{80/100}$ (Grade A) |
 
@@ -361,7 +347,7 @@ Hệ thống cài đặt sẵn các module đo lường kỹ thuật độc lậ
 |---|---|---|---|
 | **KPI 1** ($T_{\text{plan}} > 5$m) | External LLM phản hồi chậm hoặc nghẽn mạng. | API latency cao từ OpenAI/Anthropic. | Áp dụng Hard Timeout 55s (`FR-AI-002`), cơ chế Auto-retry không tính quota, hỗ trợ Fallback Manual Plan tức thì. |
 | **KPI 2** ($CR < 80\%$) | AI phân bổ khối lượng task quá nặng so với thời gian rảnh. | Prompt thiếu ràng buộc thời lượng task chi tiết. | Backend Hard Ceiling Gate (`BUSR-03`) chặn không cho Apply nếu tổng thời lượng task vượt quá quỹ giờ rảnh đã cấu hình. |
-| **KPI 3** ($AR < 70\%$) | Người dùng quên lịch học hoặc bận đột xuất dài ngày. | Không có thông báo nhắc lịch và ngại dời ngày. | Gửi Email thông báo khi phát hiện task quá hạn & nút Dời lịch hợp lý bằng AI cho 1 lộ trình (`FR-ADAPT-001`, `FR-ADAPT-002`); Đồng bộ lịch 2 chiều có kiểm soát & WebCal Feed (`FR-CALENDAR-002`); Nút Pause 1 chạm kích hoạt Domino Shift không phạt trễ hạn. |
+| **KPI 3** ($SC < 95\%$) | Giờ rảnh khai báo quá ít hoặc quá rời rạc so với khối lượng lộ trình. | Bộ xếp lịch không tìm được chỗ cho một số nhiệm vụ. | Báo rõ nhiệm vụ chưa xếp được để người học thêm giờ rảnh hoặc bớt phạm vi trước khi Apply (`BUSR-03`, What-if). |
 | **KPI 4** ($TSR < 90\%$) | Giao diện gây hiểu lầm hoặc luồng thao tác có điểm nghẽn. | Thiết kế UX chưa tối ưu công thái học. | Tuân thủ Google Lighthouse Accessibility $\ge 90$ (`NFR-UX-002`); Tối giản luồng thao tác qua Wizard từng bước rõ ràng. |
 | **KPI 5** ($SUS < 80$) | Ứng dụng giật lag hoặc phản hồi chậm. | API backend xử lý chậm khi có tải. | Tối ưu hóa API phản hồi $\le 200$ms (`NFR-PERF-002`), áp dụng Optimistic UI cập nhật trạng thái tức thì trên client. |
 

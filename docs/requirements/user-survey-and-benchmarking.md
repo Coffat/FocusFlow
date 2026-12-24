@@ -4,7 +4,7 @@
 > **Chuyên ngành:** Công nghệ Phần mềm — Khoa Công nghệ Thông tin  
 > **Cấp độ tài liệu:** Báo cáo Nghiên cứu Tiền khả thi, Khảo sát Thực chứng & Phân tích Đối sánh (Research, Empirical Survey & Benchmarking Artifact)  
 > **Mã tài liệu:** `DOC-REQ-SURVEY-01`  
-> **Tài liệu liên kết:** `docs/requirements/problem-definition.md`, `docs/srs/srs-v1.3.md`, `docs_ute/04_wbs_deliverables/WBS 1.1 - Khảo sát nhu cầu tự học và nghiên cứu đối sánh giải pháp (Benchmarking).md`  
+> **Tài liệu liên kết:** `docs/requirements/problem-definition.md`, `docs/srs/srs.md`, `docs_ute/04_wbs_deliverables/WBS 1.1 - Khảo sát nhu cầu tự học và nghiên cứu đối sánh giải pháp (Benchmarking).md`  
 > **Căn cứ đánh giá học thuật:** Khung Rubric Chấm Đồ án Tốt nghiệp / Khóa luận CNTT:
 > - **Tiêu chí TC1 (Mức 5):** "Tính cấp thiết rõ ràng; So sánh $\ge 3$ giải pháp hiện có, nêu rõ khoảng trống với phân tích thực tế khách quan; Xác định rõ $\ge 5$ mục tiêu/KPI cụ thể định lượng ngay từ đầu."
 > - **Tiêu chí TC2.1 (Mức 5):** "Đặc tả đầy đủ yêu cầu chức năng & $\ge 5$ yêu cầu phi chức năng định lượng."
@@ -379,7 +379,7 @@ Tuân thủ nghiêm ngặt nguyên tắc kỹ thuật phần mềm: **Mọi yêu
 |---|---|---|---|---|
 | **73.7%** tự học công nghệ mới (*Stack Overflow 2023*); mất **52 phút** (45–60 phút) để lên lịch thủ công (*Cognitive Walkthrough*) | **Rào cản phân rã mục tiêu (Decomposition Barrier)** | Khảo sát nhu cầu qua Q&A $\rightarrow$ Phân rã 2 cấp (Milestones & Schedule Proposal) $\rightarrow$ Phê duyệt Apply | Module Lập kế hoạch AI: `FR-GOAL-001`, `FR-PLAN-001`, `FR-PLAN-002`, `FR-PLAN-003` | **KPI 1:** Thời gian tạo kế hoạch $\le \mathbf{5}$ phút (thay vì 52 phút). |
 | Mất **23m15s** hồi phục tập trung (*ACM CHI 2005*); dùng **3–4 công cụ** rời rạc, mất **9 phút** (8–12 phút) chuẩn bị đầu phiên (*Walkthrough*) | **Quá tải & Phân mảnh công cụ (Tool Fragmentation)** | Không gian học tích hợp khép kín: Task list + Timer Pomodoro/Stopwatch + Scratchpad + Key Takeaways | Module Không gian Thực thi: `FR-SESSION-001`, `FR-SESSION-002`, `FR-SESSION-003` | **KPI 2:** Tỷ lệ hoàn thành task trong phiên đạt $\ge \mathbf{80\%}$. |
-| **85%–95%** bỏ cuộc giữa chừng (*Science 2019*); mất **25 phút** (20–30 phút) kéo thả lịch thủ công khi trễ hạn 3 ngày (*Walkthrough*) | **Đứt gãy kế hoạch khi có biến cố (Rigid Planning Failure)** | Quét quá hạn tất định kèm Email thông báo; Dời lịch hợp lý bằng AI (1 lộ trình); Nút Tạm dừng lộ trình với cơ chế tịnh tiến dây chuyền Domino Shift | Module Thích ứng & Lịch trình: `FR-ADAPT-001`, `FR-ADAPT-002`, `FR-ADAPT-003`, `FR-PAUSE-001`, `BUSR-06`, `BUSR-07` | **KPI 3:** Tỷ lệ duy trì lộ trình (Plan Adherence Rate) đạt $\ge \mathbf{70\%}$. |
+| **85%–95%** bỏ cuộc giữa chừng (*Science 2019*); mất **25 phút** (20–30 phút) kéo thả lịch thủ công khi trễ hạn 3 ngày (*Walkthrough*) | **Đứt gãy kế hoạch khi có biến cố (Rigid Planning Failure)** | Quét quá hạn tất định kèm Email thông báo; Dời lịch hợp lý bằng AI (1 lộ trình); Nút Tạm dừng lộ trình với cơ chế tịnh tiến dây chuyền Domino Shift | Module Thích ứng & Lịch trình: `FR-ADAPT-001`, `FR-ADAPT-002`, `FR-ADAPT-003`, `FR-PAUSE-001`, `BUSR-06`, `BUSR-07` | **KPI 3:** Tỷ lệ nhiệm vụ được xếp lịch (Schedule Coverage) đạt $\ge \mathbf{95\%}$. |
 | Người dùng ngại sự phức tạp, rối rắm của Notion và sợ mất dữ liệu | **Rào cản tiếp cận & Độ phức tạp giao diện** | Luồng giao diện tinh gọn, phản hồi tức thì $\le 500$ms, thiết kế chuẩn Accessibility đa thiết bị | Yêu cầu Giao diện & Trải nghiệm: `NFR-UX-001`, `NFR-PERF-001`, `NFR-PERF-002`, `FR-TASK-001` | **KPI 4:** Tỷ lệ hoàn thành tác vụ (Task Success Rate) $\ge \mathbf{90\%}$. |
 | Mong muốn trải nghiệm liền mạch, chuyên nghiệp nhưng thân thiện sinh viên | **Nhu cầu về trải nghiệm sản phẩm tin cậy** | Quy trình duyệt Human-in-the-loop, bảo mật token WebCal, không lo sợ ảo giác AI | Toàn bộ hệ thống & Đánh giá UAT: `NFR-SEC-001`, `NFR-AI-001`, `FR-CALENDAR-001` | **KPI 5:** Điểm độ hài lòng trải nghiệm người dùng $\mathbf{SUS} \ge \mathbf{80/100}$. |
 
@@ -459,7 +459,7 @@ Tài liệu **Khảo sát Nhu cầu Tự học & Nghiên cứu Đối sánh Gi�
 
 Toàn bộ các phát hiện thực chứng và khoảng trống chiến lược đã được tích hợp nhất quán vào:
 - **Tài liệu Định nghĩa Bài toán:** `docs/requirements/problem-definition.md`
-- **Tài liệu Đặc tả Yêu cầu Phần mềm:** `docs/srs/srs-v1.3.md`
+- **Tài liệu Đặc tả Yêu cầu Phần mềm:** `docs/srs/srs.md`
 
 Bước kỹ thuật tiếp theo theo quy trình kỹ thuật phần mềm chuẩn mực: Tiến hành phân tích hệ thống chi tiết, xây dựng mô hình hóa đối tượng và biểu đồ quan hệ chức năng theo chuẩn UML 2.5 (`docs/uml/`) phục vụ thiết kế kiến trúc và cơ sở dữ liệu.
 
@@ -479,6 +479,6 @@ Tuân thủ quy chuẩn trích dẫn khoa học chính quy **IEEE Reference Styl
 8. [8] ISO/IEC/IEEE, "ISO/IEC/IEEE 29148:2018 Systems and software engineering — Life cycle processes — Requirements engineering," *ISO/IEC/IEEE Standard*, pp. 1–104, Nov. 2018.
 9. [9] J. Brooke, "SUS: A 'quick and dirty' usability scale," in *Usability Evaluation In Industry*, P. W. Jordan, B. Thomas, B. A. Weerdmeester, and I. L. McClelland, Eds., London, UK: Taylor & Francis, 1996, pp. 189–194.
 10. [10] B. Deshpande, C. Knoerle, and F. Dawson, "Internet Calendaring and Scheduling Core Object Specification (iCalendar)," *IETF RFC 5545*, Sep. 2009. [Online]. Available: https://datatracker.ietf.org/doc/html/rfc5545
-11. [11] FocusFlow Engineering Team, "FocusFlow Software Requirements Specification (SRS) v1.3," *Internal Technical Report*, `docs/srs/srs-v1.3.md`, Oct. 2026.
+11. [11] FocusFlow Engineering Team, "FocusFlow Software Requirements Specification (SRS) v1.3," *Internal Technical Report*, `docs/srs/srs.md`, Oct. 2026.
 12. [12] FocusFlow Engineering Team, "FocusFlow Problem Definition & Requirements Discovery Document," *Internal Technical Report*, `docs/requirements/problem-definition.md`, Sep. 2026.
 

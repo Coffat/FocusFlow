@@ -5,7 +5,7 @@
 **Kiến trúc Hệ thống:** Context-First Modular Monolith + Hexagonal Architecture (`account`, `planning`, `execution`, `evaluation`, `shared_kernel`)  
 **Tiêu chuẩn thiết kế:** ISO/IEC 9075:2023 (SQL Standard), Chuẩn hóa 3NF/BCNF kết hợp Controlled JSONB Value Objects có ràng buộc `CHECK` kiểm định miền giá trị (`daily_quotas`, `learning_resources_json`, `mistake_taxonomy_json`), DB Diagram Physical Specification, Hybrid RAG (`tsvector` GIN + `pgvector` HNSW), Transactional Outbox Pattern  
 **Căn cứ đánh giá học thuật:** Khung Rubric Đồ án Tốt nghiệp CNTT — Tiêu chí TC2.1 (Phân tích thiết kế) & TC2.3 (Hiện thực hóa kỹ thuật) — Mức 5  
-**Tài liệu liên kết:** [`docs/srs/srs-v1.3.md`](../srs/srs-v1.3.md), [`docs/database/data-dictionary.md`](data-dictionary.md), [`docs/database/schema.sql`](schema.sql), [`docs/decisions/ADR-007-database-schema-and-persistence.md`](../decisions/ADR-007-database-schema-and-persistence.md), [`docs/uml/08-design-class/patterns.md`](../uml/08-design-class/patterns.md)
+**Tài liệu liên kết:** [`docs/srs/srs.md`](../srs/srs.md), [`docs/database/data-dictionary.md`](data-dictionary.md), [`docs/database/schema.sql`](schema.sql), [`docs/decisions/ADR-007-database-schema-and-persistence.md`](../decisions/ADR-007-database-schema-and-persistence.md), [`docs/uml/08-design-class/patterns.md`](../uml/08-design-class/patterns.md)
 
 ---
 
