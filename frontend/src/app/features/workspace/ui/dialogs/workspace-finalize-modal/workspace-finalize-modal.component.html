@@ -38,7 +38,7 @@
     }
   </div>
 
-  <div class="space-y-6">
+  <div class="space-y-4 sm:space-y-6">
     <!-- API Error Alert -->
     @if (errorMessage(); as errMsg) {
       <div
@@ -477,10 +477,7 @@
         </div>
       }
     </section>
-  </div>
 
-  <!-- Sticky Footer -->
-  <div ffDialogFooter class="space-y-3">
     @if (earlyStop()) {
       <label
         class="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-[var(--warning)]/25 bg-[var(--warning-soft)] px-3.5 py-2 text-xs leading-snug text-[var(--on-surface)] transition-colors duration-150 hover:border-[var(--warning)]/45"
@@ -518,14 +515,18 @@
     <p id="finalize-exit-hint" class="text-xs leading-relaxed text-[var(--on-surface-variant)]">
       Chưa muốn viết ghi chú? Bạn có thể thoát phiên. Phiên chưa kết thúc nên chưa được tính.
     </p>
-    <div class="flex flex-col-reverse gap-2.5 sm:flex-row sm:items-center sm:justify-end">
+  </div>
+
+  <!-- Sticky Footer -->
+  <div ffDialogFooter>
+    <div class="grid grid-cols-2 gap-2 sm:flex sm:items-center sm:justify-end">
       <button
         type="button"
         data-testid="exit-session-btn"
         aria-describedby="finalize-exit-hint"
         [disabled]="isSubmitting()"
         (click)="onRequestExit()"
-        class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl px-3 text-[13px] font-medium text-[var(--on-surface-variant)] transition-colors duration-150 hover:bg-[var(--surface-container-low)] hover:text-[var(--on-surface)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-45 sm:mr-auto"
+        class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl px-3 text-[13px] font-medium text-[var(--on-surface-variant)] transition-colors duration-150 hover:bg-[var(--surface-container-low)] hover:text-[var(--on-surface)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-45 col-span-2 justify-self-start sm:mr-auto"
       >
         Thoát phiên
       </button>
@@ -534,7 +535,7 @@
         data-testid="finalize-cancel-btn"
         [disabled]="isSubmitting()"
         (click)="onRequestClose()"
-        class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-5 text-[13px] font-medium text-[var(--on-surface)] transition-[background-color,border-color,opacity] duration-150 hover:border-[var(--outline)]/65 hover:bg-[var(--surface-container-low)] active:bg-[var(--surface-container)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-45"
+        class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-2 sm:px-5 text-[13px] font-medium text-[var(--on-surface)] transition-[background-color,border-color,opacity] duration-150 hover:border-[var(--outline)]/65 hover:bg-[var(--surface-container-low)] active:bg-[var(--surface-container)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-45"
       >
         Tiếp tục học
       </button>
@@ -544,7 +545,7 @@
         data-testid="submit-finalize-btn"
         [disabled]="!canSubmit()"
         (click)="onSubmit()"
-        class="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-5 text-[13px] font-medium text-[var(--on-primary)] transition-[background-color,opacity] duration-150 hover:bg-[var(--primary-container)] active:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-[var(--primary)]"
+        class="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-2 sm:px-5 text-[13px] font-medium text-[var(--on-primary)] transition-[background-color,opacity] duration-150 hover:bg-[var(--primary-container)] active:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-[var(--primary)]"
       >
         @if (isSubmitting()) {
           <lucide-icon name="loader-2" [size]="15" class="animate-spin" aria-hidden="true" />

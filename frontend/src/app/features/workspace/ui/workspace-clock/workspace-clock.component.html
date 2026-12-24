@@ -91,7 +91,7 @@
               data-testid="active-task-resource-link"
               [title]="resource.title"
               [attr.aria-label]="'Mở tài liệu ' + resource.title + ' trong tab mới'"
-              class="inline-flex items-center gap-1 font-medium text-[var(--ws-accent,#246B4A)] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ws-accent,#246B4A)] rounded"
+              class="inline-flex min-h-11 items-center gap-1 rounded px-1 font-medium text-[var(--ws-accent,#246B4A)] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ws-accent,#246B4A)]"
             >
               <span>Tài liệu</span>
               <lucide-icon name="external-link" [size]="14" aria-hidden="true"></lucide-icon>
@@ -104,7 +104,7 @@
               aria-haspopup="dialog"
               [attr.aria-label]="'Xem ' + activeTaskResources().length + ' tài liệu học tập'"
               (click)="resourcesPopover.toggle($event)"
-              class="inline-flex items-center gap-1 font-medium text-[var(--ws-accent,#246B4A)] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ws-accent,#246B4A)] rounded cursor-pointer"
+              class="inline-flex min-h-11 items-center gap-1 rounded px-1 font-medium text-[var(--ws-accent,#246B4A)] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ws-accent,#246B4A)] cursor-pointer"
             >
               <lucide-icon name="book-open" [size]="14" aria-hidden="true"></lucide-icon>
               <span>Tài liệu ({{ activeTaskResources().length }})</span>
@@ -446,7 +446,7 @@
         [class]="heartbeatInlineClass()"
       >
         <span class="inline-block w-1.5 h-1.5 rounded-full" [class]="heartbeatDotClass()" aria-hidden="true"></span>
-        <span>{{ activeSession()?.session_mode }} · {{ heartbeatLabel() }}@if (focusScore() !== null) { · Tập trung {{ focusScore() }}/100 }</span>
+        <span>{{ activeSession()?.session_mode === 'MVS' ? 'Phiên ngắn' : 'Phiên tiêu chuẩn' }} · {{ heartbeatLabel() }}@if (focusScore() !== null) { · Tập trung {{ focusScore() }}/100 }</span>
       </p>
     }
     <!-- Bottom Area: Duration Presets, Non-Ring Action Controls, Quote / Focus Mode Exit -->

@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+import { DOCUMENT, Injectable, inject } from '@angular/core';
 import { MessageService } from 'primeng/api';
 import { ERROR_CODE_MESSAGES_VI, NormalizedApiError } from '../api/error-messages';
 
@@ -34,6 +34,7 @@ const MAX_TRACKED_KEYS = 64;
 })
 export class AppToastService {
   private readonly messageService = inject(MessageService, { optional: true });
+  private readonly document = inject(DOCUMENT);
   private readonly recentToasts = new Map<string, number>();
 
   success(summary: string, detail?: string, opts?: AppToastOptions): void {
@@ -109,6 +110,10 @@ export class AppToastService {
       correlationId: opts?.correlationId ?? null,
       retryAfterSeconds: opts?.retryAfterSeconds ?? null,
     };
+
+    if (this.document.defaultView?.matchMedia?.('(max-width: 767px)').matches) {
+      this.messageService?.clear(opts?.key);
+    }
 
     this.messageService?.add({
       severity,

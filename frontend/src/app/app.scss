@@ -3,9 +3,19 @@
   transition: bottom 200ms ease;
 }
 
-@media (max-width: 639px) {
-  :host ::ng-deep .p-toast.ff-toast--above-offline {
-    bottom: 4.5rem !important;
+@media (max-width: 767px) {
+  :host ::ng-deep .p-toast {
+    top: max(0.75rem, env(safe-area-inset-top));
+    bottom: auto;
+    pointer-events: none;
+  }
+
+  :host ::ng-deep .p-toast .p-toast-message {
+    pointer-events: none;
+  }
+
+  .ff-toast-card :is(button, a) {
+    pointer-events: auto;
   }
 }
 

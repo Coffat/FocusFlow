@@ -28,7 +28,6 @@ import {
   Trash2,
   X,
 } from 'lucide-angular';
-import { NetworkStatusService } from './core/services/network-status.service';
 import { OfflineBannerComponent } from './shared/ui/offline-banner/offline-banner.component';
 import { SystemPopupComponent } from './shared/ui/system-popup/system-popup.component';
 import { ConsentRequiredComponent } from './features/auth/pages/consent-required/consent-required.component';
@@ -85,13 +84,11 @@ class ConfirmTitleDirective {
 })
 export class App {
   private readonly destroyRef = inject(DestroyRef);
-  private readonly networkStatus = inject(NetworkStatusService);
 
   readonly title = signal('FocusFlow');
-  readonly isOffline = this.networkStatus.isOffline;
   readonly copiedCorrelationId = signal<string | null>(null);
   readonly toastBreakpoints: Record<string, Record<string, string>> = {
-    '640px': {
+    '767px': {
       width: 'calc(100vw - 1.5rem)',
       right: '0.75rem',
       left: '0.75rem',
