@@ -20,13 +20,6 @@ function toPosix(filePath) {
   return filePath.replace(/\\/g, '/');
 }
 
-function getRelToApp(filename) {
-  const posix = toPosix(filename);
-  const idx = posix.lastIndexOf(APP_MARKER);
-  if (idx === -1) return null;
-  return posix.slice(idx + APP_MARKER.length);
-}
-
 function stripTsExtension(relPath) {
   return relPath
     .replace(/\.d\.ts$/, '')
@@ -38,25 +31,20 @@ function stripTsExtension(relPath) {
  * Resolves a module specifier to a normalized POSIX path relative to `src/app/`.
  * Returns `null` for external packages or paths outside `src/app/`.
  */
-export function resolveSpecifierToAppPath(fileRelToApp, specifier) {
-  if (typeof specifier !== 'string' || specifier.length === 0) return null;
-
-  for (const { prefix, target } of PATH_ALIASES) {
-    if (specifier.startsWith(prefix)) {
-      const normalized = path.posix.normalize(target + specifier.slice(prefix.length));
-      if (normalized.startsWith('..')) return null;
-      return stripTsExtension(normalized);
-    }
+function resolveSpecifierToAppPath(filename, appRoot, specifier) {
+  const alias = PATH_ALIASES.find(({ prefix }) => specifier.startsWith(prefix));
+  let target;
+  if (alias) {
+    target = path.posix.join(appRoot, alias.target, specifier.slice(alias.prefix.length));
+  } else if (specifier.startsWith('.')) {
+    target = path.posix.join(path.posix.dirname(filename), specifier);
+  } else {
+    return null;
   }
 
-  if (specifier.startsWith('.')) {
-    const fileDir = path.posix.dirname(fileRelToApp);
-    const normalized = path.posix.normalize(path.posix.join(fileDir, specifier));
-    if (normalized.startsWith('..')) return null;
-    return stripTsExtension(normalized);
-  }
-
-  return null;
+  const relative = path.posix.relative(appRoot, target);
+  if (relative === '..' || relative.startsWith('../')) return null;
+  return stripTsExtension(relative);
 }
 
 function extractStaticSpecifier(sourceNode) {
@@ -90,7 +78,7 @@ const enforceBoundariesRule = {
     type: 'problem',
     docs: {
       description:
-        'Enforce FocusFlow frontend layer, legacy-path, and feature-slice boundaries using resolved paths for static imports, re-exports, and dynamic import().',
+        'Enforce FocusFlow frontend layer, legacy-path, and feature-slice boundaries for imports and re-exports with literal module specifiers.',
     },
     schema: [],
     messages: {
@@ -103,10 +91,12 @@ const enforceBoundariesRule = {
     },
   },
   create(context) {
-    const fileRelToApp = getRelToApp(context.filename);
-    if (!fileRelToApp) return {};
+    const filename = toPosix(context.filename);
+    const appMarkerIndex = filename.lastIndexOf(APP_MARKER);
+    if (appMarkerIndex === -1) return {};
 
-    const sourceParts = fileRelToApp.split('/');
+    const appRoot = filename.slice(0, appMarkerIndex + APP_MARKER.length - 1);
+    const sourceParts = path.posix.relative(appRoot, filename).split('/');
     const sourceTop = sourceParts[0];
     const ownSlice = sourceTop === 'features' && sourceParts.length >= 2 ? sourceParts[1] : null;
 
@@ -114,7 +104,7 @@ const enforceBoundariesRule = {
       const specifier = extractStaticSpecifier(sourceNode);
       if (!specifier) return;
 
-      const target = resolveSpecifierToAppPath(fileRelToApp, specifier);
+      const target = resolveSpecifierToAppPath(filename, appRoot, specifier);
       if (!target) return;
 
       // 1. Legacy paths forbidden everywhere under src/app
@@ -167,6 +157,12 @@ const enforceBoundariesRule = {
       },
       ImportExpression(node) {
         checkSourceNode(node.source);
+      },
+      TSImportType(node) {
+        checkSourceNode(node.source);
+      },
+      TSExternalModuleReference(node) {
+        checkSourceNode(node.expression);
       },
     };
   },

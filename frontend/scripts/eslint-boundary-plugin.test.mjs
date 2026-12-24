@@ -63,6 +63,16 @@ describe('focusflow/enforce-boundaries ESLint rule', () => {
             import { of } from 'rxjs';
           `,
         },
+        {
+          name: 'TypeScript references and relative paths follow the same allowed boundaries',
+          filename: '/repo/frontend/src/app/features/dashboard/pages/dashboard-page/dashboard.component.ts',
+          code: `
+            export type Step = import('@features/roadmaps/public-api').PlanningStep;
+            import Roadmaps = require('../../../../../app/features/roadmaps/public-api');
+            export { Roadmaps };
+            export * from '../../../../../assets/test-fixture';
+          `,
+        },
       ],
       invalid: [
         {
@@ -87,6 +97,22 @@ describe('focusflow/enforce-boundaries ESLint rule', () => {
           name: 'dashboard dynamic import() via alias of roadmaps internal',
           filename: '/repo/frontend/src/app/features/dashboard/pages/dashboard-page/dashboard.component.ts',
           code: `export const x = () => import('@features/roadmaps/data/roadmap.service');`,
+          errors: [{ messageId: 'forbiddenCrossSlice' }],
+        },
+        {
+          name: 'dashboard TypeScript import type and import-equals cannot reference a roadmap internal',
+          filename: '/repo/frontend/src/app/features/dashboard/pages/dashboard-page/dashboard.component.ts',
+          code: `
+            export type Step = import('@features/roadmaps/models/roadmap.model').PlanningStep;
+            import Roadmaps = require('@features/roadmaps/data/roadmap.service');
+            export { Roadmaps };
+          `,
+          errors: [{ messageId: 'forbiddenCrossSlice' }, { messageId: 'forbiddenCrossSlice' }],
+        },
+        {
+          name: 'cross-slice relative import is resolved from its source file through src/app',
+          filename: '/repo/frontend/src/app/features/dashboard/pages/dashboard-page/dashboard.component.ts',
+          code: `import { RoadmapService } from '../../../../../app/features/roadmaps/data/roadmap.service';`,
           errors: [{ messageId: 'forbiddenCrossSlice' }],
         },
         {
