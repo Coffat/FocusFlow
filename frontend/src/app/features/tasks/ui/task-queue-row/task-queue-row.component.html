@@ -5,7 +5,7 @@
 
 <article
   data-testid="task-queue-row"
-  class="relative flex items-center justify-between gap-3 border-l-2 px-4 py-3 transition-colors"
+  class="task-row relative flex flex-col gap-2.5 border-l-2 px-3 py-3 transition-colors sm:px-4"
   (pointermove)="onPointerMove($event)"
   (pointerleave)="showQuickActions.set(false)"
   [class]="
@@ -30,7 +30,7 @@
     [showDelay]="350"
     [autoHide]="false"
     (click)="showQuickActions.set(false); selectTask.emit(task())"
-    class="min-w-0 flex-1 flex items-start gap-3 text-left cursor-pointer rounded-md py-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+    class="task-row-main flex w-full min-w-0 items-start gap-2.5 rounded-md py-0.5 text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
   >
     <!-- Left Circular Status Indicator -->
     <span class="mt-0.5 shrink-0 flex items-center justify-center w-4 h-4" aria-hidden="true">
@@ -82,7 +82,7 @@
           </span>
         }
         <span
-          class="font-sans text-[13.5px] sm:text-sm font-medium leading-snug break-words"
+          class="min-w-0 font-sans text-sm font-medium leading-snug wrap-anywhere"
           [class]="
             task().status === 'COMPLETED'
               ? 'text-[var(--on-surface-variant)]'
@@ -154,13 +154,13 @@
   </button>
 
   <!-- Sibling Quick Actions Cluster -->
-  <div class="flex items-center gap-1 shrink-0">
+  <div class="flex shrink-0 flex-wrap items-center gap-1">
     @if (task().status !== 'COMPLETED' && task().status !== 'CANCELLED') {
       <a
         [routerLink]="['/workspace']"
         [queryParams]="{ taskId: task().id }"
         data-testid="row-study-link"
-        class="rounded-md bg-[var(--primary-soft)] px-2.5 py-1 text-xs font-medium text-[var(--primary)] hover:bg-[var(--primary)] hover:text-[var(--on-primary)] focus-visible:outline focus-visible:outline-[var(--primary)] transition-colors whitespace-nowrap no-underline"
+        class="inline-flex min-h-11 items-center rounded-md bg-[var(--primary-soft)] px-2.5 text-xs font-medium text-[var(--primary)] hover:bg-[var(--primary)] hover:text-[var(--on-primary)] focus-visible:outline focus-visible:outline-[var(--primary)] transition-colors whitespace-nowrap no-underline"
       >
         Vào học
       </a>
@@ -175,7 +175,7 @@
             : 'Đánh dấu hoàn thành kèm ghi chú rút ra'
         "
         (click)="complete.emit(task())"
-        class="rounded-md border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-2.5 py-1 text-xs font-medium text-[var(--on-surface)] enabled:hover:border-[var(--outline)] enabled:hover:bg-[var(--surface-container-low)] focus-visible:outline focus-visible:outline-[var(--primary)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors whitespace-nowrap"
+        class="min-h-11 rounded-md border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-2.5 text-xs font-medium text-[var(--on-surface)] enabled:hover:border-[var(--outline)] enabled:hover:bg-[var(--surface-container-low)] focus-visible:outline focus-visible:outline-[var(--primary)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors whitespace-nowrap"
       >
         Hoàn thành
       </button>
@@ -183,12 +183,9 @@
       <!-- Focus on an action can reveal the group. Returning to the row title keeps it hidden. -->
       <div
         data-testid="task-row-quick-actions"
-        class="flex items-center gap-0.5 transition-opacity motion-reduce:transition-none"
-        [class]="
-          showQuickActions()
-            ? 'opacity-100'
-            : 'sm:pointer-events-none sm:opacity-0 sm:focus-within:pointer-events-auto sm:focus-within:opacity-100'
-        "
+        class="flex flex-wrap items-center gap-0.5 transition-opacity motion-reduce:transition-none"
+        [class.opacity-100]="showQuickActions()"
+        [class.task-row-actions--idle]="!showQuickActions()"
       >
         <button
           type="button"
@@ -197,7 +194,7 @@
           (click)="startMvs.emit(task())"
           title="Bắt đầu phiên học ngắn 10–15 phút để vượt lực cản"
           aria-label="Bắt đầu phiên học ngắn 10–15 phút"
-          class="p-1.5 rounded-md text-[var(--on-surface-variant)] hover:text-[var(--primary)] hover:bg-[var(--surface-container-low)] disabled:opacity-45 cursor-pointer transition-colors"
+          class="inline-grid min-h-11 min-w-11 place-items-center rounded-md text-[var(--on-surface-variant)] hover:text-[var(--primary)] hover:bg-[var(--surface-container-low)] disabled:opacity-45 cursor-pointer transition-colors"
         >
           <lucide-icon name="zap" [size]="13" aria-hidden="true"></lucide-icon>
         </button>
@@ -209,7 +206,7 @@
           (click)="edit.emit(task())"
           [attr.aria-label]="'Chỉnh sửa nhiệm vụ ' + task().title"
           title="Chỉnh sửa nhiệm vụ"
-          class="p-1.5 rounded-md text-[var(--on-surface-variant)] hover:text-[var(--primary)] hover:bg-[var(--surface-container-low)] disabled:opacity-45 cursor-pointer transition-colors"
+          class="inline-grid min-h-11 min-w-11 place-items-center rounded-md text-[var(--on-surface-variant)] hover:text-[var(--primary)] hover:bg-[var(--surface-container-low)] disabled:opacity-45 cursor-pointer transition-colors"
         >
           <lucide-icon name="pencil" [size]="13" aria-hidden="true"></lucide-icon>
         </button>
@@ -225,7 +222,7 @@
               : 'Dời lịch nhiệm vụ ' + task().title
           "
           [title]="stalled() ? 'Xử lý nhiệm vụ bị trì hoãn nhiều lần' : 'Dời lịch hoặc đưa vào Hàng chờ'"
-          class="p-1.5 rounded-md text-[var(--on-surface-variant)] hover:text-[var(--intelligence)] hover:bg-[var(--surface-container-low)] disabled:opacity-45 cursor-pointer transition-colors"
+          class="inline-grid min-h-11 min-w-11 place-items-center rounded-md text-[var(--on-surface-variant)] hover:text-[var(--intelligence)] hover:bg-[var(--surface-container-low)] disabled:opacity-45 cursor-pointer transition-colors"
         >
           <lucide-icon name="calendar" [size]="13" aria-hidden="true"></lucide-icon>
         </button>
@@ -237,7 +234,7 @@
           (click)="cancelTask.emit(task())"
           [attr.aria-label]="'Hủy nhiệm vụ ' + task().title"
           title="Hủy nhiệm vụ"
-          class="p-1.5 rounded-md text-[var(--on-surface-variant)] hover:text-[var(--error)] hover:bg-[var(--error-soft)] disabled:opacity-45 cursor-pointer transition-colors"
+          class="inline-grid min-h-11 min-w-11 place-items-center rounded-md text-[var(--on-surface-variant)] hover:text-[var(--error)] hover:bg-[var(--error-soft)] disabled:opacity-45 cursor-pointer transition-colors"
         >
           <lucide-icon name="trash-2" [size]="13" aria-hidden="true"></lucide-icon>
         </button>
@@ -249,7 +246,7 @@
         data-testid="row-reopen-btn"
         [disabled]="submitting()"
         (click)="reopen.emit(task())"
-        class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium text-[var(--on-surface-variant)] hover:text-[var(--on-surface)] hover:bg-[var(--surface-container-low)] disabled:opacity-45 cursor-pointer transition-colors whitespace-nowrap"
+        class="inline-flex min-h-11 items-center gap-1 px-2 rounded-md text-xs font-medium text-[var(--on-surface-variant)] hover:text-[var(--on-surface)] hover:bg-[var(--surface-container-low)] disabled:opacity-45 cursor-pointer transition-colors whitespace-nowrap"
       >
         <lucide-icon name="rotate-ccw" [size]="12" aria-hidden="true"></lucide-icon>
         <span>Mở lại</span>
