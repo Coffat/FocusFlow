@@ -74,6 +74,8 @@ interface ApiProposalRecord {
 
 const APP_TIMEZONE = 'Asia/Ho_Chi_Minh';
 
+test.use({ timezoneId: APP_TIMEZONE });
+
 function formatLocalIsoDate(date: Date): string {
   return new Intl.DateTimeFormat('en-CA', {
     timeZone: APP_TIMEZONE,
