@@ -30,7 +30,7 @@ import {
   Target,
   Trash2,
 } from 'lucide-angular';
-import { TaskResourceListComponent } from '../../../../shared/components/task-resource-list/task-resource-list.component';
+import { TaskResourceListComponent } from '@shared/ui/task-resource-list/task-resource-list.component';
 import { formatEffortMinutes } from '../../models/roadmap.model';
 import {
   RoadmapTreeDetailTarget,

@@ -22,7 +22,7 @@ import {
 } from '../../../models/roadmap.model';
 import {
   WizardDialogShellComponent,
-} from '../../../../../shared/components/wizard-dialog-shell/wizard-dialog-shell.component';
+} from '../../../ui/wizard-dialog-shell/wizard-dialog-shell.component';
 import { GoalSetupDialogComponent } from '../goal-setup-dialog/goal-setup-dialog.component';
 import { AiGrillMeDialogComponent } from '../ai-grill-me-dialog/ai-grill-me-dialog.component';
 import { MilestoneApprovalDialogComponent } from '../milestone-approval-dialog/milestone-approval-dialog.component';

@@ -80,11 +80,11 @@ import { HasPendingChanges } from '../../../../core/guards/pending-changes.guard
 import { AlertBannerComponent } from '../../../../shared/ui/alert-banner/alert-banner.component';
 import { PageHeaderComponent } from '../../../../shared/ui/page-header/page-header.component';
 import { BadgeDirective, BadgeVariant } from '../../../../shared/ui/badge/badge.directive';
-import { TaskResourceListComponent } from '../../../../shared/components/task-resource-list/task-resource-list.component';
+import { TaskResourceListComponent } from '@shared/ui/task-resource-list/task-resource-list.component';
 import {
   LearningResourcePayload,
   normalizeTaskResources,
-} from '../../../../shared/components/task-resource-list/task-resource.utils';
+} from '@shared/ui/task-resource-list/task-resource.utils';
 import {
   ClarificationAnswerItem,
   MilestoneResponse,
@@ -98,8 +98,8 @@ import { FitCapacityScopePanelComponent } from '../shared/fit-capacity-scope-pan
 import { ProveModeService } from '../../services/prove-mode.service';
 import { ProveModeDialogComponent } from '../dialogs/prove-mode-dialog/prove-mode-dialog.component';
 import { RoadmapLifecycleDialogsComponent } from '../dialogs/roadmap-lifecycle-dialogs/roadmap-lifecycle-dialogs.component';
-import { DominoOutcomeNoticeComponent } from '../../../../shared/components/domino-outcome-notice/domino-outcome-notice.component';
-import { DominoDeadlineOverrun } from '../../../../shared/components/domino-outcome-notice/domino-outcome';
+import { DominoOutcomeNoticeComponent } from '@shared/ui/domino-outcome-notice/domino-outcome-notice.component';
+import { DominoDeadlineOverrun } from '@shared/ui/domino-outcome-notice/domino-outcome';
 import { RoadmapTreeCanvasComponent } from '../roadmap-tree/roadmap-tree-canvas.component';
 import { RoadmapNodeDetailDialogComponent } from '../roadmap-tree/roadmap-node-detail-dialog.component';
 import {

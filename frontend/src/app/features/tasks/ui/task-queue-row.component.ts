@@ -20,7 +20,7 @@ import {
   formatTaskSchedule,
   isTaskStalled,
 } from '../models/task.model';
-import { normalizeTaskResources } from '../../../shared/components/task-resource-list/task-resource.utils';
+import { normalizeTaskResources } from '@shared/ui/task-resource-list/task-resource.utils';
 
 @Component({
   selector: 'ff-task-queue-row',

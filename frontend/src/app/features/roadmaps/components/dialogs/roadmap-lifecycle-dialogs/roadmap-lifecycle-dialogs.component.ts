@@ -22,7 +22,7 @@ import {
 import {
   DominoDeadlineOverrun,
   buildDominoShiftOutcome,
-} from '../../../../../shared/components/domino-outcome-notice/domino-outcome';
+} from '@shared/ui/domino-outcome-notice/domino-outcome';
 import { AlertBannerComponent } from '../../../../../shared/ui/alert-banner/alert-banner.component';
 import { addDaysToIsoDateUtc, formatIsoDateInTimeZone } from '../../../../../shared/utils/date-time';
 import { AppToastService } from '../../../../../core/services/app-toast.service';

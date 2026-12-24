@@ -7,7 +7,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ConsentRequiredComponent } from './consent-required.component';
 import { AuthService } from '../../../core/services/auth.service';
 import { AppToastService } from '../../../core/services/app-toast.service';
-import { DEFAULT_POLICY_VERSION } from '../../../models/auth.interface';
+import { DEFAULT_POLICY_VERSION } from '@core/models/auth.interface';
 
 describe('ConsentRequiredComponent', () => {
   let fixture: ComponentFixture<ConsentRequiredComponent>;

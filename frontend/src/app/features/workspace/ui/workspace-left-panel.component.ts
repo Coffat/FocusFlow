@@ -29,8 +29,8 @@ import {
   X,
 } from 'lucide-angular';
 import { evaluateTakeawayCheck } from '../../../core/services/workspace-session.service';
-import { TaskResourceListComponent } from '../../../shared/components/task-resource-list/task-resource-list.component';
-import { normalizeTaskResources } from '../../../shared/components/task-resource-list/task-resource.utils';
+import { TaskResourceListComponent } from '@shared/ui/task-resource-list/task-resource-list.component';
+import { normalizeTaskResources } from '@shared/ui/task-resource-list/task-resource.utils';
 import { BadgeDirective } from '../../../shared/ui/badge/badge.directive';
 import { ButtonDirective } from '../../../shared/ui/button/button.directive';
 import { EmptyStateComponent } from '../../../shared/ui/empty-state/empty-state.component';

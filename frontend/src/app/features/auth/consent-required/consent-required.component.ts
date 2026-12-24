@@ -15,7 +15,7 @@ import { Dialog } from 'primeng/dialog';
 import { AuthService } from '../../../core/services/auth.service';
 import { AppToastService } from '../../../core/services/app-toast.service';
 import { parseHttpErrorMessage } from '../../../core/utils/error-parser.util';
-import { DEFAULT_POLICY_VERSION } from '../../../models/auth.interface';
+import { DEFAULT_POLICY_VERSION } from '@core/models/auth.interface';
 import { AuthNoticeBannerComponent } from '../shared';
 
 const EXEMPT_CONSENT_ROUTES = new Set<string>(['/privacy', '/terms', '/sign-in', '/sign-up']);

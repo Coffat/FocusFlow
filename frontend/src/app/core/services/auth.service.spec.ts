@@ -3,7 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Router } from '@angular/router';
 import { AuthService, User } from './auth.service';
-import { AUTH_ENDPOINTS } from '../../constant/api.constant';
+import { AUTH_ENDPOINTS } from '../constants/api.constant';
 
 describe('AuthService (Angular 21 Signals & HttpOnly Cookie Auth)', () => {
   let service: AuthService;

@@ -5,7 +5,7 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { of, throwError } from 'rxjs';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { AuthService } from '../../../core/services/auth.service';
-import type { UserProfile } from '../../../models/auth.interface';
+import type { UserProfile } from '@core/models/auth.interface';
 import {
   BillingService,
   type BillingConfigResponseDTO,

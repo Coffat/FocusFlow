@@ -36,7 +36,7 @@ import { DashboardActiveRoadmapsComponent } from './ui/dashboard-active-roadmaps
 import { DashboardTodayQueueComponent } from './ui/dashboard-today-queue.component';
 import { DashboardAiInsightsComponent } from './ui/dashboard-ai-insights.component';
 import { DashboardPeriodicReviewsComponent } from './ui/dashboard-periodic-reviews.component';
-import { StarterTemplate } from '../../shared/components/blueprint-empty-state/blueprint-empty-state.component';
+import { StarterTemplate } from '@shared/ui/blueprint-empty-state/blueprint-empty-state.component';
 import { PlanningStep, PriorKnowledgeLevel } from '../roadmaps/models/roadmap.model';
 import { RoadmapService } from '../roadmaps/services/roadmap.service';
 import { RoadmapWizardHostComponent } from '../roadmaps/components/dialogs/roadmap-wizard-host/roadmap-wizard-host.component';

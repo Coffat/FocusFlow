@@ -13,7 +13,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { parseHttpErrorMessage } from '../../../core/utils/error-parser.util';
 import { AuthService, resolveDefaultHomeRoute } from '../../../core/services/auth.service';
 import { AppToastService } from '../../../core/services/app-toast.service';
-import { LoginResponse, MessageResponse } from '../../../models/auth.interface';
+import { LoginResponse, MessageResponse } from '@core/models/auth.interface';
 import {
   AuthCardComponent,
   AuthHeaderComponent,

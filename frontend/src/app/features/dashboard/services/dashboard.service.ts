@@ -20,7 +20,7 @@ import {
 import {
   normalizeTaskResources,
   toLearningResourcePayload,
-} from '../../../shared/components/task-resource-list/task-resource.utils';
+} from '@shared/ui/task-resource-list/task-resource.utils';
 
 export const EMPTY_DASHBOARD_SUMMARY: DashboardSummary = {
   kpi: {

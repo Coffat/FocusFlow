@@ -9,7 +9,7 @@ import {
 import {
   BlueprintEmptyStateComponent,
   StarterTemplate,
-} from '../../../shared/components/blueprint-empty-state/blueprint-empty-state.component';
+} from '@shared/ui/blueprint-empty-state/blueprint-empty-state.component';
 
 @Component({
   selector: 'app-dashboard-empty-state',

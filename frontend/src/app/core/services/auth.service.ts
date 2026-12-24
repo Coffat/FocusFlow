@@ -20,8 +20,8 @@ import {
   BackendUserPayload,
   GoogleAuthRequest,
   DEFAULT_POLICY_VERSION,
-} from '../../models/auth.interface';
-import { AUTH_ENDPOINTS } from '../../constant/api.constant';
+} from '../models/auth.interface';
+import { AUTH_ENDPOINTS } from '../constants/api.constant';
 import { DEFAULT_USER_TIMEZONE } from '../../shared/utils/date-time';
 
 export type User = UserProfile;

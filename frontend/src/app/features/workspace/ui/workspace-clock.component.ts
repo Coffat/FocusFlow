@@ -30,11 +30,11 @@ import {
   LucideAngularModule,
   LucideIconProvider,
 } from 'lucide-angular';
-import { TaskResourceListComponent } from '../../../shared/components/task-resource-list/task-resource-list.component';
+import { TaskResourceListComponent } from '@shared/ui/task-resource-list/task-resource-list.component';
 import {
   NormalizedTaskResource,
   normalizeTaskResources,
-} from '../../../shared/components/task-resource-list/task-resource.utils';
+} from '@shared/ui/task-resource-list/task-resource.utils';
 import {
   BreakType,
   ClockSize,

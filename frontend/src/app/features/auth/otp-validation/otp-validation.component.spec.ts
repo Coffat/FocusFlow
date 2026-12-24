@@ -5,7 +5,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { OtpValidationComponent } from './otp-validation.component';
 import { AuthService } from '../../../core/services/auth.service';
 import { AppToastService } from '../../../core/services/app-toast.service';
-import { LoginResponse, MessageResponse } from '../../../models/auth.interface';
+import { LoginResponse, MessageResponse } from '@core/models/auth.interface';
 
 describe('OtpValidationComponent', () => {
   let component: OtpValidationComponent;

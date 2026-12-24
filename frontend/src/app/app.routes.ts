@@ -8,33 +8,33 @@ export const routes: Routes = [
   {
     path: '',
     pathMatch: 'full',
-    loadComponent: () => import('./features/landing/landing.component').then(m => m.LandingComponent)
+    loadComponent: () => import('./features/marketing/landing/landing.component').then(m => m.LandingComponent)
   },
   {
     path: 'how-it-works',
-    loadComponent: () => import('./features/how-it-works/how-it-works.component').then(m => m.HowItWorksComponent)
+    loadComponent: () => import('./features/marketing/how-it-works/how-it-works.component').then(m => m.HowItWorksComponent)
   },
   {
     path: 'features',
-    loadComponent: () => import('./features/features/features.component').then(m => m.FeaturesComponent)
+    loadComponent: () => import('./features/marketing/features/features.component').then(m => m.FeaturesComponent)
   },
   {
     path: 'pricing',
-    loadComponent: () => import('./features/pricing/pricing.component').then(m => m.PricingComponent)
+    loadComponent: () => import('./features/marketing/pricing/pricing.component').then(m => m.PricingComponent)
   },
   {
     path: 'faq',
-    loadComponent: () => import('./features/faq/faq.component').then(m => m.FaqComponent)
+    loadComponent: () => import('./features/marketing/faq/faq.component').then(m => m.FaqComponent)
   },
   {
     path: 'privacy',
     loadComponent: () =>
-      import('./features/legal/privacy-policy.component').then(m => m.PrivacyPolicyComponent)
+      import('./features/marketing/legal/privacy-policy/privacy-policy.component').then(m => m.PrivacyPolicyComponent)
   },
   {
     path: 'terms',
     loadComponent: () =>
-      import('./features/legal/terms-of-service.component').then(m => m.TermsOfServiceComponent)
+      import('./features/marketing/legal/terms-of-service/terms-of-service.component').then(m => m.TermsOfServiceComponent)
   },
   {
     path: '',
@@ -169,25 +169,25 @@ export const routes: Routes = [
     path: '403',
     data: { errorCode: 403 },
     loadComponent: () =>
-      import('./features/errors/error-page.component').then(m => m.ErrorPageComponent)
+      import('./features/errors/pages/error-page/error-page.component').then(m => m.ErrorPageComponent)
   },
   {
     path: '404',
     data: { errorCode: 404 },
     loadComponent: () =>
-      import('./features/errors/error-page.component').then(m => m.ErrorPageComponent)
+      import('./features/errors/pages/error-page/error-page.component').then(m => m.ErrorPageComponent)
   },
   {
     path: '500',
     data: { errorCode: 500 },
     loadComponent: () =>
-      import('./features/errors/error-page.component').then(m => m.ErrorPageComponent)
+      import('./features/errors/pages/error-page/error-page.component').then(m => m.ErrorPageComponent)
   },
   {
     path: '503',
     data: { errorCode: 503 },
     loadComponent: () =>
-      import('./features/errors/error-page.component').then(m => m.ErrorPageComponent)
+      import('./features/errors/pages/error-page/error-page.component').then(m => m.ErrorPageComponent)
   },
   {
     path: 'login',
@@ -205,6 +205,6 @@ export const routes: Routes = [
     path: '**',
     data: { errorCode: 404 },
     loadComponent: () =>
-      import('./features/errors/error-page.component').then(m => m.ErrorPageComponent)
+      import('./features/errors/pages/error-page/error-page.component').then(m => m.ErrorPageComponent)
   }
 ];

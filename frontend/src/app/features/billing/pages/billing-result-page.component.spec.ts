@@ -4,7 +4,7 @@ import { signal } from '@angular/core';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
-import type { UserProfile } from '../../../models/auth.interface';
+import type { UserProfile } from '@core/models/auth.interface';
 import {
   BillingService,
   type PaymentTransactionDTO,

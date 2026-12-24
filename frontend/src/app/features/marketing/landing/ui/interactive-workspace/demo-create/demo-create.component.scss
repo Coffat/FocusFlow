@@ -1,0 +1,13 @@
+.canvas { background:linear-gradient(145deg,var(--wash),var(--base) 70%); }
+.form { display:grid; gap:17px; max-width:580px; margin:12px auto; }
+label,b { display:block; font-weight:600; }
+input { width:100%; margin-top:7px; padding:13px; background:var(--paper); border:1px solid var(--line); border-radius:12px; font-size:16px; }
+.question { padding:18px; border-radius:16px; background:var(--paper); box-shadow:0 3px 12px var(--shadow); }
+.question b { color:var(--purple); margin-bottom:6px; }
+.segment { margin-top:12px; flex-wrap:wrap; }
+.segment button { white-space:normal; }
+.steps { display:grid; gap:13px; }
+.steps li { display:flex; align-items:center; gap:12px; animation:arrive .35s backwards; }
+.steps span { color:var(--green); background:var(--wash); padding:10px; border-radius:13px; }
+.steps small { margin-left:auto; white-space:nowrap; }
+@media(max-width:500px) { .question { padding:12px; } .segment button { padding:8px 4px; } }

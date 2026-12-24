@@ -38,8 +38,8 @@ import {
   formatSyncStatusVi,
   getRoadmapAccent,
 } from '../models/schedule.model';
-import { TaskResourceListComponent } from '../../../shared/components/task-resource-list/task-resource-list.component';
-import { normalizeTaskResources } from '../../../shared/components/task-resource-list/task-resource.utils';
+import { TaskResourceListComponent } from '@shared/ui/task-resource-list/task-resource-list.component';
+import { normalizeTaskResources } from '@shared/ui/task-resource-list/task-resource.utils';
 
 function toLocalIsoDateTime(dateStr: string, timeStr: string): string | null {
   if (!dateStr || !timeStr) return null;

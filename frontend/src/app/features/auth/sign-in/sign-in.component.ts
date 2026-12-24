@@ -11,7 +11,7 @@ import { AuthService, resolveDefaultHomeRoute } from '../../../core/services/aut
 import { AuthConfigService } from '../../../core/services/auth-config.service';
 import { AppToastService } from '../../../core/services/app-toast.service';
 import { GoogleSsoService } from '../../../core/services/google-sso.service';
-import { GoogleAuthRequest, LoginRequest, LoginResponse } from '../../../models/auth.interface';
+import { GoogleAuthRequest, LoginRequest, LoginResponse } from '@core/models/auth.interface';
 import {
   AuthCardComponent,
   AuthHeaderComponent,

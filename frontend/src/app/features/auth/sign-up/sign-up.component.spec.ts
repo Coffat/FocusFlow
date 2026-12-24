@@ -8,7 +8,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { AuthConfigService } from '../../../core/services/auth-config.service';
 import { AppToastService } from '../../../core/services/app-toast.service';
 import { GoogleSsoService } from '../../../core/services/google-sso.service';
-import { MessageResponse, LoginResponse } from '../../../models/auth.interface';
+import { MessageResponse, LoginResponse } from '@core/models/auth.interface';
 
 describe('SignUpComponent', () => {
   let component: SignUpComponent;

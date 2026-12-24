@@ -2,7 +2,7 @@ import { DestroyRef, Injectable, Signal, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { Observable, Subscription } from 'rxjs';
-import { API_BASE_URL } from '../../constant/api.constant';
+import { API_BASE_URL } from '../constants/api.constant';
 import { API_ENDPOINTS } from '../constants/api-endpoints';
 import type { components } from '../api/schema';
 

@@ -8,11 +8,11 @@ import {
   signal,
 } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { DominoOutcomeNoticeComponent } from '../../../shared/components/domino-outcome-notice/domino-outcome-notice.component';
+import { DominoOutcomeNoticeComponent } from '@shared/ui/domino-outcome-notice/domino-outcome-notice.component';
 import {
   DominoDeadlineOverrun,
   buildDominoShiftOutcome,
-} from '../../../shared/components/domino-outcome-notice/domino-outcome';
+} from '@shared/ui/domino-outcome-notice/domino-outcome';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ConfirmationService } from 'primeng/api';
 import { Popover } from 'primeng/popover';

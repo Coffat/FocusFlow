@@ -7,7 +7,7 @@ import {
   Route,
 } from 'lucide-angular';
 import { DashboardActiveRoadmap } from '../models/dashboard.model';
-import { RoadmapCardComponent } from '../../../shared/components/roadmap-card/roadmap-card.component';
+import { RoadmapCardComponent } from '@shared/ui/roadmap-card/roadmap-card.component';
 
 @Component({
   selector: 'app-dashboard-active-roadmaps',

@@ -8,7 +8,7 @@ import { AppToastService } from '../../../core/services/app-toast.service';
 import {
   MessageResponse,
   VerifyPasswordResetOtpResponse
-} from '../../../models/auth.interface';
+} from '@core/models/auth.interface';
 
 describe('ForgotPasswordComponent', () => {
   let component: ForgotPasswordComponent;

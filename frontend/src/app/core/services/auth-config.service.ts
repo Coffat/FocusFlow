@@ -1,7 +1,7 @@
 import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { AUTH_ENDPOINTS } from '../../constant/api.constant';
+import { AUTH_ENDPOINTS } from '../constants/api.constant';
 import type { paths } from '../api/schema';
 import { HTTP_TIMEOUT_MS } from '../interceptors/timeout.interceptor';
 

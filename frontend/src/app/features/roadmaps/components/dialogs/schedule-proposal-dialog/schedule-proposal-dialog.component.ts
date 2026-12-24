@@ -33,8 +33,8 @@ import { RoadmapService } from '../../../services/roadmap.service';
 import { MilestoneResponse, ProposedTaskItemSchema } from '../../../models/roadmap.model';
 import { CalendarIntegrationService } from '../../../../../core/services/calendar-integration.service';
 import { AvailabilityService } from '../../../../../core/services/availability.service';
-import { TaskResourceListComponent } from '../../../../../shared/components/task-resource-list/task-resource-list.component';
-import { normalizeTaskResources } from '../../../../../shared/components/task-resource-list/task-resource.utils';
+import { TaskResourceListComponent } from '@shared/ui/task-resource-list/task-resource-list.component';
+import { normalizeTaskResources } from '@shared/ui/task-resource-list/task-resource.utils';
 import { RoadmapTreeCanvasComponent } from '../../roadmap-tree/roadmap-tree-canvas.component';
 import {
   DraftTaskDateChangeEvent,

@@ -12,7 +12,7 @@ import {
   TrendingUp,
 } from 'lucide-angular';
 import { DashboardAdaptationStatus, DashboardAiInsight } from '../models/dashboard.model';
-import { AiInsightBannerComponent } from '../../../shared/components/ai-insight-banner/ai-insight-banner.component';
+import { AiInsightBannerComponent } from './ai-insight-banner/ai-insight-banner.component';
 
 const PLACEHOLDER_PEAK_VALUES = new Set([
   '',

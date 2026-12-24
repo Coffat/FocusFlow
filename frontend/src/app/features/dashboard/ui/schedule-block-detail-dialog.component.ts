@@ -22,8 +22,8 @@ import {
   GraduationCap,
 } from 'lucide-angular';
 import { DashboardScheduleBlock } from '../models/dashboard.model';
-import { TaskResourceListComponent } from '../../../shared/components/task-resource-list/task-resource-list.component';
-import { normalizeTaskResources } from '../../../shared/components/task-resource-list/task-resource.utils';
+import { TaskResourceListComponent } from '@shared/ui/task-resource-list/task-resource-list.component';
+import { normalizeTaskResources } from '@shared/ui/task-resource-list/task-resource.utils';
 
 @Component({
   selector: 'app-schedule-block-detail-dialog',

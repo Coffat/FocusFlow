@@ -2,7 +2,7 @@ import { HttpContextToken, HttpErrorResponse, HttpInterceptorFn } from '@angular
 import { inject } from '@angular/core';
 import { Subject, catchError, finalize, switchMap, take, throwError } from 'rxjs';
 import { AuthService } from '../services/auth.service';
-import { API_BASE_URL } from '../../constant/api.constant';
+import { API_BASE_URL } from '../constants/api.constant';
 
 /**
  * Retry-once guard so a request that already retried after a refresh

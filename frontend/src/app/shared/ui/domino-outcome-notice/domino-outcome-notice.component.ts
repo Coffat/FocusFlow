@@ -1,0 +1,31 @@
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { RouterLink } from '@angular/router';
+
+import { AlertBannerComponent } from '../alert-banner/alert-banner.component';
+import { DominoDeadlineOverrun, describeDeadlineOverrun } from './domino-outcome';
+
+/**
+ * Actionable notice shown after a Domino Shift pushes the schedule past target_date (UC-22).
+ * It never changes the schedule itself: "Tối ưu lại lịch" only asks the host to create a DRAFT
+ * proposal through the existing re-optimize flow, which the learner must still Apply.
+ */
+@Component({
+  selector: 'ff-domino-outcome-notice',
+  standalone: true,
+  imports: [AlertBannerComponent, RouterLink],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './domino-outcome-notice.component.html',
+})
+export class DominoOutcomeNoticeComponent {
+  readonly overrun = input.required<DominoDeadlineOverrun>();
+
+  readonly reoptimize = output<string>();
+  readonly dismiss = output<void>();
+
+  readonly title = computed(() => {
+    const name = this.overrun().roadmapTitle;
+    return name ? `"${name}" sẽ trễ hạn sau khi dời lịch` : 'Lộ trình sẽ trễ hạn sau khi dời lịch';
+  });
+
+  readonly message = computed(() => describeDeadlineOverrun(this.overrun()));
+}

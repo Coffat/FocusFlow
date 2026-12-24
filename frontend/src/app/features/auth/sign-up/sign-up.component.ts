@@ -24,7 +24,7 @@ import {
   LoginResponse,
   MessageResponse,
   RequestRegisterOtpRequest
-} from '../../../models/auth.interface';
+} from '@core/models/auth.interface';
 import {
   AuthCardComponent,
   AuthHeaderComponent,

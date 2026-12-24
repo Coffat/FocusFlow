@@ -11,8 +11,8 @@ import {
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { DominoOutcomeNoticeComponent } from '../../../../shared/components/domino-outcome-notice/domino-outcome-notice.component';
-import { DominoDeadlineOverrun } from '../../../../shared/components/domino-outcome-notice/domino-outcome';
+import { DominoOutcomeNoticeComponent } from '@shared/ui/domino-outcome-notice/domino-outcome-notice.component';
+import { DominoDeadlineOverrun } from '@shared/ui/domino-outcome-notice/domino-outcome';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ConfirmationService } from 'primeng/api';
 import { Dialog } from 'primeng/dialog';
@@ -38,14 +38,14 @@ import {
   PriorKnowledgeLevel,
   RoadmapResponse,
 } from '../../models/roadmap.model';
-import { KpiCardComponent } from '../../../../shared/components/kpi-card/kpi-card.component';
-import { RoadmapCardComponent } from '../../../../shared/components/roadmap-card/roadmap-card.component';
+import { KpiCardComponent } from '../../ui/kpi-card/kpi-card.component';
+import { RoadmapCardComponent } from '@shared/ui/roadmap-card/roadmap-card.component';
 import { PageHeaderComponent } from '../../../../shared/ui/page-header/page-header.component';
 import {
   BlueprintEmptyStateComponent,
   DEFAULT_STARTER_TEMPLATES,
   StarterTemplate,
-} from '../../../../shared/components/blueprint-empty-state/blueprint-empty-state.component';
+} from '@shared/ui/blueprint-empty-state/blueprint-empty-state.component';
 import { RoadmapWizardHostComponent } from '../dialogs/roadmap-wizard-host/roadmap-wizard-host.component';
 import { RoadmapLifecycleDialogsComponent } from '../dialogs/roadmap-lifecycle-dialogs/roadmap-lifecycle-dialogs.component';
 import { PrerequisiteAvailabilityDialogComponent } from '../dialogs/prerequisite-availability-dialog/prerequisite-availability-dialog.component';

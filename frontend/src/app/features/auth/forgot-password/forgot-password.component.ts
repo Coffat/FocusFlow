@@ -12,7 +12,7 @@ import {
   VerifyPasswordResetOtpResponse,
   ConfirmPasswordResetRequest,
   MessageResponse
-} from '../../../models/auth.interface';
+} from '@core/models/auth.interface';
 
 import {
   passwordComplexityValidator,

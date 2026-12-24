@@ -15,7 +15,7 @@ import {
   canonicalizeResourceUrl,
   normalizeTaskResources,
   toLearningResourcePayload,
-} from '../../../shared/components/task-resource-list/task-resource.utils';
+} from '@shared/ui/task-resource-list/task-resource.utils';
 import {
   ApplyScheduleProposalRequest,
   ApplyScheduleProposalResponse,
