@@ -19,7 +19,7 @@ import {
   UpdateTaskRequest,
   isTaskStalled,
 } from '../models/task.model';
-import { TaskService, parseTaskApiError } from '../services/task.service';
+import { TaskService, parseTaskApiError } from './task.service';
 
 @Injectable({
   providedIn: 'root',

@@ -1,0 +1,90 @@
+:host {
+  display: block;
+  width: 100%;
+  isolation: isolate;
+}
+.timeline-viewport {
+  position: relative;
+  z-index: 0;
+  isolation: isolate;
+  max-height: clamp(440px, calc(100dvh - 235px), 640px);
+  overflow: auto;
+  scroll-padding-top: 52px;
+  scrollbar-gutter: stable;
+}
+@media (max-width: 639px) {
+  .timeline-viewport {
+    max-height: clamp(240px, calc(100dvh - 516px), 500px);
+  }
+}
+.timeline-viewport:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+.sched-day-strip-btn {
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+.sched-block-card {
+  border: 0;
+  border-left: 2.5px solid var(--block-bar);
+  background-color: var(--block-bg);
+  color: var(--block-ink);
+  transition: background-color 140ms ease, box-shadow 140ms ease;
+}
+.sched-block-card:hover {
+  background-color: var(--block-bg-hover);
+  z-index: 8;
+}
+.sched-block-card--planned {
+  --block-bar: var(--primary);
+  --block-bg: color-mix(in srgb, var(--primary) 8%, var(--surface-container-lowest));
+  --block-bg-hover: color-mix(in srgb, var(--primary) 13.5%, var(--surface-container-lowest));
+  --block-ink: color-mix(in srgb, var(--primary) 42%, var(--on-surface));
+  --block-icon: var(--primary);
+}
+.sched-block-card--completed {
+  --block-bar: color-mix(in srgb, var(--primary) 45%, transparent);
+  --block-bg: color-mix(in srgb, var(--primary) 4.5%, var(--surface-container-lowest));
+  --block-bg-hover: color-mix(in srgb, var(--primary) 8%, var(--surface-container-lowest));
+  --block-ink: var(--on-surface-variant);
+  --block-icon: color-mix(in srgb, var(--primary) 75%, var(--on-surface-variant));
+}
+.sched-block-card--overdue {
+  --block-bar: var(--error);
+  --block-bg: color-mix(in srgb, var(--error) 8%, var(--surface-container-lowest));
+  --block-bg-hover: color-mix(in srgb, var(--error) 13%, var(--surface-container-lowest));
+  --block-ink: color-mix(in srgb, var(--error) 72%, var(--on-surface));
+  --block-icon: var(--error);
+}
+.sched-block-card--mvs,
+.sched-block-card--blocked {
+  --block-bar: var(--warning);
+  --block-bg: color-mix(in srgb, var(--warning) 8.5%, var(--surface-container-lowest));
+  --block-bg-hover: color-mix(in srgb, var(--warning) 14%, var(--surface-container-lowest));
+  --block-ink: color-mix(in srgb, var(--warning) 68%, var(--on-surface));
+  --block-icon: var(--warning);
+}
+.sched-block-card--stalled {
+  --block-bar: var(--sched-slate, #475569);
+  --block-bg: color-mix(in srgb, var(--sched-slate, #475569) 9%, var(--surface-container-lowest));
+  --block-bg-hover: color-mix(in srgb, var(--sched-slate, #475569) 14%, var(--surface-container-lowest));
+  --block-ink: var(--sched-slate, #475569);
+  --block-icon: var(--sched-slate, #475569);
+}
+.sched-busy-block {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 6px,
+    rgba(112, 121, 114, 0.08) 6px,
+    rgba(112, 121, 114, 0.08) 8px
+  );
+  background-color: color-mix(in srgb, var(--surface-container-low) 78%, var(--surface-container-lowest));
+  border: 1px solid var(--hairline);
+}
+@media (prefers-reduced-motion: reduce) {
+  .sched-block-card,
+  .sched-day-strip-btn {
+    transition: none !important;
+  }
+}

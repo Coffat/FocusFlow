@@ -1,0 +1,370 @@
+<section
+  [class]="
+    embedded()
+      ? 'overflow-hidden bg-[var(--surface-container-lowest)]'
+      : 'rounded-2xl border border-[var(--outline-variant)] overflow-hidden bg-[var(--surface-container-lowest)]'
+  "
+  aria-label="Lưới thời khóa biểu học tập"
+  data-testid="schedule-time-grid"
+>
+  <!-- Unified 7-Day Selector Strip for Day Mode -->
+  @if (mode() === 'day') {
+    <div
+      class="grid grid-cols-7 gap-1 px-3 py-1.5 border-b border-[var(--hairline)] bg-[var(--surface)]/70"
+      role="group"
+      aria-label="Chọn ngày trong tuần"
+    >
+      @for (col of dayColumns(); track col.localDate) {
+        @let isActive = col.localDate === activeDayColumn()?.localDate;
+        @let blockCount = getDayBlockCount(col.localDate);
+        @let hasOverdue = hasDayOverdue(col.localDate);
+        <button
+          type="button"
+          [attr.aria-pressed]="isActive"
+          [attr.aria-current]="col.isToday ? 'date' : null"
+          (click)="selectDay.emit(col.localDate)"
+          class="sched-day-strip-btn flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 min-w-0 rounded-lg border text-[11px] font-medium cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--primary)]"
+          [attr.aria-label]="col.fullLabel + ' ' + col.dateShort + (col.isToday ? ', hôm nay' : '') + ', ' + blockCount + ' buổi học' + (hasOverdue ? ', có nhiệm vụ quá hạn' : '')"
+          [class]="
+            isActive
+              ? 'bg-[var(--surface-container-lowest)] text-[var(--on-surface)] border-[var(--outline-variant)] shadow-[0_1px_2px_rgba(27,28,27,0.05)]'
+              : 'bg-transparent text-[var(--on-surface-variant)] border-transparent hover:bg-[var(--surface-container-low)] hover:text-[var(--on-surface)]'
+          "
+        >
+          <span class="uppercase tracking-wide text-[10px]">{{ col.shortLabel }}</span>
+          <span
+            class="ff-tabular inline-flex items-center justify-center w-6 h-6 rounded-full text-[13px] font-semibold leading-none"
+            [class]="
+              col.isToday
+                ? 'bg-[var(--primary)] text-[var(--on-primary)]'
+                : isActive
+                  ? 'text-[var(--primary)]'
+                  : 'text-[var(--on-surface)]'
+            "
+          >
+            {{ getDayNumeral(col.dateShort) }}
+          </span>
+          <span class="flex items-center justify-center gap-[3px] min-h-[5px]" aria-hidden="true">
+            @if (hasOverdue) {
+              <span class="w-1 h-1 rounded-full bg-[var(--error)]"></span>
+            }
+            @for (dot of getDensityDots(blockCount, hasOverdue); track dot) {
+              <span class="w-1 h-1 rounded-full bg-[var(--primary)] opacity-75"></span>
+            }
+            @if (blockCount === 0 && !hasOverdue) {
+              <span class="w-1 h-1 rounded-full bg-transparent"></span>
+            }
+          </span>
+        </button>
+      }
+    </div>
+  }
+
+  @if (mode() === 'week') {
+    <p class="m-0 border-b border-[var(--hairline)] px-3 py-1.5 text-[11px] text-[var(--on-surface-variant)] min-[860px]:hidden">
+      Vuốt ngang để xem các ngày trong tuần
+    </p>
+  }
+
+  <!-- Scrollable Grid Container -->
+  <div #timeline class="timeline-viewport" tabindex="0" role="region" aria-label="Khung giờ trong lịch">
+    <div [class]="mode() === 'week' ? 'min-w-[740px] w-full' : 'w-full'">
+      <!-- Compact Sticky Day Headers (~42px tall); z-20 inside isolated viewport stays strictly below navbar z-40 -->
+      <div
+        class="sticky top-0 z-20 grid border-b border-[var(--hairline)] bg-[var(--surface-container-lowest)]/95 backdrop-blur-xs"
+        [style.grid-template-columns]="gridColumnsTemplate()"
+        data-testid="schedule-sticky-day-header"
+      >
+        <div
+          class="sticky left-0 z-[1] px-2 py-2 border-r border-[var(--hairline-subtle)] bg-[var(--surface-container-lowest)] flex items-center justify-end"
+        >
+          <span class="text-[10px] ff-tabular uppercase tracking-wider text-[var(--on-surface-variant)]/65">
+            Giờ
+          </span>
+        </div>
+
+        @for (col of visibleColumns(); track col.localDate) {
+          <div
+            class="relative px-2 py-2 border-r border-[var(--hairline-subtle)] last:border-r-0 transition-colors"
+            [class.bg-[var(--primary)]/[0.025]]="col.isToday"
+            [attr.aria-current]="col.isToday ? 'date' : null"
+            [attr.title]="getColumnCapacityTooltip(col)"
+          >
+            <div class="flex items-center justify-center gap-1.5 min-h-[24px]">
+              <span
+                class="text-[11px] font-medium uppercase tracking-wide"
+                [class]="col.isToday ? 'text-[var(--primary)]' : 'text-[var(--on-surface-variant)]'"
+              >
+                {{ mode() === 'day' ? col.fullLabel : col.shortLabel }}
+              </span>
+              <span
+                class="ff-tabular inline-flex items-center justify-center leading-none font-semibold text-[13px]"
+                [class]="
+                  col.isToday
+                    ? 'h-6 min-w-6 px-1.5 rounded-full bg-[var(--primary)] text-[var(--on-primary)]'
+                    : 'text-[var(--on-surface)]'
+                "
+              >
+                {{ mode() === 'day' ? col.dateShort : getDayNumeral(col.dateShort) }}
+              </span>
+            </div>
+
+            <!-- Flush 2px Daily Capacity Hairline -->
+            @if (col.capacityMinutes !== null && col.capacityMinutes > 0) {
+              <div
+                class="absolute inset-x-0 bottom-0 h-[2px] bg-transparent overflow-hidden"
+                [attr.aria-label]="getColumnCapacityTooltip(col)"
+                [attr.title]="getColumnCapacityTooltip(col)"
+              >
+                <div
+                  class="h-full transition-all duration-200"
+                  [style.width.%]="getCapacityPercent(col)"
+                  [style.background-color]="getCapacityBarColor(col)"
+                  [style.opacity]="col.scheduledMinutes > 0 ? 0.9 : 0"
+                ></div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+
+      <!-- Dynamic Timeline Canvas -->
+      <div
+        class="relative grid bg-[var(--surface-container-lowest)] select-none"
+        [style.grid-template-columns]="gridColumnsTemplate()"
+        [style.height.px]="gridHeight()"
+      >
+        <!-- Full-Hour Hairlines + Half-Hour (:30) Dashed Guides -->
+        <div class="absolute inset-0 pointer-events-none z-0" aria-hidden="true">
+          @for (h of hours(); track h; let i = $index; let last = $last) {
+            <div
+              class="absolute left-[52px] right-0 border-b border-[var(--hairline)]"
+              [style.top.px]="i * hourHeight + topOffset"
+            ></div>
+            @if (!last) {
+              <div
+                class="absolute left-[52px] right-0 border-b border-dashed border-[var(--hairline)]/50"
+                [style.top.px]="i * hourHeight + topOffset + hourHeight / 2"
+              ></div>
+            }
+          }
+        </div>
+
+        <!-- Narrow Sticky Left Time Gutter (52px) -->
+        <div
+          class="sticky left-0 z-[15] h-full border-r border-[var(--hairline-subtle)] bg-[var(--surface-container-lowest)] pointer-events-none"
+          aria-hidden="true"
+        >
+          @for (hour of hours(); track hour; let i = $index) {
+            @let labelTop = i * hourHeight + topOffset;
+            @if (!(currentTimeIndicator().visible && isNearTimeIndicator(labelTop))) {
+              <span
+                class="absolute right-2 -translate-y-1/2 text-[10.5px] font-medium ff-tabular text-[var(--on-surface-variant)]/75 leading-none"
+                [style.top.px]="labelTop"
+              >
+                {{ formatHour(hour) }}
+              </span>
+            }
+          }
+
+          @if (currentTimeIndicator().visible) {
+            <span
+              class="absolute right-1.5 -translate-y-1/2 px-1 py-0.5 rounded bg-[var(--surface-container-lowest)] text-[10px] font-semibold ff-tabular text-[var(--primary)] leading-none"
+              [style.top.px]="currentTimeIndicator().topPx"
+            >
+              {{ currentTimeIndicator().timeString }}
+            </span>
+          }
+        </div>
+
+        <!-- Day Columns -->
+        @for (col of visibleColumns(); track col.localDate) {
+          <div
+            class="relative h-full border-r border-[var(--hairline-subtle)] last:border-r-0 z-[1]"
+            [class.bg-[var(--primary)]/[0.025]]="col.isToday"
+            [attr.data-testid]="'grid-day-' + col.localDate"
+          >
+            <!-- Layer 1: Availability Mode B Windows (ultra-soft wash, dashed inset border on hover, zero clutter) -->
+            @for (win of getAvailabilityWindowsForDay(col.dayOfWeek); track win.key) {
+              <div
+                class="absolute inset-x-0.5 rounded-[5px] z-[2] bg-[var(--primary)]/[0.028] border border-transparent border-l border-l-[var(--primary)]/15 hover:bg-[var(--primary)]/[0.045] hover:border-dashed hover:border-[var(--primary)]/25 transition-colors"
+                [style.top.px]="win.topPx"
+                [style.height.px]="win.heightPx"
+                [attr.aria-label]="'Rảnh (' + win.timeLabel + ') • Năng lượng ' + win.energyLabel"
+                [attr.title]="'Rảnh (' + win.timeLabel + ') • Năng lượng ' + win.energyLabel"
+                data-testid="availability-window-layer"
+              ></div>
+            }
+
+            <!-- Layer 2: External Busy Blocks -->
+            @for (busy of getBusyBlocksForDay(col.localDate); track busy.key) {
+              <div
+                class="sched-busy-block absolute inset-x-1 rounded-[5px] z-[3] px-2 py-1 overflow-hidden pointer-events-auto"
+                [style.top.px]="busy.topPx"
+                [style.height.px]="busy.heightPx"
+                [attr.title]="busy.summary + ' (' + busy.timeRange + ') — ' + busy.sourceLabel"
+                data-testid="external-busy-layer"
+              >
+                <div class="flex items-center gap-1 text-[10.5px] font-medium text-[var(--on-surface-variant)] truncate">
+                  <lucide-icon name="calendar-off" [size]="10" class="shrink-0 opacity-60" aria-hidden="true"></lucide-icon>
+                  <span class="truncate">{{ busy.summary }}</span>
+                </div>
+                @if (busy.heightPx >= 36) {
+                  <div class="ff-tabular text-[9.5px] text-[var(--on-surface-variant)]/70 mt-0.5 truncate">
+                    {{ busy.timeRange }}
+                  </div>
+                }
+              </div>
+            }
+
+            <!-- Layer 3: Refined Study Event Blocks -->
+            @for (entry of getPositionedBlocksForDay(col.localDate); track entry.item.block_id) {
+              <button
+                type="button"
+                (click)="selectBlock.emit(entry.item)"
+                data-testid="schedule-grid-block"
+                [attr.aria-label]="buildBlockAriaLabel(entry)"
+                [attr.title]="buildBlockAriaLabel(entry)"
+                [attr.aria-pressed]="selectedBlockId() === entry.item.block_id"
+                [class]="blockCardClass(entry)"
+                [style.top.px]="entry.topPx"
+                [style.height.px]="entry.heightPx"
+                [style.left.%]="entry.leftPct"
+                [style.width.%]="entry.widthPct"
+              >
+                @if (entry.heightPx < compactBlockHeight) {
+                  <!-- Ultra-crisp single-line layout for short sessions (15-30m) -->
+                  <div class="flex items-center justify-between gap-1.5 h-full px-1.5 min-w-0 w-full">
+                    <span class="text-[11.5px] font-medium leading-tight truncate min-w-0 flex-1">
+                      {{ entry.item.task?.title ?? entry.item.roadmap_title }}
+                    </span>
+                    <span class="ff-tabular text-[10px] opacity-75 shrink-0">
+                      {{ entry.startTimeLabel }}
+                    </span>
+                    @if (entry.statusIcon) {
+                      <lucide-icon
+                        [name]="entry.statusIcon"
+                        [size]="11"
+                        class="shrink-0"
+                        style="color: var(--block-icon)"
+                        aria-hidden="true"
+                      ></lucide-icon>
+                    } @else if (entry.item.is_protected) {
+                      <lucide-icon
+                        name="shield-check"
+                        [size]="11"
+                        class="shrink-0 opacity-80"
+                        style="color: var(--block-icon)"
+                        aria-hidden="true"
+                      ></lucide-icon>
+                    }
+                  </div>
+                } @else {
+                  <!-- Standard & tall layout: Title FIRST, Time SECOND, optional roadmap label -->
+                  <div class="flex flex-col justify-start gap-0.5 h-full px-2 py-1 min-w-0 w-full">
+                    <div class="flex items-start justify-between gap-1 w-full min-w-0">
+                      <span
+                        class="text-[11.5px] font-medium leading-[1.25] min-w-0 flex-1"
+                        [class]="entry.heightPx >= 64 ? 'line-clamp-2' : 'truncate'"
+                      >
+                        {{ entry.item.task?.title ?? entry.item.roadmap_title }}
+                      </span>
+                      @if (entry.statusIcon || entry.item.is_protected) {
+                        <span class="inline-flex items-center gap-0.5 shrink-0 mt-[1px]">
+                          @if (entry.statusIcon) {
+                            <lucide-icon
+                              [name]="entry.statusIcon"
+                              [size]="11"
+                              style="color: var(--block-icon)"
+                              aria-hidden="true"
+                            ></lucide-icon>
+                          }
+                          @if (entry.item.is_protected) {
+                            <lucide-icon
+                              name="shield-check"
+                              [size]="11"
+                              class="opacity-80"
+                              style="color: var(--block-icon)"
+                              aria-hidden="true"
+                              title="Khung giờ được bảo vệ"
+                            ></lucide-icon>
+                          }
+                        </span>
+                      }
+                    </div>
+
+                    <span class="ff-tabular text-[10px] leading-tight opacity-75 truncate w-full">
+                      {{ entry.timeRange }}
+                    </span>
+
+                    @if (entry.heightPx >= 64 && entry.item.task?.title) {
+                      <span class="text-[10px] leading-tight opacity-65 truncate w-full mt-auto">
+                        {{ entry.item.roadmap_title }}
+                      </span>
+                    }
+                  </div>
+                }
+              </button>
+            }
+
+            <!-- Live Current-Time Indicator: Strictly scoped to Today's column -->
+            @if (col.isToday && currentTimeIndicator().visible) {
+              <div
+                class="absolute left-0 right-0 z-[12] pointer-events-none flex items-center"
+                [style.top.px]="currentTimeIndicator().topPx"
+                data-testid="live-time-indicator"
+                aria-hidden="true"
+              >
+                <span class="absolute -left-[3.5px] w-[7px] h-[7px] rounded-full bg-[var(--primary)]"></span>
+                <div class="w-full h-[1.5px] bg-[var(--primary)]"></div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+
+  <!-- Dynamic Compact Legend Footer (only shows items present in this week) -->
+  @if (legendItems().length > 0) {
+    <footer
+      class="px-4 py-2 border-t border-[var(--hairline)] bg-[var(--surface-container-low)]/40 text-[11px] text-[var(--on-surface-variant)] flex flex-wrap items-center gap-x-4 gap-y-1.5"
+      data-testid="schedule-grid-legend"
+    >
+      @for (item of legendItems(); track item.key) {
+        <span class="inline-flex items-center gap-1.5">
+          @switch (item.key) {
+            @case ('planned') {
+              <span class="w-2.5 h-2.5 rounded-[3px] border-l-2 border-[var(--primary)] bg-[var(--primary)]/12 inline-block" aria-hidden="true"></span>
+            }
+            @case ('completed') {
+              <lucide-icon name="check" [size]="11" class="text-[var(--primary)]" aria-hidden="true"></lucide-icon>
+            }
+            @case ('overdue') {
+              <lucide-icon name="alert-circle" [size]="11" class="text-[var(--error)]" aria-hidden="true"></lucide-icon>
+            }
+            @case ('mvs') {
+              <lucide-icon name="zap" [size]="11" class="text-[var(--warning)]" aria-hidden="true"></lucide-icon>
+            }
+            @case ('blocked') {
+              <lucide-icon name="lock" [size]="11" class="text-[var(--warning)]" aria-hidden="true"></lucide-icon>
+            }
+            @case ('stalled') {
+              <lucide-icon name="pause-circle" [size]="11" class="text-[var(--sched-slate,#475569)]" aria-hidden="true"></lucide-icon>
+            }
+            @case ('protected') {
+              <lucide-icon name="shield-check" [size]="11" class="text-[var(--primary)]" aria-hidden="true"></lucide-icon>
+            }
+            @case ('availability') {
+              <span class="w-3 h-2.5 rounded-[3px] bg-[var(--primary)]/10 border-l border-[var(--primary)]/35 inline-block" aria-hidden="true"></span>
+            }
+            @case ('busy') {
+              <span class="w-3 h-2.5 rounded-[3px] sched-busy-block inline-block" aria-hidden="true"></span>
+            }
+          }
+          <span>{{ item.label }}</span>
+        </span>
+      }
+    </footer>
+  }
+</section>

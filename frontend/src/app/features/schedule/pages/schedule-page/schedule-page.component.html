@@ -1,0 +1,428 @@
+<div class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-5">
+  @if (dominoOverrun(); as overrun) {
+    <ff-domino-outcome-notice
+      [overrun]="overrun"
+      (reoptimize)="onReoptimizeAfterOverrun($event)"
+      (dismiss)="dominoOverrun.set(null)"
+    />
+  }
+
+  <!-- Keep the title and actions on the same baseline; details stay below the title. -->
+  <ff-page-header title="Thời khóa biểu">
+    @if (store.weeklyData() && !store.loading()) {
+      <div ffPageHeaderMeta class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-[var(--on-surface-variant)]">
+        <span class="ff-tabular">
+          {{ store.completedBlocksCount() }}/{{ totalWeekBlocksCount() }} buổi đã xong
+        </span>
+        @if (rescheduleBudgetLabel(); as budget) {
+          <span class="opacity-45 select-none" aria-hidden="true">&middot;</span>
+          <span class="ff-tabular">{{ budget }}</span>
+        }
+        @if (totalOverdueCount() > 0) {
+          <span class="opacity-45 select-none" aria-hidden="true">&middot;</span>
+          <button
+            type="button"
+            class="schedule-overdue"
+            (click)="openAdaptationDialog()"
+          >
+            <span class="schedule-overdue-dot" aria-hidden="true"></span>
+            <span class="ff-tabular">{{ totalOverdueCount() }} quá hạn</span>
+          </button>
+        }
+      </div>
+    }
+
+    <div ffPageHeaderActions class="flex shrink-0 items-center">
+      <!-- Desktop action cluster (>=1024px) -->
+      <div class="hidden lg:flex items-center gap-2">
+        <a
+          routerLink="/availability"
+          class="schedule-utility-btn"
+          [attr.title]="availabilityLinkLabel()"
+        >
+          <lucide-icon name="clock" [size]="16" aria-hidden="true" />
+          <span>Giờ rảnh</span>
+        </a>
+        <button
+          type="button"
+          class="schedule-utility-btn"
+          [class.schedule-utility-btn--connected]="calendarService.isConnected()"
+          (click)="openSyncDialog()"
+          data-testid="open-sync-dialog-btn"
+        >
+          <lucide-icon name="calendar-sync" [size]="16" aria-hidden="true" />
+          <span>{{ calendarService.isConnected() ? 'Đã đồng bộ' : 'Đồng bộ' }}</span>
+        </button>
+        <button
+          type="button"
+          [disabled]="store.loading()"
+          (click)="reloadCurrentWeek()"
+          aria-label="Tải lại lịch"
+          title="Tải lại lịch"
+          class="ff-icon-btn focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+        >
+          <lucide-icon
+            name="refresh-cw"
+            [size]="18"
+            [class.animate-spin]="store.loading()"
+            aria-hidden="true"
+          />
+        </button>
+        <button
+          type="button"
+          class="btn-pill-action primary h-10 px-4 text-sm font-medium ml-1"
+          (click)="openAdaptationDialog()"
+          data-testid="open-adaptation-dialog-btn"
+        >
+          <lucide-icon name="sliders-horizontal" [size]="16" aria-hidden="true" />
+          <span>Điều chỉnh lịch</span>
+          @if (store.pausedRoadmaps().length > 0) {
+            <span
+              class="schedule-paused-count ff-tabular"
+              [attr.aria-label]="store.pausedRoadmaps().length + ' lộ trình tạm dừng'"
+            >
+              {{ store.pausedRoadmaps().length }}
+            </span>
+          }
+        </button>
+      </div>
+
+      <!-- Compact menu for tablet / mobile (<1024px) -->
+      <button
+        type="button"
+        class="inline-flex lg:hidden items-center justify-center gap-1.5 h-10 px-3 rounded-lg border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] text-xs font-medium text-[var(--on-surface)] hover:bg-[var(--surface-container-low)] cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+        (click)="options.toggle($event)"
+        aria-haspopup="dialog"
+      >
+        <lucide-icon name="sliders-horizontal" [size]="16" aria-hidden="true" />
+        <span>Tùy chọn</span>
+      </button>
+    </div>
+  </ff-page-header>
+
+  <p-popover #options ariaLabel="Tùy chọn lịch học">
+    <div class="schedule-menu-panel">
+      <a routerLink="/availability" (click)="options.hide()" [attr.title]="availabilityLinkLabel()">
+        <lucide-icon name="clock" [size]="16" aria-hidden="true" />
+        <span>Giờ rảnh</span>
+      </a>
+      <button type="button" (click)="options.hide(); openSyncDialog()">
+        <lucide-icon name="calendar-sync" [size]="16" aria-hidden="true" />
+        <span>{{ calendarService.isConnected() ? 'Đã kết nối Google Calendar' : 'Đồng bộ lịch' }}</span>
+      </button>
+      <button type="button" (click)="options.hide(); openAdaptationDialog()">
+        <lucide-icon name="sliders-horizontal" [size]="16" aria-hidden="true" />
+        <span>Điều chỉnh lịch</span>
+        @if (store.pausedRoadmaps().length > 0) {
+          <span class="ff-tabular">({{ store.pausedRoadmaps().length }})</span>
+        }
+      </button>
+      <button type="button" (click)="options.hide(); reloadCurrentWeek()" [disabled]="store.loading()">
+        <lucide-icon name="refresh-cw" [size]="16" aria-hidden="true" />
+        <span>Tải lại lịch</span>
+      </button>
+    </div>
+  </p-popover>
+
+  <!-- Page-level Error Banner -->
+  @if (pageError(); as err) {
+    <ff-error-state
+      data-testid="schedule-error-banner"
+      title="Không thể tải thời khóa biểu"
+      [message]="err.message"
+      [code]="err.code"
+      [correlationId]="err.correlationId ?? null"
+      [dismissible]="true"
+      [compact]="true"
+      (retry)="reloadCurrentWeek()"
+      (dismiss)="store.clearError()"
+    />
+  }
+
+  <!-- Unified, Low-Chrome Real Calendar Frame -->
+  <section
+    class="rounded-2xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] shadow-[0_1px_3px_rgba(27,28,27,0.04)] overflow-hidden min-w-0"
+    aria-label="Lịch học"
+    [attr.aria-busy]="store.loading()"
+  >
+    <!-- Single Sleek Calendar Toolbar -->
+    <div class="schedule-toolbar px-4 py-2.5 border-b border-[var(--outline-variant)]">
+      <!-- Left cluster: Real calendar navigation -->
+      <div class="schedule-navigation">
+        <button
+          type="button"
+          class="h-8 px-3 rounded-lg border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] text-xs font-medium text-[var(--on-surface)] hover:bg-[var(--surface-container-low)] transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+          (click)="resetToCurrentWeek()"
+          data-testid="today-week-btn"
+        >
+          Hôm nay
+        </button>
+
+        <div class="inline-flex items-center gap-0.5" role="group" aria-label="Điều hướng tuần">
+          <button
+            type="button"
+            class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--on-surface-variant)] hover:bg-[var(--surface-container-low)] hover:text-[var(--on-surface)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+            (click)="navigateWeek(-1)"
+            data-testid="prev-week-btn"
+            aria-label="Tuần trước"
+          >
+            <lucide-icon name="chevron-left" [size]="16" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--on-surface-variant)] hover:bg-[var(--surface-container-low)] hover:text-[var(--on-surface)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+            (click)="navigateWeek(1)"
+            data-testid="next-week-btn"
+            aria-label="Tuần sau"
+          >
+            <lucide-icon name="chevron-right" [size]="16" aria-hidden="true" />
+          </button>
+        </div>
+
+        <h2
+          class="m-0 font-sans flex flex-wrap items-baseline gap-x-2 gap-y-0.5 min-w-0"
+          data-testid="week-range-label"
+          aria-live="polite"
+        >
+          <span class="text-[15px] font-semibold tracking-tight text-[var(--on-surface)]">
+            {{ calendarMonthYearLabel() }}
+          </span>
+          <span class="ff-tabular text-xs font-normal text-[var(--on-surface-variant)]">
+            {{ calendarWeekSubLabel() }}
+          </span>
+        </h2>
+      </div>
+
+      <!-- Right cluster: Custom roadmap filter + Segmented view switch -->
+      <div class="schedule-options">
+        @if (store.filterableRoadmaps().length > 0) {
+          <div class="relative min-w-0 w-full sm:w-auto sm:max-w-[12.5rem]">
+            <select
+              #roadmapFilter
+              aria-label="Lọc theo lộ trình học tập"
+              [value]="store.selectedRoadmapId() ?? ''"
+              (change)="selectRoadmapFilter(roadmapFilter.value || null)"
+              class="w-full h-8 appearance-none rounded-lg border border-[var(--outline-variant)]/80 bg-[var(--surface-container-low)]/55 hover:bg-[var(--surface-container-low)] hover:border-[var(--outline-variant)] pl-2.5 pr-7 text-xs font-medium text-[var(--on-surface)] truncate focus:outline-none focus:border-[var(--primary)] cursor-pointer transition-colors"
+            >
+              <option value="">Tất cả lộ trình</option>
+              @for (rm of store.filterableRoadmaps(); track rm.id) {
+                <option [value]="rm.id">{{ rm.title }}{{ rm.status === 'PAUSED' ? ' (Tạm dừng)' : '' }}</option>
+              }
+            </select>
+            <span
+              class="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 inline-flex items-center justify-center text-[var(--on-surface-variant)]"
+              aria-hidden="true"
+            >
+              <lucide-icon name="chevron-down" [size]="14" aria-hidden="true" />
+            </span>
+          </div>
+        }
+
+        <div
+          class="schedule-views inline-flex items-center bg-[var(--surface-container-low)] p-0.5 rounded-lg border border-[var(--hairline)]"
+          role="group"
+          aria-label="Chế độ hiển thị thời khóa biểu"
+        >
+          @for (tab of viewModeTabs; track tab.mode) {
+            <button
+              type="button"
+              class="schedule-view-tab"
+              [attr.aria-pressed]="store.viewMode() === tab.mode"
+              [attr.data-testid]="'view-mode-' + tab.mode"
+              (click)="setViewMode(tab.mode)"
+            >
+              <lucide-icon [name]="tab.icon" [size]="14" aria-hidden="true" />
+              <span>{{ tab.label }}</span>
+            </button>
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- Unified 7-Day Selector Strip (List Mode) -->
+    @if (store.viewMode() === 'list' && store.weeklyData() && !store.loading()) {
+      <div
+        class="grid grid-cols-7 gap-1 px-3 py-1.5 border-b border-[var(--hairline)] bg-[var(--surface)]/70"
+        role="group"
+        aria-label="Lọc lịch theo ngày"
+      >
+        @for (day of store.dayColumns(); track day.localDate) {
+          @let count = dayCounts().get(day.localDate) ?? 0;
+          @let hasOverdue = dayOverdueDates().has(day.localDate);
+          @let isSelected = agendaDate() === day.localDate;
+          <button
+            type="button"
+            class="schedule-day-pill"
+            [class.schedule-day-pill--active]="isSelected"
+            [attr.aria-current]="day.isToday ? 'date' : null"
+            [attr.aria-label]="day.fullLabel + ', ' + day.dateShort + ', ' + count + ' buổi học' + (hasOverdue ? ', có nhiệm vụ quá hạn' : '')"
+            [attr.aria-pressed]="isSelected"
+            (click)="toggleAgendaDate(day.localDate)"
+          >
+            <span class="text-[10px] font-medium uppercase tracking-wide">{{ day.shortLabel }}</span>
+            <span
+              class="ff-tabular inline-flex items-center justify-center w-6 h-6 rounded-full text-[13px] font-semibold leading-none"
+              [class]="
+                day.isToday
+                  ? 'bg-[var(--primary)] text-[var(--on-primary)]'
+                  : isSelected
+                    ? 'text-[var(--primary)]'
+                    : 'text-[var(--on-surface)]'
+              "
+            >
+              {{ day.dateShort.split('/')[0] }}
+            </span>
+            <span class="flex items-center justify-center gap-[3px] min-h-[5px]" aria-hidden="true">
+              @if (count === 0) {
+                <span class="w-1 h-1 rounded-full bg-transparent"></span>
+              } @else {
+                @if (hasOverdue) {
+                  <span class="w-1 h-1 rounded-full bg-[var(--error)]"></span>
+                }
+                @for (dot of getDensityDots(count, hasOverdue); track dot) {
+                  <span class="w-1 h-1 rounded-full bg-[var(--primary)] opacity-75"></span>
+                }
+              }
+            </span>
+          </button>
+        }
+      </div>
+    }
+
+    @if (store.loading()) {
+      <p class="schedule-empty-day" role="status" data-testid="schedule-skeleton-loader">
+        Đang tải lịch học…
+      </p>
+    } @else if (store.items().length === 0 && store.externalBusyBlocks().length === 0 && !pageError()) {
+      <div class="p-6 sm:p-10">
+        <ff-empty-state
+          data-testid="schedule-empty-state"
+          icon="calendar"
+          [title]="
+            store.selectedRoadmapId()
+              ? 'Lộ trình này chưa có buổi học nào trong tuần'
+              : 'Tuần này chưa có buổi học nào được xếp lịch'
+          "
+          [description]="
+            store.selectedRoadmapId()
+              ? 'Chọn tuần khác hoặc xem tất cả lộ trình.'
+              : 'Bạn có thể mở lộ trình để xếp lịch hoặc kiểm tra nhiệm vụ trong Hàng chờ.'
+          "
+          actionLabel="Quản lý Lộ trình học"
+          actionRouterLink="/roadmaps"
+        >
+          <a routerLink="/tasks" class="btn-pill-action outline no-underline">
+            <lucide-icon name="check-circle-2" [size]="16" aria-hidden="true"></lucide-icon>
+            <span>Mở danh sách Nhiệm vụ</span>
+          </a>
+          @if (store.selectedRoadmapId()) {
+            <button
+              type="button"
+              class="btn-pill-action outline"
+              (click)="selectRoadmapFilter(null)"
+            >
+              Xem tất cả lộ trình
+            </button>
+          }
+          @if (store.weekOffset() !== 0) {
+            <button
+              type="button"
+              class="btn-pill-action ghost"
+              (click)="resetToCurrentWeek()"
+            >
+              Về tuần hiện tại
+            </button>
+          }
+        </ff-empty-state>
+      </div>
+    } @else if (store.weeklyData()) {
+      @if (store.viewMode() === 'list') {
+        @if (selectedAgendaDay(); as day) {
+          <div class="schedule-agenda-heading">
+            <h2>{{ day.fullLabel }}, {{ day.dateShort }}</h2>
+            <button type="button" class="schedule-text-button" (click)="agendaDate.set(null)">Xem cả tuần</button>
+          </div>
+        }
+        @if (agendaGroups().length === 0) {
+          <p class="schedule-empty-day">Không có buổi học trong ngày này.</p>
+        }
+        <ff-schedule-list-view
+          [embedded]="true"
+          [dayGroups]="agendaGroups()"
+          [showDayHeading]="!agendaDate()"
+          [selectedBlockId]="store.selectedBlockId()"
+          [submitting]="store.submitting()"
+          (selectBlock)="onSelectBlock($event)"
+          (startMvs)="onStartMvs($event)"
+        />
+      } @else {
+        <ff-schedule-week-grid
+          [embedded]="true"
+          [mode]="store.viewMode() === 'day' ? 'day' : 'week'"
+          [dayColumns]="store.dayColumns()"
+          [selectedDay]="store.selectedDay()"
+          [items]="store.items()"
+          [availabilityMode]="store.availabilityMode()"
+          [availabilityWindows]="store.availabilityWindows()"
+          [externalBusyBlocks]="store.externalBusyBlocks()"
+          [selectedBlockId]="store.selectedBlockId()"
+          (selectBlock)="onSelectBlock($event)"
+          (selectDay)="store.setSelectedDay($event)"
+        />
+      }
+    }
+  </section>
+</div>
+
+<!-- Block Inspector & Manual Reschedule Dialog -->
+<ff-schedule-block-dialog
+  [visible]="store.selectedBlock() !== null"
+  [block]="store.selectedBlock()"
+  [submitting]="store.submitting()"
+  [error]="blockDialogError()"
+  (visibleChange)="onBlockDialogVisibleChange($event)"
+  (reschedule)="onRescheduleBlock($event)"
+  (moveToBacklog)="onMoveBlockToBacklog($event)"
+  (startMvs)="onStartMvs($event)"
+/>
+
+<!-- Schedule Adaptation, Budget, Pause/Resume & History Dialog -->
+<ff-schedule-adaptation-dialog
+  [visible]="isAdaptationDialogOpen()"
+  [activeRoadmaps]="store.activeRoadmaps()"
+  [pausedRoadmaps]="store.pausedRoadmaps()"
+  [todayIncompleteCount]="store.todayIncompleteTaskIds().length"
+  [hasStalledTodayTasks]="store.hasStalledTodayTasks()"
+  [overdueRoadmapCounts]="store.recoverableRoadmapCounts()"
+  [changeLogs]="store.changeLogItems()"
+  [activePauses]="store.activePauses()"
+  [changesLoading]="store.changesLoading()"
+  [submitting]="store.submitting()"
+  [error]="adaptationDialogError()"
+  (visibleChange)="onAdaptationDialogVisibleChange($event)"
+  (batchBacklog)="onBatchMoveTodayToBacklog($event)"
+  (reoptimize)="onReoptimizeRoadmap($event)"
+  (overdueRevise)="onTriggerOverdueRevise($event)"
+  (pauseRoadmap)="onPauseRoadmap($event)"
+  (resumeRoadmap)="onResumeRoadmap($event)"
+  (refreshChanges)="loadChanges()"
+  (clearError)="store.clearError()"
+/>
+
+<!-- Calendar Sync, WebCal One-Time Reveal & ICS Export Dialog -->
+<ff-schedule-sync-dialog
+  [visible]="isSyncDialogOpen()"
+  [googleConnected]="calendarService.isConnected()"
+  [googleLoading]="calendarService.isLoading()"
+  [webcalStatus]="store.webcalStatus()"
+  [revealedWebcalUrl]="store.revealedWebcalUrl()"
+  [webcalLoading]="store.webcalLoading()"
+  [exportingIcs]="store.exportingIcs()"
+  (visibleChange)="onSyncDialogVisibleChange($event)"
+  (connectGoogle)="connectGoogleCalendar()"
+  (disconnectGoogle)="confirmDisconnectGoogleCalendar()"
+  (rotateWebcal)="confirmRotateWebcal()"
+  (revokeWebcal)="confirmRevokeWebcal()"
+  (exportIcs)="onExportIcs()"
+  (copySuccess)="onWebcalCopied()"
+/>

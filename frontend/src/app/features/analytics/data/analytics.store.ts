@@ -24,7 +24,7 @@ import {
   addDaysIso,
   getLocalMondayDate,
   parseAnalyticsApiError,
-} from '../services/analytics.service';
+} from './analytics.service';
 
 const EVIDENCE_PAGE_SIZE = 20;
 const MONTHLY_REVIEWS_LIMIT = 24;
