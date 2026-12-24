@@ -48,6 +48,9 @@ describe('RoadmapPageComponent (WBS 6.3 3-Step AI Planning & Approval Workspace)
     weekly_reschedule_budget: 3,
     weekly_reschedule_used: 0,
     weekly_reschedule_remaining: 3,
+    is_dormant: false,
+    idle_days: 0,
+    reset_ritual_count: 0,
     created_at: '2026-10-30T08:00:00Z',
     updated_at: '2026-10-30T08:00:00Z',
     goal: {
@@ -101,7 +104,7 @@ describe('RoadmapPageComponent (WBS 6.3 3-Step AI Planning & Approval Workspace)
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: CalendarIntegrationService, useValue: mockCalendarService },
-        { provide: AuthService, useValue: { currentUser: signal(null) } },
+        { provide: AuthService, useValue: { currentUser: signal(null), userTimezone: () => 'Asia/Ho_Chi_Minh' } },
       ],
     }).compileComponents();
 
@@ -775,6 +778,23 @@ describe('RoadmapPageComponent (WBS 6.3 3-Step AI Planning & Approval Workspace)
     fixture.detectChanges();
     expect(root.querySelector('[data-testid="recovery-duration"]')).toBeNull();
     expect(text('no-session-moved')).toContain('không cần dời buổi nào');
+  });
+
+  it('chỉ mời bắt đầu lại khi lộ trình đang học đã bị gián đoạn', () => {
+    const root = fixture.nativeElement as HTMLElement;
+    const notice = () => root.querySelector('[data-testid="dormant-notice"]');
+    component.detailRouteId.set(mockDetail.id);
+    service.selectedRoadmapDetail.set({ ...mockDetail, status: 'ACTIVE', is_dormant: false });
+    fixture.detectChanges();
+    expect(notice()).toBeNull();
+
+    service.selectedRoadmapDetail.set({
+      ...mockDetail, status: 'ACTIVE', is_dormant: true, idle_days: 9,
+    });
+    fixture.detectChanges();
+    expect(notice()?.textContent).toContain('9 ngày');
+    root.querySelector<HTMLButtonElement>('[data-testid="open-reset-ritual-btn"]')!.click();
+    expect(component.resetDialogOpen()).toBe(true);
   });
 
   it('hiển thị Lịch học Chính thức (OfficialSchedule) theo từng Cột mốc ở Bước 4 và đóng SSE khi destroy', () => {

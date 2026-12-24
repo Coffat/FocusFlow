@@ -11,6 +11,9 @@ export type AddTaskDependencyRequest = components['schemas']['AddTaskDependencyR
 export type RoadmapResponse = components['schemas']['RoadmapResponse'];
 export type RoadmapDetailResponse = components['schemas']['RoadmapDetailResponse'];
 export type MilestoneResponse = components['schemas']['MilestoneResponse'];
+export type MicroStep = components['schemas']['MicroStepSchema'];
+export type MicroStepSuggestion = components['schemas']['MicroStepSuggestionResponse'];
+export type SplitTaskResponse = components['schemas']['SplitTaskResponse'];
 export type StartSessionRequest = components['schemas']['StartSessionRequest'];
 export type StudySessionResponse = components['schemas']['StudySessionResponse'];
 
@@ -78,6 +81,20 @@ export interface ResolvedPredecessorTask {
 
 export function isTaskStalled(task: TaskResponse): boolean {
   return Boolean(task.is_stalled) || (task.reschedule_count ?? 0) >= 3;
+}
+
+export const MICRO_STEP_MIN_COUNT = 2;
+export const MICRO_STEP_MAX_COUNT = 3;
+export const MICRO_STEP_MIN_MINUTES = 15;
+export const MICRO_STEP_MAX_MINUTES = 30;
+
+/** Long tasks, or stalled ones that still have room for two steps (UC-EXEC-06). */
+export function canSplitTask(task: TaskResponse): boolean {
+  if (task.status !== 'TODO') return false;
+  return (
+    task.estimated_minutes >= 60 ||
+    (isTaskStalled(task) && task.estimated_minutes >= MICRO_STEP_MIN_COUNT * MICRO_STEP_MIN_MINUTES)
+  );
 }
 
 export function extractTaskResources(task: TaskResponse): TaskResourceView[] {

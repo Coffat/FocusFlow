@@ -205,6 +205,12 @@
               Dời lịch
             </button>
           }
+          @if (canSplitTask(task)) {
+            <button type="button" data-testid="inspector-split-btn" class="btn-pill-action ghost" (click)="openMicroStepsDialog(task)">
+              <lucide-icon name="list-plus" [size]="16" aria-hidden="true" />
+              Chia nhỏ
+            </button>
+          }
         </div>
         @if (task.status !== 'COMPLETED' && task.status !== 'CANCELLED') {
           <div class="flex flex-wrap items-center gap-2">
@@ -262,6 +268,20 @@
   (visibleChange)="onRescheduleDialogVisibleChange($event)"
   (submitReschedule)="onSubmitRescheduleTask($event)"
   (requestCancelTask)="confirmCancelTask($event)"
+  (requestSplitTask)="onSplitFromReschedule($event)"
+/>
+
+<!-- Micro-stepping Dialog (UC-EXEC-06) -->
+<ff-task-micro-steps-dialog
+  [visible]="!!splittingTask()"
+  [task]="splittingTask()"
+  [suggestion]="microStepSuggestion()"
+  [suggesting]="suggestingMicroSteps()"
+  [submitting]="store.submitting()"
+  [apiError]="dialogError()"
+  (visibleChange)="onMicroStepsVisibleChange($event)"
+  (requestSuggestion)="onSuggestMicroSteps($event)"
+  (submitSteps)="onSubmitMicroSteps($event)"
 />
 
 <p-dialog header="Mở lại nhiệm vụ" [visible]="reopenDialogOpen()"

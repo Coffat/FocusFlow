@@ -71,6 +71,8 @@ export interface ActiveSseJobRecord {
   readonly stage: ActiveSseJobStage;
   /** Set when the job reschedules overdue sessions instead of generating a new plan. */
   readonly isRecovery?: boolean;
+  /** Set when the job restarts a dormant roadmap (Reset Ritual). */
+  readonly isReset?: boolean;
   readonly startedAt: number;
 }
 
@@ -120,7 +122,7 @@ export class AiSseService {
   saveActiveJob(
     roadmapId: string,
     stage: ActiveSseJobStage,
-    job: { jobId: string; streamUrl: string; isRecovery?: boolean }
+    job: { jobId: string; streamUrl: string; isRecovery?: boolean; isReset?: boolean }
   ): void {
     if (typeof sessionStorage === 'undefined' || !roadmapId || !job.streamUrl) {
       return;
@@ -131,6 +133,7 @@ export class AiSseService {
       roadmapId,
       stage,
       ...(job.isRecovery ? { isRecovery: true } : {}),
+      ...(job.isReset ? { isReset: true } : {}),
       startedAt: Date.now(),
     };
     try {
@@ -170,6 +173,7 @@ export class AiSseService {
         roadmapId,
         stage,
         ...(parsed.isRecovery === true ? { isRecovery: true } : {}),
+        ...(parsed.isReset === true ? { isReset: true } : {}),
         startedAt: parsed.startedAt,
       };
     } catch {

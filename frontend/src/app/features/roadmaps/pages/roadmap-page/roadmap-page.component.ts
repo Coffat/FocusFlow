@@ -91,6 +91,7 @@ import {
   PlanningStep,
   PriorKnowledgeLevel,
   ProposedTaskItemSchema,
+  ResetRitualRequest,
   RoadmapDetailResponse,
   formatEffortMinutes,
 } from '../../models/roadmap.model';
@@ -109,6 +110,9 @@ import {
   RoadmapTreeTaskNode,
   buildOfficialTreeMilestones,
 } from '../../ui/roadmap-tree/shared/roadmap-tree.models';
+import { WhatIfDialogComponent } from '../../ui/dialogs/what-if-dialog/what-if-dialog.component';
+import { ResetRitualDialogComponent } from '../../ui/dialogs/reset-ritual-dialog/reset-ritual-dialog.component';
+import { ScheduleScenarioCardComponent } from '../../ui/schedule-scenario-card/schedule-scenario-card.component';
 import { formatSessionTime } from '@shared/utils/date-time';
 
 interface OfficialMilestoneTaskGroup {
@@ -145,6 +149,9 @@ interface OfficialDisplayPhaseGroup {
     TaskResourceListComponent,
     RoadmapTreeCanvasComponent,
     RoadmapNodeDetailDialogComponent,
+    WhatIfDialogComponent,
+    ResetRitualDialogComponent,
+    ScheduleScenarioCardComponent,
   ],
   providers: [
     {
@@ -327,8 +334,22 @@ export class RoadmapPageComponent implements OnInit, HasPendingChanges {
   readonly reviewingRecovery = computed(() =>
     !!this.detailRouteId() && this.reviewRequested() &&
     this.roadmapService.activeStep() === 4 && this.scheduleView() === 'draft' &&
-    !!this.roadmapService.diffSummary().schedule_changes?.recovery
+    this.reviewTitle() !== null
   );
+  /** Drafts that move an existing schedule get a focused review; `null` for full plans. */
+  readonly reviewTitle = computed(() => {
+    const changes = this.roadmapService.diffSummary().schedule_changes;
+    if (changes?.reset) return 'Xem lại kế hoạch học lại';
+    if (changes?.whatIf) return 'Kết quả thử nhịp học';
+    return changes?.recovery ? 'Xem lại lịch học bù' : null;
+  });
+
+  readonly whatIfDialogOpen = signal(false);
+  readonly resetDialogOpen = signal(false);
+  readonly canReset = computed(() => {
+    const detail = this.selectedDetail();
+    return !!this.detailRouteId() && detail?.status === 'ACTIVE' && detail.is_dormant;
+  });
 
   readonly totalOfficialMinutes = computed<number>(() => {
     const tasks = this.selectedDetail()?.scheduled_tasks ?? [];
@@ -791,10 +812,28 @@ export class RoadmapPageComponent implements OnInit, HasPendingChanges {
     this.roadmapService.setConfirmPartialSchedule(checked);
   }
 
+  /** Show the draft that was just created, with its changes on screen. */
+  reviewNewDraft(roadmapId: string): void {
+    this.requestedScheduleView.set('draft');
+    this.roadmapService.loadRoadmapDetail(roadmapId, 'draft');
+    this.openManagementDialog(4, 'draft');
+  }
+
+  onStartReset(roadmapId: string, payload: ResetRitualRequest): void {
+    this.requestedScheduleView.set('draft');
+    this.roadmapService.startResetRitual(roadmapId, payload, () =>
+      this.openManagementDialog(4, 'draft')
+    );
+  }
+
   onRetryFailedAi(): void {
     const stage = this.roadmapService.lastFailedStage();
     const roadmapId = this.selectedDetail()?.id;
     if (!stage) {
+      return;
+    }
+    if (this.roadmapService.isResetJob()) {
+      this.resetDialogOpen.set(true);
       return;
     }
     if (this.roadmapService.isRecoveryJob()) {

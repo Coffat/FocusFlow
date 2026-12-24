@@ -49,6 +49,9 @@ describe('RoadmapService (WBS 6.3 AI Planning & Approval Store)', () => {
     weekly_reschedule_budget: 3,
     weekly_reschedule_used: 0,
     weekly_reschedule_remaining: 3,
+    is_dormant: false,
+    idle_days: 0,
+    reset_ritual_count: 0,
     created_at: '2026-10-30T08:00:00Z',
     updated_at: '2026-10-30T08:00:00Z',
     goal: {
@@ -1200,6 +1203,48 @@ describe('RoadmapService (WBS 6.3 AI Planning & Approval Store)', () => {
       scheduled_tasks: [],
       current_draft_proposal: null,
     } satisfies RoadmapDetailResponse);
+  });
+
+  it('khởi động lại lộ trình bằng một job có Idempotency-Key rồi mở bản nháp để xem', () => {
+    const stream = new Subject<AiStreamChunkEvent<Record<string, unknown>>>();
+    const saveSpy = vi.spyOn(aiSseService, 'saveActiveJob');
+    vi.spyOn(aiSseService, 'observeJobStream').mockReturnValue(stream.asObservable());
+    const done = vi.fn();
+    const payload = {
+      strategy: 'LIGHT_REBOOT', disruption_category: 'LEGITIMATE_HEALTH', target_date: null,
+    } as const;
+
+    service.startResetRitual(mockRoadmap.id, payload, done);
+    service.startResetRitual(mockRoadmap.id, payload, done); // double click: one job only
+    const job = httpTesting.expectOne(API_ENDPOINTS.ROADMAPS.RESET_RITUAL(mockRoadmap.id));
+    expect(job.request.body).toEqual(payload);
+    expect(job.request.headers.get('Idempotency-Key')).toBeTruthy();
+    job.flush({ job_id: 'job-reset', stream_url: '/stream' });
+    expect(saveSpy).toHaveBeenCalledWith(mockRoadmap.id, 'PROPOSAL', {
+      jobId: 'job-reset', streamUrl: '/stream', isReset: true,
+    });
+    expect(done).not.toHaveBeenCalled();
+
+    stream.next({ eventType: 'completed', stage: 'COMPLETED', progress: 100 });
+    expect(service.isResetJob()).toBe(true);
+    expect(service.activeStep()).toBe(4);
+    expect(done).toHaveBeenCalledOnce();
+    httpTesting.match(() => true);
+  });
+
+  it('báo lý do khi chưa thể khởi động lại lộ trình', () => {
+    service.startResetRitual(mockRoadmap.id, {
+      strategy: 'RESCOPE', disruption_category: 'AVOIDANCE', target_date: null,
+    });
+    httpTesting
+      .expectOne(API_ENDPOINTS.ROADMAPS.RESET_RITUAL(mockRoadmap.id))
+      .flush(
+        { code: 'NO_MILESTONE_TO_DEFER', message: 'Hãy chọn tuần học nhẹ.' },
+        { status: 422, statusText: 'Unprocessable' }
+      );
+    expect(service.errorMessage()).toBe('Hãy chọn tuần học nhẹ.');
+    expect(service.lastFailedStage()).toBe('PROPOSAL');
+    expect(service.sseProgress().isStreaming).toBe(false);
   });
 
   it('tự động nối lại luồng SSE đang chạy khi loadRoadmapDetail chạy lại sau F5 (AUD-MED-07)', () => {

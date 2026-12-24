@@ -302,6 +302,18 @@
                         }
                       </select>
                     }
+                    @if (detail.status === 'ACTIVE' && hasOfficialSchedule()) {
+                      <button
+                        type="button"
+                        class="detail-menu-action detail-menu-action--neutral"
+                        data-testid="open-what-if-btn"
+                        [disabled]="isSseActive()"
+                        (click)="detailMenu.open = false; whatIfDialogOpen.set(true)"
+                      >
+                        <lucide-icon name="chart-no-axes-combined" [size]="14" aria-hidden="true" />
+                        <span>Thử nhịp học khác</span>
+                      </button>
+                    }
                     @if (detail.status === 'ACTIVE') {
                       <button
                         type="button"
@@ -347,8 +359,17 @@
       </header>
 
       <!-- Transient Floating Notices (only for live SSE progress or alert banners) -->
-      @if (isSseActive() || roadmapService.errorMessage() || roadmapService.successMessage() || dominoOverrun()) {
+      @if (isSseActive() || roadmapService.errorMessage() || roadmapService.successMessage() || dominoOverrun() || canReset()) {
         <div class="canvas-notices" data-testid="roadmap-canvas-notices">
+          @if (canReset() && !isSseActive() && !hasScheduleDraft()) {
+            <section class="dormant-notice" role="status" data-testid="dormant-notice">
+              <lucide-icon name="refresh-ccw" [size]="18" aria-hidden="true" />
+              <p><strong>Bạn đã nghỉ {{ selectedDetail()?.idle_days }} ngày.</strong> Quay lại bằng một kế hoạch nhẹ hơn nhé?</p>
+              <button type="button" class="btn-pill-action primary" data-testid="open-reset-ritual-btn" (click)="resetDialogOpen.set(true)">
+                Bắt đầu lại
+              </button>
+            </section>
+          }
           @if (dominoOverrun(); as overrun) {
             <ff-domino-outcome-notice
               [overrun]="overrun"
@@ -376,7 +397,7 @@
     >
       <ng-template #header let-titleId="ariaLabelledBy">
         <div class="dialog-header-stack">
-          <h2 [id]="titleId" class="dialog-title">{{ reviewingRecovery() ? 'Xem lại lịch học bù' : 'Quản lý lộ trình' }}</h2>
+          <h2 [id]="titleId" class="dialog-title">{{ reviewingRecovery() ? reviewTitle() : 'Quản lý lộ trình' }}</h2>
           @if (selectedDetail(); as detail) {
             <p class="dialog-subtitle">{{ detail.title }}</p>
           }
@@ -414,6 +435,20 @@
         }
       </ng-template>
     </p-dialog>
+
+    @if (selectedDetail(); as detail) {
+      <ff-what-if-dialog
+        [(visible)]="whatIfDialogOpen"
+        [roadmapId]="detail.id"
+        (simulated)="reviewNewDraft(detail.id)"
+      />
+      <ff-reset-ritual-dialog
+        [(visible)]="resetDialogOpen"
+        [idleDays]="detail.idle_days"
+        (startReset)="onStartReset(detail.id, $event)"
+        (archive)="onArchiveRoadmap(detail.id)"
+      />
+    }
 
     <!-- Node Detail Dialog (Milestone & Task Inspection) -->
     <ff-roadmap-node-detail-dialog
@@ -1996,6 +2031,9 @@
                   <h3>Dời <span data-testid="diff-moved-count">{{ changes.moved.length }} buổi</span></h3>
                   <span><span data-testid="diff-unchanged-count">{{ changes.unchanged }} buổi</span> giữ nguyên</span>
                 </div>
+                @if (changes.whatIf || changes.reset) {
+                  <ff-schedule-scenario-card [whatIf]="changes.whatIf" [reset]="changes.reset" />
+                }
                 @if (changes.moved.length > 0) {
                   <ul class="moved-sessions" data-testid="moved-sessions-list" aria-label="Các buổi học được dời">
                     @for (item of changes.moved; track item.taskId) {

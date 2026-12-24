@@ -1,8 +1,9 @@
 import { Injectable, effect, inject, signal, untracked } from '@angular/core';
-import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { Observable, catchError, finalize, map, of, tap, throwError } from 'rxjs';
 import { API_ENDPOINTS } from '@core/constants/api-endpoints';
 import { normalizeApiError } from '@core/api/error-messages';
+import { SKIP_GLOBAL_ERROR_TOAST } from '@core/interceptors/error.interceptor';
 import { EntityInvalidationService } from '@core/services/entity-invalidation.service';
 import { RoadmapStore } from '@core/stores/roadmap.store';
 import {
@@ -10,10 +11,13 @@ import {
   CompleteTaskRequest,
   ReopenTaskRequest,
   CreateTaskRequest,
+  MicroStep,
+  MicroStepSuggestion,
   MilestoneResponse,
   RescheduleTaskRequest,
   RoadmapDetailResponse,
   RoadmapResponse,
+  SplitTaskResponse,
   StartSessionRequest,
   StudySessionResponse,
   TaskApiError,
@@ -371,6 +375,36 @@ export class TaskService {
         finalize(() => {
           this.isSubmitting.set(false);
         })
+      );
+  }
+
+  suggestMicroSteps(taskId: string): Observable<MicroStepSuggestion> {
+    return this.http.post<MicroStepSuggestion>(
+      API_ENDPOINTS.TASKS.MICRO_STEP_SUGGESTIONS(taskId),
+      null,
+      {
+        withCredentials: true,
+        context: new HttpContext().set(SKIP_GLOBAL_ERROR_TOAST, true),
+      }
+    );
+  }
+
+  splitTask(taskId: string, steps: MicroStep[]): Observable<SplitTaskResponse> {
+    this.isSubmitting.set(true);
+    return this.http
+      .post<SplitTaskResponse>(
+        API_ENDPOINTS.TASKS.MICRO_STEPS(taskId),
+        { steps },
+        {
+          withCredentials: true,
+          context: new HttpContext().set(SKIP_GLOBAL_ERROR_TOAST, true),
+        }
+      )
+      .pipe(
+        tap(() =>
+          this.entityInvalidation.invalidate('schedule', 'dashboard', 'workspace', 'analytics')
+        ),
+        finalize(() => this.isSubmitting.set(false))
       );
   }
 
