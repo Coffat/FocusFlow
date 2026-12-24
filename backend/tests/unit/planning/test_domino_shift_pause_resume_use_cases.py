@@ -7,6 +7,7 @@ from contextlib import asynccontextmanager
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 import httpx
 import pytest
@@ -20,6 +21,7 @@ from src.account.public_api import (
     UserSnapshotDTO,
 )
 from src.evaluation.public_api import (
+    DominoShiftMode,
     PauseRecordDTO,
     ScheduleChangeLogEntryDTO,
 )
@@ -28,6 +30,7 @@ from src.execution.public_api import (
     ExistingScheduledTaskDTO,
     ExistingTaskDependencyDTO,
 )
+from src.planning.application.services.domino_shift_orchestrator import DominoShiftOrchestrator
 from src.planning.application.use_cases.roadmap_management_use_cases import (
     PauseRoadmapUseCase,
     ResumeRoadmapUseCase,
@@ -1051,3 +1054,118 @@ def test_soft_overflow_exception_stores_warnings_list() -> None:
     err = SoftOverflowConfirmationRequiredError(overflow_minutes=15, warnings=warnings)
     assert err.overflow_minutes == 15
     assert err.warnings == warnings
+
+
+_EVENING_SLOTS = tuple(
+    {
+        "day_of_week": day,
+        "start_time": "18:00",
+        "end_time": "20:00",
+        "end_day_offset": 0,
+        "is_active": True,
+    }
+    for day in ("MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY")
+)
+
+
+async def _resume_blocks(
+    *,
+    mode: DominoShiftMode,
+    now_local: datetime,
+    block_starts: Sequence[datetime],
+    fixed_slots: bool,
+) -> list[ScheduleBlock]:
+    """Run a resume through the real orchestrator + engine; returns the persisted 30-minute blocks."""
+    user_id = uuid7()
+    today = now_local.date()
+    rm = _make_roadmap(user_id=user_id, status=RoadmapStatus.PAUSED, target_date=None)
+    blocks = [
+        ScheduleBlock(
+            id=uuid7(),
+            roadmap_id=rm.id,
+            task_id=uuid7(),
+            block_date=start.date(),
+            start_time=start.astimezone(UTC),
+            end_time=(start + timedelta(minutes=30)).astimezone(UTC),
+            scheduled_duration_minutes=30,
+        )
+        for start in block_starts
+    ]
+    availability = (
+        _FakeAvailabilityPort(
+            AvailabilitySnapshotDTO(
+                user_id=user_id,
+                mode="MODE_B",
+                daily_cap_minutes=120,
+                weekly_capacity_minutes=840,
+                availability_slots=_EVENING_SLOTS,
+            )
+        )
+        if fixed_slots
+        else None
+    )
+    repo = _FakeBlockRepo(blocks)
+    await DominoShiftOrchestrator(
+        block_repo=repo,  # type: ignore[arg-type]
+        availability_query_port=availability,  # type: ignore[arg-type]
+    ).execute(
+        user_id=user_id,
+        roadmap=rm,
+        schedule=None,
+        other_active_roadmaps=(),
+        mode=mode,
+        pause_start_date=today - timedelta(days=1),
+        pause_end_date=today - timedelta(days=1),
+        current_local_date=today,
+        user_timezone="Asia/Ho_Chi_Minh",
+        confirm_soft_overflow=False,
+        effective_now=now_local.astimezone(UTC),
+    )
+    return [repo.by_id[b.id] for b in blocks]
+
+
+def _vn(day: int, hour: int, minute: int = 0) -> datetime:
+    return datetime(2026, 12, day, hour, minute, tzinfo=ZoneInfo("Asia/Ho_Chi_Minh"))
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("fixed_slots", [True, False])
+async def test_early_resume_after_todays_window_never_schedules_into_the_past(
+    fixed_slots: bool,
+) -> None:
+    # UAT 23/12/2026 (P21-P25): resuming at 22:11 put sessions at 18:00 the same evening.
+    blocks = await _resume_blocks(
+        mode="EARLY_RESUME",
+        now_local=_vn(23, 22, 11),
+        block_starts=[_vn(30, 18), _vn(30, 18, 30)],
+        fixed_slots=fixed_slots,
+    )
+    assert [b.block_date for b in blocks] == [date(2026, 12, 24)] * 2
+    assert all(b.start_time > _vn(23, 22, 11) for b in blocks)
+
+
+@pytest.mark.asyncio
+async def test_early_resume_inside_todays_window_uses_only_the_remaining_time() -> None:
+    blocks = await _resume_blocks(
+        mode="EARLY_RESUME",
+        now_local=_vn(23, 18, 30),
+        block_starts=[_vn(30, 18), _vn(30, 18, 30), _vn(30, 19)],
+        fixed_slots=True,
+    )
+    # 15 minutes of lead time, then two sessions fit before 20:00; the third goes to tomorrow.
+    assert [b.start_time for b in blocks] == [_vn(23, 18, 45), _vn(23, 19, 15), _vn(24, 18)]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("mode", ["ON_TIME_RESUME", "LATE_RESUME"])
+async def test_resume_moves_todays_elapsed_block_but_keeps_the_upcoming_one(
+    mode: DominoShiftMode,
+) -> None:
+    elapsed, upcoming = await _resume_blocks(
+        mode=mode,
+        now_local=_vn(23, 18, 40),
+        block_starts=[_vn(23, 18), _vn(23, 19, 30)],
+        fixed_slots=True,
+    )
+    assert elapsed.start_time == _vn(23, 18, 55)
+    assert upcoming.start_time == _vn(23, 19, 30)

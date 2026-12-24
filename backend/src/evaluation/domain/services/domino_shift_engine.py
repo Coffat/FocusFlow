@@ -33,6 +33,8 @@ from src.evaluation.public_api import (
 )
 
 SOFT_OVERFLOW_MAX_MINUTES: int = 30
+# Same lead time as remedial revision slots, so a re-allocated session never starts this instant.
+RESUME_LEAD_MINUTES: int = 15
 DEFAULT_ALLOWED_WINDOW_START_MINUTE: int = 8 * 60
 DEFAULT_ALLOWED_WINDOW_END_MINUTE: int = 22 * 60
 _INACTIVE_TASK_STATUSES: frozenset[str] = frozenset({"COMPLETED", "CANCELLED"})
@@ -716,6 +718,8 @@ class DominoShiftEngine(DominoShiftEnginePort):
         else:
             anchor_date = request.current_local_date
             excluded_range = None
+        # Only resumes start on the current day, where part of the day may already be gone.
+        elapsed_min = None if request.mode == "PAUSE" else request.current_local_minute
 
         horizon_end = anchor_date + timedelta(days=max(0, int(request.horizon_days)))
 
@@ -731,6 +735,7 @@ class DominoShiftEngine(DominoShiftEnginePort):
                 unit_preds=unit_preds,
                 fixed_pred_bounds=fixed_pred_bounds,
                 preserve_original_order=request.preserve_original_order,
+                elapsed_min=elapsed_min,
             )
             if not invalid_ids:
                 return self._build_result(
@@ -760,6 +765,7 @@ class DominoShiftEngine(DominoShiftEnginePort):
                     availability=availability,
                     slots_by_weekday=slots_by_weekday,
                     pred_bound=fixed_pred_bounds.get(u.unit_id),
+                    elapsed_min=elapsed_min,
                 ):
                     pinned_set.add(u.unit_id)
                     pin_state.add_interval(
@@ -838,6 +844,7 @@ class DominoShiftEngine(DominoShiftEnginePort):
                     availability=availability,
                     slots_by_weekday=slots_by_weekday,
                     pred_bound=pred_bound,
+                    elapsed_min=elapsed_min,
                 ):
                     placements[u.unit_id] = _UnitPlacement(
                         new_date=u.orig_date,
@@ -872,6 +879,10 @@ class DominoShiftEngine(DominoShiftEnginePort):
                         search_earliest_min = b_min
                     elif b_date == search_start_date:
                         search_earliest_min = b_min
+                if elapsed_min is not None and search_start_date == anchor_date:
+                    search_earliest_min = max(
+                        search_earliest_min or 0, elapsed_min + RESUME_LEAD_MINUTES
+                    )
 
                 allocated = self._allocate_unit(
                     unit=u,
@@ -1055,9 +1066,17 @@ class DominoShiftEngine(DominoShiftEnginePort):
         availability: DominoAvailabilityInputDTO,
         slots_by_weekday: dict[int, tuple[tuple[int, int], ...]],
         pred_bound: tuple[date, int | None] | None,
+        elapsed_min: int | None = None,
     ) -> bool:
         d = unit.orig_date
         if d < anchor_date:
+            return False
+        if (
+            elapsed_min is not None
+            and d == anchor_date
+            and unit.orig_start_min is not None
+            and unit.orig_start_min < elapsed_min
+        ):
             return False
         if excluded_range is not None and excluded_range[0] <= d <= excluded_range[1]:
             return False
@@ -1113,6 +1132,7 @@ class DominoShiftEngine(DominoShiftEnginePort):
         unit_preds: dict[str, set[str]],
         fixed_pred_bounds: dict[str, tuple[date, int | None]],
         preserve_original_order: bool = True,
+        elapsed_min: int | None = None,
     ) -> tuple[set[str], dict[str, _UnitPlacement]]:
         check_state = base_state.clone()
         invalid_ids: set[str] = set()
@@ -1140,6 +1160,7 @@ class DominoShiftEngine(DominoShiftEnginePort):
                 availability=availability,
                 slots_by_weekday=slots_by_weekday,
                 pred_bound=pred_bound,
+                elapsed_min=elapsed_min,
             ):
                 placements[u.unit_id] = _UnitPlacement(
                     new_date=u.orig_date,

@@ -138,6 +138,9 @@ class DominoShiftRequestDTO:
     # FR-PAUSE-002: no re-allocated unit may land on a day earlier than a unit that precedes it
     # in the original order. Disable only for experiments; production callers keep the default.
     preserve_original_order: bool = True
+    # Learner-local minute of `current_local_date` at which a resume happens. Time already elapsed
+    # today is then never offered. Ignored by PAUSE, which always places after the pause ends.
+    current_local_minute: int | None = None
 
 
 @dataclass(frozen=True, slots=True)

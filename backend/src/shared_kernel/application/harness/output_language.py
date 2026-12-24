@@ -25,3 +25,10 @@ def localized_instruction(instruction: str, title: str, description: str = "") -
             language = "en"
             break
     return f"{instruction}\n[output_language={language}]"
+
+
+def is_vietnamese_content(*texts: str) -> bool:
+    """Detect the language of already generated content, defaulting to Vietnamese."""
+    joined = " ".join(text for text in texts if text).strip()
+    decomposed = unicodedata.normalize("NFD", joined).casefold()
+    return not joined or "đ" in decomposed or any(map(unicodedata.combining, decomposed))
