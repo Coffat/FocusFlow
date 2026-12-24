@@ -10,7 +10,7 @@ for (const width of [375, 768, 1024, 1440]) {
     await expect(button('Phát demo')).toBeVisible();
     for (const colorScheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme });
-      for (const name of ['Tạo lộ trình', 'Lộ trình', 'Thời khóa biểu', 'Vào học', 'Prove Mode', 'Đánh giá']) {
+      for (const name of ['Tạo lộ trình', 'Lộ trình', 'Thời khóa biểu', 'Vào học', 'Kiểm chứng', 'Đánh giá']) {
         await button(name).click({ timeout: 5000 });
         await expect(demo.locator('.shell')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
         const scene = demo.locator('.scene');
@@ -56,7 +56,7 @@ test('create, recall and reflect on the monthly trend', async ({ page }, testInf
   await click('Tạo khung lộ trình');
   await click('Duyệt và xem lộ trình');
   await expect(demo.locator('ff-demo-roadmap')).toBeVisible();
-  await click('Prove Mode');
+  await click('Kiểm chứng');
   await demo.getByRole('textbox').fill('Giữ quy tắc nghiệp vụ độc lập.');
   await click('Câu 2');
   await expect(demo.getByRole('textbox')).toHaveValue('');

@@ -63,69 +63,7 @@ const REGISTERED_EMPTY_ICONS = new Set<string>([
     },
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <section
-      class="flex min-w-0 max-w-full flex-col items-center justify-center text-center transition-colors duration-150"
-      [class]="containerClasses()"
-    >
-      <div
-        class="flex items-center justify-center rounded-full"
-        [class]="iconBadgeClasses()"
-        aria-hidden="true"
-      >
-        <lucide-icon [name]="resolvedIcon()" [size]="compact() ? 18 : 22" [strokeWidth]="1.75" />
-      </div>
-
-      <h3
-        class="m-0 font-[var(--font-serif)] font-medium leading-snug [text-wrap:balance]"
-        [class]="titleClasses()"
-      >
-        {{ title() }}
-      </h3>
-
-      @if (description()) {
-        <p
-          class="m-0 max-w-md leading-relaxed [text-wrap:pretty]"
-          [class]="descriptionClasses()"
-        >
-          {{ description() }}
-        </p>
-      }
-
-      <div
-        class="flex flex-wrap items-center justify-center gap-2.5 empty:hidden"
-        [class]="compact() ? 'mt-4' : 'mt-5'"
-      >
-        @if (actionLabel()) {
-          @if (actionRouterLink(); as link) {
-            <a
-              [routerLink]="link"
-              (click)="actionClick.emit()"
-              data-testid="ff-empty-action-link"
-              class="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-medium no-underline transition-[border-color,color,background-color] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
-              [class]="actionButtonClasses()"
-            >
-              <span>{{ actionLabel() }}</span>
-              <lucide-icon name="arrow-right" [size]="14" [strokeWidth]="1.75" aria-hidden="true" />
-            </a>
-          } @else {
-            <button
-              type="button"
-              (click)="actionClick.emit()"
-              data-testid="ff-empty-action-btn"
-              class="inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-medium transition-[border-color,color,background-color] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
-              [class]="actionButtonClasses()"
-            >
-              <span>{{ actionLabel() }}</span>
-              <lucide-icon name="arrow-right" [size]="14" [strokeWidth]="1.75" aria-hidden="true" />
-            </button>
-          }
-        }
-
-        <ng-content />
-      </div>
-    </section>
-  `,
+  templateUrl: './empty-state.component.html',
 })
 export class EmptyStateComponent {
   readonly icon = input<string>('inbox');

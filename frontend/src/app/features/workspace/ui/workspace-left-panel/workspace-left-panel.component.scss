@@ -1,0 +1,24 @@
+.panel-card {
+  border: 1px solid var(--ws-border, var(--outline-variant));
+  background: var(--ws-surface-panel, var(--surface-container-lowest));
+  color: var(--ws-text-primary, var(--on-surface));
+  backdrop-filter: var(--ws-panel-blur, blur(16px));
+}
+
+.takeaway-card {
+  border-color: color-mix(in srgb, var(--ws-warning, var(--warning)) 28%, var(--ws-border, var(--outline-variant)));
+}
+
+.panel-heading {
+  font-family: var(--font-sans);
+}
+
+.takeaway-confidence[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--ws-accent, var(--primary)) 16%, var(--ws-surface-control, var(--surface)));
+  color: var(--ws-accent, var(--primary));
+}
+
+.selected-task {
+  border-color: color-mix(in srgb, var(--ws-accent, var(--primary)) 48%, var(--ws-border, var(--outline-variant)));
+  background: color-mix(in srgb, var(--ws-accent, var(--primary)) 8%, transparent);
+}

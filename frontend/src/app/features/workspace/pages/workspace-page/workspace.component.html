@@ -1,0 +1,647 @@
+<div
+  class="workspace-studio relative min-h-dvh w-full overflow-x-clip flex flex-col justify-center transition-colors duration-300"
+  [attr.data-ws-contrast]="studioStore.isDarkSurface() ? 'dark' : 'light'"
+  [class.text-white]="isDarkScene()"
+>
+  <ff-workspace-scene-backdrop
+    [scene]="studioStore.scene()"
+    [zenDimmed]="studioStore.shieldConfig().zenLockEnabled && sessionService.isRunning()"
+  />
+
+  <ng-template #overdueLink>
+    @if ((sessionService.todayFocus()?.overdue_tasks_count ?? 0) > 0) {
+      <a
+        routerLink="/tasks"
+        data-testid="workspace-overdue-link"
+        class="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-[var(--ws-warning,var(--warning))] no-underline hover:bg-[var(--ws-surface-elevated,var(--surface-container-low))] focus-visible:outline-2 focus-visible:outline-[var(--ws-accent,var(--primary))] sm:px-3"
+      >
+        <lucide-icon name="alert-triangle" [size]="14" aria-hidden="true" />
+        <span>{{ sessionService.todayFocus()?.overdue_tasks_count }} việc quá hạn</span>
+      </a>
+    }
+  </ng-template>
+
+  @if (!studioStore.focusMode()) {
+    <div
+      class="relative z-20 mx-auto flex w-full max-w-[1520px] flex-wrap items-center justify-between gap-2 px-3 pt-4 sm:px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)_minmax(0,1fr)]"
+      role="group"
+      aria-label="Điều hướng phiên học"
+    >
+      <div class="flex min-w-0 flex-wrap items-center gap-2">
+        <a
+          routerLink="/dashboard"
+          data-testid="workspace-back-dashboard-btn"
+          aria-label="Quay lại Tổng quan"
+          class="hidden min-h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium no-underline transition-colors backdrop-blur-sm focus-visible:outline-2 focus-visible:outline-[var(--ws-accent,var(--primary))] lg:inline-flex"
+          [class]="studioBarBtnClass(false)"
+        >
+          <lucide-icon name="arrow-left" [size]="14" aria-hidden="true" />
+          Tổng quan
+        </a>
+        <a
+          routerLink="/dashboard"
+          data-testid="mobile-back-dashboard-btn"
+          aria-label="Quay lại Tổng quan"
+          class="grid size-9 place-items-center rounded-full border no-underline transition-colors backdrop-blur-sm focus-visible:outline-2 focus-visible:outline-[var(--ws-accent,var(--primary))] lg:hidden"
+          [class]="studioBarBtnClass(false)"
+        >
+          <lucide-icon name="arrow-left" [size]="14" aria-hidden="true" />
+        </a>
+        @if (studioStore.leftPanelCollapsed()) {
+          <button
+            type="button"
+            data-testid="open-left-panel-btn"
+            (click)="openLeftPanel()"
+            class="hidden min-h-9 items-center gap-2 rounded-lg border px-3 text-xs font-medium focus-visible:outline-2 focus-visible:outline-[var(--ws-accent,var(--primary))] lg:inline-flex"
+            [class]="studioBarBtnClass(false)"
+          >
+            <lucide-icon name="panel-left-open" [size]="14" aria-hidden="true" />
+            Mở bảng điều khiển
+          </button>
+        }
+        <button
+          type="button"
+          data-testid="mobile-open-left-panel-btn"
+          (click)="openLeftPanel()"
+          aria-label="Mở bảng nhiệm vụ"
+          class="inline-flex min-h-9 items-center gap-2 rounded-lg border px-2 text-xs font-medium focus-visible:outline-2 focus-visible:outline-[var(--ws-accent,var(--primary))] lg:hidden"
+          [class]="studioBarBtnClass(mobileLeftOpen())"
+        >
+          <lucide-icon name="panel-left-open" [size]="14" aria-hidden="true" />
+          Nhiệm vụ
+        </button>
+      </div>
+
+      @if (!isMobileDialogViewport() && !isInitialLoading()) {
+        <ff-workspace-clock-modes
+          class="col-start-2"
+          [activeTabMode]="activeTabMode()"
+          [activeSession]="sessionService.activeSession()"
+          (selectTabMode)="selectTabMode($event)"
+        />
+      }
+
+      <div class="ml-auto flex flex-wrap items-center gap-2 lg:col-start-3 lg:justify-end">
+        <ng-container [ngTemplateOutlet]="overdueLink" />
+        <button
+          type="button"
+          data-testid="mobile-open-notes-btn"
+          (click)="onMobileToggleNotes()"
+          aria-label="Mở ghi chú"
+          [attr.aria-pressed]="studioStore.notesPanelOpen()"
+          class="inline-flex min-h-9 min-w-9 items-center justify-center gap-2 rounded-lg border px-2 text-xs font-medium focus-visible:outline-2 focus-visible:outline-[var(--ws-accent,var(--primary))] lg:hidden"
+          [class]="studioBarBtnClass(studioStore.notesPanelOpen())"
+        >
+          <lucide-icon name="sticky-note" [size]="14" aria-hidden="true" />
+          <span class="hidden sm:inline">Ghi chú</span>
+          @if (studioStore.notes().length > 0) {
+            <span class="hidden tabular-nums sm:inline">{{ studioStore.notes().length }}</span>
+          }
+        </button>
+      </div>
+    </div>
+  }
+
+  <ng-template #workspaceNotices>
+    @if (
+      sessionService.errorState() ||
+      sessionService.lastFinalizedSession() ||
+      studioStore.showReturnBanner() ||
+      switchTaskWarning()
+    ) {
+      <div class="workspace-notices relative z-20 mx-auto mt-3 flex w-full max-w-xl flex-col gap-2 px-3">
+        <!-- Global Error Banner -->
+        @if (sessionService.errorState(); as err) {
+          <ff-error-state
+            data-testid="workspace-error-banner"
+            [title]="
+              err.isOffline
+                ? 'Mất kết nối mạng'
+                : err.isTimeout
+                  ? 'Yêu cầu quá thời gian chờ'
+                  : 'Không thể thực hiện thao tác'
+            "
+            [message]="err.message"
+            [code]="err.code"
+            [correlationId]="err.correlationId"
+            retryLabel="Thử lại"
+            [showRetry]="true"
+            [dismissible]="true"
+            [compact]="true"
+            (retry)="refreshWorkspace()"
+            (dismiss)="sessionService.clearError()"
+          />
+        }
+
+        <!-- Session Finalized Success Banner -->
+        @if (sessionService.lastFinalizedSession(); as finished) {
+          <div
+            role="status"
+            data-testid="session-finalized-banner"
+            class="workspace-notice workspace-notice--success flex shrink-0 flex-col gap-2.5 rounded-xl border p-3 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <div class="flex min-w-0 items-start gap-2.5">
+              <lucide-icon name="check-circle-2" [size]="18" class="mt-0.5 shrink-0 text-[var(--ws-notice-accent)]" aria-hidden="true" />
+              <div class="min-w-0 space-y-0.5">
+                <p class="m-0 text-sm font-semibold text-[var(--ws-notice-accent)]">Đã hoàn tất phiên học ({{ finished.actual_minutes }} phút)</p>
+                @if (finished.takeaway_content) {
+                  <p class="m-0 truncate text-xs">
+                    Đúc kết: “{{ finished.takeaway_content }}”
+                  </p>
+                }
+              </div>
+            </div>
+            <div class="flex shrink-0 flex-wrap items-center justify-end gap-2">
+              <a routerLink="/analytics" appButton size="sm" class="min-h-11 sm:min-h-9">
+                Xem phân tích
+              </a>
+              <button type="button" appButton variant="ghost" size="sm" class="min-h-11 sm:min-h-9" (click)="sessionService.clearFinalizedBanner()">
+                Đóng
+              </button>
+            </div>
+          </div>
+        }
+
+        <!-- Focus Shield Return Banner -->
+        @if (studioStore.showReturnBanner()) {
+          <div
+            role="status"
+            data-testid="focus-return-banner"
+            class="workspace-notice workspace-notice--warning flex shrink-0 flex-col gap-2.5 rounded-xl border p-3 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <div class="flex min-w-0 items-center gap-2.5">
+              <lucide-icon name="shield-alert" [size]="18" class="shrink-0 text-[var(--ws-notice-accent)]" aria-hidden="true" />
+              <div class="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
+                <p class="m-0 text-sm font-semibold text-[var(--ws-notice-accent)]">Bạn vừa rời tab học</p>
+                <p class="m-0 rounded-full bg-[var(--muted)] px-2 py-0.5 text-xs font-medium tabular-nums">
+                  {{ studioStore.distractionCount() }} lần sao nhãng
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              appButton
+              size="sm"
+              class="min-h-11 shrink-0 self-end sm:min-h-9 sm:self-auto"
+              data-testid="dismiss-return-banner-btn"
+              (click)="studioStore.dismissReturnBanner()"
+            >
+              Đã quay lại
+            </button>
+          </div>
+        }
+
+        <!-- Switch Outside Task Warning Banner -->
+        @if (switchTaskWarning(); as warningMsg) {
+          <div
+            role="status"
+            data-testid="switch-task-warning-banner"
+            class="workspace-notice workspace-notice--warning flex shrink-0 flex-col gap-2.5 rounded-xl border p-3 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <div class="flex min-w-0 items-start gap-2.5 sm:items-center">
+              <lucide-icon name="alert-triangle" [size]="18" class="mt-0.5 shrink-0 text-[var(--ws-notice-accent)] sm:mt-0" aria-hidden="true" />
+              <p class="m-0 min-w-0 text-xs font-medium sm:text-sm">{{ warningMsg }}</p>
+            </div>
+            <div class="flex shrink-0 flex-wrap items-center justify-end gap-2">
+              <button
+                type="button"
+                appButton
+                size="sm"
+                class="min-h-11 sm:min-h-9"
+                data-testid="switch-task-end-session-btn"
+                (click)="onEndSessionFromWarning()"
+              >
+                Kết thúc phiên
+              </button>
+              <button
+                type="button"
+                appButton
+                variant="ghost"
+                size="sm"
+                class="min-h-11 sm:min-h-9"
+                data-testid="dismiss-switch-task-warning-btn"
+                (click)="dismissSwitchTaskWarning()"
+              >
+                Đóng
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </ng-template>
+
+  @if (isInitialLoading() || studioStore.focusMode() || studioStore.leftPanelCollapsed()) {
+    <ng-container [ngTemplateOutlet]="workspaceNotices" />
+  }
+
+  <!-- Loading State -->
+  @if (isInitialLoading()) {
+    <div class="relative z-10 w-full max-w-md mx-auto px-4 py-8">
+      <div class="p-8 rounded-2xl border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] flex flex-col items-center justify-center gap-3 text-center">
+        <lucide-icon name="refresh-cw" [size]="24" class="animate-spin text-[var(--primary)]" aria-hidden="true"></lucide-icon>
+        <p class="text-sm text-[var(--muted-foreground)] m-0">Đang đồng bộ phiên học và hàng đợi hôm nay...</p>
+      </div>
+    </div>
+  } @else if (studioStore.focusMode()) {
+    <!-- Focus Mode: ONLY Ring Timer + Active Task Context + Exit Button -->
+    <section
+      data-testid="workspace-focus-mode-region"
+      class="workspace-clock-stage relative z-10 flex-1 flex items-center justify-center px-4 py-5"
+    >
+      <div class="workspace-clock-frame w-full max-w-2xl">
+        <ff-workspace-clock
+          [activeTabMode]="activeTabMode()"
+          [clockStyle]="studioStore.clockStyle()"
+          [clockSize]="studioStore.clockSize()"
+          [showSeconds]="studioStore.showSeconds()"
+          [activeSession]="sessionService.activeSession()"
+          [isRunning]="sessionService.isRunning()"
+          [isSubmitting]="sessionService.isSubmitting()"
+          [plannedMinutes]="plannedMinutes()"
+          [elapsedSeconds]="sessionService.elapsedSeconds()"
+          [remainingSeconds]="sessionService.remainingSeconds()"
+          [progressPercentage]="sessionService.progressPercentage()"
+          [heartbeatStatus]="sessionService.heartbeatStatus()"
+          [activeBreakType]="sessionService.activeBreakType()"
+          [breakDurationMinutes]="sessionService.breakDurationMinutes()"
+          [breakRemainingSeconds]="sessionService.breakRemainingSeconds()"
+          [isBreakRunning]="sessionService.isBreakRunning()"
+          [breakProgressPercentage]="sessionService.breakProgressPercentage()"
+          [canStartSession]="canStartSession()"
+          [selectedTaskCount]="selectedTaskIds().length"
+          [focusScore]="studioStore.focusScore()"
+          [activeTask]="activeTask()"
+          [milestoneContext]="milestoneContext()"
+          [completedPomodorosToday]="sessionService.completedPomodorosToday()"
+          [focusMode]="true"
+          (selectTabMode)="selectTabMode($event)"
+          (selectDuration)="onPlannedMinutesChange($event)"
+          (startSession)="startStudySession()"
+          (chooseTask)="focusTaskPanel()"
+          (pauseSession)="sessionService.pauseSession()"
+          (resumeSession)="sessionService.resumeSession()"
+          (openFinalize)="openFinalizeModal($event)"
+          (startBreak)="onStartBreak($event)"
+          (pauseBreak)="sessionService.pauseBreak()"
+          (resumeBreak)="sessionService.resumeBreak()"
+          (stopBreak)="sessionService.stopBreak()"
+          (exitFocusMode)="studioStore.setFocusMode(false)"
+        />
+      </div>
+    </section>
+  } @else if (studioStore.leftPanelCollapsed()) {
+    <!-- Collapsed Layout: Centered Clock + Optional Right Notes Region -->
+    <section class="workspace-clock-stage relative z-10 flex-1 flex items-center justify-center px-4 py-5">
+      <div class="workspace-clock-frame w-full max-w-2xl">
+        <ff-workspace-clock
+          [showModePicker]="isMobileDialogViewport()"
+          [activeTabMode]="activeTabMode()"
+          [clockStyle]="studioStore.clockStyle()"
+          [clockSize]="studioStore.clockSize()"
+          [showSeconds]="studioStore.showSeconds()"
+          [activeSession]="sessionService.activeSession()"
+          [isRunning]="sessionService.isRunning()"
+          [isSubmitting]="sessionService.isSubmitting()"
+          [plannedMinutes]="plannedMinutes()"
+          [elapsedSeconds]="sessionService.elapsedSeconds()"
+          [remainingSeconds]="sessionService.remainingSeconds()"
+          [progressPercentage]="sessionService.progressPercentage()"
+          [heartbeatStatus]="sessionService.heartbeatStatus()"
+          [activeBreakType]="sessionService.activeBreakType()"
+          [breakDurationMinutes]="sessionService.breakDurationMinutes()"
+          [breakRemainingSeconds]="sessionService.breakRemainingSeconds()"
+          [isBreakRunning]="sessionService.isBreakRunning()"
+          [breakProgressPercentage]="sessionService.breakProgressPercentage()"
+          [canStartSession]="canStartSession()"
+          [selectedTaskCount]="selectedTaskIds().length"
+          [focusScore]="studioStore.focusScore()"
+          [activeTask]="activeTask()"
+          [milestoneContext]="milestoneContext()"
+          [completedPomodorosToday]="sessionService.completedPomodorosToday()"
+          [focusMode]="false"
+          (selectTabMode)="selectTabMode($event)"
+          (selectDuration)="onPlannedMinutesChange($event)"
+          (startSession)="startStudySession()"
+          (chooseTask)="focusTaskPanel()"
+          (pauseSession)="sessionService.pauseSession()"
+          (resumeSession)="sessionService.resumeSession()"
+          (openFinalize)="openFinalizeModal($event)"
+          (startBreak)="onStartBreak($event)"
+          (pauseBreak)="sessionService.pauseBreak()"
+          (resumeBreak)="sessionService.resumeBreak()"
+          (stopBreak)="sessionService.stopBreak()"
+          (exitFocusMode)="studioStore.setFocusMode(false)"
+        />
+      </div>
+    </section>
+
+    @if (showNotesRegion()) {
+      @if (studioStore.notesPanelOpen()) {
+        <div
+          class="fixed inset-0 z-30 bg-black/45 backdrop-blur-[2px] lg:hidden"
+          (click)="studioStore.setNotesPanelOpen(false)"
+          aria-hidden="true"
+        ></div>
+      }
+      <div
+        class="workspace-scroll-panel workspace-floating-notes"
+        data-testid="workspace-notes-region"
+        [attr.role]="isMobileDialogViewport() && studioStore.notesPanelOpen() ? 'dialog' : null"
+        [attr.aria-modal]="isMobileDialogViewport() && studioStore.notesPanelOpen() ? 'true' : null"
+        [attr.aria-label]="isMobileDialogViewport() && studioStore.notesPanelOpen() ? 'Ghi chú phiên học' : null"
+        (click)="onNotesWrapperClick($event)"
+        [class]="
+          studioStore.notesPanelOpen()
+            ? 'fixed inset-0 z-40 flex items-center justify-center p-3 lg:fixed lg:top-16 lg:right-6 lg:bottom-auto lg:left-auto lg:z-30 lg:block lg:w-[320px] lg:p-0'
+            : 'hidden lg:block lg:fixed lg:top-16 lg:right-6 lg:z-20 lg:w-[320px]'
+        "
+      >
+        <div
+          [class]="
+            studioStore.notesPanelOpen()
+              ? mobileNotesModalCardClass()
+              : ''
+          "
+        >
+          <ff-workspace-sticky-notes-panel
+            [composerOpen]="studioStore.notesPanelOpen()"
+            [visiblePinnedNotes]="studioStore.visiblePinnedNotes()"
+            [collectionNotes]="studioStore.collectionNotes()"
+            [hasActiveSession]="sessionService.activeSession() !== null"
+            [heartbeatStatus]="sessionService.heartbeatStatus()"
+            [serializedLength]="studioStore.serializedNotesLength()"
+            [isOverLimit]="studioStore.isScratchpadOverLimit()"
+            [undoNotice]="studioStore.undoNotice()"
+            (closeComposer)="studioStore.setNotesPanelOpen(false)"
+            (pinNewNote)="onPinNewNote($event)"
+            (updateNote)="studioStore.updateNote($event.id, { title: $event.title, content: $event.content })"
+            (unpinNote)="studioStore.unpinNote($event)"
+            (pinNote)="studioStore.togglePin($event)"
+            (changeColor)="studioStore.updateNote($event.id, { color: $event.color })"
+            (deleteNote)="studioStore.deleteNote($event)"
+            (copyToTakeaway)="openFinalizeModal(false)"
+            (undoAction)="studioStore.undoLastNoteAction()"
+          />
+        </div>
+      </div>
+    }
+  } @else {
+    <div
+      class="workspace-grid relative z-10 mx-auto grid w-full max-w-[1520px] flex-1 grid-cols-1 items-start gap-5 px-3 py-5 sm:px-6 lg:grid-cols-[288px_minmax(0,1fr)_288px] lg:gap-6"
+      [class.z-30]="isMobileDialogViewport() && (mobileLeftOpen() || studioStore.notesPanelOpen())"
+    >
+      <!-- Left Column: Consolidated Left Panel + Inline Tool Panel -->
+      @if (mobileLeftOpen()) {
+        <div
+          class="fixed inset-0 z-30 bg-black/45 backdrop-blur-[2px] lg:hidden"
+          (click)="mobileLeftOpen.set(false)"
+          aria-hidden="true"
+        ></div>
+      }
+      <div
+        #taskPanel
+        class="workspace-scroll-panel"
+        data-testid="workspace-left-region"
+        tabindex="-1"
+        [attr.role]="isMobileDialogViewport() && mobileLeftOpen() ? 'dialog' : null"
+        [attr.aria-modal]="isMobileDialogViewport() && mobileLeftOpen() ? 'true' : null"
+        [attr.aria-label]="isMobileDialogViewport() && mobileLeftOpen() ? 'Bảng nhiệm vụ' : null"
+        (click)="onLeftWrapperClick($event)"
+        [class]="
+          mobileLeftOpen()
+            ? 'fixed inset-0 z-40 flex items-center justify-center p-3 lg:static lg:inset-auto lg:z-auto lg:block lg:p-0 lg:self-start'
+            : 'hidden lg:block lg:self-start'
+        "
+      >
+        <div
+          [class]="
+            mobileLeftOpen()
+              ? mobileLeftModalCardClass()
+              : ''
+          "
+        >
+          <ff-workspace-left-panel
+            [progress]="sessionService.todayProgress()"
+            [completedPomodorosToday]="sessionService.completedPomodorosToday()"
+            [localDate]="sessionService.todayFocus()?.local_date ?? ''"
+            [tasks]="sessionService.availableTasks()"
+            [activeSession]="sessionService.activeSession()"
+            [activeSessionTasks]="sessionService.activeSessionTasks()"
+            [pendingTakeawaySession]="sessionService.pendingTakeawaySession()"
+            [selectedTaskIds]="selectedTaskIds()"
+            [isSubmitting]="sessionService.isSubmitting()"
+            [togglingTaskId]="togglingTaskId()"
+            [isLoading]="sessionService.isLoading()"
+            [isFullscreen]="studioStore.isFullscreen()"
+            [focusMode]="studioStore.focusMode()"
+            [activeFocusTaskId]="sessionService.activeFocusTaskId()"
+            [activeTool]="studioStore.activeToolPopover()"
+            [isAnySoundPlaying]="audioService.isAnySoundPlaying()"
+            [isMuted]="audioService.isMuted()"
+            [tabGuardEnabled]="studioStore.shieldConfig().tabGuardEnabled"
+            [focusScore]="studioStore.focusScore()"
+            [notesPanelOpen]="studioStore.notesPanelOpen()"
+            [notesCount]="studioStore.notes().length"
+            (toggleSelectTask)="toggleTaskSelection($event)"
+            (toggleTaskComplete)="onToggleTaskComplete($event)"
+            (resolveDebt)="onResolveDebt($event)"
+            (collapsePanel)="onLeftPanelCollapse()"
+            (refreshWorkspace)="refreshWorkspace()"
+            (toggleFullscreen)="toggleFullscreen()"
+            (toggleFocusMode)="studioStore.toggleFocusMode()"
+            (selectFocusTask)="sessionService.setActiveFocusTask($event)"
+            (attemptSwitchOutsideTask)="onAttemptSwitchOutsideTask($event)"
+            (toggleTool)="studioStore.toggleToolPopover($event)"
+            (toggleNotesPanel)="onToggleNotesFromLeftPanel()"
+          >
+            <ff-workspace-tool-panel
+              left-tool-panel
+              [activeTool]="studioStore.activeToolPopover()"
+              [scene]="studioStore.scene()"
+              [clockStyle]="studioStore.clockStyle()"
+              [clockSize]="studioStore.clockSize()"
+              [showSeconds]="studioStore.showSeconds()"
+              [showInTabTitle]="studioStore.showInTabTitle()"
+              [masterVolume]="audioService.masterVolume()"
+              [isMuted]="audioService.isMuted()"
+              [chimeEnabled]="audioService.chimeEnabled()"
+              [channels]="audioService.channels()"
+              [embedProvider]="audioService.embedProvider()"
+              [safeEmbedUrl]="audioService.safeEmbedResourceUrl()"
+              [embedRawInput]="audioService.embedRawInput()"
+              [embedError]="audioService.embedError()"
+              [shieldConfig]="studioStore.shieldConfig()"
+              [distractionCount]="studioStore.distractionCount()"
+              [focusScore]="studioStore.focusScore()"
+              [isFullscreen]="studioStore.isFullscreen()"
+              (closePanel)="studioStore.closeToolPopover()"
+              (selectScene)="studioStore.setScene($event)"
+              (selectClockStyle)="studioStore.setClockStyle($event)"
+              (selectClockSize)="studioStore.setClockSize($event)"
+              (toggleShowSeconds)="studioStore.toggleShowSeconds()"
+              (toggleShowInTabTitle)="studioStore.toggleShowInTabTitle()"
+              (toggleChannel)="audioService.toggleChannel($event)"
+              (changeChannelVolume)="audioService.setChannelVolume($event.id, $event.volume)"
+              (changeMasterVolume)="audioService.setMasterVolume($event)"
+              (toggleMute)="audioService.toggleMute()"
+              (toggleChime)="audioService.toggleChime()"
+              (applySceneAudio)="audioService.applyScenePreset(studioStore.scene())"
+              (applyMediaEmbed)="audioService.setMediaEmbed($event)"
+              (clearMediaEmbed)="audioService.clearMediaEmbed()"
+              (toggleTabGuard)="studioStore.setTabGuardEnabled($event)"
+              (toggleZenLock)="studioStore.setZenLockEnabled($event)"
+              (toggleFullscreen)="toggleFullscreen()"
+              (addBlockedSite)="studioStore.addBlockedSite($event)"
+              (removeBlockedSite)="studioStore.removeBlockedSite($event)"
+              (addParkingThought)="studioStore.addThought($event)"
+              (toggleParkingThought)="studioStore.toggleThought($event)"
+              (removeParkingThought)="studioStore.removeThought($event)"
+            />
+          </ff-workspace-left-panel>
+        </div>
+      </div>
+
+      <!-- Clock -->
+      <section class="workspace-clock-stage flex min-w-0 flex-col items-center justify-center lg:col-start-2 lg:self-center">
+        <ng-container [ngTemplateOutlet]="workspaceNotices" />
+        <div class="workspace-clock-frame w-full max-w-2xl">
+          <ff-workspace-clock
+            [showModePicker]="isMobileDialogViewport()"
+            [activeTabMode]="activeTabMode()"
+            [clockStyle]="studioStore.clockStyle()"
+            [clockSize]="studioStore.clockSize()"
+            [showSeconds]="studioStore.showSeconds()"
+            [activeSession]="sessionService.activeSession()"
+            [isRunning]="sessionService.isRunning()"
+            [isSubmitting]="sessionService.isSubmitting()"
+            [plannedMinutes]="plannedMinutes()"
+            [elapsedSeconds]="sessionService.elapsedSeconds()"
+            [remainingSeconds]="sessionService.remainingSeconds()"
+            [progressPercentage]="sessionService.progressPercentage()"
+            [heartbeatStatus]="sessionService.heartbeatStatus()"
+            [activeBreakType]="sessionService.activeBreakType()"
+            [breakDurationMinutes]="sessionService.breakDurationMinutes()"
+            [breakRemainingSeconds]="sessionService.breakRemainingSeconds()"
+            [isBreakRunning]="sessionService.isBreakRunning()"
+            [breakProgressPercentage]="sessionService.breakProgressPercentage()"
+            [canStartSession]="canStartSession()"
+            [selectedTaskCount]="selectedTaskIds().length"
+            [focusScore]="studioStore.focusScore()"
+            [activeTask]="activeTask()"
+            [milestoneContext]="milestoneContext()"
+            [completedPomodorosToday]="sessionService.completedPomodorosToday()"
+            [focusMode]="false"
+            (selectTabMode)="selectTabMode($event)"
+            (selectDuration)="onPlannedMinutesChange($event)"
+            (startSession)="startStudySession()"
+            (chooseTask)="focusTaskPanel()"
+            (pauseSession)="sessionService.pauseSession()"
+            (resumeSession)="sessionService.resumeSession()"
+            (openFinalize)="openFinalizeModal($event)"
+            (startBreak)="onStartBreak($event)"
+            (pauseBreak)="sessionService.pauseBreak()"
+            (resumeBreak)="sessionService.resumeBreak()"
+            (stopBreak)="sessionService.stopBreak()"
+            (exitFocusMode)="studioStore.setFocusMode(false)"
+          />
+        </div>
+      </section>
+
+      <!-- Right column: Sticky notes -->
+      @if (showNotesRegion()) {
+        @if (studioStore.notesPanelOpen()) {
+          <div
+            class="fixed inset-0 z-30 bg-black/45 backdrop-blur-[2px] lg:hidden"
+            (click)="studioStore.setNotesPanelOpen(false)"
+            aria-hidden="true"
+          ></div>
+        }
+        <div
+          class="workspace-scroll-panel lg:col-start-3"
+          data-testid="workspace-notes-region"
+          [attr.role]="isMobileDialogViewport() && studioStore.notesPanelOpen() ? 'dialog' : null"
+          [attr.aria-modal]="isMobileDialogViewport() && studioStore.notesPanelOpen() ? 'true' : null"
+          [attr.aria-label]="isMobileDialogViewport() && studioStore.notesPanelOpen() ? 'Ghi chú phiên học' : null"
+          (click)="onNotesWrapperClick($event)"
+          [class]="
+            studioStore.notesPanelOpen()
+              ? 'fixed inset-0 z-40 flex items-center justify-center p-3 lg:static lg:inset-auto lg:z-30 lg:block lg:min-w-0 lg:p-0 lg:self-start'
+              : 'hidden lg:block lg:min-w-0 lg:self-start'
+          "
+        >
+          <div
+            [class]="
+              studioStore.notesPanelOpen()
+                ? mobileNotesModalCardClass()
+                : ''
+            "
+          >
+            <ff-workspace-sticky-notes-panel
+              [composerOpen]="studioStore.notesPanelOpen()"
+              [visiblePinnedNotes]="studioStore.visiblePinnedNotes()"
+              [collectionNotes]="studioStore.collectionNotes()"
+              [hasActiveSession]="sessionService.activeSession() !== null"
+              [heartbeatStatus]="sessionService.heartbeatStatus()"
+              [serializedLength]="studioStore.serializedNotesLength()"
+              [isOverLimit]="studioStore.isScratchpadOverLimit()"
+              [undoNotice]="studioStore.undoNotice()"
+              (closeComposer)="studioStore.setNotesPanelOpen(false)"
+              (pinNewNote)="onPinNewNote($event)"
+              (updateNote)="studioStore.updateNote($event.id, { title: $event.title, content: $event.content })"
+              (unpinNote)="studioStore.unpinNote($event)"
+              (pinNote)="studioStore.togglePin($event)"
+              (changeColor)="studioStore.updateNote($event.id, { color: $event.color })"
+              (deleteNote)="studioStore.deleteNote($event)"
+              (copyToTakeaway)="openFinalizeModal(false)"
+              (undoAction)="studioStore.undoLastNoteAction()"
+            />
+          </div>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Desktop Floating Pinned Notes Overlay (>= lg) -->
+  @if (!studioStore.focusMode() && studioStore.visiblePinnedNotes().length > 0) {
+    <div
+      data-testid="desktop-floating-notes-layer"
+      aria-label="Ghi chú đã ghim trên Studio"
+      class="hidden lg:block pointer-events-none absolute inset-0 z-20 overflow-hidden"
+    >
+      @for (note of studioStore.visiblePinnedNotes(); track note.id; let idx = $index) {
+        <ff-workspace-sticky-note-card
+          [note]="note"
+          [index]="idx"
+          [isEditing]="floatingEditingNoteId() === note.id"
+          [hasActiveSession]="sessionService.activeSession() !== null"
+          [draggableMode]="true"
+          (unpin)="studioStore.unpinNote($event)"
+          (updateNote)="studioStore.updateNote($event.id, { title: $event.title, content: $event.content })"
+          (changeColor)="studioStore.updateNote($event.id, { color: $event.color })"
+          (deleteNote)="studioStore.deleteNote($event)"
+          (copyToTakeaway)="openFinalizeModal(false)"
+          (startEdit)="floatingEditingNoteId.set($event)"
+          (stopEdit)="floatingEditingNoteId.set(null)"
+          (bringToFront)="studioStore.bringNoteToFront($event)"
+          (moveNote)="studioStore.updateNotePosition($event.id, $event.posX, $event.posY)"
+        />
+      }
+    </div>
+  }
+
+  <!-- Finalize / Early Stop Modal -->
+  <ff-workspace-finalize-modal
+    [isOpen]="finalizeModalOpen()"
+    [earlyStop]="isEarlyStop()"
+    [activeSessionTasks]="sessionService.activeSessionTasks()"
+    [stickyNotes]="studioStore.sortedNotes()"
+    [elapsedMinutes]="sessionService.elapsedMinutes()"
+    [focusScore]="studioStore.focusScore()"
+    [isSubmitting]="sessionService.isSubmitting()"
+    [errorMessage]="finalizeErrorMessage()"
+    (closeModal)="closeFinalizeModal()"
+    (submitFinalize)="onSubmitFinalize($event)"
+    (exitSession)="onExitSession()"
+  />
+</div>

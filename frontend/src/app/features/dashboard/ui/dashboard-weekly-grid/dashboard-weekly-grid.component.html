@@ -1,0 +1,290 @@
+<section
+  class="bg-white border border-neutral-200/80 rounded-2xl overflow-hidden shadow-xs"
+  aria-labelledby="weekly-grid-title"
+>
+  <!-- ============ Header ============ -->
+  <header class="px-5 sm:px-6 pt-5 pb-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+    <div class="min-w-0">
+      <h2 id="weekly-grid-title" class="text-xl font-semibold text-neutral-900 leading-tight" [attr.aria-label]="weekLabel()">
+        Lịch tuần
+      </h2>
+      <p class="mt-1 text-[13px] text-neutral-500">
+        Tuần {{ weekNumber() }} · {{ weekRange() }}
+        @if (weekSummary().sessions > 0) {
+          <span class="text-neutral-300 mx-1" aria-hidden="true">/</span>
+          {{ weekSummary().sessions }} buổi, {{ weekSummary().hoursLabel }} giờ
+          @if (weekSummary().completed > 0) {
+            ({{ weekSummary().completed }} xong)
+          }
+        }
+      </p>
+      @if (hasDominoShift()) {
+        <p class="mt-1 text-[13px] text-[var(--warning)]">
+          Lịch đã tự động điều chỉnh — các buổi viền nét đứt đang chờ bạn xác nhận.
+        </p>
+      }
+    </div>
+
+    <div class="flex flex-wrap items-center gap-1">
+      <button
+        type="button"
+        (click)="navigateWeek(-1)"
+        class="w-8 h-8 inline-flex items-center justify-center rounded-md text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#005234]"
+        aria-label="Tuần trước"
+        title="Tuần trước"
+      >
+        <lucide-icon name="chevron-left" [size]="16" aria-hidden="true"></lucide-icon>
+      </button>
+      <button
+        type="button"
+        (click)="resetToCurrentWeek()"
+        [disabled]="isCurrentWeek()"
+        class="h-8 px-2.5 rounded-md text-[13px] font-medium whitespace-nowrap text-neutral-700 hover:bg-neutral-100 disabled:text-neutral-400 disabled:hover:bg-transparent disabled:cursor-default transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#005234]"
+        [title]="'Về tuần hiện tại — hôm nay ' + currentTodayLabel()"
+      >
+        Hôm nay
+      </button>
+      <button
+        type="button"
+        (click)="navigateWeek(1)"
+        class="w-8 h-8 inline-flex items-center justify-center rounded-md text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#005234]"
+        aria-label="Tuần sau"
+        title="Tuần sau"
+      >
+        <lucide-icon name="chevron-right" [size]="16" aria-hidden="true"></lucide-icon>
+      </button>
+
+      <span class="hidden sm:block w-px h-5 bg-neutral-200 mx-2" aria-hidden="true"></span>
+
+      <a
+        routerLink="/settings"
+        class="h-8 px-2.5 inline-flex items-center gap-1.5 rounded-md text-[13px] font-medium text-neutral-700 hover:bg-neutral-100 transition-colors no-underline whitespace-nowrap"
+        aria-label="Đồng bộ lịch ngoài"
+        title="Đồng bộ lịch ngoài"
+      >
+        <lucide-icon name="refresh-cw" [size]="14" class="text-neutral-500" aria-hidden="true"></lucide-icon>
+        <span class="hidden sm:inline">Đồng bộ lịch ngoài</span>
+      </a>
+      <a
+        routerLink="/schedule"
+        class="h-8 px-3 inline-flex items-center gap-1.5 rounded-md bg-[var(--primary)] text-[var(--on-primary)] text-[13px] font-medium hover:bg-[var(--primary-container)] transition-colors no-underline whitespace-nowrap"
+      >
+        <lucide-icon name="plus" [size]="16" aria-hidden="true"></lucide-icon>
+        Thêm slot học
+      </a>
+    </div>
+  </header>
+
+  <!-- ============ State: Unscheduled ============ -->
+  @if (currentState() === 'unscheduled') {
+    <div class="border-t border-neutral-100 px-6 py-8 text-center max-w-md mx-auto">
+      <h3 class="text-lg font-semibold text-neutral-900">Chưa có buổi học nào được lên lịch</h3>
+      <p class="mt-2 text-sm text-neutral-500 leading-relaxed">
+        Lộ trình đã có các chặng mốc nhưng chưa có thời gian biểu. Để AI xếp các phiên học theo quỹ giờ rảnh của bạn.
+      </p>
+      <div class="mt-6 flex flex-wrap items-center justify-center gap-2">
+        <a
+          routerLink="/roadmaps"
+          class="h-9 px-4 inline-flex items-center rounded-md bg-[var(--primary)] text-[var(--on-primary)] text-[13px] font-medium hover:bg-[var(--primary-container)] transition-colors no-underline"
+        >
+          Tự động xếp lịch với AI
+        </a>
+        <a
+          routerLink="/availability"
+          class="h-9 px-4 inline-flex items-center rounded-md text-[13px] font-medium text-neutral-700 hover:bg-neutral-100 transition-colors no-underline"
+        >
+          Cấu hình giờ rảnh
+        </a>
+      </div>
+    </div>
+  }
+
+  <!-- ============ State: Empty Week ============ -->
+  @else if (currentState() === 'empty-week' || (currentState() === 'normal' && scheduleBlocks().length === 0)) {
+    <div class="border-t border-neutral-100 px-6 py-8 text-center max-w-md mx-auto">
+      <h3 class="text-lg font-semibold text-neutral-900">Tuần này chưa có lịch học</h3>
+      <p class="mt-2 text-sm text-neutral-500 leading-relaxed">
+        Không có buổi học nào trong tuần {{ weekNumber() }}.
+      </p>
+      <div class="mt-6 flex flex-wrap items-center justify-center gap-2">
+        <a
+          routerLink="/schedule"
+          class="h-9 px-4 inline-flex items-center rounded-md bg-[var(--primary)] text-[var(--on-primary)] text-[13px] font-medium hover:bg-[var(--primary-container)] transition-colors no-underline"
+        >
+          Xếp lịch tuần này
+        </a>
+        @if (!isCurrentWeek()) {
+          <button
+            type="button"
+            (click)="resetToCurrentWeek()"
+            class="h-9 px-4 inline-flex items-center rounded-md text-[13px] font-medium text-neutral-700 hover:bg-neutral-100 transition-colors cursor-pointer"
+          >
+            Quay về tuần hiện tại
+          </button>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- ============ Normal ============ -->
+  @else {
+    <!-- Desktop / tablet: time grid -->
+    <div class="hidden md:block overflow-x-auto border-t border-neutral-200/80">
+      <div class="min-w-[720px]">
+        <div class="grid grid-cols-[52px_repeat(7,minmax(0,1fr))] border-b border-neutral-200/80">
+          <div></div>
+          @for (day of days(); track day.dayOfWeek) {
+            <div
+              class="px-3 pt-2.5 pb-2 flex items-baseline gap-1.5 border-l border-neutral-100 border-t-2"
+              [class]="day.isToday ? 'border-t-[#005234]' : 'border-t-transparent'"
+              [attr.aria-current]="day.isToday ? 'date' : null"
+              [title]="day.name + ', ' + day.date"
+            >
+              <span class="text-xs" [class]="day.isToday ? 'text-[#005234] font-medium' : 'text-neutral-500'">{{ day.label }}</span>
+              <span class="text-lg leading-none tabular-nums" [class]="day.isToday ? 'text-[#005234] font-semibold' : 'text-neutral-800'">{{ day.dayNumber }}</span>
+            </div>
+          }
+        </div>
+
+        <div class="max-h-[600px] overflow-y-auto">
+          <div class="relative grid grid-cols-[52px_repeat(7,minmax(0,1fr))]" [style.height.px]="gridHeight()">
+            <!-- Hour lines -->
+            <div class="absolute inset-0 pointer-events-none" aria-hidden="true">
+              @for (h of hours(); track h; let i = $index) {
+                <div class="absolute left-[52px] right-0 border-t border-neutral-100" [style.top.px]="gridPad + i * hourHeight"></div>
+              }
+            </div>
+
+            <!-- Hour labels -->
+            <div class="relative" aria-hidden="true">
+              @for (h of hours(); track h; let i = $index) {
+                @if (!(nowLine().visible && isNear(nowLine().top, gridPad + i * hourHeight))) {
+                  <span
+                    class="absolute right-2.5 -translate-y-1/2 tabular-nums text-[10px] text-neutral-400 select-none"
+                    [style.top.px]="gridPad + i * hourHeight"
+                  >
+                    {{ formatHour(h) }}
+                  </span>
+                }
+              }
+              @if (nowLine().visible) {
+                <span
+                  class="absolute right-2.5 -translate-y-1/2 tabular-nums text-[10px] font-medium text-[#c2410c]"
+                  [style.top.px]="nowLine().top"
+                >
+                  {{ nowLine().label }}
+                </span>
+              }
+            </div>
+
+            <!-- Day columns -->
+            @for (day of days(); track day.dayOfWeek) {
+              <div class="relative h-full border-l border-neutral-100">
+                <div class="absolute inset-y-0 left-1 right-1">
+                  @for (pb of positionedForDay(day.dayOfWeek); track pb.block.id) {
+                    <button
+                      type="button"
+                      class="absolute overflow-hidden rounded-[5px] border-l-2 text-left ring-1 ring-white transition-colors cursor-pointer focus-visible:z-20 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#005234]"
+                      [class]="cardClass(pb.block.type)"
+                      [style.top.px]="pb.top"
+                      [style.height.px]="pb.height"
+                      [style.left]="'calc(' + pb.leftPct + '% + 1px)'"
+                      [style.width]="'calc(' + pb.widthPct + '% - 2px)'"
+                      [attr.aria-label]="blockAriaLabel(pb.block, day)"
+                      [title]="pb.block.title + ' · ' + pb.block.startTime + '–' + pb.block.endTime + ' · ' + typeLabel(pb.block.type)"
+                      (click)="openBlockDetail(pb.block)"
+                    >
+                      @if (pb.compact) {
+                        <span class="flex items-center gap-1.5 h-full px-2 min-w-0">
+                          <span class="text-[11px] font-medium truncate min-w-0 flex-1" [class]="titleClass(pb.block.type)">{{ pb.block.title }}</span>
+                        </span>
+                      } @else {
+                        <span class="flex flex-col h-full px-2 py-1.5 gap-0.5 min-w-0">
+                          <span
+                            class="text-xs font-medium leading-snug"
+                            [class]="titleClass(pb.block.type)"
+                            [class.line-clamp-1]="pb.titleLines === 1"
+                            [class.line-clamp-2]="pb.titleLines === 2"
+                          >{{ pb.block.title }}</span>
+                          <span class="tabular-nums text-[10px] truncate whitespace-nowrap" [class]="metaTextClass(pb.block.type)">{{ pb.block.startTime }} – {{ pb.block.endTime }}</span>
+                          @if (pb.showMeta) {
+                            <span class="mt-auto tabular-nums text-[10px] truncate" [class]="metaTextClass(pb.block.type)">
+                              @if (pb.block.code) {
+                                {{ pb.block.code }} ·
+                              }
+                              {{ getPomodoroEstimate(pb.block) }} phiên
+                            </span>
+                          }
+                        </span>
+                      }
+                    </button>
+                  }
+                </div>
+
+                @if (day.isToday && nowLine().visible) {
+                  <div class="absolute -left-px right-0 z-30 pointer-events-none" [style.top.px]="nowLine().top" aria-hidden="true">
+                    <div class="relative h-px bg-[#c2410c]">
+                      <span class="absolute -left-[3px] -top-[2.5px] w-1.5 h-1.5 rounded-full bg-[#c2410c]"></span>
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile: agenda list -->
+    <ol class="md:hidden border-t border-neutral-200/80 divide-y divide-neutral-100" aria-label="Lịch học theo ngày">
+      @for (day of agendaDays(); track day.dayOfWeek) {
+        <li class="px-5 py-3.5 flex gap-4">
+          <div class="w-8 shrink-0 pt-1 text-center" [attr.aria-current]="day.isToday ? 'date' : null">
+            <div class="text-[11px]" [class]="day.isToday ? 'text-[#005234] font-medium' : 'text-neutral-500'">{{ day.label }}</div>
+            <div class="text-lg leading-tight tabular-nums" [class]="day.isToday ? 'text-[#005234] font-semibold' : 'text-neutral-800'">{{ day.dayNumber }}</div>
+          </div>
+          <div class="flex-1 min-w-0 flex flex-col gap-1.5">
+            @for (block of sortedBlocksForDay(day.dayOfWeek); track block.id) {
+              <button
+                type="button"
+                class="w-full rounded-[5px] border-l-2 text-left px-3 py-2 cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-[#005234]"
+                [class]="cardClass(block.type)"
+                [attr.aria-label]="blockAriaLabel(block, day)"
+                (click)="openBlockDetail(block)"
+              >
+                <span class="block text-sm font-medium leading-snug line-clamp-2" [class]="titleClass(block.type)">{{ block.title }}</span>
+                <span class="mt-0.5 block tabular-nums text-[11px]" [class]="metaTextClass(block.type)">
+                  {{ block.startTime }} – {{ block.endTime }}
+                  @if (block.type !== 'upcoming') {
+                    <span class="font-sans"> · {{ typeLabel(block.type) }}</span>
+                  }
+                </span>
+              </button>
+            } @empty {
+              <p class="text-[13px] text-neutral-400 py-1.5">Không có buổi học</p>
+            }
+          </div>
+        </li>
+      }
+    </ol>
+
+    <!-- Legend: chỉ hiện các trạng thái thực sự có trong tuần -->
+    @if (legendTypes().length > 1) {
+      <footer class="border-t border-neutral-100 px-5 sm:px-6 py-2.5 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-neutral-500">
+        @for (t of legendTypes(); track t) {
+          <span class="inline-flex items-center gap-2">
+            <span class="w-0.5 h-3 rounded-full" [class]="legendSwatchClass(t)" aria-hidden="true"></span>
+            {{ typeLabel(t) }}
+          </span>
+        }
+      </footer>
+    }
+  }
+</section>
+<!-- Schedule Block Detail Dialog -->
+<app-schedule-block-detail-dialog
+  [open]="selectedBlock() !== null"
+  [block]="selectedBlock()"
+  (closeDialog)="closeBlockDetail()"
+  (startSession)="onStartSession($event)"
+/>

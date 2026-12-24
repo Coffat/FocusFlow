@@ -1,0 +1,347 @@
+@if (shouldRenderSection()) {
+  <section
+    class="min-w-0 space-y-2"
+    [attr.aria-label]="heading() || 'Tài liệu học tập'"
+    data-testid="ff-task-resource-list"
+  >
+    @if (heading() || mode() === 'editable') {
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        @if (heading()) {
+          <h4
+            class="m-0 inline-flex items-center gap-1.5 font-sans text-xs font-semibold tracking-wide text-[var(--p-text-muted-color,var(--on-surface-variant))]"
+            data-testid="resource-list-heading"
+          >
+            <lucide-icon name="book-open" [size]="13" [strokeWidth]="1.75" aria-hidden="true" />
+            <span>{{ heading() }}</span>
+            @if (hasResources()) {
+              <span class="tabular-nums opacity-80">({{ normalizedResources().length }})</span>
+            }
+          </h4>
+        }
+
+        @if (mode() === 'editable') {
+          <button
+            type="button"
+            [disabled]="readonly()"
+            [attr.aria-expanded]="showAddForm()"
+            aria-label="Thêm tài liệu học tập"
+            data-testid="toggle-add-resource-btn"
+            (click)="toggleAddForm()"
+            class="inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-full border border-[var(--p-content-border-color,var(--outline-variant))] bg-[var(--p-content-background,var(--surface-container-lowest))] px-3 py-1 text-xs font-medium text-[var(--p-text-color,var(--on-surface))] transition-colors duration-150 hover:border-[var(--p-primary-color,var(--primary))] hover:text-[var(--p-primary-color,var(--primary))] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--p-primary-color,var(--ring))] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <lucide-icon [name]="showAddForm() ? 'x' : 'plus'" [size]="13" [strokeWidth]="1.75" aria-hidden="true" />
+            <span>{{ showAddForm() ? 'Đóng' : 'Thêm tài liệu' }}</span>
+          </button>
+        }
+      </div>
+    }
+
+    @if (mode() === 'editable' && showAddForm() && !readonly()) {
+      <form
+        class="rounded-xl border border-[var(--p-content-border-color,var(--outline-variant))] bg-[var(--p-surface-ground,var(--surface-container-low))] p-3 space-y-2.5"
+        aria-label="Biểu mẫu thêm tài liệu học tập"
+        data-testid="add-resource-form"
+        (submit)="onSubmitAdd($event)"
+        novalidate
+      >
+        <div class="grid grid-cols-1 gap-2 sm:grid-cols-12">
+          <div class="min-w-0 sm:col-span-5">
+            <label
+              [for]="instanceId + '-title'"
+              class="mb-1 block text-[11px] font-medium text-[var(--p-text-muted-color,var(--on-surface-variant))]"
+            >
+              Tên tài liệu
+            </label>
+            <input
+              [id]="instanceId + '-title'"
+              type="text"
+              [value]="draftTitle()"
+              (input)="onTitleInput($event)"
+              placeholder="VD: Tài liệu chính thức Python"
+              data-testid="resource-title-input"
+              class="w-full min-h-9 rounded-lg border border-[var(--p-content-border-color,var(--outline-variant))] bg-[var(--p-content-background,var(--surface-container-lowest))] px-2.5 py-1.5 text-xs text-[var(--p-text-color,var(--on-surface))] placeholder:text-[var(--p-text-muted-color,var(--on-surface-variant))]/70 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--p-primary-color,var(--ring))]"
+            />
+          </div>
+
+          <div class="min-w-0 sm:col-span-4">
+            <label
+              [for]="instanceId + '-url'"
+              class="mb-1 block text-[11px] font-medium text-[var(--p-text-muted-color,var(--on-surface-variant))]"
+            >
+              Đường dẫn (URL)
+            </label>
+            <input
+              [id]="instanceId + '-url'"
+              type="url"
+              [value]="draftUrl()"
+              (input)="onUrlInput($event)"
+              placeholder="https://docs.python.org"
+              data-testid="resource-url-input"
+              class="w-full min-h-9 rounded-lg border border-[var(--p-content-border-color,var(--outline-variant))] bg-[var(--p-content-background,var(--surface-container-lowest))] px-2.5 py-1.5 text-xs text-[var(--p-text-color,var(--on-surface))] placeholder:text-[var(--p-text-muted-color,var(--on-surface-variant))]/70 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--p-primary-color,var(--ring))]"
+            />
+          </div>
+
+          <div class="min-w-0 sm:col-span-3">
+            <label
+              [for]="instanceId + '-type'"
+              class="mb-1 block text-[11px] font-medium text-[var(--p-text-muted-color,var(--on-surface-variant))]"
+            >
+              Loại tài liệu
+            </label>
+            <select
+              [id]="instanceId + '-type'"
+              [value]="draftType()"
+              (change)="onTypeChange($event)"
+              data-testid="resource-type-select"
+              class="w-full min-h-9 rounded-lg border border-[var(--p-content-border-color,var(--outline-variant))] bg-[var(--p-content-background,var(--surface-container-lowest))] px-2 py-1.5 text-xs text-[var(--p-text-color,var(--on-surface))] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--p-primary-color,var(--ring))]"
+            >
+              @for (opt of typeOptions; track opt.value) {
+                <option [value]="opt.value">{{ opt.label }}</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        @if (formError(); as err) {
+          <p
+            role="alert"
+            data-testid="resource-form-error"
+            class="m-0 text-xs font-medium text-[var(--p-red-500,var(--error))]"
+          >
+            {{ err }}
+          </p>
+        }
+
+        <div class="flex flex-wrap items-center justify-end gap-2">
+          <button
+            type="button"
+            data-testid="cancel-add-resource-btn"
+            (click)="cancelAddForm()"
+            class="inline-flex min-h-8 cursor-pointer items-center justify-center rounded-full border border-[var(--p-content-border-color,var(--outline-variant))] bg-[var(--p-content-background,var(--surface-container-lowest))] px-3 py-1 text-xs font-medium text-[var(--p-text-color,var(--on-surface))] transition-colors duration-150 hover:border-[var(--p-primary-color,var(--primary))] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--p-primary-color,var(--ring))]"
+          >
+            Hủy
+          </button>
+          <button
+            type="submit"
+            data-testid="submit-add-resource-btn"
+            class="inline-flex min-h-8 cursor-pointer items-center justify-center gap-1 rounded-full bg-[var(--p-primary-color,var(--primary))] px-3.5 py-1 text-xs font-medium text-[var(--p-primary-contrast-color,var(--on-primary))] transition-opacity duration-150 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--p-primary-color,var(--ring))]"
+          >
+            <lucide-icon name="plus" [size]="13" [strokeWidth]="2" aria-hidden="true" />
+            <span>Lưu tài liệu</span>
+          </button>
+        </div>
+      </form>
+    }
+
+    @if (!hasResources()) {
+      @if (emptyText().trim().length > 0) {
+        <p
+          class="m-0 rounded-lg border border-dashed border-[var(--p-content-border-color,var(--outline-variant))] bg-[var(--p-surface-ground,var(--surface-container-low))] px-3 py-2 text-xs text-[var(--p-text-muted-color,var(--on-surface-variant))]"
+          data-testid="resource-empty-state"
+        >
+          {{ emptyText() }}
+        </p>
+      }
+    } @else {
+      @switch (mode()) {
+        @case ('chips') {
+          <div
+            class="flex flex-wrap items-center gap-1.5"
+            role="list"
+            data-testid="resource-chips-container"
+          >
+            @for (res of visibleResources(); track res.url) {
+              @let visual = getTypeVisual(res.type);
+              @if (res.isInternalKnowledgeSource) {
+                <span
+                  role="listitem"
+                  [attr.aria-label]="'Tài liệu đã tải lên: ' + res.title"
+                  [title]="res.title + ' — Tài liệu đã tải lên'"
+                  data-testid="resource-chip-internal"
+                  class="inline-flex min-h-7 max-w-full items-center gap-1.5 rounded-full border border-[var(--p-content-border-color,var(--outline-variant))] bg-[var(--p-content-background,var(--surface-container-lowest))] px-2.5 py-1 text-xs text-[var(--p-text-color,var(--on-surface))]"
+                >
+                  <span
+                    class="inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-semibold leading-none"
+                    [style.color]="visual.fg"
+                    [style.background-color]="visual.bg"
+                  >
+                    <lucide-icon name="file-text" [size]="11" [strokeWidth]="1.75" aria-hidden="true" />
+                    <span>Tài liệu đã tải lên</span>
+                  </span>
+                  <span class="max-w-[11rem] truncate font-medium sm:max-w-[15rem]">{{ res.title }}</span>
+                </span>
+              } @else {
+                <a
+                  role="listitem"
+                  [href]="res.url"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  [attr.aria-label]="'Mở tài liệu ' + res.title + ' (' + visual.label + ') trong tab mới'"
+                  [title]="res.title + ' — ' + visual.label + ' (' + res.hostname + ')'"
+                  data-testid="resource-chip-link"
+                  class="inline-flex min-h-7 max-w-full items-center gap-1.5 rounded-full border border-[var(--p-content-border-color,var(--outline-variant))] bg-[var(--p-content-background,var(--surface-container-lowest))] px-2.5 py-1 text-xs text-[var(--p-text-color,var(--on-surface))] no-underline transition-colors duration-150 hover:border-[var(--p-primary-color,var(--primary))] hover:text-[var(--p-primary-color,var(--primary))] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--p-primary-color,var(--ring))]"
+                >
+                  <span
+                    class="inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-semibold leading-none"
+                    [style.color]="visual.fg"
+                    [style.background-color]="visual.bg"
+                  >
+                    <lucide-icon [name]="visual.icon" [size]="11" [strokeWidth]="1.75" aria-hidden="true" />
+                    <span>{{ visual.label }}</span>
+                  </span>
+                  <span class="max-w-[11rem] truncate font-medium sm:max-w-[15rem]">{{ res.title }}</span>
+                  <lucide-icon
+                    name="external-link"
+                    [size]="11"
+                    [strokeWidth]="1.75"
+                    class="shrink-0 opacity-70"
+                    aria-hidden="true"
+                  />
+                </a>
+              }
+            }
+
+            @if (hiddenCount() > 0) {
+              <button
+                type="button"
+                data-testid="resource-expand-btn"
+                [attr.aria-expanded]="false"
+                [attr.aria-label]="'Hiển thị thêm ' + hiddenCount() + ' tài liệu khác'"
+                (click)="expanded.set(true)"
+                class="inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-full border border-[var(--p-content-border-color,var(--outline-variant))] bg-[var(--p-surface-ground,var(--surface-container-low))] px-2.5 py-1 text-xs font-medium text-[var(--p-primary-color,var(--primary))] transition-colors duration-150 hover:border-[var(--p-primary-color,var(--primary))] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--p-primary-color,var(--ring))]"
+              >
+                <span>+{{ hiddenCount() }} khác</span>
+                <lucide-icon name="chevron-down" [size]="12" [strokeWidth]="1.75" aria-hidden="true" />
+              </button>
+            }
+
+            @if (canCollapse()) {
+              <button
+                type="button"
+                data-testid="resource-collapse-btn"
+                [attr.aria-expanded]="true"
+                aria-label="Thu gọn danh sách tài liệu"
+                (click)="expanded.set(false)"
+                class="inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-full border border-[var(--p-content-border-color,var(--outline-variant))] bg-[var(--p-surface-ground,var(--surface-container-low))] px-2.5 py-1 text-xs font-medium text-[var(--p-text-muted-color,var(--on-surface-variant))] transition-colors duration-150 hover:border-[var(--p-primary-color,var(--primary))] hover:text-[var(--p-text-color,var(--on-surface))] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--p-primary-color,var(--ring))]"
+              >
+                <span>Thu gọn</span>
+                <lucide-icon name="chevron-up" [size]="12" [strokeWidth]="1.75" aria-hidden="true" />
+              </button>
+            }
+          </div>
+        }
+
+        @default {
+          <ul
+            class="m-0 list-none space-y-1.5 p-0"
+            data-testid="resource-list-container"
+          >
+            @for (res of normalizedResources(); track res.url; let idx = $index) {
+              @let visual = getTypeVisual(res.type);
+              <li
+                class="flex min-w-0 items-start justify-between gap-2 rounded-xl border border-[var(--p-content-border-color,var(--outline-variant))] bg-[var(--p-content-background,var(--surface-container-lowest))] px-3 py-2 transition-colors duration-150 hover:border-[var(--p-primary-color,var(--primary))]"
+                [attr.data-testid]="'resource-list-item-' + idx"
+              >
+                @if (res.isInternalKnowledgeSource) {
+                  <div
+                    data-testid="resource-item-internal"
+                    [attr.aria-label]="'Tài liệu đã tải lên: ' + res.title"
+                    class="flex min-w-0 flex-1 flex-col gap-1"
+                  >
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span
+                        class="inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold leading-none"
+                        [style.color]="visual.fg"
+                        [style.background-color]="visual.bg"
+                        [style.border-color]="visual.border"
+                        data-testid="resource-type-badge"
+                      >
+                        <lucide-icon name="file-text" [size]="11" [strokeWidth]="1.75" aria-hidden="true" />
+                        <span>Tài liệu đã tải lên</span>
+                      </span>
+                    </div>
+
+                    <div class="flex min-w-0 items-center gap-1.5 text-xs font-medium text-[var(--p-text-color,var(--on-surface))] sm:text-[13px]">
+                      <lucide-icon
+                        name="file-text"
+                        [size]="12"
+                        [strokeWidth]="1.75"
+                        class="shrink-0 opacity-75"
+                        aria-hidden="true"
+                      />
+                      <span class="min-w-0 break-words">{{ res.title }}</span>
+                    </div>
+
+                    @if (res.description) {
+                      <p class="m-0 text-xs leading-relaxed text-[var(--p-text-muted-color,var(--on-surface-variant))] break-words">
+                        {{ res.description }}
+                      </p>
+                    }
+                  </div>
+                } @else {
+                  <a
+                    [href]="res.url"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    [attr.aria-label]="'Mở tài liệu ' + res.title + ' (' + visual.label + ') trong tab mới'"
+                    data-testid="resource-item-link"
+                    class="group flex min-w-0 flex-1 flex-col gap-1 no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--p-primary-color,var(--ring))]"
+                  >
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span
+                        class="inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold leading-none"
+                        [style.color]="visual.fg"
+                        [style.background-color]="visual.bg"
+                        [style.border-color]="visual.border"
+                        data-testid="resource-type-badge"
+                      >
+                        <lucide-icon [name]="visual.icon" [size]="11" [strokeWidth]="1.75" aria-hidden="true" />
+                        <span>{{ visual.label }}</span>
+                      </span>
+
+                      @if (res.hostname) {
+                        <span class="truncate text-[11px] text-[var(--p-text-muted-color,var(--on-surface-variant))]">
+                          {{ res.hostname }}
+                        </span>
+                      }
+                    </div>
+
+                    <div class="flex min-w-0 items-center gap-1.5 text-xs font-medium text-[var(--p-text-color,var(--on-surface))] group-hover:text-[var(--p-primary-color,var(--primary))] sm:text-[13px]">
+                      <span class="min-w-0 break-words">{{ res.title }}</span>
+                      <lucide-icon
+                        name="external-link"
+                        [size]="12"
+                        [strokeWidth]="1.75"
+                        class="shrink-0 opacity-70"
+                        aria-hidden="true"
+                      />
+                    </div>
+
+                    @if (res.description) {
+                      <p class="m-0 text-xs leading-relaxed text-[var(--p-text-muted-color,var(--on-surface-variant))] break-words">
+                        {{ res.description }}
+                      </p>
+                    }
+                  </a>
+                }
+
+                @if (mode() === 'editable') {
+                  <button
+                    type="button"
+                    [disabled]="readonly()"
+                    [attr.aria-label]="'Xóa tài liệu ' + res.title"
+                    [attr.data-testid]="'remove-resource-btn-' + idx"
+                    (click)="onRemoveResource(idx)"
+                    class="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--p-text-muted-color,var(--on-surface-variant))] transition-colors duration-150 hover:bg-[var(--error-soft)] hover:text-[var(--p-red-500,var(--error))] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--p-primary-color,var(--ring))] disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <lucide-icon name="x" [size]="14" [strokeWidth]="1.75" aria-hidden="true" />
+                  </button>
+                }
+              </li>
+            }
+          </ul>
+        }
+      }
+    }
+  </section>
+}

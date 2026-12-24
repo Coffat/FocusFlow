@@ -1,0 +1,44 @@
+<div class="scene">
+  <div class="canvas">
+    <div class="form">
+      <div class="eyebrow">01 · Mục tiêu và năng lực</div>
+      <h3>Bạn muốn học gì?</h3>
+      <label>Tên mục tiêu
+        <input #goal maxlength="60" [value]="s.goal()" (input)="s.goal.set(goal.value); ready.set(false)" />
+      </label>
+      <div class="question">
+        <b><lucide-icon class="inline-block align-middle mr-1" name="sparkles" [size]="17" /> AI hỏi thêm</b>
+        <p>Bạn đã từng viết API bằng Python chưa?</p>
+        <div class="segment">
+          <button [attr.aria-pressed]="!s.foundation()" (click)="choose(false)">Mới bắt đầu</button>
+          <button [attr.aria-pressed]="s.foundation()" (click)="choose(true)">Đã viết API</button>
+        </div>
+      </div>
+      <div class="flex gap-3 items-center">
+        <lucide-icon name="calendar-days" [size]="22" />
+        <div><b>Giờ rảnh trong tuần</b><p>Thứ 2 – Thứ 6 · 19:00 – 21:30</p></div>
+      </div>
+      <small>Kịch bản học Backend mẫu · Chỉ đổi tên và trình độ trong demo.</small>
+    </div>
+  </div>
+  <aside class="detail">
+    <div class="eyebrow">02 · {{ ready() ? 'Duyệt cột mốc' : 'Đề xuất từ AI' }}</div>
+    <h4>{{ ready() ? 'Khung lộ trình' : '5 cột mốc học tập' }}</h4>
+    <p aria-live="polite">{{ s.foundation() ? 'Ôn nhanh HTTP, sau đó tập trung vào SQL và thiết kế API.' : 'Bắt đầu với bài thực hành gửi yêu cầu HTTP trước khi học SQL và API.' }}</p>
+    <ol class="steps">
+      @for (item of s.lessons; track item.title; let i = $index) {
+        <li [style.animation-delay.ms]="i * 100">
+          <span><lucide-icon [name]="item.icon" [size]="17" /></span>
+          <b>{{ item.title }}</b><small>{{ item.minutes }} phút</small>
+        </li>
+      }
+    </ol>
+    @if (ready()) {
+      <button class="primary mt-auto" (click)="next.emit()">Duyệt và xem lộ trình <lucide-icon name="arrow-right" [size]="16" /></button>
+    } @else {
+      <button class="primary mt-auto" [disabled]="!s.goal().trim()" (click)="ready.set(true)">
+        <lucide-icon name="sparkles" [size]="16" /> Tạo khung lộ trình
+      </button>
+    }
+  </aside>
+</div>

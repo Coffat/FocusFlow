@@ -1,0 +1,27 @@
+.btn-pill-action { min-height: 44px; border-radius: 0.5rem; }
+:host ::ng-deep .ff-schedule-dialog {
+  width: min(34rem, calc(100vw - 1.5rem));
+  max-height: calc(100dvh - 2rem);
+  background: var(--surface-container-lowest);
+  color: var(--on-surface);
+  border: 1px solid var(--outline-variant);
+  border-radius: 1rem;
+  overflow: hidden;
+}
+:host ::ng-deep .ff-schedule-dialog .p-dialog-header {
+  padding: 18px 20px 14px;
+  border-bottom-width: 1px;
+  border-bottom-style: solid;
+  border-bottom-color: var(--hairline);
+  align-items: flex-start;
+}
+:host ::ng-deep .ff-schedule-dialog .p-dialog-content {
+  padding: 16px 20px 20px;
+}
+:host ::ng-deep .ff-schedule-dialog .p-dialog-footer {
+  padding: 12px 20px 16px;
+  border-top-width: 1px;
+  border-top-style: solid;
+  border-top-color: var(--hairline);
+  background: var(--surface-container-lowest);
+}

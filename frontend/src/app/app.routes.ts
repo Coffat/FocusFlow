@@ -1,101 +1,50 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
 import { adminGuard } from './core/guards/admin.guard';
-import { guestGuard } from './core/guards/guest.guard';
 import { pendingChangesGuard } from './core/guards/pending-changes.guard';
+import { AUTH_ROOT_ROUTES } from './features/auth/auth.routes';
 
 export const routes: Routes = [
   {
     path: '',
     pathMatch: 'full',
-    loadComponent: () => import('./features/landing/landing.component').then(m => m.LandingComponent)
+    loadComponent: () => import('./features/marketing/landing/landing.component').then(m => m.LandingComponent)
   },
   {
     path: 'how-it-works',
-    loadComponent: () => import('./features/how-it-works/how-it-works.component').then(m => m.HowItWorksComponent)
+    loadComponent: () => import('./features/marketing/how-it-works/how-it-works.component').then(m => m.HowItWorksComponent)
   },
   {
     path: 'features',
-    loadComponent: () => import('./features/features/features.component').then(m => m.FeaturesComponent)
+    loadComponent: () => import('./features/marketing/features/features.component').then(m => m.FeaturesComponent)
   },
   {
     path: 'pricing',
-    loadComponent: () => import('./features/pricing/pricing.component').then(m => m.PricingComponent)
+    loadComponent: () => import('./features/marketing/pricing/pricing.component').then(m => m.PricingComponent)
   },
   {
     path: 'faq',
-    loadComponent: () => import('./features/faq/faq.component').then(m => m.FaqComponent)
+    loadComponent: () => import('./features/marketing/faq/faq.component').then(m => m.FaqComponent)
   },
   {
     path: 'privacy',
     loadComponent: () =>
-      import('./features/legal/privacy-policy.component').then(m => m.PrivacyPolicyComponent)
+      import('./features/marketing/legal/privacy-policy/privacy-policy.component').then(m => m.PrivacyPolicyComponent)
   },
   {
     path: 'terms',
     loadComponent: () =>
-      import('./features/legal/terms-of-service.component').then(m => m.TermsOfServiceComponent)
+      import('./features/marketing/legal/terms-of-service/terms-of-service.component').then(m => m.TermsOfServiceComponent)
   },
   {
     path: '',
     loadComponent: () => import('./layout/auth-layout/auth-layout.component').then(m => m.AuthLayoutComponent),
-    children: [
-      {
-        path: 'sign-in',
-        canActivate: [guestGuard],
-        loadComponent: () => import('./features/auth/sign-in/sign-in.component').then(m => m.SignInComponent)
-      },
-      {
-        path: 'sign-up',
-        canActivate: [guestGuard],
-        loadComponent: () => import('./features/auth/sign-up/sign-up.component').then(m => m.SignUpComponent)
-      },
-      {
-        path: 'forgot-password',
-        loadComponent: () => import('./features/auth/forgot-password/forgot-password.component').then(m => m.ForgotPasswordComponent)
-      },
-      {
-        path: 'verify-otp',
-        loadComponent: () => import('./features/auth/otp-validation/otp-validation.component').then(m => m.OtpValidationComponent)
-      },
-      {
-        path: 'otp-validation',
-        redirectTo: 'verify-otp'
-      }
-    ]
+    children: AUTH_ROOT_ROUTES
   },
   {
     path: 'auth',
     loadComponent: () => import('./layout/auth-layout/auth-layout.component').then(m => m.AuthLayoutComponent),
-    children: [
-      {
-        path: '',
-        redirectTo: 'sign-in',
-        pathMatch: 'full'
-      },
-      {
-        path: 'login',
-        redirectTo: 'sign-in'
-      },
-      {
-        path: 'sign-in',
-        canActivate: [guestGuard],
-        loadComponent: () => import('./features/auth/sign-in/sign-in.component').then(m => m.SignInComponent)
-      },
-      {
-        path: 'sign-up',
-        canActivate: [guestGuard],
-        loadComponent: () => import('./features/auth/sign-up/sign-up.component').then(m => m.SignUpComponent)
-      },
-      {
-        path: 'forgot-password',
-        loadComponent: () => import('./features/auth/forgot-password/forgot-password.component').then(m => m.ForgotPasswordComponent)
-      },
-      {
-        path: 'verify-otp',
-        loadComponent: () => import('./features/auth/otp-validation/otp-validation.component').then(m => m.OtpValidationComponent)
-      }
-    ]
+    loadChildren: () => import('./features/auth/auth.routes').then(m => m.AUTH_ROUTES)
   },
   {
     path: 'admin',
@@ -109,7 +58,7 @@ export const routes: Routes = [
     children: [
       {
         path: 'dashboard',
-        loadComponent: () => import('./features/dashboard/dashboard.component').then(m => m.DashboardComponent)
+        loadComponent: () => import('./features/dashboard/pages/dashboard-page/dashboard.component').then(m => m.DashboardComponent)
       },
       {
         path: 'roadmaps',
@@ -126,7 +75,7 @@ export const routes: Routes = [
       {
         path: 'availability',
         canDeactivate: [pendingChangesGuard],
-        loadComponent: () => import('./features/settings/components/availability-config/availability-config.component').then(m => m.AvailabilityConfigComponent)
+        loadComponent: () => import('./features/settings/pages/availability-config/availability-config.component').then(m => m.AvailabilityConfigComponent)
       },
       {
         path: 'tasks',
@@ -147,7 +96,7 @@ export const routes: Routes = [
       {
         path: 'checkout',
         loadComponent: () =>
-          import('./features/billing/pages/checkout-page.component').then(
+          import('./features/billing/pages/checkout-page/checkout-page.component').then(
             m => m.CheckoutPageComponent
           )
       },
@@ -159,7 +108,7 @@ export const routes: Routes = [
       {
         path: 'notifications',
         loadComponent: () =>
-          import('./features/notifications/notifications-page.component').then(
+          import('./features/notifications/pages/notifications-page/notifications-page.component').then(
             m => m.NotificationsPageComponent
           )
       }
@@ -169,25 +118,25 @@ export const routes: Routes = [
     path: '403',
     data: { errorCode: 403 },
     loadComponent: () =>
-      import('./features/errors/error-page.component').then(m => m.ErrorPageComponent)
+      import('./features/errors/pages/error-page/error-page.component').then(m => m.ErrorPageComponent)
   },
   {
     path: '404',
     data: { errorCode: 404 },
     loadComponent: () =>
-      import('./features/errors/error-page.component').then(m => m.ErrorPageComponent)
+      import('./features/errors/pages/error-page/error-page.component').then(m => m.ErrorPageComponent)
   },
   {
     path: '500',
     data: { errorCode: 500 },
     loadComponent: () =>
-      import('./features/errors/error-page.component').then(m => m.ErrorPageComponent)
+      import('./features/errors/pages/error-page/error-page.component').then(m => m.ErrorPageComponent)
   },
   {
     path: '503',
     data: { errorCode: 503 },
     loadComponent: () =>
-      import('./features/errors/error-page.component').then(m => m.ErrorPageComponent)
+      import('./features/errors/pages/error-page/error-page.component').then(m => m.ErrorPageComponent)
   },
   {
     path: 'login',
@@ -205,6 +154,6 @@ export const routes: Routes = [
     path: '**',
     data: { errorCode: 404 },
     loadComponent: () =>
-      import('./features/errors/error-page.component').then(m => m.ErrorPageComponent)
+      import('./features/errors/pages/error-page/error-page.component').then(m => m.ErrorPageComponent)
   }
 ];

@@ -1,5 +1,5 @@
 import type { components } from '../../../core/api/schema';
-import { LearningResourcePayload } from '../../../shared/components/task-resource-list/task-resource.utils';
+import { LearningResourcePayload } from '@shared/ui/task-resource-list/task-resource.utils';
 
 export type DashboardSummaryDto = components['schemas']['DashboardSummaryResponseDTO'];
 export type DashboardPeriodicReviewSummaryDto =

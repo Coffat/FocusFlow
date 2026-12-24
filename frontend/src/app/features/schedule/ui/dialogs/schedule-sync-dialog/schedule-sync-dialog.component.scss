@@ -1,0 +1,13 @@
+:host ::ng-deep .ff-schedule-dialog {
+  border: 1px solid var(--outline-variant);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 20px 50px -20px rgba(27, 28, 28, 0.22);
+}
+:host ::ng-deep .ff-schedule-dialog .p-dialog-header {
+  padding: 18px 22px 14px;
+  border-bottom: 1px solid var(--hairline);
+}
+:host ::ng-deep .ff-schedule-dialog .p-dialog-content {
+  padding: 16px 22px 20px;
+}

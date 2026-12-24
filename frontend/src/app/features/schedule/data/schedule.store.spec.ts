@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ScheduleStore } from './schedule.store';
-import { ScheduleService } from '../services/schedule.service';
+import { ScheduleService } from './schedule.service';
 import { EntityInvalidationService } from '../../../core/services/entity-invalidation.service';
 import { RoadmapStore } from '../../../core/stores/roadmap.store';
 import { WeeklyScheduleResponse, getLocalMondayIso } from '../models/schedule.model';

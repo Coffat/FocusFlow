@@ -41,7 +41,7 @@ import {
   getISOWeekNumberFromIso,
   getLocalMondayIso,
 } from '../models/schedule.model';
-import { ScheduleService, parseScheduleApiError } from '../services/schedule.service';
+import { ScheduleService, parseScheduleApiError } from './schedule.service';
 
 @Injectable({
   providedIn: 'root',

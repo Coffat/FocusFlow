@@ -1,0 +1,41 @@
+<p-dialog header="Lỗi Outbox" [visible]="true" (visibleChange)="!$event && closed.emit()" [modal]="true" [closable]="!saving()" [style]="{ width: '800px', maxWidth: '94vw' }">
+  <p class="text-sm mb-4 text-[var(--on-surface-variant)]">Đánh dấu đã xem sẽ xóa thông báo chưa đọc của bạn. Sự kiện lỗi vẫn được giữ lại để theo dõi và xử lý.</p>
+  @if (error(); as message) {
+    <p role="alert" class="attention mb-3">{{ message }} <button class="underline" [disabled]="saving()" (click)="load()">Thử lại</button></p>
+  }
+  @if (loading()) { <p role="status">Đang tải lỗi Outbox…</p> }
+  @else if (data(); as d) {
+    <p class="text-sm mb-3" role="status">{{ d.unread_count }} chưa xem / {{ d.total }} sự kiện lỗi</p>
+    @if (!d.items.length) { <p class="admin-card">Không có sự kiện lỗi.</p> }
+    <ul class="divide-y divide-[var(--outline-variant)]">
+      @for (item of d.items; track item.id) {
+        <li class="py-4 space-y-2 text-sm min-w-0">
+          <div class="flex flex-wrap items-center justify-between gap-2"><strong class="break-all">{{ item.event_type }}</strong><span class="admin-badge-pill">{{ item.acknowledged ? 'Đã xem' : 'Chưa xem' }}</span></div>
+          <p>{{ failureDescription(item.failure_code) }}</p>
+          <dl class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-[var(--on-surface-variant)]">
+            <div><dt>Mã lỗi</dt><dd class="break-all">{{ item.failure_code }}</dd></div>
+            <div><dt>Số lần thử lại</dt><dd>{{ item.retry_count }}</dd></div>
+            <div><dt>Thời gian tạo</dt><dd>{{ item.created_at | date:'HH:mm dd/MM/yyyy' }}</dd></div>
+            @if (item.error_type) { <div><dt>Loại lỗi</dt><dd>{{ item.error_type }}</dd></div> }
+            <div class="sm:col-span-2"><dt>ID sự kiện</dt><dd class="break-all">{{ item.id }}</dd></div>
+            @if (item.correlation_id) { <div class="sm:col-span-2"><dt>Mã tham chiếu</dt><dd class="break-all">{{ item.correlation_id }}</dd></div> }
+          </dl>
+        </li>
+      }
+    </ul>
+    @if (d.total > pageSize) {
+      <div class="flex flex-wrap items-center justify-between gap-2 mt-4">
+        <button class="admin-action admin-action--secondary" [disabled]="offset() === 0 || saving()" (click)="changePage(-1)">Trang trước</button>
+        <span class="text-xs">Trang {{ offset() / pageSize + 1 }}</span>
+        <button class="admin-action admin-action--secondary" [disabled]="offset() + pageSize >= d.total || saving()" (click)="changePage(1)">Trang sau</button>
+      </div>
+    }
+  }
+  <ng-template #footer>
+    <div class="flex flex-wrap justify-end gap-2">
+      <button class="admin-action admin-action--secondary" [disabled]="saving()" (click)="closed.emit()">Đóng</button>
+      <button class="admin-action admin-action--secondary" [disabled]="loading() || saving() || !data()?.items?.length" (click)="acknowledge(false)">Đã xem trang này</button>
+      <button class="admin-action" [disabled]="loading() || saving() || !data()?.unread_count" (click)="acknowledge(true)">{{ saving() ? 'Đang lưu…' : 'Đánh dấu tất cả đã xem' }}</button>
+    </div>
+  </ng-template>
+</p-dialog>

@@ -43,6 +43,7 @@ backend_tests() {
 
 frontend_static() {
   cd "$root_dir/frontend"
+  node --test scripts/eslint-boundary-plugin.test.mjs
   pnpm exec ng lint
   pnpm exec ng test --watch=false
   # Match GitHub's cache policy. The local LMDB disk cache can abort native Node code.

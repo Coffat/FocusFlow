@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { AnalyticsStore } from './analytics.store';
-import { getLocalMondayDate } from '../services/analytics.service';
+import { getLocalMondayDate } from './analytics.service';
 
 describe('AnalyticsStore', () => {
   let store: AnalyticsStore;

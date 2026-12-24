@@ -6,6 +6,6 @@ export const PROFILE_ROUTES: Routes = [
     path: '',
     canDeactivate: [pendingChangesGuard],
     loadComponent: () =>
-      import('./components/profile-page.component').then((m) => m.ProfilePageComponent),
+      import('./pages/profile-page/profile-page.component').then((m) => m.ProfilePageComponent),
   },
 ];

@@ -1,0 +1,318 @@
+<div class="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-5 sm:gap-6 sm:px-6 sm:py-6 lg:px-8">
+  <!-- Editorial Header & Refined Controls -->
+  <ff-page-header
+    title="Báo cáo học tập"
+    subtitle="Theo dõi thời lượng, mức độ làm chủ kiến thức và tổng kết định kỳ theo tuần, tháng."
+  >
+    <div ffPageHeaderActions class="flex min-w-0 items-center gap-2.5">
+      <!-- Refined Roadmap Filter -->
+      <div class="relative min-w-0 flex-1 sm:flex-none">
+        <label for="analytics-roadmap-filter" class="sr-only">
+          Lọc báo cáo theo lộ trình
+        </label>
+        <span
+          class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 inline-flex items-center justify-center text-[var(--on-surface-variant)]"
+          aria-hidden="true"
+        >
+          <lucide-icon name="layers" [size]="16" aria-hidden="true" />
+        </span>
+        <select
+          id="analytics-roadmap-filter"
+          data-testid="analytics-roadmap-filter"
+          aria-label="Lọc báo cáo theo lộ trình"
+          [value]="store.selectedRoadmapId() ?? ''"
+          (change)="onRoadmapFilterEvent($event)"
+          class="ff-native-select h-10 w-full truncate rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] pl-9 pr-9 text-sm font-medium text-[var(--on-surface)] transition-colors duration-150 hover:border-[var(--outline)] focus-visible:outline-2 focus-visible:outline-[var(--primary)] sm:w-64 cursor-pointer"
+        >
+          <option value="" [selected]="!store.selectedRoadmapId()">Tất cả lộ trình</option>
+          @for (rm of store.roadmaps(); track rm.id) {
+            <option [value]="rm.id" [selected]="store.selectedRoadmapId() === rm.id">
+              {{ rm.title }}
+            </option>
+          }
+        </select>
+        <span
+          class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 inline-flex items-center justify-center text-[var(--on-surface-variant)]"
+          aria-hidden="true"
+        >
+          <lucide-icon name="chevron-down" [size]="16" aria-hidden="true" />
+        </span>
+      </div>
+
+      <button
+        type="button"
+        class="ff-icon-btn shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
+        data-testid="analytics-refresh-btn"
+        aria-label="Làm mới dữ liệu báo cáo"
+        title="Làm mới dữ liệu"
+        [disabled]="store.isRefreshing()"
+        (click)="refreshAll()"
+      >
+        <lucide-icon
+          name="refresh-cw"
+          [size]="18"
+          [class.animate-spin]="store.isRefreshing()"
+          aria-hidden="true"
+        />
+      </button>
+    </div>
+  </ff-page-header>
+
+  <!-- Reusable Week Navigator Template -->
+  <ng-template #weekControls>
+    <div
+      class="inline-flex h-10 items-center rounded-lg border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-0.5"
+      role="group"
+      aria-label="Điều hướng khoảng tuần"
+    >
+      <button
+        type="button"
+        class="grid size-9 place-items-center rounded-md text-[var(--on-surface-variant)] transition-colors duration-150 cursor-pointer hover:bg-[var(--surface-container-low)] hover:text-[var(--on-surface)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
+        data-testid="analytics-prev-week-btn"
+        aria-label="Chuyển sang tuần trước"
+        (click)="store.navigateWeek(-1)"
+      >
+        <lucide-icon name="chevron-left" [size]="16" aria-hidden="true" />
+      </button>
+      <span
+        class="px-2 text-center text-xs font-medium text-[var(--on-surface)] ff-tabular whitespace-nowrap"
+        aria-live="polite"
+      >
+        {{ shortWeekRange() }}
+        @if (store.weekOffset() === 0) {
+          <span class="font-normal text-[var(--on-surface-variant)]"> · Tuần này</span>
+        }
+      </span>
+      <button
+        type="button"
+        class="grid size-9 place-items-center rounded-md text-[var(--on-surface-variant)] transition-colors duration-150 cursor-pointer hover:bg-[var(--surface-container-low)] hover:text-[var(--on-surface)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
+        data-testid="analytics-next-week-btn"
+        aria-label="Chuyển sang tuần sau"
+        (click)="store.navigateWeek(1)"
+      >
+        <lucide-icon name="chevron-right" [size]="16" aria-hidden="true" />
+      </button>
+      @if (store.weekOffset() !== 0) {
+        <button
+          type="button"
+          class="mr-1 h-8 rounded-md px-2 text-xs font-medium whitespace-nowrap text-[var(--primary)] transition-colors hover:bg-[var(--primary-soft)] cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
+          (click)="store.resetWeek()"
+        >
+          Tuần này
+        </button>
+      }
+    </div>
+  </ng-template>
+
+  <!-- Non-blocking Summary Error Alert -->
+  @if (store.summaryError(); as err) {
+    <ff-error-state
+      data-testid="analytics-error-banner"
+      title="Không thể tải tổng quan chỉ số học tập"
+      [message]="err.message"
+      [code]="err.code"
+      [correlationId]="err.correlationId ?? null"
+      [dismissible]="true"
+      [compact]="true"
+      (retry)="retrySummary()"
+      (dismiss)="store.clearSummaryError()"
+    />
+  }
+
+  <!-- Unified 4-Column Metric Strip -->
+  <app-analytics-kpi-strip
+    [summary]="store.summary()"
+    [loading]="store.summaryLoading()"
+    [error]="store.summaryError()"
+  />
+
+  <!-- Architectural Segmented 4-Tab Strip -->
+  <nav aria-label="Các phân khu báo cáo học tập">
+    <div
+      role="tablist"
+      aria-label="Các phân khu báo cáo phân tích"
+      class="grid grid-cols-2 sm:inline-flex items-center gap-1 rounded-xl border border-[var(--outline-variant)] bg-[var(--surface-container-low)] p-1"
+    >
+      @for (tab of tabs; track tab.id; let idx = $index) {
+        <button
+          #tabButton
+          type="button"
+          role="tab"
+          [id]="'analytics-tab-' + tab.id"
+          [attr.data-testid]="'analytics-tab-' + tab.id"
+          [attr.aria-selected]="store.activeTab() === tab.id"
+          [attr.aria-controls]="'analytics-tabpanel-' + tab.id"
+          [attr.tabindex]="store.activeTab() === tab.id ? 0 : -1"
+          (click)="selectTab(tab.id)"
+          (keydown)="onTabKeydown($event, idx)"
+          [class]="
+            store.activeTab() === tab.id
+              ? 'inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-[var(--surface-container-lowest)] px-3.5 sm:px-4 text-[13px] sm:text-sm font-medium whitespace-nowrap text-[var(--on-surface)] shadow-[0_1px_2px_rgba(17,17,17,0.06)] ring-1 ring-[var(--outline-variant)]/60 transition-all duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]'
+              : 'inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg px-3.5 sm:px-4 text-[13px] sm:text-sm font-medium whitespace-nowrap text-[var(--on-surface-variant)] transition-all duration-150 cursor-pointer hover:bg-[var(--surface-container-lowest)]/60 hover:text-[var(--on-surface)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]'
+          "
+        >
+          <lucide-icon
+            [name]="tab.icon"
+            [size]="16"
+            [style.color]="store.activeTab() === tab.id ? 'var(--primary)' : 'currentColor'"
+            aria-hidden="true"
+          />
+          <span>{{ tab.label }}</span>
+
+          @if (tab.id === 'mastery' && store.masteryAttentionCount() > 0) {
+            <span
+              data-testid="tab-badge-mastery"
+              class="inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-[11px] font-semibold ff-tabular leading-none"
+              [style.background-color]="'var(--warning-soft)'"
+              [style.color]="'var(--warning)'"
+              [attr.aria-label]="store.masteryAttentionCount() + ' mục cần chú ý về năng lực'"
+            >
+              {{ store.masteryAttentionCount() }}
+            </span>
+          }
+
+          @if (tab.id === 'weekly' && store.weeklyReviews().length > 0) {
+            <span
+              data-testid="tab-badge-weekly"
+              class="inline-flex min-w-5 items-center justify-center rounded-full bg-[var(--surface-container-high)] px-1.5 py-0.5 text-[11px] font-medium ff-tabular leading-none text-[var(--on-surface-variant)]"
+            >
+              {{ store.weeklyReviews().length }}
+            </span>
+          }
+
+          @if (tab.id === 'monthly' && store.monthlyReviews().length > 0) {
+            <span
+              data-testid="tab-badge-monthly"
+              class="inline-flex min-w-5 items-center justify-center rounded-full bg-[var(--surface-container-high)] px-1.5 py-0.5 text-[11px] font-medium ff-tabular leading-none text-[var(--on-surface-variant)]"
+            >
+              {{ store.monthlyReviews().length }}
+            </span>
+          }
+        </button>
+      }
+    </div>
+  </nav>
+
+  <!-- Active Tab Panel -->
+  <section>
+    @switch (store.activeTab()) {
+      @case ('overview') {
+        <div
+          role="tabpanel"
+          id="analytics-tabpanel-overview"
+          aria-labelledby="analytics-tab-overview"
+        >
+          <app-analytics-overview-tab
+            [weekly]="store.weekly()"
+            [dailyBreakdown]="store.dailyBreakdown()"
+            [weeklyLoading]="store.weeklyLoading()"
+            [weeklyError]="store.weeklyError()"
+            [latestWeeklyReview]="store.latestWeeklyReview()"
+            [latestMonthlyReview]="store.latestMonthlyReview()"
+            [weeklyReviewsLoading]="store.reviewsLoading()"
+            [monthlyReviewsLoading]="store.monthlyLoading()"
+            [roadmaps]="store.roadmaps()"
+            [evidenceItems]="store.evidenceItems()"
+            [evidenceRoadmapId]="store.selectedRoadmapId()"
+            [evidenceTotal]="store.evidenceTotal()"
+            [evidenceLoading]="store.evidenceLoading()"
+            [evidenceLoadingMore]="store.evidenceLoadingMore()"
+            [evidenceError]="store.evidenceError()"
+            [scheduleChanges]="store.recentScheduleChanges()"
+            [scheduleChangesLoading]="store.scheduleChangesLoading()"
+            [scheduleChangesError]="store.scheduleChangesError()"
+            (retryWeekly)="retryWeekly()"
+            (loadMoreEvidence)="loadMoreEvidence()"
+            (retryEvidence)="retryEvidence()"
+            (retryScheduleChanges)="retryScheduleChanges()"
+            (openWeeklyTab)="selectTab('weekly')"
+            (openMonthlyTab)="selectTab('monthly')"
+          >
+            <ng-container analytics-week-controls [ngTemplateOutlet]="weekControls" />
+          </app-analytics-overview-tab>
+        </div>
+      }
+
+      @case ('mastery') {
+        <div
+          role="tabpanel"
+          id="analytics-tabpanel-mastery"
+          aria-labelledby="analytics-tab-mastery"
+        >
+          <app-analytics-mastery-tab
+            [conceptMasteries]="store.conceptMasteries()"
+            [masteriesLoading]="store.masteriesLoading()"
+            [masteriesError]="store.masteriesError()"
+            [proofs]="store.proofs()"
+            [proofsLoading]="store.proofsLoading()"
+            [proofsError]="store.proofsError()"
+            [dueReviews]="store.dueReviews()"
+            [dueReviewsLoading]="store.dueReviewsLoading()"
+            [dueReviewsError]="store.dueReviewsError()"
+            [schedulingConceptKey]="schedulingConceptKey()"
+            [scheduleReviewError]="scheduleReviewError()"
+            (retryMasteries)="retryMasteries()"
+            (retryProofs)="retryProofs()"
+            (retryDueReviews)="retryDueReviews()"
+            (dismissScheduleReviewError)="scheduleReviewError.set(null)"
+            (scheduleReview)="onScheduleReview($event)"
+          />
+        </div>
+      }
+
+      @case ('weekly') {
+        <div
+          role="tabpanel"
+          id="analytics-tabpanel-weekly"
+          aria-labelledby="analytics-tab-weekly"
+        >
+          <app-analytics-weekly-review-tab
+            [roadmaps]="store.roadmaps()"
+            [selectedRoadmapId]="store.selectedRoadmapId()"
+            [weekly]="store.weekly()"
+            [summary]="store.summary()"
+            [weekStart]="store.weekStart()"
+            [weekEnd]="store.weekEnd()"
+            [weeklyReviews]="store.weeklyReviews()"
+            [selectedReview]="store.selectedReview()"
+            [reviewsLoading]="store.reviewsLoading()"
+            [reviewsError]="store.reviewsError()"
+            [generatingReview]="store.generatingReview()"
+            [generateReviewError]="store.generateReviewError()"
+            [generateReviewSuccess]="store.generateReviewSuccess()"
+            (generateReview)="onGenerateReview($event)"
+            (selectReview)="store.selectReview($event)"
+            (retryReviews)="retryReviews()"
+            (dismissGenerateFeedback)="store.clearGenerateReviewFeedback()"
+          >
+            <ng-container analytics-week-controls [ngTemplateOutlet]="weekControls" />
+          </app-analytics-weekly-review-tab>
+        </div>
+      }
+
+      @case ('monthly') {
+        <div
+          role="tabpanel"
+          id="analytics-tabpanel-monthly"
+          aria-labelledby="analytics-tab-monthly"
+        >
+          <app-analytics-monthly-review-tab
+            [roadmaps]="store.roadmaps()"
+            [selectedRoadmapId]="store.selectedRoadmapId()"
+            [monthlyReviews]="store.monthlyReviews()"
+            [selectedReview]="store.selectedMonthlyReview()"
+            [loading]="store.monthlyLoading()"
+            [loadError]="store.monthlyLoadError()"
+            [generating]="store.generatingMonthly()"
+            [generateError]="store.monthlyError()"
+            [generateSuccess]="store.monthlyGenerateSuccess()"
+            (generate)="onGenerateMonthlyReview($event)"
+            (selectReview)="store.selectMonthlyReview($event)"
+            (retryLoad)="retryMonthlyReviews()"
+            (dismissFeedback)="store.clearMonthlyFeedback()"
+          />
+        </div>
+      }
+    }
+  </section>
+</div>

@@ -10,7 +10,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { Subject, throwError } from 'rxjs';
 import { AUTH_RETRY_ATTEMPTED, authInterceptor } from './auth.interceptor';
 import { AuthService } from '../services/auth.service';
-import { API_BASE_URL } from '../../constant/api.constant';
+import { API_BASE_URL } from '../constants/api.constant';
 
 describe('authInterceptor (Pure HttpOnly Cookie & Concurrent 401 Queue)', () => {
   let http: HttpClient;

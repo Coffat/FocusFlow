@@ -1,0 +1,54 @@
+:host {
+  display: block;
+  height: 100%;
+}
+
+.clock-layout {
+  display: var(--ws-clock-layout, flex);
+  height: 100%;
+  grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr);
+}
+
+.clock-header,
+.clock-footer {
+  align-self: start;
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+}
+
+.font-editorial {
+  font-family: var(--font-sans);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.font-digital {
+  font-family: 'Geist', ui-sans-serif, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.flip-card {
+  position: relative;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .flip-card,
+  .breathing-dot,
+  .clock-progress {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+@keyframes subtle-breathe {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.breathing-dot {
+  animation: subtle-breathe 2s ease-in-out infinite;
+}
