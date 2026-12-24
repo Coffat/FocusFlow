@@ -1,7 +1,7 @@
 import { Routes } from '@angular/router';
 import { guestGuard } from '@core/guards/guest.guard';
 
-export const AUTH_ROOT_ROUTES: Routes = [
+const AUTH_SHARED_PAGES: Routes = [
   {
     path: 'sign-in',
     canActivate: [guestGuard],
@@ -28,6 +28,10 @@ export const AUTH_ROOT_ROUTES: Routes = [
         (m) => m.OtpValidationComponent,
       ),
   },
+];
+
+export const AUTH_ROOT_ROUTES: Routes = [
+  ...AUTH_SHARED_PAGES,
   {
     path: 'otp-validation',
     redirectTo: 'verify-otp',
@@ -44,5 +48,5 @@ export const AUTH_ROUTES: Routes = [
     path: 'login',
     redirectTo: 'sign-in',
   },
-  ...AUTH_ROOT_ROUTES,
+  ...AUTH_SHARED_PAGES,
 ];
