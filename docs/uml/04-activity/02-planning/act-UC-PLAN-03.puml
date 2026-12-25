@@ -12,7 +12,7 @@ repeat
   |Hệ thống FocusFlow|
   :Kiểm định tất định: đủ trường, thứ tự liên tục,\nkhông trùng khái niệm, đúng tiên quyết;
 repeat while (vi phạm và còn vòng sửa (≤ 2)?) is ([có]) not ([không])
-if (hợp lệ?) then ([không / timeout 55 s])
+if (hợp lệ?) then ([không / timeout 60 s])
   :RELEASE, cho thử lại\nhoặc lập kế hoạch thủ công;
   end
 else ([có])

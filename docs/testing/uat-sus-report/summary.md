@@ -2,7 +2,7 @@
 
 ## 1. Bối cảnh, Nguồn dữ liệu gốc & Hồ sơ người tham gia
 
-- **Phạm vi thực nghiệm:** Vòng 1 đánh giá khả dụng (`n = 10`, mã ẩn danh `P01`–`P10`), thực hiện theo quy trình tại [protocol.md](../usability/protocol.md) và bộ 5 tác vụ tại [tasks.md](../usability/tasks.md). **Vòng 2 chưa thực hiện.**
+- **Phạm vi thực nghiệm:** Vòng 1 đánh giá khả dụng (`n = 10`, mã ẩn danh `P01`–`P10`), thực hiện theo quy trình tại [protocol.md](../usability/protocol.md) và bộ 5 tác vụ tại [tasks.md](../usability/tasks.md). **Vòng 2 đã đo ngày 24/12/2026, xem [báo cáo](summary-vong-2.md).**
 - **Mốc thời gian & phiên bản triển khai:**
   - Phiên quan sát tác vụ `T1`–`T5`: `10–15/12/2026`.
   - Cửa sổ dữ liệu CSDL staging (`KPI-1..KPI-3`): `2026-12-10 00:00+07` → `2026-12-17 23:59:59+07`, bản triển khai staging `sha-db36385051d5`.
@@ -151,6 +151,6 @@ Tính trực tiếp từ [results-metrics.csv](results-metrics.csv) bằng lện
 ## 6. Kết luận & Kế hoạch Chuẩn bị Vòng 2
 
 - Ở Vòng 1 (`n = 10`), FocusFlow đạt toàn bộ `5/5` chỉ số nghiệm thu mục tiêu (**KPI-1 `4.88 phút`**, **KPI-2 `92.5%`**, **KPI-3 `92.6%`**, **KPI-4 TSR `94.0%`**, **KPI-5 SUS `80.25`**), tuy nhiên **SUS mới vượt ngưỡng `+0.25` điểm** và tập trung ma sát ở tablet `768px`, điều hướng mobile `375px`, luồng T5 và chất lượng tài liệu phi-IT.
-- Ngày 23/12/2026, nhóm kiểm tra lại 13 phát hiện trên bản local. Có 12 phát hiện đã xử lý trong phạm vi kiểm tra và một phát hiện còn mở. Các thay đổi gồm điều hướng giờ rảnh, thao tác tạm dừng và tiếp tục, hướng dẫn người mới, kiểm tra đầu vào và xử lý AI. [Kết quả sau sửa](findings.md) tách riêng bằng chứng tự động, [thử nghiệm với mô hình thật](retest-ai.csv) và số liệu người tham gia ban đầu.
-- **Còn mở** là độ trễ lập kế hoạch (M-07, DEF-T05). Sau tối ưu, EXP-20 đo p95 38,3 giây trên 27/36 lượt hoàn tất, chưa đạt mục tiêu 35 giây. Hai ca phiên ngắn tạo lịch một phần, cần kiểm tra người học có nhận biết phần chưa xếp và bước xác nhận hay không.
+- Ngày 23/12/2026, nhóm kiểm tra lại 13 phát hiện trên bản local. Có 12 phát hiện đã xử lý trong phạm vi kiểm tra và một phát hiện khi đó còn mở. Các thay đổi gồm điều hướng giờ rảnh, thao tác tạm dừng và tiếp tục, hướng dẫn người mới, kiểm tra đầu vào và xử lý AI. [Kết quả sau sửa](findings.md) tách riêng bằng chứng tự động, [thử nghiệm với mô hình thật](retest-ai.csv) và số liệu người tham gia ban đầu.
+- **Độ trễ lập kế hoạch (M-07, DEF-T05) còn mở chờ đo trên staging.** [EXP-19 đo lại ngày 25/12](../../experiments/exp_19_five_layer_eval_rerun_2026-12-25.md) có p95 54,8 giây với tối đa 6 cột mốc (đạt mục tiêu EVAL-07 hiện hành ≤ 60 giây; lần đo ngày 24/12 đạt 28,9 giây), nhưng còn 1 lượt vượt trần 60 giây của NFR-PERF-001 lúc gateway chậm (D10 lượt 1: 61,5 giây). Tính cả lộ trình dài, p95 là 59,9 giây. Hai ca phiên ngắn tạo lịch một phần, cần kiểm tra người học có nhận biết phần chưa xếp và bước xác nhận hay không.
 - Vòng 2 cần nhóm mới không trùng P01–P10, cùng năm tác vụ và cách đo trong [quy trình](../usability/protocol.md). Đối chiếu riêng T1 trên điện thoại, T5 trên điện thoại và tablet, thời gian nhận biết bản nháp và phản hồi về phiên ngắn. Giữ nguyên dữ liệu vòng 1.

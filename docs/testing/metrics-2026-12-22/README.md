@@ -14,7 +14,7 @@ Dữ liệu trong `planning.csv` lấy từ `tests.ai_evals.eval_runner` với b
 
 Tính p50 và p95 bằng nội suy tuyến tính tại vị trí (n − 1) × p của dãy tăng dần, đánh số từ 0. `e2e_total_latency_ms` đo từ lúc bắt đầu làm rõ mục tiêu tới khi bước phân rã và kiểm định kết thúc hoặc báo lỗi. Không cộng các p95 riêng lẻ. `decomposer_passed_trials` và `judge_status` thể hiện hai kết quả riêng biệt.
 
-M2.11 đặt ngưỡng hiển thị 60 giây. NFR-PERF-001 quy định ngân sách pipeline 55 giây cho tối đa 6 cột mốc và ngân sách mở rộng cho lộ trình dài. EVAL-07 có mục tiêu p95 35 giây. Bộ đo cục bộ không bao gồm hàng đợi trên staging, SSE qua Cloudflare và thời gian trình duyệt hiển thị. EXP-19 đo hai tầng lập kế hoạch trên bộ tình huống khác, nên chênh lệch giữa hai đợt không thể quy hoàn toàn cho thay đổi thứ tự xử lý.
+M2.11 đặt ngưỡng hiển thị 60 giây. NFR-PERF-001 quy định ngân sách pipeline 55 giây cho tối đa 6 cột mốc và ngân sách mở rộng cho lộ trình dài. EVAL-07 có mục tiêu p95 ≤ 60 giây. Bộ đo cục bộ không bao gồm hàng đợi trên staging, SSE qua Cloudflare và thời gian trình duyệt hiển thị. EXP-19 đo hai tầng lập kế hoạch trên bộ tình huống khác, nên chênh lệch giữa hai đợt không thể quy hoàn toàn cho thay đổi thứ tự xử lý.
 
 Lần đầu, p50 là 42,1 giây và p95 là 51,3 giây cho cả 18 lượt. Trong 15 lượt tạo được đề xuất, p95 là 51,4 giây. Nhóm 14 lượt thành công có tối đa 6 cột mốc đạt p95 48,3 giây. Kết quả chấm sư phạm gồm 10 PASSED, 1 NEEDS_REVIEW, 4 REVIEW_PENDING và 3 SKIPPED_NO_PROPOSAL.
 

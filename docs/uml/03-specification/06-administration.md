@@ -142,7 +142,7 @@
 - 5a. Kiểm tra thất bại: HT báo lỗi đã chuẩn hóa (không trả nguyên văn lỗi SDK).
 - 7a. Phiên bản lệch (người khác đã lưu): HT trả 409, yêu cầu tải lại.
 
-**Truy vết**: `TODO(spec)` — đề xuất `2026-12-admin-ai-provider-config.md` (bảng `ai_provider_configs` đã duyệt 04/12/2026).
+**Truy vết**: FR-ADM-004 — `UC-ADM-05`, bảng `ai_provider_configs` (duyệt 04/12/2026).
 
 ---
 
@@ -171,5 +171,5 @@
 - 3a. Giá trị không hợp lệ: HT báo lỗi; quay lại bước 2.
 - 5a. Phiên bản lệch (người khác đã lưu): HT trả 409, yêu cầu tải lại.
 
-**Truy vết**: `TODO(spec)` FR-X-07 — đề xuất `docs/srs/proposals/2026-12-admin-billing-catalog.md`, `AdminUpdateBillingCatalogUseCase`.
+**Truy vết**: FR-ADM-005 — `AdminUpdateBillingCatalogUseCase`, bảng `billing_plan_versions`.
 

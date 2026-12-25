@@ -76,7 +76,7 @@ Toàn bộ 5 chỉ số KPI trong tài liệu này đều tuân thủ nghiêm ng
 
 > **NGUYÊN TẮC ĐỘC LẬP PHƯƠNG PHÁP LUẬN (METHODOLOGICAL SEPARATION):**  
 > Cần phân biệt rạch ròi:
-> - **NFR (Non-Functional Requirements):** Là thuộc tính chất lượng nội tại của phần mềm (ví dụ: API phản hồi $\le 200$ms, AI timeout 55s, Lighthouse $\ge 90$). Phần mềm tự thân phải đáp ứng trong môi trường kiểm thử kỹ thuật.
+> - **NFR (Non-Functional Requirements):** Là thuộc tính chất lượng nội tại của phần mềm (ví dụ: API phản hồi $\le 200$ms, AI timeout 60s, Lighthouse $\ge 90$). Phần mềm tự thân phải đáp ứng trong môi trường kiểm thử kỹ thuật.
 > - **KPI / Evaluation Metrics:** Là chỉ số đo lường hiệu quả tương tác giữa con người và phần mềm trong môi trường thực tế (ví dụ: Người dùng hoàn thành kế hoạch $\le 5$ phút, tỷ lệ nhiệm vụ được xếp lịch $\ge 95\%$). Đây là căn cứ đánh giá kết quả đồ án học thuật.
 
 ---
@@ -345,7 +345,7 @@ Hệ thống cài đặt sẵn các module đo lường kỹ thuật độc lậ
 
 | Chỉ số KPI | Nguy cơ / Rủi ro có thể xảy ra | Nguyên nhân kỹ thuật | Biện pháp Giảm thiểu & Kiểm soát Kỹ thuật |
 |---|---|---|---|
-| **KPI 1** ($T_{\text{plan}} > 5$m) | External LLM phản hồi chậm hoặc nghẽn mạng. | API latency cao từ OpenAI/Anthropic. | Áp dụng Hard Timeout 55s (`FR-AI-002`), cơ chế Auto-retry không tính quota, hỗ trợ Fallback Manual Plan tức thì. |
+| **KPI 1** ($T_{\text{plan}} > 5$m) | External LLM phản hồi chậm hoặc nghẽn mạng. | API latency cao từ OpenAI/Anthropic. | Áp dụng Hard Timeout 60s (`FR-AI-002`), cơ chế Auto-retry không tính quota, hỗ trợ Fallback Manual Plan tức thì. |
 | **KPI 2** ($CR < 80\%$) | AI phân bổ khối lượng task quá nặng so với thời gian rảnh. | Prompt thiếu ràng buộc thời lượng task chi tiết. | Backend Hard Ceiling Gate (`BUSR-03`) chặn không cho Apply nếu tổng thời lượng task vượt quá quỹ giờ rảnh đã cấu hình. |
 | **KPI 3** ($SC < 95\%$) | Giờ rảnh khai báo quá ít hoặc quá rời rạc so với khối lượng lộ trình. | Bộ xếp lịch không tìm được chỗ cho một số nhiệm vụ. | Báo rõ nhiệm vụ chưa xếp được để người học thêm giờ rảnh hoặc bớt phạm vi trước khi Apply (`BUSR-03`, What-if). |
 | **KPI 4** ($TSR < 90\%$) | Giao diện gây hiểu lầm hoặc luồng thao tác có điểm nghẽn. | Thiết kế UX chưa tối ưu công thái học. | Tuân thủ Google Lighthouse Accessibility $\ge 90$ (`NFR-UX-002`); Tối giản luồng thao tác qua Wizard từng bước rõ ràng. |

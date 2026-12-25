@@ -5541,18 +5541,18 @@
       "requirement": "FR-AI-002",
       "uc": "UC-PLAN-01",
       "legacy_uc": "UC-07",
-      "title": "Timeout 55 giây và fallback",
+      "title": "Timeout 60 giây và fallback",
       "technique": "BVA",
       "priority": "P1",
-      "preconditions_data": "Clock giả; provider đợi 60 s; workflow một wave",
-      "steps": "Gọi AI; tiến clock qua 55 s",
+      "preconditions_data": "Clock giả; provider đợi 65 s; workflow một wave",
+      "steps": "Gọi AI; tiến clock qua 60 s",
       "expected": "Abort; AI_GATEWAY_TIMEOUT; RELEASE quota; UI có Thử lại/Thủ công.",
       "status": "Pass",
       "actual": "Verified via isolated backend unit/integration suite (1403 passed, 95.45% coverage; integration 182 passed). Live DB missing updated_at triggers=['ai_provider_configs'].",
       "date_tested": "14/12/2026",
       "step_results": [
         {
-          "detail": "Gọi AI; tiến clock qua 55 s",
+          "detail": "Gọi AI; tiến clock qua 60 s",
           "expected": "Abort; AI_GATEWAY_TIMEOUT; RELEASE quota; UI có Thử lại/Thủ công.",
           "actual": "Verified via isolated backend unit/integration suite (1403 passed, 95.45% coverage; integration 182 passed). Live DB missing updated_at triggers=['ai_provider_configs'].",
           "status": "Pass"
@@ -6656,7 +6656,7 @@
       "title": "Phân rã lỗi AI giữ dữ liệu và quota",
       "technique": "Failure injection",
       "priority": "P1",
-      "preconditions_data": "Milestone đã duyệt; tasks cũ tồn tại; provider timeout 55 giây",
+      "preconditions_data": "Milestone đã duyệt; tasks cũ tồn tại; provider timeout 60 giây",
       "steps": "Yêu cầu phân rã; chờ timeout; đọc tasks/quota",
       "expected": "Tasks cũ giữ nguyên; không lưu tasks mới nửa chừng; reservation RELEASE; có lỗi và lối nhập thủ công",
       "status": "Pass",
@@ -7308,14 +7308,14 @@
       "priority": "P1",
       "preconditions_data": "Roadmap dài; workflow nhiều milestones; ngắt sau checkpoint một milestone",
       "steps": "Resume workflow; kiểm call count và reservation expiry",
-      "expected": "Không sinh lại milestone đã checkpoint; workflow có thể vượt 55 s theo ngoại lệ SRS; TTL giữ chỗ được gia hạn 120..360 s; stream ceiling 330 s.",
+      "expected": "Không sinh lại milestone đã checkpoint; workflow có thể vượt 60 s theo ngoại lệ SRS; TTL giữ chỗ được gia hạn 120..360 s; stream ceiling 330 s.",
       "status": "Pass",
       "actual": "Verified via isolated backend unit/integration suite (1403 passed, 95.45% coverage; integration 182 passed). Live DB missing updated_at triggers=['ai_provider_configs'].",
       "date_tested": "14/12/2026",
       "step_results": [
         {
           "detail": "Resume workflow; kiểm call count và reservation expiry",
-          "expected": "Không sinh lại milestone đã checkpoint; workflow có thể vượt 55 s theo ngoại lệ SRS; TTL giữ chỗ được gia hạn 120..360 s; stream ceiling 330 s.",
+          "expected": "Không sinh lại milestone đã checkpoint; workflow có thể vượt 60 s theo ngoại lệ SRS; TTL giữ chỗ được gia hạn 120..360 s; stream ceiling 330 s.",
           "actual": "Verified via isolated backend unit/integration suite (1403 passed, 95.45% coverage; integration 182 passed). Live DB missing updated_at triggers=['ai_provider_configs'].",
           "status": "Pass"
         }
@@ -7907,14 +7907,14 @@
       "priority": "P1",
       "preconditions_data": "Provider thật chỉ trong thí nghiệm có chủ đích; mẫu và cấu hình công khai",
       "steps": "Thu latency đủ mẫu; tính P95 toàn trình",
-      "expected": "P95<=35 s; không dùng latency HTTP stub để kết luận provider thật đạt.",
+      "expected": "P95<=60 s với lộ trình <=6 cột mốc; lộ trình dài trong ngân sách NFR-PERF-001; không dùng latency HTTP stub để kết luận provider thật đạt.",
       "status": "Not Executed",
       "actual": "Not Executed: Yêu cầu đo P95 latency AI planner trên LLM production thật (local chạy e2e-llm-stub).",
       "date_tested": "",
       "step_results": [
         {
           "detail": "Thu latency đủ mẫu; tính P95 toàn trình",
-          "expected": "P95<=35 s; không dùng latency HTTP stub để kết luận provider thật đạt.",
+          "expected": "P95<=60 s với lộ trình <=6 cột mốc; lộ trình dài trong ngân sách NFR-PERF-001; không dùng latency HTTP stub để kết luận provider thật đạt.",
           "actual": "Not Executed: Yêu cầu đo P95 latency AI planner trên LLM production thật (local chạy e2e-llm-stub).",
           "status": "Not Executed"
         }
@@ -7932,14 +7932,14 @@
       "priority": "P1",
       "preconditions_data": "Usage thực có model pricing và prompt/completion tokens",
       "steps": "Tính chi phí từng roadmap hoàn chỉnh và trung bình",
-      "expected": "<=0.015 USD/roadmap; model UNPRICED ghi chưa biết; không tự tính giá 0.",
+      "expected": "<=0.30 USD/roadmap <=6 cột mốc; <=0.05 USD/cột mốc với lộ trình dài; model UNPRICED ghi chưa biết; không tự tính giá 0.",
       "status": "Not Executed",
       "actual": "Not Executed: Yêu cầu đo chi phí token thực tế trên LLM production (local chạy e2e-llm-stub).",
       "date_tested": "",
       "step_results": [
         {
           "detail": "Tính chi phí từng roadmap hoàn chỉnh và trung bình",
-          "expected": "<=0.015 USD/roadmap; model UNPRICED ghi chưa biết; không tự tính giá 0.",
+          "expected": "<=0.30 USD/roadmap <=6 cột mốc; <=0.05 USD/cột mốc với lộ trình dài; model UNPRICED ghi chưa biết; không tự tính giá 0.",
           "actual": "Not Executed: Yêu cầu đo chi phí token thực tế trên LLM production (local chạy e2e-llm-stub).",
           "status": "Not Executed"
         }

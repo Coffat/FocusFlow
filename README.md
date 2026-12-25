@@ -170,7 +170,7 @@ FocusFlow/
 
 | Chủ đề | Liên kết |
 |---|---|
-| Đặc tả yêu cầu (SRS v1.3) | [docs/srs/srs-v1.3.md](docs/srs/srs-v1.3.md) |
+| Đặc tả yêu cầu (SRS v1.3) | [docs/srs/srs.md](docs/srs/srs.md) |
 | Kiến trúc hệ thống (arc42) | [docs/architecture/system-architecture.md](docs/architecture/system-architecture.md) |
 | Mô hình C4 | [docs/architecture/c4-model-components.md](docs/architecture/c4-model-components.md) |
 | AI Learning Intelligence Harness | [docs/architecture/ai-learning-intelligence-harness.md](docs/architecture/ai-learning-intelligence-harness.md) |
