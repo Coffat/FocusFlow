@@ -27,7 +27,7 @@ repeat
   :Bộ lập lịch tất định xếp lại, ưu tiên\nRecovery Window, ít xáo trộn 48 h tới;
   :«include» UC-PLAN-09 Kiểm định lịch học;<<procedure>>
 repeat while (FAIL và còn lượt thử?) is ([có]) not ([PASS / hết lượt])
-if (FAIL sau 2 lần / timeout 55 s?) then ([có])
+if (FAIL sau 2 lần / timeout 60 s?) then ([có])
   :RELEASE, không lưu bản nháp;
   end
 else ([PASS])

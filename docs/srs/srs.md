@@ -1,5 +1,5 @@
 # FocusFlow — Software Requirements Specification (SRS)
-## Phiên bản: v1.4 (Phê duyệt Kiểm soát Thay đổi CCB - 05/11/2026)
+## Phiên bản: v1.8 (25/12/2026) — Baseline CCB gần nhất: v1.4 (05/11/2026)
 
 ---
 
@@ -7,11 +7,11 @@
 |---|---|
 | **Dự án** | FocusFlow Learning Intelligence Harness — An adaptive AI-powered learning management system (Hệ điều hành & Khung điều phối học tập thích ứng tích hợp AI) |
 | **Cấp độ tài liệu** | Software Requirements Specification (SRS) |
-| **Phiên bản** | v1.4 (Requirements Baseline v1.4 — Post-CCB Approval, 8 Actors, 43 Functional Requirements & GDPR Compliance) |
-| **Trạng thái** | Chuẩn Cơ sở v1.4 — Phê duyệt Kiểm soát Thay đổi (CCB), Tích hợp 8 Tác nhân Chuẩn OMG UML & 43 Yêu cầu Chức năng (05/11/2026) |
+| **Phiên bản** | v1.8 (8 tác nhân, 50 yêu cầu chức năng, 40 bảng) |
+| **Trạng thái** | Bản cập nhật sau baseline v1.4 (CCB 05/11/2026); các thay đổi v1.5–v1.8 chưa có biên bản phê duyệt CCB ghi trong tài liệu |
 | **Vai trò soạn thảo** | Senior Business Analyst / Lead Software Architect |
 | **Nguồn chân lý duy nhất (Single Source of Truth)** | `docs/requirements/problem-definition.md` |
-| **Tiêu chuẩn Kỹ thuật Yêu cầu** | **ISO/IEC/IEEE 29148:2018** (Tham chiếu lịch sử: IEEE Std 830-1998) |
+| **Tiêu chuẩn Kỹ thuật Yêu cầu** | Biên soạn theo khung nội dung của **ISO/IEC/IEEE 29148:2018**, đối chiếu tại Mục 19 (Tham chiếu lịch sử: IEEE Std 830-1998) |
 | **Căn cứ đánh giá học thuật** | Khung Rubric Đồ án Tốt nghiệp / Khóa luận CNTT (Tiêu chí TC1, TC2.1, TC2.3, TC2.7) |
 
 ### Lịch sử Thay đổi Phiên bản (Document Revision History)
@@ -26,6 +26,7 @@
 | **v1.5** | 15/11/2026 | Vũ Toàn Thắng | Nâng cấp `FR-GOAL-001/002` sang Clarification v2 theo provenance và information gap: giá trị mặc định chỉ là `ASSUMED`; sinh 0–3 câu hỏi và tối đa một follow-up có điều kiện; hoàn tất với `NOT_REQUIRED | ANSWERED | PARTIAL | SKIPPED`; mỗi lượt LLM sử dụng một reservation quota riêng; Clarification chỉ cảnh báo sớm `CONSTRAINT_CONFLICT`, còn Goal Feasibility chính thức thực hiện sau khi có `estimated_effort`. |
 | **v1.6** | 22/12/2026 | Vũ Toàn Thắng | Đồng bộ quy tắc chuyển trạng thái (Mục 6.1–6.4) với hệ thống đang chạy: (1) cho phép lưu trữ lộ trình từ `INITIALIZED`; lưu trữ không đổi trạng thái hay ngày học của các task (`FR-PLAN-006`, Mục 6.1, 6.2); (2) task chưa xong khi phiên kết thúc bình thường giữ nguyên ngày học, chỉ dừng sớm hoặc mất kết nối mới về Backlog; task đã có lịch sử phiên học chuyển `CANCELLED` khi kế hoạch mới thay thế (Mục 6.2); (3) phiên `CANCELLED` còn nợ đúc kết được nâng lên `PARTIAL_COMPLETED` khi bổ sung Key Takeaway và đủ ngưỡng, không giới hạn 24 giờ (Mục 6.3, `OS-01`); (4) `ScheduleProposal` chuyển `DISCARDED` khi có bản nháp mới hoặc dữ liệu lập lịch thay đổi, không có thao tác hủy riêng của người học (Mục 6.4, `FR-ADAPT-002`). |
 | **v1.7** | 23/12/2026 | Vũ Toàn Thắng | Phân biệt **kết thúc phiên** và **thoát phiên** (`BUSR-09`, Mục 6.3, `FR-SESSION-001..003`, `OS-01`): (1) kết thúc phiên, kể cả dừng sớm, luôn bắt buộc có Key Takeaway hợp lệ; (2) thoát phiên hoặc mất kết nối khi chưa có Key Takeaway không phải là kết thúc, phiên được đóng ở `CANCELLED` sau 5 phút mất heartbeat; (3) chỉ gắn `pending_takeaway` cho phiên đủ điều kiện `OS-01`; bổ sung Key Takeaway thì phiên thành `PARTIAL_COMPLETED`; (4) `pending_takeaway` không còn chặn phiên mới, bắt đầu phiên mới thì cờ được xóa; (5) giao diện nêu rõ yêu cầu tối thiểu 30 ký tự và 6 từ khác nhau ngay tại ô nhập. |
+| **v1.8** | 25/12/2026 | Vũ Toàn Thắng | Bổ sung theo khung ISO/IEC/IEEE 29148:2018: đặc điểm người dùng, ràng buộc và tuân thủ chuẩn, giả định và phụ thuộc, mức ưu tiên (Mục 2.6–2.9); thuộc tính độ tin cậy, khả bảo trì, khả chuyển (Mục 8.6–8.8); phương pháp kiểm chứng và bảng đối chiếu chuẩn (Mục 18–19). Đồng bộ số bảng dữ liệu với lược đồ hiện hành: 40 bảng (Mục 12). Bổ sung 7 yêu cầu chức năng cho tính năng đã hiện thực (`FR-AUTH-005`, `FR-NOTIF-001`, `FR-PRIVACY-001..002`, `FR-REPORT-004`, `FR-ADM-004..005`) và đồng bộ danh mục 51 use case (Mục 3.2). |
 
 ---
 
@@ -44,6 +45,10 @@
    - 2.3 [Ranh giới hệ thống (System Boundaries)](#23-ranh-giới-hệ-thống-system-boundaries)
    - 2.4 [Các tính năng trong phạm vi (In-Scope — Core MVP)](#24-các-tính-năng-trong-phạm-vi-in-scope--core-mvp)
    - 2.5 [Các tính năng ngoài phạm vi (Out-of-Scope)](#25-các-tính-năng-ngoài-phạm-vi-out-of-scope)
+   - 2.6 [Đặc điểm Người dùng](#26-đặc-điểm-người-dùng-user-characteristics)
+   - 2.7 [Ràng buộc Thiết kế & Tuân thủ Chuẩn](#27-ràng-buộc-thiết-kế--tuân-thủ-chuẩn-design-constraints--standards-compliance)
+   - 2.8 [Giả định, Phụ thuộc & Giới hạn](#28-giả-định-phụ-thuộc--giới-hạn-assumptions-dependencies--limitations)
+   - 2.9 [Mức Ưu tiên & Phân bổ Yêu cầu](#29-mức-ưu-tiên--phân-bổ-yêu-cầu-priority--apportioning)
 3. [Tổng quan Tác nhân & Use Cases (Actors & Use Cases Overview)](#3-tổng-quan-tác-nhân--use-cases-actors--use-cases-overview)
    - 3.1 [Các tác nhân hệ thống (System Actors)](#31-các-tác-nhân-hệ-thống-system-actors)
    - 3.2 [Danh mục Use Cases Cấp Yêu cầu (Use Case Inventory)](#32-danh-mục-use-cases-cấp-yêu-cầu-use-case-inventory)
@@ -70,12 +75,17 @@
    - 7.13 [Quản trị Hạn ngạch, Gói cước & Thanh toán Trực tuyến (FR-QUOTA)](#713-quản-trị-hạn-ngạch-gói-cước--thanh-toán-trực-tuyến-fr-quota)
    - 7.14 [Phân hệ Quản trị viên Nền tảng (FR-ADM)](#714-phân-hệ-quản-trị-viên-nền-tảng-fr-adm)
    - 7.15 [Hồ sơ Thói quen Người học & Cá nhân hóa Lộ trình (FR-PROFILE)](#715-hồ-sơ-thói-quen-người-học--cá-nhân-hóa-lộ-trình-fr-profile)
+   - 7.16 [Thông báo trong Ứng dụng (FR-NOTIF)](#716-thông-báo-trong-ứng-dụng-fr-notif)
+   - 7.17 [Quyền Riêng tư & Dữ liệu Cá nhân (FR-PRIVACY)](#717-quyền-riêng-tư--dữ-liệu-cá-nhân-fr-privacy)
 8. [Yêu cầu Phi Chức năng (Non-Functional Requirements - NFR)](#8-yêu-cầu-phi-chức-năng-non-functional-requirements---nfr)
    - 8.1 [Hiệu năng & Thời gian Phản hồi (NFR-PERF)](#81-hiệu-năng--thời-gian-phản-hồi-nfr-perf)
    - 8.2 [An toàn & Bảo mật Hệ thống (NFR-SEC)](#82-an-toàn--bảo-mật-hệ-thống-nfr-sec)
    - 8.3 [Độ sẵn sàng Hệ thống (NFR-AVAIL)](#83-độ-sẵn-sàng-hệ-thống-nfr-avail)
    - 8.4 [Khả năng Tương thích & Tiếp cận Giao diện (NFR-UX)](#84-khả-năng-tương-thích--tiếp-cận-giao-diện-nfr-ux)
    - 8.5 [Ràng buộc Đặc thù về AI (NFR-AI)](#85-ràng-buộc-đặc-thù-về-ai-nfr-ai)
+   - 8.6 [Độ tin cậy (NFR-REL)](#86-độ-tin-cậy-nfr-rel)
+   - 8.7 [Khả năng Bảo trì (NFR-MNT)](#87-khả-năng-bảo-trì-nfr-mnt)
+   - 8.8 [Khả chuyển (NFR-PORT)](#88-khả-chuyển-nfr-port)
 9. [Tiêu chí Đánh giá Dự án & Thử nghiệm (Evaluation Metrics & Benchmarks)](#9-tiêu-chí-đánh-giá-dự-án--thử-nghiệm-evaluation-metrics--benchmarks)
 10. [Kiểm soát Rủi ro & Kiến trúc An toàn AI (AI Risk Controls & Architecture Consistency)](#10-kiểm-soát-rủi-ro--kiến-trúc-an-toàn-ai-ai-risk-controls--architecture-consistency)
 11. [Bảo mật & Quyền Sở hữu Dữ liệu (Security & Data Ownership)](#11-bảo-mật--quyền-sở-hữu-dữ-liệu-security--data-ownership)
@@ -85,15 +95,17 @@
 15. [Danh mục Điểm Chưa Đặc tả & Quyết định Mở (Open Specification / TBD Register)](#15-danh-mục-điểm-chưa-đặc-tả--quyết-định-mở-open-specification--tbd-register)
 16. [Ma trận Truy vết Toàn diện (Comprehensive Traceability Matrix)](#16-ma-trận-truy-vết-toàn-diện-comprehensive-traceability-matrix)
 17. [Kết luận & Tình trạng Chuẩn Cơ sở (Quality Sign-Off & Baseline Status)](#17-kết-luận--tình-trạng-chuẩn-cơ-sở-quality-sign-off--baseline-status)
+18. [Kiểm chứng (Verification)](#18-kiểm-chứng-verification)
+19. [Đối chiếu với ISO/IEC/IEEE 29148:2018](#19-đối-chiếu-với-isoiecieee-291482018)
 
 ---
 
 ## 1. Giới thiệu (Introduction)
 
 ### 1.1 Mục đích (Purpose)
-Tài liệu **Software Requirements Specification (SRS) v1.4** này đặc tả chi tiết, đầy đủ và chuẩn hóa các yêu cầu chức năng, yêu cầu phi chức năng, quy tắc nghiệp vụ, ràng buộc an toàn AI và các giao diện tích hợp cho **FocusFlow Learning Intelligence Harness — An adaptive AI-powered learning management system** (Hệ điều hành & Khung điều phối học tập thích ứng tích hợp AI). Hệ thống được xây dựng trên nền tảng lý thuyết Tự điều chỉnh học tập (Self-Regulated Learning - SRL) của Zimmerman (2002), giải quyết triệt để 3 đứt gãy kinh điển của người tự học thông qua **3 Trụ cột Cạnh tranh Cốt lõi** (*Personalized Learning Planning với Knowledge Engine RAG, Adaptive Scheduling với Rolling-Horizon & Schedule Resilience, Continuous Learner Intelligence với Structured Learner Memory*), năng lực **Controlled Adaptive Recovery (Phục hồi thích ứng có kiểm soát)** và trục **Evidence-based Learning (Học tập thực chứng)**.
+Tài liệu **Software Requirements Specification (SRS) v1.8** này đặc tả chi tiết, đầy đủ và chuẩn hóa các yêu cầu chức năng, yêu cầu phi chức năng, quy tắc nghiệp vụ, ràng buộc an toàn AI và các giao diện tích hợp cho **FocusFlow Learning Intelligence Harness — An adaptive AI-powered learning management system** (Hệ điều hành & Khung điều phối học tập thích ứng tích hợp AI). Hệ thống được xây dựng trên nền tảng lý thuyết Tự điều chỉnh học tập (Self-Regulated Learning - SRL) của Zimmerman (2002), giải quyết triệt để 3 đứt gãy kinh điển của người tự học thông qua **3 Trụ cột Cạnh tranh Cốt lõi** (*Personalized Learning Planning với Knowledge Engine RAG, Adaptive Scheduling với Rolling-Horizon & Schedule Resilience, Continuous Learner Intelligence với Structured Learner Memory*), năng lực **Controlled Adaptive Recovery (Phục hồi thích ứng có kiểm soát)** và trục **Evidence-based Learning (Học tập thực chứng)**.
 
-Tài liệu đóng vai trò là chuẩn cơ sở kỹ thuật phục vụ phân tích hệ thống, mô hình hóa UML, thiết kế kiến trúc, thiết kế cơ sở dữ liệu (**35 bảng chuẩn 3NF/BCNF**) và nghiệm thu kiểm thử phần mềm. Đối với các chi tiết nghiệp vụ chưa được giải quyết dứt khoát từ tài liệu gốc, tài liệu ghi nhận tường minh dưới dạng **Quyết định Mở của Chủ sở hữu Sản phẩm (Open Decision — Product Owner)** thay vì tự ý suy đoán.
+Tài liệu đóng vai trò là chuẩn cơ sở kỹ thuật phục vụ phân tích hệ thống, mô hình hóa UML, thiết kế kiến trúc, thiết kế cơ sở dữ liệu (**40 bảng**, xem Mục 12) và nghiệm thu kiểm thử phần mềm. Đối với các chi tiết nghiệp vụ chưa được giải quyết dứt khoát từ tài liệu gốc, tài liệu ghi nhận tường minh dưới dạng **Quyết định Mở của Chủ sở hữu Sản phẩm (Open Decision — Product Owner)** thay vì tự ý suy đoán.
 
 ### 1.2 Phạm vi, Chu trình 6 Bước & Phân tách 3 Thực thể Cốt lõi (Scope, 6-Step Learning Intelligence Loop & 3 Core Entities)
 Hệ thống FocusFlow được xây dựng dưới dạng ứng dụng web (Web Application) responsive, thống nhất **Chu trình Trí tuệ Học tập 6 Bước (6-Step Learning Intelligence Loop: Understand $\rightarrow$ Plan $\rightarrow$ Schedule $\rightarrow$ Adapt $\rightarrow$ Learn $\rightarrow$ Improve)** với **Mô hình 3 pha tự điều chỉnh học tập của Zimmerman (2002)** (*Forethought $\rightarrow$ Performance $\rightarrow$ Self-Reflection*):
@@ -271,7 +283,7 @@ Hệ thống **FocusFlow Learning Intelligence Harness** được tổ chức th
 
 ```mermaid
 flowchart LR
-    P1["Phase 1: Foundation & Harness<br/>(Modular Monolith, 35 Bảng 3NF/BCNF,<br/>Shared AI Harness, Quota & SSE)"] --> P2["Phase 2: Planning & Knowledge RAG<br/>(Knowledge Engine RAG, Decoupled<br/>Roadmap vs ScheduleBlocks, Resilience)"]
+    P1["Phase 1: Foundation & Harness<br/>(Modular Monolith, 40 Bảng,<br/>Shared AI Harness, Quota & SSE)"] --> P2["Phase 2: Planning & Knowledge RAG<br/>(Knowledge Engine RAG, Decoupled<br/>Roadmap vs ScheduleBlocks, Resilience)"]
     P2 --> P3["Phase 3: Execution & Rolling Recovery<br/>(Today Focus, MVS 10-15p, Check-in,<br/>Rolling-Horizon Recovery, Reset Ritual)"]
     P3 --> P4["Phase 4: Learner Memory & Prove Mode<br/>(Structured Memory, Skill Mastery,<br/>Prove Mode, Mistake Taxonomy, What-if)"]
     P4 --> P5["Phase 5+: Future Horizon (Nhóm C)<br/>(Multi-Goal Opt, Proactive Coach,<br/>Dynamic Strategy, Burnout Signals)"]
@@ -295,9 +307,9 @@ flowchart LR
   6. **Burnout Prevention Signals**: Phát hiện sớm tín hiệu kiệt sức từ chuỗi Check-in, biến thiên nhịp học và hành vi dời lịch để tự động giảm tải.
 
 #### 2. Phân bổ Tính năng theo 5 Phân hệ Nghiệp vụ (Phạm vi Hiện hành — 28 Use Cases)
-- **Phân hệ 1 — Quản lý Tài khoản, Hồ sơ & Gói dịch vụ (`UC-01`..`UC-06`)**: Đăng ký (`UC-01`), đăng nhập email/mật khẩu, tự đặt lại mật khẩu an toàn qua thư điện tử (`FR-AUTH-004` / `UC-ACC-03`), đóng & xóa vĩnh viễn tài khoản theo Quyền được Lãng quên (`FR-PROFILE-002`, tuân thủ GDPR Điều 17 / `UC-ACC-05`), quản lý phiên xác thực (Access Token 15 phút, Refresh Token xoay vòng, đăng xuất — `UC-02`), cập nhật hồ sơ cá nhân (`full_name`, `timezone`), thiết lập cấu hình thời gian rảnh lai (Mode A / Mode B kèm `energy_level`), quản lý hồ sơ thói quen học tập SRL & bộ nhớ người học (`UC-03`), nâng cấp gói Premium qua cổng thanh toán trực tuyến (`UC-04`, `UC-05`) và làm mới hạn ngạch định kỳ (`UC-06`).
-- **Phân hệ 2 — Thiết lập Mục tiêu & Lập kế hoạch Lộ trình (`UC-07`..`UC-12`)**: Thu thập thông tin mục tiêu, đối thoại làm rõ với AI, tạo danh sách bài học bằng AI (`UC-07` / `UC-PLAN-02`), sinh và duyệt Milestone Cấp 1 kết hợp đồ thị khái niệm (`LearningConcepts`), sinh Schedule Proposal Cấp 2, cổng kiểm định lịch học 3 tầng (`UC-12`), giao diện xem lại/chỉnh sửa và thao tác "Apply" lưu Official Schedule, lập kế hoạch lộ trình thủ công độc lập, quản lý danh mục & lưu trữ lộ trình (`ARCHIVED`), quản lý công việc học tập, quan hệ tiên quyết DAG, và Backlog Recovery Queue.
-- **Phân hệ 3 — Thực thi Học tập & Lịch ngoại vi (`UC-13`..`UC-18`)**: Today Focus View tối giản, xem lịch học chính thức và dời lịch thủ công (`UC-13`), thực hiện phiên học tập trung (Tiêu chuẩn & Rút gọn) trong Study Workspace (`UC-14`, `UC-15`), tự động lưu phiên học khi mất kết nối (`UC-16`), kết nối tài khoản Google Calendar (`UC-17`), tự động cập nhật thời gian bận từ Google Calendar (`UC-EXEC-08`), và đồng bộ lịch học sang Google Calendar / ứng dụng lịch (`UC-18`).
+- **Phân hệ 1 — Quản lý Tài khoản, Hồ sơ & Gói dịch vụ (`UC-01`..`UC-06`)**: Đăng ký (`UC-01`), đăng nhập email/mật khẩu, tự đặt lại mật khẩu an toàn qua thư điện tử (`FR-AUTH-004` / `UC-ACC-03`), đóng & xóa vĩnh viễn tài khoản theo Quyền được Lãng quên (`FR-PROFILE-002`, tuân thủ GDPR Điều 17 / `UC-ACC-09`), quản lý phiên xác thực (Access Token 15 phút, Refresh Token xoay vòng, đăng xuất — `UC-02`), cập nhật hồ sơ cá nhân (`full_name`, `timezone`), thiết lập cấu hình thời gian rảnh lai (Mode A / Mode B kèm `energy_level`), quản lý hồ sơ thói quen học tập SRL & bộ nhớ người học (`UC-03`), nâng cấp gói Premium qua cổng thanh toán trực tuyến (`UC-04`, `UC-05`) và làm mới hạn ngạch định kỳ (`UC-06`).
+- **Phân hệ 2 — Thiết lập Mục tiêu & Lập kế hoạch Lộ trình (`UC-07`..`UC-12`)**: Thu thập thông tin mục tiêu, đối thoại làm rõ với AI, tạo danh sách bài học bằng AI (`UC-07` / `UC-PLAN-03`), sinh và duyệt Milestone Cấp 1 kết hợp đồ thị khái niệm (`LearningConcepts`), sinh Schedule Proposal Cấp 2, cổng kiểm định lịch học 3 tầng (`UC-12`), giao diện xem lại/chỉnh sửa và thao tác "Apply" lưu Official Schedule, lập kế hoạch lộ trình thủ công độc lập, quản lý danh mục & lưu trữ lộ trình (`ARCHIVED`), quản lý công việc học tập, quan hệ tiên quyết DAG, và Backlog Recovery Queue.
+- **Phân hệ 3 — Thực thi Học tập & Lịch ngoại vi (`UC-13`..`UC-18`)**: Today Focus View tối giản, xem lịch học chính thức và dời lịch thủ công (`UC-13`), thực hiện phiên học tập trung (Tiêu chuẩn & Rút gọn) trong Study Workspace (`UC-14`, `UC-15`), tự động lưu phiên học khi mất kết nối (`UC-16`), kết nối tài khoản Google Calendar (`UC-17`), tự động cập nhật thời gian bận từ Google Calendar (`UC-EXEC-09`), và đồng bộ lịch học sang Google Calendar / ứng dụng lịch (`UC-18`).
 - **Phân hệ 4 — Phân tích Tiến độ & Thích ứng Lịch trình (`UC-19`..`UC-25`)**: Báo cáo thống kê tiến độ định lượng toán học kết hợp North Star Metric (WRLS) và Dòng thời gian Bằng chứng học tập (`UC-19`), làm bài kiểm tra cột mốc (`UC-20`), đánh giá học tập cuối tuần (`UC-21`), tạm dừng và tiếp tục lộ trình và dời lịch bù ngày dừng với thuật toán Domino Shift (`UC-22`), dời lịch bằng AI cho bài học quá hạn qua `ScheduleProposal` có kiểm định và phê duyệt của người học (`UC-23`) gắn với Weekly Reschedule Budget & Anti-Procrastination Mode, khôi phục lộ trình bị gián đoạn lâu ngày qua Reset Ritual 4 bước (`UC-24`), và tiến trình nền tự động gửi email nhắc nhở bài quá hạn và lộ trình gián đoạn, tổng hợp hồ sơ thói quen (`UC-25`).
 - **Phân hệ 5 — Quản trị Hệ thống & Vận hành (Minimal Admin Portal — `UC-26`..`UC-28`)**: Giao diện web bảo mật RBAC (`role = 'ADMIN'`, giới hạn phiên tuyệt đối 8 giờ) hỗ trợ quản lý tài khoản và hạn ngạch người dùng (`UC-26`), đối soát giao dịch thanh toán với cổng thanh toán (`UC-27`), và giám sát tình trạng vận hành hệ thống cùng dịch vụ AI (`UC-28`).
 
@@ -313,6 +325,48 @@ Tuân thủ định hướng chiến lược sản phẩm (Mục 7.3 Mentor Repo
 - **Hoàn tiền tự động đa tiền tệ phức tạp (Complex Multi-currency Automated Refunds)**: Không triển khai nghiệp vụ hoàn tiền trực tuyến tự động, kế toán đa ngoại tệ quốc tế, hoặc xử lý tranh chấp bồi hoàn thẻ tín dụng (chargeback).
 - **Tính năng quản trị phức tạp ngoài phạm vi Admin Portal tối giản**: Hệ thống không xây dựng CMS quản trị nội dung chi tiết bài học của người học, không can thiệp đọc trộm nhật ký hội thoại/prompt học tập cá nhân, không hỗ trợ xuất báo cáo PDF/Excel phức tạp và không can thiệp chỉnh sửa lộ trình học tập của người dùng.
 
+### 2.6 Đặc điểm Người dùng (User Characteristics)
+
+| Nhóm người dùng | Đặc điểm | Hệ quả đối với yêu cầu |
+|---|---|---|
+| **Người học (`ACT-02`)** | Người tự học, quỹ thời gian hạn hẹp, dùng trình duyệt trên máy tính và điện thoại, không giả định có kiến thức kỹ thuật hay kỹ năng lập kế hoạch | Giao diện tiếng Việt, responsive và tiếp cận được (`NFR-UX-001..002`); mọi đề xuất AI phải được người học xem và Apply |
+| **Quản trị viên (`ACT-03`)** | Người vận hành nền tảng, hiểu gói cước, hạn ngạch và đối soát thanh toán | Chức năng quản trị tách riêng theo RBAC, phiên tuyệt đối 8 giờ (`FR-ADM-001`) |
+| **Khách (`ACT-00`)** | Chưa có tài khoản | Chỉ đăng ký, đăng nhập và đặt lại mật khẩu |
+
+### 2.7 Ràng buộc Thiết kế & Tuân thủ Chuẩn (Design Constraints & Standards Compliance)
+
+| Mã | Ràng buộc | Nguồn |
+|---|---|---|
+| **CON-01** | AI chỉ tạo `ScheduleProposal (DRAFT)`; chỉ thao tác Apply của người học ghi lịch chính thức; hệ thống không tự dời ngày học khi quá hạn | `BUSR-02`, `BUSR-03` |
+| **CON-02** | Backend Python 3.12 (FastAPI, Pydantic v2, SQLAlchemy 2.0 async); frontend Angular 21+; PostgreSQL 16 (`pgvector`); Redis; Taskiq | ADR |
+| **CON-03** | Modular Monolith theo Bounded Context kết hợp Hexagonal; mọi lệnh gọi LLM đi qua Shared AI Harness Runtime | ADR |
+| **CON-04** | Đóng gói triển khai 4 container Docker Compose (postgres, redis, backend, frontend) | ADR |
+| **CON-05** | Tuân thủ RFC 5545 (iCalendar), OAuth 2.0 (kết nối lịch), GDPR Điều 17 (xóa dữ liệu cá nhân) | `FR-CALENDAR-001..002`, `FR-PROFILE-002` |
+
+### 2.8 Giả định, Phụ thuộc & Giới hạn (Assumptions, Dependencies & Limitations)
+
+| Mã | Loại | Nội dung | Ảnh hưởng nếu không đúng |
+|---|---|---|---|
+| **ASM-01** | Giả định | Người học có trình duyệt hiện đại và kết nối mạng | Không sử dụng được ứng dụng web; không có chế độ ngoại tuyến đầy đủ |
+| **ASM-02** | Giả định | Người học khai báo thời gian rảnh sát thực tế | Lịch hợp lệ về ràng buộc nhưng khó thực hiện |
+| **DEP-01** | Phụ thuộc | Nhà cung cấp LLM và embedding (`ACT-04`) | Chức năng AI tạm ngưng; vẫn lập kế hoạch thủ công (`FR-PLAN-004`) |
+| **DEP-02** | Phụ thuộc | Cổng thanh toán (`ACT-05`) | Không nâng cấp được gói Premium |
+| **DEP-03** | Phụ thuộc | Dịch vụ lịch ngoại vi (`ACT-06`) | Không đồng bộ khoảng bận; lịch trong FocusFlow vẫn dùng được |
+| **DEP-04** | Phụ thuộc | Dịch vụ email (`ACT-07`) | Không gửi được OTP, liên kết đặt lại mật khẩu và cảnh báo quá hạn |
+| **LIM-01** | Giới hạn | Không có ứng dụng native, tính năng cộng đồng hay LMS đầy đủ | Xem Mục 2.5 |
+
+### 2.9 Mức Ưu tiên & Phân bổ Yêu cầu (Priority & Apportioning)
+
+Mức ưu tiên suy ra từ phân tầng tính năng ở Mục 2.4. `TODO(spec)`: phân hạng cho nhóm nền tảng là đề xuất, cần Chủ sở hữu Sản phẩm xác nhận.
+
+| Mức | Phạm vi yêu cầu |
+|---|---|
+| **M1 — Bắt buộc** | Nhóm A (Mục 2.4) và nền tảng vận hành: `FR-AUTH`, `FR-GOAL-001..002`, `FR-PLAN`, `FR-AVAIL`, `FR-SCHEDULE`, `FR-TASK`, `FR-SESSION`, `FR-ADAPT`, `FR-PAUSE`, `FR-AI`, `FR-QUOTA`, `FR-ADM`, `FR-PROFILE`, `FR-CALENDAR`, `FR-REPORT`, `FR-NOTIF`, `FR-PRIVACY` |
+| **M2 — Nên có** | Năng lực Nhóm B: `FR-GOAL-003` (RAG), mô phỏng What-if (trong `FR-PLAN-002`), Reset Ritual (trong `FR-ADAPT-003`), Ôn tập thông minh và Mistake Intelligence (trong `FR-REPORT-003`), Weekly Reflection (trong `FR-REPORT-002`) |
+| **Hoãn (Phase 5+)** | Nhóm C tại Mục 2.4; không thuộc phạm vi nghiệm thu |
+
+Khi một mã FR thuộc M1 có phần năng lực được liệt kê ở M2, riêng phần đó mang mức M2.
+
 ---
 
 ## 3. Tổng quan Tác nhân & Use Cases (Actors & Use Cases Overview)
@@ -324,7 +378,7 @@ Mô hình tác nhân của hệ thống được chuẩn hóa toàn diện theo 
 > [!NOTE]
 > **Lý giải Chuẩn mực UML về Ranh giới Hệ thống (System Boundary), Thành phần Nội bộ & Tác nhân Thụ hưởng (Beneficiary Actor):**
 > - Theo OMG UML 2.5.1 (Clause 18), Actor bắt buộc phải đại diện cho một vai trò nằm **bên ngoài** ranh giới hệ thống đang thiết kế (System Under Design - SuD). Các thành phần hạ tầng nội bộ như **`PostgreSQL`**, **`Redis`**, **`Taskiq Worker / Taskiq Scheduler`**, và **`Internal AI Harness`** thuộc hoàn toàn **bên trong System Boundary** (được mô hình hóa tại biểu đồ C4 Container/Component, tuyệt đối không biểu diễn làm Use Case Actor).
-> - Theo Alistair Cockburn (*"Writing Effective Use Cases"*), đối với các ca sử dụng chạy tự động theo lịch định kỳ (`UC-06` / `UC-ACC-08..10`, `UC-16` / `UC-EXEC-06`, `UC-18` / `UC-EXEC-08`, `UC-25` / `UC-ADAPT-08..10`), chúng được kích hoạt bởi sự kiện thời gian nội bộ (**`Trigger: TimeEvent`**) nhưng không gán cho một Actor giả tạo `Time <<temporal>>` hay `System Scheduler`. Thay vào đó, các Use Case này được kết nối trực tiếp tới **Tác nhân Thụ hưởng chính (Primary / Beneficiary Actor)** có lợi ích nghiệp vụ được bảo vệ (gồm `Learner — ACT-02`, cùng `Administrator — ACT-03` trong tác vụ làm mới hạn ngạch/đối soát đơn quá hạn) và các **Tác nhân Phụ ngoại vi (Secondary Actors)** tham gia thực thi (`External Calendar Service — ACT-06` khi đồng bộ lịch, `Email Notification Service — ACT-07` khi gửi thư cảnh báo quá hạn).
+> - Theo Alistair Cockburn (*"Writing Effective Use Cases"*), đối với các ca sử dụng chạy tự động theo lịch định kỳ (`UC-06` / `UC-ACC-12`, `UC-16` / `UC-EXEC-07`, `UC-18` / `UC-EXEC-09`, `UC-25` / `UC-ADAPT-05..06`), chúng được kích hoạt bởi sự kiện thời gian nội bộ (**`Trigger: TimeEvent`**) nhưng không gán cho một Actor giả tạo `Time <<temporal>>` hay `System Scheduler`. Thay vào đó, các Use Case này được kết nối trực tiếp tới **Tác nhân Thụ hưởng chính (Primary / Beneficiary Actor)** có lợi ích nghiệp vụ được bảo vệ (gồm `Learner — ACT-02`, cùng `Administrator — ACT-03` trong tác vụ làm mới hạn ngạch/đối soát đơn quá hạn) và các **Tác nhân Phụ ngoại vi (Secondary Actors)** tham gia thực thi (`External Calendar Service — ACT-06` khi đồng bộ lịch, `Email Notification Service — ACT-07` khi gửi thư cảnh báo quá hạn).
 
 #### 0. `ACT-00` — Guest / Anonymous User (Khách vãng lai — Primary Actor)
 Người dùng chưa đăng ký hoặc chưa đăng nhập vào hệ thống, truy cập vào ứng dụng thông qua giao diện web công khai để tìm hiểu thông tin sản phẩm và khởi xướng ca sử dụng đăng ký tài khoản mới (`UC-01` / `UC-ACC-01`).
@@ -337,10 +391,10 @@ Cá nhân trực tiếp trải nghiệm toàn bộ chu trình tự điều chỉ
 - **Trách nhiệm & Quyền lợi thụ hưởng của Learner**:
   - Đăng ký tài khoản (`UC-01`), đăng nhập/đăng xuất (`UC-02`), tự đặt lại mật khẩu (`FR-AUTH-004`), cập nhật thông tin hồ sơ cá nhân (`full_name`, `timezone`), cấu hình thời gian rảnh (Mode A / Mode B) và bộ nhớ người học (`UC-03`), đóng và xóa vĩnh viễn tài khoản theo Quyền được Lãng quên (`FR-PROFILE-002`, tuân thủ GDPR Điều 17).
   - Nâng cấp gói dịch vụ Premium (`UC-04`) và thụ hưởng cơ chế tự động làm mới hạn ngạch AI hàng tháng / khôi phục giữ chỗ quá hạn (`UC-06` — `[Trigger: TimeEvent]`).
-  - Khởi tạo mục tiêu, nạp tài liệu học tập RAG và tạo danh sách bài học bằng AI (`UC-07` / `UC-PLAN-02`), sinh lịch học đề xuất bằng AI và phê duyệt (`UC-08`), hoặc tạo và lập lịch lộ trình thủ công (`UC-09`).
+  - Khởi tạo mục tiêu, nạp tài liệu học tập RAG và tạo danh sách bài học bằng AI (`UC-07` / `UC-PLAN-03`), sinh lịch học đề xuất bằng AI và phê duyệt (`UC-08`), hoặc tạo và lập lịch lộ trình thủ công (`UC-09`).
   - Quản lý danh mục lộ trình, cập nhật thông tin và lưu trữ lộ trình (`UC-10`), quản lý công việc học tập và quan hệ tiên quyết DAG (`UC-11`), xem lịch học, Today Focus View và dời lịch công việc thủ công (`UC-13`).
   - Thực hiện phiên học tập trung (Tiêu chuẩn & Rút gọn), ghi chú đúc kết và xử lý dừng sớm/thoát/phục hồi phiên học (`UC-14`, `UC-15`), và được bảo vệ tiến độ nhờ cơ chế tự động lưu phiên học khi mất kết nối (`UC-16` — `[Trigger: TimeEvent]`).
-  - Kết nối tài khoản Google Calendar (`UC-17`), tự động cập nhật thời gian bận từ Google Calendar (`UC-EXEC-08`), đồng bộ lịch học sang Google Calendar / ứng dụng lịch, xuất lịch `.ics` và quản lý liên kết WebCal (`UC-18`).
+  - Kết nối tài khoản Google Calendar (`UC-17`), tự động cập nhật thời gian bận từ Google Calendar (`UC-EXEC-09`), đồng bộ lịch học sang Google Calendar / ứng dụng lịch, xuất lịch `.ics` và quản lý liên kết WebCal (`UC-18`).
   - Xem báo cáo thống kê tiến độ và dòng thời gian bằng chứng học tập (`UC-19`), làm bài kiểm tra cột mốc (`UC-20`), yêu cầu AI đánh giá chuyên sâu và thực hiện đánh giá học tập cuối tuần (`UC-21`), tạm dừng và tiếp tục lộ trình và dời lịch bù ngày dừng (`UC-22`), yêu cầu dời lịch bằng AI cho bài học quá hạn (`UC-23`), khôi phục lộ trình bị gián đoạn lâu ngày (`UC-24`), và nhận thông báo gửi email nhắc nhở bài quá hạn và lộ trình gián đoạn / cập nhật hồ sơ thói quen tự động hàng ngày (`UC-25` — `[Trigger: TimeEvent]`).
 
 #### 3. `ACT-03` — Administrator (Quản trị viên hệ thống — Primary / Beneficiary Actor, kế thừa `Registered User`)
@@ -354,7 +408,7 @@ Người dùng nội bộ nắm giữ vai trò quản trị hệ thống và v�
 #### 4. `ACT-04` — External LLM Provider (Nhà cung cấp dịch vụ LLM — Secondary Actor)
 Dịch vụ mô hình ngôn ngữ lớn đám mây bên ngoài cung cấp qua giao diện API hỗ trợ đầu ra có cấu trúc nghiêm ngặt (Structured JSON Outputs).
 - **Trách nhiệm của External LLM Provider**:
-  - **Tác nhân phụ (Secondary Actor)** cho `UC-07`, `UC-08`, `UC-14` (tuỳ chọn khi gợi ý Takeaway đúc kết), `UC-20`, `UC-21`, `UC-23`, `UC-24`: Tiếp nhận prompt đã làm sạch và cô lập ngữ cảnh từ FocusFlow (`<user_input>`, `<untrusted_knowledge_context>`), phản hồi kết quả làm rõ mục tiêu, phân rã Milestones, sinh đề xuất lịch học (`ScheduleProposal`), kiểm chứng năng lực cột mốc Prove Mode (`MilestoneProof`), đánh giá định kỳ (`AIReview`), đề xuất dời lịch quá hạn và tái thiết lộ trình ngủ đông theo đúng JSON Schema trong giới hạn thời gian quy định (Hard Timeout 55s).
+  - **Tác nhân phụ (Secondary Actor)** cho `UC-07`, `UC-08`, `UC-14` (tuỳ chọn khi gợi ý Takeaway đúc kết), `UC-20`, `UC-21`, `UC-23`, `UC-24`: Tiếp nhận prompt đã làm sạch và cô lập ngữ cảnh từ FocusFlow (`<user_input>`, `<untrusted_knowledge_context>`), phản hồi kết quả làm rõ mục tiêu, phân rã Milestones, sinh đề xuất lịch học (`ScheduleProposal`), kiểm chứng năng lực cột mốc Prove Mode (`MilestoneProof`), đánh giá định kỳ (`AIReview`), đề xuất dời lịch quá hạn và tái thiết lộ trình ngủ đông theo đúng JSON Schema trong giới hạn thời gian quy định (Hard Timeout 60s).
 
 #### 5. `ACT-05` — Payment Gateway (Cổng thanh toán trực tuyến — Secondary Actor & Webhook Initiator)
 Dịch vụ cổng thanh toán trực tuyến tích hợp chuẩn công nghiệp (PayOS / VNPay Sandbox).
@@ -373,7 +427,7 @@ Các dịch vụ lịch tiêu chuẩn của bên thứ ba (Google Calendar, Appl
 Hạ tầng chuyển phát thư điện tử giao dịch bên ngoài tích hợp qua giao thức SMTP hoặc REST API dịch vụ chuyển phát email an toàn.
 - **Trách nhiệm của Email Notification Service**:
   - **Tác nhân phụ (Secondary Actor)** cho `FR-AUTH-004` (`UC-ACC-03`): Tiếp nhận yêu cầu gửi liên kết đặt lại mật khẩu bảo mật (Signed Token link thời hạn 15 phút) đến hòm thư người dùng.
-  - **Tác nhân phụ (Secondary Actor)** cho `UC-25` (`UC-ADAPT-08: Gửi email nhắc nhở bài quá hạn và lộ trình gián đoạn`): Tiếp nhận yêu cầu gửi thư từ FocusFlow và chuyển phát thông báo danh sách nhiệm vụ quá hạn cùng cảnh báo lộ trình gián đoạn đến địa chỉ email đăng ký của người học.
+  - **Tác nhân phụ (Secondary Actor)** cho `UC-25` (`UC-ADAPT-05: Gửi email nhắc nhở bài quá hạn và lộ trình gián đoạn`): Tiếp nhận yêu cầu gửi thư từ FocusFlow và chuyển phát thông báo danh sách nhiệm vụ quá hạn cùng cảnh báo lộ trình gián đoạn đến địa chỉ email đăng ký của người học.
 
 ### 3.2 Danh mục Use Cases Cấp Yêu cầu (Use Case Inventory)
 
@@ -383,7 +437,7 @@ Hệ thống FocusFlow được chuẩn hóa thành **28 Ca sử dụng (`UC-01`
 |---|---|---|---|---|
 | **Phân hệ 1: Quản lý Tài khoản, Hồ sơ & Gói dịch vụ (Account, Profile & Billing)** | **UC-01** | Đăng ký tài khoản | Guest / Anonymous User (`ACT-00`) | Không có |
 | **Phân hệ 1: Quản lý Tài khoản, Hồ sơ & Gói dịch vụ (Account, Profile & Billing)** | **UC-02** | Đăng nhập và Quản lý phiên xác thực | Registered User (`ACT-01`) (`Learner` / `Administrator`) | Không có *(bao gồm Làm mới phiên & Đăng xuất; Tự đặt lại mật khẩu tại `FR-AUTH-004` / `UC-ACC-03` kết nối `ACT-07`)* |
-| **Phân hệ 1: Quản lý Tài khoản, Hồ sơ & Gói dịch vụ (Account, Profile & Billing)** | **UC-03** | Quản lý hồ sơ cá nhân, Thời gian rảnh và Bộ nhớ Người học có cấu trúc (`Structured Learner Memory`) | Learner (`ACT-02`) | Không có *(Bao gồm Xóa vĩnh viễn tài khoản tại `FR-PROFILE-002` / `UC-ACC-05`)* |
+| **Phân hệ 1: Quản lý Tài khoản, Hồ sơ & Gói dịch vụ (Account, Profile & Billing)** | **UC-03** | Quản lý hồ sơ cá nhân, Thời gian rảnh và Bộ nhớ Người học có cấu trúc (`Structured Learner Memory`) | Learner (`ACT-02`) | Không có *(Bao gồm Xóa vĩnh viễn tài khoản tại `FR-PROFILE-002` / `UC-ACC-09`)* |
 | **Phân hệ 1: Quản lý Tài khoản, Hồ sơ & Gói dịch vụ (Account, Profile & Billing)** | **UC-04** | Nâng cấp gói dịch vụ Premium | Learner (`ACT-02`) | Payment Gateway (`ACT-05`) |
 | **Phân hệ 1: Quản lý Tài khoản, Hồ sơ & Gói dịch vụ (Account, Profile & Billing)** | **UC-05** | Xử lý thông báo kết quả thanh toán (Webhook) | Payment Gateway (`ACT-05`) | Không có |
 | **Phân hệ 1: Quản lý Tài khoản, Hồ sơ & Gói dịch vụ (Account, Profile & Billing)** | **UC-06** | Làm mới hạn ngạch định kỳ và Thu hồi giữ chỗ quá hạn | Learner (`ACT-02`), Administrator (`ACT-03`) `[Trigger: TimeEvent]` | Không có |
@@ -412,17 +466,69 @@ Hệ thống FocusFlow được chuẩn hóa thành **28 Ca sử dụng (`UC-01`
 
 > [!NOTE]
 > **Tài liệu Đặc tả & Bộ 6 Biểu đồ Mô hình hóa Chi tiết (OMG UML 2.5.1):**
-> - Toàn bộ 28 Use Cases cấp nghiệp vụ/hệ thống trên được đặc tả chi tiết và phân rã thành **47 Ca sử dụng miền nghiệp vụ chi tiết (Domain-Prefixed Use Cases)** theo chuẩn ranh giới Bounded Context (Preconditions, Postconditions, Main/Alt/Exception Flows, AI Properties, Traceability) tại: `docs/uml/use-case-specifications.md`.
+> - Toàn bộ 28 Use Cases cấp nghiệp vụ/hệ thống trên được đặc tả chi tiết và phân rã thành **51 Ca sử dụng miền nghiệp vụ chi tiết (Domain-Prefixed Use Cases)** theo chuẩn ranh giới Bounded Context (Preconditions, Postconditions, Main/Alt/Exception Flows, AI Properties, Traceability) tại: `docs/uml/03-specification/`.
 > - **Mối quan hệ ánh xạ chính**:
->   - `UC-03` ánh xạ sang `UC-ACC-04` (Cấu hình hồ sơ và thời gian rảnh) và **`UC-ACC-11`** (Quản lý ghi chú thói quen học tập).
->   - `UC-08` ánh xạ sang `UC-PLAN-03` (Xếp lịch học bằng AI và áp dụng) và **`UC-PLAN-10`** (Mô phỏng kịch bản giả định — `What-if Planning Simulation`).
-> - Bộ 6 sơ đồ Ca sử dụng chuẩn PlantUML (47 Use Cases) tại thư mục `docs/uml/use-cases/`:
->   1. Sơ đồ tổng quan hệ thống (Master Overview — 47 UCs): `docs/uml/use-cases/use-case-diagram.puml` | File Draw.io: `docs/uml/UC_Dia.drawio`
->   2. Phân hệ 1 — Tài khoản, Hồ sơ & Gói dịch vụ (11 UCs): `docs/uml/use-cases/uc-mod-01-account-profile-billing.puml`
->   3. Phân hệ 2 — Thiết lập Mục tiêu & Lập kế hoạch Lộ trình (10 UCs): `docs/uml/use-cases/uc-mod-02-roadmap-planning.puml`
->   4. Phân hệ 3 — Thực thi Học tập & Lịch ngoại vi (9 UCs): `docs/uml/use-cases/uc-mod-03-study-execution-calendar.puml`
->   5. Phân hệ 4 — Phân tích Tiến độ & Thích ứng Lịch trình (10 UCs): `docs/uml/use-cases/uc-mod-04-analytics-adaptation.puml`
->   6. Phân hệ 5 — Quản trị Hệ thống & Vận hành (7 UCs): `docs/uml/use-cases/uc-mod-05-system-administration.puml`
+>   - `UC-03` ánh xạ sang `UC-ACC-05` (Cập nhật hồ sơ), `UC-ACC-06` (Cấu hình thời gian rảnh) và **`UC-ACC-07`** (Quản lý bộ nhớ người học).
+>   - `UC-08` ánh xạ sang `UC-PLAN-04` (Tạo đề xuất lịch), `UC-PLAN-05` (Áp dụng đề xuất) và **`UC-PLAN-06`** (Mô phỏng kịch bản giả định — `What-if Planning Simulation`).
+> - Bộ sơ đồ Ca sử dụng PlantUML (51 Use Cases) tại thư mục `docs/uml/02-use-case/`: `uc-00-overview.puml`, `uc-01-account.puml` (14 UC), `uc-02-planning.puml` (10 UC), `uc-03-execution.puml` (10 UC), `uc-04-evaluation.puml` (5 UC), `uc-05-adaptation.puml` (6 UC), `uc-06-administration.puml` (6 UC).
+
+#### Danh mục 51 Use Case miền nghiệp vụ
+
+| Mã | Tên use case | UC cấp yêu cầu |
+|---|---|---|
+| UC-ACC-01 | Đăng ký tài khoản | UC-01 |
+| UC-ACC-02 | Đăng nhập (mật khẩu, Google) | UC-02 |
+| UC-ACC-03 | Đặt lại mật khẩu | UC-02 (`FR-AUTH-004`) |
+| UC-ACC-04 | Đổi mật khẩu | `FR-AUTH-005` |
+| UC-ACC-05 | Cập nhật hồ sơ cá nhân | UC-03 |
+| UC-ACC-06 | Cấu hình thời gian rảnh | UC-03 |
+| UC-ACC-07 | Quản lý bộ nhớ người học | UC-03 |
+| UC-ACC-08 | Xem thông báo | `FR-NOTIF-001` |
+| UC-ACC-09 | Xóa tài khoản | UC-03 |
+| UC-ACC-10 | Nâng cấp gói Premium | UC-04 |
+| UC-ACC-11 | Xử lý kết quả thanh toán | UC-05 |
+| UC-ACC-12 | Làm mới hạn ngạch, hạ cấp gói hết hạn (định kỳ) | UC-06 |
+| UC-ACC-13 | Xuất dữ liệu cá nhân | `FR-PRIVACY-001` |
+| UC-ACC-14 | Quản lý quyền riêng tư | `FR-PRIVACY-002` |
+| UC-PLAN-01 | Tạo mục tiêu học tập (làm rõ bằng AI) | UC-07 |
+| UC-PLAN-02 | Nạp tài liệu học tập | UC-07 |
+| UC-PLAN-03 | Sinh cột mốc lộ trình bằng AI | UC-07 |
+| UC-PLAN-04 | Tạo đề xuất lịch học bằng AI | UC-08 |
+| UC-PLAN-05 | Áp dụng đề xuất lịch học | UC-08, UC-23, UC-24 |
+| UC-PLAN-06 | Mô phỏng kịch bản What-if | UC-08 |
+| UC-PLAN-07 | Tạo lộ trình thủ công | UC-09 |
+| UC-PLAN-08 | Quản lý lộ trình | UC-10 |
+| UC-PLAN-09 | Kiểm định lịch học | UC-12 |
+| UC-PLAN-10 | Quản lý công việc học tập | UC-11 |
+| UC-EXEC-01 | Xem lịch học và Tiêu điểm hôm nay | UC-13 |
+| UC-EXEC-02 | Dời lịch công việc thủ công | UC-13 |
+| UC-EXEC-03 | Đánh dấu hoàn thành công việc | UC-13 |
+| UC-EXEC-04 | Thực hiện phiên học tập trung | UC-14 |
+| UC-EXEC-05 | Thực hiện phiên học tối thiểu (MVS) | UC-15 |
+| UC-EXEC-06 | Chia nhỏ công việc bằng AI | UC-23 |
+| UC-EXEC-07 | Tự động chốt phiên học bị gián đoạn (định kỳ) | UC-16 |
+| UC-EXEC-08 | Kết nối Google Calendar | UC-17 |
+| UC-EXEC-09 | Đồng bộ thời gian bận từ lịch ngoài (định kỳ) | UC-17 |
+| UC-EXEC-10 | Xuất lịch học sang ứng dụng lịch | UC-18 |
+| UC-EVAL-01 | Xem báo cáo tiến độ học tập | UC-19 |
+| UC-EVAL-02 | Làm bài kiểm tra cột mốc | UC-20 |
+| UC-EVAL-03 | Lên lịch ôn tập khái niệm | UC-20 |
+| UC-EVAL-04 | Thực hiện đánh giá cuối tuần | UC-21 |
+| UC-EVAL-05 | Xem đánh giá học tập tháng | `FR-REPORT-004` |
+| UC-ADAPT-01 | Tạm dừng lộ trình | UC-22 |
+| UC-ADAPT-02 | Tiếp tục lộ trình (Domino Shift) | UC-22 |
+| UC-ADAPT-03 | Phục hồi công việc quá hạn bằng AI | UC-23 |
+| UC-ADAPT-04 | Khôi phục lộ trình gián đoạn | UC-24 |
+| UC-ADAPT-05 | Cảnh báo công việc quá hạn (định kỳ) | UC-25 |
+| UC-ADAPT-06 | Tổng hợp hồ sơ thói quen học tập (định kỳ) | UC-25 |
+| UC-ADM-01 | Khóa / mở khóa tài khoản | UC-26 |
+| UC-ADM-02 | Điều chỉnh gói và hạn ngạch | UC-26 |
+| UC-ADM-03 | Đối soát giao dịch thanh toán | UC-27 |
+| UC-ADM-04 | Giám sát vận hành và chất lượng AI | UC-28 |
+| UC-ADM-05 | Cấu hình nhà cung cấp AI | `FR-ADM-004` |
+| UC-ADM-06 | Cấu hình danh mục gói dịch vụ | `FR-ADM-005` |
+
+Các use case không có mã `UC-01..UC-28` tương ứng được truy vết trực tiếp tới yêu cầu chức năng.
 
 ---
 
@@ -802,6 +908,26 @@ Mục này chuẩn hóa toàn bộ các máy trạng thái (State Machines) củ
 - **Phương pháp kiểm chứng**: Automated Integration Test, Security Unit Test kiểm tra token expiry / replay attack, và Playwright E2E Test cho toàn bộ luồng quên mật khẩu đến đăng nhập lại.
 - **Truy vết**: BR-001, BR-005, BUSR-01, UC-ACC-03, NFR-SEC-002, ADR-008.
 
+#### FR-AUTH-005: Đổi mật khẩu khi đang đăng nhập
+- **Tiêu đề**: Đổi mật khẩu khi đang đăng nhập.
+- **Mô tả**: Hệ thống phải cho phép người dùng đã đăng nhập đổi mật khẩu sau khi xác minh mật khẩu hiện tại.
+- **Tiền điều kiện**: Người dùng đã đăng nhập và tài khoản có mật khẩu.
+- **Tác nhân kích hoạt**: Người dùng gửi biểu mẫu đổi mật khẩu (`UC-ACC-04`).
+- **Luồng chính**:
+  1. Người dùng nhập mật khẩu hiện tại và mật khẩu mới.
+  2. Hệ thống xác minh mật khẩu hiện tại và kiểm tra độ mạnh mật khẩu mới.
+  3. Hệ thống băm mật khẩu mới bằng Argon2id và lưu.
+  4. Hệ thống thu hồi mọi refresh token của người dùng và gửi email thông báo.
+- **Luồng ngoại lệ**:
+  - *Mật khẩu hiện tại sai hoặc mật khẩu mới không đạt chuẩn*: từ chối, giữ nguyên mật khẩu cũ.
+  - *Gửi email thất bại*: không hủy thao tác đổi mật khẩu.
+- **Hậu điều kiện**: Mật khẩu mới có hiệu lực; các phiên không làm mới được bằng refresh token cũ.
+- **Tiêu chí chấp nhận**:
+  - Mật khẩu mới tối thiểu 8 ký tự, có chữ hoa, chữ thường, chữ số và ký tự đặc biệt.
+  - Sai mật khẩu hiện tại thì mật khẩu không đổi.
+- **Phương pháp kiểm chứng**: Kiểm thử (Test) đơn vị và tích hợp.
+- **Truy vết**: BR-005, UC-ACC-04, NFR-SEC-002.
+
 ---
 
 ### 7.2 Thiết lập Mục tiêu & Thu thập Ngữ cảnh (FR-GOAL)
@@ -843,7 +969,7 @@ Mục này chuẩn hóa toàn bộ các máy trạng thái (State Machines) củ
   - *Hết quota follow-up*: Hoàn tất ở `PARTIAL`, ghi rõ assumptions và vẫn cho phép tiếp tục.
   - *Phát hiện xung đột ràng buộc*: Phát cảnh báo sớm `CONSTRAINT_CONFLICT`; không kết luận `UNREALISTIC`. Goal Feasibility chính thức chỉ chạy sau khi đã có `estimated_effort`.
 - **Hậu điều kiện**: Goal được cập nhật ngữ cảnh làm rõ bổ sung, sẵn sàng cho việc phân rã Milestones.
-- **Tiêu chí chấp nhận**: Sinh 0–3 câu ban đầu, tối đa một follow-up; không hỏi dimension đã `KNOWN`; mỗi lượt LLM đi qua `RESERVE → COMMIT/RELEASE`; retry tối đa hai lần cho lỗi có thể phục hồi trong hard timeout 55 giây; request lặp/reload không gọi LLM hoặc trừ quota lần hai; cung cấp đường thoát lập kế hoạch thủ công khi có lỗi.
+- **Tiêu chí chấp nhận**: Sinh 0–3 câu ban đầu, tối đa một follow-up; không hỏi dimension đã `KNOWN`; mỗi lượt LLM đi qua `RESERVE → COMMIT/RELEASE`; retry tối đa hai lần cho lỗi có thể phục hồi trong hard timeout 60 giây; request lặp/reload không gọi LLM hoặc trừ quota lần hai; cung cấp đường thoát lập kế hoạch thủ công khi có lỗi.
 - **Phương pháp kiểm chứng**: Mock LLM Service Integration Test.
 - **Truy vết**: BR-001, BUSR-10, UC-07, NFR-PERF-001, NFR-SEC-003.
 
@@ -916,7 +1042,7 @@ Mục này chuẩn hóa toàn bộ các máy trạng thái (State Machines) củ
   4. Hệ thống kiểm định kết quả qua **Cổng kiểm định 3 tầng (`FR-PLAN-005` / `UC-12`)**. Khi đạt chuẩn, hệ thống tạo đối tượng `ScheduleProposal` ở trạng thái `DRAFT` (`proposal_type` là `INITIAL_SCHEDULE` hoặc `WHAT_IF_SIMULATION`).
   5. Hệ thống hiển thị `ScheduleProposal` kèm các `schedule_blocks`, chỉ số Feasibility và trích dẫn học liệu cho Learner xem xét và chỉnh sửa.
 - **Luồng ngoại lệ**:
-  - *Thời gian xử lý vượt quá 55 giây hoặc vi phạm cổng kiểm định sau 2 lần retry*: Hệ thống hủy thao tác, giải phóng khoản giữ chỗ hạn ngạch AI (`RELEASED`), không lưu bản nháp lỗi và trả về mã lỗi cấu trúc theo `FR-AI-001` / `FR-PLAN-005`.
+  - *Thời gian xử lý vượt quá 60 giây hoặc vi phạm cổng kiểm định sau 2 lần retry*: Hệ thống hủy thao tác, giải phóng khoản giữ chỗ hạn ngạch AI (`RELEASED`), không lưu bản nháp lỗi và trả về mã lỗi cấu trúc theo `FR-AI-001` / `FR-PLAN-005`.
 - **Hậu điều kiện**: `ScheduleProposal` hợp lệ được tạo ở trạng thái `DRAFT`, chưa ghi vào `OfficialSchedule`.
 - **Tiêu chí chấp nhận**: Nhãn trạng thái hiển thị rõ là "Bản đề xuất (Proposal)"; tách được task 120 phút thành hai `schedule_blocks` 60 phút; thay đổi giờ rảnh chỉ chạy lại bộ lập lịch mà không cần sinh lại Roadmap; dữ liệu chưa lưu vào `OfficialSchedule` trước khi Apply.
 - **Phương pháp kiểm chứng**: Database assertion và Unit/Integration test cho `DeterministicSchedulingEngine`, `schedule_blocks`, Feasibility Analyzer và What-if Simulation.
@@ -979,7 +1105,7 @@ Mục này chuẩn hóa toàn bộ các máy trạng thái (State Machines) củ
      - Kiểm tra giới hạn thời lượng task hợp lệ (`estimated_effort` / `estimated_minutes`): **$30\text{--}120$ phút** đối với task do AI sinh (`FR-PLAN-002`, `FR-ADAPT-002`, có thể tách thành các `schedule_blocks` $\ge 30$ phút) và **$15\text{--}240$ phút** đối với task do người học tạo hoặc chỉnh sửa thủ công (`FR-PLAN-004`, `FR-TASK-001`).
      - Kiểm tra 5 quy tắc **Schedule Resilience**: (1) `Buffer Time` ($\ge 10\text{--}15$ phút nghỉ giữa các `schedule_blocks`), (2) `Recovery Window` (giữ $\ge 15\%$ dung lượng dự phòng tuần), (3) `Daily Workload Cap` (trần nỗ lực nhận thức mỗi ngày), (4) `Protected Sessions` (không tự động dời các phiên đã ghim `is_protected = TRUE`), và (5) `Schedule Stability` (neo giữ lịch trong cửa sổ gần khi tái lập lịch).
   3. *Tầng 3 — Cổng tham vấn mềm (Soft Advisory Gate — Lightweight LLM Pedagogical Judge)*: Đánh giá độ dốc nhận thức (kiến thức nền tảng xếp trước nâng cao) và tính hợp lý của khối lượng học, vận hành với giới hạn thời gian chờ độc lập **$\le 5\text{ giây}$** và cơ chế **Fail-Open** (mặc định tắt trên đường nóng production với `judge_status = 'SKIPPED'`, bật cho đánh giá chất lượng offline hoặc sampling tùy chọn; chỉ mang tính tham vấn, không kích hoạt retry sinh lại lịch và tuyệt đối không chặn thao tác `Apply`).
-- **Kiểm tra độ phủ & thứ tự tiên quyết tất định**: Ở cả hai giai đoạn Milestone và Task, hệ thống kiểm tra tất định độ phủ mục tiêu học tập (`covered_outcome_ids`), độ phủ khái niệm bắt buộc (`required_concepts`), tính duy nhất của khái niệm giữa các Milestone và thứ tự đồ thị tiên quyết (`REQUIRES`). Vi phạm ràng buộc tất định là hard-block cho bản nháp sinh bởi AI; Planner/Decomposer được tối đa 2 vòng tự sửa lỗi (self-correction retry) trong cùng một quota reservation và mỗi vòng sửa đều phải qua lại toàn bộ cổng kiểm định tất định; toàn pipeline chịu hard timeout tổng 55 giây.
+- **Kiểm tra độ phủ & thứ tự tiên quyết tất định**: Ở cả hai giai đoạn Milestone và Task, hệ thống kiểm tra tất định độ phủ mục tiêu học tập (`covered_outcome_ids`), độ phủ khái niệm bắt buộc (`required_concepts`), tính duy nhất của khái niệm giữa các Milestone và thứ tự đồ thị tiên quyết (`REQUIRES`). Vi phạm ràng buộc tất định là hard-block cho bản nháp sinh bởi AI; Planner/Decomposer được tối đa 2 vòng tự sửa lỗi (self-correction retry) trong cùng một quota reservation và mỗi vòng sửa đều phải qua lại toàn bộ cổng kiểm định tất định; toàn pipeline chịu hard timeout tổng 60 giây.
 - **Tiền điều kiện**: Hệ thống nhận dữ liệu lịch dự thảo từ AI hoặc yêu cầu thay đổi lịch từ người học.
 - **Tác nhân kích hoạt**: Sự kiện sinh đề xuất từ AI (`UC-08`, `UC-23`, `UC-24`) hoặc thao tác áp dụng/chỉnh sửa lịch của người học (`UC-08`, `UC-09`, `UC-11`, `UC-13`, `UC-22`, `UC-23`, `UC-24`).
 - **Dữ liệu đầu vào**: Danh sách task dự thảo/thay đổi, Quan hệ tiên quyết, Cấu hình thời gian rảnh (Availability), Lịch chính thức hiện có và khoảng bận ngoại vi.
@@ -988,7 +1114,7 @@ Mục này chuẩn hóa toàn bộ các máy trạng thái (State Machines) củ
   2. Hệ thống thực thi Tầng 2 (Deterministic Constraint Engine — `UC-12`). Nếu vi phạm bất kỳ ràng buộc cứng nào $\rightarrow$ chuyển Luồng Ngoại lệ.
   3. Đối với luồng sinh đề xuất bằng AI, hệ thống thực thi Tầng 3 (Soft Advisory Gate với timeout độc lập $\le 5\text{ giây}$). Khi Tầng 1 và Tầng 2 đạt 100%, hệ thống lưu `ScheduleProposal` ở trạng thái `DRAFT` và hiển thị bản xem trước (Preview / Diff) cho người học.
 - **Luồng ngoại lệ & Fallback**:
-  - *Vi phạm Tầng 1 hoặc Tầng 2 trong luồng AI (Hard Blocking Gates)*: Hệ thống đóng gói danh sách mã lỗi vi phạm cụ thể làm ngữ cảnh phản hồi (Feedback Prompt) yêu cầu LLM tự điều chỉnh trong cùng giao dịch (tối đa **2 lần retry tự động**, không trừ thêm hạn ngạch). Nếu sau 2 lần retry vẫn vi phạm ràng buộc cứng hoặc chạm ngắt cứng 55 giây, hệ thống **hủy bỏ thao tác, giải phóng khoản giữ chỗ hạn ngạch AI (`RELEASED`), tuyệt đối không lưu bản nháp vi phạm**, và trả về mã lỗi `AI_SCHEMA_VALIDATION_ERROR` (hoặc `AI_GATEWAY_TIMEOUT`) kèm 2 tùy chọn: `[Thử lại (Retry)]` hoặc `[Lập kế hoạch thủ công (Manual Planning — UC-09)]` (đồng bộ 100% với `FR-AI-001` và `ADR-009`).
+  - *Vi phạm Tầng 1 hoặc Tầng 2 trong luồng AI (Hard Blocking Gates)*: Hệ thống đóng gói danh sách mã lỗi vi phạm cụ thể làm ngữ cảnh phản hồi (Feedback Prompt) yêu cầu LLM tự điều chỉnh trong cùng giao dịch (tối đa **2 lần retry tự động**, không trừ thêm hạn ngạch). Nếu sau 2 lần retry vẫn vi phạm ràng buộc cứng hoặc chạm ngắt cứng 60 giây, hệ thống **hủy bỏ thao tác, giải phóng khoản giữ chỗ hạn ngạch AI (`RELEASED`), tuyệt đối không lưu bản nháp vi phạm**, và trả về mã lỗi `AI_SCHEMA_VALIDATION_ERROR` (hoặc `AI_GATEWAY_TIMEOUT`) kèm 2 tùy chọn: `[Thử lại (Retry)]` hoặc `[Lập kế hoạch thủ công (Manual Planning — UC-09)]` (đồng bộ 100% với `FR-AI-001` và `ADR-009`).
   - *Sự cố Tầng 3 (Soft Advisory Gate — LLM Judge lỗi, vượt timeout $\le 5\text{s}$ hoặc có góp ý nhẹ)*: Áp dụng cơ chế **Fail-Open có kiểm soát**: Cho phép hiển thị Preview ngay lập tức nếu Tầng 1 và Tầng 2 đã đạt 100%, đính kèm nhãn góp ý sư phạm (nếu có) để người học tự quyết định trước khi Apply. Tuyệt đối không chặn người học nếu ràng buộc toán học đã thỏa mãn.
 - **Hậu điều kiện**: Chỉ các đề xuất lịch thỏa mãn 100% ràng buộc cứng mới được lưu ở trạng thái `DRAFT` hoặc ghi nhận vào `OfficialSchedule`.
 - **Tiêu chí chấp nhận**: Tỷ lệ vi phạm ràng buộc cứng sau Validation Gate là $0\%$ (`EVAL-06`); không lưu bản nháp lỗi và hoàn trả 100% giữ chỗ quota (`RELEASED`) khi hết 2 lần retry thất bại.
@@ -1252,7 +1378,7 @@ Mục này chuẩn hóa toàn bộ các máy trạng thái (State Machines) củ
      - Áp dụng quy tắc `OS-01` chuẩn hóa: Cập nhật `session.status = PARTIAL_COMPLETED` hoặc `CANCELLED`.
   2. *Khi Learner chọn "Thoát phiên"*: Hệ thống rời Study Workspace, ngừng heartbeat và thông báo phiên chưa kết thúc. Không ghi nhận kết thúc phiên.
   3. *Khi Learner tải lại trang, quay lại sau khi thoát hoặc kết nối lại trong thời gian < 5 phút mất tín hiệu*: Khôi phục Study Workspace, tiếp tục đếm giờ.
-- **Luồng chính 2 — Tự động lưu phiên học khi thoát hoặc mất kết nối (`UC-16` / `UC-EXEC-06` — `[Trigger: TimeEvent]`)**:
+- **Luồng chính 2 — Tự động lưu phiên học khi thoát hoặc mất kết nối (`UC-16` / `UC-EXEC-07` — `[Trigger: TimeEvent]`)**:
   1. Định kỳ mỗi 60 giây, sự kiện thời gian nội bộ (`[Trigger: TimeEvent]`) kích hoạt quét các phiên `IN_PROGRESS` của `Learner` (`ACT-02`) không nhận được tín hiệu Heartbeat quá 5 phút (`OS-07`).
   2. Hệ thống tự động chốt `ended_at = last_heartbeat_at`, tính `actual_duration_minutes`, trả task chưa xong về Backlog Recovery Queue và đóng phiên ở `CANCELLED` vì chưa có Key Takeaway.
   3. Nếu phiên có $\ge 1$ task `COMPLETED`, hoặc đạt $\ge 50\%$ thời lượng dự kiến, hoặc là phiên `MVS` $\ge 10$ phút, hệ thống **gắn cờ `pending_takeaway = TRUE`** trên bản ghi `study_sessions` để mời bổ sung đúc kết khi người học mở lại Study Workspace.
@@ -1328,7 +1454,7 @@ Mục này chuẩn hóa toàn bộ các máy trạng thái (State Machines) củ
      - Ghi nhận vết kiểm toán bất biến vào `ScheduleChangeLog` (kèm `disruption_category`).
 - **Luồng ngoại lệ**:
   - *Learner không Apply hoặc bản nháp bị thay thế (`DISCARDED`)*: Hệ thống tuyệt đối không thay đổi `OfficialSchedule`, không trừ ngân sách tuần và không tăng `reschedule_count`.
-  - *AI trả về vi phạm Tầng 1 hoặc Tầng 2 sau 2 lần tự động thử lại (hoặc timeout 55s)*: Hệ thống hủy thao tác, giải phóng khoản giữ chỗ hạn ngạch AI (`RELEASED`), không lưu bản nháp lỗi và trả về mã lỗi `AI_SCHEMA_VALIDATION_ERROR` kèm tùy chọn Thử lại hoặc Tự dời lịch thủ công (`UC-13`).
+  - *AI trả về vi phạm Tầng 1 hoặc Tầng 2 sau 2 lần tự động thử lại (hoặc timeout 60s)*: Hệ thống hủy thao tác, giải phóng khoản giữ chỗ hạn ngạch AI (`RELEASED`), không lưu bản nháp lỗi và trả về mã lỗi `AI_SCHEMA_VALIDATION_ERROR` kèm tùy chọn Thử lại hoặc Tự dời lịch thủ công (`UC-13`).
 - **Hậu điều kiện**: Bản đề xuất phục hồi theo cửa sổ trượt của riêng lộ trình bị trễ được kiểm định chặt chẽ qua `UC-12` và chỉ cập nhật vào `OfficialSchedule` (`schedule_blocks`) sau khi người học bấm **Apply**; các lộ trình và sự kiện khác được bảo toàn nguyên vẹn 100%.
 - **Tiêu chí chấp nhận**: Bảo toàn tuyệt đối nguyên tắc Human-in-the-Loop (`BUSR-02`) và trần thời gian cứng (`BUSR-03`, `EVAL-06`: 100% Zero Overbooking); 100% đề xuất dời lịch đều thực thi đúng quy trình Rolling-Horizon 6 bước, đi qua cổng kiểm định 3 tầng (`UC-12`) và tạo `ScheduleProposal` (`DRAFT`) trước khi người học bấm `Apply`.
 - **Phương pháp kiểm chứng**: Automated E2E & Integration Test kiểm tra `FR-ADAPT-002` tạo `ScheduleProposal` (`DRAFT`), chạy qua `UC-12`, không sửa `OfficialSchedule` trước khi bấm Apply, và chỉ cập nhật `OfficialSchedule` + `schedule_blocks` + `reschedule_count` + ngân sách tuần sau khi bấm Apply.
@@ -1541,6 +1667,25 @@ Mục này chuẩn hóa toàn bộ các máy trạng thái (State Machines) củ
 - **Phương pháp kiểm chứng**: Automated Evaluation Harness kiểm tra đối chiếu các kịch bản Takeaway giả mạo, hời hợt, chuẩn xác và phân loại `Mistake Taxonomy`.
 - **Truy vết**: BR-002, BR-003, BUSR-10, BUSR-12, UC-19, UC-20, ADR-009, ADR-010.
 
+#### FR-REPORT-004: Đánh giá học tập tháng
+- **Tiêu đề**: Đánh giá học tập tháng.
+- **Mô tả**: Hệ thống phải tạo đánh giá tháng cho một lộ trình từ số liệu tính tất định; LLM chỉ diễn đạt nhận xét.
+- **Tiền điều kiện**: Người học đã đăng nhập, sở hữu lộ trình và còn hạn ngạch AI.
+- **Tác nhân kích hoạt**: Người học yêu cầu đánh giá tháng (`UC-EVAL-05`).
+- **Luồng chính**:
+  1. Người học chọn lộ trình, năm, tháng và có thể nhập phản tư.
+  2. Hệ thống tính số liệu phiên học, mức thành thạo, kết quả kiểm tra cột mốc và mức theo dõi cam kết tuần.
+  3. LLM diễn đạt nhận xét trên số liệu đã tính.
+  4. Hệ thống lưu đánh giá.
+- **Luồng ngoại lệ**:
+  - *Hết hạn ngạch AI*: trả 429.
+- **Hậu điều kiện**: Đánh giá tháng được lưu; lịch học không thay đổi.
+- **Tiêu chí chấp nhận**:
+  - Số liệu trong đánh giá khớp dữ liệu phiên học.
+  - Đánh giá không tự thay đổi lịch (`BUSR-12`).
+- **Phương pháp kiểm chứng**: Kiểm thử (Test) tích hợp và AI eval.
+- **Truy vết**: BR-002, BUSR-10, BUSR-12, UC-EVAL-05.
+
 ---
 
 ### 7.12 Kiểm soát An toàn & Cơ chế Thử lại AI (FR-AI)
@@ -1569,29 +1714,29 @@ Mục này chuẩn hóa toàn bộ các máy trạng thái (State Machines) củ
 
 #### FR-AI-002: Ngắt cứng Thời gian chờ AI & Cơ chế Dự phòng (Hard Timeout & Fallback)
 - **Tiêu đề**: Ngắt cứng thời gian chờ AI và cơ chế dự phòng.
-- **Mô tả**: Hệ thống phải áp dụng thời gian ngắt cứng ở giây thứ 55 đối với mọi yêu cầu gọi External LLM Provider (`ACT-04`); nếu quá thời gian, hủy kết nối, giải phóng khoản đặt trước hạn ngạch (`RELEASED`), trả về mã lỗi cấu trúc và hiển thị tùy chọn dự phòng cho người dùng.
+- **Mô tả**: Hệ thống phải áp dụng thời gian ngắt cứng ở giây thứ 60 đối với mọi yêu cầu gọi External LLM Provider (`ACT-04`); nếu quá thời gian, hủy kết nối, giải phóng khoản đặt trước hạn ngạch (`RELEASED`), trả về mã lỗi cấu trúc và hiển thị tùy chọn dự phòng cho người dùng.
 - **Tiền điều kiện**: Request gọi AI đang được xử lý.
-- **Tác nhân kích hoạt**: Bộ đếm thời gian chạm mốc 55.000 ms.
+- **Tác nhân kích hoạt**: Bộ đếm thời gian chạm mốc 60.000 ms.
 - **Luồng chính**:
-  1. Ngay khi phát lệnh gọi LLM API, hệ thống kích hoạt bộ đếm thời gian timeout độc lập ở mức 55 giây.
-  2. Nếu nhận được phản hồi hợp lệ trước giây thứ 55: Xử lý bình thường và xác nhận khấu trừ hạn ngạch (`COMMITTED`).
+  1. Ngay khi phát lệnh gọi LLM API, hệ thống kích hoạt bộ đếm thời gian timeout độc lập ở mức 60 giây.
+  2. Nếu nhận được phản hồi hợp lệ trước giây thứ 60: Xử lý bình thường và xác nhận khấu trừ hạn ngạch (`COMMITTED`).
 - **Luồng ngoại lệ (Hard Timeout)**:
-  1. Khi bộ đếm chạm mốc 55 giây: Hệ thống chủ động hủy kết nối (abort request), ghi log `AI_GATEWAY_TIMEOUT` vào `AIUsageLog`.
+  1. Khi bộ đếm chạm mốc 60 giây: Hệ thống chủ động hủy kết nối (abort request), ghi log `AI_GATEWAY_TIMEOUT` vào `AIUsageLog`.
   2. Hệ thống chuyển trạng thái đặt trước hạn ngạch từ `RESERVED` sang `RELEASED` (**không trừ hạn ngạch của người dùng**).
   3. Hệ thống trả về cho Client mã lỗi có cấu trúc chuẩn JSON:
      ```json
      {
        "success": false,
        "error_code": "AI_GATEWAY_TIMEOUT",
-       "message": "Dịch vụ AI phản hồi chậm hơn 55 giây. Vui lòng thử lại hoặc tự tạo kế hoạch thủ công.",
+       "message": "Dịch vụ AI phản hồi chậm hơn 60 giây. Vui lòng thử lại hoặc tự tạo kế hoạch thủ công.",
        "allow_retry": true,
        "allow_manual_fallback": true
      }
      ```
   4. Giao diện hiển thị thông báo thân thiện kèm 2 nút bấm: `[Thử lại]` và `[Lập kế hoạch thủ công]`.
 - **Hậu điều kiện**: Luồng kết nối phía client không bị treo; khoản đặt trước hạn ngạch được giải phóng (`RELEASED`); người dùng luôn có đường thoát chủ động.
-- **Tiêu chí chấp nhận**: Hệ thống ngắt chính xác ở giây thứ 55; không trừ quota; hiển thị đầy đủ tùy chọn dự phòng.
-- **Phương pháp kiểm chứng**: Mock Test với LLM trễ 60s, kiểm tra hệ thống ngắt ở 55s, giải phóng reservation và trả về đúng payload.
+- **Tiêu chí chấp nhận**: Hệ thống ngắt chính xác ở giây thứ 60; không trừ quota; hiển thị đầy đủ tùy chọn dự phòng.
+- **Phương pháp kiểm chứng**: Mock Test với LLM trễ 65s, kiểm tra hệ thống ngắt ở 60s, giải phóng reservation và trả về đúng payload.
 - **Truy vết**: BR-005, UC-07, UC-08, UC-20, UC-21, UC-23, UC-24, NFR-PERF-001.
 
 ---
@@ -1721,6 +1866,45 @@ Mục này chuẩn hóa toàn bộ các máy trạng thái (State Machines) củ
 - **Phương pháp kiểm chứng**: Performance Test đo thời gian tải trang Dashboard dưới tải nền 20 concurrent learners.
 - **Truy vết**: BR-006, BUSR-11, UC-28, NFR-PERF-002, NFR-AVAIL-001.
 
+#### FR-ADM-004: Cấu hình nhà cung cấp AI
+- **Tiêu đề**: Cấu hình nhà cung cấp AI.
+- **Mô tả**: Hệ thống phải cho phép Quản trị viên xem, kiểm tra kết nối, cập nhật và khôi phục cấu hình nhà cung cấp AI có phiên bản.
+- **Tiền điều kiện**: Quản trị viên đã đăng nhập.
+- **Tác nhân kích hoạt**: Quản trị viên mở trang cấu hình AI (`UC-ADM-05`).
+- **Luồng chính**:
+  1. Quản trị viên chọn nhà cung cấp (`gemini`, `openai`, `anthropic`), mô hình và khóa API.
+  2. Quản trị viên kiểm tra kết nối.
+  3. Hệ thống kiểm tra endpoint công khai, mã hóa khóa API và lưu phiên bản mới.
+  4. Quản trị viên có thể khôi phục một phiên bản trước.
+- **Luồng ngoại lệ**:
+  - *Phiên bản đã thay đổi*: trả 409.
+  - *Kết nối thất bại*: trả thông báo chung, không lộ khóa hay URL.
+- **Hậu điều kiện**: Cấu hình mới có hiệu lực và được ghi nhật ký kiểm toán.
+- **Tiêu chí chấp nhận**:
+  - Khóa API được mã hóa khi lưu, phản hồi chỉ hiện 4 ký tự cuối.
+  - Kiểm tra kết nối giới hạn 5 lần/phút.
+- **Phương pháp kiểm chứng**: Kiểm thử (Test) đơn vị và tích hợp.
+- **Truy vết**: BR-006, BUSR-11, UC-ADM-05, NFR-PORT-002.
+
+#### FR-ADM-005: Cấu hình danh mục và giá gói dịch vụ
+- **Tiêu đề**: Cấu hình danh mục và giá gói dịch vụ.
+- **Mô tả**: Hệ thống phải cho phép Quản trị viên cập nhật danh mục gói trả phí dưới dạng phiên bản mới.
+- **Tiền điều kiện**: Quản trị viên đã đăng nhập.
+- **Tác nhân kích hoạt**: Quản trị viên lưu danh mục gói (`UC-ADM-06`).
+- **Luồng chính**:
+  1. Quản trị viên sửa hai gói `PREMIUM_MONTHLY` và `PREMIUM_YEARLY`.
+  2. Hệ thống so phiên bản kỳ vọng với phiên bản hiện hành.
+  3. Hệ thống lưu phiên bản danh mục mới và ghi nhật ký kiểm toán.
+- **Luồng ngoại lệ**:
+  - *Thiếu hoặc trùng mã gói*: từ chối.
+  - *Phiên bản đã thay đổi*: trả 409.
+- **Hậu điều kiện**: Danh mục mới áp dụng cho đơn tạo sau đó.
+- **Tiêu chí chấp nhận**:
+  - Giao dịch đã tạo không bị đổi giá.
+  - Mỗi lần lưu tạo đúng một phiên bản mới.
+- **Phương pháp kiểm chứng**: Kiểm thử (Test) tích hợp.
+- **Truy vết**: BR-006, BUSR-11, UC-ADM-06.
+
 ---
 
 ### 7.15 Hồ sơ Thói quen Người học, Bộ nhớ Cấu trúc hóa (Structured Learner Memory) & Cá nhân hóa Xuyên suốt Nhiều Roadmap (FR-PROFILE)
@@ -1759,7 +1943,7 @@ Mục này chuẩn hóa toàn bộ các máy trạng thái (State Machines) củ
 - **Tiêu đề**: Đóng và xóa vĩnh viễn tài khoản người dùng, ẩn danh hóa thông tin định danh cá nhân (PII) tuân thủ Điều 17 GDPR.
 - **Mô tả**: Hệ thống phải cho phép Người học (`Learner` — `ACT-02`) thực thi quyền được lãng quên (Right to Erasure / Right to be Forgotten) theo chuẩn Điều 17 GDPR bằng cách chủ động gửi yêu cầu đóng và xóa vĩnh viễn tài khoản cá nhân. Hệ thống áp dụng quy trình Soft Delete an toàn kết hợp ẩn danh hóa triệt để dữ liệu nhận dạng cá nhân (PII Scrubbing & Anonymization): cập nhật trạng thái tài khoản sang `DELETED`, xóa bỏ vĩnh viễn địa chỉ email, mật khẩu băm, họ tên và toàn bộ token xác thực/liên kết; tự động hủy bỏ mọi nhiệm vụ học tập tương lai trên `OfficialSchedule`; giải phóng tài nguyên và thu hồi toàn bộ các phiên làm việc hiện hành; đồng thời bảo lưu duy nhất các bản ghi giao dịch tài chính ở dạng ẩn danh hóa phi định danh nhằm phục vụ công tác đối soát kế toán và lưu trữ chứng từ tài chính theo luật định.
 - **Tiền điều kiện**: Người học đã đăng nhập hợp lệ vào hệ thống; tài khoản hiện tại không có bất kỳ đơn hàng giao dịch nào ở trạng thái chờ xử lý (`PaymentTransaction.status == 'PENDING'`).
-- **Tác nhân kích hoạt**: Người học (`Learner` — `ACT-02`) thực hiện thao tác xóa tài khoản tại giao diện Cài đặt bảo mật (`UC-ACC-05`).
+- **Tác nhân kích hoạt**: Người học (`Learner` — `ACT-02`) thực hiện thao tác xóa tài khoản tại giao diện Cài đặt bảo mật (`UC-ACC-09`).
 - **Dữ liệu đầu vào**: Mật khẩu hiện tại của tài khoản (đối soát xác thực 2 lớp), Văn bản/Hộp kiểm xác nhận chấp thuận xóa vĩnh viễn không thể khôi phục.
 - **Quy tắc An toàn Dữ liệu & Tuân thủ GDPR Điều 17 (`BR-USER-01`)**:
   1. **Xác thực Mật khẩu Bắt buộc**: Nhằm ngăn ngừa hành vi phá hoại hoặc thao tác nhầm lẫn, người học bắt buộc phải nhập chính xác mật khẩu hiện tại để xác nhận danh tính trước khi hệ thống chấp thuận lệnh xóa.
@@ -1794,7 +1978,70 @@ Mục này chuẩn hóa toàn bộ các máy trạng thái (State Machines) củ
   - Chặn 100% yêu cầu xóa tài khoản nếu mật khẩu sai hoặc có giao dịch `PENDING`.
   - Tuân thủ đầy đủ Điều 17 GDPR (Right to Erasure) và chuẩn ISO/IEC/IEEE 29148:2018.
 - **Phương pháp kiểm chứng**: Automated Integration Test, Security PII Audit Test, và Playwright E2E Test cho toàn bộ luồng yêu cầu xóa tài khoản, kiểm tra đối soát CSDL và kiểm tra từ chối đăng nhập lại.
-- **Truy vết**: BR-005, BUSR-01, UC-ACC-05, GDPR Art. 17, ISO/IEC/IEEE 29148:2018, ADR-008.
+- **Truy vết**: BR-005, BUSR-01, UC-ACC-09, GDPR Art. 17, ISO/IEC/IEEE 29148:2018, ADR-008.
+
+---
+
+### 7.16 Thông báo trong Ứng dụng (FR-NOTIF)
+
+#### FR-NOTIF-001: Xem và đánh dấu thông báo trong ứng dụng
+- **Tiêu đề**: Xem và đánh dấu thông báo trong ứng dụng.
+- **Mô tả**: Hệ thống phải lưu thông báo dành cho người học và cho phép xem, lọc chưa đọc, đánh dấu đã đọc.
+- **Tiền điều kiện**: Người học đã đăng nhập.
+- **Tác nhân kích hoạt**: Người học mở danh sách thông báo (`UC-ACC-08`).
+- **Luồng chính**:
+  1. Hệ thống trả danh sách thông báo phân trang của chính người học kèm số chưa đọc.
+  2. Người học lọc thông báo chưa đọc.
+  3. Người học đánh dấu đã đọc một thông báo hoặc tất cả.
+- **Luồng ngoại lệ**:
+  - *Thông báo không tồn tại hoặc thuộc người khác*: trả 404.
+- **Hậu điều kiện**: Trạng thái đã đọc được lưu.
+- **Tiêu chí chấp nhận**:
+  - Người dùng không xem hay sửa được thông báo của người khác.
+  - Số chưa đọc khớp với danh sách sau khi đánh dấu.
+- **Phương pháp kiểm chứng**: Kiểm thử (Test) tích hợp, gồm kiểm thử IDOR.
+- **Truy vết**: BR-002, UC-ACC-08, NFR-SEC-004.
+
+---
+
+### 7.17 Quyền Riêng tư & Dữ liệu Cá nhân (FR-PRIVACY)
+
+#### FR-PRIVACY-001: Xuất dữ liệu cá nhân
+- **Tiêu đề**: Xuất dữ liệu cá nhân.
+- **Mô tả**: Hệ thống phải cho phép người học tải dữ liệu cá nhân của mình ở định dạng có cấu trúc (JSON).
+- **Tiền điều kiện**: Người học đã đăng nhập.
+- **Tác nhân kích hoạt**: Người học yêu cầu xuất dữ liệu (`UC-ACC-13`).
+- **Luồng chính**:
+  1. Hệ thống kiểm tra giới hạn tần suất.
+  2. Hệ thống tập hợp dữ liệu thuộc đúng người học qua các Query Port.
+  3. Hệ thống trả tệp JSON và ghi nhật ký kiểm toán. `TODO(spec)`: mã nguồn hiện chưa ghi `audit_logs` cho thao tác này.
+- **Luồng ngoại lệ**:
+  - *Vượt 5 lần/giờ*: từ chối.
+- **Hậu điều kiện**: Không dữ liệu nghiệp vụ nào bị thay đổi.
+- **Tiêu chí chấp nhận**:
+  - Tệp xuất không chứa mật khẩu băm hay token.
+  - Chỉ chứa dữ liệu của người yêu cầu.
+- **Phương pháp kiểm chứng**: Kiểm thử (Test) tích hợp.
+- **Truy vết**: BR-005, UC-ACC-13, NFR-SEC-004.
+
+#### FR-PRIVACY-002: Quản lý đồng ý xử lý dữ liệu và cài đặt riêng tư
+- **Tiêu đề**: Quản lý đồng ý xử lý dữ liệu và cài đặt riêng tư.
+- **Mô tả**: Hệ thống phải ghi nhận sự đồng ý theo từng mục đích và phiên bản chính sách, cho phép đổi cài đặt riêng tư và xóa bộ nhớ AI.
+- **Tiền điều kiện**: Người học đã đăng nhập.
+- **Tác nhân kích hoạt**: Người học chấp nhận điều khoản, đổi cài đặt riêng tư hoặc yêu cầu xóa bộ nhớ AI (`UC-ACC-14`).
+- **Luồng chính**:
+  1. Người học xác nhận đủ 16 tuổi và đồng ý Điều khoản, Chính sách bảo mật.
+  2. Hệ thống ghi mỗi lần đồng ý hoặc rút lại thành một bản ghi `user_consents`.
+  3. Người học bật hoặc tắt bộ nhớ AI, phân tích sử dụng, hạn chế xử lý.
+  4. Khi yêu cầu xóa bộ nhớ AI, hệ thống xóa vĩnh viễn mục bộ nhớ và mức thành thạo khái niệm, rồi ghi `audit_logs`.
+- **Luồng ngoại lệ**:
+  - *Không xác nhận độ tuổi hoặc không đồng ý điều khoản*: từ chối.
+- **Hậu điều kiện**: Cài đặt mới có hiệu lực; lịch sử đồng ý được giữ.
+- **Tiêu chí chấp nhận**:
+  - Mỗi thay đổi đồng ý tạo đúng một bản ghi theo mục đích.
+  - Sau khi xóa bộ nhớ AI, không còn mục bộ nhớ của người học.
+- **Phương pháp kiểm chứng**: Kiểm thử (Test) tích hợp.
+- **Truy vết**: BR-005, UC-ACC-14, CON-05.
 
 ---
 
@@ -1802,9 +2049,9 @@ Mục này chuẩn hóa toàn bộ các máy trạng thái (State Machines) củ
 
 ### 8.1 Hiệu năng & Thời gian Phản hồi (NFR-PERF)
 - **NFR-PERF-001: Giới hạn Thời gian Tạo Lịch AI (AI Generation Latency, Per-Call Hard Timeout & Adaptive Multi-Wave Budget)**
-  - **Per-LLM-Call Hard Timeout (`FR-AI-002`)**: Mỗi lệnh gọi External LLM độc lập phải áp dụng thời gian ngắt cứng (Hard Timeout) $\le \mathbf{55}$ giây (`ai_hard_timeout_seconds = 55s`, mỗi subjob phân rã cột mốc $\le 36\text{s}$); nếu quá thời gian này, kết nối phải bị hủy và trả về mã lỗi cấu trúc kèm phương án dự phòng/nối lại từ checkpoint.
-  - **Lộ trình tiêu chuẩn ($\le 6$ cột mốc — 1 wave song song với `concurrency = 6`)**: Toàn bộ quá trình sinh lộ trình và đề xuất lịch phải hoàn tất trong ngân sách pipeline $\le \mathbf{55}$ giây và hiển thị cho người dùng trong thời gian $\le \mathbf{60}$ giây.
-  - **Lộ trình dài ($7\text{..}30+$ cột mốc — Adaptive Multi-Wave)**: Ngân sách toàn tiến trình (pipeline timeout) được mở rộng tuyến tính theo số wave song song ($\min(300\text{s},\ 55\text{s} + 42\text{s} \times (\text{waves} - 1))$, trần cứng **300 giây**), liên tục phát sự kiện tiến trình SSE theo từng cột mốc kèm keepalive 10 giây (trần stream SSE `330` giây), lưu checkpoint bền vững theo từng cột mốc, và tự động gia hạn TTL giữ chỗ hạn ngạch AI (`120s..360s`).
+  - **Per-LLM-Call Hard Timeout (`FR-AI-002`)**: Mỗi lệnh gọi External LLM độc lập phải áp dụng thời gian ngắt cứng (Hard Timeout) $\le \mathbf{60}$ giây (`ai_hard_timeout_seconds = 60s`, mỗi subjob phân rã cột mốc $\le 36\text{s}$); nếu quá thời gian này, kết nối phải bị hủy và trả về mã lỗi cấu trúc kèm phương án dự phòng/nối lại từ checkpoint.
+  - **Lộ trình tiêu chuẩn ($\le 6$ cột mốc — 1 wave song song với `concurrency = 6`)**: Toàn bộ quá trình sinh lộ trình và đề xuất lịch phải hoàn tất trong ngân sách pipeline $\le \mathbf{60}$ giây và hiển thị cho người dùng trong thời gian $\le \mathbf{60}$ giây.
+  - **Lộ trình dài ($7\text{..}30+$ cột mốc — Adaptive Multi-Wave)**: Ngân sách toàn tiến trình (pipeline timeout) được mở rộng tuyến tính theo số wave song song ($\min(300\text{s},\ 60\text{s} + 42\text{s} \times (\text{waves} - 1))$, trần cứng **300 giây**), liên tục phát sự kiện tiến trình SSE theo từng cột mốc kèm keepalive 10 giây (trần stream SSE `330` giây), lưu checkpoint bền vững theo từng cột mốc, và tự động gia hạn TTL giữ chỗ hạn ngạch AI (`120s..360s`).
   - *Phương pháp kiểm chứng*: Đo lường tự động bằng công cụ kiểm thử hiệu năng API (k6 / Postman), bộ kiểm thử multi-wave/checkpoint resume và đồng hồ mạng.
   - *Truy vết*: BR-001, FR-AI-002, ADR-005, TC2.1.
 
@@ -1881,6 +2128,36 @@ Mục này chuẩn hóa toàn bộ các máy trạng thái (State Machines) củ
   - *Phương pháp kiểm chứng*: Thực thi công cụ kiểm thử thực nghiệm tự động đa tiến trình và xuất báo cáo đánh giá định lượng.
   - *Truy vết*: BR-005, NFR-PERF-001, TC2.3.
 
+### 8.6 Độ tin cậy (NFR-REL)
+- **NFR-REL-001: Xử lý lũy đẳng**
+  - Sự kiện nội bộ hoặc webhook thanh toán được gửi lặp lại phải chỉ tạo đúng một lần thay đổi trạng thái nghiệp vụ.
+  - *Phương pháp kiểm chứng*: Kiểm thử (Test) — integration test gửi lặp cùng một sự kiện/webhook.
+  - *Truy vết*: BR-005, FR-QUOTA-002.
+- **NFR-REL-002: Không treo hạn ngạch AI**
+  - 100% bản giữ chỗ hạn ngạch phải kết thúc ở `COMMITTED`, `RELEASED` hoặc `EXPIRED`, kể cả khi LLM lỗi hoặc hết thời gian chờ.
+  - *Phương pháp kiểm chứng*: Kiểm thử (Test) — integration test các nhánh lỗi và hết hạn giữ chỗ.
+  - *Truy vết*: BR-005, BUSR-10, FR-AI-001.
+
+### 8.7 Khả năng Bảo trì (NFR-MNT)
+- **NFR-MNT-001: Cổng chất lượng mã nguồn**
+  - Mỗi thay đổi được gộp vào nhánh chính phải đạt: `ruff` 0 lỗi, `mypy --strict src` 0 lỗi, `lint-imports` 0 hợp đồng kiến trúc bị phá vỡ.
+  - *Phương pháp kiểm chứng*: Kiểm tra (Inspection) — nhật ký CI.
+  - *Truy vết*: CON-03.
+- **NFR-MNT-002: Tiến hóa lược đồ có kiểm soát**
+  - Mọi thay đổi lược đồ CSDL phải thực hiện bằng migration Alembic có cả `upgrade` và `downgrade`.
+  - *Phương pháp kiểm chứng*: Kiểm thử (Test) — chạy upgrade/downgrade và đối chiếu lược đồ.
+  - *Truy vết*: CON-02.
+
+### 8.8 Khả chuyển (NFR-PORT)
+- **NFR-PORT-001: Triển khai bằng container**
+  - Toàn bộ hệ thống phải khởi chạy được trên máy có Docker bằng một lệnh Docker Compose, cấu hình qua biến môi trường.
+  - *Phương pháp kiểm chứng*: Trình diễn (Demonstration) trên môi trường sạch.
+  - *Truy vết*: CON-04.
+- **NFR-PORT-002: Thay đổi nhà cung cấp AI**
+  - Đổi nhà cung cấp hoặc mô hình LLM được hỗ trợ phải thực hiện bằng cấu hình, không sửa mã nghiệp vụ.
+  - *Phương pháp kiểm chứng*: Trình diễn (Demonstration) và kiểm thử adapter.
+  - *Truy vết*: CON-03, DEP-01.
+
 ---
 
 ## 9. Tiêu chí Đánh giá Dự án & Thử nghiệm (Evaluation Metrics & Benchmarks)
@@ -1895,8 +2172,8 @@ Mục này chuẩn hóa toàn bộ các máy trạng thái (State Machines) củ
 | **EVAL-04** | **Tỷ lệ hoàn thành tác vụ (Task Success Rate - KPI 4)** | $\ge \mathbf{90\%}$ thành công | Đánh giá qua kịch bản kiểm thử UAT 4 tác vụ chính: (1) Tạo lộ trình, (2) Chạy phiên học Pomodoro, (3) Lưu ghi chú Scratchpad & Takeaway, (4) Đăng ký WebCal / Xem báo cáo. | KPI 4, TC2.7 Mức 5 |
 | **EVAL-05** | **Độ hài lòng trải nghiệm người dùng (SUS Usability Score - KPI 5)** | $\ge \mathbf{80 / 100}$ điểm | Khảo sát chuẩn hóa bằng bảng câu hỏi System Usability Scale (SUS) gồm 10 câu hỏi tiêu chuẩn quốc tế trên tối thiểu $\ge \mathbf{10}$ người dùng thật thuộc đối tượng mục tiêu. | KPI 5, TC2.7 Mức 5 |
 | **EVAL-06** | **Tỷ lệ tuân thủ Ràng buộc Lịch (AI Constraint Compliance Rate)** | $\mathbf{100\%}$ Zero Overbooking | Đo đạc qua AI Evaluation Harness trên 100 kịch bản: Tỷ lệ task không vi phạm thời gian rảnh và thứ tự prerequisite sau Hybrid Validation Gate. | TC2.3 Mức 5 |
-| **EVAL-07** | **Độ trễ P95 Lập kế hoạch AI (AI Planner P95 Latency)** | $\le \mathbf{35}$ giây | Phân vị P95 thời gian xử lý toàn trình (kết nối SSE, suy luận LLM và Validation Gate). Ngưỡng tối đa chấp nhận là $< 55$s (NFR-PERF-001). | NFR-PERF-001 |
-| **EVAL-08** | **Chi phí Token Trung bình (Average Token Cost per Schedule)** | $\le \mathbf{\$0.015}$ / Roadmap | Đo lường chi phí token thực tế trung bình qua kế toán token của các lượt gọi hoàn chỉnh. | TC2.3 Mức 5 |
+| **EVAL-07** | **Độ trễ P95 Lập kế hoạch AI (AI Planner P95 Latency)** | $\le \mathbf{60}$ giây với lộ trình tiêu chuẩn ($\le 6$ cột mốc); lộ trình dài ($\ge 7$ cột mốc) nằm trong ngân sách thích ứng của NFR-PERF-001 | Phân vị P95 tổng thời gian xử lý của hai bước sinh cột mốc và sinh đề xuất lịch (kết nối SSE, suy luận LLM và Validation Gate tất định); không tính bước làm rõ mục tiêu, thời gian người học duyệt và Tier 3 Judge tùy chọn. Ngưỡng tối đa chấp nhận với lộ trình tiêu chuẩn là $\le 60$s (NFR-PERF-001). | NFR-PERF-001 |
+| **EVAL-08** | **Chi phí Token Trung bình (Average Token Cost per Schedule)** | $\le \mathbf{\$0.30}$ / Roadmap tiêu chuẩn ($\le 6$ cột mốc); $\le \mathbf{\$0.05}$ / cột mốc với lộ trình dài ($\ge 7$ cột mốc) | Trung bình chi phí ước tính của hai bước sinh cột mốc và sinh đề xuất lịch, tính từ token của các lượt gọi hoàn chỉnh (output đã gồm thinking) theo giá niêm yết của model sử dụng. | TC2.3 Mức 5 |
 
 ---
 
@@ -1921,7 +2198,7 @@ Hệ thống FocusFlow tuân thủ nghiêm ngặt mô hình kiến trúc kiểm 
                               │
                               ▼
 ┌─────────────────────────────────────────────────────────────┐
-│ TẦNG 3: Ngắt cứng 55s & Fallback (Hard Timeout & Fallback)  │  <-- Chặn treo mạng / lỗi 503 / 429 (Hoàn trả RELEASED)
+│ TẦNG 3: Ngắt cứng 60s & Fallback (Hard Timeout & Fallback)  │  <-- Chặn treo mạng / lỗi 503 / 429 (Hoàn trả RELEASED)
 └─────────────────────────────┬───────────────────────────────┘
                               │
                               ▼
@@ -1990,14 +2267,14 @@ AI **tuyệt đối không bao giờ** là nguồn chân lý trực tiếp ghi �
 
 ## 12. Yêu cầu Dữ liệu Cấp Khái niệm (Conceptual Data Requirements)
 
-> **SƠ ĐỒ LỚP TỔNG QUAN CHUẨN DUY NHẤT (SINGLE SOURCE OF TRUTH)**:
-> - **Ảnh sơ đồ kết xuất độ nét cao:** [FocusFlow_Class_Diagram.png](../uml/images/FocusFlow_Class_Diagram.png)
-> - **Mã nguồn PlantUML duy nhất:** [`docs/uml/class-diagrams/class-diagram.puml`](../uml/class-diagrams/class-diagram.puml)
-> - **Tài liệu đặc tả chi tiết:** [`docs/uml/class-diagrams.md`](../uml/class-diagrams.md)
+> **SƠ ĐỒ LỚP**:
+> - **Sơ đồ lớp miền (draw.io):** [`domain-class-core.drawio`](../uml/05-domain/domain-class-core.drawio), [`domain-class-support.drawio`](../uml/05-domain/domain-class-support.drawio); giải thích tại [`domain-model.md`](../uml/05-domain/domain-model.md).
+> - **ERD theo bounded context (PlantUML):** [`docs/uml/09-erd/`](../uml/09-erd/).
+> - **Phạm vi:** sơ đồ lớp miền gồm 36 thực thể; 4 thực thể kỹ thuật (`OutboxEvent`, `ProcessedEvent`, `WorkflowRun`, `WorkflowStepExecution`) chỉ xuất hiện ở design class và ERD. ERD bao phủ đủ 40 bảng.
 
 > **RÀNG BUỘC PHÂN CẤP & CHUẨN HÓA 3NF/BCNF**:
 > Mục này mô tả mô hình dữ liệu cấp khái niệm (Conceptual Domain Entities) chuẩn hóa nghiêm ngặt đạt **3NF / BCNF**, phân định rõ ràng giữa 4 Bounded Contexts (`account`, `planning`, `execution`, `evaluation`) và `shared_kernel`, đồng thời tách biệt rạch ròi 3 đối tượng cốt lõi **`Roadmap` $\neq$ `Schedule` $\neq$ `Learner Model`** và tách biệt **`AI Execution Run`** khỏi **`Learning Event`**.
-> Hệ thống quản lý chính xác **35 thực thể nghiệp vụ (tương ứng 35 bảng cơ sở dữ liệu vật lý trên PostgreSQL 16 + `pgvector`)**:
+> Lược đồ hiện hành gồm **40 bảng** trên PostgreSQL 16 + `pgvector` (15 `account`, 10 `planning`, 5 `execution`, 4 `evaluation`, 6 `shared_kernel`).
 
 ```mermaid
 classDiagram
@@ -2015,6 +2292,9 @@ classDiagram
         class AIQuotaReservation
         class AIUsageLog
         class PaymentTransaction
+        class Notification
+        class UserConsent
+        class BillingPlanVersion
     }
     namespace Planning_Context {
         class Goal
@@ -2046,11 +2326,13 @@ classDiagram
         class ProcessedEvent
         class WorkflowRun
         class WorkflowStepExecution
+        class AuditLog
+        class AIProviderConfig
     }
 ```
 
-### 12.1 Bounded Context: Quản lý Tài khoản, Bộ nhớ Người học & Hạn ngạch (`account` — 12 Thực thể)
-1. **User (Người dùng)**: Quản lý thông tin định danh (`user_id`), email, mật khẩu băm (Argon2id), họ tên hiển thị (`full_name`), múi giờ IANA (`timezone`, mặc định `'Asia/Ho_Chi_Minh'`), vai trò phân quyền RBAC (`role`: `'LEARNER'` hoặc `'ADMIN'`), phân tầng tài khoản (`tier`: `'FREE'` hoặc `'PREMIUM'`), trạng thái tài khoản (`status`: tập giá trị chuẩn `{'ACTIVE', 'LOCKED', 'DELETED'}` — trong đó `'DELETED'` biểu thị tài khoản đã đóng và xóa vĩnh viễn/ẩn danh hóa PII theo Quyền được Lãng quên - GDPR Điều 17 tại `FR-PROFILE-002`, `UC-ACC-05`), cờ hoạt động (`is_active`: `boolean`, `false` khi `LOCKED` hoặc `DELETED`), ngày tạo và thời điểm hoạt động (chuẩn UTC).
+### 12.1 Bounded Context: Quản lý Tài khoản, Bộ nhớ Người học & Hạn ngạch (`account` — 15 Thực thể)
+1. **User (Người dùng)**: Quản lý thông tin định danh (`user_id`), email, mật khẩu băm (Argon2id), họ tên hiển thị (`full_name`), múi giờ IANA (`timezone`, mặc định `'Asia/Ho_Chi_Minh'`), vai trò phân quyền RBAC (`role`: `'LEARNER'` hoặc `'ADMIN'`), phân tầng tài khoản (`tier`: `'FREE'` hoặc `'PREMIUM'`), trạng thái tài khoản (`status`: tập giá trị chuẩn `{'ACTIVE', 'LOCKED', 'DELETED'}` — trong đó `'DELETED'` biểu thị tài khoản đã đóng và xóa vĩnh viễn/ẩn danh hóa PII theo Quyền được Lãng quên - GDPR Điều 17 tại `FR-PROFILE-002`, `UC-ACC-09`), cờ hoạt động (`is_active`: `boolean`, `false` khi `LOCKED` hoặc `DELETED`), ngày tạo và thời điểm hoạt động (chuẩn UTC).
 2. **LearnerProfile (Hồ sơ thói quen người học SRL)**: Lưu trữ 4 chỉ số thực chứng được tổng hợp định kỳ của User (`UC-25`, `UC-03`): thời lượng tập trung tối ưu ($D_{opt}$), khung giờ năng suất cao (*Peak Productivity Slots*), hệ số sai lệch ước lượng thời gian ($\beta_{bias}$) và tỷ lệ hoàn thành tuần (*Weekly Completion Rate*). Hỗ trợ đặt lại về Cold Start.
 3. **LearnerMemoryItem (Mục bộ nhớ người học cấu trúc hóa 4×3 — `learner_memory_items`)**: Lưu trữ bộ nhớ cá nhân hóa dài hạn xuyên suốt nhiều Roadmap theo **4 danh mục (`memory_category`: `'PROFILE'`, `'BEHAVIORAL'`, `'KNOWLEDGE'`, `'INTERACTION'`)** và **3 tầng nhận thức (`epistemic_type`: `'EXPLICIT'`, `'OBSERVED'`, `'INFERRED'`)** kèm 7 trường kiểm chứng bắt buộc (`claim_value`, `source_evidence`, `sample_size`, `observation_window_days`, `confidence_score`, `updated_at`, `confirmation_status`: `'UNCONFIRMED'`, `'CONFIRMED'`, `'REJECTED'`, `'EDITED'`).
 4. **LearnerConceptMastery (Mức độ làm chủ khái niệm — `learner_concept_masteries`)**: Theo dõi mức độ thành thạo từng khái niệm (`concept_id`) xuyên suốt các Roadmap của người học (`mastery_score 0..100`, `mastery_level`: `'NOVICE'`, `'DEVELOPING'`, `'PROFICIENT'`, `'MASTERED'`), số lần kiểm chứng (`evidence_count`), tóm tắt mẫu lỗi sai (`mistake_pattern_summary`) và thời điểm ôn tập lặp lại ngắt quãng kế tiếp (`next_review_at` — *Intelligent Revision*).
@@ -2062,6 +2344,9 @@ classDiagram
 10. **AIQuotaReservation (Đặt trước hạn ngạch AI 2 pha)**: Quản lý giao dịch đặt trước hạn ngạch 2 pha nguyên tử (`RESERVED`, `COMMITTED`, `RELEASED`, `EXPIRED`) kèm `idempotency_key` và thời điểm hết hạn (`expires_at`).
 11. **AIUsageLog (Nhật ký tiêu thụ tài nguyên AI)**: Lưu vết kỹ thuật từng lệnh gọi LLM (loại tác vụ `action_type` bao gồm cả `'KNOWLEDGE_INGESTION'` và `'WHAT_IF_SIMULATION'`, số prompt/completion tokens, độ trễ ms, chi phí ước tính USD, model mặc định `'gemini-2.5-flash'`) phục vụ giám sát vận hành (`UC-28`, `EVAL-07`, `EVAL-08`).
 12. **PaymentTransaction (Giao dịch thanh toán nâng cấp)**: Quản lý đơn hàng thanh toán nâng cấp Premium qua Cổng thanh toán trực tuyến (`UC-04`, `UC-05`, `UC-27`) với mã đơn hàng (`order_code`), số tiền, hạn thanh toán (`expires_at` — TTL 15 phút) và 5 trạng thái chuẩn: `PENDING`, `PAID`, `FAILED`, `CANCELLED`, `EXPIRED`.
+36. **Notification (Thông báo — `notifications`)**: Thông báo trong ứng dụng gắn với một User.
+37. **UserConsent (Bản ghi đồng ý — `user_consents`)**: Lưu mục đích xử lý dữ liệu và việc người dùng đồng ý hoặc không đồng ý.
+38. **BillingPlanVersion (Phiên bản danh mục gói — `billing_plan_versions`)**: Lưu từng phiên bản danh mục gói cước, người cập nhật và thời điểm.
 
 ### 12.2 Bounded Context: Thiết lập Mục tiêu, Kho Tri thức & Lập kế hoạch (`planning` — 10 Thực thể)
 13. **Goal (Mục tiêu học tập)**: Quản lý ý định tự học ban đầu, gắn liền với User; chứa mô tả mục tiêu, trình độ nền tảng hiện tại, ngày mục tiêu hoàn thành và ngữ cảnh làm rõ (`clarification_context`).
@@ -2078,7 +2363,7 @@ classDiagram
 ### 12.3 Bounded Context: Thực thi Học tập & Không gian Làm việc (`execution` — 5 Thực thể)
 23. **Task (Nhiệm vụ học tập — Cấp 2)**: Quản lý đầu việc chi tiết thuộc Roadmap; chứa tên task, mô tả, nỗ lực ước tính (`estimated_minutes`: $30\text{--}120$ phút cho AI, $15\text{--}240$ phút cho thủ công), trích dẫn tài liệu học tập (`learning_resources_json`), ngày lên lịch (`scheduled_date`), trạng thái vòng đời bền vững (`TODO`, `IN_PROGRESS`, `COMPLETED`, `CANCELLED`), cờ dẫn xuất (`OVERDUE`, `BLOCKED`, `STALLED`), bộ đếm `reschedule_count`, **khóa ngoại tự tham chiếu `parent_task_id` cho Micro-Stepping**, và liên kết khái niệm `concept_id`.
 24. **TaskDependency (Quan hệ phụ thuộc tiên quyết giữa các task)**: Quản lý các cặp quan hệ có hướng (`predecessor_id` $\rightarrow$ `successor_id`) giữa các task trong cùng Roadmap, đảm bảo tính chất đồ thị có hướng không chu trình (DAG) theo `FR-TASK-003`.
-25. **StudySession (Phiên học tập trung)**: Quản lý buổi học thực tế trong Study Workspace (`UC-14`, `UC-15` / `UC-EXEC-04: Thực hiện phiên học tập trung (Tiêu chuẩn & Rút gọn)`, `UC-16` / `UC-EXEC-06: Tự động lưu phiên học khi mất kết nối`); lưu trữ **chế độ phiên (`session_mode`: `'STANDARD'` hoặc `'MVS'`)**, chế độ đồng hồ (`timer_mode`), thời điểm bắt đầu, `last_heartbeat_at`, thời điểm kết thúc, thời lượng thực học (`actual_duration_minutes`), trạng thái phiên (`IN_PROGRESS`, `COMPLETED`, `PARTIAL_COMPLETED`, `CANCELLED`), **cờ thiếu đúc kết (`pending_takeaway`)**, và **3 tín hiệu Daily Learning Check-in (`checkin_time_sufficiency`, `checkin_perceived_difficulty`, `checkin_focus_level`)**.
+25. **StudySession (Phiên học tập trung)**: Quản lý buổi học thực tế trong Study Workspace (`UC-14`, `UC-15` / `UC-EXEC-04: Thực hiện phiên học tập trung (Tiêu chuẩn & Rút gọn)`, `UC-16` / `UC-EXEC-07: Tự động lưu phiên học khi mất kết nối`); lưu trữ **chế độ phiên (`session_mode`: `'STANDARD'` hoặc `'MVS'`)**, chế độ đồng hồ (`timer_mode`), thời điểm bắt đầu, `last_heartbeat_at`, thời điểm kết thúc, thời lượng thực học (`actual_duration_minutes`), trạng thái phiên (`IN_PROGRESS`, `COMPLETED`, `PARTIAL_COMPLETED`, `CANCELLED`), **cờ thiếu đúc kết (`pending_takeaway`)**, và **3 tín hiệu Daily Learning Check-in (`checkin_time_sufficiency`, `checkin_perceived_difficulty`, `checkin_focus_level`)**.
 26. **SessionTask (Liên kết phiên học và công việc)**: Bảng nối thể hiện các task được chọn học và kết quả hoàn thành trong một phiên học cụ thể.
 27. **StudyNote (Ghi chú học tập & Đúc kết)**: Quản lý ghi chú trong phiên học (`note_type`: `'SCRATCHPAD'`, `'TAKEAWAY'`); đối với loại `TAKEAWAY`, lưu trữ bổ sung: **mức độ tự tin người học tự đánh giá (`self_confidence`: 1..5)**, **điểm bằng chứng do AI chấm (`ai_evidence_score`: 1.00..5.00)**, **cờ nhận diện Takeaway đối phó (`alignment_flag`: `'UNCHECKED'`, `'ALIGNED'`, `'SUPERFICIAL'`, `'OFF_TOPIC'`, `'CONTRADICTORY'`)**, và **trạng thái kiểm chứng (`verification_status`: `'PENDING_PROVE'`, `'VERIFIED'`, `'FLAGGED_SHALLOW'`, `'NEEDS_REVIEW'`)**.
 
@@ -2086,13 +2371,15 @@ classDiagram
 28. **PauseRecord (Bản ghi tạm dừng lộ trình)**: Ghi nhận lịch sử và khoảng thời gian tạm dừng của Roadmap (`UC-22`); chứa ngày bắt đầu, ngày kết thúc, trạng thái và số ngày khả dụng đã dịch chuyển lùi (*Domino Shift*).
 29. **AIReview (Báo cáo & Nhận xét định tính AI)**: Lưu trữ các nhận xét định tính do AI sinh ra dựa trên số liệu thống kê khách quan (`quantitative_summary`), Key Takeaways và **câu trả lời phản tư chủ quan của người học (`user_reflection_payload` — Weekly Reflection)** (`UC-19`, `UC-21`); chứa chu kỳ đánh giá (`WEEKLY`, `MILESTONE`), nhận xét điểm mạnh, điểm nghẽn và lời khuyên thích ứng.
 30. **ScheduleChangeLog (Nhật ký thay đổi lịch trình)**: Lưu vết kiểm toán miền đối với các sự kiện thay đổi lịch trình nhiệm vụ (thủ công `UC-13`, AI Reschedule `UC-23`, Domino Shift `UC-22`, Commitment Contract, Backlog Queue Move, Post-Failure Reset `UC-24`); bổ sung **phân loại nguyên nhân gián đoạn (`disruption_category`: chính đáng vs quá tải plan vs trì hoãn né tránh)** và cờ tính vào ngân sách tuần (`counts_toward_budget`).
-31. **MilestoneProof (Hồ sơ Kiểm chứng Cột mốc — Prove Mode)**: Lưu trữ lịch sử từng lần kiểm chứng (`attempt_no`: 1, 2...) tại `UC-20` / `UC-ADAPT-02` (Làm bài kiểm tra cột mốc): danh sách câu hỏi Recall do AI sinh từ Task gốc (`recall_questions_payload`), câu trả lời của người học (`learner_answers_payload`), điểm tự tin trung bình (`avg_self_confidence`), điểm bằng chứng AI (`ai_evidence_score`), **độ lệch nhận thức (`calibration_gap = avg_self_confidence - ai_evidence_score`)**, **phân loại nguyên nhân lỗi sai theo 4 nhóm (`mistake_taxonomy_json`: `MISSING_FOUNDATION`, `CONCEPT_MISCONCEPTION`, `PROCESS_ERROR`, `LACK_OF_PRACTICE`)**, kết luận kiểm chứng (`proof_verdict`: `PENDING`, `PROVEN`, `NEEDS_REVIEW`, `FLAGGED_SHALLOW`), bản tóm tắt nhận xét, và liên kết bài học ôn tập bù (`corrective_task_id`).
+31. **MilestoneProof (Hồ sơ Kiểm chứng Cột mốc — Prove Mode)**: Lưu trữ lịch sử từng lần kiểm chứng (`attempt_no`: 1, 2...) tại `UC-20` / `UC-EVAL-02` (Làm bài kiểm tra cột mốc): danh sách câu hỏi Recall do AI sinh từ Task gốc (`recall_questions_payload`), câu trả lời của người học (`learner_answers_payload`), điểm tự tin trung bình (`avg_self_confidence`), điểm bằng chứng AI (`ai_evidence_score`), **độ lệch nhận thức (`calibration_gap = avg_self_confidence - ai_evidence_score`)**, **phân loại nguyên nhân lỗi sai theo 4 nhóm (`mistake_taxonomy_json`: `MISSING_FOUNDATION`, `CONCEPT_MISCONCEPTION`, `PROCESS_ERROR`, `LACK_OF_PRACTICE`)**, kết luận kiểm chứng (`proof_verdict`: `PENDING`, `PROVEN`, `NEEDS_REVIEW`, `FLAGGED_SHALLOW`), bản tóm tắt nhận xét, và liên kết bài học ôn tập bù (`corrective_task_id`).
 
-### 12.5 Tầng Dùng chung: Cơ sở hạ tầng Phân tán & Điều phối Workflow Bền vững (`shared_kernel` — 4 Thực thể)
+### 12.5 Tầng Dùng chung: Cơ sở hạ tầng Phân tán & Điều phối Workflow Bền vững (`shared_kernel` — 6 Thực thể)
 32. **OutboxEvent (Sự kiện Transactional Outbox)**: Quản lý các sự kiện miền được ghi cùng giao dịch ACID với dữ liệu nghiệp vụ, chờ tiến trình nền chuyển tiếp ra Message Broker (Redis Streams) đảm bảo độ tin cậy At-Least-Once.
 33. **ProcessedEvent (Bản ghi kiểm soát lũy đẳng Consumer)**: Lưu vết các sự kiện đã được xử lý bởi các Consumer để đảm bảo tính lũy đẳng (Idempotency) tuyệt đối.
 34. **WorkflowRun (Phiên thực thi quy trình bền vững — `workflow_runs`)**: Lưu trữ trạng thái bền vững (`Durable Workflow State`) của 5 quy trình cốt lõi (`PLAN_CREATION`, `SCHEDULE_GENERATION`, `OVERDUE_RECOVERY`, `WEEKLY_REVIEW`, `CONTINUOUS_LEARNING`) với trạng thái (`RUNNING`, `PAUSED_WAITING_USER`, `COMPLETED`, `FAILED`, `CANCELLED`), bước hiện tại (`current_step`) và snapshot ngữ cảnh (`context_state_json`) để có thể tạm dừng chờ người học trả lời phỏng vấn hoặc phục hồi khi worker khởi động lại.
 35. **WorkflowStepExecution (Nhật ký thực thi từng bước quy trình — `workflow_step_executions`)**: Quan hệ `1:N` từ `workflow_runs`, lưu vết đầu vào, đầu ra, trạng thái (`PENDING`, `RUNNING`, `PAUSED`, `COMPLETED`, `FAILED`, `SKIPPED`), số lần thử lại (`retry_count`), thời gian bắt đầu/kết thúc của từng bước trong pipeline, hoàn toàn tách biệt với dữ liệu sự kiện học tập (`Learning Event`).
+39. **AuditLog (Nhật ký kiểm toán — `audit_logs`)**: Lưu người thực hiện, đối tượng bị tác động, hành động, lý do và thời điểm.
+40. **AIProviderConfig (Cấu hình nhà cung cấp AI — `ai_provider_configs`)**: Lưu cấu hình nhà cung cấp/mô hình LLM do Quản trị viên quản lý.
 
 ---
 
@@ -2107,7 +2394,7 @@ classDiagram
 ### 13.2 Giao diện Nhà cung cấp AI (External LLM Provider Interface — `ACT-04`)
 - **Giao thức**: HTTPS RESTful API / JSON Payload qua kết nối bảo mật TLS 1.3.
 - **Ràng buộc Schema**: Yêu cầu nhà cung cấp hỗ trợ cơ chế Structured JSON Outputs hoặc JSON Object Mode nghiêm ngặt.
-- **Xử lý Mạng**: Quản lý timeout cứng 55s, bắt mã lỗi HTTP chuẩn (400, 401, 429, 500, 503), hỗ trợ `idempotency_key`.
+- **Xử lý Mạng**: Quản lý timeout cứng 60s, bắt mã lỗi HTTP chuẩn (400, 401, 429, 500, 503), hỗ trợ `idempotency_key`.
 
 ### 13.3 Giao diện Ứng dụng Lịch Ngoại vi (External Calendar Interfaces — `ACT-06`)
 - **Giao thức Đồng bộ 2 Chiều Có Kiểm Soát (`UC-17`)**:
@@ -2128,7 +2415,7 @@ classDiagram
 
 | Tình huống Ngoại lệ / Lỗi | Nguyên nhân Kích hoạt | Phản hồi của Hệ thống | Trải nghiệm Giao diện Người dùng | Tác động Dữ liệu Bền vững | Hướng Phục hồi Sự cố |
 |---|---|---|---|---|---|
-| **AI Hard Timeout** | External LLM không phản hồi sau 55 giây. | Hệ thống ngắt kết nối chủ động; giải phóng đặt trước hạn ngạch (`RESERVED` $\rightarrow$ `RELEASED`); ghi log `AI_GATEWAY_TIMEOUT`. | Hiển thị thông báo "Dịch vụ AI phản hồi chậm" kèm nút `[Thử lại]` và `[Lập kế hoạch thủ công]`. | Không ghi nhận dữ liệu hỏng; **hoàn trả nguyên vẹn hạn ngạch AI (`RELEASED`)**. | Learner bấm Thử lại hoặc chọn chuyển sang tự lập kế hoạch thủ công (`UC-09` / `UC-13`). |
+| **AI Hard Timeout** | External LLM không phản hồi sau 60 giây. | Hệ thống ngắt kết nối chủ động; giải phóng đặt trước hạn ngạch (`RESERVED` $\rightarrow$ `RELEASED`); ghi log `AI_GATEWAY_TIMEOUT`. | Hiển thị thông báo "Dịch vụ AI phản hồi chậm" kèm nút `[Thử lại]` và `[Lập kế hoạch thủ công]`. | Không ghi nhận dữ liệu hỏng; **hoàn trả nguyên vẹn hạn ngạch AI (`RELEASED`)**. | Learner bấm Thử lại hoặc chọn chuyển sang tự lập kế hoạch thủ công (`UC-09` / `UC-13`). |
 | **Lỗi AI Provider 429 (Rate Limit)** | LLM API bên ngoài bị quá tải hoặc vượt giới hạn request. | Hệ thống bắt mã 429; thử lại theo Exponential Backoff + Full Jitter (`OS-08`); nếu vẫn lỗi thì giải phóng hạn ngạch (`RELEASED`) và trả về `AI_RATE_LIMIT_EXCEEDED`. | Hiển thị thông báo: "Hệ thống AI đang tiếp nhận nhiều yêu cầu, vui lòng đợi giây lát" kèm nút Thử lại / Thủ công. | Không phát sinh dữ liệu rác; **hoàn trả hạn ngạch (`RELEASED`)**. | Learner đợi giây lát rồi thử lại hoặc tạo thủ công. |
 | **Lỗi AI Provider 503 (Unavailable)** | Dịch vụ AI bên ngoài bị sập hoặc bảo trì mạng. | Hệ thống bắt mã 503; giải phóng hạn ngạch (`RELEASED`); ghi log lỗi hạ tầng nhà cung cấp. | Hiển thị thông báo "Dịch vụ AI tạm thời gián đoạn" kèm nút `[Lập kế hoạch thủ công]`. | Không ghi nhận bản ghi mới; **hoàn trả hạn ngạch (`RELEASED`)**. | Learner chuyển sang lập kế hoạch thủ công mà không phụ thuộc vào AI. |
 | **Lỗi Schema hoặc Vi phạm Ràng buộc AI (Schema / Gate Failure)** | AI trả về JSON sai cấu trúc hoặc vi phạm Cổng Kiểm định 3 tầng (`UC-12`). | Hệ thống phát hiện qua Cổng Kiểm định 3 tầng; tự động kích hoạt Auto-retry tối đa 2 lần kèm Corrective Feedback. Nếu kiệt 2 lần retry vẫn lỗi: hủy thao tác, giải phóng hạn ngạch (`RELEASED`) và trả về `AI_SCHEMA_VALIDATION_ERROR`. | Trong 2 lần đầu: Giao diện hiển thị đang xử lý. Nếu kiệt retry: hiển thị hộp thoại báo lỗi kèm 2 nút `[Thử lại]` và `[Lập kế hoạch thủ công]`. | **Tuyệt đối không lưu bản nháp vi phạm vào cơ sở dữ liệu; giải phóng khoản đặt trước hạn ngạch (`RELEASED`)**. | Tự động retry tối đa 2 lần; nếu kiệt thì người dùng chọn Thử lại hoặc lập kế hoạch thủ công (`UC-09` / `UC-13`). |
@@ -2158,26 +2445,67 @@ Toàn bộ 8 quyết định mở kỹ thuật (`OS-01` đến `OS-08`) đã đ�
 
 ## 16. Ma trận Truy vết Toàn diện (Comprehensive Traceability Matrix)
 
-> **XÁC NHẬN ĐỘ PHỦ TRUY VẾT**: Độ phủ truy vết được duy trì đầy đủ 100% giữa 6 Yêu cầu Nghiệp vụ (`BR-001`..`BR-006`), 12 Quy tắc Nghiệp vụ (`BUSR-01`..`BUSR-12`), toàn bộ 43 Yêu cầu Chức năng (`FR`), **8 Tác nhân (`ACT-00`..`ACT-07`)**, **28 Ca sử dụng chuẩn hóa (`UC-01`..`UC-28`)** (tương ứng 47 use cases miền nghiệp vụ `UC-ACC-01`..`UC-ADM-07`), Yêu cầu Phi chức năng (`NFR`) và 8 Quyết định Kỹ thuật (`OS-01`..`OS-08`).
+> **XÁC NHẬN ĐỘ PHỦ TRUY VẾT**: Độ phủ truy vết được duy trì đầy đủ 100% giữa 6 Yêu cầu Nghiệp vụ (`BR-001`..`BR-006`), 12 Quy tắc Nghiệp vụ (`BUSR-01`..`BUSR-12`), toàn bộ 50 Yêu cầu Chức năng (`FR`), **8 Tác nhân (`ACT-00`..`ACT-07`)**, **28 Ca sử dụng chuẩn hóa (`UC-01`..`UC-28`)** (tương ứng 51 use cases miền nghiệp vụ `UC-ACC-01`..`UC-ADM-06`), Yêu cầu Phi chức năng (`NFR`) và 8 Quyết định Kỹ thuật (`OS-01`..`OS-08`).
 
 | Nguồn Chân lý (Problem Definition) | Mã BR | Mã Quy tắc (BUSR) | Mã Yêu cầu Chức năng (FR) | Mã Use Case (UC) | Mã NFR chi phối | Tiêu chí Đánh giá & Chấp nhận (EVAL / AC) |
 |---|---|---|---|---|---|---|
-| **Mục 1.2, 4, 7.1, 7.2, 7.3 (P1: Khó phân rã mục tiêu, Quản lý Xác thực & Danh mục Lộ trình)** | BR-001, BR-005 | BUSR-01, BUSR-02 | FR-AUTH-001, FR-AUTH-002, FR-AUTH-003 (Hồ sơ & Múi giờ IANA), FR-AUTH-004 (Tự đặt lại Mật khẩu qua Thư điện tử), FR-GOAL-001, FR-GOAL-002, FR-GOAL-003 (Nạp học liệu RAG & Hybrid RAG Pipeline), FR-PLAN-001, FR-PLAN-002, FR-PLAN-003, FR-PLAN-004, FR-PLAN-005 (Cổng Kiểm định 3 tầng), FR-PLAN-006 (Danh mục, Cập nhật & Lưu trữ `ARCHIVED`) | UC-01 (UC-ACC-01), UC-02 (UC-ACC-02), UC-03 (UC-ACC-04), UC-ACC-03, UC-07 (UC-PLAN-01), UC-08 (UC-PLAN-02..03), UC-09, UC-10, UC-11, UC-12 | NFR-PERF-001 ($\le 60$s), NFR-AI-001 (Schema), NFR-SEC-001, NFR-SEC-002 | **EVAL-01**: Tạo kế hoạch $\le 5$ phút.<br>**EVAL-06**: 100% Zero Overbooking.<br>**AC**: Đăng ký/đăng nhập an toàn; `FR-AUTH-004` tự đặt lại mật khẩu bằng signed email token 15 phút một lần dùng và thu hồi mọi phiên cũ; `FR-GOAL-003` trích xuất học liệu RAG vào `<untrusted_knowledge_context>`; `ScheduleProposal` (`DRAFT`) không tự ghi vào lịch chính thức; chỉ lưu khi Learner bấm **Apply** vượt qua Cổng Kiểm định 3 tầng (`UC-12`, tuân thủ `OS-03`). Lưu trữ lộ trình (`ARCHIVED`) giữ nguyên các task ở chế độ chỉ đọc và giải phóng quỹ giờ cho lộ trình khác. |
-| **Mục 5.2, 7.4, 7.15 (Mô hình Thời gian rảnh Lai, Hồ sơ Thói quen & Quyền được Lãng quên)** | BR-001, BR-002, BR-003, BR-005 | BUSR-03, BUSR-04, BUSR-05 | FR-AVAIL-001 (Mode A), FR-AVAIL-002 (Mode B), FR-AVAIL-003 (Đa Roadmap EDF & Lịch bận), FR-PROFILE-001 (Tổng hợp & Đặt lại Hồ sơ người học), FR-PROFILE-002 (Đóng & Xóa vĩnh viễn Tài khoản theo Quyền được Lãng quên - GDPR Điều 17) | UC-03 (UC-ACC-04), UC-ACC-05, UC-08, UC-09, UC-11, UC-12, UC-25 | NFR-PERF-002 (UI $\le 500$ms, API $\le 200$ms), NFR-AI-001, NFR-SEC-002 | **AC**: Chặn vượt quỹ giờ Mode A (`0.5h–14h/ngày` theo `OS-06`); chặn lệch khung giờ Mode B; Soft Overflow tối đa 30 phút có cảnh báo và xác nhận; tổng hợp hồ sơ thói quen (`UC-25`) chạy ngầm không khóa phiên và cho phép Reset về `Cold Start` (`UC-03`); `FR-PROFILE-002` thực thi quyền được lãng quên (GDPR Art. 17) qua `UC-ACC-05`, chuyển status sang `DELETED`, ẩn danh hóa triệt để PII, thu hồi phiên làm việc, hủy mọi task tương lai, bảo lưu bản ghi thanh toán phi định danh. |
+| **Mục 1.2, 4, 7.1, 7.2, 7.3 (P1: Khó phân rã mục tiêu, Quản lý Xác thực & Danh mục Lộ trình)** | BR-001, BR-005 | BUSR-01, BUSR-02 | FR-AUTH-001, FR-AUTH-002, FR-AUTH-003 (Hồ sơ & Múi giờ IANA), FR-AUTH-004 (Tự đặt lại Mật khẩu qua Thư điện tử), FR-GOAL-001, FR-GOAL-002, FR-GOAL-003 (Nạp học liệu RAG & Hybrid RAG Pipeline), FR-PLAN-001, FR-PLAN-002, FR-PLAN-003, FR-PLAN-004, FR-PLAN-005 (Cổng Kiểm định 3 tầng), FR-PLAN-006 (Danh mục, Cập nhật & Lưu trữ `ARCHIVED`) | UC-01 (UC-ACC-01), UC-02 (UC-ACC-02), UC-03 (UC-ACC-05), UC-ACC-03, UC-07 (UC-PLAN-01), UC-08 (UC-PLAN-04..06), UC-09, UC-10, UC-11, UC-12 | NFR-PERF-001 ($\le 60$s), NFR-AI-001 (Schema), NFR-SEC-001, NFR-SEC-002 | **EVAL-01**: Tạo kế hoạch $\le 5$ phút.<br>**EVAL-06**: 100% Zero Overbooking.<br>**AC**: Đăng ký/đăng nhập an toàn; `FR-AUTH-004` tự đặt lại mật khẩu bằng signed email token 15 phút một lần dùng và thu hồi mọi phiên cũ; `FR-GOAL-003` trích xuất học liệu RAG vào `<untrusted_knowledge_context>`; `ScheduleProposal` (`DRAFT`) không tự ghi vào lịch chính thức; chỉ lưu khi Learner bấm **Apply** vượt qua Cổng Kiểm định 3 tầng (`UC-12`, tuân thủ `OS-03`). Lưu trữ lộ trình (`ARCHIVED`) giữ nguyên các task ở chế độ chỉ đọc và giải phóng quỹ giờ cho lộ trình khác. |
+| **Mục 5.2, 7.4, 7.15 (Mô hình Thời gian rảnh Lai, Hồ sơ Thói quen & Quyền được Lãng quên)** | BR-001, BR-002, BR-003, BR-005 | BUSR-03, BUSR-04, BUSR-05 | FR-AVAIL-001 (Mode A), FR-AVAIL-002 (Mode B), FR-AVAIL-003 (Đa Roadmap EDF & Lịch bận), FR-PROFILE-001 (Tổng hợp & Đặt lại Hồ sơ người học), FR-PROFILE-002 (Đóng & Xóa vĩnh viễn Tài khoản theo Quyền được Lãng quên - GDPR Điều 17) | UC-03 (UC-ACC-05..07), UC-ACC-09, UC-08, UC-09, UC-11, UC-12, UC-25 | NFR-PERF-002 (UI $\le 500$ms, API $\le 200$ms), NFR-AI-001, NFR-SEC-002 | **AC**: Chặn vượt quỹ giờ Mode A (`0.5h–14h/ngày` theo `OS-06`); chặn lệch khung giờ Mode B; Soft Overflow tối đa 30 phút có cảnh báo và xác nhận; tổng hợp hồ sơ thói quen (`UC-25`) chạy ngầm không khóa phiên và cho phép Reset về `Cold Start` (`UC-03`); `FR-PROFILE-002` thực thi quyền được lãng quên (GDPR Art. 17) qua `UC-ACC-09`, chuyển status sang `DELETED`, ẩn danh hóa triệt để PII, thu hồi phiên làm việc, hủy mọi task tương lai, bảo lưu bản ghi thanh toán phi định danh. |
 | **Mục 1.2, 5.3, 7.6, 7.7 (P2: Phân mảnh công cụ & Thực thi Phiên học)** | BR-002 | BUSR-09 | FR-SCHEDULE-001, FR-TASK-001 (CRUD, Hủy Task & Cận thời lượng), FR-TASK-002 (Hàng đợi Backlog, AI Micro-Stepping & Xếp lịch lại), FR-TASK-003 (DAG Prerequisites), FR-SESSION-001 (Today Focus View & Session), FR-SESSION-002 (MVS Mode, Scratchpad & Key Takeaways với Anti-Gaming Guard), FR-SESSION-003 (Heartbeat & Pending Takeaway) | UC-11, UC-12, UC-13, UC-14, UC-15, UC-16 | NFR-PERF-002, NFR-UX-001 (Responsive), NFR-UX-002 (Lighthouse $\ge 90$) | **EVAL-02**: Hiệu quả buổi học $\ge 80\%$.<br>**EVAL-04**: Task Success Rate $\ge 90\%$.<br>**EVAL-05**: SUS $\ge 80/100$.<br>**AC**: Today Focus View tối giản giảm tải nhận thức; thời lượng task do AI sinh `30–120` phút, thủ công `15–240` phút; chặn chu trình phụ thuộc DAG (`UC-12`); MVS Mode (`UC-15`: $\ge 10$ phút + Key Takeaway hợp lệ = `PARTIAL_COMPLETED` theo `OS-01`); Key Takeaway bắt buộc qua Anti-Gaming Guard Tầng 1 ($\ge 30$ ký tự, $\ge 6$ từ, token overlap $< 85\%$, `self_confidence` 1..5); dừng sớm cũng bắt buộc Key Takeaway, không có thì chỉ thoát phiên; tự động đóng phiên sau 5 phút mất heartbeat (`UC-16`), gắn `pending_takeaway` khi đủ điều kiện `OS-01` và không chặn phiên mới. |
 | **Mục 1.2, 5.4, 7.8, 7.9 (P3: Đứt gãy lịch khi trễ hạn & Tạm dừng)** | BR-003 | BUSR-02, BUSR-03, BUSR-06, BUSR-07 | FR-ADAPT-001 (Quét `OVERDUE` theo múi giờ IANA + Email + Weekly Reschedule Budget), FR-ADAPT-002 (Đề xuất AI Reschedule 1 lộ trình qua Cổng Kiểm định 3 tầng, Recovery Proposal Diff & `Apply`), FR-ADAPT-003 (Anti-Loop `STALLED`, Anti-Procrastination Mode & Post-Failure Reset Ritual khi Roadmap `DORMANT`), FR-PAUSE-001, FR-PAUSE-002 (Domino Shift) | UC-11, UC-12, UC-13, UC-15, UC-22, UC-23, UC-24, UC-25 | NFR-PERF-002, NFR-AVAIL-001 ($\ge 95\%$) | **EVAL-03**: Tỷ lệ nhiệm vụ được xếp lịch (Schedule Coverage) $\ge 95\%$.<br>**AC**: Phát hiện quá hạn lúc `00:05` theo `User.timezone` (`UC-25`) kèm gửi Email (`ACT-07`, không tự ý dời `scheduled_date` ngầm); Weekly Reschedule Budget mặc định 3 lượt/tuần; nút **"Dời lịch hợp lý bằng AI"** (`UC-23`) sinh `ScheduleProposal` (`DRAFT`) cho riêng lộ trình bị trễ, đi qua 3 tầng (`UC-12`), hiển thị Recovery Proposal Diff 6 tham số và chỉ cập nhật `OfficialSchedule` + tăng `reschedule_count` + trừ budget khi Learner bấm **Apply**; gắn cờ `STALLED` khi `reschedule_count >= 3`; kích hoạt Anti-Procrastination Mode; Post-Failure Reset Ritual 4 bước (`UC-24`) khi Roadmap `DORMANT >= 7 ngày`; Domino Shift (`UC-22`) dịch chuyển đúng số ngày khả dụng qua `UC-12`. |
 | **Mục 5.5, 7.10 (Đồng bộ Lịch ngoại vi 2 chiều & WebCal)** | BR-004 | BUSR-08 | FR-CALENDAR-001 (Xuất `.ics`), FR-CALENDAR-002 (OAuth 2-Way Sync `CalendarConnection` & WebCal `WebCalToken`), FR-CALENDAR-003 (Reset WebCal Token) | UC-17, UC-18 | NFR-SEC-004 (Bảo mật Token & Log Hygiene), RFC 5545 | **AC**: Chiều Inbound đọc khoảng bận Free/Busy qua `CalendarConnection` (`UC-17`); chiều Outbound & WebCal (`WebCalToken`, `UC-18`) chỉ xuất `OfficialSchedule`; token cũ bị hủy hiệu lực ngay lập tức khi bấm Reset (`OS-05`). |
 | **Mục 5.6, 7.11 (Báo cáo Định lượng, AI Review & Prove Mode)** | BR-002, BR-003 | BUSR-10, BUSR-12 | FR-REPORT-001 (Thống kê toán học & North Star Metric WRLS), FR-REPORT-002 (AI Review định tính & Weekly Review Ritual), FR-REPORT-003 (Prove Mode kiểm chứng Cột mốc 2 tầng & Calibration Gap) | UC-19, UC-20, UC-21 | NFR-PERF-002, NFR-SEC-003 (Sanitization) | **AC**: Thống kê toán học (`UC-19`) đo lường North Star Metric WRLS chính xác 100%; Weekly Review Ritual 3 bước làm mới ngân sách tuần; AI Review (`UC-21`) nhận xét đúng số liệu, không bịa đặt số liệu và không tự ý thay đổi lịch (`BUSR-12`); Prove Mode (`UC-20` / `FR-REPORT-003`) thực thi kiểm chứng 2 tầng: Tầng 1 (Takeaway Guard), Tầng 2 (AI Recall & Blind-Spot Probing từ Ground Truth `learning_concepts` + Takeaways, tính `calibration_gap`, lưu `milestone_proofs`, sinh Remedial Micro-Task khi lệch). |
-| **Mục 5.1, 6.1, 7.12, 7.13 (Quản trị Hạn ngạch, Thanh toán & An toàn AI)** | BR-005 | BUSR-10 | FR-QUOTA-001 (Đặt trước 2 pha & Làm mới định kỳ), FR-QUOTA-002 (Nâng cấp Premium, Webhook & Quy tắc Hạ cấp gói), FR-AI-001 (Retry & Giải phóng Quota), FR-AI-002 (Timeout 55s / Fallback) | UC-04, UC-05, UC-06, UC-07, UC-08, UC-12, UC-20, UC-21, UC-23, UC-24, UC-26 | NFR-PERF-001 (Timeout 55s), NFR-SEC-001, NFR-AI-001, NFR-AI-002, NFR-AI-003 | **AC**: Đặt trước hạn ngạch 2 pha nguyên tử (`RESERVED` $\rightarrow$ `COMMITTED`/`RELEASED`/`EXPIRED`); kiệt 2 lần retry hoặc timeout 55s phải hoàn trả `RELEASED` và không lưu bản nháp lỗi; đơn thanh toán có 5 trạng thái `{PENDING, PAID, FAILED, CANCELLED, EXPIRED}` (TTL 15 phút); hạ cấp `PREMIUM` $\rightarrow$ `FREE` giữ 3 Roadmap `ACTIVE` theo EDF và chuyển phần dư sang `PAUSED`. |
+| **Mục 5.1, 6.1, 7.12, 7.13 (Quản trị Hạn ngạch, Thanh toán & An toàn AI)** | BR-005 | BUSR-10 | FR-QUOTA-001 (Đặt trước 2 pha & Làm mới định kỳ), FR-QUOTA-002 (Nâng cấp Premium, Webhook & Quy tắc Hạ cấp gói), FR-AI-001 (Retry & Giải phóng Quota), FR-AI-002 (Timeout 60s / Fallback) | UC-04, UC-05, UC-06, UC-07, UC-08, UC-12, UC-20, UC-21, UC-23, UC-24, UC-26 | NFR-PERF-001 (Timeout 60s), NFR-SEC-001, NFR-AI-001, NFR-AI-002, NFR-AI-003 | **AC**: Đặt trước hạn ngạch 2 pha nguyên tử (`RESERVED` $\rightarrow$ `COMMITTED`/`RELEASED`/`EXPIRED`); kiệt 2 lần retry hoặc timeout 60s phải hoàn trả `RELEASED` và không lưu bản nháp lỗi; đơn thanh toán có 5 trạng thái `{PENDING, PAID, FAILED, CANCELLED, EXPIRED}` (TTL 15 phút); hạ cấp `PREMIUM` $\rightarrow$ `FREE` giữ 3 Roadmap `ACTIVE` theo EDF và chuyển phần dư sang `PAUSED`. |
 | **Mục 7.14 (Quản trị Nền tảng, Đối soát & Giám sát Doanh thu)** | BR-006 | BUSR-10, BUSR-11 | FR-ADM-001 (RBAC Auth & Phiên tuyệt đối 8h), FR-ADM-002 (Quản lý User, Tier, Quota & Đối soát Giao dịch), FR-ADM-003 (Observability & Revenue Dashboard) | UC-02, UC-26, UC-27, UC-28 | NFR-SEC-002, NFR-PERF-002 ($\le 500$ms), NFR-AVAIL-001 | **AC**: 100% route `/admin/*` chặn truy cập không có `role = 'ADMIN'`; phiên `ADMIN` hết hạn tuyệt đối sau 8 giờ; cập nhật Tier/Quota (`UC-26`) và đối soát giao dịch với Payment Gateway (`UC-27`) phản hồi $\le 500$ms, phát sự kiện vào Luồng Kiểm toán Tập trung; Dashboard (`UC-28`) hiển thị số liệu trung thực, non-blocking. |
+| **Bổ sung v1.8 — Tài khoản, thông báo, quyền riêng tư** | BR-002, BR-005 | BUSR-01 | FR-AUTH-005, FR-NOTIF-001, FR-PRIVACY-001, FR-PRIVACY-002 | UC-ACC-04, UC-ACC-08, UC-ACC-13, UC-ACC-14 | NFR-SEC-002, NFR-SEC-004 | **AC**: theo tiêu chí chấp nhận của từng FR (Mục 7). |
+| **Bổ sung v1.8 — Đánh giá tháng và quản trị** | BR-002, BR-006 | BUSR-10, BUSR-11, BUSR-12 | FR-REPORT-004, FR-ADM-004, FR-ADM-005 | UC-EVAL-05, UC-ADM-05, UC-ADM-06 | NFR-PORT-002 | **AC**: theo tiêu chí chấp nhận của từng FR (Mục 7). |
 
 ---
 
 ## 17. Kết luận & Tình trạng Chuẩn Cơ sở (Quality Sign-Off & Baseline Status)
 
-Tài liệu **Software Requirements Specification (SRS) v1.4 — FocusFlow** đã được rà soát, thẩm định và chuẩn hóa toàn diện theo chuẩn quốc tế **ISO/IEC/IEEE 29148:2018**, tích hợp đầy đủ các nội dung phê duyệt từ Hội đồng Kiểm soát Thay đổi (Change Control Board - CCB — 05/11/2026).
+Tài liệu **Software Requirements Specification (SRS) — FocusFlow** được biên soạn theo khung nội dung của **ISO/IEC/IEEE 29148:2018** (đối chiếu tại Mục 19; đây là tự đánh giá, không phải chứng nhận tuân thủ). Baseline v1.4 tích hợp đầy đủ các nội dung phê duyệt từ Hội đồng Kiểm soát Thay đổi (Change Control Board - CCB — 05/11/2026).
 
 Tài liệu hiện đang ở trạng thái:
 > **Phiên bản v1.4 — Chuẩn Yêu cầu Cơ sở Sau Thẩm định CCB (Requirements Baseline Post-CCB Approval v1.4 — 05/11/2026)**
 
-Tất cả 12 quy tắc nghiệp vụ cốt lõi (`BUSR-01`..`BUSR-12`), **8 tác nhân hệ thống (`ACT-00` đến `ACT-07` kèm phân cấp kế thừa từ `Registered User`, giữ các thành phần nội bộ `PostgreSQL`, `Redis`, `Taskiq Worker/Scheduler`, `Internal AI Harness` bên trong System Boundary)**, danh mục **28 ca sử dụng chuẩn hóa (`UC-01` đến `UC-28` phân bổ trên 5 phân hệ chức năng, tương ứng 47 use cases miền nghiệp vụ)**, **43 Yêu cầu Chức năng cốt lõi (`FR-AUTH-001..004`, `FR-GOAL-001..003`, `FR-PLAN-001..006`, `FR-AVAIL-001..003`, `FR-SCHEDULE-001`, `FR-TASK-001..003`, `FR-SESSION-001..003`, `FR-ADAPT-001..003`, `FR-PAUSE-001..002`, `FR-CALENDAR-001..003`, `FR-REPORT-001..003`, `FR-AI-001..002`, `FR-QUOTA-001..002`, `FR-ADM-001..003`, `FR-PROFILE-001..002`)**, kiến trúc **FocusFlow Learning Intelligence Harness** (1 AI Harness Runtime dùng chung + các Workflow bền vững, tách biệt `Roadmap` $\neq$ `Schedule` $\neq$ `Learner Model`, Hybrid RAG `tsvector` + `pgvector`, Deterministic Rolling-Horizon Scheduling Engine, Structured Learner Memory 4×3), **35 thực thể khái niệm miền nghiệp vụ (đạt chuẩn 3NF/BCNF tương ứng 35 bảng CSDL vật lý: 12 Account, 10 Planning, 5 Execution, 4 Evaluation, 4 Shared Kernel)**, cơ chế đồng bộ lịch ngoại vi 2 chiều có kiểm soát, tích hợp cổng thanh toán trực tuyến qua Webhook/IPN bảo mật, cơ chế Tự đặt lại mật khẩu qua thư điện tử (`FR-AUTH-004`), quyền được lãng quên xóa vĩnh viễn tài khoản tuân thủ GDPR Điều 17 (`FR-PROFILE-002`, trạng thái `DELETED`), trục Evidence Verification (Prove Mode 2 tầng, Skill Mastery, Mistake Intelligence, Intelligent Revision, Daily Learning Check-in, MVS, Anti-Procrastination Mode, Reset Ritual), cùng 8 quyết định mở kỹ thuật (`OS-01` đến `OS-08`) đã được phê chuẩn và đồng bộ hóa 100%, sẵn sàng làm nguồn chân lý duy nhất (Single Source of Truth) cho **Giai đoạn 2: Phân tích Hệ thống, Mô hình hóa UML 2.5.1 & Thiết kế Kiến trúc, CSDL**. Mọi yêu cầu thay đổi tiếp theo bắt buộc phải qua quy trình Quản lý Thay đổi (Change Control Board - CCB).
+Tất cả 12 quy tắc nghiệp vụ cốt lõi (`BUSR-01`..`BUSR-12`), **8 tác nhân hệ thống (`ACT-00` đến `ACT-07` kèm phân cấp kế thừa từ `Registered User`, giữ các thành phần nội bộ `PostgreSQL`, `Redis`, `Taskiq Worker/Scheduler`, `Internal AI Harness` bên trong System Boundary)**, danh mục **28 ca sử dụng chuẩn hóa (`UC-01` đến `UC-28` phân bổ trên 5 phân hệ chức năng, tương ứng 51 use cases miền nghiệp vụ)**, **50 Yêu cầu Chức năng (`FR-AUTH-001..005`, `FR-NOTIF-001`, `FR-PRIVACY-001..002`, `FR-GOAL-001..003`, `FR-PLAN-001..006`, `FR-AVAIL-001..003`, `FR-SCHEDULE-001`, `FR-TASK-001..003`, `FR-SESSION-001..003`, `FR-ADAPT-001..003`, `FR-PAUSE-001..002`, `FR-CALENDAR-001..003`, `FR-REPORT-001..004`, `FR-AI-001..002`, `FR-QUOTA-001..002`, `FR-ADM-001..005`, `FR-PROFILE-001..002`)**, kiến trúc **FocusFlow Learning Intelligence Harness** (1 AI Harness Runtime dùng chung + các Workflow bền vững, tách biệt `Roadmap` $\neq$ `Schedule` $\neq$ `Learner Model`, Hybrid RAG `tsvector` + `pgvector`, Deterministic Rolling-Horizon Scheduling Engine, Structured Learner Memory 4×3), **40 bảng CSDL: 15 Account, 10 Planning, 5 Execution, 4 Evaluation, 6 Shared Kernel** (cập nhật tại v1.8), cơ chế đồng bộ lịch ngoại vi 2 chiều có kiểm soát, tích hợp cổng thanh toán trực tuyến qua Webhook/IPN bảo mật, cơ chế Tự đặt lại mật khẩu qua thư điện tử (`FR-AUTH-004`), quyền được lãng quên xóa vĩnh viễn tài khoản tuân thủ GDPR Điều 17 (`FR-PROFILE-002`, trạng thái `DELETED`), trục Evidence Verification (Prove Mode 2 tầng, Skill Mastery, Mistake Intelligence, Intelligent Revision, Daily Learning Check-in, MVS, Anti-Procrastination Mode, Reset Ritual), cùng 8 quyết định mở kỹ thuật (`OS-01` đến `OS-08`) đã được phê chuẩn và đồng bộ hóa 100%, sẵn sàng làm nguồn chân lý duy nhất (Single Source of Truth) cho **Giai đoạn 2: Phân tích Hệ thống, Mô hình hóa UML 2.5.1 & Thiết kế Kiến trúc, CSDL**. Mọi yêu cầu thay đổi tiếp theo bắt buộc phải qua quy trình Quản lý Thay đổi (Change Control Board - CCB).
+
+---
+
+## 18. Kiểm chứng (Verification)
+
+Mỗi yêu cầu chức năng tại Mục 7 có trường **Phương pháp kiểm chứng** và **Tiêu chí chấp nhận**; mỗi yêu cầu phi chức năng tại Mục 8 có phương pháp kiểm chứng. Kết quả đo không ghi trong SRS mà nằm trong hồ sơ kiểm thử.
+
+| Phương pháp | Cách thực hiện | Áp dụng chính |
+|---|---|---|
+| **Test** | Unit, integration, E2E (Playwright), AI eval, kiểm thử tải | `FR-*`, `NFR-PERF`, `NFR-SEC`, `NFR-REL`, `NFR-AI` |
+| **Analysis** | Tính chỉ số từ dữ liệu đo và khảo sát | `EVAL-01..08` (Mục 9), `NFR-AVAIL-001` |
+| **Inspection** | Rà soát mã, cấu hình, nhật ký CI | `NFR-SEC-001..002`, `NFR-MNT`, `CON-*` |
+| **Demonstration** | Vận hành hệ thống để quan sát hành vi | `NFR-UX`, `NFR-PORT` |
+
+Một yêu cầu được coi là đạt khi phương pháp kiểm chứng đã được thực hiện và tiêu chí chấp nhận thỏa mãn.
+
+---
+
+## 19. Đối chiếu với ISO/IEC/IEEE 29148:2018
+
+Bảng tự đối chiếu theo các hạng mục nội dung SRS của chuẩn.
+
+| Hạng mục nội dung | Vị trí trong tài liệu |
+|---|---|
+| Mục đích, phạm vi | 1.1, 1.2 |
+| Định nghĩa, tài liệu tham chiếu | 1.5, 1.6 |
+| Bối cảnh sản phẩm, ranh giới hệ thống | 2.1–2.3 |
+| Chức năng sản phẩm | 2.4, 3 |
+| Đặc điểm người dùng | 2.6 |
+| Giới hạn, giả định, phụ thuộc | 2.5, 2.8 |
+| Mức ưu tiên, phân bổ yêu cầu | 2.9 |
+| Yêu cầu chức năng, quy tắc, trạng thái | 4–7 |
+| Hiệu năng, khả dụng, tiếp cận | 8.1, 8.3, 8.4 |
+| Bảo mật, độ tin cậy, bảo trì, khả chuyển | 8.2, 8.6–8.8, 11 |
+| Ràng buộc thiết kế, tuân thủ chuẩn | 2.7 |
+| Yêu cầu dữ liệu | 12 |
+| Giao diện ngoại vi | 13 |
+| Kiểm chứng | 18 |
+| Truy vết, thông tin hỗ trợ | 9, 10, 14–16 |

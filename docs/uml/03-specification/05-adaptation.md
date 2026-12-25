@@ -91,7 +91,7 @@
 
 **Luồng ngoại lệ**
 - 1a. Hết ngân sách tuần: HT bật chế độ chống trì hoãn, chỉ cho dời thủ công có lý do hoặc phiên MVS; kết thúc.
-- 6a. Vi phạm sau 2 lần thử / timeout 55 giây: HT giải phóng giữ chỗ, không lưu bản nháp.
+- 6a. Vi phạm sau 2 lần thử / timeout 60 giây: HT giải phóng giữ chỗ, không lưu bản nháp.
 
 **Business Rules**: BR-ADAPT-01 Task quá hạn: `status ≠ COMPLETED ∧ scheduled_date < hôm nay` (múi giờ Người học) · BR-ADAPT-02 Ngân sách 3 lượt/tuần; miễn trừ khi Domino Shift · BR-ADAPT-03 Ngân sách được đặt lại đầu tuần (theo múi giờ Người học) bởi tiến trình nền.
 **Truy vết**: UC-23, FR-ADAPT-001..003.

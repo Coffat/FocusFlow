@@ -3,7 +3,7 @@
 ## Core principles
 
 ### I. Product behavior follows the SRS
-Use `docs/srs/srs-v1.3.md` as the source of truth for business requirements, observable behavior, state machines, and UC-01 through UC-28. Every feature specification must identify the relevant UC, BUSR, FR, and acceptance criteria where applicable. Do not invent business policy when the SRS is silent; record a `TODO(spec)` or an open question. If project guidance conflicts, follow the conflict-resolution decisions in the applicable FocusFlow skill's `references/spec-conflicts.md` and report the conflict and documents that need updating.
+Use `docs/srs/srs.md` as the source of truth for business requirements, observable behavior, state machines, and UC-01 through UC-28. Every feature specification must identify the relevant UC, BUSR, FR, and acceptance criteria where applicable. Do not invent business policy when the SRS is silent; record a `TODO(spec)` or an open question. If project guidance conflicts, follow the conflict-resolution decisions in the applicable FocusFlow skill's `references/spec-conflicts.md` and report the conflict and documents that need updating.
 
 ### II. Preserve the established architecture
 Follow ADR-001 through ADR-010 and the Context-First Modular Monolith with Hexagonal Architecture. Keep `account`, `planning`, `execution`, and `evaluation` bounded contexts isolated; shared capabilities belong in `shared_kernel`. Backend dependencies flow `presentation → infrastructure → application → domain`; frontend follows Angular standalone, OnPush, zoneless, and Signals patterns. Read `AGENTS.md` and the applicable skill before planning implementation. Do not introduce a new architecture or pattern when an established project pattern applies.
