@@ -16,9 +16,9 @@ Circuit breaker (NFR-AI-002): ≥3 lỗi 5xx/429/timeout liên tiếp trong 60s 
 
 1. **RESERVE** (trước khi gọi LLM, trong 1 giao dịch): `SELECT … FROM ai_quotas WHERE user_id=:uid FOR UPDATE`; nếu `used+reserved < max` ⇒ `reserved += 1`, insert `ai_quota_reservations(status='RESERVED', expires_at=now()+120s)`; ngược lại `QUOTA_EXHAUSTED` (không gọi LLM).
 2. **COMMIT** (cùng giao dịch lưu kết quả thành công): `reserved -= 1; used += 1; tokens_consumed += n`; reservation → `COMMITTED`; ghi `ai_usage_logs` (model, prompt/completion tokens, latency_ms, status).
-3. **RELEASE** (LLM lỗi, hết 2 retry, timeout 55s, người dùng hủy/ngắt SSE): `reserved -= 1`; reservation → `RELEASED`; ghi `ai_usage_logs` với lỗi. **EXPIRE**: `QuotaSweeperTask` mỗi 60s quét `RESERVED` có `expires_at < now()` (`FOR UPDATE SKIP LOCKED`) → `EXPIRED` và hoàn `reserved`.
+3. **RELEASE** (LLM lỗi, hết 2 retry, timeout 60s, người dùng hủy/ngắt SSE): `reserved -= 1`; reservation → `RELEASED`; ghi `ai_usage_logs` với lỗi. **EXPIRE**: `QuotaSweeperTask` mỗi 60s quét `RESERVED` có `expires_at < now()` (`FOR UPDATE SKIP LOCKED`) → `EXPIRED` và hoàn `reserved`.
 
-Quy tắc: RELEASE/COMMIT lũy đẳng theo `reservation_id` (không giảm hai lần). Mọi nhánh `except`/`finally` của luồng AI phải đảm bảo reservation được đóng. TTL 120s > hard timeout 55s + retry; nếu thay đổi timeout, kiểm TTL. Nâng cấp Premium: `max_calls` 30 → 300. Reset ngày 01 hằng tháng (`used_calls = 0`; không xóa reservation đang `RESERVED`).
+Quy tắc: RELEASE/COMMIT lũy đẳng theo `reservation_id` (không giảm hai lần). Mọi nhánh `except`/`finally` của luồng AI phải đảm bảo reservation được đóng. TTL 120s > hard timeout 60s + retry; nếu thay đổi timeout, kiểm TTL. Nâng cấp Premium: `max_calls` 30 → 300. Reset ngày 01 hằng tháng (`used_calls = 0`; không xóa reservation đang `RESERVED`).
 
 Test bắt buộc: 10 request song song khi còn 1 lượt ⇒ đúng 1 thành công, 9 nhận 429/`QUOTA_EXHAUSTED`.
 
@@ -45,7 +45,7 @@ Luồng: LLM → Tier1 → Tier2 → Tier3 → lưu `ScheduleProposal(DRAFT)` + 
 
 ## 6. Chịu lỗi
 
-- Hard timeout 55s cho sinh lộ trình/lịch (NFR-PERF-001, tổng hiển thị ≤60s).
+- Hard timeout 60s cho sinh lộ trình/lịch (NFR-PERF-001, tổng hiển thị ≤60s).
 - 429/503/timeout: retry tối đa 2 lần, Exponential Backoff + Full Jitter (2s, 4s, trần 10s — OS-08); thất bại ⇒ RELEASE quota; UI nhận lỗi có cấu trúc kèm lựa chọn "Thử lại" / "Lập kế hoạch thủ công".
 - Lỗi/timeout không bao giờ được trừ quota người học (BUSR-10).
 

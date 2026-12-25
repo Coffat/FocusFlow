@@ -97,6 +97,7 @@ from src.shared_kernel.config import get_settings
 from src.shared_kernel.domain.base import generate_uuid7
 from src.shared_kernel.infrastructure.external_ai.litellm_adapter import LiteLLMAdapter
 from src.shared_kernel.infrastructure.external_ai.prompt_sanitizer import PromptSanitizer
+from tests.ai_evals.sensitive_split import SENSITIVE_SPLIT_RE
 from tests.helpers.llm_stubs import StubLLMAdapter
 
 DEFAULT_18_GOALS_DATASET_PATH = (
@@ -198,7 +199,7 @@ def classify_eval_error(
             "timed out",
             "quá thời gian chờ",
             "không còn thời gian",
-            "exceeded 55 seconds",
+            "exceeded 60 seconds",
             "time budget",
         )
     ):
@@ -773,11 +774,6 @@ class _ScenarioEvalResult:
     structural_audit: dict[str, Any] = field(default_factory=dict)
 
 
-_SENSITIVE_SPLIT_RE = re.compile(
-    r"(?:thi\s*thử|mock\s*test|load\s*test|stress\s*test|kiểm\s*thử\s*(?:chịu\s*)?tải|tải\s*cao|benchmark|đối\s*chuẩn|đánh\s*giá\s*tổng\s*hợp|kiểm\s*tra\s*cuối)",
-    re.IGNORECASE,
-)
-
 _SCHEDULING_ONLY_RULE_CODES: frozenset[str] = frozenset(
     {
         "FULL_SCOPE_CAPACITY_EXCEEDED",
@@ -1080,7 +1076,7 @@ def _compute_case_structural_audit(
             }
             if len(distinct_dates) > 1:
                 split_cross_day += 1
-                if bool(t.get("is_non_splittable")) or _SENSITIVE_SPLIT_RE.search(
+                if bool(t.get("is_non_splittable")) or SENSITIVE_SPLIT_RE.search(
                     str(t.get("title", ""))
                 ):
                     sensitive_split_cross_day += 1

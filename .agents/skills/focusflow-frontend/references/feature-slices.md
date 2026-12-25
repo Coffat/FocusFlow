@@ -32,7 +32,7 @@ Luồng AI 2 cấp, 2 chặng SSE mỗi cấp (chi tiết mẫu code ở `angula
    - Khi bản nháp đã `APPLIED`/`DISCARDED`: chỉ đọc. "Tạo lại" ⇒ bản cũ `DISCARDED` (cảnh báo người dùng).
 3. **Thủ công** (UC-09): tạo lộ trình/task/lịch không cần AI, vẫn qua gate khi lưu; là đường lui khi AI lỗi hoặc hết quota.
 4. **Danh mục lộ trình** (UC-10): danh sách theo trạng thái (`INITIALIZED/ACTIVE/PAUSED/COMPLETED/ARCHIVED`), đổi tên/cập nhật, **Lưu trữ** (confirm: task chưa xong sẽ chuyển CANCELLED, giải phóng lịch và 1 suất ACTIVE; không hoàn tác). `COMPLETED/ARCHIVED` chỉ đọc. Chạm trần gói (Free 3 / Premium 15 ACTIVE) ⇒ giải thích + gợi ý Nâng cấp hoặc Pause/Archive bớt.
-- Lỗi AI (timeout 55s, 429, 503, schema sau 2 retry): thông điệp theo §10, luôn có Thử lại + Lập kế hoạch thủ công; quota không bị trừ (có thể nói điều đó).
+- Lỗi AI (timeout 60s, 429, 503, schema sau 2 retry): thông điệp theo §10, luôn có Thử lại + Lập kế hoạch thủ công; quota không bị trừ (có thể nói điều đó).
 - Hiển thị `validation_retry` ("AI đang tự hiệu chỉnh…") để minh bạch.
 
 ## 4. `workspace/` — UC-14, 15, 16

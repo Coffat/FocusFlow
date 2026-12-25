@@ -222,6 +222,33 @@ def test_blind_pack_generation_and_leak_guard(tmp_path: Path) -> None:
         )
 
 
+def test_eval07_eval08_judge_standard_and_long_roadmaps_separately() -> None:
+    def run(milestones: int, seconds: float, cost: float) -> dict[str, object]:
+        return {
+            "status": "COMPLETED",
+            "scenario_id": f"S_{milestones}",
+            "trial_idx": 1,
+            "planning_cost_usd": cost,
+            "latencies_ms": {"planning_total_ms": seconds * 1000},
+            "audits": {"layer1_milestone": {"milestones_count": milestones}},
+        }
+
+    ok = aggregate_results([run(6, 60, 0.28), run(14, 102, 0.65)], [], n_boot=50, seed=1)
+    lc = ok["latency_and_cost"]
+    assert lc["standard_planning_p95_s"] == 60.0
+    assert lc["standard_p95_meets_eval07"] is True
+    assert lc["runs_over_nfr_budget"] == 0
+    assert lc["standard_cost_meets_eval08"] is True
+    assert lc["long_cost_meets_eval08"] is True
+
+    bad = aggregate_results([run(6, 61, 0.31), run(7, 103, 0.42)], [], n_boot=50, seed=1)
+    lc = bad["latency_and_cost"]
+    assert lc["standard_p95_meets_eval07"] is False
+    assert lc["runs_over_nfr_budget"] == 2
+    assert lc["standard_cost_meets_eval08"] is False
+    assert lc["long_cost_meets_eval08"] is False
+
+
 def test_statistical_aggregator_pass_metrics_and_bootstrap_ci() -> None:
     runs = [
         # Scenario A: both trials pass
@@ -275,7 +302,8 @@ def test_statistical_aggregator_pass_metrics_and_bootstrap_ci() -> None:
     assert agg["chained_e2e"]["pass_at_1"] == 0.75
     assert agg["chained_e2e"]["pass_pow_2"] == 0.5
     assert agg["latency_and_cost"]["planning_cost_mean_usd"] == 0.03
-    assert agg["latency_and_cost"]["planning_cost_ratio_vs_eval08"] == 2.0
+    assert agg["latency_and_cost"]["standard_cost_meets_eval08"] is True
+    assert agg["latency_and_cost"]["long_cost_meets_eval08"] is None
 
     ci = cluster_bootstrap_ci([[1.0, 1.0], [1.0, 0.0], [0.0, 0.0]], n_boot=500, seed=20261208)
     assert ci["ci95_low"] <= ci["mean"] <= ci["ci95_high"]

@@ -386,7 +386,7 @@ class AIExecutionManager:
         *,
         provider: LLMProviderPort,
         quota: AIQuotaPort | None = None,
-        timeout_seconds: float = 55.0,
+        timeout_seconds: float = 60.0,
         tool_call_timeout_seconds: float | None = None,
         max_retries: int = 2,
         sleep: SleepFn = asyncio.sleep,

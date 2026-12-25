@@ -26,6 +26,8 @@ from src.execution.public_api import (
 )
 from src.planning.domain.models.milestone import Milestone
 from src.shared_kernel.domain.base import generate_uuid7
+from src.shared_kernel.domain.model_pricing import UnknownModelPricingError
+from tests.ai_evals.five_layer.auditors import is_learner_document_ref
 from tests.ai_evals.five_layer.ports import BudgetTracker
 
 ROADMAP_CRITERIA_IDS: tuple[str, ...] = (
@@ -126,7 +128,7 @@ async def _call_cobhub_json(
     """Invoke cobhub google-genai client with exponential backoff & BudgetTracker accounting."""
     common = _load_experiments_common()
     if budget_tracker is not None:
-        budget_tracker.check_can_proceed()
+        budget_tracker.check_can_proceed(model_name)
     client = common.build_cobhub_client()
     schema_spec = common.render_compact_schema_spec(response_schema)
     full_sys = (
@@ -159,7 +161,8 @@ async def _call_cobhub_json(
                 await budget_tracker.record_usage(
                     stage=stage,
                     prompt_tokens=telemetry["prompt_tokens"],
-                    output_tokens=telemetry["candidate_tokens"],
+                    # Gemini reports candidates without thinking; the tracker expects both.
+                    output_tokens=telemetry["candidate_tokens"] + telemetry["thinking_tokens"],
                     thinking_tokens=telemetry["thinking_tokens"],
                     model_id=telemetry["actual_model_id"],
                     latency_ms=elapsed_ms,
@@ -170,6 +173,8 @@ async def _call_cobhub_json(
             validated = response_schema.model_validate(parsed).model_dump(mode="json")
             telemetry["latency_ms"] = elapsed_ms
             return validated, telemetry
+        except UnknownModelPricingError:
+            raise
         except Exception as exc:
             last_exc = exc
             if attempt < max_retries:
@@ -704,6 +709,7 @@ class EvidenceAnchoredJudge:
                     "effort_min": m.get("estimated_effort_minutes"),
                     "outcomes": m.get("learning_outcomes"),
                     "concepts": m.get("required_concepts"),
+                    "unverified_concepts": m.get("unverified_concepts"),
                 }
                 for m in milestones
             ],
@@ -715,7 +721,9 @@ class EvidenceAnchoredJudge:
                     "objective": t.get("learning_objective"),
                     "criteria": t.get("completion_criteria"),
                     "resources": [
-                        r.get("url")
+                        f"learner_document: {r.get('title')}"
+                        if is_learner_document_ref(str(r.get("url") or ""))
+                        else r.get("url")
                         for r in (t.get("learning_resources") or [])
                         if isinstance(r, dict)
                     ],
@@ -742,6 +750,7 @@ class EvidenceAnchoredJudge:
                 },
                 "url_liveness": {
                     "total_urls": (url_audit or {}).get("total_urls"),
+                    "learner_document_refs": (url_audit or {}).get("learner_document_refs"),
                     "live_rate": (url_audit or {}).get("live_rate"),
                     "category_counts": (url_audit or {}).get("category_counts"),
                 },
