@@ -26,6 +26,7 @@ from src.planning.application.services.learning_resource_discovery import (
     canonicalize_resource_url,
 )
 from src.planning.domain.models.knowledge_concept import LearningResource
+from src.planning.domain.services.resource_relevance import rank_learning_hits
 from src.shared_kernel.application.llm_port import LocalQueueTimeoutError
 from src.shared_kernel.config import get_settings
 from src.shared_kernel.infrastructure.external_ai.litellm_adapter import (
@@ -138,7 +139,7 @@ def _compute_grounded_cache_key(milestone_title: str, concepts: Sequence[str]) -
         separators=(",", ":"),
     )
     digest = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
-    return f"focusflow:grounded_resources:v1:{digest}"
+    return f"focusflow:grounded_resources:v2:{digest}"
 
 
 def _build_grounded_resource_id(canonical_url: str) -> str:
@@ -368,6 +369,10 @@ def _classify_provider_failure(exc: Exception) -> str:
     return "UPSTREAM_PROVIDER_ERROR"
 
 
+_PROBE_WINDOW_SECONDS = 1.5
+_CATALOG_KEY_RE = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)+")
+
+
 def _build_search_query(
     *,
     goal_title: str,
@@ -383,7 +388,10 @@ def _build_search_query(
     seen_lower = clean_milestone.lower()
     added_concepts = 0
     for raw in concepts:
-        term = " ".join(str(raw).split())
+        # Catalog keys such as "http-rest-fundamentals" mean nothing to a search engine.
+        term = " ".join(str(raw).replace("_", " ").split())
+        if _CATALOG_KEY_RE.fullmatch(term):
+            term = term.replace("-", " ")
         if not term or term.lower() in seen_lower:
             continue
         parts.append(term[:50])
@@ -391,8 +399,8 @@ def _build_search_query(
         added_concepts += 1
         if added_concepts >= 4:
             break
-    if clean_goal and clean_goal.lower() not in seen_lower and len(" ".join(parts)) < 80:
-        parts.append(clean_goal[:80])
+    if clean_goal and clean_goal.lower() not in seen_lower and len(" ".join(parts)) < 50:
+        parts.append(clean_goal[:60])
     return " ".join(parts).strip()[:240]
 
 
@@ -480,6 +488,10 @@ class _BaseGroundedResourceDiscoveryAdapter(GroundedResourceDiscoveryPort):
     """Shared cache, circuit-breaker, bulkhead, SSRF verification, and telemetry base adapter."""
 
     provider_name: str = "grounded"
+
+    # Hits without a real title (Gemini grounding chunks) cannot be ranked by their text.
+    _rank_hits = True
+    _require_term_match = False
 
     def __init__(
         self,
@@ -767,6 +779,52 @@ class _BaseGroundedResourceDiscoveryAdapter(GroundedResourceDiscoveryPort):
             concept_id="",
         )
 
+    async def _verify_until_enough(
+        self,
+        candidates: Sequence[tuple[str, str, str]],
+        *,
+        milestone_title: str,
+        enough: int,
+    ) -> list[LearningResource | None]:
+        """Probe links in parallel, keeping rank order; one slow site must not cost the others."""
+        tasks = [
+            asyncio.create_task(
+                self._verify_candidate(
+                    raw_uri=uri,
+                    raw_title=title,
+                    milestone_title=milestone_title,
+                    raw_snippet=snippet,
+                )
+            )
+            for uri, title, snippet in candidates
+        ]
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + _PROBE_WINDOW_SECONDS
+        pending: set[asyncio.Task[LearningResource | None]] = set(tasks)
+
+        def _verified() -> int:
+            return sum(
+                1 for t in tasks if t.done() and not t.cancelled() and t.result() is not None
+            )
+
+        try:
+            while pending and _verified() < enough:
+                remaining = deadline - loop.time()
+                # Past the window, wait on only while there is nothing to show at all.
+                if remaining <= 0 and _verified() > 0:
+                    break
+                _, pending = await asyncio.wait(
+                    pending,
+                    timeout=max(remaining, 0.0) or None,
+                    return_when=asyncio.FIRST_COMPLETED,
+                )
+            return [t.result() if t.done() else None for t in tasks]
+        finally:
+            for task in pending:
+                task.cancel()
+            if pending:
+                await asyncio.gather(*pending, return_exceptions=True)
+
     async def _fetch_raw_candidates(
         self,
         *,
@@ -993,18 +1051,18 @@ class _BaseGroundedResourceDiscoveryAdapter(GroundedResourceDiscoveryPort):
             )
             return []
 
+        if self._rank_hits:
+            raw_candidates = rank_learning_hits(
+                raw_candidates,
+                milestone_title=clean_milestone,
+                concepts=clean_concepts,
+                require_match=self._require_term_match,
+            )
+
         # Bound outbound verification probes to avoid excessive fan-out
         probe_candidates = raw_candidates[: max(clamped_limit * 2, 10)]
-        verified_maybe = await asyncio.gather(
-            *(
-                self._verify_candidate(
-                    raw_uri=uri,
-                    raw_title=title,
-                    milestone_title=clean_milestone,
-                    raw_snippet=snippet,
-                )
-                for uri, title, snippet in probe_candidates
-            )
+        verified_maybe = await self._verify_until_enough(
+            probe_candidates, milestone_title=clean_milestone, enough=clamped_limit
         )
 
         deduped: list[LearningResource] = []
@@ -1263,6 +1321,7 @@ class SearXNGGroundedResourceDiscoveryAdapter(_BaseGroundedResourceDiscoveryAdap
     """Tier 2 grounded resource discovery via SearXNG JSON API + SafeUrlFetcher."""
 
     provider_name = "searxng"
+    _require_term_match = True
 
     def __init__(
         self,
@@ -1312,7 +1371,7 @@ class SearXNGGroundedResourceDiscoveryAdapter(_BaseGroundedResourceDiscoveryAdap
         limit: int,
         timeout_seconds: float,
     ) -> list[tuple[str, str, str]]:
-        del limit
+        del limit  # one SearXNG page is ranked as a whole
         if not self._base_url_valid:
             return []
         query = _build_search_query(
@@ -1371,6 +1430,7 @@ class GeminiGroundedResourceDiscoveryAdapter(_BaseGroundedResourceDiscoveryAdapt
     """Tier 2 grounded resource discovery via Gemini native Google Search + SafeUrlFetcher."""
 
     provider_name = "gemini"
+    _rank_hits = False
 
     def __init__(
         self,
@@ -1728,7 +1788,7 @@ def build_grounded_resource_discovery_from_settings(
 ) -> GroundedResourceDiscoveryPort:
     """Create the configured Tier 2 grounded resource discovery adapter from Settings.
 
-    Priority order: Tavily -> Exa -> SearXNG -> Gemini (direct Google AI Studio only).
+    Priority order: Exa -> Tavily -> SearXNG -> Gemini (direct Google AI Studio only).
     """
     settings = get_settings()
     env_name = str(getattr(settings, "environment", "") or "").strip().lower()
@@ -1766,20 +1826,7 @@ def build_grounded_resource_discovery_from_settings(
 
     providers: list[GroundedResourceDiscoveryPort] = []
 
-    # 1. Tavily (1,000 free searches/month)
-    tavily_key = (
-        str(getattr(settings, "tavily_api_key", "") or "").strip()
-        or (os.getenv("TAVILY_API_KEY") or "").strip()
-    )
-    if tavily_key:
-        providers.append(
-            TavilyGroundedResourceDiscoveryAdapter(
-                api_key=tavily_key,
-                **common_kwargs,
-            )
-        )
-
-    # 2. Exa (free neural/auto search credits)
+    # 1. Exa (free neural/auto search credits)
     exa_key = (
         str(getattr(settings, "exa_api_key", "") or "").strip()
         or (os.getenv("EXA_API_KEY") or "").strip()
@@ -1788,6 +1835,19 @@ def build_grounded_resource_discovery_from_settings(
         providers.append(
             ExaGroundedResourceDiscoveryAdapter(
                 api_key=exa_key,
+                **common_kwargs,
+            )
+        )
+
+    # 2. Tavily (1,000 free searches/month)
+    tavily_key = (
+        str(getattr(settings, "tavily_api_key", "") or "").strip()
+        or (os.getenv("TAVILY_API_KEY") or "").strip()
+    )
+    if tavily_key:
+        providers.append(
+            TavilyGroundedResourceDiscoveryAdapter(
+                api_key=tavily_key,
                 **common_kwargs,
             )
         )

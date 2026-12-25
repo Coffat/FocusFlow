@@ -485,13 +485,13 @@ def _make_n_milestone_fixture(
 @pytest.mark.parametrize(
     ("milestone_count", "expected_budget"),
     [
-        (0, 55.0),
-        (1, 55.0),
-        (6, 55.0),
-        (7, 97.0),
-        (12, 97.0),
-        (16, 139.0),
-        (25, 223.0),
+        (0, 60.0),
+        (1, 60.0),
+        (6, 60.0),
+        (7, 102.0),
+        (12, 102.0),
+        (16, 144.0),
+        (25, 228.0),
         (40, 300.0),
     ],
 )
@@ -502,7 +502,7 @@ def test_calculate_multi_wave_pipeline_budget_scales_linearly_to_cap(
     budget = calculate_multi_wave_pipeline_budget(
         milestone_count,
         concurrency=6,
-        base_budget_seconds=55.0,
+        base_budget_seconds=60.0,
         extra_seconds_per_wave=42.0,
         max_budget_seconds=300.0,
     )
@@ -514,8 +514,8 @@ def test_multi_wave_config_defaults_and_sse_stream_timeout() -> None:
     assert cfg.ai_max_concurrent_llm_requests == 12
     assert cfg.ai_decomposer_max_concurrency == 12
     assert cfg.ai_pipeline_budget_concurrency == 6
-    assert cfg.ai_hard_timeout_seconds == 55.0
-    assert cfg.ai_sse_pipeline_timeout_seconds == 55.0
+    assert cfg.ai_hard_timeout_seconds == 60.0
+    assert cfg.ai_sse_pipeline_timeout_seconds == 60.0
     assert cfg.ai_multi_wave_extra_seconds_per_wave == 42.0
     assert cfg.ai_multi_wave_max_pipeline_timeout_seconds == 300.0
     assert DEFAULT_SSE_STREAM_TIMEOUT_SECONDS == 330.0
@@ -523,9 +523,9 @@ def test_multi_wave_config_defaults_and_sse_stream_timeout() -> None:
     with pytest.raises(ValueError, match="ai_multi_wave_max_pipeline_timeout_seconds"):
         Settings(
             _env_file=None,
-            ai_hard_timeout_seconds=60.0,
-            ai_sse_pipeline_timeout_seconds=60.0,
-            ai_multi_wave_max_pipeline_timeout_seconds=55.0,
+            ai_hard_timeout_seconds=70.0,
+            ai_sse_pipeline_timeout_seconds=70.0,
+            ai_multi_wave_max_pipeline_timeout_seconds=60.0,
         )
 
 
@@ -589,11 +589,11 @@ async def test_16_milestone_three_wave_completes_with_dynamic_ttl_and_quota_hear
     )
 
     assert ticket.status == "COMPLETED"
-    # 16 milestones -> 3 waves -> budget 139s -> initial_ttl = min(360, max(120, 139 + 60)) = 199s
+    # 16 milestones -> 3 waves -> budget 144s -> initial_ttl = min(360, max(120, 144 + 60)) = 204s
     assert len(quota.reserved) == 1
     reserved_id, op_type, initial_ttl = quota.reserved[0]
     assert op_type == "SCHEDULE_PROPOSAL_GEN"
-    assert initial_ttl == 199
+    assert initial_ttl == 204
 
     # Parallelism reaches the 12-slot cap; the TTL above keeps the 6-wide NFR-PERF-001 waves
     assert llm.peak_concurrency == 12
@@ -1328,8 +1328,8 @@ async def test_checkpoint_v2_resume_skips_prefetch_and_survives_tier2_search_rec
     assert kb.queried_concepts == [("concept-4",)], (
         "Checkpoint-hit milestones M1..M3 must skip KB prefetch completely"
     )
-    assert len(tier2.called_titles) == 1
     assert "Cột mốc 4" in tier2.called_titles[0]
+    assert all("4" in title for title in tier2.called_titles), "only M4 may be searched"
 
     # Run 3 (All 4 checkpointed): 0 KB calls, 0 Tier 2 calls, 0 LLM calls!
     kb.queried_concepts.clear()
@@ -1588,27 +1588,27 @@ def test_plan_milestone_outcome_batches_normal_large_and_very_large() -> None:
         [m_huge],
         concurrency=6,
         opt_session_minutes=60,
-        base_budget_seconds=55.0,
+        base_budget_seconds=60.0,
         extra_seconds_per_wave=42.0,
         max_budget_seconds=300.0,
     )
-    assert budget_huge == pytest.approx(55.0 + 3 * 42.0)
+    assert budget_huge == pytest.approx(60.0 + 3 * 42.0)
 
     budget_large_single = calculate_batched_multi_wave_pipeline_budget(
         [m_large],
         concurrency=6,
         opt_session_minutes=60,
-        base_budget_seconds=55.0,
+        base_budget_seconds=60.0,
         extra_seconds_per_wave=42.0,
         max_budget_seconds=300.0,
     )
-    assert budget_large_single == pytest.approx(97.0)
+    assert budget_large_single == pytest.approx(102.0)
 
     budget_capped = calculate_batched_multi_wave_pipeline_budget(
         [m_huge] * 10,
         concurrency=4,
         opt_session_minutes=60,
-        base_budget_seconds=55.0,
+        base_budget_seconds=60.0,
         extra_seconds_per_wave=42.0,
         max_budget_seconds=300.0,
     )

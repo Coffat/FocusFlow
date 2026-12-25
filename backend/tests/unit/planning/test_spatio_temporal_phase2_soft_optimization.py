@@ -22,9 +22,9 @@ from src.planning.domain.services.validation_types import (
 from src.shared_kernel import config as shared_config
 from tests.helpers.llm_stubs import StubLLMAdapter
 
-REPO_ROOT = Path(__file__).resolve().parents[4]
-EXP09_PATH = REPO_ROOT / "docs" / "experiments" / "exp_09_judge_and_quality_ab.json"
-KEY10_PATH = REPO_ROOT / "docs" / "experiments" / "blind_review_10_roadmaps_key.json"
+FIXTURES_DIR = Path(__file__).resolve().parents[2] / "fixtures" / "planning"
+EXP09_PATH = FIXTURES_DIR / "exp_09_judge_and_quality_ab.json"
+KEY10_PATH = FIXTURES_DIR / "blind_review_10_roadmaps_key.json"
 
 
 def _load_exp09_roadmap(label: str) -> tuple[dict[str, Any], dict[str, Any]]:
@@ -611,7 +611,7 @@ async def test_pr4_decomposer_timeout_36s_no_retry_on_timeout_and_fast_error_bud
 ) -> None:
     defaults = shared_config.Settings()
     assert defaults.ai_task_decomposer_timeout_seconds == 36.0
-    assert defaults.ai_sse_pipeline_timeout_seconds == 55.0
+    assert defaults.ai_sse_pipeline_timeout_seconds == 60.0
     assert defaults.ai_task_decomposer_timeout_seconds <= defaults.ai_sse_pipeline_timeout_seconds
 
     mid = uuid4()
@@ -682,11 +682,11 @@ async def test_pr4_decomposer_timeout_36s_no_retry_on_timeout_and_fast_error_bud
 
     # When remaining_seconds < ai_min_retry_remaining_seconds, fast validation error must NOT retry
     tight_settings = shared_config.Settings(
-        ai_hard_timeout_seconds=55.0,
-        ai_sse_pipeline_timeout_seconds=55.0,
+        ai_hard_timeout_seconds=60.0,
+        ai_sse_pipeline_timeout_seconds=60.0,
         ai_milestone_planner_timeout_seconds=50.0,
         ai_task_decomposer_timeout_seconds=36.0,
-        ai_min_retry_remaining_seconds=55.0,
+        ai_min_retry_remaining_seconds=60.0,
     )
     monkeypatch.setattr(
         "src.planning.application.services.validation_gate.orchestrator.get_settings",

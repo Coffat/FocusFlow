@@ -334,16 +334,16 @@ class NonSplittableTaskClassifier:
 
     _NON_SPLITTABLE_PATTERN: re.Pattern[str] = re.compile(
         r"(?:"
-        r"\bmock\s+tests?\b"
-        r"|\bmock\s+exams?\b"
-        r"|\btimed\s+exams?\b"
-        r"|\bpractice\s+exams?\b"
-        r"|\bfull\s+tests?\b"
-        r"|\bfinal\s+exams?\b"
-        r"|\btimed\s+simulations?\b"
-        r"|\bload\s+tests?(?:ing)?\b"
-        r"|\bstress\s+tests?(?:ing)?\b"
-        r"|\bbenchmark\s+(?:test|exam|evaluation|assessment)s?\b"
+        r"\bmock[\s-]+tests?\b"
+        r"|\bmock[\s-]+exams?\b"
+        r"|\btimed[\s-]+exams?\b"
+        r"|\bpractice[\s-]+exams?\b"
+        r"|\bfull[\s-]+tests?\b"
+        r"|\bfinal[\s-]+exams?\b"
+        r"|\btimed[\s-]+simulations?\b"
+        r"|\bload[\s-]+tests?(?:ing)?\b"
+        r"|\bstress[\s-]+tests?(?:ing)?\b"
+        r"|\bbenchmark[\s-]+(?:test|exam|evaluation|assessment)s?\b"
         r"|bài\s+thi\s+thử"
         r"|thi\s+thử"
         r"|đề\s+thi\s+đầy\s+đủ"
@@ -360,8 +360,8 @@ class NonSplittableTaskClassifier:
 
     _RETROSPECTIVE_OR_SETUP_RE: re.Pattern[str] = re.compile(
         r"(?:"
-        r"phân\s+tích\s+kết\s+quả\s+(?:của\s+)?(?:(?:cả\s+hai|các)\s+)?(?:bài\s+)?(?:thi\s+thử|mock\s+(?:test|exam)s?)"
-        r"|(?:review|analyze|summarise|summarize)\s+(?:the\s+)?(?:results?\s+of\s+)?(?:mock\s+(?:test|exam)s?|practice\s+exams?)"
+        r"phân\s+tích\s+kết\s+quả\s+(?:của\s+)?(?:(?:cả\s+hai|các)\s+)?(?:bài\s+)?(?:thi\s+thử|mock[\s-]+(?:test|exam)s?)"
+        r"|(?:review|analyze|summarise|summarize)\s+(?:the\s+)?(?:results?\s+of\s+)?(?:mock[\s-]+(?:test|exam)s?|practice[\s-]+exams?)"
         r")",
         re.IGNORECASE,
     )
@@ -3425,7 +3425,14 @@ class SpatioTemporalRuleEngine:
             tiers.append((False, False, False, True, max_streak_cfg, True))
             tiers.append((False, False, False, True, max_streak_cfg, False))
 
+        # A task longer than any free window has to continue on another day; no other task should.
+        widest = max(day_max_win.values(), default=0)
+        unavoidable_splits = sum(1 for effort in positive_efforts if effort > widest)
+        best: tuple[int, list[dict[str, Any]], list[dict[str, Any]]] | None = None
+
         for use_soft_cap, use_spread, use_buf, use_rec, streak_cap, avoid_partial in tiers:
+            if best is not None and not avoid_partial:
+                continue  # can only split as much or more than what is already in hand
             study_days, buffer_days, _ = cls._select_phase2_study_days(
                 avail_days,
                 day_max_win=day_max_win,
@@ -3489,9 +3496,16 @@ class SpatioTemporalRuleEngine:
                         movable_task_ids=movable_task_ids,
                         daily_workload_cap_minutes=daily_workload_cap_minutes,
                     )
-                    if not validation_errors:
+                    if validation_errors:
+                        continue
+                    splits, _ = cls._count_cross_day_splits(cand_blocks)
+                    if splits <= unavoidable_splits:
                         return cand_tasks, cand_blocks
+                    if best is None or splits < best[0]:
+                        best = (splits, cand_tasks, cand_blocks)
 
+        if best is not None:
+            return best[1], best[2]
         # Tier 4: Atomic fallback to verified Phase 1 schedule S_hard
         return hard_tasks, hard_blocks
 

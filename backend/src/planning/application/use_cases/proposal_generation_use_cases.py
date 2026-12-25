@@ -484,7 +484,7 @@ class ExecuteScheduleProposalGenerationUseCase:
             else JobBudgetClock(
                 job_started_at=job_started_at,
                 total_budget_seconds=float(
-                    getattr(initial_settings, "ai_sse_pipeline_timeout_seconds", 55.0)
+                    getattr(initial_settings, "ai_sse_pipeline_timeout_seconds", 60.0)
                 ),
                 finalize_reserve_seconds=float(
                     getattr(initial_settings, "ai_proposal_finalize_reserve_seconds", 6.0)
@@ -878,7 +878,7 @@ class ExecuteScheduleProposalGenerationUseCase:
                         getattr(runtime_settings, "ai_max_milestone_minutes_per_subjob", 900)
                     ),
                     base_budget_seconds=float(
-                        getattr(runtime_settings, "ai_sse_pipeline_timeout_seconds", 55.0)
+                        getattr(runtime_settings, "ai_sse_pipeline_timeout_seconds", 60.0)
                     ),
                     extra_seconds_per_wave=float(
                         getattr(runtime_settings, "ai_multi_wave_extra_seconds_per_wave", 42.0)
@@ -1478,7 +1478,7 @@ class InitiateScheduleProposalGenerationUseCase:
                     getattr(runtime_settings, "ai_max_milestone_minutes_per_subjob", 900)
                 ),
                 base_budget_seconds=float(
-                    getattr(runtime_settings, "ai_sse_pipeline_timeout_seconds", 55.0)
+                    getattr(runtime_settings, "ai_sse_pipeline_timeout_seconds", 60.0)
                 ),
                 extra_seconds_per_wave=float(
                     getattr(runtime_settings, "ai_multi_wave_extra_seconds_per_wave", 42.0)

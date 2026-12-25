@@ -107,7 +107,13 @@ from src.shared_kernel.application.llm_port import (
     LLMToolExecutor,
 )
 from src.shared_kernel.application.uow import AsyncUnitOfWork
-from src.shared_kernel.domain.base import generate_uuid7
+from src.shared_kernel.domain.base import generate_uuid7, utc_now
+from src.shared_kernel.domain.model_pricing import (
+    ONE_MILLION_TOKENS,
+    PricingSchedule,
+    get_pricing_schedule,
+    resolve_canonical_gateway_model,
+)
 from tests.helpers.mock_llm_adapter import (
     MockLLMAdapter,
     _extract_json_schema,
@@ -122,21 +128,44 @@ CURRENT_STAGE: contextvars.ContextVar[str] = contextvars.ContextVar(
     "FIVE_LAYER_CURRENT_STAGE", default="UNKNOWN"
 )
 
-INPUT_USD_PER_1M: float = 0.30
-OUTPUT_USD_PER_1M: float = 2.50
+
+def _bare_model(model_id: str) -> str:
+    """Drop the LiteLLM provider prefix: 'gemini/gemini-4-hydrogen' -> 'gemini-4-hydrogen'."""
+    return model_id.rsplit("/", 1)[-1]
+
+
+def _price_of(model_id: str, on: date | None = None) -> PricingSchedule:
+    return get_pricing_schedule(_bare_model(model_id), on or utc_now().date())
 
 
 def compute_call_cost_usd(
     prompt_tokens: int,
     output_tokens: int,
-    thinking_tokens: int = 0,
+    *,
+    model_id: str,
+    on: date | None = None,
 ) -> float:
-    """Compute USD cost matching FocusFlow exp_16..exp_18 pricing ($0.30/1M in, $2.50/1M out+think)."""
-    billable_in = max(0, int(prompt_tokens or 0))
-    billable_out = max(0, int(output_tokens or 0)) + max(0, int(thinking_tokens or 0))
-    return (billable_in / 1_000_000.0) * INPUT_USD_PER_1M + (
-        billable_out / 1_000_000.0
-    ) * OUTPUT_USD_PER_1M
+    """Estimate USD cost at the provider list price in the production pricing registry.
+
+    ``output_tokens`` must already include thinking tokens, as in ``LLMGenerationResult``.
+    Raises ``UnknownModelPricingError`` for unpriced models so a live run cannot report $0
+    or slip past its budget cap.
+    """
+    schedule = _price_of(model_id, on)
+    cost = (
+        max(0, int(prompt_tokens or 0)) * schedule.input_price_per_million
+        + max(0, int(output_tokens or 0)) * schedule.output_price_per_million
+    ) / ONE_MILLION_TOKENS
+    return float(cost)
+
+
+def _pricing_entry(model_id: str) -> dict[str, Any]:
+    schedule = _price_of(model_id)
+    return {
+        "version": schedule.version,
+        "input": float(schedule.input_price_per_million),
+        "output_including_thinking": float(schedule.output_price_per_million),
+    }
 
 
 def _stage_to_budget_bucket(stage: str) -> str:
@@ -185,6 +214,7 @@ class BudgetTracker:
             "other_usd": 0.0,
         }
         self.by_stage: dict[str, dict[str, Any]] = {}
+        self.pricing: dict[str, dict[str, Any]] = {}
         if self.path is not None and self.path.exists():
             self.load_existing()
 
@@ -197,7 +227,21 @@ class BudgetTracker:
             return
         if not isinstance(raw, dict):
             return
-        self.total_usd = float(raw.get("total_usd", 0.0) or 0.0)
+        total_usd = float(raw.get("total_usd", 0.0) or 0.0)
+        pricing = raw.get("pricing_usd_per_1m") or {}
+        if total_usd > 0 and (
+            not pricing
+            or any(
+                not isinstance(entry, dict) or entry != _pricing_entry(model)
+                for model, entry in pricing.items()
+            )
+        ):
+            raise ValueError(
+                f"{self.path} was recorded with different pricing; "
+                "use a new output directory instead of resuming."
+            )
+        self.pricing = dict(pricing) if total_usd > 0 else {}
+        self.total_usd = total_usd
         self.total_calls = int(raw.get("total_calls", 0) or 0)
         self.total_prompt_tokens = int(raw.get("total_prompt_tokens", 0) or 0)
         self.total_output_tokens = int(raw.get("total_output_tokens", 0) or 0)
@@ -216,7 +260,9 @@ class BudgetTracker:
     def is_capped(self) -> bool:
         return self.total_usd >= self.cap_usd
 
-    def check_can_proceed(self) -> None:
+    def check_can_proceed(self, model_id: str) -> None:
+        """Reject a paid call up front when the budget is spent or the model has no price."""
+        _price_of(model_id)
         if self.total_usd >= self.cap_usd:
             raise BudgetExceededError(
                 f"Budget hard cap reached (${self.total_usd:.4f} >= ${self.cap_usd:.2f})."
@@ -235,11 +281,14 @@ class BudgetTracker:
         billable: bool = True,
     ) -> float:
         cost = (
-            compute_call_cost_usd(prompt_tokens, output_tokens, thinking_tokens)
+            compute_call_cost_usd(prompt_tokens, output_tokens, model_id=model_id)
             if billable
             else 0.0
         )
         async with self._lock:
+            if billable:
+                canonical = resolve_canonical_gateway_model(_bare_model(model_id))
+                self.pricing[canonical] = _pricing_entry(model_id)
             self.total_calls += 1
             self.total_prompt_tokens += max(0, int(prompt_tokens or 0))
             self.total_output_tokens += max(0, int(output_tokens or 0))
@@ -285,10 +334,7 @@ class BudgetTracker:
             "total_prompt_tokens": self.total_prompt_tokens,
             "total_output_tokens": self.total_output_tokens,
             "total_thinking_tokens": self.total_thinking_tokens,
-            "pricing_usd_per_1m": {
-                "input": INPUT_USD_PER_1M,
-                "output_and_thinking": OUTPUT_USD_PER_1M,
-            },
+            "pricing_usd_per_1m": self.pricing,
             "buckets_usd": {k: round(v, 6) for k, v in self.buckets_usd.items()},
             "by_stage": self.by_stage,
         }
@@ -359,7 +405,7 @@ class RecordingLLMProvider(LLMProviderPort):
         tool_call_timeout_seconds: float | None = None,
     ) -> LLMGenerationResult:
         if self._budget is not None and self._billable:
-            self._budget.check_can_proceed()
+            self._budget.check_can_proceed(self.model_identifier)
         stage = CURRENT_STAGE.get()
         t0 = time.perf_counter()
         try:
@@ -379,7 +425,9 @@ class RecordingLLMProvider(LLMProviderPort):
             o_tok = int(res.output_tokens or 0)
             t_tok = int(res.thinking_tokens or 0)
             model_id = str(res.model_id or self.last_model_used or self.model_identifier)
-            cost_usd = compute_call_cost_usd(p_tok, o_tok, t_tok) if self._billable else 0.0
+            cost_usd = (
+                compute_call_cost_usd(p_tok, o_tok, model_id=model_id) if self._billable else 0.0
+            )
             self.records.append(
                 {
                     "stage": stage,
@@ -443,7 +491,7 @@ class RecordingLLMProvider(LLMProviderPort):
         timeout_seconds: float | None = None,
     ) -> AsyncIterator[str]:
         if self._budget is not None and self._billable:
-            self._budget.check_can_proceed()
+            self._budget.check_can_proceed(self.model_identifier)
         stage = CURRENT_STAGE.get()
         t0 = time.perf_counter()
         inner_stream = self._inner.stream_structured(
@@ -463,7 +511,9 @@ class RecordingLLMProvider(LLMProviderPort):
             o_tok = int(usage.get("output_tokens", 0) or 0)
             t_tok = int(usage.get("thinking_tokens", 0) or 0)
             model_id = str(usage.get("model_id") or self.last_model_used or self.model_identifier)
-            cost_usd = compute_call_cost_usd(p_tok, o_tok, t_tok) if self._billable else 0.0
+            cost_usd = (
+                compute_call_cost_usd(p_tok, o_tok, model_id=model_id) if self._billable else 0.0
+            )
             self.records.append(
                 {
                     "stage": stage,
@@ -2395,7 +2445,6 @@ __all__ = [
     "BudgetTracker",
     "CURRENT_STAGE",
     "FiveLayerMockLLMAdapter",
-    "INPUT_USD_PER_1M",
     "InMemAvailabilityPort",
     "InMemBlockRepo",
     "InMemChangeLogPort",
@@ -2418,7 +2467,6 @@ __all__ = [
     "InMemUserQueryPort",
     "InMemWeeklyMetricsPort",
     "InMemWorkflowRepo",
-    "OUTPUT_USD_PER_1M",
     "RecordingLLMProvider",
     "compute_call_cost_usd",
 ]

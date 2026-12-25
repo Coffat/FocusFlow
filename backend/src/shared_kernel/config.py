@@ -211,9 +211,9 @@ class Settings(BaseSettings):
     exa_api_key: str = ""
     searxng_base_url: str = ""
 
-    # AI Hard Timeout & Stage Budgets (SRS v1.3 hard cap 55s; measured p95 * 1.3..1.5)
-    ai_hard_timeout_seconds: float = 55.0
-    ai_sse_pipeline_timeout_seconds: float = 55.0
+    # AI Hard Timeout & Stage Budgets (SRS v1.3 hard cap 60s; measured p95 * 1.3..1.5)
+    ai_hard_timeout_seconds: float = 60.0
+    ai_sse_pipeline_timeout_seconds: float = 60.0
     ai_clarifier_timeout_seconds: float = 15.0
     ai_clarifier_followup_timeout_seconds: float = 7.5
     ai_milestone_planner_timeout_seconds: float = 50.0
@@ -234,18 +234,19 @@ class Settings(BaseSettings):
     ai_min_retry_remaining_seconds: float = 12.0
     ai_proposal_finalize_reserve_seconds: float = 6.0
     ai_multi_wave_extra_seconds_per_wave: float = Field(default=42.0, ge=10.0, le=120.0)
-    ai_multi_wave_max_pipeline_timeout_seconds: float = Field(default=300.0, ge=55.0, le=600.0)
-    ai_prefetch_budget_seconds: float = 5.0
+    ai_multi_wave_max_pipeline_timeout_seconds: float = Field(default=300.0, ge=60.0, le=600.0)
+    # Search plus link checks takes about 6s; a shorter budget cancels it and loses every result.
+    ai_prefetch_budget_seconds: float = 8.0
     ai_grounded_min_remaining_to_dispatch_seconds: float = 2.0
     ai_grounded_resource_per_query_timeout_seconds: float = 3.5
-    ai_grounded_resource_max_calls_per_job: int = 3
-    ai_grounded_resource_max_concurrency: int = 2
+    ai_grounded_resource_max_calls_per_job: int = 20
+    ai_grounded_resource_max_concurrency: int = 6
     ai_grounded_circuit_failure_threshold: int = 3
     ai_grounded_circuit_open_seconds: int = 60
     ai_min_wave_llm_budget_seconds: float = 20.0
     ai_max_tasks_per_subjob: int = 10
     ai_max_milestone_minutes_per_subjob: int = 900
-    ai_decomposer_prompt_resource_cap: int = 3
+    ai_decomposer_prompt_resource_cap: int = 10
     ai_grounded_cache_ttl_seconds: int = 86_400
 
     enable_tier3_judge: bool = False

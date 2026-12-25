@@ -15,7 +15,7 @@ from src.shared_kernel.infrastructure.sse.job_store import (
 
 
 def test_sse_transport_outlives_ai_hard_timeout() -> None:
-    assert DEFAULT_SSE_STREAM_TIMEOUT_SECONDS > 55.0
+    assert DEFAULT_SSE_STREAM_TIMEOUT_SECONDS > 60.0
 
 
 def test_milestone_timeout_has_stable_user_facing_error() -> None:

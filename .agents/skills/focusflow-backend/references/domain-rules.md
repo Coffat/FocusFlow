@@ -54,7 +54,7 @@ Mục lục: 1. BUSR · 2. Quyết định OS-01..08 · 3. State machine · 4. Q
 |---|---|
 | Heartbeat / ngưỡng treo | 60s / 5 phút |
 | Quota TTL / sweeper | 120s / 60s |
-| AI hard timeout | 55s (hiển thị ≤60s) |
+| AI hard timeout | 60s (hiển thị ≤60s) |
 | Retry AI | 2 lần, backoff 2s/4s, trần 10s, full jitter |
 | Tier 3 timeout | ≤5s, fail-open |
 | Soft Overflow | ≤30 phút, chỉ task cuối ngày Mode B |
