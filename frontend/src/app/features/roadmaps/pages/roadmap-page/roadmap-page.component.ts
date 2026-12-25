@@ -281,6 +281,7 @@ export class RoadmapPageComponent implements OnInit, HasPendingChanges {
     const status = this.selectedDetail()?.status;
     return status === 'COMPLETED' || status === 'ARCHIVED';
   });
+  readonly canProveMilestones = computed(() => this.selectedDetail()?.status !== 'ARCHIVED');
   readonly selectedTreeNodeId = computed<string | null>(() => {
     if (!this.detailDialogVisible()) {
       return null;

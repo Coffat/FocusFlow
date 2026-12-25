@@ -47,6 +47,7 @@ from src.planning.infrastructure.repositories.sqlalchemy_knowledge_base_reposito
 )
 from src.planning.presentation.deps import get_grounded_resource_discovery
 from src.shared_kernel.application.llm_port import LocalQueueTimeoutError
+from src.shared_kernel.config import get_settings
 from src.shared_kernel.infrastructure.external_ai.litellm_adapter import (
     acquire_gateway_slot,
     normalize_gateway_endpoint_key,
@@ -340,17 +341,26 @@ async def test_hybrid_orchestration_invokes_tier2_when_tier1_below_threshold_ded
         goal_title="Học Trà đạo Nhật Bản",
     )
     resources = prefetched[milestone.id]
-    assert len(spy_tier2.calls) == 1
+    # Once by name, then once for the outcome that the name does not mention.
+    assert [c["milestone_title"] for c in spy_tier2.calls] == [
+        milestone.title,
+        "Thực hành nghi thức pha trà cơ bản",
+    ]
     assert spy_tier2.calls[0]["goal_title"] == "Học Trà đạo Nhật Bản"
-    assert len(resources) == 12, f"Expected per-milestone cap of 12, got {len(resources)}"
-    assert resources[0].resource_id == "res-tier1-tea"
+    assert 3 <= len(resources) <= 12
+    # A catalog entry that does not name the topic gives way to the pages that do.
+    assert all(r.resource_id != "res-tier1-tea" for r in resources)
     assert all(r.resource_id != "grounded_dup_url" for r in resources)
     canon_urls = [canonicalize_resource_url(r.url) for r in resources]
     assert len(canon_urls) == len(set(canon_urls))
 
 
 @pytest.mark.asyncio
-async def test_hybrid_orchestration_bounds_tier2_concurrency_and_fails_open() -> None:
+async def test_hybrid_orchestration_bounds_tier2_concurrency_and_fails_open(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(get_settings(), "ai_grounded_resource_max_calls_per_job", 3)
+    monkeypatch.setattr(get_settings(), "ai_grounded_resource_max_concurrency", 2)
     milestones = [
         _make_milestone(
             title=f"Nghệ thuật gốm Bát Tràng phần {i}",
@@ -2006,7 +2016,7 @@ def test_settings_factory_multi_provider_chain_order_single_provider_and_noop(
     ):
         monkeypatch.delenv(var, raising=False)
 
-    # 1. All 4 configured -> ChainedGroundedResourceDiscoveryAdapter in exact order [Tavily, Exa, SearXNG, Gemini]
+    # 1. All 4 configured -> ChainedGroundedResourceDiscoveryAdapter in exact order [Exa, Tavily, SearXNG, Gemini]
     monkeypatch.setattr(
         "src.planning.infrastructure.adapters.grounded_resource_discovery.get_settings",
         lambda: SimpleNamespace(
@@ -2026,13 +2036,13 @@ def test_settings_factory_multi_provider_chain_order_single_provider_and_noop(
     full_chain = build_grounded_resource_discovery_from_settings()
     assert isinstance(full_chain, ChainedGroundedResourceDiscoveryAdapter)
     assert [type(a) for a in full_chain.adapters] == [
-        TavilyGroundedResourceDiscoveryAdapter,
         ExaGroundedResourceDiscoveryAdapter,
+        TavilyGroundedResourceDiscoveryAdapter,
         SearXNGGroundedResourceDiscoveryAdapter,
         GeminiGroundedResourceDiscoveryAdapter,
     ]
 
-    # 2. Custom LLM proxy (CobHub) WITHOUT direct Gemini key still wires [Tavily, Exa, SearXNG]
+    # 2. Custom LLM proxy (CobHub) WITHOUT direct Gemini key still wires [Exa, Tavily, SearXNG]
     monkeypatch.setattr(
         "src.planning.infrastructure.adapters.grounded_resource_discovery.get_settings",
         lambda: SimpleNamespace(
@@ -2052,8 +2062,8 @@ def test_settings_factory_multi_provider_chain_order_single_provider_and_noop(
     proxy_safe_chain = build_grounded_resource_discovery_from_settings()
     assert isinstance(proxy_safe_chain, ChainedGroundedResourceDiscoveryAdapter)
     assert [type(a) for a in proxy_safe_chain.adapters] == [
-        TavilyGroundedResourceDiscoveryAdapter,
         ExaGroundedResourceDiscoveryAdapter,
+        TavilyGroundedResourceDiscoveryAdapter,
         SearXNGGroundedResourceDiscoveryAdapter,
     ]
 
@@ -2150,3 +2160,36 @@ def test_settings_and_log_redaction_for_tavily_exa_and_searxng(
     assert redacted["nested"]["TAVILY_API_KEY"] == "[REDACTED]"
     assert redacted["nested"]["EXA_API_KEY"] == "[REDACTED]"
     assert redacted["nested"]["X-API-Key"] == "[REDACTED]"
+
+
+@pytest.mark.asyncio
+async def test_one_slow_site_does_not_cost_the_links_already_verified(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        "src.planning.infrastructure.adapters.grounded_resource_discovery._PROBE_WINDOW_SECONDS",
+        0.05,
+    )
+    fetcher = _make_stub_url_fetcher()
+
+    async def _probe(url: str, **_: Any) -> bool:
+        await asyncio.sleep(30 if "slow" in url else 0)
+        return True
+
+    monkeypatch.setattr(fetcher, "probe_reachable", _probe)
+    pages = [
+        {"url": f"https://{name}.example.org/ownership", "title": "Ownership", "content": ""}
+        for name in ("slow", "fast")
+    ]
+    adapter = SearXNGGroundedResourceDiscoveryAdapter(
+        base_url="https://searx.example.org",
+        url_fetcher=fetcher,
+        http_transport=httpx.MockTransport(lambda _r: httpx.Response(200, json={"results": pages})),
+    )
+    found = await asyncio.wait_for(
+        adapter.discover_for_milestone(
+            goal_title="Learn Rust", milestone_title="Ownership", concepts=["ownership"], limit=6
+        ),
+        timeout=2,
+    )
+    assert [r.url for r in found] == ["https://fast.example.org/ownership"]

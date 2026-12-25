@@ -128,7 +128,7 @@
 - 3a. Mật khẩu mới không đạt chuẩn: HT chỉ rõ tiêu chí; quay lại bước 1.
 
 **Business Rules**: BR-ACC-01.
-**Truy vết**: `TODO(spec)` — có API `/change-password`, chưa có FR (C3).
+**Truy vết**: FR-AUTH-005 — API `/change-password`.
 
 ---
 
@@ -226,7 +226,7 @@
 **Luồng thay thế**
 - 3a. Người học chọn “Đánh dấu tất cả đã đọc”: HT cập nhật toàn bộ.
 
-**Truy vết**: `TODO(spec)` — bảng `notifications`, API `/notifications` (C3).
+**Truy vết**: FR-NOTIF-001 — bảng `notifications`, API `/notifications`.
 
 ---
 
@@ -372,7 +372,7 @@
 **Luồng ngoại lệ**
 - 2a. Vượt giới hạn tần suất xuất: HT từ chối, báo thời điểm được xuất lại.
 
-**Truy vết**: `TODO(spec)` FR-X-03 — `ExportAccountDataUseCase`, migration 0026 (PDPL).
+**Truy vết**: FR-PRIVACY-001 — `ExportAccountDataUseCase`, migration 0026 (PDPL).
 
 ---
 
@@ -401,5 +401,5 @@
 **Luồng ngoại lệ**
 - 1a1. Người học không đồng ý điều khoản bắt buộc: HT không cho tiếp tục sử dụng.
 
-**Truy vết**: `TODO(spec)` FR-X-04 — `AcceptConsentsUseCase`, `UpdatePrivacySettingsUseCase`, `PurgeAiMemoryUseCase`, bảng `user_consents`.
+**Truy vết**: FR-PRIVACY-002 — `AcceptConsentsUseCase`, `UpdatePrivacySettingsUseCase`, `PurgeAiMemoryUseCase`, bảng `user_consents`.
 

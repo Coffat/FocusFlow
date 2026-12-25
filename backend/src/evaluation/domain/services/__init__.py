@@ -1,11 +1,13 @@
 import re
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 
 _NUMBER_RE = re.compile(r"(?<![A-Za-z0-9_.-])(-?\d+(?:\.\d+)?)(?![A-Za-z0-9_])")
 _ORDINAL_PREFIX_RE = re.compile(
     r"(?:bước|tuần|chặng|tầng|mốc|v|uc-)\s*$",
     re.IGNORECASE,
 )
+# "1. Xử lý…" is one sentence: a list marker never ends one.
+_SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?])(?<!^\d\.)(?<!\s\d\.)\s+(?=[^\W\d_]|[\"“]|\d\.\s)")
 _STRUCTURAL_NUMBERS: frozenset[float] = frozenset({0.0, 1.0, 2.0, 3.0, 7.0, 100.0})
 
 _JARGON_ENUM_REPLACEMENTS: tuple[tuple[re.Pattern[str], str], ...] = (
@@ -38,6 +40,8 @@ def _expand_allowed_numbers(allowed_numbers: Iterable[int | float]) -> set[float
     for raw in allowed_numbers:
         val = float(raw)
         allowed.add(val)
+        # A stored change of -12.9 is correctly phrased as "giảm 12.9%".
+        allowed.add(abs(val))
         if 0.0 <= val <= 1.0:
             allowed.add(round(val * 100.0, 1))
             allowed.add(float(round(val * 100.0)))
@@ -129,6 +133,30 @@ class QuantitativeFaithfulnessValidator:
         if total == 0 or matched == total:
             return narrative, 1.0
         return fallback_narrative, 1.0
+
+    @classmethod
+    def keep_faithful_sentences(
+        cls,
+        narrative: str,
+        allowed_numbers: Iterable[int | float],
+        fallback_narrative: str,
+        *,
+        is_acceptable: Callable[[str], bool] = lambda _sentence: True,
+    ) -> str:
+        """Drop only the sentences that cite unknown numbers or are not acceptable.
+
+        The first sentence carries the main point, so losing it brings the fallback back in front.
+        """
+        allowed = list(allowed_numbers)
+        sentences = [s for s in _SENTENCE_SPLIT_RE.split(narrative.strip()) if s]
+        keep: list[bool] = []
+        for sentence in sentences:
+            matched, total = cls.score_faithfulness(sentence, allowed)
+            keep.append(matched == total and is_acceptable(sentence))
+        kept = [s for s, ok in zip(sentences, keep, strict=True) if ok]
+        if not kept:
+            return fallback_narrative
+        return " ".join(kept if keep[0] else [fallback_narrative, *kept])
 
 
 __all__ = ["QuantitativeFaithfulnessValidator", "sanitize_technical_jargon"]

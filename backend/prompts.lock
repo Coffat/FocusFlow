@@ -34,19 +34,19 @@
       "workflow_type": "PLAN_CREATION"
     },
     {
-      "prompt_checksum": "603bea9a0478220a20b42a97cca74a0e07dabb43ad2814d05a77867673008a90",
+      "prompt_checksum": "cde7d52c63aa26ff67be791dd8773a38fb98cb1e2ddb1f24a15cd786be1e092b",
       "prompt_id": "learning-task-decomposer",
       "schema_checksum": "3de596cfd2d739678f043cae922451553d57bd3b1e55c75ad55e750ed86373a9",
       "skill_id": "learning-task-decomposer",
-      "version": "2.1.0",
+      "version": "2.3.0",
       "workflow_type": "SCHEDULE_GENERATION"
     },
     {
-      "prompt_checksum": "cdca827c31d12ff46c33c7517135e1429efc527400526c9caddc5472948c300a",
+      "prompt_checksum": "cfe93d269c40dc6bc7f8497807914c4c0ea3aa21af59328c1139751e3e8e6dc0",
       "prompt_id": "monthly-review-advisor",
       "schema_checksum": "e37bed510ddd1b28a02cd38e34e359342c3b6ccea944f388705d377b4ce03964",
       "skill_id": "monthly-review-advisor",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "workflow_type": "WEEKLY_REVIEW"
     },
     {
@@ -74,11 +74,11 @@
       "workflow_type": "SCHEDULE_GENERATION"
     },
     {
-      "prompt_checksum": "87892c9d52c72dfa3390575cc76e3e58779b2d8c22ba4b14d93276cda3d19de7",
+      "prompt_checksum": "a6c02434da5c5b2f7b2ac955063dc91508f92c7f115e74f324ab448d7b3daa1f",
       "prompt_id": "prove-mode-grader",
       "schema_checksum": "df4a8c8ad5281ee1475daef7b70a03cb8e5924097dcf9a104e0f51eed634efc7",
       "skill_id": "prove-mode-grader",
-      "version": "3.2.1",
+      "version": "3.3.0",
       "workflow_type": "CONTINUOUS_LEARNING"
     },
     {
@@ -106,11 +106,11 @@
       "workflow_type": "CONTINUOUS_LEARNING"
     },
     {
-      "prompt_checksum": "4a750cbe75d29dbd97380c32488d63fa2d678b2731eda74e759f1b25dcd11738",
+      "prompt_checksum": "bd3eb90c7f1d96e356b16f84b96721283cc228caf6589328b452d212bc468447",
       "prompt_id": "weekly-review-advisor",
       "schema_checksum": "e37bed510ddd1b28a02cd38e34e359342c3b6ccea944f388705d377b4ce03964",
       "skill_id": "weekly-review-advisor",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "workflow_type": "WEEKLY_REVIEW"
     }
   ],

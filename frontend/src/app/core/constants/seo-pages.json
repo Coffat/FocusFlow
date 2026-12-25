@@ -1,0 +1,58 @@
+{
+  "siteUrl": "https://focusflow.coftech.dev",
+  "siteName": "FocusFlow",
+  "defaultTitle": "FocusFlow — Hệ thống Lộ trình Tự học Thích ứng",
+  "ogImage": "/og-image.png",
+  "ogImageAlt": "FocusFlow — Lộ trình tự học thích ứng, xếp lịch theo đúng nhịp sống thực",
+  "pages": [
+    {
+      "path": "/",
+      "label": "Trang chủ",
+      "title": "FocusFlow — Lập lộ trình tự học & xếp lịch học bằng AI",
+      "heading": "Lộ trình tự học thích ứng. Xếp lịch theo đúng nhịp sống thực.",
+      "description": "FocusFlow chia mục tiêu lớn thành lộ trình tự học có thứ tự, đề xuất lịch học theo giờ rảnh thật và gợi ý lịch bù khi bạn bận. Bắt đầu miễn phí."
+    },
+    {
+      "path": "/features",
+      "label": "Tính năng",
+      "title": "Tính năng: lộ trình AI, lịch học, Pomodoro | FocusFlow",
+      "heading": "Lập Lộ Trình Bằng AI, Xếp Lịch Chính Xác & Bảo Toàn Nhịp Tự Học.",
+      "description": "Lập lộ trình học bằng AI, xếp lịch theo giờ rảnh, phòng học Pomodoro, ghi chú đúc kết và đồng bộ Google Calendar. Bạn luôn duyệt trước khi áp dụng."
+    },
+    {
+      "path": "/how-it-works",
+      "label": "Cách hoạt động",
+      "title": "Cách lập lộ trình tự học với AI trong 6 bước | FocusFlow",
+      "heading": "Cách FocusFlow Kiến Tạo Lộ Trình & Bảo Toàn Nhịp Độ Tự Học Chuyên Sâu",
+      "description": "Xem FocusFlow biến mục tiêu thành kế hoạch tự học qua 6 bước: hiểu mục tiêu, lập lộ trình, xếp lịch, thích ứng, thực hành và cải thiện."
+    },
+    {
+      "path": "/pricing",
+      "label": "Bảng giá",
+      "title": "Bảng giá: gói Miễn phí và Premium | FocusFlow",
+      "heading": "Đầu Tư Cho Kiến Trúc Nhận Thức & Kỷ Luật Học Tập Dài Hạn",
+      "description": "So sánh gói Miễn phí và Premium của FocusFlow. Gói Miễn phí có 30 lượt AI mỗi tháng, tối đa 3 lộ trình song song và không cần thẻ tín dụng."
+    },
+    {
+      "path": "/faq",
+      "label": "Câu hỏi thường gặp",
+      "title": "Câu hỏi thường gặp về lộ trình và lịch học | FocusFlow",
+      "heading": "Mọi Điều Bạn Cần Biết Về FocusFlow.",
+      "description": "Giải đáp về lập lộ trình học bằng AI, xếp lịch khi bận đột xuất, Pomodoro, đồng bộ Google Calendar, quyền riêng tư và gói Miễn phí của FocusFlow."
+    },
+    {
+      "path": "/privacy",
+      "label": "Chính sách bảo mật",
+      "title": "Chính sách bảo vệ dữ liệu cá nhân | FocusFlow",
+      "heading": "Chính sách bảo vệ dữ liệu cá nhân",
+      "description": "FocusFlow thu thập dữ liệu nào, dùng vào mục đích gì, lưu trữ bao lâu và bạn có những quyền gì đối với dữ liệu cá nhân của mình."
+    },
+    {
+      "path": "/terms",
+      "label": "Điều khoản sử dụng",
+      "title": "Điều khoản sử dụng dịch vụ | FocusFlow",
+      "heading": "Điều khoản dịch vụ",
+      "description": "Điều kiện sử dụng FocusFlow, độ tuổi tối thiểu, bản chất đề xuất của AI, quy tắc sử dụng hợp lệ và cách xóa tài khoản."
+    }
+  ]
+}

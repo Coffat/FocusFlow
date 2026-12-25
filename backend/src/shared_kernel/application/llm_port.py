@@ -232,7 +232,7 @@ def classify_ai_error(exc: BaseException) -> AIErrorCategory:
             "timed out",
             "time budget",
             "quá thời gian chờ",
-            "exceeded 55 seconds",
+            "exceeded 60 seconds",
         )
     ):
         return AIErrorCategory.TIMEOUT

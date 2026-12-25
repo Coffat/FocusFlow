@@ -59,10 +59,11 @@ from src.shared_kernel.infrastructure.sse.job_store import InMemorySseJobStore
 from tests.helpers.llm_stubs import StubLLMAdapter
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
-EXP09_PATH = REPO_ROOT / "docs" / "experiments" / "exp_09_judge_and_quality_ab.json"
-KEY10_PATH = REPO_ROOT / "docs" / "experiments" / "blind_review_10_roadmaps_key.json"
-EXP10_PATH = REPO_ROOT / "docs" / "experiments" / "exp_10_planner_tool_rounds_ab.json"
-KEY12_PATH = REPO_ROOT / "docs" / "experiments" / "blind_review_hard_6_milestones_key.json"
+FIXTURES_DIR = Path(__file__).resolve().parents[2] / "fixtures" / "planning"
+EXP09_PATH = FIXTURES_DIR / "exp_09_judge_and_quality_ab.json"
+KEY10_PATH = FIXTURES_DIR / "blind_review_10_roadmaps_key.json"
+EXP10_PATH = FIXTURES_DIR / "exp_10_planner_tool_rounds_ab.json"
+KEY12_PATH = FIXTURES_DIR / "blind_review_hard_6_milestones_key.json"
 HARD_DATASET_PATH = (
     REPO_ROOT / "backend" / "tests" / "ai_evals" / "datasets" / "hard_planning_6_goals.jsonl"
 )

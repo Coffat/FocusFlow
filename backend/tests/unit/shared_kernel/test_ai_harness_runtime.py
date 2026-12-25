@@ -1270,7 +1270,7 @@ async def test_litellm_adapter_non_streaming_ttft_unavailable_and_timeout_catego
         llm_base_url="http://127.0.0.1:8045",
         llm_thinking_level="LOW",
         llm_schema_enforced_by_gateway=False,
-        ai_hard_timeout_seconds=55.0,
+        ai_hard_timeout_seconds=60.0,
         ai_max_concurrent_llm_requests=1,
     )
 
@@ -1353,19 +1353,19 @@ def test_stage1_config_defaults_and_validators() -> None:
     from src.shared_kernel.config import Settings
 
     cfg = Settings(_env_file=None)  # type: ignore[call-arg]
-    assert cfg.ai_sse_pipeline_timeout_seconds == 55.0
+    assert cfg.ai_sse_pipeline_timeout_seconds == 60.0
     assert cfg.ai_task_decomposer_timeout_seconds == 36.0
-    assert cfg.ai_prefetch_budget_seconds == 5.0
+    assert cfg.ai_prefetch_budget_seconds == 8.0
     assert cfg.ai_grounded_min_remaining_to_dispatch_seconds == 2.0
     assert cfg.ai_grounded_resource_per_query_timeout_seconds == 3.5
-    assert cfg.ai_grounded_resource_max_calls_per_job == 3
-    assert cfg.ai_grounded_resource_max_concurrency == 2
+    assert cfg.ai_grounded_resource_max_calls_per_job == 20
+    assert cfg.ai_grounded_resource_max_concurrency == 6
     assert cfg.ai_grounded_circuit_failure_threshold == 3
     assert cfg.ai_grounded_circuit_open_seconds == 60
     assert cfg.ai_min_wave_llm_budget_seconds == 20.0
     assert cfg.ai_max_tasks_per_subjob == 10
     assert cfg.ai_max_milestone_minutes_per_subjob == 900
-    assert cfg.ai_decomposer_prompt_resource_cap == 3
+    assert cfg.ai_decomposer_prompt_resource_cap == 10
     assert cfg.ai_grounded_cache_ttl_seconds == 86_400
 
     with pytest.raises(ValueError, match="ai_prefetch_budget_seconds"):

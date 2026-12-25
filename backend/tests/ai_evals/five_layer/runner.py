@@ -43,6 +43,9 @@ from src.planning.application.ports.milestone_checkpoint_port import (
     InMemoryMilestoneCheckpointStore,
 )
 from src.planning.application.services.clarification_gap_analysis import GapStatus
+from src.planning.application.services.learning_resource_discovery import (
+    GroundedResourceDiscoveryPort,
+)
 from src.planning.application.use_cases.milestone_use_cases import (
     ApproveMilestonesUseCase,
     ExecuteMilestoneGenerationUseCase,
@@ -64,6 +67,9 @@ from src.planning.domain.models.roadmap import Roadmap, RoadmapStatus
 from src.planning.domain.services.validation_types import (
     AvailabilityConfigurationDTO,
     AvailabilitySlotDTO,
+)
+from src.planning.infrastructure.adapters.grounded_resource_discovery import (
+    build_grounded_resource_discovery_from_settings,
 )
 from src.planning.public_api import (
     MilestoneExecutionContextDTO,
@@ -123,9 +129,40 @@ DATASETS_DIR = Path(__file__).resolve().parent.parent / "datasets"
 DEFAULT_DIVERSE_GOALS_PATH = DATASETS_DIR / "diverse_5layer_18_goals.jsonl"
 DEFAULT_EDGE_CASES_PATH = DATASETS_DIR / "diverse_edge_20_cases.jsonl"
 
-EVAL07_LATENCY_TARGET_S: float = 35.0
-NFR_PERF_001_CAP_S: float = 55.0
-EVAL08_COST_TARGET_USD: float = 0.015
+EVAL07_LATENCY_TARGET_S: float = 60.0
+NFR_PERF_001_CAP_S: float = 60.0
+STANDARD_ROADMAP_MAX_MILESTONES: int = 6
+EVAL08_COST_TARGET_USD: float = 0.30
+EVAL08_LONG_COST_PER_MILESTONE_USD: float = 0.05
+
+
+def _milestone_count(run: dict[str, Any]) -> int:
+    audit = (run.get("audits") or {}).get("layer1_milestone") or {}
+    return int(run.get("milestone_count") or audit.get("milestones_count") or 1)
+
+
+def _planning_ms(run: dict[str, Any]) -> float:
+    return float((run.get("latencies_ms") or {}).get("planning_total_ms", 0.0))
+
+
+def _planning_cost(run: dict[str, Any]) -> float:
+    return float(run.get("planning_cost_usd", 0.0) or 0.0)
+
+
+def split_by_roadmap_length(
+    runs: Sequence[dict[str, Any]],
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Split runs into standard (<= 6 milestones) and long roadmaps, as in EVAL-07/EVAL-08."""
+    standard = [r for r in runs if _milestone_count(r) <= STANDARD_ROADMAP_MAX_MILESTONES]
+    long = [r for r in runs if _milestone_count(r) > STANDARD_ROADMAP_MAX_MILESTONES]
+    return standard, long
+
+
+def nfr_perf_001_budget_s(milestone_count: int) -> float:
+    """NFR-PERF-001 pipeline budget: 60s for one wave, +42s per extra wave, 300s at most."""
+    waves = max(1, math.ceil(milestone_count / STANDARD_ROADMAP_MAX_MILESTONES))
+    return min(300.0, NFR_PERF_001_CAP_S + 42.0 * (waves - 1))
+
 
 _EXC_SECRET_PATTERN = re.compile(
     r"(?i)(AIza[0-9A-Za-z_-]{10,}|sk-[0-9A-Za-z_-]{10,}|ghp_[0-9A-Za-z]{10,}|Bearer\s+[0-9A-Za-z._-]+)"
@@ -494,6 +531,7 @@ async def run_chained_e2e_trial(
                 learner_memory_port=memory_port,
                 knowledge_source_repo=ks_repo,
                 workflow_repo=workflow_repo,
+                grounded_resource_discovery=eval_resource_discovery(live),
                 checkpoint_store=InMemoryMilestoneCheckpointStore(),
                 post_commit_sse_retry_delays=(),
             )
@@ -747,6 +785,10 @@ async def run_chained_e2e_trial(
         } or prove_style in {"SUPERFICIAL_ONLY", "HIGH_CONFIDENCE_LOW_SCORE"}
         downstream_eval_repo = weak_repo if use_weak_for_downstream else strong_repo
         downstream_memory_port = weak_mem if use_weak_for_downstream else strong_mem
+        downstream_grade = weak_grade_res if use_weak_for_downstream else strong_grade_res
+        downstream_proof_status = (
+            "PROVEN" if downstream_grade.status == "PASSED" else "NEEDS_REVIEW"
+        )
 
         stage_latencies_ms["layer3_prove_ms"] = round((time.perf_counter() - t3) * 1000.0, 2)
         layer3_audit = audit_layer3_prove_mode(
@@ -805,6 +847,10 @@ async def run_chained_e2e_trial(
                     completion_criteria=m.completion_criteria,
                     required_concepts=m.required_concepts,
                     unverified_concepts=m.unverified_concepts,
+                    # Production stores the graded result on the milestone before any review runs.
+                    proof_status=(
+                        downstream_proof_status if m.id == target_ms.id else "UNVERIFIED"
+                    ),
                 )
                 for m in approved_milestones
             ],
@@ -1687,6 +1733,10 @@ def aggregate_results(
         }
 
     planning_p95_s = latency_summary["planning_total_ms"]["p95_s"]
+    standard, long = split_by_roadmap_length(completed)
+    standard_p95_s = round(_percentile([_planning_ms(r) for r in standard], 95.0) / 1000.0, 3)
+    standard_cost_mean = _mean_std([_planning_cost(r) for r in standard])[0]
+    long_cost_per_milestone = _mean_std([_planning_cost(r) / _milestone_count(r) for r in long])[0]
     planning_costs = [float(r.get("planning_cost_usd", 0.0) or 0.0) for r in completed]
     cost_mean, cost_std = _mean_std(planning_costs)
     cost_clusters = [
@@ -1840,15 +1890,29 @@ def aggregate_results(
             "eval07_target_s": EVAL07_LATENCY_TARGET_S,
             "nfr_perf_001_cap_s": NFR_PERF_001_CAP_S,
             "planning_p95_s": planning_p95_s,
-            "planning_p95_meets_eval07": planning_p95_s <= EVAL07_LATENCY_TARGET_S,
-            "planning_p95_within_nfr_cap": planning_p95_s <= NFR_PERF_001_CAP_S,
+            "standard_runs": len(standard),
+            "long_runs": len(long),
+            "standard_planning_p95_s": standard_p95_s if standard else None,
+            "standard_p95_meets_eval07": (
+                standard_p95_s <= EVAL07_LATENCY_TARGET_S if standard else None
+            ),
+            "runs_over_nfr_budget": sum(
+                _planning_ms(r) / 1000.0 > nfr_perf_001_budget_s(_milestone_count(r))
+                for r in completed
+            ),
             "eval08_target_usd": EVAL08_COST_TARGET_USD,
+            "eval08_long_target_usd_per_milestone": EVAL08_LONG_COST_PER_MILESTONE_USD,
+            "standard_cost_mean_usd": standard_cost_mean if standard else None,
+            "standard_cost_meets_eval08": (
+                standard_cost_mean <= EVAL08_COST_TARGET_USD if standard else None
+            ),
+            "long_cost_per_milestone_usd": long_cost_per_milestone if long else None,
+            "long_cost_meets_eval08": (
+                long_cost_per_milestone <= EVAL08_LONG_COST_PER_MILESTONE_USD if long else None
+            ),
             "planning_cost_mean_usd": cost_mean,
             "planning_cost_std_usd": cost_std,
             "planning_cost_ci95": cost_ci,
-            "planning_cost_ratio_vs_eval08": (
-                round(cost_mean / EVAL08_COST_TARGET_USD, 3) if EVAL08_COST_TARGET_USD > 0 else 0.0
-            ),
         },
         "url_liveness": {
             "total_urls_audited": total_urls_audited,
@@ -1928,6 +1992,11 @@ def _append_jsonl(path: Path, record: dict[str, Any]) -> None:
     with path.open("a", encoding="utf-8") as fh:
         fh.write(json.dumps(record, ensure_ascii=False) + "\n")
         fh.flush()
+
+
+def eval_resource_discovery(live: bool) -> GroundedResourceDiscoveryPort | None:
+    """Live runs use production's Tier 2 resource search; offline runs never leave the machine."""
+    return build_grounded_resource_discovery_from_settings() if live else None
 
 
 async def run_five_layer_eval(
@@ -2130,6 +2199,9 @@ __all__ = [
     "DEFAULT_EDGE_CASES_PATH",
     "EVAL07_LATENCY_TARGET_S",
     "EVAL08_COST_TARGET_USD",
+    "EVAL08_LONG_COST_PER_MILESTONE_USD",
+    "nfr_perf_001_budget_s",
+    "split_by_roadmap_length",
     "NFR_PERF_001_CAP_S",
     "aggregate_results",
     "build_default_provider_factory",

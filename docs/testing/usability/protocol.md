@@ -1,6 +1,6 @@
 # Quy trình thực nghiệm usability
 
-Trạng thái: **Vòng 1 đã hoàn thành với dữ liệu thật** (`n = 10`, `P01`–`P10`, quan sát `10–15/12/2026`, cửa sổ KPI staging `10–17/12/2026`, Google Form SUS & ý kiến mở `19/12/2026`; lưu trữ tại `docs/testing/uat-sus-report/`). **Vòng 2 chưa thực hiện.**
+Trạng thái: **Vòng 1 đã hoàn thành với dữ liệu thật** (`n = 10`, `P21`–`P30`, đo ngày 23/12/2026, xem [báo cáo](../uat-sus-report/summary-vong-1-do-lai.md); đợt đo giữa tháng 12 với `P01`–`P10` đã bị loại vì nghi ngờ độ tin cậy). **Vòng 2 đã thu dữ liệu ngày 24/12/2026** (`n = 10`, `P11`–`P20`); xem [báo cáo](../uat-sus-report/summary-vong-2.md).
 
 Mục tiêu: quan sát khả năng hoàn thành chu trình mục tiêu → lộ trình → lịch → học → thích ứng. Tuyển 10–12 người tự học có mục tiêu/kỳ thi cụ thể, có thể dùng web và tự nguyện tham gia; chia hai vòng 5–6 người khác nhau. Loại trừ thành viên phát triển và người đã được hướng dẫn thao tác trước. Ghi nhóm mục tiêu và kinh nghiệm công cụ ở dạng tổng hợp, không lưu tên, email, số điện thoại trong bộ dữ liệu.
 

@@ -56,7 +56,7 @@ AIQuotaPort <|.. QF
 LiteLLMAdapter --> CircuitBreaker
 LiteLLMAdapter --> AIConfigResolver
 note right of AIExecutionManager
-  RESERVE → gọi LLM (timeout 55 s, backoff OS-08)
+  RESERVE → gọi LLM (timeout 60 s, backoff OS-08)
   → OutputEngine kiểm schema (FR-AI-001)
   → COMMIT | RELEASE; quá TTL → EXPIRE.
 end note

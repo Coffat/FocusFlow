@@ -955,7 +955,7 @@ def test_settings_ai_timeout_budget_validator_rejects_contradictions(
     assert default_cfg.llm_model_low == "gemini-4-hydrogen-low"
     assert default_cfg.llm_model_medium == "gemini-4-hydrogen-medium"
     assert default_cfg.llm_model_high == "gemini-4-hydrogen-high"
-    assert default_cfg.ai_hard_timeout_seconds == 55.0
+    assert default_cfg.ai_hard_timeout_seconds == 60.0
 
     with pytest.raises(PydanticValidationError, match="ai_hard_timeout_seconds"):
         Settings(ai_hard_timeout_seconds=15.0, ai_task_decomposer_timeout_seconds=20.0)
@@ -1018,7 +1018,7 @@ async def test_google_genai_thinking_control_model_suffix_vs_param_mode(
         llm_base_url="http://127.0.0.1:8045",
         llm_thinking_level="MEDIUM",
         llm_schema_enforced_by_gateway=False,
-        ai_hard_timeout_seconds=55.0,
+        ai_hard_timeout_seconds=60.0,
     )
     for tier in ("LOW", "MEDIUM", "HIGH"):
         await suffix_adapter.generate_structured(
@@ -1048,7 +1048,7 @@ async def test_google_genai_thinking_control_model_suffix_vs_param_mode(
         llm_base_url="http://127.0.0.1:8045",
         llm_thinking_level="MEDIUM",
         llm_schema_enforced_by_gateway=False,
-        ai_hard_timeout_seconds=55.0,
+        ai_hard_timeout_seconds=60.0,
     )
     for tier in ("LOW", "MEDIUM", "HIGH"):
         await param_adapter.generate_structured(
@@ -1141,7 +1141,7 @@ async def test_litellm_adapter_uses_passed_stage_timeouts_without_hardcoded_cons
         llm_base_url="http://127.0.0.1:8045",
         llm_thinking_level="MEDIUM",
         llm_schema_enforced_by_gateway=False,
-        ai_hard_timeout_seconds=55.0,
+        ai_hard_timeout_seconds=60.0,
         ai_tool_call_timeout_seconds=11.0,
     )
 
@@ -1204,7 +1204,7 @@ async def test_google_genai_timeout_does_not_fallback_to_other_candidate_model(
         llm_base_url="http://127.0.0.1:8045",
         llm_thinking_level="MEDIUM",
         llm_schema_enforced_by_gateway=False,
-        ai_hard_timeout_seconds=55.0,
+        ai_hard_timeout_seconds=60.0,
     )
 
     with pytest.raises(TimeoutError):
@@ -1466,7 +1466,7 @@ async def test_litellm_adapter_extracts_and_logs_actual_model_id_on_all_branches
         llm_base_url="http://127.0.0.1:8045",
         llm_thinking_level="LOW",
         llm_schema_enforced_by_gateway=False,
-        ai_hard_timeout_seconds=55.0,
+        ai_hard_timeout_seconds=60.0,
     )
 
     with structlog.testing.capture_logs() as cap_logs:
@@ -1511,7 +1511,7 @@ async def test_litellm_adapter_extracts_and_logs_actual_model_id_on_all_branches
         llm_api_key="sk-test",
         llm_base_url="",
         llm_schema_enforced_by_gateway=False,
-        ai_hard_timeout_seconds=55.0,
+        ai_hard_timeout_seconds=60.0,
     )
     with structlog.testing.capture_logs() as cap_logs_litellm:
         res_oai = await openai_adapter.generate_structured(
@@ -1962,7 +1962,7 @@ async def test_litellm_adapter_measures_and_logs_latency_breakdown(
         llm_base_url="http://127.0.0.1:8045",
         llm_thinking_level="LOW",
         llm_schema_enforced_by_gateway=False,
-        ai_hard_timeout_seconds=55.0,
+        ai_hard_timeout_seconds=60.0,
     )
 
     with structlog.testing.capture_logs() as cap_logs:
@@ -2011,7 +2011,7 @@ async def test_litellm_adapter_measures_and_logs_latency_breakdown(
     assert t_log["actual_model"] == "gemini-3.8-flash-low-001"
     assert t_log["model_id"] == "gemini-3.8-flash-low-001"
     assert t_log["prompt_bytes"] == len(b"Sys") + len(b"Plan")
-    assert t_log["timeout_granted_s"] == 55.0
+    assert t_log["timeout_granted_s"] == 60.0
     assert "queue_wait_ms" in t_log
     assert t_log["connect_ms"] is None
     assert t_log["connect_source"] == "unavailable"
@@ -2087,7 +2087,7 @@ async def test_litellm_adapter_recovers_once_and_records_retry(
         llm_base_url="http://127.0.0.1:8045",
         llm_thinking_level="LOW",
         llm_schema_enforced_by_gateway=False,
-        ai_hard_timeout_seconds=55.0,
+        ai_hard_timeout_seconds=60.0,
     )
 
     with structlog.testing.capture_logs() as cap_logs:

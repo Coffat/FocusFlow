@@ -56,7 +56,7 @@ loop tối đa 1 + 2 vòng sửa
   deactivate LLM
   AI -> EX : validate_milestone_sequence()
 end
-alt vẫn vi phạm / timeout 55 s
+alt vẫn vi phạm / timeout 60 s
   AI -> AI : quota.release()
   AI --> EX : GenerationFailedError
   EX -> SSE : publish(failed)

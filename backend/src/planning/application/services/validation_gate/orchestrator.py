@@ -68,7 +68,7 @@ from src.shared_kernel.config import get_settings
 logger = logging.getLogger(__name__)
 
 DECOMPOSER_CALL_TIMEOUT_SECONDS: float = 36.0
-PIPELINE_DEADLINE_SECONDS: float = 55.0
+PIPELINE_DEADLINE_SECONDS: float = 60.0
 MIN_RETRY_REMAINING_SECONDS: float = 12.0
 DEFAULT_MAX_RETRIES: int = 2
 

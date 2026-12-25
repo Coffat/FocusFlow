@@ -72,7 +72,7 @@ from src.shared_kernel.application.uow import AsyncUnitOfWork
 logger = logging.getLogger(__name__)
 
 OVERDUE_RECOVERY_JOB = "OVERDUE_RECOVERY"
-_AI_TIMEOUT_SECONDS = 40.0  # leaves room for the solver inside the 55 s budget of FR-ADAPT-002
+_AI_TIMEOUT_SECONDS = 40.0  # leaves room for the solver inside the 60 s budget of FR-ADAPT-002
 _RECENT_CHECKINS = 10
 
 

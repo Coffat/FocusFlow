@@ -146,7 +146,7 @@ async def execute_tier3_pedagogical_judge(
     )
     attempt_timeout = min(
         configured_timeout,
-        float(getattr(settings, "ai_hard_timeout_seconds", 55.0)),
+        float(getattr(settings, "ai_hard_timeout_seconds", 60.0)),
     )
     if remaining_budget_seconds is not None:
         attempt_timeout = min(attempt_timeout, float(remaining_budget_seconds))

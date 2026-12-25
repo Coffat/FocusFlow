@@ -49,22 +49,17 @@ Nhóm theo 6 phân hệ của bộ UML. Cột **UC** chỉ use case hiện thự
 | FR-PAUSE-001 | Tạm dừng / tiếp tục lộ trình | Thích ứng | UC-ADAPT-01, UC-ADAPT-02 |
 | FR-PAUSE-002 | Thuật toán Domino Shift | Thích ứng | UC-ADAPT-01, UC-ADAPT-02 |
 | FR-AI-001 | Kiểm tra schema đầu ra AI, thử lại | Xuyên suốt | Mọi UC có actor LLM |
-| FR-AI-002 | Hard timeout 55 s, dự phòng | Xuyên suốt | Mọi UC có actor LLM |
+| FR-AI-002 | Hard timeout 60 s, dự phòng | Xuyên suốt | Mọi UC có actor LLM |
 | FR-ADM-001 | Đăng nhập quản trị, RBAC, phiên tuyệt đối 8 giờ | Quản trị | UC-ACC-02 |
 | FR-ADM-002 | Quản lý người dùng, gói, hạn ngạch, đối soát thanh toán | Quản trị | UC-ADM-01, UC-ADM-02, UC-ADM-03 |
 | FR-ADM-003 | Dashboard vận hành, tiêu thụ AI, doanh thu | Quản trị | UC-ADM-04 |
-
-**Yêu cầu có trong code/đề xuất nhưng chưa có FR trong SRS** — đánh dấu `TODO(spec)`, cần chủ sở hữu SRS bổ sung (AGENTS §3.4):
-
-| Mã tạm | Yêu cầu | Nguồn | UC |
-|---|---|---|---|
-| FR-X-01 | Đổi mật khẩu khi đang đăng nhập | `ChangePasswordUseCase` | UC-ACC-04 |
-| FR-X-02 | Thông báo trong ứng dụng | bảng `notifications`, `ListNotificationsUseCase` | UC-ACC-08 |
-| FR-X-03 | Xuất dữ liệu cá nhân (quyền truy cập/di chuyển dữ liệu) | `ExportAccountDataUseCase`, migration 0026 | UC-ACC-13 |
-| FR-X-04 | Quản lý đồng ý xử lý dữ liệu và cài đặt riêng tư, xóa bộ nhớ AI | `AcceptConsentsUseCase`, `UpdatePrivacySettingsUseCase`, `PurgeAiMemoryUseCase`, bảng `user_consents` | UC-ACC-14 |
-| FR-X-05 | Đánh giá học tập tháng | Đề xuất `2026-12-srs-v1.4-outcome-loop.md` §3 | UC-EVAL-05 |
-| FR-X-06 | Cấu hình nhà cung cấp AI | Đề xuất `2026-12-admin-ai-provider-config.md` | UC-ADM-05 |
-| FR-X-07 | Quản trị viên cấu hình danh mục và giá gói dịch vụ | Đề xuất `2026-12-admin-billing-catalog.md`, bảng `billing_plan_versions` | UC-ADM-06 |
+| FR-AUTH-005 | Đổi mật khẩu khi đang đăng nhập | Tài khoản | UC-ACC-04 |
+| FR-NOTIF-001 | Thông báo trong ứng dụng | Tài khoản | UC-ACC-08 |
+| FR-PRIVACY-001 | Xuất dữ liệu cá nhân | Tài khoản | UC-ACC-13 |
+| FR-PRIVACY-002 | Quản lý đồng ý xử lý dữ liệu, cài đặt riêng tư, xóa bộ nhớ AI | Tài khoản | UC-ACC-14 |
+| FR-REPORT-004 | Đánh giá học tập tháng | Đánh giá | UC-EVAL-05 |
+| FR-ADM-004 | Cấu hình nhà cung cấp AI | Quản trị | UC-ADM-05 |
+| FR-ADM-005 | Cấu hình danh mục và giá gói dịch vụ | Quản trị | UC-ADM-06 |
 
 ## 1.2 Yêu cầu phi chức năng (NFR)
 
@@ -72,7 +67,7 @@ Không thành use case. Mỗi NFR được hiện thực ở kiến trúc (bư�
 
 | Mã | Yêu cầu | Hiện thực ở |
 |---|---|---|
-| NFR-PERF-001 | Hard timeout 55 s/lệnh gọi AI, ngân sách nhiều đợt | AI Harness Runtime, `Taskiq` + SSE (sequence AI) |
+| NFR-PERF-001 | Hard timeout 60 s/lệnh gọi AI, ngân sách nhiều đợt | AI Harness Runtime, `Taskiq` + SSE (sequence AI) |
 | NFR-PERF-002 | Độ trễ thao tác giao diện / backend | API FastAPI async, dashboard ≤ 500 ms |
 | NFR-SEC-001 | Không rò rỉ bí mật | `.env`, Fernet cho khóa API/OAuth, log không chứa token |
 | NFR-SEC-002 | Băm mật khẩu Argon2id, xác thực an toàn | `pwdlib[argon2]`, cookie JWT HttpOnly |

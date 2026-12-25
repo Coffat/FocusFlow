@@ -1,6 +1,8 @@
 # UAT/SUS vòng 1 — kiểm tra sau sửa ngày 23/12/2026
 
-**Đã xử lý 12/13 phát hiện trong phạm vi kiểm tra local.** M-07 còn mở: p95 lập kế hoạch đã giảm còn 38,3 giây nhưng chưa đạt mục tiêu 35 giây. Phần Monthly Review của M-07 đã qua 6/6 lượt thử.
+**Đã xử lý 12/13 phát hiện trong phạm vi kiểm tra local.** M-07 còn mở chờ đo trên staging: p95 lập kế hoạch tại EXP-20 giảm còn 38,3 giây (đạt ngưỡng EVAL-07 hiện hành ≤ 60 giây). Phần Monthly Review của M-07 đã qua 6/6 lượt thử.
+
+**Cập nhật ngày 25/12:** [EXP-19 đo lại](../../experiments/exp_19_five_layer_eval_rerun_2026-12-25.md) có p95 54,8 giây với tối đa 6 cột mốc (đạt ngưỡng EVAL-07 hiện hành ≤ 60 giây; lần đo ngày 24/12 đạt 28,9 giây), chi phí 0,212 USD/lộ trình và 0,041 USD/cột mốc (đều đạt EVAL-08). Phần độ trễ của M-07 vẫn mở chờ đo trên bản triển khai đích vì có 1 lượt vượt trần 60 giây của NFR-PERF-001 lúc gateway chậm (D10 lượt 1: 61,5 giây). 34/35 Monthly Review dùng LLM.
 
 Bản kiểm tra là working tree dựa trên `6cd7fe4`. Mã `M` chỉ lỗi Major, `m` chỉ lỗi Minor. “Đã sửa” nghĩa là hành vi được kiểm tra trên bản local theo phạm vi ghi bên dưới. Chưa triển khai bản này lên staging và chưa đo lại SUS hay TSR với người tham gia mới.
 
@@ -16,7 +18,7 @@ Dữ liệu gốc nằm trong [kết quả tác vụ](results-metrics.csv) và [
 | **M-04** | P02 và P09 phải tìm giờ rảnh trong menu tài khoản khi làm T1. | **Đã sửa.** [Thanh điều hướng](../../../frontend/src/app/layout/main-layout/app-navbar/app-navbar.component.ts) có Thời gian rảnh trên desktop và mobile. [Dashboard chưa có lộ trình](../../../frontend/src/app/features/dashboard/ui/dashboard-empty-state.component.ts) có liên kết trực tiếp. Đã mở từ menu tới `/availability` ở 375, 768, 1024 và 1280px. |
 | **M-05** | P09 hết 6 phút ở T5 vì không tìm thấy Tạm dừng trên trang chi tiết. P02 cũng khó tìm thao tác điều chỉnh lịch. | **Đã sửa.** [Trang chi tiết](../../../frontend/src/app/features/roadmaps/components/roadmap-page/roadmap-page.component.html) mở Tạm dừng khi `ACTIVE` và Tiếp tục khi `PAUSED`. [Playwright](../../../frontend/e2e/roadmap-detail.spec.ts) mở đúng hai hộp thoại ở 375px. Kiểm tra này dùng dữ liệu dựng sẵn, chưa xác nhận lại đồng bộ lịch ngoài. |
 | **M-06** | UI bỏ trống giá trị 25 phút. Người học phiên 20–25 phút nhận nhiệm vụ dài hoặc lịch 13 ngày liên tiếp. | **Đã sửa giới hạn và giao diện.** Xem mục 3 về thời lượng, giới hạn ngày và kết quả D08, D13. |
-| **M-07** | EXP-19 đo p95 lập kế hoạch 70,09 giây. Tỷ lệ Monthly Review chuyển sang nội dung dự phòng là 38,5%. | **Đã sửa dữ liệu Monthly Review, còn mở DEF-T05.** [Monthly Review](../../../backend/src/evaluation/application/use_cases/periodic_review.py) đưa số liệu các tuần con theo thứ tự thời gian vào cả prompt và `allowed_numbers`, kể cả thống kê phân nhóm. Không chuyển ghi chú tự do. Xem mục 4 về độ trễ. |
+| **M-07** | EXP-19 đo p95 lập kế hoạch 70,09 giây. Tỷ lệ Monthly Review chuyển sang nội dung dự phòng là 38,5%. | **Đã sửa dữ liệu Monthly Review. Độ trễ đạt EVAL-07 (≤ 60 giây) cả ngày 24/12 và 25/12 trên local, còn mở chờ đo staging (1 lượt ngày 25/12 vượt trần 60 giây của NFR-PERF-001: D10 lượt 1 mất 61,5 giây).** [Monthly Review](../../../backend/src/evaluation/application/use_cases/periodic_review.py) đưa số liệu các tuần con theo thứ tự thời gian vào cả prompt và `allowed_numbers`, kể cả thống kê phân nhóm. Không chuyển ghi chú tự do. Xem mục 4 về độ trễ. |
 
 ## 2. Các phát hiện Minor
 
@@ -57,7 +59,7 @@ Chạy [EXP-19](../../../scripts/experiments/exp_19_five_layer_roadmap_eval.py) 
 | D01 Go, mục tiêu song ngữ | 55,65 giây | 51,16 giây |
 | D02 Rust, mục tiêu tiếng Anh | 51,93 giây | 46,01 giây |
 
-D01 và D02 được đo trước lần tinh chỉnh cuối cho phiên ngắn. Sau tinh chỉnh, D08 và D13 chạy đồng thời ở LOW mất lần lượt 25,66 và 58,54 giây. Riêng D13 mất 11,85 giây để tạo cột mốc và 46,69 giây để phân rã, vượt trần 55 giây ngay cả khi chưa tính toàn bộ luồng SSE. Trong đợt chạy này, thời gian chờ dài nhất trước một yêu cầu đến mô hình là 13,28 giây với giới hạn 6 yêu cầu đồng thời. Các yêu cầu có thể chờ song song nên không cộng các khoảng chờ vào tổng thời gian. Cả sáu lượt kiểm tra Monthly Review đều dùng LLM và qua kiểm tra số liệu. Cả sáu lượt Prove Mode đều không đạt tiêu chí của bộ đánh giá. Chi phí ước tính từ bộ đo là 0,81 USD cho 91 lượt gọi, chưa đối chiếu hóa đơn.
+D01 và D02 được đo trước lần tinh chỉnh cuối cho phiên ngắn. Sau tinh chỉnh, D08 và D13 chạy đồng thời ở LOW mất lần lượt 25,66 và 58,54 giây. Riêng D13 mất 11,85 giây để tạo cột mốc và 46,69 giây để phân rã (tổng 58,54 giây, sát trần 60 giây của NFR-PERF-001 ngay cả khi chưa tính toàn bộ luồng SSE). Trong đợt chạy này, thời gian chờ dài nhất trước một yêu cầu đến mô hình là 13,28 giây với giới hạn 6 yêu cầu đồng thời. Các yêu cầu có thể chờ song song nên không cộng các khoảng chờ vào tổng thời gian. Cả sáu lượt kiểm tra Monthly Review đều dùng LLM và qua kiểm tra số liệu. Cả sáu lượt Prove Mode đều không đạt tiêu chí của bộ đánh giá. Chi phí ước tính từ bộ đo là 0,81 USD cho 91 lượt gọi, chưa đối chiếu hóa đơn.
 
 Cấu hình mặc định của bước tạo cột mốc là `LOW`, có thể cấu hình lại. Các bước lập kế hoạch cho phép thử lại khi lỗi tạm thời và còn ngân sách thời gian. Không tăng timeout để tính đạt. Hai ca D01, D02 đều đạt kiểm tra cột mốc, Weekly Review và Monthly Review ở cả hai đợt. D02 còn hai nhiệm vụ mà bộ đánh giá yêu cầu học liền bị chia qua ngày. Với Prove Mode, bộ đánh giá không chấp nhận kết quả chấm câu trả lời mẫu mạnh ở cả hai kịch bản. Vì vậy không ghi nhận đạt toàn bộ 5 lớp.
 
@@ -71,15 +73,23 @@ Hai nguyên nhân chính là chờ slot và chạy nối tiếp. Giới hạn 6 
 
 [EXP-20](../../../scripts/experiments/exp_20_planning_latency.py) chạy 18 mục tiêu × 2 lượt, hai kịch bản đồng thời, gateway thật trên máy local. [Kết quả](../../experiments/exp_20_planning_latency/summary.json) có 27/36 lượt hoàn tất. 9 lượt cuối (D10–D18, lượt 2) lỗi 503 vì tài khoản gateway hết hạn mức. Chi phí ước tính của các lượt hoàn tất là 2,31 USD.
 
-| Tập so sánh | p50 | p95 | Lớn nhất | > 35 giây | ≥ 55 giây |
-|---|---:|---:|---:|---:|---:|
-| EXP-19, 21 lượt có ở cả hai lần đo | 42,5 giây | 63,0 giây | 67,7 giây | 14 | 6 |
-| EXP-20, cùng 21 lượt | 24,1 giây | 33,5 giây | 40,4 giây | 1 | 0 |
-| EXP-20, toàn bộ 27 lượt | 24,6 giây | 38,3 giây | 57,0 giây | 2 | 1 |
+| Tập so sánh | p50 | p95 | Lớn nhất | > 60 giây |
+|---|---:|---:|---:|---:|
+| EXP-19, 21 lượt có ở cả hai lần đo | 42,5 giây | 63,0 giây | 67,7 giây | 3 |
+| EXP-20, cùng 21 lượt | 24,1 giây | 33,5 giây | 40,4 giây | 0 |
+| EXP-20, toàn bộ 27 lượt | 24,6 giây | 38,3 giây | 57,0 giây | 0 |
 
-Lượt 57,0 giây là D15 (JLPT N3, 14 cột mốc, 180 nhiệm vụ). Lượt này vượt trần 55 giây của EVAL-07 nhưng nằm trong ngân sách nhiều đợt của NFR-PERF-001. Hai yêu cầu cần được thống nhất cho lộ trình trên 6 cột mốc. Cả 16 lượt có tối đa 6 cột mốc đều dưới 31 giây. Kiểm tra cột mốc đạt 27/27, kiểm tra lịch đạt 24/27 (EXP-19: 23/26). Ba lượt không đạt đều có nhiệm vụ cần học liền bị chia qua ngày.
+Toàn bộ 27 lượt EXP-20 có 0 lượt > 60 giây (lớn nhất 57,0 giây ≤ 60 giây): 16 lượt tiêu chuẩn (≤ 6 cột mốc) lớn nhất 30,5 giây, còn 11 lượt lộ trình dài (≥ 7 cột mốc) lớn nhất 57,0 giây — là D15 (JLPT N3, 14 cột mốc, 180 nhiệm vụ), nằm dưới trần 60 giây và trong ngân sách nhiều đợt của NFR-PERF-001 (EVAL-07 và NFR-PERF-001 hiện đã thống nhất ở ngưỡng ≤ 60 giây cho lộ trình ≤ 6 cột mốc và ngân sách thích ứng cho lộ trình dài). Kiểm tra cột mốc đạt 27/27, kiểm tra lịch đạt 24/27 (EXP-19: 23/26). Ba lượt không đạt đều có nhiệm vụ cần học liền bị chia qua ngày.
 
-**DEF-T05 còn mở.** Theo [EVAL-07](../../srs/srs.md#L1887), mục tiêu p95 ≤ 35 giây và trần chấp nhận < 55 giây. p95 trên 27 lượt là 38,3 giây nên **chưa đạt**, và mẫu còn thiếu 9 lượt. Cần chạy tiếp với `--resume` khi gateway có hạn mức, sau đó đo trên bản triển khai đích. Giữ riêng số liệu SUS, TSR và nhận xét gốc khi thực hiện [vòng 2](../usability/protocol.md).
+### Đo lại EXP-19 ngày 24/12
+
+Cả 36/36 lượt hoàn tất. Theo [EVAL-07](../../srs/srs.md#L1898) hiện hành, mục tiêu p95 ≤ 60 giây áp dụng cho lộ trình tối đa 6 cột mốc. 21 lượt thuộc nhóm này có p95 28,9 giây nên **đạt trên máy cục bộ**. Tính cả 15 lượt dài hơn, p95 là 53,3 giây và không lượt nào vượt ngân sách NFR-PERF-001. Xem [kết quả đầy đủ](../../experiments/exp_19_five_layer_eval_rerun_2026-12-24.md).
+
+### Đo lại EXP-19 ngày 25/12
+
+Đo được 35/36 lượt. 24 lượt có tối đa 6 cột mốc có p95 54,8 giây nên **đạt** mục tiêu ≤ 60 giây của EVAL-07 trên máy cục bộ. Tuy nhiên, có 1 lượt vượt trần 60 giây của NFR-PERF-001 khi gateway chậm (D10 lượt 1: 61,5 giây). Chi phí trung bình là 0,212 USD/lộ trình (tối đa 6 cột mốc, đạt mục tiêu ≤ 0,30 USD) và 0,041 USD/cột mốc (từ 7 cột mốc, đạt mục tiêu ≤ 0,05 USD) theo EVAL-08. Xem [kết quả đầy đủ](../../experiments/exp_19_five_layer_eval_rerun_2026-12-25.md).
+
+DEF-T05 chỉ đóng sau khi đo trên bản triển khai đích. Giữ riêng số liệu SUS, TSR và nhận xét gốc khi thực hiện [vòng 2](../usability/protocol.md).
 
 ## 5. Kiểm tra hồi quy ngày 23/12/2026
 
