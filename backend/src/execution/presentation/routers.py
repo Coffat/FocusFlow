@@ -5,7 +5,9 @@ from uuid import UUID
 from fastapi import APIRouter, Body, Query, Response, status
 from fastapi.responses import JSONResponse
 
+from src.account.public_api import QuotaExceededError
 from src.execution.application.dtos.execution_dtos import (
+    MicroStepDTO,
     StickyNoteViewDTO,
     StudioConfigViewDTO,
     StudySessionViewDTO,
@@ -35,7 +37,9 @@ from src.execution.presentation.deps import (
     ReopenTaskUseCaseDep,
     RescheduleTaskUseCaseDep,
     ResolvePendingTakeawayUseCaseDep,
+    SplitTaskUseCaseDep,
     StartStudySessionUseCaseDep,
+    SuggestMicroStepsUseCaseDep,
     UpdateStickyNoteUseCaseDep,
     UpdateTaskUseCaseDep,
     UpsertStudioConfigUseCaseDep,
@@ -51,11 +55,15 @@ from src.execution.presentation.schemas.execution_schemas import (
     ExternalBusyBlockResponse,
     FinalizeSessionRequest,
     HeartbeatSessionRequest,
+    MicroStepSchema,
+    MicroStepSuggestionResponse,
     ParkingThoughtSchema,
     ReopenTaskRequest,
     RescheduleTaskRequest,
     ResolveTakeawayRequest,
     SessionTaskResponse,
+    SplitTaskRequest,
+    SplitTaskResponse,
     StartSessionRequest,
     StickyNoteResponse,
     StudyNoteResponse,
@@ -90,6 +98,7 @@ _CONFLICT_CODES = frozenset(
         "SCHEDULE_SLOT_CONFLICT",
         "ROADMAP_READ_ONLY",
         "RESCHEDULE_BUDGET_EXHAUSTED",
+        "TASK_ALREADY_SPLIT",
     }
 )
 
@@ -99,6 +108,10 @@ def _handle_execution_error(exc: DomainError) -> JSONResponse:
         http_status = status.HTTP_404_NOT_FOUND
     elif exc.code in _CONFLICT_CODES:
         http_status = status.HTTP_409_CONFLICT
+    elif isinstance(exc, QuotaExceededError):
+        http_status = status.HTTP_429_TOO_MANY_REQUESTS
+    elif exc.code == "AI_UNAVAILABLE":
+        http_status = status.HTTP_503_SERVICE_UNAVAILABLE
     else:
         http_status = status.HTTP_422_UNPROCESSABLE_CONTENT
 
@@ -401,6 +414,61 @@ async def get_weekly_schedule(
         )
     except DomainError as exc:
         return _handle_execution_error(exc)
+
+
+@tasks_router.post(
+    "/{task_id}/micro-step-suggestions",
+    response_model=MicroStepSuggestionResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Ask the AI to split a task of 60+ min or a STALLED task (1 credit, nothing stored)",
+)
+async def suggest_micro_steps(
+    task_id: UUID,
+    user_id: CurrentExecutionLearnerIdDep,
+    use_case: SuggestMicroStepsUseCaseDep,
+) -> MicroStepSuggestionResponse | JSONResponse:
+    try:
+        suggestion = await use_case.execute(user_id=user_id, task_id=task_id)
+    except DomainError as exc:
+        return _handle_execution_error(exc)
+    return MicroStepSuggestionResponse(
+        steps=[
+            MicroStepSchema(
+                title=s.title, description=s.description, estimated_minutes=s.estimated_minutes
+            )
+            for s in suggestion.steps
+        ],
+        rationale=suggestion.rationale,
+        remaining_minutes=suggestion.remaining_minutes,
+    )
+
+
+@tasks_router.post(
+    "/{task_id}/micro-steps",
+    response_model=SplitTaskResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Store 2-3 confirmed steps as child tasks inside the original task's own time",
+)
+async def split_task(
+    task_id: UUID,
+    request: SplitTaskRequest,
+    user_id: CurrentExecutionLearnerIdDep,
+    use_case: SplitTaskUseCaseDep,
+) -> SplitTaskResponse | JSONResponse:
+    try:
+        result = await use_case.execute(
+            user_id=user_id,
+            task_id=task_id,
+            steps=[
+                MicroStepDTO(s.title, s.description, s.estimated_minutes) for s in request.steps
+            ],
+        )
+    except DomainError as exc:
+        return _handle_execution_error(exc)
+    return SplitTaskResponse(
+        steps=[_to_task_response(v) for v in result.steps],
+        original_task=_to_task_response(result.original_task),
+    )
 
 
 @tasks_router.patch(

@@ -1,5 +1,5 @@
 {
-  "prompt_count": 12,
+  "prompt_count": 14,
   "prompts": [
     {
       "prompt_checksum": "16d64ef6882fde0de286ee924210557a575c0c060eada45da2898361ce674a34",
@@ -87,6 +87,22 @@
       "schema_checksum": "5fde8244f363ceeef9a37cdc4ab1b5f36867b1927ff58afba6b109635e353feb",
       "skill_id": "prove-question-generator",
       "version": "3.2.1",
+      "workflow_type": "CONTINUOUS_LEARNING"
+    },
+    {
+      "prompt_checksum": "05a066105a2c93ef3e4d0e6b70c40c2675a681239b012a0660a8999dd30110d4",
+      "prompt_id": "reset-ritual-coach",
+      "schema_checksum": "2209738994178bef0831621ea6b618e4634848643d2524632afbd5adde65ef45",
+      "skill_id": "reset-ritual-coach",
+      "version": "1.0.0",
+      "workflow_type": "OVERDUE_RECOVERY"
+    },
+    {
+      "prompt_checksum": "2d4631144f2da70efff4bd05b8616b689e9d7272bf7c86ad9173d8eb360d2449",
+      "prompt_id": "task-micro-stepper",
+      "schema_checksum": "c9a6122025536dc207b48e5ac42bd5a8c7c1aac77576c98374c848dc8ddd3bf7",
+      "skill_id": "task-micro-stepper",
+      "version": "1.0.0",
       "workflow_type": "CONTINUOUS_LEARNING"
     },
     {

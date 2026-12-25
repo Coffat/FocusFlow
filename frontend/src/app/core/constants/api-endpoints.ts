@@ -26,6 +26,8 @@ export const API_ENDPOINTS = {
     RESUME: (id: string) => `/api/v1/roadmaps/${id}/resume`,
     OVERDUE_REVISE: (id: string) => `/api/v1/roadmaps/${id}/overdue-revise-jobs`,
     REOPTIMIZE_SCHEDULE: (id: string) => `/api/v1/roadmaps/${id}/reoptimize-schedule`,
+    WHAT_IF: (id: string) => `/api/v1/roadmaps/${id}/what-if-simulations`,
+    RESET_RITUAL: (id: string) => `/api/v1/roadmaps/${id}/reset-ritual-jobs`,
     REVISION_PROPOSALS: (id: string) => `/api/v1/roadmaps/${id}/revision-proposals`,
     CLARIFY_QUESTIONS: (goalId: string) => `/api/v1/roadmaps/goals/${goalId}/clarify-questions`,
     CLARIFY_ANSWERS: (goalId: string) => `/api/v1/roadmaps/goals/${goalId}/clarify-answers`,
@@ -46,6 +48,8 @@ export const API_ENDPOINTS = {
     REOPEN: (id: string) => `/api/v1/tasks/${id}/reopen`,
     RESCHEDULE: (id: string) => `/api/v1/tasks/${id}/reschedule`,
     DELETE: (id: string) => `/api/v1/tasks/${id}`,
+    MICRO_STEP_SUGGESTIONS: (id: string) => `/api/v1/tasks/${id}/micro-step-suggestions`,
+    MICRO_STEPS: (id: string) => `/api/v1/tasks/${id}/micro-steps`,
     ADD_DEPENDENCY: (id: string) => `/api/v1/tasks/${id}/dependencies`,
     REMOVE_DEPENDENCY: (id: string, predecessorId: string) =>
       `/api/v1/tasks/${id}/dependencies/${predecessorId}`,

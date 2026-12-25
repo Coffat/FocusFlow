@@ -1523,6 +1523,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/roadmaps/{roadmap_id}/what-if-simulations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Simulate a pace or deadline as a WHAT_IF_SIMULATION DRAFT, 0 AI credit (UC-PLAN-06) */
+        post: operations["simulate_what_if_api_v1_roadmaps__roadmap_id__what_if_simulations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/roadmaps/{roadmap_id}/reset-ritual-jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reserve AI quota & initiate the Reset Ritual DRAFT job for a DORMANT roadmap (UC-24) */
+        post: operations["initiate_reset_ritual_job_api_v1_roadmaps__roadmap_id__reset_ritual_jobs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/roadmaps/{roadmap_id}/revision-proposals": {
         parameters: {
             query?: never;
@@ -1776,6 +1810,40 @@ export interface paths {
         get: operations["get_weekly_schedule_api_v1_tasks_schedule_week_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tasks/{task_id}/micro-step-suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask the AI to split a task of 60+ min or a STALLED task (1 credit, nothing stored) */
+        post: operations["suggest_micro_steps_api_v1_tasks__task_id__micro_step_suggestions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tasks/{task_id}/micro-steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Store 2-3 confirmed steps as child tasks inside the original task's own time */
+        post: operations["split_task_api_v1_tasks__task_id__micro_steps_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4449,6 +4517,21 @@ export interface components {
             /** Budget Week Start */
             budget_week_start?: string | null;
             /**
+             * Is Dormant
+             * @default false
+             */
+            is_dormant: boolean;
+            /**
+             * Idle Days
+             * @default 0
+             */
+            idle_days: number;
+            /**
+             * Reset Ritual Count
+             * @default 0
+             */
+            reset_ritual_count: number;
+            /**
              * Created At
              * Format: date-time
              */
@@ -5356,6 +5439,27 @@ export interface components {
             /** Message */
             message: string;
         };
+        /** MicroStepSchema */
+        MicroStepSchema: {
+            /** Title */
+            title: string;
+            /** Description */
+            description?: string | null;
+            /** Estimated Minutes */
+            estimated_minutes: number;
+        };
+        /** MicroStepSuggestionResponse */
+        MicroStepSuggestionResponse: {
+            /** Steps */
+            steps: components["schemas"]["MicroStepSchema"][];
+            /** Rationale */
+            rationale: string;
+            /**
+             * Remaining Minutes
+             * @description Minutes that stay on the original task after these steps
+             */
+            remaining_minutes: number;
+        };
         /** MilestoneGenerationRequest */
         MilestoneGenerationRequest: {
             /**
@@ -6107,6 +6211,8 @@ export interface components {
              */
             email: string;
         };
+        /** @enum {string} */
+        ResetDisruptionCategory: "LEGITIMATE_HEALTH" | "LEGITIMATE_WORK_SCHOOL" | "PLAN_OVERLOAD" | "AVOIDANCE";
         /** ResetLearnerMemoryRequestDTO */
         ResetLearnerMemoryRequestDTO: {
             /**
@@ -6115,6 +6221,18 @@ export interface components {
              */
             confirm: boolean;
         };
+        /**
+         * ResetRitualRequest
+         * @description The learner's reason and direction for a restart (UC-24 steps 2 and 3).
+         */
+        ResetRitualRequest: {
+            strategy: components["schemas"]["ResetStrategy"];
+            disruption_category: components["schemas"]["ResetDisruptionCategory"];
+            /** Target Date */
+            target_date?: string | null;
+        };
+        /** @enum {string} */
+        ResetStrategy: "LIGHT_REBOOT" | "RESCOPE";
         /** ResolveTakeawayRequest */
         ResolveTakeawayRequest: {
             /** Takeaway */
@@ -6177,6 +6295,21 @@ export interface components {
             weekly_reschedule_remaining: number;
             /** Budget Week Start */
             budget_week_start?: string | null;
+            /**
+             * Is Dormant
+             * @default false
+             */
+            is_dormant: boolean;
+            /**
+             * Idle Days
+             * @default 0
+             */
+            idle_days: number;
+            /**
+             * Reset Ritual Count
+             * @default 0
+             */
+            reset_ritual_count: number;
             /**
              * Created At
              * Format: date-time
@@ -6243,6 +6376,21 @@ export interface components {
             weekly_reschedule_remaining: number;
             /** Budget Week Start */
             budget_week_start?: string | null;
+            /**
+             * Is Dormant
+             * @default false
+             */
+            is_dormant: boolean;
+            /**
+             * Idle Days
+             * @default 0
+             */
+            idle_days: number;
+            /**
+             * Reset Ritual Count
+             * @default 0
+             */
+            reset_ritual_count: number;
             /**
              * Created At
              * Format: date-time
@@ -6547,6 +6695,17 @@ export interface components {
             overflow_minutes: number;
             /** Message */
             message: string;
+        };
+        /** SplitTaskRequest */
+        SplitTaskRequest: {
+            /** Steps */
+            steps: components["schemas"]["MicroStepSchema"][];
+        };
+        /** SplitTaskResponse */
+        SplitTaskResponse: {
+            /** Steps */
+            steps: components["schemas"]["TaskResponse"][];
+            original_task: components["schemas"]["TaskResponse"];
         };
         /** SseJobTicketResponse */
         SseJobTicketResponse: {
@@ -7396,6 +7555,21 @@ export interface components {
             availability_windows?: components["schemas"]["AvailabilityWindowResponse"][];
             /** External Busy Blocks */
             external_busy_blocks?: components["schemas"]["ExternalBusyBlockResponse"][];
+        };
+        /**
+         * WhatIfSimulationRequest
+         * @description Assumptions to try (UC-PLAN-06). At least one of the first two is needed.
+         */
+        WhatIfSimulationRequest: {
+            /** Daily Minutes */
+            daily_minutes?: number | null;
+            /** Target Date */
+            target_date?: string | null;
+            /**
+             * Replace Existing Draft
+             * @default false
+             */
+            replace_existing_draft: boolean;
         };
         /** WorkspaceStudioConfigResponse */
         WorkspaceStudioConfigResponse: {
@@ -10296,6 +10470,87 @@ export interface operations {
             };
         };
     };
+    simulate_what_if_api_v1_roadmaps__roadmap_id__what_if_simulations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                roadmap_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WhatIfSimulationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduleProposalResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanningConflictResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    initiate_reset_ritual_job_api_v1_roadmaps__roadmap_id__reset_ritual_jobs_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                roadmap_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetRitualRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SseJobTicketResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     propose_revision_block_api_v1_roadmaps__roadmap_id__revision_proposals_post: {
         parameters: {
             query?: never;
@@ -10872,6 +11127,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WeeklyScheduleResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    suggest_micro_steps_api_v1_tasks__task_id__micro_step_suggestions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MicroStepSuggestionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    split_task_api_v1_tasks__task_id__micro_steps_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SplitTaskRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SplitTaskResponse"];
                 };
             };
             /** @description Validation Error */

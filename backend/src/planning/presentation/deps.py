@@ -60,6 +60,7 @@ from src.planning.application.ports.schedule_change_history_port import (
     ScheduleChangeHistoryQueryPort,
 )
 from src.planning.application.ports.sse_job_port import SseJobPort
+from src.planning.application.services.dormancy_reader import RoadmapDormancyReader
 from src.planning.application.services.learning_resource_discovery import (
     GroundedResourceDiscoveryPort,
 )
@@ -98,10 +99,15 @@ from src.planning.application.use_cases.knowledge_source_use_cases import (
     CreateKnowledgeSourceUseCase,
     IngestKnowledgeSourceUseCase,
 )
+from src.planning.application.use_cases.reset_ritual_use_cases import (
+    ExecuteResetRitualUseCase,
+    InitiateResetRitualUseCase,
+)
 from src.planning.application.use_cases.revision_use_cases import (
     IncrementalRevisionApplier,
     ProposeRevisionBlockUseCase,
 )
+from src.planning.application.use_cases.what_if_use_cases import SimulateWhatIfUseCase
 from src.planning.infrastructure.adapters.grounded_resource_discovery import (
     build_grounded_resource_discovery_from_settings,
 )
@@ -1330,6 +1336,89 @@ def get_execute_overdue_recovery_use_case(
     )
 
 
+def get_simulate_what_if_use_case(
+    session: AsyncSession = Depends(get_planning_db_session),
+    uow: AsyncUnitOfWork = Depends(get_planning_uow),
+) -> SimulateWhatIfUseCase:
+    return SimulateWhatIfUseCase(
+        goal_repo=get_goal_repository(session),
+        roadmap_repo=get_roadmap_repository(session),
+        milestone_repo=get_milestone_repository(session),
+        proposal_repo=get_schedule_proposal_repository(session),
+        schedule_repo=get_official_schedule_repository(session),
+        block_repo=get_schedule_block_repository(session),
+        availability_query_port=get_planning_availability_query_port(session),
+        execution_sync_port=get_planning_execution_sync_port(session),
+        learner_profile_port=get_planning_learner_profile_port(session),
+        user_query_port=get_planning_user_query_port(session),
+        calendar_connection_query_port=get_planning_calendar_connection_query_port(session),
+        uow=uow,
+    )
+
+
+def get_roadmap_dormancy_reader(
+    pause_record_port: PauseRecordPort = Depends(get_planning_pause_record_port),
+    user_query_port: UserQueryPort = Depends(get_planning_user_query_port),
+) -> RoadmapDormancyReader:
+    return RoadmapDormancyReader(
+        pause_record_port=pause_record_port, user_query_port=user_query_port
+    )
+
+
+def get_initiate_reset_ritual_use_case(
+    roadmap_repo: RoadmapRepositoryPort = Depends(get_roadmap_repository),
+    milestone_repo: MilestoneRepositoryPort = Depends(get_milestone_repository),
+    execution_sync_port: ExecutionScheduleSyncPort = Depends(get_planning_execution_sync_port),
+    user_query_port: UserQueryPort = Depends(get_planning_user_query_port),
+    dormancy_reader: RoadmapDormancyReader = Depends(get_roadmap_dormancy_reader),
+    quota_facade: QuotaFacadePort = Depends(get_planning_quota_facade),
+    sse_job_store: SseJobPort = Depends(get_sse_job_store),
+    uow: AsyncUnitOfWork = Depends(get_planning_uow),
+) -> InitiateResetRitualUseCase:
+    return InitiateResetRitualUseCase(
+        roadmap_repo=roadmap_repo,
+        milestone_repo=milestone_repo,
+        execution_sync_port=execution_sync_port,
+        user_query_port=user_query_port,
+        dormancy_reader=dormancy_reader,
+        quota_facade=quota_facade,
+        sse_job_store=sse_job_store,
+        uow=uow,
+    )
+
+
+def get_execute_reset_ritual_use_case(
+    session: AsyncSession,
+    *,
+    llm_provider: LLMProviderPort,
+    sse_job_store: SseJobPort,
+    uow: AsyncUnitOfWork,
+) -> ExecuteResetRitualUseCase:
+    """Worker-only composition; no route depends on it."""
+    user_query_port = get_planning_user_query_port(session)
+    return ExecuteResetRitualUseCase(
+        goal_repo=get_goal_repository(session),
+        roadmap_repo=get_roadmap_repository(session),
+        milestone_repo=get_milestone_repository(session),
+        proposal_repo=get_schedule_proposal_repository(session),
+        schedule_repo=get_official_schedule_repository(session),
+        block_repo=get_schedule_block_repository(session),
+        availability_query_port=get_planning_availability_query_port(session),
+        execution_sync_port=get_planning_execution_sync_port(session),
+        learner_profile_port=get_planning_learner_profile_port(session),
+        learner_memory_port=get_planning_learner_memory_port(session),
+        user_query_port=user_query_port,
+        calendar_connection_query_port=get_planning_calendar_connection_query_port(session),
+        dormancy_reader=get_roadmap_dormancy_reader(
+            get_planning_pause_record_port(session), user_query_port
+        ),
+        quota_facade=get_planning_quota_facade(session),
+        llm_provider=llm_provider,
+        sse_job_store=sse_job_store,
+        uow=uow,
+    )
+
+
 # --- Annotated Dependencies for Routers (Depends stays 100% in deps.py) ---
 CurrentLearnerIdDep = Annotated[UUID, Depends(get_current_learner_id)]
 SseJobStoreDep = Annotated[SseJobPort, Depends(get_sse_job_store)]
@@ -1379,6 +1468,11 @@ ProposeRevisionBlockUseCaseDep = Annotated[
 ]
 ReoptimizeScheduleProposalUseCaseDep = Annotated[
     ReoptimizeScheduleProposalUseCase, Depends(get_reoptimize_schedule_proposal_use_case)
+]
+SimulateWhatIfUseCaseDep = Annotated[SimulateWhatIfUseCase, Depends(get_simulate_what_if_use_case)]
+RoadmapDormancyReaderDep = Annotated[RoadmapDormancyReader, Depends(get_roadmap_dormancy_reader)]
+InitiateResetRitualUseCaseDep = Annotated[
+    InitiateResetRitualUseCase, Depends(get_initiate_reset_ritual_use_case)
 ]
 InitiateOverdueRecoveryUseCaseDep = Annotated[
     InitiateOverdueRecoveryUseCase, Depends(get_initiate_overdue_recovery_use_case)

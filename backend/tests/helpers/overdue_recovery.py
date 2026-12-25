@@ -26,7 +26,7 @@ class FakeQuota:
         self.reserved: list[str] = []
         self.release_reason: str | None = None
 
-    async def reserve_quota(self, *, operation_type: str, **_: Any) -> UUID:
+    async def reserve_quota(self, user_id: UUID, *, operation_type: str, **_: Any) -> UUID:
         self.reserved.append(operation_type)
         return uuid4()
 

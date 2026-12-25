@@ -29,6 +29,7 @@ import {
   RescheduleTaskRequest,
   TaskApiError,
   TaskResponse,
+  canSplitTask,
   formatTimeInputFromIso,
   isTaskStalled,
   toLocalIsoDateTime,
@@ -80,6 +81,7 @@ export class TaskRescheduleDialogComponent {
   readonly visibleChange = output<boolean>();
   readonly submitReschedule = output<{ taskId: string; payload: RescheduleTaskRequest }>();
   readonly requestCancelTask = output<TaskResponse>();
+  readonly requestSplitTask = output<TaskResponse>();
 
   protected readonly scheduledDate = signal<string>('');
   protected readonly startTime = signal<string>('19:00');
@@ -96,6 +98,11 @@ export class TaskRescheduleDialogComponent {
   protected readonly stalled = computed(() => {
     const t = this.task();
     return t ? isTaskStalled(t) : false;
+  });
+
+  protected readonly splittable = computed(() => {
+    const t = this.task();
+    return t ? canSplitTask(t) : false;
   });
 
   protected readonly isSoftOverflowError = computed(

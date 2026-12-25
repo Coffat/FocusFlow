@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from enum import StrEnum
@@ -14,6 +15,12 @@ from src.shared_kernel.domain.base import AggregateRoot, generate_uuid7
 MANUAL_TASK_MIN_MINUTES: int = 15
 MANUAL_TASK_MAX_MINUTES: int = 240
 STALLED_RESCHEDULE_THRESHOLD: int = 3
+# FR-TASK-001: a long or STALLED task becomes 2-3 short ones.
+MICRO_STEP_TASK_MIN_MINUTES: int = 60
+MICRO_STEP_MIN_COUNT: int = 2
+MICRO_STEP_MAX_COUNT: int = 3
+MICRO_STEP_MIN_MINUTES: int = 15
+MICRO_STEP_MAX_MINUTES: int = 30
 
 
 class TaskStatus(StrEnum):
@@ -231,6 +238,53 @@ class Task(AggregateRoot):
             self.status = TaskStatus.TODO
         self.updated_at = now
         return counted_overdue
+
+    def ensure_can_split(self) -> None:
+        if self.status != TaskStatus.TODO:
+            raise InvalidTaskStateError("Chỉ có thể chia nhỏ nhiệm vụ chưa bắt đầu.")
+        long_enough = self.estimated_minutes >= MICRO_STEP_TASK_MIN_MINUTES
+        stuck = (
+            self.is_stalled()
+            and self.estimated_minutes >= MICRO_STEP_MIN_COUNT * MICRO_STEP_MIN_MINUTES
+        )
+        if not (long_enough or stuck):
+            raise ExecutionDomainError(
+                message=(
+                    "Chỉ có thể chia nhỏ nhiệm vụ từ 60 phút trở lên, hoặc nhiệm vụ từ 30 phút "
+                    "đã bị dời quá nhiều lần."
+                ),
+                code="TASK_NOT_SPLITTABLE",
+            )
+
+    def hand_over_to_steps(self, step_minutes: Sequence[int], now: datetime) -> bool:
+        """Give part of the work to micro-steps; `False` when nothing is left and it is cancelled.
+
+        Work the steps do not cover stays here, so splitting never drops study time silently.
+        """
+        self.ensure_can_split()
+        if not (MICRO_STEP_MIN_COUNT <= len(step_minutes) <= MICRO_STEP_MAX_COUNT) or any(
+            not (MICRO_STEP_MIN_MINUTES <= m <= MICRO_STEP_MAX_MINUTES) for m in step_minutes
+        ):
+            raise ExecutionDomainError(
+                message="Hãy chia thành 2 đến 3 bước, mỗi bước từ 15 đến 30 phút.",
+                code="INVALID_MICRO_STEPS",
+            )
+        left = self.estimated_minutes - sum(step_minutes)
+        if left < 0:
+            raise ExecutionDomainError(
+                message=(
+                    f"Tổng các bước không được vượt quá {self.estimated_minutes} phút của nhiệm vụ."
+                ),
+                code="INVALID_MICRO_STEPS",
+            )
+        if left < MANUAL_TASK_MIN_MINUTES:
+            self.cancel(now)
+            return False
+        self.estimated_minutes = left
+        # Splitting is one of the three ways out of STALLED, so the counter starts again.
+        self.reschedule_count = 0
+        self.updated_at = now
+        return True
 
     def cancel(self, now: datetime) -> None:
         if self.status == TaskStatus.COMPLETED:

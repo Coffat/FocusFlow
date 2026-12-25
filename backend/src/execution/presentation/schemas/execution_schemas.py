@@ -6,6 +6,12 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from src.execution.domain.models.study_session import MAX_REPORTED_SESSION_MINUTES
+from src.execution.domain.models.task import (
+    MICRO_STEP_MAX_COUNT,
+    MICRO_STEP_MAX_MINUTES,
+    MICRO_STEP_MIN_COUNT,
+    MICRO_STEP_MIN_MINUTES,
+)
 from src.execution.domain.services.takeaway_guard import MAX_TAKEAWAY_CHARS
 
 _KNOWLEDGE_SOURCE_REF_PREFIX = "#knowledge-source-"
@@ -74,6 +80,31 @@ class TaskResponse(BaseModel):
     completion_criteria: str | None = None
     created_at: datetime
     updated_at: datetime
+
+
+class MicroStepSchema(BaseModel):
+    title: str = Field(..., min_length=1, max_length=255)
+    description: str | None = Field(default=None, max_length=1000)
+    estimated_minutes: int = Field(..., ge=MICRO_STEP_MIN_MINUTES, le=MICRO_STEP_MAX_MINUTES)
+
+
+class MicroStepSuggestionResponse(BaseModel):
+    steps: list[MicroStepSchema]
+    rationale: str
+    remaining_minutes: int = Field(
+        description="Minutes that stay on the original task after these steps"
+    )
+
+
+class SplitTaskRequest(BaseModel):
+    steps: list[MicroStepSchema] = Field(
+        ..., min_length=MICRO_STEP_MIN_COUNT, max_length=MICRO_STEP_MAX_COUNT
+    )
+
+
+class SplitTaskResponse(BaseModel):
+    steps: list[TaskResponse]
+    original_task: TaskResponse
 
 
 class CreateTaskRequest(BaseModel):

@@ -38,11 +38,11 @@ from src.planning.application.ports.planning_repository_ports import (
 from src.planning.application.ports.schedule_block_repository_port import (
     ScheduleBlockRepositoryPort,
 )
-from src.planning.application.ports.sse_job_port import (
-    IdempotencySlotClaim,
-    SseJobPort,
-    claim_idempotency_slot_with_wait,
-    sanitize_sse_error_details,
+from src.planning.application.ports.sse_job_port import SseJobPort, sanitize_sse_error_details
+from src.planning.application.services.ai_planning_job import (
+    fail_ai_planning_job,
+    job_progress,
+    open_ai_planning_job,
 )
 from src.planning.application.services.harness_support import load_planning_harness_context_inputs
 from src.planning.application.services.overdue_recovery import (
@@ -68,7 +68,6 @@ from src.shared_kernel.application.harness.execution_manager import (
 )
 from src.shared_kernel.application.llm_port import LLMProviderPort
 from src.shared_kernel.application.uow import AsyncUnitOfWork
-from src.shared_kernel.domain.base import generate_uuid7
 
 logger = logging.getLogger(__name__)
 
@@ -131,74 +130,17 @@ class InitiateOverdueRecoveryUseCase:
             execution_sync_port=self._execution_sync_port,
             user_query_port=self._user_query_port,
         )
-        operation = f"{OVERDUE_RECOVERY_JOB}:{roadmap_id}"
-        key = (idempotency_key or "").strip() or None
-        claim: IdempotencySlotClaim | None = None
-        if key is not None:
-            claim, existing = await claim_idempotency_slot_with_wait(
-                self._sse, user_id=user_id, operation=operation, idempotency_key=key
-            )
-            if existing is not None:
-                return SseJobTicketDTO(
-                    job_id=existing.job_id,
-                    reservation_id=existing.reservation_id,
-                    roadmap_id=existing.roadmap_id,
-                    job_type=existing.job_type,
-                    status=existing.status,
-                    stream_url=f"/api/v1/roadmaps/jobs/{existing.job_id}/stream",
-                    is_existing=True,
-                )
-        token = claim.token if claim is not None else None
-        job_id = generate_uuid7()
-        committed = False
-        try:
-            ensure_recovery_allowed(roadmap, tasks, today)
-            async with self._uow:
-                reservation_id = await self._quota.reserve_quota(
-                    user_id=user_id, operation_type=OVERDUE_RECOVERY_JOB, cost=1, ttl_seconds=120
-                )
-                await self._sse.create_job(
-                    job_id=job_id,
-                    user_id=user_id,
-                    roadmap_id=roadmap_id,
-                    reservation_id=reservation_id,
-                    job_type=OVERDUE_RECOVERY_JOB,
-                    operation=operation,
-                    idempotency_key=key,
-                    register_idempotency=False,
-                )
-                await self._sse.append_event(
-                    job_id=job_id,
-                    event="stage",
-                    status="RESERVED",
-                    data=_progress("RESERVED", 10, "Đã giữ 1 lượt AI. Đang xem các bài bị lỡ..."),
-                )
-                await self._uow.commit()
-                committed = True
-            if key is not None and token is not None:
-                await self._sse.finalize_idempotency_slot(
-                    user_id=user_id,
-                    operation=operation,
-                    idempotency_key=key,
-                    token=token,
-                    job_id=job_id,
-                )
-        except BaseException:
-            if not committed and key is not None and token is not None:
-                try:
-                    await self._sse.release_idempotency_slot(
-                        user_id=user_id, operation=operation, idempotency_key=key, token=token
-                    )
-                except Exception:
-                    logger.warning("overdue_recovery_slot_release_failed")
-            raise
-        return SseJobTicketDTO(
-            job_id=job_id,
-            reservation_id=reservation_id,
+        return await open_ai_planning_job(
+            user_id=user_id,
             roadmap_id=roadmap_id,
             job_type=OVERDUE_RECOVERY_JOB,
-            status="RESERVED",
-            stream_url=f"/api/v1/roadmaps/jobs/{job_id}/stream",
+            operation_type=OVERDUE_RECOVERY_JOB,
+            reserved_message="Đã giữ 1 lượt AI. Đang xem các bài bị lỡ...",
+            check_allowed=lambda: ensure_recovery_allowed(roadmap, tasks, today),
+            idempotency_key=idempotency_key,
+            quota=self._quota,
+            sse=self._sse,
+            uow=self._uow,
         )
 
 
@@ -269,7 +211,7 @@ class ExecuteOverdueRecoveryUseCase:
                 job_id=job_id,
                 event="stage",
                 status="STREAMING",
-                data=_progress(
+                data=job_progress(
                     "VALIDATING_TIER_1_2_3", 65, "Đang xếp các buổi học bù vào giờ rảnh của bạn..."
                 ),
             )
@@ -377,7 +319,9 @@ class ExecuteOverdueRecoveryUseCase:
             job_id=job_id,
             event="stage",
             status="STREAMING",
-            data=_progress("STREAMING", 30, "AI đang xem vì sao bạn bị trễ và chọn cách học bù..."),
+            data=job_progress(
+                "STREAMING", 30, "AI đang xem vì sao bạn bị trễ và chọn cách học bù..."
+            ),
         )
         template = build_planning_prompt_registry().latest(OVERDUE_RECOVERY_PROMPT.prompt_id)
         return await AIExecutionManager(
@@ -409,25 +353,12 @@ class ExecuteOverdueRecoveryUseCase:
         )
 
     async def _fail(self, job_id: UUID, reservation_id: UUID, code: str, message: str) -> None:
-        """Give the credit back, then tell the learner."""
-        await self._uow.rollback()
-        try:
-            async with self._uow:
-                await self._quota.release_reservation(reservation_id, reason=code)
-                await self._uow.commit()
-        except Exception as exc:
-            # The stale-reservation sweeper returns the credit if this fails.
-            logger.warning(
-                "overdue_recovery_release_failed",
-                extra={"job_id": str(job_id), "error_type": type(exc).__name__},
-            )
-        await self._sse.append_event(
+        await fail_ai_planning_job(
             job_id=job_id,
-            event="failed",
-            status="FAILED",
-            data={"stage": "FAILED", "progress": 100, "error": message, "error_code": code},
+            reservation_id=reservation_id,
+            code=code,
+            message=message,
+            quota=self._quota,
+            sse=self._sse,
+            uow=self._uow,
         )
-
-
-def _progress(stage: str, percent: int, text: str) -> dict[str, object]:
-    return {"stage": stage, "progress": percent, "delta_text": text, "deltaText": text}

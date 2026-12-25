@@ -47,6 +47,7 @@ class Roadmap(AggregateRoot):
     weekly_reschedule_used: int = 0
     budget_week_start: date | None = None
     last_study_activity_at: datetime | None = None
+    reset_ritual_count: int = 0
     planning_metadata: dict[str, object] = field(default_factory=dict)
     created_at: datetime = field(default_factory=lambda: datetime.min)
     updated_at: datetime = field(default_factory=lambda: datetime.min)
@@ -102,6 +103,12 @@ class Roadmap(AggregateRoot):
             self.weekly_reschedule_used = 0
             self.budget_week_start = week_start
         self.weekly_reschedule_used += 1
+        self.updated_at = now
+
+    def complete_reset_ritual(self, now: datetime) -> None:
+        """Clear the derived DORMANT flag after a restart plan is applied (FR-ADAPT-003)."""
+        self.reset_ritual_count += 1
+        self.last_study_activity_at = now
         self.updated_at = now
 
     @staticmethod

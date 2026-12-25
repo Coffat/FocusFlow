@@ -561,6 +561,7 @@ _calendar_connection_query_factory: Any = None
 _calendar_sync_facade_factory: Any = None
 _weekly_availability_factory: Any = None
 _ai_usage_query_factory: Any = None
+_autonomous_quota_factory: Any = None
 
 
 def register_account_port_factories(
@@ -573,6 +574,7 @@ def register_account_port_factories(
     calendar_sync_facade_factory: Any = None,
     weekly_availability_factory: Any = None,
     ai_usage_query_factory: Any = None,
+    autonomous_quota_factory: Any = None,
 ) -> None:
     global \
         _quota_factory, \
@@ -582,7 +584,8 @@ def register_account_port_factories(
         _calendar_connection_query_factory, \
         _calendar_sync_facade_factory, \
         _weekly_availability_factory, \
-        _ai_usage_query_factory
+        _ai_usage_query_factory, \
+        _autonomous_quota_factory
     if quota_factory is not None:
         _quota_factory = quota_factory
     if availability_factory is not None:
@@ -599,6 +602,8 @@ def register_account_port_factories(
         _weekly_availability_factory = weekly_availability_factory
     if ai_usage_query_factory is not None:
         _ai_usage_query_factory = ai_usage_query_factory
+    if autonomous_quota_factory is not None:
+        _autonomous_quota_factory = autonomous_quota_factory
 
 
 def _ensure_account_factories_loaded() -> None:
@@ -618,6 +623,13 @@ def create_ai_usage_query_port(session: Any) -> AIUsageQueryPort:
 def create_quota_facade(session: Any) -> QuotaFacadePort:
     _ensure_account_factories_loaded()
     res: QuotaFacadePort = _quota_factory(session)
+    return res
+
+
+def create_autonomous_quota_facade(session_factory: Any = None) -> QuotaFacadePort:
+    """Quota facade whose every step commits on its own, for LLM calls outside a transaction."""
+    _ensure_account_factories_loaded()
+    res: QuotaFacadePort = _autonomous_quota_factory(session_factory)
     return res
 
 

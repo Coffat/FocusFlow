@@ -425,6 +425,24 @@
 }
 
 /* Transient Floating Top-Center Notices (SSE / alerts only) */
+.dormant-notice {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  width: 100%;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--outline-variant);
+  border-radius: 1rem;
+  background: var(--surface-container-lowest);
+  color: var(--on-surface);
+  font-size: 0.875rem;
+  pointer-events: auto;
+  lucide-icon { color: var(--primary); }
+  p { flex: 1 1 12rem; margin: 0; }
+  .btn-pill-action { min-height: 44px; }
+}
+
 .canvas-notices {
   position: absolute;
   top: 10.75rem;

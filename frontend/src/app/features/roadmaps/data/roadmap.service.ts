@@ -1,5 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpErrorResponse } from '@angular/common/http';
 import { Observable, Subscription, catchError, finalize, forkJoin, map, of, tap } from 'rxjs';
 import { components } from '@core/api/schema';
 import { API_ENDPOINTS } from '@core/constants/api-endpoints';
@@ -8,6 +8,7 @@ import {
   AiStreamChunkEvent,
   SseStreamError,
 } from '@core/services/ai-sse.service';
+import { SKIP_GLOBAL_ERROR_TOAST } from '@core/interceptors/error.interceptor';
 import { AppToastService } from '@core/services/app-toast.service';
 import { EntityInvalidationService } from '@core/services/entity-invalidation.service';
 import { RoadmapStore } from '@core/stores/roadmap.store';
@@ -42,6 +43,7 @@ import {
   PriorKnowledgeLevel,
   ProposedDependencyItemSchema,
   ProposedTaskItemSchema,
+  ResetRitualRequest,
   ResumeRoadmapRequest,
   Roadmap,
   RoadmapDetailResponse,
@@ -55,6 +57,7 @@ import {
   SubmitClarificationAnswersResponse,
   UpdateMilestonesRequest,
   UpdateScheduleProposalRequest,
+  WhatIfSimulationRequest,
   parsePreliminaryFeasibility,
 } from '../models/roadmap.model';
 
@@ -243,8 +246,36 @@ export interface RecoverySummary {
   readonly nextSessionStart: string | null;
 }
 
+export interface WhatIfSummary {
+  readonly dailyMinutes: number | null;
+  readonly targetDate: string | null;
+  readonly currentEndDate: string | null;
+  readonly projectedEndDate: string | null;
+  readonly endDateShiftDays: number | null;
+  readonly daysBeforeTarget: number | null;
+  readonly unscheduledCount: number;
+  readonly studyDaysCount: number;
+  readonly fitsCurrentAvailability: boolean;
+}
+
+export interface ResetSummary {
+  readonly title: string;
+  readonly rationale: string;
+  readonly idleDays: number;
+  readonly lightDailyMinutes: number;
+  readonly lightDays: number;
+  readonly firstWeekMinutes: number;
+  readonly deferredMilestones: readonly string[];
+  readonly targetDate: string | null;
+  readonly projectedEndDate: string | null;
+  readonly unscheduledCount: number;
+  readonly nextSessionStart: string | null;
+}
+
 export interface ScheduleChanges {
   readonly recovery: RecoverySummary | null;
+  readonly whatIf: WhatIfSummary | null;
+  readonly reset: ResetSummary | null;
   readonly unchanged: number;
   readonly moved: readonly MovedSession[];
 }
@@ -255,7 +286,11 @@ export function parseScheduleChanges(raw: Record<string, unknown>): ScheduleChan
   if (!Array.isArray(moved)) return null;
   const text = (value: unknown): string | null => (typeof value === 'string' ? value : null);
   const num = (value: unknown): number => (typeof value === 'number' ? value : 0);
+  const numOrNull = (value: unknown): number | null => (typeof value === 'number' ? value : null);
   const rec = raw['recovery'] as Record<string, unknown> | null | undefined;
+  const whatIf = raw['what_if'] as Record<string, unknown> | null | undefined;
+  const reset = raw['reset'] as Record<string, unknown> | null | undefined;
+  const deferred = reset?.['deferred_milestones'];
   return {
     recovery: rec
       ? {
@@ -270,6 +305,36 @@ export function parseScheduleChanges(raw: Record<string, unknown>): ScheduleChan
           deadlineSlipDays: num(rec['deadline_slip_days']),
           reschedulesLeft: num(rec['weekly_reschedules_left_after_apply']),
           nextSessionStart: text(rec['next_session_start']),
+        }
+      : null,
+    whatIf: whatIf
+      ? {
+          dailyMinutes: numOrNull(whatIf['daily_minutes']),
+          targetDate: text(whatIf['target_date']),
+          currentEndDate: text(whatIf['current_end_date']),
+          projectedEndDate: text(whatIf['projected_end_date']),
+          endDateShiftDays: numOrNull(whatIf['end_date_shift_days']),
+          daysBeforeTarget: numOrNull(whatIf['days_before_target']),
+          unscheduledCount: num(whatIf['unscheduled_count']),
+          studyDaysCount: num(whatIf['study_days_count']),
+          fitsCurrentAvailability: whatIf['fits_current_availability'] !== false,
+        }
+      : null,
+    reset: reset
+      ? {
+          title: text(reset['plan_title']) ?? '',
+          rationale: text(reset['rationale']) ?? '',
+          idleDays: num(reset['idle_days']),
+          lightDailyMinutes: num(reset['light_daily_minutes']),
+          lightDays: num(reset['light_days']),
+          firstWeekMinutes: num(reset['first_week_minutes']),
+          deferredMilestones: Array.isArray(deferred)
+            ? (deferred as Record<string, unknown>[]).map(item => text(item['title']) ?? '').filter(Boolean)
+            : [],
+          targetDate: text(reset['target_date']),
+          projectedEndDate: text(reset['projected_end_date']),
+          unscheduledCount: num(reset['unscheduled_count']),
+          nextSessionStart: text(reset['next_session_start']),
         }
       : null,
     unchanged: Number(raw['unchanged_tasks_count'] ?? 0),
@@ -344,9 +409,11 @@ export class RoadmapService {
   readonly proposalCompletedCount = signal<number>(0);
   readonly lastApplyResult = signal<ApplyScheduleProposalResponse | null>(null);
   private onProposalCompletedCallback: (() => void) | null = null;
-  private readonly _recoveryJob = signal(false);
+  private readonly _proposalJobKind = signal<'PLAN' | 'RECOVERY' | 'RESET'>('PLAN');
   /** The current or last proposal job rescheduled overdue sessions (UC-23). */
-  readonly isRecoveryJob = this._recoveryJob.asReadonly();
+  readonly isRecoveryJob = computed(() => this._proposalJobKind() === 'RECOVERY');
+  /** The current or last proposal job restarted a dormant roadmap (UC-24). */
+  readonly isResetJob = computed(() => this._proposalJobKind() === 'RESET');
 
   // AI Diagnostic Clarification Signals (FR-GOAL-002)
   readonly clarificationQuestions = signal<ClarificationQuestion[]>([]);
@@ -650,6 +717,10 @@ export class RoadmapService {
       return false;
     }
     if (this.hasHardViolations()) {
+      return false;
+    }
+    // The server would refuse it: the scenario needs more free time than the learner has declared.
+    if (this.diffSummary().schedule_changes?.whatIf?.fitsCurrentAvailability === false) {
       return false;
     }
     if (this.hasSoftOverflow() && !this.confirmSoftOverflow()) {
@@ -1875,7 +1946,7 @@ export class RoadmapService {
     this.freshCalendarConflicts.set([]);
     this.lastFailedRoadmapId = roadmapId;
     this.onProposalCompletedCallback = onCompleted ?? null;
-    this._recoveryJob.set(false);
+    this._proposalJobKind.set('PLAN');
 
     const idemKey = createIdempotencyKey();
     this.sseProgress.set({
@@ -1950,14 +2021,16 @@ export class RoadmapService {
     }
 
     this.lastFailedRoadmapId = roadmapId;
-    this._recoveryJob.set(activeJob.isRecovery === true);
+    this._proposalJobKind.set(activeJob.isReset ? 'RESET' : activeJob.isRecovery ? 'RECOVERY' : 'PLAN');
     this.errorMessage.set(null);
     this._lastErrorCode.set(null);
     this._lastFailedStage.set(null);
     this.sseProgress.set({
       stage: 'STREAMING',
       progress: 25,
-      message: activeJob.isRecovery
+      message: activeJob.isReset
+        ? 'AI đang chuẩn bị cách học lại nhẹ nhàng cho bạn...'
+        : activeJob.isRecovery
         ? 'AI đang tìm cách học bù phù hợp với bạn...'
         : activeJob.stage === 'MILESTONES'
           ? 'Đang kết nối lại tiến trình phân rã cột mốc AI...'
@@ -2575,15 +2648,17 @@ export class RoadmapService {
         );
         this.loadRoadmapDetail(roadmapId);
       } else {
-        const recovery = this._recoveryJob();
+        const rescheduled = this._proposalJobKind() !== 'PLAN';
         this.successMessage.set(
-          recovery
+          this.isResetJob()
+            ? 'Đã có kế hoạch học lại. Lịch hiện tại chỉ thay đổi khi bạn bấm Áp dụng.'
+            : rescheduled
             ? 'Đã có đề xuất dời lịch. Lịch hiện tại chỉ thay đổi khi bạn bấm Áp dụng.'
             : 'AI đã tạo xong bản nháp đề xuất lịch học và hoàn tất kiểm tra!'
         );
-        this.activeStep.set(recovery ? 4 : 3);
+        this.activeStep.set(rescheduled ? 4 : 3);
         this.loadCurrentProposal(roadmapId);
-        this.loadRoadmapDetail(roadmapId, recovery ? 'draft' : undefined);
+        this.loadRoadmapDetail(roadmapId, rescheduled ? 'draft' : undefined);
         this.proposalCompletedCount.update(c => c + 1);
         const cb = this.onProposalCompletedCallback;
         this.onProposalCompletedCallback = null;
@@ -2654,6 +2729,72 @@ export class RoadmapService {
           );
         })
       );
+  }
+
+  /** Try another pace or deadline (UC-PLAN-06). The result is a draft; the official schedule is untouched. */
+  simulateWhatIf(
+    roadmapId: string,
+    payload: WhatIfSimulationRequest
+  ): Observable<ScheduleProposalResponse> {
+    return this.http.post<ScheduleProposalResponse>(
+      API_ENDPOINTS.ROADMAPS.WHAT_IF(roadmapId),
+      payload,
+      {
+        withCredentials: true,
+        context: new HttpContext().set(SKIP_GLOBAL_ERROR_TOAST, true),
+      }
+    );
+  }
+
+  /** Restart a dormant roadmap with AI (UC-24): the job ends with a draft to review. */
+  startResetRitual(roadmapId: string, payload: ResetRitualRequest, onCompleted?: () => void): void {
+    if (this.sseProgress().isStreaming) {
+      return;
+    }
+    this.closeActiveStream();
+    this.clearMessages();
+    this.lastFailedRoadmapId = roadmapId;
+    this.onProposalCompletedCallback = onCompleted ?? null;
+    this._proposalJobKind.set('RESET');
+    this.sseProgress.set({
+      stage: 'RESERVED',
+      progress: 10,
+      message: 'Đang giữ một lượt AI để chuẩn bị cách học lại...',
+      retryCount: 0,
+      isStreaming: true,
+    });
+
+    this.aiSseService
+      .initiateStreamJob(
+        API_ENDPOINTS.ROADMAPS.RESET_RITUAL(roadmapId),
+        payload,
+        createIdempotencyKey()
+      )
+      .subscribe({
+        next: ticket => {
+          const streamUrl =
+            ticket.stream_url || ticket.streamUrl || API_ENDPOINTS.ROADMAPS.JOB_STREAM(ticket.job_id);
+          this.aiSseService.saveActiveJob(roadmapId, 'PROPOSAL', {
+            jobId: ticket.job_id,
+            streamUrl,
+            isReset: true,
+          });
+          this.attachToSseStream(roadmapId, 'PROPOSAL', streamUrl);
+        },
+        error: (err: HttpErrorResponse) => {
+          const message = this.extractErrorMessage(err, 'Chưa thể chuẩn bị kế hoạch học lại.');
+          this._lastErrorCode.set(this.extractErrorCode(err) ?? 'AI_STREAM_INIT_FAILED');
+          this._lastFailedStage.set('PROPOSAL');
+          this.errorMessage.set(message);
+          this.sseProgress.set({
+            stage: 'FAILED',
+            progress: 100,
+            message,
+            retryCount: 0,
+            isStreaming: false,
+          });
+        },
+      });
   }
 
   reoptimizeSchedule(roadmapId: string): Observable<ScheduleProposalResponse> {

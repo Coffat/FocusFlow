@@ -1,5 +1,6 @@
 import logging
-from collections.abc import AsyncGenerator, AsyncIterator
+from collections.abc import AsyncGenerator, AsyncIterator, Sequence
+from datetime import UTC, datetime
 from typing import Annotated
 from uuid import UUID
 
@@ -33,6 +34,7 @@ from src.planning.application.ports.sse_job_port import (
 from src.planning.application.services.domino_shift_orchestrator import (
     DominoShiftExecutionSummary,
 )
+from src.planning.application.services.dormancy_reader import DormancyDTO
 from src.planning.application.use_cases.knowledge_source_use_cases import (
     InvalidKnowledgeSourceError,
 )
@@ -40,6 +42,7 @@ from src.planning.application.use_cases.proposal_generation_use_cases import (
     build_proposal_completed_sse_data,
 )
 from src.planning.application.use_cases.proposal_management_use_cases import build_draft_view
+from src.planning.application.use_cases.reset_ritual_use_cases import ResetChoice
 from src.planning.domain.exceptions.planning_exceptions import (
     ActiveStudySessionBlocksPauseError,
     AIExecutionError,
@@ -59,6 +62,7 @@ from src.planning.domain.exceptions.planning_exceptions import (
     ScheduleProposalNotFoundError,
     ScopeApprovalRequiredError,
     SoftOverflowConfirmationRequiredError,
+    UnappliedDraftExistsError,
     UnapprovedMilestonesError,
 )
 from src.planning.domain.models.goal import Goal
@@ -90,6 +94,7 @@ from src.planning.presentation.deps import (
     InitiateMilestoneGenUseCaseDep,
     InitiateOverdueRecoveryUseCaseDep,
     InitiateProposalGenUseCaseDep,
+    InitiateResetRitualUseCaseDep,
     KnowledgeSourceRepositoryDep,
     ListRoadmapsUseCaseDep,
     ListScheduleChangesUseCaseDep,
@@ -97,9 +102,11 @@ from src.planning.presentation.deps import (
     ProposeRevisionBlockUseCaseDep,
     ReoptimizeScheduleProposalUseCaseDep,
     ResumeRoadmapUseCaseDep,
+    RoadmapDormancyReaderDep,
     RoadmapRepositoryDep,
     SaveManualPlanUseCaseDep,
     ScheduleProposalRepositoryDep,
+    SimulateWhatIfUseCaseDep,
     SseJobStoreDep,
     SubmitClarificationAnswersUseCaseDep,
     UpdateMilestonesUseCaseDep,
@@ -129,6 +136,7 @@ from src.planning.presentation.schemas.planning_schemas import (
     PauseRoadmapRequest,
     PlanningConflictResponse,
     ProposeRevisionBlockRequest,
+    ResetRitualRequest,
     ResumeRoadmapRequest,
     RoadmapDetailResponse,
     RoadmapResponse,
@@ -145,6 +153,7 @@ from src.planning.presentation.schemas.planning_schemas import (
     UpdateMilestonesRequest,
     UpdateRoadmapRequest,
     UpdateScheduleProposalRequest,
+    WhatIfSimulationRequest,
 )
 from src.planning.presentation.tasks import (
     dispatch_ai_roadmap_generation,
@@ -212,7 +221,9 @@ def _handle_planning_error(exc: DomainError) -> JSONResponse:
             status_code=status.HTTP_409_CONFLICT,
             content={"code": exc.code, "message": exc.message, "detail": exc.message},
         )
-    if isinstance(exc, (IdempotencyInProgressError, ProposalSupersededError)):
+    if isinstance(
+        exc, (IdempotencyInProgressError, ProposalSupersededError, UnappliedDraftExistsError)
+    ):
         return JSONResponse(
             status_code=status.HTTP_409_CONFLICT,
             content={"code": exc.code, "message": exc.message, "detail": exc.message},
@@ -342,7 +353,9 @@ def _extract_preliminary_feasibility(roadmap: Roadmap) -> dict[str, object] | No
     return None
 
 
-def _to_roadmap_response(roadmap: Roadmap, goal: Goal | None = None) -> RoadmapResponse:
+def _to_roadmap_response(
+    roadmap: Roadmap, goal: Goal | None = None, dormancy: DormancyDTO | None = None
+) -> RoadmapResponse:
     return RoadmapResponse(
         id=roadmap.id,
         user_id=roadmap.user_id,
@@ -356,6 +369,9 @@ def _to_roadmap_response(roadmap: Roadmap, goal: Goal | None = None) -> RoadmapR
         weekly_reschedule_used=roadmap.weekly_reschedule_used,
         weekly_reschedule_remaining=roadmap.weekly_reschedule_remaining,
         budget_week_start=roadmap.budget_week_start,
+        is_dormant=dormancy is not None and dormancy.is_dormant,
+        idle_days=dormancy.idle_days if dormancy is not None else 0,
+        reset_ritual_count=roadmap.reset_ritual_count,
         created_at=roadmap.created_at,
         updated_at=roadmap.updated_at,
         goal=_to_goal_response(goal) if goal is not None else None,
@@ -391,7 +407,7 @@ def _to_domino_shift_roadmap_response(
     )
 
 
-def _to_milestone_response(m: Milestone) -> MilestoneResponse:
+def _to_milestone_response(m: Milestone, task_statuses: Sequence[str] = ()) -> MilestoneResponse:
     return MilestoneResponse(
         id=m.id,
         roadmap_id=m.roadmap_id,
@@ -406,7 +422,7 @@ def _to_milestone_response(m: Milestone) -> MilestoneResponse:
         required_concepts=list(m.required_concepts),
         unverified_concepts=list(m.unverified_concepts),
         prerequisite_milestone_ids=list(m.prerequisite_milestone_ids),
-        status=m.status.value,
+        status=m.progress_status(task_statuses).value,
         created_at=m.created_at,
         updated_at=m.updated_at,
     )
@@ -1072,13 +1088,15 @@ async def get_clarification_state(
 async def list_roadmaps(
     user_id: CurrentLearnerIdDep,
     use_case: ListRoadmapsUseCaseDep,
+    dormancy_reader: RoadmapDormancyReaderDep,
     status_filter: Annotated[str | None, Query(alias="status")] = None,
     limit: Annotated[int | None, Query(ge=1, le=100)] = None,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> list[RoadmapResponse]:
     roadmaps = await use_case.execute(user_id=user_id, status=status_filter)
     sliced = roadmaps[offset : offset + limit] if limit is not None else roadmaps[offset:]
-    return [_to_roadmap_response(r) for r in sliced]
+    dormancy = await dormancy_reader.read(user_id=user_id, roadmaps=sliced, now=datetime.now(UTC))
+    return [_to_roadmap_response(r, dormancy=dormancy.get(r.id)) for r in sliced]
 
 
 @roadmaps_router.get(
@@ -1091,9 +1109,15 @@ async def get_roadmap_detail(
     roadmap_id: UUID,
     user_id: CurrentLearnerIdDep,
     use_case: GetRoadmapDetailUseCaseDep,
+    dormancy_reader: RoadmapDormancyReaderDep,
 ) -> RoadmapDetailResponse | JSONResponse:
     try:
         detail = await use_case.execute(user_id=user_id, roadmap_id=roadmap_id)
+        dormancy = (
+            await dormancy_reader.read(
+                user_id=user_id, roadmaps=[detail.roadmap], now=datetime.now(UTC)
+            )
+        ).get(roadmap_id, DormancyDTO())
         return RoadmapDetailResponse(
             id=detail.roadmap.id,
             user_id=detail.roadmap.user_id,
@@ -1107,10 +1131,23 @@ async def get_roadmap_detail(
             weekly_reschedule_used=detail.roadmap.weekly_reschedule_used,
             weekly_reschedule_remaining=detail.roadmap.weekly_reschedule_remaining,
             budget_week_start=detail.roadmap.budget_week_start,
+            is_dormant=dormancy.is_dormant,
+            idle_days=dormancy.idle_days,
+            reset_ritual_count=detail.roadmap.reset_ritual_count,
             created_at=detail.roadmap.created_at,
             updated_at=detail.roadmap.updated_at,
             goal=_to_goal_response(detail.goal) if detail.goal is not None else None,
-            milestones=[_to_milestone_response(m) for m in detail.milestones],
+            milestones=[
+                _to_milestone_response(
+                    m,
+                    [
+                        t.status
+                        for t in detail.scheduled_tasks
+                        if t.milestone_id == m.id and t.task_kind != "REVISION"
+                    ],
+                )
+                for m in detail.milestones
+            ],
             official_schedule=(
                 _to_official_schedule_response(detail.official_schedule)
                 if detail.official_schedule is not None
@@ -1265,6 +1302,70 @@ async def reoptimize_schedule_proposal(
     try:
         view = await use_case.execute(user_id=user_id, roadmap_id=roadmap_id)
         return _to_proposal_response(view)
+    except DomainError as exc:
+        return _handle_planning_error(exc)
+
+
+@roadmaps_router.post(
+    "/{roadmap_id}/what-if-simulations",
+    response_model=ScheduleProposalResponse,
+    status_code=status.HTTP_201_CREATED,
+    responses={409: {"model": PlanningConflictResponse}},
+    summary="Simulate a pace or deadline as a WHAT_IF_SIMULATION DRAFT, 0 AI credit (UC-PLAN-06)",
+)
+async def simulate_what_if(
+    roadmap_id: UUID,
+    request: WhatIfSimulationRequest,
+    user_id: CurrentLearnerIdDep,
+    use_case: SimulateWhatIfUseCaseDep,
+) -> ScheduleProposalResponse | JSONResponse:
+    try:
+        view = await use_case.execute(
+            user_id=user_id,
+            roadmap_id=roadmap_id,
+            daily_minutes=request.daily_minutes,
+            target_date=request.target_date,
+            replace_existing_draft=request.replace_existing_draft,
+        )
+        return _to_proposal_response(view)
+    except DomainError as exc:
+        return _handle_planning_error(exc)
+
+
+@roadmaps_router.post(
+    "/{roadmap_id}/reset-ritual-jobs",
+    response_model=SseJobTicketResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+    summary="Reserve AI quota & initiate the Reset Ritual DRAFT job for a DORMANT roadmap (UC-24)",
+)
+async def initiate_reset_ritual_job(
+    roadmap_id: UUID,
+    request: ResetRitualRequest,
+    user_id: CurrentLearnerIdDep,
+    use_case: InitiateResetRitualUseCaseDep,
+    idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
+) -> SseJobTicketResponse | JSONResponse:
+    try:
+        ticket = await use_case.execute(
+            user_id=user_id,
+            roadmap_id=roadmap_id,
+            choice=ResetChoice(
+                strategy=request.strategy,
+                disruption_category=request.disruption_category,
+                target_date=request.target_date,
+            ),
+            idempotency_key=idempotency_key,
+        )
+        if not ticket.is_existing:
+            await dispatch_ai_roadmap_generation(
+                job_id=str(ticket.job_id),
+                reservation_id=str(ticket.reservation_id),
+                user_id=str(user_id),
+                roadmap_id=str(roadmap_id),
+                job_type=ticket.job_type,
+                additional_context=request.model_dump_json(),
+            )
+        return _to_ticket_response(ticket)
     except DomainError as exc:
         return _handle_planning_error(exc)
 

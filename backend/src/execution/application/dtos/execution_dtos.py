@@ -33,6 +33,27 @@ class TaskViewDTO:
 
 
 @dataclass(frozen=True, slots=True)
+class MicroStepDTO:
+    title: str
+    description: str | None
+    estimated_minutes: int
+
+
+@dataclass(frozen=True, slots=True)
+class MicroStepSuggestionDTO:
+    steps: tuple[MicroStepDTO, ...]
+    rationale: str
+    # Work that stays on the original task when the steps do not cover all of it.
+    remaining_minutes: int
+
+
+@dataclass(frozen=True, slots=True)
+class SplitTaskResultDTO:
+    steps: tuple[TaskViewDTO, ...]
+    original_task: TaskViewDTO
+
+
+@dataclass(frozen=True, slots=True)
 class WeeklyScheduleItemDTO:
     """Single block in `/api/v1/tasks/schedule/week` combining Planning block & Execution task."""
 

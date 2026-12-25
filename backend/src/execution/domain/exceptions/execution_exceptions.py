@@ -140,3 +140,22 @@ class RescheduleBudgetExhaustedError(ExecutionDomainError):
         message: str = "Ngân sách dời lịch quá hạn trong tuần của lộ trình đã hết.",
     ) -> None:
         super().__init__(message=message, code="RESCHEDULE_BUDGET_EXHAUSTED")
+
+
+class TaskAlreadySplitError(ExecutionDomainError):
+    def __init__(self) -> None:
+        super().__init__(
+            message="Nhiệm vụ này đã được chia nhỏ. Hãy hoàn thành các bước hiện có trước.",
+            code="TASK_ALREADY_SPLIT",
+        )
+
+
+class MicroStepAIUnavailableError(ExecutionDomainError):
+    def __init__(self) -> None:
+        super().__init__(
+            message=(
+                "AI chưa thể gợi ý cách chia nhỏ lúc này. Lượt AI đã được hoàn lại, bạn có thể thử "
+                "lại hoặc tự nhập các bước."
+            ),
+            code="AI_UNAVAILABLE",
+        )

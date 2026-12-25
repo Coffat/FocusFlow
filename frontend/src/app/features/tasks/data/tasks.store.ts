@@ -5,10 +5,13 @@ import {
   CompleteTaskRequest,
   ReopenTaskRequest,
   CreateTaskRequest,
+  MicroStep,
+  MicroStepSuggestion,
   MilestoneResponse,
   RoadmapRescheduleBudget,
   ResolvedPredecessorTask,
   RescheduleTaskRequest,
+  SplitTaskResponse,
   StudySessionResponse,
   TaskApiError,
   TaskDependencyResponse,
@@ -415,6 +418,22 @@ export class TasksStore {
         this.taskService.loadRoadmaps(true).pipe(
           catchError(() => of([])),
           map(() => updated)
+        )
+      )
+    );
+  }
+
+  suggestMicroSteps(taskId: string): Observable<MicroStepSuggestion> {
+    return this.taskService.suggestMicroSteps(taskId);
+  }
+
+  /** The split adds tasks and rewires dependencies, so every list is read again. */
+  splitTask(taskId: string, steps: MicroStep[]): Observable<SplitTaskResponse> {
+    return this.taskService.splitTask(taskId, steps).pipe(
+      switchMap((result) =>
+        this.reloadListsAfterDependencyChange().pipe(
+          catchError(() => of(undefined)),
+          map(() => result)
         )
       )
     );

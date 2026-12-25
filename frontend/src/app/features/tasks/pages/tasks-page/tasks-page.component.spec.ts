@@ -44,6 +44,9 @@ const makeRoadmap = (overrides: Partial<RoadmapResponse> = {}): RoadmapResponse 
   weekly_reschedule_budget: 3,
   weekly_reschedule_used: 1,
   weekly_reschedule_remaining: 2,
+  is_dormant: false,
+  idle_days: 0,
+  reset_ritual_count: 0,
   created_at: '2026-11-01T00:00:00Z',
   updated_at: '2026-11-18T00:00:00Z',
   ...overrides,
@@ -97,6 +100,32 @@ describe('TasksPageComponent', () => {
     httpMock.expectOne('/api/v1/roadmaps').flush(roadmaps);
     fixture.detectChanges();
   }
+
+  it('giữ hộp chia nhỏ mở khi AI lỗi, rồi lưu các bước tự nhập và tải lại danh sách', () => {
+    const long = makeTask({ id: 'long', estimated_minutes: 60, status: 'TODO' });
+    flushInitial([long]);
+    component.openMicroStepsDialog(long);
+    component.onSuggestMicroSteps(long);
+    httpMock
+      .expectOne('/api/v1/tasks/long/micro-step-suggestions')
+      .flush({ code: 'AI_UNAVAILABLE', message: 'AI đang bận' }, { status: 503, statusText: 'x' });
+    expect(component.splittingTask()).toBe(long);
+    expect(component.dialogError()?.message).toBe('AI đang bận');
+    expect(component.suggestingMicroSteps()).toBe(false);
+
+    const steps = [
+      { title: 'A', description: null, estimated_minutes: 15 },
+      { title: 'B', description: null, estimated_minutes: 20 },
+    ];
+    component.onSubmitMicroSteps({ taskId: 'long', steps });
+    const split = httpMock.expectOne('/api/v1/tasks/long/micro-steps');
+    expect(split.request.body).toEqual({ steps });
+    split.flush({ steps: [makeTask({ id: 's1' }), makeTask({ id: 's2' })], original_task: long });
+    httpMock.expectOne('/api/v1/tasks').flush([]);
+    httpMock.expectOne('/api/v1/tasks/backlog').flush([]);
+    expect(component.splittingTask()).toBeNull();
+    expect(mockMessageService.add).toHaveBeenCalled();
+  });
 
   it('xóa từ khóa và lượt tìm đang chờ mà giữ nguyên tab đã chọn', () => {
     flushInitial();

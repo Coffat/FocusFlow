@@ -30,10 +30,24 @@
             <span>Khóa dời tự động — Cần can thiệp rõ ràng (đã dời {{ current.reschedule_count }} lần)</span>
           </div>
           <p class="leading-relaxed text-[var(--on-surface-variant)]">
-            Hãy chọn 1 trong 3 hướng xử lý: <strong>(1) Cam kết học lại</strong> với khung giờ cụ thể,
+            Hãy chọn một hướng xử lý: <strong>(1) Cam kết học lại</strong> với khung giờ cụ thể,
             <strong>(2) Đưa vào Hàng chờ ưu tiên</strong> để tạm giải phóng lịch, hoặc
             <strong>(3) Hủy nhiệm vụ</strong> nếu không còn phù hợp.
           </p>
+          @if (splittable()) {
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="flex-1 basis-40">Nhiệm vụ này còn dài? Chia nhỏ sẽ dễ bắt đầu hơn.</span>
+              <button
+                type="button"
+                data-testid="stalled-split-btn"
+                class="btn-pill-action outline min-h-11"
+                [disabled]="submitting()"
+                (click)="requestSplitTask.emit(current)"
+              >
+                Chia thành bước nhỏ
+              </button>
+            </div>
+          }
           <label class="flex items-start gap-2 cursor-pointer pt-0.5">
             <input
               type="checkbox"

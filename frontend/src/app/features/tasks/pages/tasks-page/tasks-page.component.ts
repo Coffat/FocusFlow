@@ -12,7 +12,7 @@ import {
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Subject, forkJoin, map, switchMap, timer } from 'rxjs';
+import { Subject, finalize, forkJoin, map, switchMap, timer } from 'rxjs';
 import { ConfirmationService } from 'primeng/api';
 import { Dialog } from 'primeng/dialog';
 import {
@@ -20,6 +20,7 @@ import {
   LUCIDE_ICONS,
   LucideAngularModule,
   LucideIconProvider,
+  ListPlus,
   Pencil,
   Play,
   Plus,
@@ -38,12 +39,15 @@ import { parseTaskApiError } from '../../data/task.service';
 import {
   CompleteTaskRequest,
   CreateTaskRequest,
+  MicroStep,
+  MicroStepSuggestion,
   RescheduleTaskRequest,
   ReopenTaskRequest,
   TaskApiError,
   TaskFilterTab,
   TaskResponse,
   UpdateTaskRequest,
+  canSplitTask,
 } from '../../models/task.model';
 import { TaskFilterBarComponent } from '../../ui/task-filter-bar/task-filter-bar.component';
 import { TaskQueueRowComponent } from '../../ui/task-queue-row/task-queue-row.component';
@@ -51,6 +55,7 @@ import { TaskAttentionCardComponent } from '../../ui/task-attention-card/task-at
 import { TaskInspectorPanelComponent } from '../../ui/task-inspector-panel/task-inspector-panel.component';
 import { TaskFormDialogComponent } from '../../ui/dialogs/task-form-dialog/task-form-dialog.component';
 import { TaskCompleteDialogComponent } from '../../ui/dialogs/task-complete-dialog/task-complete-dialog.component';
+import { TaskMicroStepsDialogComponent } from '../../ui/dialogs/task-micro-steps-dialog/task-micro-steps-dialog.component';
 import { TaskRescheduleDialogComponent } from '../../ui/dialogs/task-reschedule-dialog/task-reschedule-dialog.component';
 
 interface EmptyStateCopy {
@@ -78,6 +83,7 @@ const TASK_PAGE_SIZE = 20;
     TaskFormDialogComponent,
     TaskCompleteDialogComponent,
     TaskRescheduleDialogComponent,
+    TaskMicroStepsDialogComponent,
   ],
   providers: [
     {
@@ -85,6 +91,7 @@ const TASK_PAGE_SIZE = 20;
       multi: true,
       useValue: new LucideIconProvider({
         Calendar,
+        ListPlus,
         Pencil,
         Play,
         Plus,
@@ -133,6 +140,11 @@ export class TasksPageComponent implements OnInit {
   readonly rescheduleDialogOpen = signal<boolean>(false);
   readonly reschedulingTask = signal<TaskResponse | null>(null);
 
+  protected readonly canSplitTask = canSplitTask;
+  readonly splittingTask = signal<TaskResponse | null>(null);
+  readonly microStepSuggestion = signal<MicroStepSuggestion | null>(null);
+  readonly suggestingMicroSteps = signal(false);
+
   readonly dialogError = signal<TaskApiError | null>(null);
   readonly reopenDialogOpen = signal(false);
   readonly reopeningTask = signal<TaskResponse | null>(null);
@@ -146,6 +158,7 @@ export class TasksPageComponent implements OnInit {
       this.formDialogOpen() ||
       this.completeDialogOpen() ||
       this.rescheduleDialogOpen() ||
+      !!this.splittingTask() ||
       this.inspectorOpen()
   );
 
@@ -530,6 +543,72 @@ export class TasksPageComponent implements OnInit {
         },
         error: (err: unknown) => {
           this.dialogError.set(parseTaskApiError(err, 'Không thể dời lịch nhiệm vụ.'));
+        },
+      });
+  }
+
+  // Micro-stepping
+  openMicroStepsDialog(task: TaskResponse): void {
+    this.dialogError.set(null);
+    this.microStepSuggestion.set(null);
+    this.splittingTask.set(task);
+  }
+
+  onSplitFromReschedule(task: TaskResponse): void {
+    this.onRescheduleDialogVisibleChange(false);
+    this.openMicroStepsDialog(task);
+  }
+
+  onMicroStepsVisibleChange(visible: boolean): void {
+    if (visible) return;
+    this.splittingTask.set(null);
+    this.microStepSuggestion.set(null);
+    this.dialogError.set(null);
+  }
+
+  onSuggestMicroSteps(task: TaskResponse): void {
+    if (this.suggestingMicroSteps()) return;
+    this.dialogError.set(null);
+    this.suggestingMicroSteps.set(true);
+    this.store
+      .suggestMicroSteps(task.id)
+      .pipe(
+        finalize(() => this.suggestingMicroSteps.set(false)),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe({
+        next: (suggestion) => {
+          if (this.splittingTask()?.id === task.id) this.microStepSuggestion.set(suggestion);
+        },
+        error: (err: unknown) => {
+          if (this.splittingTask()?.id === task.id) {
+            this.dialogError.set(
+              parseTaskApiError(err, 'AI chưa gợi ý được lúc này. Bạn vẫn có thể tự nhập các bước.')
+            );
+          }
+        },
+      });
+  }
+
+  onSubmitMicroSteps(event: { taskId: string; steps: MicroStep[] }): void {
+    this.dialogError.set(null);
+    this.store
+      .splitTask(event.taskId, event.steps)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ steps, original_task: original }) => {
+          this.onMicroStepsVisibleChange(false);
+          this.inspectorOpen.set(false);
+          const waiting = steps.filter((step) => !step.scheduled_date).length;
+          this.toast.success(
+            `Đã chia thành ${steps.length} bước nhỏ`,
+            waiting
+              ? `${waiting} bước đang ở Hàng chờ vì chưa có giờ phù hợp.`
+              : `Bạn có thể bắt đầu từ "${steps[0]?.title ?? original.title}".`
+          );
+        },
+        error: (err: unknown) => {
+          this.dialogError.set(parseTaskApiError(err, 'Chưa thể chia nhiệm vụ này.'));
         },
       });
   }

@@ -4,6 +4,7 @@ from src.account.domain.ports.calendar_provider_port import CalendarProviderErro
 from src.account.infrastructure.adapters.ai_usage_query_adapter import (
     SqlAlchemyAIUsageQueryAdapter,
 )
+from src.account.infrastructure.adapters.autonomous_quota_facade import AutonomousQuotaFacade
 from src.account.infrastructure.adapters.availability_query_adapter import (
     SqlAlchemyAvailabilityQueryAdapter,
 )
@@ -95,6 +96,7 @@ register_account_port_factories(
     calendar_connection_query_factory=_create_calendar_connection_query,
     weekly_availability_factory=_create_weekly_availability_query,
     ai_usage_query_factory=SqlAlchemyAIUsageQueryAdapter,
+    autonomous_quota_factory=AutonomousQuotaFacade,
 )
 
 __all__ = [

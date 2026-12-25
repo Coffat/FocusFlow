@@ -318,6 +318,19 @@ class ProposalSupersededError(PlanningDomainError):
         super().__init__(message=message, code=code)
 
 
+class UnappliedDraftExistsError(PlanningDomainError):
+    """Raised when a simulation would discard a draft the learner has not decided on yet."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            message=(
+                "Bạn đang có một bản nháp lịch học chưa áp dụng. "
+                "Thử kịch bản mới sẽ thay thế bản nháp đó."
+            ),
+            code="UNAPPLIED_DRAFT_EXISTS",
+        )
+
+
 class RoadmapReadOnlyError(PlanningDomainError):
     """Raised when attempting to mutate tasks of a COMPLETED or ARCHIVED roadmap."""
 

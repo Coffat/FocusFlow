@@ -133,6 +133,7 @@ class SqlAlchemyRoadmapRepository(RoadmapRepositoryPort):
             weekly_reschedule_used=int(raw_used) if raw_used is not None else 0,
             budget_week_start=getattr(row, "budget_week_start", None),
             last_study_activity_at=getattr(row, "last_study_activity_at", None),
+            reset_ritual_count=int(getattr(row, "reset_ritual_count", 0) or 0),
             planning_metadata=dict(getattr(row, "planning_metadata", {}) or {}),
             created_at=row.created_at,
             updated_at=row.updated_at,
@@ -157,6 +158,7 @@ class SqlAlchemyRoadmapRepository(RoadmapRepositoryPort):
                 weekly_reschedule_used=roadmap.weekly_reschedule_used,
                 budget_week_start=roadmap.budget_week_start,
                 last_study_activity_at=roadmap.last_study_activity_at,
+                reset_ritual_count=roadmap.reset_ritual_count,
                 planning_metadata=dict(roadmap.planning_metadata),
                 created_at=created,
                 updated_at=now,
@@ -172,6 +174,7 @@ class SqlAlchemyRoadmapRepository(RoadmapRepositoryPort):
             row.weekly_reschedule_used = roadmap.weekly_reschedule_used
             row.budget_week_start = roadmap.budget_week_start
             row.last_study_activity_at = roadmap.last_study_activity_at
+            row.reset_ritual_count = roadmap.reset_ritual_count
             row.planning_metadata = dict(roadmap.planning_metadata)
             row.updated_at = now
 

@@ -27,6 +27,9 @@ describe('ScheduleAdaptationDialogComponent', () => {
     weekly_reschedule_budget: 3,
     weekly_reschedule_used: 0,
     weekly_reschedule_remaining: 3,
+    is_dormant: false,
+    idle_days: 0,
+    reset_ritual_count: 0,
     created_at: '2026-11-01T00:00:00Z',
     updated_at: '2026-11-18T00:00:00Z',
   };
@@ -40,6 +43,9 @@ describe('ScheduleAdaptationDialogComponent', () => {
     weekly_reschedule_budget: 3,
     weekly_reschedule_used: 0,
     weekly_reschedule_remaining: 3,
+    is_dormant: false,
+    idle_days: 0,
+    reset_ritual_count: 0,
     created_at: '2026-11-01T00:00:00Z',
     updated_at: '2026-11-18T00:00:00Z',
   };

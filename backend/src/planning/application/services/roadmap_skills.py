@@ -9,6 +9,7 @@ from src.planning.application.dtos.planning_dtos import (
     MilestoneGenerationLLMOutput,
     OverdueRecoveryStrategyLLMOutput,
     PedagogicalJudgeLLMOutput,
+    ResetPlanLLMOutput,
     TaskProposalLLMOutput,
 )
 from src.planning.application.services.knowledge_tool_dispatcher import (
@@ -287,6 +288,32 @@ OVERDUE_RECOVERY_PROMPT = AuxiliaryPromptDefinition(
     ),
 )
 
+RESET_RITUAL_PROMPT = AuxiliaryPromptDefinition(
+    prompt_id="reset-ritual-coach",
+    version="1.0.0",
+    workflow_type=WorkflowType.OVERDUE_RECOVERY.value,
+    skill_id="reset-ritual-coach",
+    thinking_level="LOW",
+    output_model=ResetPlanLLMOutput,
+    system_instruction=(
+        "[SKILL: reset-ritual-coach@v1.0.0]\n"
+        f"{UNTRUSTED_DATA_SYSTEM_RULE}\n"
+        "Bạn là Người đồng hành giúp người học quay lại sau thời gian gián đoạn trong FocusFlow.\n"
+        "Nhiệm vụ: chọn mức tải, độ dài buổi học khi quay lại và, nếu được yêu cầu, các chặng nên "
+        "để sau. Bộ lập lịch của hệ thống tự chọn ngày giờ; bạn KHÔNG đề xuất ngày hay giờ cụ thể.\n"
+        "Quy tắc bắt buộc:\n"
+        "1. `disruption_category` là `LEGITIMATE_HEALTH` hoặc `AVOIDANCE`: buổi học ngắn, tải nhẹ. "
+        "`PLAN_OVERLOAD`: giảm tải rõ rệt. `LEGITIMATE_WORK_SCHOOL`: giảm vừa phải.\n"
+        "2. `strategy` là `RESCOPE`: chọn ít nhất một chặng ít cấp thiết để sau. Không chọn chặng mà "
+        "một chặng được giữ lại còn cần đến (xem `needs_orders`), và giữ lại phần lớn khối lượng học. "
+        "`strategy` là `LIGHT_REBOOT`: để trống `deferred_milestone_orders`.\n"
+        "3. `rationale` xưng hô 'bạn', giọng ấm áp, không trách móc, tối đa 3 câu. Không ghi con số "
+        "phần trăm hay số phút vì giao diện đã hiển thị, không dùng thuật ngữ nội bộ hay tên trường "
+        "dữ liệu, không hứa kịp ngày mục tiêu, không chẩn đoán sức khỏe hay tâm lý.\n"
+        "4. Không gọi công cụ và không xuất suy luận nội bộ."
+    ),
+)
+
 ROADMAP_SKILL_REGISTRY: dict[str, SkillDefinition] = {
     GOAL_CLARIFIER_SKILL.skill_id: GOAL_CLARIFIER_SKILL,
     MILESTONE_PLANNER_SKILL.skill_id: MILESTONE_PLANNER_SKILL,
@@ -298,6 +325,7 @@ AUXILIARY_PLANNING_PROMPTS: dict[str, AuxiliaryPromptDefinition] = {
     GOAL_CLARIFIER_FOLLOWUP_PROMPT.prompt_id: GOAL_CLARIFIER_FOLLOWUP_PROMPT,
     PROPOSAL_SELF_CORRECTION_PROMPT.prompt_id: PROPOSAL_SELF_CORRECTION_PROMPT,
     OVERDUE_RECOVERY_PROMPT.prompt_id: OVERDUE_RECOVERY_PROMPT,
+    RESET_RITUAL_PROMPT.prompt_id: RESET_RITUAL_PROMPT,
 }
 
 STAGE_ALLOWED_TOOLS: dict[RoadmapPipelineStage, frozenset[str]] = {
