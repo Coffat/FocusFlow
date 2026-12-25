@@ -87,7 +87,7 @@ describe('TaskQueueRowComponent', () => {
     fixture.componentRef.setInput('selected', false);
     title?.focus();
     fixture.detectChanges();
-    expect(actions?.classList.contains('sm:opacity-0')).toBe(true);
+    expect(actions?.classList.contains('task-row-actions--idle')).toBe(true);
 
     movePointer();
     fixture.detectChanges();

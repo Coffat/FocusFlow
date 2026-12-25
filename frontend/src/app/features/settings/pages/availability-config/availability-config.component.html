@@ -491,7 +491,7 @@
                           [attr.data-testid]="'adjust-minus-1h-' + day"
                           [disabled]="dayData.quota_hours < 1.5"
                           (click)="adjustDayQuota(day, -1.0)"
-                          class="px-2 py-1 rounded-md border border-[#EAE8E7] bg-white text-[11px] font-sans font-semibold text-[#1B1C1C] hover:bg-neutral-100 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+                          class="min-h-11 min-w-11 rounded-md border border-[var(--outline-variant)] bg-[var(--surface)] px-2 text-xs font-semibold text-[var(--on-surface)] hover:bg-[var(--surface-container-low)] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
                           title="Giảm 1 giờ"
                         >-1h</button>
                         <button
@@ -499,7 +499,7 @@
                           [attr.data-testid]="'adjust-minus-half-' + day"
                           [disabled]="dayData.quota_hours <= 0.5"
                           (click)="adjustDayQuota(day, -0.5)"
-                          class="px-2 py-1 rounded-md border border-[#EAE8E7] bg-white text-[11px] font-sans font-semibold text-[#1B1C1C] hover:bg-neutral-100 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+                          class="min-h-11 min-w-11 rounded-md border border-[var(--outline-variant)] bg-[var(--surface)] px-2 text-xs font-semibold text-[var(--on-surface)] hover:bg-[var(--surface-container-low)] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
                           title="Giảm 30 phút"
                         >-0.5</button>
                         <button
@@ -507,7 +507,7 @@
                           [attr.data-testid]="'adjust-plus-half-' + day"
                           [disabled]="dayData.quota_hours >= 14.0"
                           (click)="adjustDayQuota(day, 0.5)"
-                          class="px-2 py-1 rounded-md border border-[#EAE8E7] bg-white text-[11px] font-sans font-semibold text-[#1B1C1C] hover:bg-neutral-100 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+                          class="min-h-11 min-w-11 rounded-md border border-[var(--outline-variant)] bg-[var(--surface)] px-2 text-xs font-semibold text-[var(--on-surface)] hover:bg-[var(--surface-container-low)] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
                           title="Tăng 30 phút"
                         >+0.5</button>
                         <button
@@ -515,7 +515,7 @@
                           [attr.data-testid]="'adjust-plus-1h-' + day"
                           [disabled]="dayData.quota_hours > 13.0"
                           (click)="adjustDayQuota(day, 1.0)"
-                          class="px-2 py-1 rounded-md border border-[#EAE8E7] bg-white text-[11px] font-sans font-semibold text-[#1B1C1C] hover:bg-neutral-100 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+                          class="min-h-11 min-w-11 rounded-md border border-[var(--outline-variant)] bg-[var(--surface)] px-2 text-xs font-semibold text-[var(--on-surface)] hover:bg-[var(--surface-container-low)] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
                           title="Tăng 1 giờ"
                         >+1h</button>
                       </div>

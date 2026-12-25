@@ -1,11 +1,41 @@
 :host {
   display: block;
+  position: relative;
   min-width: 0;
   width: 100%;
 
   &.host-fill {
     height: 100%;
     min-height: 0;
+  }
+}
+
+@media (max-width: 767px) {
+  :host(.host-fill) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  :host(.host-fill) .tree-viewport--fill {
+    flex: 1 1 0;
+    height: auto;
+  }
+
+  :host(.host-fill) .tree-controls {
+    position: static;
+    flex: none;
+    flex-wrap: wrap;
+    justify-content: center;
+    border: 0;
+    border-top: 1px solid var(--outline-variant);
+    border-radius: 0;
+    background: var(--surface-container-lowest);
+    box-shadow: none;
+  }
+
+  :host(.host-fill) .hud-btn {
+    height: 2.75rem;
+    min-width: 2.75rem;
   }
 }
 

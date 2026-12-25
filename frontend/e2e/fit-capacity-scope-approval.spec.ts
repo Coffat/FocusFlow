@@ -465,14 +465,9 @@ test.describe('PR-B FIT_CAPACITY End-to-End Scope Approval (DEF-05)', () => {
 
     await setupDeterministicFitCapacityRoutes(page, state);
 
-    // 1. Navigate to /roadmaps/new and open Goal & Roadmap creation form
+    // 1. /roadmaps/new opens the form after checking availability.
     await page.goto('/roadmaps/new');
     const titleInput = page.locator('[data-testid="new-goal-title-input"]');
-    const toggleCreateBtn = page.locator('[data-testid="toggle-create-roadmap-btn"]');
-    await expect(toggleCreateBtn).toBeVisible({ timeout: 15_000 });
-    if (!(await titleInput.isVisible())) {
-      await toggleCreateBtn.click();
-    }
     await expect(titleInput).toBeVisible({ timeout: 10_000 });
 
     await page.fill('[data-testid="new-goal-title-input"]', 'Lộ trình FastAPI FIT_CAPACITY');

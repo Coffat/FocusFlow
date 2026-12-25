@@ -6,7 +6,6 @@
   position="bottom-right"
   [baseZIndex]="1100"
   [breakpoints]="toastBreakpoints"
-  [styleClass]="isOffline() ? 'ff-toast--above-offline' : ''"
 >
   <ng-template #headless let-message let-closeFn="closeFn">
     <div

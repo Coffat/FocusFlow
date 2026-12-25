@@ -105,7 +105,7 @@
 
             <span
               data-testid="goal-attachment-counter"
-              class="tabular-nums text-[11px] font-medium text-[#555555] bg-[#F3F3F1] px-2.5 py-1 rounded-full border border-[#EAEAE6]"
+              class="tabular-nums text-xs font-medium text-[#555555] bg-[#F3F3F1] px-2.5 py-1 rounded-full border border-[#EAEAE6]"
             >
               {{ attachments().length }}/{{ maxAttachments }} nguồn (≤ 5MB/tệp)
             </span>
@@ -171,7 +171,7 @@
                   <span class="font-medium truncate max-w-[200px]" [title]="item.url || item.title">
                     {{ item.title }}
                   </span>
-                  <span class="tabular-nums text-[10px] text-[var(--primary)] bg-[#FFFFFF] px-1.5 py-0.5 rounded border border-[var(--primary)]/20 shrink-0">
+                  <span class="tabular-nums text-xs text-[var(--primary)] bg-[#FFFFFF] px-1.5 py-0.5 rounded border border-[var(--primary)]/20 shrink-0">
                     {{ item.kind === 'FILE' ? formatFileSize(item.sizeBytes) : 'URL' }}
                   </span>
                   <button
@@ -350,12 +350,12 @@
   </div>
 
   <!-- PART C: PINNED STICKY ACTION FOOTER -->
-  <div class="px-6 sm:px-8 py-3.5 bg-[#FFFFFF] border-t border-[#EAEAE6] flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
+  <div class="flex justify-between shrink-0 items-center gap-2 border-t border-[var(--outline-variant)] bg-[var(--surface)] px-4 py-2 sm:px-8 sm:py-3.5">
     <button
       type="button"
       (click)="onCancel()"
       data-testid="goal-cancel-btn"
-      class="w-full sm:w-auto px-4 py-2 rounded-full text-xs font-medium text-[#555555] hover:text-[#111111] hover:bg-[#F3F3F1] transition-colors cursor-pointer"
+      class="shrink-0 min-h-11 rounded-full px-2 sm:px-4 text-xs font-medium text-[#555555] hover:text-[#111111] hover:bg-[#F3F3F1] transition-colors cursor-pointer"
     >
       Hủy bỏ
     </button>
@@ -365,7 +365,7 @@
       (click)="onSubmit()"
       [disabled]="isSubmitting()"
       data-testid="goal-submit-btn"
-      class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-container)] disabled:opacity-50 text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
+      class="min-w-0 flex-1 sm:flex-none inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-3 py-2 sm:px-6 bg-[var(--primary)] hover:bg-[var(--primary-container)] disabled:opacity-50 text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
     >
       @if (isSubmitting()) {
         <span class="w-3.5 h-3.5 rounded-full border-2 border-white border-t-transparent animate-spin" aria-hidden="true"></span>

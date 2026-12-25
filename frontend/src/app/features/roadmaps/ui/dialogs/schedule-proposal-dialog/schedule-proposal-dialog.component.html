@@ -99,13 +99,13 @@
     </div>
   } @else {
     <!-- FULL-WIDTH SINGLE-COLUMN WORKSPACE -->
-    <div class="flex-1 min-h-0 overflow-y-auto p-6 sm:p-7 bg-[#FFFFFF] flex flex-col space-y-5">
+    <div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto bg-[var(--surface)] p-4 sm:gap-5 sm:p-7">
       <!-- NORMALIZED 2-LINE HEADER -->
       <div class="pb-3.5 border-b border-[#EAEAE6] space-y-2.5 shrink-0">
         <!-- Line 1: Title + Compact Summary (Left) | AI Regenerate + Add Session (Right) -->
-        <div class="flex items-center justify-between gap-3">
-          <div class="flex items-center gap-2.5 min-w-0 flex-1">
-            <h2 class="text-base sm:text-lg font-semibold text-[#111111] tracking-tight truncate">
+        <div class="flex flex-col gap-2.5 md:flex-row md:items-center md:justify-between">
+          <div class="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 md:flex-1">
+            <h2 class="text-base font-semibold tracking-tight text-[var(--on-surface)] sm:text-lg">
               Thời gian biểu đề xuất
             </h2>
             <span class="tabular-nums text-xs font-medium text-[var(--primary)] bg-[var(--primary-soft)] px-2.5 py-0.5 rounded-full border border-[var(--primary)]/20 shrink-0">
@@ -113,13 +113,13 @@
             </span>
           </div>
 
-          <div class="flex items-center gap-2 shrink-0">
+          <div class="flex shrink-0 flex-wrap items-center gap-2">
             <button
               type="button"
               (click)="onGenerateProposal()"
               [disabled]="roadmapService.isGeneratingStream()"
               data-testid="generate-proposal-btn"
-              class="px-3.5 py-1.5 rounded-full bg-[#FFFFFF] hover:bg-[#F5F5F3] disabled:opacity-50 text-[#111111] border border-[#DCDCDC] text-xs font-medium transition-colors cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap"
+              class="inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--outline-variant)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--on-surface)] hover:bg-[var(--surface-container-low)] disabled:opacity-50 transition-colors cursor-pointer"
             >
               <lucide-icon name="sparkles" [size]="16" aria-hidden="true" class="text-[var(--primary)]" />
               <span>Tạo lại bằng AI</span>
@@ -129,7 +129,7 @@
               type="button"
               (click)="onAddTask()"
               data-testid="add-task-btn"
-              class="px-3.5 py-1.5 rounded-full bg-[#F3F3F1] hover:bg-[#EAEAE6] text-[#111111] border border-[#DCDCDC] text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+              class="min-h-11 whitespace-nowrap rounded-full border border-[var(--outline-variant)] bg-[var(--surface-container-low)] px-3 text-xs font-semibold text-[var(--on-surface)] hover:bg-[var(--surface-container)] transition-colors cursor-pointer"
             >
               + Thêm phiên học
             </button>
@@ -178,7 +178,7 @@
             </button>
           </div>
 
-          <div class="flex flex-wrap items-center gap-1.5 text-[11px] tabular-nums">
+          <div class="flex flex-wrap items-center gap-1.5 text-xs tabular-nums">
             <span
               data-testid="scheduled-tasks-count"
               class="px-2.5 py-0.5 rounded-full bg-[var(--primary-soft)] text-[var(--primary)] font-medium"
@@ -237,7 +237,7 @@
             <lucide-icon name="calendar-x" [size]="18" aria-hidden="true" class="shrink-0 mt-0.5" />
             <div>
               <div class="font-bold">Không thể xếp lịch với hạn chót và quỹ giờ hiện tại</div>
-              <p class="text-[11px] mt-0.5 leading-relaxed">
+              <p class="text-xs mt-0.5 leading-relaxed">
                 Chỉ xếp được {{ (feasibility()?.schedulable_ratio ?? 0) * 100 | number:'1.0-0' }}% tổng khối lượng. Hãy gia hạn mục tiêu, tăng thời gian rảnh hoặc thu hẹp phạm vi.
               </p>
             </div>
@@ -264,14 +264,14 @@
               <div class="font-bold">
                 Có {{ unscheduledTasksCount() }} nhiệm vụ chưa thể xếp lịch
               </div>
-              <p class="text-[11px] leading-relaxed text-[var(--warning)]">
+              <p class="text-xs leading-relaxed text-[var(--warning)]">
                 Đã xếp {{ (feasibility()?.schedulable_ratio ?? 0) * 100 | number:'1.0-0' }}% tổng khối lượng trước hạn chót. Vui lòng chọn cách xử lý phần còn lại trước khi áp dụng.
               </p>
             </div>
           </div>
 
           @if (unscheduledTasks().length > 0) {
-            <ul class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+            <ul class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
               @for (ut of unscheduledTasks(); track $index) {
                 <li
                   [attr.data-testid]="'unscheduled-task-item-' + $index"
@@ -279,14 +279,14 @@
                 >
                   <div class="font-semibold flex items-center justify-between gap-2">
                     <span class="truncate">{{ ut.title }}</span>
-                    <span class="tabular-nums text-[10px] text-[var(--warning)] shrink-0">{{ ut.estimated_minutes }} phút</span>
+                    <span class="tabular-nums text-xs text-[var(--warning)] shrink-0">{{ ut.estimated_minutes }} phút</span>
                   </div>
-                  <div class="text-[10px] text-[var(--warning)]">
+                  <div class="text-xs text-[var(--warning)]">
                     {{ formatUnscheduledReason(ut.unscheduled_reason) }}
                   </div>
                   <button
                     type="button"
-                    class="self-start text-[10px] font-semibold text-[#B91C1C] underline cursor-pointer"
+                    class="self-start text-xs font-semibold text-[#B91C1C] underline cursor-pointer"
                     (click)="onRemoveUnscheduledTask(ut)"
                   >
                     Xóa khỏi bản nháp
@@ -348,14 +348,14 @@
             <lucide-icon name="hourglass" [size]="18" aria-hidden="true" class="shrink-0 mt-0.5" />
             <div>
               <div class="font-bold">Chưa hoàn tất kiểm tra sư phạm tự động</div>
-              <p class="text-[11px] mt-0.5 leading-relaxed text-[var(--warning)]">
+              <p class="text-xs mt-0.5 leading-relaxed text-[var(--warning)]">
                 Quá trình đánh giá chất lượng lộ trình chưa hoàn tất kịp thời gian. Lịch học vẫn hợp lệ về khung giờ, vui lòng xác nhận nếu bạn muốn áp dụng ngay.
               </p>
             </div>
           </div>
 
           @if (advisoryWarnings().length > 0) {
-            <ul class="list-disc list-inside text-[11px] space-y-1 text-[var(--warning)]">
+            <ul class="list-disc list-inside text-xs space-y-1 text-[var(--warning)]">
               @for (warn of advisoryWarnings(); track $index) {
                 <li>{{ warn }}</li>
               }
@@ -382,14 +382,14 @@
             <lucide-icon name="brain-circuit" [size]="18" aria-hidden="true" class="shrink-0 mt-0.5" />
             <div>
               <div class="font-bold">Lưu ý về mật độ học tập</div>
-              <p class="text-[11px] mt-0.5 leading-relaxed text-[var(--warning)]">
+              <p class="text-xs mt-0.5 leading-relaxed text-[var(--warning)]">
                 Hệ thống phát hiện một số khuyến nghị về trình tự hoặc mật độ kiến thức. Vui lòng xem kỹ trước khi áp dụng.
               </p>
             </div>
           </div>
 
           @if (advisoryWarnings().length > 0) {
-            <ul data-testid="advisory-warnings-list" class="list-disc list-inside text-[11px] space-y-1 text-[var(--warning)]">
+            <ul data-testid="advisory-warnings-list" class="list-disc list-inside text-xs space-y-1 text-[var(--warning)]">
               @for (warn of advisoryWarnings(); track $index) {
                 <li>{{ warn }}</li>
               }
@@ -418,14 +418,14 @@
             <lucide-icon name="triangle-alert" [size]="18" aria-hidden="true" class="shrink-0 mt-0.5" />
             <div>
               <div class="font-bold">Cảnh báo tràn lịch nhẹ (≤ 30 phút cuối ngày)</div>
-              <p class="text-[11px] mt-0.5 leading-relaxed text-[var(--warning)]">
+              <p class="text-xs mt-0.5 leading-relaxed text-[var(--warning)]">
                 Một số phiên học cuối ngày vượt nhẹ khung giờ rảnh. Bạn cần xác nhận đồng ý trước khi áp dụng vào Lịch chính thức.
               </p>
             </div>
           </div>
 
           @if (softOverflowWarnings().length > 0) {
-            <ul class="list-disc list-inside text-[11px] space-y-1 text-[var(--warning)]">
+            <ul class="list-disc list-inside text-xs space-y-1 text-[var(--warning)]">
               @for (w of softOverflowWarnings(); track $index) {
                 <li>{{ w.task_title }} ({{ w.scheduled_date }}): +{{ w.overflow_minutes }} phút — {{ w.message }}</li>
               }
@@ -479,10 +479,10 @@
               class="rounded-xl border border-[#DCDCDC] bg-[#FFFFFF] p-4 space-y-3"
             >
               <!-- Milestone & Time Slot Context Row -->
-              <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] tabular-nums">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums">
                 <span
                   [attr.data-testid]="'task-milestone-badge-' + idx"
-                  class="px-2 py-0.5 rounded bg-[#F3F3F1] text-[#555555] font-semibold truncate max-w-[65%]"
+                    class="max-w-full wrap-anywhere rounded bg-[var(--surface-container-low)] px-2 py-0.5 font-semibold text-[var(--on-surface-variant)] sm:max-w-[65%]"
                 >
                   {{ getMilestoneTitle(task) }}
                 </span>
@@ -495,9 +495,9 @@
                 </span>
               </div>
 
-              <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2 flex-1 min-w-0">
-                  <span class="tabular-nums text-[11px] font-semibold px-2 py-0.5 rounded bg-[#F3F3F1] text-[#111111] shrink-0">
+              <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <div class="flex min-w-0 flex-1 items-center gap-2">
+                  <span class="tabular-nums text-xs font-semibold px-2 py-0.5 rounded bg-[#F3F3F1] text-[#111111] shrink-0">
                     #{{ idx + 1 }}
                   </span>
                   <input
@@ -506,12 +506,12 @@
                     [ngModel]="task.title"
                     (ngModelChange)="onTaskTitleChange(idx, $event)"
                     placeholder="Tiêu đề phiên học..."
-                    class="flex-1 text-xs sm:text-sm font-semibold text-[#111111] bg-[#FAFAFA] border border-[#DCDCDC] rounded-lg px-3 py-1.5 focus:bg-[#FFFFFF] focus:border-[var(--primary)] focus:outline-none"
+                    class="min-h-11 min-w-0 flex-1 rounded-lg border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-3 py-1.5 text-base font-semibold text-[var(--on-surface)] focus:border-[var(--primary)] focus:outline-none lg:text-sm"
                   />
                 </div>
 
-                <div class="flex items-center gap-1 shrink-0">
-                  <span class="tabular-nums text-[11px] font-semibold px-2 py-0.5 rounded bg-[var(--primary-soft)] text-[var(--primary)] border border-[var(--primary)]/20">
+                <div class="flex shrink-0 flex-wrap items-center gap-1">
+                  <span class="tabular-nums text-xs font-semibold px-2 py-0.5 rounded bg-[var(--primary-soft)] text-[var(--primary)] border border-[var(--primary)]/20">
                     {{ getPomodoroCount(task.estimated_minutes) }} Pomodoro
                   </span>
                   <button
@@ -520,7 +520,7 @@
                     [disabled]="idx === 0"
                     [attr.data-testid]="'task-up-btn-' + idx"
                     aria-label="Di chuyển phiên học lên"
-                    class="p-1 rounded text-[#555555] hover:text-[#111111] hover:bg-[#F3F3F1] disabled:opacity-30 cursor-pointer"
+                    class="grid size-11 place-items-center rounded text-[var(--on-surface-variant)] hover:bg-[var(--surface-container-low)] hover:text-[var(--on-surface)] disabled:opacity-30 cursor-pointer"
                   >
                     ↑
                   </button>
@@ -530,7 +530,7 @@
                     [disabled]="idx === editableTasks().length - 1"
                     [attr.data-testid]="'task-down-btn-' + idx"
                     aria-label="Di chuyển phiên học xuống"
-                    class="p-1 rounded text-[#555555] hover:text-[#111111] hover:bg-[#F3F3F1] disabled:opacity-30 cursor-pointer"
+                    class="grid size-11 place-items-center rounded text-[var(--on-surface-variant)] hover:bg-[var(--surface-container-low)] hover:text-[var(--on-surface)] disabled:opacity-30 cursor-pointer"
                   >
                     ↓
                   </button>
@@ -539,7 +539,7 @@
                     (click)="onRemoveTask(idx)"
                     [attr.data-testid]="'task-delete-btn-' + idx"
                     aria-label="Xóa phiên học"
-                    class="p-1 rounded text-[#B91C1C] hover:bg-[#FBEBEB] cursor-pointer"
+                    class="grid size-11 place-items-center rounded text-[var(--error)] hover:bg-[var(--error-soft)] cursor-pointer"
                   >
                     <lucide-icon name="x" [size]="16" aria-hidden="true" />
                   </button>
@@ -549,7 +549,7 @@
               <!-- Metadata controls row -->
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                 <div>
-                  <label class="block text-[10px] uppercase text-[#555555] mb-1">
+                  <label class="block text-xs uppercase text-[#555555] mb-1">
                     Thời lượng (Phút)
                   </label>
                   <input
@@ -565,7 +565,7 @@
                 </div>
 
                 <div>
-                  <label class="block text-[10px] uppercase text-[#555555] mb-1">
+                  <label class="block text-xs uppercase text-[#555555] mb-1">
                     Ngày dự kiến
                   </label>
                   <input
@@ -578,7 +578,7 @@
                 </div>
 
                 <div>
-                  <label class="block text-[10px] uppercase text-[#555555] mb-1">
+                  <label class="block text-xs uppercase text-[#555555] mb-1">
                     Loại phiên học
                   </label>
                   <select
@@ -627,7 +627,7 @@
                 <div class="text-xs font-semibold text-[#111111]">
                   {{ week.weekLabel }}
                 </div>
-                <div class="tabular-nums text-[11px] font-semibold text-[var(--primary)]">
+                <div class="tabular-nums text-xs font-semibold text-[var(--primary)]">
                   Tổng tuần: {{ week.totalMinutes }} phút ({{ week.totalHours }} giờ)
                 </div>
               </div>
@@ -644,11 +644,11 @@
                         <span class="text-xs font-bold text-[#111111]">
                           {{ day.dayOfWeekLabel }}
                         </span>
-                        <span class="tabular-nums text-[11px] text-[#555555]">
+                        <span class="tabular-nums text-xs text-[#555555]">
                           ({{ day.date }})
                         </span>
                       </div>
-                      <span class="tabular-nums text-[11px] font-semibold px-2 py-0.5 rounded bg-[#F3F3F1] text-[#111111]">
+                      <span class="tabular-nums text-xs font-semibold px-2 py-0.5 rounded bg-[#F3F3F1] text-[#111111]">
                         {{ day.totalMinutes }} phút ({{ day.totalHours }}h)
                       </span>
                     </div>
@@ -661,11 +661,11 @@
                               <div class="font-semibold text-[var(--p-text-color,#111111)] truncate">
                                 #{{ session.globalIndex + 1 }} • {{ session.task.title }}
                               </div>
-                              <div class="text-[11px] text-[var(--p-text-muted-color,#555555)] truncate">
+                              <div class="text-xs text-[var(--p-text-muted-color,#555555)] truncate">
                                 {{ session.partLabel }}{{ session.milestoneTitle }}
                               </div>
                             </div>
-                            <div class="flex items-center gap-2 tabular-nums text-[11px] shrink-0">
+                            <div class="flex items-center gap-2 tabular-nums text-xs shrink-0">
                               <span class="px-2 py-0.5 rounded bg-[var(--p-content-background,#FFFFFF)] border border-[var(--p-content-border-color,#DCDCDC)] text-[var(--p-text-color,#111111)]">
                                 {{ session.timeSlotLabel }}
                               </span>
@@ -701,24 +701,24 @@
   }
 
   <!-- PINNED STICKY ACTION FOOTER -->
-  <div class="px-6 sm:px-8 py-3.5 bg-[#FFFFFF] border-t border-[#EAEAE6] flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
+  <div class="grid grid-cols-2 sm:flex sm:justify-between shrink-0 items-center gap-2 border-t border-[var(--outline-variant)] bg-[var(--surface)] px-4 py-2 sm:px-8 sm:py-3.5">
     <button
       type="button"
       (click)="onBack()"
       data-testid="proposal-back-btn"
-      class="w-full sm:w-auto px-4 py-2 rounded-full text-xs font-medium text-[#555555] hover:text-[#111111] hover:bg-[#F3F3F1] transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5"
+      class="min-h-11 rounded-full px-2 sm:px-4 text-xs font-medium text-[#555555] hover:text-[#111111] hover:bg-[#F3F3F1] transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5"
     >
       <span aria-hidden="true">←</span>
       <span>Quay lại Bước 3</span>
     </button>
 
-    <div class="flex flex-col sm:flex-row items-center gap-2.5 w-full sm:w-auto">
+    <div class="contents sm:flex sm:flex-wrap sm:items-center sm:justify-end sm:gap-2.5">
       <button
         type="button"
         (click)="onUpdateProposal()"
         [disabled]="roadmapService.saving() || roadmapService.isGeneratingStream()"
         data-testid="update-proposal-btn"
-        class="w-full sm:w-auto px-4 py-2 rounded-full text-xs font-semibold text-[#111111] bg-[#FFFFFF] hover:bg-[#F3F3F1] border border-[#DCDCDC] disabled:opacity-50 transition-colors cursor-pointer"
+        class="min-h-11 rounded-full px-2 sm:px-4 text-xs font-semibold text-[#111111] bg-[#FFFFFF] hover:bg-[#F3F3F1] border border-[#DCDCDC] disabled:opacity-50 transition-colors cursor-pointer"
       >
         Lưu bản nháp
       </button>
@@ -728,7 +728,7 @@
         (click)="onApplyProposal()"
         [disabled]="isApplyDisabled()"
         data-testid="apply-proposal-btn"
-        class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-container)] disabled:opacity-50 text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
+        class="col-span-2 inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-3 py-2 sm:px-6 bg-[var(--primary)] hover:bg-[var(--primary-container)] disabled:opacity-50 text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
       >
         <span>Áp dụng vào Lịch chính thức</span>
         <lucide-icon name="check" [size]="16" aria-hidden="true" />

@@ -198,83 +198,83 @@
     </div>
   }
 
-  <div
-    class="tree-controls"
-    data-testid="tree-canvas-controls"
-    data-no-pan
-    role="toolbar"
-    aria-label="Điều khiển sơ đồ lộ trình"
-  >
-    <button
-      type="button"
-      class="hud-btn"
-      aria-label="Thu nhỏ sơ đồ"
-      data-testid="tree-zoom-out"
-      (click)="zoomOut()"
-    >
-      <lucide-icon name="minus" [size]="16" aria-hidden="true" />
-    </button>
-
-    <button
-      type="button"
-      class="hud-btn hud-btn--percent ff-tabular"
-      aria-label="Đặt tỷ lệ thu phóng về 100%"
-      data-testid="tree-zoom-reset"
-      (click)="resetZoom()"
-    >
-      {{ zoomPercent() }}%
-    </button>
-
-    <button
-      type="button"
-      class="hud-btn"
-      aria-label="Phóng to sơ đồ"
-      data-testid="tree-zoom-in"
-      (click)="zoomIn()"
-    >
-      <lucide-icon name="plus" [size]="16" aria-hidden="true" />
-    </button>
-
-    <span class="hud-divider" aria-hidden="true"></span>
-
-    <button
-      type="button"
-      class="hud-btn"
-      aria-label="Căn vừa toàn bộ sơ đồ"
-      data-testid="tree-fit-view"
-      (click)="fitToView()"
-    >
-      <lucide-icon name="maximize-2" [size]="14" aria-hidden="true" />
-    </button>
-
-    @if (milestonesWithTasksCount() > 0) {
-      <button
-        type="button"
-        class="hud-btn hud-btn--toggle-all"
-        [attr.aria-label]="
-          allMilestonesExpanded()
-            ? 'Thu gọn tất cả phiên học'
-            : 'Mở rộng tất cả phiên học'
-        "
-        [attr.aria-pressed]="allMilestonesExpanded()"
-        data-testid="tree-toggle-all-tasks"
-        (click)="toggleExpandAll()"
-      >
-        <lucide-icon
-          [name]="allMilestonesExpanded() ? 'chevrons-down-up' : 'chevrons-up-down'"
-          [size]="14"
-          aria-hidden="true"
-        />
-        <span class="hud-btn__label">
-          {{ allMilestonesExpanded() ? 'Thu gọn' : 'Mở rộng' }}
-        </span>
-      </button>
-    }
-  </div>
-
   <ff-roadmap-node-preview
     [target]="previewTarget()"
     [anchorX]="previewX()"
     [anchorY]="previewY()"
   />
+</div>
+
+<div
+  class="tree-controls"
+  data-testid="tree-canvas-controls"
+  data-no-pan
+  role="toolbar"
+  aria-label="Điều khiển sơ đồ lộ trình"
+>
+  <button
+    type="button"
+    class="hud-btn"
+    aria-label="Thu nhỏ sơ đồ"
+    data-testid="tree-zoom-out"
+    (click)="zoomOut()"
+  >
+    <lucide-icon name="minus" [size]="16" aria-hidden="true" />
+  </button>
+
+  <button
+    type="button"
+    class="hud-btn hud-btn--percent ff-tabular"
+    aria-label="Đặt tỷ lệ thu phóng về 100%"
+    data-testid="tree-zoom-reset"
+    (click)="resetZoom()"
+  >
+    {{ zoomPercent() }}%
+  </button>
+
+  <button
+    type="button"
+    class="hud-btn"
+    aria-label="Phóng to sơ đồ"
+    data-testid="tree-zoom-in"
+    (click)="zoomIn()"
+  >
+    <lucide-icon name="plus" [size]="16" aria-hidden="true" />
+  </button>
+
+  <span class="hud-divider" aria-hidden="true"></span>
+
+  <button
+    type="button"
+    class="hud-btn"
+    aria-label="Căn vừa toàn bộ sơ đồ"
+    data-testid="tree-fit-view"
+    (click)="fitToView()"
+  >
+    <lucide-icon name="maximize-2" [size]="14" aria-hidden="true" />
+  </button>
+
+  @if (milestonesWithTasksCount() > 0) {
+    <button
+      type="button"
+      class="hud-btn hud-btn--toggle-all"
+      [attr.aria-label]="
+        allMilestonesExpanded()
+          ? 'Thu gọn tất cả phiên học'
+          : 'Mở rộng tất cả phiên học'
+      "
+      [attr.aria-pressed]="allMilestonesExpanded()"
+      data-testid="tree-toggle-all-tasks"
+      (click)="toggleExpandAll()"
+    >
+      <lucide-icon
+        [name]="allMilestonesExpanded() ? 'chevrons-down-up' : 'chevrons-up-down'"
+        [size]="14"
+        aria-hidden="true"
+      />
+      <span class="hud-btn__label">
+        {{ allMilestonesExpanded() ? 'Thu gọn' : 'Mở rộng' }}
+      </span>
+    </button>
+  }
 </div>

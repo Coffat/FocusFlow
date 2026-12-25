@@ -147,11 +147,17 @@ export class AiGrillMeDialogComponent {
   });
 
   readonly displayLevel = computed<string>(() => {
-    return (
+    const level =
       this.baselineLevel() ||
-      this.roadmapService.selectedRoadmapDetail()?.goal?.prior_knowledge_level ||
-      'INTERMEDIATE'
-    );
+      this.roadmapService.selectedRoadmapDetail()?.goal?.prior_knowledge_level;
+    switch (level) {
+      case 'BEGINNER':
+        return 'Mới bắt đầu';
+      case 'ADVANCED':
+        return 'Nâng cao';
+      default:
+        return 'Đã có nền tảng';
+    }
   });
 
   readonly displayDeadline = computed<string>(() => {

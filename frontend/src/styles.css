@@ -472,6 +472,17 @@ select.ff-native-select {
   text-overflow: ellipsis;
 }
 
+@media (max-width: 63.9375rem), (pointer: coarse) {
+  :where(
+    input:not([type]),
+    input:is([type='text'], [type='search'], [type='url'], [type='tel'], [type='email'], [type='password'], [type='number'], [type='date'], [type='time'], [type='datetime-local']),
+    select,
+    textarea
+  ) {
+    font-size: max(1rem, 1em);
+  }
+}
+
 /* Global utility: Hide scrollbar across browsers */
 .no-scrollbar {
   -ms-overflow-style: none; /* IE and Edge */

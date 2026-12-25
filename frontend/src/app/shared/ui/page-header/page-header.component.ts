@@ -5,6 +5,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './page-header.component.html',
+  host: { class: 'block' },
 })
 export class PageHeaderComponent {
   readonly title = input.required<string>();

@@ -221,7 +221,7 @@ export class SchedulePageComponent implements OnInit {
   );
 
   ngOnInit(): void {
-    this.initResponsiveViewMode();
+    const compact = this.initResponsiveViewMode();
     this.calendarService.checkUrlCallback(this.route, this.router);
     // Deep link from Roadmap Hub overrun notice: open the adaptation dialog (no auto side effect).
     if (this.route.snapshot.queryParamMap.get('adapt')) {
@@ -229,12 +229,16 @@ export class SchedulePageComponent implements OnInit {
     }
     this.calendarService.loadStatus().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
     this.store.loadRoadmaps().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
-    this.reloadCurrentWeek();
+    if (compact) {
+      this.resetToCurrentWeek();
+    } else {
+      this.reloadCurrentWeek();
+    }
   }
 
-  private initResponsiveViewMode(): void {
+  private initResponsiveViewMode(): boolean {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-      return;
+      return false;
     }
     const mq = window.matchMedia('(max-width: 767px)');
     if (mq.matches && this.store.viewMode() === 'week') {
@@ -248,6 +252,7 @@ export class SchedulePageComponent implements OnInit {
       mq.addEventListener('change', handleChange);
       this.destroyRef.onDestroy(() => mq.removeEventListener('change', handleChange));
     }
+    return mq.matches;
   }
 
   getDensityDots(count: number, hasOverdue: boolean): number[] {

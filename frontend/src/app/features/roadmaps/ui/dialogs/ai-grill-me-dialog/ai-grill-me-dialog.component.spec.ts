@@ -165,7 +165,8 @@ describe('AiGrillMeDialogComponent', () => {
     const headerCard = compiled.querySelector('[data-testid="grill-me-header-card"]');
     expect(headerCard).toBeTruthy();
     expect(headerCard?.textContent).toContain('Chuyên gia Full-Stack Cloud Native');
-    expect(headerCard?.textContent).toContain('ADVANCED');
+    expect(headerCard?.textContent).toContain('Nâng cao');
+    expect(headerCard?.textContent).not.toContain('ADVANCED');
     expect(headerCard?.textContent).toContain('Đã trả lời 0/3 câu hỏi');
 
     // Bấm xem câu hỏi chuẩn từ footer

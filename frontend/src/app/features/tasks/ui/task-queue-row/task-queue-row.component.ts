@@ -45,6 +45,7 @@ import { normalizeTaskResources } from '@shared/ui/task-resource-list/task-resou
     },
   ],
   templateUrl: './task-queue-row.component.html',
+  styleUrl: './task-queue-row.component.scss',
 })
 export class TaskQueueRowComponent {
   readonly task = input.required<TaskResponse>();
