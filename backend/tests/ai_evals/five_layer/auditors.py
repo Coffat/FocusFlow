@@ -54,12 +54,7 @@ from src.planning.domain.services.validation_types import (
     parse_iso_datetime,
 )
 from tests.ai_evals.monthly_review_eval import find_forbidden_jargon
-
-_SENSITIVE_NON_SPLITTABLE_RE = re.compile(
-    r"(?:thi\s*thử|mock\s*test|load\s*test|stress\s*test|kiểm\s*thử\s*(?:chịu\s*)?tải|"
-    r"tải\s*cao|benchmark|đối\s*chuẩn|đánh\s*giá\s*tổng\s*hợp|kiểm\s*tra\s*cuối)",
-    re.IGNORECASE,
-)
+from tests.ai_evals.sensitive_split import SENSITIVE_SPLIT_RE
 
 # Revised Bloom's Taxonomy verb levels (1=Remember .. 6=Create), bilingual EN + VI
 _BLOOM_PATTERNS: tuple[tuple[int, re.Pattern[str]], ...] = (
@@ -505,7 +500,7 @@ def audit_layer2_tasks_and_schedule(
         distinct_days = {str(b.get("block_date") or "")[:10] for b in blks if b.get("block_date")}
         if len(distinct_days) > 1:
             split_across_days_count += 1
-            if _SENSITIVE_NON_SPLITTABLE_RE.search(str(t.get("title") or "")):
+            if SENSITIVE_SPLIT_RE.search(str(t.get("title") or "")):
                 sensitive_split_count += 1
 
     project_under_90m_count = sum(
@@ -810,6 +805,16 @@ async def _probe_single_url(
     }
 
 
+_LEARNER_DOCUMENT_REF_RE = re.compile(
+    r"#knowledge-source-[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}", re.IGNORECASE
+)
+
+
+def is_learner_document_ref(url: str) -> bool:
+    """True for the in-app anchor of a document the learner uploaded: there is no page to probe."""
+    return _LEARNER_DOCUMENT_REF_RE.fullmatch(url.strip()) is not None
+
+
 async def audit_resource_urls_live(
     urls: Sequence[str],
     *,
@@ -818,10 +823,13 @@ async def audit_resource_urls_live(
     concurrency: int = 8,
 ) -> dict[str, Any]:
     """SSRF-safe async HTTP HEAD/GET liveness audit with shared deduplicated cache."""
-    unique_urls = list(dict.fromkeys(str(u).strip() for u in urls if str(u).strip()))
+    all_refs = list(dict.fromkeys(str(u).strip() for u in urls if str(u).strip()))
+    unique_urls = [u for u in all_refs if not is_learner_document_ref(u)]
+    learner_document_refs = len(all_refs) - len(unique_urls)
     if not unique_urls:
         return {
             "total_urls": 0,
+            "learner_document_refs": learner_document_refs,
             "live_rate": None,
             "hard_dead_rate": None,
             "category_counts": {},
@@ -851,6 +859,7 @@ async def audit_resource_urls_live(
     hard_dead_n = counts["NOT_FOUND_404_410"] + counts["DNS_OR_CONN_ERR"]
     return {
         "total_urls": n,
+        "learner_document_refs": learner_document_refs,
         "live_rate": round(live_n / n, 4) if n else None,
         "hard_dead_rate": round(hard_dead_n / n, 4) if n else None,
         "category_counts": dict(counts),
@@ -1003,7 +1012,8 @@ def _audit_periodic_review_core(
     expected_bottleneck: str | None = None,
 ) -> dict[str, Any]:
     summary = dict(review.quantitative_summary or {})
-    allowed_numbers = extract_allowed_numbers(summary)
+    # Last period's measured targets and actuals are facts too, as in the production validator.
+    allowed_numbers = extract_allowed_numbers([summary, review.action_followup])
     sections = (
         review.strengths_feedback,
         review.bottlenecks_feedback,
