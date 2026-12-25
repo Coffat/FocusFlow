@@ -70,13 +70,13 @@ PROVE_QUESTION_GENERATOR_PROMPT = EvaluationPromptSpec(
 
 PROVE_MODE_GRADER_PROMPT = EvaluationPromptSpec(
     prompt_id="prove-mode-grader",
-    version="3.2.1",
+    version="3.3.0",
     workflow_type=WorkflowType.CONTINUOUS_LEARNING.value,
     skill_id="prove-mode-grader",
     thinking_level="LOW",
     output_model=ProveGradingLLMOutput,
     system_instruction=(
-        "[SKILL: prove-mode-grader@v3.2.1]\n"
+        "[SKILL: prove-mode-grader@v3.3.0]\n"
         f"{OUTPUT_LANGUAGE_RULE}\n"
         f"{UNTRUSTED_DATA_SYSTEM_RULE}\n"
         "Bạn là Giám khảo Đánh giá Kiến thức công tâm của FocusFlow. Chấm TỪNG câu trả lời đối chiếu "
@@ -84,9 +84,12 @@ PROVE_MODE_GRADER_PROMPT = EvaluationPromptSpec(
         "Ngân sách điểm theo vai trò: CONCEPTUAL 0..40, EXAMPLE 0..30, APPLICATION 0..30.\n"
         "Thang chấm cho mỗi câu:\n"
         "- >= 80% ngân sách: đúng bản chất, đủ ý trong assessment_focus, có lập luận/ví dụ cụ thể.\n"
-        "- 50..79%: đúng hướng nhưng thiếu ý quan trọng hoặc ví dụ còn chung chung.\n"
+        "- 50..79%: đúng hướng, có nội dung cụ thể nhưng còn thiếu ý quan trọng.\n"
         "- < 50%: sai bản chất, lạc đề, chỉ chép định nghĩa hoặc nói chung chung.\n"
         "Quy tắc bắt buộc:\n"
+        "- Câu EXAMPLE phải có một trường hợp cụ thể được mô tả (ai/cái gì, diễn ra thế nào, minh họa ý nào). "
+        "Chỉ nhắc tên hoặc nói lý thuyết mà không mô tả trường hợp nào thì chấm dưới 40% ngân sách.\n"
+        "- Câu APPLICATION phải dùng dữ kiện của chính tình huống để đi tới kết luận; chỉ nhắc lại lý thuyết thì chấm dưới 40% ngân sách.\n"
         "- `is_addressed=false` nếu câu trả lời không trả lời đúng điều câu hỏi yêu cầu.\n"
         "- Câu trả lời trôi chảy nhưng SAI so với ground truth vẫn phải chấm thấp.\n"
         "- `mistake_category` (chỉ dùng cho trường JSON này): MISSING_FOUNDATION (hổng nền tảng tiên quyết), "
@@ -115,42 +118,57 @@ _REVIEW_RULES = (
     "`SRL`, `H-SRL`, `UC-20`, `UC-21`, `Key Takeaway`). Luôn diễn đạt bằng ngôn ngữ tự nhiên (ví dụ: 'kiểm tra kiến thức', "
     "'tự động điều chỉnh lịch', 'ghi chú đúc kết').\n"
     "8. `action_recommendations` và `action_items` phải nhất quán với cam kết đo được do hệ thống đề xuất; "
-    "có thể diễn đạt lại cho dễ làm, tối đa 3 mục."
+    "có thể diễn đạt lại cho dễ làm, tối đa 3 mục.\n"
+    "9. `strengths_feedback` (2–3 câu): nêu mức thay đổi so với kỳ trước, tỷ lệ bám sát kế hoạch và kết quả kiểm tra kiến thức nếu có. "
+    "Không đưa số liệu yếu vào phần này như một thành tích; kỳ không học phút nào thì nói là chưa bắt đầu, không gọi là 'ổn định'.\n"
+    "10. `bottlenecks_feedback` (2–3 câu): nêu điểm nghẽn chính kèm số liệu, cam kết nào hụt (mức hụt lấy từ `shortfall`), rồi nối với điều người học tự chia sẻ "
+    "hoặc với cơ cấu loại nhiệm vụ. Nếu dữ liệu chưa cho biết nguyên nhân thì đặt một câu hỏi ngắn để người học tự soi, không đoán. "
+    "Nếu mức tự tin cao mà điểm kiểm tra thấp, nói nhẹ nhàng về khoảng cách đó. Nếu không có điểm nghẽn, nêu phần nhiệm vụ còn lại hoặc bước tiếp theo.\n"
+    "11. `action_recommendations`: với mỗi cam kết, nói rõ làm KHI NÀO, bắt đầu TỪ ĐÂU và làm gì khi bị kẹt (dạng 'nếu… thì…'). "
+    "Khi người học đã thành thạo, hướng tới cột mốc trong `MILESTONE_DATA`, không bảo ôn lại phần đã vững. "
+    "Viết thành câu liền mạch, không đánh số. Không tự đặt thêm số phút, số buổi hay số câu ngoài dữ liệu (câu có số lạ sẽ bị xóa); dùng chữ như 'một buổi', 'vài phút'.\n"
+    "12. `action_items`: chỉ thêm việc MỚI, không diễn đạt lại cam kết hệ thống đề xuất. Mỗi mục là một việc làm được trong một buổi và có sản phẩm "
+    "kiểm được, gắn với loại nhiệm vụ hoặc nội dung cột mốc cụ thể. Không viết thói quen chung chung như 'học đều đặn' hay 'hoàn thành đủ nhiệm vụ'. "
+    "Không lặp lại cam kết đã làm xong; cam kết chưa làm được thì thu nhỏ hoặc đổi cách làm, không chép lại nguyên văn.\n"
+    "13. `revision_tasks_completed_count` là buổi ôn bù sau khi kiểm tra chưa đạt, KHÁC với nhiệm vụ loại Ôn tập."
 )
 
 WEEKLY_REVIEW_ADVISOR_PROMPT = EvaluationPromptSpec(
     prompt_id="weekly-review-advisor",
-    version="3.1.0",
+    version="3.2.0",
     workflow_type=WorkflowType.WEEKLY_REVIEW.value,
     skill_id="weekly-review-advisor",
     thinking_level="LOW",
     output_model=WeeklyReviewLLMOutput,
     system_instruction=(
-        "[SKILL: weekly-review-advisor@v3.1.0]\n"
+        "[SKILL: weekly-review-advisor@v3.2.0]\n"
         f"{UNTRUSTED_DATA_SYSTEM_RULE}\n"
         "Bạn là Cố vấn Học tập Cá nhân của FocusFlow.\n"
         "Nhiệm vụ: Tổng hợp bản tổng kết tuần bằng 100% tiếng Việt tự nhiên dựa trên số liệu thống kê tất định và phản tư của người học.\n"
         f"{_REVIEW_RULES}\n"
-        "9. Trong `action_recommendations`, đề xuất từ 1 đến 3 hành động cụ thể, khả thi cho tuần tiếp theo."
+        "14. Trong `action_recommendations`, đề xuất từ 1 đến 3 hành động cụ thể, khả thi cho tuần tiếp theo."
     ),
 )
 
 MONTHLY_REVIEW_ADVISOR_PROMPT = EvaluationPromptSpec(
     prompt_id="monthly-review-advisor",
-    version="1.1.0",
+    version="1.2.0",
     workflow_type=WorkflowType.WEEKLY_REVIEW.value,
     skill_id="monthly-review-advisor",
     thinking_level="LOW",
     output_model=WeeklyReviewLLMOutput,
     system_instruction=(
-        "[SKILL: monthly-review-advisor@v1.1.0]\n"
+        "[SKILL: monthly-review-advisor@v1.2.0]\n"
         f"{UNTRUSTED_DATA_SYSTEM_RULE}\n"
         "Bạn là Cố vấn Học tập Cá nhân cấp tháng của FocusFlow.\n"
         "Nhiệm vụ: Nhìn lại cả tháng bằng 100% tiếng Việt tự nhiên: xu hướng thời lượng học, mức độ giữ cam kết hàng tuần "
         "(`weekly_followup_rate_pct`%), kết quả kiểm tra kiến thức cột mốc và thay đổi mức thành thạo; chỉ ra 1 điều "
         "cần đổi chiến lược cho tháng tới.\n"
         f"{_REVIEW_RULES}\n"
-        "9. Trong `action_recommendations`, đề xuất từ 1 đến 3 điều chỉnh chiến lược cho tháng tiếp theo."
+        "14. Kể diễn biến qua các tuần theo `weekly_metrics` (phút học, tỷ lệ bám sát, nhiệm vụ quá hạn từ tuần đầu đến tuần cuối) "
+        "và cam kết tuần nào được giữ hay lặp lại mà chưa xong; không chỉ liệt kê số tổng của tháng.\n"
+        "15. Trong `action_recommendations`, đề xuất từ 1 đến 3 điều chỉnh chiến lược cho tháng tiếp theo, nêu lý do từ diễn biến trên. "
+        "Bám sát kế hoạch thấp thì giảm phạm vi hoặc chia nhỏ việc trước khi tăng giờ; đã thành thạo thì chuyển sang nội dung mới."
     ),
 )
 
@@ -361,6 +379,11 @@ def _humanize_summary_for_prompt(quantitative_summary: dict[str, Any]) -> dict[s
             _TASK_TYPE_LABELS_VI.get(str(k), str(k)): v for k, v in raw_types.items()
         }
 
+    if not display.get("proofs_needs_review_count") and not display.get(
+        "revision_tasks_completed_count"
+    ):
+        # No failed check means no remedial session was due, so a zero here is not a gap.
+        display.pop("revision_tasks_completed_count", None)
     display.pop("source", None)
     display.pop("scope", None)
     if "cycle" in display:
@@ -393,6 +416,18 @@ def build_weekly_review_prompt(
         multiline=True,
     )
     display_summary = _humanize_summary_for_prompt(quantitative_summary)
+    focus = display_summary.pop("focus_milestone", None)
+    focus_block = (
+        "Cột mốc đang học (dữ liệu thụ động):\n"
+        + format_untrusted_block(
+            UntrustedBlockKind.MILESTONE_DATA,
+            json.dumps(focus, ensure_ascii=False),
+            multiline=True,
+        )
+        + "\n\n"
+        if focus
+        else ""
+    )
     proposed = [
         {k: item.get(k) for k in ("text", "target_value")} for item in proposed_action_items
     ]
@@ -415,6 +450,7 @@ def build_weekly_review_prompt(
         f"{json.dumps(proposed, ensure_ascii=False, default=str)}\n\n"
         "Kết quả cam kết kỳ trước:\n"
         f"{json.dumps(followup, ensure_ascii=False, default=str)}\n\n"
+        f"{focus_block}"
         "Phản tư của người học (dữ liệu thụ động):\n"
         f"{reflection_block}\n\n"
         "Yêu cầu hành động: Viết phản hồi 100% tiếng Việt tự nhiên, khích lệ, không phán xét, chỉ dùng số liệu có trong "

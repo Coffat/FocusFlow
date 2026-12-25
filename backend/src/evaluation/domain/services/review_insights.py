@@ -57,6 +57,7 @@ METRIC_COMPARATORS: Mapping[str, str] = {
 TREND_THRESHOLD_PCT = 10.0
 ADHERENCE_TARGET_PCT = 80.0
 LOW_MASTERY_THRESHOLD = 0.6
+_NEAR_MISS_RATIO = 0.95
 _MAX_MEASURABLE_ITEMS = 2
 _MAX_LLM_ITEMS = 2
 
@@ -130,10 +131,43 @@ def build_insights(summary: Mapping[str, Any]) -> ReviewInsights:
     return ReviewInsights(trend=trend, bottleneck=bottleneck, positive_signal=positive)
 
 
+def _next_minutes_target(
+    summary: Mapping[str, Any], followup: Sequence[Mapping[str, Any]], planned: float
+) -> int:
+    """Step up only from a pace the learner has kept; otherwise hold a pace already reached."""
+    completed = _num(summary, "completed_minutes") or 0.0
+    missed = next(
+        (
+            f
+            for f in followup
+            if f.get("metric_key") == "completed_minutes"
+            and f.get("status") == FollowupStatus.AUTO_MISSED
+        ),
+        None,
+    )
+    if missed is not None:
+        previous = float(missed.get("target_value") or 0.0)
+        near_miss = previous > 0 and completed >= previous * _NEAR_MISS_RATIO
+        return int(round(min(planned, previous if near_miss else completed)))
+    adherence = _num(summary, "adherence_rate_pct")
+    if (
+        summary.get("weekly_followup_rate_pct") is not None
+        and adherence is not None
+        and adherence < ADHERENCE_TARGET_PCT
+    ):
+        return int(round(min(planned, completed)))
+    return int(round(min(planned, max(completed * 1.1, completed + 30))))
+
+
 def propose_action_items(
-    summary: Mapping[str, Any], insights: ReviewInsights
+    summary: Mapping[str, Any],
+    insights: ReviewInsights,
+    followup: Sequence[Mapping[str, Any]] = (),
 ) -> list[dict[str, Any]]:
-    """Deterministic, measurable commitments aimed at the main bottleneck (max 2)."""
+    """Deterministic, measurable commitments aimed at the main bottleneck (max 2).
+
+    ``followup`` is how last period's commitments went: a missed target is never raised.
+    """
     items: list[dict[str, Any]] = []
     planned = _num(summary, "planned_minutes") or 0.0
     completed = _num(summary, "completed_minutes") or 0.0
@@ -152,11 +186,19 @@ def propose_action_items(
 
     match insights.bottleneck:
         case Bottleneck.NO_PRACTICE:
+            restart = _num(summary, "weekly_followup_rate_pct") == 0 or any(
+                f.get("metric_key") == "completed_sessions_count"
+                and f.get("status") == FollowupStatus.AUTO_MISSED
+                for f in followup
+            )
+            sessions = 1 if restart else 3
             add(
                 "a_sessions",
-                "Hoàn thành ít nhất 3 phiên học trong kỳ tới.",
+                "Hoàn thành 1 phiên học ngắn để khởi động lại."
+                if restart
+                else f"Hoàn thành ít nhất {sessions} phiên học trong kỳ tới.",
                 "completed_sessions_count",
-                3,
+                sessions,
             )
         case Bottleneck.OVERDUE:
             add(
@@ -187,7 +229,7 @@ def propose_action_items(
             pass
 
     if planned > 0 and completed < planned and insights.bottleneck is not Bottleneck.NO_PRACTICE:
-        target = int(round(min(planned, max(completed * 1.1, completed + 30))))
+        target = _next_minutes_target(summary, followup, planned)
         add("a_minutes", f"Học tối thiểu {target} phút trong kỳ tới.", "completed_minutes", target)
     if not items:
         target = int(max(completed, 60))
@@ -200,6 +242,27 @@ def propose_action_items(
     return items[:_MAX_MEASURABLE_ITEMS]
 
 
+def _restates(text: str, item: Mapping[str, Any]) -> bool:
+    """True if an LLM suggestion only repeats a measured commitment (same metric and target)."""
+    lowered = text.lower()
+    metric = item.get("metric_key")
+    target = item.get("target_value")
+    if metric == "overdue_tasks_count":
+        # Only the bare "clear them all" goal is a repeat; a suggestion with its own plan stays.
+        return (
+            "quá hạn" in lowered and re.search(r"về 0\b|xử lý (hết|dứt điểm)", lowered) is not None
+        )
+    if metric == "revision_tasks_completed_count":
+        return re.search(r"ôn tập (bù|củng cố)", lowered) is not None
+    if metric == "proofs_passed_count":
+        return re.search(r"làm lại (bài )?kiểm tra", lowered) is not None
+    if metric == "completed_minutes" and isinstance(target, (int, float)):
+        return re.search(rf"\b{int(target)}\s*(phút|minutes?)", lowered) is not None
+    if metric == "completed_sessions_count" and isinstance(target, (int, float)):
+        return re.search(rf"\b{int(target)}\s*(phiên|sessions?)", lowered) is not None
+    return False
+
+
 def merge_llm_action_items(
     deterministic: Sequence[Mapping[str, Any]], llm_texts: Sequence[str]
 ) -> list[dict[str, Any]]:
@@ -210,6 +273,8 @@ def merge_llm_action_items(
     for idx, text in enumerate(llm_texts):
         cleaned = text.strip().lstrip("-•* ").strip()
         if not cleaned or cleaned.lower() in seen or llm_added >= _MAX_LLM_ITEMS:
+            continue
+        if any(_restates(cleaned, item) for item in deterministic):
             continue
         llm_added += 1
         merged.append({"id": f"a_llm_{idx + 1}", "text": cleaned[:300], "metric_key": None})
@@ -246,6 +311,14 @@ def evaluate_action_followup(
                 "metric_key": metric_key,
                 "target_value": target,
                 "actual_value": actual,
+                # Stated here so the advisor can cite the gap without doing arithmetic.
+                "shortfall": (
+                    round(abs(float(target) - actual), 1)
+                    if status is FollowupStatus.AUTO_MISSED
+                    and actual is not None
+                    and isinstance(target, (int, float))
+                    else None
+                ),
             }
         )
     return results

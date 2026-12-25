@@ -14,9 +14,9 @@ The DB transaction is closed before the LLM call and a fresh write scope is open
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from contextlib import AbstractAsyncContextManager, nullcontext
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, timedelta
 from typing import Any
 from uuid import UUID
@@ -82,6 +82,7 @@ from src.shared_kernel.config import get_settings
 logger = structlog.get_logger(__name__)
 
 _MIN_REFLECTION_ANSWER_CHARS = 10
+_MASTERED_LEVELS = frozenset({"PROFICIENT", "MASTERED"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -105,6 +106,14 @@ class _PeriodRequest:
     period_end: date
     reflection: dict[str, Any]
     previous_action_marks: dict[str, bool]
+
+
+@dataclass(frozen=True, slots=True)
+class _RoadmapScope:
+    milestone_ids: list[UUID] = field(default_factory=list)
+    concept_keys: list[str] | None = None
+    milestone_titles: dict[str, str] = field(default_factory=dict)
+    focus_milestone: dict[str, Any] | None = None
 
 
 def review_to_dto(review: WeeklyReview) -> WeeklyReviewResponseDTO:
@@ -148,8 +157,19 @@ def _weekly_metrics(summary: dict[str, Any]) -> dict[str, Any]:
         if type(value) in (int, float):
             metrics[key] = value
         elif isinstance(value, dict) and key in ("mastery_level_counts", "task_type_breakdown"):
-            metrics[key] = _weekly_metrics(value)
+            metrics[key] = {
+                name: _weekly_metrics(item) if isinstance(item, dict) else item
+                for name, item in value.items()
+                if isinstance(item, dict) or type(item) in (int, float)
+            }
     return metrics
+
+
+def _concept_label(concept_id: str, milestone_titles: Mapping[str, str]) -> str | None:
+    """Readable name for a concept without one: the milestone title, or the key as words."""
+    if concept_id.startswith("milestone:"):
+        return milestone_titles.get(concept_id.removeprefix("milestone:"))
+    return concept_id.replace("-", " ").replace("_", " ").strip() or None
 
 
 def _reflection_answers_count(reflection: dict[str, Any]) -> int:
@@ -164,9 +184,13 @@ def _execution_summary(exec_metrics: WeeklyExecutionMetricsDTO) -> dict[str, Any
     return {
         "completed_minutes": exec_metrics.completed_minutes,
         "planned_minutes": exec_metrics.planned_minutes,
+        "remaining_minutes": max(0, exec_metrics.planned_minutes - exec_metrics.completed_minutes),
         "completed_sessions_count": exec_metrics.completed_sessions_count,
         "completed_tasks_count": exec_metrics.completed_tasks_count,
         "planned_tasks_count": exec_metrics.planned_tasks_count,
+        "remaining_tasks_count": max(
+            0, exec_metrics.planned_tasks_count - exec_metrics.completed_tasks_count
+        ),
         "overdue_tasks_count": exec_metrics.overdue_tasks_count,
         "backlog_overdue_tasks_count": exec_metrics.backlog_overdue_tasks_count,
         "revision_tasks_completed_count": exec_metrics.revision_tasks_completed_count,
@@ -213,19 +237,35 @@ class _PeriodicReviewPipeline(ABC):
 
     # ------------------------------------------------------------------ shared data helpers
 
-    async def _roadmap_concept_scope(self, roadmap_id: UUID) -> tuple[list[UUID], list[str] | None]:
-        """Milestone ids and mastery keys of ONE roadmap; (ids, None) = unknown scope (legacy)."""
+    async def _roadmap_concept_scope(self, roadmap_id: UUID) -> _RoadmapScope:
+        """Milestones and mastery keys of ONE roadmap; concept_keys None = unknown scope (legacy)."""
         if self._planning_bridge is None:
-            return [], None
+            return _RoadmapScope()
         contexts = await self._planning_bridge.get_milestones_context([roadmap_id])
-        milestone_ids = [m.milestone_id for m in contexts.values() if m.roadmap_id == roadmap_id]
-        keys = sorted(
-            {k for m in contexts.values() if m.roadmap_id == roadmap_id for k in m.concept_keys}
+        milestones = sorted(
+            (m for m in contexts.values() if m.roadmap_id == roadmap_id),
+            key=lambda m: m.sequence_order,
         )
-        return milestone_ids, keys
+        current = next((m for m in milestones if m.proof_status != "PROVEN"), None)
+        return _RoadmapScope(
+            milestone_ids=[m.milestone_id for m in milestones],
+            concept_keys=sorted({k for m in milestones for k in m.concept_keys}),
+            milestone_titles={str(m.milestone_id): m.title for m in milestones},
+            focus_milestone=(
+                {
+                    "title": current.title,
+                    "learning_outcomes": list(current.learning_outcomes)[:3],
+                }
+                if current is not None
+                else None
+            ),
+        )
 
     async def _mastery_summary(
-        self, user_id: UUID, concept_keys: list[str] | None
+        self,
+        user_id: UUID,
+        concept_keys: list[str] | None,
+        milestone_titles: Mapping[str, str] | None = None,
     ) -> dict[str, Any]:
         masteries: list[Any] = []
         if self._learner_memory_port is not None and (concept_keys is None or concept_keys):
@@ -242,7 +282,9 @@ class _PeriodicReviewPipeline(ABC):
             lowest_item = min(masteries, key=lambda m: float(m.mastery_score))
             lowest_name = str(getattr(lowest_item, "concept_name", "") or "").strip()
             lowest_id = str(getattr(lowest_item, "concept_id", "") or "").strip()
-            lowest = lowest_name or lowest_id or None
+            # A concept the learner already masters is not a weak spot to send them back to.
+            if str(getattr(lowest_item, "mastery_level", "")) not in _MASTERED_LEVELS:
+                lowest = lowest_name or _concept_label(lowest_id, milestone_titles or {})
             for m in masteries:
                 level = str(getattr(m, "mastery_level", "") or "UNKNOWN")
                 level_counts[level] = level_counts.get(level, 0) + 1
@@ -334,6 +376,17 @@ class _PeriodicReviewPipeline(ABC):
             + (f" / {planned_minutes} phút kế hoạch" if planned_minutes > 0 else "")
             + ")."
         )
+        delta = quantitative_summary.get("week_over_week_delta_pct")
+        if isinstance(delta, (int, float)) and completed_minutes > 0 and delta != 0:
+            strengths += (
+                f" Thời lượng học {'tăng' if delta > 0 else 'giảm'} {abs(delta)}% so với kỳ trước."
+            )
+        if adherence is not None and overdue > 0:
+            strengths += f" Tỷ lệ bám sát kế hoạch đạt {adherence}%."
+        if quantitative_summary.get("proofs_passed_count"):
+            strengths += (
+                f" Bạn đạt {quantitative_summary['proofs_passed_count']} bài kiểm tra kiến thức."
+            )
         if overdue > 0:
             bottlenecks = f"Hiện còn {overdue} nhiệm vụ quá hạn cần rà soát và sắp xếp lại."
         elif adherence is not None:
@@ -381,7 +434,9 @@ class _PeriodicReviewPipeline(ABC):
         summary["reflection_answers_count"] = _reflection_answers_count(request.reflection)
         insights = build_insights(summary)
         summary["insights"] = insights.as_dict()
-        proposed_items = propose_action_items(summary, insights) if has_sufficient_data else []
+        proposed_items = (
+            propose_action_items(summary, insights, followup) if has_sufficient_data else []
+        )
         # System-computed targets are deterministic facts: expose them in the summary so both the
         # LLM and the faithfulness validator may cite them (e.g. "học tối thiểu 150 phút").
         summary["next_period_targets"] = {
@@ -407,7 +462,8 @@ class _PeriodicReviewPipeline(ABC):
         fallback_reason_code: str | None = (
             None if has_sufficient_data else "INSUFFICIENT_QUANTITATIVE_DATA"
         )
-        allowed_numbers = extract_allowed_numbers(summary)
+        # The prompt also shows last period's targets and actuals, so citing them is faithful.
+        allowed_numbers = extract_allowed_numbers([summary, followup])
         raw_faithfulness = QuantitativeFaithfulnessValidator.compute_raw_faithfulness(
             tuple(final), allowed_numbers
         )
@@ -474,12 +530,14 @@ class _PeriodicReviewPipeline(ABC):
                     )
                     defaults = (default_strengths, default_bottlenecks, default_actions)
                     for idx, text in enumerate(texts):
-                        safe, _ = QuantitativeFaithfulnessValidator.validate_or_sanitize(
-                            text, allowed_numbers, defaults[idx]
-                        )
-                        # Numbers are right but the story must match the measured trend too.
+                        # Numbers must be known and the story must match the measured trend.
                         final[idx] = sanitize_technical_jargon(
-                            defaults[idx] if contradicts_trend(safe, insights.trend) else safe
+                            QuantitativeFaithfulnessValidator.keep_faithful_sentences(
+                                text,
+                                allowed_numbers,
+                                defaults[idx],
+                                is_acceptable=lambda s: not contradicts_trend(s, insights.trend),
+                            )
                         )
                     raw_items = raw.get("action_items") if isinstance(raw, dict) else None
                     if isinstance(raw_items, list) and raw_items:
@@ -723,8 +781,9 @@ class GenerateWeeklyReviewUseCase(_PeriodicReviewPipeline):
 
     async def _collect(self, user_id: UUID, request: _PeriodRequest) -> tuple[dict[str, Any], bool]:
         exec_metrics = await self._execution_metrics(user_id, request)
-        milestone_ids, concept_keys = await self._roadmap_concept_scope(request.roadmap_id)
-        mastery = await self._mastery_summary(user_id, concept_keys)
+        scope = await self._roadmap_concept_scope(request.roadmap_id)
+        milestone_ids, concept_keys = scope.milestone_ids, scope.concept_keys
+        mastery = await self._mastery_summary(user_id, concept_keys, scope.milestone_titles)
         proofs = await self._proof_summary(
             user_id, milestone_ids, concept_keys is not None, request
         )
@@ -736,6 +795,7 @@ class GenerateWeeklyReviewUseCase(_PeriodicReviewPipeline):
             **_execution_summary(exec_metrics),
             **mastery,
             **proofs,
+            "focus_milestone": scope.focus_milestone,
         }
         sufficient = _has_sufficient_data(
             exec_metrics, int(mastery["mastery_count"]), int(proofs["proofs_count"])
@@ -770,8 +830,9 @@ class GenerateMonthlyReviewUseCase(_PeriodicReviewPipeline):
 
     async def _collect(self, user_id: UUID, request: _PeriodRequest) -> tuple[dict[str, Any], bool]:
         exec_metrics = await self._execution_metrics(user_id, request)
-        milestone_ids, concept_keys = await self._roadmap_concept_scope(request.roadmap_id)
-        mastery = await self._mastery_summary(user_id, concept_keys)
+        scope = await self._roadmap_concept_scope(request.roadmap_id)
+        milestone_ids, concept_keys = scope.milestone_ids, scope.concept_keys
+        mastery = await self._mastery_summary(user_id, concept_keys, scope.milestone_titles)
         proofs = await self._proof_summary(
             user_id, milestone_ids, concept_keys is not None, request
         )
@@ -814,6 +875,7 @@ class GenerateMonthlyReviewUseCase(_PeriodicReviewPipeline):
             **_execution_summary(exec_metrics),
             **mastery,
             **proofs,
+            "focus_milestone": scope.focus_milestone,
             "weekly_reviews_count": len(weekly),
             "weekly_metrics": [
                 _weekly_metrics(week.quantitative_summary)
