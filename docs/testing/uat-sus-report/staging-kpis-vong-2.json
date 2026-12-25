@@ -1,0 +1,32 @@
+{
+  "note": "P11–P20. Đối chiếu tài khoản bằng mã ở ô Họ và tên. staging_tag suy từ lần triển khai gần nhất trước buổi đo.",
+  "staging_tag": "sha-14d1a8133514",
+  "window": {
+    "since": "2026-12-24 00:00+07",
+    "until": "2026-12-25 00:00+07"
+  },
+  "kpis": {
+    "participants": 10,
+    "accounts_not_found": [],
+    "kpi1": {
+      "n": 9,
+      "median_minutes": 1.93,
+      "no_apply_in_window": [
+        "P12"
+      ],
+      "meets_target": true
+    },
+    "kpi2": {
+      "completed": 10,
+      "planned": 10,
+      "percent": 100.0,
+      "meets_target": true
+    },
+    "kpi3": {
+      "scheduled": 2643,
+      "total": 2643,
+      "percent": 100.0,
+      "meets_target": true
+    }
+  }
+}

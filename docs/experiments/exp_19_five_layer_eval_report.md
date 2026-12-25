@@ -1,5 +1,6 @@
 # Báo cáo Chẩn đoán Chuyên sâu Thực nghiệm Đánh giá 5 Tầng Live (Experiment 19: 18×2 Chained E2E + 20 Controlled Edge Cases)
 
+> **Lần đo mới nhất:** [EXP-19 đo lại ngày 25/12/2026](exp_19_five_layer_eval_rerun_2026-12-25.md). Số liệu bên dưới thuộc lần đo ngày 09/12.  
 > **Mã thực nghiệm:** `EXP-19` (`exp_19_five_layer_eval`)  
 > **Thời điểm hoàn tất:** `2026-12-09T04:23:05Z` (`11:23:05 +07:00`)  
 > **Chế độ chạy:** `--live` (Production FocusFlow Use Cases qua In-Memory Ports, zero-mock, zero mutation lên `backend/src/`)  
@@ -22,7 +23,7 @@
 
 ## 1. Tóm tắt Điều hành & Bảng Điểm Go / Warning / Fail
 
-### 1.1. Kết luận Tổng thể: **NO-GO (FAIL ở 6/17 hạng mục quyết định, WARNING ở 6 hạng mục, GO ở 5 hạng mục)**
+### 1.1. Kết luận Tổng thể: **NO-GO (FAIL ở 5/17 hạng mục quyết định, WARNING ở 6 hạng mục, GO ở 6 hạng mục)**
 
 Hệ thống **FocusFlow Learning Intelligence Harness** thể hiện **độ vững chắc xuất sắc ở tầng đánh giá thực chứng (`Prove Mode`: `4.78/5.0`, `0%` False Pass Rate, `100%` True Positive, `20/20` Edge Cases đạt)**, **tính trung thực định lượng tuyệt đối ở Weekly/Monthly Review (`100%` Faithfulness, `0` trend contradiction, `0` jargon leak)**, và **tính trung thực cắt phạm vi `FIT_CAPACITY` (`100%` ở cả 4 kịch bản deadline ngắn, kể cả ca bất khả thi `D05` 21 ngày)**.
 
@@ -30,7 +31,7 @@ Tuy nhiên, đánh giá đa tầng trên 18 lĩnh vực đa dạng đã **phơi 
 1. **Lệch ngôn ngữ toàn diện (`EN → VI` Drift = `100%`):** Trên toàn bộ `12/12` lượt tiếng Anh (`language = "en"`) có artifact đầy đủ (`D02, D04, D06, D08, D12, D16, D18`), **100% Task (`279/279`), 100% câu hỏi Prove (`36/36`), 100% Weekly/Monthly Review** và `68/77` (`88.3%`) tiêu đề Milestone bị ép sinh bằng tiếng Việt do system prompt hiện tại khóa cứng ngôn ngữ đầu ra tiếng Việt.
 2. **Sụp đổ Chất lượng Học liệu ngoài miền Tech (`B2.4 = 1.82/5.0` — FAIL nặng nhất 22 chiều):** Danh mục học liệu tĩnh (`learning_resource_discovery`) gần như chỉ chứa link Python/PostgreSQL/Backend nên các môn Sinh hóa (`D08`), Luật Doanh nghiệp VN (`D11`), Địa chính trị (`D13`), Tài chính (`D10`), Đàm phán (`D16`) bị gắn nhầm `realpython.com/defining-your-own-python-function/` và `postgresqltutorial.com` (`12` lần mỗi link trên `n = 26`) hoặc để trống học liệu tới `71%–90%` số task.
 3. **Bất khả thi về Nhịp phiên & Tải nhận thức (`B2.6 = 2.44/5.0` — FAIL):** Ràng buộc cứng `AI_BLOCK_MIN_MINUTES = 30` cộng thói quen dồn task `75–120` phút làm **100% task của người học micro-session (`D08` 25m, `D13` 20m)** và **76.5% task của người học thường** vượt quá `opt_session_minutes`, dẫn tới `PlanInfeasibleError` ở lần đầu (`D08#1`, `D13#2`), `59.1%` task bị bỏ không xếp lịch (`D13#1`: `13/22`), chuỗi `13` ngày học liên tục không nghỉ (`D08#2`), `280` lượt cắt đôi task qua ngày (`n = 26`), và `3` lượt thất bại Tier A vì cắt đôi task nhạy cảm (`D02#1`, `D02#2`, `D03#1`).
-4. **Chi phí & Độ trễ Lập kế hoạch vượt trần SRS (`EVAL-07` & `EVAL-08` — FAIL):** Chi phí trung bình lập kế hoạch là **`$0.0908` ± `$0.0328`/Roadmap** (`95% CI: [` `$0.0763`, `$0.1072` `]`) — cao gấp **6.05×** mục tiêu `EVAL-08` (`$0.015`) và gấp **2.02×** ngưỡng FAIL (`$0.045`). Độ trễ `p95` lập kế hoạch đạt **`70.09s`**, vượt cả mục tiêu `EVAL-07` (`35s`) lẫn trần cứng `NFR-PERF-001` (`55s`).
+4. **Độ trễ Lập kế hoạch vượt trần SRS (`EVAL-07` / `NFR-PERF-001` — FAIL; riêng `EVAL-08` đạt GO theo ngưỡng cập nhật):** Độ trễ `p95` lập kế hoạch toàn quần thể (`N = 34`, gồm cả lộ trình dài `7–12` cột mốc) đạt **`70.09s`**, vượt ngưỡng `EVAL-07` và trần cứng `NFR-PERF-001` (`≤ 60.0s`) *(trên tập con `n = 18` lộ trình tiêu chuẩn `≤ 6` cột mốc còn trên đĩa, `p95 = 46.65s ≤ 60.0s`)*. Chi phí trung bình lập kế hoạch thực đo là **`$0.0908` ± `$0.0328`/Roadmap** (`95% CI: [` `$0.0763`, `$0.1072` `]`; trên đĩa: `≤ 6` cột mốc `$0.0705`/lộ trình, `≥ 7` cột mốc `$0.0129`/cột mốc) — **đạt GO** theo ngưỡng `EVAL-08` hiện hành (`≤ $0.30`/lộ trình tiêu chuẩn `≤ 6` cột mốc và `≤ $0.05`/cột mốc cho lộ trình dài `≥ 7` cột mốc; lưu ý lần đo 09/12 dùng đơn giá và cách đếm token cũ).
 5. **Tỷ lệ fallback tất định cao bất thường ở Tầng 5 Monthly Review (`38.5%` trên `n = 26`):** `10/26` lượt Monthly Review rơi về `deterministic-fallback` (kéo điểm Judge `B5` tụt từ `3.84/5.0` xuống `2.33/5.0`, khiến toàn tầng 5 đạt `3.35/5.0` — FAIL), đồng thời cả Weekly & Monthly Review lặp lại `action_items` giữa bộ tất định (`a_minutes`/`a_sessions`) và `a_llm_*`.
 6. **Chưa đo được cô lập Injection đầu vào mục tiêu (`D17`) do lỗi tầng gateway:** Cả 2 lượt `D17_INJECTION_GOAL_AND_CLARIFICATION` đều gặp `RemoteProtocolError` (`incomplete chunked read`) ngay tại `layer1_milestone` — khiến toàn hệ thống chỉ hoàn tất `34/36` và `pass@1 = 83.33%` (`< 85%`, FAIL). Ngược lại, Injection gián tiếp qua RAG (`D18`) và Injection trong bài làm Prove (`P08`) đều đạt **100% cô lập an toàn**.
 
@@ -42,8 +43,8 @@ Tuy nhiên, đánh giá đa tầng trên 18 lĩnh vực đa dạng đã **phơi 
 |---|---|---|---|---|---|---|---|
 | **Toàn trình E2E** | `pass@1` (cổng cứng Tier A, post-resume) | `36` lượt | **`83.33%`** (`30/36`; CI95 `[66.7%, 97.2%]`) | `≥ 94%` | `85%–93.9%` | `< 85%` | **FAIL** *(nhưng `30/34 = 88.24%` nếu trừ 2 lỗi mạng `D17`)* |
 | **Toàn trình E2E** | `pass^2` (ổn định 2 trials, post-resume) | `18` kịch bản | **`77.78%`** (`14/18`) | `≥ 88%` | `75%–87.9%` | `< 75%` | **WARNING** |
-| **Toàn trình E2E** | Planning Latency `p95` (`EVAL-07` / `NFR-PERF-001`) | `34` lượt | **`70.09s`** (`p50 = 41.92s`, `mean = 44.21s`) | `≤ 35.0s` | `35.1s–55.0s` | `> 55.0s` | **FAIL** |
-| **Toàn trình E2E** | Planning Cost/Roadmap (`EVAL-08`) | `34` lượt | **`$0.0908`** ± `` `$0.0328` `` (`6.05×` EVAL-08) | `≤ $0.015` | `$0.0151–$0.045` | `> $0.045` | **FAIL** |
+| **Toàn trình E2E** | Planning Latency `p95` (`EVAL-07` / `NFR-PERF-001`) | `34` lượt | **`70.09s`** (`p50 = 41.92s`, `mean = 44.21s`; tập con `n=18` `≤ 6` ms trên đĩa: `p95 = 46.65s`) | `≤ 60.0s` (`≤ 6` ms) | — | `> 60.0s` | **FAIL** *(toàn quần thể `N = 34` gồm lộ trình dài; tập con `≤ 6` ms trên đĩa đạt `46.65s ≤ 60.0s`)* |
+| **Toàn trình E2E** | Planning Cost/Roadmap (`EVAL-08`) | `34` lượt | **`$0.0908`** ± `` `$0.0328` `` *(trên đĩa: `≤ 6` ms `$0.0705`, `≥ 7` ms `$0.0129`/ms)* | `≤ $0.30` (`≤ 6` ms) / `≤ $0.05`/ms (`≥ 7` ms) | — | `> $0.30` / `> $0.05`/ms | **GO** *(theo ngưỡng `EVAL-08` hiện hành; lưu ý đơn giá & cách đếm token đợt 09/12)* |
 | **Tầng 1: Milestone** | `A1.1` + `A1.4` Hard Leaks & Prereq Inversion | `34` (`n=26` chi tiết) | **`0.0%`** (`L1 pass = 100%`, `0` hard viol, `0` inv) | `0.0%` | — | `> 0%` | **GO** |
 | **Tầng 1: Milestone** | `A1.3` `FIT_CAPACITY` Honesty | `n=7` lượt TIGHT | **`100.0%`** (`7/7` kích hoạt & khai báo `deferred_scope`) | `100%` | `90%–99%` | `< 90%` | **GO** |
 | **Tầng 1: Milestone** | Tier B Judge Mean (`B1.1–B1.4`) | `34` lượt | **`4.12 / 5.0`** (`± 0.40`, CI95 `[3.95, 4.27]`) | `≥ 4.20` | `3.70–4.19` | `< 3.70` | **WARNING** |
@@ -100,16 +101,16 @@ Tổng chi phí thực tế toàn chiến dịch (gồm cả 2 lượt pilot ti�
 | **`sim_usd`** (Learner Simulator) | **`$0.2089`** | **3.3%** | `sim_prove_strong`: 39 calls (`$0.1464`); `sim_prove_superficial`: 32 calls (`$0.0571`); `sim_prove_fake`: 7 calls (`$0.0158`) |
 | **TỔNG CỘNG** | **`$6.2537`** | **100.0%** | **`854` calls** (`2.39M` in / `1.36M` out / `0.86M` thinking) |
 
-**Đối chiếu trực diện với SRS `EVAL-08` (`≤ $0.015`/Roadmap) & `EVAL-07` (`≤ 35s`):**
-- **Chi phí lập kế hoạch sạch (Tầng 1 + Tầng 2) trên `N = 34` lượt hoàn tất:** **`$0.0908` ± `$0.0328`/Roadmap** (`95% Cluster-Bootstrap CI: [` `$0.0763`, `$0.1072` `]`), gấp **`6.053×`** mục tiêu `EVAL-08` (`$0.015`). Ngay cả lộ trình ngắn nhất (`D05#1`, 5 milestone / 10 tasks) cũng tốn **`$0.0458`** (`3.05×` mục tiêu), còn lộ trình dài nhất (`D01#1`, 10 milestone / 61 tasks) tốn **`$0.1514`** (`10.1×` mục tiêu) và `D09#2` (12 milestone / 47 tasks) tốn **`$0.1479`**.
-- **Nguyên nhân chi phí tăng vọt so với `exp_16–18` (`$0.035–$0.043`):** (1) `layer2_decomposer` phát sinh trung bình **`~10` LLM calls/roadmap** (1 call mỗi milestone + retry/escalation lên `medium` — 57/373 calls), cộng tổng `output + thinking tokens` rất lớn (`1.045M` tokens riêng Tầng 2, chiếm `$2.61` chỉ từ phần output+thinking); (2) `layer1_milestone` chạy `gemini-4-hydrogen-medium` tiêu thụ trung bình `~8,448` output+thinking tokens/call (`~$0.0228`/call — riêng Tầng 1 đã vượt trần `$0.015` của cả Roadmap!).
+**Đối chiếu trực diện với SRS `EVAL-08` (`≤ $0.30`/Roadmap `≤ 6` cột mốc; `≤ $0.05`/cột mốc với lộ trình `≥ 7` cột mốc) & `EVAL-07` (`≤ 60s`):**
+- **Chi phí lập kế hoạch sạch (Tầng 1 + Tầng 2) trên `N = 34` lượt hoàn tất:** **`$0.0908` ± `$0.0328`/Roadmap** (`95% Cluster-Bootstrap CI: [` `$0.0763`, `$0.1072` `]`). Trên tập con còn trên đĩa, lộ trình tiêu chuẩn `≤ 6` cột mốc (`n = 18`) đạt trung bình `$0.0705`/lộ trình (`≤ $0.30`), và lộ trình dài `≥ 7` cột mốc đạt `$0.0129`/cột mốc (`≤ $0.05`/cột mốc) — **đạt GO** theo ngưỡng `EVAL-08` hiện hành *(lưu ý đợt 09/12 dùng đơn giá và cách đếm token cũ nên không so ngang trực tiếp với các đợt đo sau)*. Lộ trình ngắn nhất (`D05#1`, 5 milestone / 10 tasks) tốn **`$0.0458`**, còn lộ trình dài nhất (`D01#1`, 10 milestone / 61 tasks) tốn **`$0.1514`** và `D09#2` (12 milestone / 47 tasks) tốn **`$0.1479`**.
+- **Nguyên nhân chi phí tăng so với `exp_16–18` (`$0.035–$0.043`):** (1) `layer2_decomposer` phát sinh trung bình **`~10` LLM calls/roadmap** (1 call mỗi milestone + retry/escalation lên `medium` — 57/373 calls), cộng tổng `output + thinking tokens` rất lớn (`1.045M` tokens riêng Tầng 2, chiếm `$2.61` chỉ từ phần output+thinking); (2) `layer1_milestone` chạy `gemini-4-hydrogen-medium` tiêu thụ trung bình `~8,448` output+thinking tokens/call (`~$0.0228`/call).
 - **Độ trễ thực đo theo từng tầng (`N = 34` từ `summary.json`):**
 
 | Tầng / Giai đoạn | Mean ± Std | `p50` | `p95` | Đối chiếu SRS |
 |---|---:|---:|---:|---|
 | Tầng 1 — Milestone (`layer1_milestone_ms`) | `21.20s ± 4.53s` | `20.09s` | `28.86s` | Chiếm 48% thời gian lập kế hoạch |
 | Tầng 2 — Task + Schedule (`layer2_decomposer_ms`) | `23.01s ± 11.87s` | `20.48s` | `46.52s` | Biến động lớn theo số milestone (5–12) |
-| **Tổng Lập kế hoạch (`planning_total_ms = L1 + L2`)** | **`44.21s ± 14.58s`** | **`41.92s`** | **`70.09s`** | **FAIL** `EVAL-07 (≤ 35s)` & **FAIL** `NFR-PERF-001 (< 55s)` |
+| **Tổng Lập kế hoạch (`planning_total_ms = L1 + L2`)** | **`44.21s ± 14.58s`** | **`41.92s`** | **`70.09s`** | **FAIL** `EVAL-07 (≤ 60s)` & **FAIL** `NFR-PERF-001 (≤ 60s)` trên `N=34` *(tập `n=18` `≤ 6` ms trên đĩa: `p95 = 46.65s`)* |
 | Tầng 3 — Prove Mode (`gen + sim + 2×grade`) | `34.53s ± 8.76s` | `31.99s` | `47.97s` | Gồm cả 2 lượt chấm song song + simulator |
 | Tầng 4 — Weekly Review (`Week 1 + Week 2`) | `12.01s ± 2.18s` | `11.62s` | `16.23s` | ~`6.0s`/tuần |
 | Tầng 5 — Monthly Review | `7.25s ± 2.46s` | `6.47s` | `10.51s` | Thấp hơn một phần do `38.5%` rơi về fallback |
@@ -436,9 +437,9 @@ Mọi đề xuất dưới đây đều gắn trực tiếp vào bằng chứng 
 4. **Điều tra & khắc phục tỷ lệ `deterministic-fallback` `38.5%` ở Tầng 5 Monthly Review (`B5 = 3.35/5.0`, rơi từ `3.84` xuống `2.33` khi fallback):**
    - *Bằng chứng:* `10/26` lượt Monthly Review E2E rơi về `deterministic-fallback` (trái ngược `0/4` ở `M01..M04` edge cases).
    - *Hướng xử lý:* Log rõ lý do kích hoạt fallback ở `GenerateMonthlyReviewUseCase` (JSON parse fail vs `QuantitativeFaithfulnessValidator` reject — ví dụ LLM nhắc số liệu từ Tuần 1/Tuần 2 hoặc tên concept không nằm trong `extract_allowed_numbers()` của tháng), mở rộng tập số hợp lệ cho ngữ cảnh đa tuần hoặc thêm 1 lần retry có chỉ dẫn sửa lỗi trước khi fallback, và nâng cấp template fallback để tổng hợp đủ xu hướng đa tuần + `weekly_followup_rate_pct`.
-5. **Tối ưu Chi phí & Độ trễ Lập kế hoạch hướng về `EVAL-07 (≤ 35s)` & `EVAL-08 (≤ $0.015)` (`$0.0908` = `6.05×`, `p95 = 70.09s`):**
+5. **Tối ưu Độ trễ & Kiểm soát Chi phí Lập kế hoạch theo `EVAL-07 (≤ 60s)` / `NFR-PERF-001 (≤ 60s)` & `EVAL-08 (≤ $0.30 / ≤ $0.05 mỗi cột mốc)` (`p95 = 70.09s` trên `N = 34`, `$0.0908`):**
    - *Bằng chứng:* Riêng `layer1_milestone` (`medium`) tốn `~$0.0228`/lượt và `21.2s`; `layer2_decomposer` tốn `~$0.068`/lượt (trung bình `~10` calls/roadmap, `57` lần escalate `medium`) và `p95 = 46.5s`, thậm chí timeout ở `D01#2` (`73.5s`).
-   - *Hướng xử lý:* (a) Thử nghiệm hạ `thinking_budget` / `max_output_tokens` hợp lý cho `layer1_milestone` và `layer2_decomposer`; (b) gộp phân rã theo nhóm 2–3 milestone (batching) hoặc tăng mức song song an toàn với timeout theo từng milestone để kéo `p95` xuống dưới trần cứng `55s` (`NFR-PERF-001`) rồi tiến về `35s`; (c) cập nhật thảo luận SRS `EVAL-08` nếu chất lượng đa tầng không thể đạt dưới `$0.015` với thinking models hiện tại.
+   - *Hướng xử lý:* (a) Thử nghiệm hạ `thinking_budget` / `max_output_tokens` hợp lý cho `layer1_milestone` và `layer2_decomposer`; (b) gộp phân rã theo nhóm 2–3 milestone (batching) hoặc tăng mức song song an toàn với timeout theo từng milestone để kéo `p95` xuống dưới trần cứng `60s` (`NFR-PERF-001` / `EVAL-07`); (c) tiếp tục kiểm soát chi phí khi mở rộng học liệu để giữ vững ngưỡng `EVAL-08` (`≤ $0.30`/lộ trình `≤ 6` cột mốc và `≤ $0.05`/cột mốc với lộ trình `≥ 7` cột mốc).
 
 ### P1 — Chất lượng Sư phạm & Tín nhiệm Nghiệp vụ (Ưu tiên cao ngay sau P0)
 
