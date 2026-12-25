@@ -28,7 +28,7 @@ repeat
   :«include» UC-PLAN-09 Kiểm định lịch học;<<procedure>>
   backward:Gửi lỗi Tầng 1–2 để LLM tự sửa;
 repeat while (FAIL và còn ≤ 2 vòng?) is ([có]) not ([PASS hoặc hết vòng])
-if (FAIL hoặc timeout 55 s?) then ([có])
+if (FAIL hoặc timeout 60 s?) then ([có])
   :RELEASE, không lưu bản nháp;
   :Phát SSE failed;<<output>>
   end

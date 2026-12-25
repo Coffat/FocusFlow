@@ -10,17 +10,17 @@
 | UC-ACC-01 | FR-AUTH-001 | RequestRegisterOtpUseCase, VerifyRegisterOtpUseCase | User, PasswordHasher | users, ai_quotas | test_otp_auth_workflow, test_registration_otp_policy |
 | UC-ACC-02 | FR-AUTH-002, FR-ADM-001 | LoginUseCase, RefreshTokenUseCase, GoogleAuthUseCase | User, SessionPolicy | users | test_auth_workflow, test_auth_cookie_and_jwt_hardening, test_google_auth_api, test_admin_session_and_audit |
 | UC-ACC-03 | FR-AUTH-004 | Request/Verify/ConfirmPasswordReset* | User | users | test_*password_reset* |
-| UC-ACC-04 | FR-X-01 | ChangePasswordUseCase | User | users | — |
+| UC-ACC-04 | FR-AUTH-005 | ChangePasswordUseCase | User | users | — |
 | UC-ACC-05 | FR-AUTH-003 | UpdateProfileUseCase | User | users | test_account_core_endpoints_and_weekly_snapshot |
 | UC-ACC-06 | FR-AVAIL-001..003 | UpdateAvailabilityUseCase | Availability, HybridAvailabilityRuleEngine | availabilities, availability_slots | test_availability_api, test_hybrid_availability_rule_engine, test_mode_a_quota_validation |
 | UC-ACC-07 | FR-PROFILE-001 | Update/Reset/ListLearnerMemoryUseCase | LearnerMemoryItem | learner_memory_items | test_learner_memory, test_learner_memory_scope |
-| UC-ACC-08 | FR-X-02 | ListNotificationsUseCase, MarkNotificationRead* | Notification | notifications | test_notifications_integration |
+| UC-ACC-08 | FR-NOTIF-001 | ListNotificationsUseCase, MarkNotificationRead* | Notification | notifications | test_notifications_integration |
 | UC-ACC-09 | FR-PROFILE-002 | DeleteAccountUseCase | User | users, payment_transactions, outbox_events | test_delete_account_use_case, test_account_deleted_consumer |
 | UC-ACC-10 | FR-QUOTA-002 | CreateBillingCheckoutUseCase | PaymentTransaction | payment_transactions, billing_plan_versions | test_billing_integration, test_billing_hardening |
 | UC-ACC-11 | FR-QUOTA-002, BUSR-11 | SettlePaymentTransactionUseCase | PaymentTransaction, PaymentPolicy | payment_transactions, users, ai_quotas | test_billing_webhook_security, test_payment_policy |
 | UC-ACC-12 | FR-QUOTA-001/002, OS-02/04 | ResetMonthlyAIQuota, DowngradeExpiredPremiumUsers, ExpirePendingPayments, ExpireStaleQuotaReservations | AIQuota, AIQuotaReservation | ai_quotas, ai_quota_reservations | test_quota_sweeper_integration, test_quota_reservation_property, test_*downgrade* |
-| UC-ACC-13 | FR-X-03 | ExportAccountDataUseCase | User (+ Query Port) | nhiều bảng (đọc), audit_logs | test_*export* |
-| UC-ACC-14 | FR-X-04 | AcceptConsents, UpdatePrivacySettings, PurgeAiMemory | UserConsent | user_consents, audit_logs | — |
+| UC-ACC-13 | FR-PRIVACY-001 | ExportAccountDataUseCase | User (+ Query Port) | nhiều bảng (đọc), audit_logs | test_*export* |
+| UC-ACC-14 | FR-PRIVACY-002 | AcceptConsents, UpdatePrivacySettings, PurgeAiMemory | UserConsent | user_consents, audit_logs | — |
 | UC-PLAN-01 | FR-GOAL-001/002, BUSR-01 | CreateGoalAndRoadmap, GenerateClarificationQuestions, SubmitClarificationAnswers | Goal, Roadmap | goals, roadmaps | test_ai_roadmap_clarification |
 | UC-PLAN-02 | FR-GOAL-003 | CreateKnowledgeSource, IngestKnowledgeSource | KnowledgeSource | knowledge_sources, knowledge_chunks | test_*knowledge* (5 tệp) |
 | UC-PLAN-03 | FR-PLAN-001 | Initiate/ExecuteMilestoneGeneration, ApproveMilestones | Milestone | milestones | test_*milestone* (7 tệp), test_multi_wave_long_roadmap |
@@ -45,7 +45,7 @@
 | UC-EVAL-02 | FR-REPORT-003 | Generate/SubmitMilestoneProof | MilestoneProof, ProveAttemptPolicy, ProveScoringPolicy | milestone_proofs | test_*prove* (7 tệp) |
 | UC-EVAL-03 | FR-REPORT-003 | ProposeRevisionBlockUseCase | ScheduleProposal | schedule_proposals | test_revision_proposal_postgres_e2e |
 | UC-EVAL-04 | FR-REPORT-002, BUSR-12 | GenerateWeeklyReviewUseCase | AIReview, ReviewInsights | ai_reviews | test_periodic_review_v2, test_review_insights |
-| UC-EVAL-05 | FR-X-05 | GenerateMonthlyReviewUseCase | AIReview | ai_reviews | test_monthly_review_eval |
+| UC-EVAL-05 | FR-REPORT-004 | GenerateMonthlyReviewUseCase | AIReview | ai_reviews | test_monthly_review_eval |
 | UC-ADAPT-01 | FR-PAUSE-001/002, BUSR-07 | PauseRoadmapUseCase, DominoShiftOrchestrator | Roadmap, DominoShiftEngine | roadmaps, pause_records, tasks | test_*pause* (3), test_*domino* (3) |
 | UC-ADAPT-02 | FR-PAUSE-001/002 | ResumeRoadmapUseCase | Roadmap, PauseRecord | roadmaps, pause_records | test_*resume* (2) |
 | UC-ADAPT-03 | FR-ADAPT-001..003 | InitiateOverdueRecoveryUseCase | Roadmap, Task | schedule_proposals | test_*overdue* (2), test_planning_budget_pause_history_and_weekly_review |
@@ -56,14 +56,14 @@
 | UC-ADM-02 | FR-ADM-002, OS-04 | AdminChangeUserTier, AdminUpdateUserQuota | User, AIQuota | users, ai_quotas | test_admin_users_use_cases |
 | UC-ADM-03 | FR-ADM-002 | AdminGatewayReconcile, AdminReconcilePayment | PaymentTransaction | payment_transactions | test_admin_gateway_reconcile |
 | UC-ADM-04 | FR-ADM-003 | AdminGetOperationsDashboard, ComputeAdminAIQualityTelemetry, AdminInspectOutbox | — | ai_usage_logs, payment_transactions, outbox_events | test_admin_dashboard_use_case, test_admin_telemetry_endpoint_integration |
-| UC-ADM-05 | FR-X-06 | admin_ai_config_router, AIConfigResolver | AIProviderConfig | ai_provider_configs | test_*ai_config* |
-| UC-ADM-06 | FR-X-07 | AdminUpdateBillingCatalogUseCase | BillingPlanVersion | billing_plan_versions | test_admin_catalog_and_outbox |
+| UC-ADM-05 | FR-ADM-004 | admin_ai_config_router, AIConfigResolver | AIProviderConfig | ai_provider_configs | test_*ai_config* |
+| UC-ADM-06 | FR-ADM-005 | AdminUpdateBillingCatalogUseCase | BillingPlanVersion | billing_plan_versions | test_admin_catalog_and_outbox |
 
 ## 11.2 Kiểm tra độ phủ
 
 | Tiêu chí | Kết quả |
 |---|---|
-| Mọi FR trong SRS có UC | ✅ 43/43 FR (bảng `01-requirements`) |
+| Mọi FR trong SRS có UC | ✅ 50/50 FR (bảng `01-requirements`) |
 | Mọi UC có đặc tả | ✅ 51/51 (`03-specification/`) |
 | Mọi UC có activity | ✅ 51/51 |
 | Mọi UC có BCE | ✅ 51/51 |
@@ -76,6 +76,6 @@
 ## 11.3 Chỗ còn thiếu (cần chủ sở hữu quyết định)
 
 1. **UC-EXEC-06, UC-ADAPT-04 chưa có use case backend** dù SRS có FR (FR-TASK-001 micro-stepping, FR-ADAPT-003 Reset Ritual). Sequence đánh dấu `<<đề xuất>>`.
-2. **7 yêu cầu FR-X-01..07** có trong code/đề xuất nhưng chưa có FR trong SRS (`TODO(spec)`).
+2. **7 yêu cầu bổ sung** đã được cấp mã FR trong SRS v1.8 (`FR-AUTH-005`, `FR-NOTIF-001`, `FR-PRIVACY-001..002`, `FR-REPORT-004`, `FR-ADM-004..005`).
 3. **Test theo tên chưa thấy** cho UC-ACC-04, UC-ACC-14, UC-PLAN-06, UC-PLAN-10, UC-EXEC-02, UC-EXEC-03 — cần rà theo nội dung test, có thể đã được phủ trong test tích hợp.
 4. **`docs/database/schema.sql` lệch migration head** (thiếu `user_consents`, `audit_logs`, `users.deleted_at`).

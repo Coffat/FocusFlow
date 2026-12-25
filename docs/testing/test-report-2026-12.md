@@ -9,7 +9,7 @@ Số liệu thô nằm trong `docs/testing/evidence/` (k6) và `artifacts/` (JUn
 |---|---:|---|---|
 | Đơn vị backend (hộp trắng) | 1.009 | 1.009/1.009 | pytest, gồm property-based (Hypothesis, seed cố định) |
 | Đơn vị frontend | 964 | 964/964 | Vitest, 131 tệp |
-| Tích hợp backend | 167 | 166/167 | ca trigger chờ áp migration 0024 lên DB kiểm thử (DB dev đã áp, trigger có) |
+| Tích hợp backend | 237 | 237/237 | chạy lại ngày 25/12/2026 trên PostgreSQL 16 tạm đã áp đủ migration tới `0026_pdpl_compliance`; 2 ca live opt-in bỏ qua. Đợt 11/12: 166/167, ca trigger khi đó chờ migration 0024 |
 | AI eval ngoại tuyến | 281 | 281/281 | golden 223/223, workflows v2 120/120 |
 | Hộp đen API | 43 | 43/43 | BB-SEC-14 đạt sau khi sửa DEF-T02 |
 | E2E Playwright (7 bộ CI) | 31 | 31/31 | stack Docker + LLM HTTP stub |
@@ -61,10 +61,13 @@ chạy k6, bộ hộp đen và E2E liền nhau từ cùng một IP có thể g�
 | DEF-T01 | `ai_provider_configs` có `updated_at` nhưng thiếu trigger `fn_set_updated_at` | Low | Đã sửa — migration `0024_ai_provider_cfg_trigger`, `schema.sql` sinh lại |
 | DEF-T02 | `LoginResponseSchema` trả `access_token` trong body, lệch tiêu chí UC-02 “100% token trong HttpOnly Cookie” | Medium | Đã sửa — bỏ `access_token`/`token_type` khỏi body (breaking cho client đọc token từ body), tái sinh `schema.d.ts` |
 | DEF-T03 | Test tích hợp khẳng định cứng 36 bảng/26 trigger; đếm bảng phụ thuộc thứ tự import | Low | Đã sửa |
-| DEF-T04 | 4 ca E2E ngoài CI (`e2e_full_workflow`, `p2b2a`) lệch UI hiện tại (`/403`, selector Prove, dialog WebCal) | Low | Mở — nợ test |
-| DEF-T05 | Lập kế hoạch AI p95 70,1 s (EXP-19) vượt NFR-PERF-001 | High | Còn mở. EXP-20 ngày 23/12 đo p95 38,3 giây trên 27/36 lượt hoàn tất, chưa đạt 35 giây. 9 lượt lỗi do gateway hết hạn mức. |
+| DEF-T04 | 4 ca E2E ngoài CI (`learning-workflow.spec.ts`, `prove-webcal-admin.spec.ts`; tên cũ `e2e_full_workflow`, `p2b2a`) lệch UI (`/403`, nút Prove, dialog WebCal, modal thời gian rảnh) | Low | Đã sửa — 5/5 ca đạt trên stack cục bộ ngày 25/12 |
+| DEF-T05 | Lập kế hoạch AI p95 70,1 s (EXP-19) vượt NFR-PERF-001 | High | Đã khắc phục trên máy cục bộ, chờ đo xác nhận trên staging. [EXP-19 đo lại ngày 25/12](../experiments/exp_19_five_layer_eval_rerun_2026-12-25.md): p95 54,8 giây với tối đa 6 cột mốc (24 lượt) đạt mục tiêu EVAL-07 (≤ 60 giây), chi phí 0,212 USD/lộ trình (≤ 0,30 USD) và 0,041 USD/cột mốc (≤ 0,05 USD) đều đạt EVAL-08; tuy nhiên còn 1 lượt vượt trần 60 giây của NFR-PERF-001 lúc gateway chậm (D10 lượt 1: 61,5 giây). Lần đo ngày 24/12 đạt 28,9 giây. Chưa đo trên staging. |
 | DEF-T06 | Phiên tối ưu 20–25 phút xung đột `AI_BLOCK_MIN_MINUTES = 30` → PlanInfeasible bất định | Medium | Đã sửa phân rã và giới hạn ngày liên tiếp. D08 và D13 tạo được lịch một phần, khối AI vẫn tối thiểu 30 phút theo SRS. |
+| DEF-T09 | Hoàn thành task cuối làm lộ trình thành `COMPLETED`, UI ẩn nút Prove Mode nên cột mốc cuối không kiểm chứng được (lệch FR-REPORT-003) | Medium | Đã sửa — chỉ khóa Prove Mode khi lộ trình `ARCHIVED` |
 
 Chi tiết [kiểm tra sau sửa ngày 23/12](uat-sus-report/findings.md) và [kết quả từng lượt](uat-sus-report/retest-ai.csv). Dữ liệu EXP-19 ban đầu được giữ nguyên.
+
+**EXP-19 đo lại ngày 25/12:** đo được 35/36 lượt, `pass@1` 97,2%, 0 lỗi cứng ở lịch, 0/35 lượt Prove Mode đỗ nhầm, 20/20 ca biên đạt. Cả 5 tầng chất lượng AI cùng độ trễ (EVAL-07) và chi phí (EVAL-08) lập kế hoạch đều đạt GO (riêng 1 lượt chạy lúc gateway chậm vượt trần 60 giây của NFR-PERF-001: D10 lượt 1 mất 61,5 giây); phần người chấm mù chưa làm. Xem [báo cáo và điều kiện so sánh](../experiments/exp_19_five_layer_eval_rerun_2026-12-25.md).
 
 Môi trường: lần chạy dùng Node 24 (`/usr/local/bin/node`) vì Node 26 của Homebrew trên máy thiếu `libllhttp.9.4.dylib`.

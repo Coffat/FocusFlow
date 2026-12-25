@@ -85,7 +85,11 @@ celerybeat-schedule*
 .~*
 
 # Local scratch / generated
-scratch/
-outputs/
 artifacts/docx_build/
 artifacts/docx_output/
+
+# Local / generated docs artifacts
+docs/_local/
+docs/uml/**/*.png
+docs/experiments/scheduled_eval_7d/
+docs/experiments/*.jsonl

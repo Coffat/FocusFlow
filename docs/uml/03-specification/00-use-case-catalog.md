@@ -131,8 +131,8 @@ Ký hiệu mức: **UG** = User-Goal, **SG** = System-Goal (kích hoạt bởi t
 | UC-ACC-10 | UC-04 | FR-QUOTA-002 | UC-ACC-06 |
 | UC-ACC-11 | UC-05 | FR-QUOTA-002, BUSR-11 | UC-ACC-07 |
 | UC-ACC-12 | UC-06 | FR-QUOTA-001, FR-QUOTA-002, OS-02 | UC-ACC-08, UC-ACC-09, UC-ACC-10 |
-| UC-ACC-13 | — | `TODO(spec)` FR-X-03 — `ExportAccountDataUseCase` | — |
-| UC-ACC-14 | — | `TODO(spec)` FR-X-04 — `user_consents`, privacy API | — |
+| UC-ACC-13 | — | `TODO(spec)` FR-PRIVACY-001 — `ExportAccountDataUseCase` | — |
+| UC-ACC-14 | — | `TODO(spec)` FR-PRIVACY-002 — `user_consents`, privacy API | — |
 | UC-PLAN-01 | UC-07 | FR-GOAL-001, FR-GOAL-002 | UC-PLAN-01 (phần mục tiêu) |
 | UC-PLAN-02 | UC-07 | FR-GOAL-003 | UC-PLAN-01 (phần RAG) |
 | UC-PLAN-03 | UC-07 | FR-PLAN-001 | UC-PLAN-01, UC-PLAN-08 |

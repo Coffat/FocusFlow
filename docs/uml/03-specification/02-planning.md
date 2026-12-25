@@ -1,6 +1,6 @@
 # Đặc tả Use Case — Phân hệ 2: Lập kế hoạch lộ trình
 
-> Quy ước như `01-account.md`. Mọi lệnh gọi LLM đi qua Shared AI Harness Runtime và vòng đời hạn ngạch **RESERVE → COMMIT / RELEASE / EXPIRE** (BUSR-10); lỗi AI hoặc timeout 55 giây không trừ hạn ngạch (FR-AI-001/002). Ba thực thể cốt lõi được tách biệt: **Roadmap** (học gì), **Schedule** (học khi nào), **Learner Model** (học thế nào).
+> Quy ước như `01-account.md`. Mọi lệnh gọi LLM đi qua Shared AI Harness Runtime và vòng đời hạn ngạch **RESERVE → COMMIT / RELEASE / EXPIRE** (BUSR-10); lỗi AI hoặc timeout 60 giây không trừ hạn ngạch (FR-AI-001/002). Ba thực thể cốt lõi được tách biệt: **Roadmap** (học gì), **Schedule** (học khi nào), **Learner Model** (học thế nào).
 > Sơ đồ: `../02-use-case/uc-02-planning.puml`
 
 ---
@@ -103,7 +103,7 @@
 - 4a. Vi phạm kiểm định: HT gửi danh sách lỗi cho LLM tự sửa (tối đa 2 vòng, cùng giữ chỗ); quay lại bước 4.
 
 **Luồng ngoại lệ**
-- 4b. Vẫn vi phạm sau 2 vòng hoặc timeout 55 giây: HT giải phóng giữ chỗ, cho phép thử lại hoặc lập kế hoạch thủ công (UC-PLAN-07).
+- 4b. Vẫn vi phạm sau 2 vòng hoặc timeout 60 giây: HT giải phóng giữ chỗ, cho phép thử lại hoặc lập kế hoạch thủ công (UC-PLAN-07).
 - 8a. Danh sách rỗng hoặc thứ tự không hợp lệ: HT từ chối duyệt; quay lại bước 6.
 
 **Truy vết**: UC-07, FR-PLAN-001, FR-AI-001, FR-AI-002.
@@ -140,7 +140,7 @@
 
 **Luồng ngoại lệ**
 - 3a. Hết hạn ngạch: HT thông báo; kết thúc.
-- 5b. Thất bại sau 2 vòng hoặc timeout 55 giây: HT giải phóng giữ chỗ, không lưu bản nháp, đề nghị thử lại hoặc thủ công.
+- 5b. Thất bại sau 2 vòng hoặc timeout 60 giây: HT giải phóng giữ chỗ, không lưu bản nháp, đề nghị thử lại hoặc thủ công.
 - 7b. Khả thi `INFEASIBLE`: HT hiển thị lý do và hành động đề xuất; bản nháp không được Apply.
 
 **Business Rules**: BUSR-02, BUSR-03, BUSR-05 · BR-PLAN-03 Mỗi lộ trình tối đa 1 bản nháp DRAFT thông thường; bản mới thay thế bản cũ (`DISCARDED`).

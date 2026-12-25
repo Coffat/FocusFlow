@@ -143,4 +143,4 @@
 - 1a. Đánh giá tháng đã tồn tại: HT hiển thị bản đã lưu, không gọi lại LLM.
 
 **Business Rules**: BR-EVAL-02 Đánh giá tháng không đặt lại ngân sách dời lịch tuần.
-**Truy vết**: `TODO(spec)` — đề xuất v1.4 §3 (chưa có trong SRS).
+**Truy vết**: FR-REPORT-004 — `GenerateMonthlyReviewUseCase`.

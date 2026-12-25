@@ -8,7 +8,7 @@ Nguồn: SRS `docs/srs/srs.md` (nội dung v1.7), đề xuất `docs/srs/proposa
 
 | Bước | Thư mục | Nội dung | Số sơ đồ |
 |---|---|---|---|
-| 1. Yêu cầu | `01-requirements/requirements.md` | 43 FR + 7 FR-X (`TODO(spec)`), 12 NFR, 12 BUSR, 8 OS | — |
+| 1. Yêu cầu | `01-requirements/requirements.md` | 50 FR, 12 NFR, 12 BUSR, 8 OS | — |
 | 2. Use case | `02-use-case/` | `uc-00-overview` (use case mức tóm tắt) + `uc-01` … `uc-06` theo phân hệ | 7 |
 | 3. Đặc tả | `03-specification/` | Danh mục 51 UC, mâu thuẫn tài liệu C1–C7, đặc tả Cockburn 6 phân hệ | — |
 | 4. Activity | `04-activity/<phân hệ>/act-<UC>.puml` | 1 sơ đồ / UC, swimlane actor – hệ thống – hệ thống ngoài | 51 |

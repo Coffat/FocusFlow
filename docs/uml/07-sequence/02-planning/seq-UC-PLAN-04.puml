@@ -71,7 +71,7 @@ loop tối đa 1 + 2 vòng
   deactivate VG
 end
 
-alt FAIL / timeout 55 s
+alt FAIL / timeout 60 s
   EX -> AI : quota.release()
   EX -> SSE : publish(failed)
   activate SSE
