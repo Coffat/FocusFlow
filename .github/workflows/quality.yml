@@ -118,6 +118,8 @@ jobs:
             e2e/p2b2b-functional-integration.spec.ts
             e2e/roadmap-dashboard-sync.spec.ts
             e2e/early-stop-and-pause.spec.ts
+            e2e/learning-workflow.spec.ts
+            e2e/prove-webcal-admin.spec.ts
           )
           for spec in "${specs[@]}"; do
             if [[ ! -f "$spec" ]]; then
@@ -127,8 +129,8 @@ jobs:
           done
           selection="$(pnpm exec playwright test --list "${specs[@]}")"
           echo "$selection" | tail -n 1
-          if [[ "$selection" != *"Total: 34 tests in 8 files"* ]]; then
-            echo "Expected 34 E2E tests in 8 files; check the CI spec list." >&2
+          if [[ "$selection" != *"Total: 39 tests in 10 files"* ]]; then
+            echo "Expected 39 E2E tests in 10 files; check the CI spec list." >&2
             exit 1
           fi
           pnpm exec playwright test --reporter=list,html "${specs[@]}"

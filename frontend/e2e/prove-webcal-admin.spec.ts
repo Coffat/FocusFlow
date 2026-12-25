@@ -133,6 +133,15 @@ async function seedAppliedRoadmap(
   return { roadmapId: roadmapBody.id };
 }
 
+/** Opens Prove Mode the way a learner does: milestone node -> detail dialog -> Prove button. */
+async function openProveModeFromTree(page: Page): Promise<void> {
+  const milestoneNode = page.locator('[data-testid^="milestone-node-"]').first();
+  await expect(milestoneNode).toBeVisible({ timeout: 15_000 });
+  await milestoneNode.click();
+  await page.getByTestId('dialog-prove-mode-btn').click();
+  await expect(page.getByTestId('prove-mode-dialog')).toBeVisible();
+}
+
 function extractFeedToken(webcalUrl: string): string {
   const match = webcalUrl.match(/\/feeds\/([^/?#]+)\.ics/);
   expect(match, `Unexpected WebCal URL format: ${webcalUrl}`).toBeTruthy();
@@ -162,11 +171,7 @@ test.describe('P2B2A Functional Completeness (Real Backend + PostgreSQL)', () =>
 
     await page.goto(`/roadmaps/${roadmapId}`, { waitUntil: 'domcontentloaded' });
 
-    const openProveBtn = page.getByTestId('open-prove-mode-btn').first();
-    await expect(openProveBtn).toBeVisible({ timeout: 15_000 });
-    await openProveBtn.click();
-
-    await expect(page.getByTestId('prove-mode-dialog')).toBeVisible();
+    await openProveModeFromTree(page);
     const generateBtn = page.getByTestId('prove-generate-btn');
     await expect(generateBtn).toBeVisible({ timeout: 10_000 });
     await generateBtn.click();
@@ -205,9 +210,7 @@ test.describe('P2B2A Functional Completeness (Real Backend + PostgreSQL)', () =>
 
     // Reload browser (F5) and reopen dialog -> verify persisted proof restored from PostgreSQL
     await page.reload({ waitUntil: 'domcontentloaded' });
-    const reopenBtn = page.getByTestId('open-prove-mode-btn').first();
-    await expect(reopenBtn).toBeVisible({ timeout: 15_000 });
-    await reopenBtn.click();
+    await openProveModeFromTree(page);
 
     await expect(page.getByTestId('prove-result-panel')).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId('prove-result-score')).toHaveText(scoreText);
