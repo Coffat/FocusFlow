@@ -1309,9 +1309,9 @@ async def test_prompt_resource_compaction_preserves_full_hydration_and_logs_tele
             after = user_prompt.split("[PREFETCHED_LEARNING_RESOURCES]", 1)[1].strip()
             prompt_resources = json.loads(after.splitlines()[0].strip())
             assert isinstance(prompt_resources, list)
-            assert len(prompt_resources) == 3
+            assert len(prompt_resources) == 10
             for item in prompt_resources:
-                assert set(item.keys()) == {"resource_id", "title", "type"}
+                assert set(item.keys()) == {"resource_id", "title", "type", "site", "about"}
                 assert "url" not in item
                 assert "description" not in item
 
@@ -1405,7 +1405,7 @@ async def test_prompt_resource_compaction_preserves_full_hydration_and_logs_tele
     logged_est_tokens = int(getattr(rec, "estimated_prompt_tokens"))
     assert logged_prompt_bytes > 0
     assert logged_est_tokens == max(1, logged_prompt_bytes // 4)
-    assert getattr(rec, "prompt_resources_injected") == 3
+    assert getattr(rec, "prompt_resources_injected") == 10
     assert getattr(rec, "prefetched_resources_total") == 12
     assert getattr(rec, "batch_index") == 1
     assert getattr(rec, "batch_total") == 1

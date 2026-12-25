@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from typing import Any
 
 from src.planning.domain.services.validation_types import AI_BLOCK_MIN_MINUTES
@@ -24,7 +24,18 @@ def fit_task_durations_to_window(
     fitted = [dict(task) for task in tasks]
     if not AI_BLOCK_MIN_MINUTES <= usual_window_minutes < _ANY_DURATION_WINDOW_MINUTES:
         return fitted
+    return round_durations_to_half_hours(fitted)
 
+
+def round_durations_to_half_hours(
+    tasks: Sequence[dict[str, Any]], *, fixed_task_ids: Collection[str] = ()
+) -> list[dict[str, Any]]:
+    """Return copies whose durations are multiples of 30, moving the rest within each milestone.
+
+    Such durations fill a 60-minute day completely where a 45-minute task wastes a quarter of it.
+    Tasks in `fixed_task_ids` (timed exams) keep their length.
+    """
+    fitted = [dict(task) for task in tasks]
     odd_by_milestone: dict[str, list[dict[str, Any]]] = {}
     for task in fitted:
         minutes = task.get("estimated_minutes")
@@ -32,6 +43,7 @@ def fit_task_durations_to_window(
             isinstance(minutes, int)
             and minutes > AI_BLOCK_MIN_MINUTES
             and minutes % AI_BLOCK_MIN_MINUTES
+            and str(task.get("task_id")) not in fixed_task_ids
         ):
             odd_by_milestone.setdefault(str(task.get("milestone_id")), []).append(task)
 

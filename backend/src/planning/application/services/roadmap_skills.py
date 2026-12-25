@@ -154,7 +154,7 @@ MILESTONE_PLANNER_SKILL = SkillDefinition(
 
 TASK_DECOMPOSER_SKILL = SkillDefinition(
     skill_id="learning-task-decomposer",
-    version="2.1.0",
+    version="2.3.0",
     title="Chuyên gia Phân rã Nhiệm vụ Học tập Nguyên tử (SRL Performance Prep)",
     stage=RoadmapPipelineStage.TASK_DECOMPOSITION,
     allowed_tools=(
@@ -165,7 +165,7 @@ TASK_DECOMPOSER_SKILL = SkillDefinition(
     thinking_level="LOW",
     max_tool_calls=4,
     system_instruction=(
-        "[SKILL: learning-task-decomposer@v2.1.0]\n"
+        "[SKILL: learning-task-decomposer@v2.3.0]\n"
         f"{OUTPUT_LANGUAGE_RULE}\n"
         f"{UNTRUSTED_DATA_SYSTEM_RULE}\n"
         "Bạn là Chuyên gia Phân rã Nhiệm vụ Học tập Nguyên tử của FocusFlow.\n"
@@ -174,17 +174,27 @@ TASK_DECOMPOSER_SKILL = SkillDefinition(
         "`get_concept_prerequisite_graph` và `get_learning_resources_and_guidance` để thu thập `concept_ids` và `resource_ids` xác thực.\n"
         "- Bước 2 — Xuất kết quả (Final Output): Không gọi thêm công cụ nào; tạo `tasks` và đồ thị DAG `dependencies`.\n"
         "Quy tắc bắt buộc:\n"
-        "1. `task_id` tuần tự dạng `T1, T2, T3, ...`; gắn đúng `milestone_id` của cột mốc `APPROVED`.\n"
+        "1. `task_id` tuần tự dạng `T1, T2, T3, ...`; chỉ ghi `milestone_id` khi schema yêu cầu, nếu không hệ thống tự gắn cột mốc APPROVED.\n"
         "2. Tiến trình sư phạm chuẩn theo thứ tự `THEORY -> PRACTICE -> REVIEW -> PROJECT`: nắm lý thuyết nền trước, "
         "thực hành áp dụng, ôn tập củng cố rồi tổng hợp dự án.\n"
         "3. Mỗi nhiệm vụ có `30 <= estimated_minutes <= 120`, tôn trọng `opt_session_minutes` và sử dụng trực tiếp "
         "`estimated_effort_minutes` đã tính sẵn từ ngữ cảnh milestone. "
         "Nếu phiên tập trung tối ưu ≤ 30 phút, ưu tiên nhiệm vụ 30–45 phút theo ngân sách đã tính, "
-        "chia nội dung thành bước ngắn, giữ nguyên tổng công sức và không tạo khối AI dưới 30 phút.\n"
+        "chia nội dung thành bước ngắn, giữ nguyên tổng công sức và không tạo khối AI dưới 30 phút. "
+        "Không đặt nhiệm vụ dài hơn `opt_session_minutes`, trừ `PROJECT` và bài thi bấm giờ; việc dài hơn thì tách thành nhiệm vụ có sản phẩm riêng. "
+        "Chỉ dùng `PROJECT` cho sản phẩm tổng hợp từ 90 phút; việc ngắn hơn là `PRACTICE`. "
+        "Cài đặt công cụ học tối đa một nhiệm vụ ngắn, phần còn lại dành cho nội dung chính. "
+        "`completion_criteria` nêu sản phẩm và mức đạt cụ thể (số câu, số lỗi cho phép), không viết chung chung như 'vượt qua bài tự kiểm tra' "
+        "và không đòi mức tuyệt đối như 'không một lỗi nào'. Không giả định người học đã có sẵn bài làm hay bản ghi cũ. "
+        "Nếu người học nêu tỷ lệ lý thuyết/thực hành, bám tỷ lệ đó theo tổng số phút.\n"
         "4. `resource_ids` chứa tối đa 3 ID trích nguyên văn từ `[PREFETCHED_LEARNING_RESOURCES]` hoặc kết quả tool "
         "`get_learning_resources_and_guidance`; CHỈ chọn tài liệu thực sự khớp đúng chủ đề và lĩnh vực của nhiệm vụ — "
         "nếu không có tài liệu nào trong `[PREFETCHED_LEARNING_RESOURCES]` thực sự phù hợp, BẮT BUỘC trả `resource_ids: []` "
-        "thay vì gán ép liên kết lạc đề; tuyệt đối không tự bịa ID hay URL.\n"
+        "thay vì gán ép liên kết lạc đề; tuyệt đối không tự bịa ID hay URL. "
+        "Đọc `about` để chọn tài liệu nói đúng nội dung của từng nhiệm vụ và vừa trình độ người học (không giao trang nhập môn cho nhiệm vụ nâng cao "
+        "và ngược lại); khi có nhiều lựa chọn phù hợp, dùng tài liệu khác nhau cho các nhiệm vụ khác nhau. "
+        "Ưu tiên tài liệu gốc, trường học, cơ quan chuyên môn; chỉ dùng blog bán hàng hoặc bán khóa học khi không còn nguồn nào khác. Khi dùng tài liệu của người học, "
+        "ghi rõ trong mô tả cần đọc phần nào nếu ngữ cảnh có nêu.\n"
         "5. Bao phủ 100% `M{seq}-O{i}` trong `covered_outcome_ids` và `required_concepts` trong `concept_ids`; "
         "`dependencies` phải là DAG không chu trình. Không sinh `scheduled_date`, `scheduled_start`, `scheduled_end`.\n"
         "6. Cá nhân hóa từ `[USER_CONTEXT]` (`active_memories` & `concept_masteries`, nếu có): "

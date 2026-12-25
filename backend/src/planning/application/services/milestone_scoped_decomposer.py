@@ -12,7 +12,9 @@ import math
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime
+from itertools import zip_longest
 from typing import Any
+from urllib.parse import urlsplit
 from uuid import UUID, uuid4
 
 from src.planning.application.dtos.planning_dtos import TaskProposalLLMOutput
@@ -78,11 +80,23 @@ from src.planning.domain.models.knowledge_source import (
 )
 from src.planning.domain.models.milestone import Milestone
 from src.planning.domain.models.roadmap import Roadmap
-from src.planning.domain.services.spatio_temporal_engine import SpatioTemporalRuleEngine
-from src.planning.domain.services.task_duration_fitter import fit_task_durations_to_window
+from src.planning.domain.services.resource_relevance import (
+    is_landing_page,
+    is_on_topic,
+    uncovered_topics,
+)
+from src.planning.domain.services.spatio_temporal_engine import (
+    NonSplittableTaskClassifier,
+    SpatioTemporalRuleEngine,
+)
+from src.planning.domain.services.task_duration_fitter import (
+    fit_task_durations_to_window,
+    round_durations_to_half_hours,
+)
 from src.planning.domain.services.validation_types import (
     AvailabilityConfigurationDTO,
     ConstraintViolationDTO,
+    ScheduleAllocationResult,
     ScheduleCompletenessStatus,
     classify_schedule_completeness,
     safe_parse_iso_date,
@@ -124,6 +138,8 @@ _SCHEDULE_FIELDS = frozenset(
 )
 _DEFAULT_PREFETCH_URL_VERIFY_TIMEOUT_SECONDS = 3.0
 _PREFETCH_MILESTONE_RESOURCE_CAP = 12
+_EXTRA_TOPICS_PER_MILESTONE = 2
+_EXTRA_TOPIC_RESERVE = 0.25
 _GROUNDED_DISCOVERY_MAX_CONCURRENCY = 3
 
 
@@ -284,6 +300,14 @@ def _task_count_range(effort: int, preferred: int) -> tuple[int, int]:
     return minimum, max(minimum, math.ceil(effort / max(90, preferred)))
 
 
+def _fit_budget_to_session(budget: dict[str, Any], effort: int, preferred: int) -> None:
+    """Let the model size tasks to one learner session without changing AI call batching."""
+    session = max(45, preferred)
+    bounds = budget["recommended_task_count_range"]
+    bounds["max_tasks"] = max(bounds["max_tasks"], math.ceil(effort / session))
+    budget["recommended_minutes_per_task"] = min(budget["recommended_minutes_per_task"], session)
+
+
 def plan_milestone_outcome_batches(
     milestone: Milestone,
     *,
@@ -442,7 +466,7 @@ def calculate_multi_wave_pipeline_budget(
     milestone_count: int,
     *,
     concurrency: int,
-    base_budget_seconds: float = 55.0,
+    base_budget_seconds: float = 60.0,
     extra_seconds_per_wave: float = 42.0,
     max_budget_seconds: float = 300.0,
     min_critical_path_waves: int = 1,
@@ -468,7 +492,7 @@ def calculate_batched_multi_wave_pipeline_budget(
     opt_session_minutes: int = 60,
     max_tasks_per_subjob: int = 10,
     max_minutes_per_subjob: int = 900,
-    base_budget_seconds: float = 55.0,
+    base_budget_seconds: float = 60.0,
     extra_seconds_per_wave: float = 42.0,
     max_budget_seconds: float = 300.0,
 ) -> float:
@@ -988,7 +1012,7 @@ def compute_decomposition_context_fingerprint(
 
     effective_schema_checksum = str(schema_checksum or "").strip()
     if not effective_schema_checksum:
-        schema_dict = TaskProposalLLMOutput.model_json_schema()
+        schema_dict = _scoped_response_schema()
         effective_schema_checksum = hashlib.sha256(
             json.dumps(schema_dict, sort_keys=True).encode("utf-8")
         ).hexdigest()
@@ -1687,6 +1711,42 @@ def _merge_batch_into_milestone(
     )
 
 
+def _timed_practice_window(milestones: Sequence[Milestone], usual_window: int) -> int | None:
+    """Only adjust the 90-minute default when ordinary sessions cannot hold a timed test."""
+    if not 30 < usual_window < 90:
+        return None
+    for m in milestones:
+        text = " ".join(
+            (m.title, m.description or "", m.completion_criteria or "", *m.learning_outcomes)
+        )
+        if NonSplittableTaskClassifier.is_non_splittable({"title": text}):
+            return usual_window
+    return None
+
+
+def _scoped_response_schema() -> dict[str, Any]:
+    """The caller already knows the approved parent of every task in this request."""
+    schema = TaskProposalLLMOutput.model_json_schema()
+    item = schema["$defs"]["TaskItemLLMOutput"]
+    del item["properties"]["milestone_id"]
+    item["required"].remove("milestone_id")
+    return schema
+
+
+def _bind_scoped_tasks(payload: dict[str, Any], milestone_id: UUID) -> dict[str, Any]:
+    tasks = payload.get("tasks")
+    if not isinstance(tasks, list):
+        return payload
+    # Preserve any explicit IDs so mismatches still reach the existing validators.
+    return {
+        **payload,
+        "tasks": [
+            {"milestone_id": str(milestone_id), **task} if isinstance(task, dict) else task
+            for task in tasks
+        ],
+    }
+
+
 class MilestoneScopedTaskDecomposer:
     """Milestone-scoped parallel Task Decomposer with server prefetch & global DAG reconciliation."""
 
@@ -2194,13 +2254,30 @@ class MilestoneScopedTaskDecomposer:
         cache_hits = 0
         cache_misses = 0
 
-        deficit_milestones = [m for m in milestones if len(results_by_mid[m.id]) < min_tier1_count]
+        def _is_specific(milestone: Milestone, item: LearningResource) -> bool:
+            concept_id = (item.concept_id or "").strip().lower()
+            if concept_id and concept_id in {
+                c.strip().lower() for c in milestone.required_concepts
+            }:
+                return not is_landing_page(item.url)
+            return item.url.startswith("http") and is_on_topic(
+                item.title,
+                item.url,
+                milestone_title=milestone.title or "",
+                concepts=[*milestone.required_concepts, *unverified_by_mid[milestone.id]],
+            )
+
+        def _specific_count(milestone: Milestone) -> int:
+            """Public pages about the topic: front pages and the learner's own files do not count."""
+            return sum(1 for item in results_by_mid[milestone.id] if _is_specific(milestone, item))
+
+        deficit_milestones = [m for m in milestones if _specific_count(m) < min_tier1_count]
 
         if deficit_milestones and grounded_port is not None:
             deficit_milestones.sort(
                 key=lambda m: (
-                    len(results_by_mid[m.id]),
-                    -int(getattr(m, "estimated_effort_minutes", 0) or 0),
+                    _specific_count(m),
+                    # The learner starts here, so the first milestones must not go without.
                     int(getattr(m, "sequence_order", 0) or 0),
                 )
             )
@@ -2216,8 +2293,32 @@ class MilestoneScopedTaskDecomposer:
             supports_timeout_kw = "timeout_seconds" in discover_params
             supports_telemetry_kw = "telemetry_callback" in discover_params
 
+            # The name of a milestone rarely covers all it teaches, so spare calls look up the rest.
+            topics_by_mid = {
+                m.id: uncovered_topics(
+                    m.learning_outcomes,
+                    milestone_title=m.title or "",
+                    concepts=[*m.required_concepts, *unverified_by_mid[m.id]],
+                    limit=_EXTRA_TOPICS_PER_MILESTONE,
+                )
+                for m in selected_candidates
+            }
+            searches: list[tuple[Milestone, str | None]] = [(m, None) for m in selected_candidates]
+            for nth in range(_EXTRA_TOPICS_PER_MILESTONE):
+                searches.extend(
+                    (m, topics_by_mid[m.id][nth])
+                    for m in selected_candidates
+                    if len(topics_by_mid[m.id]) > nth
+                )
+            searches = searches[:max_calls_per_job]
+            catalog_by_mid = {m.id: list(results_by_mid[m.id]) for m in selected_candidates}
+            found_by_mid: dict[UUID, list[list[LearningResource]]] = {
+                m.id: [] for m in selected_candidates
+            }
+
             async def _run_tier2_for_milestone(
                 milestone: Milestone,
+                topic: str | None,
                 query_timeout: float,
             ) -> tuple[Milestone, list[LearningResource]]:
                 nonlocal cache_hits, cache_misses, url_probes
@@ -2242,6 +2343,12 @@ class MilestoneScopedTaskDecomposer:
                     "concepts": concepts,
                     "limit": _PREFETCH_MILESTONE_RESOURCE_CAP,
                 }
+                if topic is not None:
+                    call_kwargs |= {
+                        "goal_title": milestone.title or goal_title,
+                        "milestone_title": topic,
+                        "concepts": [],
+                    }
                 if supports_timeout_kw:
                     call_kwargs["timeout_seconds"] = query_timeout
                 if supports_telemetry_kw:
@@ -2283,7 +2390,7 @@ class MilestoneScopedTaskDecomposer:
                         else:
                             cache_misses += 1
 
-            pending_queue: list[Milestone] = list(selected_candidates)
+            pending_queue = list(searches)
             in_flight: dict[asyncio.Task[tuple[Milestone, list[LearningResource]]], Milestone] = {}
             try:
                 while pending_queue or in_flight:
@@ -2294,10 +2401,16 @@ class MilestoneScopedTaskDecomposer:
                             tier2_skipped_budget += len(pending_queue)
                             pending_queue.clear()
                             break
-                        next_milestone = pending_queue.pop(0)
+                        next_milestone, next_topic = pending_queue.pop(0)
+                        if next_topic is not None:
+                            # A bonus lookup must not keep the learner waiting for the whole budget.
+                            rem_before_dispatch -= effective_budget_s * _EXTRA_TOPIC_RESERVE
+                            if rem_before_dispatch < min_remaining_to_dispatch:
+                                pending_queue.clear()
+                                break
                         query_timeout = min(per_query_timeout_cap, rem_before_dispatch)
                         tier2_task = asyncio.create_task(
-                            _run_tier2_for_milestone(next_milestone, query_timeout)
+                            _run_tier2_for_milestone(next_milestone, next_topic, query_timeout)
                         )
                         in_flight[tier2_task] = next_milestone
                         tier2_dispatched += 1
@@ -2332,11 +2445,29 @@ class MilestoneScopedTaskDecomposer:
                         except Exception:
                             grounded_items = []
                         if grounded_items:
+                            current = catalog_by_mid[owner_m.id]
+                            found_by_mid[owner_m.id].append(grounded_items)
+                            # Only the head of this list reaches the prompt: generic entries last.
+                            leading = [
+                                r
+                                for r in current
+                                if not r.url.startswith("http") or _is_specific(owner_m, r)
+                            ]
+                            known = {canonicalize_resource_url(r.url) for r in current}
+                            fresh = [
+                                r
+                                for rank in zip_longest(*found_by_mid[owner_m.id])
+                                for r in rank
+                                if r is not None and canonicalize_resource_url(r.url) not in known
+                            ]
                             _record_milestone_resources(
                                 owner_m,
                                 _merge_unique(
-                                    results_by_mid[owner_m.id],
-                                    grounded_items,
+                                    leading,
+                                    fresh[
+                                        : max(0, _PREFETCH_MILESTONE_RESOURCE_CAP - len(current))
+                                    ],
+                                    current,
                                     cap=_PREFETCH_MILESTONE_RESOURCE_CAP,
                                 ),
                             )
@@ -2348,6 +2479,22 @@ class MilestoneScopedTaskDecomposer:
                             pending_t.cancel()
                     await asyncio.gather(*remaining_tasks, return_exceptions=True)
                     in_flight.clear()
+
+        # Once search has found enough pages on the topic, front pages and catalog entries about
+        # another subject only take up a slot. The learner's own material always stays.
+        for milestone in milestones if grounded_port is not None else ():
+            own_ids = {item.resource_id for item in ranked_learner_by_mid[milestone.id]}
+            catalog_ids = {item.resource_id for item in kb_by_mid[milestone.id]}
+            kept = [
+                item
+                for item in results_by_mid[milestone.id]
+                if item.resource_id in own_ids
+                or not item.url.startswith("http")
+                or _is_specific(milestone, item)
+                or (item.resource_id not in catalog_ids and not is_landing_page(item.url))
+            ]
+            if sum(1 for item in kept if item.url.startswith("http")) >= min_tier1_count:
+                _record_milestone_resources(milestone, kept)
 
         tier2_ms = int(round(max(0.0, now_fn() - t_tier2_start) * 1000.0))
         prefetch_elapsed_ms = int(round(max(0.0, now_fn() - t_prefetch_start) * 1000.0))
@@ -2387,6 +2534,7 @@ class MilestoneScopedTaskDecomposer:
         batch: MilestoneOutcomeBatch | None = None,
         sibling_batches: Sequence[MilestoneOutcomeBatch] = (),
         previous_batch_tasks: Sequence[dict[str, Any]] = (),
+        practice_window: int | None = None,
         prompt_resource_cap: int | None = None,
     ) -> str:
         target_date_str = roadmap.target_date.isoformat() if roadmap.target_date else "N/A"
@@ -2457,6 +2605,23 @@ class MilestoneScopedTaskDecomposer:
                 "fits_milestone_effort": True,
             }
 
+        if batch is None or batch.batch_total == 1:
+            _fit_budget_to_session(scoped_budget, milestone_effort, opt_session_minutes)
+
+        if practice_window is not None:
+            effort = batch.effort_minutes if batch is not None else milestone_effort
+            count = min(max(1, effort // 30), math.ceil(effort / practice_window))
+            bounds = scoped_budget["recommended_task_count_range"]
+            bounds["max_tasks"] = max(bounds["max_tasks"], count)
+            scoped_budget["recommended_minutes_per_task"] = min(
+                rec_per_task, effort, practice_window
+            )
+            header_markers += (
+                f"\nKhung học thường ngày dài {practice_window} phút. Ưu tiên nhiệm vụ vừa khung. "
+                "Đặt bài thi bấm giờ trong một phiên liên tục, giữ đủ thời lượng thi. "
+                "Tách phần chữa bài và phản hồi thành nhiệm vụ riêng. Giữ đủ tổng thời lượng cột mốc."
+            )
+
         if goal is not None:
             base_ctx = RoadmapContextBuilder.build_task_decomposition_context(
                 goal=goal,
@@ -2510,7 +2675,7 @@ class MilestoneScopedTaskDecomposer:
                 f"Learner Optimal Session Minutes: {getattr(learner_profile, 'opt_session_minutes', 45)}\n"
                 f"approved_milestones: {json.dumps(milestone_json, ensure_ascii=False)}"
             )
-            if is_multi_batch or opt_session_minutes <= 30:
+            if is_multi_batch or opt_session_minutes <= 30 or practice_window is not None:
                 structured_ctx = (
                     f"{structured_ctx}\n"
                     f"precomputed_schedule_budget: {json.dumps(scoped_budget, ensure_ascii=False)}"
@@ -2598,6 +2763,8 @@ class MilestoneScopedTaskDecomposer:
                 "resource_id": res.resource_id,
                 "title": sanitize_untrusted_text(res.title),
                 "type": res.type,
+                "site": urlsplit(res.url).hostname or "tài liệu của người học",
+                "about": sanitize_untrusted_text(res.description)[:120],
             }
             for res in compacted_resources
         ]
@@ -2714,7 +2881,7 @@ class MilestoneScopedTaskDecomposer:
             goal.title if goal else roadmap.title,
             (goal.raw_description if goal else roadmap.description) or "",
         )
-        response_schema: dict[str, Any] = TaskProposalLLMOutput.model_json_schema()
+        response_schema: dict[str, Any] = _scoped_response_schema()
 
         prior_knowledge = goal.prior_knowledge_level if goal is not None else "BEGINNER"
         opt_session_minutes = int(getattr(learner_profile, "opt_session_minutes", 45) or 45)
@@ -2800,8 +2967,18 @@ class MilestoneScopedTaskDecomposer:
         else:
             resolved_stage_model = str(getattr(self._llm, "model_identifier", "gemini-3.8-flash"))
 
+        usual_window_minutes = SpatioTemporalRuleEngine.usual_longest_window_minutes(
+            availability,
+            start_date=effective_start_date,
+            target_date=roadmap.target_date,
+            existing_tasks=existing_tasks,
+            daily_workload_cap_minutes=daily_workload_cap_minutes,
+        )
         clarification_ctx = (goal.clarification_context or None) if goal is not None else None
         prompt_checksum = decomposer_tpl.checksum if decomposer_tpl is not None else ""
+        practice_window = _timed_practice_window(sorted_milestones, usual_window_minutes)
+        if practice_window is not None:
+            prompt_checksum += f":timed-practice-v1:{usual_window_minutes}"
         schema_checksum = hashlib.sha256(
             json.dumps(response_schema, sort_keys=True).encode("utf-8")
         ).hexdigest()
@@ -2956,6 +3133,7 @@ class MilestoneScopedTaskDecomposer:
             if len(milestone_batches) == 1:
                 single_batch = milestone_batches[0]
                 base_prompt = self._build_milestone_prompt(
+                    practice_window=practice_window,
                     milestone=milestone,
                     all_milestones=sorted_milestones,
                     goal=goal,
@@ -3078,7 +3256,9 @@ class MilestoneScopedTaskDecomposer:
                         m_completion_tokens += int(exec_res.completion_tokens or 0)
                         m_thinking_tokens += int(exec_res.thinking_tokens or 0)
 
-                        raw_proposal = exec_res.value if isinstance(exec_res.value, dict) else {}
+                        raw_proposal = _bind_scoped_tasks(
+                            exec_res.value if isinstance(exec_res.value, dict) else {}, milestone.id
+                        )
                         resolved_proposal = resolve_task_resources_from_tool_results(
                             raw_proposal,
                             prefetched_resources,
@@ -3258,6 +3438,7 @@ class MilestoneScopedTaskDecomposer:
                         )
 
                 base_batch_prompt = self._build_milestone_prompt(
+                    practice_window=practice_window,
                     milestone=milestone,
                     all_milestones=sorted_milestones,
                     goal=goal,
@@ -3397,7 +3578,9 @@ class MilestoneScopedTaskDecomposer:
                     batch_completion_tokens += int(exec_res.completion_tokens or 0)
                     batch_thinking_tokens += int(exec_res.thinking_tokens or 0)
 
-                    raw_proposal = exec_res.value if isinstance(exec_res.value, dict) else {}
+                    raw_proposal = _bind_scoped_tasks(
+                        exec_res.value if isinstance(exec_res.value, dict) else {}, milestone.id
+                    )
                     resolved_proposal = resolve_task_resources_from_tool_results(
                         raw_proposal,
                         prefetched_resources,
@@ -3781,13 +3964,7 @@ class MilestoneScopedTaskDecomposer:
             reconciled,
             tasks=fit_task_durations_to_window(
                 reconciled.tasks,
-                usual_window_minutes=SpatioTemporalRuleEngine.usual_longest_window_minutes(
-                    availability,
-                    start_date=effective_start_date,
-                    target_date=roadmap.target_date,
-                    existing_tasks=existing_tasks,
-                    daily_workload_cap_minutes=daily_workload_cap_minutes,
-                ),
+                usual_window_minutes=usual_window_minutes,
             ),
         )
         global_coverage_violations = validate_task_coverage(reconciled.tasks, sorted_milestones)
@@ -3825,25 +4002,42 @@ class MilestoneScopedTaskDecomposer:
             getattr(settings, "spatio_temporal_soft_max_consecutive_days", 5)
         )
 
-        alloc_res = SpatioTemporalRuleEngine.allocate_task_sessions_with_diagnostics(
-            reconciled.tasks,
-            availability,
-            start_date=effective_start_date,
-            target_date=roadmap.target_date,
-            dependencies=reconciled.dependencies,
-            existing_tasks=existing_tasks,
-            milestone_order_map=milestone_order_map,
-            preferred_session_minutes=opt_session_minutes,
-            estimation_bias_beta=float(
-                getattr(learner_profile, "estimation_bias_beta", 1.0) or 1.0
-            ),
-            peak_productivity_slots=getattr(learner_profile, "peak_productivity_slots", ()),
-            daily_workload_cap_minutes=daily_workload_cap_minutes,
-            buffer_minutes_per_week=buffer_minutes_per_week,
-            soft_pacing_v2_enabled=soft_pacing_v2_enabled,
-            end_buffer_ratio=soft_end_buffer_ratio,
-            max_consecutive_study_days=soft_max_consecutive_days,
-        )
+        def _schedule(tasks: list[dict[str, Any]]) -> ScheduleAllocationResult:
+            return SpatioTemporalRuleEngine.allocate_task_sessions_with_diagnostics(
+                tasks,
+                availability,
+                start_date=effective_start_date,
+                target_date=roadmap.target_date,
+                dependencies=reconciled.dependencies,
+                existing_tasks=existing_tasks,
+                milestone_order_map=milestone_order_map,
+                preferred_session_minutes=opt_session_minutes,
+                estimation_bias_beta=float(
+                    getattr(learner_profile, "estimation_bias_beta", 1.0) or 1.0
+                ),
+                peak_productivity_slots=getattr(learner_profile, "peak_productivity_slots", ()),
+                daily_workload_cap_minutes=daily_workload_cap_minutes,
+                buffer_minutes_per_week=buffer_minutes_per_week,
+                soft_pacing_v2_enabled=soft_pacing_v2_enabled,
+                end_buffer_ratio=soft_end_buffer_ratio,
+                max_consecutive_study_days=soft_max_consecutive_days,
+            )
+
+        alloc_res = _schedule(reconciled.tasks)
+        if alloc_res.unscheduled_diagnostics:
+            # Lengths that do not fill the learner's day push the last tasks past the deadline.
+            retry = _schedule(
+                round_durations_to_half_hours(
+                    reconciled.tasks,
+                    fixed_task_ids={
+                        str(task.get("task_id"))
+                        for task in reconciled.tasks
+                        if NonSplittableTaskClassifier.is_non_splittable(task)
+                    },
+                )
+            )
+            if len(retry.unscheduled_diagnostics) < len(alloc_res.unscheduled_diagnostics):
+                alloc_res = retry
 
         merged_proposal: dict[str, Any] = {
             "tasks": alloc_res.tasks,

@@ -22,9 +22,9 @@ from src.planning.domain.services.validation_types import (
 )
 from tests.helpers.llm_stubs import StubLLMAdapter
 
-REPO_ROOT = Path(__file__).resolve().parents[4]
-EXP09_PATH = REPO_ROOT / "docs" / "experiments" / "exp_09_judge_and_quality_ab.json"
-KEY10_PATH = REPO_ROOT / "docs" / "experiments" / "blind_review_10_roadmaps_key.json"
+FIXTURES_DIR = Path(__file__).resolve().parents[2] / "fixtures" / "planning"
+EXP09_PATH = FIXTURES_DIR / "exp_09_judge_and_quality_ab.json"
+KEY10_PATH = FIXTURES_DIR / "blind_review_10_roadmaps_key.json"
 
 
 def _load_exp09_roadmap(label: str) -> tuple[dict[str, Any], dict[str, Any]]:
