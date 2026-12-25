@@ -1,5 +1,5 @@
 """Sinh .docx theo đúng khuôn của BaoCao-FocusFlow.docx (style, bìa, mục lục, bảng, hình)."""
-import os, re, shutil, struct, subprocess, sys, tempfile, zipfile
+import glob, os, re, shutil, struct, subprocess, sys, tempfile, zipfile
 from xml.sax.saxutils import escape
 SRC = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.dirname(SRC); HINH = OUT + "/hinh"
 BC = os.path.abspath(OUT + "/../04_bao_cao/BaoCao-FocusFlow.docx"); LOGO = os.path.abspath(OUT + "/../04_bao_cao/logo-hcmute.png")
@@ -28,6 +28,7 @@ def para(s, style=None, ppr="", sz=None, bold=False):
 
 class Doc:
     def __init__(self, ten, loai):
+        self.so = {}   # tên hình → số hình, để trích dẫn bằng {hinh:tên}
         self.ten, self.loai, self.b, self.toc, self.figs, self.tabs = ten, loai, [], [], [], []
         self.ch = self.h2n = self.h3n = self.fn = self.tn = 0; self.media = []; self.land_on = False; self.pages = {}; self.front = []; self.pre = ""
 
@@ -94,6 +95,13 @@ class Doc:
         with open(f, "rb") as h: d = h.read(24)
         return struct.unpack(">II", d[16:24])
 
+    @staticmethod
+    def co_tn(f):
+        """Số cm mỗi pixel ở kích thước tự nhiên: theo mật độ ghi trong PNG của ve_uml.py, còn lại coi như 150 dpi."""
+        with open(f, "rb") as h: d = h.read(400)
+        i = d.find(b"pHYs"); p = struct.unpack(">I", d[i + 4:i + 8])[0] if i > 0 else 0
+        return 100 / p if abs(p - 11339) < 9 else 2.54 / 150
+
     def _img(self, f, cx, cy):
         if f not in self.media: self.media.append(f)
         i = self.media.index(f) + 1; n = os.path.basename(f); self.did = getattr(self, "did", 0) + 1
@@ -104,19 +112,21 @@ class Doc:
     def fig(self, name, cap, maxh=20.0, maxw=None):
         f = f"{HINH}/{name}.png"; W, H = self.size(f); mw = maxw or (24.4 if self.land_on else 15.9)
         if self.land_on: maxh = min(maxh, 14.6)
-        k = min(mw / W, maxh / H, 2.54 / 150); self.fn += 1; n = f"Hình {self.pre}.{self.fn}. "; self.figs.append(n + cap)
+        k = min(mw / W, maxh / H, self.co_tn(f)); self.fn += 1; n = f"Hình {self.pre}.{self.fn}. "; self.so[name] = f"{self.pre}.{self.fn}"; self.figs.append(n + cap)
         self.b.append(f'<w:p><w:pPr><w:keepNext/><w:spacing w:before="120" w:after="0" w:line="240" w:lineRule="auto"/><w:jc w:val="center"/></w:pPr>{self._img(f, int(W * k * CM), int(H * k * CM))}</w:p>')
         self.b.append(para(f"**{n}**{cap}", 1058))
 
     def figp(self, name, cap, title=None, desc=(), ngang=True, tru=0):
         """Hình kèm tiêu đề và mô tả; tự chuyển trang ngang khi hình đọc rõ hơn hẳn."""
-        W, H = self.size(f"{HINH}/{name}.png"); d = sum(len(x) for x in desc)
+        ph = [os.path.basename(f)[:-4] for f in sorted(glob.glob(f"{HINH}/{name}-[0-9].png"))] or [name]
         hl = 15.6 - (1.0 if title else 0) - 0.78 * sum(-(-len(x) // 125) + .3 for x in desc); hp = 22.6 - (1.0 if title else 0) - 0.78 * sum(-(-len(x) // 82) + .3 for x in desc)
-        kp, kl = min(15.9 / W, hp / H, 2.54 / 150), min(24.4 / W, hl / H, 2.54 / 150)
+        ti = lambda w, h: min(min(w / W, h / H, self.co_tn(f"{HINH}/{p}.png")) / self.co_tn(f"{HINH}/{p}.png") for p in ph for W, H in [self.size(f"{HINH}/{p}.png")])
+        kp, kl = ti(15.9, hp), ti(24.4, hl)   # các phần của một hình dùng chung hướng trang
         if ngang and kl > 1.12 * kp: self.land(); mh = hl
         else: self.port(); mh = hp
         if title: self.h3(title)
-        self.p(*desc, giu=True); self.fig(name, cap, mh - tru)
+        self.p(*desc, giu=True); self.fig(ph[0], cap + (f" (phần 1/{len(ph)})" if ph[1:] else ""), mh - tru); self.so[name] = self.so[ph[0]]
+        for i, p in enumerate(ph[1:], 2): self.fig(p, f"{cap} (phần {i}/{len(ph)})", 14.6 if self.land_on else 22.6)
 
     # --- xuất
     def cover(self):
@@ -139,7 +149,7 @@ class Doc:
 
     def xml(self):
         with zipfile.ZipFile(BC) as z: d = z.read("word/document.xml").decode()
-        head = d[: d.find("<w:body>") + 8]; self.did = 0; body = "".join(self.b)
+        head = d[: d.find("<w:body>") + 8]; self.did = 0; body = re.sub(r"\{hinh:([\w-]+)\}", lambda m: self.so[m[1]], "".join(self.b))
         front = self._list("MỤC LỤC", self.toc, r'TOC \o "1-3" \h \z \u') + self._list("DANH MỤC HÌNH", [(1, x) for x in self.figs], r'TOC \h \z \t "FigureCaption,1"') + self._list("DANH MỤC BẢNG", [(1, x) for x in self.tabs], r'TOC \h \z \t "TableCaption,1"')
         front += "".join(self.front) + f'<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/><w:sectPr><w:footerReference w:type="default" r:id="rId10"/><w:type w:val="nextPage"/>{DOC}{PG}<w:pgNumType w:fmt="lowerRoman" w:start="1"/><w:cols w:space="720"/></w:sectPr></w:pPr></w:p>'
         end = f'<w:sectPr><w:type w:val="nextPage"/>{LAND if self.land_on else DOC}{PG}{"" if self._started() else chr(60) + "w:pgNumType w:start=" + chr(34) + "1" + chr(34) + "/>"}<w:cols w:space="720"/></w:sectPr>'

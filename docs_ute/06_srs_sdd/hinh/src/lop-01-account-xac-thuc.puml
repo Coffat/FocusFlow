@@ -25,25 +25,23 @@ package "account.application.ports" {
     +find_by_email(email) : Any?
     +find_by_id(user_id) : Any?
     +create_user_with_quota(user, quota) : Any
-    +update_password(user_id, password_hash) : None
+    +update_password(user_id, …) : None
   }
   interface OtpRepositoryPort <<Port>> {
-    +verify_and_consume_otp(purpose, identifier, …) : tuple[bool, str, dict]
+    +verify_and_consume_otp(…) : tuple[bool, str, dict]
     +consume_reset_token(token) : str?
   }
   interface TokenProviderPort <<Port>> {
-    +create_access_token(user_id, email, …) : str
+    +create_access_token(user_id, …) : str
     +create_refresh_token() : str
     +hash_token(raw_token) : str
   }
   interface RefreshTokenRepositoryPort <<Port>> {
-    +save_refresh_token(token_hash, user_id, …) : None
-    +save_rotated_refresh_token(token_hash, user_id, …) : bool
-    +inspect_refresh_token_atomic(token_hash) : RefreshTokenInspectResu…
-    +rotate_refresh_token_atomic(old_token_hash, new_token_hash, …) : RefreshTokenRotateResult
-    +get_refresh_token(token_hash) : dict?
-    +revoke_refresh_token(token_hash) : None
-    {method} … và 2 phương thức khác
+    +save_refresh_token(token_hash, …) : None
+    +save_rotated_refresh_token(…) : bool
+    +inspect_refresh_token_atomic(…) : RefreshTokenInspectResult
+    +rotate_refresh_token_atomic(…) : RefreshTokenRotateResult
+    {method} … và 4 phương thức khác
   }
 }
 package "account.domain" {
@@ -53,18 +51,14 @@ package "account.domain" {
     password_hash : str
     full_name : str
     timezone : str
-    role : str
-    tier : str
-    is_locked : bool
-    learner_memory_enabled : bool
-    … và 7 thuộc tính khác
+    … và 11 thuộc tính khác
     +is_account_locked() : bool
     +is_admin() : bool
     +requires_consent() : bool
   }
   class PasswordHasher <<Domain>> {
     +hash_password(password) : str
-    +verify_password(plain_password, hashed_password) : bool
+    +verify_password(plain_password, …) : bool
   }
 }
 package "account.infrastructure" {

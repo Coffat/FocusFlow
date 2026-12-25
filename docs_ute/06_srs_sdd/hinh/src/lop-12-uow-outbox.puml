@@ -14,8 +14,8 @@ package "shared_kernel.application" {
   }
   interface OutboxRepositoryPort <<Port>> {
     +add_events(events) : None
-    +is_event_processed(event_id, consumer_name) : bool
-    +mark_event_processed(event_id, consumer_name) : None
+    +is_event_processed(event_id, …) : bool
+    +mark_event_processed(event_id, …) : None
   }
   interface EmbeddingProviderPort <<Port>> {
     +embed(texts, task_type) : list[list[float]]
@@ -47,11 +47,10 @@ package "shared_kernel.infrastructure" {
   }
   class SqlAlchemyOutboxRepository <<Adapter>> {
     +add_events(events) : None
-    +is_event_processed(event_id, consumer_name) : bool
-    +mark_event_processed(event_id, consumer_name) : None
-    +list_unprocessed_events(event_type, consumer_name, …) : list[OutboxEventORM]
-    +acknowledge_failures(admin_id, event_ids) : None
-    +acknowledge_failures_before(admin_id, before) : None
+    +is_event_processed(event_id, …) : bool
+    +mark_event_processed(event_id, …) : None
+    +list_unprocessed_events(…) : list[OutboxEventORM]
+    {method} … và 2 phương thức khác
   }
   class LiteLLMEmbeddingAdapter <<Adapter>> {
     +embed(texts, task_type) : list[list[float]]

@@ -8,8 +8,8 @@ hide empty members
 left to right direction
 package "shared_kernel.application.harness" {
   class AIExecutionManager <<Service>> {
-    +execute(user_id, operation_type, …) : AIExecutionResult
-    +execute_stream(user_id, operation_type, …) : AIExecutionResult
+    +execute(user_id, …) : AIExecutionResult
+    +execute_stream(…) : AIExecutionResult
   }
   class ContextEngine <<Service>> {
     +assemble(context) : AssembledContext
@@ -19,16 +19,14 @@ package "shared_kernel.application.harness" {
     +checksum_for(prompt_id, version, …) : str
     +register(template) : None
     +get(prompt_id, version) : PromptTemplate
-    +latest(prompt_id) : PromptTemplate
-    +list_templates() : tuple[PromptTemplate, .…
-    {method} … và 1 phương thức khác
+    {method} … và 3 phương thức khác
   }
   class OutputEngine <<Service>> {
     +validate(payload, schema) : Any
   }
   class ToolRegistry <<Service>> {
     +register(tool) : None
-    +declarations_for(stage) : list[LLMToolDeclaration…
+    +declarations_for(stage) : list[…]
     +dispatch(stage, tool_name, …) : dict
   }
   class AIConfigResolver <<Service>> {
@@ -37,28 +35,26 @@ package "shared_kernel.application.harness" {
 }
 package "planning.application.services" {
   class RoadmapContextBuilder <<Service>> {
-    +extract_known_diagnostic_dimensions(goal) : list[str]
-    +build_clarification_context(goal, learner_profile, …) : str
-    +build_milestone_planning_context(goal, roadmap, …) : str
-    +prefetch_milestone_kb_evidence(knowledge_base, query_text, …) : tuple[list[LearningConc…
-    +compute_schedule_budget(availability, milestones, …) : dict
-    +build_task_decomposition_context(goal, roadmap, …) : str
-    {method} … và 3 phương thức khác
+    +extract_known_diagnostic_dimensions(…) : list[str]
+    +build_clarification_context(goal, …) : str
+    +build_milestone_planning_context(…) : str
+    +prefetch_milestone_kb_evidence(…) : tuple[list[…], list[…]]
+    {method} … và 5 phương thức khác
   }
   class KnowledgeToolDispatcher <<Service>> {
-    +get_allowed_tool_declarations() : list[LLMToolDeclaration…
+    +get_allowed_tool_declarations() : list[…]
     +dispatch(tool_name, arguments) : dict
   }
 }
 package "cổng" {
   interface LLMProviderPort <<Port>> {
-    +generate_structured(system_prompt, user_prompt, …) : tuple[dict, int, int] |…
-    +stream_structured(system_prompt, user_prompt, …) : AsyncIterator[str]
+    +generate_structured(…) : tuple[…] | LLMGenerationResult
+    +stream_structured(…) : AsyncIterator[str]
   }
   interface AIQuotaPort <<Port>> {
-    +reserve_quota(user_id, operation_type, …) : UUID
-    +commit_reservation(reservation_id, prompt_tokens, …) : None
-    +release_reservation(reservation_id, reason) : None
+    +reserve_quota(user_id, …) : UUID
+    +commit_reservation(…) : None
+    +release_reservation(…) : None
   }
   interface WorkflowRepositoryPort <<Port>> {
     +add_run(run) : None
@@ -67,12 +63,12 @@ package "cổng" {
 }
 package "shared_kernel.infrastructure" {
   class CircuitBreakingLLMProvider <<Adapter>> {
-    +generate_structured(system_prompt, user_prompt, …) : tuple[dict, int, int] |…
-    +stream_structured(system_prompt, user_prompt, …) : AsyncIterator[str]
+    +generate_structured(…) : tuple[…] | LLMGenerationResult
+    +stream_structured(…) : AsyncIterator[str]
   }
   class LiteLLMAdapter <<Adapter>> {
-    +generate_structured(system_prompt, user_prompt, …) : LLMGenerationResult
-    +stream_structured(system_prompt, user_prompt, …) : AsyncIterator[str]
+    +generate_structured(…) : LLMGenerationResult
+    +stream_structured(…) : AsyncIterator[str]
   }
   class SqlAlchemyWorkflowRepository <<Adapter>> {
     +add_run(run) : None
@@ -86,6 +82,7 @@ AIExecutionManager --> LLMProviderPort
 AIExecutionManager --> WorkflowRepositoryPort
 AIExecutionManager ..> OutputEngine
 CircuitBreakingLLMProvider ..|> LLMProviderPort
+LiteLLMAdapter ..> OutputEngine
 LiteLLMAdapter ..|> LLMProviderPort
 RoadmapContextBuilder ..> ContextEngine
 SqlAlchemyWorkflowRepository ..|> WorkflowRepositoryPort

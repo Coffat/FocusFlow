@@ -41,12 +41,17 @@ def short(t, n=34):
     t = re.sub(r"\b(uuid|datetime|collections\.abc)\.", "", t).replace("'", "").replace('"', "")
     t = re.sub(r" \| None", "?", t); t = re.sub(r"Sequence\[", "list[", t)
     t = t.replace("dict[str, Any]", "dict").replace("Mapping[str, Any]", "dict")
-    return t if len(t) <= n else t[: n - 1] + "…"
+    while len(t) > n and "[" in t.replace("[…]", ""):  # rút gọn từ trong ra, không cắt giữa tên kiểu
+        t = re.sub(r"\[(?!…\])[^\[\]]*(?:\[…\][^\[\]]*)*\](?!.*\[(?!…\]))", "[…]", t, count=1)
+    return t
 
 def sig(m, maxp=2):
     ps = [a.arg for a in m.args.args + m.args.kwonlyargs if a.arg not in ("self", "cls")]
-    p = ", ".join(ps[:maxp]) + (", …" if len(ps) > maxp else "")
-    return f"+{m.name}({p}) : {short(ast.unparse(m.returns), 24) if m.returns else 'None'}"
+    r = short(ast.unparse(m.returns), 24) if m.returns else "None"
+    for k in range(maxp, -1, -1):  # bớt tham số cho vừa bề ngang, không cắt chữ
+        p = ", ".join(ps[:k] + (["…"] if len(ps) > k else [])); t = f"+{m.name}({p}) : {r}"
+        if len(t) <= 44: break
+    return t
 
 def methods(cn):
     r = {}
@@ -69,7 +74,7 @@ def called(users, port):
 def refs(cn):
     return {x.id for c in lineage(cn) for x in ast.walk(C[c][1]) if isinstance(x, ast.Name)}
 
-def draw(name, groups, maxf=9, maxm=6, extra=(), domdep=True, direction="left to right direction"):
+def draw(name, groups, maxf=5, maxm=4, extra=(), domdep=True, direction="left to right direction"):
     L = [f"@startuml {name}", "!include _style.iuml", "set separator none", "skinparam classAttributeIconSize 0", "skinparam nodesep 12", "skinparam ranksep 45", "hide empty members"]
     if direction: L.append(direction)
     kind = {c: k for k, _, cs in groups for c in cs}
@@ -157,49 +162,49 @@ draw("lop-04-planning-muc-tieu-cot-moc", [
     (U, "planning.application.use_cases", ["CreateGoalAndRoadmapUseCase", "GenerateClarificationQuestionsUseCase", "ExecuteMilestoneGenerationUseCase", "ApproveMilestonesUseCase"]),
     (S, "planning.application.services", ["InformationGapAnalyzer", "GetEffectiveAvailabilityUseCase"]),
     (P, "planning.application.ports", ["GoalRepositoryPort", "RoadmapRepositoryPort", "MilestoneRepositoryPort"]),
-    (D, "planning.domain", ["Goal", "Roadmap", "Milestone", "MilestoneStatus"])], maxf=8)
+    (D, "planning.domain", ["Goal", "Roadmap", "Milestone", "MilestoneStatus"])])
 draw("lop-05a-planning-sinh-de-xuat", [
     (U, "planning.application.use_cases", ["ExecuteScheduleProposalGenerationUseCase"]),
     (S, "planning.application.services", ["MilestoneScopedTaskDecomposer", "ProposalValidationGateOrchestrator"]),
     (P, "planning.application.ports", ["ScheduleProposalRepositoryPort", "MilestoneRepositoryPort"]),
-    (D, "domain", ["ScheduleProposal", "ScheduleProposalStatus", "SpatioTemporalRuleEngine", "DagCycleValidator"])], maxf=12, direction="",
+    (D, "domain", ["ScheduleProposal", "ScheduleProposalStatus", "SpatioTemporalRuleEngine", "DagCycleValidator"])], direction="",
     extra=["ProposalValidationGateOrchestrator ..> DagCycleValidator : Tầng 2"])
 draw("lop-05b-planning-ap-dung", [
     (U, "planning.application.use_cases", ["ApplyScheduleProposalUseCase", "ReoptimizeScheduleProposalUseCase", "IncrementalRevisionApplier"]),
     (P, "planning.application.ports", ["ScheduleProposalRepositoryPort", "OfficialScheduleRepositoryPort", "ScheduleBlockRepositoryPort", "ExecutionScheduleSyncPort"]),
-    (D, "planning.domain", ["ScheduleProposal", "OfficialSchedule", "ScheduleBlock"])], maxf=12, domdep=False)
+    (D, "planning.domain", ["ScheduleProposal", "OfficialSchedule", "ScheduleBlock"])], domdep=False)
 draw("lop-06-planning-tam-dung-phuc-hoi", [
     (U, "planning.application.use_cases", ["PauseRoadmapUseCase", "ResumeRoadmapUseCase", "ExecuteOverdueRecoveryUseCase"]),
     (S, "planning.application.services", ["DominoShiftOrchestrator"]),
     (P, "cổng dùng chung (public_api)", ["RoadmapRepositoryPort", "PauseRecordPort", "ScheduleChangeLogPort", "DominoShiftEnginePort", "ExecutionScheduleSyncPort"]),
-    (D, "domain", ["Roadmap", "RoadmapStatus", "DominoShiftEngine"])], maxf=8,
+    (D, "domain", ["Roadmap", "RoadmapStatus", "DominoShiftEngine"])],
     extra=["DominoShiftEngine ..|> DominoShiftEnginePort"])
 draw("lop-06b-planning-kich-ban", [
     (U, "planning.application.use_cases", ["SimulateWhatIfUseCase", "InitiateResetRitualUseCase", "ExecuteResetRitualUseCase"]),
     (S, "planning.application.services", ["ScheduleScenario", "ScenarioOutcome", "RoadmapDormancyReader", "DormancyDTO", "ResetChoice"]),
-    (P, "cổng dùng chung", ["ScheduleProposalRepositoryPort", "ExecutionScheduleSyncPort", "PauseRecordPort", "QuotaFacadePort", "SseJobPort"])], maxf=9,
+    (P, "cổng dùng chung", ["ScheduleProposalRepositoryPort", "ExecutionScheduleSyncPort", "PauseRecordPort", "QuotaFacadePort", "SseJobPort"])],
     extra=["ExecuteResetRitualUseCase ..> ScheduleScenario : build_reset_scenario()"])
 draw("lop-07b-execution-chia-nho", [
     (U, "execution.application.use_cases", ["SuggestMicroStepsUseCase", "SplitTaskUseCase"]),
     (P, "cổng dùng chung", ["TaskRepositoryPort", "PlanningExecutionBridgePort", "ScheduleChangeLogPort", "LLMProviderPort", "QuotaFacadePort"]),
-    (D, "execution.domain", ["Task", "TaskDependency", "StudySlot"])], maxf=9)
+    (D, "execution.domain", ["Task", "TaskDependency", "StudySlot"])])
 draw("lop-07-execution-nhiem-vu", [
     (U, "execution.application.use_cases", ["GetTodayFocusUseCase", "RescheduleTaskUseCase", "CompleteTaskUseCase", "AddTaskDependencyUseCase", "GetBacklogTasksUseCase"]),
     (P, "execution.application.ports", ["TaskRepositoryPort", "PlanningExecutionBridgePort"]),
-    (D, "execution.domain", ["Task", "TaskStatus", "TaskDependency", "BacklogPriorityRanker", "DagCycleValidator"])], maxf=11)
+    (D, "execution.domain", ["Task", "TaskStatus", "TaskDependency", "BacklogPriorityRanker", "DagCycleValidator"])])
 draw("lop-08-execution-phien-hoc", [
     (U, "execution.application.use_cases", ["StartStudySessionUseCase", "HeartbeatStudySessionUseCase", "FinalizeStudySessionUseCase", "ResolvePendingTakeawayUseCase"]),
     (P, "execution.application.ports", ["StudySessionRepositoryPort", "TaskRepositoryPort"]),
-    (D, "execution.domain", ["StudySession", "SessionStatus", "SessionTask", "StudyNote", "DailyCheckin", "TakeawayGuard"])], maxf=10)
+    (D, "execution.domain", ["StudySession", "SessionStatus", "SessionTask", "StudyNote", "DailyCheckin", "TakeawayGuard"])])
 draw("lop-09-evaluation-kiem-tra", [
     (U, "evaluation.application.use_cases", ["GenerateMilestoneProofUseCase", "SubmitMilestoneProofUseCase"]),
     (P, "cổng", ["EvaluationIntelligenceRepositoryPort", "MilestoneEvidenceQueryPort", "MilestoneOwnershipQueryPort"]),
-    (D, "evaluation.domain", ["MilestoneProof", "ProveAttemptPolicy", "ProveScoringPolicy", "ProvePolicyConfig", "ProveVerdict", "ProveVerdictStatus"])], maxf=10)
+    (D, "evaluation.domain", ["MilestoneProof", "ProveAttemptPolicy", "ProveScoringPolicy", "ProvePolicyConfig", "ProveVerdict", "ProveVerdictStatus"])])
 draw("lop-10-evaluation-danh-gia", [
     (U, "evaluation.application.use_cases", ["GenerateWeeklyReviewUseCase", "GenerateMonthlyReviewUseCase", "RunScheduledPeriodicReviewsUseCase"]),
     (S, "đường ống dùng chung", ["_PeriodicReviewPipeline"]),
     (P, "cổng", ["EvaluationIntelligenceRepositoryPort", "WeeklyExecutionMetricsQueryPort"]),
-    (D, "evaluation.domain", ["WeeklyReview", "ReviewInsights", "QuantitativeFaithfulnessValidator"])], maxf=10)
+    (D, "evaluation.domain", ["WeeklyReview", "ReviewInsights", "QuantitativeFaithfulnessValidator"])])
 draw("lop-11-ai-harness", [
     (S, "shared_kernel.application.harness", ["AIExecutionManager", "ContextEngine", "PromptRegistry", "OutputEngine", "ToolRegistry", "AIConfigResolver"]),
     (S, "planning.application.services", ["RoadmapContextBuilder", "KnowledgeToolDispatcher"]),
@@ -209,4 +214,4 @@ draw("lop-11-ai-harness", [
 draw("lop-12-uow-outbox", [
     (P, "shared_kernel.application", ["AsyncUnitOfWork", "OutboxRepositoryPort", "EmbeddingProviderPort"]),
     (D, "shared_kernel.domain", ["AggregateRoot", "Entity", "DomainEvent"]),
-    (A, "shared_kernel.infrastructure", ["SqlAlchemyUnitOfWork", "SqlAlchemyOutboxRepository", "LiteLLMEmbeddingAdapter", "LocalEmbeddingAdapter"])], maxm=8)
+    (A, "shared_kernel.infrastructure", ["SqlAlchemyUnitOfWork", "SqlAlchemyOutboxRepository", "LiteLLMEmbeddingAdapter", "LocalEmbeddingAdapter"])])

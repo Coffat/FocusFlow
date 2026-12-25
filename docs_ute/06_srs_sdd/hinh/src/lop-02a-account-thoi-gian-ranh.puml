@@ -7,7 +7,7 @@ skinparam ranksep 45
 hide empty members
 package "account.application" {
   class UpdateAvailabilityUseCase <<UseCase>> {
-    +execute(user_id, request) : AvailabilityResponseDTO
+    +execute(…) : AvailabilityResponseDTO
   }
   class GetAvailabilityUseCase <<UseCase>> {
     +execute(user_id) : AvailabilityResponseDTO
@@ -15,7 +15,7 @@ package "account.application" {
 }
 package "account.application.ports" {
   interface AvailabilityRepositoryPort <<Port>> {
-    +get_by_user_id(user_id) : AvailabilityProfile?
+    +get_by_user_id(…) : AvailabilityProfile?
     +save(profile) : AvailabilityProfile
   }
 }
@@ -23,22 +23,18 @@ package "account.domain" {
   class AvailabilityProfile <<Domain>> {
     user_id : UUID
     mode : AvailabilityMode
-    calendar_integration_mode : CalendarIntegrationMo…
+    calendar_integration_mode : CalendarIntegrationMode
     weekly_schedule : WeeklySchedule
     min_session_minutes : int
-    created_at : datetime
-    updated_at : datetime
-    id : UUID
-    +create_default(user_id) : AvailabilityProfile
+    … và 3 thuộc tính khác
+    +create_default(…) : AvailabilityProfile
     +switch_mode(new_mode) : None
-    +update_schedule(new_schedule, calendar_integration_mode, …) : None
+    +update_schedule(new_schedule, …) : None
     +get_daily_ceiling(day_of_week) : int
-    +validate_daily_ceiling(day_of_week, total_minutes) : AvailabilityValidationR…
-    +validate_proposal_against_slots(day_of_week, proposed_tasks, …) : AvailabilityValidationR…
-    {method} … và 1 phương thức khác
+    {method} … và 3 phương thức khác
   }
   class WeeklySchedule <<Domain>> {
-    days : Mapping[str, DaySched…
+    days : Mapping[…]
     +calculate_total_weekly_hours(mode) : float
     +calculate_total_weekly_minutes(mode) : int
     +validate_invariants(mode) : None
@@ -49,9 +45,8 @@ package "account.domain" {
     time_slots : tuple[TimeSlot, ...]
     allowed_window : AllowedWindow
     preferred_period : PreferredPeriod
-    min_session_minutes : int
-    additional_allowed_windows : tuple[AllowedWindow, …
-    +validate_invariants(day_name, active_mode) : None
+    … và 2 thuộc tính khác
+    +validate_invariants(day_name, …) : None
   }
   class TimeSlot <<Domain>> {
     start_time : time
@@ -64,10 +59,10 @@ package "account.domain" {
     +to_dict() : dict
   }
   class HybridAvailabilityRuleEngine <<Domain>> {
-    +validate_daily_ceiling(profile, day_of_week, …) : AvailabilityValidationR…
-    +subtract_intervals(base_slots, occupied) : list[TimeSlot]
-    +calculate_remaining_capacity(profile, day_of_week, …) : int | list[TimeSlot]
-    +validate_proposal_against_slots(profile, day_of_week, …) : AvailabilityValidationR…
+    +validate_daily_ceiling(…) : AvailabilityValidationResult
+    +subtract_intervals(…) : list[TimeSlot]
+    +calculate_remaining_capacity(…) : int | list[TimeSlot]
+    +validate_proposal_against_slots(…) : AvailabilityValidationResult
   }
 }
 AvailabilityProfile o-- WeeklySchedule
