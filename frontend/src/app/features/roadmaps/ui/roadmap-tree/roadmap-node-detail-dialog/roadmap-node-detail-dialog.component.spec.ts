@@ -263,7 +263,24 @@ describe('RoadmapNodeDetailDialogComponent', () => {
     expect(component.activeTarget()).toEqual({ kind: 'milestone', id: 'm2' });
   });
 
-  it('ẩn nút Kiểm tra kiến thức (Prove Mode) khi readOnly=true nhưng vẫn giữ badge kết quả nếu có, và ẩn toàn bộ mục nếu chưa có kết quả', () => {
+  it('vẫn cho Kiểm tra kiến thức khi lộ trình đã hoàn thành (readOnly=true, canProve=true)', () => {
+    fixture.componentRef.setInput('milestones', buildSampleMilestones());
+    fixture.componentRef.setInput('mode', 'official');
+    fixture.componentRef.setInput('hasOfficialSchedule', true);
+    fixture.componentRef.setInput('readOnly', true);
+    fixture.componentRef.setInput('canProve', true);
+    component.activeTarget.set({ kind: 'milestone', id: 'm2' });
+    component.visible.set(true);
+    fixture.detectChanges();
+
+    const proveSpy = vi.fn();
+    component.openProveMode.subscribe(proveSpy);
+    const root: HTMLElement = fixture.nativeElement;
+    root.querySelector<HTMLButtonElement>('[data-testid="dialog-prove-mode-btn"]')!.click();
+    expect(proveSpy).toHaveBeenCalledOnce();
+  });
+
+  it('ẩn nút Kiểm tra kiến thức (Prove Mode) khi canProve=false nhưng vẫn giữ badge kết quả nếu có, và ẩn toàn bộ mục nếu chưa có kết quả', () => {
     const sample = buildSampleMilestones();
     const mWithoutProve: RoadmapTreeMilestoneNode = {
       ...sample[0],
@@ -276,6 +293,7 @@ describe('RoadmapNodeDetailDialogComponent', () => {
     fixture.componentRef.setInput('mode', 'official');
     fixture.componentRef.setInput('hasOfficialSchedule', true);
     fixture.componentRef.setInput('readOnly', true);
+    fixture.componentRef.setInput('canProve', false);
     component.activeTarget.set({ kind: 'milestone', id: 'm2' });
     component.visible.set(true);
     fixture.detectChanges();
@@ -286,7 +304,7 @@ describe('RoadmapNodeDetailDialogComponent', () => {
     expect(proveSection?.textContent).toContain('65%');
     expect(root.querySelector('[data-testid="dialog-prove-mode-btn"]')).toBeNull();
 
-    // When readOnly=true and milestone has no proveStatus, hide Prove section completely
+    // When canProve=false and milestone has no proveStatus, hide Prove section completely
     component.activeTarget.set({ kind: 'milestone', id: 'm3' });
     fixture.detectChanges();
     expect(root.querySelector('[data-testid="dialog-prove-section"]')).toBeNull();
