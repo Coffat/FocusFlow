@@ -14,7 +14,7 @@ RUN pnpm install --frozen-lockfile
 
 # Copy application source and build production bundle
 COPY . .
-RUN pnpm exec ng build --configuration production
+RUN pnpm run build
 
 # ==========================================
 # Stage 2: Serve SPA & API proxy via Nginx (non-root)

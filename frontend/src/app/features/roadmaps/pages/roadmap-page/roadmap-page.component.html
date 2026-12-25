@@ -456,6 +456,7 @@
       [(activeTarget)]="activeDetailTarget"
       mode="official"
       [readOnly]="isDetailReadOnly()"
+      [canProve]="canProveMilestones()"
       [canStartWorkspace]="selectedDetail()?.status === 'ACTIVE'"
       [hasOfficialSchedule]="hasOfficialSchedule()"
       [milestones]="officialTreeMilestones()"
@@ -2444,7 +2445,7 @@
                         {{ getProofSummaryLabel(proof.status) }} @if (proof.score !== null) { · {{ proof.score }}/100 }
                       </span>
                     }
-                    @if (!roadmapService.isReadOnlyRoadmap()) {
+                    @if (canProveMilestones()) {
                       <button type="button" class="btn-pill-action outline" data-testid="open-prove-mode-btn"
                         (click)="openProveMode(group.milestone.id, group.milestone.title)">Kiểm tra kiến thức</button>
                     }

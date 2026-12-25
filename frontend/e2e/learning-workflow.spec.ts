@@ -322,11 +322,7 @@ test.describe('FocusFlow End-to-End Visual Evidence Suite', () => {
     await page.waitForURL('**/roadmaps/new');
     await page.waitForLoadState('networkidle');
 
-    // Click "+ Tạo Mục tiêu & Lộ trình mới"
-    const toggleFormBtn = page.locator('[data-testid="toggle-create-roadmap-btn"]');
-    await toggleFormBtn.click();
-
-    // Verify Onboarding Modal is displayed!
+    // /roadmaps/new opens the onboarding modal by itself when availability is missing.
     const onboardingModal = page.locator('[data-testid="availability-onboarding-modal"]');
     await expect(onboardingModal).toBeVisible({ timeout: 5000 });
     await page.screenshot({ path: path.join(EVIDENCE_DIR, '18_onboarding_modal_opened.png'), fullPage: true });

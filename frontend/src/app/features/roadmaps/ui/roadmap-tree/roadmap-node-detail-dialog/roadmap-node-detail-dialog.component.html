@@ -332,7 +332,7 @@
         </section>
       }
 
-      @if (mode() === 'official' && hasOfficialSchedule() && (!readOnly() || milestone.proveStatus)) {
+      @if (mode() === 'official' && hasOfficialSchedule() && (canProve() || milestone.proveStatus)) {
         <section class="prove-banner" data-testid="dialog-prove-section">
           <div class="prove-banner__info">
             <div class="prove-banner__title">
@@ -355,7 +355,7 @@
               }
             </p>
           </div>
-          @if (!readOnly()) {
+          @if (canProve()) {
             <button
               type="button"
               class="btn-pill-action outline"

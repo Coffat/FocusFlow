@@ -105,6 +105,8 @@ export class RoadmapNodeDetailDialogComponent {
   readonly visible = model<boolean>(false);
   readonly mode = input<RoadmapTreeMode>('official');
   readonly readOnly = input<boolean>(false);
+  /** Separate from `readOnly`: finishing the last task completes the roadmap, yet its milestone must stay provable (FR-REPORT-003). */
+  readonly canProve = input<boolean>(true);
   readonly canStartWorkspace = input<boolean>(true);
   readonly hasOfficialSchedule = input<boolean>(false);
   readonly milestones = input.required<readonly RoadmapTreeMilestoneNode[]>();
@@ -206,7 +208,7 @@ export class RoadmapNodeDetailDialogComponent {
   }
 
   onRequestProveMode(milestone: RoadmapTreeMilestoneNode): void {
-    if (this.readOnly()) {
+    if (!this.canProve()) {
       return;
     }
     this.openProveMode.emit({
