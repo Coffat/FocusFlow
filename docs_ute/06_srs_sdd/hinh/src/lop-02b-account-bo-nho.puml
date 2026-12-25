@@ -8,27 +8,27 @@ hide empty members
 left to right direction
 package "account.application.use_cases" {
   class ListLearnerMemoryUseCase <<UseCase>> {
-    +execute(user_id) : list[LearnerMemoryRespo…
+    +execute(user_id) : list[…]
   }
   class UpdateLearnerMemoryUseCase <<UseCase>> {
-    +execute(user_id, memory_id, …) : LearnerMemoryResponseDTO
+    +execute(…) : LearnerMemoryResponseDTO
   }
   class ResetLearnerMemoryUseCase <<UseCase>> {
     +execute(user_id, confirmed) : None
   }
   class AggregateSrlProfileUseCase <<UseCase>> {
-    +execute(user_id, now) : LearnerProfileRecordDTO
+    +execute(…) : LearnerProfileRecordDTO
   }
 }
 package "account.application.ports" {
   interface LearnerMemoryRepositoryPort <<Port>> {
-    +list_active(user_id) : list[LearnerMemoryItem]
-    +get_owned(memory_id, user_id) : LearnerMemoryItem?
+    +list_active(…) : list[LearnerMemoryItem]
+    +get_owned(…) : LearnerMemoryItem?
     +save(item) : LearnerMemoryItem
     +reset_profile(user_id) : None
   }
   interface LearnerProfileRepositoryPort <<Port>> {
-    +upsert(record, now) : LearnerProfileRecordDTO
+    +upsert(record, …) : LearnerProfileRecordDTO
   }
 }
 package "account.domain" {
@@ -38,11 +38,7 @@ package "account.domain" {
     value : dict
     category : MemoryCategory
     epistemic_level : MemoryEpistemicLevel
-    confidence : float
-    sample_size : int
-    evidence : tuple[dict, ...]
-    observation_started_at : datetime?
-    … và 5 thuộc tính khác
+    … và 9 thuộc tính khác
     +confirm() : LearnerMemoryItem
     +reject() : LearnerMemoryItem
     +edit(value) : LearnerMemoryItem
@@ -53,11 +49,7 @@ package "account.domain" {
     mastery_score : float
     evidence_count : int
     last_evidence_type : str
-    id : UUID
-    updated_at : datetime
-    mastery_level : str
-    next_review_at : datetime?
-    … và 3 thuộc tính khác
+    … và 7 thuộc tính khác
     +is_due_for_review(now) : bool
   }
 }

@@ -78,7 +78,7 @@ SUA = [
 ("UC-ADAPT-03", "6. HT thực hiện **UC-PLAN-09 Kiểm định lịch học**.", "6. HT kiểm tra ràng buộc cứng của lịch mới; UC-PLAN-09 chạy lại đầy đủ khi Apply."),
 ("UC-ADAPT-03", "- 2a. Task `STALLED` trong tập: HT tách riêng, đề nghị can thiệp 3 nhánh (UC-EXEC-02 luồng 1a).", "- 2a. Có Task `STALLED`: HT từ chối, yêu cầu xử lý các Task đó trước (UC-EXEC-02 luồng 1a)."),
 ("UC-ADAPT-03", "HT bật chế độ chống trì hoãn, chỉ cho dời thủ công có lý do hoặc phiên MVS; kết thúc.", "HT từ chối (RESCHEDULE_BUDGET_EXHAUSTED); Người học vẫn có thể học phiên MVS hoặc đưa Task về Backlog; kết thúc."),
-("UC-ADAPT-03", "- 6a. Vi phạm sau 2 lần thử / timeout 55 giây:", "- 6a. AI lỗi, quá thời gian hoặc không xếp được lịch:"),
+("UC-ADAPT-03", "- 6a. Vi phạm sau 2 lần thử / timeout 60 giây:", "- 6a. AI lỗi, quá thời gian hoặc không xếp được lịch:"),
 ("UC-ADAPT-03", "bởi tiến trình nền.", "(tính theo `budget_week_start`) và sau khi hoàn tất đánh giá tuần."),
 ("UC-ADAPT-05", "khi có Task quá hạn hoặc lộ trình bị gián đoạn, mà", "khi có Task quá hạn, mà"),
 ("UC-ADAPT-05", "TimeEvent 00:05 hằng ngày theo múi giờ của từng Người học.", "TimeEvent quét mỗi 15 phút (phút 5, 20, 35, 50); “hôm nay” tính theo múi giờ của từng Người học."),
@@ -127,7 +127,7 @@ SUA = [
 
 NHANH = "feat/what-if-reset-microstep"
 # Use case có mã nguồn trên NHANH nhưng chưa gộp vào main. Gộp xong thì để rỗng: MOI = () rồi dựng lại hai tài liệu.
-MOI = ("UC-PLAN-06", "UC-EXEC-06", "UC-ADAPT-04")
+MOI = ()
 
 AC = {
 "UC-ACC-01": "Given khách nhập email chưa dùng và mật khẩu đủ mạnh. When nhập đúng mã OTP trong 5 phút. Then tài khoản LEARNER, gói FREE, 30 lượt AI được tạo và phiên đăng nhập được cấp. When email đã tồn tại. Then hệ thống từ chối và không tạo tài khoản.",

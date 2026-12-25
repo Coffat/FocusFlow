@@ -8,23 +8,23 @@ hide empty members
 left to right direction
 package "planning.application.use_cases" {
   class SimulateWhatIfUseCase <<UseCase>> {
-    +execute(user_id, roadmap_id, …) : ScheduleProposalViewDTO
+    +execute(…) : ScheduleProposalViewDTO
   }
   class InitiateResetRitualUseCase <<UseCase>> {
-    +execute(user_id, roadmap_id, …) : SseJobTicketDTO
+    +execute(user_id, …) : SseJobTicketDTO
   }
   class ExecuteResetRitualUseCase <<UseCase>> {
-    +execute(job_id, user_id, …) : ScheduleProposal
+    +execute(job_id, …) : ScheduleProposal
   }
 }
 package "planning.application.services" {
   class ScheduleScenario <<Service>> {
-    +shape(availability) : AvailabilityConfigurati…
+    +shape(…) : AvailabilityConfigurationDTO
   }
   class ScenarioOutcome <<Service>> {
   }
   class RoadmapDormancyReader <<Service>> {
-    +read(user_id, roadmaps, …) : Mapping[UUID, DormancyD…
+    +read(user_id, roadmaps, …) : Mapping[…]
   }
   class DormancyDTO <<Service>> {
   }
@@ -33,19 +33,19 @@ package "planning.application.services" {
 }
 package "cổng dùng chung" {
   interface ScheduleProposalRepositoryPort <<Port>> {
-    +get_current_draft(roadmap_id) : ScheduleProposal?
+    +get_current_draft(…) : ScheduleProposal?
   }
   interface ExecutionScheduleSyncPort <<Port>> {
-    +get_task_dependencies_for_roadmap(roadmap_id) : list[ExistingTaskDepend…
+    +get_task_dependencies_for_roadmap(…) : list[…]
   }
   interface PauseRecordPort <<Port>> {
-    +list_past_pauses(roadmap_ids) : list[PauseRecordDTO]
+    +list_past_pauses(…) : list[PauseRecordDTO]
   }
   interface QuotaFacadePort <<Port>> {
-    +commit_reservation(reservation_id, prompt_tokens, …) : None
+    +commit_reservation(…) : None
   }
   interface SseJobPort <<Port>> {
-    +append_event(job_id, event, …) : SseEventRecord
+    +append_event(job_id, …) : SseEventRecord
   }
 }
 ExecuteResetRitualUseCase --> ExecutionScheduleSyncPort

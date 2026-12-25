@@ -8,13 +8,13 @@ hide empty members
 left to right direction
 package "evaluation.application.use_cases" {
   class GenerateWeeklyReviewUseCase <<UseCase>> {
-    +execute(user_id, request) : WeeklyReviewResponseDTO
+    +execute(…) : WeeklyReviewResponseDTO
   }
   class GenerateMonthlyReviewUseCase <<UseCase>> {
-    +execute(user_id, request) : WeeklyReviewResponseDTO
+    +execute(…) : WeeklyReviewResponseDTO
   }
   class RunScheduledPeriodicReviewsUseCase <<UseCase>> {
-    +execute(cycle, now) : AutoPeriodicReviewBatch…
+    +execute(…) : AutoPeriodicReviewBatchResult
   }
 }
 package "đường ống dùng chung" {
@@ -23,10 +23,10 @@ package "đường ống dùng chung" {
 }
 package "cổng" {
   interface EvaluationIntelligenceRepositoryPort <<Port>> {
-    +get_weekly_review_for_period(roadmap_id, period_start, …) : WeeklyReview?
+    +get_weekly_review_for_period(…) : WeeklyReview?
   }
   interface WeeklyExecutionMetricsQueryPort <<Port>> {
-    +get_roadmap_period_metrics(user_id, roadmap_id, …) : WeeklyExecutionMetricsD…
+    +get_roadmap_period_metrics(…) : WeeklyExecutionMetricsDTO
   }
 }
 package "evaluation.domain" {
@@ -36,12 +36,7 @@ package "evaluation.domain" {
     period_start : date
     period_end : date
     quantitative_summary : dict
-    strengths_feedback : str
-    bottlenecks_feedback : str
-    action_recommendations : str
-    user_reflection_payload : dict
-    id : UUID
-    … và 5 thuộc tính khác
+    … và 10 thuộc tính khác
   }
   class ReviewInsights <<Domain>> {
     trend : Trend
@@ -51,10 +46,10 @@ package "evaluation.domain" {
   }
   class QuantitativeFaithfulnessValidator <<Domain>> {
     +sanitize_technical_jargon(text) : str
-    +extract_claim_numbers(narrative) : list[float]
-    +score_faithfulness(narrative, allowed_numbers) : tuple[int, int]
-    +compute_raw_faithfulness(narratives, allowed_numbers) : float
-    +validate_or_sanitize(narrative, allowed_numbers, …) : tuple[str, float]
+    +extract_claim_numbers(…) : list[float]
+    +score_faithfulness(…) : tuple[int, int]
+    +compute_raw_faithfulness(…) : float
+    {method} … và 1 phương thức khác
   }
 }
 GenerateMonthlyReviewUseCase --> EvaluationIntelligenceRepositoryPort

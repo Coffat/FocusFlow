@@ -17,30 +17,26 @@ package "execution.application.use_cases" {
     +execute(user_id, task_id, …) : TaskViewDTO
   }
   class AddTaskDependencyUseCase <<UseCase>> {
-    +execute(user_id, successor_id, …) : TaskDependency
+    +execute(user_id, …) : TaskDependency
   }
   class GetBacklogTasksUseCase <<UseCase>> {
-    +execute(user_id, roadmap_id, …) : list[TaskViewDTO]
+    +execute(user_id, …) : list[TaskViewDTO]
   }
 }
 package "execution.application.ports" {
   interface TaskRepositoryPort <<Port>> {
     +get_by_id(task_id) : Task?
     +get_by_id_for_update(task_id) : Task?
-    +list_by_roadmap_ids(roadmap_ids, status) : list[Task]
-    +list_dependencies_by_roadmap_ids(roadmap_ids) : list[TaskDependency]
-    +get_dependency(predecessor_id, successor_id) : TaskDependency?
-    +save(task) : Task
-    {method} … và 2 phương thức khác
+    +list_by_roadmap_ids(…) : list[Task]
+    +list_dependencies_by_roadmap_ids(…) : list[TaskDependency]
+    {method} … và 4 phương thức khác
   }
   interface PlanningExecutionBridgePort <<Port>> {
-    +get_user_roadmaps_context(user_id, roadmap_id) : list[RoadmapExecutionCo…
-    +get_milestone_sequences(roadmap_ids) : dict[UUID, int]
-    +get_milestones_context(roadmap_ids) : dict[UUID, MilestoneExe…
-    +validate_manual_task_slot(user_id, roadmap_id, …) : ManualSlotValidationRes…
-    +sync_task_lifecycle_to_blocks(task_id, roadmap_id, …) : None
-    +deduct_overdue_reschedule_budget(roadmap_id, now) : int
-    {method} … và 1 phương thức khác
+    +get_user_roadmaps_context(…) : list[…]
+    +get_milestone_sequences(…) : dict[UUID, int]
+    +get_milestones_context(…) : dict[…]
+    +validate_manual_task_slot(…) : ManualSlotValidationResultDTO
+    {method} … và 3 phương thức khác
   }
 }
 package "execution.domain" {
@@ -50,20 +46,12 @@ package "execution.domain" {
     official_schedule_id : UUID?
     parent_task_id : UUID?
     concept_id : str?
-    title : str
-    description : str?
-    estimated_minutes : int
-    learning_resources : list[dict[str, object…
-    scheduled_date : date?
-    scheduled_start : datetime?
-    … và 8 thuộc tính khác
+    … và 14 thuộc tính khác
     +is_overdue(today) : bool
     +is_stalled() : bool
-    +update_details(title, description, …) : None
+    +update_details(title, …) : None
     +mark_in_progress(now) : None
-    +complete(now) : None
-    +reopen(now) : None
-    {method} … và 5 phương thức khác
+    {method} … và 7 phương thức khác
   }
   enum TaskStatus <<enumeration>> {
     TODO
@@ -77,14 +65,14 @@ package "execution.domain" {
     successor_id : UUID
     roadmap_id : UUID
     is_mandatory : bool
-    created_at : datetime
+    … và 1 thuộc tính khác
   }
   class BacklogPriorityRanker <<Domain>> {
-    +rank(backlog_tasks, dependencies, …) : list[RankedBacklogTask]
+    +rank(…) : list[RankedBacklogTask]
   }
   class DagCycleValidator <<Domain>> {
-    +validate(tasks, dependencies) : DagValidationResult
-    +assert_valid(tasks, dependencies) : DagValidationResult
+    +validate(tasks, …) : DagValidationResult
+    +assert_valid(…) : DagValidationResult
   }
 }
 AddTaskDependencyUseCase --> PlanningExecutionBridgePort

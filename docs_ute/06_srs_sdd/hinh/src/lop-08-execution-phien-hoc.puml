@@ -8,34 +8,32 @@ hide empty members
 left to right direction
 package "execution.application.use_cases" {
   class StartStudySessionUseCase <<UseCase>> {
-    +execute(user_id, task_ids, …) : StudySessionViewDTO
+    +execute(user_id, …) : StudySessionViewDTO
   }
   class HeartbeatStudySessionUseCase <<UseCase>> {
-    +execute(user_id, session_id, …) : StudySessionViewDTO
+    +execute(user_id, …) : StudySessionViewDTO
   }
   class FinalizeStudySessionUseCase <<UseCase>> {
-    +execute(user_id, session_id, …) : StudySessionViewDTO
+    +execute(user_id, …) : StudySessionViewDTO
   }
   class ResolvePendingTakeawayUseCase <<UseCase>> {
-    +execute(user_id, session_id, …) : StudySessionViewDTO
+    +execute(user_id, …) : StudySessionViewDTO
   }
 }
 package "execution.application.ports" {
   interface StudySessionRepositoryPort <<Port>> {
-    +get_by_id_for_update(session_id) : StudySession?
-    +get_active_for_user(user_id) : StudySession?
-    +get_latest_pending_takeaway_for_user(user_id) : StudySession?
+    +get_by_id_for_update(…) : StudySession?
+    +get_active_for_user(…) : StudySession?
+    +get_latest_pending_takeaway_for_user(…) : StudySession?
     +save(study_session) : StudySession
-    +upsert_session_task(session_task) : SessionTask
-    +list_session_tasks(session_id) : list[SessionTask]
-    {method} … và 1 phương thức khác
+    {method} … và 3 phương thức khác
   }
   interface TaskRepositoryPort <<Port>> {
     +list_by_ids(task_ids) : list[Task]
-    +list_by_roadmap_ids(roadmap_ids, status) : list[Task]
-    +list_dependencies_by_roadmap_ids(roadmap_ids) : list[TaskDependency]
+    +list_by_roadmap_ids(…) : list[Task]
+    +list_dependencies_by_roadmap_ids(…) : list[TaskDependency]
     +save(task) : Task
-    +count_incomplete_non_cancelled_in_roadmap(roadmap_id) : int
+    {method} … và 1 phương thức khác
   }
 }
 package "execution.domain" {
@@ -45,17 +43,12 @@ package "execution.domain" {
     started_at : datetime
     ended_at : datetime?
     planned_minutes : int
-    actual_minutes : int
-    status : SessionStatus
-    last_heartbeat_at : datetime
-    session_mode : SessionMode
-    pending_takeaway : bool
-    … và 6 thuộc tính khác
-    +record_heartbeat(now, actual_minutes) : None
-    +evaluate_early_stop_status(has_completed_task, has_valid_takeaway) : SessionStatus
-    +finalize(now, early_stop, …) : SessionStatus
-    +resolve_pending_takeaway(now, has_completed_task) : None
+    … và 11 thuộc tính khác
+    +record_heartbeat(now, …) : None
+    +evaluate_early_stop_status(…) : SessionStatus
+    +finalize(now, …) : SessionStatus
     +dismiss_pending_takeaway(now) : None
+    {method} … và 1 phương thức khác
   }
   enum SessionStatus <<enumeration>> {
     IN_PROGRESS
@@ -69,10 +62,7 @@ package "execution.domain" {
     task_id : UUID
     allocated_minutes : int
     actual_minutes : int
-    status_after_session : str
-    notes : str?
-    created_at : datetime
-    updated_at : datetime
+    … và 4 thuộc tính khác
   }
   class StudyNote <<Domain>> {
     id : UUID
@@ -80,13 +70,8 @@ package "execution.domain" {
     session_id : UUID?
     task_id : UUID?
     note_type : NoteType
-    content : str
-    self_confidence : int?
-    ai_evidence_score : float?
-    alignment_flag : AlignmentFlag
-    verification_status : VerificationStatus
-    … và 2 thuộc tính khác
-    +record_prove_verdict(passed, alignment_flag, …) : bool
+    … và 7 thuộc tính khác
+    +record_prove_verdict(passed, …) : bool
   }
   class DailyCheckin <<Domain>> {
     time_sufficiency : TimeSufficiency?
@@ -94,8 +79,8 @@ package "execution.domain" {
     focus_level : int?
   }
   class TakeawayGuard <<Domain>> {
-    +evaluate(takeaway, task_title, …) : TakeawayValidationResult
-    +validate(takeaway, task_title, …) : TakeawayValidationResult
+    +evaluate(…) : TakeawayValidationResult
+    +validate(…) : TakeawayValidationResult
   }
 }
 FinalizeStudySessionUseCase --> StudySessionRepositoryPort

@@ -47,13 +47,13 @@ partition "Một giao dịch" {
   :COMMIT hạn ngạch;
   :Phát outbox MilestoneProofGradedEvent;<<output>>
 }
-split
+fork
   :Consumer planning: cập nhật\nproof_status của Milestone;
   end
-split again
+fork again
   :Consumer execution: đúc kết →\nVERIFIED / FLAGGED_SHALLOW;
   end
-split again
+fork again
   |Người học|
   :Xem điểm, nhận xét, lỗi sai;
   if (kết quả cần ôn?) then ([có])
@@ -61,5 +61,5 @@ split again
   else ([không])
   endif
   stop
-end split
+end fork
 @enduml

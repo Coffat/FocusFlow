@@ -8,23 +8,23 @@ hide empty members
 left to right direction
 package "evaluation.application.use_cases" {
   class GenerateMilestoneProofUseCase <<UseCase>> {
-    +execute(user_id, milestone_id) : GenerateProofResponseDTO
+    +execute(…) : GenerateProofResponseDTO
   }
   class SubmitMilestoneProofUseCase <<UseCase>> {
-    +execute(user_id, milestone_id, …) : MilestoneProofResponseD…
+    +execute(…) : MilestoneProofResponseDTO
   }
 }
 package "cổng" {
   interface EvaluationIntelligenceRepositoryPort <<Port>> {
-    +create_proof(milestone_id, user_id, …) : MilestoneProof
-    +get_owned_proof(proof_id, user_id) : MilestoneProof?
+    +create_proof(…) : MilestoneProof
+    +get_owned_proof(…) : MilestoneProof?
     +save_proof(proof) : None
   }
   interface MilestoneEvidenceQueryPort <<Port>> {
-    +get_milestone_evidence(user_id, milestone_id, …) : MilestoneEvidenceDTO
+    +get_milestone_evidence(…) : MilestoneEvidenceDTO
   }
   interface MilestoneOwnershipQueryPort <<Port>> {
-    +get_milestone(milestone_id) : MilestoneOwnershipDTO?
+    +get_milestone(…) : MilestoneOwnershipDTO?
   }
 }
 package "evaluation.domain" {
@@ -34,17 +34,12 @@ package "evaluation.domain" {
     status : str
     questions : list[dict]
     answers : list[dict]
-    score : int?
-    confidence : float?
-    corrective_action : str?
-    id : UUID
-    created_at : datetime
-    … và 10 thuộc tính khác
+    … và 15 thuộc tính khác
   }
   class ProveAttemptPolicy <<Domain>> {
     config : ProvePolicyConfig?
     +cooldown_until(graded_at) : datetime
-    +decide(tasks, attempts, …) : ProveAttemptDecision
+    +decide(tasks, …) : ProveAttemptDecision
   }
   class ProveScoringPolicy <<Domain>> {
     config : ProvePolicyConfig?
@@ -61,9 +56,9 @@ package "evaluation.domain" {
   class ProveVerdict <<Domain>> {
     total_score : int
     status : ProveVerdictStatus
-    question_grades : tuple[QuestionGrade, …
+    question_grades : tuple[…]
     concept_scores : Mapping[str, float]
-    mistake_categories : tuple[ProveMistakeCat…
+    mistake_categories : tuple[…]
   }
   enum ProveVerdictStatus <<enumeration>> {
     PASSED
