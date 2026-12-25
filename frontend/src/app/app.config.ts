@@ -17,6 +17,7 @@ import { routes } from './app.routes';
 import { ColorService } from './core/services/color.service';
 import { AuthConfigService } from './core/services/auth-config.service';
 import { AuthService } from './core/services/auth.service';
+import { SeoService } from './core/services/seo.service';
 import { correlationInterceptor } from './core/interceptors/correlation.interceptor';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
 import { timeoutInterceptor } from './core/interceptors/timeout.interceptor';
@@ -56,6 +57,7 @@ export const appConfig: ApplicationConfig = {
       const colorService = inject(ColorService);
       const authConfigService = inject(AuthConfigService);
       const authService = inject(AuthService);
+      inject(SeoService).init();
       await Promise.all([
         colorService.loadColors(),
         authConfigService.loadConfig(),
