@@ -74,7 +74,7 @@ Phụ thuộc một chiều: `presentation → infrastructure → application �
 |---|---|
 | Async | Mọi thứ `async def`; Taskiq worker dùng chung engine/pool với API, không `asyncio.run`, không `NullPool`. CPU nặng → `asyncio.to_thread()`. |
 | Task nền | Taskiq + `RedisStreamBroker` (XREADGROUP/XACK), Redis `--appendonly yes`. `scheduler` **replicas: 1**, `worker` scale N. Payload task chỉ chứa ID nguyên thủy/ISO time. Sweeper dùng `SELECT … FOR UPDATE SKIP LOCKED`. Gọi dịch vụ ngoài: timeout + `SimpleRetryMiddleware` (backoff lũy thừa + jitter). |
-| Streaming AI | 2 chặng: `POST` (kèm `Idempotency-Key`, reserve quota) → `202 {job_id}` trong <150ms; `GET .../jobs/{job_id}/stream` SSE với sự kiện `stage, chunk, validation_retry, completed, failed`. Hard timeout LLM 55s (NFR-PERF-001). TTFT mục tiêu ≤ 2.5s. |
+| Streaming AI | 2 chặng: `POST` (kèm `Idempotency-Key`, reserve quota) → `202 {job_id}` trong <150ms; `GET .../jobs/{job_id}/stream` SSE với sự kiện `stage, chunk, validation_retry, completed, failed`. Hard timeout LLM 60s (NFR-PERF-001). TTFT mục tiêu ≤ 2.5s. |
 | Quota | `SELECT … FOR UPDATE` trên `ai_quotas`; bất biến `used + reserved <= max`; reservation TTL 120s; sweeper 60s. Free 30 lượt/tháng, Premium 300; reset ngày 01. |
 | Validation gate | Tier1 Pydantic (block AI 30..120 phút theo SRS v1.3 — xem conflict), Tier2 tất định (`HybridAvailabilityRuleEngine`, `DagCycleValidator`, fail-closed), Tier3 Pedagogical Judge (advisory, timeout ≤5s, fail-open). Retry có cấu trúc tối đa 2 vòng với `ConstraintViolationDTO`; hết retry ⇒ RELEASE quota, không lưu DRAFT. |
 | Offline defense | `LLM_PROVIDER=mock`, `PAYMENT_PROVIDER=local_mock`, `CALENDAR_PROVIDER=local_mock` chọn adapter ở composition root. Mọi tích hợp ngoài **phải** có adapter mock tương ứng. |

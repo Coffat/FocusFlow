@@ -927,7 +927,7 @@ class LiteLLMAdapter(LLMProviderPort):
         total_budget = (
             float(timeout_seconds)
             if timeout_seconds is not None and timeout_seconds > 0
-            else float(getattr(self._settings, "ai_hard_timeout_seconds", 55.0))
+            else float(getattr(self._settings, "ai_hard_timeout_seconds", 60.0))
         )
         loop = asyncio.get_running_loop()
         deadline = loop.time() + total_budget
@@ -1541,7 +1541,7 @@ class LiteLLMAdapter(LLMProviderPort):
         total_budget = (
             float(timeout_seconds)
             if timeout_seconds is not None and timeout_seconds > 0
-            else float(getattr(self._settings, "ai_hard_timeout_seconds", 55.0))
+            else float(getattr(self._settings, "ai_hard_timeout_seconds", 60.0))
         )
         schema_dict = _extract_json_schema(response_schema)
         schema_enforced_by_gateway = bool(
@@ -1848,7 +1848,7 @@ class LiteLLMAdapter(LLMProviderPort):
         total_budget = (
             float(timeout_seconds)
             if timeout_seconds is not None and timeout_seconds > 0
-            else float(getattr(self._settings, "ai_hard_timeout_seconds", 55.0))
+            else float(getattr(self._settings, "ai_hard_timeout_seconds", 60.0))
         )
         prompt_bytes = len(system_prompt.encode("utf-8")) + len(user_prompt.encode("utf-8"))
         schema_dict = _extract_json_schema(response_schema)

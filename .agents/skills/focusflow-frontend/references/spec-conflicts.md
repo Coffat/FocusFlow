@@ -16,6 +16,6 @@ Nguồn nghiệp vụ hiện hành: `docs/srs/srs.md` (03/11/2026, UC-01..UC-28,
 - **UC mới:** `UC-13` Today Focus, `UC-14` phiên học, `UC-15` MVS, `UC-16` khôi phục phiên, `UC-17` Google Calendar, `UC-18` đồng bộ lịch, `UC-19` thống kê, `UC-20` Prove Mode, `UC-21` Weekly Review, `UC-22` Pause/Domino, `UC-23` overdue recovery, `UC-24` Reset Ritual, `UC-25` tiến trình nền, `UC-26..28` admin. Đọc tên UC trong SRS khi dùng số.
 - **Payment:** SRS có `EXPIRED` và `expires_at` 15 phút; ADR-007 cũ chỉ nêu bốn trạng thái. Theo SRS.
 - **CalendarConnection:** đã được tạo bởi migration `0006_calendar_connections_and_schedule_blocks.py`; ghi chú cũ nói không có bảng đã lỗi thời.
-- **Hiệu năng:** API nội bộ ≤200ms ở 20 user đồng thời theo SRS, TTFT ≤2.5s và hard timeout LLM 55s theo ADR/SRS.
+- **Hiệu năng:** API nội bộ ≤200ms ở 20 user đồng thời theo SRS, TTFT ≤2.5s và hard timeout LLM 60s theo ADR/SRS.
 
 Khi phát hiện chênh lệch mới, ghi tài liệu A/B, lựa chọn và lý do trong báo cáo cho người dùng; đề xuất cập nhật tài liệu tương ứng.
