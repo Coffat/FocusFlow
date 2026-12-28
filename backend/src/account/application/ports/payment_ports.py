@@ -4,47 +4,14 @@ from typing import Any, Literal, Protocol
 from uuid import UUID
 
 from src.account.application.dtos.billing import PaymentMethod, PlanCode
-
-
-@dataclass(frozen=True, slots=True)
-class PaymentTransactionRecordDTO:
-    """Immutable persistence snapshot of a PaymentTransaction row."""
-
-    id: UUID
-    user_id: UUID
-    transaction_ref: str
-    gateway_provider: str
-    amount_vnd: int
-    currency: str
-    status: str
-    qr_code_url: str | None
-    webhook_signature_verified: bool
-    paid_at: datetime | None
-    created_at: datetime
-    updated_at: datetime
-    plan_snapshot: dict[str, Any] | None = None
-    payment_method: str = "VIETQR"
-    plan_code: str = "PREMIUM_MONTHLY"
-    expires_at: datetime | None = None
-    checkout_url: str | None = None
-    qr_code_data: str | None = None
-    provider_order_id: str | None = None
-    provider_txn_id: str | None = None
-    payment_instructions: dict[str, Any] | None = None
-    failure_reason: str | None = None
-    late_payment_reconciled: bool = False
-    manual_reconciled: bool = False
-    bank_ref_code: str | None = None
-    reconciliation_reason: str | None = None
-    reconciled_by_admin_id: UUID | None = None
-    reconciled_at: datetime | None = None
+from src.account.domain.models.payment_transaction import PaymentTransaction
 
 
 @dataclass(frozen=True, slots=True)
 class AdminPaymentTransactionRowDTO:
     """Admin-facing joined snapshot of a payment transaction with learner metadata."""
 
-    transaction: PaymentTransactionRecordDTO
+    transaction: PaymentTransaction
     user_email: str | None = None
     user_full_name: str | None = None
 
@@ -84,108 +51,47 @@ class PaymentTransactionRepositoryPort(Protocol):
         user_id: UUID,
         amount_vnd: int,
         since: datetime,
-    ) -> PaymentTransactionRecordDTO | None: ...
+    ) -> PaymentTransaction | None: ...
 
     async def find_active_pending_for_user_for_update(
         self,
         user_id: UUID,
-    ) -> list[PaymentTransactionRecordDTO]: ...
+    ) -> list[PaymentTransaction]: ...
 
     async def has_pending_for_user(self, user_id: UUID) -> bool: ...
 
-    async def find_by_id(self, transaction_id: UUID) -> PaymentTransactionRecordDTO | None: ...
+    async def find_by_id(self, transaction_id: UUID) -> PaymentTransaction | None: ...
 
-    async def find_by_id_for_update(
-        self, transaction_id: UUID
-    ) -> PaymentTransactionRecordDTO | None: ...
+    async def find_by_id_for_update(self, transaction_id: UUID) -> PaymentTransaction | None: ...
 
-    async def find_by_ref(self, transaction_ref: str) -> PaymentTransactionRecordDTO | None: ...
+    async def find_by_ref(self, transaction_ref: str) -> PaymentTransaction | None: ...
 
-    async def find_by_ref_for_update(
-        self, transaction_ref: str
-    ) -> PaymentTransactionRecordDTO | None: ...
+    async def find_by_ref_for_update(self, transaction_ref: str) -> PaymentTransaction | None: ...
 
     async def find_by_provider_order_id_for_update(
         self,
         *,
         gateway_provider: str,
         provider_order_id: str,
-    ) -> PaymentTransactionRecordDTO | None: ...
+    ) -> PaymentTransaction | None: ...
 
     async def list_for_user(
         self,
         user_id: UUID,
         *,
         limit: int = 50,
-    ) -> list[PaymentTransactionRecordDTO]: ...
+    ) -> list[PaymentTransaction]: ...
 
-    async def create_pending(
-        self,
-        *,
-        transaction_id: UUID,
-        user_id: UUID,
-        transaction_ref: str,
-        gateway_provider: str,
-        amount_vnd: int,
-        qr_code_url: str | None,
-        now: datetime,
-        payment_method: str = "VIETQR",
-        plan_code: str = "PREMIUM_MONTHLY",
-        expires_at: datetime | None = None,
-        checkout_url: str | None = None,
-        qr_code_data: str | None = None,
-        provider_order_id: str | None = None,
-        payment_instructions: dict[str, Any] | None = None,
-        plan_snapshot: dict[str, Any] | None = None,
-    ) -> PaymentTransactionRecordDTO: ...
+    async def add(self, transaction: PaymentTransaction) -> None: ...
 
-    async def mark_paid(
-        self,
-        transaction_id: UUID,
-        *,
-        paid_at: datetime,
-        webhook_signature_verified: bool,
-        provider_txn_id: str | None = None,
-        allow_expired: bool = False,
-        allow_terminal_recovery: bool = False,
-        late_payment_reconciled: bool = False,
-        manual_reconciled: bool = False,
-        bank_ref_code: str | None = None,
-        reconciliation_reason: str | None = None,
-        reconciled_by_admin_id: UUID | None = None,
-        reconciled_at: datetime | None = None,
-    ) -> PaymentTransactionRecordDTO | None: ...
+    async def save(self, transaction: PaymentTransaction) -> None: ...
 
-    async def mark_cancelled(
-        self,
-        transaction_id: UUID,
-        *,
-        reason: str | None = None,
-        now: datetime,
-    ) -> PaymentTransactionRecordDTO | None: ...
-
-    async def mark_failed(
-        self,
-        transaction_id: UUID,
-        *,
-        failure_reason: str | None = None,
-        provider_txn_id: str | None = None,
-        now: datetime,
-    ) -> PaymentTransactionRecordDTO | None: ...
-
-    async def mark_expired(
-        self,
-        transaction_id: UUID,
-        *,
-        now: datetime,
-    ) -> PaymentTransactionRecordDTO | None: ...
-
-    async def expire_overdue_pending_batch(
+    async def list_overdue_pending_for_update(
         self,
         *,
         now: datetime,
         limit: int = 100,
-    ) -> list[PaymentTransactionRecordDTO]: ...
+    ) -> list[PaymentTransaction]: ...
 
     async def list_all_for_admin(
         self,

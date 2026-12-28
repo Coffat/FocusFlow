@@ -1,10 +1,10 @@
 # EXP-19: đo lại ngày 24/12/2026
 
-> Đã có [lần đo mới hơn ngày 25/12/2026](exp_19_five_layer_eval_rerun_2026-12-25.md).
+> Đã có [lần đo mới hơn ngày 25/12/2026](../../docs_ute/07_minh_chung/tai_lieu_pdf/exp_19_five_layer_eval_rerun_2026-12-25.pdf).
 
 **Không còn hạng mục FAIL, còn 4 WARNING.** Phần người chấm mù (Tier C) chưa làm nên chưa kết luận GO cho phát hành công khai.
 
-Lần đo gồm 18 kịch bản × 2 lượt và 20 ca biên, chạy bằng mô hình thật trên máy cục bộ, hai kịch bản đồng thời. Cả 36/36 lượt hoàn tất, tổng chi phí ước tính 13,84 USD cho 727 lượt gọi. Kết quả lần đầu nằm trong [báo cáo ngày 09/12](exp_19_five_layer_eval_report.md) và được giữ nguyên.
+Lần đo gồm 18 kịch bản × 2 lượt và 20 ca biên, chạy bằng mô hình thật trên máy cục bộ, hai kịch bản đồng thời. Cả 36/36 lượt hoàn tất, tổng chi phí ước tính 13,84 USD cho 727 lượt gọi. Kết quả lần đầu nằm trong [báo cáo ngày 09/12](../../docs_ute/07_minh_chung/tai_lieu_pdf/exp_19_five_layer_eval_report.pdf) và được giữ nguyên.
 
 ## 1. Kết quả theo hạng mục
 

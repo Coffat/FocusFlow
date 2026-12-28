@@ -6,7 +6,7 @@ skinparam arrowFontSize 20
 skinparam wrapWidth 330
 |Người học|
 start
-:Mở "Đánh giá tuần";
+:Mở "Đánh giá tuần"\n(hoặc tác vụ định kỳ tự tạo);
 |Hệ thống FocusFlow|
 :Tính số liệu tuần (múi giờ, phạm vi lộ trình),\nxu hướng ±10%, điểm nghẽn chính;
 :Chấm cam kết tuần trước\n(AUTO_MET / AUTO_MISSED);
@@ -35,6 +35,5 @@ partition "Một giao dịch" {
   :COMMIT hạn ngạch (nếu đã gọi AI);
   :Phát outbox WeeklyReviewCompletedEvent;<<output>>
 }
-note right: Không thay đổi lịch (BUSR-12)
 stop
 @enduml

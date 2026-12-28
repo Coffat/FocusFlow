@@ -1,6 +1,6 @@
 @startuml act-UC-PLAN-05
 !include ../../_style/focusflow.iuml
-title UC-PLAN-05 — Áp dụng đề xuất lịch học
+mainframe **act** UC-PLAN-05 — Áp dụng đề xuất lịch học
 |Người học|
 start
 :Xem bản nháp và bảng so sánh với lịch hiện tại;
@@ -10,12 +10,12 @@ repeat
   |Hệ thống FocusFlow|
   if (lựa chọn?) then ([không áp dụng])
     :Proposal vẫn là DRAFT tới khi có bản mới,\nlịch chính thức giữ nguyên;
-    end
+    stop
   else ([Áp dụng])
   endif
   if (Proposal còn hiệu lực?) then ([không])
     :Báo xung đột 409;
-    end
+    stop
   else ([có])
   endif
   :«include» UC-PLAN-09 Kiểm định lịch học (lần cuối);<<procedure>>
@@ -29,7 +29,7 @@ partition "Một giao dịch (AsyncUnitOfWork)" {
   endif
   :Ghi ScheduleChangeLog; Proposal → APPLIED;
   :Roadmap INITIALIZED → ACTIVE (nếu lần đầu);
-  :Phát outbox OfficialScheduleApplied;<<output>>
+  :Phát outbox OfficialScheduleAppliedEvent;<<output>>
 }
 |Người học|
 :Mở Lịch học chính thức;

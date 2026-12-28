@@ -1,86 +1,66 @@
 @startuml seq-UC-ADAPT-03
 !include ../../_style/focusflow.iuml
+mainframe **sd** UC-ADAPT-03 — Phục hồi công việc quá hạn bằng AI
 hide footbox
 autonumber
-title UC-ADAPT-03 — Phục hồi công việc quá hạn bằng AI
-actor "Người học" as A
-box "Presentation"
-  boundary "UI Cần chú ý" as UI
-  boundary "planning routers" as R
-end box
-box "Application"
-  control ":InitiateOverdueRecoveryUseCase" as IN
-  control "execute_ai_roadmap_generation\n(Taskiq, OVERDUE_RECOVERY)" as EX
-  participant ":AIExecutionManager" as AI
-  participant ":ProposalValidation\nGateOrchestrator" as VG
-end box
-box "Domain & Infrastructure"
-  participant ":RoadmapRepositoryPort" as RR <<Port>>
-  entity ":Roadmap" as RM
-  participant ":RoadmapTaskQueryPort\n(execution)" as TQ <<Port>>
-  participant ":SpatioTemporalRuleEngine" as ENG <<DomainService>>
-  participant ":ScheduleProposalRepositoryPort" as PR <<Port>>
-end box
-participant "Nhà cung cấp LLM" as LLM <<system>>
-
-A -> UI : "Dời lịch hợp lý bằng AI" (+ nguyên nhân)
-activate UI
-UI -> R : initiate_overdue_recovery_job(roadmap_id, reason)
+skinparam maxMessageSize 210
+actor "Người học" as U
+boundary "planning router" as R
+control "InitiateOverdue\nRecoveryUseCase" as IN
+participant "QuotaFacadePort" as Q
+queue "Taskiq worker" as T
+control "ExecuteOverdue\nRecoveryUseCase" as EX
+control "AIExecutionManager" as AI
+participant "Bộ xếp lịch tất định" as SO
+participant "Repository + UoW" as DB
+U -> R : POST /roadmaps/{id}/overdue-revise-jobs
 activate R
-R -> IN : execute(user_id, roadmap_id, reason)
+R -> IN : execute(...)
 activate IN
-IN -> RR : get(user_id, roadmap_id)
-activate RR
-RR --> IN : roadmap
-deactivate RR
-IN -> RM : weekly_reschedule_remaining()
-activate RM
-RM --> IN : remaining
-deactivate RM
-alt remaining = 0
-  IN --> R : RescheduleBudgetExhaustedError
-  R --> UI : 409 bật chế độ chống trì hoãn
-else còn lượt dời lịch trong tuần
-  IN -> TQ : overdue_and_downstream(roadmap_id, 7–14 ngày)
-  activate TQ
-  TQ --> IN : affected_tasks
-  deactivate TQ
-  IN ->> EX : enqueue(job_id)
-  activate EX
-  IN --> R : job_id
-  R --> UI : 202 job_id (SSE)
-  EX -> AI : execute(OVERDUE_RECOVERY, ctx)
-  activate AI
-  AI -> AI : quota.reserve()
-  AI -> LLM : chiến lược phục hồi
-  activate LLM
-  LLM --> AI : recovery_plan
-  deactivate LLM
-  AI --> EX : recovery_plan
-  loop ≤ 1 + 2 vòng
-    EX -> ENG : reallocate(recovery_window, min disruption 48 h)
-    activate ENG
-    ENG --> EX : blocks
-    deactivate ENG
-    EX -> VG : validate(...)
-    activate VG
-    VG --> EX : validation_result
-    deactivate VG
-  end
-  alt FAIL / timeout
-    EX -> AI : quota.release()
-  else kiểm định đạt (PASS)
-    EX -> AI : quota.commit()
-    EX -> PR : add(DRAFT, AI_RECOVERY, diff, budget_left)
-    activate PR
-    deactivate PR
-  end
-  deactivate AI
-  EX ->> UI : sự kiện (SSE)
-  deactivate EX
-end
+IN -> DB : đọc Roadmap, task quá hạn
+activate DB
+deactivate DB
+IN -> IN : ensure_recovery_allowed(roadmap, tasks, today)
+activate IN
 deactivate IN
+IN -> Q : reserve_quota (1 lượt)
+activate Q
+Q --> IN : reservation_id
+deactivate Q
+IN -> DB : commit()
+activate DB
+deactivate DB
+IN --> R : job_id
+deactivate IN
+R ->> T : đưa job vào hàng đợi
+R --> U : 202 + job_id
 deactivate R
-deactivate UI
-ref over A, UI : UC-PLAN-05 (Apply trừ 1 lượt, tăng reschedule_count)
+T -> EX : execute(...)
+activate EX
+EX -> AI : execute(chọn chiến lược, timeout 40 s)
+activate AI
+AI --> EX : chiến lược phục hồi
+deactivate AI
+EX -> SO : build_reoptimized_draft_proposal(AI_RECOVERY)
+activate SO
+SO --> EX : khối lịch mới
+deactivate SO
+alt thành công
+  EX -> DB : lưu ScheduleProposal(DRAFT)
+  activate DB
+  deactivate DB
+  EX -> Q : commit_reservation
+  activate Q
+  deactivate Q
+  EX --> U : SSE: hoàn tất, chờ người học Apply
+else lỗi
+  EX -> DB : rollback()
+  activate DB
+  deactivate DB
+  EX -> Q : release_reservation
+  activate Q
+  deactivate Q
+  EX --> U : SSE: thất bại, lịch giữ nguyên
+end
+deactivate EX
 @enduml

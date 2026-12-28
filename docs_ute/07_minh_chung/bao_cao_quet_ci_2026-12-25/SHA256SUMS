@@ -1,0 +1,12 @@
+c7c528109d18f143a825ac649e74072f1fcea0f36b85b6923e631cd37d3b2973  ./duplication/html/index.html
+1ed1e42777d314720f93e7fd9d3dbf7ccd3f391ce6ddd2e97e18d0c5d028a6c7  ./duplication/html/js/prism.js
+ce7ce3918b82421e815f989d124e9365a2562d1d2ddaf8f7a8c5da9cc8eb4629  ./duplication/html/jscpd-report.json
+aee7f585d70a97c945b0c0d5eba92eded9439cd258b4096db299fe998146caa4  ./duplication/html/styles/prism.css
+c34545945a7b05b056f43bf082a3bb194347d812ec08f8796233a6fd8b748b4e  ./duplication/html/styles/tailwind.css
+1115c0692bc2914db873fdd43674c6d770897546f36d068e38015e32e583b041  ./duplication/jscpd-report.json
+3c362212a2417efc5c5ba5b2be390539be8bb17c528a9c2c508933572b215bee  ./security-dependencies/pip-audit.json
+3b0f7610761df72c71493ced953f3891f9b11cd07e86c57e8a17eb2d945c931a  ./security-dependencies/pnpm-audit.json
+6c89527525b531f9f61471151f57edb16fedf524fc56476d1e2978eeff4ec832  ./security-dependencies/requirements.txt
+c14565c822d90cad1cfa00e4f440229a6fca75fea7e3f21d0d635a24556c5e30  ./security-image-backend/trivy-backend.json
+6f8c5fc25097789b5e2ede20837991d888ae18973e7fa88a79f407afa7ccc3a6  ./security-image-frontend/trivy-frontend.json
+8fba67677af1456d1ca0dad3f6b49e1e94bc505b070155148eb2b1deb917b797  ./security-secrets/gitleaks.sarif

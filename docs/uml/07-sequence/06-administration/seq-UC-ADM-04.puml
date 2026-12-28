@@ -2,7 +2,7 @@
 !include ../../_style/focusflow.iuml
 hide footbox
 autonumber
-title UC-ADM-04 — Giám sát vận hành và chất lượng AI
+mainframe **sd** UC-ADM-04 — Giám sát vận hành và chất lượng AI
 actor "Quản trị viên" as A
 box "Presentation"
   boundary "Admin Dashboard" as UI
@@ -81,7 +81,6 @@ opt xử lý sự cố
   activate R
   R -> AK : execute(admin_id, ids)
   activate AK
-  note right : ghi audit_logs
   AK --> R : ok
   deactivate AK
   R --> UI : 200

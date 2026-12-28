@@ -84,7 +84,8 @@ package "planning.domain" {
     +approve(now) : None
     +reset_to_pending(now) : None
     +progress_status(…) : MilestoneStatus
-    +record_proof_result(passed, now) : bool
+    +record_proof_opened(opened_at, now) : bool
+    {method} … và 1 phương thức khác
   }
   enum MilestoneStatus <<enumeration>> {
     PENDING

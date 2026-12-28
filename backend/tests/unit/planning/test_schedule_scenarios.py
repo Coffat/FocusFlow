@@ -306,7 +306,7 @@ async def test_dormant_starts_on_day_seven(
 async def test_reset_holds_one_credit_only_for_a_dormant_roadmap() -> None:
     world = _ScenarioWorld()
     assert (await world.open_reset(LIGHT_CHOICE)).job_type == "RESET_RITUAL"
-    assert world.quota.reserved == ["OVERDUE_RECOVERY"]
+    assert world.quota.reserved == ["RESET_RITUAL"]
 
     awake = _ScenarioWorld()
     awake.roadmap.last_study_activity_at = NOW - timedelta(days=2)

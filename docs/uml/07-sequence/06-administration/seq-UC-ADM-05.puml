@@ -2,7 +2,7 @@
 !include ../../_style/focusflow.iuml
 hide footbox
 autonumber
-title UC-ADM-05 — Cấu hình nhà cung cấp AI
+mainframe **sd** UC-ADM-05 — Cấu hình nhà cung cấp AI
 actor "Quản trị viên" as A
 box "Presentation"
   boundary "Admin UI Cấu hình AI" as UI

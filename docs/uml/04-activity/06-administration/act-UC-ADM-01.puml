@@ -1,6 +1,6 @@
 @startuml act-UC-ADM-01
 !include ../../_style/focusflow.iuml
-title UC-ADM-01 — Khóa / mở khóa tài khoản người dùng
+mainframe **act** UC-ADM-01 — Khóa / mở khóa tài khoản người dùng
 |Quản trị viên|
 start
 :Tra cứu người dùng (email, trạng thái, gói);
@@ -18,13 +18,13 @@ endif
 |Hệ thống FocusFlow|
 if (tự khóa chính mình\nhoặc tài khoản đã xóa?) then ([có])
   :Từ chối;
-  end
+  stop
 else ([không])
 endif
 :Yêu cầu xác nhận;
 |Quản trị viên|
 if (xác nhận?) then ([không])
-  end
+  stop
 else ([có])
 endif
 |Hệ thống FocusFlow|

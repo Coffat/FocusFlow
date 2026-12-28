@@ -1,5 +1,5 @@
 # FocusFlow — Software Requirements Specification (SRS)
-## Phiên bản: v1.8 (25/12/2026) — Baseline CCB gần nhất: v1.4 (05/11/2026)
+## Phiên bản: v1.9 (26/12/2026) — Baseline CCB gần nhất: v1.4 (05/11/2026)
 
 ---
 
@@ -7,8 +7,8 @@
 |---|---|
 | **Dự án** | FocusFlow Learning Intelligence Harness — An adaptive AI-powered learning management system (Hệ điều hành & Khung điều phối học tập thích ứng tích hợp AI) |
 | **Cấp độ tài liệu** | Software Requirements Specification (SRS) |
-| **Phiên bản** | v1.8 (8 tác nhân, 50 yêu cầu chức năng, 40 bảng) |
-| **Trạng thái** | Bản cập nhật sau baseline v1.4 (CCB 05/11/2026); các thay đổi v1.5–v1.8 chưa có biên bản phê duyệt CCB ghi trong tài liệu |
+| **Phiên bản** | v1.9 (8 tác nhân, 50 yêu cầu chức năng, 40 bảng) |
+| **Trạng thái** | Bản cập nhật sau baseline v1.4 (CCB 05/11/2026); các thay đổi v1.5–v1.9 chưa có biên bản phê duyệt CCB ghi trong tài liệu |
 | **Vai trò soạn thảo** | Senior Business Analyst / Lead Software Architect |
 | **Nguồn chân lý duy nhất (Single Source of Truth)** | `docs/requirements/problem-definition.md` |
 | **Tiêu chuẩn Kỹ thuật Yêu cầu** | Biên soạn theo khung nội dung của **ISO/IEC/IEEE 29148:2018**, đối chiếu tại Mục 19 (Tham chiếu lịch sử: IEEE Std 830-1998) |
@@ -27,6 +27,7 @@
 | **v1.6** | 22/12/2026 | Vũ Toàn Thắng | Đồng bộ quy tắc chuyển trạng thái (Mục 6.1–6.4) với hệ thống đang chạy: (1) cho phép lưu trữ lộ trình từ `INITIALIZED`; lưu trữ không đổi trạng thái hay ngày học của các task (`FR-PLAN-006`, Mục 6.1, 6.2); (2) task chưa xong khi phiên kết thúc bình thường giữ nguyên ngày học, chỉ dừng sớm hoặc mất kết nối mới về Backlog; task đã có lịch sử phiên học chuyển `CANCELLED` khi kế hoạch mới thay thế (Mục 6.2); (3) phiên `CANCELLED` còn nợ đúc kết được nâng lên `PARTIAL_COMPLETED` khi bổ sung Key Takeaway và đủ ngưỡng, không giới hạn 24 giờ (Mục 6.3, `OS-01`); (4) `ScheduleProposal` chuyển `DISCARDED` khi có bản nháp mới hoặc dữ liệu lập lịch thay đổi, không có thao tác hủy riêng của người học (Mục 6.4, `FR-ADAPT-002`). |
 | **v1.7** | 23/12/2026 | Vũ Toàn Thắng | Phân biệt **kết thúc phiên** và **thoát phiên** (`BUSR-09`, Mục 6.3, `FR-SESSION-001..003`, `OS-01`): (1) kết thúc phiên, kể cả dừng sớm, luôn bắt buộc có Key Takeaway hợp lệ; (2) thoát phiên hoặc mất kết nối khi chưa có Key Takeaway không phải là kết thúc, phiên được đóng ở `CANCELLED` sau 5 phút mất heartbeat; (3) chỉ gắn `pending_takeaway` cho phiên đủ điều kiện `OS-01`; bổ sung Key Takeaway thì phiên thành `PARTIAL_COMPLETED`; (4) `pending_takeaway` không còn chặn phiên mới, bắt đầu phiên mới thì cờ được xóa; (5) giao diện nêu rõ yêu cầu tối thiểu 30 ký tự và 6 từ khác nhau ngay tại ô nhập. |
 | **v1.8** | 25/12/2026 | Vũ Toàn Thắng | Bổ sung theo khung ISO/IEC/IEEE 29148:2018: đặc điểm người dùng, ràng buộc và tuân thủ chuẩn, giả định và phụ thuộc, mức ưu tiên (Mục 2.6–2.9); thuộc tính độ tin cậy, khả bảo trì, khả chuyển (Mục 8.6–8.8); phương pháp kiểm chứng và bảng đối chiếu chuẩn (Mục 18–19). Đồng bộ số bảng dữ liệu với lược đồ hiện hành: 40 bảng (Mục 12). Bổ sung 7 yêu cầu chức năng cho tính năng đã hiện thực (`FR-AUTH-005`, `FR-NOTIF-001`, `FR-PRIVACY-001..002`, `FR-REPORT-004`, `FR-ADM-004..005`) và đồng bộ danh mục 51 use case (Mục 3.2). |
+| **v1.9** | 26/12/2026 | Vũ Toàn Thắng | Đồng bộ đặc tả với hệ thống đang chạy sau khi đối chiếu mã nguồn: (1) đặt lại mật khẩu bằng OTP 6 số hạn 5 phút thay cho liên kết ký số (`FR-AUTH-004`); (2) mô phỏng What-if chỉ dùng bộ lập lịch tất định, không gọi LLM, không tốn lượt AI; đổi giờ rảnh thì người học tự chọn tối ưu lại lịch (`FR-PLAN-002`); (3) lưu lộ trình thủ công tạo bản nháp `DRAFT`, chỉ `ACTIVE` sau khi Apply (`FR-PLAN-004`, Mục 6.1); (4) Tầng 3 có timeout 10 giây; Domino Shift dùng lại Tầng 2 của cổng kiểm định (`FR-PLAN-005`, `FR-PAUSE-002`, `ADR-009`); (5) điều kiện, thời lượng và cách tính lượt AI khi chia nhỏ Task (`FR-TASK-001`); (6) Reset Ritual chỉ mở khi lộ trình `DORMANT`, tuần học nhẹ tối đa 30 phút/ngày (`FR-ADAPT-003`); (7) xuất dữ liệu cá nhân có ghi `audit_logs` (`FR-PRIVACY-001`). |
 
 ---
 
@@ -183,7 +184,7 @@ FocusFlow là **Adaptive Self-Learning Operating System** (Hệ điều hành t�
 | **Task STALLED** | Cờ dẫn xuất trên Task khi bị dời lịch do quá hạn $\ge 3$ lần (`tasks.reschedule_count >= 3`), ngắt tính năng dời lịch tự do và kích hoạt can thiệp thích ứng 3 nhánh (Micro-Stepping / Commitment Contract / Backlog). |
 | **Roadmap DORMANT** | Trạng thái dẫn xuất trên Roadmap đang `ACTIVE` nhưng không có bất kỳ phiên học hợp lệ nào trong $\ge 7$ ngày liên tiếp (và không nằm trong kỳ `PAUSED`), kích hoạt Post-Failure Reset Ritual. |
 | **Schedule Proposal** (hoặc **AI Proposal**) | Bản đề xuất lịch trình tạm thời do AI sinh ra (khi lập lịch mới từ Milestone đã duyệt theo `FR-PLAN-002` hoặc khi dời lịch quá hạn bằng AI cho 1 lộ trình theo `FR-ADAPT-002`); mang tính dự thảo (`DRAFT`), đã qua cổng kiểm định 3 tầng (`UC-12`), chưa có giá trị chính thức và Learner có toàn quyền xem xét đối chiếu (diff), chỉnh sửa trước khi bấm "Apply". |
-| **Official Schedule** | Lịch trình học tập chính thức đã được Backend kiểm tra tính hợp lệ (Validation Gate — `UC-12`) sau khi Learner chủ động bấm "Apply" (hoặc lưu lịch thủ công); là nguồn dữ liệu duy nhất để hiển thị lịch làm việc, tính toán tiến độ và xuất ra WebCal / `.ics`. |
+| **Official Schedule** | Lịch trình học tập chính thức đã được Backend kiểm tra tính hợp lệ (Validation Gate — `UC-12`) sau khi Learner chủ động bấm "Apply" (kể cả lộ trình lập thủ công); là nguồn dữ liệu duy nhất để hiển thị lịch làm việc, tính toán tiến độ và xuất ra WebCal / `.ics`. |
 | **Guest / Anonymous User** | Khách vãng lai (`ACT-00`), người dùng chưa đăng ký tài khoản truy cập hệ thống để tìm hiểu tính năng và thực hiện đăng ký (`UC-01` / `UC-ACC-01`). |
 | **Registered User** | Người dùng đã đăng ký (`ACT-01`), lớp tác nhân trừu tượng (`<<abstract>>`) đại diện cho mọi cá nhân sở hữu tài khoản hợp lệ trên hệ thống, khởi xướng các ca sử dụng xác thực dùng chung (`UC-02`, `FR-AUTH-004`). |
 | **Learner** | Người học / Người dùng cuối (End-User) trực tiếp sử dụng hệ thống để tạo lộ trình và thực thi các phiên học (`ACT-02`, kế thừa `Registered User`). |
@@ -191,7 +192,7 @@ FocusFlow là **Adaptive Self-Learning Operating System** (Hệ điều hành t�
 | **External LLM Provider** | Nhà cung cấp dịch vụ LLM bên ngoài (`ACT-04`), cung cấp năng lực suy luận ngôn ngữ tự nhiên theo cấu trúc JSON Schema định sẵn. |
 | **Payment Gateway** | Cổng thanh toán trực tuyến (`ACT-05`), cung cấp mã VietQR/liên kết thanh toán nâng cấp gói và gửi thông báo Webhook bất đồng bộ. |
 | **External Calendar Service** | Dịch vụ Lịch ngoại vi (`ACT-06`), cung cấp khoảng bận Inbound (`Free/Busy`) và tiếp nhận xuất bản Outbound (`.ics` / WebCal feed). |
-| **Email Notification Service** | Dịch vụ Thư điện tử (`ACT-07`), tiếp nhận yêu cầu gửi liên kết đặt lại mật khẩu bảo mật (`FR-AUTH-004`) và thư cảnh báo nhiệm vụ quá hạn định kỳ (`UC-25`). |
+| **Email Notification Service** | Dịch vụ Thư điện tử (`ACT-07`), tiếp nhận yêu cầu gửi mã OTP đặt lại mật khẩu (`FR-AUTH-004`) và thư cảnh báo nhiệm vụ quá hạn định kỳ (`UC-25`). |
 | **Internal TimeEvent Trigger** | Sự kiện thời gian nội bộ (`TimeEvent` do `Taskiq Scheduler` bên trong System Boundary phát sinh theo chuẩn UML 2.5.1) kích hoạt định kỳ các ca sử dụng nền (`UC-06`, `UC-16`, `UC-25`) phục vụ Tác nhân Thụ hưởng chính (`Beneficiary Actor`: `Learner — ACT-02`, `Administrator — ACT-03`). |
 | **Admin Portal** | Giao diện web tối giản dành riêng cho Quản trị viên (gồm Xác thực RBAC, Quản lý Tài khoản & Hạn ngạch, Đối soát Giao dịch Thanh toán, và Dashboard Giám sát vận hành & dịch vụ AI). |
 | **Today Focus View** | Chế độ xem tối giản mặc định khi mở ứng dụng, hiển thị thẻ "Hôm nay học gì" (tên task, lý do học, nút bắt đầu phiên Standard/MVS), ẩn toàn bộ độ phức tạp mô hình dữ liệu. |
@@ -331,7 +332,7 @@ Tuân thủ định hướng chiến lược sản phẩm (Mục 7.3 Mentor Repo
 |---|---|---|
 | **Người học (`ACT-02`)** | Người tự học, quỹ thời gian hạn hẹp, dùng trình duyệt trên máy tính và điện thoại, không giả định có kiến thức kỹ thuật hay kỹ năng lập kế hoạch | Giao diện tiếng Việt, responsive và tiếp cận được (`NFR-UX-001..002`); mọi đề xuất AI phải được người học xem và Apply |
 | **Quản trị viên (`ACT-03`)** | Người vận hành nền tảng, hiểu gói cước, hạn ngạch và đối soát thanh toán | Chức năng quản trị tách riêng theo RBAC, phiên tuyệt đối 8 giờ (`FR-ADM-001`) |
-| **Khách (`ACT-00`)** | Chưa có tài khoản | Chỉ đăng ký, đăng nhập và đặt lại mật khẩu |
+| **Khách (`ACT-00`)** | Chưa có tài khoản | Chỉ xem trang công khai và đăng ký tài khoản (`UC-01`); đăng nhập và đặt lại mật khẩu thuộc Người dùng đã đăng ký (`ACT-01`) |
 
 ### 2.7 Ràng buộc Thiết kế & Tuân thủ Chuẩn (Design Constraints & Standards Compliance)
 
@@ -352,7 +353,7 @@ Tuân thủ định hướng chiến lược sản phẩm (Mục 7.3 Mentor Repo
 | **DEP-01** | Phụ thuộc | Nhà cung cấp LLM và embedding (`ACT-04`) | Chức năng AI tạm ngưng; vẫn lập kế hoạch thủ công (`FR-PLAN-004`) |
 | **DEP-02** | Phụ thuộc | Cổng thanh toán (`ACT-05`) | Không nâng cấp được gói Premium |
 | **DEP-03** | Phụ thuộc | Dịch vụ lịch ngoại vi (`ACT-06`) | Không đồng bộ khoảng bận; lịch trong FocusFlow vẫn dùng được |
-| **DEP-04** | Phụ thuộc | Dịch vụ email (`ACT-07`) | Không gửi được OTP, liên kết đặt lại mật khẩu và cảnh báo quá hạn |
+| **DEP-04** | Phụ thuộc | Dịch vụ email (`ACT-07`) | Không gửi được OTP (đăng ký, đặt lại mật khẩu) và cảnh báo quá hạn |
 | **LIM-01** | Giới hạn | Không có ứng dụng native, tính năng cộng đồng hay LMS đầy đủ | Xem Mục 2.5 |
 
 ### 2.9 Mức Ưu tiên & Phân bổ Yêu cầu (Priority & Apportioning)
@@ -426,7 +427,7 @@ Các dịch vụ lịch tiêu chuẩn của bên thứ ba (Google Calendar, Appl
 #### 7. `ACT-07` — Email Notification Service (Dịch vụ Thư điện tử — Secondary Actor)
 Hạ tầng chuyển phát thư điện tử giao dịch bên ngoài tích hợp qua giao thức SMTP hoặc REST API dịch vụ chuyển phát email an toàn.
 - **Trách nhiệm của Email Notification Service**:
-  - **Tác nhân phụ (Secondary Actor)** cho `FR-AUTH-004` (`UC-ACC-03`): Tiếp nhận yêu cầu gửi liên kết đặt lại mật khẩu bảo mật (Signed Token link thời hạn 15 phút) đến hòm thư người dùng.
+  - **Tác nhân phụ (Secondary Actor)** cho `FR-AUTH-004` (`UC-ACC-03`): Tiếp nhận yêu cầu gửi mã OTP đặt lại mật khẩu (6 chữ số, hiệu lực 5 phút) đến hòm thư người dùng.
   - **Tác nhân phụ (Secondary Actor)** cho `UC-25` (`UC-ADAPT-05: Gửi email nhắc nhở bài quá hạn và lộ trình gián đoạn`): Tiếp nhận yêu cầu gửi thư từ FocusFlow và chuyển phát thông báo danh sách nhiệm vụ quá hạn cùng cảnh báo lộ trình gián đoạn đến địa chỉ email đăng ký của người học.
 
 ### 3.2 Danh mục Use Cases Cấp Yêu cầu (Use Case Inventory)
@@ -681,7 +682,7 @@ Mục này chuẩn hóa toàn bộ các máy trạng thái (State Machines) củ
 | Trạng thái Nguồn | Sự kiện / Hành động (Trigger) | Điều kiện Tiên quyết (Preconditions) | Trạng thái Đích | Hậu điều kiện / Hành vi Kèm theo |
 |---|---|---|---|---|
 | *(Khởi tạo)* | Nhập mục tiêu ban đầu (FR-GOAL-001) | User đã đăng nhập | `INITIALIZED` | Tạo bản ghi Goal và Roadmap khởi tạo, bắt đầu luồng làm rõ và sinh Milestone. |
-| `INITIALIZED` | Apply Official Schedule (FR-PLAN-003) hoặc Lưu lịch thủ công (FR-PLAN-004) | Đề xuất / lịch vượt qua cổng kiểm định (UC-12) và chưa vượt trần lộ trình `ACTIVE` của gói cước | `ACTIVE` | Lịch trình chính thức được lưu bền vững, bắt đầu theo dõi tiến độ. |
+| `INITIALIZED` | Apply Official Schedule (FR-PLAN-003), kể cả bản nháp lập thủ công (FR-PLAN-004) | Đề xuất / lịch vượt qua cổng kiểm định (UC-12) và chưa vượt trần lộ trình `ACTIVE` của gói cước | `ACTIVE` | Lịch trình chính thức được lưu bền vững, bắt đầu theo dõi tiến độ. |
 | `ACTIVE` | Thiết lập Pause Roadmap (FR-PAUSE-001) | Chọn khoảng ngày tạm dừng hợp lệ `[PauseStart, PauseEnd]` | `PAUSED` | Kích hoạt Domino Shift (FR-PAUSE-002), vô hiệu hóa cảnh báo quá hạn, không trừ Weekly Reschedule Budget. |
 | `ACTIVE` | Không có hoạt động học trong $\ge 7$ ngày (UC-25) | Roadmap `ACTIVE`, không có phiên học `COMPLETED` / `PARTIAL_COMPLETED` $\ge 7$ ngày | `ACTIVE`<br>*(Derived DORMANT)* | Gắn cờ dẫn xuất `is_dormant = TRUE`, ẩn cảnh báo đỏ dồn dập, kích hoạt Post-Failure Reset Ritual (4 bước — `UC-24`). |
 | `ACTIVE` | Hạ cấp gói `PREMIUM` $\rightarrow$ `FREE` khi có $> 3$ lộ trình `ACTIVE` (FR-QUOTA-002, FR-ADM-002) | Lộ trình không nằm trong nhóm 3 lộ trình `ACTIVE` có `target_date` gần nhất (EDF) | `PAUSED` | Tự động chuyển sang `PAUSED` để tuân thủ trần gói `FREE` (3 lộ trình), bảo toàn nguyên vẹn toàn bộ dữ liệu học tập. |
@@ -875,37 +876,40 @@ Mục này chuẩn hóa toàn bộ các máy trạng thái (State Machines) củ
 - **Truy vết**: BR-001, BUSR-01, BUSR-06, UC-03.
 
 #### FR-AUTH-004: Tự đặt lại Mật khẩu qua Thư điện tử (Self-Service Password Reset)
-- **Tiêu đề**: Tự khôi phục và đặt lại mật khẩu an toàn qua liên kết ký số gửi về thư điện tử.
-- **Mô tả**: Hệ thống phải cho phép người dùng đã sở hữu tài khoản (`Registered User` — `ACT-01`) gửi yêu cầu khôi phục mật khẩu khi bị quên thông qua địa chỉ email đã đăng ký. Hệ thống phối hợp với Dịch vụ Thư điện tử (`Email Notification Service` — `ACT-07`) để chuyển phát một liên kết an toàn chứa mã thông báo ký số (Signed Reset Token) có hiệu lực đúng **15 phút** và chỉ được sử dụng một lần duy nhất. Khi người dùng thiết lập mật khẩu mới thành công, hệ thống băm mật khẩu bằng Argon2id (tuân thủ `ADR-008`), thu hồi toàn bộ các phiên làm việc đang hoạt động (Family Session Revocation) trên mọi thiết bị và ghi nhật ký kiểm toán bảo mật.
+- **Tiêu đề**: Tự khôi phục và đặt lại mật khẩu an toàn bằng mã OTP gửi về thư điện tử.
+- **Mô tả**: Hệ thống phải cho phép người dùng đã sở hữu tài khoản (`Registered User` — `ACT-01`) đặt lại mật khẩu khi bị quên thông qua địa chỉ email đã đăng ký. Hệ thống phối hợp với Dịch vụ Thư điện tử (`Email Notification Service` — `ACT-07`) để gửi mã xác thực một lần (OTP) gồm 6 chữ số, có hiệu lực **5 phút**. Khi người dùng thiết lập mật khẩu mới thành công, hệ thống băm mật khẩu bằng Argon2id (tuân thủ `ADR-008`), thu hồi toàn bộ Refresh Token trên mọi thiết bị và ghi nhật ký kiểm toán bảo mật.
 - **Tiền điều kiện**: Người dùng đã sở hữu tài khoản hợp lệ trên hệ thống và có quyền truy cập vào hòm thư điện tử đã đăng ký.
 - **Tác nhân kích hoạt**: Người dùng đã đăng ký (`Registered User` — `ACT-01`) khởi xướng yêu cầu; Dịch vụ Thư điện tử (`Email Notification Service` — `ACT-07`) chuyển phát email (`UC-ACC-03`).
 - **Dữ liệu đầu vào**:
   - Giai đoạn 1 (Yêu cầu khôi phục): Địa chỉ Email đã đăng ký.
-  - Giai đoạn 2 (Thiết lập mật khẩu mới): Mã token khôi phục (`reset_token`), Mật khẩu mới, Xác nhận mật khẩu mới.
+  - Giai đoạn 2 (Xác minh): Mã OTP 6 chữ số.
+  - Giai đoạn 3 (Thiết lập mật khẩu mới): Mã phiên đặt lại (`reset_token`) nhận được ở giai đoạn 2, Mật khẩu mới, Xác nhận mật khẩu mới.
 - **Quy tắc an toàn & Nghiệp vụ Trọng yếu**:
-  1. **Thời hạn và tính đơn nhất của Token (`BR-AUTH-04`)**: Mã token khôi phục được sinh bằng bộ tạo số ngẫu nhiên mật mã an toàn (CSPRNG 32 bytes hex), gắn chữ ký điện tử HMAC-SHA256, chỉ có giá trị sử dụng một lần duy nhất và tự động hết hiệu lực sau đúng **15 phút** kể từ thời điểm phát hành.
-  2. **Chống dò quét tài khoản (Account Enumeration Prevention)**: Nếu địa chỉ email nhập vào không tồn tại trong cơ sở dữ liệu, hệ thống vẫn phản hồi thông báo trung lập thành công trên giao diện: *"Nếu địa chỉ email tồn tại trên hệ thống, hướng dẫn đặt lại mật khẩu đã được gửi đến hòm thư của bạn"*, tuyệt đối không tiết lộ trạng thái tồn tại của tài khoản và không phát sinh thư thực tế ra bên ngoài.
-  3. **Thu hồi phiên toàn diện (Global Session Revocation)**: Ngay khi cập nhật mật khẩu mới thành công, hệ thống lập tức hủy bỏ toàn bộ các phiên làm việc (Access Token / Refresh Token) hiện hành của người dùng trong Redis để ngăn chặn nguy cơ chiếm đoạt phiên cũ.
+  1. **Thời hạn và tính đơn nhất của mã (`BR-AUTH-04`)**: OTP được sinh bằng bộ tạo số ngẫu nhiên mật mã an toàn (CSPRNG), chỉ lưu dạng băm SHA-256 trong Redis, dùng được một lần, hết hiệu lực sau **5 phút** và bị hủy sau **3 lần** nhập sai. Hai lần yêu cầu gửi mã cách nhau tối thiểu **60 giây**. Xác minh OTP thành công thì hệ thống cấp `reset_token` dùng một lần, có hiệu lực **10 phút**.
+  2. **Chống dò quét tài khoản (Account Enumeration Prevention)**: Dù địa chỉ email có tồn tại hay không, hệ thống trả về cùng một thông báo trung lập và áp dụng cùng thời gian chờ gửi lại; email không tồn tại thì không phát sinh thư thực tế ra bên ngoài.
+  3. **Thu hồi phiên toàn diện (Global Session Revocation)**: Ngay khi cập nhật mật khẩu mới thành công, hệ thống thu hồi toàn bộ Refresh Token của người dùng trong Redis. Access Token đã cấp là JWT không trạng thái nên tự hết hiệu lực trong tối đa 15 phút.
 - **Luồng chính (Basic Flow)**:
   1. Người dùng chọn chức năng "Quên mật khẩu" tại màn hình đăng nhập và nhập địa chỉ email đã đăng ký.
-  2. Hệ thống kiểm tra tài khoản theo email. Nếu tài khoản tồn tại và không ở trạng thái bị khóa (`is_locked == false`), hệ thống sinh mã reset token an toàn kèm chữ ký số HMAC-SHA256 và thời hạn hết hạn (`expires_at = now() + 15 minutes`).
-  3. Hệ thống gửi yêu cầu sang Dịch vụ Thư điện tử (`ACT-07`) để gửi email chứa liên kết khôi phục an toàn: `https://focusflow.app/reset-password?token={signed_token}`.
-  4. Người dùng kiểm tra hòm thư, nhấn vào liên kết và được chuyển hướng đến biểu mẫu thiết lập mật khẩu mới trên ứng dụng.
+  2. Hệ thống kiểm tra thời gian chờ gửi lại. Nếu tài khoản tồn tại, hệ thống sinh OTP 6 chữ số, lưu bản băm kèm thời hạn 5 phút và yêu cầu Dịch vụ Thư điện tử (`ACT-07`) gửi mã đến hòm thư.
+  3. Hệ thống hiển thị thông báo trung lập và biểu mẫu nhập mã.
+  4. Người dùng nhập mã OTP; hệ thống xác minh, vô hiệu mã và cấp `reset_token` hạn 10 phút.
   5. Người dùng nhập mật khẩu mới thỏa mãn chính sách độ phức tạp (tối thiểu 8 ký tự, gồm chữ hoa, chữ thường, số, ký tự đặc biệt) và bấm "Xác nhận đổi mật khẩu".
-  6. Hệ thống xác thực token hợp lệ, băm mật khẩu mới bằng Argon2id (tuân thủ `ADR-008`), lưu vào cơ sở dữ liệu, đánh dấu token đã sử dụng, thu hồi toàn bộ các Refresh Token của tài khoản trong Redis và gửi email thông báo bảo mật xác nhận mật khẩu đã được thay đổi.
+  6. Hệ thống xác thực và vô hiệu `reset_token`, băm mật khẩu mới bằng Argon2id (tuân thủ `ADR-008`), lưu vào cơ sở dữ liệu, thu hồi toàn bộ Refresh Token của tài khoản và gửi email thông báo mật khẩu đã được thay đổi.
   7. Hệ thống chuyển hướng người dùng về trang Đăng nhập kèm thông báo cập nhật mật khẩu thành công.
 - **Luồng ngoại lệ**:
-  - *Email không tồn tại trong hệ thống*: Hệ thống hiển thị thông báo trung lập thành công, không gửi thư thực tế để chống dò quét tài khoản.
-  - *Liên kết khôi phục đã hết hạn (> 15 phút) hoặc đã qua sử dụng*: Hệ thống từ chối cập nhật mật khẩu, trả về mã lỗi 400 Bad Request kèm thông báo: *"Liên kết đặt lại mật khẩu đã hết hạn hoặc không hợp lệ. Vui lòng gửi lại yêu cầu mới."*
+  - *Email không tồn tại trong hệ thống*: Hệ thống hiển thị thông báo trung lập, không gửi thư thực tế để chống dò quét tài khoản.
+  - *Yêu cầu gửi lại mã trong vòng 60 giây*: Hệ thống từ chối và báo số giây còn phải chờ.
+  - *Mã OTP sai, hết hạn (> 5 phút), đã dùng hoặc nhập sai quá 3 lần*: Hệ thống từ chối; người dùng phải yêu cầu mã mới khi mã đã bị hủy.
+  - *`reset_token` hết hạn (> 10 phút) hoặc đã qua sử dụng*: Hệ thống từ chối cập nhật mật khẩu và yêu cầu thực hiện lại từ đầu.
   - *Mật khẩu mới không đạt chuẩn*: Hệ thống từ chối cập nhật và hiển thị chi tiết các tiêu chí độ phức tạp chưa đạt.
-  - *Tài khoản đang bị khóa (`LOCKED`)*: Hệ thống từ chối gửi liên kết khôi phục và thông báo người dùng liên hệ Quản trị viên hệ thống.
-- **Hậu điều kiện**: Mật khẩu mới được cập nhật bền vững; toàn bộ phiên đăng nhập cũ bị thu hồi; token khôi phục bị vô hiệu hóa hoàn toàn; Luồng Kiểm toán Tập trung ghi nhận sự kiện đổi mật khẩu.
+  - *Tài khoản đang bị khóa (`is_locked = true`)*: Đặt lại mật khẩu không mở khóa tài khoản; hệ thống vẫn từ chối đăng nhập cho tới khi Quản trị viên mở khóa.
+- **Hậu điều kiện**: Mật khẩu mới được cập nhật bền vững; toàn bộ Refresh Token cũ bị thu hồi; OTP và `reset_token` bị vô hiệu hóa; Luồng Kiểm toán Tập trung ghi nhận sự kiện `USER_PASSWORD_RESET`.
 - **Tiêu chí chấp nhận**:
-  - 100% liên kết khôi phục hết hiệu lực sau đúng 15 phút hoặc sau 1 lần sử dụng thành công.
+  - 100% mã OTP hết hiệu lực sau 5 phút, sau 3 lần nhập sai hoặc sau 1 lần sử dụng thành công.
   - Phản hồi giao diện không làm lộ việc email có tồn tại hay không trong hệ thống.
-  - 100% các phiên đăng nhập cũ bị hủy ngay lập tức khi đổi mật khẩu thành công.
+  - 100% Refresh Token cũ bị thu hồi khi đổi mật khẩu thành công.
   - Mật khẩu mới bắt buộc được băm một chiều bằng Argon2id trước khi lưu trữ.
-- **Phương pháp kiểm chứng**: Automated Integration Test, Security Unit Test kiểm tra token expiry / replay attack, và Playwright E2E Test cho toàn bộ luồng quên mật khẩu đến đăng nhập lại.
+- **Phương pháp kiểm chứng**: Automated Integration Test, Security Unit Test kiểm tra OTP hết hạn, dùng lại và nhập sai quá số lần, và Playwright E2E Test cho toàn bộ luồng quên mật khẩu đến đăng nhập lại.
 - **Truy vết**: BR-001, BR-005, BUSR-01, UC-ACC-03, NFR-SEC-002, ADR-008.
 
 #### FR-AUTH-005: Đổi mật khẩu khi đang đăng nhập
@@ -1020,7 +1024,7 @@ Mục này chuẩn hóa toàn bộ các máy trạng thái (State Machines) củ
 - **Mô tả**: Dựa trên Milestones đã duyệt, cơ sở tri thức RAG (`knowledge_chunks`) và `LearnerModel`, hệ thống tách biệt rõ 2 bước:
   1. **AI Roadmap Generation**: AI phân rã mỗi Milestone thành số lượng `Tasks` thích ứng theo outcomes, concepts, effort và bằng chứng hoàn thành; mỗi outcome có ít nhất một Task qua `covered_outcome_ids`, mỗi required concept có Task học hoặc thực hành tương ứng. Task mix (`THEORY`, `PRACTICE`, `REVIEW`, `PROJECT`) được chọn theo nội dung, không theo quota số lượng cố định.
   2. **Deterministic Schedule Allocation (`schedule_blocks`)**: Bộ lập lịch tất định **`DeterministicSchedulingEngine`** phân bổ các Task vào các phiên học cụ thể trong bảng **`schedule_blocks`** với thời lượng phiên `scheduled_duration_minutes` (cho phép tách một Task dài 120 phút thành hai phiên `schedule_blocks` 60 phút trên các ngày/khung giờ khác nhau) dựa trên `UnifiedAvailabilityModel` và bộ quy tắc **Schedule Resilience**, sau đó kiểm định qua cổng 3 tầng (`FR-PLAN-005` / `UC-12`) để tạo `ScheduleProposal` (`DRAFT`).
-  3. **Bất biến Tách biệt Roadmap vs. Schedule**: Khi người học thay đổi cấu hình thời gian rảnh (ví dụ giảm từ 2h/ngày xuống 1h/ngày), hệ thống **chỉ cần chạy lại Schedule Optimization để tái phân bổ `schedule_blocks` mà không phải tạo lại Roadmap**.
+  3. **Bất biến Tách biệt Roadmap vs. Schedule**: Khi người học thay đổi cấu hình thời gian rảnh (ví dụ giảm từ 2h/ngày xuống 1h/ngày), hệ thống **chỉ cần chạy lại Schedule Optimization để tái phân bổ `schedule_blocks` mà không phải tạo lại Roadmap**. Khi giờ rảnh thay đổi, hệ thống tính lại chỉ số khả thi và loại bỏ bản nháp đã lỗi thời; người học chủ động chọn tối ưu lại lịch. Thao tác này không gọi LLM, không tốn lượt AI và chỉ tạo `ScheduleProposal` (`DRAFT`).
 - **Quy tắc Chống Vỡ Lịch (Schedule Resilience Rules)**:
   Bộ lập lịch tất định áp dụng 5 quy tắc bảo vệ lịch học:
   1. **Buffer Time (Thời gian đệm)**: Tự động chừa khoảng đệm nghỉ (10–15%) giữa các phiên học liên tiếp hoặc trong tuần để hấp thụ biến động nhỏ.
@@ -1032,14 +1036,18 @@ Mục này chuẩn hóa toàn bộ các máy trạng thái (State Machines) củ
   - **Goal Feasibility Prediction**: Trước khi lưu đề xuất, hệ thống trả typed feasibility gồm `required_minutes`, `available_minutes`, `scheduled_minutes`, `schedulable_ratio`, `unscheduled_minutes`, `reason_codes`, `recommended_actions` và trạng thái: `FEASIBLE` khi đạt 100%; `PARTIAL` khi đạt từ 25% đến dưới 100%; `INFEASIBLE` khi dưới 25% hoặc không có slot hợp lệ.
   - `PARTIAL` yêu cầu Learner chọn rõ giữ phần còn lại trong Backlog, chỉnh Task rồi kiểm định lại, hoặc dùng strategy `FIT_CAPACITY` để tạo lại Milestones và duyệt lại scope. `INFEASIBLE` bị chặn Apply bằng `PLAN_INFEASIBLE`. Apply `PARTIAL` bắt buộc `confirm_partial_schedule = true` và backend tính lại feasibility theo availability mới nhất.
   - **What-if Planning (`proposal_type = 'WHAT_IF_SIMULATION'`)**: Cho phép người học tạo bản mô phỏng kịch bản giả định (ví dụ: *"Nếu tuần tới tôi chỉ học được 1h/ngày hoặc muốn xong sớm hơn 2 tuần thì lịch sẽ thay đổi thế nào?"*) trên `ScheduleProposal` mà hoàn toàn không ảnh hưởng đến `OfficialSchedule` đang chạy cho tới khi bấm `Apply`.
-- **Tiền điều kiện**: Milestones đã ở trạng thái `APPROVED`; Learner đã có cấu hình Availability hợp lệ; tài khoản còn hạn ngạch AI.
+    - Giả định gồm số phút học mỗi ngày (30–480) và/hoặc ngày mục tiêu mới sau ngày hiện tại; giả định không được lưu vào cấu hình thật.
+    - Mô phỏng chỉ chạy `DeterministicSchedulingEngine` trên các Task chưa hoàn thành: **không gọi LLM và không tốn lượt AI**.
+    - Khi còn bản nháp loại khác chưa áp dụng, hệ thống trả 409 (`UNAPPLIED_DRAFT_EXISTS`) và chỉ thay bản nháp đó khi người học đồng ý.
+- **Tiền điều kiện**: Learner đã có cấu hình Availability hợp lệ. Sinh đề xuất bằng AI: Milestones đã ở trạng thái `APPROVED` và tài khoản còn hạn ngạch AI. Mô phỏng What-if: Roadmap `ACTIVE` còn Task chưa hoàn thành, không yêu cầu hạn ngạch AI.
 - **Tác nhân kích hoạt**: Learner bấm "Tạo Đề xuất Lịch trình" hoặc "Mô phỏng What-if" (`UC-08`).
 - **Dữ liệu đầu vào**: Danh sách Milestones đã duyệt, `knowledge_chunks`, Cấu hình `UnifiedAvailabilityModel` của Learner, `LearnerModel` (`learner_profiles`, `learner_memory_items`, `learner_concept_masteries`), Thời hạn mục tiêu.
 - **Luồng chính**:
   1. Hệ thống tính toán các khoảng thời gian trống khả dụng theo `UnifiedAvailabilityModel` sau khi đã khấu trừ `schedule_blocks` của các Roadmap đang hoạt động khác và khoảng bận lịch ngoại vi (`BUSR-05`, `FR-AVAIL-003`).
   2. Hệ thống gửi prompt kèm schema nghiêm ngặt đến External LLM Provider (`ACT-04`) để sinh cấu trúc Roadmap (`Tasks` với `estimated_minutes` $30\text{--}120$ phút, `Task Dependencies`, `Learning Resources` & `provenance_citations`).
   3. **`DeterministicSchedulingEngine`** phân bổ các Task vào các khối phiên học `schedule_blocks` (`scheduled_duration_minutes`), áp dụng 5 quy tắc **Schedule Resilience** và tính toán **Goal Feasibility Prediction**.
-  4. Hệ thống kiểm định kết quả qua **Cổng kiểm định 3 tầng (`FR-PLAN-005` / `UC-12`)**. Khi đạt chuẩn, hệ thống tạo đối tượng `ScheduleProposal` ở trạng thái `DRAFT` (`proposal_type` là `INITIAL_SCHEDULE` hoặc `WHAT_IF_SIMULATION`).
+  4. Hệ thống kiểm định kết quả qua **Cổng kiểm định 3 tầng (`FR-PLAN-005` / `UC-12`)**. Khi đạt chuẩn, hệ thống tạo đối tượng `ScheduleProposal` ở trạng thái `DRAFT` (`proposal_type = 'INITIAL_SCHEDULE'`).
+  - *Nhánh Mô phỏng What-if*: hệ thống bỏ qua bước gọi LLM, xếp lại các Task chưa hoàn thành theo giả định, kiểm tra ràng buộc cứng và lưu `ScheduleProposal` (`DRAFT`, `WHAT_IF_SIMULATION`); bản nháp được kiểm định lại với giờ rảnh thật khi Apply.
   5. Hệ thống hiển thị `ScheduleProposal` kèm các `schedule_blocks`, chỉ số Feasibility và trích dẫn học liệu cho Learner xem xét và chỉnh sửa.
 - **Luồng ngoại lệ**:
   - *Thời gian xử lý vượt quá 60 giây hoặc vi phạm cổng kiểm định sau 2 lần retry*: Hệ thống hủy thao tác, giải phóng khoản giữ chỗ hạn ngạch AI (`RELEASED`), không lưu bản nháp lỗi và trả về mã lỗi cấu trúc theo `FR-AI-001` / `FR-PLAN-005`.
@@ -1084,17 +1092,18 @@ Mục này chuẩn hóa toàn bộ các máy trạng thái (State Machines) củ
 - **Dữ liệu đầu vào**: Tên mục tiêu, Thời hạn mục tiêu (`target_date`), Danh sách Milestones, Danh sách Tasks (Tên task, thời lượng dự kiến $15\text{--}240$ phút, ngày học dự kiến, quan hệ tiên quyết nếu có).
 - **Luồng chính**:
   1. Learner nhập thông tin mục tiêu, tự tạo các Milestones và thêm các Tasks trực tiếp vào bảng lịch (hoặc để ở Backlog).
-  2. Learner bấm "Lưu và Kích hoạt Lộ trình".
+  2. Learner bấm "Lưu".
   3. Hệ thống thực thi cổng kiểm định tính hợp lệ của lịch học (**`UC-12`**) để kiểm tra thời lượng task ($15\text{--}240$ phút), tính hợp lệ DAG (`FR-TASK-003`), giới hạn Availability (`BUSR-03`, `BUSR-04`) và dung lượng đa lộ trình (`BUSR-05`).
-  4. Khi hợp lệ, hệ thống lưu trữ thành `OfficialSchedule` và chuyển trạng thái Roadmap sang `ACTIVE` (tuân thủ `OS-03`).
-- **Hậu điều kiện**: Roadmap `ACTIVE` và `OfficialSchedule` được tạo hoàn chỉnh mà không tiêu tốn hạn ngạch AI.
+  4. Khi hợp lệ, hệ thống lưu Milestones (`APPROVED`) và `ScheduleProposal` ở trạng thái `DRAFT`.
+  5. Learner xem lại và bấm "Apply" (`FR-PLAN-003`); khi đó hệ thống ghi `OfficialSchedule` và chuyển trạng thái Roadmap sang `ACTIVE` (tuân thủ `BUSR-02`, `OS-03`).
+- **Hậu điều kiện**: Bản nháp thủ công hợp lệ được lưu; sau khi Apply, Roadmap `ACTIVE` và có `OfficialSchedule`. Toàn bộ luồng không tiêu tốn hạn ngạch AI.
 - **Tiêu chí chấp nhận**: Là ca sử dụng độc lập hoàn chỉnh (`UC-09`); hoạt động trơn tru 100% ngay cả khi ngắt toàn bộ kết nối đến External LLM Provider.
 - **Phương pháp kiểm chứng**: Integration Test ngắt kết nối dịch vụ AI (offline mock) và kiểm tra tạo lộ trình thủ công qua cổng kiểm định `UC-12`.
 - **Truy vết**: BR-001, BUSR-03, BUSR-05, UC-09, UC-12, NFR-AVAIL-001.
 
 #### FR-PLAN-005: Kiểm định Tính hợp lệ của Lịch học Đa tầng (Hybrid Schedule Validation Gate)
 - **Tiêu đề**: Kiểm định tính hợp lệ của lịch học đa tầng (Cú pháp, Ràng buộc Cứng Tất định và Tham vấn Sư phạm).
-- **Mô tả**: Mọi đề xuất lịch học do AI sinh ra (bao gồm lập lịch lộ trình mới tại `FR-PLAN-002` / `UC-08` và dời lịch quá hạn / tái thiết trong phạm vi 1 lộ trình tại `FR-ADAPT-002` / `UC-23`, `UC-24`) bắt buộc phải đi qua cổng kiểm định 3 tầng (xem `ADR-009`), đồng thời bộ kiểm định ràng buộc cứng tất định (Tầng 2 — `UC-12`) được tái sử dụng cho mọi thao tác lưu/sửa lịch thủ công (`UC-09`, `UC-11`, `UC-13`) và tịnh tiến Domino Shift (`UC-22`):
+- **Mô tả**: Mọi đề xuất lịch học do AI sinh ra (bao gồm lập lịch lộ trình mới tại `FR-PLAN-002` / `UC-08` và dời lịch quá hạn / tái thiết trong phạm vi 1 lộ trình tại `FR-ADAPT-002` / `UC-23`, `UC-24`) bắt buộc phải đi qua cổng kiểm định 3 tầng (xem `ADR-009`), đồng thời bộ kiểm định ràng buộc cứng tất định (Tầng 2 — `UC-12`) được tái sử dụng cho mọi thao tác lưu/sửa lịch thủ công (`UC-09`, `UC-11`, `UC-13`) và tịnh tiến Domino Shift (`UC-22`). Domino Shift không có đầu ra AI nên `DominoShiftOrchestrator` chỉ gọi Tầng 2, không qua Tầng 1 và Tầng 3:
   1. *Tầng 1 — Chốt chặn cứng (Hard Blocking Gate — Cú pháp & JSON Schema)*: Kiểm tra tính toàn vẹn cấu trúc JSON Schema, định dạng ngày giờ hợp lệ và tính xác thực của `milestone_id` / `task_id` thuộc đúng Roadmap đang xét.
   2. *Tầng 2 — Chốt chặn cứng (Hard Blocking Gate — Deterministic Constraint Engine 100% — `UC-12`)*:
      - Kiểm tra Milestone không rỗng Task, coverage đầy đủ của `covered_outcome_ids` và `required_concepts`, objective/criteria đo được, Task không trùng nghĩa, dependency hợp lệ và tổng effort không lệch bất hợp lý so với Milestone.
@@ -1104,7 +1113,7 @@ Mục này chuẩn hóa toàn bộ các máy trạng thái (State Machines) củ
      - Kiểm tra đồ thị phụ thuộc tiên quyết không có chu trình (DAG acyclicity) và ngày học của task hậu kế không đứng trước task tiền đề (`FR-TASK-003`).
      - Kiểm tra giới hạn thời lượng task hợp lệ (`estimated_effort` / `estimated_minutes`): **$30\text{--}120$ phút** đối với task do AI sinh (`FR-PLAN-002`, `FR-ADAPT-002`, có thể tách thành các `schedule_blocks` $\ge 30$ phút) và **$15\text{--}240$ phút** đối với task do người học tạo hoặc chỉnh sửa thủ công (`FR-PLAN-004`, `FR-TASK-001`).
      - Kiểm tra 5 quy tắc **Schedule Resilience**: (1) `Buffer Time` ($\ge 10\text{--}15$ phút nghỉ giữa các `schedule_blocks`), (2) `Recovery Window` (giữ $\ge 15\%$ dung lượng dự phòng tuần), (3) `Daily Workload Cap` (trần nỗ lực nhận thức mỗi ngày), (4) `Protected Sessions` (không tự động dời các phiên đã ghim `is_protected = TRUE`), và (5) `Schedule Stability` (neo giữ lịch trong cửa sổ gần khi tái lập lịch).
-  3. *Tầng 3 — Cổng tham vấn mềm (Soft Advisory Gate — Lightweight LLM Pedagogical Judge)*: Đánh giá độ dốc nhận thức (kiến thức nền tảng xếp trước nâng cao) và tính hợp lý của khối lượng học, vận hành với giới hạn thời gian chờ độc lập **$\le 5\text{ giây}$** và cơ chế **Fail-Open** (mặc định tắt trên đường nóng production với `judge_status = 'SKIPPED'`, bật cho đánh giá chất lượng offline hoặc sampling tùy chọn; chỉ mang tính tham vấn, không kích hoạt retry sinh lại lịch và tuyệt đối không chặn thao tác `Apply`).
+  3. *Tầng 3 — Cổng tham vấn mềm (Soft Advisory Gate — Lightweight LLM Pedagogical Judge)*: Đánh giá độ dốc nhận thức (kiến thức nền tảng xếp trước nâng cao) và tính hợp lý của khối lượng học, vận hành với giới hạn thời gian chờ độc lập **$\le 10\text{ giây}$** và cơ chế **Fail-Open** (mặc định tắt trên đường nóng production với `judge_status = 'SKIPPED'`, bật cho đánh giá chất lượng offline hoặc sampling tùy chọn; chỉ mang tính tham vấn, không kích hoạt retry sinh lại lịch và tuyệt đối không chặn thao tác `Apply`).
 - **Kiểm tra độ phủ & thứ tự tiên quyết tất định**: Ở cả hai giai đoạn Milestone và Task, hệ thống kiểm tra tất định độ phủ mục tiêu học tập (`covered_outcome_ids`), độ phủ khái niệm bắt buộc (`required_concepts`), tính duy nhất của khái niệm giữa các Milestone và thứ tự đồ thị tiên quyết (`REQUIRES`). Vi phạm ràng buộc tất định là hard-block cho bản nháp sinh bởi AI; Planner/Decomposer được tối đa 2 vòng tự sửa lỗi (self-correction retry) trong cùng một quota reservation và mỗi vòng sửa đều phải qua lại toàn bộ cổng kiểm định tất định; toàn pipeline chịu hard timeout tổng 60 giây.
 - **Tiền điều kiện**: Hệ thống nhận dữ liệu lịch dự thảo từ AI hoặc yêu cầu thay đổi lịch từ người học.
 - **Tác nhân kích hoạt**: Sự kiện sinh đề xuất từ AI (`UC-08`, `UC-23`, `UC-24`) hoặc thao tác áp dụng/chỉnh sửa lịch của người học (`UC-08`, `UC-09`, `UC-11`, `UC-13`, `UC-22`, `UC-23`, `UC-24`).
@@ -1112,10 +1121,10 @@ Mục này chuẩn hóa toàn bộ các máy trạng thái (State Machines) củ
 - **Luồng chính**:
   1. Hệ thống thực thi Tầng 1 (Schema Validator). Nếu lỗi schema $\rightarrow$ chuyển Luồng Ngoại lệ.
   2. Hệ thống thực thi Tầng 2 (Deterministic Constraint Engine — `UC-12`). Nếu vi phạm bất kỳ ràng buộc cứng nào $\rightarrow$ chuyển Luồng Ngoại lệ.
-  3. Đối với luồng sinh đề xuất bằng AI, hệ thống thực thi Tầng 3 (Soft Advisory Gate với timeout độc lập $\le 5\text{ giây}$). Khi Tầng 1 và Tầng 2 đạt 100%, hệ thống lưu `ScheduleProposal` ở trạng thái `DRAFT` và hiển thị bản xem trước (Preview / Diff) cho người học.
+  3. Đối với luồng sinh đề xuất bằng AI, hệ thống thực thi Tầng 3 (Soft Advisory Gate, nếu được bật, với timeout độc lập $\le 10\text{ giây}$). Khi Tầng 1 và Tầng 2 đạt 100%, hệ thống lưu `ScheduleProposal` ở trạng thái `DRAFT` và hiển thị bản xem trước (Preview / Diff) cho người học.
 - **Luồng ngoại lệ & Fallback**:
   - *Vi phạm Tầng 1 hoặc Tầng 2 trong luồng AI (Hard Blocking Gates)*: Hệ thống đóng gói danh sách mã lỗi vi phạm cụ thể làm ngữ cảnh phản hồi (Feedback Prompt) yêu cầu LLM tự điều chỉnh trong cùng giao dịch (tối đa **2 lần retry tự động**, không trừ thêm hạn ngạch). Nếu sau 2 lần retry vẫn vi phạm ràng buộc cứng hoặc chạm ngắt cứng 60 giây, hệ thống **hủy bỏ thao tác, giải phóng khoản giữ chỗ hạn ngạch AI (`RELEASED`), tuyệt đối không lưu bản nháp vi phạm**, và trả về mã lỗi `AI_SCHEMA_VALIDATION_ERROR` (hoặc `AI_GATEWAY_TIMEOUT`) kèm 2 tùy chọn: `[Thử lại (Retry)]` hoặc `[Lập kế hoạch thủ công (Manual Planning — UC-09)]` (đồng bộ 100% với `FR-AI-001` và `ADR-009`).
-  - *Sự cố Tầng 3 (Soft Advisory Gate — LLM Judge lỗi, vượt timeout $\le 5\text{s}$ hoặc có góp ý nhẹ)*: Áp dụng cơ chế **Fail-Open có kiểm soát**: Cho phép hiển thị Preview ngay lập tức nếu Tầng 1 và Tầng 2 đã đạt 100%, đính kèm nhãn góp ý sư phạm (nếu có) để người học tự quyết định trước khi Apply. Tuyệt đối không chặn người học nếu ràng buộc toán học đã thỏa mãn.
+  - *Sự cố Tầng 3 (Soft Advisory Gate — LLM Judge lỗi, vượt timeout $10\text{s}$ hoặc có góp ý nhẹ)*: Áp dụng cơ chế **Fail-Open có kiểm soát**: Cho phép hiển thị Preview ngay lập tức nếu Tầng 1 và Tầng 2 đã đạt 100%, đính kèm nhãn góp ý sư phạm (nếu có) để người học tự quyết định trước khi Apply. Tuyệt đối không chặn người học nếu ràng buộc toán học đã thỏa mãn.
 - **Hậu điều kiện**: Chỉ các đề xuất lịch thỏa mãn 100% ràng buộc cứng mới được lưu ở trạng thái `DRAFT` hoặc ghi nhận vào `OfficialSchedule`.
 - **Tiêu chí chấp nhận**: Tỷ lệ vi phạm ràng buộc cứng sau Validation Gate là $0\%$ (`EVAL-06`); không lưu bản nháp lỗi và hoàn trả 100% giữ chỗ quota (`RELEASED`) khi hết 2 lần retry thất bại.
 - **Phương pháp kiểm chứng**: Automated Unit & Integration Tests với bộ mock vi phạm giờ rảnh, ngược prerequisite, lỗi schema và kiểm tra trạng thái hoàn trả giữ chỗ quota.
@@ -1237,7 +1246,7 @@ Mục này chuẩn hóa toàn bộ các máy trạng thái (State Machines) củ
 - **Quy tắc Giới hạn Thời lượng & Quan hệ Phân cấp Task**:
   - **Task do AI sinh tự động (`FR-PLAN-002`, `FR-ADAPT-002`)**: Thời lượng dự kiến (`estimated_minutes`) bắt buộc nằm trong khoảng **$30\text{--}120$ phút** ($[30, 120]$) để đảm bảo chuẩn sư phạm tập trung.
   - **Task do người học tạo mới hoặc chỉnh sửa thủ công (`FR-PLAN-004`, `FR-TASK-001`)**: Thời lượng dự kiến (`estimated_minutes`) được phép nằm trong khoảng linh hoạt từ **15 đến 240 phút** ($[15, 240]$).
-  - **AI Micro-Stepping (`parent_task_id`)**: Đối với các task lớn ($\ge 60$ phút) hoặc task bị `STALLED`, hệ thống hỗ trợ chia nhỏ thành 2–3 task con có thời lượng ngắn $\le 30$ phút (`parent_task_id = original_task.id`), giúp người học dễ dàng tiếp cận và phá vỡ rào cản trì hoãn.
+  - **AI Micro-Stepping (`parent_task_id`)**: Đối với task `TODO` từ 60 phút, hoặc task `STALLED` từ 30 phút, chưa có bước nhỏ nào đang mở, hệ thống hỗ trợ chia nhỏ thành 2–3 task con, mỗi task $15\text{--}30$ phút (`parent_task_id = original_task.id`), giúp người học dễ dàng tiếp cận và phá vỡ rào cản trì hoãn.
   - **Liên kết Khái niệm Học thuật (`concept_id`)**: Mỗi task liên kết với một khái niệm chuẩn (`LearningConcept`) dùng làm cơ sở đối chiếu (Ground Truth) trong Prove Mode.
 - **Luồng chính**:
   1. **Đánh dấu hoàn thành / Bỏ đánh dấu**:
@@ -1247,7 +1256,9 @@ Mục này chuẩn hóa toàn bộ các máy trạng thái (State Machines) củ
      - Learner nhập hoặc sửa tiêu đề, mô tả, Milestone liên kết, thời lượng dự kiến (`15–240 phút`) và ngày học dự kiến (nếu xếp lịch ngay).
      - Nếu task có gắn ngày học (`scheduled_date != NULL`), hệ thống thực thi cổng kiểm định **`UC-12`** để xác nhận không vượt trần thời gian rảnh và không vi phạm DAG trước khi lưu.
   3. **Chia nhỏ Nhiệm vụ bằng AI Micro-Stepping**:
-     - Khi Learner chọn "Chia nhỏ task", hệ thống gọi AI sinh 2–3 task con $\le 30$ phút, lưu vào bảng `tasks` với `parent_task_id = original_task.id`, kế thừa Milestone và liên kết DAG phù hợp.
+     - Khi Learner chọn "Chia nhỏ task", hệ thống giữ chỗ 1 lượt AI và gọi AI gợi ý 2–3 bước, mỗi bước $15\text{--}30$ phút (tối đa 30 giây). Lượt AI được quyết toán (`COMMITTED`) khi gợi ý thành công và chỉ được hoàn (`RELEASED`) khi AI lỗi; người học hủy sau khi đã nhận gợi ý thì không được hoàn lượt.
+     - Gợi ý chưa được lưu cho tới khi Learner xem, sửa và xác nhận. Khi xác nhận, hệ thống lưu các bước vào bảng `tasks` với `parent_task_id = original_task.id`, kế thừa Milestone, nối lại liên kết DAG và xếp vào khung giờ sắp tới của chính task gốc; không đủ chỗ thì đưa về Backlog.
+     - Phần chưa chia từ 15 phút trở lên ở lại task gốc (`reschedule_count = 0`); ít hơn 15 phút thì task gốc chuyển `CANCELLED`. Thao tác này không trừ ngân sách dời lịch tuần.
   4. **Hủy bỏ / Xóa Task chưa hoàn thành (`TODO` / `IN_PROGRESS` $\rightarrow$ `CANCELLED`)**:
      - Khi Learner chọn hủy/xóa một task chưa hoàn thành trên lộ trình `ACTIVE`, hệ thống kiểm tra task đó không phải là tiền đề bắt buộc chưa hoàn tất của một task khác đang giữ lịch (hoặc gỡ liên kết phụ thuộc theo xác nhận của người học), chuyển trạng thái task sang `CANCELLED`, đặt `scheduled_date = NULL` để giải phóng slot trong `OfficialSchedule`, và tính toán lại tiến độ lộ trình.
 - **Luồng ngoại lệ**:
@@ -1439,7 +1450,7 @@ Mục này chuẩn hóa toàn bộ các máy trạng thái (State Machines) củ
   4. **Bước 5 — 3-Tier Validation Gate (`FR-PLAN-005` / `UC-12`)**:
      - *Tầng 1 (JSON Schema & Scope Gate)*: Đảm bảo đúng cấu trúc JSON Schema và chỉ chứa các task chưa hoàn thành của đúng Roadmap đang xét.
      - *Tầng 2 (Deterministic Constraint Gate — `UC-12`)*: Kiểm tra 100% tính toàn vẹn thứ tự tiên quyết DAG (`FR-TASK-003`), trần giờ rảnh ngày/tuần Mode A (`BUSR-03`), khung giờ rảnh Mode B & Soft Overflow (`BUSR-04`), không trùng lấn với lịch của các Roadmap khác hay khoảng bận ngoại vi (`BUSR-05`), và tuân thủ các quy tắc `Schedule Resilience` (`Buffer Time`, `Daily Workload Cap`, `Protected Sessions`).
-     - *Tầng 3 (Soft Pedagogical Advisory Gate)*: Kiểm tra tham vấn sư phạm với cơ chế Fail-Open $\le 5\text{s}$.
+     - *Tầng 3 (Soft Pedagogical Advisory Gate)*: Kiểm tra tham vấn sư phạm với cơ chế Fail-Open $\le 10\text{s}$.
   5. **Bước 6 — Recovery Proposal Diff Approval**: Khi vượt qua cổng kiểm định, hệ thống quyết toán hạn ngạch AI (`COMMITTED`), lưu bản đề xuất thành **`ScheduleProposal` ở trạng thái `DRAFT`** (lưu snapshot `original_proposal_data`) và hiển thị giao diện **Bảng đối chiếu phục hồi (Recovery Proposal Diff)** gồm 6 thông tin minh bạch:
      1. Danh sách Task & `schedule_blocks` bị dời (Ngày/khung giờ cũ $\rightarrow$ Ngày/khung giờ đề xuất mới).
      2. Chiến lược phục hồi, điều chỉnh `Adaptive Workload` và giải thích vị trí (`placement_rationale`).
@@ -1467,13 +1478,13 @@ Mục này chuẩn hóa toàn bộ các máy trạng thái (State Machines) củ
 - **Tác nhân kích hoạt**:
   - `Task STALLED`: Bộ đếm `reschedule_count` của task chạm mốc $\ge 3$.
   - `Anti-Procrastination Mode`: Có task `STALLED`, HOẶC Roadmap hết ngân sách tuần (`weekly_reschedule_used >= weekly_reschedule_budget`), HOẶC $\ge 5$ ngày không có phiên học hợp lệ.
-  - `Roadmap DORMANT & Reset Ritual`: Roadmap `ACTIVE` không có hoạt động học hợp lệ trong $\ge 7$ ngày liên tiếp (`UC-25`), hoặc người học chủ động chọn "Khởi động lại lộ trình" (`UC-24`).
+  - `Roadmap DORMANT & Reset Ritual`: Roadmap `ACTIVE` không có hoạt động học hợp lệ trong $\ge 7$ ngày liên tiếp (`UC-25`, không tính ngày `PAUSED`); khi đó người học mới có thể chọn "Khởi động lại lộ trình" (`UC-24`).
 - **Hành vi Can thiệp Chi tiết**:
   1. **Can thiệp Cấp 1 — Task `STALLED` (`reschedule_count >= 3`)**:
      - Khóa tính năng dời lịch hàng loạt đối với task này.
      - Đánh dấu trạng thái dẫn xuất là `STALLED` (`/isStalled = true`).
      - Hiển thị Modal Can thiệp Thích ứng bắt buộc người học chọn 1 trong 3 nhánh xử lý tận gốc:
-       1. *AI Micro-Stepping*: Gọi AI chia nhỏ task thành 2–3 task con $\le 30$ phút (`parent_task_id = original_task.id`).
+       1. *AI Micro-Stepping*: Gọi AI chia nhỏ task thành 2–3 task con $15\text{--}30$ phút theo `FR-TASK-001` (`parent_task_id = original_task.id`).
        2. *Commitment Contract*: Chọn một ngày và khung giờ cố định cụ thể với cam kết thực hiện phiên học tối thiểu $\ge 15$ phút; nếu hoàn thành đúng cam kết, `reschedule_count` được reset về `0`.
        3. *Chuyển vào Backlog Recovery Queue*: Đặt `scheduled_date = NULL`, đưa vào hàng đợi ưu tiên giải quyết sau.
   2. **Can thiệp Cấp 2a — Anti-Procrastination Mode**:
@@ -1485,8 +1496,8 @@ Mục này chuẩn hóa toàn bộ các máy trạng thái (State Machines) củ
        - *Bước 1 (Giải tỏa tâm lý)*: Hiển thị thông điệp thấu hiểu: *"Kế hoạch cũ không còn phù hợp với cuộc sống hiện tại. Hãy xóa bỏ cảm giác tội lỗi và làm mới lại mục tiêu."*
        - *Bước 2 (Phân loại nguyên nhân)*: Người học chọn lý do gián đoạn chính (`disruption_category`: sức khỏe, công việc, kế hoạch quá tải, hay né tránh).
        - *Bước 3 (Chọn hướng tái thiết)*: Người học chọn 1 trong 3 hướng:
-         - **7-Day Light Reboot**: AI sinh kế hoạch 7 ngày khởi động nhẹ nhàng, mỗi ngày chỉ 15–30 phút để lấy lại đà học tập.
-         - **Re-scope (Thu hẹp phạm vi)**: Giảm bớt các Milestone không cấp bách, kéo lùi hạn chót `target_date`.
+         - **7-Day Light Reboot**: 7 ngày đầu học tối đa 30 phút/ngày để lấy lại đà học tập (khối lịch ngắn nhất của bộ lập lịch là 30 phút). AI chọn mức tải và độ dài buổi cho 14 ngày đầu; bộ lập lịch tất định xếp ngày giờ.
+         - **Re-scope (Thu hẹp phạm vi)**: Đưa các Milestone không cấp bách ra sau (giữ ít nhất 40% khối lượng, không để Milestone nào còn lại phụ thuộc Milestone bị đưa ra sau); có thể đặt `target_date` mới.
          - **Archive có chủ đích**: Lưu trữ lộ trình một cách tỉnh táo và khép lại mục tiêu mà không mang mặc cảm thất bại (`UC-10`).
        - *Bước 4 (Áp dụng & Làm mới)*: Sinh bản đề xuất `ScheduleProposal` đi qua `UC-12`, người học bấm Apply để tái phân bổ lịch trình, xóa cờ `DORMANT`, tăng bộ đếm `reset_ritual_count = reset_ritual_count + 1` và cập nhật `last_study_activity_at = NOW()`.
 - **Hậu điều kiện**: Ngăn chặn hoàn toàn hiện tượng tuyết lăn trì hoãn; bảo vệ tâm lý người học khỏi cảm giác tội lỗi; phục hồi lộ trình an toàn có kiểm soát.
@@ -1525,7 +1536,7 @@ Mục này chuẩn hóa toàn bộ các máy trạng thái (State Machines) củ
   1. Xác định tập hợp tất cả các task chưa hoàn thành đã lên lịch có `scheduled_date >= PauseStartDate`.
   2. Sắp xếp các task này theo thứ tự thời gian và thứ tự tiên quyết DAG ban đầu.
   3. Bỏ qua toàn bộ các ngày nằm trong khoảng `[PauseStartDate, PauseEndDate]`.
-  4. Lần lượt xếp lại từng task vào các ngày khả dụng tiếp theo kể từ sau ngày `PauseEndDate` theo cấu hình Availability của Learner và kiểm định qua **`UC-12`** để đảm bảo không vượt giới hạn thời gian rảnh mỗi ngày và không trùng lấn với các lộ trình khác.
+  4. Lần lượt xếp lại từng task vào các ngày khả dụng tiếp theo kể từ sau ngày `PauseEndDate` theo cấu hình Availability của Learner và kiểm định qua **`UC-12`** để đảm bảo không vượt giới hạn thời gian rảnh mỗi ngày và không trùng lấn với các lộ trình khác. Bước này dùng lại Tầng 2 của `FR-PLAN-005`; nếu có Soft Overflow (`BUSR-04`) thì Learner phải xác nhận trước khi lưu.
   5. Cập nhật ngày học mới cho toàn bộ các task bị ảnh hưởng trong `OfficialSchedule` và ghi nhận vết kiểm toán vào `ScheduleChangeLog` (không làm tăng `reschedule_count`).
 - **Hậu điều kiện**: Toàn bộ lịch trình tương lai được dời lùi đều đặn; thứ tự bài học giữ nguyên 100%.
 - **Tiêu chí chấp nhận**: Không có task nào bị đảo lộn thứ tự trước sau; ngày học mới hoàn toàn nằm ngoài khoảng thời gian tạm dừng và thỏa mãn cổng kiểm định `UC-12`.
@@ -2014,7 +2025,7 @@ Mục này chuẩn hóa toàn bộ các máy trạng thái (State Machines) củ
 - **Luồng chính**:
   1. Hệ thống kiểm tra giới hạn tần suất.
   2. Hệ thống tập hợp dữ liệu thuộc đúng người học qua các Query Port.
-  3. Hệ thống trả tệp JSON và ghi nhật ký kiểm toán. `TODO(spec)`: mã nguồn hiện chưa ghi `audit_logs` cho thao tác này.
+  3. Hệ thống ghi sự kiện `USER_DATA_EXPORTED` vào `audit_logs` (không kèm nội dung dữ liệu) rồi trả tệp JSON.
 - **Luồng ngoại lệ**:
   - *Vượt 5 lần/giờ*: từ chối.
 - **Hậu điều kiện**: Không dữ liệu nghiệp vụ nào bị thay đổi.
@@ -2407,7 +2418,7 @@ classDiagram
 - **Giao thức Xác nhận Tức thời (Webhook / IPN — `UC-05`)**: HTTPS POST Webhook tiếp nhận kết quả thanh toán từ Payment Gateway, bắt buộc xác thực chữ ký số `HMAC-SHA256` và đảm bảo xử lý bất biến (idempotent).
 
 ### 13.5 Giao diện Dịch vụ Gửi Thông báo Email (Email Notification Service Interface — `ACT-07`)
-- **Giao thức**: HTTPS API / SMTP bảo mật qua TLS để gửi email chứa liên kết đặt lại mật khẩu an toàn (`FR-AUTH-004` / `UC-ACC-03`), email cảnh báo nhiệm vụ quá hạn và nhắc lịch học hàng ngày (`UC-25` — `FR-ADAPT-001`) dựa trên múi giờ IANA của người học.
+- **Giao thức**: HTTPS API / SMTP bảo mật qua TLS để gửi email chứa mã OTP đặt lại mật khẩu (`FR-AUTH-004` / `UC-ACC-03`), email cảnh báo nhiệm vụ quá hạn và nhắc lịch học hàng ngày (`UC-25` — `FR-ADAPT-001`) dựa trên múi giờ IANA của người học.
 
 ---
 

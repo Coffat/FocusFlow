@@ -1,111 +1,77 @@
 @startuml seq-UC-PLAN-01
 !include ../../_style/focusflow.iuml
+mainframe **sd** UC-PLAN-01 — Tạo mục tiêu học tập
 hide footbox
 autonumber
-title UC-PLAN-01 — Tạo mục tiêu học tập
-actor "Người học" as A
-box "Presentation"
-  boundary "UI Wizard mục tiêu" as UI
-  boundary "planning routers" as R
-end box
-box "Application"
-  control ":CreateGoalAndRoadmapUseCase" as CG
-  control ":GenerateClarificationQuestionsUseCase" as GQ
-  control ":SubmitClarificationAnswersUseCase" as SA
-  participant ":ClarificationGapAnalysis" as GAP
-  participant ":AIExecutionManager" as AI
-end box
-box "Domain & Infrastructure"
-  participant ":ActiveRoadmapCountQueryPort" as AC <<Port>>
-  entity ":Goal" as G
-  entity ":Roadmap" as RM
-  participant ":GoalRepositoryPort" as GR <<Port>>
-  participant ":RoadmapRepositoryPort" as RR <<Port>>
-end box
-participant "Nhà cung cấp LLM" as LLM <<system>>
-
-A -> UI : mô tả, ngày mục tiêu, quỹ giờ, trình độ
-activate UI
-UI -> R : create_roadmap(dto)
+skinparam maxMessageSize 210
+actor "Người học" as U
+boundary "planning router" as R
+control "CreateGoalAnd\nRoadmapUseCase" as CG
+control "GenerateClarification\nQuestionsUseCase" as CQ
+control "SubmitClarification\nAnswersUseCase" as SA
+participant "InformationGap\nAnalyzer" as GA
+participant "QuotaFacadePort" as Q
+control "AIExecutionManager" as AI
+participant "Repository + UoW" as DB
+U -> R : gửi mục tiêu, hạn hoàn thành
 activate R
-R -> CG : execute(user_id, dto)
+R -> CG : execute(...)
 activate CG
-CG -> AC : count_active(user_id)
-activate AC
-AC --> CG : active_count
-deactivate AC
-alt vượt trần OS-02
-  CG --> R : ActiveRoadmapLimitExceededError
-  R --> UI : 409
-else trong giới hạn OS-02
-  CG -> G ** : create(title, description, target_date)
-  CG -> RM ** : create(INITIALIZED)
-  CG -> GR : add(goal)
-  activate GR
-  deactivate GR
-  CG -> RR : add(roadmap)
-  activate RR
-  deactivate RR
-  CG -> CG : uow.commit()
-  CG --> R : RoadmapDTO
-  R --> UI : 201 RoadmapDTO
-end
+CG -> DB : count_active_by_user_id(user_id)
+activate DB
+DB --> CG : số lộ trình ACTIVE
+deactivate DB
+CG -> DB : lưu Goal, Roadmap(INITIALIZED), commit()
+activate DB
+deactivate DB
+CG --> R : goal, roadmap
 deactivate CG
+R --> U : 201
 deactivate R
-
-UI -> R : generate_clarification_questions(roadmap_id)
+U -> R : POST /roadmaps/goals/{id}/clarify-questions
 activate R
-R -> GQ : execute(user_id, roadmap_id)
-activate GQ
-GQ -> GAP : analyze(goal, availability, learner_model)
-activate GAP
-GAP --> GQ : gap_result
-deactivate GAP
-alt facts đủ
-  GQ --> R : NOT_REQUIRED
-  R --> UI : 200 NOT_REQUIRED
-else còn khoảng trống
-  GQ -> AI : execute(GOAL_CLARIFICATION, context)
+R -> CQ : execute(...)
+activate CQ
+CQ -> DB : đọc Goal, bộ nhớ người học, thời gian rảnh
+activate DB
+deactivate DB
+CQ -> GA : analyze, select_question_gaps
+activate GA
+GA --> CQ : khoảng trống thông tin
+deactivate GA
+alt không còn gì phải hỏi
+  CQ -> DB : lưu trạng thái NOT_REQUIRED, commit()
+  activate DB
+  deactivate DB
+  CQ --> R : không cần làm rõ (0 lượt AI)
+else cần hỏi
+  CQ -> Q : reserve_quota
+  activate Q
+  Q --> CQ : reservation_id
+  deactivate Q
+  CQ -> AI : execute(sinh câu hỏi)
   activate AI
-  AI -> AI : quota.reserve()
-  AI -> LLM : prompt (<user_input>)
-  activate LLM
-  LLM --> AI : 0–3 câu hỏi (JSON)
-  deactivate LLM
-  alt lỗi / timeout sau 2 lần
-    AI -> AI : quota.release()
-    AI --> GQ : ClarificationFallback
-    GQ --> R : SKIPPABLE
-    R --> UI : 200 cho phép bỏ qua
-  else thành công
-    AI -> AI : quota.commit()
-    AI --> GQ : questions
-    GQ --> R : ClarificationQuestionsDTO
-    R --> UI : 200 câu hỏi
-  end
+  AI --> CQ : câu hỏi đã qua kiểm tra schema
   deactivate AI
+  CQ -> Q : commit_reservation (lỗi: release_reservation)
+  activate Q
+  deactivate Q
+  CQ -> DB : lưu phiên làm rõ, commit()
+  activate DB
+  deactivate DB
+  CQ --> R : câu hỏi
+  deactivate CQ
 end
-deactivate GQ
+R --> U : 200
 deactivate R
-deactivate UI
-
-A -> UI : trả lời (hoặc bỏ qua)
-activate UI
-UI -> R : submit_clarification_answers | skip_clarification_questions
+U -> R : POST /roadmaps/goals/{id}/clarify-answers
 activate R
-R -> SA : execute(roadmap_id, answers)
+R -> SA : execute(...)
 activate SA
-SA -> G : update_clarification(context, status)
-activate G
-deactivate G
-SA -> GR : save(goal)
-activate GR
-deactivate GR
-SA -> SA : uow.commit()
-SA --> R : ANSWERED | PARTIAL | SKIPPED
+SA -> DB : Goal.update_clarification, cập nhật bộ nhớ, commit()
+activate DB
+deactivate DB
 deactivate SA
-R --> UI : 200 ANSWERED | PARTIAL | SKIPPED
+R --> U : 200
 deactivate R
-UI --> A : sang bước sinh cột mốc
-deactivate UI
 @enduml

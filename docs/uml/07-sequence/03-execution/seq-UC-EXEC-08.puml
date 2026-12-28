@@ -2,7 +2,7 @@
 !include ../../_style/focusflow.iuml
 hide footbox
 autonumber
-title UC-EXEC-08 — Kết nối Google Calendar
+mainframe **sd** UC-EXEC-08 — Kết nối Google Calendar
 actor "Người học" as A
 box "Presentation"
   boundary "UI Đồng bộ lịch" as UI
@@ -84,11 +84,18 @@ opt ngắt kết nối
   activate R
   R -> DC : execute(user_id)
   activate DC
-  DC -> GP : revoke(token) + stop_channel()
-  activate GP
-  deactivate GP
-  DC -> CR : delete(connection)
+  DC -> CR : get_by_user_id_and_provider(user_id)
   activate CR
+  CR --> DC : connection
+  deactivate CR
+  DC -> GP : stop_watch_channel(...)
+  activate GP
+  GP --> DC : ok
+  deactivate GP
+  DC -> CC : mark_revoked(reason)
+  DC -> CR : save(connection)
+  activate CR
+  CR --> DC : connection
   deactivate CR
   DC --> R : ok
   deactivate DC

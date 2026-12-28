@@ -1,39 +1,44 @@
 @startuml act-UC-EXEC-06
 !include ../../_style/focusflow.iuml
-title UC-EXEC-06 — Chia nhỏ công việc bằng AI
+mainframe **act** UC-EXEC-06 — Chia nhỏ công việc bằng AI
 |Người học|
 start
-:Chọn "Chia nhỏ bằng AI"\n(Task ≥ 60 phút hoặc STALLED);
+:Chọn "Chia nhỏ" ở một Task;
 |Hệ thống FocusFlow|
-if (còn hạn ngạch?) then ([không])
-  :Đề nghị tự chia thủ công (UC-PLAN-10);
-  end
-else ([có])
-endif
-:RESERVE hạn ngạch;
-repeat
-  |Nhà cung cấp LLM|
-  :Đề xuất 2–3 bước nhỏ;
-  |Hệ thống FocusFlow|
-  :Kiểm tra số lượng, mỗi bước ≤ 30 phút;
-repeat while (không hợp lệ và còn lượt thử?) is ([có]) not ([không])
-if (hợp lệ?) then ([không / timeout])
-  :RELEASE, báo lỗi;
-  end
-else ([có])
-endif
-:Hiển thị các bước con;
-|Người học|
-:Xem / sửa, xác nhận hoặc hủy;
-|Hệ thống FocusFlow|
-if (xác nhận?) then ([hủy])
-  :RELEASE, không tạo gì;
-  end
-else ([có])
-  partition "Một giao dịch" {
-    :Tạo Task con (parent_task_id),\nkế thừa phụ thuộc;
-    :COMMIT hạn ngạch;
-  }
+if (Task TODO và (từ 60 phút, hoặc STALLED từ 30 phút),\nchưa có bước nhỏ đang mở?) then ([không])
+  :Từ chối (TASK_NOT_SPLITTABLE,\nTASK_ALREADY_SPLIT);
   stop
+else ([có])
 endif
+:RESERVE 1 lượt hạn ngạch;
+|Nhà cung cấp LLM|
+:Gợi ý 2–3 bước, mỗi bước 15–30 phút;
+|Hệ thống FocusFlow|
+if (AI lỗi, quá 30 giây hoặc sai lược đồ?) then ([có])
+  :RELEASE, báo lỗi;
+  stop
+else ([không])
+endif
+:COMMIT, cắt bớt nếu tổng vượt thời lượng Task;
+:Hiển thị gợi ý, chưa lưu gì;<<output>>
+|Người học|
+:Xem, sửa các bước;
+if (xác nhận?) then ([không])
+  stop
+else ([có])
+endif
+|Hệ thống FocusFlow|
+partition "Một giao dịch" {
+  :Tạo Task con (parent_task_id), đặt lần lượt
+  vào khung giờ sắp tới của Task gốc,
+  không đủ chỗ thì về Backlog;
+  if (phần còn lại từ 15 phút?) then ([có])
+    :Giữ ở Task gốc, reschedule_count = 0;
+  else ([không])
+    :Task gốc → CANCELLED;
+  endif
+  :Nối lại phụ thuộc, ghi schedule_change_logs;
+}
+:Hiển thị các bước;<<output>>
+stop
 @enduml

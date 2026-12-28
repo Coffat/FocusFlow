@@ -24,7 +24,6 @@ entity users {
   * tier : varchar {FREE, PREMIUM}
   * is_locked : boolean
   premium_expires_at : timestamptz
-  * notification_preferences : jsonb
   * learner_memory_enabled : boolean
   * analytics_consent_enabled : boolean
   * processing_restricted : boolean
@@ -250,6 +249,6 @@ end note
 legend bottom
   Nét liền: FK nội bộ context account · * = NOT NULL · created_at / updated_at được giản lược.
   Trạng thái enum: ai_quota_reservations.status {RESERVED, COMMITTED, RELEASED, EXPIRED};
-  payment_transactions.status {PENDING, PAID, FAILED, CANCELLED, EXPIRED, REFUNDED}.
+  payment_transactions.status {PENDING, PAID, FAILED, CANCELLED, EXPIRED}.
 endlegend
 @enduml

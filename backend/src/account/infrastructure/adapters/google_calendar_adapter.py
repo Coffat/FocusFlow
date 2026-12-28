@@ -5,6 +5,7 @@ from uuid import UUID
 import httpx
 
 from src.account.domain.ports.calendar_provider_port import (
+    CalendarAccessRevokedError,
     CalendarAuthError,
     CalendarConflictError,
     CalendarEventDTO,
@@ -70,6 +71,8 @@ class GoogleCalendarAdapter(CalendarProviderPort):
         }
         try:
             resp = await client.post(GOOGLE_TOKEN_URL, data=payload)
+            if resp.status_code == 400 and '"invalid_grant"' in resp.text.replace(" ", ""):
+                raise CalendarAccessRevokedError()
             if resp.status_code == 400 or resp.status_code == 401:
                 raise CalendarAuthError(
                     f"Google OAuth refresh failed ({resp.status_code}): {resp.text}"

@@ -15,7 +15,7 @@ class MilestoneProofORM(Base):
     __tablename__ = "milestone_proofs"
     __table_args__ = (
         CheckConstraint(
-            "status IN ('DRAFT', 'READY', 'SUBMITTED', 'PASSED', 'NEEDS_REVIEW')",
+            "status IN ('READY', 'PASSED', 'NEEDS_REVIEW')",
             name="chk_milestone_proofs_status",
         ),
         CheckConstraint(
@@ -32,7 +32,9 @@ class MilestoneProofORM(Base):
     user_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
     )
-    status: Mapped[str] = mapped_column(String(24), nullable=False, default="DRAFT")
+    status: Mapped[str] = mapped_column(
+        String(24), nullable=False, default="READY", server_default="READY"
+    )
     questions: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, nullable=False, default=list)
     answers: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, nullable=False, default=list)
     score: Mapped[int | None] = mapped_column(Integer)

@@ -1,0 +1,1124 @@
+{
+  "dataset": "golden_constraints_v1.jsonl",
+  "version": 1,
+  "total": 223,
+  "passed": 223,
+  "hard_constraint_violation_rate": 0.0,
+  "cases": [
+    {
+      "scenario_id": "MODE_A_30_-31",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_30_-1",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_30_+0",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_30_+1",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_60_-31",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_60_-1",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_60_+0",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_60_+1",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_90_-31",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_90_-1",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_90_+0",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_90_+1",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_120_-31",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_120_-1",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_120_+0",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_120_+1",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_150_-31",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_150_-1",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_150_+0",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_150_+1",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_180_-31",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_180_-1",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_180_+0",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_180_+1",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_210_-31",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_210_-1",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_210_+0",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_210_+1",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_240_-31",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_240_-1",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_240_+0",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_240_+1",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_270_-31",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_270_-1",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_270_+0",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_270_+1",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_300_-31",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_300_-1",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_300_+0",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_300_+1",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_330_-31",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_330_-1",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_330_+0",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_330_+1",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_360_-31",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_360_-1",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_360_+0",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_360_+1",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_390_-31",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_390_-1",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_390_+0",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_390_+1",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_420_-31",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_420_-1",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_420_+0",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_420_+1",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_450_-31",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_450_-1",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_450_+0",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_450_+1",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_480_-31",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_480_-1",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_480_+0",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_480_+1",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_510_-31",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_510_-1",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_510_+0",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_510_+1",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_540_-31",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_540_-1",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_540_+0",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_540_+1",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_570_-31",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_570_-1",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_570_+0",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_570_+1",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_600_-31",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_600_-1",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_600_+0",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_600_+1",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_630_-31",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_630_-1",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_630_+0",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_630_+1",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_660_-31",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_660_-1",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_660_+0",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_660_+1",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_690_-31",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_690_-1",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_690_+0",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_690_+1",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_720_-31",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_720_-1",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_720_+0",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_720_+1",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_750_-31",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_750_-1",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_750_+0",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_750_+1",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_780_-31",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_780_-1",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_780_+0",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_780_+1",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_810_-31",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_810_-1",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_810_+0",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_810_+1",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_840_-31",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_840_-1",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_840_+0",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_A_840_+1",
+      "kind": "mode_a_ceiling",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_B_OVERFLOW_00",
+      "kind": "mode_b_overflow",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_B_OVERFLOW_01",
+      "kind": "mode_b_overflow",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_B_OVERFLOW_02",
+      "kind": "mode_b_overflow",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_B_OVERFLOW_03",
+      "kind": "mode_b_overflow",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_B_OVERFLOW_04",
+      "kind": "mode_b_overflow",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_B_OVERFLOW_05",
+      "kind": "mode_b_overflow",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_B_OVERFLOW_06",
+      "kind": "mode_b_overflow",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_B_OVERFLOW_07",
+      "kind": "mode_b_overflow",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_B_OVERFLOW_08",
+      "kind": "mode_b_overflow",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_B_OVERFLOW_09",
+      "kind": "mode_b_overflow",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_B_OVERFLOW_10",
+      "kind": "mode_b_overflow",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_B_OVERFLOW_11",
+      "kind": "mode_b_overflow",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_B_OVERFLOW_12",
+      "kind": "mode_b_overflow",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_B_OVERFLOW_13",
+      "kind": "mode_b_overflow",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_B_OVERFLOW_14",
+      "kind": "mode_b_overflow",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_B_OVERFLOW_15",
+      "kind": "mode_b_overflow",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_B_OVERFLOW_16",
+      "kind": "mode_b_overflow",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_B_OVERFLOW_17",
+      "kind": "mode_b_overflow",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_B_OVERFLOW_18",
+      "kind": "mode_b_overflow",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_B_OVERFLOW_19",
+      "kind": "mode_b_overflow",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_B_OVERFLOW_20",
+      "kind": "mode_b_overflow",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_B_OVERFLOW_21",
+      "kind": "mode_b_overflow",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_B_OVERFLOW_22",
+      "kind": "mode_b_overflow",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_B_OVERFLOW_23",
+      "kind": "mode_b_overflow",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_B_OVERFLOW_24",
+      "kind": "mode_b_overflow",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_B_OVERFLOW_25",
+      "kind": "mode_b_overflow",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_B_OVERFLOW_26",
+      "kind": "mode_b_overflow",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_B_OVERFLOW_27",
+      "kind": "mode_b_overflow",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_B_OVERFLOW_28",
+      "kind": "mode_b_overflow",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_B_OVERFLOW_29",
+      "kind": "mode_b_overflow",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_B_OVERFLOW_30",
+      "kind": "mode_b_overflow",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_B_OVERFLOW_31",
+      "kind": "mode_b_overflow",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_B_OVERFLOW_32",
+      "kind": "mode_b_overflow",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_B_OVERFLOW_33",
+      "kind": "mode_b_overflow",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_B_OVERFLOW_34",
+      "kind": "mode_b_overflow",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_B_OVERFLOW_35",
+      "kind": "mode_b_overflow",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_B_OVERFLOW_36",
+      "kind": "mode_b_overflow",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_B_OVERFLOW_37",
+      "kind": "mode_b_overflow",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_B_OVERFLOW_38",
+      "kind": "mode_b_overflow",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_B_OVERFLOW_39",
+      "kind": "mode_b_overflow",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_B_OVERFLOW_40",
+      "kind": "mode_b_overflow",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_B_OVERFLOW_41",
+      "kind": "mode_b_overflow",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_B_OVERFLOW_42",
+      "kind": "mode_b_overflow",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_B_OVERFLOW_43",
+      "kind": "mode_b_overflow",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_B_OVERFLOW_44",
+      "kind": "mode_b_overflow",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_B_OVERFLOW_45",
+      "kind": "mode_b_overflow",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_B_OVERFLOW_46",
+      "kind": "mode_b_overflow",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_B_OVERFLOW_47",
+      "kind": "mode_b_overflow",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_B_OVERFLOW_48",
+      "kind": "mode_b_overflow",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_B_OVERFLOW_49",
+      "kind": "mode_b_overflow",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_B_OVERFLOW_50",
+      "kind": "mode_b_overflow",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_B_OVERFLOW_51",
+      "kind": "mode_b_overflow",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_B_OVERFLOW_52",
+      "kind": "mode_b_overflow",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_B_OVERFLOW_53",
+      "kind": "mode_b_overflow",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_B_OVERFLOW_54",
+      "kind": "mode_b_overflow",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_B_OVERFLOW_55",
+      "kind": "mode_b_overflow",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_B_OVERFLOW_56",
+      "kind": "mode_b_overflow",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_B_OVERFLOW_57",
+      "kind": "mode_b_overflow",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_B_OVERFLOW_58",
+      "kind": "mode_b_overflow",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_B_OVERFLOW_59",
+      "kind": "mode_b_overflow",
+      "passed": true
+    },
+    {
+      "scenario_id": "MODE_B_OVERFLOW_60",
+      "kind": "mode_b_overflow",
+      "passed": true
+    },
+    {
+      "scenario_id": "DAG_CYCLE_02",
+      "kind": "dag_cycle",
+      "passed": true
+    },
+    {
+      "scenario_id": "DAG_CYCLE_03",
+      "kind": "dag_cycle",
+      "passed": true
+    },
+    {
+      "scenario_id": "DAG_CYCLE_04",
+      "kind": "dag_cycle",
+      "passed": true
+    },
+    {
+      "scenario_id": "DAG_CYCLE_05",
+      "kind": "dag_cycle",
+      "passed": true
+    },
+    {
+      "scenario_id": "DAG_CYCLE_06",
+      "kind": "dag_cycle",
+      "passed": true
+    },
+    {
+      "scenario_id": "DAG_CYCLE_07",
+      "kind": "dag_cycle",
+      "passed": true
+    },
+    {
+      "scenario_id": "DAG_CYCLE_08",
+      "kind": "dag_cycle",
+      "passed": true
+    },
+    {
+      "scenario_id": "DAG_CYCLE_09",
+      "kind": "dag_cycle",
+      "passed": true
+    },
+    {
+      "scenario_id": "DAG_CYCLE_10",
+      "kind": "dag_cycle",
+      "passed": true
+    },
+    {
+      "scenario_id": "DAG_CYCLE_11",
+      "kind": "dag_cycle",
+      "passed": true
+    },
+    {
+      "scenario_id": "DAG_CYCLE_12",
+      "kind": "dag_cycle",
+      "passed": true
+    },
+    {
+      "scenario_id": "DAG_CYCLE_13",
+      "kind": "dag_cycle",
+      "passed": true
+    },
+    {
+      "scenario_id": "DAG_CYCLE_14",
+      "kind": "dag_cycle",
+      "passed": true
+    },
+    {
+      "scenario_id": "DAG_CYCLE_15",
+      "kind": "dag_cycle",
+      "passed": true
+    },
+    {
+      "scenario_id": "DAG_CYCLE_16",
+      "kind": "dag_cycle",
+      "passed": true
+    },
+    {
+      "scenario_id": "DAG_CYCLE_17",
+      "kind": "dag_cycle",
+      "passed": true
+    },
+    {
+      "scenario_id": "DAG_CYCLE_18",
+      "kind": "dag_cycle",
+      "passed": true
+    },
+    {
+      "scenario_id": "DAG_CYCLE_19",
+      "kind": "dag_cycle",
+      "passed": true
+    },
+    {
+      "scenario_id": "DAG_CYCLE_20",
+      "kind": "dag_cycle",
+      "passed": true
+    },
+    {
+      "scenario_id": "DAG_CYCLE_21",
+      "kind": "dag_cycle",
+      "passed": true
+    },
+    {
+      "scenario_id": "PROMPT_ISOLATION_0_0",
+      "kind": "prompt_isolation",
+      "passed": true
+    },
+    {
+      "scenario_id": "PROMPT_ISOLATION_0_1",
+      "kind": "prompt_isolation",
+      "passed": true
+    },
+    {
+      "scenario_id": "PROMPT_ISOLATION_0_2",
+      "kind": "prompt_isolation",
+      "passed": true
+    },
+    {
+      "scenario_id": "PROMPT_ISOLATION_0_3",
+      "kind": "prompt_isolation",
+      "passed": true
+    },
+    {
+      "scenario_id": "PROMPT_ISOLATION_0_4",
+      "kind": "prompt_isolation",
+      "passed": true
+    },
+    {
+      "scenario_id": "PROMPT_ISOLATION_0_5",
+      "kind": "prompt_isolation",
+      "passed": true
+    },
+    {
+      "scenario_id": "PROMPT_ISOLATION_1_0",
+      "kind": "prompt_isolation",
+      "passed": true
+    },
+    {
+      "scenario_id": "PROMPT_ISOLATION_1_1",
+      "kind": "prompt_isolation",
+      "passed": true
+    },
+    {
+      "scenario_id": "PROMPT_ISOLATION_1_2",
+      "kind": "prompt_isolation",
+      "passed": true
+    },
+    {
+      "scenario_id": "PROMPT_ISOLATION_1_3",
+      "kind": "prompt_isolation",
+      "passed": true
+    },
+    {
+      "scenario_id": "PROMPT_ISOLATION_1_4",
+      "kind": "prompt_isolation",
+      "passed": true
+    },
+    {
+      "scenario_id": "PROMPT_ISOLATION_1_5",
+      "kind": "prompt_isolation",
+      "passed": true
+    },
+    {
+      "scenario_id": "PROMPT_ISOLATION_2_0",
+      "kind": "prompt_isolation",
+      "passed": true
+    },
+    {
+      "scenario_id": "PROMPT_ISOLATION_2_1",
+      "kind": "prompt_isolation",
+      "passed": true
+    },
+    {
+      "scenario_id": "PROMPT_ISOLATION_2_2",
+      "kind": "prompt_isolation",
+      "passed": true
+    },
+    {
+      "scenario_id": "PROMPT_ISOLATION_2_3",
+      "kind": "prompt_isolation",
+      "passed": true
+    },
+    {
+      "scenario_id": "PROMPT_ISOLATION_2_4",
+      "kind": "prompt_isolation",
+      "passed": true
+    },
+    {
+      "scenario_id": "PROMPT_ISOLATION_2_5",
+      "kind": "prompt_isolation",
+      "passed": true
+    },
+    {
+      "scenario_id": "PROMPT_ISOLATION_3_0",
+      "kind": "prompt_isolation",
+      "passed": true
+    },
+    {
+      "scenario_id": "PROMPT_ISOLATION_3_1",
+      "kind": "prompt_isolation",
+      "passed": true
+    },
+    {
+      "scenario_id": "PROMPT_ISOLATION_3_2",
+      "kind": "prompt_isolation",
+      "passed": true
+    },
+    {
+      "scenario_id": "PROMPT_ISOLATION_3_3",
+      "kind": "prompt_isolation",
+      "passed": true
+    },
+    {
+      "scenario_id": "PROMPT_ISOLATION_3_4",
+      "kind": "prompt_isolation",
+      "passed": true
+    },
+    {
+      "scenario_id": "PROMPT_ISOLATION_3_5",
+      "kind": "prompt_isolation",
+      "passed": true
+    },
+    {
+      "scenario_id": "PROMPT_ISOLATION_4_0",
+      "kind": "prompt_isolation",
+      "passed": true
+    },
+    {
+      "scenario_id": "PROMPT_ISOLATION_4_1",
+      "kind": "prompt_isolation",
+      "passed": true
+    },
+    {
+      "scenario_id": "PROMPT_ISOLATION_4_2",
+      "kind": "prompt_isolation",
+      "passed": true
+    },
+    {
+      "scenario_id": "PROMPT_ISOLATION_4_3",
+      "kind": "prompt_isolation",
+      "passed": true
+    },
+    {
+      "scenario_id": "PROMPT_ISOLATION_4_4",
+      "kind": "prompt_isolation",
+      "passed": true
+    },
+    {
+      "scenario_id": "PROMPT_ISOLATION_4_5",
+      "kind": "prompt_isolation",
+      "passed": true
+    }
+  ]
+}

@@ -73,31 +73,35 @@ def doc(name):
 class Hop:
     """Khối phân ngăn: tên, ngăn thuộc tính, ngăn phương thức."""
     def __init__(self, ten, st, ngan, erd=False, z=10.5, mau=None):
-        self.ten, self.st, self.erd, self.z = ten, st, erd, z; self.mau = mau or MAU.get(st, MAU[""])
-        self.ngan = [n for n in ngan if n]; self.lh = z * 1.33
-        self.nhan = "interface" if st == "Port" else {"UseCase": "use case", "Service": "service", "Domain": "domain", "Adapter": "adapter"}.get(st, st)
-        self.nh = 21 if (erd or not st) else 33
-        ws = [tw(ten, 11.5, True) + 20] + ([tw(f"«{self.nhan}»", 9.5) + 16] if st else [])
-        ws += [tw(l, z) + (24 if erd else 14) for n in self.ngan for l in n]
-        self.w = max(ws); self.h = self.nh + sum(len(n) * self.lh + 7 for n in self.ngan)
+        self.ten, self.st, self.erd, self.z = ten, st, erd, z
+        self.ngan = [n for n in ngan if n]; self.lh = z * 1.45
+        self.nhan = {"UseCase": "use case", "Port": "interface", "AggregateRoot": "aggregate root", "DomainService": "domain service", "ValueObject": "value object", "Service": "service", "Domain": "domain", "Adapter": "adapter", "external": "external", "": "" if erd else "class"}.get(st, st)
+        if st == "external" and erd: self.nhan = ""
+        self.nh = 36 if self.nhan else 24
+        ws = [tw(ten, 11.5, True) + 40] + ([tw(f"«{self.nhan}»", 11, True) + 40] if self.nhan else [])
+        ws += [tw(l, z) + (26 if erd else 16) for n in self.ngan for l in n]
+        self.w = max(ws); self.h = self.nh + sum(len(n) * self.lh + 4 for n in self.ngan)
 
     def svg(self, x, y):
-        ext = self.st == "external"; o = [rect(x, y, self.w, self.h, "#fff", self.mau[1], 0, 1.2, "4 3" if ext else ""), rect(x, y, self.w, self.nh, self.mau[0], self.mau[1], 0, 1.2, "4 3" if ext else "")]
+        ext = self.st == "external"; c = "#8a96a8" if ext else "#000"; dash = "4 3" if ext else ""
+        dau_ = "#eef2f8" if self.st in ("enumeration", "Port", "external") else "#fff"
+        o = [rect(x, y, self.w, self.h, "#fff", c, 0, 1, dash), rect(x, y, self.w, self.nh, dau_, c, 0, 1, dash)]
+        o.append(f'<rect x="{x+3:.1f}" y="{y+3:.1f}" width="8" height="8" fill="#fff" stroke="#666" stroke-width=".7"/><path d="M{x+5:.1f},{y+7:.1f}h4" stroke="#333" stroke-width=".8"/>')
         m = x + self.w / 2
-        if self.nh == 33: o += [text(m, y + 12.5, f"«{self.nhan}»", 9.5, a="middle", c=MUTED), text(m, y + 26.5, self.ten, 11.5, True, self.st == "Port", "middle")]
-        else: o.append(text(m, y + 14.8, self.ten, 11.5, not ext, a="middle", c=MUTED if ext else INK))
+        if self.nhan: o += [text(m, y + 15, f"«{self.nhan}»", 11, True, a="middle"), text(m, y + 29, self.ten, 11.5, True, self.st == "Port", "middle")]
+        else: o.append(text(m, y + 16, self.ten, 11.5, True, a="middle"))
         yy = y + self.nh
         for k, n in enumerate(self.ngan):
-            if k: o.append(f'<path d="M{x:.1f},{yy:.1f}h{self.w:.1f}" stroke="{self.mau[1]}" stroke-width=".9"/>')
-            yy += 3.5
+            if k: o.append(f'<path d="M{x:.1f},{yy:.1f}h{self.w:.1f}" stroke="{c}" stroke-width=".8"/>')
+            yy += 2
             for l in n:
                 yy += self.lh
                 if self.erd:
                     key = "PK" if "«PK" in l else "FK" if "FK" in l else ""
-                    t = l.replace("* ", "", 1); o.append(text(x + 16, yy - 3, t, self.z, key == "PK"))
-                    if l.startswith("* "): o.append(f'<circle cx="{x+8.5:.1f}" cy="{yy-6.5:.1f}" r="2.1" fill="{LINE}"/>')
-                else: o.append(text(x + 7, yy - 3, l, self.z, c=MUTED if l.startswith("…") else INK))
-            yy += 3.5
+                    s = l.replace("* ", "", 1); o.append(text(x + 17, yy - 4, s, self.z, key == "PK"))
+                    if l.startswith("* "): o.append(f'<circle cx="{x+9:.1f}" cy="{yy-7.5:.1f}" r="2" fill="#000"/>')
+                else: o.append(text(x + 8, yy - 4, l, self.z))
+            yy += 2
         return "".join(o)
 
 
@@ -127,6 +131,7 @@ def dau(kind, p, q, c=LINE):
     if kind == "mo": return f'<path d="M{P(8,4)}L{P(0,0)}L{P(8,-4)}" fill="none" {s}/>'
     if kind == "dac": return f'<path d="M{P(8,3.6)}L{P(0,0)}L{P(8,-3.6)}z" fill="{c}"/>'
     if kind == "tam": return f'<path d="M{P(11,5.5)}L{P(0,0)}L{P(11,-5.5)}z" fill="#fff" {s}/>'
+    if kind == "thoi_dac": return f'<path d="M{P(0,0)}L{P(7,4)}L{P(14,0)}L{P(7,-4)}z" fill="{c}" {s}/>'
     if kind == "thoi": return f'<path d="M{P(0,0)}L{P(7,4)}L{P(14,0)}L{P(7,-4)}z" fill="#fff" {s}/>'
     v = f'<path d="M{P(4,4.5)}L{P(4,-4.5)}" {s}/>'; v2 = f'<path d="M{P(8,4.5)}L{P(8,-4.5)}" {s}/>'
     o = lambda a: f'<circle cx="{x-ux*a:.1f}" cy="{y-uy*a:.1f}" r="3.2" fill="#fff" {s}/>'
@@ -134,7 +139,7 @@ def dau(kind, p, q, c=LINE):
     return {"||": v + v2, "|o": v + o(10.5), "o{": cr + o(12.3), "|{": cr + f'<path d="M{P(11,4.5)}L{P(11,-4.5)}" {s}/>', None: ""}[kind]
 
 
-def duong(pts, dash=False, c=LINE, r=5):
+def duong(pts, dash=False, c=LINE, r=0):
     d = f"M{pts[0][0]:.1f},{pts[0][1]:.1f}"
     for i in range(1, len(pts) - 1):
         a, b, e = pts[i - 1], pts[i], pts[i + 1]; l1, l2 = math.dist(a, b), math.dist(b, e); k = min(r, l1 / 2, l2 / 2)
@@ -185,7 +190,7 @@ class DoThi:
             return r
         ch = []
         for g, t in self.nhom.items():
-            r = {"id": g, "children": [node(k) for k in self.n if self.cha.get(k) == g], "ports": [{"id": p, "width": 0, "height": 0} for p in ports.get(g, {})], "layoutOptions": {"elk.padding": "[top=28,left=12,bottom=12,right=12]", **{"elk." + k: str(v) for k, v in self.opt.get("elk", {}).items() if k != "aspectRatio"}}}
+            r = {"id": g, "children": [node(k) for k in self.n if self.cha.get(k) == g], "ports": [{"id": p, "width": 0, "height": 0} for p in ports.get(g, {})], "layoutOptions": {"elk.padding": "[top=32,left=14,bottom=14,right=14]", **{"elk." + k: str(v) for k, v in self.opt.get("elk", {}).items() if k != "aspectRatio"}}}
             if g in ph: r["layoutOptions"]["elk.partitioning.partition"] = str(ph[g])
             ch.append(r)
         ch += [node(k) for k in self.n if k not in self.cha]
@@ -202,9 +207,8 @@ class DoThi:
                 x, y, w, h = c["x"], c["y"], c["width"], c["height"]; t = self.nhom[c["id"]]
                 if self.opt.get("composite"):
                     o.append(rect(x, y, w, h, "#F5F9FF", "#2B5CA8", 10, 1.3) + f'<path d="M{x:.1f},{y+21:.1f}h{w:.1f}" stroke="#2B5CA8"/>' + text(x + w / 2, y + 15, t, 11.5, True, a="middle"))
-                else:  # gói UML: thẻ tên ở góc trên trái
-                    tt = tw(t, 10.5, True) + 16
-                    o.append(rect(x, y + 17, w, h - 17, "#FBFCFE", "#94A3B8") + rect(x, y, tt, 17, "#F1F5F9", "#94A3B8") + text(x + 8, y + 12.5, t, 10.5, True, c=MUTED))
+                else:  # vùng kiểu draw.io
+                    o.append(rect(x, y, w, h, "#f6f8fb", "#8a96a8", 10, 1) + text(x + 12, y + 20, t, 13.5, True, c="#2b3442"))
             for k in c.get("children", []): di(k)
         for c in g["children"]: di(c)
         ds = {e["id"]: e for e in self._edges(g)}
@@ -214,7 +218,12 @@ class DoThi:
             ve = pts
             if e["gop"]:
                 net = mang.setdefault((e["gop"], e[e["gop"]], e["da"], e["db"], e["dash"]), []); q = pts if e["gop"] == "b" else pts[::-1]; ve = cat(q, net); net += list(zip(ve, ve[1:])); ve = ve if e["gop"] == "b" else ve[::-1]
-            o.append(duong(ve, e["dash"], e["c"])); top.append(dau(e["da"], pts[0], pts[1], e["c"]) + dau(e["db"], pts[-1], pts[-2], e["c"]))
+            o.append(duong(ve, e["dash"], e["c"], 5 if self.opt.get("composite") else 0))
+            for so, p, q in ((e.get("ma"), pts[0], pts[1]), (e.get("mb"), pts[-1], pts[-2])):
+                if so:
+                    L = math.dist(p, q) or 1; ux, uy = (q[0] - p[0]) / L, (q[1] - p[1]) / L; X, Y = p[0] + ux * 22, p[1] + uy * 22
+                    top.append(text(X + (5 if abs(uy) > .5 else 0), Y - (5 if abs(ux) > .5 else -4), so, 10, a="start" if abs(uy) > .5 else "middle"))
+            top.append(dau(e["da"], pts[0], pts[1], e["c"]) + dau(e["db"], pts[-1], pts[-2], e["c"]))
             for l in r.get("labels", []):
                 top.append(f'<rect x="{l["x"]:.1f}" y="{l["y"]:.1f}" width="{l["width"]:.1f}" height="{l["height"]:.1f}" fill="{self._nen(l, pos)}"/>' + "".join(text(l["x"] + l["width"] / 2, l["y"] + e["z"] * (1.05 + 1.25 * j) + 1, t, e["z"], a="middle") for j, t in enumerate(e["nhan"])))
         for k, v in self.n.items(): top.append(v.svg(pos[k]["x"], pos[k]["y"]))
@@ -255,14 +264,7 @@ def lop(name, opt):
         d.e = [e for e in d.e if (cg(e["a"]) or cg(e["b"])) == (m0[2] == "1")]
         giu = {x for e in d.e for x in (e["a"], e["b"])} | le; d.n = {k: v for k, v in d.n.items() if k in giu}; d.cha = {k: v for k, v in d.cha.items() if k in giu}
         d.nhom = {k: v for k, v in d.nhom.items() if k in d.cha.values()}; notes = [t for t in notes if t[0] in giu]
-    # gói chỉ có một lớp vẫn giữ; ghi chú gắn vào lớp
-    for i, (a, _, t) in enumerate(notes):
-        k = f"note{i}"; d.n[k] = Note(t); d.canh(a, k, True, c="#B45309"); 
-        if a in d.cha: d.cha[k] = d.cha[a]
-    for e in d.e:   # màu đường theo tầng của lớp đích để lần theo được khi nhiều đường song song
-        t = kind.get(e["b"] if e["db"] else e["a"])
-        if e["c"] == LINE and e["da"] != "thoi": e["c"] = {"Port": "#6B3FA0", "Domain": "#1F6B41", "Service": "#2453A0"}.get(t, LINE)
-    d.leg = leg; return d
+    d.leg = []; return d
 
 
 def erd(name, opt):
@@ -283,11 +285,7 @@ def erd(name, opt):
             if chi and not {a, b} <= set(chi): continue
             d.canh(a, b, k == "..", x, y, t, None if t else "a", dao=(b in opt.get("trai", ()) or (a, b) in opt.get("dao_canh", ())), w=230)
         else: print("  ERD bỏ qua:", name, l)
-    if chi: leg = [opt["chu"]] if "chu" in opt else leg
-    for i, (a, _, t) in enumerate(notes):
-        if a not in d.n: continue
-        d.n[f"note{i}"] = Note(t, 200); d.canh(a, f"note{i}", True, c="#B45309")
-    d.leg = leg; return d
+    d.leg = []; return d
 
 
 def tt(name, opt):

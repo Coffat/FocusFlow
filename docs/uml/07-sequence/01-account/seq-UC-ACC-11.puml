@@ -1,82 +1,58 @@
 @startuml seq-UC-ACC-11
 !include ../../_style/focusflow.iuml
+mainframe **sd** UC-ACC-11 — Xử lý kết quả thanh toán (webhook)
 hide footbox
 autonumber
-title UC-ACC-11 — Xử lý kết quả thanh toán (webhook)
-participant "Cổng thanh toán" as PG <<system>>
-box "Presentation"
-  boundary "webhook_router" as R
-end box
-box "Application"
-  control ":SettlePaymentTransactionUseCase" as UC
-end box
-box "Domain & Infrastructure"
-  participant ":PaymentGatewayPort" as GW <<Port>>
-  participant ":PaymentTransactionRepositoryPort" as PT <<Port>>
-  entity ":PaymentTransaction" as TX
-  participant ":PaymentPolicy" as POL <<DomainService>>
-  participant ":UserRepositoryPort" as UR <<Port>>
-  participant ":AIQuotaPort" as Q <<Port>>
-  participant ":OutboxRepositoryPort" as OB <<Port>>
-end box
-
-PG -> R : POST webhook (payload, signature)
+skinparam maxMessageSize 210
+participant "Cổng PayOS" as G
+boundary "billing_router" as R
+participant "PayOSPaymentAdapter" as AD
+control "SettlePayment\nTransactionUseCase" as UC
+participant "PaymentTransaction\nRepositoryPort" as PT
+participant "PaymentTransaction" as TX
+participant "UserRepositoryPort" as UR
+participant "OutboxRepositoryPort" as OB
+participant "AsyncUnitOfWork" as W
+G -> R : POST /account/billing/webhooks/payos
 activate R
-R -> GW : verify_webhook_signature(payload, sig)
-activate GW
-GW --> R : valid
-deactivate GW
-alt chữ ký sai (HMAC-SHA256)
-  R -> R : audit
-  R --> PG : 400
-else chữ ký hợp lệ
-  R -> UC : execute(transaction_ref, result)
+R -> AD : verify_webhook(payload)
+activate AD
+AD --> R : sự kiện đã xác thực chữ ký
+deactivate AD
+alt chữ ký sai
+  R --> G : 401
+else chữ ký đúng
+  R -> UC : execute_gateway_event(event)
   activate UC
-  UC -> PT : get_for_update(transaction_ref)
+  UC -> PT : find_by_ref_for_update(mã đơn)
   activate PT
-  PT --> UC : tx | None
+  PT --> UC : giao dịch (khóa dòng)
   deactivate PT
-  alt không tìm thấy
-    UC --> R : NotFound
-    R --> PG : 404
-  else đã ở trạng thái cuối
-    UC --> R : no-op (lũy đẳng)
-    R --> PG : 200 OK
-  else PENDING
-    alt thành công
-      UC -> TX : markPaid(paid_at, provider_txn_id)
-      activate TX
-      deactivate TX
-      UC -> POL : compute_premium_expiry(plan_snapshot, now)
-      activate POL
-      POL --> UC : expires_at
-      deactivate POL
-      UC -> UR : upgrade_to_premium(user_id, expires_at)
-      activate UR
-      deactivate UR
-      UC -> Q : set_monthly_limit(user_id, 300)
-      activate Q
-      deactivate Q
-      UC -> OB : add(UserUpgradedToPremium)
-      activate OB
-      deactivate OB
-    else thất bại / hủy
-      UC -> TX : markFailed() | markCancelled()
-      activate TX
-      deactivate TX
-      UC -> OB : add(PaymentFailed)
-      activate OB
-      deactivate OB
-    end
-    UC -> PT : save(tx)
+  UC -> TX : ensure_amount(số tiền, tiền tệ),\nsettle_from_gateway(...)
+  activate TX
+  TX --> UC : đã đổi sang PAID / đã PAID / lỗi miền
+  deactivate TX
+  alt giao dịch đã PAID (webhook trùng)
+    UC --> R : không đổi gì (lũy đẳng)
+  else sai số tiền / chuyển trạng thái không hợp lệ
+    UC --> R : lỗi miền
+    R --> G : 422 / 409
+  else hợp lệ
+    UC -> PT : save(giao dịch)
     activate PT
     deactivate PT
-    UC -> UC : uow.commit()
-    UC --> R : ok
-    R --> PG : 200 OK
+    UC -> UR : find_by_id_for_update, upgrade_user_to_premium
+    activate UR
+    deactivate UR
+    UC -> OB : add_events(UserUpgradedToPremiumEvent)
+    activate OB
+    deactivate OB
+    UC -> W : commit()
+    activate W
+    deactivate W
+    deactivate UC
+    R --> G : 200 OK
   end
-  deactivate UC
 end
 deactivate R
-note over OB : Consumer tạo Notification + email (Taskiq)
 @enduml

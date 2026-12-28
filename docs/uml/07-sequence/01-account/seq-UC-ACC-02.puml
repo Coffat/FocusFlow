@@ -1,108 +1,79 @@
 @startuml seq-UC-ACC-02
 !include ../../_style/focusflow.iuml
+mainframe **sd** UC-ACC-02 — Đăng nhập (kèm làm mới phiên và đăng xuất)
 hide footbox
 autonumber
-title UC-ACC-02 — Đăng nhập (kèm làm mới phiên và đăng xuất)
-actor "Người dùng\nđã đăng ký" as A
-box "Presentation"
-  boundary "UI Đăng nhập" as UI
-  boundary "auth_router" as R
-end box
-box "Application"
-  control ":LoginUseCase" as LG
-  control ":RefreshTokenUseCase" as RF
-end box
-box "Domain & Infrastructure"
-  participant ":UserRepositoryPort" as UR <<Port>>
-  participant ":PasswordHasher" as PH
-  participant ":SessionPolicy" as SP
-  participant ":TokenProviderPort" as TP <<Port>>
-  participant ":RefreshTokenRepositoryPort" as RT <<Port>>
-  participant ":AuditLogRepositoryPort" as AU <<Port>>
-end box
-
-A -> UI : email, mật khẩu
-activate UI
-UI -> R : login(dto)
+skinparam maxMessageSize 210
+actor "Người dùng" as U
+boundary "auth_router" as R
+control "LoginUseCase" as LG
+control "RefreshTokenUseCase" as RF
+participant "UserRepositoryPort" as UR
+participant "PasswordHasher" as PH
+participant "TokenProviderPort" as TP
+participant "RefreshTokenRepositoryPort" as RT
+U -> R : POST /auth/login (email, mật khẩu)
 activate R
-R -> LG : execute(email, password)
+R -> LG : execute(command)
 activate LG
 LG -> UR : find_by_email(email)
 activate UR
-UR --> LG : User | None
+UR --> LG : User hoặc None
 deactivate UR
-alt không tìm thấy hoặc sai mật khẩu
-  LG -> PH : verify(password, hash)
-  activate PH
-  PH --> LG : false
-  deactivate PH
-  LG -> AU : add(LOGIN_FAILED)
-  activate AU
-  deactivate AU
+LG -> PH : verify_password(...)
+activate PH
+PH --> LG : đúng / sai
+deactivate PH
+alt sai email hoặc mật khẩu
   LG --> R : InvalidCredentialsError
-  R --> UI : 401
+  R --> U : 401
 else tài khoản bị khóa
   LG --> R : AccountLockedError
-  R --> UI : 403
+  R --> U : 403
 else hợp lệ
-  LG -> SP : session_ttl(role)
-  activate SP
-  SP --> LG : 8h (ADMIN) | 7 ngày (LEARNER)
-  deactivate SP
-  LG -> TP : create_token_pair(user, ttl)
+  LG -> TP : create_access_token, create_refresh_token,\nhash_token
   activate TP
-  TP --> LG : TokenPairDTO
+  TP --> LG : cặp token
   deactivate TP
-  LG -> RT : save(family_id, token_hash)
+  LG -> RT : lưu băm refresh token theo family_id
   activate RT
   deactivate RT
-  LG --> R : TokenPairDTO
-  R --> UI : 200 + cookie HttpOnly
-  UI --> A : Tiêu điểm hôm nay | Admin Portal
+  LG --> R : kết quả đăng nhập
+  deactivate LG
+  R --> U : 200 + cookie HttpOnly
 end
-deactivate LG
 deactivate R
-deactivate UI
-
-== Luồng 4a: access token hết hạn ==
-UI -> R : refresh() (cookie refresh)
-activate UI
+== Làm mới phiên (xoay vòng refresh token) ==
+U -> R : POST /auth/refresh
 activate R
-R -> RF : execute(refresh_token)
+R -> RF : execute(command)
 activate RF
-RF -> RT : find(token_hash)
+RF -> TP : hash_token(refresh_token)
+activate TP
+TP --> RF : băm
+deactivate TP
+RF -> RT : inspect_refresh_token_atomic(băm)
 activate RT
-RT --> RF : token_record
+RT --> RF : trạng thái token
 deactivate RT
-alt token đã dùng lại (reuse)
-  RF -> RT : revoke_family(family_id)
-  activate RT
-  deactivate RT
-  RF --> R : TokenReuseDetectedError
-  R --> UI : 401, yêu cầu đăng nhập lại
+alt token đã bị dùng lại
+  RF --> R : InvalidTokenError\n(cả family đã bị thu hồi)
+  R --> U : 401
 else hợp lệ
-  RF -> RT : rotate(old, new)
+  RF -> UR : tải người dùng, kiểm tra khóa
+  activate UR
+  UR --> RF : User
+  deactivate UR
+  RF -> TP : create_access_token, create_refresh_token
+  activate TP
+  TP --> RF : cặp token mới
+  deactivate TP
+  RF -> RT : rotate_refresh_token_atomic(cũ, mới)
   activate RT
   deactivate RT
-  RF -> TP : create_token_pair(user)
-  activate TP
-  TP --> RF : TokenPairDTO
-  deactivate TP
-  RF --> R : TokenPairDTO
-  R --> UI : 200 + cookie mới
+  RF --> R : cặp token mới
+  deactivate RF
+  R --> U : 200 + cookie mới
 end
-deactivate RF
 deactivate R
-deactivate UI
-
-== Luồng 4b: đăng xuất ==
-UI -> R : logout()
-activate UI
-activate R
-R -> RT : revoke(token_hash)
-activate RT
-deactivate RT
-R --> UI : 204, xóa cookie
-deactivate R
-deactivate UI
 @enduml

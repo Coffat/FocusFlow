@@ -49,7 +49,7 @@ package "evaluation.domain" {
     +extract_claim_numbers(…) : list[float]
     +score_faithfulness(…) : tuple[int, int]
     +compute_raw_faithfulness(…) : float
-    {method} … và 1 phương thức khác
+    {method} … và 2 phương thức khác
   }
 }
 GenerateMonthlyReviewUseCase --> EvaluationIntelligenceRepositoryPort

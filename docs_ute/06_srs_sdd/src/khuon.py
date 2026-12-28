@@ -1,8 +1,8 @@
-"""Sinh .docx theo đúng khuôn của BaoCao-FocusFlow.docx (style, bìa, mục lục, bảng, hình)."""
+"""Sinh .docx theo đúng khuôn của 302_23110192_23110329_BaoCao.docx (style, bìa, mục lục, bảng, hình)."""
 import glob, os, re, shutil, struct, subprocess, sys, tempfile, zipfile
 from xml.sax.saxutils import escape
 SRC = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.dirname(SRC); HINH = OUT + "/hinh"
-BC = os.path.abspath(OUT + "/../04_bao_cao/BaoCao-FocusFlow.docx"); LOGO = os.path.abspath(OUT + "/../04_bao_cao/logo-hcmute.png")
+BC = os.path.abspath(OUT + "/../04_bao_cao/302_23110192_23110329_BaoCao.docx"); LOGO = os.path.abspath(OUT + "/../04_bao_cao/logo-hcmute.png")
 CM = 360000
 PG = '<w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1701" w:header="567" w:footer="567" w:gutter="0"/>'
 DOC, LAND = '<w:pgSz w:w="11906" w:h="16838"/>', '<w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/>'

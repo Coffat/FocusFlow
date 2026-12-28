@@ -1,6 +1,6 @@
 @startuml act-UC-ADM-03
 !include ../../_style/focusflow.iuml
-title UC-ADM-03 — Đối soát giao dịch thanh toán
+mainframe **act** UC-ADM-03 — Đối soát giao dịch thanh toán
 |Quản trị viên|
 start
 :Tra cứu giao dịch (mã đơn, email,\nthời gian, trạng thái);
@@ -19,7 +19,7 @@ else ([Đối soát với cổng])
   |Hệ thống FocusFlow|
   if (cổng lỗi / timeout?) then ([có])
     :Báo không đối soát được, giữ nguyên;
-    end
+    stop
   else ([có phản hồi])
   endif
   if (đã thanh toán?) then ([có])

@@ -26,6 +26,8 @@ Ngày 22/12/2026, backend trên Azure dùng image cục bộ `focusflow-backend:
 
 [UptimeRobot Free](https://dashboard.uptimerobot.com/monitors/805124651) kiểm tra HTTPS mỗi 5 phút. Khoảng 18 giờ 45 phút ngày 22/12/2026 (UTC+7), dashboard báo Up liên tục 11 phút 16 giây, 100%, 0 sự cố, lần kiểm tra gần nhất cách 6 giây. Thời lượng là khoảng từ lúc tạo monitor đến khi đọc dashboard, khác với tổng thời gian thử nghiệm người dùng. Dịch vụ không phụ thuộc vào máy Mac. LaunchAgent cũ đã ngừng và tệp cấu hình đã được di chuyển khỏi thư mục tự khởi chạy. Phần mô tả LaunchAgent ở đầu tài liệu áp dụng cho lần đo đầu tiên.
 
+Đối chiếu lại dashboard ngày 25/12/2026: bộ lọc **Entire history** hiển thị 22–25/12/2026, uptime **100%**, **0 incidents** và **0m down**. Monitor đã chạy từ trước và xuyên suốt hai ngày thử nghiệm người dùng 23–24/12/2026; tại lúc kiểm tra, trạng thái là Up liên tục khoảng 2 ngày 18 giờ. Vì chu kỳ lấy mẫu là 5 phút, kết quả không loại trừ gián đoạn ngắn giữa các lần kiểm tra. Endpoint `/api/health` xác nhận API, PostgreSQL và Redis, không xác nhận gateway AI. Đây là quan sát trên dashboard, chưa xuất bản ghi sự kiện thô của UptimeRobot.
+
 Hai loạt kiểm tra bổ sung sau triển khai được lưu riêng. Tệp `https-curl.csv` ghi 10/10 phản hồi 200 với database và redis cùng ok. Tệp `staging-after-deploy.csv` ghi 10/10 phản hồi 403 với Python urllib mặc định. Kiểm tra đối chiếu trả mã Cloudflare 1010 với User-Agent mặc định của urllib. Không thay đổi quy tắc Cloudflare và không gộp hai loạt này với số liệu UptimeRobot. Trong khoảng thay container có thể có gián đoạn ngắn giữa hai lần lấy mẫu.
 
 ## Ba ca lỗi gateway

@@ -60,7 +60,6 @@ P04 ..> P09 : <<include>>
 P06 .> P04 : <<extend>>
 
 P04 -- LLM
-P06 -- LLM
 P03 -- LLM
 P02 -- LLM
 P01 -- LLM

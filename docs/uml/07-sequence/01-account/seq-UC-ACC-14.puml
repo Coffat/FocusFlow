@@ -2,7 +2,7 @@
 !include ../../_style/focusflow.iuml
 hide footbox
 autonumber
-title UC-ACC-14 — Quản lý quyền riêng tư
+mainframe **sd** UC-ACC-14 — Quản lý quyền riêng tư
 actor "Người học" as A
 box "Presentation"
   boundary "UI Quyền riêng tư" as UI

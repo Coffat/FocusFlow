@@ -11,13 +11,9 @@ control "Điều khiển\nWhat-if" as C0
 control "Bộ lập lịch tất định" as C1
 control "Kiểm định lịch học\n(UC-PLAN-09)" as C2
 entity "ScheduleProposal" as E0
-boundary "Cổng AI Harness\n(LLMProviderPort)" as X0
-actor "Nhà cung cấp LLM" as XA0 <<system>>
 ACT -- B0
 B0 -- C0
 C0 -- C1
 C0 -- C2
 C0 -- E0
-C0 -- X0
-X0 -- XA0
 @enduml

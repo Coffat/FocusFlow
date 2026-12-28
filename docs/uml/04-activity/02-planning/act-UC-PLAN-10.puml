@@ -1,6 +1,6 @@
 @startuml act-UC-PLAN-10
 !include ../../_style/focusflow.iuml
-title UC-PLAN-10 — Quản lý công việc học tập
+mainframe **act** UC-PLAN-10 — Quản lý công việc học tập
 |Người học|
 start
 :Mở danh sách Task (lộ trình ACTIVE / PAUSED);

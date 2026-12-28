@@ -7,7 +7,16 @@ from uuid6 import uuid7
 from src.account.application.ports.calendar_connection_repository_port import (
     CalendarConnectionRepositoryPort,
 )
-from src.account.domain.ports.calendar_provider_port import CalendarProviderPort
+from src.account.application.ports.notification_repository_port import (
+    NotificationRepositoryPort,
+)
+from src.account.application.use_cases.calendar.revoke_calendar_access import (
+    revoke_calendar_access,
+)
+from src.account.domain.ports.calendar_provider_port import (
+    CalendarAccessRevokedError,
+    CalendarProviderPort,
+)
 from src.shared_kernel.application.uow import AsyncUnitOfWork
 from src.shared_kernel.config import Settings, get_settings
 from src.shared_kernel.domain.base import utc_now
@@ -21,10 +30,12 @@ class RenewExpiringCalendarWebhooksUseCase:
         self,
         repository: CalendarConnectionRepositoryPort,
         calendar_provider: CalendarProviderPort,
+        notification_repo: NotificationRepositoryPort,
         uow: AsyncUnitOfWork | None = None,
         settings: Settings | None = None,
     ) -> None:
         self._repository = repository
+        self._notification_repo = notification_repo
         self._calendar_provider = calendar_provider
         self._uow = uow
         self._settings = settings or get_settings()
@@ -71,6 +82,8 @@ class RenewExpiringCalendarWebhooksUseCase:
                 )
                 await self._repository.save(conn)
                 renewed_count += 1
+            except CalendarAccessRevokedError:
+                await revoke_calendar_access(conn, self._repository, self._notification_repo)
             except Exception as exc:
                 conn.mark_error(f"Failed to renew watch channel: {exc}")
                 await self._repository.save(conn)

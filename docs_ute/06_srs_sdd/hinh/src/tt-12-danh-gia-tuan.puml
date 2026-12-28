@@ -31,7 +31,6 @@ PL -> AI : execute(diễn đạt nhận xét)
 activate AI
 AI --> PL : bản nhận xét
 deactivate AI
-note right of PL : AI lỗi hoặc mâu thuẫn số liệu:\ndùng bản tất định
 PL -> DB : lưu ai_reviews, cập nhật bộ nhớ,\nWeeklyReviewCompletedEvent vào outbox, commit
 activate DB
 deactivate DB
@@ -46,5 +45,4 @@ H -> DB : đặt lại ngân sách dời lịch tuần
 activate DB
 deactivate DB
 deactivate H
-note over U, H : Đánh giá không thay đổi lịch học (BUSR-12)
 @enduml

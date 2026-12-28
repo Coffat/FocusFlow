@@ -1,0 +1,1 @@
+{"status":"success","summary":"Gate backend-static exited with code 0","next_actions":["Run bash scripts/quality-gates.sh backend-static and inspect the first failing command"],"artifacts":["artifacts/quality/backend.xml","artifacts/quality/coverage.xml","artifacts/quality/ai-eval.json"]}

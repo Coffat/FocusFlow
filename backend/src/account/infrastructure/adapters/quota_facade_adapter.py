@@ -42,6 +42,7 @@ _VALID_ACTION_TYPES: frozenset[str] = frozenset(
         "CHAT_ASSISTANT",
         "GOAL_CLARIFICATION",
         "OVERDUE_RECOVERY",
+        "RESET_RITUAL",
     }
 )
 

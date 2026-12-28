@@ -1,9 +1,9 @@
 @startuml act-UC-EVAL-04
 !include ../../_style/focusflow.iuml
-title UC-EVAL-04 — Thực hiện đánh giá cuối tuần
+mainframe **act** UC-EVAL-04 — Thực hiện đánh giá cuối tuần
 |Người học|
 start
-:Mở "Đánh giá tuần";
+:Mở "Đánh giá tuần"\n(hoặc tác vụ định kỳ tự tạo);
 |Hệ thống FocusFlow|
 :Tính số liệu tuần (múi giờ, phạm vi lộ trình),\nxu hướng ±10%, điểm nghẽn chính;
 :Chấm cam kết tuần trước\n(AUTO_MET / AUTO_MISSED);
@@ -30,8 +30,7 @@ endif
 partition "Một giao dịch" {
   :Lưu AIReview(WEEKLY): số liệu, phản tư,\nnhận xét, action_items;
   :COMMIT hạn ngạch (nếu đã gọi AI);
-  :Phát outbox WeeklyReviewCompleted;<<output>>
+  :Phát outbox WeeklyReviewCompletedEvent;<<output>>
 }
-note right: Không thay đổi lịch (BUSR-12)
 stop
 @enduml

@@ -1,6 +1,6 @@
 @startuml act-UC-ACC-09
 !include ../../_style/focusflow.iuml
-title UC-ACC-09 — Xóa tài khoản
+mainframe **act** UC-ACC-09 — Xóa tài khoản
 |Người học|
 start
 :Chọn "Xóa tài khoản vĩnh viễn";
@@ -17,12 +17,12 @@ endif
 |Hệ thống FocusFlow|
 if (xác minh đúng?) then ([không])
   :Từ chối;
-  end
+  stop
 else ([đúng])
 endif
 if (có giao dịch PENDING?) then ([có])
   :Từ chối, đề nghị chờ giao dịch kết thúc;
-  end
+  stop
 else ([không])
 endif
 partition "Một giao dịch" {
@@ -34,7 +34,7 @@ split
   :Xóa cookie, thu hồi phiên;
   |Người học|
   :Về trang chủ với thông báo đã xóa;
-  stop
+  end
 split again
   |Hệ thống FocusFlow|
   :Consumer các context: hủy Task tương lai,\nxóa dữ liệu học tập (idempotent);

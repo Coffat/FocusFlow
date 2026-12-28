@@ -2,7 +2,7 @@
 !include ../../_style/focusflow.iuml
 hide footbox
 autonumber
-title UC-ACC-07 — Quản lý bộ nhớ người học
+mainframe **sd** UC-ACC-07 — Quản lý bộ nhớ người học
 actor "Người học" as A
 box "Presentation"
   boundary "UI Bộ nhớ học tập" as UI
@@ -46,7 +46,6 @@ alt xác nhận / từ chối / sửa một mục
   activate MR
   MR --> UP : item
   deactivate MR
-  note right : không thuộc user → 404 (IDOR)
   alt sửa giá trị
     UP -> M : edit(value) → EXPLICIT, CONFIRMED
     activate M

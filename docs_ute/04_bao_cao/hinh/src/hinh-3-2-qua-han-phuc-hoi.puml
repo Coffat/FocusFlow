@@ -2,10 +2,10 @@
 !include _style.iuml
 |Tác vụ định kỳ|
 start
-:Sự kiện thời gian: 00:05\ntheo múi giờ người học;<<input>>
-:Quét nhiệm vụ theo múi giờ;
+:Sự kiện thời gian: mỗi 15 phút;<<timeEvent>>
+:Xác định "hôm nay" theo múi giờ\ntừng người học;
 if (scheduled_date < hôm nay\nvà chưa hoàn thành?) then ([không])
-  end
+  stop
 else ([có])
 endif
 :Gắn cờ OVERDUE (dẫn xuất),\ngiữ nguyên scheduled_date;
@@ -17,14 +17,18 @@ if (Chọn cách xử lý?) then ([Tạm dừng lộ trình])
   stop
 else ([Dời lịch bằng AI])
   |FocusFlow|
-  if (Còn ngân sách dời lịch tuần\nvà reschedule_count < 3?) then ([không])
-    :Gắn cờ STALLED;\nmở can thiệp: chia nhỏ,\ncam kết lại hoặc bỏ;
-    end
+  if (Còn ngân sách dời lịch tuần?) then ([không])
+    :Từ chối, gợi ý dời thủ công;
+    stop
   else ([có])
+  endif
+  if (Có nhiệm vụ STALLED?) then ([có])
+    :Yêu cầu xử lý trước: chia nhỏ,\ncam kết lại hoặc bỏ;
+    stop
+  else ([không])
   endif
   :AI đề xuất chiến lược phục hồi;
   :Bộ lập lịch tất định xếp lại\ntrong phạm vi 1 lộ trình;
-  :Cổng kiểm duyệt 3 tầng\n(UC-PLAN-09);<<procedure>>
   :Tạo ScheduleProposal (DRAFT);
   |Người học|
   :Xem bảng khác biệt (diff);
@@ -34,8 +38,8 @@ else ([Dời lịch bằng AI])
     stop
   else ([không])
     |FocusFlow|
-    :Proposal → DISCARDED,\nlịch chính thức giữ nguyên;
-    end
+    :Bản đề xuất vẫn là DRAFT,\nlịch chính thức giữ nguyên;
+    stop
   endif
 endif
 @enduml

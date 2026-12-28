@@ -1,6 +1,6 @@
 @startuml act-UC-ADM-04
 !include ../../_style/focusflow.iuml
-title UC-ADM-04 — Giám sát vận hành và chất lượng AI
+mainframe **act** UC-ADM-04 — Giám sát vận hành và chất lượng AI
 |Quản trị viên|
 start
 :Mở Dashboard, chọn khoảng thời gian;

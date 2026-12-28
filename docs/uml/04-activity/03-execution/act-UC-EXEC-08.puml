@@ -1,12 +1,11 @@
 @startuml act-UC-EXEC-08
 !include ../../_style/focusflow.iuml
-title UC-EXEC-08 — Kết nối Google Calendar
+mainframe **act** UC-EXEC-08 — Kết nối Google Calendar
 |Người học|
 start
 if (chọn "Ngắt kết nối"?) then ([có])
   |Hệ thống FocusFlow|
-  :Thu hồi token, xóa kết nối;
-  note right: Lịch vẫn chạy, không có dữ liệu bận ngoại vi
+  :Dừng kênh thông báo,\nkết nối → REVOKED;
   stop
 else ([Kết nối])
   |Hệ thống FocusFlow|
@@ -17,7 +16,7 @@ else ([Kết nối])
   if (đồng ý cấp quyền?) then ([không])
     |Hệ thống FocusFlow|
     :Báo không kết nối được;
-    end
+    stop
   else ([có])
     |Dịch vụ lịch ngoại vi|
     :Chuyển hướng về kèm mã ủy quyền;<<output>>
@@ -25,7 +24,7 @@ else ([Kết nối])
     :Nhận callback OAuth;<<input>>
     if (state khớp?) then ([không])
       :Báo không kết nối được;
-      end
+      stop
     else ([có])
     endif
     |Dịch vụ lịch ngoại vi|

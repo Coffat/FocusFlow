@@ -1,76 +1,48 @@
 @startuml seq-UC-EXEC-07
 !include ../../_style/focusflow.iuml
+mainframe **sd** UC-EXEC-07 — Tự động chốt phiên học bị gián đoạn ⏱
 hide footbox
 autonumber
-title UC-EXEC-07 — Tự động chốt phiên học bị gián đoạn ⏱
-actor "Người học" as A
-box "Presentation"
-  participant "Taskiq Scheduler" as S
-  boundary "sweep_abandoned_study_sessions\n(execution tasks)" as JOB
-  boundary "UI Trang chủ" as UI
-  boundary "execution routers" as R
-end box
-box "Application"
-  control ":ResolvePendingTakeawayUseCase" as RP
-end box
-box "Domain & Infrastructure"
-  participant ":StudySessionRepositoryPort" as SR <<Port>>
-  entity ":StudySession" as SS
-  participant ":TaskRepositoryPort" as TR <<Port>>
-  participant ":TakeawayGuard" as TG <<DomainService>>
-end box
-
-S -> JOB : [* * * * *]
-activate JOB
-JOB -> SR : find_stale_in_progress(now - 5')
-activate SR
-SR --> JOB : stale_sessions
-deactivate SR
+skinparam maxMessageSize 210
+queue "Taskiq scheduler\n(mỗi phút)" as T
+control "sweep_abandoned\n_study_sessions" as SW
+database "PostgreSQL" as DB
+actor "Người học" as U
+boundary "sessions router" as R
+control "ResolvePending\nTakeawayUseCase" as RS
+participant "TakeawayGuard" as TG
+T -> SW : kích hoạt
+activate SW
+SW -> DB : phiên IN_PROGRESS, tín hiệu cuối > 5 phút\n(FOR UPDATE SKIP LOCKED)
+activate DB
+DB --> SW : danh sách phiên
+deactivate DB
 loop mỗi phiên
-  JOB -> SS : đóng phiên (ended_at = last_heartbeat_at)
-  activate SS
-  SS -> SS : status = CANCELLED (chưa có đúc kết)
-  SS -> SS : pending_takeaway =\ninterrupted_session_qualifies(...)
-  deactivate SS
-  JOB -> TR : return_to_backlog(unfinished)
-  activate TR
-  deactivate TR
-  JOB -> SR : save(session)
-  activate SR
-  deactivate SR
+  SW -> SW : interrupted_session_qualifies
+  activate SW
+  deactivate SW
+  SW -> DB : đóng phiên CANCELLED,\npending_takeaway = kết quả trên,\ntrả task về backlog,\nStudySessionAbandonedEvent vào outbox
+  activate DB
+  deactivate DB
 end
-JOB -> JOB : uow.commit()
-JOB --> S : ok
-deactivate JOB
-
-A -> UI : mở ứng dụng
-activate UI
-UI --> A : mời bổ sung đúc kết
-alt đã nhập đúc kết hợp lệ
-  A -> UI : nhập đúc kết
-  UI -> R : resolve_pending_takeaway(session_id, takeaway)
-  activate R
-  R -> RP : execute(user_id, session_id, takeaway)
-  activate RP
-  RP -> TG : validate(takeaway)
-  activate TG
-  TG --> RP : valid
-  deactivate TG
-  RP -> SS : resolve_pending_takeaway(now, has_completed_task)
-  activate SS
-  note right of SS : CANCELLED → PARTIAL_COMPLETED,\nphát StudySessionCompletedEvent
-  deactivate SS
-  RP -> SR : save(session)
-  activate SR
-  deactivate SR
-  RP --> R : SessionDTO
-  deactivate RP
-  R --> UI : 200 PARTIAL_COMPLETED
-  deactivate R
-else đúc kết không hợp lệ
-  note over SS : giữ CANCELLED và cờ
-else bắt đầu phiên mới
-  note over SS : dismiss_pending_takeaway(now):\nxóa cờ, giữ CANCELLED
-end
-deactivate UI
+SW -> DB : commit
+activate DB
+deactivate DB
+deactivate SW
+== Lần mở ứng dụng kế tiếp ==
+U -> R : POST /sessions/{id}/resolve-takeaway
+activate R
+R -> RS : execute(...)
+activate RS
+RS -> TG : validate(takeaway, ...)
+activate TG
+TG --> RS : đạt / không đạt
+deactivate TG
+RS -> DB : lưu đúc kết, resolve_pending_takeaway\n(→ PARTIAL_COMPLETED), commit
+activate DB
+deactivate DB
+RS --> R : StudySessionViewDTO
+deactivate RS
+R --> U : 200
+deactivate R
 @enduml

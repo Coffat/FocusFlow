@@ -1,6 +1,6 @@
 @startuml act-UC-ADM-05
 !include ../../_style/focusflow.iuml
-title UC-ADM-05 — Cấu hình nhà cung cấp AI
+mainframe **act** UC-ADM-05 — Cấu hình nhà cung cấp AI
 |Quản trị viên|
 start
 :Mở "Cấu hình AI";
@@ -11,7 +11,7 @@ start
 |Hệ thống FocusFlow|
 if (URL an toàn (HTTPS, không IP nội bộ)?) then ([không])
   :Từ chối;
-  end
+  stop
 else ([có])
 endif
 |Nhà cung cấp LLM|
@@ -23,7 +23,7 @@ endif
 |Hệ thống FocusFlow|
 if (version khớp (khóa lạc quan)?) then ([không])
   :Trả 409, yêu cầu tải lại;
-  end
+  stop
 else ([có])
 endif
 partition "Một giao dịch" {

@@ -170,28 +170,6 @@ def f3():
     return f
 
 
-def f4():
-    f = Fig("hinh-4-3-ban-do-ngu-canh", 466)
-    for t, x, y, ls, c in (("account", 212, 4, ["Tài khoản, gói cước,", "Learner Model"], BLUE),
-                           ("evaluation", 2, 196, ["Kiểm tra cột mốc,", "đánh giá định kỳ"], PURPLE),
-                           ("planning", 227, 196, ["Mục tiêu, lộ trình,", "lịch học"], GREEN),
-                           ("execution", 453, 196, ["Nhiệm vụ,", "phiên học"], ORANGE)):
-        f.box(x, y, 160 if t == "account" else 130, 84, t, ls, c, 15, 12.5, 19)
-    f.line([(262, 196), (262, 89)]); f.label(254, 134, "thời gian rảnh,\nhạn ngạch", anchor="end", bg=False)
-    f.line([(322, 195), (322, 89)], True, start="arr"); f.label(330, 134, "đổi thời gian rảnh,\náp dụng lịch", anchor="start", bg=False)
-    f.line([(67, 196), (67, 46), (211, 46)]); f.label(67, 102, "gói cước,\nbộ nhớ người học")
-    f.line([(518, 196), (518, 46), (373, 46)], True); f.label(514, 102, "phiên hoàn thành,\nnhiệm vụ quá hạn")
-    f.line([(132, 226), (226, 226)]); f.label(177, 205, "cột mốc,\nlịch học", bg=False)
-    f.line([(132, 256), (226, 256)], True); f.label(179, 271, "kết quả kiểm\ntra, đánh giá", bg=False)
-    f.line([(453, 238), (358, 238)]); f.label(407, 217, "lộ trình,\nlịch học", bg=False)
-    f.line([(92, 280), (92, 312), (490, 312), (490, 281)]); f.label(292, 306, "phiên học, minh chứng", bg=False)
-    f.line([(42, 280), (42, 344), (540, 344), (540, 281)], True); f.label(292, 338, "kết quả kiểm tra cột mốc", bg=False)
-    f.box(2, 368, 581, 48, "shared_kernel", ["Outbox, workflow, AI Harness: dùng chung cho cả bốn context"], GREY, lh=18)
-    f.line([(60, 446), (110, 446)]); f.label(118, 450, "Gọi qua Query Port", anchor="start", bg=False)
-    f.line([(330, 446), (380, 446)], True); f.label(388, 450, "Sự kiện qua outbox", anchor="start", bg=False)
-    return f
-
-
 def f5():
     f = Fig("hinh-4-5-ai-harness", 706)
     f.box(110, 4, 210, 40, "Use case cần gọi AI", [], GREEN)
@@ -222,40 +200,6 @@ def f5():
     return f
 
 
-def f6():
-    f = Fig("hinh-4-6-erd-tong-quan", 640)
-
-    def ent(x, y, w, t, names, cols, c, key=()):
-        rows = -(-len(names) // cols); h = 34 + rows * 19 + 6
-        f.rect(x, y, w, h, (WHITE[0], c[1]), 6, 1.5)
-        f.a.append(f'<path d="M{x},{y+27} V{y+6} q0,-6 6,-6 H{x+w-6} q6,0 6,6 V{y+27} z" fill="{c[0]}" stroke="{c[1]}" stroke-width="1.5"/>')
-        f.text(x + 10, y + 18, t, 13.5, True, "start", c[1]); f.text(x + w - 10, y + 18, f"{len(names)} bảng", 12, anchor="end", color=c[1])
-        for i, n in enumerate(names):
-            f.text(x + 10 + (i // rows) * ((w - 10) / cols), y + 46 + (i % rows) * 19, n, 11.8, n in key, "start", maxw=(w - 10) / cols - 4)
-        return h
-    ent(16, 4, 553, "account", ["users", "learner_profiles", "learner_memory_items", "learner_concept_masteries", "user_consents",
-        "availabilities", "availability_slots", "calendar_connections", "webcal_tokens", "notifications",
-        "ai_quotas", "ai_quota_reservations", "ai_usage_logs", "payment_transactions", "billing_plan_versions"], 3, BLUE, ("users",))
-    ent(40, 212, 306, "planning", ["goals", "roadmaps", "milestones", "official_schedules", "schedule_proposals",
-        "schedule_blocks", "knowledge_sources", "knowledge_chunks", "learning_concepts", "concept_prerequisites"], 2, GREEN, ("roadmaps",))
-    ent(420, 212, 134, "execution", ["tasks", "task_dependencies", "study_sessions", "session_tasks", "study_notes"], 1, ORANGE, ("tasks",))
-    ent(40, 430, 262, "shared_kernel", ["workflow_runs", "workflow_step_executions", "ai_provider_configs",
-        "outbox_events", "processed_events", "audit_logs"], 1, GREY)
-    ent(400, 430, 154, "evaluation", ["milestone_proofs", "ai_reviews", "pause_records", "schedule_change_logs"], 1, PURPLE)
-    k = dict(start="one", end="many", dash=True)
-    f.line([(193, 139), (193, 212)], **k); f.label(193, 180, "users")
-    f.line([(487, 139), (487, 212)], **k); f.label(487, 180, "users")
-    f.line([(26, 139), (26, 490), (40, 490)], **k); f.line([(563, 139), (563, 500), (554, 500)], **k)
-    f.line([(346, 250), (420, 250)], **k); f.label(383, 243, "roadmaps", 11.5)
-    f.line([(420, 318), (346, 318)], **k); f.label(383, 311, "tasks", 11.5)
-    f.line([(130, 347), (130, 430)], **k); f.label(130, 392, "goals, roadmaps")
-    f.line([(300, 347), (300, 400), (346, 400), (346, 490), (400, 490)], **k); f.label(300, 378, "roadmaps")
-    f.line([(487, 347), (487, 430)], **k); f.label(487, 392, "tasks")
-    f.line([(60, 616), (110, 616)], **k)
-    f.label(120, 620, "Một – nhiều; nhãn trên đường là bảng được tham chiếu.", 12, "start", MUTED, False)
-    return f
-
-
 def f7():
     """Khớp backend/src/planning/domain/models: stereotype, kiểu dữ liệu, chiều tham chiếu theo khóa ID."""
     f = Fig("hinh-4-7-lop-mien-planning", 704)
@@ -265,13 +209,13 @@ def f7():
 
     def cls(col, y, st, t, attrs, ops, c):
         x, w = col; h = 37 + LH * len(attrs) + 6 + (LH * len(ops) + 6 if ops else 0)
-        f.rect(x, y, w, h, (WHITE[0], c[1]), 5, 1.4)
-        f.a.append(f'<path d="M{x},{y+35} V{y+5} q0,-5 5,-5 H{x+w-5} q5,0 5,5 V{y+35} z" fill="{c[0]}" stroke="{c[1]}" stroke-width="1.4"/>')
-        f.text(x + w / 2, y + 13, st, 10.5, color=MUTED); f.text(x + w / 2, y + 28, t, 12.5, True, maxw=w - 6); yy = y + 48
+        f.rect(x, y, w, h, (WHITE[0], "#000000"), 0, 1.1)
+        f.a.append(f'<path d="M{x},{y+35} H{x+w}" stroke="#000" stroke-width="1.1"/><rect x="{x+3}" y="{y+3}" width="8" height="8" fill="#fff" stroke="#666" stroke-width="0.7"/><path d="M{x+5},{y+7} h4" stroke="#333" stroke-width="0.8"/>')
+        f.text(x + w / 2, y + 14, st, 10.5, True); f.text(x + w / 2, y + 28, t, 12.5, True, maxw=w - 6); yy = y + 48
         for a in attrs:
             f.text(x + 7, yy, a, S, anchor="start", maxw=w - 10); yy += LH
         if ops:
-            f.a.append(f'<path d="M{x},{yy-9} H{x+w}" stroke="{c[1]}"/>'); yy += 6
+            f.a.append(f'<path d="M{x},{yy-9} H{x+w}" stroke="#000"/>'); yy += 6
             for a in ops:
                 f.text(x + 7, yy, a, S, anchor="start", maxw=w - 10); yy += LH
         return y + h
@@ -312,9 +256,6 @@ def f7():
         d = -7 if side == "end" else 7
         rel([(x, Y4), (x, c + 1)], "0..*", "1", (x + d, Y4 - 5, side), (x + d, c + 14, side))
         f.text(x + d, (c + Y4) / 2 + 5, role, S, anchor=side, italic=True)
-    # Chú giải: góc trái dưới, phần còn trống.
-    for i, (t, q) in enumerate((("Lộ trình: học gì", BLUE), ("Lịch học: học khi nào", ORANGE), ("Mục tiêu và tri thức", GREEN))):
-        f.rect(4, 592 + i * 21, 15, 15, q, 3); f.text(29, 604 + i * 21, t, 11.5, anchor="start")
     f.line([(4, 667), (32, 667)], start="dia", end=None); f.text(40, 671, "Hợp thành", 11.5, anchor="start")
     f.line([(4, 688), (31, 688)], end="open"); f.text(40, 692, "Tham chiếu bằng ID", 11.5, anchor="start")
     return f
@@ -352,40 +293,6 @@ class Seq(Fig):
 OK, KO, LOOP = ("#EFF9F2", "#2E7D4F"), ("#FDF1F0", "#B4413A"), ("#FFF7EC", "#B8651B")
 
 
-def f8():
-    f = Seq("hinh-4-8-tuan-tu-de-xuat", 762, [("Người học", GREEN), ("Giao diện", BLUE), ("API", BLUE), ("Worker", PURPLE), ("AI Harness", ORANGE), ("Cơ sở\ndữ liệu", GREY)])
-    f.y = 50
-    f.msg(0, 1, "Tạo đề xuất"); f.msg(1, 2, "Gửi yêu cầu"); f.msg(2, 5, "Kiểm tra hạn ngạch, tạo job")
-    f.msg(2, 3, "Đẩy job nền"); f.msg(2, 1, "Trả mã job", True); f.msg(1, 2, "Mở luồng SSE")
-    f.msg(3, 5, "Đọc thời gian rảnh"); f.msg(3, 4, "Phân rã\nnhiệm vụ"); f.msg(4, 5, "Giữ chỗ\nhạn ngạch")
-    f.own(4, "Gọi LLM"); f.msg(4, 3, "Danh sách\nnhiệm vụ", True)
-    y = f.y + 2; f.y += 20; f.own(3, "Xếp lịch và kiểm định;\nchưa đạt thì AI sửa lại", LOOP[0]); f.frame(y, "Lặp tối đa 3 lần", LOOP, 215)
-    y = f.y - 6; f.y += 8
-    f.msg(3, 4, "Trừ hạn ngạch", bg=OK[0]); f.msg(3, 5, "Lưu bản nháp đề xuất", bg=OK[0]); f.msg(3, 1, "Báo hoàn tất", True, OK[0])
-    f.msg(1, 0, "Hiện đề xuất", True, OK[0]); f.frame(y, "Kiểm định đạt", OK)
-    y = f.y - 6; f.y += 8
-    f.msg(3, 4, "Hoàn hạn ngạch", bg=KO[0]); f.msg(3, 1, "Báo thất bại", True, KO[0]); f.msg(1, 0, "Gợi ý thử lại", True, KO[0])
-    f.frame(y, "Không đạt, lỗi AI, hết hạn ngạch hoặc quá 55 giây", KO)
-    f.h = int(f.y); return f
-
-
-def f9():
-    f = Seq("hinh-4-9-tuan-tu-apply", 640, [("Người học", GREEN), ("Giao diện", BLUE), ("API", BLUE), ("Use case\náp dụng", PURPLE), ("Bộ kiểm\nđịnh", ORANGE), ("Cơ sở\ndữ liệu", GREY)])
-    f.y = 50
-    f.msg(0, 1, "Chọn Áp dụng"); f.msg(1, 2, "Gửi yêu cầu"); f.msg(2, 3, "Thực thi")
-    f.msg(3, 5, "Khóa lộ trình, đề xuất, lịch"); f.msg(3, 4, "Kiểm định\nlần cuối"); f.msg(4, 3, "Kết quả", True)
-    y = f.y + 2; f.y += 28
-    f.msg(3, 2, "Từ chối", True, KO[0]); f.msg(2, 1, "Mã lỗi, lý do", True, KO[0]); f.msg(1, 0, "Báo lỗi hoặc\nhỏi xác nhận", True, KO[0])
-    f.frame(y, "Không hợp lệ hoặc cần người học xác nhận", KO)
-    y = f.y - 6; f.y += 14; y2 = f.y; f.y += 18
-    f.msg(3, 5, "Ghi lịch chính thức", bg=LOOP[0]); f.msg(3, 5, "Ghi nhật ký thay đổi", bg=LOOP[0])
-    f.msg(3, 5, "Cập nhật đề xuất, lộ trình", bg=LOOP[0]); f.msg(3, 5, "Ghi sự kiện, commit", bg=LOOP[0])
-    inner = (y2, f.y); f.y += 12
-    f.msg(3, 2, "Thành công", True, OK[0]); f.msg(2, 1, "Lịch đã áp dụng", True, OK[0]); f.msg(1, 0, "Mở lịch học", True, OK[0])
-    end = f.y; f.y = inner[1]; f.frame(y2, "Một giao dịch duy nhất", LOOP, 268, W - 8); f.y = end
-    f.frame(y, "Hợp lệ", OK)
-    f.h = int(f.y); return f
-
 
 def f10():
     f = Fig("hinh-4-10-trien-khai", 610)
@@ -416,6 +323,6 @@ def f10():
 
 
 if __name__ == "__main__":
-    figs = [g() for g in (f1, f2, f3, f4, f5, f6, f7, f8, f9, f10)]
+    figs = [g() for g in (f1, f2, f3, f5, f7, f10)]
     with ThreadPoolExecutor(4) as ex:
         list(ex.map(Fig.render, figs))

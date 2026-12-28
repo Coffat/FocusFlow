@@ -20,7 +20,6 @@ CG -> DB : count_active_by_user_id(user_id)
 activate DB
 DB --> CG : số lộ trình ACTIVE
 deactivate DB
-note right of CG : vượt trần gói (3 / 15) thì từ chối
 CG -> DB : lưu Goal, Roadmap(INITIALIZED), commit()
 activate DB
 deactivate DB

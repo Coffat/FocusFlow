@@ -1,6 +1,6 @@
 @startuml act-UC-ACC-01
 !include ../../_style/focusflow.iuml
-title UC-ACC-01 — Đăng ký tài khoản
+mainframe **act** UC-ACC-01 — Đăng ký tài khoản
 |Khách|
 start
 repeat
@@ -11,7 +11,7 @@ repeat
 repeat while (dữ liệu hợp lệ?) is ([không]) not ([có])
 if (email đã tồn tại?) then ([có])
   :Báo "Email đã được sử dụng";
-  end
+  stop
 else ([chưa])
 endif
 repeat
@@ -26,7 +26,7 @@ repeat while (mã đúng?) is ([sai / hết hạn / gửi lại]) not ([đúng])
 partition "Một giao dịch" {
   :Băm mật khẩu Argon2id;
   :Tạo User (LEARNER, FREE)\nvà AIQuota 30 lượt/tháng;
-  :Phát outbox UserRegistered;<<output>>
+  :Lưu bản ghi đồng ý điều khoản;
 }
 :Cấp access + refresh token (cookie HttpOnly);
 |Khách|

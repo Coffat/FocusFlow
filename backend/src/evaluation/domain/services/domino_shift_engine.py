@@ -31,8 +31,8 @@ from src.evaluation.public_api import (
     ShiftedBlockPlanDTO,
     ShiftedTaskPlanDTO,
 )
+from src.shared_kernel.domain.schedule_limits import SOFT_OVERFLOW_MAX_MINUTES
 
-SOFT_OVERFLOW_MAX_MINUTES: int = 30
 # Same lead time as remedial revision slots, so a re-allocated session never starts this instant.
 RESUME_LEAD_MINUTES: int = 15
 DEFAULT_ALLOWED_WINDOW_START_MINUTE: int = 8 * 60

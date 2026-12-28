@@ -2,7 +2,7 @@
 !include ../../_style/focusflow.iuml
 hide footbox
 autonumber
-title UC-ACC-01 — Đăng ký tài khoản
+mainframe **sd** UC-ACC-01 — Đăng ký tài khoản
 actor "Khách" as A
 box "Presentation"
   boundary "UI Đăng ký" as UI

@@ -1,6 +1,6 @@
 @startuml act-UC-ADM-02
 !include ../../_style/focusflow.iuml
-title UC-ADM-02 — Điều chỉnh gói và hạn ngạch người dùng
+mainframe **act** UC-ADM-02 — Điều chỉnh gói và hạn ngạch người dùng
 |Quản trị viên|
 start
 :Chọn người dùng, chọn "Đổi gói"\nhoặc "Điều chỉnh hạn ngạch";
@@ -13,7 +13,7 @@ repeat
 repeat while (không hợp lệ?) is ([có]) not ([hợp lệ])
 |Quản trị viên|
 if (xác nhận?) then ([không])
-  end
+  stop
 else ([có])
 endif
 |Hệ thống FocusFlow|

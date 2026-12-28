@@ -32,7 +32,6 @@ activate DB
 deactivate DB
 EX -> DE : decompose_and_validate(...)
 activate DE
-note right of DE : AI phân rã nhiệm vụ theo từng cột mốc;\nbộ xếp lịch tất định đặt khối giờ
 DE -> VG : kiểm định Tầng 1 + Tầng 2 (tự sửa nếu lỗi),\nTầng 3 tư vấn
 activate VG
 VG --> DE : ValidationGateResultDTO

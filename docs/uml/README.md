@@ -2,7 +2,7 @@
 
 Bộ sơ đồ được dựng lại theo quy trình 11 bước, mỗi sơ đồ **suy ra** từ bước trước (yêu cầu → use case → đặc tả → activity → domain → BCE → sequence → design class → ERD → state/kiến trúc → truy vết). Chuẩn: OMG UML 2.5.1, Cockburn (đặc tả), Larman (domain model, GRASP), Jacobson (BCE), ERD chân chim.
 
-Nguồn: SRS `docs/srs/srs.md` (nội dung v1.7), đề xuất `docs/srs/proposals/2026-12-*.md`, code `backend/src/` và migration head `0026_pdpl_compliance` (40 bảng).
+Nguồn: SRS `docs/srs/srs.md` (nội dung v1.9), đề xuất `docs/srs/proposals/2026-12-*.md`, code `backend/src/` và migration head `0028_drop_notification_prefs` (40 bảng).
 
 ## 1. Thành phần
 
@@ -27,9 +27,9 @@ Nguồn: SRS `docs/srs/srs.md` (nội dung v1.7), đề xuất `docs/srs/proposa
 - **Use case**: actor chính trái, hệ thống ngoài phải; `⏱` = TimeEvent, nối actor thụ hưởng (không actor "Time"). `«include»` chỉ UC-PLAN-09; `«extend»` có extension point + điều kiện (PLAN-06 → PLAN-04, EXEC-06 → EXEC-02, EVAL-03 → EVAL-02).
 - **Activity**: hình thoi chứa câu hỏi, guard `[..]` đặt trên cạnh ra; ≥ 3 nhánh dùng `switch`; trong một nhánh luồng chỉ đi một chiều giữa các swimlane (actor → hệ thống → hệ thống ngoài), đổi lane sau khi hội tụ; `partition "Một giao dịch"` = một `AsyncUnitOfWork`.
 - **Bố cục**: use case xếp actor chính trái, actor phụ phải, đường vuông góc; BCE hình quạt actor → boundary → control → entity; design class xếp tầng UseCase → Service/Port → Domain.
-- **Sequence**: Actor → UI → router (`boundary`) → `*UseCase` (`control`) → Entity / Domain Service → Port → hệ thống ngoài. Tên lớp khớp code; tên phương thức của Port là tên mức thiết kế (xem `07-sequence/grasp.md` §7.1). Hai sơ đồ đánh dấu **THIẾT KẾ ĐỀ XUẤT**: UC-EXEC-06, UC-ADAPT-04.
+- **Sequence**: Actor → UI → router (`boundary`) → `*UseCase` (`control`) → Entity / Domain Service → Port → hệ thống ngoài. Tên lớp khớp code; tên phương thức của Port là tên mức thiết kế (xem `07-sequence/grasp.md` §7.1).
 - **Domain**: vẽ bằng draw.io; thuộc tính có kiểu, enumeration tách riêng, thoi đặc = composition, thoi rỗng = tham chiếu, chỉ ghi phương thức truy vấn nghiệp vụ; điều kiện dẫn xuất (OVERDUE, BLOCKED, STALLED, DORMANT) không thành lớp/cột.
-- **ERD**: theo ORM/Alembic, không theo `docs/database/schema.sql` (đang thiếu 2 bảng PDPL).
+- **ERD**: theo ORM/Alembic, không theo `docs/database/schema.sql`.
 - Style chung: `_style/focusflow.iuml`.
 
 ## 3. Render lại
@@ -44,15 +44,17 @@ Cần Java 17+ và Graphviz. `PLANTUML_LIMIT_SIZE=8192` để ảnh rộng hơn 
 
 | # | Phát hiện | Tài liệu cần cập nhật |
 |---|---|---|
-| 1 | UC-EXEC-06 (chia nhỏ Task bằng AI) và UC-ADAPT-04 (Reset Ritual) có FR nhưng **chưa có use case backend**. | Backlog / SRS FR-TASK-001, FR-ADAPT-003 |
+| 1 | UC-EXEC-06 và UC-ADAPT-04 đã có use case backend. | — |
 | 2 | 7 chức năng có code/đề xuất nhưng chưa có FR: đổi mật khẩu, thông báo, xuất dữ liệu, quyền riêng tư/đồng ý, review tháng, cấu hình AI, danh mục gói. | SRS §7 |
 | 3 | Xóa tài khoản chấp nhận mật khẩu **hoặc** OTP; SRS chỉ nêu mật khẩu (C6). | SRS FR-PROFILE-002 |
-| 4 | `schema.sql` thiếu `user_consents`, `audit_logs`, `users.deleted_at` (C7). | Sinh lại từ `alembic upgrade head` |
+| 4 | `schema.sql` đã có `user_consents`, `audit_logs`, `users.deleted_at` (C7). | — |
 | 5 | SRS §3.2, §12 và một số tài liệu (`docs/architecture/*`, `docs/database/*`, `.agents/skills/srs-trace`, `.agents/skills/usecase-analyst`) còn trỏ đường dẫn UML cũ. | Thay bằng đường dẫn trong bảng §1 |
 
 **Cập nhật 22/12/2026** — khớp lại với code và SRS v1.6: lưu trữ lộ trình không hủy Task và không phát event; Người học không có thao tác hủy đề xuất (bản không áp dụng vẫn là `DRAFT` tới khi bị thay thế); đúc kết còn nợ không có hạn 24 giờ; kết thúc phiên bình thường thì Task chưa xong giữ ngày học.
 
 **Cập nhật 23/12/2026** — khớp với SRS v1.7: kết thúc phiên, kể cả dừng sớm, bắt buộc có đúc kết; thoát hoặc mất kết nối thì phiên đóng ở `CANCELLED` và chưa được tính; `pending_takeaway` chỉ gắn khi đạt OS-01 và không chặn phiên mới.
+
+**Cập nhật 26/12/2026** — khớp với SRS v1.9 và mã nguồn: What-if không gọi LLM; UC-EXEC-06 và UC-ADAPT-04 đã có use case backend; lưu lộ trình thủ công tạo `DRAFT` rồi mới Apply; đổi giờ rảnh không tự sinh bản nháp; đặt lại mật khẩu bằng OTP hạn 5 phút; Tầng 3 timeout 10 giây; Domino Shift dùng Tầng 2 của UC-PLAN-09; bỏ tùy chọn bật/tắt email nhắc quá hạn vì hệ thống không có tùy chọn này; xuất dữ liệu có ghi `audit_logs`.
 
 ## 5. Lưu trữ
 

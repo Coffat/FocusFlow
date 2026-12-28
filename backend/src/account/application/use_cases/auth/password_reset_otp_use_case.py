@@ -20,6 +20,7 @@ from src.account.domain.exceptions.auth_exceptions import (
     RateLimitError,
 )
 from src.account.domain.services.password_hasher import PasswordHasher
+from src.shared_kernel.application.audit import emit_audit_event
 from src.shared_kernel.application.uow import AsyncUnitOfWork
 
 logger = logging.getLogger("focusflow.account.auth")
@@ -167,6 +168,7 @@ class ConfirmPasswordResetUseCase:
         async with self.uow:
             await self.user_repo.update_password(user.id, new_password_hash)
             await self.uow.commit()
+        emit_audit_event("USER_PASSWORD_RESET", actor_id=str(user.id), target_id=str(user.id))
 
         # Revoke all active Redis refresh token sessions (matching ChangePasswordUseCase).
         # Residual window: existing short-lived stateless JWT access tokens (15m TTL)

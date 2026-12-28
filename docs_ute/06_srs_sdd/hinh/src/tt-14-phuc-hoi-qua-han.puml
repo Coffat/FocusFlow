@@ -38,7 +38,6 @@ T -> EX : execute(...)
 activate EX
 EX -> AI : execute(chọn chiến lược, timeout 40 s)
 activate AI
-note right of AI : AI chỉ chọn chiến lược,\nkhông tự đặt ngày giờ
 AI --> EX : chiến lược phục hồi
 deactivate AI
 EX -> SO : build_reoptimized_draft_proposal(AI_RECOVERY)

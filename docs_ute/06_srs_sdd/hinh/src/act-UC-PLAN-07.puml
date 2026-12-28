@@ -17,7 +17,8 @@ partition "Một giao dịch" {
 }
 |Người học|
 :Áp dụng bản nháp (UC-PLAN-05)\n→ OfficialSchedule, Roadmap ACTIVE;<<procedure>>
-note right: Không tiêu hạn ngạch AI
+|Người học|
+:Áp dụng bản nháp (UC-PLAN-05)\n→ OfficialSchedule, Roadmap ACTIVE;<<procedure>>
 |Người học|
 :Xem lịch học chính thức;
 stop

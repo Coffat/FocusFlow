@@ -157,6 +157,7 @@ draw("lop-02b-account-bo-nho", [
 draw("lop-03-account-thanh-toan", [
     (U, "account.application.use_cases", ["CreateBillingCheckoutUseCase", "SettlePaymentTransactionUseCase", "AdminGatewayReconcileUseCase", "DowngradeExpiredPremiumUsersUseCase"]),
     (P, "account.application.ports", ["PaymentTransactionRepositoryPort", "PaymentGatewayRegistryPort", "PaymentGatewayPort", "BillingCatalogPort", "UserRepositoryPort"]),
+    (D, "account.domain", ["PaymentTransaction"]),
     (A, "account.infrastructure (Strategy + Registry)", ["ConfiguredPaymentGatewayRegistry", "PayOSPaymentAdapter", "SqlAlchemyPaymentTransactionRepository"])])
 draw("lop-04-planning-muc-tieu-cot-moc", [
     (U, "planning.application.use_cases", ["CreateGoalAndRoadmapUseCase", "GenerateClarificationQuestionsUseCase", "ExecuteMilestoneGenerationUseCase", "ApproveMilestonesUseCase"]),

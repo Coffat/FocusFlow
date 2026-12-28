@@ -19,7 +19,6 @@ deactivate DB
 loop mỗi phiên
   SW -> SW : interrupted_session_qualifies
   activate SW
-  note right of SW : đạt nếu MVS ≥ 10 phút,\nhoặc ≥ 50% thời lượng, hoặc có task đã xong
   deactivate SW
   SW -> DB : đóng phiên CANCELLED,\npending_takeaway = kết quả trên,\ntrả task về backlog,\nStudySessionAbandonedEvent vào outbox
   activate DB

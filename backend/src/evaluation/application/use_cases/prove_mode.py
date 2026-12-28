@@ -51,7 +51,10 @@ from src.evaluation.application.use_cases._eval_support import (
     close_read_transaction,
     record_eval_workflow,
 )
-from src.evaluation.domain.events import MilestoneProofGradedEvent
+from src.evaluation.domain.events import (
+    MilestoneProofGradedEvent,
+    MilestoneProofOpenedEvent,
+)
 from src.evaluation.domain.exceptions import (
     EvaluationResourceNotFoundError,
     ProofAlreadyGradedError,
@@ -238,6 +241,7 @@ class GenerateMilestoneProofUseCase:
         workflow_repo: WorkflowRepositoryPort | None = None,
         llm_provider: LLMProviderPort | None = None,
         quota_port: AIQuotaPort | None = None,
+        outbox_repo: OutboxRepositoryPort | None = None,
         policy_config: ProvePolicyConfig | None = None,
         clock: Clock = utc_now,
     ) -> None:
@@ -249,6 +253,7 @@ class GenerateMilestoneProofUseCase:
         self._workflow_repo = workflow_repo
         self._llm_provider = llm_provider
         self._quota_port = quota_port
+        self._outbox_repo = outbox_repo
         self._attempt_policy = ProveAttemptPolicy(
             policy_config or prove_policy_config_from_settings()
         )
@@ -420,6 +425,18 @@ class GenerateMilestoneProofUseCase:
                     "completion_tokens": 0,
                     "thinking_tokens": 0,
                 },
+            )
+        if self._outbox_repo is not None:
+            await self._outbox_repo.add_events(
+                [
+                    MilestoneProofOpenedEvent(
+                        aggregate_id=proof.id,
+                        user_id=user_id,
+                        milestone_id=milestone_id,
+                        proof_id=proof.id,
+                        opened_at=self._clock(),
+                    )
+                ]
             )
         await self._uow.commit()
         return GenerateProofResponseDTO(

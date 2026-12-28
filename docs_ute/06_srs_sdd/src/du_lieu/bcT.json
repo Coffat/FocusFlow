@@ -2404,7 +2404,7 @@
       "Ảo giác trích dẫn",
       "Bản nháp tài liệu gán sai tác giả RFC 5545, sai DOI bài Science (aau7958 thay vì aav7958), nhầm tỷ lệ VS Code (73,7%) với tỷ lệ tự học SO 2023 (80%) và gọi nhầm Fernet là AES-256-GCM",
       "Đối chiếu trực tiếp RFC Editor, Crossref, SO Survey 2023 và tài liệu cryptography (Fernet dùng AES-128-CBC + PKCS7 + HMAC-SHA256)",
-      "Lập hồ sơ đối soát citation-fixes.md (770409f) và chuẩn hóa lại toàn bộ trích dẫn/mô tả mật mã trong báo cáo (fa1120d)"
+      "Lập hồ sơ đối soát docs_ute/07_minh_chung/tai_lieu_pdf/citation-fixes.pdf (770409f) và chuẩn hóa lại toàn bộ trích dẫn/mô tả mật mã trong báo cáo (fa1120d)"
     ],
     [
       "Nghiệp vụ AI / RAG",
@@ -3342,14 +3342,14 @@
       "EXP-19 lần đầu có p95 70,1 s; đo lại ngày 25/12 là 59,9 s, riêng lộ trình tối đa 6 cột mốc là 54,8 s (đạt mục tiêu ≤ 60 s của EVAL-07; chỉ còn 1 lượt vượt trần 60 s của NFR-PERF-001 là 61,5 s). Backend ưu tiên cột mốc có nhiều đợt phân rã khi số cột mốc vượt số luồng xử lý.",
       "High",
       "EXP-19",
-      "Mở"
+      "Đã khắc phục cục bộ — chờ xác nhận staging"
     ],
     [
       "DEF-T06",
       "Xung đột phiên tối ưu 20–25 phút với AI_BLOCK_MIN_MINUTES = 30 khiến solver báo PlanInfeasible bất định",
       "Medium",
       "EXP-19 (D08, D13)",
-      "Mở"
+      "Đã sửa — D08, D13 tạo được lịch một phần (khối AI ≥ 30 phút theo SRS)"
     ],
     [
       "BUG-01..13",
@@ -4333,7 +4333,7 @@
       "M2.5",
       "Số defect Critical/Blocker còn mở lúc bảo vệ",
       "0",
-      "docs/testing/defect-log.md"
+      "docs_ute/07_minh_chung/tai_lieu_pdf/defect-log.pdf"
     ],
     [
       "M2.6",
@@ -4522,7 +4522,7 @@
       "Tuần 15 (06/12 – 09/12)",
       "Codex",
       "Chuẩn bị hạ tầng Azure staging & runbook (PR #18), hoàn thiện cấu hình AI quản trị viên (WP6), loại bỏ mock khỏi backend/src/, cổng bảo mật CI (gitleaks, pip-audit, pnpm audit, Trivy) và hồ sơ đối soát trích dẫn (PR #19). Prompt: “Thực hiện kế hoạch cải tiến Rubric và hoàn tất cấu hình nhà cung cấp AI cho quản trị viên”",
-      "Sinh khung migration 0021–0023, API/UI cấu hình nhà cung cấp AI, script deploy.sh/rollback.sh/backup.sh, workflow quality.yml và nháp citation-fixes.md",
+      "Sinh khung migration 0021–0023, API/UI cấu hình nhà cung cấp AI, script deploy.sh/rollback.sh/backup.sh, workflow quality.yml và nháp docs_ute/07_minh_chung/tai_lieu_pdf/citation-fixes.pdf",
       "Nhóm phát hiện và sửa 4 nhóm lỗi nghiêm trọng do AI tạo ở WP6 (1b34f12, xem Bảng 5.6), chốt chính sách UNPRICED, đối chiếu nguồn gốc RFC 5545/Fernet/SO 2023 (770409f) và nâng cấp gói lỗ hổng (373ab65)"
     ],
     [
@@ -4803,12 +4803,12 @@
     [
       "EXP-19",
       "Chạy thủ công có chủ đích với LLM thật",
-      "docs/experiments/exp_19_five_layer_eval_report.md"
+      "docs_ute/07_minh_chung/tai_lieu_pdf/exp_19_five_layer_eval_report.pdf"
     ],
     [
       "Tổng hợp",
       "—",
-      "docs/testing/test-report-2026-12.md"
+      "docs_ute/07_minh_chung/tai_lieu_pdf/test-report-2026-12.pdf"
     ]
   ],
   "Bảng G.1. Nhật ký triển khai staging": [

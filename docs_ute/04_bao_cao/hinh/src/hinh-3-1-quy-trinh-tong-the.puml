@@ -6,8 +6,7 @@ start
 :Khai báo giờ rảnh\n(Mode A hoặc Mode B);
 :Nhập mục tiêu học tập;
 |FocusFlow & AI Harness|
-:Giữ chỗ hạn ngạch AI (RESERVE);
-:Hỏi làm rõ mục tiêu;
+:Hỏi làm rõ mục tiêu\nnếu còn thiếu thông tin;
 |Người học|
 :Trả lời hoặc bỏ qua câu hỏi;
 |FocusFlow & AI Harness|
@@ -25,7 +24,7 @@ else ([không])
 endif
 |FocusFlow & AI Harness|
 :Cổng kiểm duyệt 3 tầng\n(UC-PLAN-09);<<procedure>>
-:Tạo ScheduleProposal (DRAFT);\nghi nhận hạn ngạch (COMMIT);
+:Tạo ScheduleProposal (DRAFT);
 |Người học|
 :Xem bảng khác biệt, chỉnh sửa;
 if (Áp dụng đề xuất?) then ([có])
@@ -36,7 +35,7 @@ if (Áp dụng đề xuất?) then ([có])
   stop
 else ([không])
   |FocusFlow & AI Harness|
-  :Hủy bản nháp (DISCARDED),\nlịch chính thức giữ nguyên;
-  end
+  :Bản đề xuất vẫn là DRAFT,\nlịch chính thức giữ nguyên;
+  stop
 endif
 @enduml

@@ -34,4 +34,4 @@ Phạm vi chấm theo Rubric CNPM v2. Nguồn yêu cầu nghiệp vụ là [SRS 
 - Trước UAT, dùng dữ liệu thử nghiệm và thử đủ hành trình với cấu hình sẽ công bố. Dùng mã người tham gia và mã tác vụ để ghép trước/sau.
 - Báo cáo TSR bằng số tác vụ hoàn thành chia số tác vụ đã thử. Ghi 10 câu SUS theo thang 1–5, tính tổng điểm sau hiệu chỉnh câu lẻ/chẵn rồi nhân 2,5. Báo số người tham gia từng vòng, các lỗi còn mở và cấu hình AI đã sử dụng.
 
-Đối chiếu ca đã thực thi tại [nhật ký lỗi](defect-log.md) và chạy các lệnh từ [Harness Engineering](../engineering/harness-quality.md).
+Đối chiếu ca đã thực thi tại [nhật ký lỗi](../../docs_ute/07_minh_chung/tai_lieu_pdf/defect-log.pdf) và chạy các lệnh từ [Harness Engineering](../engineering/harness-quality.md).

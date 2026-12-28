@@ -1,6 +1,6 @@
 @startuml act-UC-ACC-07
 !include ../../_style/focusflow.iuml
-title UC-ACC-07 — Quản lý bộ nhớ người học
+mainframe **act** UC-ACC-07 — Quản lý bộ nhớ người học
 |Người học|
 start
 :Mở "Bộ nhớ học tập";

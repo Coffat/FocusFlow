@@ -5,7 +5,14 @@ from src.account.application.dtos.calendar import InboundSyncResultDTO
 from src.account.application.ports.calendar_connection_repository_port import (
     CalendarConnectionRepositoryPort,
 )
+from src.account.application.ports.notification_repository_port import (
+    NotificationRepositoryPort,
+)
+from src.account.application.use_cases.calendar.revoke_calendar_access import (
+    revoke_calendar_access,
+)
 from src.account.domain.ports.calendar_provider_port import (
+    CalendarAccessRevokedError,
     CalendarEventDTO,
     CalendarGoneError,
     CalendarProviderPort,
@@ -38,16 +45,35 @@ class ProcessGoogleCalendarWebhookUseCase:
         repository: CalendarConnectionRepositoryPort,
         calendar_provider: CalendarProviderPort,
         schedule_block_port: ScheduleBlockSyncPort,
+        notification_repo: NotificationRepositoryPort,
         uow: AsyncUnitOfWork | None = None,
         settings: Settings | None = None,
     ) -> None:
         self._repository = repository
+        self._notification_repo = notification_repo
         self._calendar_provider = calendar_provider
         self._schedule_block_port = schedule_block_port
         self._uow = uow
         self._settings = settings or get_settings()
 
     async def execute(self, channel_id: str) -> InboundSyncResultDTO:
+        try:
+            return await self._sync_channel(channel_id)
+        except CalendarAccessRevokedError:
+            conn = await self._repository.get_by_channel_id(channel_id)
+            if conn is not None:
+                await revoke_calendar_access(conn, self._repository, self._notification_repo)
+                if self._uow:
+                    await self._uow.commit()
+            return InboundSyncResultDTO(
+                channel_id=channel_id,
+                total_events_received=0,
+                echo_ignored_count=0,
+                pending_review_count=0,
+                deleted_blocks_count=0,
+            )
+
+    async def _sync_channel(self, channel_id: str) -> InboundSyncResultDTO:
         conn = await self._repository.get_by_channel_id(channel_id)
         if conn is None or not conn.is_active:
             return InboundSyncResultDTO(

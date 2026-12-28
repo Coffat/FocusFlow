@@ -1,7 +1,7 @@
 @startuml FocusFlow_Database_Diagram
-title FocusFlow — Sơ đồ Lược đồ Cơ sở Dữ liệu Vật lý v3.2 (Physical Database Schema Diagram — 35 Bảng PostgreSQL 16 + pgvector)
-' Chuẩn hóa 3NF/BCNF kết hợp Controlled JSONB Value Objects theo 4 Bounded Contexts + Shared Kernel (12 / 10 / 5 / 4 / 4)
-' Đồng bộ 100% với docs/database/schema.sql và docs/database/schema.dbml (dbdiagram.io)
+title FocusFlow — Sơ đồ Lược đồ Cơ sở Dữ liệu Vật lý v3.5 (40 Bảng PostgreSQL 16 + pgvector)
+' 4 Bounded Contexts + Shared Kernel (15 / 10 / 5 / 4 / 6); sinh từ catalog ở migration 0028_drop_notification_prefs
+' Khớp docs/database/schema.sql và docs/database/schema.dbml
 
 left to right direction
 skinparam roundcorner 6
@@ -26,10 +26,8 @@ skinparam entity {
     FontColor #0F172A
 }
 
-' =============================================================================
-' BOUNDED CONTEXT 1: ACCOUNT (12 TABLES)
-' =============================================================================
-package "Bounded Context 1: Account & Learner Intelligence (account — 12 Bảng)" as PKG_ACCOUNT {
+
+package "Bounded Context 1: Account & Learner Intelligence (account — 15 Bảng)" as PKG_ACCOUNT {
 
     entity "users" as users {
         * id : uuid <<PK>>
@@ -41,21 +39,26 @@ package "Bounded Context 1: Account & Learner Intelligence (account — 12 Bản
         * role : varchar(20)
         * tier : varchar(20)
         * is_locked : boolean
-        premium_expires_at : timestamptz
-        last_login_at : timestamptz
         * created_at : timestamptz
         * updated_at : timestamptz
+        premium_expires_at : timestamptz
+        * learner_memory_enabled : boolean
+        * analytics_consent_enabled : boolean
+        * processing_restricted : boolean
+        * age_verified_16_plus : boolean
+        privacy_policy_version : varchar(32)
+        deleted_at : timestamptz
     }
 
     entity "learner_profiles" as learner_profiles {
         * id : uuid <<PK>>
         --
         * user_id : uuid <<FK, UK>>
-        * optimal_focus_duration_mins : int
+        * optimal_focus_duration_mins : integer
         * peak_productivity_slots : jsonb
         * estimation_bias_factor : numeric(4,2)
         * weekly_completion_rate : numeric(5,2)
-        * total_completed_sessions : int
+        * total_completed_sessions : integer
         * is_cold_start : boolean
         last_aggregated_at : timestamptz
         * created_at : timestamptz
@@ -67,6 +70,8 @@ package "Bounded Context 1: Account & Learner Intelligence (account — 12 Bản
         --
         * user_id : uuid <<FK, UK>>
         * token_hash : varchar(64) <<UK>>
+        oauth_refresh_token_encrypted : text
+        external_calendar_id : varchar(255)
         * is_active : boolean
         last_used_at : timestamptz
         rotated_at : timestamptz
@@ -82,6 +87,13 @@ package "Bounded Context 1: Account & Learner Intelligence (account — 12 Bản
         * external_calendar_id : varchar(255)
         * oauth_refresh_token_encrypted : text
         * sync_status : varchar(20)
+        sync_token : text
+        channel_id : varchar(255)
+        resource_id : varchar(255)
+        channel_token_hash : varchar(64)
+        channel_expiration : timestamptz
+        * source_calendars_json : jsonb
+        * sync_metadata_json : jsonb
         last_synced_at : timestamptz
         error_detail : text
         * created_at : timestamptz
@@ -95,7 +107,7 @@ package "Bounded Context 1: Account & Learner Intelligence (account — 12 Bản
         * mode : varchar(20)
         * calendar_integration_mode : varchar(20)
         * daily_quotas : jsonb
-        * min_session_minutes : int
+        * min_session_minutes : integer
         * created_at : timestamptz
         * updated_at : timestamptz
     }
@@ -109,19 +121,19 @@ package "Bounded Context 1: Account & Learner Intelligence (account — 12 Bản
         * end_time : time
         * end_day_offset : smallint
         * slot_type : varchar(20)
-        * energy_level : varchar(10)
         * is_active : boolean
         * created_at : timestamptz
         * updated_at : timestamptz
+        * energy_level : varchar(10)
     }
 
     entity "ai_quotas" as ai_quotas {
         * id : uuid <<PK>>
         --
         * user_id : uuid <<FK, UK>>
-        * monthly_limit : int
-        * used_calls : int
-        * reserved_calls : int
+        * monthly_limit : integer
+        * used_calls : integer
+        * reserved_calls : integer
         * tokens_consumed : bigint
         * cycle_start : timestamptz
         * cycle_end : timestamptz
@@ -136,7 +148,7 @@ package "Bounded Context 1: Account & Learner Intelligence (account — 12 Bản
         * user_id : uuid <<FK>>
         * operation_type : varchar(50)
         * status : varchar(20)
-        * tokens_reserved : int
+        * tokens_reserved : integer
         * expires_at : timestamptz
         * created_at : timestamptz
         resolved_at : timestamptz
@@ -146,18 +158,19 @@ package "Bounded Context 1: Account & Learner Intelligence (account — 12 Bản
         * id : uuid <<PK>>
         --
         * user_id : uuid <<FK>>
-        reservation_id : uuid <<FK>>
         * action_type : varchar(50)
         * model_name : varchar(100)
-        * attempt_no : smallint
-        * prompt_tokens : int
-        * completion_tokens : int
-        * total_tokens : int
-        * latency_ms : int
-        * estimated_cost_usd : numeric(10,6)
+        * prompt_tokens : integer
+        * completion_tokens : integer
+        * total_tokens : integer
+        * latency_ms : integer
         * status : varchar(20)
         error_message : text
         * created_at : timestamptz
+        * estimated_cost_usd : numeric(12,6)
+        error_code : varchar(80)
+        idempotency_key : varchar(255)
+        audit_metadata : jsonb
     }
 
     entity "payment_transactions" as payment_transactions {
@@ -166,31 +179,46 @@ package "Bounded Context 1: Account & Learner Intelligence (account — 12 Bản
         * user_id : uuid <<FK>>
         * transaction_ref : varchar(100) <<UK>>
         * gateway_provider : varchar(20)
-        * amount_vnd : int
+        * amount_vnd : integer
         * currency : varchar(10)
         * status : varchar(20)
         qr_code_url : text
         * webhook_signature_verified : boolean
         paid_at : timestamptz
-        expires_at : timestamptz
         * created_at : timestamptz
         * updated_at : timestamptz
+        * payment_method : varchar(20)
+        * plan_code : varchar(32)
+        * expires_at : timestamptz
+        checkout_url : text
+        qr_code_data : text
+        provider_order_id : varchar(100)
+        provider_txn_id : varchar(100)
+        payment_instructions : jsonb
+        failure_reason : varchar(255)
+        * late_payment_reconciled : boolean
+        * manual_reconciled : boolean
+        bank_ref_code : varchar(100)
+        reconciliation_reason : text
+        reconciled_by_admin_id : uuid <<FK>>
+        reconciled_at : timestamptz
+        plan_snapshot : jsonb
     }
 
     entity "learner_memory_items" as learner_memory_items {
         * id : uuid <<PK>>
         --
         * user_id : uuid <<FK, UK>>
-        * memory_category : varchar(30) <<UK>>
-        * epistemic_type : varchar(20)
-        * memory_key : varchar(120) <<UK>>
-        * claim_value : jsonb
-        * source_evidence : text
-        * sample_size : int
-        observation_window_days : int
-        * confidence_score : numeric(4,3)
-        * confirmation_status : varchar(25)
-        confirmed_at : timestamptz
+        * memory_key : varchar(160) <<UK>>
+        * value : jsonb
+        * category : varchar(30)
+        * epistemic_level : varchar(20)
+        * confidence : double precision
+        * sample_size : integer
+        * evidence : jsonb
+        observation_started_at : timestamptz
+        observation_ended_at : timestamptz
+        * status : varchar(20)
         * created_at : timestamptz
         * updated_at : timestamptz
     }
@@ -199,35 +227,72 @@ package "Bounded Context 1: Account & Learner Intelligence (account — 12 Bản
         * id : uuid <<PK>>
         --
         * user_id : uuid <<FK, UK>>
-        * concept_id : varchar(120) <<FK, UK>>
-        * mastery_score : numeric(5,2)
-        * mastery_level : varchar(20)
-        * evidence_count : int
-        * mistake_pattern_summary : jsonb
-        last_practiced_at : timestamptz
+        * concept_key : varchar(160) <<UK>>
+        * mastery_score : numeric(5,4)
+        * evidence_count : integer
+        * last_evidence_type : varchar(40)
+        * updated_at : timestamptz
+        * mastery_level : varchar(16)
         next_review_at : timestamptz
+        * review_interval_days : integer
+        * consecutive_passes : integer
+        * mistake_pattern_summary : jsonb
+        * created_at : timestamptz
+    }
+
+    entity "notifications" as notifications {
+        * id : uuid <<PK>>
+        --
+        * user_id : uuid <<FK>>
+        event_id : uuid
+        * notification_type : varchar(64)
+        * title : varchar(200)
+        * content : text
+        resource_url : varchar(255)
+        * is_read : boolean
+        read_at : timestamptz
         * created_at : timestamptz
         * updated_at : timestamptz
     }
 
-    users ||--o| learner_profiles : "1:1"
-    users ||--o| webcal_tokens : "1:1"
+    entity "billing_plan_versions" as billing_plan_versions {
+        * version : integer <<PK>>
+        --
+        * catalog : jsonb
+        * updated_by : uuid
+        * created_at : timestamptz
+    }
+
+    entity "user_consents" as user_consents {
+        * id : uuid <<PK>>
+        --
+        * user_id : uuid <<FK>>
+        * purpose : varchar(50)
+        * granted : boolean
+        * policy_version : varchar(32)
+        * source : varchar(40)
+        ip_hash : varchar(64)
+        user_agent : varchar(255)
+        * created_at : timestamptz
+    }
+
+    users ||--o| learner_profiles : "1:0..1"
+    users ||--o| webcal_tokens : "1:0..1"
     users ||--o{ calendar_connections : "1:N"
     users ||--o| availabilities : "1:0..1"
     availabilities ||--o{ availability_slots : "1:N"
-    users ||--|| ai_quotas : "1:1"
+    users ||--o| ai_quotas : "1:0..1"
     ai_quotas ||--o{ ai_quota_reservations : "1:N"
     users ||--o{ ai_quota_reservations : "1:N"
-    ai_quota_reservations ||--o{ ai_usage_logs : "0..1:N"
     users ||--o{ ai_usage_logs : "1:N"
+    users |o--o{ payment_transactions : "0..1:N"
     users ||--o{ payment_transactions : "1:N"
     users ||--o{ learner_memory_items : "1:N"
     users ||--o{ learner_concept_masteries : "1:N"
+    users ||--o{ notifications : "1:N"
+    users ||--o{ user_consents : "1:N"
 }
 
-' =============================================================================
-' BOUNDED CONTEXT 2: PLANNING (10 TABLES)
-' =============================================================================
 package "Bounded Context 2: Roadmap, Planning & Knowledge Engine (planning — 10 Bảng)" as PKG_PLANNING {
 
     entity "goals" as goals {
@@ -238,59 +303,66 @@ package "Bounded Context 2: Roadmap, Planning & Knowledge Engine (planning — 1
         * raw_description : text
         target_date : date
         * status : varchar(20)
-        * prior_knowledge_level : varchar(50)
-        clarification_context : text
         * created_at : timestamptz
         * updated_at : timestamptz
+        * prior_knowledge_level : varchar(50)
+        clarification_context : text
     }
 
     entity "roadmaps" as roadmaps {
         * id : uuid <<PK>>
         --
         * user_id : uuid <<FK>>
-        * goal_id : uuid <<FK, UK>>
+        * goal_id : uuid <<FK>>
         * title : varchar(255)
         description : text
         * status : varchar(20)
         start_date : date
         target_date : date
-        * weekly_reschedule_budget : smallint
-        * weekly_reschedule_used : smallint
-        * budget_week_start : date
-        last_study_activity_at : timestamptz
-        * reset_ritual_count : smallint
         * created_at : timestamptz
         * updated_at : timestamptz
+        * weekly_reschedule_budget : smallint
+        * weekly_reschedule_used : smallint
+        budget_week_start : date
+        last_study_activity_at : timestamptz
+        * reset_ritual_count : integer
+        * planning_metadata : jsonb
     }
 
     entity "milestones" as milestones {
         * id : uuid <<PK>>
         --
         * roadmap_id : uuid <<FK, UK>>
-        * sequence_order : int <<UK>>
+        * sequence_order : integer <<UK>>
         * title : varchar(255)
         description : text
         * status : varchar(20)
-        * proof_status : varchar(20)
         * created_at : timestamptz
         * updated_at : timestamptz
+        * proof_status : varchar(20)
+        * learning_outcomes : jsonb
+        completion_criteria : text
+        * estimated_effort_minutes : integer
+        * required_concepts : jsonb
+        * unverified_concepts : jsonb
+        * prerequisite_milestone_ids : jsonb
+        phase_name : varchar(120)
+        phase_order : integer
     }
 
     entity "official_schedules" as official_schedules {
         * id : uuid <<PK>>
         --
         * roadmap_id : uuid <<FK, UK>>
-        * version_number : int
-        * strategy : varchar(20)
-        * total_sessions : int
-        * total_planned_minutes : int
-        * buffer_minutes_per_week : int
-        * recovery_window_days : smallint
-        * daily_workload_cap_minutes : int
-        * stability_weight : numeric(3,2)
+        * total_sessions : integer
+        * total_planned_minutes : integer
         * activated_at : timestamptz
         * created_at : timestamptz
         * updated_at : timestamptz
+        * buffer_minutes_per_week : integer
+        * recovery_window_days : smallint
+        * daily_workload_cap_minutes : integer
+        * stability_weight : numeric(4,3)
     }
 
     entity "schedule_proposals" as schedule_proposals {
@@ -300,12 +372,13 @@ package "Bounded Context 2: Roadmap, Planning & Knowledge Engine (planning — 1
         * user_id : uuid <<FK>>
         * proposal_data : jsonb
         * status : varchar(20)
-        * proposal_type : varchar(30)
-        original_proposal_data : jsonb
-        * user_edit_count : int
         applied_at : timestamptz
         * created_at : timestamptz
         * updated_at : timestamptz
+        * proposal_type : varchar(35)
+        * original_proposal_data : jsonb
+        * user_edit_count : integer
+        * pedagogical_warnings : jsonb
     }
 
     entity "learning_concepts" as learning_concepts {
@@ -315,7 +388,7 @@ package "Bounded Context 2: Roadmap, Planning & Knowledge Engine (planning — 1
         * summary : text
         * domain : varchar(100)
         * difficulty_level : varchar(50)
-        * estimated_effort_minutes : int
+        * estimated_effort_minutes : integer
         * keywords : jsonb
         * learning_outcomes : jsonb
         * verification_status : varchar(30)
@@ -336,14 +409,14 @@ package "Bounded Context 2: Roadmap, Planning & Knowledge Engine (planning — 1
     entity "knowledge_sources" as knowledge_sources {
         * id : uuid <<PK>>
         --
-        * user_id : uuid <<FK>>
-        * goal_id : uuid <<FK>>
+        * user_id : uuid <<FK, UK>>
+        * goal_id : uuid <<FK, UK>>
         * source_type : varchar(20)
         * title : varchar(255)
         source_uri : text
-        * content_hash : varchar(64)
+        * content_hash : varchar(64) <<UK>>
         * ingestion_status : varchar(20)
-        * chunk_count : int
+        * chunk_count : integer
         * provenance_metadata : jsonb
         error_detail : text
         * created_at : timestamptz
@@ -355,12 +428,12 @@ package "Bounded Context 2: Roadmap, Planning & Knowledge Engine (planning — 1
         --
         * source_id : uuid <<FK, UK>>
         * goal_id : uuid <<FK>>
-        * chunk_index : int <<UK>>
+        * chunk_index : integer <<UK>>
         section_title : varchar(255)
-        page_number : int
+        page_number : integer
         * content : text
-        * token_count : int
-        search_vector : tsvector
+        * token_count : integer
+        * search_vector : tsvector
         embedding : vector(768)
         * provenance_json : jsonb
         * created_at : timestamptz
@@ -377,31 +450,31 @@ package "Bounded Context 2: Roadmap, Planning & Knowledge Engine (planning — 1
         * block_date : date
         * start_time : timestamptz
         * end_time : timestamptz
-        * scheduled_duration_minutes : int
+        * scheduled_duration_minutes : integer
         * is_protected : boolean
         * status : varchar(20)
         external_calendar_event_id : varchar(255)
+        etag : varchar(255)
+        * sync_status : varchar(30)
+        last_synced_at : timestamptz
         placement_rationale : text
         * created_at : timestamptz
         * updated_at : timestamptz
     }
 
-    goals ||--o| roadmaps : "1:0..1"
+    goals ||--o{ roadmaps : "1:N"
     roadmaps ||--o{ milestones : "1:N"
-    roadmaps ||--o| official_schedules : "1:1"
+    roadmaps ||--o| official_schedules : "1:0..1"
     roadmaps ||--o{ schedule_proposals : "1:N"
-    learning_concepts ||--o{ concept_prerequisites : "1:N (source)"
-    learning_concepts ||--o{ concept_prerequisites : "1:N (prereq)"
+    learning_concepts ||--o{ concept_prerequisites : "1:N"
+    learning_concepts ||--o{ concept_prerequisites : "1:N"
     goals ||--o{ knowledge_sources : "1:N"
-    knowledge_sources ||--o{ knowledge_chunks : "1:N"
     goals ||--o{ knowledge_chunks : "1:N"
+    knowledge_sources ||--o{ knowledge_chunks : "1:N"
     roadmaps ||--o{ schedule_blocks : "1:N"
     official_schedules ||--o{ schedule_blocks : "1:N"
 }
 
-' =============================================================================
-' BOUNDED CONTEXT 3: EXECUTION (5 TABLES)
-' =============================================================================
 package "Bounded Context 3: Study Execution & Scheduling (execution — 5 Bảng)" as PKG_EXECUTION {
 
     entity "tasks" as tasks {
@@ -410,20 +483,21 @@ package "Bounded Context 3: Study Execution & Scheduling (execution — 5 Bảng
         * roadmap_id : uuid <<FK>>
         * milestone_id : uuid <<FK>>
         official_schedule_id : uuid <<FK>>
-        parent_task_id : uuid <<FK>>
-        concept_id : varchar(120) <<FK>>
         * title : varchar(255)
         description : text
-        * estimated_minutes : int
-        * learning_resources_json : jsonb
+        * estimated_minutes : integer
         scheduled_date : date
         scheduled_start : timestamptz
         scheduled_end : timestamptz
         * status : varchar(20)
         completed_at : timestamptz
-        * reschedule_count : int
+        * reschedule_count : integer
         * created_at : timestamptz
         * updated_at : timestamptz
+        parent_task_id : uuid <<FK>>
+        concept_id : varchar(120) <<FK>>
+        * learning_resources_json : jsonb
+        * task_kind : varchar(16)
     }
 
     entity "task_dependencies" as task_dependencies {
@@ -441,20 +515,19 @@ package "Bounded Context 3: Study Execution & Scheduling (execution — 5 Bảng
         --
         * user_id : uuid <<FK>>
         * roadmap_id : uuid <<FK>>
-        * session_mode : varchar(20)
-        * timer_mode : varchar(20)
         * started_at : timestamptz
         ended_at : timestamptz
-        * planned_minutes : int
-        * actual_minutes : int
+        * planned_minutes : integer
+        * actual_minutes : integer
         * status : varchar(20)
-        * pending_takeaway : boolean
-        checkin_time_sufficiency : varchar(20)
-        checkin_perceived_difficulty : varchar(20)
-        checkin_focus_level : smallint
         * last_heartbeat_at : timestamptz
         * created_at : timestamptz
         * updated_at : timestamptz
+        * session_mode : varchar(15)
+        * pending_takeaway : boolean
+        checkin_time_sufficiency : varchar(15)
+        checkin_perceived_difficulty : smallint
+        checkin_focus_level : smallint
     }
 
     entity "session_tasks" as session_tasks {
@@ -462,8 +535,8 @@ package "Bounded Context 3: Study Execution & Scheduling (execution — 5 Bảng
         --
         * session_id : uuid <<FK, UK>>
         * task_id : uuid <<FK, UK>>
-        * allocated_minutes : int
-        * actual_minutes : int
+        * allocated_minutes : integer
+        * actual_minutes : integer
         * status_after_session : varchar(20)
         notes : text
         * created_at : timestamptz
@@ -474,30 +547,27 @@ package "Bounded Context 3: Study Execution & Scheduling (execution — 5 Bảng
         * id : uuid <<PK>>
         --
         * user_id : uuid <<FK>>
-        session_id : uuid <<FK>>
+        session_id : uuid <<FK, UK>>
         task_id : uuid <<FK>>
-        * note_type : varchar(20)
+        * note_type : varchar(20) <<UK>>
         * content : text
-        self_confidence : smallint
-        ai_evidence_score : numeric(3,2)
-        * alignment_flag : varchar(25)
-        * verification_status : varchar(25)
         * created_at : timestamptz
         * updated_at : timestamptz
+        self_confidence : smallint
+        ai_evidence_score : numeric(4,2)
+        * alignment_flag : varchar(20)
+        * verification_status : varchar(25)
     }
 
-    tasks ||--o{ tasks : "0..1:N (subtasks)"
-    tasks ||--o{ task_dependencies : "is predecessor"
-    tasks ||--o{ task_dependencies : "is successor"
+    tasks |o--o{ tasks : "0..1:N"
+    tasks ||--o{ task_dependencies : "1:N"
+    tasks ||--o{ task_dependencies : "1:N"
     study_sessions ||--o{ session_tasks : "1:N"
     tasks ||--o{ session_tasks : "1:N"
-    study_sessions ||--o{ study_notes : "1:N"
-    tasks ||--o{ study_notes : "1:N"
+    study_sessions |o--o{ study_notes : "0..1:N"
+    tasks |o--o{ study_notes : "0..1:N"
 }
 
-' =============================================================================
-' BOUNDED CONTEXT 4: EVALUATION & ADAPTATION (4 TABLES)
-' =============================================================================
 package "Bounded Context 4: Evaluation & Adaptation (evaluation — 4 Bảng)" as PKG_EVALUATION {
 
     entity "pause_records" as pause_records {
@@ -505,8 +575,8 @@ package "Bounded Context 4: Evaluation & Adaptation (evaluation — 4 Bảng)" a
         --
         * roadmap_id : uuid <<FK>>
         * pause_start_date : date
-        pause_end_date : date
-        shifted_days : int
+        * pause_end_date : date
+        * shifted_days : integer
         reason : text
         * status : varchar(20)
         * created_at : timestamptz
@@ -523,7 +593,6 @@ package "Bounded Context 4: Evaluation & Adaptation (evaluation — 4 Bảng)" a
         period_start : date
         period_end : date
         * quantitative_summary : jsonb
-        * user_reflection_payload : jsonb
         * strengths_feedback : text
         * bottlenecks_feedback : text
         * action_recommendations : text
@@ -531,6 +600,9 @@ package "Bounded Context 4: Evaluation & Adaptation (evaluation — 4 Bảng)" a
         * generated_at : timestamptz
         * created_at : timestamptz
         * updated_at : timestamptz
+        * user_reflection_payload : jsonb
+        * action_items : jsonb
+        * action_followup : jsonb
     }
 
     entity "schedule_change_logs" as schedule_change_logs {
@@ -541,40 +613,41 @@ package "Bounded Context 4: Evaluation & Adaptation (evaluation — 4 Bảng)" a
         task_id : uuid <<FK>>
         * trigger_type : varchar(30)
         reason : text
-        * affected_tasks_count : int
-        * total_shifted_minutes : int
+        * affected_tasks_count : integer
+        * total_shifted_minutes : integer
         * diff_payload : jsonb
-        * disruption_category : varchar(30)
-        * counts_toward_budget : boolean
         * created_at : timestamptz
+        disruption_category : varchar(40)
+        * counts_toward_budget : boolean
     }
 
     entity "milestone_proofs" as milestone_proofs {
         * id : uuid <<PK>>
         --
-        * milestone_id : uuid <<FK, UK>>
-        * roadmap_id : uuid <<FK>>
+        * milestone_id : uuid <<FK>>
         * user_id : uuid <<FK>>
-        * attempt_no : smallint <<UK>>
-        * recall_exchanges_payload : jsonb
-        * mistake_taxonomy_json : jsonb
-        * avg_self_confidence : numeric(3,2)
-        * ai_evidence_score : numeric(3,2)
-        calibration_gap : numeric(4,2)
-        * proof_verdict : varchar(25)
-        * feedback_summary : text
-        corrective_task_id : uuid <<FK>>
-        * model_used : varchar(100)
-        * evaluated_at : timestamptz
+        * status : varchar(24)
+        * questions : jsonb
+        * answers : jsonb
+        score : integer
+        confidence : numeric(5,4)
+        corrective_action : text
         * created_at : timestamptz
-        * updated_at : timestamptz
+        submitted_at : timestamptz
+        * attempt_no : integer
+        * question_meta : jsonb
+        * question_scores : jsonb
+        * answer_evidence : jsonb
+        * mistake_taxonomy_json : jsonb
+        * takeaway_alignment : jsonb
+        * grounding_snapshot : jsonb
+        next_attempt_allowed_at : timestamptz
+        graded_at : timestamptz
     }
+
 }
 
-' =============================================================================
-' SHARED KERNEL (4 TABLES)
-' =============================================================================
-package "Shared Kernel: Infrastructure & Durable Workflows (shared_kernel — 4 Bảng)" as PKG_SHARED {
+package "Shared Kernel: Infrastructure & Durable Workflows (shared_kernel — 6 Bảng)" as PKG_SHARED {
 
     entity "outbox_events" as outbox_events {
         * id : uuid <<PK>>
@@ -584,7 +657,7 @@ package "Shared Kernel: Infrastructure & Durable Workflows (shared_kernel — 4 
         * event_type : varchar(120)
         * payload : jsonb
         * status : varchar(20)
-        * retry_count : int
+        * retry_count : integer
         correlation_id : varchar(64)
         * created_at : timestamptz
         published_at : timestamptz
@@ -630,69 +703,71 @@ package "Shared Kernel: Infrastructure & Durable Workflows (shared_kernel — 4 
         completed_at : timestamptz
     }
 
+    entity "ai_provider_configs" as ai_provider_configs {
+        * id : uuid <<PK>>
+        --
+        * provider : varchar(30)
+        base_url : varchar(2048)
+        api_key_encrypted : text
+        api_key_last4 : varchar(4)
+        * model : varchar(200)
+        model_low : varchar(200)
+        model_medium : varchar(200)
+        model_high : varchar(200)
+        * thinking_control : varchar(30)
+        * is_active : boolean
+        * version : integer
+        * updated_by_user_id : uuid
+        * created_at : timestamptz
+        * updated_at : timestamptz
+        input_price_per_million : numeric(18,8)
+        cached_input_price_per_million : numeric(18,8)
+        output_price_per_million : numeric(18,8)
+    }
+
+    entity "audit_logs" as audit_logs {
+        * id : uuid <<PK>>
+        --
+        actor_user_id : uuid
+        target_user_id : uuid
+        * action : varchar(120)
+        * resource_type : varchar(80)
+        resource_id : varchar(120)
+        reason : text
+        metadata_json : jsonb
+        * created_at : timestamptz
+    }
+
     outbox_events ||--o{ processed_events : "1:N"
     workflow_runs ||--o{ workflow_step_executions : "1:N"
 }
 
-' =============================================================================
-' CROSS-CONTEXT FOREIGN KEY RELATIONSHIPS
-' =============================================================================
-learning_concepts ||--o{ learner_concept_masteries : "1:N"
+' CROSS-CONTEXT FOREIGN KEYS
 users ||--o{ goals : "1:N"
 users ||--o{ roadmaps : "1:N"
 users ||--o{ schedule_proposals : "1:N"
 users ||--o{ knowledge_sources : "1:N"
-users ||--o{ study_sessions : "1:N"
-users ||--o{ study_notes : "1:N"
-users ||--o{ ai_reviews : "1:N"
-users ||--o{ milestone_proofs : "1:N"
-users ||--o{ workflow_runs : "1:N"
-
-goals ||--o{ workflow_runs : "0..1:N"
-roadmaps ||--o{ workflow_runs : "0..1:N"
-ai_usage_logs ||--o{ workflow_step_executions : "0..1:N"
-
-tasks ||--o{ schedule_blocks : "0..1:N"
-roadmaps ||--o{ tasks : "1:N"
+tasks |o--o{ schedule_blocks : "0..1:N"
+learning_concepts |o--o{ tasks : "0..1:N"
 milestones ||--o{ tasks : "1:N"
-official_schedules ||--o{ tasks : "0..1:N"
-learning_concepts ||--o{ tasks : "0..1:N"
+official_schedules |o--o{ tasks : "0..1:N"
+roadmaps ||--o{ tasks : "1:N"
 roadmaps ||--o{ task_dependencies : "1:N"
 roadmaps ||--o{ study_sessions : "1:N"
+users ||--o{ study_sessions : "1:N"
+users ||--o{ study_notes : "1:N"
 roadmaps ||--o{ pause_records : "1:N"
+milestones |o--o{ ai_reviews : "0..1:N"
 roadmaps ||--o{ ai_reviews : "1:N"
-milestones ||--o{ ai_reviews : "0..1:N"
+users ||--o{ ai_reviews : "1:N"
 roadmaps ||--o{ schedule_change_logs : "1:N"
-official_schedules ||--o{ schedule_change_logs : "0..1:N"
-tasks ||--o{ schedule_change_logs : "0..1:N"
+official_schedules |o--o{ schedule_change_logs : "0..1:N"
+tasks |o--o{ schedule_change_logs : "0..1:N"
 milestones ||--o{ milestone_proofs : "1:N"
-roadmaps ||--o{ milestone_proofs : "1:N"
-tasks ||--o{ milestone_proofs : "0..1:N"
-
-entity "ai_provider_configs (WP6 / 0021, pending live verification)" as ai_provider_configs {
-  * id : UUID <<PK>>
-  --
-  provider : VARCHAR(30)
-  base_url : VARCHAR(2048)
-  api_key_encrypted : TEXT
-  api_key_last4 : VARCHAR(4)
-  model : VARCHAR(200)
-  model_low : VARCHAR(200)
-  model_medium : VARCHAR(200)
-  model_high : VARCHAR(200)
-  input_price_per_million : NUMERIC(18,8)
-  cached_input_price_per_million : NUMERIC(18,8)
-  output_price_per_million : NUMERIC(18,8)
-  thinking_control : VARCHAR(30)
-  is_active : BOOLEAN
-  version : INTEGER
-  updated_by_user_id : UUID (no FK)
-  created_at : TIMESTAMPTZ
-  updated_at : TIMESTAMPTZ
-}
-note right of ai_provider_configs
-  Partial unique index on is_active WHERE true.
-  Starts empty; env fallback preserves Hydrogen.
-end note
+users ||--o{ milestone_proofs : "1:N"
+goals |o--o{ workflow_runs : "0..1:N"
+roadmaps |o--o{ workflow_runs : "0..1:N"
+users ||--o{ workflow_runs : "1:N"
+ai_usage_logs |o--o{ workflow_step_executions : "0..1:N"
 
 @enduml

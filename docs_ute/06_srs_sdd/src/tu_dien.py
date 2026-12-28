@@ -124,7 +124,7 @@ action_items=Các cam kết cho kỳ tới
 action_followup=Kết quả theo dõi cam kết kỳ trước
 user_reflection_payload=Câu hỏi và câu trả lời phản tư
 model_used=Mô hình đã dùng để viết nhận xét
-generated_at=Thời điểm tạo đánh giá"""), **P("milestone_proofs", """status=Trạng thái bài; mã nguồn chỉ dùng READY, PASSED, NEEDS_REVIEW
+generated_at=Thời điểm tạo đánh giá"""), **P("milestone_proofs", """status=Trạng thái bài
 questions=Danh sách 3 câu hỏi
 answers=Câu trả lời của người học
 score=Tổng điểm 0–100

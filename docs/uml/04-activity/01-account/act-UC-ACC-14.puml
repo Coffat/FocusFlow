@@ -1,6 +1,6 @@
 @startuml act-UC-ACC-14
 !include ../../_style/focusflow.iuml
-title UC-ACC-14 — Quản lý quyền riêng tư
+mainframe **act** UC-ACC-14 — Quản lý quyền riêng tư
 |Người học|
 start
 :Mở trang Quyền riêng tư;
@@ -19,10 +19,4 @@ else ([xóa bộ nhớ AI])
 endif
 :Hiển thị cài đặt đã cập nhật;
 stop
-note right
-  Luồng 1a: tài khoản Google mới phải đồng ý
-  điều khoản + xác nhận ≥ 16 tuổi trước khi dùng
-  (AcceptConsentsUseCase); không đồng ý → không
-  được tiếp tục.
-end note
 @enduml

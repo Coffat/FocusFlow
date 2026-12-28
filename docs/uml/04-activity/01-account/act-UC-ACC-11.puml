@@ -1,6 +1,6 @@
 @startuml act-UC-ACC-11
 !include ../../_style/focusflow.iuml
-title UC-ACC-11 — Xử lý kết quả thanh toán
+mainframe **act** UC-ACC-11 — Xử lý kết quả thanh toán
 |Cổng thanh toán|
 start
 :Gửi webhook / IPN kèm chữ ký;<<output>>
@@ -9,13 +9,13 @@ start
 :Kiểm tra chữ ký HMAC-SHA256;
 if (chữ ký hợp lệ?) then ([không])
   :Từ chối 400/401, ghi audit;
-  end
+  stop
 else ([hợp lệ])
 endif
 :Tìm đơn theo transaction_ref;
 if (tìm thấy đơn?) then ([không])
   :Phản hồi lỗi, ghi audit;
-  end
+  stop
 else ([có])
 endif
 if (đơn đã ở trạng thái cuối?) then ([có])
@@ -40,7 +40,7 @@ else ([PENDING])
     :Phản hồi 200 OK;<<output>>
     |Cổng thanh toán|
     :Nhận phản hồi 200 OK;<<input>>
-    stop
+    end
   split again
     |Hệ thống FocusFlow|
     :Consumer thông báo + gửi email\ncho Người học;<<output>>

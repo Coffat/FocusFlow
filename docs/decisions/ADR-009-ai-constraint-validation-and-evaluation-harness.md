@@ -1,7 +1,7 @@
 # ADR-009: Tách bạch Suy luận Lộ trình AI với Bộ Lập lịch Tất định (`DeterministicSchedulingEngine`), Cổng Kiểm duyệt 3 Tầng, Mistake Intelligence & Bộ khung AI Evaluation Harness 10 Chỉ số
 
 * **Trạng thái:** Được chấp thuận (Approved — Cập nhật Kiến trúc v2.2: Tách bạch Roadmap vs. Schedule, Rolling-Horizon Deterministic Scheduling Engine, Mistake Intelligence & 10 Workflow Evaluation Metrics)
-* **Ngày quyết định:** 16/10/2026 (Cập nhật v2.0: 25/10/2026; Cập nhật v2.1: 03/11/2026; Cập nhật v2.2: 05/11/2026)
+* **Ngày quyết định:** 16/10/2026 (Cập nhật v2.0: 25/10/2026; Cập nhật v2.1: 03/11/2026; Cập nhật v2.2: 05/11/2026; Đính chính 26/12/2026: timeout Tầng 3 là 10 giây, làm rõ phạm vi kiểm định của Domino Shift)
 * **Người quyết định:** Vũ Toàn Thắng, Phan Đình Duẩn
 * **Căn cứ đánh giá:** Khung Rubric Đồ án Tốt nghiệp CNTT — Tiêu chí TC2.1, TC2.3 & TC2.7 (Mức 5)
 * **Yêu cầu liên quan:** `ASR-04`, `ASR-06`, `FR-PLAN-002`, `FR-PLAN-003`, `FR-PLAN-005`, `FR-ADAPT-001`, `FR-ADAPT-002`, `FR-SESSION-002`, `FR-REPORT-003`, `UC-07`, `UC-08`, `UC-12`, `UC-14`, `UC-20`, `UC-23`, `UC-24`, `NFR-AI-001`, `NFR-AI-003`, `EVAL-06`, `EVAL-07`, `EVAL-08`, `BUSR-02`, `BUSR-03`, `BUSR-04`, `BUSR-05`
@@ -61,7 +61,7 @@ flowchart LR
     subgraph Step3["Bước 3: 3-Tier Quality & Policy Gate"]
         G1["Tier 1: Pydantic v2 Schema & Provenance Gate"]
         G2["Tier 2: Deterministic Hard Constraint & DAG Gate"]
-        G3["Tier 3: Pedagogical LLM Judge (Soft Advisory <= 5s)"]
+        G3["Tier 3: Pedagogical LLM Judge (Soft Advisory <= 10s)"]
         G1 --> G2 --> G3
     end
 
@@ -97,9 +97,11 @@ Bộ điều phối `ProposalValidationGateOrchestrator` kiểm định toàn di
    * Xác thực cấu trúc JSON của Roadmap (`Milestones`, `Tasks`, `TaskDependencies`) và `ScheduleProposal`, kiểm tra tính hợp lệ của `source_chunk_ids` (RAG provenance) và đảm bảo luồng `OVERDUE_RECOVERY` chỉ tác động lên đúng `roadmap_id` đang xét.
 2. **Tier 2 — Cổng Ràng buộc Cứng & Đồ thị Tất định (`Deterministic Hard Constraint & DAG Gate`):**
    * Chạy kiểm chứng độc lập bằng `HybridAvailabilityRuleEngine` và `DagCycleValidator` trên danh sách `schedule_blocks` để cam kết **100% Zero Overbooking** và **0 chu trình DAG**.
-3. **Tier 3 — Cổng Tư vấn Sư phạm Mềm (`PedagogicalJudgeAdapter` — Soft Advisory Gate, Timeout $\le 5\text{s}$, Fail-Open):**
-   * Đánh giá tải nhận thức (Cognitive Load) và tính hợp lý sư phạm của chuỗi bài học. Trong khi Tier 1 và Tier 2 là **Fail-Closed tuyệt đối**, Tier 3 hoạt động với ngữ nghĩa **Fail-Open** ($\text{timeout} \le 5\text{s}$): nếu quá thời gian hoặc chỉ có khuyến nghị sư phạm nhẹ, hệ thống vẫn lưu `ScheduleProposal(DRAFT)` kèm nhãn tư vấn để người học quyết định tại cổng **Human-in-the-Loop (`BUSR-02`)**.
+3. **Tier 3 — Cổng Tư vấn Sư phạm Mềm (`PedagogicalJudgeAdapter` — Soft Advisory Gate, Timeout $\le 10\text{s}$, Fail-Open):**
+   * Đánh giá tải nhận thức (Cognitive Load) và tính hợp lý sư phạm của chuỗi bài học. Trong khi Tier 1 và Tier 2 là **Fail-Closed tuyệt đối**, Tier 3 hoạt động với ngữ nghĩa **Fail-Open** ($\text{timeout} \le 10\text{s}$, `TIER3_JUDGE_TIMEOUT_SECONDS`; mặc định tắt qua `ENABLE_TIER3_JUDGE`): nếu quá thời gian hoặc chỉ có khuyến nghị sư phạm nhẹ, hệ thống vẫn lưu `ScheduleProposal(DRAFT)` kèm nhãn tư vấn để người học quyết định tại cổng **Human-in-the-Loop (`BUSR-02`)**.
    * **Chỉ khi người học bấm nút "Áp dụng (Apply)"**, hệ thống mới ghi nhận các `schedule_blocks` vào `OfficialSchedule`, khấu trừ `weekly_reschedule_used`, tăng `reschedule_count` (nếu là dời lịch quá hạn) và ghi nhật ký bất biến vào `schedule_change_logs`.
+
+**Phạm vi với Domino Shift (`UC-22`):** tạm dừng và tiếp tục lộ trình không có đầu ra AI, nên `DominoShiftOrchestrator` không đi qua `ProposalValidationGateOrchestrator`. Bộ điều phối này gọi trực tiếp hàm Tầng 2 dùng chung (`run_tier2_gate`) trên lịch đã tịnh tiến; vi phạm ràng buộc cứng thì hủy thao tác, Soft Overflow thì cần người học xác nhận.
 
 ### 3.2. Cơ chế Tự sửa lỗi có Cấu trúc (Structured Feedback Self-Correction Loop)
 * Khi phát hiện vi phạm ở cấu trúc Lộ trình/DAG (Tier 1/Tier 2) hoặc mâu thuẫn sư phạm nghiêm trọng, hệ thống đóng gói đối tượng lỗi chi tiết (`ConstraintViolationDTO`) vào `Runtime Layer` của `Context Engine` để yêu cầu mô hình tự sửa lỗi (**tối đa 2 vòng retry**).

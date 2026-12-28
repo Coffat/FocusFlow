@@ -9,6 +9,4 @@ EXPIRED --> PAID : đối soát trễ [cổng xác nhận đã trả]\n/ late_pa
 PAID --> [*]
 FAILED --> [*]
 CANCELLED --> [*]
-note bottom of FAILED : CSDL còn cho phép REFUNDED nhưng\ncode chưa có luồng chuyển sang trạng thái này
-note right of PAID : Webhook lặp lại ở trạng thái cuối → no-op (lũy đẳng)
 @enduml

@@ -552,6 +552,7 @@ async def process_google_calendar_webhook(channel_id: str) -> None:
         get_account_uow,
         get_calendar_connection_repository,
         get_calendar_provider,
+        get_notification_repository,
         get_process_google_calendar_webhook_use_case,
         get_schedule_block_sync_port_dep,
     )
@@ -566,6 +567,7 @@ async def process_google_calendar_webhook(channel_id: str) -> None:
             provider=provider,
             block_port=block_port,
             uow=uow,
+            notification_repo=get_notification_repository(session),
         )
         await uc.execute(channel_id=channel_id)
 
@@ -577,6 +579,7 @@ async def renew_expiring_calendar_webhooks() -> int:
         get_account_uow,
         get_calendar_connection_repository,
         get_calendar_provider,
+        get_notification_repository,
         get_renew_expiring_calendar_webhooks_use_case,
     )
 
@@ -588,6 +591,7 @@ async def renew_expiring_calendar_webhooks() -> int:
             repo=repo,
             provider=provider,
             uow=uow,
+            notification_repo=get_notification_repository(session),
         )
         return await uc.execute()
 
@@ -598,13 +602,36 @@ async def reconcile_calendar_connections() -> int:
     from src.account.presentation.deps import (
         get_account_uow,
         get_calendar_connection_repository,
+        get_calendar_provider,
+        get_notification_repository,
+        get_process_google_calendar_webhook_use_case,
         get_reconcile_calendar_connections_use_case,
+        get_renew_expiring_calendar_webhooks_use_case,
+        get_schedule_block_sync_port_dep,
     )
 
     async with async_session_factory() as session:
         repo = get_calendar_connection_repository(session)
+        provider = get_calendar_provider()
+        notification_repo = get_notification_repository(session)
         uow = get_account_uow(session)
-        uc = get_reconcile_calendar_connections_use_case(repo=repo, uow=uow)
+        uc = get_reconcile_calendar_connections_use_case(
+            repo=repo,
+            process_webhook_uc=get_process_google_calendar_webhook_use_case(
+                repo=repo,
+                provider=provider,
+                block_port=get_schedule_block_sync_port_dep(session),
+                notification_repo=notification_repo,
+                uow=uow,
+            ),
+            renew_webhooks_uc=get_renew_expiring_calendar_webhooks_use_case(
+                repo=repo,
+                provider=provider,
+                notification_repo=notification_repo,
+                uow=uow,
+            ),
+            uow=uow,
+        )
         return await uc.execute()
 
 

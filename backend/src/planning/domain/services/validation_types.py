@@ -3,6 +3,9 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, time
 from typing import Any, Literal
 
+from src.shared_kernel.domain.schedule_limits import (
+    SOFT_OVERFLOW_MAX_MINUTES as SOFT_OVERFLOW_MAX_MINUTES,
+)
 from src.shared_kernel.domain.study_preferences import StudyPreferences
 
 NonSplittableSource = Literal["EXPLICIT_DTO", "DETERMINISTIC_RULE", "DEFAULT_SPLITTABLE"]
@@ -27,7 +30,6 @@ MANUAL_BLOCK_MIN_MINUTES: int = 15
 MANUAL_BLOCK_MAX_MINUTES: int = 240
 
 MAX_DAILY_PLANNED_MINUTES: int = 720
-SOFT_OVERFLOW_MAX_MINUTES: int = 30
 
 WEEKDAY_NAMES: tuple[str, ...] = (
     "monday",

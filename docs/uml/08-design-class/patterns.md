@@ -19,5 +19,5 @@
 
 **Chỗ lệch giữa thiết kế và code cần biết**
 - `User` trong code là entity mỏng (chỉ `is_account_locked`, `is_admin`, `requires_consent`); khóa, đổi mật khẩu, cập nhật hồ sơ đi qua `UserRepositoryPort`. Sơ đồ giữ đúng code; nếu muốn rich domain thì đó là refactor riêng.
-- `SplitTaskWithAIUseCase` (UC-EXEC-06) và `InitiateResetRitualUseCase` (UC-ADAPT-04) là **đề xuất**, chưa có trong code.
+- UC-EXEC-06 tách thành hai use case: `SuggestMicroStepsUseCase` (gọi AI, chưa lưu) và `SplitTaskUseCase` (lưu các bước đã xác nhận). UC-ADAPT-04 tách thành `InitiateResetRitualUseCase` (giữ chỗ hạn ngạch, trả 202) và `ExecuteResetRitualUseCase` (chạy nền).
 - Tên phương thức của Port là tên mức thiết kế; một số khác tên hàm trong adapter (xem `07-sequence/grasp.md` §7.1).

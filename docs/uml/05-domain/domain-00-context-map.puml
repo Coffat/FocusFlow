@@ -30,9 +30,9 @@ PLAN ..> ACC : Query Port\n(availability, tier, Learner Model)
 EXE ..> PLAN : Query Port\n(roadmap, milestone, schedule)
 EVAL ..> EXE : Query Port\n(phiên học, Task)
 EVAL ..> PLAN : Query Port\n(milestone, schedule)
-EXE ..> ACC : outbox event\n(StudySessionCompleted)
-EVAL ..> ACC : outbox event\n(MilestoneProofGraded)
-ACC ..> PLAN : outbox event\n(AvailabilityUpdated,\nUserDowngradedToFree,\nAccountDeleted)
+EXE ..> ACC : outbox event\n(StudySessionCompletedEvent)
+EVAL ..> ACC : outbox event\n(MilestoneProofGradedEvent)
+ACC ..> PLAN : outbox event\n(AvailabilityUpdatedEvent,\nUserDowngradedToFreeEvent,\nAccountDeletedEvent)
 ACC ..> SK
 PLAN ..> SK
 EXE ..> SK

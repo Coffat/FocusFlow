@@ -4,57 +4,51 @@
 start
 :Chọn "Kiểm chứng cột mốc";
 |Hệ thống FocusFlow|
-if (Đủ điều kiện: 100% Task xong,\nchưa PROVEN, hết chờ 24 h, còn hạn ngạch?) then ([không])
+if (đủ điều kiện: 100% Task xong,\nchưa PROVEN, hết chờ 24 h?) then ([không])
   :Từ chối kèm lý do;
-  end
+  stop
 else ([có])
 endif
 :RESERVE hạn ngạch;
-:Dựng ngữ cảnh: đặc tả Task / khái niệm\n+ đúc kết (dữ liệu không tin cậy);
 |Nhà cung cấp LLM|
-:Sinh 3 câu hỏi:\nkhái niệm, ví dụ, vận dụng;
+:Sinh 3 câu hỏi: khái niệm,\nví dụ, vận dụng;
 |Hệ thống FocusFlow|
-if (LLM lỗi / timeout?) then ([có])
-  :RELEASE hạn ngạch,\ncho phép thử lại;
-  end
-else ([xong])
+if (LLM lỗi?) then ([có])
+  :RELEASE, dùng câu hỏi tất định;
+else ([không])
+  :COMMIT hạn ngạch;
 endif
-:Lưu đề (MilestoneProof READY),\nhiển thị câu hỏi không kèm đáp án;
+:Lưu đề (READY),\nhiển thị câu hỏi không kèm đáp án;
 |Người học|
 :Trả lời và nộp bài;
 |Hệ thống FocusFlow|
-:Chấm sơ bộ tất định\n(trống / < 15 ký tự = 0 điểm);
+:Đánh dấu câu trống\nhoặc dưới 15 ký tự;
 |Nhà cung cấp LLM|
-:Chấm ngữ nghĩa từng câu\ntheo ground truth;
+:Chấm ngữ nghĩa từng câu;
 |Hệ thống FocusFlow|
-if (LLM lỗi / timeout?) then ([có])
-  :RELEASE hạn ngạch, giữ bài làm,\ncho phép thử lại;
-  end
-else ([xong])
+if (chấm lỗi?) then ([có])
+  :RELEASE, giữ đề,\ncho nộp lại;
+  stop
+else ([không])
 endif
-if (Tổng ≥ 70 và mỗi vai trò ≥ 40%?) then ([ĐẠT])
-  :Proof → PASSED,\nMilestone → PROVEN;
+if (tổng ≥ 70 và\nmỗi vai trò ≥ 40%?) then ([ĐẠT])
+  :Proof → PASSED;
 else ([KHÔNG ĐẠT])
-  :Proof → NEEDS_REVIEW,\nMilestone → NEEDS_REVIEW,\nnext_attempt_allowed_at = +24 h;
+  :Proof → NEEDS_REVIEW,\nchờ 24 h;
 endif
 partition "Một giao dịch" {
-  :Lưu phân loại lỗi sai (4 nhóm),\nđộ lệch tự tin;
-  :COMMIT hạn ngạch;
-  :Phát outbox MilestoneProofGraded;<<output>>
+  :Lưu điểm, lỗi sai, mức thành thạo;
+  :Phát outbox MilestoneProofGradedEvent;<<output>>
 }
 split
-  :Consumer account:\ncập nhật mastery, lịch ôn Leitner;
+  :Consumer planning:\nproof_status;
   end
 split again
-  :Consumer execution:\nđúc kết → VERIFIED / FLAGGED_SHALLOW;
+  :Consumer execution:\nđúc kết VERIFIED / FLAGGED_SHALLOW;
   end
 split again
   |Người học|
   :Xem điểm, nhận xét, lỗi sai;
-  if (Kết quả cần ôn?) then ([có])
-    :«extend» UC-EVAL-03\nLên lịch ôn tập;<<procedure>>
-  else ([không])
-  endif
   stop
 end split
 @enduml

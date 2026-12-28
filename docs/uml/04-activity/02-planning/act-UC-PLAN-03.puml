@@ -1,6 +1,6 @@
 @startuml act-UC-PLAN-03
 !include ../../_style/focusflow.iuml
-title UC-PLAN-03 — Sinh cột mốc lộ trình bằng AI
+mainframe **act** UC-PLAN-03 — Sinh cột mốc lộ trình bằng AI
 |Người học|
 start
 :Yêu cầu sinh cột mốc;
@@ -14,7 +14,7 @@ repeat
 repeat while (vi phạm và còn vòng sửa (≤ 2)?) is ([có]) not ([không])
 if (hợp lệ?) then ([không / timeout 60 s])
   :RELEASE, cho thử lại\nhoặc lập kế hoạch thủ công;
-  end
+  stop
 else ([có])
 endif
 :COMMIT, hiển thị bản nháp Milestone (PENDING);

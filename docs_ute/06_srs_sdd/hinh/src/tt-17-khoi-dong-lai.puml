@@ -40,7 +40,6 @@ activate EX
 deactivate EX
 EX -> AI : execute(reset-ritual-coach, timeout 40 s)
 activate AI
-note right of AI : AI chọn mức tải, độ dài buổi,\nchặng nên để sau
 AI --> EX : ResetPlanLLMOutput
 deactivate AI
 opt RESCOPE

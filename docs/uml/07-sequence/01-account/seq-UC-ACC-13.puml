@@ -2,7 +2,7 @@
 !include ../../_style/focusflow.iuml
 hide footbox
 autonumber
-title UC-ACC-13 — Xuất dữ liệu cá nhân
+mainframe **sd** UC-ACC-13 — Xuất dữ liệu cá nhân
 actor "Người học" as A
 box "Presentation"
   boundary "UI Quyền riêng tư" as UI
@@ -48,7 +48,7 @@ activate VQ
 VQ --> UC : evaluation_data
 deactivate VQ
 UC -> UC : redactSecrets()
-UC -> AU : add(DATA_EXPORTED)
+UC -> AU : append(USER_DATA_EXPORTED), uow.commit()
 activate AU
 deactivate AU
 UC --> R : AccountExportDTO

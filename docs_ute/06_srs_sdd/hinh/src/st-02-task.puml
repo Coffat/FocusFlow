@@ -25,9 +25,4 @@ state TODO {
   Stalled --> Backlog : đưa về Backlog
   Stalled --> Scheduled : chia nhỏ (UC-EXEC-06), còn từ 15 phút\n/ reschedule_count = 0
 }
-note right of TODO
-  Backlog, Overdue, Stalled, Blocked là điều kiện dẫn xuất,
-  tính khi truy vấn (SRS §6.2). Domino Shift không tăng
-  reschedule_count. Quá hạn không bao giờ tự dời ngày.
-end note
 @enduml

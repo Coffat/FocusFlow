@@ -1,8 +1,8 @@
 # Bước 9 — Ánh xạ lớp → ERD và chuẩn hóa
 
-> **Đầu vào**: domain model (bước 5), design class (bước 8), ORM `backend/src/*/infrastructure/orm` + migration head `0026_pdpl_compliance`.
+> **Đầu vào**: domain model (bước 5), design class (bước 8), ORM `backend/src/*/infrastructure/orm` + migration head `0028_drop_notification_prefs`.
 > **Đầu ra**: `erd-00-overview` (40 bảng) và `erd-01` … `erd-05` theo context, ký hiệu chân chim (Crow's foot).
-> **Nguồn sự thật cho ERD là ORM/Alembic**, không phải `docs/database/schema.sql`: file này đang thiếu `user_consents`, `audit_logs`, `users.deleted_at` (migration 0026). Cần sinh lại từ `alembic upgrade head` (AGENTS §4: không sửa tay).
+> **Nguồn sự thật cho ERD là ORM/Alembic**, không phải `docs/database/schema.sql`.
 
 ## 9.1 Quy tắc ánh xạ đã áp dụng
 

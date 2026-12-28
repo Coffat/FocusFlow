@@ -20,9 +20,11 @@ package "application.use_cases" as UCS {
   class AddTaskDependencyUseCase <<UseCase>> {
     +execute(user_id, pred, succ) : None
   }
-  class "SplitTaskWithAIUseCase\n<<đề xuất>>" as Split <<UseCase>> {
-    +execute(user_id, task_id) : SplitDraftDTO
-    +confirm(user_id, task_id, steps) : list
+  class SuggestMicroStepsUseCase <<UseCase>> {
+    +execute(user_id, task_id) : MicroStepSuggestionDTO
+  }
+  class SplitTaskUseCase <<UseCase>> {
+    +execute(user_id, task_id, steps) : SplitTaskResultDTO
   }
 }
 package "application.ports" as PORTS {
@@ -58,7 +60,7 @@ package "domain" as DOM {
     -is_mandatory
   }
   class DagCycleValidator <<DomainService>> {
-    +validate_no_cycle(edges) : None
+    +assert_valid(edges) : None
     +unmet_prerequisites(tasks) : list
   }
   class BacklogPriorityRanker <<DomainService>> {
@@ -70,7 +72,8 @@ RescheduleTaskUseCase --> TaskRepositoryPort
 RescheduleTaskUseCase --> ExecutionScheduleSyncPort
 CompleteTaskUseCase --> TaskRepositoryPort
 AddTaskDependencyUseCase --> TaskRepositoryPort
-Split --> TaskRepositoryPort
+SuggestMicroStepsUseCase --> TaskRepositoryPort
+SplitTaskUseCase --> TaskRepositoryPort
 TaskRepositoryPort ..> Task
 Task "1" o-- "0..*" TaskDependency
 Task "0..1" -- "0..*" Task : micro-step

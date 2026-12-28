@@ -1,6 +1,6 @@
 # Mẫu báo cáo thực nghiệm người dùng (Template)
 
-> **Ghi chú:** Đây là mẫu dùng lại cho các vòng đánh giá tiếp theo (Vòng 2 đã đo ngày 24/12/2026, xem [báo cáo](../uat-sus-report/summary-vong-2.md)). Kết quả thực nghiệm **Vòng 1 đã hoàn thành (`n = 10`, `P21`–`P30`)** được lưu tại [summary-vong-1-do-lai.md](../uat-sus-report/summary-vong-1-do-lai.md) và báo cáo nộp [TC2.7_Bao-cao-thuc-nghiem-nguoi-dung.docx](../../../docs_ute/07_minh_chung/TC2.7_Bao-cao-thuc-nghiem-nguoi-dung.docx).
+> **Ghi chú:** Đây là mẫu dùng lại cho các vòng đánh giá tiếp theo (Vòng 2 đã đo ngày 24/12/2026, xem [báo cáo](../../../docs_ute/07_minh_chung/tai_lieu_pdf/summary-vong-2.pdf)). Kết quả thực nghiệm **Vòng 1 đã hoàn thành (`n = 10`, `P21`–`P30`)** được lưu tại [docs_ute/07_minh_chung/tai_lieu_pdf/summary-vong-1-do-lai.pdf](../../../docs_ute/07_minh_chung/tai_lieu_pdf/summary-vong-1-do-lai.pdf) và báo cáo nộp [TC2.7_Bao-cao-thuc-nghiem-nguoi-dung.docx](../../../docs_ute/07_minh_chung/TC2.7_Bao-cao-thuc-nghiem-nguoi-dung.docx).
 
 ## Phương pháp
 
@@ -26,7 +26,7 @@ TSR theo tác vụ/vòng; thời gian; lỗi; SUS và số bảng hỏi hợp l�
 
 ## So sánh trước–sau
 
-Kết quả đã có ở [báo cáo Vòng 2](../uat-sus-report/summary-vong-2.md). Cách viết: so TSR bằng điểm phần trăm, SUS bằng điểm; nêu khác biệt nhóm và tác vụ, không suy diễn nhân quả.
+Kết quả đã có ở [báo cáo Vòng 2](../../../docs_ute/07_minh_chung/tai_lieu_pdf/summary-vong-2.pdf). Cách viết: so TSR bằng điểm phần trăm, SUS bằng điểm; nêu khác biệt nhóm và tác vụ, không suy diễn nhân quả.
 
 ## Hạn chế
 

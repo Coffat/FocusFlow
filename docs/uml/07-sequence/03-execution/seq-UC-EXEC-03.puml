@@ -2,7 +2,7 @@
 !include ../../_style/focusflow.iuml
 hide footbox
 autonumber
-title UC-EXEC-03 — Đánh dấu hoàn thành công việc
+mainframe **sd** UC-EXEC-03 — Đánh dấu hoàn thành công việc
 actor "Người học" as A
 box "Presentation"
   boundary "UI Tiêu điểm" as UI
@@ -52,7 +52,6 @@ alt tick hoàn thành
       CT -> OB : add(RoadmapAllTasksCompleted)
       activate OB
       deactivate OB
-      note right : planning consumer → Roadmap.complete()
     end
     CT -> CT : uow.commit()
     CT --> R : TaskDTO + tiến độ

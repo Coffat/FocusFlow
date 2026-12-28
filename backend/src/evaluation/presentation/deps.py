@@ -440,6 +440,7 @@ def get_generate_proof_use_case(
     llm_provider: LLMProviderPort = Depends(get_evaluation_llm_provider),
     quota_port: QuotaFacadePort = Depends(get_evaluation_quota_port),
     evidence_port: MilestoneEvidenceQueryPort = Depends(get_milestone_evidence_port),
+    outbox_repo: OutboxRepositoryPort = Depends(get_evaluation_outbox_repository),
 ) -> GenerateMilestoneProofUseCase:
     return GenerateMilestoneProofUseCase(
         repository,
@@ -450,6 +451,7 @@ def get_generate_proof_use_case(
         workflow_repo=workflow_repo,
         llm_provider=llm_provider,
         quota_port=quota_port,
+        outbox_repo=outbox_repo,
     )
 
 

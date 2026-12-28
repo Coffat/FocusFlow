@@ -2,7 +2,7 @@
 !include ../../_style/focusflow.iuml
 hide footbox
 autonumber
-title UC-ACC-03 — Đặt lại mật khẩu (OTP)
+mainframe **sd** UC-ACC-03 — Đặt lại mật khẩu (OTP)
 actor "Người dùng\nđã đăng ký" as A
 box "Presentation"
   boundary "UI Quên mật khẩu" as UI
@@ -31,8 +31,8 @@ RQ -> UR : find_by_email(email)
 activate UR
 UR --> RQ : User | None
 deactivate UR
-opt tồn tại và không bị khóa
-  RQ -> OTP : save_otp(RESET, email, otp, ttl=15')
+opt tài khoản tồn tại
+  RQ -> OTP : save_otp(RESET, email, otp, ttl=5')
   activate OTP
   deactivate OTP
   RQ -> EM : send_otp_email(email, otp, RESET)
@@ -70,17 +70,20 @@ UI -> R : confirm_password_reset(reset_token, new_password)
 activate R
 R -> CF : execute(reset_token, new_password)
 activate CF
-CF -> CF : validatePasswordStrength()
+CF -> OTP : consume_reset_token(reset_token)
+activate OTP
+OTP --> CF : email
+deactivate OTP
 CF -> UR : update_password(user_id, hash)
 activate UR
 deactivate UR
-CF -> OTP : invalidate(RESET, email)
-activate OTP
-deactivate OTP
+CF -> CF : uow.commit(), emit_audit_event(USER_PASSWORD_RESET)
 CF -> RT : revoke_all(user_id)
 activate RT
 deactivate RT
-CF -> CF : audit + uow.commit()
+CF -> EM : send_password_changed_email(email)
+activate EM
+deactivate EM
 CF --> R : ok
 deactivate CF
 R --> UI : 200

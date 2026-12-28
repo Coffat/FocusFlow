@@ -5,7 +5,7 @@ skinparam actorStyle stickman
 skinparam linetype polyline
 skinparam defaultTextAlignment center
 skinparam LineColor #1F3864
-skinparam nodesep 8
+skinparam nodesep 10
 skinparam ranksep 80
 skinparam actor {
   BackgroundColor #FFFFFF
@@ -46,8 +46,9 @@ rectangle "Hệ thống FocusFlow" {
   usecase "Lập kế hoạch lộ trình\n(P2 — UC-PLAN-01..10)" as S2
   usecase "Đánh giá học tập\n(P4 — UC-EVAL-01..05)" as S4
   usecase "Thích ứng lịch trình\n(P5 — UC-ADAPT-01..06)" as S5
-  usecase "Quản lý tài khoản\nvà gói dịch vụ\n(P1 — UC-ACC-04..14)" as S1
-  usecase "Đăng ký, đăng nhập\nvà khôi phục mật khẩu\n(P1 — UC-ACC-01..03)" as S0
+  usecase "Quản lý hồ sơ\nvà gói dịch vụ\n(P1 — UC-ACC-05..14)" as S1
+  usecase "Đăng nhập và\nquản lý mật khẩu\n(P1 — UC-ACC-02..04)" as S1b
+  usecase "Đăng ký tài khoản\n(P1 — UC-ACC-01)" as S1a
   usecase "Quản trị hệ thống\n(P6 — UC-ADM-01..06)" as S6
 }
 
@@ -58,19 +59,23 @@ rectangle "Nhà cung cấp LLM" as LLM <<system>>
 
 L -up-|> RU
 Ad -up-|> RU
+G -[hidden]right- L
+L -[hidden]right- Ad
 
 L -- S3
 L -- S2
 L -- S4
 L -- S5
-RU -- S1
-G -- S0
+L -- S1
+RU -- S1b
+G -- S1a
 Ad -- S6
 
 S3 -- CAL
 S5 -- MAIL
-S0 -- MAIL
 S1 -- MAIL
+S1b -- MAIL
+S1a -- MAIL
 S1 -- PG
 S6 -- PG
 
@@ -85,6 +90,7 @@ S6 -- LLM
 
 legend bottom
   6 phân hệ / 51 Use Case mức người dùng: P1 (14 UC), P2 (10 UC), P3 (10 UC), P4 (5 UC), P5 (6 UC), P6 (6 UC).
+  P1 tách ba ô theo tác nhân chính: Khách chỉ đăng ký tài khoản (UC-ACC-01).
   Chi tiết các Use Case và quan hệ «include»/«extend» được đặc tả ở các sơ đồ phân hệ.
 endlegend
 @enduml

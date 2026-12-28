@@ -11,10 +11,10 @@ Mục lục các nhóm tài liệu chính thức được quản lý trong repos
 | [`database/`](database/) | Thiết kế cơ sở dữ liệu, lược đồ vật lý (`schema.sql`) và từ điển dữ liệu (`data-dictionary.md`). |
 | [`uml/`](uml/) | Mã nguồn sơ đồ UML (`.puml`, `.drawio`, `_style/`), đặc tả yêu cầu/use case, ERD và ma trận truy vết (`11-traceability.md`). |
 | [`engineering/`](engineering/) | Chuẩn chất lượng engineering harness (`harness-quality.md`) và sổ theo dõi nợ kỹ thuật (`tech-debt-register.md`). |
-| [`testing/`](testing/) | Kế hoạch kiểm thử (`test-plan.md`), báo cáo kiểm thử (`test-report-2026-12.md`), danh mục ca kiểm thử/lỗi (`catalog/`, `defect-log.md`), phân tích white-box, chỉ số chất lượng, UAT/SUS và kịch bản usability. |
+| [`testing/`](testing/) | Kế hoạch kiểm thử (`test-plan.md`), báo cáo kiểm thử (`docs_ute/07_minh_chung/tai_lieu_pdf/test-report-2026-12.pdf`), danh mục ca kiểm thử/lỗi (`catalog/`, `docs_ute/07_minh_chung/tai_lieu_pdf/defect-log.pdf`), phân tích white-box, chỉ số chất lượng, UAT/SUS và kịch bản usability. |
 | [`evidence/`](evidence/) | Tóm tắt và mục lục bằng chứng kiểm chứng hệ thống (`README.md` và các tệp dữ liệu nhẹ). |
-| [`experiments/`](experiments/) | Báo cáo đánh giá thực nghiệm AI tiêu chuẩn ([lần đo mới nhất 25/12](experiments/exp_19_five_layer_eval_rerun_2026-12-25.md), [lần đầu 09/12](experiments/exp_19_five_layer_eval_report.md)). |
-| [`operations/`](operations/) | Hướng dẫn vận hành và triển khai staging (`staging-runbook.md`). |
+| [`experiments/`](experiments/) | Báo cáo đánh giá thực nghiệm AI tiêu chuẩn ([lần đo mới nhất 25/12](../docs_ute/07_minh_chung/tai_lieu_pdf/exp_19_five_layer_eval_rerun_2026-12-25.pdf), [lần đầu 09/12](../docs_ute/07_minh_chung/tai_lieu_pdf/exp_19_five_layer_eval_report.pdf)). |
+| [`operations/`](operations/) | Hướng dẫn vận hành và triển khai staging (`docs_ute/07_minh_chung/tai_lieu_pdf/staging-runbook.pdf`). |
 | [`compliance/`](compliance/) | Tài liệu tuân thủ bảo vệ dữ liệu cá nhân (PDPL). |
 | [`survey/`](survey/) | Dữ liệu khảo sát người dùng thực tế (`khao-sat-thuc-2026-12-22.csv`). |
 | [`design.md`](design.md) | Tài liệu định hướng thiết kế giao diện và trải nghiệm người dùng. |

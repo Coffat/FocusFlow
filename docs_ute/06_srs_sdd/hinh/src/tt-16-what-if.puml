@@ -39,7 +39,6 @@ else hợp lệ
   deactivate SO
 end
 deactivate W
-note over W, SO : Không gọi LLM, không giữ chỗ hạn ngạch
 R --> U : 201 + so sánh; lịch chính thức không đổi
 deactivate R
 @enduml

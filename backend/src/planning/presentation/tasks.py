@@ -38,6 +38,7 @@ from src.planning.presentation.deps import (
     get_grounded_resource_discovery,
     get_handle_availability_updated_event_use_case,
     get_handle_milestone_proof_graded_event_use_case,
+    get_handle_milestone_proof_opened_event_use_case,
     get_handle_user_downgraded_to_free_event_use_case,
     get_handle_weekly_review_completed_event_use_case,
     get_ingest_knowledge_source_use_case,
@@ -489,6 +490,29 @@ async def consume_milestone_proof_graded_event(
         )
 
 
+@broker.task
+async def consume_milestone_proof_opened_event(
+    event_id: str,
+    user_id: str,
+    milestone_id: str,
+    opened_at: str,
+) -> bool:
+    """Idempotent Taskiq consumer for `MilestoneProofOpened` moving `milestones.proof_status` to PENDING_REVIEW."""
+    async with async_session_factory() as session:
+        uc = get_handle_milestone_proof_opened_event_use_case(
+            milestone_repo=get_milestone_repository(session),
+            roadmap_repo=get_roadmap_repository(session),
+            outbox_repo=get_planning_outbox_repository(session),
+            uow=get_planning_uow(session),
+        )
+        return await uc.execute(
+            event_id=UUID(event_id),
+            user_id=UUID(user_id),
+            milestone_id=UUID(milestone_id),
+            opened_at=_parse_iso_datetime(opened_at) or datetime.now(UTC),
+        )
+
+
 def _parse_iso_datetime(raw: Any) -> datetime | None:
     if raw is None:
         return None
@@ -613,6 +637,7 @@ async def poll_planning_outbox_events(batch_size: int = 50) -> int:
         HandleAccountDeletedEventUseCase,
         HandleAvailabilityUpdatedEventUseCase,
         HandleMilestoneProofGradedEventUseCase,
+        HandleMilestoneProofOpenedEventUseCase,
         HandleUserDowngradedToFreeEventUseCase,
         HandleWeeklyReviewCompletedEventUseCase,
     )
@@ -678,6 +703,32 @@ async def poll_planning_outbox_events(batch_size: int = 50) -> int:
                     event_id=ev.id,
                     user_id=UUID(str(raw_uid)),
                     roadmap_id=UUID(cleaned_rid) if cleaned_rid else None,
+                )
+                processed += 1
+
+        opened_events = await outbox_repo.list_unprocessed_events(
+            event_type=HandleMilestoneProofOpenedEventUseCase.EVENT_TYPE,
+            consumer_name=HandleMilestoneProofOpenedEventUseCase.CONSUMER_NAME,
+            limit=batch_size,
+        )
+        if opened_events:
+            opened_uc = get_handle_milestone_proof_opened_event_use_case(
+                milestone_repo=get_milestone_repository(session),
+                roadmap_repo=get_roadmap_repository(session),
+                outbox_repo=outbox_repo,
+                uow=get_planning_uow(session),
+            )
+            for ev in opened_events:
+                payload = ev.payload or {}
+                raw_uid, raw_mid = payload.get("user_id"), payload.get("milestone_id")
+                opened_at = _parse_iso_datetime(payload.get("opened_at"))
+                if not raw_uid or not raw_mid or opened_at is None:
+                    continue
+                await opened_uc.execute(
+                    event_id=ev.id,
+                    user_id=UUID(str(raw_uid)),
+                    milestone_id=UUID(str(raw_mid)),
+                    opened_at=opened_at,
                 )
                 processed += 1
 
@@ -856,6 +907,20 @@ async def _handle_milestone_proof_graded_outbox_event(
     )
 
 
+async def _handle_milestone_proof_opened_outbox_event(
+    event_id: UUID, payload: dict[str, Any]
+) -> None:
+    user_id, milestone_id = payload.get("user_id"), payload.get("milestone_id")
+    if not user_id or not milestone_id:
+        return
+    await consume_milestone_proof_opened_event.kiq(
+        event_id=str(event_id),
+        user_id=str(user_id),
+        milestone_id=str(milestone_id),
+        opened_at=str(payload.get("opened_at") or ""),
+    )
+
+
 async def _handle_user_downgraded_outbox_event(event_id: UUID, payload: dict[str, Any]) -> None:
     user_id = payload.get("user_id")
     if not user_id:
@@ -889,6 +954,11 @@ register_outbox_handler(
     "MilestoneProofGraded",
     "planning.milestone_proof_graded_dispatch",
     _handle_milestone_proof_graded_outbox_event,
+)
+register_outbox_handler(
+    "MilestoneProofOpened",
+    "planning.milestone_proof_opened_dispatch",
+    _handle_milestone_proof_opened_outbox_event,
 )
 register_outbox_handler(
     "UserDowngradedToFreeEvent",

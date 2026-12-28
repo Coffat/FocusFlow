@@ -177,7 +177,7 @@ FocusFlow/
 | Quyết định kiến trúc (ADR-001 đến ADR-010) | [docs/decisions/](docs/decisions/) |
 | Thiết kế cơ sở dữ liệu | [docs/database/database-schema-design.md](docs/database/database-schema-design.md) |
 | Kế hoạch và báo cáo kiểm thử | [docs/testing/](docs/testing/) |
-| Triển khai | [runbook staging](docs/operations/staging-runbook.md), [Azure](deploy/azure/README.md), [CI/CD](docs/architecture/cicd-pipeline.md) |
+| Triển khai | [runbook staging](docs_ute/07_minh_chung/tai_lieu_pdf/staging-runbook.pdf), [Azure](deploy/azure/README.md), [CI/CD](docs_ute/07_minh_chung/tai_lieu_pdf/cicd-pipeline.pdf) |
 | Bảo vệ dữ liệu cá nhân | [docs/compliance/](docs/compliance/) |
 
 ## Nhóm thực hiện

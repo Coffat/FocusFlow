@@ -6,6 +6,7 @@ from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
+from structlog.testing import capture_logs
 
 from src.account.application.dtos.auth import (
     ConfirmPasswordResetCommand,
@@ -123,14 +124,20 @@ async def test_confirm_password_reset_revokes_all_refresh_tokens() -> None:
         refresh_token_repo=refresh_repo,
     )
 
-    await use_case.execute(
-        ConfirmPasswordResetCommand(
-            email=user.email,
-            new_password="NewSecurePassword123!",
-            reset_token="valid_reset_token",
+    with capture_logs() as logs:
+        await use_case.execute(
+            ConfirmPasswordResetCommand(
+                email=user.email,
+                new_password="NewSecurePassword123!",
+                reset_token="valid_reset_token",
+            )
         )
-    )
 
+    audit = [entry for entry in logs if entry.get("event") == "audit_event"]
+    assert [entry["action"] for entry in audit] == ["USER_PASSWORD_RESET"]
+    assert audit[0]["target_id"] == str(user.id)
+    assert "NewSecurePassword123!" not in str(audit)
+    assert user.email not in str(audit)
     assert uow.committed is True
     assert str(user.id) in refresh_repo.revoked_users
     assert await refresh_repo.get_refresh_token("old_hash_1") is None

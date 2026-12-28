@@ -34,6 +34,8 @@ export function getNotificationTypeMeta(notificationType: string): NotificationT
       return { icon: 'calendar-check', label: 'Lịch học', tone: 'primary' };
     case 'SESSION_COMPLETED':
       return { icon: 'check-circle-2', label: 'Phiên học', tone: 'primary' };
+    case 'CALENDAR_REVOKED':
+      return { icon: 'alert-triangle', label: 'Lịch ngoài', tone: 'warning' };
     case 'BILLING_UPGRADED':
       return { icon: 'crown', label: 'Premium', tone: 'warning' };
     case 'BILLING_DOWNGRADED':

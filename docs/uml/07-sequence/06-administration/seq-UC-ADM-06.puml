@@ -2,7 +2,7 @@
 !include ../../_style/focusflow.iuml
 hide footbox
 autonumber
-title UC-ADM-06 — Cấu hình danh mục gói dịch vụ
+mainframe **sd** UC-ADM-06 — Cấu hình danh mục gói dịch vụ
 actor "Quản trị viên" as A
 box "Presentation"
   boundary "Admin UI Danh mục gói" as UI
@@ -61,5 +61,4 @@ end
 deactivate UC
 deactivate R
 deactivate UI
-note over BC : Đơn đã tạo giữ plan_snapshot
 @enduml

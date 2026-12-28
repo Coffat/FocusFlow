@@ -47,7 +47,6 @@ else đạt phần cứng
   activate T3
   T3 --> VG : nhận xét sư phạm
   deactivate T3
-  note right of T3 : chỉ tư vấn; lỗi hoặc timeout\nkhông chặn đề xuất
   VG --> C : ValidationGateResultDTO (đạt)
 end
 deactivate VG

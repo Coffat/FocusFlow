@@ -750,14 +750,22 @@ def get_sync_schedule_blocks_use_case(
     )
 
 
+def get_notification_repository(
+    session: AsyncSession = Depends(get_account_db_session),
+) -> NotificationRepositoryPort:
+    return SqlAlchemyNotificationRepository(session)
+
+
 def get_process_google_calendar_webhook_use_case(
     repo: CalendarConnectionRepositoryPort = Depends(get_calendar_connection_repository),
     provider: CalendarProviderPort = Depends(get_calendar_provider),
     block_port: ScheduleBlockSyncPort = Depends(get_schedule_block_sync_port_dep),
+    notification_repo: NotificationRepositoryPort = Depends(get_notification_repository),
     uow: AsyncUnitOfWork = Depends(get_account_uow),
 ) -> ProcessGoogleCalendarWebhookUseCase:
     return ProcessGoogleCalendarWebhookUseCase(
         repository=repo,
+        notification_repo=notification_repo,
         calendar_provider=provider,
         schedule_block_port=block_port,
         uow=uow,
@@ -767,10 +775,12 @@ def get_process_google_calendar_webhook_use_case(
 def get_renew_expiring_calendar_webhooks_use_case(
     repo: CalendarConnectionRepositoryPort = Depends(get_calendar_connection_repository),
     provider: CalendarProviderPort = Depends(get_calendar_provider),
+    notification_repo: NotificationRepositoryPort = Depends(get_notification_repository),
     uow: AsyncUnitOfWork = Depends(get_account_uow),
 ) -> RenewExpiringCalendarWebhooksUseCase:
     return RenewExpiringCalendarWebhooksUseCase(
         repository=repo,
+        notification_repo=notification_repo,
         calendar_provider=provider,
         uow=uow,
     )
@@ -932,6 +942,8 @@ def get_export_account_data_use_case(
         get_account_execution_dashboard_port
     ),
     consent_repo: UserConsentRepositoryPort = Depends(get_user_consent_repository),
+    uow: AsyncUnitOfWork = Depends(get_account_uow),
+    audit_log_repo: AuditLogRepositoryPort = Depends(get_audit_log_repository),
 ) -> ExportAccountDataUseCase:
     return ExportAccountDataUseCase(
         user_repo=user_repo,
@@ -940,6 +952,8 @@ def get_export_account_data_use_case(
         availability_repo=availability_repo,
         planning_bridge=planning_bridge,
         execution_dashboard_port=execution_dashboard_port,
+        uow=uow,
+        audit_log_repo=audit_log_repo,
         consent_repo=consent_repo,
     )
 
@@ -1004,12 +1018,6 @@ def get_request_delete_account_otp_use_case(
 
 
 # --- Notification Center Dependencies ---
-def get_notification_repository(
-    session: AsyncSession = Depends(get_account_db_session),
-) -> NotificationRepositoryPort:
-    return SqlAlchemyNotificationRepository(session)
-
-
 def get_list_notifications_use_case(
     repo: NotificationRepositoryPort = Depends(get_notification_repository),
 ) -> ListNotificationsUseCase:

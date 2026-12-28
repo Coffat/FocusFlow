@@ -2,7 +2,7 @@
 !include ../../_style/focusflow.iuml
 hide footbox
 autonumber
-title UC-EXEC-05 — Thực hiện phiên học tối thiểu (MVS)
+mainframe **sd** UC-EXEC-05 — Thực hiện phiên học tối thiểu (MVS)
 actor "Người học" as A
 box "Presentation"
   boundary "UI Study Workspace" as UI
@@ -42,7 +42,6 @@ FN -> TG : validate(takeaway)
 activate TG
 TG --> FN : guard_result
 deactivate TG
-note over FN : đúc kết không hợp lệ: 422, phiên vẫn IN_PROGRESS
 FN -> S : finalize(now, ...)
 activate S
 alt actual ≥ 10'

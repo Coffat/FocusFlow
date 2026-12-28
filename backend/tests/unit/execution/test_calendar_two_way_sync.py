@@ -4,6 +4,7 @@ from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
+import httpx
 import pytest
 from fastapi import HTTPException
 from uuid6 import uuid7
@@ -25,9 +26,13 @@ from src.account.application.use_cases.calendar.sync_schedule_blocks_use_case im
 )
 from src.account.domain.models.calendar_connection import CalendarConnection
 from src.account.domain.ports.calendar_provider_port import (
+    CalendarAccessRevokedError,
+    CalendarAuthError,
     CalendarEventDTO,
     get_deterministic_event_id,
 )
+from src.account.infrastructure.adapters.google_calendar_adapter import GoogleCalendarAdapter
+from src.account.presentation.tasks import reconcile_calendar_connections
 from src.account.presentation.webhook_router import handle_google_calendar_webhook
 from src.planning.public_api import (
     ScheduleBlockSyncDTO,
@@ -150,6 +155,16 @@ class InMemoryScheduleBlockSyncPort(ScheduleBlockSyncPort):
                 last_synced_at=last_synced_at if last_synced_at is not None else old.last_synced_at,
                 placement_rationale=old.placement_rationale,
             )
+
+
+class InMemoryNotificationRepository:
+    def __init__(self) -> None:
+        self.created: list[dict[str, object]] = []
+
+    async def create_idempotent(self, **kwargs: object) -> None:
+        key = (kwargs["user_id"], kwargs["event_id"], kwargs["notification_type"])
+        if all(key != (n["user_id"], n["event_id"], n["notification_type"]) for n in self.created):
+            self.created.append(kwargs)
 
 
 # ==============================================================================
@@ -551,6 +566,7 @@ async def test_inbound_sync_echo_check_and_strict_review(
 
     use_case = ProcessGoogleCalendarWebhookUseCase(
         repository=conn_repo,
+        notification_repo=InMemoryNotificationRepository(),
         calendar_provider=mock_calendar,
         schedule_block_port=block_port,
         settings=test_settings,
@@ -694,6 +710,7 @@ async def test_event_deletion_matrix_preserves_completed_and_missed_blocks(
 
     use_case = ProcessGoogleCalendarWebhookUseCase(
         repository=conn_repo,
+        notification_repo=InMemoryNotificationRepository(),
         calendar_provider=mock_calendar,
         schedule_block_port=block_port,
         settings=test_settings,
@@ -775,6 +792,7 @@ async def test_inbound_sync_410_gone_triggers_full_sync_without_deleting_blocks(
 
     use_case = ProcessGoogleCalendarWebhookUseCase(
         repository=conn_repo,
+        notification_repo=InMemoryNotificationRepository(),
         calendar_provider=mock_calendar,
         schedule_block_port=block_port,
         settings=test_settings,
@@ -826,6 +844,7 @@ async def test_renew_expiring_calendar_webhooks_sweeper(
 
     sweeper = RenewExpiringCalendarWebhooksUseCase(
         repository=conn_repo,
+        notification_repo=InMemoryNotificationRepository(),
         calendar_provider=mock_calendar,
         settings=test_settings,
     )
@@ -866,6 +885,7 @@ async def test_reconcile_calendar_connections_sweeper(
     block_port = InMemoryScheduleBlockSyncPort([])
     inbound_uc = ProcessGoogleCalendarWebhookUseCase(
         repository=conn_repo,
+        notification_repo=InMemoryNotificationRepository(),
         calendar_provider=mock_calendar,
         schedule_block_port=block_port,
         settings=test_settings,
@@ -878,3 +898,116 @@ async def test_reconcile_calendar_connections_sweeper(
 
     reconciled_count = await sweeper.execute()
     assert reconciled_count == 1
+
+
+def _active_connection(settings: Settings, channel_id: str) -> CalendarConnection:
+    return CalendarConnection(
+        id=uuid7(),
+        user_id=uuid7(),
+        channel_id=channel_id,
+        resource_id="res_revoked",
+        channel_expiration=utc_now() + timedelta(hours=2),
+        oauth_refresh_token_encrypted=encrypt_token(
+            "mock_refresh_token", key=settings.calendar_encryption_key
+        ),
+        sync_status="ACTIVE",
+    )
+
+
+@pytest.mark.asyncio
+async def test_inbound_sync_revoked_access_marks_revoked_and_notifies_once(
+    conn_repo: InMemoryCalendarConnectionRepository,
+    mock_calendar: InMemoryCalendarAdapter,
+    test_settings: Settings,
+) -> None:
+    conn = _active_connection(test_settings, "chan_revoked")
+    await conn_repo.save(conn)
+    notifications = InMemoryNotificationRepository()
+    mock_calendar.inject_fault_revoked = True
+    use_case = ProcessGoogleCalendarWebhookUseCase(
+        repository=conn_repo,
+        notification_repo=notifications,
+        calendar_provider=mock_calendar,
+        schedule_block_port=InMemoryScheduleBlockSyncPort([]),
+        settings=test_settings,
+    )
+
+    await use_case.execute(channel_id="chan_revoked")
+    await use_case.execute(channel_id="chan_revoked")
+
+    assert conn.sync_status == "REVOKED"
+    assert conn.channel_id is None
+    assert len(notifications.created) == 1
+    assert notifications.created[0]["user_id"] == conn.user_id
+    assert notifications.created[0]["notification_type"] == "CALENDAR_REVOKED"
+
+
+@pytest.mark.asyncio
+async def test_renew_revoked_access_marks_revoked_instead_of_error(
+    conn_repo: InMemoryCalendarConnectionRepository,
+    mock_calendar: InMemoryCalendarAdapter,
+    test_settings: Settings,
+) -> None:
+    conn = _active_connection(test_settings, "chan_renew_revoked")
+    await conn_repo.save(conn)
+    notifications = InMemoryNotificationRepository()
+    mock_calendar.inject_fault_revoked = True
+    sweeper = RenewExpiringCalendarWebhooksUseCase(
+        repository=conn_repo,
+        notification_repo=notifications,
+        calendar_provider=mock_calendar,
+        settings=test_settings,
+    )
+
+    assert await sweeper.execute() == 0
+    assert conn.sync_status == "REVOKED"
+    assert len(notifications.created) == 1
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("body", "expected"),
+    [
+        ({"error": "invalid_grant"}, CalendarAccessRevokedError),
+        ({"error": "invalid_client"}, CalendarAuthError),
+    ],
+)
+async def test_google_adapter_reports_revocation_only_for_invalid_grant(
+    body: dict[str, str], expected: type[Exception]
+) -> None:
+    client = httpx.AsyncClient(
+        transport=httpx.MockTransport(lambda _: httpx.Response(400, json=body))
+    )
+    adapter = GoogleCalendarAdapter(
+        settings=Settings(
+            google_client_id="id",
+            google_client_secret="secret",
+            calendar_encryption_key=generate_fernet_key(),
+        ),
+        client=client,
+    )
+
+    with pytest.raises(CalendarAuthError) as exc_info:
+        await adapter.list_events(refresh_token="token", calendar_id="primary")
+
+    assert type(exc_info.value) is expected
+    await client.aclose()
+
+
+@pytest.mark.asyncio
+async def test_reconcile_task_wires_real_use_cases(monkeypatch: pytest.MonkeyPatch) -> None:
+    captured: list[ReconcileCalendarConnectionsUseCase] = []
+
+    async def _capture(self: ReconcileCalendarConnectionsUseCase) -> int:
+        captured.append(self)
+        return 0
+
+    monkeypatch.setattr(ReconcileCalendarConnectionsUseCase, "execute", _capture)
+    monkeypatch.setattr(
+        "src.account.presentation.deps.get_calendar_provider", InMemoryCalendarAdapter
+    )
+
+    await reconcile_calendar_connections()
+
+    assert isinstance(captured[0]._process_webhook_use_case, ProcessGoogleCalendarWebhookUseCase)
+    assert isinstance(captured[0]._renew_webhooks_use_case, RenewExpiringCalendarWebhooksUseCase)

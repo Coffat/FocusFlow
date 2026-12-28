@@ -11,8 +11,8 @@ def cot(x, ks, y0=60, dy=62, cao=()):
 def _y(p, *ks): return sum(p[k][1] for k in ks) / len(ks)
 
 
-p = cot(320, "S2 S4 S3 S5 S1 S6".split(), 70, 84, {"S3": 34}.items())
-OPT["uc-00-overview"] = {"goc": {("S6", "LLM")}, "p": {**p, "L": (138, _y(p, "S4", "S3")), "G": (138, _y(p, "S5", "S1") - 8), "Ad": (138, p["S6"][1] + 10), "RU": (50, p["S1"][1] + 14), "CAL": (528, _y(p, "S3", "S5")), "MAIL": (528, _y(p, "S5", "S1") + 10), "PG": (528, _y(p, "S1", "S6")), "LLM": (740, _y(p, "S3", "S5"))}}
+p = cot(370, "S2 S4 S3 S5 S1 S1b S1a S6".split(), 70, 78, {"S3": 40, "S1": 6, "S1b": 4}.items())
+OPT["uc-00-overview"] = {"goc": {("S6", "LLM")}, "p": {**p, "L": (188, _y(p, "S3", "S5")), "RU": (46, p["S1b"][1]), "G": (188, p["S1a"][1]), "Ad": (188, p["S6"][1] + 10), "CAL": (578, _y(p, "S3", "S5")), "MAIL": (578, _y(p, "S1", "S1b")), "PG": (578, _y(p, "S1a", "S6") + 4), "LLM": (790, _y(p, "S3", "S5"))}}
 p = cot(270, "A01 A03 A02 A04 A09 A05 A06 A07 A08 A13 A14 A12 A10 A11".split(), 60, 57, {"A14": 6, "A12": 6}.items())
 OPT["uc-01-account"] = {"p": {**p, "Guest": (60, p["A01"][1]), "RU": (60, p["A02"][1] + 10), "L": (60, _y(p, "A08", "A07")), "MAIL": (478, p["A02"][1]), "PG": (478, _y(p, "A10", "A11"))}}
 p = cot(250, "P08 P07 P10 P05 P04 P06 P03 P02 P01".split(), 60, 62, {"P05": 14, "P04": 22}.items())
@@ -86,7 +86,8 @@ for _i in "12": OPT.setdefault(f"lop-11-ai-harness-{_i}", {})["dao_canh"] = {("A
 PL = {"act-": (12, (130, 150, 180, 220, 280)), "tt-": (12, (110, 130, 160, 200))}
 # Hình quá dày được cắt trước dòng bắt đầu bằng mốc sau; hoạt động nối bằng connector (A), (B), tuần tự đánh số tiếp
 CAT = {
-    "act-UC-PLAN-01": [":Tạo Goal(ACTIVE)"], "act-UC-PLAN-04": [":(Taskiq)", ":Phát SSE completed"], "act-UC-PLAN-09": ["if (lịch do AI"],
+    "act-UC-PLAN-04": [":Xem bản nháp"],
+    "act-UC-PLAN-01": [":Tạo Goal(ACTIVE)"], "act-UC-PLAN-09": ["if (lịch do AI"],
     "act-UC-EVAL-02": [":Trả lời và nộp bài", "if (tổng ≥ 70"], "act-UC-EXEC-04": [':Chọn "Kết thúc"'],
     "act-UC-EXEC-06": [":Xem, sửa"], "act-UC-PLAN-05": ["partition \"Một giao dịch"],
     "act-UC-ADAPT-03": [":Trả 202"], "act-UC-ADAPT-04": [":RESERVE 1 lượt"],

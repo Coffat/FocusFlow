@@ -83,7 +83,7 @@ từ phản hồi learner không được suy diễn từ CI; chúng chỉ lấy
 ## Schema
 
 Chuỗi migration Phase 1–4 đưa schema từ 28 lên 35 bảng (2 workflow, 2 knowledge và 3 learner
-intelligence), và các migration tiếp theo đến `0026_pdpl_compliance` nâng tổng schema hiện tại lên
+intelligence), và các migration tiếp theo đến `0028_drop_notification_prefs` nâng tổng schema hiện tại lên
 40 bảng (15 `account`, 10 `planning`, 5 `execution`, 4 `evaluation`, 6 `shared_kernel`). Kiểm cả
 upgrade database trống và downgrade/upgrade trước release. Không sửa trực tiếp
 `docs/database/schema.sql`; artifact này chỉ được sinh lại bằng script dump schema (`scripts/dump_schema.sh`).

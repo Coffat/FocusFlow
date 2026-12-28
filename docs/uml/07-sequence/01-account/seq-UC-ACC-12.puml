@@ -2,7 +2,7 @@
 !include ../../_style/focusflow.iuml
 hide footbox
 autonumber
-title UC-ACC-12 — Làm mới hạn ngạch và hạ cấp gói hết hạn ⏱
+mainframe **sd** UC-ACC-12 — Làm mới hạn ngạch và hạ cấp gói hết hạn ⏱
 box "Presentation"
   participant "Taskiq Scheduler" as S
 end box
@@ -68,7 +68,6 @@ activate ER
 ER -> Q : expire_reservations_before(now)
 activate Q
 deactivate Q
-note right of ER : RESERVED → EXPIRED,\nhoàn reserved_calls (BUSR-10)
 ER --> S : ok
 deactivate ER
 @enduml

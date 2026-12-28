@@ -365,8 +365,6 @@ export class AdminBillingPanelComponent implements OnInit {
         return 'Thất bại';
       case 'CANCELLED':
         return 'Đã hủy';
-      case 'REFUNDED':
-        return 'Hoàn tiền';
       default:
         return status;
     }

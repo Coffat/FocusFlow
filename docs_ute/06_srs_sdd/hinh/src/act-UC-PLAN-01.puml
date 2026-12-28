@@ -14,7 +14,7 @@ repeat
 repeat while (hợp lệ?) is ([không: báo lỗi]) not ([có])
 if (đã đạt trần lộ trình ACTIVE (OS-02)?) then ([có])
   :Từ chối, gợi ý lưu trữ lộ trình cũ\nhoặc nâng cấp gói;
-  end
+  stop
 else ([chưa])
 endif
 :Tạo Goal(ACTIVE) và Roadmap(INITIALIZED);

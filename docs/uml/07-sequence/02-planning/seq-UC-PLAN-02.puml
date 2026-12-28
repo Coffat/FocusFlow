@@ -2,7 +2,7 @@
 !include ../../_style/focusflow.iuml
 hide footbox
 autonumber
-title UC-PLAN-02 — Nạp tài liệu học tập
+mainframe **sd** UC-PLAN-02 — Nạp tài liệu học tập
 actor "Người học" as A
 box "Presentation"
   boundary "UI Tài liệu" as UI
@@ -32,7 +32,6 @@ activate CK
 alt URL
   CK -> SF : validate_and_fetch(url)
   activate SF
-  note right of SF : DNS resolve, chặn IP nội bộ (SSRF)
   SF --> CK : html_bytes
   deactivate SF
 else tệp
@@ -42,25 +41,17 @@ else tệp
   FS --> CK : file_key
   deactivate FS
 end
-CK -> KR : find_by_hash(goal_id, content_hash)
+CK -> KS ** : create(PENDING, content_hash)
+CK -> KR : save_source(source)
 activate KR
-KR --> CK : existing | None
+KR --> CK : saved
 deactivate KR
-alt trùng content_hash
-  CK --> R : existing_source
-  R --> UI : 200 nguồn cũ
-else nguồn mới
-  CK -> KS ** : create(PENDING)
-  CK -> KR : add(source)
-  activate KR
-  deactivate KR
-  CK -> CK : uow.commit()
-  CK ->> IG : enqueue(source_id)
-  activate IG
-  CK --> R : source_id (PENDING)
-  R --> UI : 202 "Đang xử lý"
-end
+CK -> CK : uow.commit()
+CK ->> IG : enqueue(source_id)
+activate IG
+CK --> R : source (PENDING)
 deactivate CK
+R --> UI : 202 "Đang xử lý"
 deactivate R
 deactivate UI
 

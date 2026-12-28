@@ -2,7 +2,7 @@
 !include ../../_style/focusflow.iuml
 hide footbox
 autonumber
-title UC-PLAN-10 — Quản lý công việc học tập
+mainframe **sd** UC-PLAN-10 — Quản lý công việc học tập
 actor "Người học" as A
 box "Presentation"
   boundary "UI Danh sách Task" as UI

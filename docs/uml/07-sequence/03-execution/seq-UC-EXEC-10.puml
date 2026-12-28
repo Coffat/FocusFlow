@@ -2,7 +2,7 @@
 !include ../../_style/focusflow.iuml
 hide footbox
 autonumber
-title UC-EXEC-10 — Xuất lịch học sang ứng dụng lịch
+mainframe **sd** UC-EXEC-10 — Xuất lịch học sang ứng dụng lịch
 actor "Người học" as A
 box "Presentation"
   boundary "UI Đồng bộ lịch" as UI
