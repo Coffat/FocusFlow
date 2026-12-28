@@ -30,7 +30,7 @@ package "application.services" as SVC {
   }
   class "tier1_schema" as T1
   class "tier2_deterministic" as T2
-  class "tier3_judge\n(fail-open, ≤ 5 s)" as T3
+  class "tier3_judge\n(fail-open, ≤ 10 s)" as T3
 }
 package "application.ports" as PORTS {
   interface ScheduleProposalRepositoryPort <<Port>> {

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any, Literal
 
 if TYPE_CHECKING:
@@ -22,7 +22,6 @@ from src.account.application.dtos.billing import (
 )
 from src.account.application.ports.payment_ports import (
     PaymentGatewayRegistryPort,
-    PaymentTransactionRecordDTO,
     PaymentTransactionRepositoryPort,
 )
 from src.account.application.ports.user_repository_port import UserRepositoryPort
@@ -34,11 +33,13 @@ from src.account.domain.exceptions.billing import (
     PaymentMethodUnavailableError,
     PaymentTransactionNotFoundError,
 )
+from src.account.domain.models.payment_transaction import (
+    PENDING_CHECKOUT_TTL,
+    PaymentTransaction,
+)
 from src.account.domain.services.payment_policy import (
     PLAN_DURATION_DAYS,
     compute_extended_premium_expiry,
-    validate_payment_amount,
-    validate_settlement_transition,
 )
 from src.account.public_api import PaymentFailedEvent, UserUpgradedToPremiumEvent
 from src.shared_kernel.application.event_bus import OutboxRepositoryPort
@@ -83,7 +84,6 @@ _PLAN_REF_PREFIX: dict[str, str] = {
 _METHOD_WEBHOOK_SLUG: dict[PaymentMethod, str] = {
     "VIETQR": "payos",
 }
-PENDING_CHECKOUT_TTL = timedelta(minutes=15)
 ALLOWED_SETTLEMENT_EVENT_TYPES: frozenset[str] = frozenset(
     {"payment.succeeded", "payment_succeeded", "paid"}
 )
@@ -109,7 +109,7 @@ def parse_payment_instructions(raw: dict[str, Any] | None) -> PaymentInstruction
 
 
 def build_payment_failed_event(
-    record: PaymentTransactionRecordDTO,
+    record: PaymentTransaction,
     *,
     status: Literal["FAILED", "CANCELLED", "EXPIRED"],
     failure_reason: str | None = None,
@@ -128,7 +128,7 @@ def build_payment_failed_event(
     )
 
 
-def to_transaction_dto(rec: PaymentTransactionRecordDTO) -> PaymentTransactionDTO:
+def to_transaction_dto(rec: PaymentTransaction) -> PaymentTransactionDTO:
     plan_code = rec.plan_code or infer_plan_code(rec.transaction_ref, rec.amount_vnd)
     return PaymentTransactionDTO(
         id=rec.id,
@@ -143,7 +143,7 @@ def to_transaction_dto(rec: PaymentTransactionRecordDTO) -> PaymentTransactionDT
         qr_code_url=rec.qr_code_url,
         qr_code_data=rec.qr_code_data,
         payment_instructions=parse_payment_instructions(rec.payment_instructions),
-        expires_at=rec.expires_at or (rec.created_at + PENDING_CHECKOUT_TTL),
+        expires_at=rec.effective_expires_at,
         webhook_signature_verified=rec.webhook_signature_verified,
         late_payment_reconciled=rec.late_payment_reconciled,
         manual_reconciled=rec.manual_reconciled,
@@ -208,7 +208,7 @@ class CreateBillingCheckoutUseCase:
         effective_now = now or datetime.now(UTC)
 
         # UoW 1: enforce BR-PAY-02 single active PENDING transaction under row lock
-        reusable: PaymentTransactionRecordDTO | None = None
+        reusable: PaymentTransaction | None = None
         remote_cancellations: list[tuple[str, str]] = []
         async with self._uow:
             active_pendings = await self._payment_repo.find_active_pending_for_user_for_update(
@@ -216,11 +216,9 @@ class CreateBillingCheckoutUseCase:
             )
             mutated = False
             for existing in active_pendings:
-                existing_expires = existing.expires_at or (
-                    existing.created_at + PENDING_CHECKOUT_TTL
-                )
-                if existing_expires <= effective_now:
-                    await self._payment_repo.mark_expired(existing.id, now=effective_now)
+                if existing.is_overdue(effective_now):
+                    existing.expire(now=effective_now)
+                    await self._payment_repo.save(existing)
                     mutated = True
                     continue
 
@@ -233,11 +231,8 @@ class CreateBillingCheckoutUseCase:
                     reusable = existing
                     continue
 
-                await self._payment_repo.mark_cancelled(
-                    existing.id,
-                    reason="Replaced by new checkout request",
-                    now=effective_now,
-                )
+                existing.cancel(reason="Replaced by new checkout request", now=effective_now)
+                await self._payment_repo.save(existing)
                 mutated = True
                 if existing.provider_order_id:
                     remote_cancellations.append(
@@ -266,7 +261,6 @@ class CreateBillingCheckoutUseCase:
                 )
 
         if reusable is not None:
-            reusable_expires = reusable.expires_at or (reusable.created_at + PENDING_CHECKOUT_TTL)
             return CheckoutResponseDTO(
                 transaction_id=reusable.id,
                 transaction_ref=reusable.transaction_ref,
@@ -281,7 +275,7 @@ class CreateBillingCheckoutUseCase:
                 qr_code_url=reusable.qr_code_url,
                 qr_code_data=reusable.qr_code_data,
                 payment_instructions=parse_payment_instructions(reusable.payment_instructions),
-                expires_at=reusable_expires,
+                expires_at=reusable.effective_expires_at,
                 reused_pending=True,
             )
 
@@ -317,14 +311,18 @@ class CreateBillingCheckoutUseCase:
 
         # UoW 2: persist newly created PENDING transaction
         async with self._uow:
-            created = await self._payment_repo.create_pending(
-                transaction_id=new_txn_id,
+            created = PaymentTransaction(
+                id=new_txn_id,
                 user_id=user_id,
                 transaction_ref=txn_ref,
                 gateway_provider=checkout.provider,
                 payment_method=method,
                 plan_code=plan_code,
                 amount_vnd=amount_vnd,
+                currency="VND",
+                status="PENDING",
+                webhook_signature_verified=False,
+                paid_at=None,
                 expires_at=expires_at,
                 checkout_url=checkout.checkout_url,
                 qr_code_url=checkout.qr_code_url,
@@ -332,8 +330,10 @@ class CreateBillingCheckoutUseCase:
                 provider_order_id=checkout.provider_order_id,
                 payment_instructions=checkout.payment_instructions,
                 plan_snapshot=plan.model_dump(mode="json"),
-                now=effective_now,
+                created_at=effective_now,
+                updated_at=effective_now,
             )
+            await self._payment_repo.add(created)
             await self._uow.commit()
 
         return CheckoutResponseDTO(
@@ -422,26 +422,19 @@ class CancelBillingTransactionUseCase:
             if record is None or record.user_id != user_id:
                 raise PaymentTransactionNotFoundError("Không tìm thấy giao dịch thanh toán.")
 
-            if record.status != "PENDING":
+            if not record.is_pending:
                 raise InvalidPaymentStateTransitionError(
                     "Chỉ có thể hủy giao dịch đang chờ thanh toán."
                 )
 
-            updated = await self._payment_repo.mark_cancelled(
-                record.id,
-                reason="Cancelled by learner",
-                now=effective_now,
-            )
-            if updated is None:
-                raise InvalidPaymentStateTransitionError(
-                    "Không thể hủy giao dịch thanh toán ở trạng thái hiện tại."
-                )
+            record.cancel(reason="Cancelled by learner", now=effective_now)
+            await self._payment_repo.save(record)
 
             if self._outbox_repo is not None:
                 await self._outbox_repo.add_events(
                     [
                         build_payment_failed_event(
-                            updated,
+                            record,
                             status="CANCELLED",
                             failure_reason="Cancelled by learner",
                         )
@@ -468,7 +461,7 @@ class CancelBillingTransactionUseCase:
                         error_type=type(exc).__name__,
                     )
 
-        return to_transaction_dto(updated)
+        return to_transaction_dto(record)
 
 
 class SettlePaymentTransactionUseCase:
@@ -494,7 +487,7 @@ class SettlePaymentTransactionUseCase:
 
     async def _upgrade_user_and_emit_outbox(
         self,
-        record: PaymentTransactionRecordDTO,
+        record: PaymentTransaction,
         effective_now: datetime,
     ) -> None:
         user = await self._user_repo.find_by_id_for_update(record.user_id)
@@ -566,7 +559,7 @@ class SettlePaymentTransactionUseCase:
 
         effective_now = now or datetime.now(UTC)
         async with self._uow:
-            record: PaymentTransactionRecordDTO | None = None
+            record: PaymentTransaction | None = None
             if transaction_id is not None:
                 record = await self._payment_repo.find_by_id_for_update(transaction_id)
             elif transaction_ref:
@@ -600,36 +593,29 @@ class SettlePaymentTransactionUseCase:
                 )
 
             # Idempotency guard under FOR UPDATE lock: already PAID -> no-op
-            if record.status == "PAID":
+            if record.is_paid:
                 return BillingWebhookResponseDTO(
                     status="PAID",
                     transaction_id=record.id,
                     already_processed=True,
                 )
 
-            if record.status != "PENDING":
+            if not record.is_pending:
                 raise InvalidWebhookPayloadError(
                     "Không thể hoàn tất giao dịch ở trạng thái hiện tại."
                 )
 
-            updated = await self._payment_repo.mark_paid(
-                record.id,
+            record.settle_from_gateway(
                 paid_at=effective_now,
                 webhook_signature_verified=webhook_signature_verified,
             )
-            if updated is None:
-                return BillingWebhookResponseDTO(
-                    status="PAID",
-                    transaction_id=record.id,
-                    already_processed=True,
-                )
-
-            await self._upgrade_user_and_emit_outbox(updated, effective_now)
+            await self._payment_repo.save(record)
+            await self._upgrade_user_and_emit_outbox(record, effective_now)
             await self._uow.commit()
 
         return BillingWebhookResponseDTO(
             status="PAID",
-            transaction_id=updated.id,
+            transaction_id=record.id,
             already_processed=False,
         )
 
@@ -643,7 +629,7 @@ class SettlePaymentTransactionUseCase:
         effective_now = now or datetime.now(UTC)
 
         async with self._uow:
-            record: PaymentTransactionRecordDTO | None = None
+            record: PaymentTransaction | None = None
             if event.transaction_ref:
                 record = await self._payment_repo.find_by_ref_for_update(event.transaction_ref)
             if record is None and event.provider_order_id:
@@ -655,7 +641,7 @@ class SettlePaymentTransactionUseCase:
             if record is None or record.gateway_provider != event.provider:
                 raise PaymentTransactionNotFoundError("Không tìm thấy giao dịch thanh toán.")
 
-            validate_payment_amount(record.amount_vnd, event.amount_vnd, event.currency)
+            record.ensure_amount(event.amount_vnd, event.currency)
 
             if event.outcome == "PENDING":
                 return BillingWebhookResponseDTO(
@@ -665,87 +651,65 @@ class SettlePaymentTransactionUseCase:
                 )
 
             if event.outcome == "PAID":
-                is_already_paid, is_late_reconciled = validate_settlement_transition(
-                    record.status,
-                    allow_late_expired=True,
-                    manual_reconcile=False,
-                    allow_terminal_recovery=True,
-                )
-                if is_already_paid:
+                previous_status = record.status
+                if not record.settle_from_gateway(
+                    paid_at=effective_now,
+                    webhook_signature_verified=True,
+                    provider_txn_id=event.provider_txn_id,
+                ):
                     return BillingWebhookResponseDTO(
                         status="PAID",
                         transaction_id=record.id,
                         already_processed=True,
                     )
 
-                if record.status in ("CANCELLED", "FAILED"):
+                if previous_status in ("CANCELLED", "FAILED"):
                     _logger.warning(
                         "billing_late_payment_reconciled_from_terminal_status",
                         transaction_id=str(record.id),
                         transaction_ref=record.transaction_ref,
                         gateway_provider=event.provider,
-                        previous_status=record.status,
+                        previous_status=previous_status,
                     )
 
-                updated = await self._payment_repo.mark_paid(
-                    record.id,
-                    paid_at=effective_now,
-                    webhook_signature_verified=True,
-                    provider_txn_id=event.provider_txn_id,
-                    allow_expired=is_late_reconciled,
-                    allow_terminal_recovery=is_late_reconciled,
-                    late_payment_reconciled=is_late_reconciled,
-                )
-                if updated is None:
-                    return BillingWebhookResponseDTO(
-                        status="PAID",
-                        transaction_id=record.id,
-                        already_processed=True,
-                    )
-
-                await self._upgrade_user_and_emit_outbox(updated, effective_now)
+                await self._payment_repo.save(record)
+                await self._upgrade_user_and_emit_outbox(record, effective_now)
                 await self._uow.commit()
                 return BillingWebhookResponseDTO(
                     status="PAID",
-                    transaction_id=updated.id,
+                    transaction_id=record.id,
                     already_processed=False,
                 )
 
             # FAILED / CANCELLED / EXPIRED outcomes only transition PENDING transactions
-            if record.status != "PENDING":
+            if not record.is_pending:
                 return BillingWebhookResponseDTO(
                     status=record.status,
                     transaction_id=record.id,
                     already_processed=True,
                 )
 
+            failed_status: Literal["FAILED", "CANCELLED", "EXPIRED"]
             if event.outcome == "CANCELLED":
-                updated = await self._payment_repo.mark_cancelled(
-                    record.id,
-                    reason=event.failure_reason,
-                    now=effective_now,
-                )
-                failed_status: Literal["FAILED", "CANCELLED", "EXPIRED"] = "CANCELLED"
+                record.cancel(reason=event.failure_reason, now=effective_now)
+                failed_status = "CANCELLED"
             elif event.outcome == "EXPIRED":
-                updated = await self._payment_repo.mark_expired(
-                    record.id,
-                    now=effective_now,
-                )
+                record.expire(now=effective_now)
                 failed_status = "EXPIRED"
             else:
-                updated = await self._payment_repo.mark_failed(
-                    record.id,
-                    failure_reason=event.failure_reason,
+                record.fail(
+                    reason=event.failure_reason,
                     provider_txn_id=event.provider_txn_id,
                     now=effective_now,
                 )
                 failed_status = "FAILED"
+            await self._payment_repo.save(record)
 
-            if updated is not None and self._outbox_repo is not None:
+            if self._outbox_repo is not None:
                 await self._outbox_repo.add_events(
                     [
                         build_payment_failed_event(
-                            updated,
+                            record,
                             status=failed_status,
                             failure_reason=event.failure_reason,
                         )
@@ -753,9 +717,8 @@ class SettlePaymentTransactionUseCase:
                 )
 
             await self._uow.commit()
-            final_status = updated.status if updated is not None else event.outcome
             return BillingWebhookResponseDTO(
-                status=final_status,
+                status=record.status,
                 transaction_id=record.id,
                 already_processed=False,
             )

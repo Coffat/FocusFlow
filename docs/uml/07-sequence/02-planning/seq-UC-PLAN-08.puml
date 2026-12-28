@@ -2,7 +2,7 @@
 !include ../../_style/focusflow.iuml
 hide footbox
 autonumber
-title UC-PLAN-08 — Quản lý lộ trình
+mainframe **sd** UC-PLAN-08 — Quản lý lộ trình
 actor "Người học" as A
 box "Presentation"
   boundary "UI Danh mục lộ trình" as UI
@@ -93,7 +93,6 @@ else lưu trữ
   deactivate RR
   AR -> RM : archive(now)
   activate RM
-  note right of RM : chỉ đọc; Task giữ nguyên\ntrạng thái và ngày học
   deactivate RM
   AR -> RR : save(roadmap)
   activate RR

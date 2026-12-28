@@ -1,18 +1,19 @@
 @startuml act-UC-ADAPT-03
 !include ../../_style/focusflow.iuml
-title UC-ADAPT-03 — Phục hồi công việc quá hạn bằng AI
+mainframe **act** UC-ADAPT-03 — Phục hồi công việc quá hạn bằng AI
 |Người học|
 start
 :Chọn "Dời lịch hợp lý bằng AI" cho lộ trình;
 |Hệ thống FocusFlow|
 if (hết ngân sách tuần (3 lượt)?) then ([có])
-  :Bật chế độ chống trì hoãn: chỉ cho dời\nthủ công có lý do hoặc phiên MVS;
-  end
+  :Từ chối (RescheduleBudgetExhaustedError),\ngợi ý dời thủ công;
+  stop
 else ([còn])
 endif
-:Xác định Task OVERDUE + chuỗi hậu kế\ntrong cửa sổ 7–14 ngày;
+:Xác định Task OVERDUE của lộ trình;
 if (có Task STALLED?) then ([có])
-  :Tách riêng, đề nghị can thiệp 3 nhánh\n(UC-EXEC-02 luồng 1a);
+  :Từ chối, yêu cầu xử lý Task STALLED trước\n(UC-EXEC-02 luồng 1a);
+  stop
 else ([không])
 endif
 |Người học|
@@ -21,15 +22,12 @@ endif
 :Trả 202 + jobId (SSE);<<output>>
 :RESERVE hạn ngạch;
 |Nhà cung cấp LLM|
-:Đề xuất chiến lược phục hồi;
+:Chọn chiến lược phục hồi\n(không đặt ngày giờ, tối đa 40 s);
 |Hệ thống FocusFlow|
-repeat
-  :Bộ lập lịch tất định xếp lại, ưu tiên\nRecovery Window, ít xáo trộn 48 h tới;
-  :«include» UC-PLAN-09 Kiểm định lịch học;<<procedure>>
-repeat while (FAIL và còn lượt thử?) is ([có]) not ([PASS / hết lượt])
+:Bộ xếp lịch tất định đặt lại khối giờ\ntheo chiến lược, cửa sổ tải nhẹ 14 ngày;
 if (FAIL sau 2 lần / timeout 60 s?) then ([có])
   :RELEASE, không lưu bản nháp;
-  end
+  stop
 else ([PASS])
 endif
 :COMMIT, lưu ScheduleProposal(DRAFT, AI_RECOVERY);
@@ -41,6 +39,6 @@ if (áp dụng?) then ([có])
 else ([không])
   |Hệ thống FocusFlow|
   :Proposal vẫn là DRAFT tới khi có bản mới,\nlịch chính thức giữ nguyên;
-  end
+  stop
 endif
 @enduml

@@ -6,7 +6,7 @@ start
 |Hệ thống FocusFlow|
 if (Task BLOCKED?) then ([có])
   :Vô hiệu nút bắt đầu,\nnêu Task tiền đề còn thiếu;
-  end
+  stop
 else ([không])
 endif
 :Tạo StudySession IN_PROGRESS (STANDARD),\nTask → IN_PROGRESS;
@@ -25,7 +25,7 @@ repeat
   |Người học|
   if (chưa muốn viết đúc kết?) then ([thoát phiên])
     :Thoát phiên: phiên CHƯA kết thúc,\nquá 5 phút thì xử lý theo UC-EXEC-07;<<procedure>>
-    end
+    stop
   else ([viết])
   endif
   :Nhập đúc kết (≥ 30 ký tự), mức tự tin 1–5,\ncheck-in (thời gian, độ khó, tập trung);
@@ -42,6 +42,5 @@ partition "Một giao dịch" {
   :Tính actual_minutes, Task đã tick → COMPLETED;
   :Phát outbox StudySessionCompletedEvent;<<output>>
 }
-note right: Thoát hoặc mất mạng > 5 phút: UC-EXEC-07
 stop
 @enduml

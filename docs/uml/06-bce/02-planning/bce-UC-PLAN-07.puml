@@ -12,7 +12,7 @@ control "Kiểm định lịch học\n(UC-PLAN-09)" as C1
 entity "Roadmap" as E0
 entity "Milestone" as E1
 entity "Task" as E2
-entity "OfficialSchedule" as E3
+entity "ScheduleProposal" as E3
 ACT -- B0
 B0 -- C0
 C0 -- C1

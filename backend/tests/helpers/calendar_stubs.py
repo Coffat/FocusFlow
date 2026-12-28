@@ -8,6 +8,7 @@ from typing import Any
 from uuid import uuid4
 
 from src.account.domain.ports.calendar_provider_port import (
+    CalendarAccessRevokedError,
     CalendarConflictError,
     CalendarEventDTO,
     CalendarPreconditionFailedError,
@@ -36,6 +37,7 @@ class InMemoryCalendarAdapter(CalendarProviderPort):
         self.inject_fault_409: bool = False
         self.inject_fault_412: bool = False
         self.inject_fault_429: bool = False
+        self.inject_fault_revoked: bool = False
 
     def reset(self) -> None:
         """Reset internal storage and fault toggles."""
@@ -46,6 +48,7 @@ class InMemoryCalendarAdapter(CalendarProviderPort):
         self.inject_fault_409 = False
         self.inject_fault_412 = False
         self.inject_fault_429 = False
+        self.inject_fault_revoked = False
 
     async def get_free_busy_intervals(
         self,
@@ -98,6 +101,8 @@ class InMemoryCalendarAdapter(CalendarProviderPort):
         time_min: datetime | None = None,
         time_max: datetime | None = None,
     ) -> CalendarSyncEventsResultDTO:
+        if self.inject_fault_revoked:
+            raise CalendarAccessRevokedError()
         del refresh_token
         if self.inject_fault_429:
             raise CalendarRateLimitError()
@@ -248,6 +253,8 @@ class InMemoryCalendarAdapter(CalendarProviderPort):
         webhook_url: str,
         channel_token: str | None = None,
     ) -> CalendarWatchResultDTO:
+        if self.inject_fault_revoked:
+            raise CalendarAccessRevokedError()
         del refresh_token
         if self.inject_fault_429:
             raise CalendarRateLimitError()

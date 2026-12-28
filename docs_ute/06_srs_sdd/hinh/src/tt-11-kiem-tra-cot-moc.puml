@@ -30,7 +30,12 @@ else được phép
   activate AI
   AI --> GE : câu hỏi + đáp án chuẩn
   deactivate AI
-  GE -> DB : create_proof, commit
+  opt AI lỗi hoặc dữ liệu sai
+    GE -> GE : dùng bộ câu hỏi tất định
+    activate GE
+    deactivate GE
+  end
+  GE -> DB : create_proof,\nMilestoneProofOpenedEvent vào outbox, commit
   activate DB
   deactivate DB
   GE --> R : đề bài (không kèm đáp án chuẩn)
@@ -55,7 +60,6 @@ AI --> SU : điểm thô từng câu
 deactivate AI
 SU -> SC : grade(...)
 activate SC
-note right of SC : thang 40/30/30; đạt khi tổng ≥ 70\nvà mỗi phần ≥ 40%
 SC --> SU : ProveVerdict
 deactivate SC
 SU -> DB : save_proof, cập nhật mức thành thạo,\nMilestoneProofGradedEvent vào outbox, commit

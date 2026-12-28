@@ -10,14 +10,14 @@ boundary "Bộ hẹn giờ / Webhook Google" as B0
 control "Điều khiển\nĐồng bộ lịch" as C0
 entity "CalendarConnection" as E0
 entity "ScheduleBlock" as E1
-entity "OutboxEvent" as E2
+entity "Notification" as E3
 boundary "Cổng Google Calendar\n(CalendarProviderPort)" as X0
 actor "Dịch vụ lịch\nngoại vi" as XA0 <<system>>
 ACT -- B0
 B0 -- C0
 C0 -- E0
 C0 -- E1
-C0 -- E2
+C0 -- E3
 C0 -- X0
 X0 -- XA0
 @enduml

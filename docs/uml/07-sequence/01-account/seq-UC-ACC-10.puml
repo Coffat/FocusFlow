@@ -2,7 +2,7 @@
 !include ../../_style/focusflow.iuml
 hide footbox
 autonumber
-title UC-ACC-10 — Nâng cấp gói Premium
+mainframe **sd** UC-ACC-10 — Nâng cấp gói Premium
 actor "Người học" as A
 box "Presentation"
   boundary "UI Gói dịch vụ" as UI
@@ -76,5 +76,4 @@ end
 deactivate UC
 deactivate R
 deactivate UI
-note over UI, UC : Hủy: CancelBillingTransactionUseCase → CANCELLED.\nKết quả thanh toán: UC-ACC-11.
 @enduml

@@ -35,7 +35,7 @@ Luồng: LLM → Tier1 → Tier2 → Tier3 → lưu `ScheduleProposal(DRAFT)` + 
 
 - **Tier 1** (Pydantic v2, fail-closed): cấu trúc JSON, độ dài, ISO 8601, `milestone_id` hợp lệ, khối liên tục do AI sinh trong dải cho phép (xem `spec-conflicts.md` — mục Thời lượng — hiện ADR-009 `[15,120]`, SRS v1.3 `30–120`).
 - **Tier 2** (tất định, fail-closed): `HybridAvailabilityRuleEngine` — Mode A: tổng phút/ngày ≤ `max_daily_minutes` (dải cấu hình 30 phút–14h/ngày, OS-06); Mode B: mỗi task nằm trong `TimeSlot` thực (đã trừ khoảng bận Google Calendar & lịch các roadmap khác), Soft Overflow ≤ 30 phút **chỉ cho task cuối ngày** và cần cảnh báo + xác nhận khi Apply, cấm overlap tuyệt đối, hỗ trợ khe vắt nửa đêm. `DagCycleValidator` — Kahn/DFS, 0 chu trình, tiền đề xếp trước hậu kế. Xung đột slot giữa nhiều roadmap: EDF theo `target_date` (OS-04).
-- **Tier 3** (Pedagogical Judge, advisory, timeout ≤5s, **fail-open**): chỉ gắn `advisory_warnings` vào DRAFT khi timeout/lỗi/cảnh báo nhẹ; "vi phạm nặng khi còn lượt retry" mới kích hoạt retry.
+- **Tier 3** (Pedagogical Judge, advisory, timeout ≤10s, **fail-open**): chỉ gắn `advisory_warnings` vào DRAFT khi timeout/lỗi/cảnh báo nhẹ; "vi phạm nặng khi còn lượt retry" mới kích hoạt retry.
 
 **Apply** (UC-08/09/13/20/21 `<<include>>` UC-12): khi người học bấm Apply, chạy lại Tier 2 tất định lần cuối (trạng thái có thể đã đổi), rồi ghi `OfficialSchedule` theo OS-03 (Merge/Future Shift: giữ nguyên task/phiên `COMPLETED` quá khứ, thay các task chưa hoàn thành), ghi `schedule_change_logs`, phát `OfficialScheduleAppliedEvent`. Roadmap `INITIALIZED → ACTIVE` chỉ khi chưa vượt trần lộ trình ACTIVE của gói (Free 3 / Premium 15).
 

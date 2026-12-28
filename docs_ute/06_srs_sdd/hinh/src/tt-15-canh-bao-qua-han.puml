@@ -25,7 +25,6 @@ opt bắt đầu tuần mới
 end
 SW -> DB : OverdueTaskAlertEvent (một lần/người/ngày),\nTaskStalledThresholdReachedEvent nếu dời ≥ 3 lần;\ncommit
 activate DB
-note right of DB : scheduled_date không bị thay đổi (BUSR-06)
 deactivate DB
 deactivate SW
 O -> DB : đọc outbox_events chưa phát

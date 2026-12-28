@@ -195,6 +195,7 @@ describe('NotificationService (FE-MOCK-08)', () => {
         label: 'Phiên học',
         tone: 'primary',
       });
+      expect(getNotificationTypeMeta('CALENDAR_REVOKED').label).toBe('Lịch ngoài');
       expect(getNotificationTypeMeta('BILLING_UPGRADED')).toEqual({
         icon: 'crown',
         label: 'Premium',

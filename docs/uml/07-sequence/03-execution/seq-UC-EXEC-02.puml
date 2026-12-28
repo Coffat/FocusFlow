@@ -2,7 +2,7 @@
 !include ../../_style/focusflow.iuml
 hide footbox
 autonumber
-title UC-EXEC-02 — Dời lịch công việc thủ công
+mainframe **sd** UC-EXEC-02 — Dời lịch công việc thủ công
 actor "Người học" as A
 box "Presentation"
   boundary "UI Tiêu điểm / Lịch" as UI

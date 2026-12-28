@@ -2,7 +2,7 @@
 !include ../../_style/focusflow.iuml
 hide footbox
 autonumber
-title UC-ACC-04 — Đổi mật khẩu
+mainframe **sd** UC-ACC-04 — Đổi mật khẩu
 actor "Người dùng\nđã đăng ký" as A
 box "Presentation"
   boundary "UI Bảo mật" as UI
@@ -36,7 +36,7 @@ alt sai mật khẩu hiện tại
   UC --> R : InvalidCredentialsError
   R --> UI : 400
 else đúng
-  UC -> UC : validatePasswordStrength(new) ∧ new ≠ current
+  UC -> UC : validatePasswordStrength(new)
   UC -> PH : hash(new)
   activate PH
   PH --> UC : newHash
@@ -44,10 +44,10 @@ else đúng
   UC -> UR : update_password(user_id, newHash)
   activate UR
   deactivate UR
-  UC -> RT : revoke_all_except(current_family)
+  UC -> RT : revoke_all_for_user(user_id)
   activate RT
   deactivate RT
-  UC -> UC : audit + uow.commit()
+  UC -> UC : uow.commit()
   UC -> EM : send_password_changed_email(email)
   activate EM
   deactivate EM

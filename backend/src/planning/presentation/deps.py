@@ -79,6 +79,7 @@ from src.planning.application.use_cases import (
     HandleAccountDeletedEventUseCase,
     HandleAvailabilityUpdatedEventUseCase,
     HandleMilestoneProofGradedEventUseCase,
+    HandleMilestoneProofOpenedEventUseCase,
     HandleUserDowngradedToFreeEventUseCase,
     HandleWeeklyReviewCompletedEventUseCase,
     InitiateMilestoneGenerationUseCase,
@@ -1104,6 +1105,20 @@ def get_handle_milestone_proof_graded_event_use_case(
     uow: AsyncUnitOfWork = Depends(get_planning_uow),
 ) -> HandleMilestoneProofGradedEventUseCase:
     return HandleMilestoneProofGradedEventUseCase(
+        milestone_repo=milestone_repo,
+        roadmap_repo=roadmap_repo,
+        outbox_repo=outbox_repo,
+        uow=uow,
+    )
+
+
+def get_handle_milestone_proof_opened_event_use_case(
+    milestone_repo: MilestoneRepositoryPort = Depends(get_milestone_repository),
+    roadmap_repo: RoadmapRepositoryPort = Depends(get_roadmap_repository),
+    outbox_repo: OutboxRepositoryPort = Depends(get_planning_outbox_repository),
+    uow: AsyncUnitOfWork = Depends(get_planning_uow),
+) -> HandleMilestoneProofOpenedEventUseCase:
+    return HandleMilestoneProofOpenedEventUseCase(
         milestone_repo=milestone_repo,
         roadmap_repo=roadmap_repo,
         outbox_repo=outbox_repo,

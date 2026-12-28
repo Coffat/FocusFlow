@@ -64,7 +64,7 @@ PLAN ||..o{ EVAL : "  roadmaps, milestones, official_schedules →\n  milestone_
 EXE |o..o{ EVAL : "  tasks → schedule_change_logs  "
 
 legend bottom
-  <b>Quy ước:</b> 40 bảng thuộc 4 bounded context và shared_kernel (head Alembic 0026_pdpl_compliance).
+  <b>Quy ước:</b> 40 bảng thuộc 4 bounded context và shared_kernel (head Alembic 0028_drop_notification_prefs).
   Nét đứt (- - o{): khóa ngoại vật lý liên context trong PostgreSQL nhằm bảo toàn toàn vẹn tham chiếu;
   tầng ứng dụng <b>không</b> JOIN hoặc dùng ORM relationship() chéo context (ADR-007).
   <i>audit_logs</i>, <i>ai_provider_configs</i> và <i>billing_plan_versions</i> cố ý không có FK tới <i>users</i> / <i>payment_transactions</i>.

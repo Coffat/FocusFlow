@@ -1,6 +1,6 @@
 @startuml act-UC-ACC-08
 !include ../../_style/focusflow.iuml
-title UC-ACC-08 — Xem thông báo
+mainframe **act** UC-ACC-08 — Xem thông báo
 |Người học|
 start
 :Mở trung tâm thông báo;

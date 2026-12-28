@@ -1,0 +1,36 @@
+@startuml
+!include _style.iuml
+|Người học|
+start
+:Có mục tiêu tự học;
+|Công cụ rời rạc\n(chatbot, video, ghi chú, lịch)|
+:Tìm lộ trình, tài liệu\ntừ nhiều nguồn;
+|Người học|
+:Tự chọn nội dung\nvà thứ tự học (VĐ1);
+if (Có lập lịch?) then ([có])
+  :Tự ước lượng thời gian,\ntự dò giờ rảnh;
+  |Công cụ rời rạc\n(chatbot, video, ghi chú, lịch)|
+  :Nhập tay từng buổi\nvào lịch hoặc ghi chú;
+else ([không])
+  |Người học|
+  :Học khi có thời gian;
+endif
+repeat
+  |Người học|
+  :Học, chuyển qua lại\ngiữa nhiều công cụ (VĐ2);
+  if (Lỡ buổi học?) then ([có])
+    if (Dời lịch?) then ([có])
+      |Công cụ rời rạc\n(chatbot, video, ghi chú, lịch)|
+      :Sửa tay từng buổi còn lại;
+    else ([không])
+      |Người học|
+      :Bỏ kế hoạch (VĐ3);
+      end
+    endif
+  else ([không])
+  endif
+  |Người học|
+  :Tự đánh giá đã hiểu bài;
+repeat while (Còn nội dung?) is ([còn]) not ([hết])
+stop
+@enduml

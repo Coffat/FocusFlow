@@ -2769,7 +2769,7 @@
   ],
   "checks": [
    "status IN ('SUCCESS', 'FAILED', 'RATE_LIMITED', 'TIMEOUT')",
-   "action_type IN ('ROADMAP_GENERATION', 'SCHEDULE_PROPOSAL', 'AI_REVIEW_WEEKLY', 'AI_REVIEW_MILESTONE', 'MILESTONE_BREAKDOWN', 'CHAT_ASSISTANT', 'KNOWLEDGE_INGESTION', 'WHAT_IF_SIMULATION', 'OVERDUE_RECOVERY', 'CONTINUOUS_LEARNING', 'GOAL_CLARIFICATION')",
+   "action_type IN ('ROADMAP_GENERATION', 'SCHEDULE_PROPOSAL', 'AI_REVIEW_WEEKLY', 'AI_REVIEW_MILESTONE', 'MILESTONE_BREAKDOWN', 'CHAT_ASSISTANT', 'KNOWLEDGE_INGESTION', 'WHAT_IF_SIMULATION', 'OVERDUE_RECOVERY', 'RESET_RITUAL', 'CONTINUOUS_LEARNING', 'GOAL_CLARIFICATION')",
    "prompt_tokens >= 0 AND completion_tokens >= 0 AND total_tokens >= 0",
    "latency_ms >= 0"
   ],
@@ -3226,9 +3226,9 @@
   "checks": [
    "gateway_provider IN ('PAYOS', 'MOMO', 'VNPAY')",
    "payment_method IN ('VIETQR', 'MOMO', 'VNPAY')",
-   "status IN ('PENDING', 'PAID', 'FAILED', 'CANCELLED', 'EXPIRED', 'REFUNDED')",
+   "status IN ('PENDING', 'PAID', 'FAILED', 'CANCELLED', 'EXPIRED')",
    "plan_code IN ('PREMIUM_MONTHLY', 'PREMIUM_YEARLY')",
-   "(status IN ('PAID', 'REFUNDED') AND paid_at IS NOT NULL) OR (status NOT IN ('PAID', 'REFUNDED') AND paid_at IS NULL)",
+   "(status = 'PAID' AND paid_at IS NOT NULL) OR (status <> 'PAID' AND paid_at IS NULL)",
    "amount_vnd > 0"
   ],
   "uq": [
@@ -4226,7 +4226,7 @@
   "checks": [
    "attempt_no >= 1",
    "confidence IS NULL OR confidence BETWEEN 0 AND 1",
-   "status IN ('DRAFT', 'READY', 'SUBMITTED', 'PASSED', 'NEEDS_REVIEW')"
+   "status IN ('READY', 'PASSED', 'NEEDS_REVIEW')"
   ],
   "uq": [],
   "idx": []

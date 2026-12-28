@@ -8,7 +8,7 @@ from uuid import UUID
 import httpx
 import pytest
 from httpx import ASGITransport
-from sqlalchemy import delete
+from sqlalchemy import delete, select
 from uuid6 import uuid7
 
 from src.account.domain.models.availability import AvailabilityProfile
@@ -26,6 +26,7 @@ from src.execution.infrastructure.orm.session_orm import StudySessionORM
 from src.execution.infrastructure.orm.task_orm import TaskORM
 from src.main import app
 from src.planning.infrastructure.orm.planning_orm import GoalORM, MilestoneORM, RoadmapORM
+from src.shared_kernel.infrastructure.audit.models import AuditLogORM
 from src.shared_kernel.infrastructure.database.session import async_session_factory
 
 
@@ -296,5 +297,29 @@ async def test_gdpr_export_contains_real_data_zero_secrets_and_strict_idor_isola
             assert markers["user_b_task"] not in serialized
             assert markers["user_b_email"] not in serialized
             assert str(user_b_id) not in serialized
+
+        # FR-PRIVACY-001: the export leaves exactly one persistent audit row, without PII.
+        async with async_session_factory() as session:
+            audit_rows = (
+                (
+                    await session.execute(
+                        select(AuditLogORM).where(
+                            AuditLogORM.target_user_id.in_([user_a_id, user_b_id]),
+                            AuditLogORM.action == "USER_DATA_EXPORTED",
+                        )
+                    )
+                )
+                .scalars()
+                .all()
+            )
+        assert len(audit_rows) == 1
+        assert audit_rows[0].actor_user_id == user_a_id
+        assert audit_rows[0].target_user_id == user_a_id
+        assert audit_rows[0].metadata_json == {
+            "schema_version": "1.1",
+            "roadmaps_count": 1,
+            "study_sessions_count": 1,
+            "tasks_count": 1,
+        }
     finally:
         await _cleanup_users(user_a_id, user_b_id)

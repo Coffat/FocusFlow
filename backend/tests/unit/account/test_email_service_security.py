@@ -22,7 +22,6 @@ from src.account.application.dtos.billing import (
 from src.account.application.dtos.profile import ChangePasswordRequestDTO
 from src.account.application.ports.payment_ports import (
     GatewayPaymentStatusDTO,
-    PaymentTransactionRecordDTO,
 )
 from src.account.application.use_cases.auth.google_auth_use_case import GoogleAuthUseCase
 from src.account.application.use_cases.auth.password_reset_otp_use_case import (
@@ -43,6 +42,7 @@ from src.account.application.use_cases.billing_lifecycle import (
 from src.account.application.use_cases.profile.change_password_use_case import (
     ChangePasswordUseCase,
 )
+from src.account.domain.models.payment_transaction import PaymentTransaction
 from src.account.domain.services.password_hasher import PasswordHasher
 from src.account.infrastructure.email.email_service import EmailService
 from src.account.presentation import tasks as account_tasks
@@ -97,9 +97,9 @@ def _sample_txn(
     status: str = "PENDING",
     plan_code: str = "PREMIUM_MONTHLY",
     amount_vnd: int = 99_000,
-) -> PaymentTransactionRecordDTO:
+) -> PaymentTransaction:
     now = datetime.now(UTC)
-    return PaymentTransactionRecordDTO(
+    return PaymentTransaction(
         id=uuid4(),
         user_id=user_id or uuid4(),
         transaction_ref="FF-PM-TEST1234567890",
@@ -472,15 +472,11 @@ async def test_password_change_and_reset_send_security_email_non_blocking() -> N
 @pytest.mark.asyncio
 async def test_billing_failed_cancelled_expired_emit_payment_failed_event() -> None:
     pending_txn = _sample_txn(status="PENDING")
-    cancelled_txn = _sample_txn(user_id=pending_txn.user_id, status="CANCELLED")
-    failed_txn = _sample_txn(user_id=pending_txn.user_id, status="FAILED")
-    expired_txn = _sample_txn(user_id=pending_txn.user_id, status="EXPIRED")
 
     # 1. CancelBillingTransactionUseCase -> CANCELLED event
     outbox_cancel = _FakeOutboxRepo()
     payment_repo_cancel = AsyncMock()
     payment_repo_cancel.find_by_id_for_update.return_value = pending_txn
-    payment_repo_cancel.mark_cancelled.return_value = cancelled_txn
     gateway_registry = MagicMock()
     gateway_registry.get_gateway_by_provider.return_value = None
 
@@ -498,8 +494,8 @@ async def test_billing_failed_cancelled_expired_emit_payment_failed_event() -> N
     # 2. SettlePaymentTransactionUseCase.execute_gateway_event -> FAILED event
     outbox_fail = _FakeOutboxRepo()
     payment_repo_fail = AsyncMock()
+    pending_txn = _sample_txn()
     payment_repo_fail.find_by_ref_for_update.return_value = pending_txn
-    payment_repo_fail.mark_failed.return_value = failed_txn
     settle_uc = SettlePaymentTransactionUseCase(
         payment_repo=payment_repo_fail,
         user_repo=AsyncMock(),
@@ -524,7 +520,7 @@ async def test_billing_failed_cancelled_expired_emit_payment_failed_event() -> N
     # 3. ExpirePendingPaymentsUseCase -> EXPIRED event
     outbox_expire = _FakeOutboxRepo()
     payment_repo_expire = AsyncMock()
-    payment_repo_expire.expire_overdue_pending_batch.return_value = [expired_txn]
+    payment_repo_expire.list_overdue_pending_for_update.return_value = [_sample_txn()]
     expire_uc = ExpirePendingPaymentsUseCase(
         payment_repo=payment_repo_expire,
         uow=_DummyUoW(),  # type: ignore[arg-type]
@@ -539,9 +535,9 @@ async def test_billing_failed_cancelled_expired_emit_payment_failed_event() -> N
     # 4. AdminGatewayReconcileUseCase -> FAILED sync event
     outbox_admin = _FakeOutboxRepo()
     payment_repo_admin = AsyncMock()
+    pending_txn = _sample_txn()
     payment_repo_admin.find_by_id.return_value = pending_txn
     payment_repo_admin.find_by_id_for_update.return_value = pending_txn
-    payment_repo_admin.mark_failed.return_value = failed_txn
     gw_mock = AsyncMock()
     gw_mock.query_payment_status.return_value = GatewayPaymentStatusDTO(
         status="FAILED", message="Bank rejected"
@@ -664,7 +660,7 @@ async def test_billing_email_tasks_enforce_idempotency_via_processed_events() ->
         def __init__(self, _session: object) -> None:
             pass
 
-        async def find_by_id(self, _tid: UUID) -> PaymentTransactionRecordDTO:
+        async def find_by_id(self, _tid: UUID) -> PaymentTransaction:
             return txn
 
     send_success_mock = AsyncMock()

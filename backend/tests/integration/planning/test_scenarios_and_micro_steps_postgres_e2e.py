@@ -14,7 +14,12 @@ from sqlalchemy import delete, func, select, update
 from uuid6 import uuid7
 
 from src.account.infrastructure.orm.availability_orm import AvailabilityORM, AvailabilitySlotORM
-from src.account.infrastructure.orm.user_orm import AIQuotaORM, LearnerProfileORM, UserORM
+from src.account.infrastructure.orm.user_orm import (
+    AIQuotaORM,
+    AIUsageLogORM,
+    LearnerProfileORM,
+    UserORM,
+)
 from src.account.presentation.deps import get_current_learner_id
 from src.execution.infrastructure.orm.task_orm import TaskDependencyORM, TaskORM
 from src.execution.presentation.deps import get_execution_llm_provider
@@ -293,6 +298,12 @@ async def test_reset_ritual_restarts_a_dormant_roadmap_for_one_credit(learner: U
         stream = await client.get(job.json()["stream_url"])
         assert "event: completed" in stream.text, stream.text
         assert await _credits(learner) == (free - 1, 0)
+
+        async with async_session_factory() as session:
+            logged = await session.scalars(
+                select(AIUsageLogORM.action_type).where(AIUsageLogORM.user_id == learner)
+            )
+            assert "RESET_RITUAL" in logged.all()
 
         draft = (await client.get(f"/api/v1/roadmaps/{roadmap_id}/proposals/current")).json()
         facts = draft["diff_summary"]["reset"]

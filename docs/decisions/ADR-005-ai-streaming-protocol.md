@@ -1,7 +1,7 @@
 # ADR-005: Kiến trúc Shared AI Harness Runtime quanh `LLMProviderPort`, Giao thức SSE 2 Chặng Đồng nhất & Giữ chỗ Quota ACID 2 Pha
 
 * **Trạng thái:** Được chấp thuận (Approved — Cập nhật Kiến trúc v2.2: Tích hợp Shared AI Harness Runtime 6 Thành phần lấy cảm hứng từ Hermes & Claude Architecture)
-* **Ngày quyết định:** 29/09/2026 (Cập nhật v2.0: 25/10/2026; Cập nhật v2.2: 05/11/2026)
+* **Ngày quyết định:** 29/09/2026 (Cập nhật v2.0: 25/10/2026; Cập nhật v2.2: 05/11/2026; Cập nhật v2.3: 26/12/2026 — đồng bộ adapter LLM với mã nguồn)
 * **Người quyết định:** Vũ Toàn Thắng, Phan Đình Duẩn
 * **Căn cứ đánh giá:** Khung Rubric Đồ án Tốt nghiệp CNTT — Tiêu chí TC2.1 & TC2.3 (Mức 5)
 * **Yêu cầu liên quan:** `ASR-02`, `ASR-03`, `ASR-06`, `FR-PLAN-001`, `FR-PLAN-002`, `FR-PLAN-003`, `FR-QUOTA-001`, `NFR-PERF-001`, `NFR-AI-001`, `NFR-SEC-003`, `BUSR-02`, `BUSR-10`
@@ -11,7 +11,7 @@
 ## 1. Ngữ cảnh & Đặt vấn đề (Context)
 Trong FocusFlow, trí tuệ nhân tạo (LLM) tham gia vào các luồng công việc cốt lõi của **FocusFlow Learning Intelligence Harness**: phỏng vấn chẩn đoán và phân rã mục tiêu thành lộ trình học tập (`PLAN_CREATION` — `UC-07`), thẩm định sư phạm (`Tier 3 Judge` — `UC-12`), chẩn đoán nguyên nhân trễ hạn và đề xuất chiến lược phục hồi (`OVERDUE_RECOVERY` — `UC-23`, `UC-24`), kiểm chứng bằng chứng học tập kèm phân loại lỗi sai (`Prove Mode & Mistake Intelligence` — `UC-20`) và sinh báo cáo phản tư định kỳ (`WEEKLY_REVIEW` — `UC-21`). Hệ thống phải giải quyết đồng thời 4 bài toán kiến trúc lớn:
 1. **Kiểm soát Ngữ cảnh, Chống Prompt Injection & Tránh Phình To Multi-Agent:** Nếu nhồi nhét toàn bộ lịch sử phiên học thô vào prompt hoặc cho phép nhiều AI Agent tự do gọi công cụ không kiểm soát, hệ thống sẽ bị tràn cửa sổ ngữ cảnh (context bloat), tốn kém chi phí token và dễ bị tấn công Indirect Prompt Injection từ tài liệu/URL người dùng tải lên.
-2. **Ưu tiên Google Gemini Chuẩn Hóa qua Cổng Lục giác & Bảo vệ Offline (`ASR-06`):** Thay vì xây dựng bộ định tuyến đa mô hình phức tạp ngay ở Phase 1, hệ thống cần ưu tiên tối ưu hóa sâu cho **Google Gemini (`GeminiAdapter` — `gemini-2.5-flash` / `gemini-2.5-pro` + `text-embedding-004`)** kết hợp **`MockLLMAdapter`** cho kiểm thử CI/CD và chế độ bảo vệ khóa luận Offline, trong khi vẫn giữ nguyên cổng trừu tượng `LLMProviderPort`.
+2. **Độc lập Nhà cung cấp LLM qua Cổng Lục giác & Kiểm thử Offline (`ASR-06`):** Mã nghiệp vụ không được phụ thuộc vào một nhà cung cấp cụ thể. Hệ thống dùng một adapter duy nhất **`LiteLLMAdapter`** phía sau cổng `LLMProviderPort`, chọn nhà cung cấp và mô hình bằng cấu hình; kiểm thử CI chạy offline bằng stub đặt trong `backend/tests/`, không có adapter giả lập trong mã chạy thật.
 3. **Phản hồi Thời gian thực kết hợp Cổng Duyệt Con người 2 Cấp độ (`ASR-03`, `BUSR-02`):** Quá trình suy luận của LLM kéo dài 8–20 giây. Người học cần thấy token đầu tiên xuất hiện trong $\le 2.5\text{s}$ (TTFT P95) và phải được quyền kiểm duyệt/chỉnh sửa ở cả cấp độ vĩ mô (Milestones & Tasks) lẫn vi mô (`ScheduleProposal(DRAFT)`) trước khi áp dụng.
 4. **Toàn vẹn Hạn ngạch AI & Chống Trừ Kép khi Mất kết nối (`ASR-02`, `BUSR-10`):** Khi nhiều request đồng thời được gửi lên hoặc khi luồng SSE bị ngắt giữa chừng, hệ thống phải đảm bảo **0% race condition** vượt trần hạn ngạch và tự động hoàn trả lượt gọi nếu LLM gặp lỗi.
 
@@ -29,7 +29,7 @@ Trong FocusFlow, trí tuệ nhân tạo (LLM) tham gia vào các luồng công v
 
 ### Phương án C: Kiến trúc Shared AI Harness Runtime (6 Thành phần quanh `LLMProviderPort`) + Giao thức SSE 2 Chặng Đồng nhất + Giữ chỗ Quota ACID 2 Pha trên PostgreSQL (Được chọn)
 * Xây dựng bộ khung **Shared AI Harness Runtime** dùng chung tại `shared_kernel` (lấy cảm hứng từ kiến trúc ngữ cảnh phân tầng của **Hermes** và kỷ luật thực thi an toàn của **Claude**), bao gồm 6 thành phần chuẩn hóa: `Prompt Engine`, `Context Engine`, `Model Gateway`, `Tool Registry`, `Output Engine`, và `Execution Manager`.
-* Ưu tiên **`GeminiAdapter`** (`gemini-2.5-flash`, `gemini-2.5-pro`, `text-embedding-004`) và **`MockLLMAdapter`** phía sau cổng lục giác `LLMProviderPort`.
+* Đặt **`LiteLLMAdapter`** phía sau cổng lục giác `LLMProviderPort`; vector nhúng đi qua cổng riêng `EmbeddingProviderPort`.
 * Áp dụng giao thức **Uniform 2-Stage SSE Protocol** (`POST` khởi tạo & giữ chỗ Quota trả về `202 Accepted` / `job_id` $\to$ `GET` `EventSource` SSE stream gắn với Angular 21 Signals qua `toSignal()`).
 * Chuẩn hóa cơ chế **2-Phase ACID Quota Reservation** ngay trong PostgreSQL 16 trên 3 bảng `ai_quotas`, `ai_quota_reservations` và `ai_usage_logs` với khóa hàng `SELECT ... FOR UPDATE`.
 
@@ -46,7 +46,7 @@ flowchart LR
     UC["Application Workflow Step<br/>(Plan / Recovery / Review / Prove)"] --> EM["6. Execution Manager<br/>(Timeout, Retry, Token Budget, 2-Phase Quota)"]
     EM --> CE["2. Context Engine<br/>(5-Layer Context & 3 Lifecycle Tiers)"]
     CE --> PE["1. Prompt Engine<br/>(Versioned Templates & PromptSanitizer)"]
-    PE --> MG["3. Model Gateway (LLMProviderPort)<br/>(GeminiAdapter: 2.5-flash/pro + text-embedding-004 | MockLLMAdapter)"]
+    PE --> MG["3. Model Gateway (LLMProviderPort)<br/>(LiteLLMAdapter: Gemini, OpenAI, Anthropic theo cấu hình)"]
     MG <--> TR["4. Tool Registry<br/>(Contract-Bound Read-Only Capabilities)"]
     MG --> OE["5. Output Engine<br/>(Pydantic v2 Structured Output & Normalization)"]
     OE --> UC
@@ -66,14 +66,12 @@ flowchart LR
      * **`Stable Tier` (Ổn định):** Chỉ thị hệ thống, cấu trúc lược đồ và hồ sơ sở thích tường minh (thay đổi rất ít, tối ưu hóa Context Caching).
      * **`Historical Tier` (Lịch sử Nén):** Tóm tắt hành vi học tập 14 ngày, điểm thành thạo khái niệm và nhật ký dời lịch đã nén thành JSON đặc trưng.
      * **`Volatile Tier` (Biến động Tức thời):** Đầu vào hiện tại của người học, trạng thái bước workflow đang chạy và thông báo lỗi retry tức thời.
-3. **`Model Gateway` (`LLMProviderPort` — Ưu tiên Google Gemini & `MockLLMAdapter`):**
-   * Giữ nguyên giao diện lục giác **`LLMProviderPort`** tại `shared_kernel/application/` (`stream_structured_output`, `generate_structured_output`, `embed_texts`).
-   * **Chiến lược Phase 1 (Tập trung & Thực dụng):** Ưu tiên triển khai chính thức **`GeminiAdapter`** sử dụng SDK chuẩn của Google Gemini:
-     * **`gemini-2.5-flash`:** Mô hình mặc định tốc độ cao cho phỏng vấn chẩn đoán, phân rã lộ trình, thẩm định sư phạm Tier 3 và sinh câu hỏi Prove Mode.
-     * **`gemini-2.5-pro`:** Mô hình suy luận sâu cho các trường hợp phân tích phục hồi lộ trình phức tạp hoặc tổng hợp báo cáo phản tư tuần.
-     * **`text-embedding-004`:** Mô hình sinh vector nhúng 768 chiều cho `Knowledge Engine` (`knowledge_chunks` trên PostgreSQL `pgvector`).
-   * **`MockLLMAdapter`:** Trả về luồng dữ liệu kịch bản tất định ngay lập tức phục vụ kiểm thử tự động (`pytest`), chạy CI/CD và chế độ **Bảo vệ Khóa luận Offline (Offline Defense Mode)**.
-   * Loại bỏ sự phụ thuộc vào các bộ định tuyến đa mô hình nặng nề trong Phase 1, nhưng nhờ `LLMProviderPort`, hệ thống vẫn sẵn sàng cắm thêm adapter khác trong tương lai mà không chạm tới tầng Domain/Application.
+3. **`Model Gateway` (`LLMProviderPort` & `LiteLLMAdapter`):**
+   * Giữ giao diện lục giác **`LLMProviderPort`** tại `shared_kernel/application/`; tầng Domain/Application không biết nhà cung cấp nào đang chạy.
+   * **`LiteLLMAdapter`** là adapter duy nhất trong mã chạy thật, gọi Gemini, OpenAI, Anthropic hoặc một gateway tương thích OpenAI theo cấu hình.
+   * **Cấu hình khi đang chạy:** quản trị viên đặt nhà cung cấp, base URL, khóa API (mã hóa Fernet) và mô hình trong `ai_provider_configs`; khi bảng chưa có cấu hình, hệ thống dùng biến môi trường. Có thể gán ba mô hình riêng cho tác vụ nhẹ, trung bình và nặng.
+   * **Vector nhúng** đi qua cổng riêng `EmbeddingProviderPort` (`LiteLLMEmbeddingAdapter` hoặc `LocalEmbeddingAdapter`), cố định 768 chiều cho `knowledge_chunks` trên `pgvector`.
+   * **Kiểm thử offline:** unit test và golden eval dùng stub trong `backend/tests/helpers/`; E2E trỏ `LLM_BASE_URL` tới container stub HTTP `backend/tests/e2e_stub/server.py`.
 4. **`Tool Registry` (Danh mục Công cụ Chỉ đọc Ràng buộc Hợp đồng):**
    * Cung cấp các năng lực truy vấn chỉ đọc (Contract-Bound Read-Only Capabilities) có kiểm soát chặt chẽ bằng Pydantic schema (ví dụ: tra cứu `knowledge_chunks` theo khái niệm, đọc tóm tắt `learner_concept_masteries`, kiểm tra dung lượng trống trên `UnifiedAvailabilityModel`).
    * **Cấm tuyệt đối** các vòng lặp agent tự ý gọi shell, sửa trực tiếp CSDL hoặc tự động ghi đè `OfficialSchedule`.
@@ -107,7 +105,7 @@ Thay vì đếm quota tạm bợ trên Redis dễ mất đồng bộ, `Execution
 
 ## 4. Lý do & Đánh đổi (Rationale & Trade-Offs)
 * **Kiểm soát Ngữ cảnh & Chi phí Token Vượt trội:** `Context Engine` 5 tầng nén lịch sử thành JSON đặc trưng giúp giảm $>60\%$ lượng token đầu vào so với việc truyền lịch sử thô, đồng thời ngăn chặn hiện tượng suy giảm sự chú ý ở giữa prompt (Lost-in-the-Middle).
-* **Tập trung Chất lượng vào Google Gemini & Giữ Kiến trúc Mở (`ASR-06`):** Tập trung tối ưu hóa `GeminiAdapter` (`gemini-2.5-flash` / `gemini-2.5-pro` + `text-embedding-004`) và `MockLLMAdapter` giúp giảm độ phức tạp cấu hình ở Phase 1 trong khi vẫn bảo toàn ranh giới Hexagonal `LLMProviderPort`.
+* **Đổi Nhà cung cấp Không Sửa Mã (`ASR-06`):** Một `LiteLLMAdapter` cấu hình qua `ai_provider_configs` giúp quản trị viên đổi nhà cung cấp hoặc mô hình khi đang chạy, trong khi vẫn bảo toàn ranh giới Hexagonal `LLMProviderPort`.
 * **Độ tin cậy Tài chính & Hạn ngạch (`ASR-02`):** Kết hợp `SELECT ... FOR UPDATE` trên `ai_quotas` và sổ cái `ai_quota_reservations` đảm bảo tính toàn vẹn toán học tuyệt đối (`used_calls + reserved_calls <= max_calls`).
 * **Trải nghiệm Người dùng Tối ưu (`ASR-03`, `BUSR-02`):** Tách `POST` (Command) và `GET` (SSE Stream) giúp trình duyệt tự động kết nối lại (`EventSource`) nếu mạng chập chờn mà không bao giờ kích hoạt trừ quota lần hai.
 

@@ -163,21 +163,26 @@
 | Mức | User-Goal — `<<extend>>` UC-EXEC-02 tại `Task bị STALLED`; cũng có thể khởi động trực tiếp với Task ≥ 60 phút. |
 | Actor chính | Người học |
 | Actor phụ | Nhà cung cấp LLM |
-| Tiền điều kiện | Task chưa hoàn thành, ≥ 60 phút hoặc `STALLED`; còn hạn ngạch. |
-| Đảm bảo thành công | 2–3 Task con (`parent_task_id` = Task gốc), mỗi Task ≤ 30 phút, giữ phụ thuộc; lịch vẫn hợp lệ. |
+| Tiền điều kiện | Task `TODO`, từ 60 phút, hoặc `STALLED` và từ 30 phút; chưa có bước nhỏ nào đang mở; còn hạn ngạch. |
+| Đảm bảo thành công | 2–3 Task con (`parent_task_id` = Task gốc), mỗi Task 15–30 phút, nối tiếp nhau và giữ phụ thuộc cũ; không buổi học nào khác bị dời; không trừ ngân sách dời lịch. |
 
 **Luồng chính**
-1. Người học chọn “Chia nhỏ bằng AI”.
+1. Người học chọn “Chia nhỏ”.
 2. HT giữ chỗ hạn ngạch và yêu cầu Nhà cung cấp LLM đề xuất 2–3 bước nhỏ.
-3. HT kiểm tra kết quả (số lượng, thời lượng ≤ 30 phút, tổng hợp lý).
+3. HT kiểm tra kết quả (số bước, thời lượng 15–30 phút), rút ngắn nếu tổng vượt thời lượng Task, rồi chốt hạn ngạch.
 4. HT hiển thị các bước con để Người học xem/sửa.
 5. Người học xác nhận.
-6. HT tạo Task con, kế thừa phụ thuộc, chốt hạn ngạch.
+6. HT tạo Task con, đặt lần lượt vào khung giờ sắp tới của chính Task gốc, nối lại phụ thuộc và ghi nhật ký thay đổi lịch.
+7. Phần chưa chia từ 15 phút trở lên ở lại Task gốc với `reschedule_count = 0`; ít hơn 15 phút thì Task gốc chuyển `CANCELLED`.
+
+**Luồng thay thế**
+- 6a. Khung giờ của Task gốc không đủ chỗ: các bước còn lại về Backlog.
 
 **Luồng ngoại lệ**
+- 1a. Task không đủ điều kiện hoặc đã được chia: HT từ chối (TASK_NOT_SPLITTABLE, TASK_ALREADY_SPLIT), không gọi AI.
 - 2a. Hết hạn ngạch: HT đề nghị tự chia thủ công (UC-PLAN-10).
-- 3a. Kết quả không hợp lệ sau 2 lần thử / timeout: HT giải phóng giữ chỗ, báo lỗi.
-- 5a. Người học hủy: không tạo gì, giải phóng giữ chỗ.
+- 3a. AI lỗi, quá 30 giây hoặc kết quả sai lược đồ: HT giải phóng giữ chỗ, báo lỗi (AI_UNAVAILABLE).
+- 5a. Người học hủy: không tạo gì; lượt AI của lần gợi ý đã dùng không được hoàn.
 
 **Truy vết**: FR-TASK-001 (Micro-stepping), FR-ADAPT-003.
 
@@ -243,23 +248,30 @@
 
 | Mục | Nội dung |
 |---|---|
-| Mục tiêu | Lịch học không bao giờ xếp chồng lên lịch bận ngoài đời của Người học. |
+| Mục tiêu | Lịch học tính đến lịch bận ngoài đời, và Người học biết khi sự kiện FocusFlow trên lịch ngoài bị đổi giờ hoặc xóa. |
 | Mức | System-Goal |
 | Actor thụ hưởng | Người học |
 | Actor phụ | Dịch vụ lịch ngoại vi |
-| Trigger | TimeEvent định kỳ **hoặc** thông báo thay đổi (push) từ Google. |
-| Đảm bảo thành công | Khoảng bận được cập nhật bằng `syncToken`; Task chính thức bị trùng được đánh dấu để Người học xử lý; lịch học chính thức được đẩy sang Google (chỉ Official Schedule). |
+| Trigger | TimeEvent mỗi 6 giờ **hoặc** thông báo thay đổi (push) từ Google. |
+| Đảm bảo tối thiểu | Không sửa lịch học chính thức, Task hay tiến độ. |
+| Đảm bảo thành công | Trạng thái đồng bộ của ScheduleBlock và `syncToken` được cập nhật. |
 
 **Luồng chính**
-1. HT nhận trigger đồng bộ cho một kết nối `ACTIVE`.
-2. HT yêu cầu Dịch vụ lịch trả các thay đổi từ `syncToken` gần nhất.
-3. HT cập nhật khoảng bận và `syncToken`.
-4. HT phát sự kiện thay đổi năng lực rảnh; lịch xung đột chỉ được đề xuất tối ưu lại dưới dạng DRAFT (không tự sửa lịch chính thức).
-5. HT đẩy các ScheduleBlock chính thức đã thay đổi sang lịch Google.
+1. HT nhận trigger đồng bộ cho một kết nối `ACTIVE` (push notification phải qua xác thực channel, resource và token).
+2. HT yêu cầu Dịch vụ lịch trả các sự kiện thay đổi từ `syncToken` gần nhất, đọc hết các trang.
+3. HT đối chiếu từng sự kiện với ScheduleBlock; sự kiện không khớp (sự kiện cá nhân) được bỏ qua.
+4. Với sự kiện khớp: đã xóa → đánh dấu `EXTERNAL_DELETED` (giữ nguyên tiến độ); đã đổi giờ → đánh dấu `PENDING_REVIEW`; giờ không đổi → chỉ cập nhật `etag`.
+5. HT lưu `syncToken` mới và thời điểm đồng bộ.
 
 **Luồng ngoại lệ**
 - 2a. `syncToken` hết hiệu lực: HT đồng bộ lại toàn phần.
-- 2b. Quyền bị thu hồi: HT chuyển kết nối `REVOKED`, thông báo Người học; lập lịch vẫn chạy không có dữ liệu bận.
+- 2b. Quyền OAuth bị thu hồi (`invalid_grant`, phát hiện khi đồng bộ hoặc gia hạn kênh push): HT chuyển kết nối sang `REVOKED` và thông báo Người học; lập lịch vẫn chạy bằng thời gian rảnh nội bộ.
+- 2c. Lỗi khác khi đồng bộ định kỳ hoặc gia hạn kênh: HT chuyển kết nối sang `ERROR`.
+
+**Ghi chú**
+- Khoảng bận (free/busy) không được lưu ở use case này; HT đọc trực tiếp từ Dịch vụ lịch khi tính năng lực rảnh.
+- HT không phát event đổi năng lực rảnh và không tự tạo bản đề xuất. Người học muốn xếp lại lịch thì chọn “Tối ưu lại lịch” (UC-PLAN-04, luồng 1a).
+- Đẩy lịch chính thức sang Google diễn ra khi áp dụng đề xuất, không thuộc use case này.
 
 **Business Rules**: BUSR-08 (đồng bộ hai chiều có kiểm soát; thao tác trên lịch ngoài không sửa lộ trình).
 **Truy vết**: UC-17, FR-AVAIL-003, FR-CALENDAR-002.

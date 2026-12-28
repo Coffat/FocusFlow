@@ -24,7 +24,7 @@
 ### 2.1. Hạ tầng lưu trữ đám mây (Hosting & Database)
 
 - **Nhà cung cấp:** Microsoft Azure
-- **Khu vực (Region):** **`eastasia` (Hong Kong)** — tham chiếu thực tế triển khai staging tại [docs/operations/staging-runbook.md](../operations/staging-runbook.md) (VM `Standard_B2als_v2`, domain `focusflow.coftech.dev`).
+- **Khu vực (Region):** **`eastasia` (Hong Kong)** — tham chiếu thực tế triển khai staging tại [docs_ute/07_minh_chung/tai_lieu_pdf/staging-runbook.pdf](../../docs_ute/07_minh_chung/tai_lieu_pdf/staging-runbook.pdf) (VM `Standard_B2als_v2`, domain `focusflow.coftech.dev`).
 - **Thành phần lưu trữ trên VM:** PostgreSQL 16 (`pgvector`), Redis 7 (AOF), ứng dụng backend/frontend (Docker Compose), bản sao lưu `pg_dump` cục bộ (giữ 7 ngày).
 - **Loại dữ liệu:** Toàn bộ CSDL ứng dụng (tài khoản, hồ sơ học tập, lộ trình, lịch học, ghi chú, giao dịch thanh toán, log vận hành).
 - **Mục đích:** Vận hành hạ tầng dịch vụ FocusFlow.
@@ -44,7 +44,7 @@
 ### 2.3. Tích hợp xác thực và lịch bên thứ ba (Google OAuth & Calendar)
 
 - **Nhà cung cấp:** Google LLC (Google Identity / Google Calendar API).
-- **Cấu hình thực tế:** `CALENDAR_PROVIDER=google`, callback `https://<domain>/api/v1/account/calendar/google/callback` (theo [staging-runbook.md](../operations/staging-runbook.md)).
+- **Cấu hình thực tế:** `CALENDAR_PROVIDER=google`, callback `https://<domain>/api/v1/account/calendar/google/callback` (theo [docs_ute/07_minh_chung/tai_lieu_pdf/staging-runbook.pdf](../../docs_ute/07_minh_chung/tai_lieu_pdf/staging-runbook.pdf)).
 - **Loại dữ liệu trao đổi:** Mã ủy quyền OAuth, địa chỉ email tài khoản Google liên kết, sự kiện khung giờ bận/rảnh để đồng bộ lịch học. Token làm mới được mã hóa **Fernet** khi lưu trong CSDL FocusFlow.
 - **Mục đích:** Đăng nhập liên kết (SSO) và đồng bộ hai chiều lịch học theo yêu cầu chủ động của người dùng.
 

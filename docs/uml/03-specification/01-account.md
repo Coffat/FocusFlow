@@ -50,7 +50,7 @@
 | Actor chính | Người dùng đã đăng ký (Người học / Quản trị viên) |
 | Trigger | Người dùng gửi biểu mẫu đăng nhập. |
 | Tiền điều kiện | Tài khoản tồn tại. |
-| Đảm bảo tối thiểu | Không tiết lộ trường nào sai; mọi lần thất bại được ghi vào audit stream. |
+| Đảm bảo tối thiểu | Không tiết lộ trường nào sai; không cấp phiên khi thông tin sai. |
 | Đảm bảo thành công | Access token 15 phút + refresh token xoay vòng trong cookie HttpOnly; Người học vào Tiêu điểm hôm nay, Quản trị viên vào Admin Portal. |
 
 **Luồng chính**
@@ -65,7 +65,7 @@
 
 **Luồng ngoại lệ**
 - 2a. Tài khoản bị khóa: HT từ chối (403), hướng dẫn liên hệ Quản trị viên; kết thúc.
-- 3a. Sai thông tin: HT báo “Thông tin đăng nhập không chính xác”, ghi audit; quay lại bước 1.
+- 3a. Sai thông tin: HT báo “Thông tin đăng nhập không chính xác”; quay lại bước 1.
 - 4a1. Phát hiện refresh token đã dùng lại: HT thu hồi toàn bộ họ phiên, yêu cầu đăng nhập lại.
 
 **Business Rules**: BR-ACC-02 Phiên Người học tối đa 7 ngày (RTR); phiên ADMIN tuyệt đối 8 giờ · BUSR-11.
@@ -89,9 +89,9 @@
 **Luồng chính**
 1. Người dùng nhập email đã đăng ký.
 2. HT hiển thị thông báo trung lập “Nếu email tồn tại, mã đã được gửi”.
-3. HT (khi tài khoản tồn tại và không bị khóa) sinh mã OTP hạn 15 phút, yêu cầu Dịch vụ email gửi đi.
+3. HT (khi tài khoản tồn tại) sinh mã OTP 6 số hạn 5 phút, yêu cầu Dịch vụ email gửi đi.
 4. Người dùng nhập mã OTP.
-5. HT xác minh mã.
+5. HT xác minh mã và cấp token đặt lại hạn 10 phút.
 6. Người dùng nhập mật khẩu mới.
 7. HT kiểm tra độ mạnh, lưu mật khẩu mới, vô hiệu mã, thu hồi mọi phiên.
 8. HT chuyển về trang đăng nhập với thông báo thành công.
@@ -101,7 +101,7 @@
 - 5a. Mã sai, hết hạn hoặc đã dùng: HT báo lỗi; người dùng yêu cầu mã mới (quay lại bước 1).
 - 7a. Mật khẩu không đạt chuẩn: HT chỉ rõ tiêu chí; quay lại bước 6.
 
-**Business Rules**: BR-ACC-01 · BR-ACC-03 Mã dùng một lần, hết hạn sau 15 phút.
+**Business Rules**: BR-ACC-01 · BR-ACC-03 Mã dùng một lần, hết hạn sau 5 phút, sai quá số lần cho phép thì phải xin mã mới.
 **Truy vết**: FR-AUTH-004 (mâu thuẫn C1: OTP thay cho liên kết).
 
 ---
@@ -140,12 +140,12 @@
 | Mức | User-Goal |
 | Actor chính | Người học |
 | Tiền điều kiện | Đã đăng nhập. |
-| Đảm bảo thành công | Họ tên, múi giờ IANA, tùy chọn thông báo, cấu hình không gian học được lưu; múi giờ mới được dùng làm mốc ngày cho lịch và quét quá hạn. |
+| Đảm bảo thành công | Họ tên, múi giờ IANA và cấu hình không gian học được lưu; múi giờ mới được dùng làm mốc ngày cho lịch và quét quá hạn. |
 
 **Luồng chính**
 1. Người học mở trang Hồ sơ.
 2. HT hiển thị thông tin hiện tại.
-3. Người học sửa họ tên, múi giờ, bật/tắt loại email nhắc nhở, cấu hình đồng hồ học.
+3. Người học sửa họ tên, múi giờ; cấu hình không gian học lưu qua API riêng `/sessions/studio-config`.
 4. HT kiểm tra họ tên 2–100 ký tự và múi giờ thuộc danh mục IANA.
 5. HT lưu thay đổi và xác nhận.
 
@@ -165,14 +165,14 @@
 | Mức | User-Goal |
 | Actor chính | Người học |
 | Tiền điều kiện | Đã đăng nhập. |
-| Đảm bảo thành công | Cấu hình Mode A (giờ/ngày) hoặc Mode B (khung giờ + mức năng lượng) được lưu; sự kiện “thời gian rảnh thay đổi” được phát để tối ưu lại **chỉ Schedule** (không tạo lại Roadmap). |
+| Đảm bảo thành công | Cấu hình Mode A (giờ/ngày) hoặc Mode B (khung giờ + mức năng lượng) được lưu; sự kiện “thời gian rảnh thay đổi” được phát; các bản nháp cũ được tính lại tính khả thi. Người học tự chọn tối ưu lại **chỉ Schedule** (không tạo lại Roadmap). |
 
 **Luồng chính**
 1. Người học mở cài đặt Thời gian rảnh và chọn chế độ.
 2. Người học nhập: Mode A — số giờ cho từng ngày và buổi ưu tiên; Mode B — các khung giờ theo ngày kèm mức năng lượng.
 3. HT kiểm tra giới hạn (BR-ACC-04).
-4. HT lưu cấu hình và ghi sự kiện “AvailabilityUpdated” vào outbox.
-5. HT thông báo đã lưu và đề nghị tối ưu lại lịch cho các lộ trình đang chạy (bản nháp — UC-PLAN-04 luồng 1b).
+4. HT lưu cấu hình và ghi sự kiện `AvailabilityUpdatedEvent` vào outbox.
+5. HT thông báo đã lưu và đề nghị tối ưu lại lịch cho các lộ trình đang chạy (bản nháp — UC-PLAN-04 luồng 1a).
 
 **Luồng ngoại lệ**
 - 3a. Giá trị ngoài giới hạn hoặc khung giờ chồng lấn: HT báo lỗi cụ thể; quay lại bước 2.
@@ -361,7 +361,7 @@
 | Actor chính | Người học |
 | Tiền điều kiện | Đã đăng nhập. |
 | Đảm bảo tối thiểu | Chỉ xuất dữ liệu thuộc đúng `user_id`; không chứa bí mật (băm mật khẩu, token OAuth, token WebCal). |
-| Đảm bảo thành công | Tệp JSON gồm hồ sơ, thời gian rảnh, bộ nhớ người học, lộ trình, Task, phiên học, đánh giá, giao dịch, đồng ý đã cấp; sự kiện ghi `audit_logs`. |
+| Đảm bảo thành công | Tệp JSON (schema 1.1) gồm tài khoản, cài đặt riêng tư, lịch sử đồng ý, hồ sơ thói quen, bộ nhớ người học, thời gian rảnh, lộ trình, Task, phiên học và số liệu tổng hợp; sự kiện ghi `audit_logs`. |
 
 **Luồng chính**
 1. Người học mở trang Quyền riêng tư và chọn “Xuất dữ liệu”.
@@ -370,7 +370,7 @@
 4. HT ghi audit và trả tệp để tải về.
 
 **Luồng ngoại lệ**
-- 2a. Vượt giới hạn tần suất xuất: HT từ chối, báo thời điểm được xuất lại.
+- 2a. Vượt giới hạn 5 lần/giờ: HT từ chối, báo thời điểm được xuất lại.
 
 **Truy vết**: FR-PRIVACY-001 — `ExportAccountDataUseCase`, migration 0026 (PDPL).
 
@@ -385,18 +385,18 @@
 | Actor chính | Người học |
 | Tiền điều kiện | Đã đăng nhập. |
 | Đảm bảo tối thiểu | Không xử lý dữ liệu cho mục đích tùy chọn khi chưa có đồng ý hợp lệ. |
-| Đảm bảo thành công | Mỗi thay đổi tạo một bản ghi `user_consents` (mục đích, phiên bản chính sách, nguồn, IP băm); khi xóa bộ nhớ AI, `learner_memory_items` suy luận bị xóa và hồ sơ về Cold Start; audit được ghi. |
+| Đảm bảo thành công | Mỗi thay đổi tạo một bản ghi `user_consents` (mục đích, phiên bản chính sách, nguồn, IP băm); khi xóa bộ nhớ AI, `learner_memory_items` và `learner_concept_masteries` bị xóa hẳn, có ghi `audit_logs`. |
 
 **Luồng chính**
 1. Người học mở trang Quyền riêng tư.
 2. HT hiển thị các mục đích xử lý, trạng thái đồng ý và phiên bản chính sách.
-3. Người học bật/tắt mục đích tùy chọn (vd. cá nhân hóa bằng AI, email nhắc nhở).
+3. Người học bật/tắt mục đích tùy chọn (cá nhân hóa bằng bộ nhớ AI, phân tích, hạn chế xử lý).
 4. HT lưu bản ghi đồng ý mới và cập nhật cài đặt riêng tư trong một giao dịch, ghi audit.
 5. HT hiển thị cài đặt đã cập nhật.
 
 **Luồng thay thế**
 - 1a. Tài khoản mới đăng nhập bằng Google chưa đồng ý điều khoản: HT yêu cầu đồng ý điều khoản, chính sách và xác nhận đủ 16 tuổi trước khi dùng hệ thống; lưu đồng ý; kết thúc.
-- 3a. Người học chọn “Xóa bộ nhớ AI”: HT yêu cầu xác nhận, xóa mục bộ nhớ và đặt hồ sơ về Cold Start, ghi audit.
+- 3a. Người học chọn “Xóa bộ nhớ AI”: HT yêu cầu xác nhận, xóa toàn bộ mục bộ nhớ và mức thành thạo khái niệm, ghi audit.
 
 **Luồng ngoại lệ**
 - 1a1. Người học không đồng ý điều khoản bắt buộc: HT không cho tiếp tục sử dụng.

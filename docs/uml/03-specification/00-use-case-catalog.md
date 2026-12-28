@@ -60,7 +60,7 @@ Ký hiệu mức: **UG** = User-Goal, **SG** = System-Goal (kích hoạt bởi t
 | UC-PLAN-03 | Sinh cột mốc lộ trình bằng AI | UG | Người học | Nhà cung cấp LLM | — |
 | UC-PLAN-04 | Tạo đề xuất lịch học bằng AI | UG | Người học | Nhà cung cấp LLM | `<<include>>` UC-PLAN-09 |
 | UC-PLAN-05 | Áp dụng đề xuất lịch học | UG | Người học | — | `<<include>>` UC-PLAN-09 |
-| UC-PLAN-06 | Mô phỏng kịch bản What-if | UG | Người học | Nhà cung cấp LLM | `<<extend>>` UC-PLAN-04 |
+| UC-PLAN-06 | Mô phỏng kịch bản What-if | UG | Người học | — | `<<extend>>` UC-PLAN-04 |
 | UC-PLAN-07 | Tạo lộ trình thủ công | UG | Người học | — | `<<include>>` UC-PLAN-09 |
 | UC-PLAN-08 | Quản lý lộ trình | UG | Người học | — | — |
 | UC-PLAN-09 | Kiểm định lịch học | SF | — (được include) | — | được include bởi 7 UC |
@@ -185,10 +185,10 @@ Ký hiệu mức: **UG** = User-Goal, **SG** = System-Goal (kích hoạt bởi t
 
 | # | Điểm lệch | Lựa chọn trong UML v2 | Tài liệu cần cập nhật |
 |---|---|---|---|
-| C1 | SRS FR-AUTH-004 mô tả **liên kết ký số** đặt lại mật khẩu; API thực tế dùng **mã OTP qua email** (`/password-reset/request-otp`, `/verify-otp`, `/confirm`). | Mô hình theo OTP (hành vi đang chạy), giữ thời hạn 15 phút và chống dò tài khoản. | SRS FR-AUTH-004. |
+| C1 | SRS FR-AUTH-004 trước đây mô tả **liên kết ký số** đặt lại mật khẩu; API dùng **mã OTP qua email** (`/password-reset/request-otp`, `/verify-otp`, `/confirm`). | Mô hình theo OTP hạn 5 phút và chống dò tài khoản. | Đã xử lý ở SRS v1.9 (26/12/2026). |
 | C2 | SRS FR-AUTH-001 kích hoạt tài khoản ngay; API có bước **xác minh email bằng OTP** khi đăng ký. | UC-ACC-01 có bước xác minh OTP, actor phụ Dịch vụ email. | SRS FR-AUTH-001, §3.1 ACT-07. |
 | C3 | Đổi mật khẩu, Thông báo trong ứng dụng chưa có FR. | UC-ACC-04, UC-ACC-08 đánh dấu `TODO(spec)`. | SRS §7.1. |
 | C4 | Review tháng, Ôn tập REVISION_INSERT, Cấu hình nhà cung cấp AI mới ở dạng đề xuất. | Đưa vào UC-EVAL-05, UC-EVAL-03, UC-ADM-05. | SRS v1.4. |
 | C6 | Code xóa tài khoản chấp nhận mật khẩu **hoặc** OTP qua email (tài khoản Google); SRS FR-PROFILE-002 chỉ nêu mật khẩu. | UC-ACC-09 có luồng 3a (OTP), actor phụ Dịch vụ email. | SRS FR-PROFILE-002. |
-| C7 | Migration 0026 thêm `user_consents`, `audit_logs` (PDPL) nhưng SRS chưa có FR; `docs/database/schema.sql` chưa có 2 bảng này. | Thêm UC-ACC-13/14; ERD theo ORM (40 bảng). | SRS §7.15, `schema.sql` (sinh lại từ Alembic). |
+| C7 | Migration 0026 thêm `user_consents`, `audit_logs` (PDPL) nhưng SRS chưa có FR; `docs/database/schema.sql` đã được bổ sung 2 bảng này (26/12/2026). | Thêm UC-ACC-13/14; ERD theo ORM (40 bảng). | SRS §7.15. |
 | C5 | SRS §3.2 và §12 trỏ tới file UML cũ (`use-case-diagram.puml`, `class-diagram.puml`, 47 UC/5 phân hệ). | Không sửa SRS (AGENTS §8); thay link theo bảng trong `docs/uml/README.md`. | SRS §3.2 (NOTE), §12. |

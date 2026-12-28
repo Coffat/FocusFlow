@@ -3,7 +3,7 @@
 |Hệ thống FocusFlow|
 start
 if (nguồn kích hoạt?) then ([Sự kiện thời gian: hết ngày B])
-  :Sự kiện thời gian: hết ngày B;<<input>>
+  :Sự kiện thời gian: hết ngày B;<<timeEvent>>
   :Tự tiếp tục với ON_TIME_RESUME;
 else ([Người học chọn "Tiếp tục"])
   |Người học|
@@ -12,7 +12,7 @@ else ([Người học chọn "Tiếp tục"])
 endif
 if (đã đạt trần lộ trình ACTIVE?) then ([có])
   :Từ chối, gợi ý lưu trữ lộ trình khác\nhoặc nâng cấp; giữ PAUSED;
-  end
+  stop
 else ([chưa])
 endif
 switch (thời điểm so với B?)
@@ -24,7 +24,7 @@ case ([sau B])
   :LATE_RESUME: chỉ dời về sau;
 endswitch
 :Domino Shift theo chế độ;
-:Kiểm tra năng lực ngày và khung giờ\ntrong DominoShiftOrchestrator;
+:Kiểm định bằng Tầng 2 của UC-PLAN-09\n(DominoShiftOrchestrator);
 partition "Một giao dịch" {
   :Roadmap → ACTIVE;
   :PauseRecord → COMPLETED;

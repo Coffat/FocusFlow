@@ -152,7 +152,7 @@ Khi luồng `CONTINUOUS_LEARNING` trên Taskiq Worker nhận sự kiện từ `o
 ---
 
 ## 5. Hệ quả & Kiểm chứng (Consequences & Verification)
-* **Tích cực:** Hoàn thiện kiến trúc **Structured Learner Memory & Learner Intelligence** của FocusFlow v2.2, đồng bộ 100% giữa `ADR-001` (Outbox & 35 bảng), `ADR-004` (Durable Workflows & Taskiq), `ADR-005` (Context Engine) và `ADR-009` (Deterministic Scheduling & Mistake Intelligence).
+* **Tích cực:** Hoàn thiện kiến trúc **Structured Learner Memory & Learner Intelligence** của FocusFlow v2.2, đồng bộ 100% giữa `ADR-001` (Outbox & 40 bảng), `ADR-004` (Durable Workflows & Taskiq), `ADR-005` (Context Engine) và `ADR-009` (Deterministic Scheduling & Mistake Intelligence).
 * **Kiểm chứng Tự động:**
   * Unit test kiểm chứng `MemoryUpdatePipeline` không bao giờ ghi đè `Explicit Preferences` bằng `Inferred Preferences`, tính toán đúng `confidence_score` và tôn trọng trạng thái `REJECTED` / `EDITED_BY_USER`.
   * Unit test kiểm chứng `SkillMasteryCalculator` chỉ nâng cấp độ thành thạo trong `learner_concept_masteries` khi có bằng chứng `milestone_proofs` hợp lệ.

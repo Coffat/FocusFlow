@@ -23,11 +23,11 @@ package "account.application.use_cases" {
 }
 package "account.application.ports" {
   interface PaymentTransactionRepositoryPort <<Port>> {
-    +find_active_pending_for_user_for_update(…) : list[…]
-    +find_by_id(…) : PaymentTransactionRecordDTO?
-    +find_by_id_for_update(…) : PaymentTransactionRecordDTO?
-    +find_by_ref_for_update(…) : PaymentTransactionRecordDTO?
-    {method} … và 6 phương thức khác
+    +find_active_pending_for_user_for_update(…) : list[PaymentTransaction]
+    +find_by_id(…) : PaymentTransaction?
+    +find_by_id_for_update(…) : PaymentTransaction?
+    +find_by_ref_for_update(…) : PaymentTransaction?
+    {method} … và 3 phương thức khác
   }
   interface PaymentGatewayRegistryPort <<Port>> {
     +get_gateway(method) : PaymentGatewayPort
@@ -48,6 +48,21 @@ package "account.application.ports" {
     +downgrade_user_to_free(user_id, …) : None
   }
 }
+package "account.domain" {
+  class PaymentTransaction <<Domain>> {
+    id : UUID
+    user_id : UUID
+    transaction_ref : str
+    gateway_provider : str
+    amount_vnd : int
+    … và 23 thuộc tính khác
+    +is_overdue(now) : bool
+    +ensure_amount(amount_vnd, currency) : None
+    +settle_from_gateway(paid_at, …) : bool
+    +reconcile_manually(admin_id, …) : None
+    {method} … và 3 phương thức khác
+  }
+}
 package "account.infrastructure (Strategy + Registry)" {
   class ConfiguredPaymentGatewayRegistry <<Adapter>> {
     +get_gateway(method) : PaymentGatewayPort
@@ -56,22 +71,26 @@ package "account.infrastructure (Strategy + Registry)" {
   class PayOSPaymentAdapter <<Adapter>> {
   }
   class SqlAlchemyPaymentTransactionRepository <<Adapter>> {
-    +find_active_pending_for_user_for_update(…) : list[…]
-    +find_by_id(…) : PaymentTransactionRecordDTO?
-    +find_by_id_for_update(…) : PaymentTransactionRecordDTO?
-    +find_by_ref_for_update(…) : PaymentTransactionRecordDTO?
-    {method} … và 6 phương thức khác
+    +find_active_pending_for_user_for_update(…) : list[PaymentTransaction]
+    +find_by_id(…) : PaymentTransaction?
+    +find_by_id_for_update(…) : PaymentTransaction?
+    +find_by_ref_for_update(…) : PaymentTransaction?
+    {method} … và 3 phương thức khác
   }
 }
 AdminGatewayReconcileUseCase --> PaymentGatewayRegistryPort
 AdminGatewayReconcileUseCase --> PaymentTransactionRepositoryPort
+AdminGatewayReconcileUseCase ..> PaymentTransaction
 ConfiguredPaymentGatewayRegistry ..|> PaymentGatewayRegistryPort
 CreateBillingCheckoutUseCase --> BillingCatalogPort
 CreateBillingCheckoutUseCase --> PaymentGatewayRegistryPort
 CreateBillingCheckoutUseCase --> PaymentTransactionRepositoryPort
+CreateBillingCheckoutUseCase ..> PaymentTransaction
 DowngradeExpiredPremiumUsersUseCase --> UserRepositoryPort
 PayOSPaymentAdapter ..|> PaymentGatewayPort
 SettlePaymentTransactionUseCase --> PaymentTransactionRepositoryPort
 SettlePaymentTransactionUseCase --> UserRepositoryPort
+SettlePaymentTransactionUseCase ..> PaymentTransaction
+SqlAlchemyPaymentTransactionRepository ..> PaymentTransaction
 SqlAlchemyPaymentTransactionRepository ..|> PaymentTransactionRepositoryPort
 @enduml

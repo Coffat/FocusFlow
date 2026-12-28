@@ -75,6 +75,10 @@ class CalendarAuthError(CalendarProviderError):
         super().__init__(message=message, code=code)
 
 
+class CalendarAccessRevokedError(CalendarAuthError):
+    """Raised when the learner's grant is gone (`invalid_grant`), unlike a misconfigured client."""
+
+
 @dataclass(frozen=True)
 class CalendarTimeInterval:
     """Time interval representing busy periods from external calendars."""

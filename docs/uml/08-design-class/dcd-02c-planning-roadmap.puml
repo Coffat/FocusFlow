@@ -26,7 +26,7 @@ package "application.use_cases" as UCS {
 }
 package "application.services / ports" as SVC {
   class DominoShiftOrchestrator {
-    +shift_for_pause(roadmap_id, start, end) : ShiftPlan
+    +execute(roadmap_id, start, end) : ShiftPlan
     +shift_for_resume(roadmap_id, mode) : ShiftPlan
   }
   interface RoadmapRepositoryPort <<Port>> {

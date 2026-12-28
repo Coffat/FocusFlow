@@ -5,7 +5,7 @@
 * **Người quyết định:** Vũ Toàn Thắng, Phan Đình Duẩn
 * **Căn cứ đánh giá:** Rubric CNPM v2 — Tiêu chí TC2.2, TC2.6, TC2.7
 * **Yêu cầu liên quan:** `ASR-05`, `ASR-06`, `NFR-AVAIL-001`, `NFR-SEC-001`, `EVAL-04`, `EVAL-05`, Ràng buộc Kiến trúc `CON-04`
-* **Tài liệu liên quan:** `docker-compose.yml`, `docker-compose.prod.yml`, `docker-compose.e2e.yml`, `backend/supervisord.conf`, `backend/supervisord.prod.conf`, `deploy/`, `docs/operations/staging-runbook.md`, `docs/architecture/cicd-pipeline.md`
+* **Tài liệu liên quan:** `docker-compose.yml`, `docker-compose.prod.yml`, `docker-compose.e2e.yml`, `backend/supervisord.conf`, `backend/supervisord.prod.conf`, `deploy/`, `docs_ute/07_minh_chung/tai_lieu_pdf/staging-runbook.pdf`, `docs_ute/07_minh_chung/tai_lieu_pdf/cicd-pipeline.pdf`
 
 ---
 
@@ -48,7 +48,7 @@ Các dịch vụ chạy lâu dài trong `docker-compose.prod.yml` (mạng nội 
 
 | STT | Dịch vụ | Image nền tảng | Trách nhiệm & cấu hình chính |
 | :---: | :--- | :--- | :--- |
-| **1** | **`postgres`** | `pgvector/pgvector:pg16` | CSDL quan hệ chính (37 bảng, xem ADR-007) kèm `pgvector`; volume bền vững và `healthcheck` bằng `pg_isready`. |
+| **1** | **`postgres`** | `pgvector/pgvector:pg16` | CSDL quan hệ chính (40 bảng, xem ADR-007) kèm `pgvector`; volume bền vững và `healthcheck` bằng `pg_isready`. |
 | **2** | **`redis`** | `redis:7-alpine` | Broker Redis Streams cho Taskiq, rate limit, trạng thái circuit breaker; bật `--appendonly yes`, `maxmemory-policy noeviction`, có mật khẩu. |
 | **3** | **`backend`** | `ghcr.io/astral-sh/uv:python3.12-bookworm-slim` | Supervisord chạy 3 chương trình: `backend` (Uvicorn, REST API, SSE 2 chặng, webhook), `worker` (`taskiq worker --workers 2`: outbox relay, AI aggregation, đồng bộ lịch, sweeper) và `scheduler` (`taskiq scheduler`, chỉ một tiến trình). |
 | **4** | **`frontend`** | Node 22 (build) → Nginx | Phục vụ Angular 21 SPA tĩnh, reverse proxy `/api` về `backend`, tắt buffering cho luồng SSE. |
@@ -66,7 +66,7 @@ Ngoài ra có dịch vụ một lần `migrate` (profile `migrate`) chạy `alem
 * CI build và quét image, đẩy lên GHCR với tag `sha-<12 ký tự>`; workflow `deploy-staging.yml` chạy sau khi workflow Quality trên `main` thành công (hoặc chạy tay bằng `workflow_dispatch`) và kết nối SSH để gọi script triển khai; `deploy/scripts/deploy.sh` kéo image, đợi PostgreSQL/Redis healthy, chạy `migrate`, thay `backend`/`frontend`, kiểm `/api/health` và chỉ ghi `.current_tag` khi thành công; `rollback.sh` quay về tag trước đó, không tự hạ schema.
 * `backup.sh` sao lưu PostgreSQL hằng ngày (cron 02:00 ICT), giữ 7 ngày.
 * Vector nhúng trên staging dùng EmbeddingGemma-300m tự host (768 chiều), backend truy cập qua Cloudflare Tunnel; LLM qua gateway CobHub.
-* **Staging đã triển khai và nghiệm thu đợt 1 ngày 13/12/2026** tại `https://focusflow.coftech.dev`, commit `6be66004fce3`, run `49086272395`: 4 container healthy, `/api/health` trả 200, TLS hợp lệ; đã diễn tập sao lưu – khôi phục và rollback (chi tiết trong `docs/operations/staging-runbook.md`).
+* **Staging đã triển khai và nghiệm thu đợt 1 ngày 13/12/2026** tại `https://focusflow.coftech.dev`, commit `6be66004fce3`, run `49086272395`: 4 container healthy, `/api/health` trả 200, TLS hợp lệ; đã diễn tập sao lưu – khôi phục và rollback (chi tiết trong `docs_ute/07_minh_chung/tai_lieu_pdf/staging-runbook.pdf`).
 * Việc còn lại: bật lại chế độ Cloudflare Proxied, cài giám sát uptime, kiểm thử trên trình duyệt luồng đăng ký OTP và Google Calendar, và để người thứ hai tự dựng lại môi trường.
 
 ---

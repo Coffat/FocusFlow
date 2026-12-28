@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import Any
 from uuid import UUID
 
@@ -8,16 +8,47 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.account.application.ports.payment_ports import (
     AdminBillingSummaryRecordDTO,
     AdminPaymentTransactionRowDTO,
-    PaymentTransactionRecordDTO,
     PaymentTransactionRepositoryPort,
 )
+from src.account.domain.models.payment_transaction import PaymentTransaction
 from src.account.infrastructure.orm.user_orm import PaymentTransactionORM, UserORM
 
-_DEFAULT_PENDING_TTL = timedelta(minutes=15)
+_IMMUTABLE_FIELDS: tuple[str, ...] = (
+    "id",
+    "user_id",
+    "transaction_ref",
+    "gateway_provider",
+    "payment_method",
+    "plan_code",
+    "plan_snapshot",
+    "amount_vnd",
+    "currency",
+    "expires_at",
+    "checkout_url",
+    "qr_code_url",
+    "qr_code_data",
+    "provider_order_id",
+    "payment_instructions",
+    "created_at",
+)
+_MUTABLE_FIELDS: tuple[str, ...] = (
+    "status",
+    "paid_at",
+    "webhook_signature_verified",
+    "provider_txn_id",
+    "failure_reason",
+    "late_payment_reconciled",
+    "manual_reconciled",
+    "bank_ref_code",
+    "reconciliation_reason",
+    "reconciled_by_admin_id",
+    "reconciled_at",
+    "updated_at",
+)
 
 
-def _to_dto(row: PaymentTransactionORM) -> PaymentTransactionRecordDTO:
-    return PaymentTransactionRecordDTO(
+def _to_domain(row: PaymentTransactionORM) -> PaymentTransaction:
+    return PaymentTransaction(
         id=row.id,
         user_id=row.user_id,
         transaction_ref=row.transaction_ref,
@@ -66,7 +97,7 @@ class SqlAlchemyPaymentTransactionRepository(PaymentTransactionRepositoryPort):
         user_id: UUID,
         amount_vnd: int,
         since: datetime,
-    ) -> PaymentTransactionRecordDTO | None:
+    ) -> PaymentTransaction | None:
         stmt = (
             select(PaymentTransactionORM)
             .where(
@@ -79,12 +110,12 @@ class SqlAlchemyPaymentTransactionRepository(PaymentTransactionRepositoryPort):
             .limit(1)
         )
         row = (await self._session.execute(stmt)).scalar_one_or_none()
-        return _to_dto(row) if row is not None else None
+        return _to_domain(row) if row is not None else None
 
     async def find_active_pending_for_user_for_update(
         self,
         user_id: UUID,
-    ) -> list[PaymentTransactionRecordDTO]:
+    ) -> list[PaymentTransaction]:
         stmt = (
             select(PaymentTransactionORM)
             .where(
@@ -95,7 +126,7 @@ class SqlAlchemyPaymentTransactionRepository(PaymentTransactionRepositoryPort):
             .with_for_update()
         )
         rows = (await self._session.execute(stmt)).scalars().all()
-        return [_to_dto(r) for r in rows]
+        return [_to_domain(r) for r in rows]
 
     async def has_pending_for_user(self, user_id: UUID) -> bool:
         stmt = (
@@ -108,46 +139,42 @@ class SqlAlchemyPaymentTransactionRepository(PaymentTransactionRepositoryPort):
         )
         return (await self._session.execute(stmt)).scalar_one_or_none() is not None
 
-    async def find_by_id(self, transaction_id: UUID) -> PaymentTransactionRecordDTO | None:
+    async def find_by_id(self, transaction_id: UUID) -> PaymentTransaction | None:
         stmt = select(PaymentTransactionORM).where(PaymentTransactionORM.id == transaction_id)
         row = (await self._session.execute(stmt)).scalar_one_or_none()
-        return _to_dto(row) if row is not None else None
+        return _to_domain(row) if row is not None else None
 
-    async def find_by_id_for_update(
-        self, transaction_id: UUID
-    ) -> PaymentTransactionRecordDTO | None:
+    async def find_by_id_for_update(self, transaction_id: UUID) -> PaymentTransaction | None:
         stmt = (
             select(PaymentTransactionORM)
             .where(PaymentTransactionORM.id == transaction_id)
             .with_for_update()
         )
         row = (await self._session.execute(stmt)).scalar_one_or_none()
-        return _to_dto(row) if row is not None else None
+        return _to_domain(row) if row is not None else None
 
-    async def find_by_ref(self, transaction_ref: str) -> PaymentTransactionRecordDTO | None:
+    async def find_by_ref(self, transaction_ref: str) -> PaymentTransaction | None:
         stmt = select(PaymentTransactionORM).where(
             PaymentTransactionORM.transaction_ref == transaction_ref
         )
         row = (await self._session.execute(stmt)).scalar_one_or_none()
-        return _to_dto(row) if row is not None else None
+        return _to_domain(row) if row is not None else None
 
-    async def find_by_ref_for_update(
-        self, transaction_ref: str
-    ) -> PaymentTransactionRecordDTO | None:
+    async def find_by_ref_for_update(self, transaction_ref: str) -> PaymentTransaction | None:
         stmt = (
             select(PaymentTransactionORM)
             .where(PaymentTransactionORM.transaction_ref == transaction_ref)
             .with_for_update()
         )
         row = (await self._session.execute(stmt)).scalar_one_or_none()
-        return _to_dto(row) if row is not None else None
+        return _to_domain(row) if row is not None else None
 
     async def find_by_provider_order_id_for_update(
         self,
         *,
         gateway_provider: str,
         provider_order_id: str,
-    ) -> PaymentTransactionRecordDTO | None:
+    ) -> PaymentTransaction | None:
         stmt = (
             select(PaymentTransactionORM)
             .where(
@@ -157,14 +184,14 @@ class SqlAlchemyPaymentTransactionRepository(PaymentTransactionRepositoryPort):
             .with_for_update()
         )
         row = (await self._session.execute(stmt)).scalar_one_or_none()
-        return _to_dto(row) if row is not None else None
+        return _to_domain(row) if row is not None else None
 
     async def list_for_user(
         self,
         user_id: UUID,
         *,
         limit: int = 50,
-    ) -> list[PaymentTransactionRecordDTO]:
+    ) -> list[PaymentTransaction]:
         stmt = (
             select(PaymentTransactionORM)
             .where(PaymentTransactionORM.user_id == user_id)
@@ -172,184 +199,32 @@ class SqlAlchemyPaymentTransactionRepository(PaymentTransactionRepositoryPort):
             .limit(max(1, min(limit, 100)))
         )
         rows = (await self._session.execute(stmt)).scalars().all()
-        return [_to_dto(r) for r in rows]
+        return [_to_domain(r) for r in rows]
 
-    async def create_pending(
-        self,
-        *,
-        transaction_id: UUID,
-        user_id: UUID,
-        transaction_ref: str,
-        gateway_provider: str,
-        amount_vnd: int,
-        qr_code_url: str | None,
-        now: datetime,
-        payment_method: str = "VIETQR",
-        plan_code: str = "PREMIUM_MONTHLY",
-        expires_at: datetime | None = None,
-        checkout_url: str | None = None,
-        qr_code_data: str | None = None,
-        provider_order_id: str | None = None,
-        payment_instructions: dict[str, Any] | None = None,
-        plan_snapshot: dict[str, Any] | None = None,
-    ) -> PaymentTransactionRecordDTO:
-        orm_obj = PaymentTransactionORM(
-            id=transaction_id,
-            user_id=user_id,
-            transaction_ref=transaction_ref,
-            gateway_provider=gateway_provider,
-            payment_method=payment_method,
-            plan_code=plan_code,
-            plan_snapshot=plan_snapshot,
-            amount_vnd=amount_vnd,
-            currency="VND",
-            status="PENDING",
-            expires_at=expires_at or (now + _DEFAULT_PENDING_TTL),
-            checkout_url=checkout_url,
-            qr_code_url=qr_code_url,
-            qr_code_data=qr_code_data,
-            provider_order_id=provider_order_id,
-            payment_instructions=payment_instructions,
-            webhook_signature_verified=False,
-            late_payment_reconciled=False,
-            manual_reconciled=False,
-            paid_at=None,
-            created_at=now,
-            updated_at=now,
+    async def add(self, transaction: PaymentTransaction) -> None:
+        self._session.add(
+            PaymentTransactionORM(
+                **{name: getattr(transaction, name) for name in _IMMUTABLE_FIELDS + _MUTABLE_FIELDS}
+            )
         )
-        self._session.add(orm_obj)
         await self._session.flush()
-        return _to_dto(orm_obj)
 
-    async def mark_paid(
-        self,
-        transaction_id: UUID,
-        *,
-        paid_at: datetime,
-        webhook_signature_verified: bool,
-        provider_txn_id: str | None = None,
-        allow_expired: bool = False,
-        allow_terminal_recovery: bool = False,
-        late_payment_reconciled: bool = False,
-        manual_reconciled: bool = False,
-        bank_ref_code: str | None = None,
-        reconciliation_reason: str | None = None,
-        reconciled_by_admin_id: UUID | None = None,
-        reconciled_at: datetime | None = None,
-    ) -> PaymentTransactionRecordDTO | None:
-        stmt = (
-            select(PaymentTransactionORM)
-            .where(PaymentTransactionORM.id == transaction_id)
-            .with_for_update()
-        )
-        row = (await self._session.execute(stmt)).scalar_one_or_none()
-        allowed_statuses: set[str] = {"PENDING"}
-        if allow_expired:
-            allowed_statuses.add("EXPIRED")
-        if allow_terminal_recovery:
-            allowed_statuses.update({"CANCELLED", "FAILED"})
-        if row is None or row.status not in allowed_statuses:
-            return None
-
-        row.status = "PAID"
-        row.paid_at = paid_at
-        row.webhook_signature_verified = webhook_signature_verified
-        if provider_txn_id:
-            row.provider_txn_id = provider_txn_id
-        row.late_payment_reconciled = late_payment_reconciled
-        row.manual_reconciled = manual_reconciled
-        if bank_ref_code is not None:
-            row.bank_ref_code = bank_ref_code
-        if reconciliation_reason is not None:
-            row.reconciliation_reason = reconciliation_reason
-        if reconciled_by_admin_id is not None:
-            row.reconciled_by_admin_id = reconciled_by_admin_id
-        if reconciled_at is not None:
-            row.reconciled_at = reconciled_at
-        row.updated_at = paid_at
+    async def save(self, transaction: PaymentTransaction) -> None:
+        """Persist what the aggregate may change; order terms stay as they were created."""
+        row = await self._session.get(PaymentTransactionORM, transaction.id)
+        if row is None:
+            raise LookupError("payment transaction not found")
+        for name in _MUTABLE_FIELDS:
+            setattr(row, name, getattr(transaction, name))
         await self._session.flush()
-        await self._session.refresh(row)
-        return _to_dto(row)
 
-    async def mark_cancelled(
-        self,
-        transaction_id: UUID,
-        *,
-        reason: str | None = None,
-        now: datetime,
-    ) -> PaymentTransactionRecordDTO | None:
-        stmt = (
-            select(PaymentTransactionORM)
-            .where(PaymentTransactionORM.id == transaction_id)
-            .with_for_update()
-        )
-        row = (await self._session.execute(stmt)).scalar_one_or_none()
-        if row is None or row.status != "PENDING":
-            return None
-
-        row.status = "CANCELLED"
-        if reason:
-            row.failure_reason = reason[:255]
-        row.updated_at = now
-        await self._session.flush()
-        await self._session.refresh(row)
-        return _to_dto(row)
-
-    async def mark_failed(
-        self,
-        transaction_id: UUID,
-        *,
-        failure_reason: str | None = None,
-        provider_txn_id: str | None = None,
-        now: datetime,
-    ) -> PaymentTransactionRecordDTO | None:
-        stmt = (
-            select(PaymentTransactionORM)
-            .where(PaymentTransactionORM.id == transaction_id)
-            .with_for_update()
-        )
-        row = (await self._session.execute(stmt)).scalar_one_or_none()
-        if row is None or row.status != "PENDING":
-            return None
-
-        row.status = "FAILED"
-        if failure_reason:
-            row.failure_reason = failure_reason[:255]
-        if provider_txn_id:
-            row.provider_txn_id = provider_txn_id
-        row.updated_at = now
-        await self._session.flush()
-        await self._session.refresh(row)
-        return _to_dto(row)
-
-    async def mark_expired(
-        self,
-        transaction_id: UUID,
-        *,
-        now: datetime,
-    ) -> PaymentTransactionRecordDTO | None:
-        stmt = (
-            select(PaymentTransactionORM)
-            .where(PaymentTransactionORM.id == transaction_id)
-            .with_for_update()
-        )
-        row = (await self._session.execute(stmt)).scalar_one_or_none()
-        if row is None or row.status != "PENDING":
-            return None
-
-        row.status = "EXPIRED"
-        row.updated_at = now
-        await self._session.flush()
-        await self._session.refresh(row)
-        return _to_dto(row)
-
-    async def expire_overdue_pending_batch(
+    async def list_overdue_pending_for_update(
         self,
         *,
         now: datetime,
         limit: int = 100,
-    ) -> list[PaymentTransactionRecordDTO]:
-        """Expire overdue PENDING transactions using FOR UPDATE SKIP LOCKED (UC-ACC-08)."""
+    ) -> list[PaymentTransaction]:
+        """Lock overdue PENDING transactions using FOR UPDATE SKIP LOCKED (UC-ACC-08)."""
         stmt = (
             select(PaymentTransactionORM)
             .where(
@@ -361,14 +236,7 @@ class SqlAlchemyPaymentTransactionRepository(PaymentTransactionRepositoryPort):
             .with_for_update(skip_locked=True)
         )
         rows = (await self._session.execute(stmt)).scalars().all()
-        expired: list[PaymentTransactionRecordDTO] = []
-        for row in rows:
-            row.status = "EXPIRED"
-            row.updated_at = now
-            expired.append(_to_dto(row))
-        if rows:
-            await self._session.flush()
-        return expired
+        return [_to_domain(row) for row in rows]
 
     @staticmethod
     def _build_admin_filters(
@@ -446,7 +314,7 @@ class SqlAlchemyPaymentTransactionRepository(PaymentTransactionRepositoryPort):
         result = (await self._session.execute(rows_stmt)).all()
         items = [
             AdminPaymentTransactionRowDTO(
-                transaction=_to_dto(tx_row),
+                transaction=_to_domain(tx_row),
                 user_email=email,
                 user_full_name=full_name,
             )

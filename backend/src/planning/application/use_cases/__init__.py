@@ -14,6 +14,9 @@ from src.planning.application.use_cases.create_goal_and_roadmap import (
 from src.planning.application.use_cases.milestone_proof_graded_consumer import (
     HandleMilestoneProofGradedEventUseCase,
 )
+from src.planning.application.use_cases.milestone_proof_opened_consumer import (
+    HandleMilestoneProofOpenedEventUseCase,
+)
 from src.planning.application.use_cases.milestone_use_cases import (
     ApproveMilestonesUseCase,
     ExecuteMilestoneGenerationUseCase,
@@ -68,6 +71,7 @@ __all__ = [
     "HandleAvailabilityUpdatedEventUseCase",
     "HandleUserDowngradedToFreeEventUseCase",
     "HandleMilestoneProofGradedEventUseCase",
+    "HandleMilestoneProofOpenedEventUseCase",
     "HandleWeeklyReviewCompletedEventUseCase",
     "InitiateMilestoneGenerationUseCase",
     "ExecuteOverdueRecoveryUseCase",

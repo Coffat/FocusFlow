@@ -294,7 +294,7 @@ class AIUsageLogORM(Base):
     __tablename__ = "ai_usage_logs"
     __table_args__ = (
         CheckConstraint(
-            "action_type IN ('ROADMAP_GENERATION', 'SCHEDULE_PROPOSAL', 'AI_REVIEW_WEEKLY', 'AI_REVIEW_MILESTONE', 'MILESTONE_BREAKDOWN', 'CHAT_ASSISTANT', 'KNOWLEDGE_INGESTION', 'WHAT_IF_SIMULATION', 'OVERDUE_RECOVERY', 'CONTINUOUS_LEARNING', 'GOAL_CLARIFICATION')",
+            "action_type IN ('ROADMAP_GENERATION', 'SCHEDULE_PROPOSAL', 'AI_REVIEW_WEEKLY', 'AI_REVIEW_MILESTONE', 'MILESTONE_BREAKDOWN', 'CHAT_ASSISTANT', 'KNOWLEDGE_INGESTION', 'WHAT_IF_SIMULATION', 'OVERDUE_RECOVERY', 'RESET_RITUAL', 'CONTINUOUS_LEARNING', 'GOAL_CLARIFICATION')",
             name="chk_ai_usage_logs_action",
         ),
         CheckConstraint(
@@ -504,11 +504,11 @@ class PaymentTransactionORM(Base):
         ),
         CheckConstraint("amount_vnd > 0", name="chk_payment_transactions_amount"),
         CheckConstraint(
-            "status IN ('PENDING', 'PAID', 'FAILED', 'CANCELLED', 'EXPIRED', 'REFUNDED')",
+            "status IN ('PENDING', 'PAID', 'FAILED', 'CANCELLED', 'EXPIRED')",
             name="chk_payment_transactions_status",
         ),
         CheckConstraint(
-            "(status IN ('PAID', 'REFUNDED') AND paid_at IS NOT NULL) OR (status NOT IN ('PAID', 'REFUNDED') AND paid_at IS NULL)",
+            "(status = 'PAID' AND paid_at IS NOT NULL) OR (status <> 'PAID' AND paid_at IS NULL)",
             name="chk_payment_transactions_paid_at",
         ),
         CheckConstraint(

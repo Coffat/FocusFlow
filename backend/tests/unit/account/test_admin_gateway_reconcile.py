@@ -15,7 +15,6 @@ import pytest
 from src.account.application.dtos.billing import AdminGatewayReconcileRequestDTO
 from src.account.application.ports.payment_ports import (
     GatewayPaymentStatusDTO,
-    PaymentTransactionRecordDTO,
 )
 from src.account.application.use_cases.billing import to_transaction_dto
 from src.account.application.use_cases.billing_lifecycle import AdminGatewayReconcileUseCase
@@ -25,6 +24,7 @@ from src.account.domain.exceptions.billing import (
     PaymentAmountMismatchError,
     PaymentGatewayError,
 )
+from src.account.domain.models.payment_transaction import PaymentTransaction
 from src.account.infrastructure.adapters.payos_payment_adapter import PayOSPaymentAdapter
 from src.shared_kernel.config import Settings
 
@@ -100,8 +100,8 @@ async def test_payos_query_errors_are_gateway_errors() -> None:
         )
 
 
-def _record(status: str = "PENDING", amount: int = 99000) -> PaymentTransactionRecordDTO:
-    return PaymentTransactionRecordDTO(
+def _record(status: str = "PENDING", amount: int = 99000) -> PaymentTransaction:
+    return PaymentTransaction(
         id=uuid4(),
         user_id=uuid4(),
         transaction_ref="REF",
@@ -122,9 +122,7 @@ def _uc(record: Any, gw: GatewayPaymentStatusDTO | Exception):  # type: ignore[n
     repo = MagicMock()
     repo.find_by_id = AsyncMock(return_value=record)
     repo.find_by_id_for_update = AsyncMock(return_value=record)
-    updated = dataclasses.replace(record, status="CANCELLED")
-    for name in ("mark_failed", "mark_cancelled", "mark_expired"):
-        setattr(repo, name, AsyncMock(return_value=updated))
+    repo.save = AsyncMock()
     gateway = MagicMock()
     if isinstance(gw, Exception):
         gateway.query_payment_status = AsyncMock(side_effect=gw)
@@ -178,7 +176,8 @@ def test_cancelled_is_synced_when_pending() -> None:
     uc, repo, _ = _uc(_record(), GatewayPaymentStatusDTO("CANCELLED"))
     res = _run(uc)
     assert res.outcome == "SYNCED"
-    repo.mark_cancelled.assert_awaited_once()
+    repo.save.assert_awaited_once()
+    assert repo.save.await_args.args[0].status == "CANCELLED"
 
 
 def test_pending_and_unsupported_change_nothing() -> None:
@@ -187,7 +186,7 @@ def test_pending_and_unsupported_change_nothing() -> None:
     uc2, _, _ = _uc(_record(), GatewayPaymentStatusDTO("UNSUPPORTED"))
     assert _run(uc2).outcome == "UNSUPPORTED"
     settle.execute.assert_not_called()
-    repo.mark_failed.assert_not_called()
+    repo.save.assert_not_called()
 
 
 def test_guards() -> None:
@@ -254,10 +253,9 @@ async def test_admin_reconcile_supports_all_recoverable_statuses(initial_status:
     from src.account.application.use_cases.billing_lifecycle import AdminReconcilePaymentUseCase
 
     rec = _record(status=initial_status)
-    paid_rec = dataclasses.replace(rec, status="PAID", manual_reconciled=True, paid_at=NOW)
     payment_repo = MagicMock()
     payment_repo.find_by_id_for_update = AsyncMock(return_value=rec)
-    payment_repo.mark_paid = AsyncMock(return_value=paid_rec)
+    payment_repo.save = AsyncMock()
     user_repo = MagicMock()
     user_repo.find_by_id_for_update = AsyncMock(return_value=MagicMock(premium_expires_at=None))
     user_repo.upgrade_user_to_premium = AsyncMock()
@@ -283,6 +281,6 @@ async def test_admin_reconcile_supports_all_recoverable_statuses(initial_status:
     )
     assert dto.status == "PAID"
     assert dto.manual_reconciled is True
-    payment_repo.mark_paid.assert_awaited_once()
-    assert payment_repo.mark_paid.await_args.kwargs["allow_terminal_recovery"] is True
+    payment_repo.save.assert_awaited_once_with(rec)
+    assert rec.paid_at == NOW
     uow.commit.assert_awaited_once()

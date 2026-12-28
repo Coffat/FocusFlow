@@ -33,8 +33,10 @@ from src.evaluation.infrastructure.orm.milestone_proof_orm import MilestoneProof
 from src.evaluation.presentation.deps import get_evaluation_llm_provider
 from src.main import app
 from src.planning.infrastructure.orm.planning_orm import GoalORM, MilestoneORM, RoadmapORM
+from src.planning.presentation.tasks import poll_planning_outbox_events
 from src.shared_kernel.application.llm_port import LLMGenerationResult
 from src.shared_kernel.infrastructure.database.session import async_session_factory
+from src.shared_kernel.infrastructure.outbox.models import OutboxEventORM, ProcessedEventORM
 from tests.integration.evaluation._prove_v3 import add_completed_task, grade_payload
 
 
@@ -659,4 +661,55 @@ async def test_quota_exhausted_returns_429_and_multi_user_submit_returns_404() -
             assert provider.grade_calls == 0
     finally:
         app.dependency_overrides.pop(get_evaluation_llm_provider, None)
+        await _cleanup_users(owner_id, other_user_id)
+
+
+@pytest.mark.asyncio
+async def test_opened_proof_moves_the_milestone_to_pending_review_once() -> None:
+    owner_id, other_user_id, milestone_id, _ = await _seed_user_milestone_and_proof(
+        create_ready_proof=False
+    )
+    app.dependency_overrides[get_evaluation_llm_provider] = lambda: _ConfigurableProveLLMProvider()
+    event_ids: list[UUID] = []
+    try:
+        async with httpx.AsyncClient(
+            transport=ASGITransport(app=app), base_url="http://test"
+        ) as client:
+            opened = await client.post(
+                f"/api/v1/evaluation/milestones/{milestone_id}/proofs/generate-jobs",
+                headers=_auth_headers(owner_id),
+            )
+        assert opened.status_code == 202, opened.text
+
+        async with async_session_factory() as session:
+            events = (
+                await session.scalars(
+                    select(OutboxEventORM).where(
+                        OutboxEventORM.event_type == "MilestoneProofOpened",
+                        OutboxEventORM.payload["milestone_id"].astext == str(milestone_id),
+                    )
+                )
+            ).all()
+            event_ids = [e.id for e in events]
+            assert len(events) == 1
+            assert events[0].payload["proof_id"] == opened.json()["proof_id"]
+
+        await poll_planning_outbox_events(batch_size=500)
+
+        async with async_session_factory() as session:
+            milestone = await session.get(MilestoneORM, milestone_id)
+            assert milestone is not None
+            assert milestone.proof_status == "PENDING_REVIEW"
+            consumed = await session.scalars(
+                select(ProcessedEventORM).where(ProcessedEventORM.event_id == event_ids[0])
+            )
+            assert len(consumed.all()) == 1
+    finally:
+        app.dependency_overrides.pop(get_evaluation_llm_provider, None)
+        async with async_session_factory() as session:
+            await session.execute(
+                delete(ProcessedEventORM).where(ProcessedEventORM.event_id.in_(event_ids))
+            )
+            await session.execute(delete(OutboxEventORM).where(OutboxEventORM.id.in_(event_ids)))
+            await session.commit()
         await _cleanup_users(owner_id, other_user_id)

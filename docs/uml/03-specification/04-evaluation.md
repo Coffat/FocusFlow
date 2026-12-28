@@ -37,20 +37,20 @@
 | Mức | User-Goal |
 | Actor chính | Người học |
 | Actor phụ | Nhà cung cấp LLM |
-| Tiền điều kiện | 100% Task không hủy của Milestone (kể cả Task ôn tập) đã `COMPLETED`; Milestone chưa `PROVEN`; đã qua thời gian chờ làm lại; còn hạn ngạch. |
+| Tiền điều kiện | 100% Task không hủy của Milestone (kể cả Task ôn tập) đã `COMPLETED`; Milestone chưa `PROVEN`; đã qua thời gian chờ làm lại. |
 | Đảm bảo tối thiểu | Đáp án chuẩn (ground truth) không bao giờ gửi về client; quyết định ĐẠT/KHÔNG ĐẠT do code tất định. |
 | Đảm bảo thành công | `MilestoneProof` được chấm; `proof_status` = `PROVEN` hoặc `NEEDS_REVIEW`; mức thành thạo khái niệm, lịch ôn Leitner và trạng thái đúc kết được cập nhật qua sự kiện. |
 
 **Luồng chính**
 1. Người học chọn “Kiểm chứng cột mốc”.
 2. HT kiểm tra điều kiện bắt đầu.
-3. HT giữ chỗ hạn ngạch, gửi đặc tả Task/khái niệm và các đúc kết (dữ liệu không tin cậy) để Nhà cung cấp LLM sinh 3 câu hỏi theo vai trò: khái niệm, ví dụ, vận dụng.
+3. Nếu còn đề chưa chấm, HT trả lại đề đó (sang bước 4). Nếu không, HT giữ chỗ hạn ngạch, gửi đặc tả Task/khái niệm và các đúc kết (dữ liệu không tin cậy) để Nhà cung cấp LLM sinh 3 câu hỏi theo vai trò: khái niệm, ví dụ, vận dụng.
 4. HT lưu đề, hiển thị câu hỏi (không kèm đáp án).
 5. Người học trả lời và nộp bài.
-6. HT chấm sơ bộ tất định (câu trống/ngắn < 15 ký tự = 0 điểm, không gọi LLM).
+6. HT đánh dấu tất định câu trống hoặc ngắn hơn 15 ký tự (0 điểm).
 7. HT yêu cầu Nhà cung cấp LLM chấm ngữ nghĩa từng câu theo ground truth.
 8. HT quyết định kết quả: **ĐẠT** khi tổng ≥ 70 **và** mỗi vai trò ≥ 40% điểm của nó.
-9. HT lưu kết quả, phân loại lỗi sai (4 nhóm), độ lệch tự tin, chốt hạn ngạch và phát sự kiện `MilestoneProofGraded`.
+9. HT lưu kết quả, phân loại lỗi sai (4 nhóm), độ lệch tự tin, cập nhật mức thành thạo và lịch ôn Leitner, chốt hạn ngạch và phát sự kiện `MilestoneProofGradedEvent`.
 10. HT hiển thị điểm, nhận xét, lỗi sai.
 
 **Extension point**: `Kết quả cần ôn` (tại bước 10) — UC-EVAL-03.
@@ -61,7 +61,8 @@
 
 **Luồng ngoại lệ**
 - 2a. Chưa đủ điều kiện / đang trong thời gian chờ / đã `PROVEN`: HT từ chối với lý do; kết thúc.
-- 3a, 7a. LLM lỗi/timeout: HT giải phóng giữ chỗ, giữ bài làm, cho phép thử lại.
+- 3a. LLM lỗi khi sinh đề: HT giải phóng giữ chỗ và dùng bộ câu hỏi tất định.
+- 7a. LLM lỗi khi chấm: HT giải phóng giữ chỗ, giữ đề ở `READY`, cho phép nộp lại.
 
 **Business Rules**: Prove Mode v2 (đề xuất v1.4 §2) · BR-EVAL-01 Milestone đã `PROVEN` không bị hạ cấp · MASTERED cần ≥ 2 lần đạt liên tiếp.
 **Truy vết**: UC-20, FR-REPORT-003.

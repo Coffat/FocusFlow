@@ -8,6 +8,7 @@ boundary "billing_router" as R
 participant "PayOSPaymentAdapter" as AD
 control "SettlePayment\nTransactionUseCase" as UC
 participant "PaymentTransaction\nRepositoryPort" as PT
+participant "PaymentTransaction" as TX
 participant "UserRepositoryPort" as UR
 participant "OutboxRepositoryPort" as OB
 participant "AsyncUnitOfWork" as W
@@ -26,16 +27,17 @@ else chữ ký đúng
   activate PT
   PT --> UC : giao dịch (khóa dòng)
   deactivate PT
-  UC -> UC : kiểm tra số tiền, tiền tệ,\nchuyển trạng thái hợp lệ
-  activate UC
-  deactivate UC
+  UC -> TX : ensure_amount(số tiền, tiền tệ),\nsettle_from_gateway(...)
+  activate TX
+  TX --> UC : đã đổi sang PAID / đã PAID / lỗi miền
+  deactivate TX
   alt giao dịch đã PAID (webhook trùng)
     UC --> R : không đổi gì (lũy đẳng)
   else sai số tiền / chuyển trạng thái không hợp lệ
     UC --> R : lỗi miền
     R --> G : 422 / 409
   else hợp lệ
-    UC -> PT : mark_paid(...)
+    UC -> PT : save(giao dịch)
     activate PT
     deactivate PT
     UC -> UR : find_by_id_for_update, upgrade_user_to_premium

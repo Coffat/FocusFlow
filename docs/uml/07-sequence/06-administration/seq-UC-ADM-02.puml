@@ -2,7 +2,7 @@
 !include ../../_style/focusflow.iuml
 hide footbox
 autonumber
-title UC-ADM-02 — Điều chỉnh gói và hạn ngạch người dùng
+mainframe **sd** UC-ADM-02 — Điều chỉnh gói và hạn ngạch người dùng
 actor "Quản trị viên" as A
 box "Presentation"
   boundary "Admin UI Người dùng" as UI
@@ -36,7 +36,6 @@ alt đổi gói
     CT -> OB : add(UserDowngradedToFree)
     activate OB
     deactivate OB
-    note right : planning: EDF giữ 3 lộ trình ACTIVE
   end
   CT -> AU : add(TIER_CHANGED)
   activate AU

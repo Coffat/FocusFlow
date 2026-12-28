@@ -28,13 +28,13 @@ if (có vi phạm?) then ([có])
     :Đánh dấu PASS_WITH_SOFT_OVERFLOW\n(kèm số phút, BUSR-04);
   else ([khác])
     :Trả FAIL (MODE_A_DAILY_QUOTA_EXCEEDED,\nTASK_TIME_OVERLAP, DEPENDENCY_CYCLE_DETECTED,\nPLAN_INFEASIBLE…);
-    end
+    stop
   endif
 else ([không])
 endif
 if (lịch do AI đề xuất?) then ([có])
   partition "Tầng 3 — Tham vấn sư phạm (tier3_judge)" {
-    :Đánh giá nhẹ, timeout 10 s;
+    :Đánh giá nhẹ, timeout ≤ 10 s;
     if (lỗi / timeout?) then ([có])
       :Bỏ qua, ghi cảnh báo (fail-open);
     else ([xong])

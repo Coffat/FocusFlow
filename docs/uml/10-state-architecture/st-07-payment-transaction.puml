@@ -7,10 +7,7 @@ PENDING --> FAILED : cổng lỗi khi tạo / webhook thất bại
 PENDING --> CANCELLED : Người học hủy / Admin hủy
 PENDING --> EXPIRED : quá expires_at (cron mỗi 5')
 EXPIRED --> PAID : đối soát trễ [cổng xác nhận đã trả]\n/ late_payment_reconciled
-PAID --> REFUNDED : hoàn tiền (thủ công)
 PAID --> [*]
 FAILED --> [*]
 CANCELLED --> [*]
-REFUNDED --> [*]
-note right of PAID : Webhook lặp lại ở trạng thái cuối → no-op (lũy đẳng)
 @enduml

@@ -57,16 +57,12 @@
 | Đảm bảo thành công | `KnowledgeSource` ở trạng thái `INDEXED` với các `KnowledgeChunk` có chỉ mục toàn văn và vector. |
 
 **Luồng chính**
-1. Người học tải tệp (PDF/DOCX/TXT ≤ 20 MB) hoặc nhập URL công khai.
+1. Người học tải tệp (PDF/DOCX/TXT/Markdown ≤ 20 MB) hoặc nhập URL công khai.
 2. HT kiểm tra định dạng, dung lượng; với URL thì phân giải DNS và chặn dải IP nội bộ (SSRF).
 3. HT tính mã băm nội dung, tạo nguồn `PENDING` và đưa vào hàng xử lý nền.
 4. HT phản hồi “Đang xử lý” kèm trạng thái theo dõi.
 5. HT (nền) bóc tách văn bản, chia đoạn, yêu cầu tạo vector nhúng, lập chỉ mục toàn văn.
-6. HT chuyển nguồn sang `INDEXED` và thông báo cho Người học.
-
-**Luồng thay thế**
-- 3a. Trùng mã băm với nguồn đã có: HT dùng lại nguồn cũ; kết thúc thành công.
-- 1a. Người học xóa một nguồn: HT xóa nguồn và các đoạn của nó.
+6. HT chuyển nguồn sang `INDEXED`; Người học thấy trạng thái mới khi xem danh sách nguồn.
 
 **Luồng ngoại lệ**
 - 2a. Sai định dạng / quá dung lượng / URL nội bộ: HT từ chối với lý do; kết thúc.
@@ -120,7 +116,7 @@
 | Actor phụ | Nhà cung cấp LLM |
 | Tiền điều kiện | Milestones `APPROVED`; đã cấu hình thời gian rảnh; còn hạn ngạch. |
 | Đảm bảo tối thiểu | Không ghi vào `OfficialSchedule`; đề xuất lỗi không được lưu. |
-| Đảm bảo thành công | `ScheduleProposal(DRAFT)` kèm Task, ScheduleBlock, chỉ số khả thi (`FEASIBLE / PARTIAL / INFEASIBLE`) và trích dẫn tài liệu. |
+| Đảm bảo thành công | `ScheduleProposal(DRAFT)` kèm Task, ScheduleBlock, chỉ số khả thi (`FEASIBLE / PARTIAL`) và trích dẫn tài liệu. |
 
 **Luồng chính**
 1. Người học chọn “Tạo đề xuất lịch”.
@@ -134,14 +130,14 @@
 **Extension point**: `Cấu hình kịch bản` (tại bước 1) — UC-PLAN-06.
 
 **Luồng thay thế**
-- 1a. Kích hoạt từ thay đổi thời gian rảnh (UC-ACC-06): HT bỏ qua bước 3 (không gọi LLM, giữ nguyên Roadmap), chỉ chạy lại bước 4–7 với loại `SCHEDULE_ONLY_REOPTIMIZE`.
+- 1a. Người học chọn “Tối ưu lại lịch” (thường sau khi đổi thời gian rảnh, UC-ACC-06): HT bỏ qua bước 3 (không gọi LLM, giữ nguyên Roadmap), chỉ chạy lại bước 4–7 với loại `SCHEDULE_ONLY_REOPTIMIZE`.
 - 5a. Kiểm định Tầng 1–2 thất bại: HT gửi lỗi cho LLM tự sửa tối đa 2 vòng; quay lại bước 4.
 - 7a. Khả thi `PARTIAL`: HT yêu cầu Người học chọn: giữ phần còn lại ở Backlog / chỉnh Task / thu hẹp phạm vi (`FIT_CAPACITY`, quay lại UC-PLAN-03).
 
 **Luồng ngoại lệ**
 - 3a. Hết hạn ngạch: HT thông báo; kết thúc.
-- 5b. Thất bại sau 2 vòng hoặc timeout 60 giây: HT giải phóng giữ chỗ, không lưu bản nháp, đề nghị thử lại hoặc thủ công.
-- 7b. Khả thi `INFEASIBLE`: HT hiển thị lý do và hành động đề xuất; bản nháp không được Apply.
+- 5b. Thất bại sau 2 vòng hoặc quá ngân sách thời gian của job (cơ sở 60 giây, nới tối đa 300 giây khi có nhiều Milestone): HT giải phóng giữ chỗ, không lưu bản nháp, đề nghị thử lại hoặc thủ công.
+- 7b. Khả thi `INFEASIBLE` (phát hiện trước bước 6): HT báo lỗi `PLAN_INFEASIBLE`, giải phóng giữ chỗ (nếu có) và không lưu bản nháp.
 
 **Business Rules**: BUSR-02, BUSR-03, BUSR-05 · BR-PLAN-03 Mỗi lộ trình tối đa 1 bản nháp DRAFT thông thường; bản mới thay thế bản cũ (`DISCARDED`).
 **Truy vết**: UC-08, FR-PLAN-002.
@@ -155,7 +151,7 @@
 | Mục tiêu | Người học chủ động biến một bản đề xuất thành lịch học chính thức. |
 | Mức | User-Goal |
 | Actor chính | Người học |
-| Tiền điều kiện | Có `ScheduleProposal(DRAFT)` thuộc Người học (từ UC-PLAN-04/06, UC-ADAPT-03/04, UC-EVAL-03). |
+| Tiền điều kiện | Có `ScheduleProposal(DRAFT)` thuộc Người học (từ UC-PLAN-04, 06, 07, UC-ADAPT-03, 04, UC-EVAL-03). |
 | Đảm bảo tối thiểu | `OfficialSchedule` không đổi nếu kiểm định thất bại hoặc Người học không áp dụng. |
 | Đảm bảo thành công | Proposal `APPLIED`; `OfficialSchedule` được tạo/cập nhật theo chính sách Merge / Future Shift (OS-03); `ScheduleChangeLog` được ghi; Roadmap `ACTIVE`. |
 
@@ -188,20 +184,24 @@
 | Mục | Nội dung |
 |---|---|
 | Mục tiêu | Người học xem lịch sẽ thay đổi thế nào nếu giả định khác (ít giờ hơn, muốn xong sớm hơn…). |
-| Mức | User-Goal — `<<extend>>` UC-PLAN-04 tại `Cấu hình kịch bản`, điều kiện: Người học chọn “Mô phỏng What-if”. |
+| Mức | User-Goal — `<<extend>>` UC-PLAN-04 tại `Cấu hình kịch bản`, điều kiện: Người học chọn “Thử nhịp học khác”. |
 | Actor chính | Người học |
-| Actor phụ | Nhà cung cấp LLM |
-| Tiền điều kiện | Lộ trình đã có lịch chính thức hoặc Milestones `APPROVED`. |
+| Tiền điều kiện | Lộ trình `ACTIVE`, còn Task chưa xong. |
 | Đảm bảo thành công | `ScheduleProposal(DRAFT, WHAT_IF_SIMULATION)` cùng so sánh với lịch hiện tại; `OfficialSchedule` không đổi cho tới khi Người học Apply (UC-PLAN-05). |
 
 **Luồng chính**
-1. Người học chọn “Mô phỏng What-if” và nhập giả định (giờ rảnh/ngày, ngày mục tiêu mới).
-2. HT tính năng lực rảnh theo giả định (không lưu giả định vào cấu hình thật).
-3. HT chạy UC-PLAN-04 từ bước 3 với loại `WHAT_IF_SIMULATION`.
-4. HT hiển thị chênh lệch: ngày hoàn thành dự kiến, độ trượt, chỉ số khả thi.
+1. Người học chọn “Thử nhịp học khác”, nhập số phút học mỗi ngày (30–480) và/hoặc ngày mục tiêu mới.
+2. HT dựng giờ rảnh theo giả định, không lưu vào cấu hình thật. Mode A thay hạn mức các ngày rảnh; Mode B giới hạn số phút trong các khung đã khai báo.
+3. Bộ xếp lịch tất định xếp lại các Task chưa xong và lưu bản nháp `WHAT_IF_SIMULATION`. HT không gọi LLM và không trừ lượt AI.
+4. HT hiển thị ngày xong hiện tại, ngày xong dự kiến, độ lệch, số ngày trước hạn và số bài chưa có chỗ.
 
 **Luồng thay thế**
-- 4a. Người học muốn dùng kịch bản: thực hiện UC-PLAN-05.
+- 1a. Đang có bản nháp loại khác chưa áp dụng: HT báo 409 (UNAPPLIED_DRAFT_EXISTS), chỉ thay khi Người học đồng ý.
+- 4a. Người học muốn dùng kịch bản: thực hiện UC-PLAN-05; HT kiểm định lại với giờ rảnh thật và chỉ khi đó mới lưu ngày mục tiêu mới.
+- 4b. Kịch bản cần nhiều giờ hơn giờ rảnh thật: HT khóa nút Áp dụng, mời cập nhật giờ rảnh trước.
+
+**Luồng ngoại lệ**
+- 1b. Không nhập giả định nào, hoặc ngày mục tiêu không sau hôm nay: HT từ chối, không tạo bản nháp.
 
 **Truy vết**: UC-08, FR-PLAN-002 (What-if).
 
@@ -215,15 +215,16 @@
 | Mức | User-Goal |
 | Actor chính | Người học |
 | Tiền điều kiện | Đã đăng nhập; chưa vượt trần lộ trình `ACTIVE`. |
-| Đảm bảo thành công | Roadmap `ACTIVE` và `OfficialSchedule` hợp lệ; không tiêu hạn ngạch AI. |
+| Đảm bảo thành công | Cột mốc và `ScheduleProposal(DRAFT)` thủ công hợp lệ được lưu; Roadmap `ACTIVE` sau khi Người học Apply (UC-PLAN-05); không tiêu hạn ngạch AI. |
 
 **Luồng chính**
 1. Người học nhập tên mục tiêu, ngày mục tiêu.
 2. Người học tạo các Milestone.
 3. Người học thêm Task (tên, thời lượng 15–240 phút, ngày học hoặc để Backlog, phụ thuộc).
-4. Người học chọn “Lưu và kích hoạt”.
+4. Người học chọn “Lưu”.
 5. HT thực hiện **UC-PLAN-09 Kiểm định lịch học**.
-6. HT lưu Roadmap, Milestones, Tasks, `OfficialSchedule`; chuyển Roadmap `ACTIVE`.
+6. HT lưu Milestones và `ScheduleProposal(DRAFT)`.
+7. Người học áp dụng bản nháp qua UC-PLAN-05; khi đó `OfficialSchedule` được ghi và Roadmap chuyển `ACTIVE`.
 
 **Luồng ngoại lệ**
 - 5a. Vi phạm kiểm định: HT hiển thị vi phạm theo ngày/Task; quay lại bước 3.
@@ -266,7 +267,7 @@
 | Mục | Nội dung |
 |---|---|
 | Mục tiêu | Bảo đảm mọi lịch ghi vào hệ thống thỏa ràng buộc cứng bằng **logic tất định** (không dùng LLM để quyết định). |
-| Mức | Subfunction — được `<<include>>` bởi UC-PLAN-04, 05, 07, 10, UC-EXEC-02, UC-ADAPT-01..04. |
+| Mức | Subfunction — được `<<include>>` bởi UC-PLAN-04, 05, 07, 10 và UC-EXEC-02. Bản nháp của UC-PLAN-06, UC-ADAPT-03, 04 được kiểm ràng buộc cứng khi tạo và kiểm đủ khi Apply. Domino Shift (UC-ADAPT-01/02) chỉ dùng Tầng 2, gọi qua DominoShiftOrchestrator. |
 | Đầu vào | Tập Task/ScheduleBlock dự kiến, lộ trình đích, Người học. |
 | Đầu ra | `PASS` / `PASS_WITH_SOFT_OVERFLOW` (kèm số phút) / `FAIL` (danh sách `ConstraintViolation`), kèm góp ý sư phạm (nếu có). |
 
@@ -277,8 +278,7 @@
    2. Không trùng lịch với `OfficialSchedule` các lộ trình khác và thời gian bận ngoại vi (BUSR-05).
    3. Đồ thị phụ thuộc không chu trình; Task hậu kế không xếp trước Task tiền đề (FR-TASK-003).
    4. Thời lượng Task trong khoảng cho phép (AI 30–120, thủ công 15–240 phút).
-   5. Số lộ trình `ACTIVE` không vượt trần gói (OS-02).
-3. **Tầng 3 – Tham vấn sư phạm** (chỉ với đề xuất AI): đánh giá nhẹ, timeout ≤ 5 giây, *fail-open*.
+3. **Tầng 3 – Tham vấn sư phạm** (chỉ với đề xuất AI): đánh giá nhẹ, timeout 10 giây, *fail-open*.
 4. Trả về kết quả `PASS`.
 
 **Luồng thay thế**
@@ -286,7 +286,7 @@
 - 3a. Tầng 3 lỗi/timeout: bỏ qua, ghi cảnh báo, vẫn `PASS`.
 
 **Luồng ngoại lệ**
-- 1a / 2a. Bất kỳ vi phạm Tầng 1–2: trả về `FAIL` với mã lỗi (`VALIDATION_OVERLOAD`, `ERR_DAG_VIOLATION`, `ERR_CYCLIC_DEPENDENCY`, `PLAN_INFEASIBLE`…).
+- 1a / 2a. Có vi phạm ở Tầng 1–2: gộp vi phạm của cả hai tầng, trả về `FAIL` với mã lỗi, ví dụ MODE_A_DAILY_QUOTA_EXCEEDED, OUTSIDE_AVAILABILITY_SLOT, TASK_TIME_OVERLAP, DEPENDENCY_CYCLE_DETECTED, DEPENDENCY_TEMPORAL_ORDER_VIOLATION, PLAN_INFEASIBLE.
 
 **Truy vết**: UC-12, FR-PLAN-005, ADR-009.
 

@@ -9,6 +9,8 @@ from src.shared_kernel.domain.events import DomainEvent
 WEEKLY_REVIEW_COMPLETED_EVENT_TYPE: Final[str] = "WeeklyReviewCompleted"
 # Consumer-side contract: evaluation emits it when a Prove Mode attempt is graded (UC-20).
 MILESTONE_PROOF_GRADED_EVENT_TYPE: Final[str] = "MilestoneProofGraded"
+# Emitted when an attempt is created and still awaits grading.
+MILESTONE_PROOF_OPENED_EVENT_TYPE: Final[str] = "MilestoneProofOpened"
 
 
 @dataclass(frozen=True, slots=True)

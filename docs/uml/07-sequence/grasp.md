@@ -10,7 +10,6 @@
 - **Tên phương thức của Port** là tên mức thiết kế (động từ nghiệp vụ). Một số khác tên hàm thật trong adapter; khi sửa code, ưu tiên đổi tên theo sơ đồ hoặc cập nhật sơ đồ — không để lệch mà không ghi chú.
 - Lifeline `boundary "xxx_router"` là module FastAPI (presentation), không phải lớp.
 - UC có AI: luồng dài chạy nền Taskiq, trả `202 + job_id`, kết quả qua SSE; quota `reserve → commit | release` nằm trong `AIExecutionManager`.
-- Hai sơ đồ **thiết kế đề xuất** (chưa có code): `seq-UC-EXEC-06` (`SplitTaskWithAIUseCase`) và `seq-UC-ADAPT-04` (`InitiateResetRitualUseCase`).
 
 ## 7.2 Bảng GRASP — những quyết định gán trách nhiệm chính
 

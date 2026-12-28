@@ -10,7 +10,7 @@ repeat
 repeat while (dữ liệu hợp lệ?) is ([không]) not ([có])
 if (email đã tồn tại?) then ([có])
   :Báo "Email đã được sử dụng";
-  end
+  stop
 else ([chưa])
 endif
 repeat

@@ -26,8 +26,8 @@
 | UC-PLAN-03 | FR-PLAN-001 | Initiate/ExecuteMilestoneGeneration, ApproveMilestones | Milestone | milestones | test_*milestone* (7 tệp), test_multi_wave_long_roadmap |
 | UC-PLAN-04 | FR-PLAN-002, FR-AI-001/002 | Initiate/ExecuteScheduleProposalGeneration | ScheduleProposal, SpatioTemporalRuleEngine | schedule_proposals | test_roadmap_schedule_separation, test_skills_and_task_decomposer |
 | UC-PLAN-05 | FR-PLAN-003, BUSR-02/04, OS-03 | ApplyScheduleProposalUseCase | ScheduleProposal, OfficialSchedule, Roadmap | official_schedules, schedule_blocks, schedule_change_logs | test_*apply* (2 tệp), test_weekly_schedule_invariants |
-| UC-PLAN-06 | FR-PLAN-002 | (Initiate/Execute ScheduleProposalGeneration, WHAT_IF) | ScheduleProposal | schedule_proposals | — |
-| UC-PLAN-07 | FR-PLAN-004 | SaveManualRoadmapPlanUseCase | Roadmap, OfficialSchedule | roadmaps, tasks, official_schedules | test_roadmaps_and_ai_planning_api |
+| UC-PLAN-06 | FR-PLAN-002 | SimulateWhatIfUseCase | ScheduleProposal | schedule_proposals | test_schedule_scenarios, test_scenarios_and_micro_steps_postgres_e2e |
+| UC-PLAN-07 | FR-PLAN-004 | SaveManualRoadmapPlanUseCase | Milestone, ScheduleProposal | milestones, schedule_proposals | test_roadmaps_and_ai_planning_api |
 | UC-PLAN-08 | FR-PLAN-006 | List/Get/Update/ArchiveRoadmap | Roadmap | roadmaps | test_roadmaps_and_ai_planning_api |
 | UC-PLAN-09 | FR-PLAN-005, BUSR-03/05, FR-TASK-003 | ProposalValidationGateOrchestrator | SpatioTemporalRuleEngine, DagCycleValidator | — (không ghi) | test_*validation_gate* (2 tệp), test_pr_d_scheduler_calendar_allocator |
 | UC-PLAN-10 | FR-TASK-001/003 | CreateManualTask, UpdateTask, Add/DeleteTaskDependency | Task, DagCycleValidator | tasks, task_dependencies | — |
@@ -36,7 +36,7 @@
 | UC-EXEC-03 | FR-TASK-001 | CompleteTask, ReopenTask | Task | tasks | — |
 | UC-EXEC-04 | FR-SESSION-001..003, OS-01 | Start/Heartbeat/FinalizeStudySession | StudySession, TakeawayGuard | study_sessions, session_tasks, study_notes | test_session_decision_table, test_*takeaway* |
 | UC-EXEC-05 | FR-SESSION-001, OS-01 | Start/FinalizeStudySession (MVS) | StudySession | study_sessions | test_session_decision_table |
-| UC-EXEC-06 | FR-TASK-001, FR-ADAPT-003 | **SplitTaskWithAIUseCase (đề xuất)** | Task | tasks | — (chưa có code) |
+| UC-EXEC-06 | FR-TASK-001, FR-ADAPT-003 | SuggestMicroStepsUseCase, SplitTaskUseCase | Task | tasks, task_dependencies, schedule_blocks, schedule_change_logs | test_micro_steps, test_scenarios_and_micro_steps_postgres_e2e |
 | UC-EXEC-07 | FR-SESSION-003, OS-07 | sweep_abandoned_study_sessions, ResolvePendingTakeaway | StudySession | study_sessions | test_*abandoned* |
 | UC-EXEC-08 | FR-CALENDAR-002 | Initiate/HandleGoogleCalendarOAuth*, Disconnect* | CalendarConnection | calendar_connections | test_calendar_oauth_security |
 | UC-EXEC-09 | FR-AVAIL-003, FR-CALENDAR-002, BUSR-08 | ProcessGoogleCalendarWebhook, ReconcileCalendarConnections, SyncScheduleBlocksToGoogle | CalendarConnection | calendar_connections, schedule_blocks | test_calendar_sync, test_calendar_two_way_sync |
@@ -49,9 +49,9 @@
 | UC-ADAPT-01 | FR-PAUSE-001/002, BUSR-07 | PauseRoadmapUseCase, DominoShiftOrchestrator | Roadmap, DominoShiftEngine | roadmaps, pause_records, tasks | test_*pause* (3), test_*domino* (3) |
 | UC-ADAPT-02 | FR-PAUSE-001/002 | ResumeRoadmapUseCase | Roadmap, PauseRecord | roadmaps, pause_records | test_*resume* (2) |
 | UC-ADAPT-03 | FR-ADAPT-001..003 | InitiateOverdueRecoveryUseCase | Roadmap, Task | schedule_proposals | test_*overdue* (2), test_planning_budget_pause_history_and_weekly_review |
-| UC-ADAPT-04 | FR-ADAPT-003 | **InitiateResetRitualUseCase (đề xuất)** | Roadmap | schedule_proposals, roadmaps | — (chưa có code) |
+| UC-ADAPT-04 | FR-ADAPT-003 | InitiateResetRitualUseCase, ExecuteResetRitualUseCase | Roadmap | schedule_proposals, roadmaps | test_schedule_scenarios, test_scenarios_and_micro_steps_postgres_e2e |
 | UC-ADAPT-05 | FR-ADAPT-001, BUSR-06 | sweep_overdue_tasks_and_anti_loop, PersistNotification | Task | tasks, notifications, outbox_events | test_*overdue* |
-| UC-ADAPT-06 | FR-PROFILE-001 | AggregateSrlProfileUseCase | LearnerProfile, LearnerMemoryItem | learner_profiles, learner_memory_items | test_*srl_profile* |
+| UC-ADAPT-06 | FR-PROFILE-001 | AggregateSrlProfileUseCase | LearnerProfile | learner_profiles | test_*srl_profile* |
 | UC-ADM-01 | FR-ADM-002, BUSR-11 | AdminListUsers, AdminSetUserLock, AdminRevealUserPii | User | users, audit_logs | test_admin_users_use_cases, test_admin_role_guard |
 | UC-ADM-02 | FR-ADM-002, OS-04 | AdminChangeUserTier, AdminUpdateUserQuota | User, AIQuota | users, ai_quotas | test_admin_users_use_cases |
 | UC-ADM-03 | FR-ADM-002 | AdminGatewayReconcile, AdminReconcilePayment | PaymentTransaction | payment_transactions | test_admin_gateway_reconcile |
@@ -67,7 +67,7 @@
 | Mọi UC có đặc tả | ✅ 51/51 (`03-specification/`) |
 | Mọi UC có activity | ✅ 51/51 |
 | Mọi UC có BCE | ✅ 51/51 |
-| Mọi UC có sequence | ✅ 51/51 (2 sơ đồ là thiết kế đề xuất) |
+| Mọi UC có sequence | ✅ 51/51 |
 | Mọi thông điệp gửi tới UseCase/Entity/Domain Service có phương thức ở design class | ✅ cho các lớp vẽ trong `08-design-class`; Port chỉ vẽ phương thức chính |
 | Mọi entity domain có bảng | ✅ (Value object `DailyCheckin` → cột; `TaskDependency`, `SessionTask`, `ConceptPrerequisite` → bảng trung gian) |
 | Mọi bảng có entity | ✅ trừ bảng kỹ thuật (`outbox_events`, `processed_events`, `workflow_runs`, `workflow_step_executions`) — chỉ ở design/ERD |
@@ -75,7 +75,7 @@
 
 ## 11.3 Chỗ còn thiếu (cần chủ sở hữu quyết định)
 
-1. **UC-EXEC-06, UC-ADAPT-04 chưa có use case backend** dù SRS có FR (FR-TASK-001 micro-stepping, FR-ADAPT-003 Reset Ritual). Sequence đánh dấu `<<đề xuất>>`.
+1. UC-EXEC-06 và UC-ADAPT-04 đã có use case backend; sơ đồ và đặc tả đã cập nhật theo mã nguồn.
 2. **7 yêu cầu bổ sung** đã được cấp mã FR trong SRS v1.8 (`FR-AUTH-005`, `FR-NOTIF-001`, `FR-PRIVACY-001..002`, `FR-REPORT-004`, `FR-ADM-004..005`).
-3. **Test theo tên chưa thấy** cho UC-ACC-04, UC-ACC-14, UC-PLAN-06, UC-PLAN-10, UC-EXEC-02, UC-EXEC-03 — cần rà theo nội dung test, có thể đã được phủ trong test tích hợp.
-4. **`docs/database/schema.sql` lệch migration head** (thiếu `user_consents`, `audit_logs`, `users.deleted_at`).
+3. **Test theo tên chưa thấy** cho UC-ACC-04, UC-ACC-14, UC-PLAN-10, UC-EXEC-02, UC-EXEC-03 — cần rà theo nội dung test, có thể đã được phủ trong test tích hợp.
+4. `docs/database/schema.sql` đã có `user_consents`, `audit_logs`, `users.deleted_at`.

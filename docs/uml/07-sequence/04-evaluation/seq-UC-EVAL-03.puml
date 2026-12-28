@@ -2,7 +2,7 @@
 !include ../../_style/focusflow.iuml
 hide footbox
 autonumber
-title UC-EVAL-03 — Lên lịch ôn tập khái niệm
+mainframe **sd** UC-EVAL-03 — Lên lịch ôn tập khái niệm
 actor "Người học" as A
 box "Presentation"
   boundary "UI Tiến độ / Prove" as UI
@@ -53,7 +53,6 @@ else tìm thấy khung trống
   PR -> SP : add(proposal)
   activate SP
   deactivate SP
-  note right : không thay DRAFT thông thường
   PR -> PR : uow.commit()
   PR --> R : ProposalDTO
   R --> UI : 201 bản nháp

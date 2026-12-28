@@ -2,7 +2,7 @@
 !include ../../_style/focusflow.iuml
 hide footbox
 autonumber
-title UC-ADM-03 — Đối soát giao dịch thanh toán
+mainframe **sd** UC-ADM-03 — Đối soát giao dịch thanh toán
 actor "Quản trị viên" as A
 box "Presentation"
   boundary "Admin UI Giao dịch" as UI
@@ -62,7 +62,6 @@ alt đối soát với cổng
     GW --> GR : status = PAID
     GR -> ST : execute(ref, PAID, manual=True)
     activate ST
-    note right : dùng chung UC-ACC-11 (lũy đẳng)
     ST --> GR : ok
     deactivate ST
     GR -> AU : add(PAYMENT_RECONCILED)

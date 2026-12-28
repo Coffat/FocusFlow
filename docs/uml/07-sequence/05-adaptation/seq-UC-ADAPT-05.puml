@@ -1,60 +1,44 @@
 @startuml seq-UC-ADAPT-05
 !include ../../_style/focusflow.iuml
+mainframe **sd** UC-ADAPT-05 — Cảnh báo công việc quá hạn ⏱
 hide footbox
 autonumber
-title UC-ADAPT-05 — Cảnh báo công việc quá hạn ⏱
-box "Presentation"
-  participant "Taskiq Scheduler" as S
-  boundary "sweep_overdue_tasks_and_anti_loop\n(execution tasks)" as JOB
-  boundary "_handle_overdue_task_alert_event\n(account tasks)" as H
-end box
-box "Application"
-  control ":PersistNotificationUseCase" as PN
-end box
-box "Domain & Infrastructure"
-  participant ":UserQueryPort" as UQ <<Port>>
-  participant ":TaskRepositoryPort" as TR <<Port>>
-  participant ":OutboxRepositoryPort" as OB <<Port>>
-  participant ":EmailServicePort" as EM <<Port>>
-end box
-participant "Dịch vụ email" as MAIL <<system>>
-
-S -> JOB : [5,20,35,50 * * * *]
-activate JOB
-JOB -> UQ : users_past_local_0005(now)
-activate UQ
-UQ --> JOB : users
-deactivate UQ
-loop mỗi Người học
-  JOB -> TR : list_overdue(user_id, local_today)\n(roadmap ACTIVE)
-  activate TR
-  TR --> JOB : overdue_tasks
-  deactivate TR
-  JOB -> JOB : detect_dormant()
-  opt có quá hạn ∧ chưa gửi hôm nay
-    JOB -> OB : add(OverdueTaskAlertEvent, idempotency=user+date)
-    activate OB
-    deactivate OB
-    note right : scheduled_date giữ nguyên (BUSR-06)
-  end
+skinparam maxMessageSize 210
+queue "Taskiq scheduler\n(phút 5, 20, 35, 50)" as T
+control "sweep_overdue_tasks\n_and_anti_loop" as SW
+database "PostgreSQL" as DB
+queue "relay_pending\n_outbox_events" as O
+control "PersistNotification\nUseCase" as N
+participant "EmailServicePort" as M
+actor "Người học" as U
+T -> SW : kích hoạt
+activate SW
+SW -> DB : người học đang ở 00:05–00:20 giờ địa phương
+activate DB
+deactivate DB
+SW -> DB : task chưa xong, scheduled_date < hôm nay,\nlộ trình ACTIVE
+activate DB
+deactivate DB
+opt bắt đầu tuần mới
+  SW -> DB : đặt lại ngân sách dời lịch tuần
+  activate DB
+  deactivate DB
 end
-JOB -> JOB : uow.commit()
-JOB --> S : ok
-deactivate JOB
-
-OB ->> H : OverdueTaskAlertEvent
-activate H
-H -> PN : execute(user_id, OVERDUE, payload)
-activate PN
-PN --> H : ok
-deactivate PN
-opt notification_preferences.email
-  H -> EM : send_overdue_task_alert_email(...)
-  activate EM
-  EM ->> MAIL : gửi (retry backoff)
-  activate MAIL
-  deactivate MAIL
-  deactivate EM
-end
-deactivate H
+SW -> DB : OverdueTaskAlertEvent (một lần/người/ngày),\nTaskStalledThresholdReachedEvent nếu dời ≥ 3 lần;\ncommit
+activate DB
+deactivate DB
+deactivate SW
+O -> DB : đọc outbox_events chưa phát
+activate DB
+deactivate DB
+O -> N : OverdueTaskAlertEvent
+activate N
+N -> DB : create_idempotent(thông báo)
+activate DB
+deactivate DB
+deactivate N
+O -> M : gửi email nhắc quá hạn
+activate M
+M --> U : email
+deactivate M
 @enduml

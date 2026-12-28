@@ -75,8 +75,6 @@ from src.shared_kernel.application.uow import AsyncUnitOfWork
 logger = logging.getLogger(__name__)
 
 RESET_RITUAL_JOB = "RESET_RITUAL"
-# `ai_usage_logs.action_type` has no reset value; both are recovery work on an existing plan.
-_QUOTA_OPERATION = "OVERDUE_RECOVERY"
 _AI_TIMEOUT_SECONDS = 40.0
 
 
@@ -183,7 +181,7 @@ class InitiateResetRitualUseCase:
             user_id=user_id,
             roadmap_id=roadmap_id,
             job_type=RESET_RITUAL_JOB,
-            operation_type=_QUOTA_OPERATION,
+            operation_type=RESET_RITUAL_JOB,
             reserved_message="Đã giữ 1 lượt AI. Đang xem lại lộ trình của bạn...",
             check_allowed=lambda: _check(state, choice),
             idempotency_key=idempotency_key,
@@ -396,7 +394,7 @@ class ExecuteResetRitualUseCase:
             max_retries=2,
         ).execute(
             user_id=user_id,
-            operation_type=_QUOTA_OPERATION,
+            operation_type=RESET_RITUAL_JOB,
             system_prompt=template.system_template,
             user_prompt=build_reset_prompt(
                 roadmap=state.roadmap,

@@ -2,7 +2,7 @@
 !include ../../_style/focusflow.iuml
 hide footbox
 autonumber
-title UC-PLAN-07 — Tạo lộ trình thủ công
+mainframe **sd** UC-PLAN-07 — Tạo lộ trình thủ công
 actor "Người học" as A
 box "Presentation"
   boundary "UI Lộ trình thủ công" as UI
@@ -13,16 +13,13 @@ box "Application"
   participant ":ProposalValidation\nGateOrchestrator" as VG
 end box
 box "Domain & Infrastructure"
-  participant ":RoadmapRepositoryPort" as RR <<Port>>
   participant ":MilestoneRepositoryPort" as MR <<Port>>
-  participant ":OfficialScheduleRepositoryPort" as OR <<Port>>
-  participant ":PlanningExecutionBridgePort" as BRG <<Port>>
-  entity ":Roadmap" as RM
+  participant ":ScheduleProposalRepositoryPort" as PR <<Port>>
 end box
 
 A -> UI : mục tiêu, Milestone, Task (15–240'), phụ thuộc
 activate UI
-A -> UI : "Lưu và kích hoạt"
+A -> UI : "Lưu"
 UI -> R : save_manual_roadmap_plan(roadmap_id, plan)
 activate R
 R -> UC : execute(user_id, roadmap_id, plan)
@@ -39,24 +36,17 @@ else PASS
   UC -> MR : save_all(milestones APPROVED)
   activate MR
   deactivate MR
-  UC -> BRG : create_tasks(tasks, dependencies)
-  activate BRG
-  deactivate BRG
-  UC -> OR : create(roadmap_id, blocks)
-  activate OR
-  deactivate OR
-  UC -> RM : activate(now, tier, active_count)
-  activate RM
-  deactivate RM
-  UC -> RR : save(roadmap)
-  activate RR
-  deactivate RR
+  UC -> PR : add(ScheduleProposal DRAFT, tasks, blocks)
+  activate PR
+  deactivate PR
   UC -> UC : uow.commit()
-  UC --> R : RoadmapDetailDTO
+  UC --> R : ScheduleProposalDTO
   R --> UI : 200
-  UI --> A : mở chi tiết lộ trình
+  UI --> A : bản nháp chờ Apply
 end
 deactivate UC
 deactivate R
 deactivate UI
+
+ref over A, UI : UC-PLAN-05 Áp dụng đề xuất\n→ OfficialSchedule, Roadmap ACTIVE
 @enduml

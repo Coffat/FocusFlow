@@ -1,39 +1,45 @@
 @startuml act-UC-ADAPT-04
 !include ../../_style/focusflow.iuml
-title UC-ADAPT-04 — Khôi phục lộ trình gián đoạn (Reset Ritual)
-|Hệ thống FocusFlow|
-start
-:Phát hiện lộ trình DORMANT\n(≥ 7 ngày không có phiên hợp lệ, trừ ngày PAUSED);
-:Hiển thị thông điệp giải tỏa thay cho thẻ quá hạn;
+mainframe **act** UC-ADAPT-04 — Khôi phục lộ trình gián đoạn (Reset Ritual)
 |Người học|
-:Chọn nguyên nhân gián đoạn chính;
-:Chọn hướng đi;
-if (hướng?) then ([Lưu trữ có chủ đích])
-  :Luồng lưu trữ của UC-PLAN-08;<<procedure>>
+start
+:Mở lộ trình không học từ 7 ngày;
+|Hệ thống FocusFlow|
+:Hiện lời mời khởi động lại,\nkhông trách móc;<<output>>
+|Người học|
+:Chọn nguyên nhân gián đoạn;
+if (hướng xử lý?) then ([lưu trữ])
+  :UC-PLAN-08 Lưu trữ;<<procedure>>
   stop
-else ([Khởi động nhẹ 7 ngày /\nThu hẹp phạm vi])
+else ([tuần học nhẹ / bớt phạm vi])
+endif
+:Tùy chọn ngày mục tiêu mới;
+|Hệ thống FocusFlow|
+if (vẫn DORMANT, còn bài chưa xong,\ncòn hạn ngạch?) then ([không])
+  :Từ chối, không giữ chỗ hạn ngạch;
+  stop
+else ([có])
+endif
+:RESERVE 1 lượt, trả 202 + jobId (SSE);
+|Nhà cung cấp LLM|
+:Chọn mức tải 14 ngày đầu, độ dài buổi,\nchặng nên để sau (tối đa 40 s);
+|Hệ thống FocusFlow|
+:Kiểm tra chặng để sau: không chặng nào còn lại\nphụ thuộc, giữ ít nhất 40% khối lượng;
+:Bộ xếp lịch tất định đặt khối giờ;
+if (lỗi hoặc không xếp được?) then ([có])
+  :RELEASE, không lưu bản nháp;
+  stop
+else ([không])
+endif
+:COMMIT, lưu ScheduleProposal\n(DRAFT, POST_FAILURE_RESET);
+:Hiển thị kế hoạch, buổi học kế tiếp;<<output>>
+|Người học|
+if (áp dụng?) then ([có])
+  :UC-PLAN-05 (reset_ritual_count + 1,\nchặng để sau về Backlog);<<procedure>>
+  stop
+else ([không])
   |Hệ thống FocusFlow|
-  if (còn hạn ngạch?) then ([không])
-    :Đề nghị dời thủ công (UC-EXEC-02);
-    end
-  else ([có])
-  endif
-  :RESERVE hạn ngạch;
-  |Nhà cung cấp LLM|
-  :Đề xuất kế hoạch theo hướng đã chọn;
-  |Hệ thống FocusFlow|
-  if (lỗi / timeout?) then ([có])
-    :RELEASE, cho thử lại hoặc dời thủ công;
-    end
-  else ([xong])
-  endif
-  :Bộ lập lịch tất định xếp lịch;
-  :«include» UC-PLAN-09 Kiểm định lịch học;<<procedure>>
-  :COMMIT, lưu ScheduleProposal(DRAFT, POST_FAILURE_RESET);
-  |Người học|
-  :Áp dụng qua UC-PLAN-05;<<procedure>>
-  |Hệ thống FocusFlow|
-  :Xóa cờ DORMANT, reset_ritual_count + 1;
+  :Lịch chính thức giữ nguyên;
   stop
 endif
 @enduml

@@ -1,71 +1,60 @@
 @startuml seq-UC-ACC-06
 !include ../../_style/focusflow.iuml
+mainframe **sd** UC-ACC-06 — Cấu hình thời gian rảnh
 hide footbox
 autonumber
-title UC-ACC-06 — Cấu hình thời gian rảnh
-actor "Người học" as A
-box "Presentation"
-  boundary "UI Thời gian rảnh" as UI
-  boundary "account routers" as R
-end box
-box "Application"
-  control ":UpdateAvailabilityUseCase" as UC
-  control ":HandleAvailabilityUpdatedEventUseCase\n(planning)" as CON
-  control ":ReoptimizeScheduleProposalUseCase" as RO
-end box
-box "Domain & Infrastructure"
-  participant ":HybridAvailabilityRuleEngine" as HE <<DomainService>>
-  entity ":Availability" as AV
-  participant ":AvailabilityRepositoryPort" as AR <<Port>>
-  participant ":OutboxRepositoryPort" as OB <<Port>>
-end box
-
-A -> UI : chọn Mode A/B, nhập giờ / khung giờ
-activate UI
-UI -> R : update_availability(dto)
+skinparam maxMessageSize 210
+actor "Người học" as U
+boundary "availability router" as R
+control "UpdateAvailability\nUseCase" as UC
+participant "AvailabilityProfile" as AP
+participant "Availability\nRepositoryPort" as RP
+participant "OutboxRepositoryPort\n+ AsyncUnitOfWork" as W
+queue "Outbox relay" as O
+control "HandleAvailabilityUpdated\nEventUseCase" as H
+participant "ScheduleProposal\nRepositoryPort" as PR
+U -> R : PUT /availabilities/me
 activate R
-R -> UC : execute(user_id, dto)
+R -> UC : execute(user_id, request)
 activate UC
-UC -> HE : validate(mode, slots, daily_quotas)
-activate HE
-alt vi phạm (0,5–14 h, khung < 30', chồng lấn)
-  HE --> UC : AvailabilityValidationError
-  UC --> R : AvailabilityValidationError
-  R --> UI : 422
-else hợp lệ
-  HE --> UC : ok
-  UC -> AR : get_by_user(user_id)
-  activate AR
-  AR --> UC : availability
-  deactivate AR
-  UC -> AV : replaceConfiguration(mode, slots)
-  activate AV
-  deactivate AV
-  UC -> AR : save(availability)
-  activate AR
-  deactivate AR
-  UC -> OB : add(AvailabilityUpdated)
-  activate OB
-  deactivate OB
-  UC -> UC : uow.commit()
-  UC --> R : AvailabilityDTO
-  R --> UI : 200
-end
-deactivate HE
+UC -> RP : get_by_user_id(user_id)
+activate RP
+RP --> UC : AvailabilityProfile
+deactivate RP
+UC -> AP : update_schedule(...)
+activate AP
+AP --> UC : thêm AvailabilityUpdatedEvent
+deactivate AP
+UC -> RP : save(profile)
+activate RP
+deactivate RP
+UC -> W : collect_events_from(profile), commit()
+activate W
+W --> UC : dữ liệu + outbox cùng giao dịch
+deactivate W
+UC --> R : AvailabilityResponseDTO
 deactivate UC
+R --> U : 200 OK
 deactivate R
-deactivate UI
-
-== Bất đồng bộ (outbox relay → Taskiq) ==
-OB ->> CON : handle(event)
-activate CON
-CON -> CON : processed_events (idempotent)
-loop mỗi lộ trình ACTIVE có lịch
-  CON -> RO : execute(roadmap_id, SCHEDULE_ONLY_REOPTIMIZE)
-  activate RO
-  note right of RO : Không gọi LLM, giữ Roadmap;\ntạo ScheduleProposal(DRAFT)
-  RO --> CON : ok
-  deactivate RO
+== Bất đồng bộ (planning) ==
+O -> H : AvailabilityUpdatedEvent
+activate H
+H -> W : is_event_processed(event_id)
+activate W
+W --> H : chưa xử lý
+deactivate W
+loop mỗi lộ trình chưa kết thúc
+  H -> H : tính lại chỉ số khả thi
+  activate H
+  deactivate H
+  opt chỉ số thay đổi
+    H -> PR : discard_existing_drafts(roadmap_id)
+    activate PR
+    deactivate PR
+  end
 end
-deactivate CON
+H -> W : mark_event_processed, commit()
+activate W
+deactivate W
+deactivate H
 @enduml

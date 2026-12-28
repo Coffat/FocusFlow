@@ -1,0 +1,8 @@
+c5f6ac8ba9f8bd022983da3efd600f88e729c87f21d739ac99fc5ed5c3229b75  ./backend-quality/ai-eval-v2.json
+99afbc5f2e66bb65655b7008b18a8d214db65b3725b47f4488dcb829f889aa45  ./backend-quality/ai-eval.json
+40a3732de84adac80a1098f546b906707d91421dd7b665dbea3a2d892c6c692f  ./backend-quality/backend-perf.xml
+e371c5326ee15929300f2f71134c6cfd12bef9053c78358b512059a6b49edfd0  ./backend-quality/backend-static-summary.json
+e71c69358f80a5710f74be396a41c9cd367c1260a2c279449f5b7842d7da6a80  ./backend-quality/backend-tests-summary.json
+4f5fedaa134b7ef81f737bfcecfc1fdd2b4bb6bfe04a0e6ecf000e20081b3f5d  ./backend-quality/backend.xml
+8be13c15b11578def3f0c543baa7460c435e0b9826789ba0854aa3d5d6c274c1  ./backend-quality/coverage.xml
+b0d3dee320048d6b859d75ec826a61ff4cfb01970be3e792a674a22bdff93d76  ./playwright-report/index.html

@@ -21,7 +21,7 @@ package "application.harness" as HAR {
     +get(prompt_id, version) : PromptTemplate
   }
   class OutputEngine {
-    +parse_and_validate(raw, schema) : BaseModel
+    +validate(raw, schema) : BaseModel
   }
 }
 package "application (ports)" as PORTS {

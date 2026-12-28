@@ -1,6 +1,6 @@
 @startuml act-UC-EXEC-01
 !include ../../_style/focusflow.iuml
-title UC-EXEC-01 — Xem lịch học và Tiêu điểm hôm nay
+mainframe **act** UC-EXEC-01 — Xem lịch học và Tiêu điểm hôm nay
 |Người học|
 start
 :Mở trang chủ;
@@ -8,10 +8,6 @@ start
 :Xác định "hôm nay" theo múi giờ Người học;
 if (có phiên trước chưa kết thúc, thiếu đúc kết?) then ([có])
   :Mời bổ sung đúc kết, không chặn phiên mới\n(UC-EXEC-07 bước 5);<<procedure>>
-else ([không])
-endif
-if (lộ trình DORMANT ≥ 7 ngày?) then ([có])
-  :Ẩn cảnh báo đỏ, mời Reset Ritual\n(UC-ADAPT-04);<<procedure>>
 else ([không])
 endif
 if (có Task hôm nay không BLOCKED?) then ([có])

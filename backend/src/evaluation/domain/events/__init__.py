@@ -3,12 +3,17 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any
 from uuid import UUID
 
 from src.shared_kernel.domain.events import DomainEvent
 
-__all__ = ["MilestoneProofGradedEvent", "WeeklyReviewCompletedEvent"]
+__all__ = [
+    "MilestoneProofGradedEvent",
+    "MilestoneProofOpenedEvent",
+    "WeeklyReviewCompletedEvent",
+]
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -28,6 +33,33 @@ class WeeklyReviewCompletedEvent(DomainEvent):
         return {
             "user_id": str(self.user_id),
             "roadmap_id": str(self.roadmap_id) if self.roadmap_id is not None else None,
+        }
+
+
+@dataclass(frozen=True, kw_only=True)
+class MilestoneProofOpenedEvent(DomainEvent):
+    """Persisted to the outbox when a Prove Mode attempt is created and awaits grading (UC-20).
+
+    Consumer: planning moves `milestones.proof_status` to PENDING_REVIEW.
+    """
+
+    user_id: UUID
+    milestone_id: UUID
+    proof_id: UUID
+    opened_at: datetime
+    aggregate_type: str = "MilestoneProof"
+    override_event_type: str = "MilestoneProofOpened"
+
+    @property
+    def event_type(self) -> str:
+        return self.override_event_type
+
+    def to_payload(self) -> dict[str, Any]:
+        return {
+            "user_id": str(self.user_id),
+            "milestone_id": str(self.milestone_id),
+            "proof_id": str(self.proof_id),
+            "opened_at": self.opened_at.isoformat(),
         }
 
 

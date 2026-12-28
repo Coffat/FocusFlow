@@ -7,8 +7,4 @@ DRAFT --> APPLIED : Người học Apply [kiểm định cuối PASS,\nđã xác
 DRAFT --> DISCARDED : có DRAFT mới cùng lộ trình (trừ REVISION_INSERT)\nhoặc Milestone, thông tin lộ trình, giờ rảnh thay đổi\n/ discard_existing_drafts()
 APPLIED --> [*]
 DISCARDED --> [*]
-note right of APPLIED
-  Chỉ chuyển APPLIED mới ghi OfficialSchedule (BUSR-02).
-  AI không bao giờ tự Apply.
-end note
 @enduml

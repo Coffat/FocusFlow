@@ -1,6 +1,6 @@
 @startuml act-UC-EXEC-10
 !include ../../_style/focusflow.iuml
-title UC-EXEC-10 — Xuất lịch học sang ứng dụng lịch
+mainframe **act** UC-EXEC-10 — Xuất lịch học sang ứng dụng lịch
 |Người học|
 start
 :Mở trang Đồng bộ lịch, chọn:\nTải .ics / Tạo liên kết WebCal /\nĐặt lại token (kèm xác nhận);
@@ -22,7 +22,7 @@ else ([tạo / đặt lại WebCal])
     stop
   else ([không])
     :Trả 404, không trả dữ liệu;
-    end
+    stop
   endif
 endif
 @enduml

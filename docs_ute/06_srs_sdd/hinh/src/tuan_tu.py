@@ -21,6 +21,7 @@ def w(name, parts, body):
     if st: print(name, "còn mở", st)
     out += [f"deactivate {b}" for _, b in reversed(st)]
     body = "\n".join(x for x in out if x)
+    body = re.sub(r"(?ms)^ *[rh]?note\b[^\n:]*$.*?^ *end ?[rh]?note *$\n?|^ *[rh]?note\b[^\n]*:[^\n]*$\n?", "", body)
     open(f"{OUT}/{name}.puml", "w").write("\n".join(L) + "\n" + body.strip() + "\n@enduml\n")
 
 w("tt-01-dang-nhap", """A|U|Người dùng
@@ -119,6 +120,7 @@ B|R|billing_router
 P|AD|PayOSPaymentAdapter
 C|UC|SettlePayment\\nTransactionUseCase
 P|PT|PaymentTransaction\\nRepositoryPort
+P|TX|PaymentTransaction
 P|UR|UserRepositoryPort
 P|OB|OutboxRepositoryPort
 P|W|AsyncUnitOfWork""", """
@@ -131,15 +133,15 @@ else chữ ký đúng
   R -> UC : execute_gateway_event(event)
   UC -> PT : find_by_ref_for_update(mã đơn)
   return giao dịch (khóa dòng)
-  UC -> UC : kiểm tra số tiền, tiền tệ,\\nchuyển trạng thái hợp lệ
-  return
+  UC -> TX : ensure_amount(số tiền, tiền tệ),\\nsettle_from_gateway(...)
+  return đã đổi sang PAID / đã PAID / lỗi miền
   alt giao dịch đã PAID (webhook trùng)
     UC --> R : không đổi gì (lũy đẳng)
   else sai số tiền / chuyển trạng thái không hợp lệ
     UC --> R : lỗi miền
     R --> G : 422 / 409
   else hợp lệ
-    UC -> PT : mark_paid(...)
+    UC -> PT : save(giao dịch)
     return
     UC -> UR : find_by_id_for_update, upgrade_user_to_premium
     return
@@ -484,7 +486,11 @@ alt bị chặn (chưa xong task, còn cooldown 24 giờ, đã đạt...)
 else được phép
   GE -> AI : execute(sinh câu hỏi) — giữ và chốt quota
   return câu hỏi + đáp án chuẩn
-  GE -> DB : create_proof, commit
+  opt AI lỗi hoặc dữ liệu sai
+    GE -> GE : dùng bộ câu hỏi tất định
+    deactivate GE
+  end
+  GE -> DB : create_proof,\\nMilestoneProofOpenedEvent vào outbox, commit
   return
   return đề bài (không kèm đáp án chuẩn)
   R --> U : 202 + đề bài

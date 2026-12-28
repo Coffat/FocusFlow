@@ -55,7 +55,7 @@ package "domain" as DOM {
     -plan_snapshot : dict
   }
   class PaymentPolicy <<DomainService>> {
-    +compute_premium_expiry(plan, now) : datetime
+    +compute_extended_premium_expiry(plan, now) : datetime
   }
 }
 CreateBillingCheckoutUseCase --> BillingCatalogPort

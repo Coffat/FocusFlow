@@ -2,7 +2,7 @@
 !include ../../_style/focusflow.iuml
 hide footbox
 autonumber
-title UC-ACC-09 — Xóa tài khoản
+mainframe **sd** UC-ACC-09 — Xóa tài khoản
 actor "Người học" as A
 box "Presentation"
   boundary "UI Quyền riêng tư" as UI
@@ -32,7 +32,6 @@ opt tài khoản Google (không mật khẩu)
   OT -> OTP : save_otp(DELETE, email, otp)
   activate OTP
   deactivate OTP
-  note right of OT : gửi mã qua EmailServicePort
   OT --> R : ok
   deactivate OT
   R --> UI : 202

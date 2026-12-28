@@ -18,7 +18,6 @@ from src.account.application.dtos.billing import (
 )
 from src.account.application.ports.payment_ports import (
     PaymentCheckoutPayloadDTO,
-    PaymentTransactionRecordDTO,
 )
 from src.account.application.use_cases.billing import (
     CreateBillingCheckoutUseCase,
@@ -29,6 +28,7 @@ from src.account.domain.exceptions.billing import (
     InvalidPaymentStateTransitionError,
     PaymentAmountMismatchError,
 )
+from src.account.domain.models.payment_transaction import PaymentTransaction
 from src.account.presentation.billing_router import _extract_checkout_client_ip
 from src.shared_kernel.config import Settings
 
@@ -62,10 +62,8 @@ def _fake_request(peer_host: str | None, headers: dict[str, str] | None = None) 
     return SimpleNamespace(client=client, headers=headers or {})
 
 
-def _make_record(
-    *, status: str = "PENDING", provider: str = "PAYOS"
-) -> PaymentTransactionRecordDTO:
-    return PaymentTransactionRecordDTO(
+def _make_record(*, status: str = "PENDING", provider: str = "PAYOS") -> PaymentTransaction:
+    return PaymentTransaction(
         id=uuid4(),
         user_id=uuid4(),
         transaction_ref="FF-PM-0196D1E211117222",
@@ -147,27 +145,7 @@ async def test_create_checkout_return_url_includes_transaction_ref_for_vietqr() 
     payment_repo = MagicMock()
     payment_repo.find_active_pending_for_user_for_update = AsyncMock(return_value=[])
 
-    async def fake_create_pending(**kwargs: Any) -> PaymentTransactionRecordDTO:
-        return PaymentTransactionRecordDTO(
-            id=kwargs["transaction_id"],
-            user_id=kwargs["user_id"],
-            transaction_ref=kwargs["transaction_ref"],
-            gateway_provider=kwargs["gateway_provider"],
-            payment_method=kwargs["payment_method"],
-            plan_code=kwargs["plan_code"],
-            amount_vnd=kwargs["amount_vnd"],
-            currency="VND",
-            status="PENDING",
-            qr_code_url=kwargs["qr_code_url"],
-            checkout_url=kwargs["checkout_url"],
-            webhook_signature_verified=False,
-            paid_at=None,
-            expires_at=kwargs["expires_at"],
-            created_at=kwargs["now"],
-            updated_at=kwargs["now"],
-        )
-
-    payment_repo.create_pending = AsyncMock(side_effect=fake_create_pending)
+    payment_repo.add = AsyncMock()
     uow = _make_uow()
 
     uc = CreateBillingCheckoutUseCase(
@@ -194,10 +172,7 @@ async def test_gateway_event_pending_leaves_transaction_untouched() -> None:
     record = _make_record(status="PENDING", provider="PAYOS")
     payment_repo = MagicMock()
     payment_repo.find_by_ref_for_update = AsyncMock(return_value=record)
-    payment_repo.mark_paid = AsyncMock()
-    payment_repo.mark_failed = AsyncMock()
-    payment_repo.mark_cancelled = AsyncMock()
-    payment_repo.mark_expired = AsyncMock()
+    payment_repo.save = AsyncMock()
 
     user_repo = MagicMock()
     uow = _make_uow()
@@ -219,21 +194,16 @@ async def test_gateway_event_pending_leaves_transaction_untouched() -> None:
     assert result.status == "PENDING"
     assert result.transaction_id == record.id
     assert result.already_processed is False
-    payment_repo.mark_paid.assert_not_awaited()
-    payment_repo.mark_failed.assert_not_awaited()
-    payment_repo.mark_cancelled.assert_not_awaited()
-    payment_repo.mark_expired.assert_not_awaited()
+    payment_repo.save.assert_not_awaited()
     uow.commit.assert_not_awaited()
 
 
 @pytest.mark.asyncio
 async def test_gateway_event_expired_marks_pending_as_expired() -> None:
     record = _make_record(status="PENDING", provider="PAYOS")
-    expired_record = dataclasses.replace(record, status="EXPIRED")
     payment_repo = MagicMock()
     payment_repo.find_by_ref_for_update = AsyncMock(return_value=record)
-    payment_repo.mark_expired = AsyncMock(return_value=expired_record)
-    payment_repo.mark_failed = AsyncMock()
+    payment_repo.save = AsyncMock()
 
     uow = _make_uow()
     uc = SettlePaymentTransactionUseCase(
@@ -252,8 +222,7 @@ async def test_gateway_event_expired_marks_pending_as_expired() -> None:
     result = await uc.execute_gateway_event(event=event, now=_NOW)
     assert result.status == "EXPIRED"
     assert result.already_processed is False
-    payment_repo.mark_expired.assert_awaited_once()
-    payment_repo.mark_failed.assert_not_awaited()
+    payment_repo.save.assert_awaited_once_with(record)
     uow.commit.assert_awaited_once()
 
 
@@ -263,16 +232,9 @@ async def test_gateway_event_paid_reconciles_late_settlement_from_cancelled_or_f
     prior_status: str,
 ) -> None:
     record = _make_record(status=prior_status, provider="PAYOS")
-    settled = dataclasses.replace(
-        record,
-        status="PAID",
-        paid_at=_NOW,
-        late_payment_reconciled=True,
-        webhook_signature_verified=True,
-    )
     payment_repo = MagicMock()
     payment_repo.find_by_ref_for_update = AsyncMock(return_value=record)
-    payment_repo.mark_paid = AsyncMock(return_value=settled)
+    payment_repo.save = AsyncMock()
 
     user_repo = MagicMock()
     user_repo.find_by_id_for_update = AsyncMock(
@@ -304,10 +266,11 @@ async def test_gateway_event_paid_reconciles_late_settlement_from_cancelled_or_f
 
     assert result.status == "PAID"
     assert result.already_processed is False
-    mark_kwargs = payment_repo.mark_paid.call_args.kwargs
-    assert mark_kwargs["allow_expired"] is True
-    assert mark_kwargs["allow_terminal_recovery"] is True
-    assert mark_kwargs["late_payment_reconciled"] is True
+    payment_repo.save.assert_awaited_once_with(record)
+    assert (record.status, record.paid_at) == ("PAID", _NOW)
+    assert record.late_payment_reconciled is True
+    assert record.webhook_signature_verified is True
+    assert record.provider_txn_id == "FT26166999"
     user_repo.upgrade_user_to_premium.assert_awaited_once()
     outbox_repo.add_events.assert_awaited_once()
     uow.commit.assert_awaited_once()
@@ -319,7 +282,7 @@ async def test_gateway_event_paid_from_cancelled_still_rejects_amount_mismatch()
     record = _make_record(status="CANCELLED", provider="PAYOS")
     payment_repo = MagicMock()
     payment_repo.find_by_ref_for_update = AsyncMock(return_value=record)
-    payment_repo.mark_paid = AsyncMock()
+    payment_repo.save = AsyncMock()
 
     uc = SettlePaymentTransactionUseCase(
         payment_repo=payment_repo,
@@ -335,7 +298,7 @@ async def test_gateway_event_paid_from_cancelled_still_rejects_amount_mismatch()
     )
     with pytest.raises(PaymentAmountMismatchError):
         await uc.execute_gateway_event(event=event, now=_NOW)
-    payment_repo.mark_paid.assert_not_awaited()
+    payment_repo.save.assert_not_awaited()
 
 
 @pytest.mark.asyncio
@@ -343,19 +306,9 @@ async def test_gateway_event_paid_from_cancelled_still_rejects_amount_mismatch()
 async def test_admin_reconcile_allows_cancelled_and_failed_transactions(prior_status: str) -> None:
     record = _make_record(status=prior_status, provider="PAYOS")
     admin_id = uuid4()
-    settled = dataclasses.replace(
-        record,
-        status="PAID",
-        paid_at=_NOW,
-        manual_reconciled=True,
-        bank_ref_code="VCB-12345",
-        reconciliation_reason="Confirmed bank statement",
-        reconciled_by_admin_id=admin_id,
-        reconciled_at=_NOW,
-    )
     payment_repo = MagicMock()
     payment_repo.find_by_id_for_update = AsyncMock(return_value=record)
-    payment_repo.mark_paid = AsyncMock(return_value=settled)
+    payment_repo.save = AsyncMock()
 
     user_repo = MagicMock()
     user_repo.find_by_id_for_update = AsyncMock(
@@ -385,11 +338,11 @@ async def test_admin_reconcile_allows_cancelled_and_failed_transactions(prior_st
     )
     assert dto.status == "PAID"
     assert dto.manual_reconciled is True
-    mark_kwargs = payment_repo.mark_paid.call_args.kwargs
-    assert mark_kwargs["allow_expired"] is True
-    assert mark_kwargs["allow_terminal_recovery"] is True
-    assert mark_kwargs["manual_reconciled"] is True
-    assert mark_kwargs["late_payment_reconciled"] is False
+    payment_repo.save.assert_awaited_once_with(record)
+    assert record.manual_reconciled is True
+    assert record.late_payment_reconciled is False
+    assert record.reconciled_by_admin_id == admin_id
+    assert record.reconciled_at == _NOW
     user_repo.upgrade_user_to_premium.assert_awaited_once()
     outbox_repo.add_events.assert_awaited_once()
     uow.commit.assert_awaited_once()
@@ -400,7 +353,7 @@ async def test_admin_reconcile_still_blocks_already_paid() -> None:
     record = _make_record(status="PAID", provider="PAYOS")
     payment_repo = MagicMock()
     payment_repo.find_by_id_for_update = AsyncMock(return_value=record)
-    payment_repo.mark_paid = AsyncMock()
+    payment_repo.save = AsyncMock()
 
     uc = AdminReconcilePaymentUseCase(
         payment_repo=payment_repo,
@@ -419,7 +372,7 @@ async def test_admin_reconcile_still_blocks_already_paid() -> None:
             ),
             now=_NOW,
         )
-    payment_repo.mark_paid.assert_not_awaited()
+    payment_repo.save.assert_not_awaited()
 
 
 @pytest.mark.asyncio
@@ -434,9 +387,7 @@ async def test_settlement_uses_purchased_snapshot_for_expiry_and_quota() -> None
     )
     payment_repo = MagicMock()
     payment_repo.find_by_ref_for_update = AsyncMock(return_value=record)
-    payment_repo.mark_paid = AsyncMock(
-        return_value=dataclasses.replace(record, status="PAID", paid_at=_NOW)
-    )
+    payment_repo.save = AsyncMock()
     user_repo = MagicMock()
     user_repo.find_by_id_for_update = AsyncMock(
         return_value=SimpleNamespace(premium_expires_at=_NOW + timedelta(days=5))

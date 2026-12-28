@@ -9,11 +9,9 @@ actor "Người học" as ACT
 boundary "Bộ hẹn giờ / sự kiện học tập" as B0
 control "Điều khiển\nTổng hợp hồ sơ" as C0
 entity "LearnerProfile" as E0
-entity "LearnerMemoryItem" as E1
 entity "StudySession" as E2
 ACT -- B0
 B0 -- C0
 C0 -- E0
-C0 -- E1
 C0 -- E2
 @enduml

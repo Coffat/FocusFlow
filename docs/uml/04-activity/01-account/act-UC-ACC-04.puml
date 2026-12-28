@@ -1,6 +1,6 @@
 @startuml act-UC-ACC-04
 !include ../../_style/focusflow.iuml
-title UC-ACC-04 — Đổi mật khẩu
+mainframe **act** UC-ACC-04 — Đổi mật khẩu
 |Người dùng đã đăng ký|
 start
 repeat
@@ -11,13 +11,13 @@ repeat
   if (mật khẩu hiện tại sai?) then ([có])
     :Từ chối;
   else ([đúng])
-    :Kiểm tra độ mạnh và khác mật khẩu cũ;
+    :Kiểm tra độ mạnh mật khẩu mới;
   endif
   backward:Hiển thị lỗi cụ thể;
 repeat while (sai mật khẩu hoặc mật khẩu mới không đạt?) is ([có]) not ([hợp lệ])
 partition "Một giao dịch" {
   :Lưu mật khẩu mới;
-  :Thu hồi các phiên khác, ghi audit;
+  :Thu hồi mọi refresh token;
   :Phát email thông báo đổi mật khẩu;<<output>>
 }
 |Người dùng đã đăng ký|

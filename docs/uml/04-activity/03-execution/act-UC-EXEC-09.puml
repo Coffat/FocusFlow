@@ -1,30 +1,37 @@
 @startuml act-UC-EXEC-09
 !include ../../_style/focusflow.iuml
-title UC-EXEC-09 — Đồng bộ thời gian bận từ lịch ngoại vi ⏱
+mainframe **act** UC-EXEC-09 — Đồng bộ thời gian bận từ lịch ngoại vi ⏱
 |Hệ thống FocusFlow|
 start
-:Nhận trigger (định kỳ 6 giờ /\npush notification / sau khi kết nối);<<input>>
+:Nhận trigger (quét định kỳ 6 giờ /\npush notification đã xác thực);<<input>>
 :Lấy CalendarConnection ACTIVE và syncToken;
 |Dịch vụ lịch ngoại vi|
-:Trả thay đổi từ syncToken\n(hoặc 410 / 401);
+:Trả sự kiện thay đổi từ syncToken\n(hoặc 410 / invalid_grant);
 |Hệ thống FocusFlow|
-switch (phản hồi?)
-case ([401 quyền bị thu hồi])
+if (quyền bị thu hồi?) then ([có])
   :Kết nối → REVOKED;
-  :Gửi thông báo Người học;<<output>>
-  end
-case ([410 syncToken hết hiệu lực])
-  :Đồng bộ lại toàn phần;
-case ([200 có thay đổi])
-  :Xử lý danh sách thay đổi;
-endswitch
-:Cập nhật khoảng bận, syncToken mới;
-:Phát outbox AvailabilityUpdated\n(planning chỉ tạo DRAFT tối ưu lại);<<output>>
-:Lấy ScheduleBlock chính thức đã đổi;
-|Dịch vụ lịch ngoại vi|
-:Tạo / cập nhật sự kiện (etag);
-|Hệ thống FocusFlow|
-:Đánh dấu block đã đồng bộ;
-note right: Không tự sửa OfficialSchedule (BUSR-08)
+  :Tạo thông báo cho Người học;<<output>>
+  stop
+else ([không])
+endif
+if (410 hoặc cần đặt lại syncToken?) then ([có])
+  :Xóa syncToken, đồng bộ lại toàn phần;
+else ([không])
+endif
+while (còn sự kiện chưa xử lý?) is ([có])
+  if (khớp ScheduleBlock nào?) then ([không])
+    :Bỏ qua (sự kiện cá nhân);
+  else ([có])
+    switch (loại thay đổi?)
+    case ([đã xóa])
+      :Block → EXTERNAL_DELETED\n(giữ nguyên tiến độ);
+    case ([giờ không đổi])
+      :Cập nhật etag (echo);
+    case ([giờ đã đổi])
+      :Block → PENDING_REVIEW;
+    endswitch
+  endif
+endwhile ([hết])
+:Lưu syncToken mới, last_synced_at;
 stop
 @enduml

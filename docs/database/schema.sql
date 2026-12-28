@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict nf08PRTiM4DuDqequPx1xCHze1vMDf7RAsdogIlhI2wqz0xNyna3xnhKeMleZPy
+\restrict mjN6Z8hNcffuk6NKbdoc4Nm9D6vCKModisTJgL7WKGxFXQuKP15RGMZKteyey0P
 
 -- Dumped from database version 16.15 (Debian 16.15-1.pgdg12+2)
 -- Dumped by pg_dump version 16.15 (Debian 16.15-1.pgdg12+2)
@@ -176,7 +176,7 @@ CREATE TABLE public.ai_usage_logs (
     error_code character varying(80),
     idempotency_key character varying(255),
     audit_metadata jsonb,
-    CONSTRAINT chk_ai_usage_logs_action CHECK (((action_type)::text = ANY ((ARRAY['ROADMAP_GENERATION'::character varying, 'SCHEDULE_PROPOSAL'::character varying, 'AI_REVIEW_WEEKLY'::character varying, 'AI_REVIEW_MILESTONE'::character varying, 'MILESTONE_BREAKDOWN'::character varying, 'CHAT_ASSISTANT'::character varying, 'KNOWLEDGE_INGESTION'::character varying, 'WHAT_IF_SIMULATION'::character varying, 'OVERDUE_RECOVERY'::character varying, 'CONTINUOUS_LEARNING'::character varying, 'GOAL_CLARIFICATION'::character varying])::text[]))),
+    CONSTRAINT chk_ai_usage_logs_action CHECK (((action_type)::text = ANY ((ARRAY['ROADMAP_GENERATION'::character varying, 'SCHEDULE_PROPOSAL'::character varying, 'AI_REVIEW_WEEKLY'::character varying, 'AI_REVIEW_MILESTONE'::character varying, 'MILESTONE_BREAKDOWN'::character varying, 'CHAT_ASSISTANT'::character varying, 'KNOWLEDGE_INGESTION'::character varying, 'WHAT_IF_SIMULATION'::character varying, 'OVERDUE_RECOVERY'::character varying, 'CONTINUOUS_LEARNING'::character varying, 'GOAL_CLARIFICATION'::character varying, 'RESET_RITUAL'::character varying])::text[]))),
     CONSTRAINT chk_ai_usage_logs_latency CHECK ((latency_ms >= 0)),
     CONSTRAINT chk_ai_usage_logs_status CHECK (((status)::text = ANY ((ARRAY['SUCCESS'::character varying, 'FAILED'::character varying, 'RATE_LIMITED'::character varying, 'TIMEOUT'::character varying])::text[]))),
     CONSTRAINT chk_ai_usage_logs_tokens CHECK (((prompt_tokens >= 0) AND (completion_tokens >= 0) AND (total_tokens >= 0)))
@@ -501,7 +501,7 @@ CREATE TABLE public.milestone_proofs (
     id uuid NOT NULL,
     milestone_id uuid NOT NULL,
     user_id uuid NOT NULL,
-    status character varying(24) DEFAULT 'DRAFT'::character varying NOT NULL,
+    status character varying(24) DEFAULT 'READY'::character varying NOT NULL,
     questions jsonb DEFAULT '[]'::jsonb NOT NULL,
     answers jsonb DEFAULT '[]'::jsonb NOT NULL,
     score integer,
@@ -525,7 +525,7 @@ CREATE TABLE public.milestone_proofs (
     CONSTRAINT chk_milestone_proofs_mistake_taxonomy_json_array CHECK ((jsonb_typeof(mistake_taxonomy_json) = 'array'::text)),
     CONSTRAINT chk_milestone_proofs_question_meta_array CHECK ((jsonb_typeof(question_meta) = 'array'::text)),
     CONSTRAINT chk_milestone_proofs_question_scores_array CHECK ((jsonb_typeof(question_scores) = 'array'::text)),
-    CONSTRAINT chk_milestone_proofs_status CHECK (((status)::text = ANY ((ARRAY['DRAFT'::character varying, 'READY'::character varying, 'SUBMITTED'::character varying, 'PASSED'::character varying, 'NEEDS_REVIEW'::character varying])::text[]))),
+    CONSTRAINT chk_milestone_proofs_status CHECK (((status)::text = ANY ((ARRAY['READY'::character varying, 'PASSED'::character varying, 'NEEDS_REVIEW'::character varying])::text[]))),
     CONSTRAINT chk_milestone_proofs_takeaway_alignment_array CHECK ((jsonb_typeof(takeaway_alignment) = 'array'::text))
 );
 
@@ -678,10 +678,10 @@ CREATE TABLE public.payment_transactions (
     plan_snapshot jsonb,
     CONSTRAINT chk_payment_transactions_amount CHECK ((amount_vnd > 0)),
     CONSTRAINT chk_payment_transactions_method CHECK (((payment_method)::text = ANY ((ARRAY['VIETQR'::character varying, 'MOMO'::character varying, 'VNPAY'::character varying])::text[]))),
-    CONSTRAINT chk_payment_transactions_paid_at CHECK (((((status)::text = ANY ((ARRAY['PAID'::character varying, 'REFUNDED'::character varying])::text[])) AND (paid_at IS NOT NULL)) OR (((status)::text <> ALL ((ARRAY['PAID'::character varying, 'REFUNDED'::character varying])::text[])) AND (paid_at IS NULL)))),
+    CONSTRAINT chk_payment_transactions_paid_at CHECK (((((status)::text = 'PAID'::text) AND (paid_at IS NOT NULL)) OR (((status)::text <> 'PAID'::text) AND (paid_at IS NULL)))),
     CONSTRAINT chk_payment_transactions_plan_code CHECK (((plan_code)::text = ANY ((ARRAY['PREMIUM_MONTHLY'::character varying, 'PREMIUM_YEARLY'::character varying])::text[]))),
     CONSTRAINT chk_payment_transactions_provider CHECK (((gateway_provider)::text = ANY ((ARRAY['PAYOS'::character varying, 'MOMO'::character varying, 'VNPAY'::character varying])::text[]))),
-    CONSTRAINT chk_payment_transactions_status CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'PAID'::character varying, 'FAILED'::character varying, 'CANCELLED'::character varying, 'EXPIRED'::character varying, 'REFUNDED'::character varying])::text[])))
+    CONSTRAINT chk_payment_transactions_status CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'PAID'::character varying, 'FAILED'::character varying, 'CANCELLED'::character varying, 'EXPIRED'::character varying])::text[])))
 );
 
 
@@ -967,7 +967,6 @@ CREATE TABLE public.users (
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     premium_expires_at timestamp with time zone,
-    notification_preferences jsonb DEFAULT '{"overdue_task_alerts": true, "dormant_roadmap_reminders": true}'::jsonb NOT NULL,
     learner_memory_enabled boolean DEFAULT true NOT NULL,
     analytics_consent_enabled boolean DEFAULT false NOT NULL,
     processing_restricted boolean DEFAULT false NOT NULL,
@@ -2752,5 +2751,5 @@ ALTER TABLE ONLY public.workflow_step_executions
 -- PostgreSQL database dump complete
 --
 
-\unrestrict nf08PRTiM4DuDqequPx1xCHze1vMDf7RAsdogIlhI2wqz0xNyna3xnhKeMleZPy
+\unrestrict mjN6Z8hNcffuk6NKbdoc4Nm9D6vCKModisTJgL7WKGxFXQuKP15RGMZKteyey0P
 

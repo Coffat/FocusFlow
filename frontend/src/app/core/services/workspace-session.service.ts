@@ -99,6 +99,26 @@ export function evaluateTakeawayCheck(takeaway: string): LocalTakeawayCheck {
   };
 }
 
+/** Pause bookkeeping kept across reloads; holds no token or personal data. */
+const PAUSE_STATE_STORAGE_KEY = 'focusflow_session_pause_v1';
+
+interface StoredPauseState {
+  sessionId: string;
+  pausedMs: number;
+  pauseTimestamp: number | null;
+}
+
+function isStoredPauseState(value: unknown): value is StoredPauseState {
+  if (typeof value !== 'object' || value === null) return false;
+  const state = value as Partial<StoredPauseState>;
+  return (
+    typeof state.sessionId === 'string' &&
+    Number.isFinite(state.pausedMs) &&
+    (state.pausedMs ?? -1) >= 0 &&
+    (state.pauseTimestamp === null || Number.isFinite(state.pauseTimestamp))
+  );
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -324,7 +344,6 @@ export class WorkspaceSessionService {
   private pomodoroCountedForCurrentSession = false;
   private timerSubscription: Subscription | null = null;
   private heartbeatSubscription: Subscription | null = null;
-  private finalizing = false;
 
   private breakStartedAt: number | null = null;
   private breakPausedMs = 0;
@@ -527,6 +546,7 @@ export class WorkspaceSessionService {
           this.hydrateActiveSession(resolvedActive);
         } else {
           this.resetLocalSessionState();
+          this.clearPauseState();
         }
 
         const currentFocus = this.activeFocusTask();
@@ -582,6 +602,7 @@ export class WorkspaceSessionService {
     this.isRunning.set(false);
     this.pauseTimestamp = Date.now();
     this.stopCountdownTimer();
+    this.persistPauseState();
   }
 
   resumeSession(): void {
@@ -589,14 +610,14 @@ export class WorkspaceSessionService {
     if (this.pauseTimestamp) {
       this.pausedMs += Date.now() - this.pauseTimestamp;
       this.pauseTimestamp = null;
+      this.persistPauseState();
     }
     this.isRunning.set(true);
     this.startCountdownTimer();
   }
 
-  /** Keep the session alive while the learner writes the closing note, even if the timer is paused. */
+  /** Sync at once when the learner starts writing the closing note; the 60s heartbeat covers the rest. */
   setFinalizing(finalizing: boolean): void {
-    this.finalizing = finalizing;
     if (finalizing) {
       this.sendHeartbeat().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
     }
@@ -669,6 +690,7 @@ export class WorkspaceSessionService {
           }
           this.stopTimersAndHeartbeat();
           this.resetLocalSessionState();
+          this.clearPauseState();
           this._lastFinalizedSession.set(finalized);
           this.entityInvalidation.invalidate('tasks', 'schedule', 'dashboard', 'analytics');
         }),
@@ -816,16 +838,62 @@ export class WorkspaceSessionService {
 
     const parsedStart = Date.parse(session.started_at);
     this.startedAt = freshStart || Number.isNaN(parsedStart) ? Date.now() : parsedStart;
-    this.pausedMs = 0;
-    this.pauseTimestamp = null;
+    if (freshStart) {
+      this.clearPauseState();
+    }
+    const pause = this.readPauseState(session.id);
+    this.pausedMs = pause?.pausedMs ?? 0;
+    this.pauseTimestamp = pause?.pauseTimestamp ?? null;
     this.pomodoroCountedForCurrentSession = false;
     this._lastHeartbeatAt.set(session.last_heartbeat_at ?? null);
     this._heartbeatStatus.set('synced');
 
+    // A session paused before a reload stays paused, so the break is never counted as study time.
+    const isPaused = this.pauseTimestamp !== null;
+    this.isRunning.set(false);
     this.recalculateRemainingTime();
-    this.isRunning.set(true);
-    this.startCountdownTimer();
+    this.isRunning.set(!isPaused);
+    if (isPaused) {
+      this.stopCountdownTimer();
+    } else {
+      this.startCountdownTimer();
+    }
     this.startHeartbeat(session.id);
+  }
+
+  private persistPauseState(): void {
+    const sessionId = this.sessionId();
+    if (!sessionId || typeof localStorage === 'undefined') return;
+    const state: StoredPauseState = {
+      sessionId,
+      pausedMs: this.pausedMs,
+      pauseTimestamp: this.pauseTimestamp,
+    };
+    try {
+      localStorage.setItem(PAUSE_STATE_STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      // Storage blocked or full: pausing still works until the page is reloaded.
+    }
+  }
+
+  private readPauseState(sessionId: string): StoredPauseState | null {
+    if (typeof localStorage === 'undefined') return null;
+    try {
+      const raw = localStorage.getItem(PAUSE_STATE_STORAGE_KEY);
+      const state: unknown = raw ? JSON.parse(raw) : null;
+      return isStoredPauseState(state) && state.sessionId === sessionId ? state : null;
+    } catch {
+      return null;
+    }
+  }
+
+  private clearPauseState(): void {
+    if (typeof localStorage === 'undefined') return;
+    try {
+      localStorage.removeItem(PAUSE_STATE_STORAGE_KEY);
+    } catch {
+      // Storage blocked: nothing was saved, so there is nothing to clear.
+    }
   }
 
   private resetLocalSessionState(): void {
@@ -936,11 +1004,12 @@ export class WorkspaceSessionService {
 
   private startHeartbeat(sessionId: string): void {
     this.stopHeartbeat();
-    // Send heartbeat every 60 seconds (ADR-004, BUSR-09)
+    // Send heartbeat every 60 seconds (ADR-004, BUSR-09), paused or not: only leaving the session or
+    // losing the connection may let the server close it after 5 minutes (OS-07).
     this.heartbeatSubscription = interval(60000)
       .pipe(
         switchMap(() => {
-          if ((!this.isRunning() && !this.finalizing) || this.sessionId() !== sessionId) {
+          if (this.sessionId() !== sessionId) {
             return of(null);
           }
           return this.sendHeartbeat();

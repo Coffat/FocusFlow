@@ -1,6 +1,6 @@
 @startuml act-UC-PLAN-09
 !include ../../_style/focusflow.iuml
-title UC-PLAN-09 — Kiểm định lịch học «subfunction»
+mainframe **act** UC-PLAN-09 — Kiểm định lịch học «subfunction»
 |Hệ thống FocusFlow|
 start
 :Nhận tập Task / ScheduleBlock dự kiến,\nlộ trình đích, Người học;
@@ -8,11 +8,6 @@ partition "Tầng 1 — Cấu trúc (tier1_schema)" {
   :Kiểm tra schema, định dạng ngày giờ;
   :Task / Milestone thuộc đúng lộ trình và user_id;
 }
-if (vi phạm Tầng 1?) then ([có])
-  :Trả FAIL + ConstraintViolation;
-  end
-else ([không])
-endif
 partition "Tầng 2 — Ràng buộc cứng (tier2_deterministic)" {
   fork
     :Tổng thời lượng/ngày, /tuần ≤ Mode A;\nblock nằm trong khung Mode B (BUSR-03);
@@ -22,22 +17,21 @@ partition "Tầng 2 — Ràng buộc cứng (tier2_deterministic)" {
     :DAG không chu trình, hậu kế không\nxếp trước tiền đề (DagCycleValidator);
   fork again
     :Thời lượng Task (AI 30–120, thủ công 15–240);
-  fork again
-    :Số lộ trình ACTIVE ≤ trần gói (OS-02);
   end fork
 }
-if (vi phạm Tầng 2?) then ([có])
+:Gộp vi phạm của Tầng 1 và Tầng 2;
+if (có vi phạm?) then ([có])
   if (chỉ tràn cuối ngày Mode B 1–30 phút?) then ([có])
     :Đánh dấu PASS_WITH_SOFT_OVERFLOW\n(kèm số phút, BUSR-04);
   else ([khác])
-    :Trả FAIL (VALIDATION_OVERLOAD,\nERR_DAG_VIOLATION, ERR_CYCLIC_DEPENDENCY,\nPLAN_INFEASIBLE…);
-    end
+    :Trả FAIL (MODE_A_DAILY_QUOTA_EXCEEDED,\nTASK_TIME_OVERLAP, DEPENDENCY_CYCLE_DETECTED,\nPLAN_INFEASIBLE…);
+    stop
   endif
 else ([không])
 endif
 if (lịch do AI đề xuất?) then ([có])
   partition "Tầng 3 — Tham vấn sư phạm (tier3_judge)" {
-    :Đánh giá nhẹ, timeout ≤ 5 s;
+    :Đánh giá nhẹ, timeout ≤ 10 s;
     if (lỗi / timeout?) then ([có])
       :Bỏ qua, ghi cảnh báo (fail-open);
     else ([xong])

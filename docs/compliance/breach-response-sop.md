@@ -32,7 +32,7 @@ Quy trình này hướng dẫn đội ngũ kỹ thuật, vận hành và pháp l
 - Ghi nhận ngay mốc thời gian phát hiện (UTC và giờ Việt Nam ICT) và người phát hiện.
 
 ### Bước 2 — Cô lập và ngăn chặn (Containment)
-- Phối hợp đội vận hành theo [docs/operations/staging-runbook.md](../operations/staging-runbook.md):
+- Phối hợp đội vận hành theo [docs_ute/07_minh_chung/tai_lieu_pdf/staging-runbook.pdf](../../docs_ute/07_minh_chung/tai_lieu_pdf/staging-runbook.pdf):
   - Thu hồi / xoay vòng ngay secret nghi ngờ bị lộ (`SECRET_KEY`, `JWT`, `FERNET_KEY`, `GOOGLE_CLIENT_SECRET`, `LLM_API_KEY`, `EMAIL_PASS`). *(Lưu ý: xoay `FERNET_KEY` phải có kế hoạch giải mã/mã hóa lại dữ liệu cũ.)*
   - Thu hồi refresh token hoặc khóa tài khoản bị ảnh hưởng.
   - Ngắt tích hợp bên thứ ba bị sự cố hoặc tạm bật chế độ bảo trì endpoint liên quan.

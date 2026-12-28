@@ -2,11 +2,11 @@
 
 **Đã xử lý 12/13 phát hiện trong phạm vi kiểm tra local.** M-07 còn mở chờ đo trên staging: p95 lập kế hoạch tại EXP-20 giảm còn 38,3 giây (đạt ngưỡng EVAL-07 hiện hành ≤ 60 giây). Phần Monthly Review của M-07 đã qua 6/6 lượt thử.
 
-**Cập nhật ngày 25/12:** [EXP-19 đo lại](../../experiments/exp_19_five_layer_eval_rerun_2026-12-25.md) có p95 54,8 giây với tối đa 6 cột mốc (đạt ngưỡng EVAL-07 hiện hành ≤ 60 giây; lần đo ngày 24/12 đạt 28,9 giây), chi phí 0,212 USD/lộ trình và 0,041 USD/cột mốc (đều đạt EVAL-08). Phần độ trễ của M-07 vẫn mở chờ đo trên bản triển khai đích vì có 1 lượt vượt trần 60 giây của NFR-PERF-001 lúc gateway chậm (D10 lượt 1: 61,5 giây). 34/35 Monthly Review dùng LLM.
+**Cập nhật ngày 25/12:** [EXP-19 đo lại](../../../docs_ute/07_minh_chung/tai_lieu_pdf/exp_19_five_layer_eval_rerun_2026-12-25.pdf) có p95 54,8 giây với tối đa 6 cột mốc (đạt ngưỡng EVAL-07 hiện hành ≤ 60 giây; lần đo ngày 24/12 đạt 28,9 giây), chi phí 0,212 USD/lộ trình và 0,041 USD/cột mốc (đều đạt EVAL-08). Phần độ trễ của M-07 vẫn mở chờ đo trên bản triển khai đích vì có 1 lượt vượt trần 60 giây của NFR-PERF-001 lúc gateway chậm (D10 lượt 1: 61,5 giây). 34/35 Monthly Review dùng LLM.
 
 Bản kiểm tra là working tree dựa trên `6cd7fe4`. Mã `M` chỉ lỗi Major, `m` chỉ lỗi Minor. “Đã sửa” nghĩa là hành vi được kiểm tra trên bản local theo phạm vi ghi bên dưới. Chưa triển khai bản này lên staging và chưa đo lại SUS hay TSR với người tham gia mới.
 
-Dữ liệu gốc nằm trong [kết quả tác vụ](results-metrics.csv) và [báo cáo vòng 1](summary.md). Số liệu ngày 16–19/12 thuộc bản staging cũ. Kết quả mới gồm kiểm tra trình duyệt, API và [thí nghiệm AI](retest-ai.csv) với dữ liệu giả lập. Xem thêm [sổ lỗi](../defect-log.md), [báo cáo kiểm thử tháng 12](../test-report-2026-12.md) và [EXP-19 gốc](../../experiments/exp_19_five_layer_eval_report.md).
+Dữ liệu gốc nằm trong [kết quả tác vụ](results-metrics.csv) và [báo cáo vòng 1](summary.md). Số liệu ngày 16–19/12 thuộc bản staging cũ. Kết quả mới gồm kiểm tra trình duyệt, API và [thí nghiệm AI](retest-ai.csv) với dữ liệu giả lập. Xem thêm [sổ lỗi](../../../docs_ute/07_minh_chung/tai_lieu_pdf/defect-log.pdf), [báo cáo kiểm thử tháng 12](../../../docs_ute/07_minh_chung/tai_lieu_pdf/test-report-2026-12.pdf) và [EXP-19 gốc](../../../docs_ute/07_minh_chung/tai_lieu_pdf/exp_19_five_layer_eval_report.pdf).
 
 ## 1. Các phát hiện Major
 
@@ -87,7 +87,7 @@ Cả 36/36 lượt hoàn tất. Theo [EVAL-07](../../srs/srs.md#L1898) hiện h�
 
 ### Đo lại EXP-19 ngày 25/12
 
-Đo được 35/36 lượt. 24 lượt có tối đa 6 cột mốc có p95 54,8 giây nên **đạt** mục tiêu ≤ 60 giây của EVAL-07 trên máy cục bộ. Tuy nhiên, có 1 lượt vượt trần 60 giây của NFR-PERF-001 khi gateway chậm (D10 lượt 1: 61,5 giây). Chi phí trung bình là 0,212 USD/lộ trình (tối đa 6 cột mốc, đạt mục tiêu ≤ 0,30 USD) và 0,041 USD/cột mốc (từ 7 cột mốc, đạt mục tiêu ≤ 0,05 USD) theo EVAL-08. Xem [kết quả đầy đủ](../../experiments/exp_19_five_layer_eval_rerun_2026-12-25.md).
+Đo được 35/36 lượt. 24 lượt có tối đa 6 cột mốc có p95 54,8 giây nên **đạt** mục tiêu ≤ 60 giây của EVAL-07 trên máy cục bộ. Tuy nhiên, có 1 lượt vượt trần 60 giây của NFR-PERF-001 khi gateway chậm (D10 lượt 1: 61,5 giây). Chi phí trung bình là 0,212 USD/lộ trình (tối đa 6 cột mốc, đạt mục tiêu ≤ 0,30 USD) và 0,041 USD/cột mốc (từ 7 cột mốc, đạt mục tiêu ≤ 0,05 USD) theo EVAL-08. Xem [kết quả đầy đủ](../../../docs_ute/07_minh_chung/tai_lieu_pdf/exp_19_five_layer_eval_rerun_2026-12-25.pdf).
 
 DEF-T05 chỉ đóng sau khi đo trên bản triển khai đích. Giữ riêng số liệu SUS, TSR và nhận xét gốc khi thực hiện [vòng 2](../usability/protocol.md).
 

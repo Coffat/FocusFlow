@@ -38,10 +38,10 @@ package "domain" as DOM {
     +grade(verdict, mistakes, next_at) : None
   }
   class ProveAttemptPolicy <<DomainService>> {
-    +check_can_attempt(completion, last, now) : BlockReason
+    +decide(completion, last, now) : BlockReason
   }
   class ProveScoringPolicy <<DomainService>> {
-    +pre_score(answers) : list
+    +is_answered(answers) : list
     +decide(scores) : ProveVerdictStatus
   }
   enum ProveVerdictStatus <<enumeration>> {

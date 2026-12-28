@@ -1,6 +1,6 @@
 @startuml act-UC-PLAN-08
 !include ../../_style/focusflow.iuml
-title UC-PLAN-08 — Quản lý lộ trình
+mainframe **act** UC-PLAN-08 — Quản lý lộ trình
 |Người học|
 start
 :Mở danh mục lộ trình;
@@ -15,7 +15,7 @@ case ([Xem chi tiết])
 case ([Sửa thông tin])
   if (lộ trình COMPLETED / ARCHIVED\nhoặc ngày ở quá khứ?) then ([có])
     :Từ chối, báo lý do;
-    end
+    stop
   else ([không])
     :Lưu thay đổi;
   endif

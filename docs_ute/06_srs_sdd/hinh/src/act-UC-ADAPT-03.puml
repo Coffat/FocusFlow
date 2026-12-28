@@ -6,13 +6,13 @@ start
 |Hệ thống FocusFlow|
 if (hết ngân sách tuần (3 lượt)?) then ([có])
   :Từ chối (RescheduleBudgetExhaustedError),\ngợi ý dời thủ công;
-  end
+  stop
 else ([còn])
 endif
 :Xác định Task OVERDUE của lộ trình;
 if (có Task STALLED?) then ([có])
   :Từ chối, yêu cầu xử lý Task STALLED trước\n(UC-EXEC-02 luồng 1a);
-  end
+  stop
 else ([không])
 endif
 |Người học|
@@ -24,9 +24,9 @@ endif
 :Chọn chiến lược phục hồi\n(không đặt ngày giờ, tối đa 40 s);
 |Hệ thống FocusFlow|
 :Bộ xếp lịch tất định đặt lại khối giờ\ntheo chiến lược, cửa sổ tải nhẹ 14 ngày;
-if (lỗi hoặc không xếp được?) then ([có])
+if (FAIL sau 2 lần / timeout 60 s?) then ([có])
   :RELEASE, không lưu bản nháp;
-  end
+  stop
 else ([PASS])
 endif
 :COMMIT, lưu ScheduleProposal(DRAFT, AI_RECOVERY);
@@ -38,6 +38,6 @@ if (áp dụng?) then ([có])
 else ([không])
   |Hệ thống FocusFlow|
   :Proposal vẫn là DRAFT tới khi có bản mới,\nlịch chính thức giữ nguyên;
-  end
+  stop
 endif
 @enduml

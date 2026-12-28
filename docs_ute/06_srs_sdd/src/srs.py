@@ -19,7 +19,7 @@ b0 = d.b; d.b = []; d.table("", ["Chữ viết tắt", "Ý nghĩa"], ab, [2200, 
 d.h1("GIỚI THIỆU")
 d.h2("Mục đích tài liệu")
 d.p("Tài liệu này đặc tả yêu cầu của FocusFlow, hệ thống hỗ trợ lập kế hoạch và thực thi lộ trình tự học thích ứng có tích hợp AI. Tài liệu trả lời câu hỏi hệ thống phải làm gì, cho ai và khi nào thì được coi là đạt. Cách hệ thống được thiết kế để đáp ứng các yêu cầu đó nằm trong tài liệu thiết kế phần mềm (SDD-FocusFlow) đi kèm.",
-    "Tài liệu là một phần hồ sơ nộp của tiểu luận chuyên ngành. Số hiệu use case, bảng và quy tắc trùng với báo cáo FocusFlow. Nội dung đã được đối chiếu với mã nguồn tại commit 15c02fc8 trên nhánh main" + (f", cộng với ba use case mới trên nhánh {NHANH}" if MOI else "") + "; chỗ nào thiết kế và mã nguồn khác nhau đều được ghi rõ ở Mục 7.4.")
+    "Tài liệu là một phần hồ sơ nộp của tiểu luận chuyên ngành. Số hiệu use case, bảng và quy tắc trùng với báo cáo FocusFlow. Nội dung khớp với SRS gốc v1.9, bộ UML, ADR và đã được đối chiếu với mã nguồn ngày 26/12/2026" + (f", cộng với ba use case mới trên nhánh {NHANH}" if MOI else "") + ".")
 d.h2("Phạm vi sản phẩm")
 d.p("FocusFlow là ứng dụng web giúp người tự học đi từ một mục tiêu lớn đến lịch học từng ngày, học trong một không gian tập trung và điều chỉnh kế hoạch khi không theo kịp. Phạm vi gồm sáu phân hệ:")
 d.ul("**Tài khoản và gói dịch vụ:** đăng ký, đăng nhập, hồ sơ, thời gian rảnh, bộ nhớ người học, thông báo, hạn ngạch AI, nâng cấp gói, quyền riêng tư.",
@@ -34,10 +34,10 @@ d.h2("Đối tượng đọc")
 d.ul("**Giảng viên hướng dẫn và hội đồng:** đối chiếu phạm vi, tiêu chí chấp nhận với sản phẩm chạy thật.", "**Nhóm phát triển:** căn cứ để thiết kế, lập trình và xác định khi nào một chức năng hoàn thành.", "**Người kiểm thử:** nguồn để viết ca kiểm thử từ tiêu chí Given/When/Then ở Chương 4.")
 d.h2("Tài liệu tham chiếu")
 d.table("Tài liệu tham chiếu", ["Tài liệu", "Vị trí", "Vai trò"], [
-    ["SRS v1.8 (baseline CCB gần nhất: v1.4, 05/11/2026)", "docs/srs/srs.md", "Nguồn chân lý về nghiệp vụ: 28 use case cấp yêu cầu, FR, NFR, BUSR"],
+    ["SRS v1.9 (baseline CCB gần nhất: v1.4, 05/11/2026)", "docs/srs/srs.md", "Nguồn chân lý về nghiệp vụ: 28 use case cấp yêu cầu, FR, NFR, BUSR"],
     ["Bộ tài liệu UML", "docs/uml/", "Danh mục 51 use case chi tiết, sơ đồ, ma trận truy vết"],
     ["ADR-001 đến ADR-010", "docs/decisions/", "Nguồn chân lý về quyết định kỹ thuật"],
-    ["Báo cáo tiểu luận FocusFlow", "docs_ute/04_bao_cao/BaoCao-FocusFlow.docx", "Khảo sát nhu cầu, kết quả kiểm thử, triển khai và thực nghiệm"],
+    ["Báo cáo tiểu luận FocusFlow", "docs_ute/04_bao_cao/302_23110192_23110329_BaoCao.docx", "Khảo sát nhu cầu, kết quả kiểm thử, triển khai và thực nghiệm"],
     ["Tài liệu thiết kế (SDD)", "docs_ute/06_srs_sdd/SDD-FocusFlow.docx", "Kiến trúc, dữ liệu, lớp, tuần tự, API"]], [3000, 3272, 2800], 22)
 d.h2("Quy ước")
 d.ul("Mã use case có dạng UC-<phân hệ>-<số>, ví dụ UC-PLAN-05. Mã UC-01 đến UC-28 là use case cấp yêu cầu của SRS gốc.", "“Hệ thống” là FocusFlow. Task là nhiệm vụ học tập, Milestone là cột mốc, Backlog là danh sách nhiệm vụ chưa có ngày học, Apply là thao tác áp dụng bản đề xuất.",
@@ -75,7 +75,7 @@ d.h2("Đặc điểm người dùng")
 d.table("Đặc điểm người dùng", ["Nhóm", "Đặc điểm", "Hệ quả đối với yêu cầu"], [
     ["Người học", "Tự học, quỹ thời gian hạn hẹp, dùng máy tính và điện thoại, không giả định có kỹ năng kỹ thuật hay lập kế hoạch", "Giao diện tiếng Việt, responsive, tiếp cận được; đề xuất AI phải được Apply"],
     ["Quản trị viên", "Vận hành nền tảng, hiểu gói cước, hạn ngạch và đối soát", "Chức năng tách theo RBAC, phiên tuyệt đối 8 giờ"],
-    ["Khách", "Chưa có tài khoản", "Chỉ đăng ký, đăng nhập, đặt lại mật khẩu"]], [1600, 3936, 3536], 22)
+    ["Khách", "Chưa có tài khoản", "Chỉ xem trang công khai và đăng ký tài khoản"]], [1600, 3936, 3536], 22)
 d.h2("Mức ưu tiên và phân bổ yêu cầu")
 d.p("Mức ưu tiên suy ra từ phân tầng tính năng trong SRS (Mục 2.4 của docs/srs/srs.md). Phân hạng cho nhóm nền tảng là đề xuất, cần chủ sở hữu sản phẩm xác nhận.")
 d.table("Mức ưu tiên yêu cầu", ["Mức", "Phạm vi"], [
@@ -92,7 +92,7 @@ CTX = {"FR-ADAPT-003": "Ngắt mạch STALLED, chống trì hoãn, khởi độn
 d.p(f"SRS có {len(fr)} yêu cầu chức năng, tất cả đều được gán cho ít nhất một use case (Bảng 3.1).")
 d.table("Yêu cầu chức năng", ["Mã", "Yêu cầu", "Phân hệ", "Use case"], [[r[0], CTX.get(r[0], r[1]), r[2], r[3]] for r in fr], [2050, 3622, 1400, 2000], 22)
 d.h2("Sơ đồ use case")
-d.p("Hình 3.1 cho thấy tác nhân và sáu phân hệ; các hình tiếp theo vẽ use case của từng phân hệ. Biểu tượng đồng hồ đánh dấu use case do hệ thống chạy định kỳ.")
+d.p("Hình 3.1 cho thấy tác nhân và sáu phân hệ; phân hệ Tài khoản tách thành ba ô theo tác nhân chính, trong đó Khách chỉ đăng ký tài khoản (UC-ACC-01). Các hình tiếp theo vẽ use case của từng phân hệ. Biểu tượng đồng hồ đánh dấu use case do hệ thống chạy định kỳ.")
 for n, c in (("uc-00-overview", "Sơ đồ use case tổng quan"), ("uc-01-account", "Use case phân hệ Tài khoản và gói dịch vụ"), ("uc-02-planning", "Use case phân hệ Lập kế hoạch lộ trình"), ("uc-03-execution", "Use case phân hệ Thực thi học tập và lịch ngoại vi"), ("uc-04-evaluation", "Use case phân hệ Đánh giá học tập"), ("uc-05-adaptation", "Use case phân hệ Thích ứng"), ("uc-06-administration", "Use case phân hệ Quản trị")): d.fig(n, c, 19)
 d.h2("Danh mục use case và mức độ hiện thực")
 d.p("Danh mục gồm 51 use case: 21 cốt lõi (CL) và 30 hỗ trợ (HT). Cột SRS ghi use case cấp yêu cầu tương ứng. Cả 51 use case đều có trong mã nguồn." + (f" Ba use case ghi “Nhánh mới” (UC-PLAN-06, UC-EXEC-06, UC-ADAPT-04) đã có backend, giao diện và kiểm thử trên nhánh {NHANH}, chưa gộp vào main." if MOI else "") + " Tiêu chí chấp nhận của cả 51 use case nằm trong bảng đặc tả ở Chương 4.")
@@ -202,26 +202,16 @@ d.table("Giao diện với hệ thống bên ngoài", ["Giao diện", "Giao th�
     ["Ứng dụng lịch", "WebCal và tệp .ics theo RFC 5545", "Chỉ xuất lịch chính thức; token chỉ lưu SHA-256"], ["Dịch vụ email", "SMTP, gửi qua hàng đợi nền", "Lỗi email không làm hỏng giao dịch nghiệp vụ"]], [1800, 3636, 3636], 22)
 d.h2("Ma trận truy vết")
 d.p("Bảng 7.4 nối từng use case với yêu cầu, lớp xử lý chính, bảng dữ liệu và tệp kiểm thử tìm được theo tên trong backend/tests. Dấu “—” nghĩa là chưa tìm thấy tệp theo tên, không khẳng định là chưa có kiểm thử.")
-REN = [("Availability, Hybrid", "AvailabilityProfile, Hybrid"), ("UserConsent", "UserConsentRecord"), ("AIReview", "WeeklyReview"), (", PaymentPolicy", ""), (", SessionPolicy", ""), ("SplitTaskWithAIUseCase (đề xuất)", "SuggestMicroStepsUseCase, SplitTaskUseCase"), ("InitiateResetRitualUseCase (đề xuất)", "InitiateResetRitualUseCase, ExecuteResetRitualUseCase"), ("(Initiate/Execute ScheduleProposalGeneration, WHAT_IF)", "SimulateWhatIfUseCase"), ("**", ""), ("users, audit_logs", "users")]
+REN = [("Availability, Hybrid", "AvailabilityProfile, Hybrid"), ("UserConsent", "UserConsentRecord"), ("AIReview", "WeeklyReview"), (", PaymentPolicy", ""), (", SessionPolicy", ""), ("**", ""), ("users, audit_logs", "users")]
 mt = []
 for l in MAT.split("\n"):
     if re.match(r"\| UC-", l):
         c = [x.strip() for x in l.strip("| ").split(" | ")]
         for a, b in REN: c = [x.replace(a, b) for x in c]
-        if c[0] == "UC-PLAN-07": c[3], c[4] = "Milestone, ScheduleProposal", "milestones, schedule_proposals"
-        if c[0] == "UC-EXEC-06": c[4] = "tasks, task_dependencies, schedule_blocks, schedule_change_logs"
-        if c[0] in ("UC-PLAN-06", "UC-ADAPT-04"): c[5] = "test_schedule_scenarios, test_scenarios_and_micro_steps_postgres_e2e"
-        if c[0] == "UC-EXEC-06": c[5] = "test_micro_steps, test_scenarios_and_micro_steps_postgres_e2e"
-        if c[0] == "UC-ACC-13": c[4] = "nhiều bảng (chỉ đọc)"
+        if c[0] == "UC-ACC-13": c[4] = "nhiều bảng (đọc), audit_logs"
         c = [re.sub(r"[/,](?=\S)", lambda m: m[0] + "\u200b", x) for x in c]; mt.append([c[0], c[1], c[2], c[4], re.sub("_", "_\u200b", c[5])])
 assert len(mt) == 51
 d.land(); d.table("Ma trận truy vết yêu cầu – thiết kế – kiểm thử", ["Use case", "Yêu cầu", "Lớp xử lý chính", "Bảng dữ liệu", "Kiểm thử"], mt, [1500, 2700, 4000, 2803, 3000], 20); d.port()
-d.h2("Khác biệt đã biết giữa đặc tả và mã nguồn")
-d.p("Khi đối chiếu, nhóm ghi nhận các khác biệt sau. Tài liệu này mô tả theo mã nguồn; SRS gốc và ADR chưa được sửa.")
-d.table("Khác biệt giữa SRS, thiết kế và mã nguồn", ["STT", "Nội dung", "Mã nguồn hiện tại", "Đề nghị"], [[str(i + 1)] + r for i, r in enumerate([
-    ["Sơ đồ UML của UC-PLAN-06 gọi LLM", "Chỉ chạy bộ xếp lịch, không tốn lượt AI", "Sửa bộ UML"], ["UC-EXEC-06: hoàn lượt AI khi người học hủy", "Lượt AI được tính khi gợi ý thành công, dù người học không lưu", "Sửa bộ UML"], ["UC-ADAPT-04: học 15–30 phút/ngày ở tuần đầu", "Tối đa 30 phút/ngày, vì khối lịch ngắn nhất là 30 phút; phải DORMANT mới khởi động lại được", "Ghi rõ vào SRS"],
-    ["Lưu lộ trình thủ công thì ACTIVE ngay", "Tạo bản nháp DRAFT, người học phải Apply", "Sửa SRS theo mã nguồn vì nhất quán với BUSR-02"], ["Đổi giờ rảnh thì tự tạo bản nháp tối ưu lại", "Người học bấm tối ưu lại; không tốn lượt AI", "Sửa SRS"], ["Người học bật/tắt email nhắc quá hạn", "Chưa có tùy chọn này", "Bổ sung chức năng hoặc sửa SRS"],
-    ["Đặt lại mật khẩu bằng liên kết", "Dùng OTP hạn 5 phút", "Sửa SRS"], ["Tầng 3 kiểm định tối đa 5 giây", "10 giây", "Sửa SRS"], ["Domino Shift đi qua UC-PLAN-09", "Dùng bộ kiểm tra riêng trong DominoShiftOrchestrator", "Ghi vào SRS và ADR-009"], ["Xuất dữ liệu cá nhân có ghi audit", "Chưa ghi audit_logs", "Bổ sung vào mã nguồn"]])], [800, 2950, 2972, 2350], 22, center=(0,))
 d.h2("Kiểm chứng yêu cầu")
 d.p("Mỗi yêu cầu được coi là đạt khi phương pháp kiểm chứng đã được thực hiện và tiêu chí chấp nhận thỏa mãn. Kết quả đo nằm trong báo cáo, không ghi trong tài liệu này.")
 d.table("Phương pháp kiểm chứng", ["Phương pháp", "Cách thực hiện", "Áp dụng chính"], [

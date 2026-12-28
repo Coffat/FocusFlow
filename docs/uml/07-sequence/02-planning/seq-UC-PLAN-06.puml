@@ -1,70 +1,45 @@
 @startuml seq-UC-PLAN-06
 !include ../../_style/focusflow.iuml
+mainframe **sd** UC-PLAN-06 — Mô phỏng kịch bản What-if
 hide footbox
 autonumber
-title UC-PLAN-06 — Mô phỏng kịch bản What-if
-actor "Người học" as A
-box "Presentation"
-  boundary "UI Đề xuất lịch" as UI
-  boundary "planning routers" as R
-end box
-box "Application"
-  control ":InitiateScheduleProposal\nGenerationUseCase" as IN
-  control ":ExecuteScheduleProposal\nGenerationUseCase (Taskiq)" as EX
-  participant ":EffectiveAvailabilityService" as EA
-  participant ":ProposalValidation\nGateOrchestrator" as VG
-end box
-box "Domain & Infrastructure"
-  participant ":SpatioTemporalRuleEngine" as ENG <<DomainService>>
-  participant ":ScheduleProposalRepositoryPort" as PR <<Port>>
-end box
-
-A -> UI : "Mô phỏng What-if" + giả định
-activate UI
-UI -> R : initiate_schedule_proposal_generation_job(roadmap_id, what_if)
+skinparam maxMessageSize 210
+actor "Người học" as U
+boundary "planning router" as R
+control "SimulateWhatIf\nUseCase" as W
+participant "ScheduleScenario" as SC
+participant "Bộ xếp lịch tất định" as SO
+participant "Repository + UoW" as DB
+U -> R : POST /roadmaps/{id}/what-if-simulations\n(daily_minutes, target_date)
 activate R
-R -> IN : execute(user_id, roadmap_id, WHAT_IF_SIMULATION, assumptions)
-activate IN
-IN ->> EX : enqueue(job_id)
-activate EX
-IN --> R : job_id
-deactivate IN
-R --> UI : 202 job_id
-deactivate R
-
-EX -> EA : compute_with_override(assumptions)
-activate EA
-note right of EA : không ghi vào Availability thật
-EA --> EX : hypothetical_availability
-deactivate EA
-ref over EX : UC-PLAN-04 bước phân rã (AI Harness, quota)
-EX -> ENG : allocate(tasks, hypothetical_availability)
-activate ENG
-ENG --> EX : blocks, feasibility
-deactivate ENG
-EX -> VG : validate(...)
-activate VG
-VG --> EX : validation_result
-deactivate VG
-EX -> PR : add(ScheduleProposal DRAFT, WHAT_IF_SIMULATION)
-activate PR
-deactivate PR
-EX -> EX : uow.commit()
-EX ->> UI : SSE completed
-deactivate EX
-
-UI -> R : get_current_schedule_proposal(roadmap_id)
-activate R
-R -> PR : get_current_draft(roadmap_id)
-activate PR
-PR --> R : proposal
-deactivate PR
-R --> UI : 200 chênh lệch ngày hoàn thành, độ trượt, khả thi
-deactivate R
-UI --> A : hiển thị kết quả mô phỏng
-deactivate UI
-
-opt dùng kịch bản
-  ref over A, UI : UC-PLAN-05 Áp dụng đề xuất
+R -> W : execute(...)
+activate W
+W -> DB : đọc Roadmap [đúng chủ sở hữu], bản nháp hiện có
+activate DB
+deactivate DB
+alt không ACTIVE, thiếu giả định, ngày mục tiêu đã qua,\nhoặc còn bản nháp loại khác chưa áp dụng
+  W --> R : 422 hoặc 409 (UNAPPLIED_DRAFT_EXISTS)
+else hợp lệ
+  W -> SO : build_reoptimized_draft_proposal\n(WHAT_IF_SIMULATION, scenario)
+  activate SO
+  SO -> SC : shape(giờ rảnh thật)
+  activate SC
+  SC --> SO : giờ rảnh theo giả định (không lưu)
+  deactivate SC
+  SO -> SO : xếp lại task chưa xong, kiểm tra ràng buộc cứng
+  activate SO
+  deactivate SO
+  SO -> SC : summarize(ScenarioOutcome)
+  activate SC
+  SC --> SO : ngày xong hiện tại, ngày xong dự kiến, độ lệch
+  deactivate SC
+  SO -> DB : lưu ScheduleProposal(DRAFT)
+  activate DB
+  deactivate DB
+  SO --> W : bản nháp
+  deactivate SO
 end
+deactivate W
+R --> U : 201 + so sánh; lịch chính thức không đổi
+deactivate R
 @enduml

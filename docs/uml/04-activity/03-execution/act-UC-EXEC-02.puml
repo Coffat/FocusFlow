@@ -1,6 +1,6 @@
 @startuml act-UC-EXEC-02
 !include ../../_style/focusflow.iuml
-title UC-EXEC-02 — Dời lịch công việc thủ công
+mainframe **act** UC-EXEC-02 — Dời lịch công việc thủ công
 |Người học|
 start
 repeat
@@ -9,7 +9,7 @@ repeat
   |Hệ thống FocusFlow|
   if (Task STALLED (reschedule_count ≥ 3)\nvà không phải cam kết?) then ([có])
     :Khóa dời tự do, đưa 3 lựa chọn:\nchia nhỏ bằng AI («extend» UC-EXEC-06) /\ncam kết ngày mới / về Backlog;
-    end
+    stop
   else ([không])
   endif
   if (yêu cầu?) then ([về Backlog])

@@ -1,78 +1,54 @@
 @startuml seq-UC-PLAN-09
 !include ../../_style/focusflow.iuml
+mainframe **sd** UC-PLAN-09 — Kiểm định lịch học «subfunction»
 hide footbox
 autonumber
-title UC-PLAN-09 — Kiểm định lịch học «subfunction»
-box "Caller"
-  control "UC gọi\n(PLAN-04/05/07/10,\nEXEC-02, ADAPT-01..04)" as C
-end box
-box "Application"
-  participant ":ProposalValidation\nGateOrchestrator" as VG
-  participant ":Tier1SchemaValidator\n(tier1_schema)" as T1
-  participant ":Tier2DeterministicValidator\n(tier2_deterministic)" as T2
-  participant ":Tier3PedagogyJudge\n(tier3_judge)" as T3
-  participant ":AIExecutionManager" as AI
-end box
-box "Domain & Infrastructure"
-  participant ":SpatioTemporalRuleEngine" as ENG <<DomainService>>
-  participant ":WeeklyAvailabilityQueryPort" as AV <<Port>>
-  participant ":DagCycleValidator\n(qua RoadmapTaskQueryPort)" as DAG <<DomainService>>
-  participant ":ActiveRoadmapCountQueryPort" as AC <<Port>>
-end box
-
-C -> VG : validate(blocks, tasks, mode)
-activate C
+skinparam maxMessageSize 210
+control "Use case gọi" as C
+control "ProposalValidation\nGateOrchestrator" as VG
+participant "Tầng 1\n(schema)" as T1
+participant "Tầng 2\n(ràng buộc cứng)" as T2
+participant "SpatioTemporal\nRuleEngine" as SR
+participant "DagCycleValidator" as DG
+participant "Tầng 3\n(LLM tư vấn)" as T3
+C -> VG : validate_proposal(proposal_data, availability, ...)
 activate VG
-VG -> T1 : check_structure(blocks, tasks, user_id)
+VG -> T1 : run_tier1_gate
 activate T1
-alt vi phạm Tầng 1
-  T1 --> VG : violations
-  VG --> C : FAIL
-else đạt Tầng 1
-  T1 --> VG : ok
-  VG -> T2 : check(blocks, tasks)
-  activate T2
-  T2 -> AV : get_weekly_capacity(user_id)
-  activate AV
-  AV --> T2 : capacity
-  deactivate AV
-  T2 -> ENG : check_capacity_and_overlap(blocks, capacity, other_schedules)
-  activate ENG
-  ENG --> T2 : capacity_result
-  deactivate ENG
-  T2 -> DAG : detect_cycle_and_order(tasks, deps)
-  activate DAG
-  DAG --> T2 : dag_result
-  deactivate DAG
-  T2 -> T2 : check_duration_bounds(AI 30–120 | thủ công 15–240)
-  T2 -> AC : count_active(user_id)
-  activate AC
-  AC --> T2 : active_count
-  deactivate AC
-  T2 --> VG : violations, soft_overflow_minutes
-  deactivate T2
-  alt vi phạm cứng
-    VG --> C : FAIL (VALIDATION_OVERLOAD, ERR_DAG_VIOLATION, ...)
-  else đạt ràng buộc cứng
-    opt mode = AI_PROPOSAL
-      VG -> T3 : judge(plan) [timeout ≤ 5 s]
-      activate T3
-      T3 -> AI : execute(pedagogy_judge)
-      activate AI
-      alt lỗi / timeout
-        AI --> T3 : timeout / error
-        T3 --> VG : skipped (fail-open)
-      else phản hồi hợp lệ
-        AI --> T3 : judge_result
-        T3 --> VG : pedagogical_warnings
-      end
-      deactivate AI
-      deactivate T3
-    end
-    VG --> C : PASS | PASS_WITH_SOFT_OVERFLOW(minutes)
-  end
-end
+T1 --> VG : vi phạm schema
 deactivate T1
+VG -> T2 : run_tier2_gate
+activate T2
+alt Mode A
+  T2 -> SR : validate_mode_a_quota
+  activate SR
+  SR --> T2 : vi phạm hạn mức ngày
+  deactivate SR
+else Mode B
+  T2 -> SR : validate_mode_b_slots
+  activate SR
+  SR --> T2 : vi phạm khung giờ, phút tràn
+  deactivate SR
+end
+T2 -> DG : kiểm tra chu trình và thứ tự thời gian
+activate DG
+DG --> T2 : vi phạm phụ thuộc
+deactivate DG
+T2 --> VG : vi phạm cứng, cảnh báo tràn
+deactivate T2
+VG -> VG : gộp vi phạm của Tầng 1 và Tầng 2,\ntính tỷ lệ xếp được
+activate VG
 deactivate VG
-deactivate C
+alt có vi phạm cứng hoặc tỷ lệ xếp được < 0,25
+  VG --> C : không đạt + danh sách mã vi phạm
+else tràn ≤ 30 phút, chưa xác nhận
+  VG --> C : cần xác nhận tràn mềm
+else đạt phần cứng
+  VG -> T3 : run_tier3_pedagogical_judge (timeout 10 s)
+  activate T3
+  T3 --> VG : nhận xét sư phạm
+  deactivate T3
+  VG --> C : ValidationGateResultDTO (đạt)
+end
+deactivate VG
 @enduml

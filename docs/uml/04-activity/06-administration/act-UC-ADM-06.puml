@@ -1,6 +1,6 @@
 @startuml act-UC-ADM-06
 !include ../../_style/focusflow.iuml
-title UC-ADM-06 — Cấu hình danh mục gói dịch vụ
+mainframe **act** UC-ADM-06 — Cấu hình danh mục gói dịch vụ
 |Quản trị viên|
 start
 :Mở "Danh mục gói";
@@ -23,11 +23,10 @@ endif
 |Hệ thống FocusFlow|
 if (version lệch?) then ([có])
   :Trả 409, yêu cầu tải lại;
-  end
+  stop
 else ([khớp])
 endif
 :Lưu BillingPlanVersion (version + 1), ghi audit;
 :Làm mới cache danh mục;
-note right: Đơn đã tạo giữ plan_snapshot
 stop
 @enduml

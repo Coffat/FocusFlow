@@ -101,6 +101,22 @@ class Milestone(Entity):
             return MilestoneStatus.IN_PROGRESS
         return MilestoneStatus.APPROVED
 
+    def record_proof_opened(self, *, opened_at: datetime, now: datetime) -> bool:
+        """An attempt awaits grading. Returns True when the stored state changed.
+
+        Outbox delivery is unordered, so an attempt opened before the stored verdict is ignored.
+        """
+        if self.proof_status in (
+            MilestoneProofStatus.PROVEN,
+            MilestoneProofStatus.PENDING_REVIEW,
+        ):
+            return False
+        if self.proof_status == MilestoneProofStatus.NEEDS_REVIEW and opened_at <= self.updated_at:
+            return False
+        self.proof_status = MilestoneProofStatus.PENDING_REVIEW
+        self.updated_at = now
+        return True
+
     def record_proof_result(self, *, passed: bool, now: datetime) -> bool:
         """Apply a graded Prove Mode verdict. Returns True when the stored state changed.
 

@@ -151,7 +151,7 @@ Theo chuẩn cơ sở được phê duyệt bởi Hội đồng Kiểm soát Tha
 - **Bản chất:** Hạ tầng chuyển phát thư điện tử giao dịch bên ngoài tích hợp qua giao thức SMTP bảo mật TLS hoặc REST API dịch vụ email.
 - **Giao thức tương tác:** SMTP over TLS / HTTPS REST API qua cổng `EmailNotificationPort`.
 - **Trách nhiệm chính:**
-  - Tiếp nhận yêu cầu chuyển phát email chứa liên kết khôi phục mật khẩu ký số có hiệu lực 15 phút (`FR-AUTH-004` / `UC-ACC-03`).
+  - Tiếp nhận yêu cầu chuyển phát email chứa mã OTP đặt lại mật khẩu có hiệu lực 5 phút (`FR-AUTH-004` / `UC-ACC-03`).
   - Tiếp nhận yêu cầu từ tiến trình quét định kỳ lúc `00:05` (`UC-25` / `UC-ADAPT-08: Gửi email nhắc nhở bài quá hạn và lộ trình gián đoạn`) để gửi thư nhắc nhở bài quá hạn và lộ trình gián đoạn đến địa chỉ email đăng ký của người học.
 
 ---
@@ -161,7 +161,7 @@ Theo chuẩn cơ sở được phê duyệt bởi Hội đồng Kiểm soát Tha
 | Chức năng & Nghiệp vụ Hệ thống (28 Use Cases — SRS v1.4) | Guest (`ACT-00`) | Learner (`ACT-02` $\subset$ `ACT-01`) | Administrator (`ACT-03` $\subset$ `ACT-01`) | External LLM (`ACT-04`) | Payment Gateway (`ACT-05`) | External Calendar (`ACT-06`) | Email Service (`ACT-07`) |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
 | Đăng ký tài khoản mới (`UC-01`) | **Chủ trì** | - | - | - | - | - | - |
-| Đăng nhập, quản lý phiên & Tự đặt lại mật khẩu (`UC-02`, `FR-AUTH-004`) | - | **Chủ trì** (`ACT-01`) | **Chủ trì** (`ACT-01`, RBAC 8h) | - | - | - | **Gửi link Reset** |
+| Đăng nhập, quản lý phiên & Tự đặt lại mật khẩu (`UC-02`, `FR-AUTH-004`) | - | **Chủ trì** (`ACT-01`) | **Chủ trì** (`ACT-01`, RBAC 8h) | - | - | - | **Gửi OTP đặt lại** |
 | Hồ sơ cá nhân, Thời gian rảnh Mode A/B, Bộ nhớ 4×3 & Xóa tài khoản GDPR (`UC-03`, `FR-PROFILE-002`) | - | **Chủ trì** | - | - | - | - | - |
 | Nâng cấp gói Premium & Xử lý Webhook thanh toán (`UC-04`, `UC-05`) | - | **Chủ trì** (`UC-04`) | Đối soát (`UC-27`) | - | **Xử lý & Gửi Webhook (`UC-05`)** | - | - |
 | Làm mới hạn ngạch định kỳ & Thu hồi giữ chỗ quá hạn (`UC-06` — `[Trigger: TimeEvent]`) | - | **Thụ hưởng** | **Thụ hưởng** | - | - | - | - |

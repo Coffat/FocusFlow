@@ -142,7 +142,7 @@ pause_records -[hidden]right- schedule_change_logs
 
 legend bottom
   Tất cả 9 FK trong context evaluation đều là FK vật lý liên context (nét đứt, không JOIN — ADR-007) · * = NOT NULL · created_at / updated_at được giản lược.
-  Enum: milestone_proofs.status {DRAFT, READY, SUBMITTED, PASSED, NEEDS_REVIEW};
+  Enum: milestone_proofs.status {READY, PASSED, NEEDS_REVIEW};
   schedule_change_logs.trigger_type {DOMINO_SHIFT, MANUAL_EDIT, AI_REPLAN, CALENDAR_SYNC}.
 endlegend
 @enduml

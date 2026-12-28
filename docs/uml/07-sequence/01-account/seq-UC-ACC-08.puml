@@ -2,7 +2,7 @@
 !include ../../_style/focusflow.iuml
 hide footbox
 autonumber
-title UC-ACC-08 — Xem thông báo
+mainframe **sd** UC-ACC-08 — Xem thông báo
 actor "Người học" as A
 box "Presentation"
   boundary "UI Trung tâm thông báo" as UI

@@ -1,9 +1,9 @@
 @startuml act-UC-EXEC-07
 !include ../../_style/focusflow.iuml
-title UC-EXEC-07 — Tự động chốt phiên học bị gián đoạn ⏱
+mainframe **act** UC-EXEC-07 — Tự động chốt phiên học bị gián đoạn ⏱
 |Hệ thống FocusFlow|
 start
-:Sự kiện thời gian: định kỳ mỗi 60 giây;<<input>>
+:Sự kiện thời gian: định kỳ mỗi 60 giây;<<timeEvent>>
 :Tìm phiên IN_PROGRESS có\nlast_heartbeat_at > 5 phút;
 while (còn phiên cần chốt?) is ([có])
   :ended_at = last_heartbeat_at,\ntính actual_minutes;

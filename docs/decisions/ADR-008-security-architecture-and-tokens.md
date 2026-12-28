@@ -15,7 +15,7 @@ Hệ thống FocusFlow v2.0 quản lý thông tin cá nhân của người học
 3. **Bảo mật Đồng bộ Lịch Kép: Google Calendar OAuth 2.0 2 Chiều Có Kiểm soát & WebCal `.ics` 1 Chiều (`UC-17`, `UC-18`, `BUSR-08`, `OS-05`):**
    * Đối với luồng đồng bộ 2 chiều có kiểm soát với Google Calendar (`UC-17`), hệ thống phải lưu trữ OAuth Refresh Token của người dùng để worker đọc trạng thái Free/Busy và đẩy lịch học. Nếu lưu Refresh Token dạng rõ (plaintext) trong CSDL, rủi ro lộ quyền truy cập lịch cá nhân là rất lớn.
    * Đối với luồng xuất lịch 1 chiều qua URL WebCal `.ics` (`UC-18`), hệ thống không được lưu token thô trong bảng `webcal_tokens`.
-4. **Bảo mật Webhook Cổng Thanh toán (`UC-05`):** Khi cổng thanh toán (PayOS / VNPay Sandbox) gọi callback thông báo giao dịch thành công để nâng cấp tài khoản lên gói Premium và tăng hạn ngạch AI, hệ thống phải chặn đứng tấn công giả mạo request (Webhook Spoofing) và tấn công phát lại (Replay Attack).
+4. **Bảo mật Webhook Cổng Thanh toán (`UC-05`):** Khi cổng thanh toán (PayOS) gọi callback thông báo giao dịch thành công để nâng cấp tài khoản lên gói Premium và tăng hạn ngạch AI, hệ thống phải chặn đứng tấn công giả mạo request (Webhook Spoofing) và tấn công phát lại (Replay Attack).
 5. **Vệ sinh Nhật ký Cấu trúc & Che giấu PII/Token (`NFR-SEC-004`):** Đảm bảo `structlog` không bao giờ ghi mật khẩu, JWT, OAuth token, WebCal token vào log hoặc gửi dữ liệu định danh cá nhân (PII) sang LLM bên ngoài.
 
 ---
@@ -60,7 +60,7 @@ Hệ thống FocusFlow v2.0 quản lý thông tin cá nhân của người học
    * Hỗ trợ thu hồi và cấp mới tức thì (`Revoke & Rotate`) khi người dùng nghi ngờ lộ đường dẫn `.ics`.
 
 ### 3.4. Bảo mật Webhook Cổng Thanh toán (`HMAC-SHA256` & Khóa Lũy đẳng `transaction_ref`)
-Đối với luồng nhận thông báo kết quả thanh toán từ PayOS / VNPay Sandbox (`POST /api/v1/billing/webhooks/payment` - `UC-05`):
+Đối với luồng nhận thông báo kết quả thanh toán từ PayOS (`POST /api/v1/billing/webhooks/payment` - `UC-05`):
 1. **Xác thực Chữ ký Mật mã (`HMAC-SHA256`):** Adapter `PayOSWebhookVerifier` tính toán chữ ký `HMAC-SHA256` trên raw body/sorted payload bằng `PAYMENT_WEBHOOK_SECRET` và so sánh hằng thời gian (`hmac.compare_digest`) để chống Timing Attack và chặn 100% webhook giả mạo.
 2. **Chống Phát lại & Xử lý Trùng lặp (Idempotency & Replay Protection):** Kiểm tra mốc thời gian của webhook và sử dụng ràng buộc `UNIQUE` cùng khóa hàng `SELECT ... FOR UPDATE` trên cột `payment_transactions.transaction_ref`. Nếu webhook được cổng thanh toán gửi lặp lại nhiều lần, hệ thống chỉ cộng hạn ngạch AI và nâng cấp gói Premium **đúng 1 lần duy nhất** (sau đó phát `UserUpgradedToPremiumEvent` vào `outbox_events`).
 

@@ -1,9 +1,9 @@
 @startuml st-06-milestone-proof
 !include _style.iuml
-[*] --> READY : LLM sinh 3 câu hỏi [schema hợp lệ]\n(LLM lỗi: không tạo bản ghi, RELEASE quota)
-READY --> PASSED : chấm ĐẠT / MilestoneProofGradedEvent
-READY --> NEEDS_REVIEW : chấm KHÔNG ĐẠT\n/ next_attempt_allowed_at = +24 h
-READY --> READY : LLM chấm lỗi [giữ bài, cho thử lại]
+[*] --> READY : mở lần thử / lưu 3 câu hỏi (LLM,\nlỗi thì dùng bộ câu hỏi tất định)\n/ MilestoneProofOpened
+READY --> READY : mở lại khi chưa chấm [trả lại đề cũ]\nhoặc LLM chấm lỗi [giữ bài, cho thử lại]
+READY --> PASSED : nộp bài, chấm ĐẠT / MilestoneProofGradedEvent
+READY --> NEEDS_REVIEW : nộp bài, chấm KHÔNG ĐẠT\n/ next_attempt_allowed_at = +24 h,\nMilestoneProofGradedEvent
 PASSED --> [*]
 NEEDS_REVIEW --> [*] : lần thử mới tạo bản ghi mới (attempt_no + 1)
 @enduml

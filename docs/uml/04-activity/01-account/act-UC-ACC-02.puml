@@ -1,6 +1,6 @@
 @startuml act-UC-ACC-02
 !include ../../_style/focusflow.iuml
-title UC-ACC-02 — Đăng nhập
+mainframe **act** UC-ACC-02 — Đăng nhập
 |Người dùng đã đăng ký|
 start
 repeat
@@ -14,10 +14,10 @@ repeat
   endif
   if (tài khoản bị khóa?) then ([có])
     :Từ chối 403, hướng dẫn\nliên hệ Quản trị viên;
-    end
+    stop
   else ([không])
   endif
-repeat while (thông tin đúng?) is ([sai: báo lỗi, ghi audit]) not ([đúng])
+repeat while (thông tin đúng?) is ([sai: báo lỗi]) not ([đúng])
 if (role?) then ([ADMIN])
   :Cấp phiên tuyệt đối 8 giờ;
 else ([LEARNER])
@@ -26,8 +26,4 @@ endif
 |Người dùng đã đăng ký|
 :Vào Admin Portal / Tiêu điểm hôm nay;
 stop
-note right
-  Luồng 4a (làm mới phiên) và 4b (đăng xuất):
-  xem seq-UC-ACC-02.
-end note
 @enduml

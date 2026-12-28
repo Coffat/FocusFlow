@@ -9,12 +9,12 @@ repeat
   |Hệ thống FocusFlow|
   if (lựa chọn?) then ([không áp dụng])
     :Proposal vẫn là DRAFT tới khi có bản mới,\nlịch chính thức giữ nguyên;
-    end
+    stop
   else ([Áp dụng])
   endif
   if (Proposal còn hiệu lực?) then ([không])
     :Báo xung đột 409;
-    end
+    stop
   else ([có])
   endif
   :«include» UC-PLAN-09 Kiểm định lịch học (lần cuối);<<procedure>>

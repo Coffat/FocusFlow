@@ -22,7 +22,6 @@ RP --> UC : AvailabilityProfile
 deactivate RP
 UC -> AP : update_schedule(...)
 activate AP
-note right of AP : kiểm bất biến 0,5–14 giờ/ngày,\nkhung giờ không chồng lấn
 AP --> UC : thêm AvailabilityUpdatedEvent
 deactivate AP
 UC -> RP : save(profile)
@@ -57,5 +56,4 @@ H -> W : mark_event_processed, commit()
 activate W
 deactivate W
 deactivate H
-note over U, R : Người học tự chọn tối ưu lại lịch qua\nPOST /roadmaps/{id}/reoptimize-schedule (0 lượt AI)
 @enduml

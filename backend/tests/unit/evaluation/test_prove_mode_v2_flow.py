@@ -35,6 +35,9 @@ from src.execution.public_api import (
 from src.planning.application.use_cases.milestone_proof_graded_consumer import (
     HandleMilestoneProofGradedEventUseCase as PlanningProofConsumer,
 )
+from src.planning.application.use_cases.milestone_proof_opened_consumer import (
+    HandleMilestoneProofOpenedEventUseCase as PlanningProofOpenedConsumer,
+)
 from src.planning.domain.models.milestone import Milestone, MilestoneProofStatus
 from src.planning.public_api import MilestoneOwnershipDTO
 from src.shared_kernel.application.llm_port import LLMGenerationResult
@@ -249,16 +252,19 @@ async def test_full_flow_grounded_generation_grading_event_and_cooldown() -> Non
             },
         ]
     )
+    opened_outbox = _Outbox()
     gen = GenerateMilestoneProofUseCase(
         repo,  # type: ignore[arg-type]
         _Ownership(dto),
         _UoW(),  # type: ignore[arg-type]
         evidence_port=_Evidence(evidence),
         llm_provider=llm,  # type: ignore[arg-type]
+        outbox_repo=opened_outbox,  # type: ignore[arg-type]
         policy_config=CONFIG,
         clock=lambda: NOW,
     )
     generated = await gen.execute(dto.user_id, dto.milestone_id)
+    assert [e.event_type for e in opened_outbox.events] == ["MilestoneProofOpened"]
 
     # Takeaway was sent (untrusted, opaque ref) and grounding is server-side only.
     assert '<learner_takeaway ref="t1"' in llm.prompts[0]
@@ -409,6 +415,38 @@ async def test_planning_consumer_records_verdict_and_never_downgrades_proven() -
     )
     assert milestone.proof_status is MilestoneProofStatus.PROVEN
     assert repo.saved == 2
+
+
+@pytest.mark.asyncio
+async def test_opened_attempt_is_pending_review_until_graded_and_ignores_stale_events() -> None:
+    owner = uuid4()
+    milestone = Milestone(title="AsyncIO")
+    repo = _MilestoneRepo(milestone)
+    uc = PlanningProofOpenedConsumer(
+        milestone_repo=repo,  # type: ignore[arg-type]
+        roadmap_repo=_RoadmapRepo(owner),  # type: ignore[arg-type]
+        outbox_repo=_Outbox(),  # type: ignore[arg-type]
+        uow=_UoW(),  # type: ignore[arg-type]
+    )
+
+    async def opened(user_id: UUID, at: datetime) -> bool:
+        return await uc.execute(
+            event_id=uuid4(), user_id=user_id, milestone_id=milestone.id, opened_at=at, now=at
+        )
+
+    assert not await opened(uuid4(), NOW)
+    assert await opened(owner, NOW)
+    assert milestone.proof_status is MilestoneProofStatus.PENDING_REVIEW
+
+    graded_at = NOW + timedelta(minutes=5)
+    assert milestone.record_proof_result(passed=False, now=graded_at)
+    assert not await opened(owner, NOW)  # late delivery of the attempt that was just graded
+    assert milestone.proof_status is MilestoneProofStatus.NEEDS_REVIEW
+
+    assert await opened(owner, NOW + timedelta(hours=25))
+    assert milestone.record_proof_result(passed=True, now=NOW + timedelta(hours=26))
+    assert not await opened(owner, NOW + timedelta(hours=27))
+    assert milestone.proof_status is MilestoneProofStatus.PROVEN
 
 
 @pytest.mark.asyncio

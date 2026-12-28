@@ -100,7 +100,7 @@ fig.legend(handles=LEG, loc="lower center", bbox_to_anchor=(0.5, 0.02), ncol=2, 
 fig.tight_layout(rect=(0, 0.07, 1, 1))
 save(fig, "hinh-8-2-sus-theo-cau-hoi.png")
 
-# Hình 8.3: mã hóa thủ công, mỗi người một chủ đề ở mỗi câu; xem summary-vong-1-do-lai.md, summary-vong-2.md
+# Hình 8.3: mã hóa thủ công, mỗi người một chủ đề ở mỗi câu; xem docs_ute/07_minh_chung/tai_lieu_pdf/summary-vong-1-do-lai.pdf, docs_ute/07_minh_chung/tai_lieu_pdf/summary-vong-2.pdf
 useful = [("Lộ trình, lịch hợp thời gian cá nhân", 5, 2), ("AI hoạt động tốt, biết hỏi lại", 1, 3),
           ("Rõ ràng, linh hoạt khi bận", 3, 0), ("Không gian học tập", 1, 1),
           ("Gom nhiều công cụ, quy trình hợp lý", 0, 2), ("Công cụ cần thiết, khá tốt", 0, 2)]

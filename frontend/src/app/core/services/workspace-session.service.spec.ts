@@ -226,22 +226,110 @@ describe('WorkspaceSessionService', () => {
     expect(service.activeSession()).toBeNull();
   });
 
-  it('giữ heartbeat khi đang viết ghi chú kết thúc dù đồng hồ đã dừng', () => {
-    vi.useFakeTimers();
-    try {
-      service.hydrateActiveSession(makeSession({ id: 'sess-note' }), true);
-      service.pauseSession();
-      vi.advanceTimersByTime(60_000);
-      httpMock.expectNone('/api/v1/sessions/sess-note/heartbeat');
+  it('gửi heartbeat ngay khi mở ghi chú kết thúc, không đợi nhịp 60 giây', () => {
+    service.hydrateActiveSession(makeSession({ id: 'sess-note' }), true);
+    service.setFinalizing(true);
+    httpMock
+      .expectOne('/api/v1/sessions/sess-note/heartbeat')
+      .flush(makeSession({ id: 'sess-note' }));
+  });
 
-      service.setFinalizing(true);
-      httpMock.expectOne('/api/v1/sessions/sess-note/heartbeat').flush(makeSession({ id: 'sess-note' }));
-      vi.advanceTimersByTime(60_000);
-      httpMock.expectOne('/api/v1/sessions/sess-note/heartbeat').flush(makeSession({ id: 'sess-note' }));
-      service.setFinalizing(false);
-    } finally {
-      vi.useRealTimers();
-    }
+  describe('tạm dừng phiên học', () => {
+    const START = new Date('2026-12-28T08:00:00Z');
+    const MINUTE = 60_000;
+    const live = (): StudySessionResponse =>
+      makeSession({ id: 'sess-pause', started_at: START.toISOString() });
+
+    const flushHeartbeats = (): unknown[] =>
+      httpMock.match('/api/v1/sessions/sess-pause/heartbeat').map((req) => {
+        if (!req.cancelled) req.flush(live());
+        return req.request.body.actual_minutes;
+      });
+
+    const advance = (minutes: number): unknown[] => {
+      const sent: unknown[] = [];
+      for (let i = 0; i < minutes; i++) {
+        vi.advanceTimersByTime(MINUTE);
+        sent.push(...flushHeartbeats());
+      }
+      return sent;
+    };
+
+    /** A reload destroys the service but keeps localStorage. */
+    const reload = (): void => {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        providers: [WorkspaceSessionService, provideHttpClient(), provideHttpClientTesting()],
+      });
+      service = TestBed.inject(WorkspaceSessionService);
+      httpMock = TestBed.inject(HttpTestingController);
+      service.loadWorkspace().subscribe();
+      httpMock.expectOne('/api/v1/sessions/today-focus').flush(makeTodayFocus());
+      httpMock.expectOne('/api/v1/sessions/active').flush(live());
+    };
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      vi.setSystemTime(START);
+      service.hydrateActiveSession(live(), true);
+    });
+
+    it('vẫn gửi heartbeat mỗi phút với số phút học đứng yên để phiên không bị đóng sau 5 phút', () => {
+      advance(5);
+      service.pauseSession();
+      expect(advance(6)).toEqual([5, 5, 5, 5, 5, 5]);
+    });
+
+    it('tải lại khi đang tạm dừng: phiên vẫn tạm dừng, thời gian nghỉ không tính là học', () => {
+      advance(5);
+      service.pauseSession();
+      advance(3);
+      reload();
+
+      expect(service.lifecycleState()).toBe('PAUSED');
+      expect(service.elapsedSeconds()).toBe(300);
+
+      advance(2);
+      service.resumeSession();
+      advance(1);
+      expect(service.elapsedSeconds()).toBe(360);
+    });
+
+    it('tải lại sau khi đã học tiếp: vẫn trừ lần nghỉ trước đó', () => {
+      advance(5);
+      service.pauseSession();
+      advance(3);
+      service.resumeSession();
+      advance(2);
+      reload();
+
+      expect(service.isRunning()).toBe(true);
+      expect(service.elapsedSeconds()).toBe(420);
+    });
+
+    it('bỏ qua dữ liệu tạm dừng hỏng hoặc của phiên khác', () => {
+      advance(5);
+      for (const stored of [
+        '{hỏng',
+        JSON.stringify({ sessionId: 'sess-other', pausedMs: 120_000, pauseTimestamp: null }),
+        JSON.stringify({ sessionId: 'sess-pause', pausedMs: -1, pauseTimestamp: null }),
+      ]) {
+        storageMap.set('focusflow_session_pause_v1', stored);
+        reload();
+        expect(service.isRunning()).toBe(true);
+        expect(service.elapsedSeconds()).toBe(300);
+      }
+    });
+
+    it('xóa dữ liệu tạm dừng khi phiên kết thúc', () => {
+      service.pauseSession();
+      expect(storageMap.has('focusflow_session_pause_v1')).toBe(true);
+      service.finalizeSession({ early_stop: false, takeaway: 'x' }).subscribe();
+      httpMock
+        .expectOne('/api/v1/sessions/sess-pause/finalize')
+        .flush(makeSession({ id: 'sess-pause', status: 'COMPLETED' }));
+      expect(storageMap.has('focusflow_session_pause_v1')).toBe(false);
+    });
   });
 
   it('finalizeSession() gửi POST /api/v1/sessions/{id}/finalize và xóa activeSession', () => {
@@ -354,6 +442,7 @@ describe('WorkspaceSessionService', () => {
     expect(service.completedPomodorosToday()).toBe(0);
 
     vi.advanceTimersByTime(60 * 1000);
+    httpMock.expectOne('/api/v1/sessions/sess-pomo/heartbeat').flush(makeSession({ id: 'sess-pomo' }));
 
     expect(service.remainingSeconds()).toBe(0);
     expect(service.isRunning()).toBe(false);
@@ -729,6 +818,7 @@ describe('WorkspaceSessionService', () => {
     service.hydrateActiveSession(makeSession({ id: 'sess-sync', planned_minutes: 1 }), true);
 
     vi.advanceTimersByTime(60 * 1000);
+    httpMock.expectOne('/api/v1/sessions/sess-sync/heartbeat').flush(makeSession({ id: 'sess-sync' }));
     // Hết giờ nhưng chưa finalize -> vẫn là 3
     expect(service.completedPomodorosToday()).toBe(3);
     expect(service.todayProgress().totalStudiedMinutes).toBe(76);

@@ -117,7 +117,7 @@ async def _cleanup_user(user_id: UUID) -> None:
 
 
 def test_base_metadata_registers_all_40_application_tables() -> None:
-    """Migration 0026_pdpl_compliance registers all 40 application tables."""
+    """The ORM metadata registers all 40 application tables."""
     tables = set(Base.metadata.tables.keys())
     assert "pause_records" in tables
     assert "notifications" in tables

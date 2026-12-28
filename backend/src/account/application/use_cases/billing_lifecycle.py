@@ -38,10 +38,8 @@ from src.account.domain.exceptions.billing import (
     PaymentGatewayError,
     PaymentTransactionNotFoundError,
 )
-from src.account.domain.services.payment_policy import (
-    compute_extended_premium_expiry,
-    validate_settlement_transition,
-)
+from src.account.domain.models.payment_transaction import PaymentTransaction
+from src.account.domain.services.payment_policy import compute_extended_premium_expiry
 from src.account.public_api import UserDowngradedToFreeEvent, UserUpgradedToPremiumEvent
 from src.shared_kernel.application.audit import emit_audit_event
 from src.shared_kernel.application.event_bus import OutboxRepositoryPort
@@ -90,10 +88,13 @@ class ExpirePendingPaymentsUseCase:
     async def execute(self, *, now: datetime | None = None, limit: int = 200) -> int:
         effective_now = now or datetime.now(UTC)
         async with self._uow:
-            expired = await self._payment_repo.expire_overdue_pending_batch(
+            expired = await self._payment_repo.list_overdue_pending_for_update(
                 now=effective_now,
                 limit=limit,
             )
+            for rec in expired:
+                rec.expire(now=effective_now)
+                await self._payment_repo.save(rec)
             if expired and self._outbox_repo is not None:
                 await self._outbox_repo.add_events(
                     [
@@ -277,66 +278,46 @@ class AdminReconcilePaymentUseCase:
             if record is None:
                 raise PaymentTransactionNotFoundError("Không tìm thấy giao dịch thanh toán.")
 
-            is_already_paid, _ = validate_settlement_transition(
-                record.status,
-                allow_late_expired=True,
-                manual_reconcile=True,
-                allow_terminal_recovery=True,
-            )
-            if is_already_paid:
-                raise InvalidPaymentStateTransitionError(
-                    "Giao dịch đã hoàn tất thanh toán, không thể đối soát thủ công lại."
-                )
-
-            updated = await self._payment_repo.mark_paid(
-                record.id,
-                paid_at=effective_now,
-                webhook_signature_verified=record.webhook_signature_verified,
-                allow_expired=True,
-                allow_terminal_recovery=True,
-                late_payment_reconciled=False,
-                manual_reconciled=True,
+            previous_status = record.status
+            record.reconcile_manually(
+                admin_id=acting_admin_id,
                 bank_ref_code=bank_ref_code,
-                reconciliation_reason=reason,
-                reconciled_by_admin_id=acting_admin_id,
-                reconciled_at=effective_now,
+                reason=reason,
+                now=effective_now,
             )
-            if updated is None:
-                raise InvalidPaymentStateTransitionError(
-                    "Không thể đối soát giao dịch ở trạng thái hiện tại."
-                )
+            await self._payment_repo.save(record)
 
-            user = await self._user_repo.find_by_id_for_update(updated.user_id)
+            user = await self._user_repo.find_by_id_for_update(record.user_id)
             current_expires_at = (
                 getattr(user, "premium_expires_at", None) if user is not None else None
             )
-            plan_code = updated.plan_code or infer_plan_code(
-                updated.transaction_ref, updated.amount_vnd
+            plan_code = record.plan_code or infer_plan_code(
+                record.transaction_ref, record.amount_vnd
             )
             new_expires_at = compute_extended_premium_expiry(
                 current_expires_at,
                 plan_code,
                 effective_now,
-                duration_days=int(updated.plan_snapshot["duration_days"])
-                if updated.plan_snapshot
+                duration_days=int(record.plan_snapshot["duration_days"])
+                if record.plan_snapshot
                 else None,
             )
             await self._user_repo.upgrade_user_to_premium(
-                updated.user_id,
-                premium_monthly_limit=int(updated.plan_snapshot["ai_monthly_limit"])
-                if updated.plan_snapshot
+                record.user_id,
+                premium_monthly_limit=int(record.plan_snapshot["ai_monthly_limit"])
+                if record.plan_snapshot
                 else PREMIUM_MONTHLY_AI_QUOTA,
                 premium_expires_at=new_expires_at,
             )
 
             event = UserUpgradedToPremiumEvent(
                 aggregate_type="User",
-                aggregate_id=updated.user_id,
-                user_id=updated.user_id,
+                aggregate_id=record.user_id,
+                user_id=record.user_id,
                 plan_tier="PREMIUM",
                 plan_code=plan_code,
                 premium_expires_at=new_expires_at,
-                transaction_id=updated.id,
+                transaction_id=record.id,
             )
             await self._outbox_repo.add_events([event])
             await self._uow.commit()
@@ -344,16 +325,16 @@ class AdminReconcilePaymentUseCase:
         emit_audit_event(
             "admin.payment.reconciled",
             actor_id=str(acting_admin_id),
-            target_id=str(updated.user_id),
-            before={"status": record.status},
-            after={"status": updated.status},
+            target_id=str(record.user_id),
+            before={"status": previous_status},
+            after={"status": record.status},
             reason=request.reason,
-            transaction_id=str(updated.id),
-            transaction_ref=updated.transaction_ref,
+            transaction_id=str(record.id),
+            transaction_ref=record.transaction_ref,
             bank_ref_code=bank_ref_code,
-            amount_vnd=updated.amount_vnd,
+            amount_vnd=record.amount_vnd,
         )
-        return to_transaction_dto(updated)
+        return to_transaction_dto(record)
 
 
 class AdminGatewayReconcileUseCase:
@@ -394,7 +375,7 @@ class AdminGatewayReconcileUseCase:
         record = await self._payment_repo.find_by_id(transaction_id)
         if record is None:
             raise PaymentTransactionNotFoundError("Không tìm thấy giao dịch thanh toán.")
-        if record.status == "PAID":
+        if record.is_paid:
             raise InvalidPaymentStateTransitionError(
                 "Giao dịch đã hoàn tất thanh toán, không cần đối soát."
             )
@@ -430,35 +411,31 @@ class AdminGatewayReconcileUseCase:
             )
 
         if gw.status in ("FAILED", "CANCELLED", "EXPIRED"):
-            updated = None
+            updated: PaymentTransaction | None = None
             async with self._uow:
                 locked = await self._payment_repo.find_by_id_for_update(transaction_id)
-                if locked is not None and locked.status == "PENDING":
+                if locked is not None and locked.is_pending:
                     failed_status: Literal["FAILED", "CANCELLED", "EXPIRED"]
                     failure_reason: str | None
                     if gw.status == "FAILED":
-                        updated = await self._payment_repo.mark_failed(
-                            locked.id, failure_reason=gw.message, now=effective_now
-                        )
+                        locked.fail(reason=gw.message, now=effective_now)
                         failed_status = "FAILED"
                         failure_reason = gw.message
                     elif gw.status == "CANCELLED":
-                        updated = await self._payment_repo.mark_cancelled(
-                            locked.id, reason=request.reason, now=effective_now
-                        )
+                        locked.cancel(reason=request.reason, now=effective_now)
                         failed_status = "CANCELLED"
                         failure_reason = request.reason
                     else:
-                        updated = await self._payment_repo.mark_expired(
-                            locked.id, now=effective_now
-                        )
+                        locked.expire(now=effective_now)
                         failed_status = "EXPIRED"
                         failure_reason = gw.message or "Giao dịch đã hết hạn thanh toán."
-                    if updated is not None and self._outbox_repo is not None:
+                    await self._payment_repo.save(locked)
+                    updated = locked
+                    if self._outbox_repo is not None:
                         await self._outbox_repo.add_events(
                             [
                                 build_payment_failed_event(
-                                    updated,
+                                    locked,
                                     status=failed_status,
                                     failure_reason=failure_reason,
                                 )
@@ -470,7 +447,7 @@ class AdminGatewayReconcileUseCase:
                     "admin.payment.gateway_synced",
                     actor_id=str(acting_admin_id),
                     target_id=str(updated.user_id),
-                    before={"status": record.status},
+                    before={"status": "PENDING"},
                     after={"status": updated.status},
                     reason=request.reason,
                     transaction_id=str(updated.id),

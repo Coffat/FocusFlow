@@ -18,7 +18,7 @@ Tài liệu này tổng hợp thời hạn lưu trữ dự kiến/đồng bộ t
 | `ai_usage_logs` | **365 ngày** | Lưu phục vụ kiểm toán chi phí, hạn mức và truy vết kỹ thuật (không chứa prompt/PII thô) | `TODO(impl)`: xác minh/bật tác vụ dọn sau 365 ngày |
 | `payment_transactions` (đã ẩn danh) | **Theo pháp luật thuế & kế toán Việt Nam** (`[Bản nháp — chờ rà soát pháp lý: xác minh thời hạn lưu chứng từ, thường 5–10 năm theo Luật Kế toán]`) | Khi người dùng xóa tài khoản (`POST /api/v1/account/delete`), giữ bản ghi giao dịch gắn với `user_id` đã ẩn danh hóa, không xóa chứng từ thanh toán | Đã triển khai trong `DeleteAccountUseCase` (chặn xóa nếu còn giao dịch đang chờ xử lý) |
 | `users`, `learner_profiles`, `learner_memory_items`, `study_notes`, `roadmaps`, `study_sessions` | Trong thời gian tài khoản hoạt động | Ẩn danh hóa email (`deleted_<sha256>@anonymized.focusflow.local`), đổi `password_hash` ngẫu nhiên, xóa/dọn dữ liệu học tập và thu hồi token khi người dùng gọi `POST /api/v1/account/delete` | Đã triển khai trong `DeleteAccountUseCase` |
-| Bản sao lưu PostgreSQL (`backups/postgres/`) | **7 ngày** (cục bộ trên VM staging) | Xoay vòng bản backup cũ theo [staging-runbook.md](../operations/staging-runbook.md) | Đã ghi nhận trong runbook; cần bản sao ngoài VM được mã hóa |
+| Bản sao lưu PostgreSQL (`backups/postgres/`) | **7 ngày** (cục bộ trên VM staging) | Xoay vòng bản backup cũ theo [docs_ute/07_minh_chung/tai_lieu_pdf/staging-runbook.pdf](../../docs_ute/07_minh_chung/tai_lieu_pdf/staging-runbook.pdf) | Đã ghi nhận trong runbook; cần bản sao ngoài VM được mã hóa |
 
 > **Lưu ý:** Toàn bộ các mốc TTL (`90d`, `30d`, `365d`) là chính sách mục tiêu của FocusFlow. Bộ phận pháp lý cần rà soát lại xem có cần rút ngắn hay kéo dài mốc nào theo **Luật 91/2025/QH15**, **Nghị định 356/2025/NĐ-CP** và **Luật Kế toán / Luật Quản lý thuế**.
 
@@ -28,7 +28,7 @@ Tài liệu này tổng hợp thời hạn lưu trữ dự kiến/đồng bộ t
 
 | Nhà cung cấp | Vai trò | Khu vực / Quốc gia | Dữ liệu xử lý | Trạng thái hợp đồng DPA |
 |---|---|---|---|---|
-| **Microsoft Azure** | Hạ tầng VM, mạng, lưu trữ CSDL PostgreSQL & Redis | `eastasia` (Hong Kong) — theo [staging-runbook.md](../operations/staging-runbook.md) | Toàn bộ CSDL ứng dụng và log vận hành | `TODO(legal)` |
+| **Microsoft Azure** | Hạ tầng VM, mạng, lưu trữ CSDL PostgreSQL & Redis | `eastasia` (Hong Kong) — theo [docs_ute/07_minh_chung/tai_lieu_pdf/staging-runbook.pdf](../../docs_ute/07_minh_chung/tai_lieu_pdf/staging-runbook.pdf) | Toàn bộ CSDL ứng dụng và log vận hành | `TODO(legal)` |
 | **Google Cloud / Google LLC** (Gemini API, AI Studio, Google OAuth, Google Calendar) | LLM / Embedding, đăng nhập liên kết, đồng bộ lịch 2 chiều | Hoa Kỳ / toàn cầu | Văn bản đã che dấu PII (khi gọi LLM/embedding), email & sự kiện bận/rảnh (khi liên kết Calendar) | `TODO(legal)` |
 | **OpenAI** | LLM (tùy chọn theo cấu hình admin) | Hoa Kỳ / toàn cầu | Văn bản đã che dấu PII + tóm tắt hồ sơ học tập | `TODO(legal)` |
 | **Anthropic** | LLM (tùy chọn theo cấu hình admin) | Hoa Kỳ / toàn cầu | Văn bản đã che dấu PII + tóm tắt hồ sơ học tập | `TODO(legal)` |

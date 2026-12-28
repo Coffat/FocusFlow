@@ -4,57 +4,62 @@ skinparam defaultFontSize 20
 skinparam activityFontSize 20
 skinparam arrowFontSize 20
 skinparam wrapWidth 330
-|Hệ thống FocusFlow|
+|Người học|
 start
-if (nguồn kích hoạt?) then ([Người học chọn tối ưu lại lịch])
-  |Người học|
-  :Chọn "Tối ưu lại lịch";
+if (thao tác?) then ([Tối ưu lại lịch])
+  :Chọn "Tối ưu lại lịch" (0 lượt AI);
   |Hệ thống FocusFlow|
-  :Loại SCHEDULE_ONLY_REOPTIMIZE:\nbỏ gọi LLM, giữ nguyên Roadmap;
-else ([tạo đề xuất mới])
-  |Người học|
-  :Chọn "Tạo đề xuất lịch";
-  |Hệ thống FocusFlow|
-  :Trả 202 + jobId, mở kênh SSE;<<output>>
-  if (còn hạn ngạch?) then ([không])
-    :Thông báo hết hạn ngạch;<<output>>
-    end
+  :Lấy Task chưa hoàn thành và\nnăng lực rảnh còn lại;
+  :Bộ lập lịch tất định xếp lại lịch\n(không gọi LLM, giữ nguyên Roadmap);
+  :«include» UC-PLAN-09 Kiểm định lịch học;<<procedure>>
+  if (đạt và khả thi?) then ([không])
+    :Trả lỗi, không lưu bản nháp;<<output>>
+    stop
   else ([có])
   endif
-  :RESERVE hạn ngạch;
+  partition "Một giao dịch" {
+    :DRAFT cũ cùng lộ trình → DISCARDED;
+    :Lưu ScheduleProposal(DRAFT)\nSCHEDULE_ONLY_REOPTIMIZE;
+  }
+  :Trả 201 kèm bản nháp;<<output>>
+else ([Tạo đề xuất lịch])
+  :Chọn "Tạo đề xuất lịch";
+  |Hệ thống FocusFlow|
+  if (còn hạn ngạch?) then ([không])
+    :Thông báo hết hạn ngạch;<<output>>
+    stop
+  else ([có])
+  endif
+  :RESERVE hạn ngạch, tạo job;
+  :Trả 202 + job_id, kênh SSE;<<output>>
+  :(Taskiq) Tính năng lực rảnh còn lại\n(trừ lịch lộ trình khác, khoảng bận ngoại vi);
   |Nhà cung cấp LLM|
   :Phân rã Milestone → Task 30–120 phút\nkèm phụ thuộc, tài liệu;
   |Hệ thống FocusFlow|
+  repeat
+    :Bộ lập lịch tất định xếp Task vào ScheduleBlock\n(5 quy tắc Schedule Resilience);
+    :«include» UC-PLAN-09 Kiểm định lịch học;<<procedure>>
+    backward:Gửi lỗi Tầng 1–2 để LLM tự sửa;
+  repeat while (FAIL và còn lượt sửa?) is ([có]) not ([PASS hoặc hết lượt])
+  if (FAIL, không khả thi hoặc quá hạn job?) then ([có])
+    :RELEASE, không lưu bản nháp;
+    :Phát SSE failed;<<output>>
+    stop
+  else ([PASS])
+  endif
+  partition "Một giao dịch" {
+    :DRAFT cũ cùng lộ trình → DISCARDED;
+    :Lưu ScheduleProposal(DRAFT)\nkèm feasibility, trích dẫn;
+    :COMMIT hạn ngạch;
+  }
+  :Phát SSE completed;<<output>>
 endif
-:(Taskiq) Tính năng lực rảnh còn lại\n(trừ lịch lộ trình khác, khoảng bận ngoại vi);
-repeat
-  :Bộ lập lịch tất định xếp Task vào ScheduleBlock\n(5 quy tắc Schedule Resilience);
-  :«include» UC-PLAN-09 Kiểm định lịch học;<<procedure>>
-  backward:Gửi lỗi Tầng 1–2 để LLM tự sửa;
-repeat while (FAIL và còn ≤ 2 vòng?) is ([có]) not ([PASS hoặc hết vòng])
-if (FAIL hoặc timeout 55 s?) then ([có])
-  :RELEASE, không lưu bản nháp;
-  :Phát SSE failed;<<output>>
-  end
-else ([PASS])
-endif
-partition "Một giao dịch" {
-  :COMMIT hạn ngạch (nếu đã gọi LLM);
-  :DRAFT cũ cùng lộ trình → DISCARDED;
-  :Lưu ScheduleProposal(DRAFT)\nkèm feasibility, trích dẫn;
-}
-:Phát SSE completed;<<output>>
 |Người học|
 :Xem bản nháp gắn nhãn "Bản đề xuất";
-if (khả thi?) then ([INFEASIBLE])
-  :Xem lý do, bản nháp không được Apply;
-  end
-else ([FEASIBLE / PARTIAL])
-  if (khả thi = PARTIAL?) then ([có])
-    :Chọn: giữ phần dư ở Backlog /\nchỉnh Task / thu hẹp phạm vi;
-  else ([FEASIBLE])
-  endif
-  :Có thể Apply qua UC-PLAN-05;<<procedure>>
-  stop
+if (khả thi = PARTIAL?) then ([có])
+  :Chọn: giữ phần dư ở Backlog /\nchỉnh Task / thu hẹp phạm vi;
+else ([FEASIBLE])
 endif
+:Có thể Apply qua UC-PLAN-05;<<procedure>>
+stop
 @enduml

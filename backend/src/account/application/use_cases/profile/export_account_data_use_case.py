@@ -28,7 +28,10 @@ from src.account.application.ports.user_consent_repository_port import UserConse
 from src.account.application.ports.user_repository_port import UserRepositoryPort
 from src.execution.public_api import ExecutionDashboardQueryPort
 from src.planning.public_api import PlanningExecutionBridgePort
+from src.shared_kernel.application.audit import AuditLogRepositoryPort, emit_audit_event
+from src.shared_kernel.application.uow import AsyncUnitOfWork
 
+_EXPORT_SCHEMA_VERSION = "1.1"
 _MAX_EXPORT_SESSIONS = 500
 _MAX_EXPORT_TASKS = 1000
 
@@ -38,6 +41,7 @@ class ExportAccountDataUseCase:
 
     Strictly uses cross-context Query Ports (`planning.public_api`, `execution.public_api`),
     never exposes credentials/tokens/secrets, and never logs export payloads or PII.
+    Every export is recorded in `audit_logs` before the data is returned (FR-PRIVACY-001).
     """
 
     def __init__(
@@ -49,6 +53,8 @@ class ExportAccountDataUseCase:
         availability_repo: AvailabilityRepositoryPort,
         planning_bridge: PlanningExecutionBridgePort,
         execution_dashboard_port: ExecutionDashboardQueryPort,
+        uow: AsyncUnitOfWork,
+        audit_log_repo: AuditLogRepositoryPort,
         consent_repo: UserConsentRepositoryPort | None = None,
     ) -> None:
         self._user_repo = user_repo
@@ -57,6 +63,8 @@ class ExportAccountDataUseCase:
         self._availability_repo = availability_repo
         self._planning_bridge = planning_bridge
         self._execution_dashboard_port = execution_dashboard_port
+        self._uow = uow
+        self._audit_log_repo = audit_log_repo
         self._consent_repo = consent_repo
 
     async def execute(
@@ -236,8 +244,33 @@ class ExportAccountDataUseCase:
                 for r in records
             ]
 
+        # Counts only: the audit trail must never copy the exported data.
+        audit_metadata = {
+            "schema_version": _EXPORT_SCHEMA_VERSION,
+            "roadmaps_count": len(roadmap_dtos),
+            "study_sessions_count": sessions_count,
+            "tasks_count": tasks_count,
+        }
+        async with self._uow:
+            await self._audit_log_repo.append(
+                action="USER_DATA_EXPORTED",
+                resource_type="user_data_export",
+                actor_user_id=user_id,
+                target_user_id=user_id,
+                resource_id=str(user_id),
+                metadata_json=audit_metadata,
+                created_at=exported_at,
+            )
+            await self._uow.commit()
+        emit_audit_event(
+            "USER_DATA_EXPORTED",
+            actor_id=str(user_id),
+            target_id=str(user_id),
+            after=audit_metadata,
+        )
+
         return AccountDataExportDTO(
-            schema_version="1.1",
+            schema_version=_EXPORT_SCHEMA_VERSION,
             exported_at=exported_at,
             user=user_dto,
             privacy_settings=privacy_dto,
