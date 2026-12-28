@@ -17,4 +17,5 @@ regexes = [
   '''^tvly-secret-123$''',
   '''^exa-secret-456$''',
   '''^FIXTURE_KEY_V2$''',
+  '''^7169605F62C751356D054A26A821E680E5FA6305$''', # Official public CPython 3.12 release manager GPG key fingerprint (python:3.12 base image in Trivy report)
 ]
